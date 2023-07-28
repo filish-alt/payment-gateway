@@ -10,6 +10,7 @@ test_database:
   port: 26257
 migration:
   active: true
+  seed_active: true
   path: internal/constant/query/schemas
 
 server:
