@@ -58,6 +58,14 @@ func Initiate() {
 		log.Info(context.Background(), "migration initialized")
 	}
 
+	// Seed tables if they are not seeded. And create a seed record.
+	if viper.GetBool("migration.seed_active") {
+		log.Info(context.Background(), "seeding database")
+		err = foundation.SeedDB(pgxConn)
+		if err != nil {
+			log.Fatal(context.Background(), "failed to seed database", zap.Error(err))
+		}
+	}
 	// initiate Errorx from platform
 	errorsp := foundation.InitErrorsp()
 
