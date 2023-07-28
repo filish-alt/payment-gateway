@@ -1,0 +1,136 @@
+package initiator
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"os"
+	"os/signal"
+	"paymentgateway/initiator/domain"
+	"paymentgateway/initiator/foundation"
+	"paymentgateway/initiator/platform"
+	persistencedb "paymentgateway/internal/constant/persistenceDB"
+	"paymentgateway/internal/handler/middleware"
+	"paymentgateway/platform/logger"
+	"paymentgateway/platform/routine"
+	"paymentgateway/platform/wait"
+	"syscall"
+
+	ginzap "github.com/gin-contrib/zap"
+	"github.com/gin-gonic/gin"
+	"github.com/spf13/viper"
+	"go.uber.org/zap"
+)
+
+func Initiate() {
+	// Initiate Sample Logger its scope is the current package
+	sampleLogger, err := zap.NewProduction()
+	if err != nil {
+		fmt.Printf(`{"level":"fatal","msg":"failed to initialize sample logger: %v"}
+`, err)
+		os.Exit(1)
+	}
+	sampleLogger.Info("initializing config")
+
+	// Initiate Config
+	configName := "example_config"
+	if name := os.Getenv("CONFIG_NAME"); name != "" {
+		configName = name
+		sampleLogger.Info(fmt.Sprintf("config name is set to %s", configName))
+	} else {
+		sampleLogger.Info("using default config name 'config'")
+	}
+	foundation.InitConfig(configName, "config", sampleLogger)
+	sampleLogger.Info("config initialized")
+
+	// Initiate Logger
+	log := logger.New(foundation.InitLogger())
+	log.Info(context.Background(), "logger initialized")
+	log.Info(context.Background(), "initializing database")
+
+	// Initiate Database connection, in this case pgx conn
+	pgxConn := foundation.InitDB(viper.GetString("database.url"), log)
+	log.Info(context.Background(), "database initialized")
+	if viper.GetBool("migration.active") {
+		log.Info(context.Background(), "initializing migration")
+		m := foundation.InitiateMigration(viper.GetString("migration.path"), viper.GetString("database.url"), log)
+		foundation.UpMigration(m, log)
+		log.Info(context.Background(), "migration initialized")
+	}
+
+	// initiate Errorx from platform
+	errorsp := foundation.InitErrorsp()
+
+	// Initiate Persistence layer
+	log.Info(context.Background(), "initializing persistence layer")
+	persistence := domain.InitPersistence(persistencedb.New(pgxConn, log), log, errorsp)
+	log.Info(context.Background(), "persistence layer initialized")
+	//initiate SSO
+	sso := platform.InitSSO(log)
+	//Initiate Module
+	log.Info(context.Background(), "initializing module")
+	module := domain.InitModule(persistence, log, errorsp, sso)
+	log.Info(context.Background(), "module initialized")
+
+	// Initiate Handler
+	log.Info(context.Background(), "initializing handler")
+	handler := domain.InitHandler(module, log, viper.GetDuration("server.timeout"), errorsp)
+	log.Info(context.Background(), "handler initialized")
+
+	// Initiate Server
+	log.Info(context.Background(), "initializing server")
+	server := gin.New()
+	gin.SetMode(gin.ReleaseMode)
+
+	server.Use(middleware.GinLogger(log.Named("gin")))
+	server.Use(ginzap.RecoveryWithZap(log.GetZapLogger().Named("gin.recovery"), true))
+
+	server.Use(middleware.ErrorHandler(errorsp))
+	server.Use(domain.InitCORS())
+	log.Info(context.Background(), "server initialized")
+
+	log.Info(context.Background(), "initializing router")
+
+	// Initiate Routing
+	domain.InitRouter(server.Group("/pg/v1"), handler, module, log)
+	log.Info(context.Background(), "router initialized")
+
+	// http server configuration
+	srv := &http.Server{
+		Addr:              viper.GetString("server.host") + ":" + viper.GetString("server.port"),
+		ReadHeaderTimeout: viper.GetDuration("read_header_timeout"),
+		Handler:           server,
+	}
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, os.Interrupt)
+	signal.Notify(quit, syscall.SIGTERM)
+
+	// serving the server
+	routine.ExecuteRoutine(context.Background(), routine.Routine{
+		Name:   "server",
+		NoWait: true,
+		Operation: func(ctx context.Context, log logger.Logger) {
+			log.Info(ctx, "server started",
+				zap.String("host", viper.GetString("server.host")),
+				zap.Int("port", viper.GetInt("server.port")))
+			log.Info(ctx, fmt.Sprintf("server stopped with error %v", srv.ListenAndServe()))
+		},
+	}, log)
+
+	// listen server failure
+	sig := <-quit
+	log.Info(context.Background(), fmt.Sprintf("server shutting down with signal %v", sig))
+	ctx, cancel := context.WithTimeout(context.Background(), viper.GetDuration("server.timeout"))
+	defer cancel()
+	log.Info(ctx, "shutting down server")
+
+	err = srv.Shutdown(ctx)
+
+	// wait for separate routines
+	wait.RoutineWaitGroup.Wait()
+	if err != nil {
+		log.Fatal(context.Background(), fmt.Sprintf("error while shutting down server: %v", err))
+	} else {
+		log.Info(context.Background(), "server shutdown complete")
+	}
+}
