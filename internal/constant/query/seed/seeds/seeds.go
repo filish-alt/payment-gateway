@@ -25,6 +25,9 @@ func All() []seed.Seed {
 				return CreateBusiness(c, &dto.Business{
 					ID:              businessID,
 					Name:            "Ride",
+					Email:           "test@ride.com",
+					PhoneNumber:     "0909090909",
+					Address:         "Bole, Addis Ababa, Ethiopia",
 					BusinessName:    "Ride Taxi hailing",
 					LicenseDocument: "ride.jpg",
 					LicenseNumber:   "ride.jpg",
@@ -66,7 +69,7 @@ func All() []seed.Seed {
 			// Seed services
 			Name: "Create Service",
 			Run: func(c *pgxpool.Pool) error {
-				return CreateProductAndService(c, &dto.Products{
+				return CreateProducts(c, &dto.Products{
 					ID:          serviceID,
 					Name:        "Sewasew Multimedia",
 					BranchID:    branchID,
@@ -97,15 +100,15 @@ func All() []seed.Seed {
 			Name: "Create Price",
 			Run: func(c *pgxpool.Pool) error {
 				return CreatePrice(c, &dto.Price{
-					Name:                 "Weekly Subscription",
-					CurrencyID:           CurrencyID,
-					ProductAndServicesID: serviceID,
-					Description:          "sewasew multimedia weekly subscription",
-					Expiration:           time.Now().AddDate(1, 1, 30),
-					RecurringCycle:       10,
-					Amount:               decimal.NewFromInt(10),
-					Status:               dto.StatusActive,
-					Frequency:            dto.Frequency(dto.FrequencyMonthly),
+					Name:           "Weekly Subscription",
+					CurrencyID:     CurrencyID,
+					ProductID:      serviceID,
+					Description:    "sewasew multimedia weekly subscription",
+					Expiration:     time.Now().AddDate(1, 1, 30),
+					RecurringCycle: 10,
+					Amount:         decimal.NewFromInt(10),
+					Status:         dto.StatusActive,
+					Frequency:      dto.Frequency(dto.FrequencyMonthly),
 				})
 
 			},

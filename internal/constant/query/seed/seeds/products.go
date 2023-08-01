@@ -8,10 +8,10 @@ import (
 	"github.com/jackc/pgx/v4/pgxpool"
 )
 
-func CreateProductAndService(db *pgxpool.Pool, param *dto.Products) error {
+func CreateProducts(db *pgxpool.Pool, param *dto.Products) error {
 	log.Println(param)
 	_, err := db.Exec(context.Background(),
-		`INSERT INTO product_and_services(
+		`INSERT INTO products(
 			id,
 			name,
 			branch_id,

@@ -11,7 +11,7 @@ func CreatePrice(db *pgxpool.Pool, param *dto.Price) error {
 	_, err := db.Exec(context.Background(),
 		`INSERT INTO prices (
 			name,
-			product_and_services_id,
+			product_id,
 			currency_id,
 			description,
 			amount,
@@ -21,7 +21,7 @@ func CreatePrice(db *pgxpool.Pool, param *dto.Price) error {
 			recurring_cycle
 			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8,$9)`,
 		param.Name,
-		param.ProductAndServicesID,
+		param.ProductID,
 		param.CurrencyID,
 		param.Description,
 		param.Amount,
