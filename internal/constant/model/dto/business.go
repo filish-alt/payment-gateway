@@ -18,6 +18,9 @@ const (
 type Business struct {
 	ID              uuid.UUID       `json:"id"`
 	Name            string          `json:"name"`
+	Email           string          `json:"email"`
+	PhoneNumber     string          `json:"phone_number"`
+	Address         string          `json:"address"`
 	BusinessName    string          `json:"business_name"`
 	LicenseDocument string          `json:"license_document"`
 	LicenseNumber   string          `json:"license_number"`

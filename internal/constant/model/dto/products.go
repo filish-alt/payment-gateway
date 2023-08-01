@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 )
 
-type ProductAndService struct {
+type Products struct {
 	ID          uuid.UUID  `json:"id"`
 	Name        string     `json:"name"`
 	BranchID    uuid.UUID  `json:"branch_id"`

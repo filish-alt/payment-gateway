@@ -10,6 +10,9 @@ CREATE TABLE IF NOT EXISTS "seeds" (
 CREATE TABLE IF NOT EXISTS "businesses" (
   "id" UUID PRIMARY KEY DEFAULT (gen_random_uuid()),
   "name" STRING NOT NULL,
+  "email" STRING NOT NULL,
+  "phone_number" STRING NOT NULL,
+  "address" STRING NOT NULL,
   "business_name" STRING,
   "license_document" STRING,
   "license_number" STRING,
@@ -227,7 +230,7 @@ CREATE TABLE IF NOT EXISTS "call_back_statuses" (
 );
 
 -- Create 'product_and_services' table
-CREATE TABLE IF NOT EXISTS "product_and_services" (
+CREATE TABLE IF NOT EXISTS "products" (
   "id" UUID PRIMARY KEY DEFAULT (gen_random_uuid()),
   "name" STRING,
   "branch_id" UUID,
@@ -245,7 +248,7 @@ CREATE TABLE IF NOT EXISTS "product_and_services" (
 CREATE TABLE IF NOT EXISTS "prices" (
   "id" UUID PRIMARY KEY DEFAULT (gen_random_uuid()),
   "name" STRING NOT NULL,
-  "product_and_services_id" UUID,
+  "product_id" UUID,
   "currency_id" UUID,
   "description" STRING,
   "amount" DECIMAL,
@@ -257,7 +260,7 @@ CREATE TABLE IF NOT EXISTS "prices" (
   "updated_at" timestamptz DEFAULT (now()),
   "deleted_at" timestamptz,
   FOREIGN KEY ("currency_id") REFERENCES "currencies" ("id"),
-  FOREIGN KEY ("product_and_services_id") REFERENCES "product_and_services" ("id")
+  FOREIGN KEY ("product_id") REFERENCES "products" ("id")
 );
 
 -- Create 'user_subscriptions' table
