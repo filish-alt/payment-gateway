@@ -1,0 +1,30 @@
+package seeds
+
+import (
+	"context"
+	"log"
+	"paymentgateway/internal/constant/model/dto"
+
+	"github.com/jackc/pgx/v4/pgxpool"
+)
+
+func CreateProducts(db *pgxpool.Pool, param *dto.Products) error {
+	log.Println(param)
+	_, err := db.Exec(context.Background(),
+		`INSERT INTO products(
+			id,
+			name,
+			branch_id,
+			merchant_id, 
+			description, 
+			status
+			) VALUES ($1, $2, $3, $4, $5, $6)`,
+		param.ID,
+		param.Name,
+		param.BranchID,
+		param.MerchantID,
+		param.Description,
+		param.Status,
+	)
+	return err
+}
