@@ -15,14 +15,14 @@ func CreateProducts(db *pgxpool.Pool, param *dto.Products) error {
 			id,
 			name,
 			branch_id,
-			business_id, 
+			merchant_id, 
 			description, 
 			status
 			) VALUES ($1, $2, $3, $4, $5, $6)`,
 		param.ID,
 		param.Name,
 		param.BranchID,
-		param.BusinessID,
+		param.MerchantID,
 		param.Description,
 		param.Status,
 	)

@@ -8,7 +8,7 @@ import (
 
 type Customer struct {
 	ID          uuid.UUID `json:"id"`
-	BusinessID  uuid.UUID `json:"business_id"`
+	MerchantID  uuid.UUID `json:"merchant_id"`
 	FullName    string    `json:"full_name"`
 	PhoneNumber string    `json:"phone_number"`
 	Email       string    `json:"email"`

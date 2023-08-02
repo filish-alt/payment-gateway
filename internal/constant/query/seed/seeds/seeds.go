@@ -12,23 +12,23 @@ import (
 )
 
 func All() []seed.Seed {
-	businessID := uuid.New()
+	merchantID := uuid.New()
 	branchID := uuid.New()
 	serviceID := uuid.New()
 	CurrencyID := uuid.New()
 
 	return []seed.Seed{
 		{
-			// Seed business
-			Name: "Create Business",
+			// Seed merchant
+			Name: "Create Merchant",
 			Run: func(c *pgxpool.Pool) error {
-				return CreateBusiness(c, &dto.Business{
-					ID:              businessID,
+				return CreateMerchant(c, &dto.Merchant{
+					ID:              merchantID,
 					Name:            "Ride",
 					Email:           "test@ride.com",
 					PhoneNumber:     "0909090909",
 					Address:         "Bole, Addis Ababa, Ethiopia",
-					BusinessName:    "Ride Taxi hailing",
+					MerchantName:    "Ride Taxi hailing",
 					LicenseDocument: "ride.jpg",
 					LicenseNumber:   "ride.jpg",
 					TINNumber:       "ride.jpg",
@@ -36,7 +36,7 @@ func All() []seed.Seed {
 					Logo:            "ride.jpg",
 					UnitAmount:      decimal.NewFromInt(100),
 					Recurring:       "YES",
-					Detail:          "test business",
+					Detail:          "test merchant",
 					ReturnURL:       "ride.com",
 					CallbackURL:     "ride.com",
 					Commission:      "10 percent",
@@ -52,7 +52,7 @@ func All() []seed.Seed {
 				return CreateBranch(c, &dto.Branch{
 					ID:                 branchID,
 					Name:               "HQ",
-					BusinessID:         businessID,
+					MerchantID:         merchantID,
 					MerchantBranchCode: "RIDE-HQ",
 					Phone:              "0988889988",
 					Address:            "ride.jpg",
@@ -73,7 +73,7 @@ func All() []seed.Seed {
 					ID:          serviceID,
 					Name:        "Sewasew Multimedia",
 					BranchID:    branchID,
-					BusinessID:  businessID,
+					MerchantID:  merchantID,
 					Description: "test service",
 					Status:      dto.StatusBoolYes,
 				})
@@ -118,7 +118,7 @@ func All() []seed.Seed {
 			Name: "Create Customer",
 			Run: func(c *pgxpool.Pool) error {
 				return CreateCustomer(c, &dto.Customer{
-					BusinessID:  businessID,
+					MerchantID:  merchantID,
 					FullName:    "abebe kebede",
 					PhoneNumber: "0909090909",
 					Email:       "abebe@gmail.com",

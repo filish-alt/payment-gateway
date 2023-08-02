@@ -10,7 +10,7 @@ type Products struct {
 	ID          uuid.UUID  `json:"id"`
 	Name        string     `json:"name"`
 	BranchID    uuid.UUID  `json:"branch_id"`
-	BusinessID  uuid.UUID  `json:"business_id"`
+	MerchantID  uuid.UUID  `json:"merchant_id"`
 	Description string     `json:"description"`
 	Status      StatusBool `json:"status"`
 	CreatedAt   time.Time  `json:"created_at"`

@@ -15,13 +15,13 @@ const (
 	StatusInactive Status = "INACTIVE"
 )
 
-type Business struct {
+type Merchant struct {
 	ID              uuid.UUID       `json:"id"`
 	Name            string          `json:"name"`
 	Email           string          `json:"email"`
 	PhoneNumber     string          `json:"phone_number"`
 	Address         string          `json:"address"`
-	BusinessName    string          `json:"business_name"`
+	MerchantName    string          `json:"merchant_name"`
 	LicenseDocument string          `json:"license_document"`
 	LicenseNumber   string          `json:"license_number"`
 	TINNumber       string          `json:"tin_number"`

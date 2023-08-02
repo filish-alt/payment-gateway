@@ -1,11 +1,11 @@
--- Create 'businesses' table
-CREATE TABLE IF NOT EXISTS "businesses" (
+-- Create 'merchants' table
+CREATE TABLE IF NOT EXISTS "merchants" (
   "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   "name" STRING NOT NULL,
   "email" STRING NOT NULL,
   "phone_number" STRING NOT NULL,
   "address" STRING NOT NULL,
-  "business_name" STRING,
+  "merchant_name" STRING,
   "license_document" STRING,
   "license_number" STRING,
   "tin_number" STRING,

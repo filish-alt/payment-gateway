@@ -2,7 +2,7 @@
 -- Create 'branches' table
 CREATE TABLE IF NOT EXISTS "branches" (
   "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  "business_id" UUID NOT NULL,
+  "merchant_id" UUID NOT NULL,
   "merchant_branch_code" STRING NOT NULL,
   "name" STRING,
   "phone" STRING,
@@ -14,5 +14,5 @@ CREATE TABLE IF NOT EXISTS "branches" (
   "created_at" timestamptz NOT NULL DEFAULT now(),
   "updated_at" timestamptz NOT NULL DEFAULT now(),
   "deleted_at" timestamptz,
-  FOREIGN KEY ("business_id") REFERENCES "businesses" ("id")
+  FOREIGN KEY ("merchant_id") REFERENCES "merchants" ("id")
 );

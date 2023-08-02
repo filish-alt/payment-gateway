@@ -10,13 +10,13 @@ import (
 func CreateCustomer(db *pgxpool.Pool, param *dto.Customer) error {
 	_, err := db.Exec(context.Background(),
 		`INSERT INTO customers (
-			business_id,
+			merchant_id,
 			full_name,
 			phone_number,
 			email,
 			status
 			) VALUES ($1, $2, $3, $4,$5)`,
-		param.BusinessID,
+		param.MerchantID,
 		param.FullName,
 		param.PhoneNumber,
 		param.Email,

@@ -15,7 +15,7 @@ const (
 
 type Branch struct {
 	ID                 uuid.UUID  `json:"id"`
-	BusinessID         uuid.UUID  `json:"business_id"`
+	MerchantID         uuid.UUID  `json:"merchant_id"`
 	MerchantBranchCode string     `json:"merchant_branch_code"`
 	Name               string     `json:"name"`
 	Phone              string     `json:"phone"`

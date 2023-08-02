@@ -7,15 +7,15 @@ import (
 	"github.com/jackc/pgx/v4/pgxpool"
 )
 
-func CreateBusiness(db *pgxpool.Pool, param *dto.Business) error {
+func CreateMerchant(db *pgxpool.Pool, param *dto.Merchant) error {
 	_, err := db.Exec(context.Background(),
-		`INSERT INTO businesses (
+		`INSERT INTO merchants (
 			id,
 			name,
 			email,
 			phone_number,
 			address,
-			business_name,
+			merchant_name,
 			license_document, 
 			license_number, 
 			tin_number, 
@@ -34,7 +34,7 @@ func CreateBusiness(db *pgxpool.Pool, param *dto.Business) error {
 		param.Email,
 		param.PhoneNumber,
 		param.Address,
-		param.BusinessName,
+		param.MerchantName,
 		param.LicenseDocument,
 		param.LicenseNumber,
 		param.TINNumber,
