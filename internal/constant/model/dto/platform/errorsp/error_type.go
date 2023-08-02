@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/joomcode/errorx"
+	"go.uber.org/zap"
 )
 
 // list of error namespaces
@@ -47,6 +48,14 @@ var (
 	FATAL   LogLevel = "FATAL"
 )
 
+type ErrorParams struct {
+	Error error
+	// Logger   logger.Logger
+	ErrType  *errorx.Type
+	LogLevel LogLevel
+	Msg      string
+	Fields   []zap.Field
+}
 type ErrorType struct {
 	StatusCode int
 	ErrorType  *errorx.Type

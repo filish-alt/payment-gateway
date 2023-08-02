@@ -4,23 +4,33 @@ import (
 	"bytes"
 	"context"
 	"net/http"
-	"paymentprocessor/platform/errorsp"
-	"paymentprocessor/platform/httpclient"
-	"paymentprocessor/platform/logger"
+	"paymentgateway/internal/constant/model/dto/platform/bankIntegration/telebirr"
+	"paymentgateway/internal/constant/model/dto/platform/errorsp"
+	"paymentgateway/platform"
+	"paymentgateway/platform/logger"
 )
 
-type SubscriptionManagementUseCase struct {
-	errorsp       errorsp.Errors
-	paymentConfig *TelebirrConfig
+type TeleBirr struct {
+	httpclient    platform.HttpClient
+	errorsp       platform.Errors
+	paymentConfig *telebirr.TelebirrConfig
 	log           logger.Logger
 }
 
-func (smu *SubscriptionManagementUseCase) CreateDDM(ctx context.Context, createReq CreateDDMRequest) (*CreateDDMResponse, error) {
-	payload := bytes.NewBuffer([]byte(createReq.String(smu.paymentConfig)))
-	createDDMRes := &DDMCreateResponse{}
-	if err := httpclient.DoRequest(
+func INIT(httpclient platform.HttpClient, errorsp platform.Errors, paymentConfig *telebirr.TelebirrConfig, log logger.Logger) platform.Telebirr {
+	return &TeleBirr{
+		httpclient:    httpclient,
+		errorsp:       errorsp,
+		paymentConfig: paymentConfig,
+		log:           log,
+	}
+}
+func (T *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRequest) (*telebirr.CreateDDMResponse, error) {
+	payload := bytes.NewBuffer([]byte(createReq.String(T.paymentConfig)))
+	createDDMRes := &telebirr.DDMCreateResponse{}
+	if err := T.httpclient.DoRequest(
 		ctx, http.MethodPost,
-		smu.paymentConfig.DDMUrl.DDMURL,
+		T.paymentConfig.DDMUrl.DDMURL,
 		"text/xml",
 		func(r *http.Request) {
 			r.Header.Set("Content-Type", "text/xml")
@@ -29,7 +39,7 @@ func (smu *SubscriptionManagementUseCase) CreateDDM(ctx context.Context, createR
 		createDDMRes,
 		nil,
 	); err != nil {
-		return nil, smu.errorsp.WrapError(ctx, smu.log, errorsp.ErrorParams{
+		return nil, T.errorsp.WrapError(ctx, T.log, errorsp.ErrorParams{
 			Error:    err,
 			Msg:      "unable to send create DDM request",
 			ErrType:  errorsp.ErrTelebirrConn,
@@ -39,14 +49,14 @@ func (smu *SubscriptionManagementUseCase) CreateDDM(ctx context.Context, createR
 	return createDDMRes.Body.Response, nil
 }
 
-func (smu *SubscriptionManagementUseCase) InitTransDDMRequest(ctx context.Context, initTrans DDMInitTransDDMRequest) (*InitTransactionResponse, error) {
-	payload := bytes.NewBuffer([]byte(initTrans.String(smu.paymentConfig)))
-	initTransRes := &DDMInitTransactionResponse{}
+func (T *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans telebirr.DDMInitTransDDMRequest) (*telebirr.InitTransactionResponse, error) {
+	payload := bytes.NewBuffer([]byte(initTrans.String(T.paymentConfig)))
+	initTransRes := &telebirr.DDMInitTransactionResponse{}
 
-	if err := httpclient.DoRequest(
+	if err := T.httpclient.DoRequest(
 		ctx,
 		http.MethodPost,
-		smu.paymentConfig.DDMUrl.DDMURL,
+		T.paymentConfig.DDMUrl.DDMURL,
 		"text/xml",
 		func(r *http.Request) {
 			r.Header.Set("Content-Type", "text/xml")
@@ -55,7 +65,7 @@ func (smu *SubscriptionManagementUseCase) InitTransDDMRequest(ctx context.Contex
 		initTrans,
 		nil,
 	); err != nil {
-		return nil, smu.errorsp.WrapError(ctx, smu.log, errorsp.ErrorParams{
+		return nil, T.errorsp.WrapError(ctx, T.log, errorsp.ErrorParams{
 			Error:    err,
 			Msg:      "unable to send InitTrans request",
 			ErrType:  errorsp.ErrTelebirrConn,
@@ -65,13 +75,13 @@ func (smu *SubscriptionManagementUseCase) InitTransDDMRequest(ctx context.Contex
 	return initTransRes.Body.Response, nil
 }
 
-func (smu *SubscriptionManagementUseCase) CancelDDMSubscription(ctx context.Context, cancelReq CancelDDMRequest) (*CancelResponse, error) {
-	payload := bytes.NewBuffer([]byte(cancelReq.String(smu.paymentConfig)))
-	res := &DDMCancelResponse{}
-	if err := httpclient.DoRequest(
+func (T *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq telebirr.CancelDDMRequest) (*telebirr.CancelResponse, error) {
+	payload := bytes.NewBuffer([]byte(cancelReq.String(T.paymentConfig)))
+	res := &telebirr.DDMCancelResponse{}
+	if err := T.httpclient.DoRequest(
 		ctx,
 		http.MethodPost,
-		smu.paymentConfig.DDMUrl.DDMURL,
+		T.paymentConfig.DDMUrl.DDMURL,
 		"text/xml",
 		func(r *http.Request) {
 			r.Header.Set("Content-Type", "text/xml")
@@ -80,7 +90,7 @@ func (smu *SubscriptionManagementUseCase) CancelDDMSubscription(ctx context.Cont
 		res,
 		nil,
 	); err != nil {
-		return nil, smu.errorsp.WrapError(ctx, smu.log, errorsp.ErrorParams{
+		return nil, T.errorsp.WrapError(ctx, T.log, errorsp.ErrorParams{
 			Error:    err,
 			Msg:      "unable to send cancel ddm request",
 			ErrType:  errorsp.ErrTelebirrConn,
@@ -91,13 +101,13 @@ func (smu *SubscriptionManagementUseCase) CancelDDMSubscription(ctx context.Cont
 	return res.Body.Response, nil
 }
 
-func (smu *SubscriptionManagementUseCase) QueryDDMSubscription(ctx context.Context, query QueryDDMRequest) (*QueryResponse, error) {
-	payload := bytes.NewBuffer([]byte(query.String(smu.paymentConfig)))
-	res := &DDMQueryResponse{}
-	if err := httpclient.DoRequest(
+func (T *TeleBirr) QueryDDMSubscription(ctx context.Context, query telebirr.QueryDDMRequest) (*telebirr.QueryResponse, error) {
+	payload := bytes.NewBuffer([]byte(query.String(T.paymentConfig)))
+	res := &telebirr.DDMQueryResponse{}
+	if err := T.httpclient.DoRequest(
 		ctx,
 		http.MethodPost,
-		smu.paymentConfig.DDMUrl.DDMURL,
+		T.paymentConfig.DDMUrl.DDMURL,
 		"text/xml",
 		func(r *http.Request) {
 			r.Header.Set("Content-Type", "text/xml")
@@ -106,7 +116,7 @@ func (smu *SubscriptionManagementUseCase) QueryDDMSubscription(ctx context.Conte
 		res,
 		nil,
 	); err != nil {
-		return nil, smu.errorsp.WrapError(ctx, smu.log, errorsp.ErrorParams{
+		return nil, T.errorsp.WrapError(ctx, T.log, errorsp.ErrorParams{
 			Error:    err,
 			Msg:      "unable to send cancel ddm request",
 			ErrType:  errorsp.ErrTelebirrConn,

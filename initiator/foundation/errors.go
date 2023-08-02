@@ -1,10 +1,10 @@
 package foundation
 
 import (
+	"paymentgateway/platform"
 	"paymentgateway/platform/errorsp"
 )
 
-func InitErrorsp() errorsp.Errors {
-
+func InitErrorsp() platform.Errors {
 	return errorsp.INIT()
 }

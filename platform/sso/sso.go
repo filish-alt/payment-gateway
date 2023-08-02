@@ -8,8 +8,8 @@ import (
 	"io"
 	"net/http"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/dto/platform/errorsp"
 	"paymentgateway/platform"
-	"paymentgateway/platform/errorsp"
 	"paymentgateway/platform/logger"
 
 	validation "github.com/go-ozzo/ozzo-validation/v4"

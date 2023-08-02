@@ -2,8 +2,8 @@ package middleware
 
 import (
 	"errors"
+	"paymentgateway/internal/constant/model/dto/platform/errorsp"
 	"paymentgateway/platform"
-	"paymentgateway/platform/errorsp"
 	"paymentgateway/platform/logger"
 	"paymentgateway/platform/utils"
 	"strings"
@@ -26,7 +26,7 @@ type authMiddleware struct {
 	logger   logger.Logger
 	token    platform.Token
 	clientID string
-	errorsp  errorsp.Errors
+	errorsp  platform.Errors
 }
 
 func InitAuthMiddleware(

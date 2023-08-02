@@ -9,9 +9,19 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"paymentgateway/platform"
 )
 
-func DoRequest(
+type client struct {
+	client *http.Client
+}
+
+func INIT(clinet *http.Client) platform.HttpClient {
+	return &client{
+		client: clinet,
+	}
+}
+func (c *client) DoRequest(
 	ctx context.Context,
 	method,
 	url string,
