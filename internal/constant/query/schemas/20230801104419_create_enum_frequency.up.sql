@@ -1,5 +1,5 @@
 -- Create  ENUM string frequencies
-CREATE TYPE IF NOT EXISTS  "frequency" AS ENUM (
+CREATE TYPE "frequency" AS ENUM (
   'DAY',
   'WEEK',
   'MONTH',
