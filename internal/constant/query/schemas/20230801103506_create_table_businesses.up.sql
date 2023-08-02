@@ -11,12 +11,10 @@ CREATE TABLE IF NOT EXISTS "businesses" (
   "tin_number" STRING,
   "secret" STRING,
   "logo" STRING,
-  "unit_amount" DECIMAL,
   "recurring" STRING,
   "detail" STRING,
   "return_url" STRING,
   "call_back_url" STRING,
-  "commission" STRING,
   
   "status" status DEFAULT 'PENDING',
   "created_at" timestamptz,
