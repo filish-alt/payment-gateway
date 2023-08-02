@@ -1,5 +1,5 @@
 -- Create 'merchants' table
-CREATE TABLE IF NOT EXISTS "merchants" (
+CREATE TABLE  "merchants" (
   "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   "name" STRING NOT NULL,
   "email" STRING NOT NULL,

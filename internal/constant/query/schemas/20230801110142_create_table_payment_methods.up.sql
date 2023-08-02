@@ -1,6 +1,6 @@
 
 -- Create 'payment_methods' table
-CREATE TABLE IF NOT EXISTS "payment_methods" (
+CREATE TABLE  "payment_methods" (
   "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   "label" STRING NOT NULL,
   "name" STRING NOT NULL,

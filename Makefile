@@ -16,5 +16,3 @@ lint:
 	- golangci-lint run ./...
 startdocker:
 	sudo docker start stockshow2f
-air:
-	- go install github.com/cosmtrek/air@latest

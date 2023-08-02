@@ -25,6 +25,7 @@ var (
 	ErrResourceNotFound         = errorx.NewType(resourceNotFound, "resource not found")
 	ErrInternalServerError      = errorx.NewType(serverError, "internal server error")
 	ErrUnableToUpdate           = errorx.NewType(databaseError, "unable to update")
+	ErrUnableToCreate           = errorx.NewType(databaseError, "unable to create")
 	ErrDBDelError               = errorx.NewType(databaseError, "could not delete record")
 	ErrNoRecordFound            = errorx.NewType(resourceNotFound, "no record found")
 	ErrHTTPRequestPrepareFailed = errorx.NewType(httpError, "couldn't prepare http request")
@@ -80,6 +81,10 @@ var Error = []ErrorType{
 	{
 		StatusCode: http.StatusInternalServerError,
 		ErrorType:  ErrUnableToUpdate,
+	},
+	{
+		StatusCode: http.StatusInternalServerError,
+		ErrorType:  ErrUnableToCreate,
 	},
 	{
 		StatusCode: http.StatusInternalServerError,

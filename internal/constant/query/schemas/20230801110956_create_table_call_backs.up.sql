@@ -1,5 +1,5 @@
 -- Create 'call_backs' table
-CREATE TABLE IF NOT EXISTS "call_backs" (
+CREATE TABLE  "call_backs" (
   "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   "trials" INT8 NOT NULL,
   "status" call_back_status NOT NULL default 'PROCESSING',
