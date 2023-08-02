@@ -32,6 +32,8 @@ var (
 	ErrSSOAuthenticationFailed  = errorx.NewType(Unauthenticated, "user authentication failed")
 	ErrSSOError                 = errorx.NewType(serverError, "sso communication failed")
 	ErrInvalidAccessToken       = errorx.NewType(Unauthenticated, "invalid token").ApplyModifiers(errorx.TypeModifierOmitStackTrace)
+	ErrTelebirrConn             = errorx.NewType(serverError, "telebirr service failed")
+	ErrTelebirrParsingError     = errorx.NewType(badRequest, "parsing service failed")
 )
 
 type LogLevel string
@@ -101,5 +103,13 @@ var Error = []ErrorType{
 	{
 		StatusCode: http.StatusUnauthorized,
 		ErrorType:  ErrInvalidAccessToken,
+	},
+	{
+		StatusCode: http.StatusInternalServerError,
+		ErrorType:  ErrTelebirrConn,
+	},
+	{
+		StatusCode: http.StatusBadRequest,
+		ErrorType:  ErrTelebirrParsingError,
 	},
 }
