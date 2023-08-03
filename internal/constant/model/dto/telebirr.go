@@ -1,0 +1,594 @@
+package dto
+
+import (
+	"encoding/xml"
+	"fmt"
+	"paymentgateway/internal/constant"
+	"strconv"
+	"time"
+
+	"github.com/gofrs/uuid"
+	"github.com/shopspring/decimal"
+)
+
+/*
+************************************************************************************************************************************************************************************************
+config models for telebirr Subscription Management
+************************************************************************************************************************************************************************************************************************************************************************************************
+*/
+
+type TelebirrConfig struct {
+	Caller      Caller      `json:"caller"`
+	SPInitiator SPInitiator `json:"spinitiator"`
+	OpInitiator OpInitiator `json:"opinitiator"`
+	Payee       Payee       `json:"payee"`
+	DDMUrl      DDMUrl      `json:"ddmUrl"`
+}
+
+type Caller struct {
+	CallerType   int    `mapstructure:"caller_type"`
+	ThirdPartyID string `mapstructure:"third_party_id"`
+	Password     string `mapstructure:"password"`
+}
+
+type SPInitiator struct {
+	IdentifierType    int    `mapstructure:"identifier_type"`
+	Identifier        string `mapstructure:"identifier"`
+	SecurityCredentia string `mapstructure:"security_credential"`
+}
+type OpInitiator struct {
+	IdentifierType    int    `mapstructure:"identifier_type"`
+	Identifier        string `mapstructure:"identifier"`
+	SecurityCredentia string `mapstructure:"security_credential"`
+	ShortCode         string `mapstructure:"short_code"`
+}
+type Payee struct {
+	IdentifierType  int    `mapstructure:"identifier_type"`
+	IdentifierValue string `mapstructure:"identifier_value"`
+}
+type DDMUrl struct {
+	InitTransResultURL string `mapstructure:"result_url"`
+	QueryResultURL     string `mapstructure:"result_url"`
+	CancelResultURL    string `mapstructure:"result_url"`
+	CreateResultURL    string `mapstructure:"result_url"`
+	DDMURL             string `mapstructure:"url"`
+	DDMHost            string `mapstructure:"host"`
+}
+
+/*
+****************************************************************************************************************************************************************
+CreatDDM Models
+****************************************************************************************************************************************************************
+*/
+
+const createDDM = `
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:api="http://cps.huawei.com/cpsinterface/api_requestmgr" xmlns:req="http://cps.huawei.com/cpsinterface/request" xmlns:com="http://cps.huawei.com/cpsinterface/common">
+    <soapenv:Header />
+    <soapenv:Body>
+        <api:Request>
+            <req:Header>
+                <req:Version>1.0</req:Version>
+                <req:CommandID>CreateDirectDebitMandateByCustomer</req:CommandID>
+                <req:OriginatorConversationID>%s</req:OriginatorConversationID>
+                <req:ConversationID>AG_%s</req:ConversationID>
+                <req:Caller>
+                    <req:CallerType>%s</req:CallerType>
+                    <req:ThirdPartyID>%s</req:ThirdPartyID>
+                    <req:Password>%s</req:Password>
+                    <req:ResultURL>%s</req:ResultURL>
+                </req:Caller>
+                <req:KeyOwner>1</req:KeyOwner>
+                <req:Timestamp>%s</req:Timestamp>
+            </req:Header>
+            <req:Body>
+                <req:Identity>
+                    <req:Initiator>
+                        <req:IdentifierType>%s</req:IdentifierType>
+                        <req:Identifier>%s</req:Identifier>
+                        <req:SecurityCredential>%s</req:SecurityCredential>
+                    </req:Initiator>
+                    <req:ReceiverParty>
+                        <req:IdentifierType>1</req:IdentifierType>
+                        <req:Identifier>%s</req:Identifier>
+                    </req:ReceiverParty>
+                </req:Identity>
+                <req:CreateDirectDebitMandateByPayerRequest>
+                    <req:Payee>
+                        <com:IdentifierType>%s</com:IdentifierType>
+                        <com:IdentifierValue>%s</com:IdentifierValue>
+                    </req:Payee>
+                   %s
+                </req:CreateDirectDebitMandateByPayerRequest>
+            </req:Body>
+        </api:Request>
+    </soapenv:Body>
+</soapenv:Envelope>`
+
+const createDDMDebitInfo = `
+<req:DirectDebitMandateInfo>
+    <com:PayerReferenceNumber>%s</com:PayerReferenceNumber>
+    <com:AgreedTC>1</com:AgreedTC>
+    <com:FirstPaymentDate>%s</com:FirstPaymentDate>
+    <com:Frequency>%s</com:Frequency>
+    %s
+    <com:ExpiryDate>%s</com:ExpiryDate>
+</req:DirectDebitMandateInfo>
+`
+
+const createDDMDayRange = `
+<com:StartRangeOfDays>1</com:StartRangeOfDays>
+<com:EndRangeOfDays>31</com:EndRangeOfDays>
+`
+
+// Model for Telebir Create Mandate subscription step
+type CreateDDMRequest struct {
+	// unique identifier for the mandate request
+	ID            uuid.UUID `json:"id"`
+	TimeStamp     string    `json:"time_stamp"`
+	ReceiverParty string    `json:"receiver_party"`
+	// payer information like customer ID
+	PayerReferenceNumber string `json:"payer_reference_number"`
+	FirstPaymentDate     string `json:"first_payment_date"`
+	Frequency            string `json:"frequency"`
+	ExpiredDate          string `json:"expired_date"`
+}
+
+func (c *CreateDDMRequest) String(T *TelebirrConfig) string {
+	var ddmInfo string
+	caller := T.Caller
+	spInitiator := T.SPInitiator
+	payee := T.Payee
+	resultURL := fmt.Sprintf(T.DDMUrl.DDMHost+T.DDMUrl.CreateResultURL, c.ID.String())
+
+	switch c.Frequency {
+	case "04", "05", "06":
+		ddmInfo = fmt.Sprintf(createDDMDebitInfo, c.PayerReferenceNumber, c.FirstPaymentDate, c.Frequency, createDDMDayRange, c.ExpiredDate)
+	default:
+		ddmInfo = fmt.Sprintf(createDDMDebitInfo, c.PayerReferenceNumber, c.FirstPaymentDate, c.Frequency, "", c.ExpiredDate)
+	}
+
+	return fmt.Sprintf(createDDM,
+		c.ID,
+		constant.DateString(time.Now()),
+		tostr(caller.CallerType),
+		caller.ThirdPartyID,
+		caller.Password,
+		resultURL,
+		c.TimeStamp,
+		tostr(spInitiator.IdentifierType),
+		spInitiator.Identifier,
+		spInitiator.SecurityCredentia,
+		c.ReceiverParty,
+		tostr(payee.IdentifierType),
+		payee.IdentifierValue,
+		ddmInfo,
+	)
+}
+func tostr(n int) string {
+	return strconv.Itoa(n)
+}
+
+type DDMCreateResponse struct {
+	XMLName xml.Name   `xml:"Envelope"`
+	Text    string     `xml:",chardata"`
+	Soapenv string     `xml:"soapenv,attr"`
+	Body    *CreateDDM `xml:"Body"`
+}
+
+type CreateDDM struct {
+	Text     string             `xml:",chardata"`
+	Response *CreateDDMResponse `xml:"Response"`
+	Result   *CreateDDMResult   `xml:"Result"`
+}
+
+type CreateDDMResponse struct {
+	Text   string             `xml:",chardata"`
+	Api    string             `xml:"api,attr"`
+	Res    string             `xml:"res,attr"`
+	Header *DDMResponseHeader `xml:"Header"`
+	Body   *DDMResponseBody   `xml:"Body"`
+}
+
+type CreateDDMResult struct {
+	Text   string               `xml:",chardata"`
+	Api    string               `xml:"api,attr"`
+	Res    string               `xml:"res,attr"`
+	Header *DDMResponseHeader   `xml:"Header"`
+	Body   *CreateDDMResultBody `xml:"Body"`
+}
+type CreateDDMResultBody struct {
+	Text       string `xml:",chardata"`
+	ResultType string `xml:"ResultType"`
+	ResultCode string `xml:"ResultCode"`
+	ResultDesc string `xml:"ResultDesc"`
+}
+type DDMResponseHeader struct {
+	Text                     string `xml:",chardata"`
+	Version                  string `xml:"Version"`
+	OriginatorConversationID string `xml:"OriginatorConversationID"`
+	ConversationID           string `xml:"ConversationID"`
+}
+type DDMResponseBody struct {
+	Text          string `xml:",chardata"`
+	ResponseCode  string `xml:"ResponseCode"`
+	ResponseDesc  string `xml:"ResponseDesc"`
+	ServiceStatus string `xml:"ServiceStatus"`
+}
+
+/*
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+INIT Telebirr Subscription Transaction model
+****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+*/
+
+const InitTrans = `
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:api="http://cps.huawei.com/cpsinterface/api_requestmgr" xmlns:req="http://cps.huawei.com/cpsinterface/request" xmlns:com="http://cps.huawei.com/cpsinterface/common">
+<soapenv:Header/>
+<soapenv:Body>
+	<api:Request>
+		<req:Header>
+			<req:Version>1.0</req:Version>
+			<req:CommandID>InitTrans_Initiate Direct Debit Transaction</req:CommandID>
+			<req:OriginatorConversationID>%s</req:OriginatorConversationID>
+			<req:Caller>
+				<req:CallerType>%s</req:CallerType>
+				<req:ThirdPartyID>%s</req:ThirdPartyID>
+				<req:Password>%s</req:Password>
+				<req:ResultURL>%s</req:ResultURL>
+			</req:Caller>
+			<req:KeyOwner>1</req:KeyOwner>
+			<req:Timestamp>%s</req:Timestamp>
+		</req:Header>
+		<req:Body>
+			<req:Identity>
+				<req:Initiator>
+					<req:IdentifierType>%s</req:IdentifierType>
+					<req:Identifier>%s</req:Identifier>
+					<req:SecurityCredential>%s</req:SecurityCredential>
+					<req:ShortCode>%s</req:ShortCode>
+				</req:Initiator>
+				<req:ReceiverParty>
+					<req:IdentifierType>53</req:IdentifierType>
+					<req:Identifier>%s</req:Identifier>
+				</req:ReceiverParty>
+			</req:Identity>
+			<req:TransactionRequest>
+				<req:Parameters>
+					<req:Parameter>
+						<com:Key>Amount</com:Key>
+						<com:Value>%s</com:Value>
+					</req:Parameter>
+					<req:Parameter>
+						<com:Key>Currency</com:Key>
+						<com:Value>ETB</com:Value>
+					</req:Parameter>
+				</req:Parameters>
+			</req:TransactionRequest>
+			<req:Remark>%s</req:Remark>
+		</req:Body>
+	</api:Request>
+</soapenv:Body>
+</soapenv:Envelope>
+`
+
+type DDMInitTransDDMRequest struct {
+	ID         uuid.UUID       `json:"id"`
+	PayerRefNo string          `json:"payer_ref_no"`
+	Amount     decimal.Decimal `json:"amount"`
+	Remark     string          `json:"remark"`
+}
+
+func (it *DDMInitTransDDMRequest) String(T *TelebirrConfig) string {
+
+	caller := T.Caller
+	opInitiator := T.OpInitiator
+	resultURL := fmt.Sprintf(T.DDMUrl.DDMHost+T.DDMUrl.InitTransResultURL, it.ID.String())
+	return fmt.Sprintf(InitTrans,
+		it.ID.String(),
+		tostr(caller.CallerType),
+		caller.ThirdPartyID,
+		caller.Password,
+		resultURL,
+		constant.DateString(time.Now())[:8],
+		tostr(opInitiator.IdentifierType),
+		opInitiator.Identifier,
+		opInitiator.SecurityCredentia,
+		opInitiator.ShortCode,
+		it.PayerRefNo,
+		it.Amount.String(),
+		it.Remark,
+	)
+}
+
+// INIT Transaction Response Object
+type DDMInitTransactionResponse struct {
+	XMLName xml.Name         `xml:"Envelope"`
+	Text    string           `xml:",chardata"`
+	Soapenv string           `xml:"soapenv,attr"`
+	Body    *InitTransaction `xml:"Body"`
+}
+type InitTransaction struct {
+	Text     string                   `xml:",chardata"`
+	Response *InitTransactionResponse `xml:"Response"`
+	Result   *InitTransactionResult   `xml:"Result"`
+}
+
+type InitTransactionResponse struct {
+	Text   string             `xml:",chardata"`
+	Api    string             `xml:"api,attr"`
+	Res    string             `xml:"res,attr"`
+	Header *DDMResponseHeader `xml:"Header"`
+	Body   *DDMResponseBody   `xml:"Body"`
+}
+
+type InitTransactionResult struct {
+	Text   string                     `xml:",chardata"`
+	Api    string                     `xml:"api,attr"`
+	Res    string                     `xml:"res,attr"`
+	Com    string                     `xml:"com,attr"`
+	Header *DDMResponseHeader         `xml:"Header"`
+	Body   *InitTransactionResultBody `xml:"Body"`
+}
+type InitTransactionResultBody struct {
+	Text              string                   `xml:",chardata"`
+	ResultType        string                   `xml:"ResultType"`
+	ResultCode        string                   `xml:"ResultCode"`
+	ResultDesc        string                   `xml:"ResultDesc"`
+	TransactionResult *InitTransactionResultTR `xml:"TransactionResult"`
+}
+type InitTransactionResultTR struct {
+	Text             string                           `xml:",chardata"`
+	TransactionID    string                           `xml:"TransactionID"`
+	ResultParameters *InitTransactionResultParameters `xml:"ResultParameters"`
+}
+type InitTransactionResultParameters struct {
+	Text            string                           `xml:",chardata"`
+	ResultParameter []InitTransactionResultParameter `xml:"ResultParameter"`
+}
+type InitTransactionResultParameter struct {
+	Text  string `xml:",chardata"`
+	Key   string `xml:"Key"`
+	Value string `xml:"Value"`
+}
+
+/*
+****************************************************************************************************************************************************************
+Telebirr Cancell Subscribtion Models
+****************************************************************************************************************************************************************
+*/
+
+const cancelDDM = `
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:api="http://cps.huawei.com/cpsinterface/api_requestmgr" xmlns:req="http://cps.huawei.com/cpsinterface/request" xmlns:com="http://cps.huawei.com/cpsinterface/common">
+    <soapenv:Header />
+    <soapenv:Body>
+        <api:Request>
+            <req:Header>
+                <req:Version>1.0</req:Version>
+                <req:CommandID>CancelCustomerDirectDebitMandateByPayer</req:CommandID>
+                <req:OriginatorConversationID>%s</req:OriginatorConversationID>
+                <req:Caller>
+                    <req:CallerType>%s</req:CallerType>
+                    <req:ThirdPartyID>%s</req:ThirdPartyID>
+                    <req:Password>%s</req:Password>
+                    <req:ResultURL>%s</req:ResultURL>
+                </req:Caller>
+                <req:KeyOwner>1</req:KeyOwner>
+                <req:Timestamp>%s</req:Timestamp>
+            </req:Header>
+            <req:Body>
+                <req:Identity>
+                    <req:Initiator>
+                        <req:IdentifierType>%s</req:IdentifierType>
+                        <req:Identifier>%s</req:Identifier>
+                        <req:SecurityCredential>%s</req:SecurityCredential>
+                    </req:Initiator>
+                    <req:ReceiverParty>
+                        <req:IdentifierType>1</req:IdentifierType>
+                        <req:Identifier>%s</req:Identifier>
+                    </req:ReceiverParty>
+                </req:Identity>
+                <req:CancelDirectDebitMandateByPayerRequest>
+                <req:MandateID>%s</req:MandateID>
+                </req:CancelDirectDebitMandateByPayerRequest>
+            </req:Body>
+        </api:Request>
+    </soapenv:Body>
+</soapenv:Envelope>`
+
+// models for Cancel User Subscription Request
+type CancelDDMRequest struct {
+	ID            uuid.UUID `json:"id"`
+	ReceiverParty string    `json:"receiver_party"`
+	MandateID     string    `json:"mandate_id"`
+}
+
+func (c *CancelDDMRequest) String(T *TelebirrConfig) string {
+	caller := T.Caller
+	spInitiator := T.SPInitiator
+	resultURL := fmt.Sprintf(T.DDMUrl.DDMHost+T.DDMUrl.CancelResultURL, c.ID.String())
+	return fmt.Sprintf(cancelDDM,
+		c.ID.String(),
+		tostr(caller.CallerType),
+		caller.ThirdPartyID,
+		caller.Password,
+		resultURL,
+		constant.DateString(time.Now()),
+		tostr(spInitiator.IdentifierType),
+		spInitiator.Identifier,
+		spInitiator.SecurityCredentia,
+		c.ReceiverParty,
+		c.MandateID,
+	)
+}
+
+type DDMCancelResponse struct {
+	XMLName xml.Name       `xml:"Envelope"`
+	Text    string         `xml:",chardata"`
+	Soapenv string         `xml:"soapenv,attr"`
+	Body    *DDMCancelBody `xml:"Body"`
+}
+
+type DDMCancelBody struct {
+	Text     string           `xml:",chardata"`
+	Response *CancelResponse  `xml:"Response"`
+	Result   *DDMCancelResult `xml:"Result"`
+}
+
+type CancelResponse struct {
+	Text   string             `xml:",chardata"`
+	Api    string             `xml:"api,attr"`
+	Res    string             `xml:"res,attr"`
+	Header *DDMResponseHeader `xml:"Header"`
+	Body   *DDMResponseBody   `xml:"Body"`
+}
+
+type DDMCancelResult struct {
+	Text   string               `xml:",chardata"`
+	Api    string               `xml:"api,attr"`
+	Res    string               `xml:"res,attr"`
+	Header *DDMResponseHeader   `xml:"Header"`
+	Body   *DDMCancelResultBody `xml:"Body"`
+}
+
+type DDMCancelResultBody struct {
+	Text       string `xml:",chardata"`
+	ResultType string `xml:"ResultType"`
+	ResultCode string `xml:"ResultCode"`
+	ResultDesc string `xml:"ResultDesc"`
+}
+
+/*
+********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+Telebirr Query Subscription Models
+*********************************************************************************************************************************************************************************************************
+*/
+
+const queryDDM = ` <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:api="http://cps.huawei.com/cpsinterface/api_requestmgr" xmlns:req="http://cps.huawei.com/cpsinterface/request" xmlns:com="http://cps.huawei.com/cpsinterface/common">
+<soapenv:Header/>
+<soapenv:Body>
+  <api:Request>
+	<req:Header>
+	  <req:Version>1.0</req:Version>
+	  <req:CommandID>QueryDirectDebitMandateByPayer</req:CommandID>
+	  <req:OriginatorConversationID>%s</req:OriginatorConversationID>
+	  <req:ConversationID>AG_%s</req:ConversationID>
+	  <req:Caller>
+	  <req:CallerType>%s</req:CallerType>
+	  <req:ThirdPartyID>%s</req:ThirdPartyID>
+	  <req:Password>%s</req:Password>
+	  <req:ResultURL>%s</req:ResultURL>
+	</req:Caller>
+	  <req:KeyOwner>1</req:KeyOwner>
+	  <req:Timestamp>%s</req:Timestamp>
+	</req:Header>
+	<req:Body>
+	  <req:Identity>
+	  <req:Initiator>
+	  <req:IdentifierType>%s</req:IdentifierType>
+	  <req:Identifier>%s</req:Identifier>
+	  <req:SecurityCredential>%s</req:SecurityCredential>
+	  <req:ShortCode>%s</req:ShortCode>
+	 </req:Initiator>
+		<req:ReceiverParty>
+		  <req:IdentifierType>1</req:IdentifierType>
+		  <req:Identifier>%s</req:Identifier>
+		</req:ReceiverParty>
+	  </req:Identity>
+	  <req:QueryDirectDebitMandateByPayerRequest>
+		<req:MandateStatus>03</req:MandateStatus>
+		<req:MandateStatus>01</req:MandateStatus>
+	  </req:QueryDirectDebitMandateByPayerRequest>
+	</req:Body>
+  </api:Request>
+</soapenv:Body>
+</soapenv:Envelope>
+`
+
+type QueryDDMRequest struct {
+	ID            uuid.UUID `json:"id"`
+	ReceiverParty string    `json:"receiver_party"`
+}
+
+func (q *QueryDDMRequest) String(T *TelebirrConfig) string {
+
+	caller := T.Caller
+	opInitiator := T.OpInitiator
+	resultURL := fmt.Sprintf(T.DDMUrl.DDMHost+T.DDMUrl.QueryResultURL, q.ID.String())
+	return fmt.Sprintf(queryDDM,
+		q.ID.String(),
+		constant.DateString(time.Now())[:8],
+		tostr(caller.CallerType),
+		caller.ThirdPartyID,
+		caller.Password,
+		resultURL,
+		constant.DateString(time.Now()),
+		tostr(opInitiator.IdentifierType),
+		opInitiator.Identifier,
+		opInitiator.SecurityCredentia,
+		opInitiator.ShortCode,
+		q.ReceiverParty,
+	)
+}
+
+type DDMQueryResponse struct {
+	XMLName xml.Name  `xml:"Envelope"`
+	Text    string    `xml:",chardata"`
+	Soapenv string    `xml:"soapenv,attr"`
+	Body    *DDMQuery `xml:"Body"`
+}
+
+type DDMQuery struct {
+	Text     string          `xml:",chardata"`
+	Response *QueryResponse  `xml:"Response"`
+	Result   *DDMQueryResult `xml:"Result"`
+}
+
+type QueryResponse struct {
+	Text   string             `xml:",chardata"`
+	Api    string             `xml:"api,attr"`
+	Res    string             `xml:"res,attr"`
+	Header *DDMResponseHeader `xml:"Header"`
+	Body   *DDMResponseBody   `xml:"Body"`
+}
+
+type DDMQueryResult struct {
+	Text   string              `xml:",chardata"`
+	Api    string              `xml:"api,attr"`
+	Res    string              `xml:"res,attr"`
+	Com    string              `xml:"com,attr"`
+	Header *DDMResponseHeader  `xml:"Header"`
+	Body   *DDMQueryResultBody `xml:"Body"`
+}
+
+type DDMQueryResultBody struct {
+	Text                          string                     `xml:",chardata"`
+	ResultType                    string                     `xml:"ResultType"`
+	ResultCode                    string                     `xml:"ResultCode"`
+	ResultDesc                    string                     `xml:"ResultDesc"`
+	QueryDirectDebitMandateResult *DDMQueryResultBodyDDMInfo `xml:"QueryDirectDebitMandateResult"`
+}
+
+type DDMQueryResultBodyDDMInfo struct {
+	Text                   string                   `xml:",chardata"`
+	DirectDebitMandateInfo []DDMDirectDebitMandates `xml:"DirectDebitMandateInfo"`
+}
+type DDMDirectDebitMandates struct {
+	Text                   string              `xml:",chardata"`
+	PayeeName              string              `xml:"PayeeName"`
+	PayerName              string              `xml:"PayerName"`
+	DirectDebitMandateInfo *DirectDebitMandate `xml:"DirectDebitMandateInfo"`
+}
+
+type DirectDebitMandate struct {
+	Text                 string `xml:",chardata"`
+	PayerReferenceNumber string `xml:"PayerReferenceNumber"`
+	AgreedTC             string `xml:"AgreedTC"`
+	PayeeAccountName     string `xml:"PayeeAccountName"`
+	PayerAccountName     string `xml:"PayerAccountName"`
+	FirstPaymentDate     string `xml:"FirstPaymentDate"`
+	Frequency            string `xml:"Frequency"`
+	StartRangeOfDays     string `xml:"StartRangeOfDays"`
+	EndRangeOfDays       string `xml:"EndRangeOfDays"`
+	MandateID            string `xml:"MandateID"`
+	ExpiryDate           string `xml:"ExpiryDate"`
+}

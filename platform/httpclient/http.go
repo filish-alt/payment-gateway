@@ -8,7 +8,9 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net"
 	"net/http"
+	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/platform"
 )
 
@@ -16,9 +18,23 @@ type client struct {
 	client *http.Client
 }
 
-func INIT(clinet *http.Client) platform.HttpClient {
+func INIT(clientconfig dto.HttpTransport) platform.HttpClient {
 	return &client{
-		client: clinet,
+		client: &http.Client{
+			Transport: &http.Transport{
+				// Set the maximum idle connections in the pool
+				MaxIdleConns: clientconfig.MaxIdleConns,
+				// Set the maximum idle connections per host
+				MaxIdleConnsPerHost: clientconfig.MaxIdleConnsPerHost,
+				// Set the maximum time to wait for a connection to be established
+				DialContext: (&net.Dialer{
+					Timeout:   clientconfig.DialTimeout,
+					KeepAlive: clientconfig.DialKeepAlive,
+				}).DialContext,
+			},
+			// Timeout specifies a time limit for requests made by this Client.
+			Timeout: clientconfig.TimeOut,
+		},
 	}
 }
 func (c *client) DoRequest(
@@ -57,9 +73,8 @@ func (c *client) DoRequest(
 	if len(req.Header["Content-Type"]) < 1 {
 		req.Header.Set("Content-Type", "application/json")
 	}
-	client := &http.Client{}
 	// Send the request and get the response
-	resp, err := client.Do(req)
+	resp, err := c.client.Do(req)
 	if err != nil {
 		return err
 	}
