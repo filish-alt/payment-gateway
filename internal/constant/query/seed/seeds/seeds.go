@@ -34,12 +34,10 @@ func All() []seed.Seed {
 					TINNumber:       "ride.jpg",
 					Secret:          "12345",
 					Logo:            "ride.jpg",
-					UnitAmount:      decimal.NewFromInt(100),
 					Recurring:       "YES",
 					Detail:          "test merchant",
 					ReturnURL:       "ride.com",
 					CallbackURL:     "ride.com",
-					Commission:      "10 percent",
 					Status:          dto.StatusActive,
 				})
 
