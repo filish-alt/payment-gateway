@@ -29,5 +29,4 @@ type Price struct {
 	RecurringCycle int64           `json:"recurring_cycle"`
 	CreatedAt      time.Time       `json:"created_at"`
 	UpdatedAt      time.Time       `json:"updated_at"`
-	DeletedAt      time.Time       `json:"deleted_at"`
 }
