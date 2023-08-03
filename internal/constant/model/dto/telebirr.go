@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"time"
 
+	validation "github.com/go-ozzo/ozzo-validation"
+	"github.com/go-ozzo/ozzo-validation/is"
 	"github.com/gofrs/uuid"
 	"github.com/shopspring/decimal"
 )
@@ -133,6 +135,17 @@ type CreateDDMRequest struct {
 	ExpiredDate          string `json:"expired_date"`
 }
 
+func (c *CreateDDMRequest) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.ID, validation.Required, is.UUID.Error("ID Must be type of a valid UUID")),
+		validation.Field(&c.TimeStamp, validation.Required),
+		validation.Field(&c.ReceiverParty, validation.Required),
+		validation.Field(&c.PayerReferenceNumber, validation.Required),
+		validation.Field(&c.FirstPaymentDate, validation.Required),
+		validation.Field(&c.Frequency, validation.Required),
+		validation.Field(&c.ExpiredDate, validation.Required),
+	)
+}
 func (c *CreateDDMRequest) String(T *TelebirrConfig) string {
 	var ddmInfo string
 	caller := T.Caller
@@ -278,6 +291,13 @@ type DDMInitTransDDMRequest struct {
 	Remark     string          `json:"remark"`
 }
 
+func (c *DDMInitTransDDMRequest) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.ID, validation.Required, is.UUID.Error("ID Must be type of a valid UUID")),
+		validation.Field(&c.PayerRefNo, validation.Required),
+		validation.Field(&c.Amount, validation.Required),
+	)
+}
 func (it *DDMInitTransDDMRequest) String(T *TelebirrConfig) string {
 
 	caller := T.Caller
@@ -402,6 +422,13 @@ type CancelDDMRequest struct {
 	MandateID     string    `json:"mandate_id"`
 }
 
+func (c *CancelDDMRequest) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.ID, validation.Required, is.UUID.Error("ID Must be type of a valid UUID")),
+		validation.Field(&c.ReceiverParty, validation.Required),
+		validation.Field(&c.MandateID, validation.Required),
+	)
+}
 func (c *CancelDDMRequest) String(T *TelebirrConfig) string {
 	caller := T.Caller
 	spInitiator := T.SPInitiator
@@ -509,6 +536,12 @@ type QueryDDMRequest struct {
 	ReceiverParty string    `json:"receiver_party"`
 }
 
+func (c *QueryDDMRequest) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.ID, validation.Required, is.UUID.Error("ID Must be type of a valid UUID")),
+		validation.Field(&c.ReceiverParty, validation.Required),
+	)
+}
 func (q *QueryDDMRequest) String(T *TelebirrConfig) string {
 
 	caller := T.Caller

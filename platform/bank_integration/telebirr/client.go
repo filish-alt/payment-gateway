@@ -25,6 +25,14 @@ func INIT(httpclient platform.HttpClient, errorsp platform.Errors, paymentConfig
 	}
 }
 func (T *TeleBirr) CreateDDM(ctx context.Context, createReq dto.CreateDDMRequest) (*dto.CreateDDMResponse, error) {
+	if err := createReq.Validate(); err != nil {
+		return nil, T.errorsp.WrapError(ctx, T.log, dto.ErrorParams{
+			Error:    err,
+			Msg:      "All fields are required",
+			ErrType:  dto.ErrTelebirrInvalidRequest,
+			LogLevel: dto.ERROR,
+		})
+	}
 	payload := bytes.NewBuffer([]byte(createReq.String(T.paymentConfig)))
 	createDDMRes := &dto.DDMCreateResponse{}
 	if err := T.httpclient.DoRequest(
@@ -49,6 +57,14 @@ func (T *TeleBirr) CreateDDM(ctx context.Context, createReq dto.CreateDDMRequest
 }
 
 func (T *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans dto.DDMInitTransDDMRequest) (*dto.InitTransactionResponse, error) {
+	if err := initTrans.Validate(); err != nil {
+		return nil, T.errorsp.WrapError(ctx, T.log, dto.ErrorParams{
+			Error:    err,
+			Msg:      "All fields are required",
+			ErrType:  dto.ErrTelebirrInvalidRequest,
+			LogLevel: dto.ERROR,
+		})
+	}
 	payload := bytes.NewBuffer([]byte(initTrans.String(T.paymentConfig)))
 	initTransRes := &dto.DDMInitTransactionResponse{}
 
@@ -75,6 +91,14 @@ func (T *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans dto.DDMIni
 }
 
 func (T *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq dto.CancelDDMRequest) (*dto.CancelResponse, error) {
+	if err := cancelReq.Validate(); err != nil {
+		return nil, T.errorsp.WrapError(ctx, T.log, dto.ErrorParams{
+			Error:    err,
+			Msg:      "All fields are required",
+			ErrType:  dto.ErrTelebirrInvalidRequest,
+			LogLevel: dto.ERROR,
+		})
+	}
 	payload := bytes.NewBuffer([]byte(cancelReq.String(T.paymentConfig)))
 	res := &dto.DDMCancelResponse{}
 	if err := T.httpclient.DoRequest(
@@ -101,6 +125,14 @@ func (T *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq dto.Canc
 }
 
 func (T *TeleBirr) QueryDDMSubscription(ctx context.Context, query dto.QueryDDMRequest) (*dto.QueryResponse, error) {
+	if err := query.Validate(); err != nil {
+		return nil, T.errorsp.WrapError(ctx, T.log, dto.ErrorParams{
+			Error:    err,
+			Msg:      "All fields are required",
+			ErrType:  dto.ErrTelebirrInvalidRequest,
+			LogLevel: dto.ERROR,
+		})
+	}
 	payload := bytes.NewBuffer([]byte(query.String(T.paymentConfig)))
 	res := &dto.DDMQueryResponse{}
 	if err := T.httpclient.DoRequest(
