@@ -8,6 +8,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
@@ -24,14 +25,26 @@ WITH inserted AS (
 )
 SELECT
   inserted.id, inserted.customer_id, inserted.price_id, inserted.payment_method_id, inserted.status, inserted.last_paid, inserted.next_payment_expected, inserted.total_cycles_paid, inserted.remark, inserted.processor_initiated, inserted.trial_start, inserted.trial_end, inserted.current_period_start, inserted.current_period_end, inserted.cancelled_at, inserted.cancel_at_period_end, inserted.require_payment_initiation, inserted.created_at, inserted.updated_at, inserted.deleted_at,
+  customers.id AS customer_id,
   customers.full_name AS customer_full_name,
-  customers.business_id AS business_id,
+  customers.merchant_id AS merchant_id,
   customers.phone_number AS customer_phone,
   customers.email AS customer_email,
+  customers.status AS customer_status,
+  customers.created_at AS customer_created_at,
+  customers.updated_at AS customer_updated_at,
+  prices.id AS price_id,
   prices.name AS price_name,
+  prices.currency_id AS price_currency_id,
   prices.amount AS price_amount,
-  prices.product_id AS product_id,
-  prices.description AS price_description
+  prices.expiration AS price_expiration,
+  prices.status AS price_status,
+  prices.frequency AS price_frequency,
+  prices.recurring_cycle AS price_recurring_cycle,
+  prices.product_id AS price_product_id,
+  prices.description AS price_description,
+  prices.created_at AS price_created_at,
+  prices.updated_at AS price_updated_at
 FROM
   inserted
   JOIN customers ON inserted.customer_id = customers.id
@@ -47,7 +60,7 @@ type CreateUserSubscriptionRow struct {
 	ID                       uuid.UUID
 	CustomerID               uuid.UUID
 	PriceID                  uuid.UUID
-	PaymentMethodID          uuid.UUID
+	PaymentMethodID          uuid.NullUUID
 	Status                   NullSubscriptionStatus
 	LastPaid                 sql.NullTime
 	NextPaymentExpected      sql.NullTime
@@ -64,14 +77,26 @@ type CreateUserSubscriptionRow struct {
 	CreatedAt                sql.NullTime
 	UpdatedAt                sql.NullTime
 	DeletedAt                sql.NullTime
+	CustomerID_2             uuid.UUID
 	CustomerFullName         string
-	BusinessID               uuid.UUID
-	CustomerPhone            sql.NullString
+	MerchantID               uuid.UUID
+	CustomerPhone            string
 	CustomerEmail            sql.NullString
+	CustomerStatus           Status
+	CustomerCreatedAt        time.Time
+	CustomerUpdatedAt        time.Time
+	PriceID_2                uuid.UUID
 	PriceName                string
+	PriceCurrencyID          uuid.UUID
 	PriceAmount              decimal.NullDecimal
-	ProductID                uuid.NullUUID
+	PriceExpiration          sql.NullTime
+	PriceStatus              Status
+	PriceFrequency           Frequency
+	PriceRecurringCycle      sql.NullInt64
+	PriceProductID           uuid.UUID
 	PriceDescription         sql.NullString
+	PriceCreatedAt           time.Time
+	PriceUpdatedAt           time.Time
 }
 
 func (q *Queries) CreateUserSubscription(ctx context.Context, arg CreateUserSubscriptionParams) (CreateUserSubscriptionRow, error) {
@@ -98,14 +123,26 @@ func (q *Queries) CreateUserSubscription(ctx context.Context, arg CreateUserSubs
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.CustomerID_2,
 		&i.CustomerFullName,
-		&i.BusinessID,
+		&i.MerchantID,
 		&i.CustomerPhone,
 		&i.CustomerEmail,
+		&i.CustomerStatus,
+		&i.CustomerCreatedAt,
+		&i.CustomerUpdatedAt,
+		&i.PriceID_2,
 		&i.PriceName,
+		&i.PriceCurrencyID,
 		&i.PriceAmount,
-		&i.ProductID,
+		&i.PriceExpiration,
+		&i.PriceStatus,
+		&i.PriceFrequency,
+		&i.PriceRecurringCycle,
+		&i.PriceProductID,
 		&i.PriceDescription,
+		&i.PriceCreatedAt,
+		&i.PriceUpdatedAt,
 	)
 	return i, err
 }

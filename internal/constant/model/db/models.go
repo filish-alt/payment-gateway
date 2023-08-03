@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"database/sql/driver"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgtype"
@@ -275,29 +276,116 @@ func (ns NullSubscriptionStatus) Value() (driver.Value, error) {
 	return ns.SubscriptionStatus, nil
 }
 
+type UpgradePolicy string
+
+const (
+	UpgradePolicyCANCELED  UpgradePolicy = "CANCELED"
+	UpgradePolicyOVERWRITE UpgradePolicy = "OVERWRITE"
+	UpgradePolicyADDED     UpgradePolicy = "ADDED"
+)
+
+func (e *UpgradePolicy) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = UpgradePolicy(s)
+	case string:
+		*e = UpgradePolicy(s)
+	default:
+		return fmt.Errorf("unsupported scan type for UpgradePolicy: %T", src)
+	}
+	return nil
+}
+
+type NullUpgradePolicy struct {
+	UpgradePolicy UpgradePolicy
+	Valid         bool // Valid is true if UpgradePolicy is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullUpgradePolicy) Scan(value interface{}) error {
+	if value == nil {
+		ns.UpgradePolicy, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.UpgradePolicy.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullUpgradePolicy) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return ns.UpgradePolicy, nil
+}
+
 type Branch struct {
 	ID                 uuid.UUID
-	BusinessID         uuid.UUID
+	MerchantID         uuid.UUID
 	MerchantBranchCode string
 	Name               sql.NullString
 	Phone              sql.NullString
 	Address            sql.NullString
-	Status             NullStatus
+	Status             Status
 	Email              sql.NullString
 	Website            sql.NullString
-	IsDefault          NullStatusBool
-	CreatedAt          sql.NullTime
-	UpdatedAt          sql.NullTime
+	IsDefault          StatusBool
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
 	DeletedAt          sql.NullTime
 }
 
-type Business struct {
+type CallBack struct {
+	ID              uuid.UUID
+	Trials          int64
+	Status          CallBackStatuses
+	Url             sql.NullString
+	CallBackAction  sql.NullString
+	PaymentIntentID uuid.UUID
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	DeletedAt       sql.NullTime
+}
+
+type CallBackStatus struct {
+	ID         uuid.UUID
+	Error      sql.NullString
+	Status     StatusBool
+	CallBackID uuid.UUID
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+	DeletedAt  sql.NullTime
+}
+
+type Currency struct {
+	ID        uuid.UUID
+	Name      string
+	Code      string
+	Status    Status
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	DeletedAt sql.NullTime
+}
+
+type Customer struct {
+	ID          uuid.UUID
+	MerchantID  uuid.UUID
+	FullName    string
+	PhoneNumber string
+	Email       sql.NullString
+	Status      Status
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	DeletedAt   sql.NullTime
+}
+
+type Merchant struct {
 	ID              uuid.UUID
 	Name            string
 	Email           string
 	PhoneNumber     string
 	Address         string
-	BusinessName    sql.NullString
+	MerchantName    sql.NullString
 	LicenseDocument sql.NullString
 	LicenseNumber   sql.NullString
 	TinNumber       sql.NullString
@@ -307,119 +395,75 @@ type Business struct {
 	Detail          sql.NullString
 	ReturnUrl       sql.NullString
 	CallBackUrl     sql.NullString
-	Status          NullStatus
-	CreatedAt       sql.NullTime
-	UpdatedAt       sql.NullTime
+	Status          Status
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
 	DeletedAt       sql.NullTime
 }
 
-type BusinessBankAccount struct {
+type MerchantBankAccount struct {
 	ID            uuid.UUID
-	BusinessID    uuid.UUID
-	AccountNumber sql.NullString
-	Status        NullStatus
-	BankID        uuid.NullUUID
-	CreatedAt     sql.NullTime
-	UpdatedAt     sql.NullTime
+	MerchantID    uuid.UUID
+	AccountNumber string
+	Status        Status
+	BankID        uuid.UUID
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
 	DeletedAt     sql.NullTime
-}
-
-type CallBack struct {
-	ID              uuid.UUID
-	Trials          sql.NullInt64
-	Status          NullCallBackStatuses
-	Url             sql.NullString
-	CallBackAction  sql.NullString
-	PaymentIntentID uuid.NullUUID
-	CreatedAt       sql.NullTime
-	UpdatedAt       sql.NullTime
-	DeletedAt       sql.NullTime
-}
-
-type CallBackStatus struct {
-	ID         uuid.UUID
-	Error      sql.NullString
-	Status     NullStatusBool
-	CallBackID uuid.UUID
-	CreatedAt  sql.NullTime
-	UpdatedAt  sql.NullTime
-	DeletedAt  sql.NullTime
-}
-
-type Currency struct {
-	ID        uuid.UUID
-	Name      sql.NullString
-	Code      sql.NullString
-	Status    NullStatus
-	CreatedAt sql.NullTime
-	UpdatedAt sql.NullTime
-	DeletedAt sql.NullTime
-}
-
-type Customer struct {
-	ID          uuid.UUID
-	BusinessID  uuid.UUID
-	FullName    string
-	PhoneNumber sql.NullString
-	Email       sql.NullString
-	Status      NullStatus
-	CreatedAt   sql.NullTime
-	UpdatedAt   sql.NullTime
-	DeletedAt   sql.NullTime
 }
 
 type PaymentIntent struct {
 	ID                  uuid.UUID
 	ThirdPartyPaymentID sql.NullString
 	UserSubscriptionID  uuid.NullUUID
-	PaymentType         sql.NullString
-	Amount              decimal.NullDecimal
+	PaymentType         string
+	Amount              decimal.Decimal
 	StatusCode          sql.NullString
 	ReasonFailed        sql.NullString
-	CurrencyID          uuid.NullUUID
+	CurrencyID          uuid.UUID
 	CallBackUrl         sql.NullString
 	ReturnUrl           sql.NullString
 	BranchID            uuid.NullUUID
 	Description         sql.NullString
 	Extra               pgtype.JSON
-	CustomerPhone       sql.NullString
-	Status              NullPaymentStatus
-	SplitBill           NullStatusBool
+	CustomerPhone       string
+	Status              PaymentStatus
+	SplitBill           StatusBool
 	BillRefNo           sql.NullString
-	CreatedAt           sql.NullTime
-	UpdatedAt           sql.NullTime
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
 	DeletedAt           sql.NullTime
 	ExpireAt            sql.NullTime
 }
 
 type PaymentMethod struct {
 	ID               uuid.UUID
-	Label            sql.NullString
-	Name             sql.NullString
-	Logo             sql.NullString
-	Status           NullStatus
-	WebSupport       NullStatusBool
-	BillSupport      NullStatusBool
-	RecurringSupport NullStatusBool
-	PayoutSupport    NullStatusBool
-	UpdatedAt        sql.NullTime
-	CreatedAt        sql.NullTime
+	Label            string
+	Name             string
+	Logo             string
+	Status           Status
+	WebSupport       StatusBool
+	BillSupport      StatusBool
+	RecurringSupport StatusBool
+	PayoutSupport    StatusBool
+	UpdatedAt        time.Time
+	CreatedAt        time.Time
 	DeletedAt        sql.NullTime
 }
 
 type Price struct {
 	ID             uuid.UUID
 	Name           string
-	ProductID      uuid.NullUUID
-	CurrencyID     uuid.NullUUID
+	ProductID      uuid.UUID
+	CurrencyID     uuid.UUID
 	Description    sql.NullString
 	Amount         decimal.NullDecimal
 	Expiration     sql.NullTime
 	Frequency      Frequency
-	Status         NullStatus
+	Status         Status
 	RecurringCycle sql.NullInt64
-	CreatedAt      sql.NullTime
-	UpdatedAt      sql.NullTime
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
 	DeletedAt      sql.NullTime
 }
 
@@ -427,12 +471,12 @@ type Product struct {
 	ID            uuid.UUID
 	Name          sql.NullString
 	BranchID      uuid.NullUUID
-	BusinessID    uuid.NullUUID
+	MerchantID    uuid.NullUUID
 	Description   sql.NullString
-	UpgradePolicy interface{}
 	Status        StatusBool
-	CreatedAt     sql.NullTime
-	UpdatedAt     sql.NullTime
+	UpgradePolicy UpgradePolicy
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
 	DeletedAt     sql.NullTime
 }
 
@@ -446,21 +490,22 @@ type Transaction struct {
 	ID              uuid.UUID
 	ProviderTransID sql.NullString
 	Amount          string
-	PaymentID       uuid.NullUUID
-	CustomerID      uuid.NullUUID
-	PaymentMethod   uuid.NullUUID
-	TransTime       sql.NullString
-	Status          NullPaymentStatus
-	CreatedAt       sql.NullTime
-	UpdatedAt       sql.NullTime
+	PaymentID       uuid.UUID
+	CustomerID      uuid.UUID
+	PaymentMethod   uuid.UUID
+	TransTime       string
+	Status          PaymentStatus
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
 	DeletedAt       sql.NullTime
 }
 
 type User struct {
 	ID        uuid.UUID
+	Status    Status
 	SsoID     uuid.UUID
-	CreatedAt sql.NullTime
-	UpdatedAt sql.NullTime
+	CreatedAt time.Time
+	UpdatedAt time.Time
 	DeletedAt sql.NullTime
 }
 
@@ -468,7 +513,7 @@ type UserSubscription struct {
 	ID                       uuid.UUID
 	CustomerID               uuid.UUID
 	PriceID                  uuid.UUID
-	PaymentMethodID          uuid.UUID
+	PaymentMethodID          uuid.NullUUID
 	Status                   NullSubscriptionStatus
 	LastPaid                 sql.NullTime
 	NextPaymentExpected      sql.NullTime

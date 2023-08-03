@@ -8,3 +8,9 @@ var (
 )
 
 type ContextKey any
+
+const (
+	Merchant Domain = "merchant"
+	User     Domain = "user"
+	System   Domain = "system"
+)
