@@ -1,0 +1,293 @@
+package createUserSubscription
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/platform/errorsp"
+	"paymentgateway/test"
+	"testing"
+
+	"github.com/cucumber/godog"
+	"github.com/google/uuid"
+	"gitlab.com/2ftimeplc/2fbackend/bdd-testing-framework/src"
+	"gitlab.com/2ftimeplc/2fbackend/bdd-testing-framework/src/seed"
+	"go.uber.org/zap"
+)
+
+type createUserSubscriptionTest struct {
+	test.Instance
+	apiTest   src.ApiTest
+	pgxSeeder seed.DB
+	merchant  dto.Merchant
+	branch    dto.Branch
+	product   dto.Products
+	price     []dto.Price
+	customer  dto.Customer
+	currency  dto.Currency
+	planName  string
+}
+
+func TestCreateUserSubscription(t *testing.T) {
+	p := &createUserSubscriptionTest{}
+	instance, cleanDB := test.Initiate("../../../../")
+	p.Instance = instance
+	p.pgxSeeder = &test.PgxSeeder{
+		DB: p.Conn,
+	}
+	p.apiTest.InitializeServer(p.Server)
+	p.apiTest.RunTest(t, "create user subscription test",
+		&src.TestOptions{
+			Paths: []string{
+				"features/create_user_subscription.feature",
+			},
+		},
+		p.InitializeScenario,
+		func(ctx *godog.TestSuiteContext) {
+			ctx.AfterSuite(func() {
+				if err := cleanDB(); err != nil {
+					t.Error(err)
+				}
+			})
+		})
+
+}
+
+func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(plans *godog.Table) error {
+	body, err := s.apiTest.ReadRows(plans, []src.Type{
+		{
+			Column: "amount",
+			Kind:   src.Number,
+		},
+		{
+			Column: "expiration",
+			Kind:   src.Any,
+		},
+		{
+			Column: "recurring_cycle",
+			Kind:   src.Number,
+		},
+	}, true)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal([]byte(body), &s.price)
+	if err != nil {
+		return err
+	}
+
+	//seed test merchant data
+	s.merchant = dto.Merchant{
+		ID:              uuid.New(),
+		Name:            "Twof Capital",
+		Email:           "test@twofcapital.com",
+		PhoneNumber:     "0988888888",
+		Address:         "Bole, Addis Ababa, Ethiopia",
+		MerchantName:    "test one merchant",
+		LicenseDocument: "testmerchant.jpg",
+		LicenseNumber:   "123456789",
+		TINNumber:       "123456789",
+		Secret:          "test12",
+		Logo:            "test.merchant.jpg",
+		Recurring:       "twofcapital.com",
+		Detail:          "this is test merchant info",
+		ReturnURL:       "https://twofcapital.com",
+		CallbackURL:     "https://twofcapital.com",
+		Status:          dto.StatusActive,
+	}
+
+	err = s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "merchants",
+		PrimaryKeyName: "id",
+		Data:           s.merchant,
+	})
+	if err != nil {
+		s.Logger.Error(context.Background(), "error unable to seed test merchant", zap.Error(err))
+		return err
+	}
+
+	//seed test branch data
+	s.branch = dto.Branch{
+		ID:                 uuid.New(),
+		MerchantID:         s.merchant.ID,
+		MerchantBranchCode: "HQ0123",
+		Name:               "HQ",
+		Email:              "hq@twofcapital.com",
+		Phone:              "0988888888",
+		Address:            "Bole, Addis Ababa, Ethiopia",
+		Website:            "www.twofcapital.com",
+		IsDefault:          dto.StatusBoolYes,
+		Status:             dto.StatusActive,
+	}
+	err = s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "branches",
+		PrimaryKeyName: "id",
+		Data:           s.branch,
+	})
+	if err != nil {
+		s.Logger.Error(context.Background(), "error unable to seed test branch", zap.Error(err))
+		return err
+	}
+	//seed test product data
+	s.product = dto.Products{
+		ID:          uuid.New(),
+		Name:        "sewasew multi midea",
+		BranchID:    s.branch.ID,
+		Description: "Sewasew music stream",
+	}
+	err = s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "products",
+		PrimaryKeyName: "id",
+		Data: map[string]any{
+			"id":          s.product.ID,
+			"name":        s.product.Name,
+			"branch_id":   s.branch.ID,
+			"description": "Sewasew music stream",
+		},
+	})
+	if err != nil {
+		s.Logger.Error(context.Background(), "error unable to seed test product", zap.Error(err))
+		return err
+	}
+
+	//seed test currency data
+	s.customer = dto.Customer{
+		ID:          uuid.New(),
+		MerchantID:  s.merchant.ID,
+		FullName:    "abebe kebede",
+		PhoneNumber: "0999999999",
+		Email:       "abebe@gmail.com",
+		Status:      dto.StatusActive,
+	}
+	err = s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "customers",
+		PrimaryKeyName: "id",
+		Data:           &s.customer,
+	})
+	if err != nil {
+		s.Logger.Error(context.Background(), "error unable to seed test customer", zap.Error(err))
+		return err
+	}
+
+	//test currency data
+	s.currency = dto.Currency{
+		ID:     uuid.New(),
+		Name:   "ETB",
+		Code:   "ETB",
+		Status: dto.StatusActive,
+	}
+	err = s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "currencies",
+		PrimaryKeyName: "id",
+		Data:           s.currency,
+	})
+	if err != nil {
+		s.Logger.Error(context.Background(), "error unable to seed test merchant", zap.Error(err))
+		return err
+	}
+
+	//add test  prices
+	for i, _ := range s.price {
+		s.price[i].CurrencyID = s.currency.ID
+		s.price[i].Status = dto.StatusActive
+		s.price[i].ProductID = s.product.ID
+		s.price[i].ID = uuid.New()
+
+		err = s.pgxSeeder.Feed(test.PgxSeederTable{
+			TableName:      "prices",
+			PrimaryKeyName: "id",
+			Data:           &s.price[i],
+		})
+		if err != nil {
+			s.Logger.Error(context.Background(), "error unable to seed test prices", zap.Error(err))
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (s *createUserSubscriptionTest) theCustomerSelectsASubscriptionPlanFromTheListOfPlans(plan string) error {
+	userSubscription := dto.UserSubscription{}
+	for i, v := range s.price {
+		if v.Name == plan {
+			s.planName = plan
+			userSubscription.CustomerID = s.customer.ID
+			userSubscription.PriceID = s.price[i].ID
+		}
+	}
+	body, err := json.Marshal(&userSubscription)
+	if err != nil {
+		er := errorsp.ErrInvalidUserInput.Wrap(err, "unable to marshal user subscription data")
+		s.Logger.Error(context.Background(), "unable to marshal test user subscription data", zap.Error(er))
+		return err
+	}
+	s.apiTest.Body = string(body)
+	return nil
+}
+
+func (s *createUserSubscriptionTest) theUserSendsCreateUserSubscriptionRequest() error {
+	s.apiTest.URL = "/v2/subscription"
+	s.apiTest.SetHeader("Content-Type", "application/json")
+	s.apiTest.SendRequest()
+	return nil
+}
+
+func (s *createUserSubscriptionTest) theSubscriptionShouldBeCreatedSuccessfully() error {
+	var err error
+	if err = s.apiTest.AssertStatusCode(http.StatusCreated); err != nil {
+		return err
+	}
+
+	userSubscriptionResponse := dto.UserSubscription{}
+	err = s.apiTest.UnmarshalJSON([]byte(s.apiTest.Body), &userSubscriptionResponse)
+	if err != nil {
+		er := errorsp.ErrInternalServerError.Wrap(err, "unable to unmarshal user subscription response")
+		s.Logger.Error(context.Background(), "unable to unmarshal test user subscription response", zap.Error(er))
+		return err
+	}
+
+	//assert price id
+	for i, v := range s.price {
+		if v.Name == s.planName {
+			if err = s.apiTest.AssertEqual(
+				s.price[i].ID,
+				userSubscriptionResponse.PriceID); err != nil {
+				return err
+			}
+		}
+
+	}
+
+	//assert customer id
+	if err = s.apiTest.AssertEqual(
+		s.customer.ID,
+		userSubscriptionResponse.CustomerID); err != nil {
+		return err
+	}
+
+	return nil
+}
+func (s *createUserSubscriptionTest) InitializeScenario(ctx *godog.ScenarioContext) {
+	ctx.Before(func(ctx context.Context, sc *godog.Scenario) (context.Context, error) {
+		s.apiTest.Method = http.MethodPost
+		s.apiTest.SetHeader("Content-Type", "application/json")
+		return ctx, nil
+	})
+	ctx.Step(`^the customer selects a subscription plan from the list of plans "([^"]*)"$`, s.theCustomerSelectsASubscriptionPlanFromTheListOfPlans)
+	ctx.Step(`^the product has the following subscription plans:$`, s.theProductHasTheFollowingSubscriptionPlans)
+	ctx.Step(`^the subscription should be created successfully$`, s.theSubscriptionShouldBeCreatedSuccessfully)
+	ctx.Step(`^the user sends create user subscription request$`, s.theUserSendsCreateUserSubscriptionRequest)
+
+	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Logger,
+			[]string{"user_subscriptions", "prices", "currencies", "products", "branches", "customers", "merchants"})
+		if err != nil {
+			s.Logger.Warn(ctx, "error while truncating tables")
+			return ctx, err
+		}
+		return ctx, nil
+	})
+}
