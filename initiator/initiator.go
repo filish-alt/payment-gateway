@@ -33,7 +33,7 @@ func Initiate() {
 	sampleLogger.Info("initializing config")
 
 	// Initiate Config
-	configName := "example_config"
+	configName := "config"
 	if name := os.Getenv("CONFIG_NAME"); name != "" {
 		configName = name
 		sampleLogger.Info(fmt.Sprintf("config name is set to %s", configName))
@@ -47,6 +47,10 @@ func Initiate() {
 	log := logger.New(foundation.InitLogger())
 	log.Info(context.Background(), "logger initialized")
 	log.Info(context.Background(), "initializing database")
+
+	log.Info(context.Background(), "initializing state")
+	state := foundation.InitState(log)
+	log.Info(context.Background(), "state initialized")
 
 	// Initiate Database connection, in this case pgx conn
 	pgxConn := foundation.InitDB(viper.GetString("database.url"), log)
@@ -100,7 +104,7 @@ func Initiate() {
 	log.Info(context.Background(), "initializing router")
 
 	// Initiate Routing
-	domain.InitRouter(server.Group("/pg/v1"), handler, module, log)
+	domain.InitRouter(server.Group("/v2"), handler, module, log, state.AuthDomains)
 	log.Info(context.Background(), "router initialized")
 
 	// http server configuration

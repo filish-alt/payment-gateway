@@ -118,6 +118,10 @@ func Initiate(path string) (Instance, func() error) {
 	foundation.InitConfig(configName, path+"config", log.GetZapLogger())
 	log.Info(context.Background(), "config initialized")
 
+	log.Info(context.Background(), "initializing state")
+	state := foundation.InitState(log)
+	log.Info(context.Background(), "state initialized")
+
 	log.Info(context.Background(), "initializing database")
 	pgxConn := foundation.InitDB(viper.GetString("database.url"), log)
 	log.Info(context.Background(), "database initialized")
@@ -168,8 +172,8 @@ func Initiate(path string) (Instance, func() error) {
 	log.Info(context.Background(), "server initialized")
 
 	log.Info(context.Background(), "initializing router")
-	v2 := server.Group("/v1")
-	domain.InitRouter(v2, handler, module, log)
+	v2 := server.Group("/v2")
+	domain.InitRouter(v2, handler, module, log, state.AuthDomains)
 	log.Info(context.Background(), "router initialized")
 
 	return Instance{
