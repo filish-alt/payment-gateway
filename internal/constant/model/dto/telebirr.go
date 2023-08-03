@@ -18,13 +18,57 @@ import (
 config models for telebirr Subscription Management
 ************************************************************************************************************************************************************************************************************************************************************************************************
 */
-
 type TelebirrConfig struct {
 	Caller      Caller      `json:"caller"`
 	SPInitiator SPInitiator `json:"spinitiator"`
 	OpInitiator OpInitiator `json:"opinitiator"`
 	Payee       Payee       `json:"payee"`
 	DDMUrl      DDMUrl      `json:"ddmUrl"`
+}
+
+// Telebirr Config Validator
+func ValidateTelebirrConfig(config *TelebirrConfig) error {
+	// Validate each field in the nested structs
+	errCaller := validation.ValidateStruct(&config.Caller,
+		validation.Field(&config.Caller.CallerType, validation.Required),
+		validation.Field(&config.Caller.Password, validation.Required),
+		validation.Field(&config.Caller.ThirdPartyID, validation.Required),
+	)
+	errSPInitiator := validation.ValidateStruct(&config.SPInitiator,
+		validation.Field(&config.SPInitiator.Identifier, validation.Required),
+		validation.Field(&config.SPInitiator.IdentifierType, validation.Required),
+		validation.Field(&config.SPInitiator.SecurityCredentia, validation.Required),
+	)
+
+	errOpInitiator := validation.ValidateStruct(&config.OpInitiator,
+		validation.Field(&config.OpInitiator.Identifier, validation.Required),
+		validation.Field(&config.OpInitiator.IdentifierType, validation.Required),
+		validation.Field(&config.OpInitiator.SecurityCredentia, validation.Required),
+		validation.Field(&config.OpInitiator.ShortCode, validation.Required),
+	)
+
+	errPayee := validation.ValidateStruct(&config.Payee,
+		validation.Field(&config.Payee.IdentifierType, validation.Required),
+		validation.Field(&config.Payee.IdentifierValue, validation.Required),
+	)
+
+	errDDMUrl := validation.ValidateStruct(&config.DDMUrl,
+		validation.Field(&config.DDMUrl.CancelResultURL, validation.Required),
+		validation.Field(&config.DDMUrl.CreateResultURL, validation.Required),
+		validation.Field(&config.DDMUrl.DDMHost, validation.Required),
+		validation.Field(&config.DDMUrl.DDMURL, validation.Required),
+		validation.Field(&config.DDMUrl.InitTransResultURL, validation.Required),
+		validation.Field(&config.DDMUrl.QueryResultURL, validation.Required),
+	)
+
+	// Combine all validation errors into one
+	return validation.Errors{
+		"caller":      errCaller,
+		"spinitiator": errSPInitiator,
+		"opinitiator": errOpInitiator,
+		"payee":       errPayee,
+		"ddmUrl":      errDDMUrl,
+	}.Filter()
 }
 
 type Caller struct {
