@@ -4,8 +4,7 @@ import (
 	"bytes"
 	"context"
 	"net/http"
-	"paymentgateway/internal/constant/model/dto/platform/bankIntegration/telebirr"
-	"paymentgateway/internal/constant/model/dto/platform/errorsp"
+	dto "paymentgateway/internal/constant/model/dto"
 	"paymentgateway/platform"
 	"paymentgateway/platform/logger"
 )
@@ -13,11 +12,11 @@ import (
 type TeleBirr struct {
 	httpclient    platform.HttpClient
 	errorsp       platform.Errors
-	paymentConfig *telebirr.TelebirrConfig
+	paymentConfig *dto.TelebirrConfig
 	log           logger.Logger
 }
 
-func INIT(httpclient platform.HttpClient, errorsp platform.Errors, paymentConfig *telebirr.TelebirrConfig, log logger.Logger) platform.Telebirr {
+func INIT(httpclient platform.HttpClient, errorsp platform.Errors, paymentConfig *dto.TelebirrConfig, log logger.Logger) platform.Telebirr {
 	return &TeleBirr{
 		httpclient:    httpclient,
 		errorsp:       errorsp,
@@ -25,9 +24,9 @@ func INIT(httpclient platform.HttpClient, errorsp platform.Errors, paymentConfig
 		log:           log,
 	}
 }
-func (T *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRequest) (*telebirr.CreateDDMResponse, error) {
+func (T *TeleBirr) CreateDDM(ctx context.Context, createReq dto.CreateDDMRequest) (*dto.CreateDDMResponse, error) {
 	payload := bytes.NewBuffer([]byte(createReq.String(T.paymentConfig)))
-	createDDMRes := &telebirr.DDMCreateResponse{}
+	createDDMRes := &dto.DDMCreateResponse{}
 	if err := T.httpclient.DoRequest(
 		ctx, http.MethodPost,
 		T.paymentConfig.DDMUrl.DDMURL,
@@ -39,19 +38,19 @@ func (T *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRe
 		createDDMRes,
 		nil,
 	); err != nil {
-		return nil, T.errorsp.WrapError(ctx, T.log, errorsp.ErrorParams{
+		return nil, T.errorsp.WrapError(ctx, T.log, dto.ErrorParams{
 			Error:    err,
 			Msg:      "unable to send create DDM request",
-			ErrType:  errorsp.ErrTelebirrConn,
-			LogLevel: errorsp.ERROR,
+			ErrType:  dto.ErrTelebirrConn,
+			LogLevel: dto.ERROR,
 		})
 	}
 	return createDDMRes.Body.Response, nil
 }
 
-func (T *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans telebirr.DDMInitTransDDMRequest) (*telebirr.InitTransactionResponse, error) {
+func (T *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans dto.DDMInitTransDDMRequest) (*dto.InitTransactionResponse, error) {
 	payload := bytes.NewBuffer([]byte(initTrans.String(T.paymentConfig)))
-	initTransRes := &telebirr.DDMInitTransactionResponse{}
+	initTransRes := &dto.DDMInitTransactionResponse{}
 
 	if err := T.httpclient.DoRequest(
 		ctx,
@@ -65,19 +64,19 @@ func (T *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans telebirr.D
 		initTrans,
 		nil,
 	); err != nil {
-		return nil, T.errorsp.WrapError(ctx, T.log, errorsp.ErrorParams{
+		return nil, T.errorsp.WrapError(ctx, T.log, dto.ErrorParams{
 			Error:    err,
 			Msg:      "unable to send InitTrans request",
-			ErrType:  errorsp.ErrTelebirrConn,
-			LogLevel: errorsp.ERROR,
+			ErrType:  dto.ErrTelebirrConn,
+			LogLevel: dto.ERROR,
 		})
 	}
 	return initTransRes.Body.Response, nil
 }
 
-func (T *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq telebirr.CancelDDMRequest) (*telebirr.CancelResponse, error) {
+func (T *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq dto.CancelDDMRequest) (*dto.CancelResponse, error) {
 	payload := bytes.NewBuffer([]byte(cancelReq.String(T.paymentConfig)))
-	res := &telebirr.DDMCancelResponse{}
+	res := &dto.DDMCancelResponse{}
 	if err := T.httpclient.DoRequest(
 		ctx,
 		http.MethodPost,
@@ -90,20 +89,20 @@ func (T *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq telebirr
 		res,
 		nil,
 	); err != nil {
-		return nil, T.errorsp.WrapError(ctx, T.log, errorsp.ErrorParams{
+		return nil, T.errorsp.WrapError(ctx, T.log, dto.ErrorParams{
 			Error:    err,
 			Msg:      "unable to send cancel ddm request",
-			ErrType:  errorsp.ErrTelebirrConn,
-			LogLevel: errorsp.ERROR,
+			ErrType:  dto.ErrTelebirrConn,
+			LogLevel: dto.ERROR,
 		})
 	}
 
 	return res.Body.Response, nil
 }
 
-func (T *TeleBirr) QueryDDMSubscription(ctx context.Context, query telebirr.QueryDDMRequest) (*telebirr.QueryResponse, error) {
+func (T *TeleBirr) QueryDDMSubscription(ctx context.Context, query dto.QueryDDMRequest) (*dto.QueryResponse, error) {
 	payload := bytes.NewBuffer([]byte(query.String(T.paymentConfig)))
-	res := &telebirr.DDMQueryResponse{}
+	res := &dto.DDMQueryResponse{}
 	if err := T.httpclient.DoRequest(
 		ctx,
 		http.MethodPost,
@@ -116,11 +115,11 @@ func (T *TeleBirr) QueryDDMSubscription(ctx context.Context, query telebirr.Quer
 		res,
 		nil,
 	); err != nil {
-		return nil, T.errorsp.WrapError(ctx, T.log, errorsp.ErrorParams{
+		return nil, T.errorsp.WrapError(ctx, T.log, dto.ErrorParams{
 			Error:    err,
 			Msg:      "unable to send cancel ddm request",
-			ErrType:  errorsp.ErrTelebirrConn,
-			LogLevel: errorsp.ERROR,
+			ErrType:  dto.ErrTelebirrConn,
+			LogLevel: dto.ERROR,
 		})
 	}
 	return res.Body.Response, nil

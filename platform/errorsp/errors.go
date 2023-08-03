@@ -2,7 +2,7 @@ package errorsp
 
 import (
 	"context"
-	"paymentgateway/internal/constant/model/dto/platform/errorsp"
+	"paymentgateway/internal/constant/model/dto"
 	response "paymentgateway/internal/constant/model/response"
 	"paymentgateway/platform"
 	"paymentgateway/platform/logger"
@@ -20,23 +20,23 @@ func INIT() platform.Errors {
 }
 
 // , err error, logger logger.Logger, errtype errorx.Type, loglevel LogLevel, msg string, fields ...zap.Field
-func (es *errors) WrapError(ctx context.Context, logger logger.Logger, err errorsp.ErrorParams) error {
+func (es *errors) WrapError(ctx context.Context, logger logger.Logger, err dto.ErrorParams) error {
 	Err := err.ErrType.Wrap(err.Error, err.Msg)
-	if err.LogLevel == errorsp.ERROR {
+	if err.LogLevel == dto.ERROR {
 		err.Fields = append(err.Fields, zap.Error(Err))
 	}
 	switch err.LogLevel {
-	case errorsp.INFO:
+	case dto.INFO:
 		logger.Info(ctx, err.Msg, err.Fields...)
-	case errorsp.DEBUG:
+	case dto.DEBUG:
 		logger.Debug(ctx, err.Msg, err.Fields...)
-	case errorsp.WARNING:
+	case dto.WARNING:
 		logger.Warn(ctx, err.Msg, err.Fields...)
-	case errorsp.ERROR:
+	case dto.ERROR:
 		logger.Error(ctx, err.Msg, err.Fields...)
-	case errorsp.PANIC:
+	case dto.PANIC:
 		logger.Panic(ctx, err.Msg, err.Fields...)
-	case errorsp.FATAL:
+	case dto.FATAL:
 		logger.Fatal(ctx, err.Msg, err.Fields...)
 
 	}
@@ -63,7 +63,7 @@ func (es *errors) ErrorFields(err error) []response.FieldError {
 }
 
 func (es *errors) CastErrorResponse(err error) *response.ErrorResponse {
-	for _, e := range errorsp.Error {
+	for _, e := range dto.Error {
 		if errorx.IsOfType(err, e.ErrorType) {
 			er := errorx.Cast(err)
 			response := response.ErrorResponse{

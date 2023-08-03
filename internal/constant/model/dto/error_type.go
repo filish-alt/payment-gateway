@@ -1,4 +1,4 @@
-package errorsp
+package dto
 
 import (
 	"net/http"
@@ -35,6 +35,7 @@ var (
 	ErrInvalidAccessToken       = errorx.NewType(Unauthenticated, "invalid token").ApplyModifiers(errorx.TypeModifierOmitStackTrace)
 	ErrTelebirrConn             = errorx.NewType(serverError, "telebirr service failed")
 	ErrTelebirrParsingError     = errorx.NewType(badRequest, "parsing service failed")
+	ErrEnatBankConn             = errorx.NewType(serverError, "telebirr service failed")
 )
 
 type LogLevel string
@@ -120,5 +121,9 @@ var Error = []ErrorType{
 	{
 		StatusCode: http.StatusBadRequest,
 		ErrorType:  ErrTelebirrParsingError,
+	},
+	{
+		StatusCode: http.StatusInternalServerError,
+		ErrorType:  ErrEnatBankConn,
 	},
 }

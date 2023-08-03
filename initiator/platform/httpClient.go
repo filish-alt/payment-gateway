@@ -6,6 +6,6 @@ import (
 	"paymentgateway/platform/httpclient"
 )
 
-func INIT(client *http.Client) platform.HttpClient {
+func INITHttpClient(client *http.Client) platform.HttpClient {
 	return httpclient.INIT(client)
 }

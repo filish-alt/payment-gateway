@@ -1,4 +1,4 @@
-package telebirr
+package dto
 
 import (
 	"fmt"

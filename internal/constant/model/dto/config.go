@@ -1,4 +1,4 @@
-package telebirr
+package dto
 
 type TelebirrConfig struct {
 	Caller      Caller      `json:"caller"`

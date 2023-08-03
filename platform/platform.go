@@ -4,8 +4,6 @@ import (
 	"context"
 	"net/http"
 	"paymentgateway/internal/constant/model/dto"
-	"paymentgateway/internal/constant/model/dto/platform/bankIntegration/telebirr"
-	"paymentgateway/internal/constant/model/dto/platform/errorsp"
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/platform/logger"
 
@@ -26,25 +24,25 @@ type SSO interface {
 	GetUsersByPhone(ctx context.Context, phones []string) ([]dto.UserInfo, error)
 }
 type Errors interface {
-	WrapError(ctx context.Context, logger logger.Logger, err errorsp.ErrorParams) error
+	WrapError(ctx context.Context, logger logger.Logger, err dto.ErrorParams) error
 	ErrorFields(err error) []response.FieldError
 	CastErrorResponse(err error) *response.ErrorResponse
 }
 type Telebirr interface {
 	// this create Direct Debit Mandate among Telebir and Customer
-	CreateDDM(ctx context.Context, req telebirr.CreateDDMRequest) (*telebirr.CreateDDMResponse, error)
+	CreateDDM(ctx context.Context, req dto.CreateDDMRequest) (*dto.CreateDDMResponse, error)
 	// this method facilitates call back  and respond the data incoming as a handler for CreateDDM call back request
 	//CreateDDM CallBack(ctx context.Context) (DDMCreateResponse, error)
 	// this method called when DDM is successfull to initialize the first payment for the subscription
-	InitTransDDMRequest(ctx context.Context, req telebirr.DDMInitTransDDMRequest) (*telebirr.InitTransactionResponse, error)
+	InitTransDDMRequest(ctx context.Context, req dto.DDMInitTransDDMRequest) (*dto.InitTransactionResponse, error)
 	// this method facilitates call back and respond the data incoming as a handler for InitTransDDMRequest call back request
 	//InitDDMCallBack(ctx context.Context) (DDMInitTransactionResponse, error)
 	// method to cancel user subscriptions
-	CancelDDMSubscription(ctx context.Context, req telebirr.CancelDDMRequest) (*telebirr.CancelResponse, error)
+	CancelDDMSubscription(ctx context.Context, req dto.CancelDDMRequest) (*dto.CancelResponse, error)
 	// this method facilitates call back and respond the data incoming as a handler for CancelSubscription call back request
 	//cancelDDMCallBack(ctx context.Context) (DDMCancelResponse, error)
 	// method to Quey up subscription
-	QueryDDMSubscription(ctx context.Context, req telebirr.QueryDDMRequest) (*telebirr.QueryResponse, error)
+	QueryDDMSubscription(ctx context.Context, req dto.QueryDDMRequest) (*dto.QueryResponse, error)
 }
 type HttpClient interface {
 	DoRequest(ctx context.Context, method, url string, contentTypeAccept string, modifyRequest func(*http.Request), body interface{}, response interface{}, errorResponse interface{}) error
