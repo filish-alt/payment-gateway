@@ -6,5 +6,5 @@ import (
 )
 
 type UserSubscription interface {
-	CreateUserSubscription(ctx context.Context, param *dto.UserSubscription) (*dto.UserSubscription, error)
+	CreateUserSubscription(ctx context.Context, param *dto.CreateUserSubscription) (*dto.UserSubscription, error)
 }
