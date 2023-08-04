@@ -47,3 +47,6 @@ type Telebirr interface {
 type HttpClient interface {
 	DoRequest(ctx context.Context, method, url string, contentTypeAccept string, modifyRequest func(*http.Request), body interface{}, response interface{}, errorResponse interface{}) error
 }
+type EnatBank interface {
+	CreateMandate(ctx context.Context, param dto.SubscriptionRequest) (*dto.EnatBankSubscriptionRespone, error)
+}
