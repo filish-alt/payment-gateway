@@ -8,8 +8,8 @@ import (
 )
 
 type EnatBankConfig struct {
-	MerchantCode string
-	//SourceAccount            string
+	MerchantCode             string
+	SubscriptionPath         string `json:"subscription_path"`
 	BaseURL                  string
 	TransactionAuthorization string
 }
@@ -19,12 +19,14 @@ func (c *EnatBankConfig) Validate() error {
 		validation.Field(&c.BaseURL, validation.Required),
 		validation.Field(&c.MerchantCode, validation.Required),
 		validation.Field(&c.TransactionAuthorization, validation.Required),
+		validation.Field(&c.SubscriptionPath, validation.Required),
 	)
 }
 
 type SubscriptionRequest struct {
 	PhoneNumber      string          `json:"phone_number"`
 	SubscriptionID   string          `json:"subscription_id"`
+	MerchantCode     string          `json:"merchant_code"`
 	ConversationID   string          `json:"conversation_id"`
 	Frequency        string          `json:"frequency"`
 	Amount           decimal.Decimal `json:"amount"`

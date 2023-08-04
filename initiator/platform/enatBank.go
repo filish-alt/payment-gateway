@@ -9,6 +9,6 @@ import (
 
 func InitEnatBank(httpclient platform.HttpClient, errorsp platform.Errors, log logger.Logger) platform.EnatBank {
 	// read Enat bank Config from config file like yaml
-	enatbankConfig := &dto.EnatBankConfig{}
+	enatbankConfig := dto.EnatBankConfig{}
 	return enatbank.InitEnatBank(httpclient, errorsp, enatbankConfig, log)
 }

@@ -11,11 +11,11 @@ import (
 type enatBank struct {
 	httpclient    platform.HttpClient
 	errorsp       platform.Errors
-	paymentConfig *dto.EnatBankConfig
+	paymentConfig dto.EnatBankConfig
 	log           logger.Logger
 }
 
-func InitEnatBank(httpclient platform.HttpClient, errorsp platform.Errors, paymentConfig *dto.EnatBankConfig, log logger.Logger) platform.EnatBank {
+func InitEnatBank(httpclient platform.HttpClient, errorsp platform.Errors, paymentConfig dto.EnatBankConfig, log logger.Logger) platform.EnatBank {
 	if err := paymentConfig.Validate(); err != nil {
 		err := errorsp.WrapError(context.Background(), log, dto.ErrorParams{
 			Error:    err,
