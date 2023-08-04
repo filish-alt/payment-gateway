@@ -145,7 +145,7 @@ func Initiate(path string) (Instance, func() error) {
 		foundation.UpMigration(m, log)
 		log.Info(context.Background(), "migration initialized")
 	}
-	errorsp := errorsp.INIT()
+	errorsp := errorsp.Init()
 	log.Info(context.Background(), "initializing persistence layer")
 	persistDB := persistencedb.New(testConn, log)
 	persistence := domain.InitPersistence(persistDB, log, errorsp)

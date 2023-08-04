@@ -18,7 +18,7 @@ func (T *TeleBirr) CreateDDM(ctx context.Context, createReq dto.CreateDDMRequest
 	}
 	payload := bytes.NewBuffer([]byte(createReq.String(T.paymentConfig)))
 	createDDMRes := &dto.DDMCreateResponse{}
-	if err := T.httpclient.DoRequest(
+	if err := T.httpClient.DoRequest(
 		ctx, http.MethodPost,
 		T.paymentConfig.DDMUrl.DDMURL,
 		"text/xml",
@@ -51,7 +51,7 @@ func (T *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans dto.DDMIni
 	payload := bytes.NewBuffer([]byte(initTrans.String(T.paymentConfig)))
 	initTransRes := &dto.DDMInitTransactionResponse{}
 
-	if err := T.httpclient.DoRequest(
+	if err := T.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
 		T.paymentConfig.DDMUrl.DDMURL,
@@ -84,7 +84,7 @@ func (T *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq dto.Canc
 	}
 	payload := bytes.NewBuffer([]byte(cancelReq.String(T.paymentConfig)))
 	res := &dto.DDMCancelResponse{}
-	if err := T.httpclient.DoRequest(
+	if err := T.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
 		T.paymentConfig.DDMUrl.DDMURL,
@@ -118,7 +118,7 @@ func (T *TeleBirr) QueryDDMSubscription(ctx context.Context, query dto.QueryDDMR
 	}
 	payload := bytes.NewBuffer([]byte(query.String(T.paymentConfig)))
 	res := &dto.DDMQueryResponse{}
-	if err := T.httpclient.DoRequest(
+	if err := T.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
 		T.paymentConfig.DDMUrl.DDMURL,

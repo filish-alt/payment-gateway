@@ -27,7 +27,7 @@ type TelebirrConfig struct {
 }
 
 // Telebirr Config Validator
-func ValidateTelebirrConfig(config *TelebirrConfig) error {
+func ValidateTelebirrConfig(config TelebirrConfig) error {
 	// Validate each field in the nested structs
 	errCaller := validation.ValidateStruct(&config.Caller,
 		validation.Field(&config.Caller.CallerType, validation.Required),
@@ -190,7 +190,7 @@ func (c *CreateDDMRequest) Validate() error {
 		validation.Field(&c.ExpiredDate, validation.Required),
 	)
 }
-func (c *CreateDDMRequest) String(T *TelebirrConfig) string {
+func (c *CreateDDMRequest) String(T TelebirrConfig) string {
 	var ddmInfo string
 	caller := T.Caller
 	spInitiator := T.SPInitiator
@@ -274,7 +274,7 @@ type DDMResponseBody struct {
 
 /*
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
-INIT Telebirr Subscription Transaction model
+Init Telebirr Subscription Transaction model
 ****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 */
 
@@ -342,7 +342,7 @@ func (c *DDMInitTransDDMRequest) Validate() error {
 		validation.Field(&c.Amount, validation.Required),
 	)
 }
-func (it *DDMInitTransDDMRequest) String(T *TelebirrConfig) string {
+func (it *DDMInitTransDDMRequest) String(T TelebirrConfig) string {
 
 	caller := T.Caller
 	opInitiator := T.OpInitiator
@@ -364,7 +364,7 @@ func (it *DDMInitTransDDMRequest) String(T *TelebirrConfig) string {
 	)
 }
 
-// INIT Transaction Response Object
+// Init Transaction Response Object
 type DDMInitTransactionResponse struct {
 	XMLName xml.Name         `xml:"Envelope"`
 	Text    string           `xml:",chardata"`
@@ -473,7 +473,7 @@ func (c *CancelDDMRequest) Validate() error {
 		validation.Field(&c.MandateID, validation.Required),
 	)
 }
-func (c *CancelDDMRequest) String(T *TelebirrConfig) string {
+func (c *CancelDDMRequest) String(T TelebirrConfig) string {
 	caller := T.Caller
 	spInitiator := T.SPInitiator
 	resultURL := fmt.Sprintf(T.DDMUrl.DDMHost+T.DDMUrl.CancelResultURL, c.ID.String())
@@ -586,7 +586,7 @@ func (c *QueryDDMRequest) Validate() error {
 		validation.Field(&c.ReceiverParty, validation.Required),
 	)
 }
-func (q *QueryDDMRequest) String(T *TelebirrConfig) string {
+func (q *QueryDDMRequest) String(T TelebirrConfig) string {
 
 	caller := T.Caller
 	opInitiator := T.OpInitiator

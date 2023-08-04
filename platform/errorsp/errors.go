@@ -15,7 +15,7 @@ import (
 type errors struct {
 }
 
-func INIT() platform.Errors {
+func Init() platform.Errors {
 	return &errors{}
 }
 

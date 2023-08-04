@@ -6,5 +6,5 @@ import (
 )
 
 func InitErrorsp() platform.Errors {
-	return errorsp.INIT()
+	return errorsp.Init()
 }

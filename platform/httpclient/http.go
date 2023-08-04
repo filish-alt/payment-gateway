@@ -18,7 +18,7 @@ type client struct {
 	client *http.Client
 }
 
-func INIT(clientconfig dto.HttpTransport) platform.HttpClient {
+func Init(clientconfig dto.HttpTransport) platform.HttpClient {
 	return &client{
 		client: &http.Client{
 			Transport: &http.Transport{

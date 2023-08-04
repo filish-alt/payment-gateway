@@ -9,13 +9,13 @@ import (
 )
 
 type TeleBirr struct {
-	httpclient    platform.HttpClient
+	httpClient    platform.HttpClient
 	errorsp       platform.Errors
-	paymentConfig *dto.TelebirrConfig
+	paymentConfig dto.TelebirrConfig
 	log           logger.Logger
 }
 
-func INIT(httpclient platform.HttpClient, errorsp platform.Errors, paymentConfig *dto.TelebirrConfig, log logger.Logger) platform.Telebirr {
+func Init(httpClient platform.HttpClient, errorsp platform.Errors, paymentConfig dto.TelebirrConfig, log logger.Logger) platform.Telebirr {
 	if err := dto.ValidateTelebirrConfig(paymentConfig); err != nil {
 		err := errorsp.WrapError(context.Background(), log, dto.ErrorParams{
 			Error:    err,
@@ -26,7 +26,7 @@ func INIT(httpclient platform.HttpClient, errorsp platform.Errors, paymentConfig
 		log.Fatal(context.Background(), fmt.Sprintf("Telebirr Config is mandatory: %v", err))
 	}
 	return &TeleBirr{
-		httpclient:    httpclient,
+		httpClient:    httpClient,
 		errorsp:       errorsp,
 		paymentConfig: paymentConfig,
 		log:           log,
