@@ -1,6 +1,7 @@
 package dto
 
 import (
+	"errors"
 	"time"
 
 	validation "github.com/go-ozzo/ozzo-validation"
@@ -56,9 +57,23 @@ func (c CreateUserSubscription) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.PriceID,
 			validation.Required.Error("price id is required"),
+			validation.By(func(value interface{}) error {
+				// Check if the value is a null UUID
+				if v, ok := value.(uuid.UUID); !ok || v == uuid.Nil {
+					return errors.New("price id cannot be a null")
+				}
+				return nil
+			}),
 		),
 		validation.Field(&c.CustomerID,
 			validation.Required.Error("customer id is required"),
+			validation.By(func(value interface{}) error {
+				// Check if the value is a null UUID
+				if v, ok := value.(uuid.UUID); !ok || v == uuid.Nil {
+					return errors.New("customer id cannot be a null")
+				}
+				return nil
+			}),
 		),
 	)
 }
