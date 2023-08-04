@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"paymentgateway/internal/constant/model/dto"
+	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/platform/logger"
 
@@ -48,5 +49,5 @@ type HttpClient interface {
 	DoRequest(ctx context.Context, method, url string, contentTypeAccept string, modifyRequest func(*http.Request), body interface{}, response interface{}, errorResponse interface{}) error
 }
 type EnatBank interface {
-	CreateMandate(ctx context.Context, param dto.SubscriptionRequest) (*dto.EnatBankSubscriptionRespone, error)
+	CreateMandate(ctx context.Context, param enatbank.SubscriptionRequest) (*enatbank.EnatBankSubscriptionRespone, error)
 }

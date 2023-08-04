@@ -6,9 +6,10 @@ import (
 	"fmt"
 	"net/http"
 	"paymentgateway/internal/constant/model/dto"
+	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 )
 
-func (e *enatBank) CreateMandate(ctx context.Context, param dto.SubscriptionRequest) (*dto.EnatBankSubscriptionRespone, error) {
+func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.SubscriptionRequest) (*enatbank.EnatBankSubscriptionRespone, error) {
 	if err := param.Validate(); err != nil {
 		return nil, e.errorsp.WrapError(ctx, e.log, dto.ErrorParams{
 			Error:    err,
@@ -28,7 +29,7 @@ func (e *enatBank) CreateMandate(ctx context.Context, param dto.SubscriptionRequ
 			LogLevel: dto.ERROR,
 		})
 	}
-	createMandateRes := &dto.EnatBankSubscriptionRespone{}
+	createMandateRes := &enatbank.EnatBankSubscriptionRespone{}
 	if err := e.httpclient.DoRequest(
 		ctx,
 		http.MethodPost,
