@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 	"paymentgateway/internal/constant/model/dto"
+	enatbank "paymentgateway/internal/constant/model/dto/bankIntegration/enatBank"
+
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/platform/logger"
 
@@ -46,4 +48,8 @@ type Telebirr interface {
 }
 type HttpClient interface {
 	DoRequest(ctx context.Context, method, url string, contentTypeAccept string, modifyRequest func(*http.Request), body interface{}, response interface{}, errorResponse interface{}) error
+}
+
+type EnatBank interface {
+	WebPay(ctx context.Context, param enatbank.EnatBankPay) (*enatbank.EnatBankPayResponse, error)
 }
