@@ -7,7 +7,7 @@ import (
 	"paymentgateway/platform/logger"
 )
 
-func InitEnatBanl(httpclient platform.HttpClient, errorsp platform.Errors, log logger.Logger) platform.EnatBank {
+func InitEnatBank(httpclient platform.HttpClient, errorsp platform.Errors, log logger.Logger) platform.EnatBank {
 	// read Enat bank Config from config file like yaml
 	enatbankConfig := &dto.EnatBankConfig{}
 	return enatbank.InitEnatBank(httpclient, errorsp, enatbankConfig, log)
