@@ -2,8 +2,8 @@ package middleware
 
 import (
 	"errors"
+	dto "paymentgateway/internal/constant/model/dto"
 	"paymentgateway/platform"
-	"paymentgateway/platform/errorsp"
 	"paymentgateway/platform/logger"
 	"paymentgateway/platform/utils"
 	"strings"
@@ -26,7 +26,7 @@ type authMiddleware struct {
 	logger   logger.Logger
 	token    platform.Token
 	clientID string
-	errorsp  errorsp.Errors
+	errorsp  platform.Errors
 }
 
 func InitAuthMiddleware(
@@ -46,9 +46,9 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 		authHeader := ctx.GetHeader("Authorization")
 
 		if !strings.HasPrefix(authHeader, bearer) {
-			err := a.errorsp.WrapError(ctx, a.logger, errorsp.ErrorParams{
+			err := a.errorsp.WrapError(ctx, a.logger, dto.ErrorParams{
 				Error:   errors.New("Unauthorized"),
-				ErrType: errorsp.ErrInvalidAccessToken,
+				ErrType: dto.ErrInvalidAccessToken,
 				Msg:     "invalid token was tried",
 				Fields: []zapcore.Field{
 					zap.String("invalid-token", authHeader),
@@ -62,9 +62,9 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 		tokenString := authHeader[len(bearer):]
 		valid, claims := a.token.VerifyToken(jwt.SigningMethodPS512, tokenString)
 		if !valid {
-			err := a.errorsp.WrapError(ctx, a.logger, errorsp.ErrorParams{
+			err := a.errorsp.WrapError(ctx, a.logger, dto.ErrorParams{
 				Error:   errors.New("Unauthorized"),
-				ErrType: errorsp.ErrInvalidAccessToken,
+				ErrType: dto.ErrInvalidAccessToken,
 				Msg:     "invalid token was tried",
 				Fields: []zapcore.Field{
 					zap.String("invalid-token", tokenString),
@@ -81,9 +81,9 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 		if len(claims.Audience) != 0 {
 			if !utils.Contains(a.clientID, claims.Audience) { // if this token is not for us
 				// TODO: check scope
-				err := a.errorsp.WrapError(ctx, a.logger, errorsp.ErrorParams{
+				err := a.errorsp.WrapError(ctx, a.logger, dto.ErrorParams{
 					Error:   errors.New("Unauthorized"),
-					ErrType: errorsp.ErrInvalidAccessToken,
+					ErrType: dto.ErrInvalidAccessToken,
 					Msg:     "token didn't have the required scope",
 					Fields: []zapcore.Field{
 						zap.Any("claims", claims),
@@ -95,9 +95,9 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 				return
 			}
 		} else {
-			err := a.errorsp.WrapError(ctx, a.logger, errorsp.ErrorParams{
+			err := a.errorsp.WrapError(ctx, a.logger, dto.ErrorParams{
 				Error:   errors.New("Unauthorized"),
-				ErrType: errorsp.ErrInvalidAccessToken,
+				ErrType: dto.ErrInvalidAccessToken,
 				Msg:     "token without an audience was used!",
 				Fields: []zapcore.Field{
 					zap.Any("claims", claims),

@@ -10,6 +10,7 @@ import (
 	"paymentgateway/initiator/platform"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/handler/middleware"
+	platforminterface "paymentgateway/platform"
 	"paymentgateway/platform/errorsp"
 	"paymentgateway/platform/logger"
 	"paymentgateway/platform/utils"
@@ -96,7 +97,7 @@ func (p *PgxSeeder) Starve(data interface{}) error {
 type Instance struct {
 	DBName    string
 	Server    *gin.Engine
-	errorsp   errorsp.Errors
+	errorsp   platforminterface.Errors
 	Module    domain.Module
 	Logger    logger.Logger
 	Conn      *pgxpool.Pool
@@ -107,7 +108,7 @@ func Initiate(path string) (Instance, func() error) {
 	log := logger.New(foundation.InitLogger())
 	log.Info(context.Background(), "logger initialized")
 
-	configName := "example_config"
+	configName := "exampleConfig"
 	if name := os.Getenv("CONFIG_NAME"); name != "" {
 		configName = name
 		log.Info(context.Background(), fmt.Sprintf("config name is set to %s", configName))
@@ -144,7 +145,7 @@ func Initiate(path string) (Instance, func() error) {
 		foundation.UpMigration(m, log)
 		log.Info(context.Background(), "migration initialized")
 	}
-	errorsp := errorsp.INIT()
+	errorsp := errorsp.Init()
 	log.Info(context.Background(), "initializing persistence layer")
 	persistDB := persistencedb.New(testConn, log)
 	persistence := domain.InitPersistence(persistDB, log, errorsp)

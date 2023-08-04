@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	response2 "paymentgateway/internal/constant/model/response"
-	"paymentgateway/platform/errorsp"
+	"paymentgateway/platform"
 
 	"github.com/joomcode/errorx"
 	"github.com/spf13/viper"
@@ -12,7 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func ErrorHandler(errors errorsp.Errors) gin.HandlerFunc {
+func ErrorHandler(errors platform.Errors) gin.HandlerFunc {
 	debugMode := viper.GetBool("debug")
 	return func(c *gin.Context) {
 		c.Next()
