@@ -17,3 +17,9 @@ type Customer struct {
 	UpdatedAt   time.Time `json:"updated_at"`
 	DeletedAt   time.Time `json:"deleted_at"`
 }
+
+type CustomerConsent struct {
+	OTP             string `json:"otp,omitempty"`
+	AccountNumber   string `json:"account_number,omitempty"`
+	PaymentMethodID string `json:"payment_method_id,omitempty"`
+}

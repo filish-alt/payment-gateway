@@ -37,6 +37,7 @@ var (
 	ErrTelebirrParsingError     = errorx.NewType(badRequest, "parsing service failed")
 	ErrTelebirrInvalidRequest   = errorx.NewType(badRequest, "parsing service failed")
 	ErrEnatBankConn             = errorx.NewType(serverError, "telebirr service failed")
+	ErrAmharaBankClientError    = errorx.NewType(serverError, "amhara bank client error")
 )
 
 type LogLevel string
@@ -130,5 +131,9 @@ var Error = []ErrorType{
 	{
 		StatusCode: http.StatusBadRequest,
 		ErrorType:  ErrTelebirrInvalidRequest,
+	},
+	{
+		StatusCode: http.StatusBadRequest,
+		ErrorType:  ErrAmharaBankClientError,
 	},
 }
