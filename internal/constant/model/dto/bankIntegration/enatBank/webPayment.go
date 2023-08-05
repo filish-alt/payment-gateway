@@ -50,3 +50,12 @@ type EnatBankPayResponse struct {
 	ErrorCode        int    `json:"error_code"`
 	ErrorDescription string `json:"error_description"`
 }
+type EnatBankPayConfirmation struct {
+	MobileNumber     string          `json:"mobile_number"`
+	OrderId          string          `json:"order_id"`
+	ConversationId   string          `json:"conversation_id"`
+	Amount           decimal.Decimal `json:"amount"`
+	TransDateTime    string          `json:"trans_date_time"`
+	ErrorCode        string          `json:"error_code"`
+	ErrorDescription string          `json:"error_description"`
+}

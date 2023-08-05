@@ -1,4 +1,4 @@
-package registerroute
+package routing
 
 import (
 	"context"

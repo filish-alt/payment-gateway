@@ -9,7 +9,8 @@ type Domain string
 
 var (
 	Client Domain = "client"
-	ACTIVE        = "ACTIVE"
+
+	ACTIVE = "ACTIVE"
 )
 
 type ContextKey any
