@@ -3,6 +3,7 @@ package httpclient
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"encoding/xml"
 	"fmt"
@@ -22,6 +23,7 @@ func Init(clientconfig dto.HttpTransport) platform.HttpClient {
 	t.MaxIdleConns = clientconfig.MaxIdleConns
 	t.MaxConnsPerHost = clientconfig.MaxIdleConns
 	t.MaxIdleConnsPerHost = clientconfig.MaxIdleConnsPerHost
+	t.TLSClientConfig = &tls.Config{InsecureSkipVerify: true}
 	return &client{
 		client: &http.Client{
 			Transport: t,
