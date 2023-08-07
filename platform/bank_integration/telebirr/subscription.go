@@ -4,17 +4,18 @@ import (
 	"bytes"
 	"context"
 	"net/http"
+	"paymentgateway/internal/constant/errors"
 	dto "paymentgateway/internal/constant/model/dto"
+
+	"go.uber.org/zap"
 )
 
 func (T *TeleBirr) CreateDDM(ctx context.Context, createReq dto.CreateDDMRequest) (*dto.CreateDDMResponse, error) {
 	if err := createReq.Validate(); err != nil {
-		return nil, T.errorsp.WrapError(ctx, T.log, dto.ErrorParams{
-			Error:    err,
-			Msg:      "All fields are required",
-			ErrType:  dto.ErrTelebirrInvalidRequest,
-			LogLevel: dto.ERROR,
-		})
+		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
+		T.log.Named("Telebirr Platform").Error(ctx, "All fields are required", zap.Error(err))
+
+		return nil, err
 	}
 	payload := bytes.NewBuffer([]byte(createReq.String(T.paymentConfig)))
 	createDDMRes := &dto.DDMCreateResponse{}
@@ -29,24 +30,20 @@ func (T *TeleBirr) CreateDDM(ctx context.Context, createReq dto.CreateDDMRequest
 		createDDMRes,
 		nil,
 	); err != nil {
-		return nil, T.errorsp.WrapError(ctx, T.log, dto.ErrorParams{
-			Error:    err,
-			Msg:      "unable to send create DDM request",
-			ErrType:  dto.ErrTelebirrConn,
-			LogLevel: dto.ERROR,
-		})
+		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "unable to send create DDM request")
+		T.log.Named("Telebirr Platform").Error(ctx, "unable to send create DDM request", zap.Error(err))
+
+		return nil, err
 	}
 	return createDDMRes.Body.Response, nil
 }
 
 func (T *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans dto.DDMInitTransDDMRequest) (*dto.InitTransactionResponse, error) {
 	if err := initTrans.Validate(); err != nil {
-		return nil, T.errorsp.WrapError(ctx, T.log, dto.ErrorParams{
-			Error:    err,
-			Msg:      "All fields are required",
-			ErrType:  dto.ErrTelebirrInvalidRequest,
-			LogLevel: dto.ERROR,
-		})
+		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
+		T.log.Named("Telebirr Platform").Error(ctx, "All fields are required", zap.Error(err))
+
+		return nil, err
 	}
 	payload := bytes.NewBuffer([]byte(initTrans.String(T.paymentConfig)))
 	initTransRes := &dto.DDMInitTransactionResponse{}
@@ -63,24 +60,20 @@ func (T *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans dto.DDMIni
 		initTrans,
 		nil,
 	); err != nil {
-		return nil, T.errorsp.WrapError(ctx, T.log, dto.ErrorParams{
-			Error:    err,
-			Msg:      "unable to send InitTrans request",
-			ErrType:  dto.ErrTelebirrConn,
-			LogLevel: dto.ERROR,
-		})
+		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "unable to send InitTrans request")
+		T.log.Named("Telebirr Platform").Error(ctx, "unable to send InitTrans request", zap.Error(err))
+
+		return nil, err
 	}
 	return initTransRes.Body.Response, nil
 }
 
 func (T *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq dto.CancelDDMRequest) (*dto.CancelResponse, error) {
 	if err := cancelReq.Validate(); err != nil {
-		return nil, T.errorsp.WrapError(ctx, T.log, dto.ErrorParams{
-			Error:    err,
-			Msg:      "All fields are required",
-			ErrType:  dto.ErrTelebirrInvalidRequest,
-			LogLevel: dto.ERROR,
-		})
+		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
+		T.log.Named("Telebirr Platform").Error(ctx, "All fields are required", zap.Error(err))
+
+		return nil, err
 	}
 	payload := bytes.NewBuffer([]byte(cancelReq.String(T.paymentConfig)))
 	res := &dto.DDMCancelResponse{}
@@ -96,12 +89,10 @@ func (T *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq dto.Canc
 		res,
 		nil,
 	); err != nil {
-		return nil, T.errorsp.WrapError(ctx, T.log, dto.ErrorParams{
-			Error:    err,
-			Msg:      "unable to send cancel ddm request",
-			ErrType:  dto.ErrTelebirrConn,
-			LogLevel: dto.ERROR,
-		})
+		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "unable to send cancel ddm request")
+		T.log.Named("Telebirr Platform").Error(ctx, "unable to send cancel ddm request", zap.Error(err))
+
+		return nil, err
 	}
 
 	return res.Body.Response, nil
@@ -109,12 +100,10 @@ func (T *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq dto.Canc
 
 func (T *TeleBirr) QueryDDMSubscription(ctx context.Context, query dto.QueryDDMRequest) (*dto.QueryResponse, error) {
 	if err := query.Validate(); err != nil {
-		return nil, T.errorsp.WrapError(ctx, T.log, dto.ErrorParams{
-			Error:    err,
-			Msg:      "All fields are required",
-			ErrType:  dto.ErrTelebirrInvalidRequest,
-			LogLevel: dto.ERROR,
-		})
+		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
+		T.log.Named("Telebirr Platform").Error(ctx, "All fields are required", zap.Error(err))
+
+		return nil, err
 	}
 	payload := bytes.NewBuffer([]byte(query.String(T.paymentConfig)))
 	res := &dto.DDMQueryResponse{}
@@ -130,12 +119,10 @@ func (T *TeleBirr) QueryDDMSubscription(ctx context.Context, query dto.QueryDDMR
 		res,
 		nil,
 	); err != nil {
-		return nil, T.errorsp.WrapError(ctx, T.log, dto.ErrorParams{
-			Error:    err,
-			Msg:      "unable to send cancel ddm request",
-			ErrType:  dto.ErrTelebirrConn,
-			LogLevel: dto.ERROR,
-		})
+		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "unable to send cancel ddm request")
+		T.log.Named("Telebirr Platform").Error(ctx, "unable to send cancel ddm request", zap.Error(err))
+
+		return nil, err
 	}
 	return res.Body.Response, nil
 }

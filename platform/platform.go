@@ -24,7 +24,7 @@ type SSO interface {
 	GetUsersByPhone(ctx context.Context, phones []string) ([]dto.UserInfo, error)
 }
 type Errors interface {
-	WrapError(ctx context.Context, logger logger.Logger, err dto.ErrorParams) error
+	WrapError(ctx context.Context, logger logger.Logger) error
 	ErrorFields(err error) []response.FieldError
 	CastErrorResponse(err error) *response.ErrorResponse
 }
