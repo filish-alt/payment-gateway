@@ -7,10 +7,9 @@ import (
 	"paymentgateway/platform/logger"
 )
 
-func InitTelebirr(httpClient platform.HttpClient, errorsp platform.Errors, log logger.Logger) platform.Telebirr {
+func InitTelebirr(httpClient platform.HttpClient, log logger.Logger) platform.Telebirr {
 	return telebirr.Init(
 		httpClient,
-		errorsp,
 		dto.TelebirrConfig{},
 		log,
 	)

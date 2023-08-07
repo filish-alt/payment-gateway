@@ -1,4 +1,4 @@
-package foundation
+package platform
 
 import (
 	"log"

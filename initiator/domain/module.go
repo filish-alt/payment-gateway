@@ -8,7 +8,7 @@ import (
 type Module struct {
 }
 
-func InitModule(persistence Persistence, log logger.Logger, errorsp platform.Errors, sso platform.SSO) Module {
+func InitModule(persistence Persistence, log logger.Logger, sso platform.SSO) Module {
 
 	return Module{}
 }

@@ -1,4 +1,4 @@
-package dto
+package errors
 
 import (
 	"net/http"

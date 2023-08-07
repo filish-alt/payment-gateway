@@ -44,7 +44,7 @@ func Initiate() {
 	sampleLogger.Info("config initialized")
 
 	// Initiate Logger
-	log := logger.New(foundation.InitLogger())
+	log := logger.New(platform.InitLogger())
 	log.Info(context.Background(), "logger initialized")
 	log.Info(context.Background(), "initializing database")
 
@@ -66,23 +66,25 @@ func Initiate() {
 			log.Fatal(context.Background(), "failed to seed database", zap.Error(err))
 		}
 	}
-	// initiate Errorx from platform
-	errorsp := foundation.InitErrorsp()
+
+	//initiate Platform
+	log.Info(context.Background(), "initializing platform")
+	platform := platform.InitPlatform(log)
+	log.Info(context.Background(), "initialized platform")
 
 	// Initiate Persistence layer
 	log.Info(context.Background(), "initializing persistence layer")
-	persistence := domain.InitPersistence(persistencedb.New(pgxConn, log), log, errorsp)
+	persistence := domain.InitPersistence(persistencedb.New(pgxConn, log), log)
 	log.Info(context.Background(), "persistence layer initialized")
-	//initiate SSO
-	sso := platform.InitSSO(log)
+
 	//Initiate Module
 	log.Info(context.Background(), "initializing module")
-	module := domain.InitModule(persistence, log, errorsp, sso)
+	module := domain.InitModule(persistence, log, platform.SSO)
 	log.Info(context.Background(), "module initialized")
 
 	// Initiate Handler
 	log.Info(context.Background(), "initializing handler")
-	handler := domain.InitHandler(module, log, viper.GetDuration("server.timeout"), errorsp)
+	handler := domain.InitHandler(module, log, viper.GetDuration("server.timeout"))
 	log.Info(context.Background(), "handler initialized")
 
 	// Initiate Server
@@ -93,7 +95,7 @@ func Initiate() {
 	server.Use(middleware.GinLogger(log.Named("gin")))
 	server.Use(ginzap.RecoveryWithZap(log.GetZapLogger().Named("gin.recovery"), true))
 
-	server.Use(middleware.ErrorHandler(errorsp))
+	server.Use(middleware.ErrorHandler())
 	server.Use(domain.InitCORS())
 	log.Info(context.Background(), "server initialized")
 
