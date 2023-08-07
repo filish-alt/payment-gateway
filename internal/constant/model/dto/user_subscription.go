@@ -23,13 +23,10 @@ const (
 )
 
 type UserSubscription struct {
-	ID              uuid.UUID `json:"id,omitempty"`
-	CustomerID      uuid.UUID `json:"customer_id"`
-	PriceID         uuid.UUID `json:"price_id"`
-	Customer        *Customer `json:"customer"`
-	Subscription    *Price    `json:"subscription"`
-	PaymentMethodID uuid.UUID `json:"payment_method_id"`
-	PaymentMethod   *PaymentMethod
+	ID            uuid.UUID `json:"id,omitempty"`
+	Customer      *Customer `json:"customer"`
+	Subscription  *Price    `json:"subscription"`
+	PaymentMethod *PaymentMethod
 
 	Status                   SubscriptionStatus `json:"status"`
 	LastPaid                 time.Time          `json:"last_paid"`

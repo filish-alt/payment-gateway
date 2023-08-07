@@ -17,7 +17,9 @@ func InitModule(persistence persistence, log logger.Logger, errorsp errorsp.Erro
 	userSubscription := usersubscription.InitUserSubscription(
 		persistence.price,
 		persistence.customer,
-		persistence.userSubscription, log)
+		persistence.userSubscription,
+		log.Named("User Subscription Module"),
+	)
 	return Module{
 		userSubscription: userSubscription,
 	}

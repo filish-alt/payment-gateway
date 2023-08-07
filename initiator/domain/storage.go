@@ -16,11 +16,13 @@ type persistence struct {
 	customer         storage.Customer
 }
 
-func InitPersistence(db persistencedb.PersistenceDB, log logger.Logger, errorsp errorsp.Errors) persistence {
+func InitPersistence(db persistencedb.PersistenceDB, log logger.Logger,
+	errorsp errorsp.Errors) persistence {
 	persistenceLayer := persistence{
-		userSubscription: usersubsctription.InitUserSubscription(db, log.Named("user-subscription-persistence")),
-		price:            price.InitPrice(db, log.Named("price-persistence")),
-		customer:         customer.InitCustomer(db, log.Named("customer-persistence")),
+		userSubscription: usersubsctription.InitUserSubscription(db,
+			log.Named("User Subscription Persistance")),
+		price:    price.InitPrice(db, log.Named("Price Persistance")),
+		customer: customer.InitCustomer(db, log.Named("Customer Persistance")),
 	}
 	return persistenceLayer
 }

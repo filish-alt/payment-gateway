@@ -14,6 +14,7 @@ type Handler struct {
 
 func InitHandler(module Module, log logger.Logger, timeout time.Duration, errorsp errorsp.Errors) Handler {
 	return Handler{
-		userSubscription: usersubscription.NewUserSubscription(log, module.userSubscription, timeout),
+		userSubscription: usersubscription.NewUserSubscription(log.Named("User Subscription Handler"),
+			module.userSubscription, timeout),
 	}
 }

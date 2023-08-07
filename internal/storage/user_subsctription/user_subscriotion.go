@@ -34,15 +34,14 @@ func (s *userSubscriptionPersistance) CreateUserSubscription(ctx context.Context
 		})
 	if err != nil {
 		err = errorsp.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
-		s.logger.Named("Create User Subscription Persistance").Error(ctx,
+		s.logger.Error(ctx,
 			"unable to create user subscription", zap.Error(err))
 		return nil, err
 	}
 
 	//map created user subscription value to user subscription dto
 	return &dto.UserSubscription{
-		ID:         createdUserSubscription.ID,
-		CustomerID: createdUserSubscription.CustomerID,
+		ID: createdUserSubscription.ID,
 		Customer: &dto.Customer{
 			ID:          createdUserSubscription.CustomerID,
 			FullName:    createdUserSubscription.CustomerFullName.String,
@@ -53,7 +52,6 @@ func (s *userSubscriptionPersistance) CreateUserSubscription(ctx context.Context
 			CreatedAt:   createdUserSubscription.CustomerCreatedAt,
 			UpdatedAt:   createdUserSubscription.CustomerUpdatedAt,
 		},
-		PriceID: createdUserSubscription.PriceID,
 		Subscription: &dto.Price{
 			ID:             createdUserSubscription.PriceID,
 			Name:           createdUserSubscription.PriceName,

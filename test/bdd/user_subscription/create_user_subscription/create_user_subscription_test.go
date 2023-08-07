@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/platform/errorsp"
+	"paymentgateway/platform/utils/collection"
 	"paymentgateway/test"
 	"testing"
 
@@ -104,7 +105,8 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		Data:           s.merchant,
 	})
 	if err != nil {
-		s.Logger.Error(context.Background(), "error unable to seed test merchant", zap.Error(err))
+		s.Logger.Named("Create User Subscription Test").Error(context.Background(),
+			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
 
@@ -127,7 +129,8 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		Data:           s.branch,
 	})
 	if err != nil {
-		s.Logger.Error(context.Background(), "error unable to seed test branch", zap.Error(err))
+		s.Logger.Named("Create User Subscription Test").Error(context.Background(),
+			"error unable to seed test branch", zap.Error(err))
 		return err
 	}
 	//seed test product data
@@ -148,7 +151,8 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		},
 	})
 	if err != nil {
-		s.Logger.Error(context.Background(), "error unable to seed test product", zap.Error(err))
+		s.Logger.Named("Create User Subscription Test").Error(context.Background(),
+			"error unable to seed test product", zap.Error(err))
 		return err
 	}
 
@@ -167,7 +171,8 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		Data:           &s.customer,
 	})
 	if err != nil {
-		s.Logger.Error(context.Background(), "error unable to seed test customer", zap.Error(err))
+		s.Logger.Named("Create User Subscription Test").Error(context.Background(),
+			"error unable to seed test customer", zap.Error(err))
 		return err
 	}
 
@@ -184,7 +189,8 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		Data:           s.currency,
 	})
 	if err != nil {
-		s.Logger.Error(context.Background(), "error unable to seed test merchant", zap.Error(err))
+		s.Logger.Named("Create User Subscription Test").Error(context.Background(),
+			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
 
@@ -210,7 +216,8 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 			},
 		})
 		if err != nil {
-			s.Logger.Error(context.Background(), "error unable to seed test prices", zap.Error(err))
+			s.Logger.Named("Create User Subscription Test").Error(context.Background(),
+				"error unable to seed test prices", zap.Error(err))
 			return err
 		}
 	}
@@ -219,15 +226,15 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 }
 
 func (s *createUserSubscriptionTest) theCustomerSelectsASubscriptionPlanFromTheListOfPlans(plan string) error {
-	userSubscription := dto.UserSubscription{}
+	userSubscription := dto.CreateUserSubscription{}
 	for i, v := range s.price {
 		if v.Name == plan {
 			s.planName = plan
-			userSubscription.CustomerID = s.customer.ID
 			userSubscription.PriceID = s.price[i].ID
 		}
 	}
 	userSubscription.Customer = &dto.Customer{
+		ID:          s.customer.ID,
 		FullName:    s.customer.FullName,
 		Email:       s.customer.Email,
 		PhoneNumber: s.customer.PhoneNumber,
@@ -235,7 +242,8 @@ func (s *createUserSubscriptionTest) theCustomerSelectsASubscriptionPlanFromTheL
 	body, err := json.Marshal(&userSubscription)
 	if err != nil {
 		er := errorsp.ErrInvalidUserInput.Wrap(err, "unable to marshal user subscription data")
-		s.Logger.Error(context.Background(), "unable to marshal test user subscription data", zap.Error(er))
+		s.Logger.Named("Create User Subscription Test").Error(context.Background(),
+			"unable to marshal test user subscription data", zap.Error(er))
 		return err
 	}
 	s.apiTest.Body = string(body)
@@ -256,30 +264,47 @@ func (s *createUserSubscriptionTest) theSubscriptionShouldBeCreatedSuccessfully(
 	}
 
 	userSubscriptionResponse := dto.UserSubscription{}
-	err = s.apiTest.UnmarshalJSON([]byte(s.apiTest.Body), &userSubscriptionResponse)
+	err = s.apiTest.UnmarshalResponseBodyPath("data", &userSubscriptionResponse)
 	if err != nil {
-		er := errorsp.ErrInternalServerError.Wrap(err, "unable to unmarshal user subscription response")
-		s.Logger.Error(context.Background(), "unable to unmarshal test user subscription response", zap.Error(er))
+		er := errorsp.ErrInternalServerError.Wrap(err,
+			"unable to unmarshal user subscription response")
+		s.Logger.Named("Create User Subscription Test").Error(context.Background(),
+			"unable to unmarshal test user subscription response", zap.Error(er))
 		return err
 	}
 
-	//assert price id
-	for i, v := range s.price {
-		if v.Name == s.planName {
-			if err = s.apiTest.AssertEqual(
-				s.price[i].ID,
-				userSubscriptionResponse.PriceID); err != nil {
+	//assert customer information
+	if err := collection.StructEqual(s.customer, dto.Customer{
+		FullName:    userSubscriptionResponse.Customer.FullName,
+		PhoneNumber: userSubscriptionResponse.Customer.PhoneNumber,
+		Email:       userSubscriptionResponse.Customer.Email,
+	}, []string{
+		"FullName",
+		"PhoneNumber",
+		"Email",
+	}); err != nil {
+		return err
+	}
+
+	// assert price information
+	for _, v := range s.price {
+		if v.Name == userSubscriptionResponse.Subscription.Name {
+			if err := collection.StructEqual(s.price[0], dto.Price{
+				Amount:     userSubscriptionResponse.Subscription.Amount,
+				Name:       userSubscriptionResponse.Subscription.Name,
+				ID:         userSubscriptionResponse.Subscription.ID,
+				ProductID:  userSubscriptionResponse.Subscription.ProductID,
+				CurrencyID: userSubscriptionResponse.Subscription.CurrencyID,
+			}, []string{
+				"Amount",
+				"Name",
+				"ID",
+				"ProductID",
+				"CurrencyID",
+			}); err != nil {
 				return err
 			}
 		}
-
-	}
-
-	//assert customer id
-	if err = s.apiTest.AssertEqual(
-		s.customer.ID,
-		userSubscriptionResponse.CustomerID); err != nil {
-		return err
 	}
 
 	return nil
@@ -290,16 +315,18 @@ func (s *createUserSubscriptionTest) InitializeScenario(ctx *godog.ScenarioConte
 		s.apiTest.SetHeader("Content-Type", "application/json")
 		return ctx, nil
 	})
-	ctx.Step(`^the customer selects a subscription plan from the list of plans "([^"]*)"$`, s.theCustomerSelectsASubscriptionPlanFromTheListOfPlans)
+	ctx.Step(`^the customer selects a subscription plan from the list of plans "([^"]*)"$`,
+		s.theCustomerSelectsASubscriptionPlanFromTheListOfPlans)
 	ctx.Step(`^the product has the following subscription plans:$`, s.theProductHasTheFollowingSubscriptionPlans)
 	ctx.Step(`^the subscription should be created successfully$`, s.theSubscriptionShouldBeCreatedSuccessfully)
 	ctx.Step(`^the user sends create user subscription request$`, s.theUserSendsCreateUserSubscriptionRequest)
 
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Logger,
-			[]string{"user_subscriptions", "prices", "currencies", "products", "branches", "customers", "merchants"})
+			[]string{"user_subscriptions", "prices",
+				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
-			s.Logger.Warn(ctx, "error while truncating tables")
+			s.Logger.Named("Create User Subscription Test").Warn(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil
