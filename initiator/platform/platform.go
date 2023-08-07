@@ -6,16 +6,14 @@ import (
 )
 
 type PlatformLayer struct {
-	SSO        platform.SSO
-	Telebirr   platform.Telebirr
-	Httpclinet platform.HttpClient
+	SSO      platform.SSO
+	Telebirr platform.Telebirr
 }
 
 func InitPlatform(log logger.Logger) PlatformLayer {
 	httpClient := InitHttpClient()
 	return PlatformLayer{
-		Httpclinet: InitHttpClient(),
-		SSO:        InitSSO(log),
-		Telebirr:   InitTelebirr(httpClient, log),
+		SSO:      InitSSO(log),
+		Telebirr: InitTelebirr(httpClient, log),
 	}
 }

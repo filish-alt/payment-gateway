@@ -21,12 +21,6 @@ type SSO interface {
 	GetUsersByID(ctx context.Context, ids []uuid.UUID) ([]dto.UserInfo, error)
 	GetUsersByPhone(ctx context.Context, phones []string) ([]dto.UserInfo, error)
 }
-
-//	type Errors interface {
-//		WrapError(ctx context.Context, logger logger.Logger, err erorsc.ErrorParams) error
-//		ErrorFields(err error) []response.FieldError
-//		CastErrorResponse(err error) *response.ErrorResponse
-//	}
 type Telebirr interface {
 	// this create Direct Debit Mandate among Telebir and Customer
 	CreateDDM(ctx context.Context, req dto.CreateDDMRequest) (*dto.CreateDDMResponse, error)
