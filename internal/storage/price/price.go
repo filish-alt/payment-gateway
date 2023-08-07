@@ -3,10 +3,10 @@ package price
 import (
 	"context"
 	"encoding/json"
+	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
-	"paymentgateway/platform/errorsp"
 	"paymentgateway/platform/logger"
 
 	"github.com/google/uuid"
@@ -31,7 +31,7 @@ func (p *pricePersistance) GetPriceByID(ctx context.Context,
 
 	createPrice, err := p.persistenceQueries.GetPriceByID(ctx, id)
 	if err != nil {
-		err = errorsp.ErrUnableToCreate.Wrap(err, "unable to get product price")
+		err = errors.ErrUnableToCreate.Wrap(err, "unable to get product price")
 		p.logger.Named("Get Price ByID").Error(ctx,
 			"unable to get product price", zap.Error(err))
 		return nil, err
@@ -41,7 +41,7 @@ func (p *pricePersistance) GetPriceByID(ctx context.Context,
 	product := dto.Product{}
 	err = json.Unmarshal(createPrice.Product.Bytes, &product)
 	if err != nil {
-		err = errorsp.ErrUnableToCreate.Wrap(err,
+		err = errors.ErrUnableToCreate.Wrap(err,
 			"unable to bind product json to products dto")
 		p.logger.Named("Get Price ByID").Error(ctx,
 			"unable to bind product json to products dto", zap.Error(err))
@@ -52,7 +52,7 @@ func (p *pricePersistance) GetPriceByID(ctx context.Context,
 	branch := dto.Branch{}
 	err = json.Unmarshal(createPrice.Branch.Bytes, &branch)
 	if err != nil {
-		err = errorsp.ErrUnableToCreate.Wrap(err, "unable to bind branch json to branch dto")
+		err = errors.ErrUnableToCreate.Wrap(err, "unable to bind branch json to branch dto")
 		p.logger.Named("Get Price ByID").Error(ctx,
 			"unable to bind branch json to branch dto", zap.Error(err))
 		return nil, err

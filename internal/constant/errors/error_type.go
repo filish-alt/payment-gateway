@@ -1,4 +1,4 @@
-package errorsp
+package errors
 
 import (
 	"net/http"

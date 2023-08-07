@@ -2,11 +2,11 @@ package usersubsctription
 
 import (
 	"context"
+	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
-	"paymentgateway/platform/errorsp"
 	"paymentgateway/platform/logger"
 
 	"go.uber.org/zap"
@@ -33,7 +33,7 @@ func (s *userSubscriptionPersistance) CreateUserSubscription(ctx context.Context
 			PriceID:    param.PriceID,
 		})
 	if err != nil {
-		err = errorsp.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
+		err = errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 		s.logger.Error(ctx,
 			"unable to create user subscription", zap.Error(err))
 		return nil, err

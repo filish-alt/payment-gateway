@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
-	"paymentgateway/platform/errorsp"
 	"paymentgateway/platform/utils/collection"
 	"paymentgateway/test"
 	"testing"
@@ -241,7 +241,7 @@ func (s *createUserSubscriptionTest) theCustomerSelectsASubscriptionPlanFromTheL
 	}
 	body, err := json.Marshal(&userSubscription)
 	if err != nil {
-		er := errorsp.ErrInvalidUserInput.Wrap(err, "unable to marshal user subscription data")
+		er := errors.ErrInvalidUserInput.Wrap(err, "unable to marshal user subscription data")
 		s.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"unable to marshal test user subscription data", zap.Error(er))
 		return err
@@ -266,7 +266,7 @@ func (s *createUserSubscriptionTest) theSubscriptionShouldBeCreatedSuccessfully(
 	userSubscriptionResponse := dto.UserSubscription{}
 	err = s.apiTest.UnmarshalResponseBodyPath("data", &userSubscriptionResponse)
 	if err != nil {
-		er := errorsp.ErrInternalServerError.Wrap(err,
+		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to unmarshal user subscription response")
 		s.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"unable to unmarshal test user subscription response", zap.Error(er))

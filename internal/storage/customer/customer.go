@@ -3,11 +3,11 @@ package customer
 import (
 	"context"
 	"database/sql"
+	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
-	"paymentgateway/platform/errorsp"
 	"paymentgateway/platform/logger"
 
 	"go.uber.org/zap"
@@ -37,7 +37,7 @@ func (c *customerPersistance) CreateCustomer(ctx context.Context,
 			Email:       sql.NullString{String: param.Email, Valid: true},
 		})
 	if err != nil {
-		err = errorsp.ErrUnableToCreate.Wrap(err, "unable to create customer")
+		err = errors.ErrUnableToCreate.Wrap(err, "unable to create customer")
 		c.logger.Named("Create Customer Storage").Error(ctx,
 			"unable to create customer", zap.Error(err))
 		return nil, err

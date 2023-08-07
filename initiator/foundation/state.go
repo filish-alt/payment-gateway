@@ -3,8 +3,8 @@ package foundation
 import (
 	"context"
 	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/state"
-	"paymentgateway/platform/errorsp"
 	"paymentgateway/platform/logger"
 
 	"github.com/spf13/viper"
@@ -32,7 +32,7 @@ func InitState(logger logger.Logger) State {
 		},
 	}
 	if err := authDomains.Validate(); err != nil {
-		err := errorsp.ErrInvalidUserInput.Wrap(err, "invalid input")
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		logger.Fatal(context.Background(), "invalid domain input",
 			zap.Error(err),
 		)

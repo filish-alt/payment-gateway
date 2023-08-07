@@ -10,7 +10,6 @@ import (
 	"paymentgateway/initiator/platform"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/handler/middleware"
-	"paymentgateway/platform/errorsp"
 	"paymentgateway/platform/logger"
 	"paymentgateway/platform/utils"
 	"strings"
@@ -96,7 +95,6 @@ func (p *PgxSeeder) Starve(data interface{}) error {
 type Instance struct {
 	DBName    string
 	Server    *gin.Engine
-	errorsp   errorsp.Errors
 	Module    domain.Module
 	Logger    logger.Logger
 	Conn      *pgxpool.Pool
@@ -148,19 +146,18 @@ func Initiate(path string) (Instance, func() error) {
 		foundation.UpMigration(m, log)
 		log.Info(context.Background(), "migration initialized")
 	}
-	errorsp := errorsp.INIT()
 	log.Info(context.Background(), "initializing persistence layer")
 	persistDB := persistencedb.New(testConn, log)
-	persistence := domain.InitPersistence(persistDB, log, errorsp)
+	persistence := domain.InitPersistence(persistDB, log)
 	log.Info(context.Background(), "persistence layer initialized")
 	sso := platform.InitSSO(log)
 	//Initiate Module
 	log.Info(context.Background(), "initializing module")
-	module := domain.InitModule(persistence, log, errorsp, sso)
+	module := domain.InitModule(persistence, log, sso)
 	log.Info(context.Background(), "module initialized")
 
 	log.Info(context.Background(), "initializing handler")
-	handler := domain.InitHandler(module, log, viper.GetDuration("server.timeout"), errorsp)
+	handler := domain.InitHandler(module, log, viper.GetDuration("server.timeout"))
 	log.Info(context.Background(), "handler initialized")
 
 	log.Info(context.Background(), "initializing server")
@@ -168,7 +165,7 @@ func Initiate(path string) (Instance, func() error) {
 	server.Use(middleware.GinLogger(log))
 	server.Use(ginzap.RecoveryWithZap(log.GetZapLogger().Named("gin.recovery"), true))
 
-	server.Use(middleware.ErrorHandler(errorsp))
+	server.Use(middleware.ErrorHandler())
 	log.Info(context.Background(), "server initialized")
 
 	log.Info(context.Background(), "initializing router")
@@ -178,7 +175,6 @@ func Initiate(path string) (Instance, func() error) {
 
 	return Instance{
 			DBName:    dbName,
-			errorsp:   errorsp,
 			Server:    server,
 			Module:    module,
 			Logger:    log,

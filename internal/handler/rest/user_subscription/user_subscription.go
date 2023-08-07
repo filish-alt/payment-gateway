@@ -3,11 +3,11 @@ package usersubscription
 import (
 	"context"
 	"net/http"
+	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/module"
-	"paymentgateway/platform/errorsp"
 	"paymentgateway/platform/logger"
 	"time"
 
@@ -38,7 +38,7 @@ func (s userSubscription) CreateUserSubscription(c *gin.Context) {
 	userSubscription := dto.CreateUserSubscription{}
 	err := c.ShouldBind(&userSubscription)
 	if err != nil {
-		er := errorsp.ErrInvalidUserInput.Wrap(err, "invalid user input")
+		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
 		s.logger.Info(c,
 			"unable to bind user subscription data", zap.Error(err))
 
