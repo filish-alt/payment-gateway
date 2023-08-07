@@ -9,7 +9,7 @@ import (
 )
 
 func InitSSO(logger logger.Logger) platform.SSO {
-
+	// file read path might be different
 	return sso.InitSSO(
 		viper.GetString("sso.access_token_url"),
 		viper.GetString("sso.user_info_url"),

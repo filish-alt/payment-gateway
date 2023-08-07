@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/joomcode/errorx"
+	"go.uber.org/zap"
 )
 
 // list of error namespaces
@@ -33,6 +34,10 @@ var (
 	ErrSSOAuthenticationFailed  = errorx.NewType(Unauthenticated, "user authentication failed")
 	ErrSSOError                 = errorx.NewType(serverError, "sso communication failed")
 	ErrInvalidAccessToken       = errorx.NewType(Unauthenticated, "invalid token").ApplyModifiers(errorx.TypeModifierOmitStackTrace)
+	ErrTelebirrConn             = errorx.NewType(serverError, "telebirr service failed")
+	ErrTelebirrParsingError     = errorx.NewType(badRequest, "parsing service failed")
+	ErrTelebirrInvalidRequest   = errorx.NewType(badRequest, "parsing service failed")
+	ErrEnatBankConn             = errorx.NewType(serverError, "telebirr service failed")
 )
 
 type LogLevel string
@@ -46,6 +51,14 @@ var (
 	FATAL   LogLevel = "FATAL"
 )
 
+type ErrorParams struct {
+	Error error
+	// Logger   logger.Logger
+	ErrType  *errorx.Type
+	LogLevel LogLevel
+	Msg      string
+	Fields   []zap.Field
+}
 type ErrorType struct {
 	StatusCode int
 	ErrorType  *errorx.Type
@@ -106,5 +119,21 @@ var Error = []ErrorType{
 	{
 		StatusCode: http.StatusUnauthorized,
 		ErrorType:  ErrInvalidAccessToken,
+	},
+	{
+		StatusCode: http.StatusInternalServerError,
+		ErrorType:  ErrTelebirrConn,
+	},
+	{
+		StatusCode: http.StatusBadRequest,
+		ErrorType:  ErrTelebirrParsingError,
+	},
+	{
+		StatusCode: http.StatusInternalServerError,
+		ErrorType:  ErrEnatBankConn,
+	},
+	{
+		StatusCode: http.StatusBadRequest,
+		ErrorType:  ErrTelebirrInvalidRequest,
 	},
 }

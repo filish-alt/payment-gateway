@@ -105,7 +105,7 @@ func Initiate(path string) (Instance, func() error) {
 	log := logger.New(foundation.InitLogger())
 	log.Info(context.Background(), "logger initialized")
 
-	configName := "example_config"
+	configName := "exampleConfig"
 	if name := os.Getenv("CONFIG_NAME"); name != "" {
 		configName = name
 		log.Info(context.Background(), fmt.Sprintf("config name is set to %s", configName))
