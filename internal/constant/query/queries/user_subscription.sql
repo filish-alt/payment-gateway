@@ -1,9 +1,9 @@
 -- name: CreateUserSubscription :one
 WITH inserted AS (
   INSERT INTO
-    "user_subscriptions" ("customer_id", "price_id", "status")
+    "user_subscriptions" ("customer_id", "price_id")
   VALUES
-    ($1, $2, 'PENDING') ON CONFLICT ("customer_id", "price_id") 
+    ($1, $2) ON CONFLICT ("customer_id", "price_id") 
   DO
   UPDATE SET "customer_id" = excluded."customer_id" RETURNING *
 )

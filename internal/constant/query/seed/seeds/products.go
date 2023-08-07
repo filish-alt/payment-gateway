@@ -8,7 +8,7 @@ import (
 	"github.com/jackc/pgx/v4/pgxpool"
 )
 
-func CreateProducts(db *pgxpool.Pool, param *dto.Products) error {
+func CreateProducts(db *pgxpool.Pool, param *dto.Product) error {
 	log.Println(param)
 	_, err := db.Exec(context.Background(),
 		`INSERT INTO products(

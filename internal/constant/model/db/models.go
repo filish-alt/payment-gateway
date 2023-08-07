@@ -370,7 +370,7 @@ type Currency struct {
 type Customer struct {
 	ID          uuid.UUID
 	MerchantID  uuid.UUID
-	FullName    string
+	FullName    sql.NullString
 	PhoneNumber string
 	Email       sql.NullString
 	Status      Status
@@ -514,7 +514,7 @@ type UserSubscription struct {
 	CustomerID               uuid.UUID
 	PriceID                  uuid.UUID
 	PaymentMethodID          uuid.NullUUID
-	Status                   NullSubscriptionStatus
+	Status                   SubscriptionStatus
 	LastPaid                 sql.NullTime
 	NextPaymentExpected      sql.NullTime
 	TotalCyclesPaid          sql.NullInt64
@@ -527,7 +527,7 @@ type UserSubscription struct {
 	CancelledAt              sql.NullTime
 	CancelAtPeriodEnd        NullStatusBool
 	RequirePaymentInitiation NullStatusBool
-	CreatedAt                sql.NullTime
-	UpdatedAt                sql.NullTime
+	CreatedAt                time.Time
+	UpdatedAt                time.Time
 	DeletedAt                sql.NullTime
 }

@@ -39,7 +39,8 @@ func (s userSubscription) CreateUserSubscription(c *gin.Context) {
 	err := c.ShouldBind(&userSubscription)
 	if err != nil {
 		er := errorsp.ErrInvalidUserInput.Wrap(err, "invalid user input")
-		s.logger.Info(c, "unable to bind user subscription data", zap.Error(err))
+		s.logger.Named("Create User Subscription Handler").Info(c,
+			"unable to bind user subscription data", zap.Error(err))
 
 		_ = c.Error(er)
 		return

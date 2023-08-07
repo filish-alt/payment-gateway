@@ -1,8 +1,10 @@
 package dto
 
 import (
+	"fmt"
 	"time"
 
+	"github.com/dongri/phonenumber"
 	"github.com/google/uuid"
 )
 
@@ -15,4 +17,12 @@ type Customer struct {
 	Status      Status    `json:"status"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
+}
+
+func ValidatePhone(phone any) error {
+	str := phonenumber.Parse(fmt.Sprintf("%v", phone), "ET")
+	if str == "" {
+		return fmt.Errorf("invalid phone number")
+	}
+	return nil
 }

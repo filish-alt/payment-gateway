@@ -29,12 +29,13 @@ func (s *userSubscriptionPersistance) CreateUserSubscription(ctx context.Context
 	param *dto.CreateUserSubscription) (*dto.UserSubscription, error) {
 	createdUserSubscription, err := s.persistenceQueries.CreateUserSubscription(ctx,
 		db.CreateUserSubscriptionParams{
-			CustomerID: param.CustomerID,
+			CustomerID: param.Customer.ID,
 			PriceID:    param.PriceID,
 		})
 	if err != nil {
 		err = errorsp.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
-		s.logger.Error(ctx, "unable to create user subscription", zap.Error(err))
+		s.logger.Named("Create User Subscription Persistance").Error(ctx,
+			"unable to create user subscription", zap.Error(err))
 		return nil, err
 	}
 
@@ -42,10 +43,9 @@ func (s *userSubscriptionPersistance) CreateUserSubscription(ctx context.Context
 	return &dto.UserSubscription{
 		ID:         createdUserSubscription.ID,
 		CustomerID: createdUserSubscription.CustomerID,
-		PriceID:    createdUserSubscription.PriceID,
 		Customer: &dto.Customer{
 			ID:          createdUserSubscription.CustomerID,
-			FullName:    createdUserSubscription.CustomerFullName,
+			FullName:    createdUserSubscription.CustomerFullName.String,
 			PhoneNumber: createdUserSubscription.CustomerPhone,
 			Email:       createdUserSubscription.CustomerEmail.String,
 			MerchantID:  createdUserSubscription.MerchantID,
@@ -53,6 +53,7 @@ func (s *userSubscriptionPersistance) CreateUserSubscription(ctx context.Context
 			CreatedAt:   createdUserSubscription.CustomerCreatedAt,
 			UpdatedAt:   createdUserSubscription.CustomerUpdatedAt,
 		},
+		PriceID: createdUserSubscription.PriceID,
 		Subscription: &dto.Price{
 			ID:             createdUserSubscription.PriceID,
 			Name:           createdUserSubscription.PriceName,
@@ -67,8 +68,8 @@ func (s *userSubscriptionPersistance) CreateUserSubscription(ctx context.Context
 			CreatedAt:      createdUserSubscription.PriceCreatedAt,
 			UpdatedAt:      createdUserSubscription.PriceUpdatedAt,
 		},
-		Status:    dto.SubscriptionStatus(createdUserSubscription.Status.SubscriptionStatus),
-		CreatedAt: createdUserSubscription.CreatedAt.Time,
-		UpdatedAt: createdUserSubscription.UpdatedAt.Time,
+		Status:    dto.SubscriptionStatus(createdUserSubscription.Status),
+		CreatedAt: createdUserSubscription.CreatedAt,
+		UpdatedAt: createdUserSubscription.UpdatedAt,
 	}, nil
 }

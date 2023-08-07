@@ -14,7 +14,10 @@ type Module struct {
 
 func InitModule(persistence persistence, log logger.Logger, errorsp errorsp.Errors, sso platform.SSO) Module {
 
-	userSubscription := usersubscription.InitUserSubscription(persistence.userSubscription, log)
+	userSubscription := usersubscription.InitUserSubscription(
+		persistence.price,
+		persistence.customer,
+		persistence.userSubscription, log)
 	return Module{
 		userSubscription: userSubscription,
 	}

@@ -25,9 +25,9 @@ const (
 type UserSubscription struct {
 	ID              uuid.UUID `json:"id,omitempty"`
 	CustomerID      uuid.UUID `json:"customer_id"`
-	Customer        *Customer
 	PriceID         uuid.UUID `json:"price_id"`
-	Subscription    *Price
+	Customer        *Customer `json:"customer"`
+	Subscription    *Price    `json:"subscription"`
 	PaymentMethodID uuid.UUID `json:"payment_method_id"`
 	PaymentMethod   *PaymentMethod
 
@@ -49,8 +49,8 @@ type UserSubscription struct {
 }
 
 type CreateUserSubscription struct {
-	PriceID    uuid.UUID `json:"price_id"`
-	CustomerID uuid.UUID `json:"customer_id"`
+	PriceID  uuid.UUID `json:"price_id"`
+	Customer *Customer `json:"customer"`
 }
 
 func (c CreateUserSubscription) Validate() error {
@@ -65,15 +65,8 @@ func (c CreateUserSubscription) Validate() error {
 				return nil
 			}),
 		),
-		validation.Field(&c.CustomerID,
-			validation.Required.Error("customer id is required"),
-			validation.By(func(value interface{}) error {
-				// Check if the value is a null UUID
-				if v, ok := value.(uuid.UUID); !ok || v == uuid.Nil {
-					return errors.New("customer id cannot be a null")
-				}
-				return nil
-			}),
+		validation.Field(&c.Customer,
+			validation.Required.Error("customer is required"),
 		),
 	)
 }

@@ -17,9 +17,9 @@ import (
 const createUserSubscription = `-- name: CreateUserSubscription :one
 WITH inserted AS (
   INSERT INTO
-    "user_subscriptions" ("customer_id", "price_id", "status")
+    "user_subscriptions" ("customer_id", "price_id")
   VALUES
-    ($1, $2, 'PENDING') ON CONFLICT ("customer_id", "price_id") 
+    ($1, $2) ON CONFLICT ("customer_id", "price_id") 
   DO
   UPDATE SET "customer_id" = excluded."customer_id" RETURNING id, customer_id, price_id, payment_method_id, status, last_paid, next_payment_expected, total_cycles_paid, remark, processor_initiated, trial_start, trial_end, current_period_start, current_period_end, cancelled_at, cancel_at_period_end, require_payment_initiation, created_at, updated_at, deleted_at
 )
@@ -61,7 +61,7 @@ type CreateUserSubscriptionRow struct {
 	CustomerID               uuid.UUID
 	PriceID                  uuid.UUID
 	PaymentMethodID          uuid.NullUUID
-	Status                   NullSubscriptionStatus
+	Status                   SubscriptionStatus
 	LastPaid                 sql.NullTime
 	NextPaymentExpected      sql.NullTime
 	TotalCyclesPaid          sql.NullInt64
@@ -74,11 +74,11 @@ type CreateUserSubscriptionRow struct {
 	CancelledAt              sql.NullTime
 	CancelAtPeriodEnd        NullStatusBool
 	RequirePaymentInitiation NullStatusBool
-	CreatedAt                sql.NullTime
-	UpdatedAt                sql.NullTime
+	CreatedAt                time.Time
+	UpdatedAt                time.Time
 	DeletedAt                sql.NullTime
 	CustomerID_2             uuid.UUID
-	CustomerFullName         string
+	CustomerFullName         sql.NullString
 	MerchantID               uuid.UUID
 	CustomerPhone            string
 	CustomerEmail            sql.NullString

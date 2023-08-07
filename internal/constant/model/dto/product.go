@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 )
 
-type Products struct {
+type Product struct {
 	ID          uuid.UUID  `json:"id"`
 	Name        string     `json:"name"`
 	BranchID    uuid.UUID  `json:"branch_id"`
@@ -15,5 +15,4 @@ type Products struct {
 	Status      StatusBool `json:"status"`
 	CreatedAt   time.Time  `json:"created_at"`
 	UpdatedAt   time.Time  `json:"updated_at"`
-	DeletedAt   time.Time  `json:"deleted_at"`
 }

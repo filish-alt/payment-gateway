@@ -18,7 +18,7 @@ func InitRoute(grp *gin.RouterGroup,
 	userSubscriptionRoutes := []routing.Router{
 		{
 			Method:  http.MethodPost,
-			Path:    "/subscription",
+			Path:    "/subscriptions",
 			Handler: handler.CreateUserSubscription,
 			Domain:  []state.Domain{authDomains.System, authDomains.User},
 			// Permission:  permissions[permission.CreateUserSubscription],

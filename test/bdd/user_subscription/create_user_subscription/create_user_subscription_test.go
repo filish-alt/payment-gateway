@@ -22,7 +22,7 @@ type createUserSubscriptionTest struct {
 	pgxSeeder seed.DB
 	merchant  dto.Merchant
 	branch    dto.Branch
-	product   dto.Products
+	product   dto.Product
 	price     []dto.Price
 	customer  dto.Customer
 	currency  dto.Currency
@@ -131,7 +131,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		return err
 	}
 	//seed test product data
-	s.product = dto.Products{
+	s.product = dto.Product{
 		ID:          uuid.New(),
 		Name:        "sewasew multi midea",
 		BranchID:    s.branch.ID,
@@ -191,14 +191,23 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 	//add test  prices
 	for i, _ := range s.price {
 		s.price[i].CurrencyID = s.currency.ID
-		s.price[i].Status = dto.StatusActive
 		s.price[i].ProductID = s.product.ID
 		s.price[i].ID = uuid.New()
 
 		err = s.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "prices",
 			PrimaryKeyName: "id",
-			Data:           &s.price[i],
+			Data: map[string]any{
+				"id":              s.price[i].ID,
+				"name":            s.price[i].Name,
+				"product_id":      s.price[i].ProductID,
+				"currency_id":     s.price[i].CurrencyID,
+				"description":     s.price[i].Description,
+				"amount":          s.price[i].Amount,
+				"expiration":      s.price[i].Expiration,
+				"frequency":       s.price[i].Frequency,
+				"recurring_cycle": s.price[i].RecurringCycle,
+			},
 		})
 		if err != nil {
 			s.Logger.Error(context.Background(), "error unable to seed test prices", zap.Error(err))
@@ -218,6 +227,11 @@ func (s *createUserSubscriptionTest) theCustomerSelectsASubscriptionPlanFromTheL
 			userSubscription.PriceID = s.price[i].ID
 		}
 	}
+	userSubscription.Customer = &dto.Customer{
+		FullName:    s.customer.FullName,
+		Email:       s.customer.Email,
+		PhoneNumber: s.customer.PhoneNumber,
+	}
 	body, err := json.Marshal(&userSubscription)
 	if err != nil {
 		er := errorsp.ErrInvalidUserInput.Wrap(err, "unable to marshal user subscription data")
@@ -229,7 +243,7 @@ func (s *createUserSubscriptionTest) theCustomerSelectsASubscriptionPlanFromTheL
 }
 
 func (s *createUserSubscriptionTest) theUserSendsCreateUserSubscriptionRequest() error {
-	s.apiTest.URL = "/v2/subscription"
+	s.apiTest.URL = "/v2/subscriptions"
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SendRequest()
 	return nil

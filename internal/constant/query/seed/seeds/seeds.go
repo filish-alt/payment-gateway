@@ -67,7 +67,7 @@ func All() []seed.Seed {
 			// Seed services
 			Name: "Create Service",
 			Run: func(c *pgxpool.Pool) error {
-				return CreateProducts(c, &dto.Products{
+				return CreateProducts(c, &dto.Product{
 					ID:          serviceID,
 					Name:        "Sewasew Multimedia",
 					BranchID:    branchID,

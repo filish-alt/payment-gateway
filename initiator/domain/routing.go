@@ -28,7 +28,7 @@ func InitRouter(
 	usersubscription.InitRoute(
 		group,
 		handler.userSubscription,
-		log.Named("permission-route"),
+		log.Named("user_subscription-route"),
 		authDomains,
 	)
 }
