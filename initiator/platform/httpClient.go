@@ -7,5 +7,7 @@ import (
 )
 
 func InitHttpClient() platform.HttpClient {
-	return httpclient.Init(dto.HttpTransport{})
+	// Read Http Client configuration
+	httpClientConfig := dto.HttpTransport{}
+	return httpclient.Init(httpClientConfig)
 }

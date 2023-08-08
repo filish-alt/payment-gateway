@@ -102,10 +102,12 @@ type Instance struct {
 }
 
 func Initiate(path string) (Instance, func() error) {
-	log := logger.New(foundation.InitLogger())
+	// Initiate Logger
+	log := logger.New(platform.InitLogger())
 	log.Info(context.Background(), "logger initialized")
-
-	configName := "exampleConfig"
+	log.Info(context.Background(), "initializing database")
+	// Init Config
+	configName := "Config"
 	if name := os.Getenv("CONFIG_NAME"); name != "" {
 		configName = name
 		log.Info(context.Background(), fmt.Sprintf("config name is set to %s", configName))
@@ -146,14 +148,18 @@ func Initiate(path string) (Instance, func() error) {
 		foundation.UpMigration(m, log)
 		log.Info(context.Background(), "migration initialized")
 	}
+	// Init platform
+	//initiate Platform
+	log.Info(context.Background(), "initializing platform")
+	platform := platform.InitPlatform(log)
+	log.Info(context.Background(), "initialized platform")
 	log.Info(context.Background(), "initializing persistence layer")
 	persistDB := persistencedb.New(testConn, log)
 	persistence := domain.InitPersistence(persistDB, log)
 	log.Info(context.Background(), "persistence layer initialized")
-	sso := platform.InitSSO(log)
 	//Initiate Module
 	log.Info(context.Background(), "initializing module")
-	module := domain.InitModule(persistence, log, sso)
+	module := domain.InitModule(persistence, log, platform.SSO)
 	log.Info(context.Background(), "module initialized")
 
 	log.Info(context.Background(), "initializing handler")

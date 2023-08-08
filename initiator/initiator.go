@@ -44,7 +44,7 @@ func Initiate() {
 	sampleLogger.Info("config initialized")
 
 	// Initiate Logger
-	log := logger.New(foundation.InitLogger())
+	log := logger.New(platform.InitLogger())
 	log.Info(context.Background(), "logger initialized")
 	log.Info(context.Background(), "initializing database")
 
@@ -70,17 +70,20 @@ func Initiate() {
 			log.Fatal(context.Background(), "failed to seed database", zap.Error(err))
 		}
 	}
-	// initiate Errorx from platform
+
+	//initiate Platform
+	log.Info(context.Background(), "initializing platform")
+	platform := platform.InitPlatform(log)
+	log.Info(context.Background(), "initialized platform")
 
 	// Initiate Persistence layer
 	log.Info(context.Background(), "initializing persistence layer")
 	persistence := domain.InitPersistence(persistencedb.New(pgxConn, log), log)
 	log.Info(context.Background(), "persistence layer initialized")
-	//initiate SSO
-	sso := platform.InitSSO(log)
+
 	//Initiate Module
 	log.Info(context.Background(), "initializing module")
-	module := domain.InitModule(persistence, log, sso)
+	module := domain.InitModule(persistence, log, platform.SSO)
 	log.Info(context.Background(), "module initialized")
 
 	// Initiate Handler
