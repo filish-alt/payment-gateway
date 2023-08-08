@@ -1,17 +1,15 @@
 package middleware
 
 import (
-	"errors"
-	dto "paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/errors"
 	"paymentgateway/platform"
 	"paymentgateway/platform/logger"
-	"paymentgateway/platform/utils"
+	"paymentgateway/platform/utils/collection"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt"
 	"go.uber.org/zap"
-	"go.uber.org/zap/zapcore"
 )
 
 type AuthMiddleware interface {
@@ -26,7 +24,6 @@ type authMiddleware struct {
 	logger   logger.Logger
 	token    platform.Token
 	clientID string
-	errorsp  platform.Errors
 }
 
 func InitAuthMiddleware(
@@ -46,30 +43,20 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 		authHeader := ctx.GetHeader("Authorization")
 
 		if !strings.HasPrefix(authHeader, bearer) {
-			err := a.errorsp.WrapError(ctx, a.logger, dto.ErrorParams{
-				Error:   errors.New("Unauthorized"),
-				ErrType: dto.ErrInvalidAccessToken,
-				Msg:     "invalid token was tried",
-				Fields: []zapcore.Field{
-					zap.String("invalid-token", authHeader),
-				},
-			})
+			err := errors.ErrInvalidAccessToken.New("Unauthorized")
+			a.logger.Warn(ctx, "invalid token was tried", zap.String("invalid-token", authHeader), zap.Error(err))
+
 			_ = ctx.Error(err)
 			ctx.Abort()
+
 			return
 		}
 
 		tokenString := authHeader[len(bearer):]
 		valid, claims := a.token.VerifyToken(jwt.SigningMethodPS512, tokenString)
 		if !valid {
-			err := a.errorsp.WrapError(ctx, a.logger, dto.ErrorParams{
-				Error:   errors.New("Unauthorized"),
-				ErrType: dto.ErrInvalidAccessToken,
-				Msg:     "invalid token was tried",
-				Fields: []zapcore.Field{
-					zap.String("invalid-token", tokenString),
-				},
-			})
+			err := errors.ErrInvalidAccessToken.New("Unauthorized")
+			a.logger.Warn(ctx, "invalid token was tried", zap.String("invalid-token", tokenString), zap.Error(err))
 
 			_ = ctx.Error(err)
 			ctx.Abort()
@@ -79,61 +66,29 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 
 		// check if token is from this client
 		if len(claims.Audience) != 0 {
-			if !utils.Contains(a.clientID, claims.Audience) { // if this token is not for us
+			if !collection.Contains(a.clientID, claims.Audience) { // if this token is not for us
 				// TODO: check scope
-				err := a.errorsp.WrapError(ctx, a.logger, dto.ErrorParams{
-					Error:   errors.New("Unauthorized"),
-					ErrType: dto.ErrInvalidAccessToken,
-					Msg:     "token didn't have the required scope",
-					Fields: []zapcore.Field{
-						zap.Any("claims", claims),
-					},
-				})
+				err := errors.ErrInvalidAccessToken.New("Unauthorized")
+				a.logger.Warn(ctx, "token didn't have the required scope",
+					zap.Any("claims", claims),
+					zap.Error(err))
+
 				_ = ctx.Error(err)
 				ctx.Abort()
 
 				return
 			}
 		} else {
-			err := a.errorsp.WrapError(ctx, a.logger, dto.ErrorParams{
-				Error:   errors.New("Unauthorized"),
-				ErrType: dto.ErrInvalidAccessToken,
-				Msg:     "token without an audience was used!",
-				Fields: []zapcore.Field{
-					zap.Any("claims", claims),
-				},
-			})
+			err := errors.ErrInvalidAccessToken.New("Unauthorized")
+			a.logger.Warn(ctx, "token without an audience was used!",
+				zap.Any("claims", claims),
+				zap.Error(err))
 
 			_ = ctx.Error(err)
 			ctx.Abort()
 
 			return
 		}
-
-		// userStatus, err := a.authMiddlewareModules.User.GetUserByID(ctx.Request.Context(), claims.Subject)
-		// if err != nil {
-		// 	a.logger.Warn(ctx, "error while getting user status",
-		// 		zap.Any("claims", claims),
-		// 		zap.Error(err))
-		// 	_ = ctx.Error(err)
-		// 	ctx.Abort()
-
-		// 	return
-		// }
-
-		// if userStatus.Status != constant.Active {
-		// 	err := errors.ErrInvalidAccessToken.New(
-		// 		"Your account has been deactivated, Please activate your account.")
-		// 	a.logger.Info(ctx, "user is deactivated!",
-		// 		zap.Any("claims", claims),
-		// 		zap.Error(err))
-		// 	_ = ctx.Error(err)
-		// 	ctx.Abort()
-
-		// 	return
-		// }
-		// ctx.Set("x-user", claims.Subject)
-		// ctx.Set("x-user-pin", userStatus.Pin)
 		ctx.Next()
 	}
 }

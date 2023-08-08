@@ -1,11 +1,12 @@
--- Create 'product_and_services' table
-CREATE TABLE IF NOT EXISTS "products" (
+-- Create 'product' table
+CREATE TABLE  "products" (
   "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   "name" STRING,
   "branch_id" UUID,
   "merchant_id" UUID,
   "description" STRING,
   "status" status_bool NOT NULL DEFAULT 'YES',
+  "upgrade_policy" upgrade_policy NOT NULL DEFAULT 'OVERWRITE',
   "created_at" timestamptz NOT NULL DEFAULT now(),
   "updated_at" timestamptz NOT NULL DEFAULT now(),
   "deleted_at" timestamptz,
