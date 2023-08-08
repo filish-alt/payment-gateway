@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
-	erorsc "paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/platform"
 	"paymentgateway/platform/logger"
@@ -70,7 +70,7 @@ func (s *sso) Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*dt
 	})
 	if err != nil {
 		s.log.Error(ctx, "error while sending request for sso token request")
-		err := erorsc.ErrSSOAuthenticationFailed.Wrap(err, "failed to send sso token request")
+		err := errors.ErrSSOAuthenticationFailed.Wrap(err, "failed to send sso token request")
 		return nil, err
 	}
 
@@ -79,7 +79,7 @@ func (s *sso) Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*dt
 			"sso returned non-ok status for access token request",
 			zap.Any("token-request", tokenRequest),
 			zap.Int("status-code", res.StatusCode))
-		err := erorsc.ErrSSOAuthenticationFailed.New("invalid access token request response status")
+		err := errors.ErrSSOAuthenticationFailed.New("invalid access token request response status")
 		return nil, err
 	}
 
@@ -99,7 +99,7 @@ func (s *sso) UserInfo(ctx context.Context, accessToken string) (*dto.UserInfo, 
 	})
 	if err != nil {
 		s.log.Error(ctx, "error while sending request for sso user-info request")
-		err := erorsc.ErrSSOAuthenticationFailed.Wrap(err, "failed to send sso user-info request")
+		err := errors.ErrSSOAuthenticationFailed.Wrap(err, "failed to send sso user-info request")
 		return nil, err
 	}
 
@@ -108,7 +108,7 @@ func (s *sso) UserInfo(ctx context.Context, accessToken string) (*dto.UserInfo, 
 			"sso returned non-ok status for user-info request",
 			zap.Any("access-token", accessToken),
 			zap.Int("status-code", res.StatusCode))
-		err := erorsc.ErrSSOAuthenticationFailed.New("invalid user-info request response status")
+		err := errors.ErrSSOAuthenticationFailed.New("invalid user-info request response status")
 		return nil, err
 	}
 
@@ -130,19 +130,19 @@ func (s *sso) GetUserByID(ctx context.Context, userID uuid.UUID) (*dto.UserInfo,
 		return nil
 	})
 	if err != nil {
-		err := erorsc.ErrSSOError.Wrap(err, "failed user by user id data request to sso")
+		err := errors.ErrSSOError.Wrap(err, "failed user by user id data request to sso")
 		s.log.Error(ctx, "error while sending user by user id data request to sso", zap.Error(err))
 		return nil, err
 	}
 
 	if res.StatusCode != http.StatusOK {
 		if res.StatusCode == http.StatusNotFound {
-			err := erorsc.ErrResourceNotFound.New("user not found")
+			err := errors.ErrResourceNotFound.New("user not found")
 			s.log.Info(ctx, "user not found", zap.Error(err), zap.Any("user-id", userID))
 			return nil, err
 		}
 
-		err := erorsc.ErrSSOError.New("invalid user by user id response status")
+		err := errors.ErrSSOError.New("invalid user by user id response status")
 		s.log.Error(ctx,
 			"sso returned non-ok status for user by user id data request",
 			zap.Int("status-code", res.StatusCode),
@@ -169,19 +169,19 @@ func (s *sso) GetUserByPhone(ctx context.Context, phone string) (*dto.UserInfo, 
 			return nil
 		})
 	if err != nil {
-		err := erorsc.ErrSSOError.Wrap(err, "failed user by phone data request to sso")
+		err := errors.ErrSSOError.Wrap(err, "failed user by phone data request to sso")
 		s.log.Error(ctx, "error while sending user by phone data request to sso", zap.Error(err))
 		return nil, err
 	}
 
 	if res.StatusCode != http.StatusOK {
 		if res.StatusCode == http.StatusNotFound {
-			err := erorsc.ErrResourceNotFound.New("user not found")
+			err := errors.ErrResourceNotFound.New("user not found")
 			s.log.Info(ctx, "user not found", zap.Error(err), zap.Any("phone", phone))
 			return nil, err
 		}
 
-		err := erorsc.ErrSSOError.New("invalid user by phone response status")
+		err := errors.ErrSSOError.New("invalid user by phone response status")
 		s.log.Error(ctx,
 			"sso returned non-ok status for user by phone data request",
 			zap.Int("status-code", res.StatusCode),
@@ -209,19 +209,19 @@ func (s *sso) GetUsersByID(ctx context.Context, ids []uuid.UUID) ([]dto.UserInfo
 		return nil
 	})
 	if err != nil {
-		err := erorsc.ErrSSOError.Wrap(err, "failed users by user id data request to sso")
+		err := errors.ErrSSOError.Wrap(err, "failed users by user id data request to sso")
 		s.log.Error(ctx, "error while sending users by user id data request to sso", zap.Error(err))
 		return nil, err
 	}
 
 	if res.StatusCode != http.StatusOK {
 		if res.StatusCode == http.StatusNotFound {
-			err := erorsc.ErrResourceNotFound.New("user not found")
+			err := errors.ErrResourceNotFound.New("user not found")
 			s.log.Info(ctx, "user not found", zap.Error(err), zap.Any("ids", ids))
 			return nil, err
 		}
 
-		err := erorsc.ErrSSOError.New("invalid users by id response status")
+		err := errors.ErrSSOError.New("invalid users by id response status")
 		s.log.Error(ctx,
 			"sso returned non-ok status for user by phone data request",
 			zap.Int("status-code", res.StatusCode),
@@ -249,19 +249,19 @@ func (s *sso) GetUsersByPhone(ctx context.Context, phones []string) ([]dto.UserI
 		return nil
 	})
 	if err != nil {
-		err := erorsc.ErrSSOError.Wrap(err, "failed users by phone data request to sso")
+		err := errors.ErrSSOError.Wrap(err, "failed users by phone data request to sso")
 		s.log.Error(ctx, "error while sending users by phone data request to sso", zap.Error(err))
 		return nil, err
 	}
 
 	if res.StatusCode != http.StatusOK {
 		if res.StatusCode == http.StatusNotFound {
-			err := erorsc.ErrResourceNotFound.New("users not found")
+			err := errors.ErrResourceNotFound.New("users not found")
 			s.log.Info(ctx, "users not found", zap.Error(err), zap.Any("phones", phones))
 			return nil, err
 		}
 
-		err := erorsc.ErrSSOError.New("invalid users by phone response status")
+		err := errors.ErrSSOError.New("invalid users by phone response status")
 		s.log.Error(ctx,
 			"sso returned non-ok status for users by phone data request",
 			zap.Int("status-code", res.StatusCode),

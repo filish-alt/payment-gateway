@@ -3,7 +3,7 @@ package middleware
 import (
 	"fmt"
 	"net/http"
-	erorsc "paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/errors"
 	response2 "paymentgateway/internal/constant/model/response"
 
 	validation "github.com/go-ozzo/ozzo-validation"
@@ -59,7 +59,7 @@ func ErrorFields(err error) []response2.FieldError {
 }
 
 func CastErrorResponse(err error) *response2.ErrorResponse {
-	for _, e := range erorsc.Error {
+	for _, e := range errors.Error {
 		if errorx.IsOfType(err, e.ErrorType) {
 			er := errorx.Cast(err)
 			response := response2.ErrorResponse{

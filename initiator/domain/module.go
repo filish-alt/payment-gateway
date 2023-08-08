@@ -1,14 +1,25 @@
 package domain
 
 import (
+	"paymentgateway/internal/module"
+	usersubscription "paymentgateway/internal/module/user_subscription"
 	"paymentgateway/platform"
 	"paymentgateway/platform/logger"
 )
 
 type Module struct {
+	userSubscription module.UserSubscription
 }
 
-func InitModule(persistence Persistence, log logger.Logger, sso platform.SSO) Module {
+func InitModule(persistence persistence, log logger.Logger, sso platform.SSO) Module {
 
-	return Module{}
+	userSubscription := usersubscription.InitUserSubscription(
+		persistence.price,
+		persistence.customer,
+		persistence.userSubscription,
+		log.Named("User Subscription Module"),
+	)
+	return Module{
+		userSubscription: userSubscription,
+	}
 }

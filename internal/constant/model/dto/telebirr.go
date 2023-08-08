@@ -190,12 +190,12 @@ func (c *CreateDDMRequest) Validate() error {
 		validation.Field(&c.ExpiredDate, validation.Required),
 	)
 }
-func (c *CreateDDMRequest) String(T TelebirrConfig) string {
+func (c *CreateDDMRequest) String(t TelebirrConfig) string {
 	var ddmInfo string
-	caller := T.Caller
-	spInitiator := T.SPInitiator
-	payee := T.Payee
-	resultURL := fmt.Sprintf(T.DDMUrl.DDMHost+T.DDMUrl.CreateResultURL, c.ID.String())
+	caller := t.Caller
+	spInitiator := t.SPInitiator
+	payee := t.Payee
+	resultURL := fmt.Sprintf(t.DDMUrl.DDMHost+t.DDMUrl.CreateResultURL, c.ID.String())
 
 	switch c.Frequency {
 	case "04", "05", "06":
@@ -342,11 +342,11 @@ func (c *DDMInitTransDDMRequest) Validate() error {
 		validation.Field(&c.Amount, validation.Required),
 	)
 }
-func (it *DDMInitTransDDMRequest) String(T TelebirrConfig) string {
+func (it *DDMInitTransDDMRequest) String(t TelebirrConfig) string {
 
-	caller := T.Caller
-	opInitiator := T.OpInitiator
-	resultURL := fmt.Sprintf(T.DDMUrl.DDMHost+T.DDMUrl.InitTransResultURL, it.ID.String())
+	caller := t.Caller
+	opInitiator := t.OpInitiator
+	resultURL := fmt.Sprintf(t.DDMUrl.DDMHost+t.DDMUrl.InitTransResultURL, it.ID.String())
 	return fmt.Sprintf(InitTrans,
 		it.ID.String(),
 		tostr(caller.CallerType),
@@ -473,10 +473,10 @@ func (c *CancelDDMRequest) Validate() error {
 		validation.Field(&c.MandateID, validation.Required),
 	)
 }
-func (c *CancelDDMRequest) String(T TelebirrConfig) string {
-	caller := T.Caller
-	spInitiator := T.SPInitiator
-	resultURL := fmt.Sprintf(T.DDMUrl.DDMHost+T.DDMUrl.CancelResultURL, c.ID.String())
+func (c *CancelDDMRequest) String(t TelebirrConfig) string {
+	caller := t.Caller
+	spInitiator := t.SPInitiator
+	resultURL := fmt.Sprintf(t.DDMUrl.DDMHost+t.DDMUrl.CancelResultURL, c.ID.String())
 	return fmt.Sprintf(cancelDDM,
 		c.ID.String(),
 		tostr(caller.CallerType),
@@ -586,11 +586,11 @@ func (c *QueryDDMRequest) Validate() error {
 		validation.Field(&c.ReceiverParty, validation.Required),
 	)
 }
-func (q *QueryDDMRequest) String(T TelebirrConfig) string {
+func (q *QueryDDMRequest) String(t TelebirrConfig) string {
 
-	caller := T.Caller
-	opInitiator := T.OpInitiator
-	resultURL := fmt.Sprintf(T.DDMUrl.DDMHost+T.DDMUrl.QueryResultURL, q.ID.String())
+	caller := t.Caller
+	opInitiator := t.OpInitiator
+	resultURL := fmt.Sprintf(t.DDMUrl.DDMHost+t.DDMUrl.QueryResultURL, q.ID.String())
 	return fmt.Sprintf(queryDDM,
 		q.ID.String(),
 		constant.DateString(time.Now())[:8],

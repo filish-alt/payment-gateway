@@ -2,12 +2,25 @@ package domain
 
 import (
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
+	"paymentgateway/internal/storage"
+	"paymentgateway/internal/storage/customer"
+	price "paymentgateway/internal/storage/price"
+	usersubsctription "paymentgateway/internal/storage/user_subsctription"
 	"paymentgateway/platform/logger"
 )
 
-type Persistence struct {
+type persistence struct {
+	userSubscription storage.UserSubscription
+	price            storage.Price
+	customer         storage.Customer
 }
 
-func InitPersistence(db persistencedb.PersistenceDB, log logger.Logger) Persistence {
-	return Persistence{}
+func InitPersistence(db persistencedb.PersistenceDB, log logger.Logger) persistence {
+	persistenceLayer := persistence{
+		userSubscription: usersubsctription.InitUserSubscription(db,
+			log.Named("User Subscription Persistance")),
+		price:    price.InitPrice(db, log.Named("Price Persistance")),
+		customer: customer.InitCustomer(db, log.Named("Customer Persistance")),
+	}
+	return persistenceLayer
 }

@@ -1,5 +1,5 @@
 -- Create 'users' table
-CREATE TABLE IF NOT EXISTS "users" (
+CREATE TABLE  "users" (
   "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   "status" status NOT NULL DEFAULT 'ACTIVE',
   "sso_id" UUID UNIQUE NOT NULL DEFAULT gen_random_uuid(),

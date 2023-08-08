@@ -3,7 +3,7 @@ package telebirr
 import (
 	"context"
 	"fmt"
-	erorsc "paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/errors"
 	dto "paymentgateway/internal/constant/model/dto"
 	"paymentgateway/platform"
 	"paymentgateway/platform/logger"
@@ -19,9 +19,9 @@ type TeleBirr struct {
 
 func Init(httpClient platform.HttpClient, paymentConfig dto.TelebirrConfig, log logger.Logger) platform.Telebirr {
 	if err := dto.ValidateTelebirrConfig(paymentConfig); err != nil {
-		err := erorsc.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
-		log.Fatal(context.Background(), "All fields are required", zap.Error(err))
-		log.Fatal(context.Background(), fmt.Sprintf("Telebirr Config is mandatory: %v", err))
+		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required",
+			zap.Any("PaymentConfig", paymentConfig))
+		log.Named("Telebirr Platform").Fatal(context.Background(), fmt.Sprintf("Telebirr Config is mandatory: %v", err))
 	}
 	return &TeleBirr{
 		httpClient:    httpClient,
