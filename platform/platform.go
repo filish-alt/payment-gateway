@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"paymentgateway/internal/constant/model/dto"
+	amharabank "paymentgateway/internal/constant/model/dto/bank_models/amhara_bank"
 
 	"github.com/gofrs/uuid"
 	"github.com/golang-jwt/jwt/v4"

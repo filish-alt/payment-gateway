@@ -4,9 +4,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"net/http"
+	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+
 	amharabank "paymentgateway/internal/constant/model/dto/bank_models/amhara_bank"
 
 	"go.uber.org/zap"
@@ -38,14 +39,10 @@ func (a *amharaBank) MakeTransaction(ctx context.Context,
 
 	p, err := json.Marshal(&mrq)
 	if err != nil {
-		errX := a.errorsp.WrapError(context.Background(), a.log, dto.ErrorParams{
-			Error:    err,
-			Msg:      "error occurred on amhara bank make transaction payload marshalling",
-			ErrType:  dto.ErrAmharaBankClientError,
-			LogLevel: dto.FATAL,
-		})
-		a.log.Error(ctx, "Amhara Bank Platform Error:", zap.Error(errX))
-		return nil, errX
+		err = errors.ErrAmharaBankClientError.Wrap(err,
+			"error occurred on amhara bank make transaction payload marshalling")
+		a.log.Named("Amhara Bank Platform").Error(ctx, "Amhara Bank Platform Error:", zap.Error(err))
+		return nil, err
 	}
 	payload := bytes.NewBuffer([]byte(p))
 	if err := a.httpClient.DoRequest(
@@ -59,29 +56,20 @@ func (a *amharaBank) MakeTransaction(ctx context.Context,
 		mres,
 		nil,
 	); err != nil {
-		errX := a.errorsp.WrapError(context.Background(), a.log, dto.ErrorParams{
-			Error:    err,
-			Msg:      "error occurred on amhara bank transaction validation request",
-			ErrType:  dto.ErrAmharaBankClientError,
-			LogLevel: dto.FATAL,
-		})
-		a.log.Error(ctx, "Amhara Bank Platform Error:", zap.Error(errX))
-		return nil, errX
+		err = errors.ErrAmharaBankClientError.Wrap(err,
+			"error occurred on amhara bank transaction validation request")
+		a.log.Named("Amhara Bank Platform").Error(ctx, "Amhara Bank Platform Error:", zap.Error(err))
+		return nil, err
 	}
 
 	if mres.ResponseCode != http.StatusOK {
-		errX := a.errorsp.WrapError(context.Background(), a.log, dto.ErrorParams{
-			Error:    errors.New("amhara bank rejected transaction request"),
-			Msg:      "Amhara bank rejected transaction request",
-			ErrType:  dto.ErrAmharaBankClientError,
-			LogLevel: dto.FATAL,
-		})
-		a.log.Error(ctx, "Amhara Bank Platform Error:",
-			zap.Error(errX),
+		err := errors.ErrAmharaBankClientError.New("amhara bank rejected transaction request")
+		a.log.Named("Amhara Bank Platform").Error(ctx, "Amhara Bank Platform Error:",
+			zap.Error(err),
 			zap.Any("response", mres),
 			zap.Any("request", mrq))
 
-		return nil, errX
+		return nil, err
 	}
 
 	return mres.Data, nil
@@ -110,15 +98,11 @@ func (a *amharaBank) ValidateTransaction(ctx context.Context,
 
 	p, err := json.Marshal(&vrq)
 	if err != nil {
-		errX := a.errorsp.WrapError(context.Background(), a.log, dto.ErrorParams{
-			Error:    err,
-			Msg:      "error occurred on amhara bank transaction validation payload marshalling",
-			ErrType:  dto.ErrAmharaBankClientError,
-			LogLevel: dto.FATAL,
-		})
-		a.log.Error(ctx, "Amhara Bank Platform Error:", zap.Error(errX))
+		err = errors.ErrAmharaBankClientError.Wrap(err,
+			"error occurred on amhara bank transaction validation payload marshalling")
+		a.log.Named("Amhara Bank Platform").Error(ctx, "Amhara Bank Platform Error:", zap.Error(err))
 
-		return errX
+		return err
 	}
 
 	payload := bytes.NewBuffer([]byte(p))
@@ -133,26 +117,18 @@ func (a *amharaBank) ValidateTransaction(ctx context.Context,
 		vres,
 		nil,
 	); err != nil {
-		errX := a.errorsp.WrapError(context.Background(), a.log, dto.ErrorParams{
-			Error:    err,
-			Msg:      "error occurred on amhara bank transaction validation request",
-			ErrType:  dto.ErrAmharaBankClientError,
-			LogLevel: dto.FATAL,
-		})
-		a.log.Error(ctx, "Amhara Bank Platform Error:", zap.Error(errX))
-		return errX
+		err = errors.ErrAmharaBankClientError.Wrap(err,
+			"error occurred on amhara bank transaction validation request")
+		a.log.Named("Amhara Bank Platform").Error(ctx, "Amhara Bank Platform Error:", zap.Error(err))
+		return err
 	}
 
 	if vres.ResponseCode != http.StatusOK {
-		errX := a.errorsp.WrapError(context.Background(), a.log, dto.ErrorParams{
-			Error:    err,
-			Msg:      "error occurred on amhara bank transaction validation response decoding",
-			ErrType:  dto.ErrAmharaBankClientError,
-			LogLevel: dto.FATAL,
-		})
-		a.log.Error(ctx, "Amhara Bank Platform Error:", zap.Error(errX))
+		err = errors.ErrAmharaBankClientError.Wrap(err,
+			"error occurred on amhara bank transaction validation response decoding")
+		a.log.Named("Amhara Bank Platform").Error(ctx, "Amhara Bank Platform Error:", zap.Error(err))
 
-		return errX
+		return err
 	}
 
 	return nil

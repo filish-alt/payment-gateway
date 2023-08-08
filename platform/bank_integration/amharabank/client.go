@@ -10,7 +10,6 @@ import (
 type amharaBank struct {
 	config     amharabank.Config
 	log        logger.Logger
-	errorsp    platform.Errors
 	httpClient platform.HttpClient
 	token      string
 }
