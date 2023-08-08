@@ -3,12 +3,12 @@ package httpclient
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"encoding/xml"
 	"fmt"
 	"io"
 	"log"
-	"net"
 	"net/http"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/platform"
@@ -19,19 +19,14 @@ type client struct {
 }
 
 func Init(clientconfig dto.HttpTransport) platform.HttpClient {
+	t := http.DefaultTransport.(*http.Transport).Clone()
+	t.MaxIdleConns = clientconfig.MaxIdleConns
+	t.MaxConnsPerHost = clientconfig.MaxIdleConns
+	t.MaxIdleConnsPerHost = clientconfig.MaxIdleConnsPerHost
+	t.TLSClientConfig = &tls.Config{InsecureSkipVerify: true}
 	return &client{
 		client: &http.Client{
-			Transport: &http.Transport{
-				// Set the maximum idle connections in the pool
-				MaxIdleConns: clientconfig.MaxIdleConns,
-				// Set the maximum idle connections per host
-				MaxIdleConnsPerHost: clientconfig.MaxIdleConnsPerHost,
-				// Set the maximum time to wait for a connection to be established
-				DialContext: (&net.Dialer{
-					Timeout:   clientconfig.DialTimeout,
-					KeepAlive: clientconfig.DialKeepAlive,
-				}).DialContext,
-			},
+			Transport: t,
 			// Timeout specifies a time limit for requests made by this Client.
 			Timeout: clientconfig.TimeOut,
 		},

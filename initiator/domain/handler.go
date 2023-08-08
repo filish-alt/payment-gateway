@@ -1,7 +1,6 @@
 package domain
 
 import (
-	"paymentgateway/platform"
 	"paymentgateway/platform/logger"
 	"time"
 )
@@ -9,6 +8,6 @@ import (
 type Handler struct {
 }
 
-func InitHandler(module Module, log logger.Logger, timeout time.Duration, errorsp platform.Errors) Handler {
+func InitHandler(module Module, log logger.Logger, timeout time.Duration) Handler {
 	return Handler{}
 }
