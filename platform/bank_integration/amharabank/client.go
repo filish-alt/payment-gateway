@@ -1,27 +1,23 @@
 package amharabank
 
 import (
-	"net/http"
-	amharabank "paymentgateway/internal/constant/model/dto/bank_models/amhara_bank"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform"
 	"paymentgateway/platform/logger"
 )
 
 type amharaBank struct {
-	config     amharabank.Config
+	config     state.AmharaBankConfig
 	log        logger.Logger
 	httpClient platform.HttpClient
 	token      string
 }
 
-func Init(httpClient platform.HttpClient, log logger.Logger, ac amharabank.Config) platform.AmharaBank {
-	t := http.DefaultTransport.(*http.Transport).Clone()
-	t.MaxIdleConns = 100
-	t.MaxConnsPerHost = 100
-	t.MaxIdleConnsPerHost = 100
+func Init(httpClient platform.HttpClient, log logger.Logger,
+	config state.AmharaBankConfig) platform.AmharaBank {
 
 	return &amharaBank{
-		config:     ac,
+		config:     config,
 		log:        log,
 		httpClient: httpClient,
 	}

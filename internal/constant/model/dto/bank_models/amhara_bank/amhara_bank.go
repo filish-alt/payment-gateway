@@ -14,15 +14,6 @@ type LoginRequest struct {
 	Password string `json:"password"`
 }
 
-type Config struct {
-	BaseURL                 string
-	AuthenticatePath        string
-	MakeTransactionPath     string
-	ValidateTransactionPath string
-	UserName                string
-	Password                string
-}
-
 type ValidateTransactionRequest struct {
 	OrderID               string  `json:"orderID"`
 	CustomerAccountNumber string  `json:"customerAccountNumber"`
