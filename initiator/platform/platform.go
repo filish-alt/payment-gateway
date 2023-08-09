@@ -1,6 +1,7 @@
 package platform
 
 import (
+	"paymentgateway/initiator/foundation"
 	"paymentgateway/platform"
 	"paymentgateway/platform/logger"
 )
@@ -8,12 +9,14 @@ import (
 type PlatformLayer struct {
 	SSO      platform.SSO
 	Telebirr platform.Telebirr
+	state    foundation.State
 }
 
-func InitPlatform(log logger.Logger) PlatformLayer {
+func InitPlatform(log logger.Logger, state foundation.State) PlatformLayer {
 	httpClient := InitHttpClient()
 	return PlatformLayer{
 		SSO:      InitSSO(log),
 		Telebirr: InitTelebirr(httpClient, log),
+		state:    state,
 	}
 }

@@ -50,7 +50,7 @@ func InitState(logger logger.Logger) State {
 
 	if err := amharaBankConfig.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
-		logger.Fatal(context.Background(), "invalid domain input",
+		logger.Fatal(context.Background(), "invalid amhara bank configuration input",
 			zap.Error(err),
 		)
 	}

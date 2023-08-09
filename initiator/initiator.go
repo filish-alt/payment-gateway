@@ -73,7 +73,7 @@ func Initiate() {
 
 	//initiate Platform
 	log.Info(context.Background(), "initializing platform")
-	platform := platform.InitPlatform(log)
+	platform := platform.InitPlatform(log, state)
 	log.Info(context.Background(), "initialized platform")
 
 	// Initiate Persistence layer
