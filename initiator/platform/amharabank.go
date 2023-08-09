@@ -1,16 +1,16 @@
 package platform
 
 import (
-	"paymentgateway/initiator/foundation"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform"
 	"paymentgateway/platform/bank_integration/amharabank"
 	"paymentgateway/platform/logger"
 )
 
-func InitAmharaBank(httpClient platform.HttpClient, state foundation.State, log logger.Logger) platform.AmharaBank {
+func InitAmharaBank(httpClient platform.HttpClient, state state.AmharaBankConfig, log logger.Logger) platform.AmharaBank {
 	return amharabank.Init(
 		httpClient,
 		log,
-		state.AmharaBankConfig,
+		state,
 	)
 }

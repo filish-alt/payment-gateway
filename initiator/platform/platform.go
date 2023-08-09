@@ -7,16 +7,18 @@ import (
 )
 
 type PlatformLayer struct {
-	SSO      platform.SSO
-	Telebirr platform.Telebirr
-	state    foundation.State
+	SSO        platform.SSO
+	Telebirr   platform.Telebirr
+	state      foundation.State
+	amharaBank platform.AmharaBank
 }
 
 func InitPlatform(log logger.Logger, state foundation.State) PlatformLayer {
 	httpClient := InitHttpClient()
 	return PlatformLayer{
-		SSO:      InitSSO(log),
-		Telebirr: InitTelebirr(httpClient, log),
-		state:    state,
+		SSO:        InitSSO(log),
+		Telebirr:   InitTelebirr(httpClient, log),
+		state:      state,
+		amharaBank: InitAmharaBank(httpClient, state.AmharaBankConfig, log),
 	}
 }
