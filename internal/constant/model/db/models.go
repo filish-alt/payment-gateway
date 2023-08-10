@@ -513,7 +513,6 @@ type UserSubscription struct {
 	ID                       uuid.UUID
 	CustomerID               uuid.UUID
 	PriceID                  uuid.UUID
-	PaymentMethodID          uuid.NullUUID
 	Status                   SubscriptionStatus
 	LastPaid                 sql.NullTime
 	NextPaymentExpected      sql.NullTime
@@ -530,4 +529,14 @@ type UserSubscription struct {
 	CreatedAt                time.Time
 	UpdatedAt                time.Time
 	DeletedAt                sql.NullTime
+}
+
+type UserSubscriptionPaymentMethod struct {
+	ID                 uuid.UUID
+	UserSubscriptionID uuid.UUID
+	PaymentMethodID    uuid.UUID
+	Status             Status
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+	DeletedAt          sql.NullTime
 }
