@@ -4,24 +4,9 @@ import (
 	"time"
 
 	validation "github.com/go-ozzo/ozzo-validation"
+	"github.com/gofrs/uuid"
 	"github.com/shopspring/decimal"
 )
-
-// type EnatBankConfig struct {
-// 	MerchantCode             string
-// 	SubscriptionPath         string `json:"subscription_path"`
-// 	BaseURL                  string
-// 	TransactionAuthorization string
-// }
-
-// func (c *EnatBankConfig) Validate() error {
-// 	return validation.ValidateStruct(&c,
-// 		validation.Field(&c.BaseURL, validation.Required),
-// 		validation.Field(&c.MerchantCode, validation.Required),
-// 		validation.Field(&c.TransactionAuthorization, validation.Required),
-// 		validation.Field(&c.SubscriptionPath, validation.Required),
-// 	)
-// }
 
 type SubscriptionRequest struct {
 	PhoneNumber      string          `json:"phone_number"`
@@ -63,4 +48,16 @@ type EnatBankSubscriptionRespone struct {
 	URL              string `json:"url"`
 	ErrorCode        int    `json:"error_code"`
 	ErrorDescription string `json:"error_desc"`
+}
+
+// store BillRefNo
+type SubscriptionConfirmationResponse struct {
+	SubscriptionRequest
+	BillRefNo        string `json:"b_refno"`
+	VRefNo           string `json:"v_refno"`
+	ErrorCode        string `json:"error_code"`
+	ErrorDescription string `json:"error_description"`
+}
+type EnatBankSubscriptionConfirmationForSystem struct {
+	AcknowledgementID uuid.UUID `json:"acknowledgement_id"`
 }

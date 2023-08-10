@@ -151,7 +151,7 @@ func Initiate(path string) (Instance, func() error) {
 	// Init platform
 	//initiate Platform
 	log.Info(context.Background(), "initializing platform")
-	platform := platform.InitPlatform(log, state)
+	platform := platform.InitPlatformMock(log, state)
 	log.Info(context.Background(), "initialized platform")
 	log.Info(context.Background(), "initializing persistence layer")
 	persistDB := persistencedb.New(testConn, log)

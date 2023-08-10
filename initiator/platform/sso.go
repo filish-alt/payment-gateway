@@ -23,5 +23,5 @@ func InitSSO(logger logger.Logger) platform.SSO {
 			UsersByPhoneURL: viper.GetString("sso.data_urls.users_by_phone_url"),
 			UsersByIDURL:    viper.GetString("sso.data_urls.users_by_id_url"),
 		},
-		logger)
+		logger.Named("sso-platform"))
 }
