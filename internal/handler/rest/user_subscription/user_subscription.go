@@ -54,3 +54,26 @@ func (s userSubscription) CreateUserSubscription(c *gin.Context) {
 	response.SendSuccessResponse(c, http.StatusCreated, data, nil)
 
 }
+func (s userSubscription) CheckoutSubscription(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c, s.contextTimeout)
+	defer cancel()
+
+	userSubscription := dto.CreateUserSubscription{}
+	err := c.ShouldBind(&userSubscription)
+	if err != nil {
+		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
+		s.logger.Info(c,
+			"unable to bind user subscription data", zap.Error(err))
+
+		_ = c.Error(er)
+		return
+	}
+
+	data, err := s.module.CreateUserSubscription(ctx, &userSubscription)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusCreated, data, nil)
+
+}

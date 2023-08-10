@@ -8,4 +8,7 @@ import (
 type UserSubscription interface {
 	CreateUserSubscription(ctx context.Context,
 		param *dto.CreateUserSubscription) (*dto.UserSubscription, error)
+
+	CheckoutSubscription(ctx context.Context,
+		param *dto.CheckoutSubscription) (interface{}, error)
 }

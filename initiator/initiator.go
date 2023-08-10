@@ -83,7 +83,7 @@ func Initiate() {
 
 	//Initiate Module
 	log.Info(context.Background(), "initializing module")
-	module := domain.InitModule(persistence, log, platform.SSO)
+	module := domain.InitModule(persistence, state, log, platform.SSO)
 	log.Info(context.Background(), "module initialized")
 
 	// Initiate Handler
