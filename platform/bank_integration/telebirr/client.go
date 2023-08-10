@@ -19,9 +19,8 @@ type TeleBirr struct {
 
 func Init(httpClient platform.HttpClient, paymentConfig dto.TelebirrConfig, log logger.Logger) platform.Telebirr {
 	if err := dto.ValidateTelebirrConfig(paymentConfig); err != nil {
-		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required",
-			zap.Any("PaymentConfig", paymentConfig))
-		log.Named("Telebirr Platform").Fatal(context.Background(), fmt.Sprintf("Telebirr Config is mandatory: %v", err))
+		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
+		log.Fatal(context.Background(), fmt.Sprintf("Telebirr Config is mandatory: %v", err), zap.Any("PaymentConfig", paymentConfig))
 	}
 	return &TeleBirr{
 		httpClient:    httpClient,
