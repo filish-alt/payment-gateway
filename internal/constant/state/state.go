@@ -29,7 +29,7 @@ type EnatBankConfig struct {
 	TransactionAuthorization string
 }
 
-func (c *EnatBankConfig) Validate() error {
+func (c EnatBankConfig) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.BaseURL, validation.Required),
 		validation.Field(&c.MerchantCode, validation.Required),

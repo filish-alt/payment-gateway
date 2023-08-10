@@ -12,7 +12,8 @@ import (
 )
 
 type State struct {
-	AuthDomains state.AuthDomains
+	AuthDomains    state.AuthDomains
+	EnatbankConfig state.EnatBankConfig
 }
 
 func InitState(logger logger.Logger) State {
@@ -37,8 +38,20 @@ func InitState(logger logger.Logger) State {
 			zap.Error(err),
 		)
 	}
-
+	enatbankConfig := state.EnatBankConfig{
+		MerchantCode:             viper.GetString("payments.enatbank.merchant_code"),
+		SubscriptionPath:         viper.GetString("payments.enatbank.subscription_path"),
+		BaseURL:                  viper.GetString("payments.enatbank.base_url"),
+		TransactionAuthorization: viper.GetString("payments.enatbank.transaction_authorization"),
+	}
+	if err := enatbankConfig.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid enat bank configuration")
+		logger.Fatal(context.Background(), "invalid enat bank configuration",
+			zap.Error(err),
+		)
+	}
 	return State{
-		AuthDomains: authDomains,
+		AuthDomains:    authDomains,
+		EnatbankConfig: enatbankConfig,
 	}
 }

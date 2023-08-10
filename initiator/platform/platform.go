@@ -1,7 +1,7 @@
 package platform
 
 import (
-	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"paymentgateway/initiator/foundation"
 	"paymentgateway/platform"
 	enatbankp "paymentgateway/platform/bank_integration/enatBank"
 	"paymentgateway/platform/logger"
@@ -13,11 +13,11 @@ type PlatformLayer struct {
 	Enatbank platform.EnatBank
 }
 
-func InitPlatform(log logger.Logger) PlatformLayer {
+func InitPlatform(log logger.Logger, States foundation.State) PlatformLayer {
 	httpClient := InitHttpClient()
 	return PlatformLayer{
 		SSO:      InitSSO(log.Named("platform sso")),
 		Telebirr: InitTelebirr(httpClient, log.Named("telebirr platform")),
-		Enatbank: enatbankp.InitEnatBank(httpClient, enatbank.EnatBankConfig{}, log.Named("enat bank platform")),
+		Enatbank: enatbankp.InitEnatBank(httpClient, States.EnatbankConfig, log.Named("enat bank platform")),
 	}
 }

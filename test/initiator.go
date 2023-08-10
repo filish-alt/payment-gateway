@@ -151,7 +151,7 @@ func Initiate(path string) (Instance, func() error) {
 	// Init platform
 	//initiate Platform
 	log.Info(context.Background(), "initializing platform")
-	platform := platform.InitPlatform(log)
+	platform := platform.InitPlatform(log, state)
 	log.Info(context.Background(), "initialized platform")
 	log.Info(context.Background(), "initializing persistence layer")
 	persistDB := persistencedb.New(testConn, log)
@@ -159,7 +159,7 @@ func Initiate(path string) (Instance, func() error) {
 	log.Info(context.Background(), "persistence layer initialized")
 	//Initiate Module
 	log.Info(context.Background(), "initializing module")
-	module := domain.InitModule(persistence, log, platform.SSO)
+	module := domain.InitModule(persistence, log, platform)
 	log.Info(context.Background(), "module initialized")
 
 	log.Info(context.Background(), "initializing handler")
