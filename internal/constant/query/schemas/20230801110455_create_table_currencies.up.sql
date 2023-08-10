@@ -1,6 +1,6 @@
 
 -- Create 'currency' table
-CREATE TABLE IF NOT EXISTS "currencies" (
+CREATE TABLE  "currencies" (
   "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   "name" STRING NOT NULL,
   "code" STRING NOT NULL,

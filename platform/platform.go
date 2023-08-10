@@ -5,8 +5,6 @@ import (
 	"net/http"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
-	"paymentgateway/internal/constant/model/response"
-	"paymentgateway/platform/logger"
 
 	"github.com/gofrs/uuid"
 	"github.com/golang-jwt/jwt/v4"
@@ -23,11 +21,6 @@ type SSO interface {
 	GetUserByPhone(ctx context.Context, phone string) (*dto.UserInfo, error)
 	GetUsersByID(ctx context.Context, ids []uuid.UUID) ([]dto.UserInfo, error)
 	GetUsersByPhone(ctx context.Context, phones []string) ([]dto.UserInfo, error)
-}
-type Errors interface {
-	WrapError(ctx context.Context, logger logger.Logger, err dto.ErrorParams) error
-	ErrorFields(err error) []response.FieldError
-	CastErrorResponse(err error) *response.ErrorResponse
 }
 type Telebirr interface {
 	// this create Direct Debit Mandate among Telebir and Customer

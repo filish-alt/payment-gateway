@@ -1,5 +1,5 @@
 -- Create 'merchant_bank_accounts' table
-CREATE TABLE IF NOT EXISTS "merchant_bank_accounts" (
+CREATE TABLE  "merchant_bank_accounts" (
   "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   "merchant_id" UUID NOT NULL,
   "account_number" STRING  NOT NULL,

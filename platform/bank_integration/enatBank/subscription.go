@@ -5,29 +5,25 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/errors"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+
+	"go.uber.org/zap"
 )
 
 func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.SubscriptionRequest) (*enatbank.EnatBankSubscriptionRespone, error) {
 	if err := param.Validate(); err != nil {
-		return nil, e.errorsp.WrapError(ctx, e.log, dto.ErrorParams{
-			Error:    err,
-			Msg:      "All fields are required to create a new EnatBankSubscriptionRespone",
-			ErrType:  dto.ErrEnatBankInvalidRequest,
-			LogLevel: dto.ERROR,
-		})
+		err := errors.ErrEnatBankInvalidRequest.Wrap(err, "All fields are required to create a new EnatBankSubscriptionRespone")
+		e.log.Error(ctx, "All fields are required to create a new EnatBankSubscriptionRespone", zap.Error(err))
+		return nil, err
 	}
 	// add merchant Code tp payload
 	param.MerchantCode = e.paymentConfig.MerchantCode
 	payload, err := json.Marshal(param)
 	if err != nil {
-		return nil, e.errorsp.WrapError(ctx, e.log, dto.ErrorParams{
-			Error:    err,
-			Msg:      "Json Marshal Error",
-			ErrType:  dto.ErrEnatBankConn,
-			LogLevel: dto.ERROR,
-		})
+		err := errors.ErrParsingError.Wrap(err, "Json Marshal Error")
+		e.log.Error(ctx, "Json Marshal Error", zap.Error(err))
+		return nil, err
 	}
 	createMandateRes := &enatbank.EnatBankSubscriptionRespone{}
 	if err := e.httpclient.DoRequest(
@@ -44,12 +40,9 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 		createMandateRes,
 		nil,
 	); err != nil {
-		return nil, e.errorsp.WrapError(ctx, e.log, dto.ErrorParams{
-			Error:    err,
-			Msg:      "unable to send create DDM request to Enat Bank",
-			ErrType:  dto.ErrEnatBankConn,
-			LogLevel: dto.ERROR,
-		})
+		err := errors.ErrEnatBankConn.Wrap(err, "unable to send create DDM request to Enat Bank")
+		e.log.Error(ctx, "unable to send create DDM request to Enat Bank", zap.Error(err))
+		return nil, err
 	}
 	return createMandateRes, nil
 }

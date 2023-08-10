@@ -1,5 +1,5 @@
 -- Create 'prices' table
-CREATE TABLE IF NOT EXISTS "prices" (
+CREATE TABLE  "prices" (
   "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   "name" STRING NOT NULL,
   "product_id" UUID NOT NULL,
