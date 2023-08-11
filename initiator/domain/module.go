@@ -11,7 +11,7 @@ type Module struct {
 	userSubscription module.UserSubscription
 }
 
-func InitModule(persistence persistence, log logger.Logger, sso platform.SSO) Module {
+func InitModule(persistence PersistenceLayer, log logger.Logger, sso platform.SSO) Module {
 
 	userSubscription := usersubscription.InitUserSubscription(
 		persistence.price,

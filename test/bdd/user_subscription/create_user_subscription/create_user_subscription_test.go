@@ -195,7 +195,8 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 	}
 
 	//add test  prices
-	for i, _ := range s.price {
+	for i := 0; i < len(s.price); i++ {
+
 		s.price[i].CurrencyID = s.currency.ID
 		s.price[i].ProductID = s.product.ID
 		s.price[i].ID = uuid.New()

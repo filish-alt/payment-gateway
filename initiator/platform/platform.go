@@ -5,15 +5,16 @@ import (
 	"paymentgateway/platform/logger"
 )
 
-type PlatformLayer struct {
+type PltLayer struct {
 	SSO      platform.SSO
 	Telebirr platform.Telebirr
 }
 
-func InitPlatform(log logger.Logger) PlatformLayer {
+func InitPlatform(log logger.Logger) PltLayer {
 	httpClient := InitHTTPClient()
-	return PlatformLayer{
+	platformLayer := PltLayer{
 		SSO:      InitSSO(log),
 		Telebirr: InitTelebirr(httpClient, log),
 	}
+	return platformLayer
 }

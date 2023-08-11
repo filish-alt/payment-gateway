@@ -9,18 +9,18 @@ import (
 	"paymentgateway/platform/logger"
 )
 
-type persistence struct {
+type PersistenceLayer struct {
 	userSubscription storage.UserSubscription
 	price            storage.Price
 	customer         storage.Customer
 }
 
-func InitPersistence(db persistencedb.PersistenceDB, log logger.Logger) persistence {
-	persistenceLayer := persistence{
+func InitPersistence(db persistencedb.PersistenceDB, log logger.Logger) PersistenceLayer {
+	persistence := PersistenceLayer{
 		userSubscription: usersubsctription.InitUserSubscription(db,
-			log.Named("User Subscription Persistance")),
-		price:    price.InitPrice(db, log.Named("Price Persistance")),
-		customer: customer.InitCustomer(db, log.Named("Customer Persistance")),
+			log.Named("User Subscription Persistence")),
+		price:    price.InitPrice(db, log.Named("Price Persistence")),
+		customer: customer.InitCustomer(db, log.Named("Customer Persistence")),
 	}
-	return persistenceLayer
+	return persistence
 }
