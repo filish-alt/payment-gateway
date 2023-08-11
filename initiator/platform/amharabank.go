@@ -7,10 +7,10 @@ import (
 	"paymentgateway/platform/logger"
 )
 
-func InitAmharaBank(httpClient platform.HttpClient, state state.AmharaBankConfig, log logger.Logger) platform.AmharaBank {
+func InitAmharaBank(httpClient platform.HttpClient, state state.AmharaBankConfig, log logger.Logger) amharabank.AmharaBank {
 	return amharabank.Init(
 		httpClient,
-		log,
+		log.Named("Amhara Bank Platform"),
 		state,
 	)
 }

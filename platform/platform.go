@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/http"
 	"paymentgateway/internal/constant/model/dto"
-	amharabank "paymentgateway/internal/constant/model/dto/bank_models/amhara_bank"
 
 	"github.com/gofrs/uuid"
 	"github.com/golang-jwt/jwt/v4"
@@ -40,10 +39,4 @@ type Telebirr interface {
 }
 type HttpClient interface {
 	DoRequest(ctx context.Context, method, url string, contentTypeAccept string, modifyRequest func(*http.Request), body interface{}, response interface{}, errorResponse interface{}) error
-}
-
-type AmharaBank interface {
-	Authenticate(context.Context) error
-	ValidateTransaction(context.Context, dto.PaymentIntent, dto.CustomerPayment) error
-	MakeTransaction(context.Context, dto.PaymentIntent, dto.CustomerPayment, dto.CustomerConsent) (*amharabank.MakeTransactionResponseData, error)
 }

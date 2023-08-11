@@ -1,9 +1,7 @@
 package amharabank
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"net/http"
 	"time"
 
@@ -15,7 +13,7 @@ import (
 )
 
 func (a *amharaBank) Authenticate(ctx context.Context) error {
-	a.log.Named("Amhara Bank Platform").Info(ctx, "calling amhara bank authenticate")
+	a.log.Info(ctx, "calling amhara bank authenticate")
 	lrq := amharabank.LoginRequest{
 		Username: a.config.UserName,
 		Password: a.config.Password,
@@ -25,15 +23,6 @@ func (a *amharaBank) Authenticate(ctx context.Context) error {
 
 	url := a.config.BaseURL + a.config.AuthenticatePath
 
-	p, err := json.Marshal(&lrq)
-	if err != nil {
-		err = errors.ErrAmharaBankClientError.Wrap(err,
-			"error occurred on amhara bank authentication payload marshalling")
-		a.log.Named("Amhara Bank Platform").Error(ctx, "Amhara Bank Platform Error:", zap.Error(err))
-		return err
-	}
-
-	payload := bytes.NewBuffer([]byte(p))
 	if err := a.httpClient.DoRequest(
 		ctx, http.MethodPost,
 		url,
@@ -41,21 +30,21 @@ func (a *amharaBank) Authenticate(ctx context.Context) error {
 		func(r *http.Request) {
 			r.Header.Set("Content-Type", "application/json")
 		},
-		payload,
+		lrq,
 		lres,
 		nil,
 	); err != nil {
 		err = errors.ErrAmharaBankClientError.Wrap(err,
 			"error occurred on amhara bank authentication request",
 		)
-		a.log.Named("Amhara Bank Platform").Error(ctx, "Amhara Bank Platform Error:", zap.Error(err))
+		a.log.Error(ctx, "Amhara Bank Platform Error:", zap.Error(err))
 
 		return err
 	}
 
 	if lres.ResponseCode != http.StatusOK {
-		err = errors.ErrAmharaBankClientError.New("Amhara Bank rejected authentication the credentials")
-		a.log.Named("Amhara Bank Platform").Warn(ctx,
+		err := errors.ErrAmharaBankClientError.New("Amhara Bank rejected authentication the credentials")
+		a.log.Warn(ctx,
 			"Amhara Bank rejected the credentials",
 			zap.Any("response", lres),
 			zap.Any("request", lrq),
@@ -83,7 +72,7 @@ func (a *amharaBank) CheckToken(ctx context.Context) bool {
 	if err != nil {
 		err = errors.ErrAmharaBankClientError.Wrap(err,
 			"error occurred on parsing amhara bank jwt token")
-		a.log.Named("Amhara Bank Platform").Error(ctx, "Amhara Bank Platform Error:", zap.Error(err))
+		a.log.Error(ctx, "Amhara Bank Platform Error:", zap.Error(err))
 		return false
 	}
 
@@ -91,7 +80,7 @@ func (a *amharaBank) CheckToken(ctx context.Context) bool {
 	if err != nil {
 		err = errors.ErrAmharaBankClientError.Wrap(err,
 			"error occurred on amhara bank getting token expiration time")
-		a.log.Named("Amhara Bank Platform").Error(ctx, "Amhara Bank Platform Error:", zap.Error(err))
+		a.log.Error(ctx, "Amhara Bank Platform Error:", zap.Error(err))
 		return false
 	}
 
