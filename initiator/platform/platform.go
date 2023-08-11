@@ -11,7 +11,7 @@ type PlatformLayer struct {
 }
 
 func InitPlatform(log logger.Logger) PlatformLayer {
-	httpClient := InitHttpClient()
+	httpClient := InitHTTPClient()
 	return PlatformLayer{
 		SSO:      InitSSO(log),
 		Telebirr: InitTelebirr(httpClient, log),
