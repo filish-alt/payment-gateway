@@ -8,6 +8,7 @@ import (
 	"mime/multipart"
 	"os"
 
+	"github.com/dongri/phonenumber"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
@@ -109,4 +110,16 @@ func Contains[T comparable](value T, array []T) bool {
 	}
 
 	return false
+}
+
+func isvalidPhoneNumber(number string, countrycode string) bool {
+	phoneNum := phonenumber.Parse(number, countrycode)
+	return phoneNum != ""
+}
+func ValidatePhoneNumber(value interface{}) error {
+	phoneNumberStr := value.(string)
+	if !isvalidPhoneNumber(phoneNumberStr, "ET") {
+		return validation.NewError("401", "Invalid phone number")
+	}
+	return nil
 }

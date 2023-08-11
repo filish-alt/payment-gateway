@@ -1,9 +1,10 @@
 package enatbank
 
 import (
+	"paymentgateway/platform/utils"
 	"time"
 
-	validation "github.com/go-ozzo/ozzo-validation"
+	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/gofrs/uuid"
 	"github.com/shopspring/decimal"
 )
@@ -28,19 +29,19 @@ type SubscriptionRequest struct {
 
 func (c *SubscriptionRequest) Validate() error {
 	return validation.ValidateStruct(&c,
-		validation.Field(&c.Amount, validation.Required),
-		validation.Field(&c.ConversationID, validation.Required),
-		validation.Field(&c.Currency, validation.Required),
-		validation.Field(&c.EffectiveDate, validation.Required),
-		validation.Field(&c.Frequency, validation.Required),
-		validation.Field(&c.NumberOfCycles, validation.Required),
-		validation.Field(&c.NumberOfDays, validation.Required),
-		validation.Field(&c.PhoneNumber, validation.Required),
-		validation.Field(&c.RequestDateTime, validation.Required),
-		validation.Field(&c.ReturnURL, validation.Required),
-		validation.Field(&c.ServiceCode, validation.Required),
-		validation.Field(&c.SubscriptionID, validation.Required),
-		validation.Field(&c.SubscriptionType, validation.Required),
+		validation.Field(&c.Amount, validation.Required.Error("Amount is required")),
+		validation.Field(&c.ConversationID, validation.Required.Error("ConversationID is required")),
+		validation.Field(&c.Currency, validation.Required.Error("Currency is required")),
+		validation.Field(&c.EffectiveDate, validation.Required.Error("EffectiveDate is required")),
+		validation.Field(&c.Frequency, validation.Required.Error("Frequency is required")),
+		validation.Field(&c.NumberOfCycles, validation.Required.Error("NumberOfCycles is required")),
+		validation.Field(&c.NumberOfDays, validation.Required.Error("Number of Days is required")),
+		validation.Field(&c.PhoneNumber, validation.Required.Error("phoneNumber is required"), validation.By(utils.ValidatePhoneNumber)),
+		validation.Field(&c.RequestDateTime, validation.Required.Error("requestDateTime is required")),
+		validation.Field(&c.ReturnURL, validation.Required.Error("ReturnUrl is required")),
+		validation.Field(&c.ServiceCode, validation.Required.Error("ServiceCode is required")),
+		validation.Field(&c.SubscriptionID, validation.Required.Error("SubscriptionID is Required")),
+		validation.Field(&c.SubscriptionType, validation.Required.Error("SubscriptionType is required")),
 	)
 }
 
