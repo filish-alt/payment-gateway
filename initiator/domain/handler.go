@@ -13,7 +13,7 @@ type Handler struct {
 
 func InitHandler(module Module, log logger.Logger, timeout time.Duration) Handler {
 	return Handler{
-		userSubscription: usersubscription.NewUserSubscription(log.Named("User Subscription Handler"),
+		userSubscription: usersubscription.NewUserSubscription(log.Named("user-subscription-handler"),
 			module.userSubscription, timeout),
 	}
 }

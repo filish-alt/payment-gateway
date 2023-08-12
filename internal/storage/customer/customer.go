@@ -38,7 +38,7 @@ func (c *customerPersistance) CreateCustomer(ctx context.Context,
 		})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create customer")
-		c.logger.Named("Create Customer Storage").Error(ctx,
+		c.logger.Error(ctx,
 			"unable to create customer", zap.Error(err))
 		return nil, err
 	}

@@ -11,6 +11,6 @@ func InitTelebirr(httpClient platform.HttpClient, log logger.Logger) platform.Te
 	return telebirr.Init(
 		httpClient,
 		dto.TelebirrConfig{},
-		log,
+		log.Named("relebirr-platform"),
 	)
 }

@@ -17,7 +17,7 @@ func InitModule(persistence persistence, log logger.Logger, sso platform.SSO) Mo
 		persistence.price,
 		persistence.customer,
 		persistence.userSubscription,
-		log.Named("User Subscription Module"),
+		log.Named("user-subscription-module"),
 	)
 	return Module{
 		userSubscription: userSubscription,

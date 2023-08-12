@@ -10,7 +10,7 @@ import (
 func InitAmharaBank(httpClient platform.HttpClient, state state.AmharaBankConfig, log logger.Logger) amharabank.AmharaBank {
 	return amharabank.Init(
 		httpClient,
-		log.Named("Amhara Bank Platform"),
+		log.Named("amhara-bank-platform"),
 		state,
 	)
 }

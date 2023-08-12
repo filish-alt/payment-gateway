@@ -32,7 +32,7 @@ func (p *pricePersistance) GetPriceByID(ctx context.Context,
 	createPrice, err := p.persistenceQueries.GetPriceByID(ctx, id)
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to get product price")
-		p.logger.Named("Get Price ByID").Error(ctx,
+		p.logger.Error(ctx,
 			"unable to get product price", zap.Error(err))
 		return nil, err
 	}
@@ -43,7 +43,7 @@ func (p *pricePersistance) GetPriceByID(ctx context.Context,
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err,
 			"unable to bind product json to products dto")
-		p.logger.Named("Get Price ByID").Error(ctx,
+		p.logger.Error(ctx,
 			"unable to bind product json to products dto", zap.Error(err))
 		return nil, err
 	}
@@ -53,7 +53,7 @@ func (p *pricePersistance) GetPriceByID(ctx context.Context,
 	err = json.Unmarshal(createPrice.Branch.Bytes, &branch)
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to bind branch json to branch dto")
-		p.logger.Named("Get Price ByID").Error(ctx,
+		p.logger.Error(ctx,
 			"unable to bind branch json to branch dto", zap.Error(err))
 		return nil, err
 	}
