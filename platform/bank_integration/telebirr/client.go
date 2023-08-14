@@ -3,12 +3,12 @@ package telebirr
 import (
 	"context"
 	"fmt"
+
+	"go.uber.org/zap"
 	"paymentgateway/internal/constant/errors"
 	dto "paymentgateway/internal/constant/model/dto"
 	"paymentgateway/platform"
 	"paymentgateway/platform/logger"
-
-	"go.uber.org/zap"
 )
 
 type TeleBirr struct {

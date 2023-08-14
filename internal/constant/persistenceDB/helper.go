@@ -2,9 +2,9 @@ package persistencedb
 
 import (
 	"context"
-	"paymentgateway/platform/logger"
 
 	"go.uber.org/zap"
+	"paymentgateway/platform/logger"
 )
 
 // tablesName must be in order from chaild to parent table

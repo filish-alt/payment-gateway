@@ -3,13 +3,13 @@ package routine
 import (
 	"context"
 	"math/rand"
-	"paymentgateway/internal/constant"
-	"paymentgateway/platform/logger"
-	"paymentgateway/platform/wait"
 	"sync"
 	"time"
 
 	"go.uber.org/zap"
+	"paymentgateway/internal/constant"
+	"paymentgateway/platform/logger"
+	"paymentgateway/platform/wait"
 )
 
 // Routine contains the information of a routine.

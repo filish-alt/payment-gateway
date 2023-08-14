@@ -5,6 +5,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strings"
+
+	ginzap "github.com/gin-contrib/zap"
+	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v4/pgxpool"
+	"github.com/spf13/viper"
 	"paymentgateway/initiator/domain"
 	"paymentgateway/initiator/foundation"
 	"paymentgateway/initiator/platform"
@@ -12,13 +18,6 @@ import (
 	"paymentgateway/internal/handler/middleware"
 	"paymentgateway/platform/logger"
 	"paymentgateway/platform/utils"
-	"strings"
-
-	ginzap "github.com/gin-contrib/zap"
-
-	"github.com/gin-gonic/gin"
-	"github.com/jackc/pgx/v4/pgxpool"
-	"github.com/spf13/viper"
 )
 
 type PgxSeeder struct {

@@ -1,14 +1,13 @@
 package seeds
 
 import (
-	"paymentgateway/internal/constant/model/dto"
-	"paymentgateway/internal/constant/query/seed/seed"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v4/pgxpool"
-
 	"github.com/shopspring/decimal"
+	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/query/seed/seed"
 )
 
 func All() []seed.Seed {

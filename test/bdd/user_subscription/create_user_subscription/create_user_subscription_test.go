@@ -4,10 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
-	"paymentgateway/internal/constant/errors"
-	"paymentgateway/internal/constant/model/dto"
-	"paymentgateway/platform/utils/collection"
-	"paymentgateway/test"
 	"testing"
 
 	"github.com/cucumber/godog"
@@ -15,6 +11,10 @@ import (
 	"gitlab.com/2ftimeplc/2fbackend/bdd-testing-framework/src"
 	"gitlab.com/2ftimeplc/2fbackend/bdd-testing-framework/src/seed"
 	"go.uber.org/zap"
+	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/platform/utils/collection"
+	"paymentgateway/test"
 )
 
 type createUserSubscriptionTest struct {

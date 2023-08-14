@@ -7,16 +7,16 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
-	"paymentgateway/internal/constant/errors"
-	"paymentgateway/internal/constant/model/dto"
-	"paymentgateway/platform"
-	"paymentgateway/platform/logger"
 
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/go-ozzo/ozzo-validation/v4/is"
 	"github.com/gofrs/uuid"
 	"gitlab.com/2ftimeplc/2fbackend/httpclient"
 	"go.uber.org/zap"
+	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/platform"
+	"paymentgateway/platform/logger"
 )
 
 type sso struct {

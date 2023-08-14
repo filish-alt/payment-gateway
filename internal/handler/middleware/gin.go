@@ -1,14 +1,13 @@
 package middleware
 
 import (
-	"paymentgateway/platform/logger"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
-
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
+	"paymentgateway/platform/logger"
 )
 
 func GinLogger(log logger.Logger) gin.HandlerFunc {

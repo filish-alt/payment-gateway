@@ -2,13 +2,13 @@ package foundation
 
 import (
 	"context"
+
+	"github.com/spf13/viper"
+	"go.uber.org/zap"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform/logger"
-
-	"github.com/spf13/viper"
-	"go.uber.org/zap"
 )
 
 type State struct {

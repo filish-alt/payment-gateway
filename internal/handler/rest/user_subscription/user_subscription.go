@@ -3,6 +3,10 @@ package usersubscription
 import (
 	"context"
 	"net/http"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
@@ -10,10 +14,6 @@ import (
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/module"
 	"paymentgateway/platform/logger"
-	"time"
-
-	"github.com/gin-gonic/gin"
-	"go.uber.org/zap"
 )
 
 type userSubscription struct {

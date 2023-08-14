@@ -10,26 +10,31 @@ import (
 	"io"
 	"log"
 	"net/http"
+
+	"go.uber.org/zap"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/platform"
+	"paymentgateway/platform/logger"
 )
 
 type client struct {
 	client *http.Client
+	log    logger.Logger
 }
 
-func Init(clientconfig dto.HttpTransport) platform.HTTPClient {
+func Init(clientconfig dto.HTTPTransport, log logger.Logger) platform.HTTPClient {
 	t := http.DefaultTransport.(*http.Transport).Clone()
 	t.MaxIdleConns = clientconfig.MaxIdleConns
 	t.MaxConnsPerHost = clientconfig.MaxIdleConns
 	t.MaxIdleConnsPerHost = clientconfig.MaxIdleConnsPerHost
-	t.TLSClientConfig = &tls.Config{InsecureSkipVerify: true}
+	t.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} //nolint:all
 	return &client{
 		client: &http.Client{
 			Transport: t,
 			// Timeout specifies a time limit for requests made by this Client.
 			Timeout: clientconfig.TimeOut,
 		},
+		log: log,
 	}
 }
 func (c *client) DoRequest(
@@ -84,33 +89,49 @@ func (c *client) DoRequest(
 	if err != nil {
 		return err
 	}
-	// If the response status code is not in the 200-299 range, unmarshal the error onto the provided struct
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		if contentTypeAccept == "text/xml" {
-			err = xml.Unmarshal(respBody, &errorResponse)
-			if err != nil {
-				return err
-			}
-		} else {
-			err = json.Unmarshal(respBody, &errorResponse)
-			if err != nil {
-				return err
-			}
+
+	if (resp.StatusCode < 200 || resp.StatusCode >= 300) && (contentTypeAccept == "text/xml") {
+		err = xml.Unmarshal(respBody, &errorResponse)
+		if err != nil {
+			c.log.Error(ctx, "Failed to unmarshal ErrorResponse", zap.Error(err))
+			return err
+		}
+		return fmt.Errorf("request failed with status %d: %s", resp.StatusCode, errorResponse)
+	} else if (resp.StatusCode < 200 || resp.StatusCode >= 300) && (contentTypeAccept != "text/xml") {
+		err = json.Unmarshal(respBody, &errorResponse)
+		if err != nil {
+			c.log.Error(ctx, "Failed to unmarshal ErrorResponse", zap.Error(err))
+			return err
 		}
 		return fmt.Errorf("request failed with status %d: %s", resp.StatusCode, errorResponse)
 	}
+	// If the response status code is not in the 200-299 range, unmarshal the error onto the provided struct
+	// if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+	// 	if contentTypeAccept == "text/xml" {
+	// 		err = xml.Unmarshal(respBody, &errorResponse)
+	// 		if err != nil {
+	// 			return err
+	// 		}
+	// 	} else {
+	// 		err = json.Unmarshal(respBody, &errorResponse)
+	// 		if err != nil {
+	// 			return err
+	// 		}
+	// 	}
+	// 	return fmt.Errorf("request failed with status %d: %s", resp.StatusCode, errorResponse)
+	// }
 	// Unmarshal the response onto the provided struct
-	if response != nil {
-		if contentTypeAccept == "text/xml" {
-			err = xml.Unmarshal(respBody, &response)
-			if err != nil {
-				return err
-			}
-		} else {
-			err = json.Unmarshal(respBody, &response)
-			if err != nil {
-				return err
-			}
+	if response != nil && contentTypeAccept == "text/xml" {
+		err = xml.Unmarshal(respBody, &response)
+		if err != nil {
+			c.log.Error(ctx, "Failed to unmarshal response", zap.Error(err))
+			return err
+		}
+	} else if response != nil && contentTypeAccept != "text/xml" {
+		err = json.Unmarshal(respBody, &response)
+		if err != nil {
+			c.log.Error(ctx, "Failed to unmarshal response", zap.Error(err))
+			return err
 		}
 	}
 	return nil

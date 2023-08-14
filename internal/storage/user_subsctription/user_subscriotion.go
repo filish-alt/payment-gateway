@@ -2,14 +2,14 @@ package usersubsctription
 
 import (
 	"context"
+
+	"go.uber.org/zap"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform/logger"
-
-	"go.uber.org/zap"
 )
 
 type userSubscriptionPersistance struct {

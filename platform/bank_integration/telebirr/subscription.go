@@ -4,10 +4,10 @@ import (
 	"bytes"
 	"context"
 	"net/http"
-	"paymentgateway/internal/constant/errors"
-	dto "paymentgateway/internal/constant/model/dto"
 
 	"go.uber.org/zap"
+	"paymentgateway/internal/constant/errors"
+	dto "paymentgateway/internal/constant/model/dto"
 )
 
 func (t *TeleBirr) CreateDDM(ctx context.Context, createReq dto.CreateDDMRequest) (*dto.CreateDDMResponse, error) {

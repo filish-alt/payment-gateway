@@ -5,10 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"paymentgateway/internal/constant/errors"
-	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 
 	"go.uber.org/zap"
+	"paymentgateway/internal/constant/errors"
+	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 )
 
 func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.SubscriptionRequest) (*enatbank.EnatBankSubscriptionRespone, error) {

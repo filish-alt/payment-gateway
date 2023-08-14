@@ -2,12 +2,12 @@ package usersubscription
 
 import (
 	"context"
-	"paymentgateway/internal/constant/errors"
-	"paymentgateway/internal/constant/model/dto"
-	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
+	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/dto"
+	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 )
 
 func (s *userSubscription) CreateUserSubscription(ctx context.Context,

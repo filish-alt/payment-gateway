@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 	"path"
-	"paymentgateway/internal/constant/state"
-	"paymentgateway/platform/logger"
 
 	"github.com/gin-gonic/gin"
+	"paymentgateway/internal/constant/state"
+	"paymentgateway/platform/logger"
 )
 
 type Router struct {

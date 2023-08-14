@@ -2,13 +2,13 @@ package enatbank
 
 import (
 	"context"
+
+	"go.uber.org/zap"
 	"paymentgateway/internal/constant/errors"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform"
 	"paymentgateway/platform/logger"
-
-	"go.uber.org/zap"
 )
 
 type enatBank struct {

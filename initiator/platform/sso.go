@@ -1,11 +1,10 @@
 package platform
 
 import (
+	"github.com/spf13/viper"
 	"paymentgateway/platform"
 	"paymentgateway/platform/logger"
 	"paymentgateway/platform/sso"
-
-	"github.com/spf13/viper"
 )
 
 func InitSSO(logger logger.Logger) platform.SSO {

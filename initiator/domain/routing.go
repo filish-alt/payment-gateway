@@ -1,15 +1,14 @@
 package domain
 
 import (
-	"paymentgateway/internal/constant/state"
-	usersubscription "paymentgateway/internal/glue/routing/user_subscription"
-	"paymentgateway/platform/logger"
-
 	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
 	swaggerFiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
 	"github.com/swaggo/swag/example/basic/docs"
+	"paymentgateway/internal/constant/state"
+	usersubscription "paymentgateway/internal/glue/routing/user_subscription"
+	"paymentgateway/platform/logger"
 )
 
 func InitRouter(

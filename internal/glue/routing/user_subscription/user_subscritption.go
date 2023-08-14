@@ -2,12 +2,12 @@ package usersubscription
 
 import (
 	"net/http"
+
+	"github.com/gin-gonic/gin"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/glue/routing"
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/platform/logger"
-
-	"github.com/gin-gonic/gin"
 )
 
 func InitRoute(grp *gin.RouterGroup,

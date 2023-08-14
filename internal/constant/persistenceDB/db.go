@@ -1,10 +1,9 @@
 package persistencedb
 
 import (
+	"github.com/jackc/pgx/v4/pgxpool"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/platform/logger"
-
-	"github.com/jackc/pgx/v4/pgxpool"
 )
 
 type PersistenceDB struct {

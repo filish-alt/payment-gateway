@@ -1,15 +1,15 @@
 package middleware
 
 import (
-	"paymentgateway/internal/constant/errors"
-	"paymentgateway/platform"
-	"paymentgateway/platform/logger"
-	"paymentgateway/platform/utils/collection"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt"
 	"go.uber.org/zap"
+	"paymentgateway/internal/constant/errors"
+	"paymentgateway/platform"
+	"paymentgateway/platform/logger"
+	"paymentgateway/platform/utils/collection"
 )
 
 type AuthMiddleware interface {

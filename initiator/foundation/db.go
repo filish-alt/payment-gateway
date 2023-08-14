@@ -5,10 +5,9 @@ import (
 	"fmt"
 	"time"
 
-	"paymentgateway/platform/logger"
-
 	"github.com/jackc/pgx/v4/pgxpool"
 	"github.com/spf13/viper"
+	"paymentgateway/platform/logger"
 )
 
 func InitDB(url string, log logger.Logger) *pgxpool.Pool {

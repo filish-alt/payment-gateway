@@ -1,10 +1,11 @@
 package domain
 
 import (
+	"time"
+
 	"paymentgateway/internal/handler/rest"
 	usersubscription "paymentgateway/internal/handler/rest/user_subscription"
 	"paymentgateway/platform/logger"
-	"time"
 )
 
 type Handler struct {

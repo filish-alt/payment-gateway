@@ -1,12 +1,12 @@
 package enatbank
 
 import (
-	"paymentgateway/platform/utils"
 	"time"
 
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/gofrs/uuid"
 	"github.com/shopspring/decimal"
+	"paymentgateway/platform/utils"
 )
 
 type SubscriptionRequest struct {

@@ -4,10 +4,12 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/platform"
 	"paymentgateway/platform/httpclient"
+	"paymentgateway/platform/logger"
 )
 
-func InitHTTPClient() platform.HTTPClient {
+func InitHTTPClient(log logger.Logger) platform.HTTPClient {
 	// Read Http Client configuration
-	httpClientConfig := dto.HttpTransport{}
-	return httpclient.Init(httpClientConfig)
+	httpClientConfig := dto.HTTPTransport{}
+
+	return httpclient.Init(httpClientConfig, log)
 }

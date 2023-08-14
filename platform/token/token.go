@@ -3,11 +3,11 @@ package token
 import (
 	"crypto/rsa"
 	"fmt"
-	"paymentgateway/platform"
-	"paymentgateway/platform/logger"
 	"strings"
 
 	"github.com/golang-jwt/jwt/v4"
+	"paymentgateway/platform"
+	"paymentgateway/platform/logger"
 )
 
 type Jwt struct {

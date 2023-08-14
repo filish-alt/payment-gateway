@@ -2,11 +2,11 @@ package domain
 
 import (
 	"net/http"
-	"paymentgateway/platform/utils"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
+	"paymentgateway/platform/utils"
 )
 
 func InitCORS() gin.HandlerFunc {

@@ -3,11 +3,11 @@ package platform
 import (
 	"context"
 	"net/http"
-	"paymentgateway/internal/constant/model/dto"
-	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 
 	"github.com/gofrs/uuid"
 	"github.com/golang-jwt/jwt/v4"
+	"paymentgateway/internal/constant/model/dto"
+	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 )
 
 type Token interface {

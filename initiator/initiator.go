@@ -6,6 +6,12 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"syscall"
+
+	ginzap "github.com/gin-contrib/zap"
+	"github.com/gin-gonic/gin"
+	"github.com/spf13/viper"
+	"go.uber.org/zap"
 	"paymentgateway/initiator/domain"
 	"paymentgateway/initiator/foundation"
 	"paymentgateway/initiator/platform"
@@ -14,12 +20,6 @@ import (
 	"paymentgateway/platform/logger"
 	"paymentgateway/platform/routine"
 	"paymentgateway/platform/wait"
-	"syscall"
-
-	ginzap "github.com/gin-contrib/zap"
-	"github.com/gin-gonic/gin"
-	"github.com/spf13/viper"
-	"go.uber.org/zap"
 )
 
 func Initiate() {

@@ -3,7 +3,6 @@ package dto
 import (
 	"encoding/xml"
 	"fmt"
-	"paymentgateway/internal/constant"
 	"strconv"
 	"time"
 
@@ -11,6 +10,7 @@ import (
 	"github.com/go-ozzo/ozzo-validation/is"
 	"github.com/gofrs/uuid"
 	"github.com/shopspring/decimal"
+	"paymentgateway/internal/constant"
 )
 
 /*
