@@ -18,7 +18,7 @@ type client struct {
 	client *http.Client
 }
 
-func Init(clientconfig dto.HttpTransport) platform.HttpClient {
+func Init(clientconfig dto.HttpTransport) platform.HTTPClient {
 	t := http.DefaultTransport.(*http.Transport).Clone()
 	t.MaxIdleConns = clientconfig.MaxIdleConns
 	t.MaxConnsPerHost = clientconfig.MaxIdleConns

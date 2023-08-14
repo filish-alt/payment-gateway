@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/module"
@@ -53,4 +54,26 @@ func (s userSubscription) CreateUserSubscription(c *gin.Context) {
 	}
 	response.SendSuccessResponse(c, http.StatusCreated, data, nil)
 
+}
+func (s *userSubscription) EnatbankCallBackNotification(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
+	defer cancel()
+	subPayment := &enatbank.SubscriptionConfirmationResponse{}
+	err := c.ShouldBindJSON(subPayment)
+	if err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "Enat bank Error parsing subscription confirmation")
+		s.logger.Info(c, "Error parsing subscription confirmation", zap.Error(err))
+		_ = c.Error(er)
+		return
+	}
+	// ToDo: Call Enat Bank call Back Module
+	confirm, err := s.module.ConfirmCallBack(ctx)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "Enat bank Confirm Call back failed")
+		s.logger.Error(ctx, "Enat bank Confirm Call back failed", zap.Error(err))
+		c.JSON(http.StatusBadRequest, confirm)
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusOK, confirm, nil)
 }

@@ -38,7 +38,7 @@ type Telebirr interface {
 	// method to Quey up subscription
 	QueryDDMSubscription(ctx context.Context, req dto.QueryDDMRequest) (*dto.QueryResponse, error)
 }
-type HttpClient interface {
+type HTTPClient interface {
 	DoRequest(ctx context.Context, method, url string, contentTypeAccept string, modifyRequest func(*http.Request), body interface{}, response interface{}, errorResponse interface{}) error
 }
 type EnatBank interface {

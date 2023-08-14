@@ -9,13 +9,11 @@ import (
 
 type Handler struct {
 	userSubscription rest.UserSubscription
-	//EnatSubscriptio  rest.EnatBankSubscription
 }
 
 func InitHandler(module Module, log logger.Logger, timeout time.Duration) Handler {
 	return Handler{
-		userSubscription: usersubscription.NewUserSubscription(log.Named("User Subscription Handler"),
+		userSubscription: usersubscription.NewUserSubscription(log.Named("user-subscription-handler"),
 			module.userSubscription, timeout),
-		//EnatSubscriptio: subscription.InitSubscription(log.Named("enat-bank-subscription-handler"), timeout),
 	}
 }

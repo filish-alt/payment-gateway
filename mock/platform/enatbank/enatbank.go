@@ -12,12 +12,12 @@ import (
 )
 
 type enatBank struct {
-	httpclient    platform.HttpClient
+	httpclient    platform.HTTPClient
 	paymentConfig state.EnatBankConfig
 	log           logger.Logger
 }
 
-func InitEnatBankMock(httpclient platform.HttpClient, paymentConfig state.EnatBankConfig, log logger.Logger) platform.EnatBank {
+func InitEnatBankMock(httpclient platform.HTTPClient, paymentConfig state.EnatBankConfig, log logger.Logger) platform.EnatBank {
 	return &enatBank{
 		httpclient:    httpclient,
 		paymentConfig: paymentConfig,

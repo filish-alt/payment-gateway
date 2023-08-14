@@ -6,7 +6,7 @@ import (
 	"paymentgateway/platform/httpclient"
 )
 
-func InitHttpClient() platform.HttpClient {
+func InitHTTPClient() platform.HTTPClient {
 	// Read Http Client configuration
 	httpClientConfig := dto.HttpTransport{}
 	return httpclient.Init(httpClientConfig)

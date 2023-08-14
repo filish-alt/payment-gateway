@@ -18,9 +18,9 @@ type persistence struct {
 func InitPersistence(db persistencedb.PersistenceDB, log logger.Logger) persistence {
 	persistenceLayer := persistence{
 		userSubscription: usersubsctription.InitUserSubscription(db,
-			log.Named("User Subscription Persistance")),
-		price:    price.InitPrice(db, log.Named("Price Persistance")),
-		customer: customer.InitCustomer(db, log.Named("Customer Persistance")),
+			log.Named("user-subscription-persistance")),
+		price:    price.InitPrice(db, log.Named("price-persistance")),
+		customer: customer.InitCustomer(db, log.Named("customer-persistance")),
 	}
 	return persistenceLayer
 }
