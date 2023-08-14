@@ -6,7 +6,7 @@ database:
 test_database:
   user: root
   password:
-  host: localhost
+  host: db
   port: 26257
 migration:
   active: true
