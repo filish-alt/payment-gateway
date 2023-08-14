@@ -124,14 +124,7 @@ func (l *logger) Log(ctx context.Context, level pgx.LogLevel, msg string, data m
 		// this is to insure a valid json encoding
 		if k == "args" {
 			if args, ok := v.([]interface{}); ok {
-				var argsStr []string
-				for _, arg := range args {
-					if argBytes, ok := arg.(pgtype.JSON); ok {
-						arg = string(argBytes.Bytes)
-					}
-					argsStr = append(argsStr, fmt.Sprintf("%v", arg))
-				}
-				v = argsStr
+				v = Loggers(args)
 			}
 		}
 
@@ -148,4 +141,16 @@ func (l *logger) Log(ctx context.Context, level pgx.LogLevel, msg string, data m
 	default:
 		l.Debug(ctx, msg, fields...)
 	}
+}
+
+func Loggers(args []interface{}) []string {
+	argsStr := []string{}
+
+	for _, arg := range args {
+		if argBytes, ok := arg.(pgtype.JSON); ok {
+			arg = string(argBytes.Bytes)
+		}
+		argsStr = append(argsStr, fmt.Sprintf("%v", arg))
+	}
+	return argsStr
 }
