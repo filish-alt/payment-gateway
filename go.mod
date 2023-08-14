@@ -36,6 +36,8 @@ require (
 )
 
 require (
+	dev.azure.com/2f-capital/go-packages/pagewave.git v0.0.17 // indirect
+	dev.azure.com/2f-capital/go-packages/wetest.git v0.1.11 // indirect
 	github.com/KyleBanks/depth v1.2.1 // indirect
 	github.com/PuerkitoBio/purell v1.1.1 // indirect
 	github.com/PuerkitoBio/urlesc v0.0.0-20170810143723-de5bf2ad4578 // indirect

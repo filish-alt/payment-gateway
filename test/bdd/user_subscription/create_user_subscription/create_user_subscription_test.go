@@ -10,10 +10,11 @@ import (
 	"testing"
 
 	"dev.azure.com/2f-capital/go-packages/utils.git"
+	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
+	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
 	"github.com/google/uuid"
-	"gitlab.com/2ftimeplc/2fbackend/bdd-testing-framework/src"
-	"gitlab.com/2ftimeplc/2fbackend/bdd-testing-framework/src/seed"
+
 	"go.uber.org/zap"
 )
 
