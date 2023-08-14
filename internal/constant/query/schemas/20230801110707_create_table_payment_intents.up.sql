@@ -9,7 +9,7 @@ CREATE TABLE  "payment_intents" (
   "status_code" STRING,
   "reason_failed" STRING,
   "currency_id" UUID NOT NULL,
-  "call_back_url" STRING,
+  "callback_url" STRING,
   "return_url" STRING,
   "branch_id" UUID,
   "description" STRING,
