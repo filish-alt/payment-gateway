@@ -2,11 +2,11 @@ package domain
 
 import (
 	"net/http"
-	"paymentgateway/platform/utils"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
+	"gorm.io/gorm/utils"
 )
 
 func InitCORS() gin.HandlerFunc {
@@ -35,7 +35,7 @@ func InitCORS() gin.HandlerFunc {
 	}
 	return func(c *gin.Context) {
 		requestHeader := c.Request.Header.Get("Origin")
-		if utils.Contains(requestHeader, origins) {
+		if utils.Contains(origins, requestHeader) {
 			c.Writer.Header().Set("Access-Control-Allow-Origin", requestHeader)
 		} else {
 			c.Writer.Header().Set("Access-Control-Allow-Origin", origins[0])

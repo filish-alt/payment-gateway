@@ -1,4 +1,4 @@
-package createUserSubscription
+package createusersubscription
 
 import (
 	"context"
@@ -6,10 +6,10 @@ import (
 	"net/http"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
-	"paymentgateway/platform/utils/collection"
 	"paymentgateway/test"
 	"testing"
 
+	"dev.azure.com/2f-capital/go-packages/utils.git"
 	"github.com/cucumber/godog"
 	"github.com/google/uuid"
 	"gitlab.com/2ftimeplc/2fbackend/bdd-testing-framework/src"
@@ -276,7 +276,7 @@ func (s *createUserSubscriptionTest) theSubscriptionShouldBeCreatedSuccessfully(
 	}
 
 	//assert customer information
-	if err := collection.StructEqual(s.customer, dto.Customer{
+	if err := utils.StructEqual(s.customer, dto.Customer{
 		FullName:    userSubscriptionResponse.Customer.FullName,
 		PhoneNumber: userSubscriptionResponse.Customer.PhoneNumber,
 		Email:       userSubscriptionResponse.Customer.Email,
@@ -291,7 +291,7 @@ func (s *createUserSubscriptionTest) theSubscriptionShouldBeCreatedSuccessfully(
 	// assert price information
 	for _, v := range s.price {
 		if v.Name == userSubscriptionResponse.Subscription.Name {
-			if err := collection.StructEqual(s.price[0], dto.Price{
+			if err := utils.StructEqual(s.price[0], dto.Price{
 				Amount:     userSubscriptionResponse.Subscription.Amount,
 				Name:       userSubscriptionResponse.Subscription.Name,
 				ID:         userSubscriptionResponse.Subscription.ID,

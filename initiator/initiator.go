@@ -11,11 +11,11 @@ import (
 	"paymentgateway/initiator/platform"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/handler/middleware"
-	"paymentgateway/platform/logger"
-	"paymentgateway/platform/routine"
-	"paymentgateway/platform/wait"
+
 	"syscall"
 
+	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/promise.git"
 	ginzap "github.com/gin-contrib/zap"
 	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
@@ -44,7 +44,7 @@ func Initiate() {
 	sampleLogger.Info("config initialized")
 
 	// Initiate Logger
-	log := logger.New(platform.InitLogger())
+	log := logit.New(platform.InitLogger(), logit.Options{})
 	log.Info(context.Background(), "logger initialized")
 	log.Info(context.Background(), "initializing database")
 
@@ -106,7 +106,7 @@ func Initiate() {
 	log.Info(context.Background(), "initializing router")
 
 	// Initiate Routing
-	domain.InitRouter(server.Group("/v2"), handler, module, log, state.AuthDomains)
+	domain.InitRouter(server.Group("/v2"), handler, log, state.AuthDomains)
 	log.Info(context.Background(), "router initialized")
 
 	// http server configuration
@@ -120,10 +120,10 @@ func Initiate() {
 	signal.Notify(quit, syscall.SIGTERM)
 
 	// serving the server
-	routine.ExecuteRoutine(context.Background(), routine.Routine{
+	promise.ExecuteRoutine(context.Background(), promise.Routine{
 		Name:   "server",
 		NoWait: true,
-		Operation: func(ctx context.Context, log logger.Logger) {
+		Operation: func(ctx context.Context, log logit.Logger) {
 			log.Info(ctx, "server started",
 				zap.String("host", viper.GetString("server.host")),
 				zap.Int("port", viper.GetInt("server.port")))
@@ -141,10 +141,10 @@ func Initiate() {
 	err = srv.Shutdown(ctx)
 
 	// wait for separate routines
-	wait.RoutineWaitGroup.Wait()
+	promise.RoutineWaitGroup.Wait()
 	if err != nil {
 		log.Fatal(context.Background(), fmt.Sprintf("error while shutting down server: %v", err))
-	} else {
-		log.Info(context.Background(), "server shutdown complete")
 	}
+	log.Info(context.Background(), "server shutdown complete")
+
 }

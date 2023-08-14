@@ -2,13 +2,13 @@ package platform
 
 import (
 	"paymentgateway/platform"
-	"paymentgateway/platform/logger"
 	"paymentgateway/platform/sso"
 
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/spf13/viper"
 )
 
-func InitSSO(logger logger.Logger) platform.SSO {
+func InitSSO(logger logit.Logger) platform.SSO {
 	// file read path might be different
 	return sso.InitSSO(
 		viper.GetString("sso.access_token_url"),

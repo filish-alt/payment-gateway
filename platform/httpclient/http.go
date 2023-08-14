@@ -12,14 +12,14 @@ import (
 	"net/http"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/platform"
-	"paymentgateway/platform/logger"
 
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"go.uber.org/zap"
 )
 
 type client struct {
 	client *http.Client
-	log    logger.Logger
+	log    logit.Logger
 }
 
 func Init(clientconfig dto.HTTPTransport) platform.HTTPClient {

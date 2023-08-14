@@ -6,7 +6,8 @@ import (
 	"paymentgateway/internal/storage/customer"
 	price "paymentgateway/internal/storage/price"
 	usersubsctription "paymentgateway/internal/storage/user_subsctription"
-	"paymentgateway/platform/logger"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
 
 type PersistenceLayer struct {
@@ -15,7 +16,7 @@ type PersistenceLayer struct {
 	customer         storage.Customer
 }
 
-func InitPersistence(db persistencedb.PersistenceDB, log logger.Logger) PersistenceLayer {
+func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) PersistenceLayer {
 	persistence := PersistenceLayer{
 		userSubscription: usersubsctription.InitUserSubscription(db,
 			log.Named("User Subscription Persistence")),

@@ -10,8 +10,8 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/platform"
-	"paymentgateway/platform/logger"
 
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/go-ozzo/ozzo-validation/v4/is"
 	"github.com/gofrs/uuid"
@@ -20,7 +20,7 @@ import (
 )
 
 type sso struct {
-	log            logger.Logger
+	log            logit.Logger
 	accessTokenURL string
 	userInfoURL    string
 	clientID       string
@@ -37,7 +37,7 @@ type DataURLs struct {
 
 func InitSSO(
 	atURL, uiURL, clientID, clientSecret, rsID, rsSecret string,
-	dataURLS DataURLs, log logger.Logger) platform.SSO {
+	dataURLS DataURLs, log logit.Logger) platform.SSO {
 	if err := validation.Validate([]string{
 		atURL, uiURL, dataURLS.UserByPhoneURL, dataURLS.UsersByPhoneURL,
 		dataURLS.UserByIDURL, dataURLS.UsersByIDURL}, validation.Each(is.URL, validation.Required)); err != nil {

@@ -5,8 +5,8 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/state"
-	"paymentgateway/platform/logger"
 
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
 )
@@ -15,7 +15,7 @@ type State struct {
 	AuthDomains state.AuthDomains
 }
 
-func InitState(logger logger.Logger) State {
+func InitState(logger logit.Logger) State {
 
 	authDomains := state.AuthDomains{
 		Merchant: state.Domain{

@@ -54,7 +54,7 @@ var (
 
 type ErrorParams struct {
 	Error error
-	// Logger   logger.Logger
+	// Logger   logit.Logger
 	ErrType  *errorx.Type
 	LogLevel LogLevel
 	Msg      string
