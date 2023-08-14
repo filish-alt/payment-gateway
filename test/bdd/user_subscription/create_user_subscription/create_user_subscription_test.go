@@ -1,4 +1,7 @@
-package createUserSubscription
+//go:build !lint
+// +build !lint
+
+package createusersubscription_test
 
 import (
 	"context"
@@ -6,15 +9,16 @@ import (
 	"net/http"
 	"testing"
 
+	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/platform/utils/collection"
+	"paymentgateway/test"
+
 	"github.com/cucumber/godog"
 	"github.com/google/uuid"
 	"gitlab.com/2ftimeplc/2fbackend/bdd-testing-framework/src"
 	"gitlab.com/2ftimeplc/2fbackend/bdd-testing-framework/src/seed"
 	"go.uber.org/zap"
-	"paymentgateway/internal/constant/errors"
-	"paymentgateway/internal/constant/model/dto"
-	"paymentgateway/platform/utils/collection"
-	"paymentgateway/test"
 )
 
 type createUserSubscriptionTest struct {
@@ -78,7 +82,6 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 	if err != nil {
 		return err
 	}
-
 	//seed test merchant data
 	s.merchant = dto.Merchant{
 		ID:              uuid.New(),
@@ -98,7 +101,6 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		CallbackURL:     "https://twofcapital.com",
 		Status:          dto.StatusActive,
 	}
-
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
@@ -109,7 +111,6 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
-
 	//seed test branch data
 	s.branch = dto.Branch{
 		ID:                 uuid.New(),
@@ -195,7 +196,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 	}
 
 	//add test  prices
-	for i, _ := range s.price {
+	for i := range s.price {
 		s.price[i].CurrencyID = s.currency.ID
 		s.price[i].ProductID = s.product.ID
 		s.price[i].ID = uuid.New()
@@ -320,7 +321,6 @@ func (s *createUserSubscriptionTest) InitializeScenario(ctx *godog.ScenarioConte
 	ctx.Step(`^the product has the following subscription plans:$`, s.theProductHasTheFollowingSubscriptionPlans)
 	ctx.Step(`^the subscription should be created successfully$`, s.theSubscriptionShouldBeCreatedSuccessfully)
 	ctx.Step(`^the user sends create user subscription request$`, s.theUserSendsCreateUserSubscriptionRequest)
-
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Logger,
 			[]string{"user_subscriptions", "prices",
