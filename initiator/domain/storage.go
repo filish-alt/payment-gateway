@@ -25,13 +25,13 @@ type PersistenceLayer struct {
 func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) PersistenceLayer {
 	return PersistenceLayer{
 		userSubscription: usersubsctription.InitUserSubscription(db,
-			log.Named("user-subscription-persistance")),
-		price:    price.InitPrice(db, log.Named("price-persistance")),
-		customer: customer.InitCustomer(db, log.Named("customer-persistance")),
-		mpesa:    mpesa.Init(log.Named("mpesa-persistance"), db),
+			log.Named("user-subscription-persistence")),
+		price:    price.InitPrice(db, log.Named("price-persistence")),
+		customer: customer.InitCustomer(db, log.Named("customer-persistence")),
+		mpesa:    mpesa.Init(log.Named("mpesa-persistence"), db),
 		paymentMethod: paymentmethod.InitPaymentMethod(db,
-			log.Named("payment-method-persistance")),
+			log.Named("payment-method-persistence")),
 		PaymentIntent: paymentintent.InitPaymentIntent(db,
-			log.Named("payment-intent-persistance")),
+			log.Named("payment-intent-persistence")),
 	}
 }
