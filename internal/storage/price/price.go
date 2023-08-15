@@ -4,22 +4,24 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/google/uuid"
-	"go.uber.org/zap"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
-	"paymentgateway/platform/logger"
+
+	"github.com/google/uuid"
+	"go.uber.org/zap"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
 
 type pricePersistance struct {
 	persistenceQueries persistencedb.PersistenceDB
-	logger             logger.Logger
+	logger             logit.Logger
 }
 
 func InitPrice(persistenceQueries persistencedb.PersistenceDB,
-	logger logger.Logger) storage.Price {
+	logger logit.Logger) storage.Price {
 	return &pricePersistance{
 		logger:             logger,
 		persistenceQueries: persistenceQueries,

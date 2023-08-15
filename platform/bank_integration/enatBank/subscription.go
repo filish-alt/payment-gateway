@@ -6,14 +6,17 @@ import (
 	"fmt"
 	"net/http"
 
-	"go.uber.org/zap"
 	"paymentgateway/internal/constant/errors"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+
+	"go.uber.org/zap"
 )
 
-func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.SubscriptionRequest) (*enatbank.EnatBankSubscriptionRespone, error) {
+func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.SubscriptionRequest) (
+	*enatbank.EBSubscriptionRespone, error) {
 	if err := param.Validate(); err != nil {
-		err := errors.ErrEnatBankInvalidRequest.Wrap(err, "All fields are required to create a new EnatBankSubscriptionRespone")
+		err := errors.ErrEnatBankInvalidRequest.Wrap(err,
+			"All fields are required to create a new EnatBankSubscriptionRespone")
 		e.log.Error(ctx, "All fields are required to create a new EnatBankSubscriptionRespone", zap.Error(err))
 		return nil, err
 	}
@@ -25,7 +28,7 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 		e.log.Error(ctx, "Json Marshal Error", zap.Error(err))
 		return nil, err
 	}
-	createMandateRes := &enatbank.EnatBankSubscriptionRespone{}
+	createMandateRes := &enatbank.EBSubscriptionRespone{}
 	if err := e.httpclient.DoRequest(
 		ctx,
 		http.MethodPost,

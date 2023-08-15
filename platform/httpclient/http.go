@@ -11,18 +11,20 @@ import (
 	"log"
 	"net/http"
 
-	"go.uber.org/zap"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/platform"
-	"paymentgateway/platform/logger"
+
+	"go.uber.org/zap"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
 
 type client struct {
 	client *http.Client
-	log    logger.Logger
+	log    logit.Logger
 }
 
-func Init(clientconfig dto.HTTPTransport, log logger.Logger) platform.HTTPClient {
+func Init(clientconfig dto.HTTPTransport, log logit.Logger) platform.HTTPClient {
 	t := http.DefaultTransport.(*http.Transport).Clone()
 	t.MaxIdleConns = clientconfig.MaxIdleConns
 	t.MaxConnsPerHost = clientconfig.MaxIdleConns

@@ -3,13 +3,14 @@ package middleware
 import (
 	"strings"
 
+	"paymentgateway/internal/constant/errors"
+	"paymentgateway/platform"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/utils.git"
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt"
 	"go.uber.org/zap"
-	"paymentgateway/internal/constant/errors"
-	"paymentgateway/platform"
-	"paymentgateway/platform/logger"
-	"paymentgateway/platform/utils/collection"
 )
 
 type AuthMiddleware interface {
@@ -21,13 +22,13 @@ type AuthMiddleware interface {
 	// InternalBasicAuth() gin.HandlerFunc
 }
 type authMiddleware struct {
-	logger   logger.Logger
+	logger   logit.Logger
 	token    platform.Token
 	clientID string
 }
 
 func InitAuthMiddleware(
-	logger logger.Logger,
+	logger logit.Logger,
 	token platform.Token,
 	clientID string,
 ) AuthMiddleware {
@@ -66,7 +67,7 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 
 		// check if token is from this client
 		if len(claims.Audience) != 0 {
-			if !collection.Contains(a.clientID, claims.Audience) { // if this token is not for us
+			if !utils.Contains(a.clientID, claims.Audience) { // if this token is not for us
 				// TODO: check scope
 				err := errors.ErrInvalidAccessToken.New("Unauthorized")
 				a.logger.Warn(ctx, "token didn't have the required scope",

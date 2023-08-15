@@ -2,33 +2,28 @@ package platform
 
 import (
 	"paymentgateway/initiator/foundation"
-	"paymentgateway/mock/platform/enatbank"
 	"paymentgateway/platform"
-	enatbankp "paymentgateway/platform/bank_integration/enatBank"
-	"paymentgateway/platform/logger"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
 
-type PlatformLayer struct {
+type PltLayer struct {
 	SSO      platform.SSO
 	Telebirr platform.Telebirr
 	Enatbank platform.EnatBank
 }
 
-func InitPlatform(log logger.Logger, States foundation.State) PlatformLayer {
+func InitPlatform(log logit.Logger) PltLayer {
 	httpClient := InitHTTPClient(log)
-
-	return PlatformLayer{
-		SSO:      InitSSO(log.Named("platform-sso")),
-		Telebirr: InitTelebirr(httpClient, log.Named("telebirr-platform")),
-		Enatbank: enatbankp.InitEnatBank(httpClient, States.EnatbankConfig, log.Named("enat-bank-platform")),
+	platformLayer := PltLayer{
+		Telebirr: InitTelebirr(httpClient, log),
 	}
+	return platformLayer
 }
-
-func InitPlatformMock(log logger.Logger, States foundation.State) PlatformLayer {
+func InitPlatformMock(log logit.Logger, States foundation.State) PltLayer {
 	httpClient := InitHTTPClient(log)
-
-	return PlatformLayer{
-		SSO:      InitSSO(log.Named("platform-sso")),
-		Enatbank: enatbank.InitEnatBankMock(httpClient, States.EnatbankConfig, log.Named("enat-bank-platform")),
+	platformLayer := PltLayer{
+		Telebirr: InitTelebirr(httpClient, log),
 	}
+	return platformLayer
 }

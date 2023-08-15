@@ -6,24 +6,25 @@ import (
 	"strconv"
 	"time"
 
+	"paymentgateway/internal/constant"
+
 	validation "github.com/go-ozzo/ozzo-validation"
 	"github.com/go-ozzo/ozzo-validation/is"
 	"github.com/gofrs/uuid"
 	"github.com/shopspring/decimal"
-	"paymentgateway/internal/constant"
 )
 
 /*
-************************************************************************************************************************************************************************************************
+*************************************************
 config models for telebirr Subscription Management
-************************************************************************************************************************************************************************************************************************************************************************************************
+*************************************************
 */
 type TelebirrConfig struct {
 	Caller      Caller      `json:"caller"`
-	SPInitiator SPInitiator `json:"spinitiator"`
-	OpInitiator OpInitiator `json:"opinitiator"`
+	SPInitiator SPInitiator `json:"sp_initiator"`
+	OpInitiator OpInitiator `json:"op_initiator"`
 	Payee       Payee       `json:"payee"`
-	DDMUrl      DDMUrl      `json:"ddmUrl"`
+	DDMUrl      DDMUrl      `json:"ddm_url"`
 }
 
 // Telebirr Config Validator
@@ -36,14 +37,17 @@ func ValidateTelebirrConfig(config TelebirrConfig) error {
 	)
 	errSPInitiator := validation.ValidateStruct(&config.SPInitiator,
 		validation.Field(&config.SPInitiator.Identifier, validation.Required.Error("sp_initiator indentfier is required")),
-		validation.Field(&config.SPInitiator.IdentifierType, validation.Required.Error("sp_initiator identifiertype is required")),
-		validation.Field(&config.SPInitiator.SecurityCredentia, validation.Required.Error("sp_initiator security credential is required")),
+		validation.Field(&config.SPInitiator.IdentifierType,
+			validation.Required.Error("sp_initiator identifiertype is required")),
+		validation.Field(&config.SPInitiator.SecurityCredentia,
+			validation.Required.Error("sp_initiator security credential is required")),
 	)
 
 	errOpInitiator := validation.ValidateStruct(&config.OpInitiator,
 		validation.Field(&config.OpInitiator.Identifier, validation.Required.Error("op_initiator is required")),
 		validation.Field(&config.OpInitiator.IdentifierType, validation.Required.Error("op_initiator identifiertype is")),
-		validation.Field(&config.OpInitiator.SecurityCredentia, validation.Required.Error("op_initiator securitycredential is required")),
+		validation.Field(&config.OpInitiator.SecurityCredentia,
+			validation.Required.Error("op_initiator securitycredential is required")),
 		validation.Field(&config.OpInitiator.ShortCode, validation.Required.Error("op_initiator shortcode is required")),
 	)
 
@@ -57,7 +61,8 @@ func ValidateTelebirrConfig(config TelebirrConfig) error {
 		validation.Field(&config.DDMUrl.CreateResultURL, validation.Required.Error("createresultURL is required")),
 		validation.Field(&config.DDMUrl.DDMHost, validation.Required.Error("telebirr DDM host is required")),
 		validation.Field(&config.DDMUrl.DDMURL, validation.Required.Error("telebirr DDM URL is required")),
-		validation.Field(&config.DDMUrl.InitTransResultURL, validation.Required.Error("telebirr DDM inittransresultURL is required")),
+		validation.Field(&config.DDMUrl.InitTransResultURL,
+			validation.Required.Error("telebirr DDM inittransresultURL is required")),
 		validation.Field(&config.DDMUrl.QueryResultURL, validation.Required.Error("telebirr DDM queryresultURL is required")),
 	)
 
@@ -102,11 +107,11 @@ type DDMUrl struct {
 }
 
 /*
-****************************************************************************************************************************************************************
+*************************************************
 CreatDDM Models
-****************************************************************************************************************************************************************
+************************************************
 */
-
+//nolint:all
 const createDDM = `
 <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:api="http://cps.huawei.com/cpsinterface/api_requestmgr" xmlns:req="http://cps.huawei.com/cpsinterface/request" xmlns:com="http://cps.huawei.com/cpsinterface/common">
     <soapenv:Header />
@@ -199,9 +204,11 @@ func (c *CreateDDMRequest) String(t TelebirrConfig) string {
 
 	switch c.Frequency {
 	case "04", "05", "06":
-		ddmInfo = fmt.Sprintf(createDDMDebitInfo, c.PayerReferenceNumber, c.FirstPaymentDate, c.Frequency, createDDMDayRange, c.ExpiredDate)
+		ddmInfo = fmt.Sprintf(createDDMDebitInfo, c.PayerReferenceNumber,
+			c.FirstPaymentDate, c.Frequency, createDDMDayRange, c.ExpiredDate)
 	default:
-		ddmInfo = fmt.Sprintf(createDDMDebitInfo, c.PayerReferenceNumber, c.FirstPaymentDate, c.Frequency, "", c.ExpiredDate)
+		ddmInfo = fmt.Sprintf(createDDMDebitInfo, c.PayerReferenceNumber,
+			c.FirstPaymentDate, c.Frequency, "", c.ExpiredDate)
 	}
 
 	return fmt.Sprintf(createDDM,
@@ -240,7 +247,7 @@ type CreateDDM struct {
 
 type CreateDDMResponse struct {
 	Text   string             `xml:",chardata"`
-	Api    string             `xml:"api,attr"`
+	Api    string             `xml:"api,attr"` //nolint:revive
 	Res    string             `xml:"res,attr"`
 	Header *DDMResponseHeader `xml:"Header"`
 	Body   *DDMResponseBody   `xml:"Body"`
@@ -248,7 +255,7 @@ type CreateDDMResponse struct {
 
 type CreateDDMResult struct {
 	Text   string               `xml:",chardata"`
-	Api    string               `xml:"api,attr"`
+	Api    string               `xml:"api,attr"` //nolint:revive
 	Res    string               `xml:"res,attr"`
 	Header *DDMResponseHeader   `xml:"Header"`
 	Body   *CreateDDMResultBody `xml:"Body"`
@@ -273,13 +280,13 @@ type DDMResponseBody struct {
 }
 
 /*
-************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+*************************************************
 Init Telebirr Subscription Transaction model
-****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+*************************************************
 */
-
+//nolint:all
 const InitTrans = `
-<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:api="http://cps.huawei.com/cpsinterface/api_requestmgr" xmlns:req="http://cps.huawei.com/cpsinterface/request" xmlns:com="http://cps.huawei.com/cpsinterface/common">
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:api="http://cps.huawei.com/cpsinterface/api_requestmgr" xmlns:req="http://cps.huawei.com/cpsinterface/request" xmlns:com="http://cps.huawei.com/cpsinterface/common"> 
 <soapenv:Header/>
 <soapenv:Body>
 	<api:Request>
@@ -342,13 +349,13 @@ func (c *DDMInitTransDDMRequest) Validate() error {
 		validation.Field(&c.Amount, validation.Required),
 	)
 }
-func (it *DDMInitTransDDMRequest) String(t TelebirrConfig) string {
+func (c *DDMInitTransDDMRequest) String(t TelebirrConfig) string {
 
 	caller := t.Caller
 	opInitiator := t.OpInitiator
-	resultURL := fmt.Sprintf(t.DDMUrl.DDMHost+t.DDMUrl.InitTransResultURL, it.ID.String())
+	resultURL := fmt.Sprintf(t.DDMUrl.DDMHost+t.DDMUrl.InitTransResultURL, c.ID.String())
 	return fmt.Sprintf(InitTrans,
-		it.ID.String(),
+		c.ID.String(),
 		tostr(caller.CallerType),
 		caller.ThirdPartyID,
 		caller.Password,
@@ -358,9 +365,9 @@ func (it *DDMInitTransDDMRequest) String(t TelebirrConfig) string {
 		opInitiator.Identifier,
 		opInitiator.SecurityCredentia,
 		opInitiator.ShortCode,
-		it.PayerRefNo,
-		it.Amount.String(),
-		it.Remark,
+		c.PayerRefNo,
+		c.Amount.String(),
+		c.Remark,
 	)
 }
 
@@ -379,7 +386,7 @@ type InitTransaction struct {
 
 type InitTransactionResponse struct {
 	Text   string             `xml:",chardata"`
-	Api    string             `xml:"api,attr"`
+	Api    string             `xml:"api,attr"` //nolint:all
 	Res    string             `xml:"res,attr"`
 	Header *DDMResponseHeader `xml:"Header"`
 	Body   *DDMResponseBody   `xml:"Body"`
@@ -387,7 +394,7 @@ type InitTransactionResponse struct {
 
 type InitTransactionResult struct {
 	Text   string                     `xml:",chardata"`
-	Api    string                     `xml:"api,attr"`
+	Api    string                     `xml:"api,attr"` //nolint:revive
 	Res    string                     `xml:"res,attr"`
 	Com    string                     `xml:"com,attr"`
 	Header *DDMResponseHeader         `xml:"Header"`
@@ -416,11 +423,11 @@ type InitTransactionResultParameter struct {
 }
 
 /*
-****************************************************************************************************************************************************************
+*************************************************
 Telebirr Cancell Subscribtion Models
-****************************************************************************************************************************************************************
+*************************************************
 */
-
+//nolint:all
 const cancelDDM = `
 <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:api="http://cps.huawei.com/cpsinterface/api_requestmgr" xmlns:req="http://cps.huawei.com/cpsinterface/request" xmlns:com="http://cps.huawei.com/cpsinterface/common">
     <soapenv:Header />
@@ -507,7 +514,7 @@ type DDMCancelBody struct {
 
 type CancelResponse struct {
 	Text   string             `xml:",chardata"`
-	Api    string             `xml:"api,attr"`
+	Api    string             `xml:"api,attr"` //nolint:revive
 	Res    string             `xml:"res,attr"`
 	Header *DDMResponseHeader `xml:"Header"`
 	Body   *DDMResponseBody   `xml:"Body"`
@@ -515,7 +522,7 @@ type CancelResponse struct {
 
 type DDMCancelResult struct {
 	Text   string               `xml:",chardata"`
-	Api    string               `xml:"api,attr"`
+	Api    string               `xml:"api,attr"` //nolint:revive
 	Res    string               `xml:"res,attr"`
 	Header *DDMResponseHeader   `xml:"Header"`
 	Body   *DDMCancelResultBody `xml:"Body"`
@@ -529,11 +536,11 @@ type DDMCancelResultBody struct {
 }
 
 /*
-********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+*************************************************
 Telebirr Query Subscription Models
-*********************************************************************************************************************************************************************************************************
+*************************************************
 */
-
+//nolint:all
 const queryDDM = ` <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:api="http://cps.huawei.com/cpsinterface/api_requestmgr" xmlns:req="http://cps.huawei.com/cpsinterface/request" xmlns:com="http://cps.huawei.com/cpsinterface/common">
 <soapenv:Header/>
 <soapenv:Body>
@@ -586,13 +593,13 @@ func (c *QueryDDMRequest) Validate() error {
 		validation.Field(&c.ReceiverParty, validation.Required.Error("Receiver Party must be")),
 	)
 }
-func (q *QueryDDMRequest) String(t TelebirrConfig) string {
+func (c *QueryDDMRequest) String(t TelebirrConfig) string {
 
 	caller := t.Caller
 	opInitiator := t.OpInitiator
-	resultURL := fmt.Sprintf(t.DDMUrl.DDMHost+t.DDMUrl.QueryResultURL, q.ID.String())
+	resultURL := fmt.Sprintf(t.DDMUrl.DDMHost+t.DDMUrl.QueryResultURL, c.ID.String())
 	return fmt.Sprintf(queryDDM,
-		q.ID.String(),
+		c.ID.String(),
 		constant.DateString(time.Now())[:8],
 		tostr(caller.CallerType),
 		caller.ThirdPartyID,
@@ -603,7 +610,7 @@ func (q *QueryDDMRequest) String(t TelebirrConfig) string {
 		opInitiator.Identifier,
 		opInitiator.SecurityCredentia,
 		opInitiator.ShortCode,
-		q.ReceiverParty,
+		c.ReceiverParty,
 	)
 }
 
@@ -622,7 +629,7 @@ type DDMQuery struct {
 
 type QueryResponse struct {
 	Text   string             `xml:",chardata"`
-	Api    string             `xml:"api,attr"`
+	Api    string             `xml:"api,attr"` //nolint:revive
 	Res    string             `xml:"res,attr"`
 	Header *DDMResponseHeader `xml:"Header"`
 	Body   *DDMResponseBody   `xml:"Body"`
@@ -630,7 +637,7 @@ type QueryResponse struct {
 
 type DDMQueryResult struct {
 	Text   string              `xml:",chardata"`
-	Api    string              `xml:"api,attr"`
+	Api    string              `xml:"api,attr"` //nolint:revive
 	Res    string              `xml:"res,attr"`
 	Com    string              `xml:"com,attr"`
 	Header *DDMResponseHeader  `xml:"Header"`

@@ -3,12 +3,12 @@ package persistencedb
 import (
 	"context"
 
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"go.uber.org/zap"
-	"paymentgateway/platform/logger"
 )
 
 // tablesName must be in order from chaild to parent table
-func (q *PersistenceDB) TruncateTable(ctx context.Context, logger logger.Logger, tablesName []string) error {
+func (q *PersistenceDB) TruncateTable(ctx context.Context, logger logit.Logger, tablesName []string) error {
 
 	for _, tablex := range tablesName {
 		_, err := q.pool.Exec(ctx, "DELETE FROM "+tablex)

@@ -3,34 +3,15 @@ package usersubscription
 import (
 	"context"
 	"net/http"
-	"time"
 
-	"github.com/gin-gonic/gin"
-	"go.uber.org/zap"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/model/response"
-	"paymentgateway/internal/handler/rest"
-	"paymentgateway/internal/module"
-	"paymentgateway/platform/logger"
+
+	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 )
-
-type userSubscription struct {
-	logger         logger.Logger
-	module         module.UserSubscription
-	contextTimeout time.Duration
-}
-
-func NewUserSubscription(logger logger.Logger,
-	module module.UserSubscription,
-	contextTimeout time.Duration) rest.UserSubscription {
-	return &userSubscription{
-		logger:         logger,
-		module:         module,
-		contextTimeout: contextTimeout,
-	}
-}
 
 func (s userSubscription) CreateUserSubscription(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, s.contextTimeout)

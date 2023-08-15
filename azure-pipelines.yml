@@ -1,0 +1,166 @@
+variables:
+  - group: default
+  - ${{ if in(variables['Build.SourceBranchName'], 'staging', 'production') }}:
+    - group: backend_${{ variables['Build.SourceBranchName'] }}
+  - name: goPath
+    value: $(Pipeline.Workspace)/.go
+  - name: imageTag
+    value: '$(registryURL)/$(registryProjectName)/$(Build.SourceBranchName):$(Build.SourceVersion)'
+
+trigger:
+ branches:
+   include:
+     - main
+     - staging
+     - production
+
+resources:
+  containers:
+  - container: db
+    image: cockroachdb/cockroach:v23.1.8
+    command: 'start-single-node --insecure'
+  - container: redis
+    image: redis:7.0.11
+
+pool: Default
+stages:
+  - stage: Testing
+    condition: and(not(or(failed(), canceled())), not(in(variables['Build.SourceBranchName'],'staging','production')))
+    jobs:
+      - job: lint
+        displayName: Linting check with golangci
+        container: golangci/golangci-lint:v1.54.1
+        steps:
+          - task: Cache@2
+            displayName: Fetch go mod cache
+            inputs:
+              key: go.mod
+              path: $(goPath)/pkg/mod
+          - bash: |
+              mkdir -p $(goPath) && \
+              go env -w GOPRIVATE="dev.azure.com" && \
+              printf '[url "git@ssh.dev.azure.com:v3/2f-capital/"]\n\tinsteadOf = https://dev.azure.com/2f-capital/' > ~/.gitconfig
+            displayName: Setup private repository access
+          - task: InstallSSHKey@0
+            displayName: Setup private key
+            inputs:
+              knownHostsEntry: ssh.dev.azure.com
+              sshKeySecureFile: 'RepositoryAccessKey'
+          - bash: ssh-keyscan -H ssh.dev.azure.com >> ~/.ssh/known_hosts
+            displayName: Add known host entry
+          - bash: golangci-lint run ./...
+            displayName: Run golangci for all folders
+            env:
+              GOPATH: $(goPath)
+          - task: PublishTestResults@2
+            displayName: Publish lint report
+            condition: failed()
+            inputs:
+              testResultsFormat: JUnit
+              testResultsFiles: 'lint_report.xml'
+      - job: test
+        dependsOn: lint
+        displayName: BDD testing with go test
+        container: golang:1.19
+        services:
+          db: db
+          redis: redis
+        steps:
+          - task: Cache@2
+            displayName: Fetch go mod cache
+            inputs:
+              key: go.mod
+              path: $(goPath)/pkg/mod
+          - task: InstallSSHKey@0
+            displayName: Setup private key
+            inputs:
+              knownHostsEntry: ssh.dev.azure.com
+              sshKeySecureFile: 'RepositoryAccessKey'
+          - bash: |
+              mkdir -p $(goPath) && \
+              go env -w GOPRIVATE="dev.azure.com" && \
+              printf '[url "git@ssh.dev.azure.com:v3/2f-capital/"]\n\tinsteadOf = https://dev.azure.com/2f-capital/' > ~/.gitconfig && \
+              go install gotest.tools/gotestsum@v1.10.0
+            env:
+              GOPATH: $(goPath)
+            displayName: Setup private repository access
+          - bash: $(goPath)/bin/gotestsum --format standard-verbose --junitfile test_report.xml
+            displayName: Run BDD tests with go test
+            env:
+              CONFIG_NAME: $(configName)
+              GOPATH: $(goPath)
+          - task: PublishTestResults@2
+            displayName: Publish test report
+            condition: not(canceled())
+            inputs:
+              testResultsFormat: JUnit
+              testResultsFiles: 'test_report.xml'
+  - stage: Publish
+    dependsOn: Testing
+    condition: and(not(or(failed(), canceled())), in(variables['Build.SourceBranchName'],'staging','production'))
+    jobs:
+      - job: get_go_packages
+        displayName: Setup go packages
+        container: golang:1.19
+        steps:
+          - task: Cache@2
+            displayName: Fetch go mod cache
+            inputs:
+              key: go.mod
+              path: $(goPath)/pkg/mod
+          - task: Cache@2
+            displayName: Fetch vendor cache
+            inputs:
+              key: vendorCache
+              path: $(Build.SourcesDirectory)/vendor
+          - task: InstallSSHKey@0
+            displayName: Setup private key
+            inputs:
+              knownHostsEntry: ssh.dev.azure.com
+              sshKeySecureFile: 'RepositoryAccessKey'
+          - bash: |
+              mkdir -p $(goPath) && \
+              go env -w GOPRIVATE="dev.azure.com" && \
+              printf '[url "git@ssh.dev.azure.com:v3/2f-capital/"]\n\tinsteadOf = https://dev.azure.com/2f-capital/' > ~/.gitconfig
+          - bash: go mod vendor
+            displayName: Generate vendor packages
+            env:
+              GOPATH: $(goPath)
+      - job: push_image
+        displayName: Build and push image
+        dependsOn: get_go_packages
+        steps:
+          - task: Cache@2
+            displayName: Fetch vendor cache
+            inputs:
+              key: vendorCache
+              path: $(Build.SourcesDirectory)/vendor
+          - bash: docker build -t $(imageTag) .
+            displayName: Build image
+          - bash: echo '$(registryPassword)' | docker login $(registryURL) -u $(registryUsername) --password-stdin 2>&1
+            displayName: Login to image registry
+          - bash: docker push $(imageTag)
+            displayName: Push image
+
+  - stage: Deploy
+    dependsOn: Publish
+    condition: and(not(or(failed(), canceled())), in(variables['Build.SourceBranchName'],'staging','production'))
+    jobs:
+      - job: deploy_image
+        displayName: Deploy new image
+        steps:
+          - task: SSH@0
+            displayName: Login to docker in server
+            inputs:
+              sshEndpoint: $(deployServerName)
+              commands: echo '$(registryPassword)' | docker login $(registryURL) -u $(registryUsername) --password-stdin 2>&1
+          - task: SSH@0
+            displayName: Pull image in server
+            inputs:
+              sshEndpoint: $(deployServerName)
+              commands: docker pull $(imageTag)
+          - task: SSH@0
+            displayName: Update service with the new image
+            inputs:
+              sshEndpoint: $(deployServerName)
+              commands: docker service update --image $(imageTag) --force --with-registry-auth $(deployServiceName)

@@ -1,12 +1,13 @@
 package enatbank
 
 import (
+	"fmt"
 	"time"
 
+	"github.com/dongri/phonenumber"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/gofrs/uuid"
 	"github.com/shopspring/decimal"
-	"paymentgateway/platform/utils"
 )
 
 type SubscriptionRequest struct {
@@ -17,16 +18,30 @@ type SubscriptionRequest struct {
 	Frequency        string          `json:"frequency"`
 	Amount           decimal.Decimal `json:"amount"`
 	Currency         string          `json:"currency"`
-	RequestDateTime  string          `json:"requestdatetime"`
+	RequestDateTime  string          `json:"request_date_time"`
 	Remark           string          `json:"remark"`
 	ReturnURL        string          `json:"return_url"`
 	ServiceCode      string          `json:"service_code"`
-	NumberOfDays     string          `json:"noofdays"`
+	NumberOfDays     string          `json:"number_of_days"`
 	SubscriptionType string          `json:"subscription_type"`
 	EffectiveDate    time.Time       `json:"effective_date"`
-	NumberOfCycles   int             `json:"numberofcycles"`
+	NumberOfCycles   int             `json:"number_of_cycles"`
 }
 
+func isvalidPhoneNumber(number string, countrycode string) bool {
+	phoneNum := phonenumber.Parse(number, countrycode)
+	return phoneNum != ""
+}
+func ValidatePhoneNumber(value interface{}) error {
+	phoneNumberStr, ok := value.(string)
+	if !ok {
+		return fmt.Errorf("value must be string format:%v", "Invalid phone number")
+	}
+	if !isvalidPhoneNumber(phoneNumberStr, "ET") {
+		return validation.NewError("401", "Invalid phone number")
+	}
+	return nil
+}
 func (c *SubscriptionRequest) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.Amount, validation.Required.Error("Amount is required")),
@@ -36,7 +51,8 @@ func (c *SubscriptionRequest) Validate() error {
 		validation.Field(&c.Frequency, validation.Required.Error("Frequency is required")),
 		validation.Field(&c.NumberOfCycles, validation.Required.Error("NumberOfCycles is required")),
 		validation.Field(&c.NumberOfDays, validation.Required.Error("Number of Days is required")),
-		validation.Field(&c.PhoneNumber, validation.Required.Error("phoneNumber is required"), validation.By(utils.ValidatePhoneNumber)),
+		validation.Field(&c.PhoneNumber, validation.Required.Error("phoneNumber is required"),
+			validation.By(ValidatePhoneNumber)),
 		validation.Field(&c.RequestDateTime, validation.Required.Error("requestDateTime is required")),
 		validation.Field(&c.ReturnURL, validation.Required.Error("ReturnUrl is required")),
 		validation.Field(&c.ServiceCode, validation.Required.Error("ServiceCode is required")),
@@ -45,20 +61,20 @@ func (c *SubscriptionRequest) Validate() error {
 	)
 }
 
-type EnatBankSubscriptionRespone struct {
+type EBSubscriptionRespone struct {
 	URL              string `json:"url"`
 	ErrorCode        int    `json:"error_code"`
-	ErrorDescription string `json:"error_desc"`
+	ErrorDescription string `json:"error_description"`
 }
 
 // store BillRefNo
 type SubscriptionConfirmationResponse struct {
 	SubscriptionRequest
-	BillRefNo        string `json:"b_refno"`
-	VRefNo           string `json:"v_refno"`
+	BillRefNo        string `json:"bill_ref_no"`
+	VRefNo           string `json:"v_ref_no"`
 	ErrorCode        string `json:"error_code"`
 	ErrorDescription string `json:"error_description"`
 }
-type EnatBankSubscriptionConfirmationForSystem struct {
+type EBSubscriptionConfirmationForSystem struct {
 	AcknowledgementID uuid.UUID `json:"acknowledgement_id"`
 }

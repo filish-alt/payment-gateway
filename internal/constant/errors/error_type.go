@@ -32,13 +32,15 @@ var (
 	ErrBadRequest               = errorx.NewType(badRequest, "bad request error")
 	ErrSSOAuthenticationFailed  = errorx.NewType(Unauthenticated, "user authentication failed")
 	ErrSSOError                 = errorx.NewType(serverError, "sso communication failed")
-	ErrInvalidAccessToken       = errorx.NewType(Unauthenticated, "invalid token").ApplyModifiers(errorx.TypeModifierOmitStackTrace)
 	ErrTelebirrConn             = errorx.NewType(serverError, "telebirr service failed")
 	ErrTelebirrParsingError     = errorx.NewType(badRequest, "parsing service failed")
 	ErrTelebirrInvalidRequest   = errorx.NewType(badRequest, "parsing service failed")
 	ErrEnatBankConn             = errorx.NewType(serverError, "telebirr service failed")
 	ErrEnatBankInvalidRequest   = errorx.NewType(badRequest, "parsing service failed")
 	ErrParsingError             = errorx.NewType(badRequest, "parsing service failed")
+
+	ErrInvalidAccessToken = errorx.NewType(Unauthenticated, "invalid token").
+				ApplyModifiers(errorx.TypeModifierOmitStackTrace)
 )
 
 type ErrorType struct {

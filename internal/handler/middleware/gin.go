@@ -3,14 +3,14 @@ package middleware
 import (
 	"time"
 
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
-	"paymentgateway/platform/logger"
 )
 
-func GinLogger(log logger.Logger) gin.HandlerFunc {
+func GinLogger(log logit.Logger) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		start := time.Now()
 		path := ctx.Request.URL.Path

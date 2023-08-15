@@ -2,12 +2,13 @@ package usersubscription
 
 import (
 	"context"
-
-	"github.com/google/uuid"
-	"go.uber.org/zap"
+	"fmt"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+
+	"github.com/google/uuid"
+	"go.uber.org/zap"
 )
 
 func (s *userSubscription) CreateUserSubscription(ctx context.Context,
@@ -62,6 +63,6 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 	param.Customer = customer
 	return s.userSubscriptionPersistance.CreateUserSubscription(ctx, param)
 }
-func (s *userSubscription) ConfirmCallBack(ctx context.Context) (*enatbank.EnatBankSubscriptionConfirmationForSystem, error) {
-	return nil, nil
+func (s *userSubscription) ConfirmCallBack(ctx context.Context) (*enatbank.EBSubscriptionConfirmationForSystem, error) {
+	return nil, fmt.Errorf("Incomplete:%v", "Incomplete")
 }

@@ -3,12 +3,14 @@ package foundation
 import (
 	"context"
 
-	"github.com/spf13/viper"
-	"go.uber.org/zap"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/state"
-	"paymentgateway/platform/logger"
+
+	"github.com/spf13/viper"
+	"go.uber.org/zap"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
 
 type State struct {
@@ -16,7 +18,7 @@ type State struct {
 	EnatbankConfig state.EnatBankConfig
 }
 
-func InitState(logger logger.Logger) State {
+func InitState(logger logit.Logger) State {
 
 	authDomains := state.AuthDomains{
 		Merchant: state.Domain{

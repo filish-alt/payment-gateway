@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"time"
 
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/jackc/pgx/v4/pgxpool"
 	"github.com/spf13/viper"
-	"paymentgateway/platform/logger"
 )
 
-func InitDB(url string, log logger.Logger) *pgxpool.Pool {
+func InitDB(url string, log logit.Logger) *pgxpool.Pool {
 	config, err := pgxpool.ParseConfig(url)
 	if err != nil {
 		log.Fatal(context.Background(), fmt.Sprintf("Failed to connect to database: %v", err))

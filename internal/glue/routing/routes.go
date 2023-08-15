@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 	"path"
-
-	"github.com/gin-gonic/gin"
 	"paymentgateway/internal/constant/state"
-	"paymentgateway/platform/logger"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"github.com/gin-gonic/gin"
 )
 
 type Router struct {
@@ -21,7 +21,7 @@ type Router struct {
 func RegisterRoute(
 	grp *gin.RouterGroup,
 	routes []Router,
-	zapLogger logger.Logger,
+	zapLogger logit.Logger,
 	authDomains state.AuthDomains,
 ) {
 	for _, route := range routes {

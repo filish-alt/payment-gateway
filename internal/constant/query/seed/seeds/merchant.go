@@ -24,7 +24,7 @@ func CreateMerchant(db *pgxpool.Pool, param *dto.Merchant) error {
 			recurring,
 			detail,
 			return_url,
-			call_back_url,
+			callback_url,
 			status
 			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8,$9,$10,$11,$12,$13,$14,$15,$16)`,
 		param.ID,

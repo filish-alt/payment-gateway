@@ -1,21 +1,21 @@
 package domain
 
 import (
+	"paymentgateway/internal/constant/state"
+	usersubscription "paymentgateway/internal/glue/routing/user_subscription"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
 	swaggerFiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
 	"github.com/swaggo/swag/example/basic/docs"
-	"paymentgateway/internal/constant/state"
-	usersubscription "paymentgateway/internal/glue/routing/user_subscription"
-	"paymentgateway/platform/logger"
 )
 
 func InitRouter(
 	group *gin.RouterGroup,
 	handler Handler,
-	module Module,
-	log logger.Logger,
+	log logit.Logger,
 	authDomains state.AuthDomains,
 ) {
 

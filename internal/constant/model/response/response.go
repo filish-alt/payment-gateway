@@ -1,6 +1,8 @@
 package response
 
-import db_pgnflt "gitlab.com/2ftimeplc/2fbackend/repo/db-pgnflt"
+import (
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+)
 
 type Response struct {
 	// OK is only true if the request was successful.
@@ -14,7 +16,7 @@ type Response struct {
 }
 
 type MetaData struct {
-	db_pgnflt.FilterParams
+	pagewave.FilterParams
 	// Total is the total number of data without pagination
 	Total int `json:"total"`
 	// Extra contains other response specific data
