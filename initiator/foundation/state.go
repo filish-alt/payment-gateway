@@ -41,10 +41,10 @@ func InitState(logger logit.Logger) State {
 		)
 	}
 	enatbankConfig := state.EnatBankConfig{
-		MerchantCode:             viper.GetString("payments.enatbank.merchant_code"),
-		SubscriptionPath:         viper.GetString("payments.enatbank.subscription_path"),
-		BaseURL:                  viper.GetString("payments.enatbank.base_url"),
-		TransactionAuthorization: viper.GetString("payments.enatbank.transaction_authorization"),
+		MerchantCode:             viper.GetString("platforms.banks.enatbank.merchant_code"),
+		SubscriptionPath:         viper.GetString("platforms.banks.enatbank.subscription_path"),
+		BaseURL:                  viper.GetString("platforms.banks.enatbank.base_url"),
+		TransactionAuthorization: viper.GetString("platforms.banks.enatbank.transaction_authorization"),
 	}
 	if err := enatbankConfig.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid enat bank configuration")

@@ -2,7 +2,6 @@ package enatbank
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"net/http"
 
@@ -22,12 +21,7 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 	}
 	// add merchant Code tp payload
 	param.MerchantCode = e.paymentConfig.MerchantCode
-	payload, err := json.Marshal(param)
-	if err != nil {
-		err := errors.ErrParsingError.Wrap(err, "Json Marshal Error")
-		e.log.Error(ctx, "Json Marshal Error", zap.Error(err))
-		return nil, err
-	}
+
 	createMandateRes := &enatbank.EBSubscriptionRespone{}
 	if err := e.httpclient.DoRequest(
 		ctx,
@@ -39,7 +33,7 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 			r.Header.Set("Content-Type", "application/json")
 			r.Header["MCODE"] = []string{e.paymentConfig.MerchantCode}
 		},
-		payload,
+		param,
 		createMandateRes,
 		nil,
 	); err != nil {

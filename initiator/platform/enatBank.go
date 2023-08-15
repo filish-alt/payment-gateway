@@ -14,6 +14,7 @@ func InitEnatBank(httpclient platform.HTTPClient, enatbankConfig state.EnatBankC
 ) platform.EnatBank {
 	return enatbankp.InitEnatBank(httpclient, enatbankConfig, log.Named("enat-bank-platform"))
 }
+
 func InitEnatBankMock(httpclient platform.HTTPClient, enatbankConfig state.EnatBankConfig,
 	log logit.Logger,
 ) platform.EnatBank {

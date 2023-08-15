@@ -107,22 +107,7 @@ func (c *client) DoRequest(
 		}
 		return fmt.Errorf("request failed with status %d: %s", resp.StatusCode, errorResponse)
 	}
-	// If the response status code is not in the 200-299 range, unmarshal the error onto the provided struct
-	// if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-	// 	if contentTypeAccept == "text/xml" {
-	// 		err = xml.Unmarshal(respBody, &errorResponse)
-	// 		if err != nil {
-	// 			return err
-	// 		}
-	// 	} else {
-	// 		err = json.Unmarshal(respBody, &errorResponse)
-	// 		if err != nil {
-	// 			return err
-	// 		}
-	// 	}
-	// 	return fmt.Errorf("request failed with status %d: %s", resp.StatusCode, errorResponse)
-	// }
-	// Unmarshal the response onto the provided struct
+
 	if response != nil && contentTypeAccept == "text/xml" {
 		err = xml.Unmarshal(respBody, &response)
 		if err != nil {

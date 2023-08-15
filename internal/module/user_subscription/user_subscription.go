@@ -63,7 +63,8 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 	param.Customer = customer
 	return s.userSubscriptionPersistance.CreateUserSubscription(ctx, param)
 }
-func (s *userSubscription) ConfirmCallBack(ctx context.Context) (*enatbank.EBSubscriptionConfirmationForSystem, error) {
+func (s *userSubscription) ConfirmCallBack(_ context.Context) (*enatbank.EBSubscriptionConfirmationForSystem, error) {
+	//TODO: to be implemented
 	return nil, fmt.Errorf("Incomplete:%v", "Incomplete")
 }
 func (s *userSubscription) CheckoutSubscription(ctx context.Context,

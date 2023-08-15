@@ -33,7 +33,7 @@ func Initiate() {
 	sampleLogger.Info("initializing config")
 
 	// Initiate Config
-	configName := "Config"
+	configName := "config"
 	if name := os.Getenv("CONFIG_NAME"); name != "" {
 		configName = name
 		sampleLogger.Info(fmt.Sprintf("config name is set to %s", configName))

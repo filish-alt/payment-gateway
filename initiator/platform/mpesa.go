@@ -2,6 +2,7 @@ package platform
 
 import (
 	"paymentgateway/internal/constant/state"
+	mpesa_mock "paymentgateway/mock/platform/mpesa"
 	"paymentgateway/platform"
 	"paymentgateway/platform/bank_integration/mpesa"
 
@@ -13,6 +14,12 @@ func InitMPesa(httpClient platform.HTTPClient, log logit.Logger, config state.MP
 	return mpesa.Init(
 		httpClient,
 		config,
-		log,
+		log.Named("mpesa-platform"),
 	)
+}
+
+func InitMpesaMock(httpclient platform.HTTPClient, config state.MPesaConfig,
+	log logit.Logger,
+) platform.MPesa {
+	return mpesa_mock.Init(httpclient, config, log.Named("mpesa-platform"))
 }
