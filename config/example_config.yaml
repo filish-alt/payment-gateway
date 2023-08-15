@@ -52,7 +52,13 @@ cors:
     - Authorization
     - X-Requested-With
     - Access-Control-Allow-Headers
-    
+service:
+  authorization:
+    db_name: "authz"
+    domain:
+      system: 3eeca3ef-5db9-4d9c-bc45-858633edbcf8
+      merchant: b2cbecb9-2abd-4cc0-8622-3ea5e57a29d0
+      user: f7f82b57-2cbf-4e29-b98d-779a3150aebc
 platforms:
   banks:
     mpesa:
