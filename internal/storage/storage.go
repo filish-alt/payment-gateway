@@ -18,3 +18,6 @@ type Price interface {
 type Customer interface {
 	CreateCustomer(ctx context.Context, param *dto.Customer) (*dto.Customer, error)
 }
+
+type MPesa interface {
+}
