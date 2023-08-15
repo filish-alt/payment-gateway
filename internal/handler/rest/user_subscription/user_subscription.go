@@ -13,8 +13,8 @@ import (
 	"go.uber.org/zap"
 )
 
-func (s userSubscription) CreateUserSubscription(c *gin.Context) {
-	ctx, cancel := context.WithTimeout(c, s.contextTimeout)
+func (s *userSubscription) CreateUserSubscription(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
 	defer cancel()
 
 	userSubscription := dto.CreateUserSubscription{}
