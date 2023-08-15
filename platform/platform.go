@@ -46,6 +46,10 @@ type HTTPClient interface {
 	DoRequest(ctx context.Context, method, url string, contentTypeAccept string, modifyRequest func(*http.Request),
 		body interface{}, response interface{}, errorResponse interface{}) error
 }
+
+type MPesa interface {
+	InitiateOC(ctx context.Context) (*dto.MpesaOcInitiateResponse, error)
+}
 type EnatBank interface {
 	CreateMandate(ctx context.Context, param enatbank.SubscriptionRequest) (*enatbank.EBSubscriptionRespone, error)
 }

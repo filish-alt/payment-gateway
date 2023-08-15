@@ -15,6 +15,7 @@ import (
 
 type State struct {
 	AuthDomains    state.AuthDomains
+	Mpesa          state.MPesaConfig
 	EnatbankConfig state.EnatBankConfig
 }
 
@@ -35,7 +36,6 @@ func InitState(logger logit.Logger) State {
 		},
 	}
 	if err := authDomains.Validate(); err != nil {
-		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		logger.Fatal(context.Background(), "invalid domain input",
 			zap.Error(err),
 		)
@@ -52,8 +52,21 @@ func InitState(logger logit.Logger) State {
 			zap.Error(err),
 		)
 	}
+	MPesaConfig := state.MPesaConfig{
+		Username:                  viper.GetString("platforms.banks.mpesa.username"),
+		Password:                  viper.GetString("platforms.banks.mpesa.password"),
+		BusinessShortCode:         viper.GetString("platforms.banks.mpesa.business_short_code"),
+		Passkey:                   viper.GetString("platforms.banks.mpesa.pass_key"),
+		OnlineCheckoutCallbackURL: viper.GetString("platforms.banks.mpesa.online_checkout_callback_url"),
+		OnlineCheckoutInitiateURL: viper.GetString("platforms.banks.mpesa.online_checkout_initiate_url"),
+	}
+
+	if err := MPesaConfig.Validate(); err != nil {
+		logger.Fatal(context.Background(), "missing configs", zap.Error(err))
+	}
 	return State{
 		AuthDomains:    authDomains,
+		Mpesa:          MPesaConfig,
 		EnatbankConfig: enatbankConfig,
 	}
 }

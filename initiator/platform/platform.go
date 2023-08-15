@@ -7,23 +7,26 @@ import (
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
 
-type PltLayer struct {
+type Layer struct {
 	SSO      platform.SSO
 	Telebirr platform.Telebirr
+	MPesa    platform.MPesa
 	Enatbank platform.EnatBank
 }
 
-func InitPlatform(log logit.Logger) PltLayer {
+func InitPlatform(log logit.Logger, state foundation.State) Layer {
 	httpClient := InitHTTPClient(log)
-	platformLayer := PltLayer{
+	return Layer{
 		Telebirr: InitTelebirr(httpClient, log),
+		MPesa:    InitMPesa(httpClient, log, state.Mpesa),
+		Enatbank: InitEnatBank(httpClient, state.EnatbankConfig, log),
 	}
-	return platformLayer
 }
-func InitPlatformMock(log logit.Logger, States foundation.State) PltLayer {
+func InitPlatformMock(log logit.Logger, state foundation.State) Layer {
 	httpClient := InitHTTPClient(log)
-	platformLayer := PltLayer{
+	return Layer{
 		Telebirr: InitTelebirr(httpClient, log),
+		MPesa:    InitMPesa(httpClient, log, state.Mpesa),
+		Enatbank: InitEnatBankMock(httpClient, state.EnatbankConfig, log),
 	}
-	return platformLayer
 }

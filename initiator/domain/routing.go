@@ -2,6 +2,7 @@ package domain
 
 import (
 	"paymentgateway/internal/constant/state"
+	"paymentgateway/internal/glue/mpesa"
 	usersubscription "paymentgateway/internal/glue/routing/user_subscription"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -30,4 +31,5 @@ func InitRouter(
 		log.Named("user-subscription-route"),
 		authDomains,
 	)
+	mpesa.InitRoute(group, handler.mpesa, log.Named("mpesa-router"), authDomains)
 }

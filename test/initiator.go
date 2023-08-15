@@ -150,15 +150,17 @@ func Initiate(path string) (Instance, func() error) {
 		foundation.UpMigration(m, log)
 		log.Info(context.Background(), "migration initialized")
 	}
-	// Init platform
+
 	//initiate Platform
 	log.Info(context.Background(), "initializing platform")
 	platform := platform.InitPlatformMock(log, state)
 	log.Info(context.Background(), "initialized platform")
+
 	log.Info(context.Background(), "initializing persistence layer")
 	persistDB := persistencedb.New(testConn, log)
 	persistence := domain.InitPersistence(persistDB, log)
 	log.Info(context.Background(), "persistence layer initialized")
+
 	//Initiate Module
 	log.Info(context.Background(), "initializing module")
 	module := domain.InitModule(persistence, log, platform)
