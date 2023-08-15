@@ -2,6 +2,7 @@ package domain
 
 import (
 	"paymentgateway/internal/module"
+	"paymentgateway/internal/module/merchant"
 	usersubscription "paymentgateway/internal/module/user_subscription"
 	"paymentgateway/platform"
 
@@ -10,6 +11,7 @@ import (
 
 type Module struct {
 	userSubscription module.UserSubscription
+	merchant         module.Merchant
 }
 
 func InitModule(persistence PersistenceLayer, log logit.Logger, _ platform.SSO) Module {
@@ -20,7 +22,12 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, _ platform.SSO) 
 		persistence.userSubscription,
 		log.Named("User Subscription Module"),
 	)
+	merchant := merchant.InitMerchant(
+		persistence.merchant,
+		log.Named("User Subscription Module"),
+	)
 	return Module{
 		userSubscription: userSubscription,
+		merchant:         merchant,
 	}
 }

@@ -18,3 +18,7 @@ type Price interface {
 type Customer interface {
 	CreateCustomer(ctx context.Context, param *dto.Customer) (*dto.Customer, error)
 }
+
+type Merchant interface {
+	CreateMerchant(ctx context.Context, param *dto.Merchant) (*dto.Merchant, error)
+}

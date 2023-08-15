@@ -2,6 +2,7 @@ package domain
 
 import (
 	"paymentgateway/internal/constant/state"
+	"paymentgateway/internal/glue/routing/merchant"
 	usersubscription "paymentgateway/internal/glue/routing/user_subscription"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -28,6 +29,12 @@ func InitRouter(
 		group,
 		handler.userSubscription,
 		log.Named("User Subscription Route"),
+		authDomains,
+	)
+	merchant.InitRoute(
+		group,
+		handler.merchant,
+		log.Named("merchant-route"),
 		authDomains,
 	)
 }
