@@ -31,8 +31,8 @@ func NewUserSubscription(logger logit.Logger,
 	}
 }
 
-func (s userSubscription) CreateUserSubscription(c *gin.Context) {
-	ctx, cancel := context.WithTimeout(c, s.contextTimeout)
+func (s *userSubscription) CreateUserSubscription(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
 	defer cancel()
 
 	userSubscription := dto.CreateUserSubscription{}
@@ -46,7 +46,7 @@ func (s userSubscription) CreateUserSubscription(c *gin.Context) {
 		return
 	}
 
-	data, err := s.module.CreateUserSubscription(ctx, &userSubscription)
+	data, err := s.module.CreateUserSubscription(ctx, userSubscription)
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -54,12 +54,12 @@ func (s userSubscription) CreateUserSubscription(c *gin.Context) {
 	response.SendSuccessResponse(c, http.StatusCreated, data, nil)
 
 }
-func (s userSubscription) CheckoutSubscription(c *gin.Context) {
-	ctx, cancel := context.WithTimeout(c, s.contextTimeout)
+func (s *userSubscription) CheckoutSubscription(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
 	defer cancel()
 
-	userSubscription := dto.CreateUserSubscription{}
-	err := c.ShouldBind(&userSubscription)
+	param := dto.CheckoutSubscription{}
+	err := c.ShouldBind(&param)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
 		s.logger.Info(c,
@@ -69,7 +69,7 @@ func (s userSubscription) CheckoutSubscription(c *gin.Context) {
 		return
 	}
 
-	data, err := s.module.CreateUserSubscription(ctx, &userSubscription)
+	data, err := s.module.CheckoutSubscription(ctx, c.Param("id"), param)
 	if err != nil {
 		_ = c.Error(err)
 		return
