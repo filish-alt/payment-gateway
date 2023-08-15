@@ -135,8 +135,10 @@ func (m *merchantRegistrationTest) InitializeScenario(ctx *godog.ScenarioContext
 		m.apiTest.SetHeader("Content-Type", "application/json")
 		return ctx, nil
 	})
-	ctx.Step(`^the registered merchant information should be the same as the given information$`, m.theRegisteredMerchantInformationShouldBeTheSameAsTheGivenInformation)
-	ctx.Step(`^the system should create a merchant with the provided information$`, m.theSystemShouldCreateAMerchantWithTheProvidedInformation)
+	ctx.Step(`^the registered merchant information should be the same as the given information$`,
+		m.theRegisteredMerchantInformationShouldBeTheSameAsTheGivenInformation)
+	ctx.Step(`^the system should create a merchant with the provided information$`,
+		m.theSystemShouldCreateAMerchantWithTheProvidedInformation)
 	ctx.Step(`^the system should display error "([^"]*)"$`, m.theSystemShouldDisplayError)
 	ctx.Step(`^the user provide the following information:$`, m.theUserProvideTheFollowingInformation)
 	ctx.Step(`^the user sends the merchant registration request$`, m.theUserSendsTheMerchantRegistrationRequest)
