@@ -8,8 +8,8 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
-	"paymentgateway/platform/logger"
 
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/google/uuid"
 	"github.com/jackc/pgtype"
 	"github.com/shopspring/decimal"
@@ -18,11 +18,11 @@ import (
 
 type paymentIntentPersistance struct {
 	persistenceQueries persistencedb.PersistenceDB
-	logger             logger.Logger
+	logger             logit.Logger
 }
 
 func InitPaymentIntent(persistenceQueries persistencedb.PersistenceDB,
-	logger logger.Logger) storage.PaymentIntent {
+	logger logit.Logger) storage.PaymentIntent {
 	return &paymentIntentPersistance{
 		logger:             logger,
 		persistenceQueries: persistenceQueries,
