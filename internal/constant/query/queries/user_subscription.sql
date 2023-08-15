@@ -66,7 +66,8 @@ price_data AS (
   FROM prices
   JOIN user_subscriptions AS us ON prices.id = us.price_id
 )
-UPDATE "user_subscriptions" as us
+
+UPDATE "user_subscriptions"
 SET
 "last_paid" = COALESCE(sqlc.narg('last_paid'), us.last_paid),
 "status" = COALESCE(sqlc.narg('status'), us.status),
@@ -75,15 +76,27 @@ SET
 "remark" = COALESCE(sqlc.narg('remark'), us.remark),
 "processor_initiated" = COALESCE(sqlc.narg('processor_initiated'), us.processor_initiated),
 "trial_start" = COALESCE(sqlc.narg('trial_start'), us.trial_start),
+"cancelled_at" = COALESCE(sqlc.narg('cancelled_at'), us.cancelled_at),
 "trial_end" = COALESCE(sqlc.narg('trial_end'), us.trial_end),
 "current_period_start" = COALESCE(sqlc.narg('current_period_start'), us.current_period_start),
 "current_period_end" = COALESCE(sqlc.narg('current_period_end'), us.current_period_end),
 "require_payment_initiation" = COALESCE(sqlc.narg('require_payment_initiation'), us.require_payment_initiation),
 "updated_at"=now()
-from customer_data as cd, price_data pd
 WHERE us.id = $1
-RETURNING
-us.*,cd.*,pd.*;
+RETURNING id, last_paid,
+status,
+next_payment_expected,
+total_cycles_paid,
+remark,
+processor_initiated,
+trial_start,
+trial_end,
+current_period_start,
+current_period_end,
+cancelled_at,
+require_payment_initiation,
+updated_at,created_at;
+
 
 -- name: GetUserSubscriptionByID :one
 SELECT us.*,
@@ -110,4 +123,4 @@ pr.updated_at AS price_updated_at
 from user_subscriptions us
 JOIN customers cu ON us.customer_id = cu.id
 JOIN prices pr ON us.price_id = pr.id
-WHERE us.id =$1;
+WHERE us.id =$1 and pr.deleted_at is null and cu.deleted_at is null and us.deleted_at is null;

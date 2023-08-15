@@ -7,7 +7,7 @@ INSERT INTO "payment_intents" (
   "status_code",
   "reason_failed",
   "currency_id",
-  "call_back_url",
+  "callback_url",
   "return_url",
   "branch_id",
   "description",
@@ -16,7 +16,7 @@ INSERT INTO "payment_intents" (
   "split_bill",
   "bill_ref_no"
 ) VALUES (
-  $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16
+  $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15
 )RETURNING *;
 
 -- name: UpdatePaymentIntent :one
@@ -26,7 +26,7 @@ UPDATE "payment_intents" SET
 "payment_type" = COALESCE(sqlc.narg('payment_type'), payment_type),
 "amount" = COALESCE(sqlc.narg('amount'), amount),
 "reason_failed" = COALESCE(sqlc.narg('reason_failed'), reason_failed),
-"call_back_url" = COALESCE(sqlc.narg('call_back_url'), call_back_url),
+"callback_url" = COALESCE(sqlc.narg('callback_url'), callback_url),
 "return_url" = COALESCE(sqlc.narg('return_url'), return_url),
 "branch_id" = COALESCE(sqlc.narg('branch_id'), branch_id),
 "status_code" = COALESCE(sqlc.narg('status_code'), status_code),
@@ -37,5 +37,5 @@ UPDATE "payment_intents" SET
 "split_bill" = COALESCE(sqlc.narg('split_bill'), split_bill),
 "bill_ref_no" = COALESCE(sqlc.narg('bill_ref_no'), bill_ref_no),
 "updated_at" =now()
-WHERE id = $1
+WHERE id = $1 and deleted_at is null
 RETURNING *;

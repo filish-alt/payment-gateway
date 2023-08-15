@@ -1,5 +1,5 @@
 -- name: GetPaymentMethodByID :one
-SELECT * from payment_methods where id =$1;
+SELECT * from payment_methods where id =$1 and deleted_at is null;
 
 -- name: CreatePaymentMethod :one
 INSERT INTO "payment_methods" (
@@ -28,5 +28,5 @@ SET
   "recurring_support" = COALESCE(sqlc.narg('recurring_support'), recurring_support),
   "payout_support" = COALESCE(sqlc.narg('payout_support'), payout_support),
   "updated_at"=now()
-WHERE id = $1
+WHERE id = $1 and deleted_at is null
 RETURNING *;
