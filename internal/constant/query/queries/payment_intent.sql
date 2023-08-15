@@ -1,0 +1,41 @@
+-- name: CreatePaymentIntent :one
+INSERT INTO "payment_intents" (
+  "third_party_payment_id",
+  "user_subscription_id",
+  "payment_type",
+  "amount",
+  "status_code",
+  "reason_failed",
+  "currency_id",
+  "callback_url",
+  "return_url",
+  "branch_id",
+  "description",
+  "extra",
+  "customer_phone",
+  "split_bill",
+  "bill_ref_no"
+) VALUES (
+  $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15
+)RETURNING *;
+
+-- name: UpdatePaymentIntent :one
+UPDATE "payment_intents" SET
+"third_party_payment_id" = COALESCE(sqlc.narg('third_party_payment_id'), third_party_payment_id),
+"user_subscription_id" = COALESCE(sqlc.narg('user_subscription_id'), user_subscription_id),
+"payment_type" = COALESCE(sqlc.narg('payment_type'), payment_type),
+"amount" = COALESCE(sqlc.narg('amount'), amount),
+"reason_failed" = COALESCE(sqlc.narg('reason_failed'), reason_failed),
+"callback_url" = COALESCE(sqlc.narg('callback_url'), callback_url),
+"return_url" = COALESCE(sqlc.narg('return_url'), return_url),
+"branch_id" = COALESCE(sqlc.narg('branch_id'), branch_id),
+"status_code" = COALESCE(sqlc.narg('status_code'), status_code),
+"currency_id" = COALESCE(sqlc.narg('currency_id'), currency_id),
+"description" = COALESCE(sqlc.narg('description'), description),
+"extra" = COALESCE(sqlc.narg('extra'), extra),
+"customer_phone" = COALESCE(sqlc.narg('customer_phone'), customer_phone),
+"split_bill" = COALESCE(sqlc.narg('split_bill'), split_bill),
+"bill_ref_no" = COALESCE(sqlc.narg('bill_ref_no'), bill_ref_no),
+"updated_at" =now()
+WHERE id = $1 and deleted_at is null
+RETURNING *;

@@ -3,7 +3,6 @@ CREATE TABLE "user_subscriptions" (
   "id" UUID PRIMARY KEY DEFAULT (gen_random_uuid()),
   "customer_id" UUID NOT NULL,
   "price_id" UUID NOT NULL,
-  "payment_method_id" UUID NOT NULL,
   "status" subscription_status NOT NULL DEFAULT 'PENDING',
   "last_paid" timestamptz,
   "next_payment_expected" timestamptz,
@@ -22,8 +21,5 @@ CREATE TABLE "user_subscriptions" (
   "deleted_at" timestamptz,
   FOREIGN KEY ("price_id") REFERENCES "prices" ("id"),
   FOREIGN KEY ("customer_id") REFERENCES "customers" ("id"),
-  FOREIGN KEY ("payment_method_id") REFERENCES "payment_methods" ("id"),
   CONSTRAINT "user_subscriptions_unique_customer_price" UNIQUE ("customer_id", "price_id")
 );
-ALTER TABLE user_subscriptions
-ALTER COLUMN payment_method_id DROP NOT NULL;

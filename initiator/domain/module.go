@@ -21,6 +21,7 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			persistence.price,
 			persistence.customer,
 			persistence.userSubscription,
+			persistence.paymentMethod,
 			log.Named("user-subscription-module"),
 		),
 		mpesa: mpesa.Init(log.Named("mpesa-module"), persistence.mpesa, platform.MPesa),
