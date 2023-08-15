@@ -1,0 +1,31 @@
+package dto
+
+import (
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/shopspring/decimal"
+)
+
+type PaymentIntent struct {
+	ID                  uuid.UUID       `json:"id,omitempty"`
+	ThirdPartyPaymentID string          `json:"third_party_payment_id,omitempty"`
+	UserSubscriptionID  uuid.UUID       `json:"user_subscription_id,omitempty"`
+	PaymentType         string          `json:"payment_type,omitempty"`
+	Amount              decimal.Decimal `json:"amount,omitempty"`
+	StatusCode          string          `json:"status_code,omitempty"`
+	ReasonFailed        string          `json:"reason_failed,omitempty"`
+	CurrencyID          uuid.UUID       `json:"currency_id,omitempty"`
+	CallBackURL         string          `json:"call_back_url,omitempty"`
+	ReturnURL           string          `json:"return_url,omitempty"`
+	RecurringCycle      int             `json:"recurring_cycle,omitempty"`
+	BranchID            uuid.UUID       `json:"branch_id,omitempty"`
+	Description         string          `json:"description,omitempty"`
+	Extra               string          `json:"extra,omitempty"`
+	Customer            *Customer       `json:"customer,omitempty"`
+	BillRefNO           string          `json:"bill_ref_no,omitempty"`
+	SplitBill           StatusBool      `json:"split_bill,omitempty"`
+	CreatedAt           time.Time       `json:"created_at,omitempty"`
+	UpdatedAt           time.Time       `json:"updated_at,omitempty"`
+}

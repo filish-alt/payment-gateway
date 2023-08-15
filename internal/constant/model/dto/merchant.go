@@ -47,7 +47,6 @@ func (m Merchant) Validate() error {
 			is.Email.Error("invalid email provided")),
 		validation.Field(&m.PhoneNumber,
 			validation.Required.Error("phone number is required"),
-			validation.Each(validation.By(ValidatePhone)),
 		),
 	)
 }
