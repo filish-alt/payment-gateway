@@ -235,10 +235,12 @@ func (ns NullStatusBool) Value() (driver.Value, error) {
 type SubscriptionStatus string
 
 const (
-	SubscriptionStatusPENDING  SubscriptionStatus = "PENDING"
-	SubscriptionStatusCANCELED SubscriptionStatus = "CANCELED"
-	SubscriptionStatusEXPIRED  SubscriptionStatus = "EXPIRED"
-	SubscriptionStatusACTIVE   SubscriptionStatus = "ACTIVE"
+	SubscriptionStatusPENDING    SubscriptionStatus = "PENDING"
+	SubscriptionStatusCANCELED   SubscriptionStatus = "CANCELED"
+	SubscriptionStatusEXPIRED    SubscriptionStatus = "EXPIRED"
+	SubscriptionStatusACTIVE     SubscriptionStatus = "ACTIVE"
+	SubscriptionStatusPROCESSING SubscriptionStatus = "PROCESSING"
+	SubscriptionStatusFAILED     SubscriptionStatus = "FAILED"
 )
 
 func (e *SubscriptionStatus) Scan(src interface{}) error {
@@ -513,7 +515,6 @@ type UserSubscription struct {
 	ID                       uuid.UUID
 	CustomerID               uuid.UUID
 	PriceID                  uuid.UUID
-	PaymentMethodID          uuid.NullUUID
 	Status                   SubscriptionStatus
 	LastPaid                 sql.NullTime
 	NextPaymentExpected      sql.NullTime
@@ -530,4 +531,14 @@ type UserSubscription struct {
 	CreatedAt                time.Time
 	UpdatedAt                time.Time
 	DeletedAt                sql.NullTime
+}
+
+type UserSubscriptionPaymentMethod struct {
+	ID                 uuid.UUID
+	UserSubscriptionID uuid.UUID
+	PaymentMethodID    uuid.UUID
+	Status             SubscriptionStatus
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+	DeletedAt          sql.NullTime
 }
