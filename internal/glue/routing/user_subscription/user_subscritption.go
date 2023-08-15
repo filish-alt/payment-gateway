@@ -5,14 +5,14 @@ import (
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/glue/routing"
 	"paymentgateway/internal/handler/rest"
-	"paymentgateway/platform/logger"
 
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/gin-gonic/gin"
 )
 
 func InitRoute(grp *gin.RouterGroup,
 	handler rest.UserSubscription,
-	zapLogger logger.Logger,
+	zapLogger logit.Logger,
 	authDomains state.AuthDomains,
 ) {
 	userSubscriptionRoutes := []routing.Router{

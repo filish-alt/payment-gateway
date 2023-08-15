@@ -5,16 +5,17 @@ import (
 	"paymentgateway/internal/module"
 	usersubscription "paymentgateway/internal/module/user_subscription"
 	"paymentgateway/platform"
-	"paymentgateway/platform/logger"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
 
 type Module struct {
 	userSubscription module.UserSubscription
 }
 
-func InitModule(persistence persistence,
+func InitModule(persistence PersistenceLayer,
 	state foundation.State,
-	log logger.Logger,
+	log logit.Logger,
 	sso platform.SSO) Module {
 
 	userSubscription := usersubscription.InitUserSubscription(

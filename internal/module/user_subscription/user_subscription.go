@@ -7,8 +7,8 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
-	"paymentgateway/platform/logger"
 
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
@@ -19,7 +19,7 @@ type userSubscription struct {
 	customerPersistance         storage.Customer
 	paymentMethodPersistance    storage.PaymentMethod
 	state                       foundation.State
-	logger                      logger.Logger
+	logger                      logit.Logger
 }
 
 func InitUserSubscription(
@@ -28,7 +28,7 @@ func InitUserSubscription(
 	userSubscriptionPersistance storage.UserSubscription,
 	paymentMethodPersistance storage.PaymentMethod,
 	state foundation.State,
-	logger logger.Logger) module.UserSubscription {
+	logger logit.Logger) module.UserSubscription {
 	return &userSubscription{
 		userSubscriptionPersistance: userSubscriptionPersistance,
 		pricePersistance:            pricePersistance,

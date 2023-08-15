@@ -8,10 +8,11 @@ import (
 	paymentmethod "paymentgateway/internal/storage/payment_method"
 	price "paymentgateway/internal/storage/price"
 	usersubsctription "paymentgateway/internal/storage/user_subsctription"
-	"paymentgateway/platform/logger"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
 
-type persistence struct {
+type PersistenceLayer struct {
 	userSubscription storage.UserSubscription
 	price            storage.Price
 	customer         storage.Customer
@@ -19,16 +20,16 @@ type persistence struct {
 	paymentMethod    storage.PaymentMethod
 }
 
-func InitPersistence(db persistencedb.PersistenceDB, log logger.Logger) persistence {
-	persistenceLayer := persistence{
+func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) PersistenceLayer {
+	persistence := PersistenceLayer{
 		userSubscription: usersubsctription.InitUserSubscription(db,
-			log.Named("User Subscription Persistance")),
-		price:    price.InitPrice(db, log.Named("Price Persistance")),
-		customer: customer.InitCustomer(db, log.Named("Customer Persistance")),
+			log.Named("user-subscription-persistance")),
+		price:    price.InitPrice(db, log.Named("price-persistance")),
+		customer: customer.InitCustomer(db, log.Named("customer-persistance")),
 		paymentMethod: paymentmethod.InitPaymentMethod(db,
-			log.Named("Payment Method Persistance")),
+			log.Named("payment-method-persistance")),
 		PaymentIntent: paymentintent.InitPaymentIntent(db,
-			log.Named("Payment Intent Persistance")),
+			log.Named("payment-intent-persistance")),
 	}
-	return persistenceLayer
+	return persistence
 }

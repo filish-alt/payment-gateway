@@ -4,18 +4,18 @@ import (
 	"crypto/rsa"
 	"fmt"
 	"paymentgateway/platform"
-	"paymentgateway/platform/logger"
 	"strings"
 
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/golang-jwt/jwt/v4"
 )
 
 type Jwt struct {
-	logger    logger.Logger
+	logger    logit.Logger
 	publicKey *rsa.PublicKey
 }
 
-func JwtInit(logger logger.Logger, publicKey *rsa.PublicKey) platform.Token {
+func JwtInit(logger logit.Logger, publicKey *rsa.PublicKey) platform.Token {
 	return &Jwt{
 		logger:    logger,
 		publicKey: publicKey,
