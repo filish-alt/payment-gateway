@@ -2,7 +2,9 @@ package paymentintent
 
 import (
 	"context"
-	"database/sql"
+	"encoding/json"
+
+	// "database/sql"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
@@ -10,9 +12,7 @@ import (
 	"paymentgateway/internal/storage"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
-	"github.com/google/uuid"
-	"github.com/jackc/pgtype"
-	"github.com/shopspring/decimal"
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"go.uber.org/zap"
 )
 
@@ -31,30 +31,28 @@ func InitPaymentIntent(persistenceQueries persistencedb.PersistenceDB,
 
 func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
 	param *dto.PaymentIntent) (*dto.PaymentIntent, error) {
+	extra, err := json.Marshal(param.Extra)
+	if err != nil {
+		err := errors.ErrInternalServerError.Wrap(err, "error marshalling column extra")
+		p.logger.Error(ctx, "error marshalling column extra", zap.Error(err))
+		return nil, err
+	}
 
 	paymentIntent, err := p.persistenceQueries.CreatePaymentIntent(ctx, db.CreatePaymentIntentParams{
-		ThirdPartyPaymentID: sql.NullString{
-			String: param.ThirdPartyPaymentID, Valid: param.ThirdPartyPaymentID != ""},
-		UserSubscriptionID: uuid.NullUUID{
-			UUID: param.UserSubscriptionID, Valid: param.UserSubscriptionID != uuid.Nil},
-		PaymentType: param.PaymentType,
-		Amount:      param.Amount,
-		StatusCode: sql.NullString{
-			String: param.StatusCode, Valid: param.StatusCode != ""},
-		ReasonFailed: sql.NullString{
-			String: param.ReasonFailed, Valid: param.ReasonFailed != ""},
-		CurrencyID: param.CurrencyID,
-		CallBackUrl: sql.NullString{
-			String: param.CallBackUrl, Valid: param.CallBackUrl != ""},
-		ReturnUrl: sql.NullString{
-			String: param.ReturnUrl, Valid: param.ReturnUrl != ""},
-		BranchID: uuid.NullUUID{
-			UUID: param.BranchID, Valid: param.BranchID != uuid.Nil},
-		Description: sql.NullString{
-			String: param.Description, Valid: param.Description != ""},
-		Extra:         pgtype.JSON{Bytes: []byte(param.Extra), Status: pgtype.Present},
-		CustomerPhone: param.Customer.PhoneNumber,
-		SplitBill:     db.StatusBool(param.SplitBill),
+		ThirdPartyPaymentID: sql.StringOrNull(param.ThirdPartyPaymentID),
+		UserSubscriptionID:  sql.UUIDOrNull(param.UserSubscriptionID),
+		PaymentType:         param.PaymentType,
+		Amount:              param.Amount,
+		StatusCode:          sql.StringOrNull(param.StatusCode),
+		ReasonFailed:        sql.StringOrNull(param.ReasonFailed),
+		CurrencyID:          param.CurrencyID,
+		CallbackUrl:         sql.StringOrNull(param.CallBackURL),
+		ReturnUrl:           sql.StringOrNull(param.ReturnURL),
+		BranchID:            sql.UUIDOrNull(param.BranchID),
+		Description:         sql.StringOrNull(param.Description),
+		Extra:               sql.MapJSONOrNull(extra),
+		CustomerPhone:       param.Customer.PhoneNumber,
+		SplitBill:           db.StatusBool(param.SplitBill),
 	})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create payment intent")
@@ -72,8 +70,8 @@ func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
 		StatusCode:          paymentIntent.StatusCode.String,
 		ReasonFailed:        paymentIntent.ReasonFailed.String,
 		CurrencyID:          paymentIntent.CurrencyID,
-		CallBackUrl:         paymentIntent.CallBackUrl.String,
-		ReturnUrl:           paymentIntent.ReturnUrl.String,
+		CallBackURL:         paymentIntent.CallbackUrl.String,
+		ReturnURL:           paymentIntent.ReturnUrl.String,
 		BranchID:            paymentIntent.BranchID.UUID,
 		Description:         paymentIntent.Description.String,
 		Extra:               string(paymentIntent.Extra.Bytes),
@@ -90,33 +88,28 @@ func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
 
 func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 	param *dto.PaymentIntent) (*dto.PaymentIntent, error) {
+	extra, err := json.Marshal(param.Extra)
+	if err != nil {
+		err := errors.ErrInternalServerError.Wrap(err, "error marshalling column extra")
+		p.logger.Error(ctx, "error marshalling column extra", zap.Error(err))
+		return nil, err
+	}
 
 	paymentIntent, err := p.persistenceQueries.UpdatePaymentIntent(ctx, db.UpdatePaymentIntentParams{
-		ID: param.ID,
-		ThirdPartyPaymentID: sql.NullString{
-			String: param.ThirdPartyPaymentID, Valid: param.ThirdPartyPaymentID != ""},
-		UserSubscriptionID: uuid.NullUUID{
-			UUID: param.UserSubscriptionID, Valid: param.UserSubscriptionID != uuid.Nil},
-		PaymentType: sql.NullString{
-			String: param.PaymentType, Valid: param.PaymentType != ""},
-		Amount: decimal.NewNullDecimal(param.Amount),
-		StatusCode: sql.NullString{
-			String: param.StatusCode, Valid: param.StatusCode != ""},
-		ReasonFailed: sql.NullString{
-			String: param.ReasonFailed, Valid: param.ReasonFailed != ""},
-		CurrencyID: uuid.NullUUID{
-			UUID: param.CurrencyID, Valid: param.CurrencyID != uuid.Nil},
-		CallBackUrl: sql.NullString{
-			String: param.CallBackUrl, Valid: param.CallBackUrl != ""},
-		ReturnUrl: sql.NullString{
-			String: param.ReturnUrl, Valid: param.ReturnUrl != ""},
-		BranchID: uuid.NullUUID{
-			UUID: param.BranchID, Valid: param.BranchID != uuid.Nil},
-		Description: sql.NullString{
-			String: param.Description, Valid: param.Description != ""},
-		Extra: pgtype.JSON{Bytes: []byte(param.Extra), Status: pgtype.Present},
-		CustomerPhone: sql.NullString{
-			String: param.Customer.PhoneNumber, Valid: param.Customer.PhoneNumber != ""},
+		ID:                  param.ID,
+		ThirdPartyPaymentID: sql.StringOrNull(param.ThirdPartyPaymentID),
+		UserSubscriptionID:  sql.UUIDOrNull(param.UserSubscriptionID),
+		PaymentType:         sql.StringOrNull(param.PaymentType),
+		Amount:              sql.DecimalOrNull(param.Amount),
+		StatusCode:          sql.StringOrNull(param.StatusCode),
+		ReasonFailed:        sql.StringOrNull(param.ReasonFailed),
+		CurrencyID:          sql.UUIDOrNull(param.CurrencyID),
+		CallbackUrl:         sql.StringOrNull(param.CallBackURL),
+		ReturnUrl:           sql.StringOrNull(param.ReturnURL),
+		BranchID:            sql.UUIDOrNull(param.BranchID),
+		Description:         sql.StringOrNull(param.Description),
+		Extra:               sql.MapJSONOrNull(extra),
+		CustomerPhone:       sql.StringOrNull(param.Customer.PhoneNumber),
 		SplitBill: db.NullStatusBool{
 			StatusBool: db.StatusBool(param.SplitBill), Valid: param.SplitBill != ""},
 	})
@@ -136,8 +129,8 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 		StatusCode:          paymentIntent.StatusCode.String,
 		ReasonFailed:        paymentIntent.ReasonFailed.String,
 		CurrencyID:          paymentIntent.CurrencyID,
-		CallBackUrl:         paymentIntent.CallBackUrl.String,
-		ReturnUrl:           paymentIntent.ReturnUrl.String,
+		CallBackURL:         paymentIntent.CallbackUrl.String,
+		ReturnURL:           paymentIntent.ReturnUrl.String,
 		BranchID:            paymentIntent.BranchID.UUID,
 		Description:         paymentIntent.Description.String,
 		Extra:               string(paymentIntent.Extra.Bytes),

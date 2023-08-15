@@ -2,14 +2,16 @@ package usersubsctription
 
 import (
 	"context"
-	"database/sql"
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
+
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
@@ -28,7 +30,7 @@ func InitUserSubscription(persistenceQueries persistencedb.PersistenceDB,
 }
 
 func (s *userSubscriptionPersistance) CreateUserSubscription(ctx context.Context,
-	param *dto.CreateUserSubscription) (*dto.UserSubscription, error) {
+	param dto.CreateUserSubscription) (*dto.UserSubscription, error) {
 	createdUserSubscription, err := s.persistenceQueries.CreateUserSubscription(ctx,
 		db.CreateUserSubscriptionParams{
 			CustomerID: param.Customer.ID,
@@ -78,9 +80,18 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionByID(ctx context.Contex
 	id uuid.UUID) (*dto.UserSubscription, error) {
 	userSubscription, err := s.persistenceQueries.GetUserSubscriptionByID(ctx, id)
 	if err != nil {
-		err = errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "user subscription is not found")
+			s.logger.Warn(ctx,
+				"user subscription is not found",
+				zap.Error(err),
+				zap.String("user-subscription-id", id.String()),
+			)
+			return nil, err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get user subscription")
 		s.logger.Error(ctx,
-			"unable to create user subscription", zap.Error(err))
+			"unable to get user subscription", zap.Error(err))
 		return nil, err
 	}
 
@@ -118,65 +129,45 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionByID(ctx context.Contex
 }
 
 func (s *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context,
-	param *dto.UserSubscription) (*dto.UserSubscription, error) {
+	param dto.UserSubscription) (*dto.UserSubscription, error) {
 
 	updatedUserSubscription, err := s.persistenceQueries.UpdateUserSubscription(ctx,
 		db.UpdateUserSubscriptionParams{
-			LastPaid: sql.NullTime{Time: param.LastPaid, Valid: !param.LastPaid.IsZero()},
+			LastPaid: sql.TimeOrNull(&param.LastPaid),
 			Status: db.NullSubscriptionStatus{
 				SubscriptionStatus: db.SubscriptionStatus(param.Status), Valid: param.Status != ""},
-			NextPaymentExpected: sql.NullTime{
-				Time: param.NextPaymentExpected, Valid: !param.NextPaymentExpected.IsZero()},
-			TotalCyclesPaid: sql.NullInt64{
-				Int64: param.TotalCyclesPaid, Valid: param.TotalCyclesPaid > int64(0)},
-			Remark: sql.NullString{String: param.Remark, Valid: param.Remark != ""},
+			NextPaymentExpected: sql.TimeOrNull(&param.NextPaymentExpected),
+			TotalCyclesPaid:     sql.Int64OrNull(param.TotalCyclesPaid),
+			Remark:              sql.StringOrNull(param.Remark),
 			ProcessorInitiated: db.NullStatusBool{
 				StatusBool: db.StatusBool(param.Status), Valid: param.Status != ""},
-			TrialStart: sql.NullTime{Time: param.TrialStart, Valid: !param.TrialStart.IsZero()},
-			TrialEnd:   sql.NullTime{Time: param.TrialEnd, Valid: !param.TrialEnd.IsZero()},
-			CurrentPeriodStart: sql.NullTime{
-				Time: param.CurrentPeriodStart, Valid: !param.CurrentPeriodStart.IsZero()},
-			CurrentPeriodEnd: sql.NullTime{
-				Time: param.CurrentPeriodEnd, Valid: !param.CurrentPeriodEnd.IsZero()},
+			TrialStart:         sql.TimeOrNull(&param.TrialStart),
+			TrialEnd:           sql.TimeOrNull(&param.TrialEnd),
+			CurrentPeriodStart: sql.TimeOrNull(&param.CurrentPeriodStart),
+			CurrentPeriodEnd:   sql.TimeOrNull(&param.CurrentPeriodEnd),
 			RequirePaymentInitiation: db.NullStatusBool{
 				StatusBool: db.StatusBool(param.RequirePaymentInitiation), Valid: param.RequirePaymentInitiation != ""},
 		})
 	if err != nil {
-		err = errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
+		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update user subscription")
 		s.logger.Error(ctx,
-			"unable to create user subscription", zap.Error(err))
+			"unable to update user subscription", zap.Error(err))
 		return nil, err
 	}
 
 	//map created user subscription value to user subscription dto
 	return &dto.UserSubscription{
-		ID: updatedUserSubscription.ID,
-		Customer: &dto.Customer{
-			ID:          updatedUserSubscription.CustomerID,
-			FullName:    updatedUserSubscription.CustomerFullName.String,
-			PhoneNumber: updatedUserSubscription.CustomerPhone,
-			Email:       updatedUserSubscription.CustomerEmail.String,
-			MerchantID:  updatedUserSubscription.MerchantID,
-			Status:      dto.Status(updatedUserSubscription.CustomerStatus),
-			CreatedAt:   updatedUserSubscription.CustomerCreatedAt,
-			UpdatedAt:   updatedUserSubscription.CustomerUpdatedAt,
-		},
-		Subscription: &dto.Price{
-			ID:             updatedUserSubscription.PriceID,
-			Name:           updatedUserSubscription.PriceName,
-			Amount:         updatedUserSubscription.PriceAmount.Decimal,
-			Description:    updatedUserSubscription.PriceDescription.String,
-			ProductID:      updatedUserSubscription.PriceProductID,
-			CurrencyID:     updatedUserSubscription.PriceCurrencyID,
-			Expiration:     updatedUserSubscription.PriceExpiration.Time,
-			Status:         dto.Status(updatedUserSubscription.PriceStatus),
-			Frequency:      dto.Frequency(updatedUserSubscription.PriceFrequency),
-			RecurringCycle: updatedUserSubscription.PriceRecurringCycle.Int64,
-			CreatedAt:      updatedUserSubscription.PriceCreatedAt,
-			UpdatedAt:      updatedUserSubscription.PriceUpdatedAt,
-		},
-		Status:    dto.SubscriptionStatus(updatedUserSubscription.Status),
-		CreatedAt: updatedUserSubscription.CreatedAt,
-		UpdatedAt: updatedUserSubscription.UpdatedAt,
+		ID:                  updatedUserSubscription.ID,
+		LastPaid:            updatedUserSubscription.LastPaid.Time,
+		Status:              dto.SubscriptionStatus(updatedUserSubscription.Status),
+		CreatedAt:           updatedUserSubscription.CreatedAt,
+		UpdatedAt:           updatedUserSubscription.UpdatedAt,
+		NextPaymentExpected: updatedUserSubscription.NextPaymentExpected.Time,
+		TotalCyclesPaid:     updatedUserSubscription.TotalCyclesPaid.Int64,
+		TrialStart:          updatedUserSubscription.TrialStart.Time,
+		TrialEnd:            updatedUserSubscription.TrialEnd.Time,
+		CurrentPeriodStart:  updatedUserSubscription.CurrentPeriodStart.Time,
+		CurrentPeriodEnd:    updatedUserSubscription.CurrentPeriodEnd.Time,
+		CancelledAt:         updatedUserSubscription.CancelledAt.Time,
 	}, nil
 }
