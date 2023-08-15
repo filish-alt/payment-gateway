@@ -36,18 +36,18 @@ func InitUserSubscription(
 }
 
 func (s *userSubscription) CreateUserSubscription(ctx context.Context,
-	param *dto.CreateUserSubscription) (*dto.UserSubscription, error) {
+	param dto.CreateUserSubscription) (*dto.UserSubscription, error) {
 
 	if err := param.Validate(); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
-		s.logger.Named("Create User Subscription Module").Error(ctx,
+		s.logger.Error(ctx,
 			"Invalid Input", zap.Any("Create User Subscription", "Validation"), zap.Error(err))
 		return nil, err
 	}
 
 	if err := dto.ValidatePhone(param.Customer.PhoneNumber); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
-		s.logger.Named("Create User Subscription Module").Error(ctx,
+		s.logger.Error(ctx,
 			"Invalid Input Customer Phone Number", zap.Any("Create User Subscription",
 				"Validation"), zap.Error(err))
 		return nil, err
@@ -58,13 +58,13 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 	price, err := s.pricePersistance.GetPriceByID(ctx, param.PriceID)
 	if err != nil {
 		err = errors.ErrBadRequest.Wrap(err, "unable to get price")
-		s.logger.Named("Create User Subscription Module").Error(ctx, "unable to get price", zap.Error(err))
+		s.logger.Error(ctx, "unable to get price", zap.Error(err))
 		return nil, err
 	}
 
 	if price.Status != dto.StatusActive {
 		err = errors.ErrBadRequest.Wrap(err, "the selected subscription plan is not active")
-		s.logger.Named("Create User Subscription Module").Error(ctx,
+		s.logger.Error(ctx,
 			"the selected subscription plan is not active", zap.Error(err))
 		return nil, err
 	}
@@ -80,7 +80,7 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 	customer, err := s.customerPersistance.CreateCustomer(ctx, param.Customer)
 	if err != nil {
 		err = errors.ErrBadRequest.Wrap(err, "unable to create customer")
-		s.logger.Named("Create User Subscription Module").Error(ctx,
+		s.logger.Error(ctx,
 			"unable to create customer", zap.Error(err))
 		return nil, err
 	}
@@ -89,27 +89,26 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 }
 
 func (s *userSubscription) CheckoutSubscription(ctx context.Context,
-	param *dto.CheckoutSubscription) (interface{}, error) {
+	id string, param dto.CheckoutSubscription) (interface{}, error) {
 
-	if err := param.Validate(); err != nil {
-		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
-		s.logger.Named("Checkout User Subscription Module").Error(ctx,
-			"Invalid Input", zap.Any("Checkout User Subscription", "Validation"), zap.Error(err))
+	sID, err := uuid.Parse(id)
+	if err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid subscription id")
+		s.logger.Info(ctx, "invalid subscription id",
+			zap.Error(err),
+			zap.String("subscription-id", id))
 		return nil, err
 	}
 
-	userSubscription, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, param.UserSubscriptionID)
+	userSubscription, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, sID)
 	if err != nil {
-		err = errors.ErrBadRequest.Wrap(err, "unable to get user subscription")
-		s.logger.Named("Checkout User Subscription Module").Error(ctx,
-			"unable to get user subscription", zap.Error(err))
 		return nil, err
 	}
 
 	// Check if the price plan is not active
 	if userSubscription.Subscription.Status != dto.StatusActive {
 		err := errors.ErrBadRequest.New("the subscription plan is not active")
-		s.logger.Named("Checkout User Subscription Module").Error(ctx,
+		s.logger.Error(ctx,
 			"the subscription plan is not active", zap.Error(err))
 		return nil, err
 	}
@@ -117,32 +116,39 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 	// Check the payment method
 	paymentMethod, err := s.paymentMethodPersistance.GetPaymentMethodByID(ctx, param.PaymentMethod)
 	if err != nil {
-		err = errors.ErrBadRequest.Wrap(err, "unable to get the payment method")
-		s.logger.Named("Checkout User Subscription Module").Error(ctx,
-			"unable to get the payment method", zap.Error(err))
 		return nil, err
 	}
 
-	switch paymentMethod.Name {
-	case "ENAT_BANK":
-		return s.enatBankCheckout(ctx, param)
-	case "TELEBIRR":
-		s.telebirrCheckout(ctx, param)
-	case "AMHARA_BANK":
-		s.telebirrCheckout(ctx, param)
-
+	// Check if the payment method is not active
+	if paymentMethod.Status != dto.StatusActive {
+		err := errors.ErrBadRequest.New("the payment method is not active")
+		s.logger.Error(ctx,
+			"the payment method is not active", zap.String("method status", string(paymentMethod.Status)), zap.Error(err))
+		return nil, err
 	}
-	return nil, nil
 
+	return map[string]func(
+		ctx context.Context,
+		param dto.CheckoutSubscription,
+		subscription dto.UserSubscription,
+	) (interface{}, error){
+		"ENAT_BANK": s.enatBankCheckout,
+		"TELEBIRR":  s.telebirrCheckout,
+	}[paymentMethod.Name](ctx, param, *userSubscription)
 }
 
-func (s *userSubscription) enatBankCheckout(ctx context.Context, param *dto.CheckoutSubscription) (interface{}, error) {
-	return nil, nil
+func (s *userSubscription) enatBankCheckout(
+	_ context.Context,
+	_ dto.CheckoutSubscription,
+	_ dto.UserSubscription,
+) (interface{}, error) {
+	return true, nil
 }
 
-func (s *userSubscription) telebirrCheckout(ctx context.Context, param *dto.CheckoutSubscription) (interface{}, error) {
-	return nil, nil
-}
-func (s *userSubscription) amharaBankCheckout(ctx context.Context, param *dto.CheckoutSubscription) (interface{}, error) {
-	return nil, nil
+func (s *userSubscription) telebirrCheckout(
+	_ context.Context,
+	_ dto.CheckoutSubscription,
+	_ dto.UserSubscription,
+) (interface{}, error) {
+	return true, nil
 }
