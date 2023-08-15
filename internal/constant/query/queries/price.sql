@@ -27,3 +27,7 @@ FROM prices pr
 JOIN products p ON pr.product_id = p.id
 JOIN branches b ON p.branch_id = b.id
 WHERE pr.id = $1;
+
+-- name: CreatePriceConfig :one
+INSERT INTO prices (name,product_id,currency_id,description,amount,expiration,frequency,recurring_cycle)  VALUES ($1,$2,$3,$4,$5,$6,$7,$8) 
+RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency,status,recurring_cycle,created_at;

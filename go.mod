@@ -4,8 +4,10 @@ go 1.19
 
 require (
 	dev.azure.com/2f-capital/go-packages/logit.git v0.0.1
+	dev.azure.com/2f-capital/go-packages/pagewave.git v0.0.17
 	dev.azure.com/2f-capital/go-packages/promise.git v0.0.1
 	dev.azure.com/2f-capital/go-packages/utils.git v0.0.2
+	dev.azure.com/2f-capital/go-packages/wetest.git v0.1.11
 	github.com/cucumber/godog v0.12.5
 	github.com/dongri/phonenumber v0.0.0-20230802110131-300a6e978570
 	github.com/fsnotify/fsnotify v1.6.0
@@ -27,17 +29,12 @@ require (
 	github.com/swaggo/files v1.0.1
 	github.com/swaggo/gin-swagger v1.6.0
 	github.com/swaggo/swag v1.16.1
-	gitlab.com/2ftimeplc/2fbackend/bdd-testing-framework v0.1.11
-	gitlab.com/2ftimeplc/2fbackend/httpclient v1.0.11
-	gitlab.com/2ftimeplc/2fbackend/repo/db-pgnflt v0.0.14
 	go.uber.org/zap v1.25.0
 	golang.org/x/crypto v0.11.0
 	gorm.io/gorm v1.23.6
 )
 
 require (
-	dev.azure.com/2f-capital/go-packages/pagewave.git v0.0.17 // indirect
-	dev.azure.com/2f-capital/go-packages/wetest.git v0.1.11 // indirect
 	github.com/KyleBanks/depth v1.2.1 // indirect
 	github.com/PuerkitoBio/purell v1.1.1 // indirect
 	github.com/PuerkitoBio/urlesc v0.0.0-20170810143723-de5bf2ad4578 // indirect

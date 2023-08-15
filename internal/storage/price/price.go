@@ -4,11 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
+
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
@@ -74,4 +77,37 @@ func (p *pricePersistance) GetPriceByID(ctx context.Context,
 		Product:        product,
 	}, nil
 
+}
+
+func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
+	req dto.CreatePriceConfigParams) (*dto.CreatePriceConfigRow, error) {
+	price, err := p.persistenceQueries.Queries.CreatePriceConfig(ctx, db.CreatePriceConfigParams{
+		Name:           req.Name,
+		ProductID:      req.ProductID,
+		CurrencyID:     req.CurrencyID,
+		Description:    sql.StringOrNull(req.Description),
+		Amount:         sql.DecimalOrNull(req.Amount),
+		Expiration:     sql.TimeOrNull(&req.Expiration),
+		Frequency:      db.Frequency(req.Frequency),
+		RecurringCycle: sql.Int64OrNull(req.RecurringCycle),
+	})
+	if err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
+		p.logger.Error(ctx,
+			"unable to create Price Config", zap.Error(err))
+		return nil, err
+	}
+	return &dto.CreatePriceConfigRow{
+		ID:             price.ID,
+		Name:           price.Name,
+		ProductID:      price.ProductID,
+		CurrencyID:     price.CurrencyID,
+		Description:    price.Description,
+		Amount:         price.Amount,
+		Frequency:      dto.Frequency(price.Frequency),
+		Expiration:     price.Expiration,
+		Status:         dto.Status(price.Status),
+		RecurringCycle: price.RecurringCycle,
+		CreatedAt:      price.CreatedAt,
+	}, nil
 }
