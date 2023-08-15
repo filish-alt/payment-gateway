@@ -4,7 +4,7 @@ import (
 	"time"
 )
 
-type HttpTransport struct {
+type HTTPTransport struct {
 	MaxIdleConnsPerHost int
 	MaxIdleConns        int
 	DialTimeout         time.Duration

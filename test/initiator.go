@@ -10,10 +10,11 @@ import (
 	"paymentgateway/initiator/platform"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/handler/middleware"
-	"paymentgateway/platform/logger"
-	"paymentgateway/platform/utils"
+
 	"strings"
 
+	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/utils.git"
 	ginzap "github.com/gin-contrib/zap"
 
 	"github.com/gin-gonic/gin"
@@ -96,18 +97,18 @@ type Instance struct {
 	DBName    string
 	Server    *gin.Engine
 	Module    domain.Module
-	Logger    logger.Logger
+	Logger    logit.Logger
 	Conn      *pgxpool.Pool
 	PersistDB persistencedb.PersistenceDB
 }
 
 func Initiate(path string) (Instance, func() error) {
 	// Initiate Logger
-	log := logger.New(platform.InitLogger())
+	log := logit.New(platform.InitLogger(), logit.Options{})
 	log.Info(context.Background(), "logger initialized")
 	log.Info(context.Background(), "initializing database")
 	// Init Config
-	configName := "Config"
+	configName := "config"
 	if name := os.Getenv("CONFIG_NAME"); name != "" {
 		configName = name
 		log.Info(context.Background(), fmt.Sprintf("config name is set to %s", configName))
@@ -176,7 +177,7 @@ func Initiate(path string) (Instance, func() error) {
 
 	log.Info(context.Background(), "initializing router")
 	v2 := server.Group("/v2")
-	domain.InitRouter(v2, handler, module, log, state.AuthDomains)
+	domain.InitRouter(v2, handler, log, state.AuthDomains)
 	log.Info(context.Background(), "router initialized")
 
 	return Instance{

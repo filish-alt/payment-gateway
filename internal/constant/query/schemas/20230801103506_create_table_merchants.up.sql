@@ -14,7 +14,7 @@ CREATE TABLE  "merchants" (
   "recurring" STRING,
   "detail" STRING,
   "return_url" STRING,
-  "call_back_url" STRING,
+  "callback_url" STRING,
   
   "status" status NOT NULL DEFAULT 'PENDING',
   "created_at" timestamptz NOT NULL DEFAULT now(),

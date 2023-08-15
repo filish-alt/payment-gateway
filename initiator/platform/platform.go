@@ -2,18 +2,19 @@ package platform
 
 import (
 	"paymentgateway/platform"
-	"paymentgateway/platform/logger"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
 
-type PlatformLayer struct {
+type PltLayer struct {
 	SSO      platform.SSO
 	Telebirr platform.Telebirr
 }
 
-func InitPlatform(log logger.Logger) PlatformLayer {
-	httpClient := InitHttpClient()
-	return PlatformLayer{
-		SSO:      InitSSO(log),
+func InitPlatform(log logit.Logger) PltLayer {
+	httpClient := InitHTTPClient()
+	platformLayer := PltLayer{
 		Telebirr: InitTelebirr(httpClient, log),
 	}
+	return platformLayer
 }

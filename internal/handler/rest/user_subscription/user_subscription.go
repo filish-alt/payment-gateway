@@ -8,20 +8,20 @@ import (
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/module"
-	"paymentgateway/platform/logger"
 	"time"
 
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
 
 type userSubscription struct {
-	logger         logger.Logger
+	logger         logit.Logger
 	module         module.UserSubscription
 	contextTimeout time.Duration
 }
 
-func NewUserSubscription(logger logger.Logger,
+func NewUserSubscription(logger logit.Logger,
 	module module.UserSubscription,
 	contextTimeout time.Duration) rest.UserSubscription {
 	return &userSubscription{

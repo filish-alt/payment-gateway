@@ -33,11 +33,12 @@ var (
 	ErrBadRequest               = errorx.NewType(badRequest, "bad request error")
 	ErrSSOAuthenticationFailed  = errorx.NewType(Unauthenticated, "user authentication failed")
 	ErrSSOError                 = errorx.NewType(serverError, "sso communication failed")
-	ErrInvalidAccessToken       = errorx.NewType(Unauthenticated, "invalid token").ApplyModifiers(errorx.TypeModifierOmitStackTrace)
-	ErrTelebirrConn             = errorx.NewType(serverError, "telebirr service failed")
-	ErrTelebirrParsingError     = errorx.NewType(badRequest, "parsing service failed")
-	ErrTelebirrInvalidRequest   = errorx.NewType(badRequest, "parsing service failed")
-	ErrEnatBankConn             = errorx.NewType(serverError, "telebirr service failed")
+	ErrInvalidAccessToken       = errorx.NewType(Unauthenticated, "invalid token").
+					ApplyModifiers(errorx.TypeModifierOmitStackTrace)
+	ErrTelebirrConn           = errorx.NewType(serverError, "telebirr service failed")
+	ErrTelebirrParsingError   = errorx.NewType(badRequest, "parsing service failed")
+	ErrTelebirrInvalidRequest = errorx.NewType(badRequest, "parsing service failed")
+	ErrEnatBankConn           = errorx.NewType(serverError, "telebirr service failed")
 )
 
 type LogLevel string
@@ -53,7 +54,7 @@ var (
 
 type ErrorParams struct {
 	Error error
-	// Logger   logger.Logger
+	// Logger   logit.Logger
 	ErrType  *errorx.Type
 	LogLevel LogLevel
 	Msg      string
