@@ -394,7 +394,7 @@ type Merchant struct {
 	Recurring       sql.NullString
 	Detail          sql.NullString
 	ReturnUrl       sql.NullString
-	CallBackUrl     sql.NullString
+	CallbackUrl     sql.NullString
 	Status          Status
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
@@ -421,7 +421,7 @@ type PaymentIntent struct {
 	StatusCode          sql.NullString
 	ReasonFailed        sql.NullString
 	CurrencyID          uuid.UUID
-	CallBackUrl         sql.NullString
+	CallbackUrl         sql.NullString
 	ReturnUrl           sql.NullString
 	BranchID            uuid.NullUUID
 	Description         sql.NullString

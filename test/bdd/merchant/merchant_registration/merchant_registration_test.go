@@ -9,6 +9,7 @@ import (
 	"paymentgateway/test"
 	"testing"
 
+	"dev.azure.com/2f-capital/go-packages/utils.git"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
@@ -64,7 +65,7 @@ func (m *merchantRegistrationTest) theUserProvideTheFollowingInformation(merchan
 }
 
 func (m *merchantRegistrationTest) theUserSendsTheMerchantRegistrationRequest() error {
-	m.apiTest.URL = "/v2/merchants"
+	m.apiTest.URL = "/v2/system/merchants"
 	m.apiTest.SetHeader("Content-Type", "application/json")
 	m.apiTest.SendRequest()
 	return nil
@@ -89,11 +90,23 @@ func (m *merchantRegistrationTest) theRegisteredMerchantInformationShouldBeTheSa
 			"unmarshal response error", zap.Error(er))
 		return err
 	}
-	m.merchant.ID = merchant.ID
-	m.merchant.CreatedAt = merchant.CreatedAt
-	m.merchant.UpdatedAt = merchant.UpdatedAt
-	//assert merchant information
-	if err = m.apiTest.AssertEqual(m.merchant, merchant); err != nil {
+
+	if err := utils.StructEqual(m.merchant, merchant, []string{
+		"Name",
+		"Email",
+		"PhoneNumber",
+		"MerchantName",
+		"Address",
+		"LicenseDocument",
+		"LicenseNumber",
+		"TINNumber",
+		"Secret",
+		"Logo",
+		"Recurring",
+		"Detail",
+		"ReturnURL",
+		"CallbackURL",
+	}); err != nil {
 		return err
 	}
 
@@ -103,10 +116,14 @@ func (m *merchantRegistrationTest) theRegisteredMerchantInformationShouldBeTheSa
 func (m *merchantRegistrationTest) theSystemShouldDisplayError(errMsg string) error {
 	err := m.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", errMsg)
 	err1 := m.apiTest.AssertStringValueOnPathInResponse("error.message", errMsg)
-
 	if err != nil && err1 != nil {
-		return errors.ErrBadRequest.Wrap(err,
-			"merchant registration assertion error", zap.Any("Error Detail", err1))
+		if err != nil {
+			return err
+		}
+		if err1 != nil {
+			return err
+		}
+
 	}
 
 	return nil
@@ -126,8 +143,7 @@ func (m *merchantRegistrationTest) InitializeScenario(ctx *godog.ScenarioContext
 
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := m.Instance.PersistDB.TruncateTable(context.Background(), m.Instance.Logger,
-			[]string{"user_subscriptions", "prices",
-				"currencies", "products", "branches", "customers", "merchants"})
+			[]string{"merchants"})
 		if err != nil {
 			m.Instance.Logger.Warn(ctx, "error while truncating tables")
 			return ctx, err
