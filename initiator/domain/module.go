@@ -1,32 +1,29 @@
 package domain
 
 import (
-	"paymentgateway/initiator/foundation"
+	"paymentgateway/initiator/platform"
 	"paymentgateway/internal/module"
+	"paymentgateway/internal/module/mpesa"
 	usersubscription "paymentgateway/internal/module/user_subscription"
-	"paymentgateway/platform"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
 
 type Module struct {
 	userSubscription module.UserSubscription
+	mpesa            module.MPesa
 }
 
-func InitModule(persistence PersistenceLayer,
-	state foundation.State,
-	log logit.Logger,
-	sso platform.SSO) Module {
+func InitModule(persistence PersistenceLayer, log logit.Logger, platform platform.Layer) Module {
 
-	userSubscription := usersubscription.InitUserSubscription(
-		persistence.price,
-		persistence.customer,
-		persistence.userSubscription,
-		persistence.paymentMethod,
-		state,
-		log.Named("User Subscription Module"),
-	)
 	return Module{
-		userSubscription: userSubscription,
+		userSubscription: usersubscription.InitUserSubscription(
+			persistence.price,
+			persistence.customer,
+			persistence.userSubscription,
+			persistence.paymentMethod,
+			log.Named("user-subscription-module"),
+		),
+		mpesa: mpesa.Init(log.Named("mpesa-module"), persistence.mpesa, platform.MPesa),
 	}
 }

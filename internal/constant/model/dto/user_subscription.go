@@ -104,13 +104,7 @@ func (c CheckoutSubscription) Validate() error {
 		),
 		validation.Field(&c.PaymentPlatform,
 			validation.Required.Error("payment platform is required"),
-			validation.By(func(value interface{}) error {
-				// Check if the value is a null UUID
-				if v, ok := value.(PaymentPlatform); !ok || (v != PaymentPlatformSDK && v != PaymentPlatformWEB) {
-					return errors.New("invalid payment method provided")
-				}
-				return nil
-			}),
+			validation.In(PaymentPlatformWEB, PaymentPlatformSDK).Error("invalid payment method provided"),
 		),
 	)
 }

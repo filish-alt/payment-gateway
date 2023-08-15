@@ -2,7 +2,6 @@ package usersubscription
 
 import (
 	"context"
-	"paymentgateway/initiator/foundation"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/module"
@@ -18,7 +17,6 @@ type userSubscription struct {
 	pricePersistance            storage.Price
 	customerPersistance         storage.Customer
 	paymentMethodPersistance    storage.PaymentMethod
-	state                       foundation.State
 	logger                      logit.Logger
 }
 
@@ -27,14 +25,12 @@ func InitUserSubscription(
 	customerPersistance storage.Customer,
 	userSubscriptionPersistance storage.UserSubscription,
 	paymentMethodPersistance storage.PaymentMethod,
-	state foundation.State,
 	logger logit.Logger) module.UserSubscription {
 	return &userSubscription{
 		userSubscriptionPersistance: userSubscriptionPersistance,
 		pricePersistance:            pricePersistance,
 		customerPersistance:         customerPersistance,
 		paymentMethodPersistance:    paymentMethodPersistance,
-		state:                       state,
 		logger:                      logger,
 	}
 }

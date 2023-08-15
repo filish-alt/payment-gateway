@@ -73,7 +73,7 @@ func Initiate() {
 
 	//initiate Platform
 	log.Info(context.Background(), "initializing platform")
-	platform := platform.InitPlatform(log)
+	platform := platform.InitPlatform(log, state)
 	log.Info(context.Background(), "initialized platform")
 
 	// Initiate Persistence layer
@@ -83,7 +83,7 @@ func Initiate() {
 
 	//Initiate Module
 	log.Info(context.Background(), "initializing module")
-	module := domain.InitModule(persistence, state, log, platform.SSO)
+	module := domain.InitModule(persistence, log, platform)
 	log.Info(context.Background(), "module initialized")
 
 	// Initiate Handler

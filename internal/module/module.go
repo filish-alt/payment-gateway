@@ -12,3 +12,7 @@ type UserSubscription interface {
 	CheckoutSubscription(ctx context.Context,
 		param *dto.CheckoutSubscription) (interface{}, error)
 }
+
+type MPesa interface {
+	Validate(ctx context.Context, param dto.ValidationTransaction) error
+}

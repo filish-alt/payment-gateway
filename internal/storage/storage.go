@@ -21,6 +21,9 @@ type Customer interface {
 	CreateCustomer(ctx context.Context, param *dto.Customer) (*dto.Customer, error)
 }
 
+type MPesa interface {
+}
+
 type PaymentMethod interface {
 	GetPaymentMethodByID(ctx context.Context, id uuid.UUID) (*dto.PaymentMethod, error)
 	CreatePaymentMethod(ctx context.Context, param *dto.PaymentMethod) (*dto.PaymentMethod, error)
