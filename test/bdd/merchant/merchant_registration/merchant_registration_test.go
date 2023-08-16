@@ -90,8 +90,7 @@ func (m *merchantRegistrationTest) theRegisteredMerchantInformationShouldBeTheSa
 			"unmarshal response error", zap.Error(er))
 		return err
 	}
-
-	if err := utils.StructEqual(m.merchant, merchant, []string{
+	err = utils.StructEqual(m.merchant, merchant, []string{
 		"Name",
 		"Email",
 		"PhoneNumber",
@@ -106,7 +105,8 @@ func (m *merchantRegistrationTest) theRegisteredMerchantInformationShouldBeTheSa
 		"Detail",
 		"ReturnURL",
 		"CallbackURL",
-	}); err != nil {
+	})
+	if err != nil {
 		return err
 	}
 
