@@ -36,6 +36,6 @@ func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) Persisten
 		PaymentIntent: paymentintent.InitPaymentIntent(db,
 			log.Named("payment-intent-persistence")),
 		merchant: merchant.InitMerchant(db,
-			log.Named("payment-intent-persistence")),
+			log.Named("merchant-persistence")),
 	}
 }
