@@ -26,7 +26,7 @@ func InitMerchant(
 }
 
 func (s *merchant) CreateMerchant(ctx context.Context,
-	param *dto.Merchant) (*dto.Merchant, error) {
+	param dto.Merchant) (*dto.Merchant, error) {
 
 	if err := param.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
@@ -35,11 +35,15 @@ func (s *merchant) CreateMerchant(ctx context.Context,
 		return nil, err
 	}
 
-	if err := dto.ValidatePhone(param.PhoneNumber); err != nil {
-		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
-		s.logger.Error(ctx,
-			"Invalid Input Phone Number", zap.Error(err))
+	// check if merchant exists by license number
+	check, err := s.merchantPersistance.CheckIFExist(ctx, param.LicenseNumber)
+	if err != nil {
 		return nil, err
+	}
+	if check {
+		err := errors.ErrBadRequest.New("merchant already exist")
+		s.logger.Error(ctx,
+			"merchant already exist", zap.Error(err))
 	}
 
 	return s.merchantPersistance.CreateMerchant(ctx, param)

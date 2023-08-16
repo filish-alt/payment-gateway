@@ -2,12 +2,13 @@ package merchant
 
 import (
 	"context"
-	"database/sql"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
+
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"go.uber.org/zap"
@@ -27,7 +28,7 @@ func InitMerchant(persistenceQueries persistencedb.PersistenceDB,
 }
 
 func (c *merchantPersistance) CreateMerchant(ctx context.Context,
-	param *dto.Merchant) (*dto.Merchant, error) {
+	param dto.Merchant) (*dto.Merchant, error) {
 
 	createdMerchant, err := c.persistenceQueries.CreateMerchant(ctx,
 		db.CreateMerchantParams{
@@ -35,16 +36,16 @@ func (c *merchantPersistance) CreateMerchant(ctx context.Context,
 			Name:            param.Name,
 			PhoneNumber:     param.PhoneNumber,
 			Address:         param.Address,
-			MerchantName:    sql.NullString{String: param.MerchantName, Valid: param.MerchantName != ""},
-			LicenseDocument: sql.NullString{String: param.LicenseDocument, Valid: param.LicenseDocument != ""},
-			LicenseNumber:   sql.NullString{String: param.LicenseNumber, Valid: param.LicenseNumber != ""},
-			TinNumber:       sql.NullString{String: param.TINNumber, Valid: param.TINNumber != ""},
-			Logo:            sql.NullString{String: param.Logo, Valid: param.Logo != ""},
-			Secret:          sql.NullString{String: param.Secret, Valid: param.Secret != ""},
-			Recurring:       sql.NullString{String: string(param.Recurring), Valid: param.Recurring != ""},
-			Detail:          sql.NullString{String: param.Detail, Valid: param.Detail != ""},
-			ReturnUrl:       sql.NullString{String: param.ReturnURL, Valid: param.ReturnURL != ""},
-			CallbackUrl:     sql.NullString{String: param.CallbackURL, Valid: param.CallbackURL != ""},
+			MerchantName:    sql.StringOrNull(param.MerchantName),
+			LicenseDocument: sql.StringOrNull(param.LicenseDocument),
+			LicenseNumber:   sql.StringOrNull(param.LicenseNumber),
+			TinNumber:       sql.StringOrNull(param.TINNumber),
+			Logo:            sql.StringOrNull(param.Logo),
+			Secret:          sql.StringOrNull(param.Secret),
+			Recurring:       sql.StringOrNull(string(param.Recurring)),
+			Detail:          sql.StringOrNull(param.Detail),
+			ReturnUrl:       sql.StringOrNull(param.ReturnURL),
+			CallbackUrl:     sql.StringOrNull(param.CallbackURL),
 		})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create merchant")
@@ -72,5 +73,20 @@ func (c *merchantPersistance) CreateMerchant(ctx context.Context,
 		CreatedAt:       createdMerchant.CreatedAt,
 		UpdatedAt:       createdMerchant.UpdatedAt,
 	}, nil
+
+}
+
+func (c *merchantPersistance) CheckIFExist(ctx context.Context,
+	licenseNumber string) (bool, error) {
+
+	merchant, err := c.persistenceQueries.GetMerchantBYLicense(ctx,
+		sql.StringOrNull(licenseNumber))
+	if err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err, "unable to get merchant by license")
+		c.logger.Error(ctx, "unable to get merchant by license", zap.Error(err))
+		return false, err
+	}
+
+	return merchant == 0, nil
 
 }

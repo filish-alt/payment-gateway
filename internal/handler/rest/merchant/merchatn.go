@@ -32,7 +32,7 @@ func NewMerchant(logger logit.Logger,
 }
 
 func (m merchant) CreateMerchant(c *gin.Context) {
-	ctx, cancel := context.WithTimeout(c, m.contextTimeout)
+	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
 
 	merchant := dto.Merchant{}
@@ -46,7 +46,7 @@ func (m merchant) CreateMerchant(c *gin.Context) {
 		return
 	}
 
-	data, err := m.module.CreateMerchant(ctx, &merchant)
+	data, err := m.module.CreateMerchant(ctx, merchant)
 	if err != nil {
 		_ = c.Error(err)
 		return

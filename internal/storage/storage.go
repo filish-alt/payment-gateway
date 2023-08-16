@@ -23,7 +23,8 @@ type Customer interface {
 }
 
 type Merchant interface {
-	CreateMerchant(ctx context.Context, param *dto.Merchant) (*dto.Merchant, error)
+	CreateMerchant(ctx context.Context, param dto.Merchant) (*dto.Merchant, error)
+	CheckIFExist(ctx context.Context, license string) (bool, error)
 }
 type MPesa interface {
 }

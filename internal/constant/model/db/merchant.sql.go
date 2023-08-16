@@ -8,6 +8,9 @@ package db
 import (
 	"context"
 	"database/sql"
+	"time"
+
+	"github.com/google/uuid"
 )
 
 const createMerchant = `-- name: CreateMerchant :one
@@ -28,7 +31,25 @@ INSERT INTO "merchants" (
     "callback_url"
     )
 VALUES ($1, $2, $3, $4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) 
-RETURNING id, name, email, phone_number, address, merchant_name, license_document, license_number, tin_number, secret, logo, recurring, detail, return_url, callback_url, status, created_at, updated_at, deleted_at
+RETURNING 
+    "id",
+    "name",
+    "status",
+    "email",
+    "phone_number",
+    "address",
+    "merchant_name",
+    "license_document",
+    "license_number",
+    "tin_number",
+    "secret",
+    "logo",
+    "recurring",
+    "detail",
+    "return_url",
+    "callback_url",
+    "created_at",
+    "updated_at"
 `
 
 type CreateMerchantParams struct {
@@ -48,7 +69,28 @@ type CreateMerchantParams struct {
 	CallbackUrl     sql.NullString
 }
 
-func (q *Queries) CreateMerchant(ctx context.Context, arg CreateMerchantParams) (Merchant, error) {
+type CreateMerchantRow struct {
+	ID              uuid.UUID
+	Name            string
+	Status          Status
+	Email           string
+	PhoneNumber     string
+	Address         string
+	MerchantName    sql.NullString
+	LicenseDocument sql.NullString
+	LicenseNumber   sql.NullString
+	TinNumber       sql.NullString
+	Secret          sql.NullString
+	Logo            sql.NullString
+	Recurring       sql.NullString
+	Detail          sql.NullString
+	ReturnUrl       sql.NullString
+	CallbackUrl     sql.NullString
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+
+func (q *Queries) CreateMerchant(ctx context.Context, arg CreateMerchantParams) (CreateMerchantRow, error) {
 	row := q.db.QueryRow(ctx, createMerchant,
 		arg.Name,
 		arg.Email,
@@ -65,10 +107,11 @@ func (q *Queries) CreateMerchant(ctx context.Context, arg CreateMerchantParams) 
 		arg.ReturnUrl,
 		arg.CallbackUrl,
 	)
-	var i Merchant
+	var i CreateMerchantRow
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
+		&i.Status,
 		&i.Email,
 		&i.PhoneNumber,
 		&i.Address,
@@ -82,10 +125,21 @@ func (q *Queries) CreateMerchant(ctx context.Context, arg CreateMerchantParams) 
 		&i.Detail,
 		&i.ReturnUrl,
 		&i.CallbackUrl,
-		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
-		&i.DeletedAt,
 	)
 	return i, err
+}
+
+const getMerchantBYLicense = `-- name: GetMerchantBYLicense :one
+SELECT COUNT(license_number) AS count
+FROM merchants
+WHERE license_number = $1
+`
+
+func (q *Queries) GetMerchantBYLicense(ctx context.Context, licenseNumber sql.NullString) (int64, error) {
+	row := q.db.QueryRow(ctx, getMerchantBYLicense, licenseNumber)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
 }

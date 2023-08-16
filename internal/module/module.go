@@ -22,5 +22,5 @@ type MPesa interface {
 
 type Merchant interface {
 	CreateMerchant(ctx context.Context,
-		param *dto.Merchant) (*dto.Merchant, error)
+		param dto.Merchant) (*dto.Merchant, error)
 }
