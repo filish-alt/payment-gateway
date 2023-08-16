@@ -1,0 +1,32 @@
+-- name: GetPaymentMethodByID :one
+SELECT * from payment_methods where id =$1 and deleted_at is null;
+
+-- name: CreatePaymentMethod :one
+INSERT INTO "payment_methods" (
+  "label",
+  "name",
+  "logo",
+  "status",
+  "web_support",
+  "bill_support",
+  "recurring_support",
+  "payout_support"
+) VALUES (
+  $1,$2,$3,$4,$5,$6,$7,$8
+)RETURNING *;
+
+
+-- name: UpdatePaymentMethod :one
+UPDATE "payment_methods"
+SET
+  "label" = COALESCE(sqlc.narg('label'), label),
+  "name" = COALESCE(sqlc.narg('name'), name),
+  "logo" = COALESCE(sqlc.narg('logo'), logo),
+  "status" = COALESCE(sqlc.narg('status'), status),
+  "web_support" = COALESCE(sqlc.narg('web_support'), web_support),
+  "bill_support" = COALESCE(sqlc.narg('bill_support'), bill_support),
+  "recurring_support" = COALESCE(sqlc.narg('recurring_support'), recurring_support),
+  "payout_support" = COALESCE(sqlc.narg('payout_support'), payout_support),
+  "updated_at"=now()
+WHERE id = $1 and deleted_at is null
+RETURNING *;

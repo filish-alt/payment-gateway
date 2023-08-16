@@ -3,10 +3,15 @@ package utils
 import (
 	"bytes"
 	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
 	"errors"
+	"fmt"
 	"io"
 	"mime/multipart"
 	"os"
+	"time"
 
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/google/uuid"
@@ -109,4 +114,44 @@ func Contains[T comparable](value T, array []T) bool {
 	}
 
 	return false
+}
+
+func GenerateTimestamp(currentTime time.Time) string {
+	year := currentTime.Year()
+	month := currentTime.Month()
+	day := currentTime.Day()
+	hour := currentTime.Hour()
+	minute := currentTime.Minute()
+	second := currentTime.Second()
+
+	return fmt.Sprintf("%04d%02d%02d%02d%02d%02d", year, month, day, hour, minute, second)
+}
+
+func GenerateBase64EncodedString(input string) string {
+	encoded := base64.StdEncoding.EncodeToString([]byte(input))
+	return encoded
+}
+
+func GenerateHash(input string, length int) (string, error) {
+	// Create a new SHA-256 hash instance
+	hash := sha256.New()
+
+	// Write the input string to the hash instance
+	_, err := hash.Write([]byte(input))
+	if err != nil {
+		return "", err
+	}
+
+	// Get the raw SHA-256 hash as a byte slice
+	hashBytes := hash.Sum(nil)
+
+	// Convert the byte slice to a hexadecimal string
+	hashString := hex.EncodeToString(hashBytes)
+
+	// Take the first 12 characters from the hash string
+	if len(hashString) > length {
+		hashString = hashString[:length]
+	}
+
+	return hashString, nil
 }

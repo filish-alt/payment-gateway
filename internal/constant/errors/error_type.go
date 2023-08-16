@@ -9,15 +9,16 @@ import (
 
 // list of error namespaces
 var (
-	databaseError    = errorx.NewNamespace("database error").ApplyModifiers(errorx.TypeModifierOmitStackTrace)
-	invalidInput     = errorx.NewNamespace("validation error").ApplyModifiers(errorx.TypeModifierOmitStackTrace)
-	resourceNotFound = errorx.NewNamespace("not found").ApplyModifiers(errorx.TypeModifierOmitStackTrace)
-	AccessDenied     = errorx.RegisterTrait("You are not authorized to perform the action")
-	Ineligible       = errorx.RegisterTrait("You are not eligible to perform the action")
-	serverError      = errorx.NewNamespace("server error")
-	httpError        = errorx.NewNamespace("http error")
-	badRequest       = errorx.NewNamespace("bad request error")
-	Unauthenticated  = errorx.NewNamespace("user authentication failed")
+	databaseError     = errorx.NewNamespace("database error").ApplyModifiers(errorx.TypeModifierOmitStackTrace)
+	invalidInput      = errorx.NewNamespace("validation error").ApplyModifiers(errorx.TypeModifierOmitStackTrace)
+	resourceNotFound  = errorx.NewNamespace("not found").ApplyModifiers(errorx.TypeModifierOmitStackTrace)
+	AccessDenied      = errorx.RegisterTrait("You are not authorized to perform the action")
+	Ineligible        = errorx.RegisterTrait("You are not eligible to perform the action")
+	serverError       = errorx.NewNamespace("server error")
+	httpError         = errorx.NewNamespace("http error")
+	badRequest        = errorx.NewNamespace("bad request error")
+	Unauthenticated   = errorx.NewNamespace("user authentication failed")
+	mpesaServiceError = errorx.NewNamespace("mpesa service error")
 )
 
 var (
@@ -33,12 +34,14 @@ var (
 	ErrBadRequest               = errorx.NewType(badRequest, "bad request error")
 	ErrSSOAuthenticationFailed  = errorx.NewType(Unauthenticated, "user authentication failed")
 	ErrSSOError                 = errorx.NewType(serverError, "sso communication failed")
-	ErrInvalidAccessToken       = errorx.NewType(Unauthenticated, "invalid token").ApplyModifiers(errorx.TypeModifierOmitStackTrace)
-	ErrTelebirrConn             = errorx.NewType(serverError, "telebirr service failed")
-	ErrTelebirrParsingError     = errorx.NewType(badRequest, "parsing service failed")
-	ErrTelebirrInvalidRequest   = errorx.NewType(badRequest, "parsing service failed")
-	ErrEnatBankConn             = errorx.NewType(serverError, "telebirr service failed")
-	ErrAmharaBankClientError    = errorx.NewType(serverError, "amhara bank client error")
+	ErrInvalidAccessToken       = errorx.NewType(Unauthenticated, "invalid token").
+					ApplyModifiers(errorx.TypeModifierOmitStackTrace)
+	ErrTelebirrConn           = errorx.NewType(serverError, "telebirr service failed")
+	ErrTelebirrParsingError   = errorx.NewType(badRequest, "parsing service failed")
+	ErrTelebirrInvalidRequest = errorx.NewType(badRequest, "parsing service failed")
+	ErrEnatBankConn           = errorx.NewType(serverError, "telebirr service failed")
+	ErrMpesaConn              = errorx.NewType(mpesaServiceError, "mpesa service failed")
+	ErrAmharaBankClientError  = errorx.NewType(serverError, "amhara bank client error")
 )
 
 type LogLevel string
@@ -54,7 +57,7 @@ var (
 
 type ErrorParams struct {
 	Error error
-	// Logger   logger.Logger
+	// Logger   logit.Logger
 	ErrType  *errorx.Type
 	LogLevel LogLevel
 	Msg      string

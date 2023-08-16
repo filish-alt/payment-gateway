@@ -9,25 +9,23 @@ import (
 )
 
 type PaymentIntent struct {
-	ID                  uuid.UUID       `json:"id"`
-	ThirdPartyPaymentID string          `json:"third_party_payment_id"`
-	UserSubscriptionID  uuid.UUID       `json:"user_subscription_id"`
-	PaymentType         string          `json:"payment_type"`
-	Amount              decimal.Decimal `json:"amount"`
-	StatusCode          string          `json:"status_code"`
-	ReasonFailed        string          `json:"reason_failed"`
-	CurrencyID          uuid.UUID       `json:"currency_id"`
-	CallBackUrl         string          `json:"call_back_url"`
-	RecurringCycle      int             `json:"recurring_cycle"`
-	BranchID            uuid.UUID       `json:"branch_id"`
-	Description         string          `json:"description"`
-	Extra               string          `json:"extra"`
-	Method              string          `json:"method"`
-	TransactionName     string          `json:"transaction_name"`
-	TransactionID       uuid.UUID       `json:"transaction_id"`
-	CustomerID          uuid.UUID       `json:"customer_id"`
-	Customer            *Customer       `json:"customer"`
-	BillRefNO           string          `json:"bill_reference_no"`
+	ID                  uuid.UUID       `json:"id,omitempty"`
+	ThirdPartyPaymentID string          `json:"third_party_payment_id,omitempty"`
+	UserSubscriptionID  uuid.UUID       `json:"user_subscription_id,omitempty"`
+	PaymentType         string          `json:"payment_type,omitempty"`
+	Amount              decimal.Decimal `json:"amount,omitempty"`
+	StatusCode          string          `json:"status_code,omitempty"`
+	ReasonFailed        string          `json:"reason_failed,omitempty"`
+	CurrencyID          uuid.UUID       `json:"currency_id,omitempty"`
+	CallBackURL         string          `json:"call_back_url,omitempty"`
+	ReturnURL           string          `json:"return_url,omitempty"`
+	RecurringCycle      int             `json:"recurring_cycle,omitempty"`
+	BranchID            uuid.UUID       `json:"branch_id,omitempty"`
+	Description         string          `json:"description,omitempty"`
+	Extra               string          `json:"extra,omitempty"`
+	Customer            *Customer       `json:"customer,omitempty"`
+	BillRefNO           string          `json:"bill_ref_no,omitempty"`
+	SplitBill           StatusBool      `json:"split_bill,omitempty"`
 	CreatedAt           time.Time       `json:"created_at,omitempty"`
 	UpdatedAt           time.Time       `json:"updated_at,omitempty"`
 }

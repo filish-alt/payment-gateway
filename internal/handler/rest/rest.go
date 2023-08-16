@@ -4,4 +4,11 @@ import "github.com/gin-gonic/gin"
 
 type UserSubscription interface {
 	CreateUserSubscription(ctx *gin.Context)
+	CheckoutSubscription(ctx *gin.Context)
+}
+
+type MPesa interface {
+	Validate(ctx *gin.Context)
+	Confirm(ctx *gin.Context)
+	Callback(ctx *gin.Context)
 }

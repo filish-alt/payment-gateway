@@ -26,17 +26,25 @@ type Telebirr interface {
 	CreateDDM(ctx context.Context, req dto.CreateDDMRequest) (*dto.CreateDDMResponse, error)
 	// this method facilitates call back  and respond the data incoming as a handler for CreateDDM call back request
 	//CreateDDM CallBack(ctx context.Context) (DDMCreateResponse, error)
-	// this method called when DDM is successfull to initialize the first payment for the subscription
+	// this method called when DDM is successful to initialize the first payment for the subscription
 	InitTransDDMRequest(ctx context.Context, req dto.DDMInitTransDDMRequest) (*dto.InitTransactionResponse, error)
-	// this method facilitates call back and respond the data incoming as a handler for InitTransDDMRequest call back request
+	// this method facilitates call back and respond the data incoming as a handler for
+	//InitTransDDMRequest call back request
 	//InitDDMCallBack(ctx context.Context) (DDMInitTransactionResponse, error)
 	// method to cancel user subscriptions
-	CancelDDMSubscription(ctx context.Context, req dto.CancelDDMRequest) (*dto.CancelResponse, error)
-	// this method facilitates call back and respond the data incoming as a handler for CancelSubscription call back request
+	CancelDDMSubscription(ctx context.Context, req dto.CancelDDMRequest) (
+		*dto.CancelResponse, error)
+	// this method facilitates call back and respond the data incoming as a
+	//handler for CancelSubscription call back request
 	//cancelDDMCallBack(ctx context.Context) (DDMCancelResponse, error)
 	// method to Quey up subscription
 	QueryDDMSubscription(ctx context.Context, req dto.QueryDDMRequest) (*dto.QueryResponse, error)
 }
-type HttpClient interface {
-	DoRequest(ctx context.Context, method, url string, contentTypeAccept string, modifyRequest func(*http.Request), body interface{}, response interface{}, errorResponse interface{}) error
+type HTTPClient interface {
+	DoRequest(ctx context.Context, method, url string, contentTypeAccept string, modifyRequest func(*http.Request),
+		body interface{}, response interface{}, errorResponse interface{}) error
+}
+
+type MPesa interface {
+	InitiateOC(ctx context.Context) (*dto.MpesaOcInitiateResponse, error)
 }

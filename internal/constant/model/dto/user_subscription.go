@@ -23,10 +23,9 @@ const (
 )
 
 type UserSubscription struct {
-	ID            uuid.UUID `json:"id,omitempty"`
-	Customer      *Customer `json:"customer"`
-	Subscription  *Price    `json:"subscription"`
-	PaymentMethod *PaymentMethod
+	ID           uuid.UUID `json:"id,omitempty"`
+	Customer     *Customer `json:"customer"`
+	Subscription *Price    `json:"subscription"`
 
 	Status                   SubscriptionStatus `json:"status"`
 	LastPaid                 time.Time          `json:"last_paid"`
@@ -64,6 +63,37 @@ func (c CreateUserSubscription) Validate() error {
 		),
 		validation.Field(&c.Customer,
 			validation.Required.Error("customer is required"),
+		),
+	)
+}
+
+type PaymentPlatform string
+
+const (
+	PaymentPlatformSDK PaymentPlatform = "SDK"
+	PaymentPlatformWEB PaymentPlatform = "WEB"
+)
+
+type CheckoutSubscription struct {
+	PaymentMethod   uuid.UUID       `json:"payment_method"`
+	PaymentPlatform PaymentPlatform `json:"payment_platform"`
+}
+
+func (c CheckoutSubscription) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.PaymentMethod,
+			validation.Required.Error("payment method id is required"),
+			validation.By(func(value interface{}) error {
+				// Check if the value is a null UUID
+				if v, ok := value.(uuid.UUID); !ok || v == uuid.Nil {
+					return errors.New("payment method id cannot be a null")
+				}
+				return nil
+			}),
+		),
+		validation.Field(&c.PaymentPlatform,
+			validation.Required.Error("payment platform is required"),
+			validation.In(PaymentPlatformWEB, PaymentPlatformSDK).Error("invalid payment method provided"),
 		),
 	)
 }

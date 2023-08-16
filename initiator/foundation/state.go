@@ -2,11 +2,11 @@ package foundation
 
 import (
 	"context"
+	"log"
 	"paymentgateway/internal/constant"
-	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/state"
-	"paymentgateway/platform/logger"
 
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
 )
@@ -14,9 +14,10 @@ import (
 type State struct {
 	AuthDomains      state.AuthDomains
 	AmharaBankConfig state.AmharaBankConfig
+	Mpesa            state.MPesaConfig
 }
 
-func InitState(logger logger.Logger) State {
+func InitState(logger logit.Logger) State {
 
 	authDomains := state.AuthDomains{
 		Merchant: state.Domain{
@@ -33,7 +34,6 @@ func InitState(logger logger.Logger) State {
 		},
 	}
 	if err := authDomains.Validate(); err != nil {
-		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		logger.Fatal(context.Background(), "invalid domain input",
 			zap.Error(err),
 		)
@@ -49,14 +49,25 @@ func InitState(logger logger.Logger) State {
 	}
 
 	if err := amharaBankConfig.Validate(); err != nil {
-		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		logger.Fatal(context.Background(), "invalid amhara bank configuration input",
 			zap.Error(err),
 		)
 	}
+	MPesaConfig := state.MPesaConfig{
+		Username:                  viper.GetString("platforms.banks.mpesa.username"),
+		Password:                  viper.GetString("platforms.banks.mpesa.password"),
+		BusinessShortCode:         viper.GetString("platforms.banks.mpesa.business_short_code"),
+		Passkey:                   viper.GetString("platforms.banks.mpesa.pass_key"),
+		OnlineCheckoutCallbackURL: viper.GetString("platforms.banks.mpesa.online_checkout_callback_url"),
+		OnlineCheckoutInitiateURL: viper.GetString("platforms.banks.mpesa.online_checkout_initiate_url"),
+	}
 
+	if err := MPesaConfig.Validate(); err != nil {
+		log.Fatal(context.Background(), "missing configs", zap.Error(err))
+	}
 	return State{
 		AuthDomains:      authDomains,
+		Mpesa:            MPesaConfig,
 		AmharaBankConfig: amharaBankConfig,
 	}
 }

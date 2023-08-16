@@ -4,22 +4,23 @@ import (
 	"paymentgateway/initiator/foundation"
 	"paymentgateway/platform"
 	"paymentgateway/platform/bank_integration/amharabank"
-	"paymentgateway/platform/logger"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
 
-type PlatformLayer struct {
+type Layer struct {
 	SSO        platform.SSO
 	Telebirr   platform.Telebirr
-	state      foundation.State
-	amharaBank amharabank.AmharaBank
+	MPesa      platform.MPesa
+	AmharaBank amharabank.AmharaBank
 }
 
-func InitPlatform(log logger.Logger, state foundation.State) PlatformLayer {
-	httpClient := InitHttpClient()
-	return PlatformLayer{
-		SSO:        InitSSO(log.Named("sso-platform")),
-		Telebirr:   InitTelebirr(httpClient, log.Named("telebirr-platform")),
-		state:      state,
-		amharaBank: InitAmharaBank(httpClient, state.AmharaBankConfig, log.Named("amhara-bank-platform")),
+func InitPlatform(log logit.Logger, state foundation.State) Layer {
+	httpClient := InitHTTPClient()
+	platformLayer := Layer{
+		Telebirr:   InitTelebirr(httpClient, log),
+		MPesa:      InitMPesa(httpClient, log, state),
+		AmharaBank: InitAmharaBank(httpClient, state.AmharaBankConfig, log.Named("amhara-bank-platform")),
 	}
+	return platformLayer
 }

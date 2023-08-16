@@ -8,18 +8,18 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
-	"paymentgateway/platform/logger"
 
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"go.uber.org/zap"
 )
 
 type customerPersistance struct {
 	persistenceQueries persistencedb.PersistenceDB
-	logger             logger.Logger
+	logger             logit.Logger
 }
 
 func InitCustomer(persistenceQueries persistencedb.PersistenceDB,
-	logger logger.Logger) storage.Customer {
+	logger logit.Logger) storage.Customer {
 	return &customerPersistance{
 		logger:             logger,
 		persistenceQueries: persistenceQueries,

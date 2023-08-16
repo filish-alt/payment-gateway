@@ -29,7 +29,7 @@ type Merchant struct {
 	Recurring       string    `json:"recurring"`
 	Detail          string    `json:"detail"`
 	ReturnURL       string    `json:"return_url"`
-	CallbackURL     string    `json:"call_back_url"`
+	CallbackURL     string    `json:"callback_url"`
 	Status          Status    `json:"status"`
 	CreatedAt       time.Time `json:"created_at"`
 	UpdatedAt       time.Time `json:"updated_at"`
