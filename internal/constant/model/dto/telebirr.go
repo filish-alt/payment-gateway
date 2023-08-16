@@ -3,9 +3,10 @@ package dto
 import (
 	"encoding/xml"
 	"fmt"
-	"paymentgateway/internal/constant"
 	"strconv"
 	"time"
+
+	"paymentgateway/internal/constant"
 
 	validation "github.com/go-ozzo/ozzo-validation"
 	"github.com/go-ozzo/ozzo-validation/is"
@@ -30,35 +31,39 @@ type TelebirrConfig struct {
 func ValidateTelebirrConfig(config TelebirrConfig) error {
 	// Validate each field in the nested structs
 	errCaller := validation.ValidateStruct(&config.Caller,
-		validation.Field(&config.Caller.CallerType, validation.Required),
-		validation.Field(&config.Caller.Password, validation.Required),
-		validation.Field(&config.Caller.ThirdPartyID, validation.Required),
+		validation.Field(&config.Caller.CallerType, validation.Required.Error("Caller type is required")),
+		validation.Field(&config.Caller.Password, validation.Required.Error("Caller password is required")),
+		validation.Field(&config.Caller.ThirdPartyID, validation.Required.Error("caller thirdpartyID is required")),
 	)
 	errSPInitiator := validation.ValidateStruct(&config.SPInitiator,
-		validation.Field(&config.SPInitiator.Identifier, validation.Required),
-		validation.Field(&config.SPInitiator.IdentifierType, validation.Required),
-		validation.Field(&config.SPInitiator.SecurityCredentia, validation.Required),
+		validation.Field(&config.SPInitiator.Identifier, validation.Required.Error("sp_initiator indentfier is required")),
+		validation.Field(&config.SPInitiator.IdentifierType,
+			validation.Required.Error("sp_initiator identifiertype is required")),
+		validation.Field(&config.SPInitiator.SecurityCredentia,
+			validation.Required.Error("sp_initiator security credential is required")),
 	)
 
 	errOpInitiator := validation.ValidateStruct(&config.OpInitiator,
-		validation.Field(&config.OpInitiator.Identifier, validation.Required),
-		validation.Field(&config.OpInitiator.IdentifierType, validation.Required),
-		validation.Field(&config.OpInitiator.SecurityCredentia, validation.Required),
-		validation.Field(&config.OpInitiator.ShortCode, validation.Required),
+		validation.Field(&config.OpInitiator.Identifier, validation.Required.Error("op_initiator is required")),
+		validation.Field(&config.OpInitiator.IdentifierType, validation.Required.Error("op_initiator identifiertype is")),
+		validation.Field(&config.OpInitiator.SecurityCredentia,
+			validation.Required.Error("op_initiator securitycredential is required")),
+		validation.Field(&config.OpInitiator.ShortCode, validation.Required.Error("op_initiator shortcode is required")),
 	)
 
 	errPayee := validation.ValidateStruct(&config.Payee,
-		validation.Field(&config.Payee.IdentifierType, validation.Required),
-		validation.Field(&config.Payee.IdentifierValue, validation.Required),
+		validation.Field(&config.Payee.IdentifierType, validation.Required.Error("payee is required")),
+		validation.Field(&config.Payee.IdentifierValue, validation.Required.Error("payee value is required")),
 	)
 
 	errDDMUrl := validation.ValidateStruct(&config.DDMUrl,
-		validation.Field(&config.DDMUrl.CancelResultURL, validation.Required),
-		validation.Field(&config.DDMUrl.CreateResultURL, validation.Required),
-		validation.Field(&config.DDMUrl.DDMHost, validation.Required),
-		validation.Field(&config.DDMUrl.DDMURL, validation.Required),
-		validation.Field(&config.DDMUrl.InitTransResultURL, validation.Required),
-		validation.Field(&config.DDMUrl.QueryResultURL, validation.Required),
+		validation.Field(&config.DDMUrl.CancelResultURL, validation.Required.Error("CancelresultURL is required")),
+		validation.Field(&config.DDMUrl.CreateResultURL, validation.Required.Error("createresultURL is required")),
+		validation.Field(&config.DDMUrl.DDMHost, validation.Required.Error("telebirr DDM host is required")),
+		validation.Field(&config.DDMUrl.DDMURL, validation.Required.Error("telebirr DDM URL is required")),
+		validation.Field(&config.DDMUrl.InitTransResultURL,
+			validation.Required.Error("telebirr DDM inittransresultURL is required")),
+		validation.Field(&config.DDMUrl.QueryResultURL, validation.Required.Error("telebirr DDM queryresultURL is required")),
 	)
 
 	// Combine all validation errors into one
@@ -182,12 +187,12 @@ type CreateDDMRequest struct {
 func (c *CreateDDMRequest) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.ID, validation.Required, is.UUID.Error("ID Must be type of a valid UUID")),
-		validation.Field(&c.TimeStamp, validation.Required),
-		validation.Field(&c.ReceiverParty, validation.Required),
-		validation.Field(&c.PayerReferenceNumber, validation.Required),
-		validation.Field(&c.FirstPaymentDate, validation.Required),
-		validation.Field(&c.Frequency, validation.Required),
-		validation.Field(&c.ExpiredDate, validation.Required),
+		validation.Field(&c.TimeStamp, validation.Required.Error("TimeStamp must be a valid")),
+		validation.Field(&c.ReceiverParty, validation.Required.Error("ReceiverParty must be a valid")),
+		validation.Field(&c.PayerReferenceNumber, validation.Required.Error("payerreference number is required")),
+		validation.Field(&c.FirstPaymentDate, validation.Required.Error("first payment date is required")),
+		validation.Field(&c.Frequency, validation.Required.Error("frequency is required")),
+		validation.Field(&c.ExpiredDate, validation.Required.Error("expired date is required")),
 	)
 }
 func (c *CreateDDMRequest) String(t TelebirrConfig) string {
@@ -471,8 +476,8 @@ type CancelDDMRequest struct {
 func (c *CancelDDMRequest) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.ID, validation.Required, is.UUID.Error("ID Must be type of a valid UUID")),
-		validation.Field(&c.ReceiverParty, validation.Required),
-		validation.Field(&c.MandateID, validation.Required),
+		validation.Field(&c.ReceiverParty, validation.Required.Error("ReceiverParty must be")),
+		validation.Field(&c.MandateID, validation.Required.Error("MandateID must be")),
 	)
 }
 func (c *CancelDDMRequest) String(t TelebirrConfig) string {
@@ -585,7 +590,7 @@ type QueryDDMRequest struct {
 func (c *QueryDDMRequest) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.ID, validation.Required, is.UUID.Error("ID Must be type of a valid UUID")),
-		validation.Field(&c.ReceiverParty, validation.Required),
+		validation.Field(&c.ReceiverParty, validation.Required.Error("Receiver Party must be")),
 	)
 }
 func (c *QueryDDMRequest) String(t TelebirrConfig) string {

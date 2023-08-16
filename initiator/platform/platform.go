@@ -11,13 +11,22 @@ type Layer struct {
 	SSO      platform.SSO
 	Telebirr platform.Telebirr
 	MPesa    platform.MPesa
+	Enatbank platform.EnatBank
 }
 
 func InitPlatform(log logit.Logger, state foundation.State) Layer {
-	httpClient := InitHTTPClient()
-	platformLayer := Layer{
+	httpClient := InitHTTPClient(log)
+	return Layer{
 		Telebirr: InitTelebirr(httpClient, log),
-		MPesa:    InitMPesa(httpClient, log, state),
+		MPesa:    InitMPesa(httpClient, log, state.Mpesa),
+		Enatbank: InitEnatBank(httpClient, state.EnatbankConfig, log),
 	}
-	return platformLayer
+}
+func InitPlatformMock(log logit.Logger, state foundation.State) Layer {
+	httpClient := InitHTTPClient(log)
+	return Layer{
+		Telebirr: InitTelebirr(httpClient, log),
+		MPesa:    InitMpesaMock(httpClient, state.Mpesa, log),
+		Enatbank: InitEnatBankMock(httpClient, state.EnatbankConfig, log),
+	}
 }

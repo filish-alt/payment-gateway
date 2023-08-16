@@ -2,9 +2,9 @@ package storage
 
 import (
 	"context"
-	"paymentgateway/internal/constant/model/dto"
 
 	"github.com/google/uuid"
+	"paymentgateway/internal/constant/model/dto"
 )
 
 type UserSubscription interface {
