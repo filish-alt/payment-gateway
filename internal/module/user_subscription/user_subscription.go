@@ -2,38 +2,14 @@ package usersubscription
 
 import (
 	"context"
+	"fmt"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
-	"paymentgateway/internal/module"
-	"paymentgateway/internal/storage"
+	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 
-	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
-
-type userSubscription struct {
-	userSubscriptionPersistance storage.UserSubscription
-	pricePersistance            storage.Price
-	customerPersistance         storage.Customer
-	paymentMethodPersistance    storage.PaymentMethod
-	logger                      logit.Logger
-}
-
-func InitUserSubscription(
-	pricePersistance storage.Price,
-	customerPersistance storage.Customer,
-	userSubscriptionPersistance storage.UserSubscription,
-	paymentMethodPersistance storage.PaymentMethod,
-	logger logit.Logger) module.UserSubscription {
-	return &userSubscription{
-		userSubscriptionPersistance: userSubscriptionPersistance,
-		pricePersistance:            pricePersistance,
-		customerPersistance:         customerPersistance,
-		paymentMethodPersistance:    paymentMethodPersistance,
-		logger:                      logger,
-	}
-}
 
 func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 	param dto.CreateUserSubscription) (*dto.UserSubscription, error) {
@@ -87,7 +63,10 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 	param.Customer = customer
 	return s.userSubscriptionPersistance.CreateUserSubscription(ctx, param)
 }
-
+func (s *userSubscription) ConfirmCallBack(_ context.Context) (*enatbank.EBSubscriptionConfirmationForSystem, error) {
+	//TODO: to be implemented
+	return nil, fmt.Errorf("Incomplete:%v", "Incomplete")
+}
 func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 	id string, param dto.CheckoutSubscription) (interface{}, error) {
 

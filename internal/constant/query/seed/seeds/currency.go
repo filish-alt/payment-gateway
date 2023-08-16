@@ -2,9 +2,9 @@ package seeds
 
 import (
 	"context"
-	"paymentgateway/internal/constant/model/dto"
 
 	"github.com/jackc/pgx/v4/pgxpool"
+	"paymentgateway/internal/constant/model/dto"
 )
 
 func CreateCurrency(db *pgxpool.Pool, param *dto.Currency) error {

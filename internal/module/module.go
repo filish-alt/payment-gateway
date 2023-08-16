@@ -2,12 +2,15 @@ package module
 
 import (
 	"context"
+
 	"paymentgateway/internal/constant/model/dto"
+	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 )
 
 type UserSubscription interface {
 	CreateUserSubscription(ctx context.Context,
 		param dto.CreateUserSubscription) (*dto.UserSubscription, error)
+	ConfirmCallBack(ctx context.Context) (*enatbank.EBSubscriptionConfirmationForSystem, error)
 
 	CheckoutSubscription(ctx context.Context,
 		id string, param dto.CheckoutSubscription) (interface{}, error)

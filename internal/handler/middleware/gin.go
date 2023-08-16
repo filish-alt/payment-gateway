@@ -6,7 +6,6 @@ import (
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
-
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 )

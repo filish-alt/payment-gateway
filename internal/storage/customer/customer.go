@@ -3,14 +3,16 @@ package customer
 import (
 	"context"
 	"database/sql"
+
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
 
-	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"go.uber.org/zap"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
 
 type customerPersistance struct {
