@@ -1,13 +1,11 @@
 package platform
 
 import (
-	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform"
 	"paymentgateway/platform/httpclient"
 )
 
-func InitHTTPClient() platform.HTTPClient {
-	// Read Http Client configuration
-	httpClientConfig := dto.HTTPTransport{}
-	return httpclient.Init(httpClientConfig)
+func InitHTTPClient(httpConfig state.HTTPTransport) platform.HTTPClient {
+	return httpclient.Init(httpConfig)
 }

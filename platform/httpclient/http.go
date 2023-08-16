@@ -10,7 +10,7 @@ import (
 	"io"
 	"log"
 	"net/http"
-	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -22,7 +22,7 @@ type client struct {
 	log    logit.Logger
 }
 
-func Init(clientconfig dto.HTTPTransport) platform.HTTPClient {
+func Init(clientconfig state.HTTPTransport) platform.HTTPClient {
 	t := http.DefaultTransport.(*http.Transport).Clone()
 	t.MaxIdleConns = clientconfig.MaxIdleConns
 	t.MaxConnsPerHost = clientconfig.MaxIdleConns
@@ -31,8 +31,6 @@ func Init(clientconfig dto.HTTPTransport) platform.HTTPClient {
 	return &client{
 		client: &http.Client{
 			Transport: t,
-			// Timeout specifies a time limit for requests made by this Client.
-			Timeout: clientconfig.TimeOut,
 		},
 	}
 }

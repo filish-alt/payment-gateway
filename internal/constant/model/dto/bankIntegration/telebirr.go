@@ -1,4 +1,4 @@
-package dto
+package bankintegration
 
 import (
 	"encoding/xml"
@@ -9,7 +9,7 @@ import (
 
 	validation "github.com/go-ozzo/ozzo-validation"
 	"github.com/go-ozzo/ozzo-validation/is"
-	"github.com/gofrs/uuid"
+	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 )
 
@@ -179,7 +179,7 @@ type CreateDDMRequest struct {
 	ExpiredDate          string `json:"expired_date"`
 }
 
-func (c *CreateDDMRequest) Validate() error {
+func (c CreateDDMRequest) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.ID, validation.Required, is.UUID.Error("ID Must be type of a valid UUID")),
 		validation.Field(&c.TimeStamp, validation.Required),
@@ -337,7 +337,7 @@ type DDMInitTransDDMRequest struct {
 	Remark     string          `json:"remark"`
 }
 
-func (c *DDMInitTransDDMRequest) Validate() error {
+func (c DDMInitTransDDMRequest) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.ID, validation.Required, is.UUID.Error("ID Must be type of a valid UUID")),
 		validation.Field(&c.PayerRefNo, validation.Required),
@@ -468,7 +468,7 @@ type CancelDDMRequest struct {
 	MandateID     string    `json:"mandate_id"`
 }
 
-func (c *CancelDDMRequest) Validate() error {
+func (c CancelDDMRequest) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.ID, validation.Required, is.UUID.Error("ID Must be type of a valid UUID")),
 		validation.Field(&c.ReceiverParty, validation.Required),
@@ -582,7 +582,7 @@ type QueryDDMRequest struct {
 	ReceiverParty string    `json:"receiver_party"`
 }
 
-func (c *QueryDDMRequest) Validate() error {
+func (c QueryDDMRequest) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.ID, validation.Required, is.UUID.Error("ID Must be type of a valid UUID")),
 		validation.Field(&c.ReceiverParty, validation.Required),
@@ -671,3 +671,16 @@ type DirectDebitMandate struct {
 	MandateID            string `xml:"MandateID"`
 	ExpiryDate           string `xml:"ExpiryDate"`
 }
+
+/*
+*************************************************
+Telebirr CallBack Response
+*************************************************
+*/
+var DDMCallbackResponse = `
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:api="http://cps.huawei.com/cpsinterface/api_resultmgr">
+    <soapenv:Body>
+        <api:Response>0</api:Response>
+    </soapenv:Body>
+</soapenv:Envelope>
+`

@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"paymentgateway/internal/constant/model/dto"
+	bankintegration "paymentgateway/internal/constant/model/dto/bankIntegration"
 
 	"github.com/gofrs/uuid"
 	"github.com/golang-jwt/jwt/v4"
@@ -23,22 +24,22 @@ type SSO interface {
 }
 type Telebirr interface {
 	// this create Direct Debit Mandate among Telebir and Customer
-	CreateDDM(ctx context.Context, req dto.CreateDDMRequest) (*dto.CreateDDMResponse, error)
+	CreateDDM(ctx context.Context, req bankintegration.CreateDDMRequest) (*bankintegration.CreateDDMResponse, error)
 	// this method facilitates call back  and respond the data incoming as a handler for CreateDDM call back request
 	//CreateDDM CallBack(ctx context.Context) (DDMCreateResponse, error)
 	// this method called when DDM is successful to initialize the first payment for the subscription
-	InitTransDDMRequest(ctx context.Context, req dto.DDMInitTransDDMRequest) (*dto.InitTransactionResponse, error)
+	InitTransDDMRequest(ctx context.Context, req bankintegration.DDMInitTransDDMRequest) (*bankintegration.InitTransactionResponse, error)
 	// this method facilitates call back and respond the data incoming as a handler for
 	//InitTransDDMRequest call back request
 	//InitDDMCallBack(ctx context.Context) (DDMInitTransactionResponse, error)
 	// method to cancel user subscriptions
-	CancelDDMSubscription(ctx context.Context, req dto.CancelDDMRequest) (
-		*dto.CancelResponse, error)
+	CancelDDMSubscription(ctx context.Context, req bankintegration.CancelDDMRequest) (
+		*bankintegration.CancelResponse, error)
 	// this method facilitates call back and respond the data incoming as a
 	//handler for CancelSubscription call back request
 	//cancelDDMCallBack(ctx context.Context) (DDMCancelResponse, error)
 	// method to Quey up subscription
-	QueryDDMSubscription(ctx context.Context, req dto.QueryDDMRequest) (*dto.QueryResponse, error)
+	QueryDDMSubscription(ctx context.Context, req bankintegration.QueryDDMRequest) (*bankintegration.QueryResponse, error)
 }
 type HTTPClient interface {
 	DoRequest(ctx context.Context, method, url string, contentTypeAccept string, modifyRequest func(*http.Request),

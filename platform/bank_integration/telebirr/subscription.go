@@ -5,19 +5,20 @@ import (
 	"context"
 	"net/http"
 	"paymentgateway/internal/constant/errors"
-	dto "paymentgateway/internal/constant/model/dto"
+	bankintegration "paymentgateway/internal/constant/model/dto/bankIntegration"
 
 	"go.uber.org/zap"
 )
 
-func (t *TeleBirr) CreateDDM(ctx context.Context, createReq dto.CreateDDMRequest) (*dto.CreateDDMResponse, error) {
+func (t *TeleBirr) CreateDDM(ctx context.Context, createReq bankintegration.CreateDDMRequest) (
+	*bankintegration.CreateDDMResponse, error) {
 	if err := createReq.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
 		t.log.Error(ctx, "All fields are required", zap.Error(err))
 		return nil, err
 	}
 	payload := bytes.NewBuffer([]byte(createReq.String(t.paymentConfig)))
-	createDDMRes := &dto.DDMCreateResponse{}
+	createDDMRes := &bankintegration.DDMCreateResponse{}
 	if err := t.httpClient.DoRequest(
 		ctx, http.MethodPost,
 		t.paymentConfig.DDMUrl.DDMURL,
@@ -36,15 +37,15 @@ func (t *TeleBirr) CreateDDM(ctx context.Context, createReq dto.CreateDDMRequest
 	return createDDMRes.Body.Response, nil
 }
 
-func (t *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans dto.DDMInitTransDDMRequest) (
-	*dto.InitTransactionResponse, error) {
+func (t *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans bankintegration.DDMInitTransDDMRequest) (
+	*bankintegration.InitTransactionResponse, error) {
 	if err := initTrans.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
 		t.log.Error(ctx, "All fields are required", zap.Error(err))
 		return nil, err
 	}
 	payload := bytes.NewBuffer([]byte(initTrans.String(t.paymentConfig)))
-	initTransRes := &dto.DDMInitTransactionResponse{}
+	initTransRes := &bankintegration.DDMInitTransactionResponse{}
 
 	if err := t.httpClient.DoRequest(
 		ctx,
@@ -65,15 +66,15 @@ func (t *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans dto.DDMIni
 	return initTransRes.Body.Response, nil
 }
 
-func (t *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq dto.CancelDDMRequest) (
-	*dto.CancelResponse, error) {
+func (t *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq bankintegration.CancelDDMRequest) (
+	*bankintegration.CancelResponse, error) {
 	if err := cancelReq.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
 		t.log.Error(ctx, "All fields are required", zap.Error(err))
 		return nil, err
 	}
 	payload := bytes.NewBuffer([]byte(cancelReq.String(t.paymentConfig)))
-	res := &dto.DDMCancelResponse{}
+	res := &bankintegration.DDMCancelResponse{}
 	if err := t.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
@@ -94,14 +95,15 @@ func (t *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq dto.Canc
 	return res.Body.Response, nil
 }
 
-func (t *TeleBirr) QueryDDMSubscription(ctx context.Context, query dto.QueryDDMRequest) (*dto.QueryResponse, error) {
+func (t *TeleBirr) QueryDDMSubscription(ctx context.Context, query bankintegration.QueryDDMRequest) (
+	*bankintegration.QueryResponse, error) {
 	if err := query.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
 		t.log.Error(ctx, "All fields are required", zap.Error(err))
 		return nil, err
 	}
 	payload := bytes.NewBuffer([]byte(query.String(t.paymentConfig)))
-	res := &dto.DDMQueryResponse{}
+	res := &bankintegration.DDMQueryResponse{}
 	if err := t.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
