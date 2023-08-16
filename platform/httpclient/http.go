@@ -13,8 +13,9 @@ import (
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform"
 
-	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"go.uber.org/zap"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
 
 type client struct {
@@ -22,7 +23,7 @@ type client struct {
 	log    logit.Logger
 }
 
-func Init(clientconfig state.HTTPTransport) platform.HTTPClient {
+func Init(clientconfig state.HTTPTransport, log logit.Logger) platform.HTTPClient {
 	t := http.DefaultTransport.(*http.Transport).Clone()
 	t.MaxIdleConns = clientconfig.MaxIdleConns
 	t.MaxConnsPerHost = clientconfig.MaxIdleConns
@@ -32,6 +33,7 @@ func Init(clientconfig state.HTTPTransport) platform.HTTPClient {
 		client: &http.Client{
 			Transport: t,
 		},
+		log: log,
 	}
 }
 func (c *client) DoRequest(
@@ -102,22 +104,7 @@ func (c *client) DoRequest(
 		}
 		return fmt.Errorf("request failed with status %d: %s", resp.StatusCode, errorResponse)
 	}
-	// If the response status code is not in the 200-299 range, unmarshal the error onto the provided struct
-	// if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-	// 	if contentTypeAccept == "text/xml" {
-	// 		err = xml.Unmarshal(respBody, &errorResponse)
-	// 		if err != nil {
-	// 			return err
-	// 		}
-	// 	} else {
-	// 		err = json.Unmarshal(respBody, &errorResponse)
-	// 		if err != nil {
-	// 			return err
-	// 		}
-	// 	}
-	// 	return fmt.Errorf("request failed with status %d: %s", resp.StatusCode, errorResponse)
-	// }
-	// Unmarshal the response onto the provided struct
+
 	if response != nil && contentTypeAccept == "text/xml" {
 		err = xml.Unmarshal(respBody, &response)
 		if err != nil {

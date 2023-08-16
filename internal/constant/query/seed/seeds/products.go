@@ -3,9 +3,9 @@ package seeds
 import (
 	"context"
 	"log"
-	"paymentgateway/internal/constant/model/dto"
 
 	"github.com/jackc/pgx/v4/pgxpool"
+	"paymentgateway/internal/constant/model/dto"
 )
 
 func CreateProducts(db *pgxpool.Pool, param *dto.Product) error {

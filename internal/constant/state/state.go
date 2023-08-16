@@ -21,3 +21,19 @@ func (a AuthDomains) Validate() error {
 		a.Merchant.ID, a.System.ID, a.User.ID,
 	}, validation.Each(validation.Required))
 }
+
+type EnatBankConfig struct {
+	MerchantCode             string `json:"merchant_code,omitempty"`
+	SubscriptionPath         string `json:"subscription_path,omitempty"`
+	BaseURL                  string `json:"base_url,omitempty"`
+	TransactionAuthorization string `json:"transaction_authorization,omitempty"`
+}
+
+func (c EnatBankConfig) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.BaseURL, validation.Required),
+		validation.Field(&c.MerchantCode, validation.Required),
+		validation.Field(&c.TransactionAuthorization, validation.Required),
+		validation.Field(&c.SubscriptionPath, validation.Required),
+	)
+}

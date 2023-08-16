@@ -9,9 +9,10 @@ import (
 	bankintegration "paymentgateway/internal/constant/model/dto/bankIntegration"
 	"paymentgateway/internal/constant/state"
 
-	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
 
 type State struct {
@@ -19,6 +20,7 @@ type State struct {
 	Mpesa          state.MPesaConfig
 	TelebirrConfig bankintegration.TelebirrConfig
 	HTTPConfig     state.HTTPTransport
+	EnatbankConfig state.EnatBankConfig
 }
 
 func InitState(logger logit.Logger) State {
@@ -42,7 +44,18 @@ func InitState(logger logit.Logger) State {
 			zap.Error(err),
 		)
 	}
-
+	enatbankConfig := state.EnatBankConfig{
+		MerchantCode:             viper.GetString("platforms.banks.enatbank.merchant_code"),
+		SubscriptionPath:         viper.GetString("platforms.banks.enatbank.subscription_path"),
+		BaseURL:                  viper.GetString("platforms.banks.enatbank.base_url"),
+		TransactionAuthorization: viper.GetString("platforms.banks.enatbank.transaction_authorization"),
+	}
+	if err := enatbankConfig.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid enat bank configuration")
+		logger.Fatal(context.Background(), "invalid enat bank configuration",
+			zap.Error(err),
+		)
+	}
 	MPesaConfig := state.MPesaConfig{
 		Username:                  viper.GetString("platforms.banks.mpesa.username"),
 		Password:                  viper.GetString("platforms.banks.mpesa.password"),
@@ -53,7 +66,7 @@ func InitState(logger logit.Logger) State {
 	}
 
 	if err := MPesaConfig.Validate(); err != nil {
-		log.Fatal(context.Background(), "missing configs", zap.Error(err))
+		logger.Fatal(context.Background(), "missing configs", zap.Error(err))
 	}
 
 	telebirrconfig := bankintegration.TelebirrConfig{
@@ -109,5 +122,6 @@ func InitState(logger logit.Logger) State {
 		Mpesa:          MPesaConfig,
 		HTTPConfig:     httpconfig,
 		TelebirrConfig: telebirrconfig,
+		EnatbankConfig: enatbankConfig,
 	}
 }

@@ -2,9 +2,9 @@ package storage
 
 import (
 	"context"
-	"paymentgateway/internal/constant/model/dto"
 
 	"github.com/google/uuid"
+	"paymentgateway/internal/constant/model/dto"
 )
 
 type UserSubscription interface {
@@ -33,4 +33,15 @@ type PaymentMethod interface {
 type PaymentIntent interface {
 	CreatePaymentIntent(ctx context.Context, param *dto.PaymentIntent) (*dto.PaymentIntent, error)
 	UpdatePaymentIntent(ctx context.Context, param *dto.PaymentIntent) (*dto.PaymentIntent, error)
+}
+
+type Mandate interface {
+	UpdateUserMandateStatus(ctx context.Context, req dto.UpdateUserMandateStatusParams) (*dto.CreateUserMandateRow, error)
+	CreateUserMandate(ctx context.Context, paymentMethodID uuid.UUID) (*dto.CreateUserMandateRow, error)
+}
+type UserSubscriptionPaymentMethod interface {
+	CreateUserSubscriptionPaymentMethod(ctx context.Context, req dto.CreateUserSubscriptionMethodsParams) (
+		*dto.UserSubscriptionPaymentMethod, error)
+	UpdateUserSubscriptionPaymentMethod(ctx context.Context, req dto.UpdateUserSubscriptionMethodsParams) (
+		*dto.UserSubscriptionPaymentMethod, error)
 }

@@ -2,38 +2,14 @@ package usersubscription
 
 import (
 	"context"
+	"fmt"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
-	"paymentgateway/internal/module"
-	"paymentgateway/internal/storage"
+	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 
-	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
-
-type userSubscription struct {
-	userSubscriptionPersistance storage.UserSubscription
-	pricePersistance            storage.Price
-	customerPersistance         storage.Customer
-	paymentMethodPersistance    storage.PaymentMethod
-	logger                      logit.Logger
-}
-
-func InitUserSubscription(
-	pricePersistance storage.Price,
-	customerPersistance storage.Customer,
-	userSubscriptionPersistance storage.UserSubscription,
-	paymentMethodPersistance storage.PaymentMethod,
-	logger logit.Logger) module.UserSubscription {
-	return &userSubscription{
-		userSubscriptionPersistance: userSubscriptionPersistance,
-		pricePersistance:            pricePersistance,
-		customerPersistance:         customerPersistance,
-		paymentMethodPersistance:    paymentMethodPersistance,
-		logger:                      logger,
-	}
-}
 
 func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 	param dto.CreateUserSubscription) (*dto.UserSubscription, error) {
@@ -87,7 +63,10 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 	param.Customer = customer
 	return s.userSubscriptionPersistance.CreateUserSubscription(ctx, param)
 }
-
+func (s *userSubscription) ConfirmCallBack(_ context.Context) (*enatbank.EBSubscriptionConfirmationForSystem, error) {
+	//TODO: to be implemented
+	return nil, fmt.Errorf("Incomplete:%v", "Incomplete")
+}
 func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 	id string, param dto.CheckoutSubscription) (interface{}, error) {
 
@@ -146,9 +125,71 @@ func (s *userSubscription) enatBankCheckout(
 }
 
 func (s *userSubscription) telebirrCheckout(
-	_ context.Context,
-	_ dto.CheckoutSubscription,
-	_ dto.UserSubscription,
+	ctx context.Context,
+	req dto.CheckoutSubscription,
+	usersubscription dto.UserSubscription,
 ) (interface{}, error) {
+	if err := req.Validate(); err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "Checkout request Data is invalid")
+		s.logger.Info(ctx, "Checkout request Data is invalid", zap.Error(err))
+		return false, err
+	}
+	// ToDo: Create UserSubscription payment method
+	userPaymentMethod, err := s.userSubscriptionPaymentMethodPersistance.CreateUserSubscriptionPaymentMethod(ctx,
+		dto.CreateUserSubscriptionMethodsParams{
+			UserSubscriptionID: usersubscription.ID,
+			PaymentMethodID:    req.PaymentMethod,
+		})
+	if err != nil {
+		return nil, err
+	}
+	// TODO: Create mandate
+	mandate, err := s.mandatePersistance.CreateUserMandate(ctx, req.PaymentMethod)
+	if err != nil {
+		return nil, err
+	}
+	// TODO: Send CreateMandate Request
+	// timestamp := constant.DateString(time.Now())
+	// cm, err := s.telebirrClient.CreateDDM(ctx, telebirr.CreateDDMRequest{
+	// 	ID:                   mandate.ID,
+	// 	TimeStamp:            timestamp,
+	// 	ReceiverParty:        cus.PhoneNumber,
+	// 	PayerReferenceNumber: mandate.PayerRefID.String(),
+	// 	FirstPaymentDate:     timestamp[:8],
+	// 	Frequency:            string(pr.Frequency),
+	// 	ExpiredDate:          constant.DateString(time.Now().AddDate(20, 0, 0))[:8],
+	// })
+	// if err != nil {
+	// 	err = errors.ErrTelebirrError.Wrap(err, "telebirr failed to create customer mandate")
+	// 	c.logger.Error(ctx, "telebirr failed to create customer mandate", zap.Error(err))
+	// 	return err
+	// }
+	// /*
+	//    *********************************************************************************************************************************************************************
+	//    check create mandate Statuses
+	//    ****************************************************************************************************************************************************************
+	// */
+	// statusCode, err := strconv.Atoi(cm.Body.ResponseCode)
+	// if err != nil {
+	// 	err = errors.ErrParsingError.Wrap(err, "Status code parsing error")
+	// 	c.logger.Error(ctx, "Status code parsing error", zap.Error(err))
+	// 	return err
+	// }
+
+	// if statusCode != 0 {
+	// 	err := errors.ErrTelebirrError.Wrap(err, "Unable to create mandate")
+	// 	c.logger.Error(ctx, fmt.Sprintf("response error when creating ddm: description %s", cm.Body.ResponseDesc))
+	// 	_, errupdate := c.mandate.UpdateMandateStatus(ctx, dto.UpdateMandateStatusParams{
+	// 		ID:     mandate.ID,
+	// 		Status: dto.SubscriptionStatusFailed,
+	// 	})
+	// 	if err != nil {
+	// 		c.logger.Error(ctx, "unable to Update Mandate Status to Failed", zap.Error(err))
+	// 		return errupdate
+	// 	}
+	// 	return err
+	// }
+	// TODO: if imediate response fails update mandate and user subscription payment method status to failed
+	// TODO: if successful update mandate and user subscription payment method status to processing
 	return true, nil
 }

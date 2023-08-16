@@ -3,8 +3,9 @@ package persistencedb
 import (
 	"paymentgateway/internal/constant/model/db"
 
-	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/jackc/pgx/v4/pgxpool"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
 
 type PersistenceDB struct {

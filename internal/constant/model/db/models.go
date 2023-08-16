@@ -511,6 +511,16 @@ type User struct {
 	DeletedAt sql.NullTime
 }
 
+type UserMandate struct {
+	ID              uuid.UUID
+	PaymentMethodID uuid.UUID
+	PayerRefID      uuid.UUID
+	Status          SubscriptionStatus
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	DeletedAt       sql.NullTime
+}
+
 type UserSubscription struct {
 	ID                       uuid.UUID
 	CustomerID               uuid.UUID

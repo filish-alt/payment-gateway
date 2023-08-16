@@ -2,6 +2,7 @@ package usersubsctription
 
 import (
 	"context"
+
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
@@ -9,11 +10,12 @@ import (
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
 
+	"go.uber.org/zap"
+
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 
 	"github.com/google/uuid"
-	"go.uber.org/zap"
 )
 
 type userSubscriptionPersistance struct {
