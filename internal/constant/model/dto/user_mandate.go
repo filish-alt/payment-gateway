@@ -17,13 +17,13 @@ type CreateUserMandateRow struct {
 	UpdatedAt       time.Time
 }
 type UpdateUserMandateStatusParams struct {
-	Status          SubscriptionStatus
-	PaymentMethodID uuid.UUID
+	Status SubscriptionStatus
+	ID     uuid.UUID
 }
 
 func (c UpdateUserMandateStatusParams) Validate() error {
 	return validation.ValidateStruct(&c,
-		validation.Field(&c.PaymentMethodID, validation.Required.Error("paymentMethodID is required"),
+		validation.Field(&c.ID, validation.Required.Error("mandateID is required"),
 			is.UUID.Error("Should be valid UUID")),
 		validation.Field(&c.Status, validation.Required.Error("Status is required")),
 	)

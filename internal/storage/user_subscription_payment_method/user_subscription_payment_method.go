@@ -53,8 +53,8 @@ func (u *userSubscriptionpaymentMethodPersistance) UpdateUserSubscriptionPayment
 	*dto.UserSubscriptionPaymentMethod, error) {
 	userPaymentMethod, err := u.persistenceQueries.UpdateUserSubscriptionMethods(ctx,
 		db.UpdateUserSubscriptionMethodsParams{
-			Status:          db.SubscriptionStatus(req.Status),
-			PaymentMethodID: req.PaymentMethodID,
+			Status: db.SubscriptionStatus(req.Status),
+			ID:     req.ID,
 		})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create user mandate")

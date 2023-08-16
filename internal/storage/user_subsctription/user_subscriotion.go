@@ -135,20 +135,17 @@ func (s *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context
 
 	updatedUserSubscription, err := s.persistenceQueries.UpdateUserSubscription(ctx,
 		db.UpdateUserSubscriptionParams{
+			ID:       param.ID,
 			LastPaid: sql.TimeOrNull(&param.LastPaid),
 			Status: db.NullSubscriptionStatus{
 				SubscriptionStatus: db.SubscriptionStatus(param.Status), Valid: param.Status != ""},
 			NextPaymentExpected: sql.TimeOrNull(&param.NextPaymentExpected),
 			TotalCyclesPaid:     sql.Int64OrNull(param.TotalCyclesPaid),
 			Remark:              sql.StringOrNull(param.Remark),
-			ProcessorInitiated: db.NullStatusBool{
-				StatusBool: db.StatusBool(param.Status), Valid: param.Status != ""},
-			TrialStart:         sql.TimeOrNull(&param.TrialStart),
-			TrialEnd:           sql.TimeOrNull(&param.TrialEnd),
-			CurrentPeriodStart: sql.TimeOrNull(&param.CurrentPeriodStart),
-			CurrentPeriodEnd:   sql.TimeOrNull(&param.CurrentPeriodEnd),
-			RequirePaymentInitiation: db.NullStatusBool{
-				StatusBool: db.StatusBool(param.RequirePaymentInitiation), Valid: param.RequirePaymentInitiation != ""},
+			TrialStart:          sql.TimeOrNull(&param.TrialStart),
+			TrialEnd:            sql.TimeOrNull(&param.TrialEnd),
+			CurrentPeriodStart:  sql.TimeOrNull(&param.CurrentPeriodStart),
+			CurrentPeriodEnd:    sql.TimeOrNull(&param.CurrentPeriodEnd),
 		})
 	if err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update user subscription")

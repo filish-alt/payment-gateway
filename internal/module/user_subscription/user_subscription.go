@@ -3,9 +3,13 @@ package usersubscription
 import (
 	"context"
 	"fmt"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"strconv"
+	"time"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -134,62 +138,89 @@ func (s *userSubscription) telebirrCheckout(
 		s.logger.Info(ctx, "Checkout request Data is invalid", zap.Error(err))
 		return false, err
 	}
+	//TODO: update UserSubscription status to processing
+	_, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+		ID:                       usersubscription.ID,
+		Status:                   dto.SubscriptionStatusProcessing,
+		RequirePaymentInitiation: dto.StatusBoolYes,
+	})
+	if err != nil {
+		return nil, err
+	}
 	// ToDo: Create UserSubscription payment method
-	userPaymentMethod, err := s.userSubscriptionPaymentMethodPersistance.CreateUserSubscriptionPaymentMethod(ctx,
-		dto.CreateUserSubscriptionMethodsParams{
-			UserSubscriptionID: usersubscription.ID,
-			PaymentMethodID:    req.PaymentMethod,
-		})
+	userSubscriptionPaymentMethod, err := s.userSubscriptionPaymentMethodPersistance.
+		CreateUserSubscriptionPaymentMethod(ctx,
+			dto.CreateUserSubscriptionMethodsParams{
+				UserSubscriptionID: usersubscription.ID,
+				PaymentMethodID:    req.PaymentMethod,
+			})
 	if err != nil {
 		return nil, err
 	}
 	// TODO: Create mandate
-	mandate, err := s.mandatePersistance.CreateUserMandate(ctx, req.PaymentMethod)
+	mandate, err := s.mandatePersistance.CreateUserMandate(ctx, userSubscriptionPaymentMethod.ID)
 	if err != nil {
 		return nil, err
 	}
-	// TODO: Send CreateMandate Request
-	// timestamp := constant.DateString(time.Now())
-	// cm, err := s.telebirrClient.CreateDDM(ctx, telebirr.CreateDDMRequest{
-	// 	ID:                   mandate.ID,
-	// 	TimeStamp:            timestamp,
-	// 	ReceiverParty:        cus.PhoneNumber,
-	// 	PayerReferenceNumber: mandate.PayerRefID.String(),
-	// 	FirstPaymentDate:     timestamp[:8],
-	// 	Frequency:            string(pr.Frequency),
-	// 	ExpiredDate:          constant.DateString(time.Now().AddDate(20, 0, 0))[:8],
-	// })
-	// if err != nil {
-	// 	err = errors.ErrTelebirrError.Wrap(err, "telebirr failed to create customer mandate")
-	// 	c.logger.Error(ctx, "telebirr failed to create customer mandate", zap.Error(err))
-	// 	return err
-	// }
-	// /*
-	//    *********************************************************************************************************************************************************************
-	//    check create mandate Statuses
-	//    ****************************************************************************************************************************************************************
-	// */
-	// statusCode, err := strconv.Atoi(cm.Body.ResponseCode)
-	// if err != nil {
-	// 	err = errors.ErrParsingError.Wrap(err, "Status code parsing error")
-	// 	c.logger.Error(ctx, "Status code parsing error", zap.Error(err))
-	// 	return err
-	// }
+	//TODO: Send CreateMandate Request
+	timestamp := constant.DateString(time.Now())
+	cm, err := s.telebirrPlatform.CreateDDM(ctx, telebirr.CreateDDMRequest{
+		ID:                   mandate.ID,
+		TimeStamp:            timestamp,
+		ReceiverParty:        usersubscription.Customer.PhoneNumber,
+		PayerReferenceNumber: mandate.PayerRefID.String(),
+		FirstPaymentDate:     timestamp[:8],
+		Frequency:            string(usersubscription.Subscription.Frequency),
+		ExpiredDate:          constant.DateString(time.Now().AddDate(20, 0, 0))[:8],
+	})
+	if err != nil {
+		err = errors.ErrTelebirrConn.Wrap(err, "telebirr failed to create customer mandate")
+		s.logger.Error(ctx, "telebirr failed to create customer mandate", zap.Error(err))
+		return false, err
+	}
+	/*
+	   ***************************************************
+	   check create mandate Statuses
+	   ******************************************************
+	*/
+	statusCode, err := strconv.Atoi(cm.Body.ResponseCode)
+	if err != nil {
+		err = errors.ErrParsingError.Wrap(err, "Status code parsing error")
+		s.logger.Error(ctx, "Status code parsing error", zap.Error(err))
+		return false, err
+	}
 
-	// if statusCode != 0 {
-	// 	err := errors.ErrTelebirrError.Wrap(err, "Unable to create mandate")
-	// 	c.logger.Error(ctx, fmt.Sprintf("response error when creating ddm: description %s", cm.Body.ResponseDesc))
-	// 	_, errupdate := c.mandate.UpdateMandateStatus(ctx, dto.UpdateMandateStatusParams{
-	// 		ID:     mandate.ID,
-	// 		Status: dto.SubscriptionStatusFailed,
-	// 	})
-	// 	if err != nil {
-	// 		c.logger.Error(ctx, "unable to Update Mandate Status to Failed", zap.Error(err))
-	// 		return errupdate
-	// 	}
-	// 	return err
-	// }
-	// TODO: if imediate response fails update mandate and user subscription payment method status to failed
-	// TODO: if successful update mandate and user subscription payment method status to processing
-	return true, nil
+	if statusCode != 0 {
+		err := errors.ErrTelebirrConn.Wrap(err, "Unable to create mandate")
+		s.logger.Error(ctx, fmt.Sprintf("response error when creating ddm: description %s", cm.Body.ResponseDesc))
+
+		_, errupdate := s.mandatePersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
+			ID:     mandate.ID,
+			Status: dto.SubscriptionStatusFAILED,
+		})
+		if err != nil {
+			s.logger.Error(ctx, "unable to Update Mandate Status to Failed", zap.Error(err))
+			return false, errupdate
+		}
+		_, errupdate = s.userSubscriptionPaymentMethodPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+			dto.UpdateUserSubscriptionMethodsParams{
+				ID:     userSubscriptionPaymentMethod.ID,
+				Status: dto.SubscriptionStatusFAILED,
+			})
+		if err != nil {
+			s.logger.Error(ctx, "unable to Update user subscription payment method Status to Failed", zap.Error(err))
+			return false, errupdate
+		}
+		_, errnew := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+			ID:     usersubscription.ID,
+			Status: dto.SubscriptionStatusFAILED,
+		})
+		if errnew != nil {
+			return nil, errnew
+		}
+		return false, err
+	}
+	//TODO: if imediate response fails update mandate and user subscription payment method status to failed
+	//TODO: if successful update mandate and user subscription payment method status to processing
+	return cm.Body, nil
 }

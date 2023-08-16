@@ -263,100 +263,64 @@ func (q *Queries) GetUserSubscriptionByID(ctx context.Context, id uuid.UUID) (Ge
 }
 
 const updateUserSubscription = `-- name: UpdateUserSubscription :one
-WITH customer_data AS (
-    SELECT
-    customers.id AS customer_id,
-    customers.full_name AS customer_full_name,
-    customers.merchant_id AS merchant_id,
-    customers.phone_number AS customer_phone,
-    customers.email AS customer_email,
-    customers.status AS customer_status,
-    customers.created_at AS customer_created_at,
-    customers.updated_at AS customer_updated_at
-  FROM customers
-  JOIN user_subscriptions AS us ON customers.id = us.customer_id
-),
-price_data AS (
-  SELECT
-    prices.id AS price_id,
-    prices.name AS price_name,
-    prices.currency_id AS price_currency_id,
-    prices.amount AS price_amount,
-    prices.expiration AS price_expiration,
-    prices.status AS price_status,
-    prices.frequency AS price_frequency,
-    prices.recurring_cycle AS price_recurring_cycle,
-    prices.product_id AS price_product_id,
-    prices.description AS price_description,
-    prices.created_at AS price_created_at,
-    prices.updated_at AS price_updated_at
-  FROM prices
-  JOIN user_subscriptions AS us ON prices.id = us.price_id
-)
-
 UPDATE "user_subscriptions"
 SET
-"last_paid" = COALESCE($2, us.last_paid),
-"status" = COALESCE($3, us.status),
-"next_payment_expected" = COALESCE($4, us.next_payment_expected),
-"total_cycles_paid" = COALESCE($5, us.total_cycles_paid),
-"remark" = COALESCE($6, us.remark),
-"processor_initiated" = COALESCE($7, us.processor_initiated),
-"trial_start" = COALESCE($8, us.trial_start),
-"cancelled_at" = COALESCE($9, us.cancelled_at),
-"trial_end" = COALESCE($10, us.trial_end),
-"current_period_start" = COALESCE($11, us.current_period_start),
-"current_period_end" = COALESCE($12, us.current_period_end),
-"require_payment_initiation" = COALESCE($13, us.require_payment_initiation),
+"last_paid" = COALESCE($2, last_paid),
+"status" = COALESCE($3, status),
+"next_payment_expected" = COALESCE($4, next_payment_expected),
+"total_cycles_paid" = COALESCE($5, total_cycles_paid),
+"remark" = COALESCE($6, remark),
+"trial_start" = COALESCE($7, trial_start),
+"cancelled_at" = COALESCE($8, cancelled_at),
+"trial_end" = COALESCE($9, trial_end),
+"current_period_start" = COALESCE($10, current_period_start),
+"current_period_end" = COALESCE($11, current_period_end),
 "updated_at"=now()
-WHERE us.id = $1
-RETURNING id, last_paid,
+WHERE id = $1
+RETURNING 
+id, 
+last_paid,
 status,
 next_payment_expected,
 total_cycles_paid,
 remark,
-processor_initiated,
 trial_start,
 trial_end,
 current_period_start,
 current_period_end,
 cancelled_at,
-require_payment_initiation,
-updated_at,created_at
+updated_at,
+created_at
 `
 
 type UpdateUserSubscriptionParams struct {
-	ID                       uuid.UUID
-	LastPaid                 sql.NullTime
-	Status                   NullSubscriptionStatus
-	NextPaymentExpected      sql.NullTime
-	TotalCyclesPaid          sql.NullInt64
-	Remark                   sql.NullString
-	ProcessorInitiated       NullStatusBool
-	TrialStart               sql.NullTime
-	CancelledAt              sql.NullTime
-	TrialEnd                 sql.NullTime
-	CurrentPeriodStart       sql.NullTime
-	CurrentPeriodEnd         sql.NullTime
-	RequirePaymentInitiation NullStatusBool
+	ID                  uuid.UUID
+	LastPaid            sql.NullTime
+	Status              NullSubscriptionStatus
+	NextPaymentExpected sql.NullTime
+	TotalCyclesPaid     sql.NullInt64
+	Remark              sql.NullString
+	TrialStart          sql.NullTime
+	CancelledAt         sql.NullTime
+	TrialEnd            sql.NullTime
+	CurrentPeriodStart  sql.NullTime
+	CurrentPeriodEnd    sql.NullTime
 }
 
 type UpdateUserSubscriptionRow struct {
-	ID                       uuid.UUID
-	LastPaid                 sql.NullTime
-	Status                   SubscriptionStatus
-	NextPaymentExpected      sql.NullTime
-	TotalCyclesPaid          sql.NullInt64
-	Remark                   sql.NullString
-	ProcessorInitiated       NullStatusBool
-	TrialStart               sql.NullTime
-	TrialEnd                 sql.NullTime
-	CurrentPeriodStart       sql.NullTime
-	CurrentPeriodEnd         sql.NullTime
-	CancelledAt              sql.NullTime
-	RequirePaymentInitiation NullStatusBool
-	UpdatedAt                time.Time
-	CreatedAt                time.Time
+	ID                  uuid.UUID
+	LastPaid            sql.NullTime
+	Status              SubscriptionStatus
+	NextPaymentExpected sql.NullTime
+	TotalCyclesPaid     sql.NullInt64
+	Remark              sql.NullString
+	TrialStart          sql.NullTime
+	TrialEnd            sql.NullTime
+	CurrentPeriodStart  sql.NullTime
+	CurrentPeriodEnd    sql.NullTime
+	CancelledAt         sql.NullTime
+	UpdatedAt           time.Time
+	CreatedAt           time.Time
 }
 
 func (q *Queries) UpdateUserSubscription(ctx context.Context, arg UpdateUserSubscriptionParams) (UpdateUserSubscriptionRow, error) {
@@ -367,13 +331,11 @@ func (q *Queries) UpdateUserSubscription(ctx context.Context, arg UpdateUserSubs
 		arg.NextPaymentExpected,
 		arg.TotalCyclesPaid,
 		arg.Remark,
-		arg.ProcessorInitiated,
 		arg.TrialStart,
 		arg.CancelledAt,
 		arg.TrialEnd,
 		arg.CurrentPeriodStart,
 		arg.CurrentPeriodEnd,
-		arg.RequirePaymentInitiation,
 	)
 	var i UpdateUserSubscriptionRow
 	err := row.Scan(
@@ -383,13 +345,11 @@ func (q *Queries) UpdateUserSubscription(ctx context.Context, arg UpdateUserSubs
 		&i.NextPaymentExpected,
 		&i.TotalCyclesPaid,
 		&i.Remark,
-		&i.ProcessorInitiated,
 		&i.TrialStart,
 		&i.TrialEnd,
 		&i.CurrentPeriodStart,
 		&i.CurrentPeriodEnd,
 		&i.CancelledAt,
-		&i.RequirePaymentInitiation,
 		&i.UpdatedAt,
 		&i.CreatedAt,
 	)

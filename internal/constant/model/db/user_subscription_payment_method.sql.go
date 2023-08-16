@@ -49,13 +49,13 @@ func (q *Queries) CreateUserSubscriptionMethods(ctx context.Context, arg CreateU
 const updateUserSubscriptionMethods = `-- name: UpdateUserSubscriptionMethods :one
 UPDATE "user_subscription_payment_methods"
 SET "status" = $1
-WHERE "payment_method_id" = $2 AND "deleted_at" IS NULL 
+WHERE "id" = $2 AND "deleted_at" IS NULL 
 RETURNING "id","user_subscription_id","payment_method_id","status","created_at","updated_at"
 `
 
 type UpdateUserSubscriptionMethodsParams struct {
-	Status          SubscriptionStatus
-	PaymentMethodID uuid.UUID
+	Status SubscriptionStatus
+	ID     uuid.UUID
 }
 
 type UpdateUserSubscriptionMethodsRow struct {
@@ -69,7 +69,7 @@ type UpdateUserSubscriptionMethodsRow struct {
 
 // This query updates the status of a subscription payment method in the "user_subscription_payment_methods" table.
 func (q *Queries) UpdateUserSubscriptionMethods(ctx context.Context, arg UpdateUserSubscriptionMethodsParams) (UpdateUserSubscriptionMethodsRow, error) {
-	row := q.db.QueryRow(ctx, updateUserSubscriptionMethods, arg.Status, arg.PaymentMethodID)
+	row := q.db.QueryRow(ctx, updateUserSubscriptionMethods, arg.Status, arg.ID)
 	var i UpdateUserSubscriptionMethodsRow
 	err := row.Scan(
 		&i.ID,

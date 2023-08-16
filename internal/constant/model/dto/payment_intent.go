@@ -1,9 +1,11 @@
 package dto
 
 import (
+	"database/sql"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgtype"
 
 	"github.com/shopspring/decimal"
 )
@@ -28,4 +30,22 @@ type PaymentIntent struct {
 	SplitBill           StatusBool      `json:"split_bill,omitempty"`
 	CreatedAt           time.Time       `json:"created_at,omitempty"`
 	UpdatedAt           time.Time       `json:"updated_at,omitempty"`
+}
+
+type CreatePaymentIntentParams struct {
+	ThirdPartyPaymentID string
+	UserSubscriptionID  uuid.UUID
+	PaymentType         string
+	Amount              decimal.Decimal
+	StatusCode          string
+	ReasonFailed        string
+	CurrencyID          uuid.UUID
+	CallbackUrl         string
+	ReturnUrl           string
+	BranchID            uuid.UUID
+	Description         sql.NullString
+	Extra               pgtype.JSON
+	CustomerPhone       string
+	SplitBill           StatusBool
+	BillRefNo           string
 }

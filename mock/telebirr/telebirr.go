@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"paymentgateway/internal/constant/errors"
-	bankintegration "paymentgateway/internal/constant/model/dto/bankIntegration"
+	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/platform"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -18,13 +18,13 @@ import (
 
 type TeleBirr struct {
 	httpClient    platform.HTTPClient
-	paymentConfig bankintegration.TelebirrConfig
+	paymentConfig telebirr.TelebirrConfig
 	log           logit.Logger
 }
 
 func InitTelebirrTest(
 	httpClient platform.HTTPClient,
-	paymentConfig bankintegration.TelebirrConfig,
+	paymentConfig telebirr.TelebirrConfig,
 	log logit.Logger) platform.Telebirr {
 	return &TeleBirr{
 		httpClient:    httpClient,
@@ -33,21 +33,21 @@ func InitTelebirrTest(
 	}
 }
 
-func (t *TeleBirr) CreateDDM(ctx context.Context, createReq bankintegration.CreateDDMRequest) (
-	*bankintegration.CreateDDMResponse, error) {
+func (t *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRequest) (
+	*telebirr.CreateDDMResponse, error) {
 	if err := createReq.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
 		t.log.Error(ctx, "All fields are required", zap.Error(err))
 		return nil, err
 	}
-	createDDMRes := &bankintegration.DDMCreateResponse{
-		Body: &bankintegration.CreateDDM{
-			Response: &bankintegration.CreateDDMResponse{
+	createDDMRes := &telebirr.DDMCreateResponse{
+		Body: &telebirr.CreateDDM{
+			Response: &telebirr.CreateDDMResponse{
 				Text:   "Create",
 				Api:    "telebirr",
 				Res:    "",
-				Header: &bankintegration.DDMResponseHeader{},
-				Body: &bankintegration.DDMResponseBody{
+				Header: &telebirr.DDMResponseHeader{},
+				Body: &telebirr.DDMResponseBody{
 					Text:          "",
 					ResponseCode:  "0",
 					ResponseDesc:  "Successfully Created mandate",
@@ -60,21 +60,21 @@ func (t *TeleBirr) CreateDDM(ctx context.Context, createReq bankintegration.Crea
 	return createDDMRes.Body.Response, nil
 }
 
-func (t *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans bankintegration.DDMInitTransDDMRequest) (
-	*bankintegration.InitTransactionResponse, error) {
+func (t *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans telebirr.DDMInitTransDDMRequest) (
+	*telebirr.InitTransactionResponse, error) {
 	if err := initTrans.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
 		t.log.Error(ctx, "All fields are required", zap.Error(err))
 		return nil, err
 	}
-	InitDDMRes := &bankintegration.DDMInitTransactionResponse{
-		Body: &bankintegration.InitTransaction{
-			Response: &bankintegration.InitTransactionResponse{
+	InitDDMRes := &telebirr.DDMInitTransactionResponse{
+		Body: &telebirr.InitTransaction{
+			Response: &telebirr.InitTransactionResponse{
 				Text:   "Init transaction",
 				Api:    "telebirr",
 				Res:    "",
-				Header: &bankintegration.DDMResponseHeader{},
-				Body: &bankintegration.DDMResponseBody{
+				Header: &telebirr.DDMResponseHeader{},
+				Body: &telebirr.DDMResponseBody{
 					Text:          "",
 					ResponseCode:  "0",
 					ResponseDesc:  "Successfully Complet payment",
@@ -86,21 +86,21 @@ func (t *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans bankintegr
 	return InitDDMRes.Body.Response, nil
 }
 
-func (t *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq bankintegration.CancelDDMRequest) (
-	*bankintegration.CancelResponse, error) {
+func (t *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq telebirr.CancelDDMRequest) (
+	*telebirr.CancelResponse, error) {
 	if err := cancelReq.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
 		t.log.Error(ctx, "All fields are required", zap.Error(err))
 		return nil, err
 	}
-	res := &bankintegration.DDMCancelResponse{
-		Body: &bankintegration.DDMCancelBody{
-			Response: &bankintegration.CancelResponse{
+	res := &telebirr.DDMCancelResponse{
+		Body: &telebirr.DDMCancelBody{
+			Response: &telebirr.CancelResponse{
 				Text:   "cancel Subscription",
 				Api:    "telebirr",
 				Res:    "",
-				Header: &bankintegration.DDMResponseHeader{},
-				Body: &bankintegration.DDMResponseBody{
+				Header: &telebirr.DDMResponseHeader{},
+				Body: &telebirr.DDMResponseBody{
 					Text:          "",
 					ResponseCode:  "0",
 					ResponseDesc:  "Successfully Cancel Subscription",
@@ -113,21 +113,20 @@ func (t *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq bankinte
 	return res.Body.Response, nil
 }
 
-func (t *TeleBirr) QueryDDMSubscription(ctx context.Context, query bankintegration.QueryDDMRequest) (
-	*bankintegration.QueryResponse, error) {
+func (t *TeleBirr) QueryDDMSubscription(ctx context.Context, query telebirr.QueryDDMRequest) (*telebirr.QueryResponse, error) {
 	if err := query.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
 		t.log.Error(ctx, "All fields are required", zap.Error(err))
 		return nil, err
 	}
-	res := &bankintegration.DDMQueryResponse{
-		Body: &bankintegration.DDMQuery{
-			Response: &bankintegration.QueryResponse{
+	res := &telebirr.DDMQueryResponse{
+		Body: &telebirr.DDMQuery{
+			Response: &telebirr.QueryResponse{
 				Text:   "",
 				Api:    "telebirr",
 				Res:    "",
-				Header: &bankintegration.DDMResponseHeader{},
-				Body: &bankintegration.DDMResponseBody{
+				Header: &telebirr.DDMResponseHeader{},
+				Body: &telebirr.DDMResponseBody{
 					Text:          "",
 					ResponseCode:  "0",
 					ResponseDesc:  "Successfully Complete payment",
@@ -140,16 +139,16 @@ func (t *TeleBirr) QueryDDMSubscription(ctx context.Context, query bankintegrati
 }
 
 func (t *TeleBirr) CreateMandateCallBackConfirmation(ctx context.Context, mandateID string) {
-	createDDMRes := &bankintegration.DDMCreateResponse{
-		Body: &bankintegration.CreateDDM{
-			Result: &bankintegration.CreateDDMResult{
+	createDDMRes := &telebirr.DDMCreateResponse{
+		Body: &telebirr.CreateDDM{
+			Result: &telebirr.CreateDDMResult{
 				Text: "Create",
 				Api:  "telebirr",
 				Res:  "",
-				Header: &bankintegration.DDMResponseHeader{
+				Header: &telebirr.DDMResponseHeader{
 					OriginatorConversationID: mandateID,
 				},
-				Body: &bankintegration.CreateDDMResultBody{
+				Body: &telebirr.CreateDDMResultBody{
 					Text:       "Success",
 					ResultType: "telebirr.DDMResult",
 					ResultCode: "0",
@@ -172,16 +171,16 @@ func (t *TeleBirr) CreateMandateCallBackConfirmation(ctx context.Context, mandat
 }
 
 func (t *TeleBirr) InitTransCallBackConfirmation(ctx context.Context, paymentIntentID string) {
-	InitDDMRes := &bankintegration.DDMInitTransactionResponse{
-		Body: &bankintegration.InitTransaction{
-			Result: &bankintegration.InitTransactionResult{
+	InitDDMRes := &telebirr.DDMInitTransactionResponse{
+		Body: &telebirr.InitTransaction{
+			Result: &telebirr.InitTransactionResult{
 				Text: "Create",
 				Api:  "telebirr",
 				Res:  "",
-				Header: &bankintegration.DDMResponseHeader{
+				Header: &telebirr.DDMResponseHeader{
 					OriginatorConversationID: paymentIntentID,
 				},
-				Body: &bankintegration.InitTransactionResultBody{
+				Body: &telebirr.InitTransactionResultBody{
 					Text:       "Success",
 					ResultType: "telebirr.DDMResult",
 					ResultCode: "0",

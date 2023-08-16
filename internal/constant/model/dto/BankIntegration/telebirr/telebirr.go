@@ -1,4 +1,4 @@
-package bankintegration
+package telebirr
 
 import (
 	"encoding/xml"

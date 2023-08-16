@@ -16,7 +16,6 @@ const createUserMandate = `-- name: CreateUserMandate :one
 WITH ins AS (
   INSERT INTO "user_mandate" ("payment_method_id", "status")
   VALUES ($1, 'PENDING')
-  ON CONFLICT ("payment_method_id", "status") WHERE "status" = 'Active' DO NOTHING
   RETURNING "id","payment_method_id","payer_ref_id","status","created_at","updated_at"
 )
 SELECT id, payment_method_id, payer_ref_id, status, created_at, updated_at FROM ins
@@ -48,13 +47,13 @@ func (q *Queries) CreateUserMandate(ctx context.Context, paymentMethodID uuid.UU
 const updateUserMandateStatus = `-- name: UpdateUserMandateStatus :one
 UPDATE "user_mandate"
 SET "status" = $1
-WHERE "payment_method_id" = $2 AND "deleted_at" IS NULL 
+WHERE "id" = $2 AND "deleted_at" IS NULL 
 RETURNING "id","payment_method_id","payer_ref_id","status","created_at","updated_at"
 `
 
 type UpdateUserMandateStatusParams struct {
-	Status          SubscriptionStatus
-	PaymentMethodID uuid.UUID
+	Status SubscriptionStatus
+	ID     uuid.UUID
 }
 
 type UpdateUserMandateStatusRow struct {
@@ -67,7 +66,7 @@ type UpdateUserMandateStatusRow struct {
 }
 
 func (q *Queries) UpdateUserMandateStatus(ctx context.Context, arg UpdateUserMandateStatusParams) (UpdateUserMandateStatusRow, error) {
-	row := q.db.QueryRow(ctx, updateUserMandateStatus, arg.Status, arg.PaymentMethodID)
+	row := q.db.QueryRow(ctx, updateUserMandateStatus, arg.Status, arg.ID)
 	var i UpdateUserMandateStatusRow
 	err := row.Scan(
 		&i.ID,

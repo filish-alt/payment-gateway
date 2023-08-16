@@ -7,5 +7,5 @@ VALUES ($1, $2) RETURNING "id","user_subscription_id","payment_method_id","statu
 -- This query updates the status of a subscription payment method in the "user_subscription_payment_methods" table.
 UPDATE "user_subscription_payment_methods"
 SET "status" = $1
-WHERE "payment_method_id" = $2 AND "deleted_at" IS NULL 
+WHERE "id" = $2 AND "deleted_at" IS NULL 
 RETURNING "id","user_subscription_id","payment_method_id","status","created_at","updated_at";

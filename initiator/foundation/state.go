@@ -6,7 +6,7 @@ import (
 	"log"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
-	bankintegration "paymentgateway/internal/constant/model/dto/bankIntegration"
+	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/state"
 
 	"github.com/spf13/viper"
@@ -18,7 +18,7 @@ import (
 type State struct {
 	AuthDomains    state.AuthDomains
 	Mpesa          state.MPesaConfig
-	TelebirrConfig bankintegration.TelebirrConfig
+	TelebirrConfig telebirr.TelebirrConfig
 	HTTPConfig     state.HTTPTransport
 	EnatbankConfig state.EnatBankConfig
 }
@@ -69,28 +69,28 @@ func InitState(logger logit.Logger) State {
 		logger.Fatal(context.Background(), "missing configs", zap.Error(err))
 	}
 
-	telebirrconfig := bankintegration.TelebirrConfig{
-		Caller: bankintegration.Caller{
+	telebirrconfig := telebirr.TelebirrConfig{
+		Caller: telebirr.Caller{
 			CallerType:   viper.GetInt("payments.telebirr.ddm.caller.caller_type"),
 			ThirdPartyID: viper.GetString("payments.telebirr.ddm.caller.third_party_id"),
 			Password:     viper.GetString("payments.telebirr.ddm.caller.password"),
 		},
-		SPInitiator: bankintegration.SPInitiator{
+		SPInitiator: telebirr.SPInitiator{
 			IdentifierType:    viper.GetInt("payments.telebirr.ddm.sp_initiator.identifier_type"),
 			Identifier:        viper.GetString("payments.telebirr.ddm.sp_initiator.identifier"),
 			SecurityCredentia: viper.GetString("payments.telebirr.ddm.sp_initiator.security_credential"), // Corrected field name
 		},
-		OpInitiator: bankintegration.OpInitiator{
+		OpInitiator: telebirr.OpInitiator{
 			IdentifierType:    viper.GetInt("payments.telebirr.ddm.op_initiator.identifier_type"),
 			Identifier:        viper.GetString("payments.telebirr.ddm.op_initiator.identifier"),
 			SecurityCredentia: viper.GetString("payments.telebirr.ddm.op_initiator.security_credential"), // Corrected field name
 			ShortCode:         viper.GetString("payments.telebirr.ddm.op_initiator.short_code"),          // Added line
 		},
-		Payee: bankintegration.Payee{
+		Payee: telebirr.Payee{
 			IdentifierType:  viper.GetInt("payments.telebirr.ddm.create.payee.identifier_type"),
 			IdentifierValue: viper.GetString("payments.telebirr.ddm.create.payee.identifier_value"),
 		},
-		DDMUrl: bankintegration.DDMUrl{
+		DDMUrl: telebirr.DDMUrl{
 			DDMURL:             viper.GetString("payments.telebirr.ddm.url"),
 			DDMHost:            viper.GetString("payments.telebirr.ddm.host"),
 			CreateResultURL:    viper.GetString("payments.telebirr.ddm.create.result_url"),
@@ -100,7 +100,7 @@ func InitState(logger logit.Logger) State {
 		},
 	}
 
-	if err := bankintegration.ValidateTelebirrConfig(telebirrconfig); err != nil {
+	if err := telebirr.ValidateTelebirrConfig(telebirrconfig); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
 		log.Fatal(context.Background(), "All fields are required", zap.Error(err))
 		log.Fatal(context.Background(), fmt.Sprintf("Telebirr Config is mandatory: %v", err))

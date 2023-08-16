@@ -13,8 +13,8 @@ type CreateUserSubscriptionMethodsParams struct {
 	PaymentMethodID    uuid.UUID
 }
 type UpdateUserSubscriptionMethodsParams struct {
-	Status          SubscriptionStatus
-	PaymentMethodID uuid.UUID
+	Status SubscriptionStatus
+	ID     uuid.UUID
 }
 
 func (c CreateUserSubscriptionMethodsParams) Validate() error {
@@ -27,7 +27,7 @@ func (c CreateUserSubscriptionMethodsParams) Validate() error {
 }
 func (c UpdateUserSubscriptionMethodsParams) Validate() error {
 	return validation.ValidateStruct(&c,
-		validation.Field(&c.PaymentMethodID, validation.Required.Error("paymentMethodID is required"),
+		validation.Field(&c.ID, validation.Required.Error("paymentMethodID is required"),
 			is.UUID.Error("Should be valid UUID")),
 		validation.Field(&c.Status, validation.Required.Error("Status is required")),
 	)

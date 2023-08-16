@@ -49,8 +49,8 @@ func (p *mandatePersistance) CreateUserMandate(ctx context.Context, paymentMetho
 func (p *mandatePersistance) UpdateUserMandateStatus(ctx context.Context, req dto.UpdateUserMandateStatusParams) (
 	*dto.CreateUserMandateRow, error) {
 	mandate, err := p.persistenceQueries.UpdateUserMandateStatus(ctx, db.UpdateUserMandateStatusParams{
-		Status:          db.SubscriptionStatus(req.Status),
-		PaymentMethodID: req.PaymentMethodID,
+		Status: db.SubscriptionStatus(req.Status),
+		ID:     req.ID,
 	})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create user mandate")

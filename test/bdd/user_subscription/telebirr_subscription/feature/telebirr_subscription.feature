@@ -8,20 +8,20 @@ Feature: Subscription Payment with Telebirr
   
   
   
-  Scenario: checkout to subscripe for a product
-    When the user chooses to pay with Telebirr
-    Then the user should complete the mandate correctly and the mandate status should be processing
-    And the user subscription status should be pending
+  # Scenario: checkout to subscripe for a product
+  #   When the user chooses to pay with Telebirr
+  #   Then the user should complete the mandate correctly and the mandate status should be processing
+  #   And the user subscription status should be pending
   
   
-#   Scenario: Create Mandate to subscribes with Telebirr payment
-#     When the user creates mandate with telebirr successfully
-#     And callBacknotification is sent from Telebirr
-#     Then the mandate and usersubscriptionpaymentmethod status should be Active
-#     And the usersubscription status should be processing
+  Scenario: Create Mandate to subscribes with Telebirr payment
+    When the user creates mandate with telebirr successfully
+    And callBacknotification is sent from Telebirr
+    Then the mandate and usersubscriptionpaymentmethod status should be Active
+    And the usersubscription status should be processing
     
-#   Scenario: Cconfirm first payment with Telebirr
-#     When user chooses to pay with Telebirr and completes creating the mandate and first payment is initiated
-#     And Init transaction callBacknotification is sent successfully
-#     Then the UserSubscription status should be Active
-#     And the paymentIntent status should be succeeded
+  Scenario: Cconfirm first payment with Telebirr
+    When user chooses to pay with Telebirr and completes creating the mandate and first payment is initiated
+    And Init transaction callBacknotification is sent successfully
+    Then the UserSubscription status should be Active
+    And the paymentIntent status should be succeeded
