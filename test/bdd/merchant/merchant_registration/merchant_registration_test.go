@@ -72,11 +72,7 @@ func (m *merchantRegistrationTest) theUserSendsTheMerchantRegistrationRequest() 
 }
 
 func (m *merchantRegistrationTest) theSystemShouldCreateAMerchantWithTheProvidedInformation() error {
-	var err error
-	if err = m.apiTest.AssertStatusCode(http.StatusCreated); err != nil {
-		return err
-	}
-	return nil
+	return m.apiTest.AssertStatusCode(http.StatusCreated)
 }
 
 func (m *merchantRegistrationTest) theRegisteredMerchantInformationShouldBeTheSameAsTheGivenInformation() error {
