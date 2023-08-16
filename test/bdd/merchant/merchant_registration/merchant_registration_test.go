@@ -110,19 +110,7 @@ func (m *merchantRegistrationTest) theRegisteredMerchantInformationShouldBeTheSa
 }
 
 func (m *merchantRegistrationTest) theSystemShouldDisplayError(errMsg string) error {
-	err := m.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", errMsg)
-	err1 := m.apiTest.AssertStringValueOnPathInResponse("error.message", errMsg)
-	if err != nil && err1 != nil {
-		if err != nil {
-			return err
-		}
-		if err1 != nil {
-			return err
-		}
-
-	}
-
-	return nil
+	return m.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", errMsg)
 }
 func (m *merchantRegistrationTest) InitializeScenario(ctx *godog.ScenarioContext) {
 
