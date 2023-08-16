@@ -15,10 +15,10 @@ type LoginRequest struct {
 }
 
 type ValidateTransactionRequest struct {
-	OrderID               string  `json:"orderID"`
-	CustomerAccountNumber string  `json:"customerAccountNumber"`
-	OrderAmount           float64 `json:"orderAmount"`
-	CustomerPhoneNumber   string  `json:"customerPhoneNumber"`
+	OrderID               string  `json:"order_id"`
+	CustomerAccountNumber string  `json:"customer_account_number"`
+	OrderAmount           float64 `json:"order_amount"`
+	CustomerPhoneNumber   string  `json:"customer_phone_number"`
 	Token                 string  `json:"token"`
 }
 
@@ -30,10 +30,10 @@ type ValidateTransactionResponse struct {
 
 type MakeTransactionRequest struct {
 	OTP                   string  `json:"otp"`
-	OrderID               string  `json:"orderID"`
-	CustomerAccountNumber string  `json:"customerAccountNumber"`
-	OrderAmount           float64 `json:"orderAmount"`
-	CustomerPhoneNumber   string  `json:"customerPhoneNumber"`
+	OrderID               string  `json:"order_id"`
+	CustomerAccountNumber string  `json:"customer_account_number"`
+	OrderAmount           float64 `json:"order_amount"`
+	CustomerPhoneNumber   string  `json:"customer_phone_number"`
 	Token                 string  `json:"token"`
 }
 
@@ -45,39 +45,39 @@ type MakeTransactionResponse struct {
 }
 
 type MakeTransactionResponseData struct {
-	CustomerAccountNumber string `json:"customerAccountNumber"`
-	OrderID               string `json:"orderID"`
-	TransactionID         string `json:"transactionID"`
-	TransactionDate       string `json:"transactionDate "`
-	TransactionAmount     int    `json:"transactionAmount"`
+	CustomerAccountNumber string `json:"customer_account_number"`
+	OrderID               string `json:"order_id"`
+	TransactionID         string `json:"transaction_id"`
+	TransactionDate       string `json:"transaction_date"`
+	TransactionAmount     int    `json:"transaction_amount"`
 }
 
 type QueryBillRequest struct {
-	CustomerID string `json:"customerId"`
+	CustomerID string `json:"customer_id"`
 }
 
 type QueryBillResponse struct {
 	ResponseCode int    `json:"response_code"`
 	Status       string `json:"status"`
-	CustomerID   string `json:"customerId,omitempty"`
+	CustomerID   string `json:"customer_id,omitempty"`
 	Name         string `json:"name,omitempty"`
 	Phone        string `json:"phone,omitempty"`
 	Message      string `json:"message,omitempty"`
 }
 
 type PayBillRequest struct {
-	CustomerID     string          `json:"customerId"`
+	CustomerID     string          `json:"customer_id"`
 	Amount         decimal.Decimal `json:"amount"`
-	DepositorName  string          `json:"depositorName"`
-	DepositorPhone string          `json:"depositorPhone"`
-	TransactionID  string          `json:"transactionID"`
-	PaymentChannel string          `json:"paymentChannel"`
+	DepositorName  string          `json:"depositor_name"`
+	DepositorPhone string          `json:"depositor_phone"`
+	TransactionID  string          `json:"transaction_id"`
+	PaymentChannel string          `json:"payment_channel"`
 }
 
 type PayBillResponse struct {
 	ResponseCode  int    `json:"response_code"`
 	Status        string `json:"status"`
 	Message       string `json:"message"`
-	PaymentStatus string `json:"paymentStatus"`
-	CustomerID    string `json:"customerId"`
+	PaymentStatus string `json:"payment_status"`
+	CustomerID    string `json:"customer_id"`
 }

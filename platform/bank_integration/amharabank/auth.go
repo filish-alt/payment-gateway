@@ -85,9 +85,7 @@ func (a *amharaBank) CheckToken(ctx context.Context) bool {
 	}
 
 	expT := int64(time.Since(tr.Time).Minutes())
-	if expT >= 5 {
-		return false
-	}
 
-	return true
+	return expT < 5
+
 }

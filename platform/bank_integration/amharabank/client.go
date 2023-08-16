@@ -6,23 +6,25 @@ import (
 	amharabank "paymentgateway/internal/constant/model/dto/bank_models/amhara_bank"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform"
-	"paymentgateway/platform/logger"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
 
 type amharaBank struct {
 	config     state.AmharaBankConfig
-	log        logger.Logger
-	httpClient platform.HttpClient
+	log        logit.Logger
+	httpClient platform.HTTPClient
 	token      string
 }
 
 type AmharaBank interface {
 	Authenticate(context.Context) error
 	ValidateTransaction(context.Context, dto.PaymentIntent, dto.CustomerPayment) error
-	MakeTransaction(context.Context, dto.PaymentIntent, dto.CustomerPayment, dto.CustomerConsent) (*amharabank.MakeTransactionResponseData, error)
+	MakeTransaction(context.Context, dto.PaymentIntent,
+		dto.CustomerPayment, dto.CustomerConsent) (*amharabank.MakeTransactionResponseData, error)
 }
 
-func Init(httpClient platform.HttpClient, log logger.Logger,
+func Init(httpClient platform.HTTPClient, log logit.Logger,
 	config state.AmharaBankConfig) AmharaBank {
 
 	return &amharaBank{
