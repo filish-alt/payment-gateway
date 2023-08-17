@@ -120,10 +120,12 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 
 func (s *userSubscription) enatBankCheckout(
 	ctx context.Context,
-	checkoutParams dto.CheckoutSubscription,
+	_ dto.CheckoutSubscription,
 	subscriptionParam dto.UserSubscription,
 ) (interface{}, error) {
 
+	s.logger.Info(ctx, "Checkout subscription with enat bank",
+		zap.Any("Subscription Data:", subscriptionParam))
 	// get price config
 	price, err := s.pricePersistance.GetPriceByID(ctx, subscriptionParam.Subscription.ID)
 	if err != nil {
@@ -158,7 +160,7 @@ func (s *userSubscription) enatBankCheckout(
 		Currency:         payment.CurrencyID.String(),
 		RequestDateTime:  time.Now().String(),
 		Remark:           subscriptionParam.Remark,
-		SubscriptionType: constant.SUBSCRIPTION_NEW,
+		SubscriptionType: constant.NEWSUBSCRIPTION,
 		EffectiveDate:    time.Now(),
 		NumberOfCycles:   int(subscriptionParam.Subscription.RecurringCycle),
 		ConversationID:   payment.ID.String(),

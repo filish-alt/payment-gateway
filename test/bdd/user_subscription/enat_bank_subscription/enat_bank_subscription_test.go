@@ -298,7 +298,7 @@ func (s *createUserSubscriptionTest) theUserSendsCheckoutSubscriptionRequestWith
 	return nil
 }
 
-func (s *createUserSubscriptionTest) theSystemShouldReturnTopayUrlForTheUser() error {
+func (s *createUserSubscriptionTest) theSystemShouldReturnTopayURLForTheUser() error {
 	if err := s.apiTest.AssertStatusCode(http.StatusCreated); err != nil {
 		return err
 	}
@@ -326,7 +326,7 @@ func (s *createUserSubscriptionTest) InitializeScenario(ctx *godog.ScenarioConte
 	})
 	ctx.Step(`^the user already subscribe for "([^"]*)"$`, s.theUserAlreadySubscribeFor)
 	ctx.Step(`^the product has the following subscription plans:$`, s.theProductHasTheFollowingSubscriptionPlans)
-	ctx.Step(`^the system should return topay url for the user$`, s.theSystemShouldReturnTopayUrlForTheUser)
+	ctx.Step(`^the system should return topay url for the user$`, s.theSystemShouldReturnTopayURLForTheUser)
 	ctx.Step(`^the user sends checkout subscription request with enatbank$`,
 		s.theUserSendsCheckoutSubscriptionRequestWithEnatbank)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {

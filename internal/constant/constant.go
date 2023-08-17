@@ -23,8 +23,8 @@ const (
 // Subscription constant
 const (
 	//Specific for enat bank
-	SUBSCRIPTION_NEW     = "NEW"
-	SUBSCRIPTION_UPGRADE = "UPGRADE"
+	NEWSUBSCRIPTION     = "NEW"
+	UPGRADESUBSCRIPTION = "UPGRADE"
 )
 
 func DateString(t time.Time) string {
