@@ -3,6 +3,7 @@ package domain
 import (
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/glue/mpesa"
+	"paymentgateway/internal/glue/routing/merchant"
 	"paymentgateway/internal/glue/routing/price"
 	usersubscription "paymentgateway/internal/glue/routing/user_subscription"
 
@@ -39,4 +40,5 @@ func InitRouter(
 		authDomains,
 	)
 	mpesa.InitRoute(group, handler.mpesa, log.Named("mpesa-router"), authDomains)
+	merchant.InitRoute(group, handler.merchant, log.Named("merchant-router"), authDomains)
 }

@@ -22,3 +22,7 @@ type MPesa interface {
 type PriceConfig interface {
 	CreatePriceConfig(ctx context.Context, req dto.CreatePriceConfigParams) (*dto.CreatePriceConfigRow, error)
 }
+type Merchant interface {
+	CreateMerchant(ctx context.Context,
+		param dto.Merchant) (*dto.Merchant, error)
+}
