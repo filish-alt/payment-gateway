@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 
 	"go.uber.org/zap"
@@ -13,14 +14,35 @@ import (
 
 func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.SubscriptionRequest) (
 	*enatbank.EBSubscriptionRespone, error) {
-	if err := param.Validate(); err != nil {
+
+	payload := enatbank.SubscriptionRequestPayload{
+		PhoneNumber:      param.PhoneNumber,
+		SubscriptionID:   param.SubscriptionID,
+		ConversationID:   param.ConversationID,
+		Frequency:        param.Frequency,
+		Amount:           param.Amount,
+		Currency:         param.Currency,
+		RequestDateTime:  param.RequestDateTime,
+		Remark:           param.Remark,
+		SubscriptionType: param.SubscriptionType,
+		EffectiveDate:    param.EffectiveDate,
+		NumberOfCycles:   param.NumberOfCycles,
+		MerchantCode:     e.paymentConfig.MerchantCode,
+		ReturnURL:        e.paymentConfig.ReturnURL,
+		ServiceCode:      e.paymentConfig.ServiceCode,
+	}
+	numberOfDays, err := GetDuration(param.Frequency, param.FrequencyInterval)
+	if err != nil {
+		e.log.Error(ctx, "invalid frequency provided", zap.Error(err))
+		return nil, err
+	}
+	payload.NumberOfDays = numberOfDays
+	if err := payload.Validate(); err != nil {
 		err := errors.ErrEnatBankInvalidRequest.Wrap(err,
 			"All fields are required to create a new EnatBankSubscriptionRespone")
 		e.log.Error(ctx, "All fields are required to create a new EnatBankSubscriptionRespone", zap.Error(err))
 		return nil, err
 	}
-	// add merchant Code tp payload
-	param.MerchantCode = e.paymentConfig.MerchantCode
 
 	createMandateRes := &enatbank.EBSubscriptionRespone{}
 	if err := e.httpclient.DoRequest(
@@ -33,7 +55,7 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 			r.Header.Set("Content-Type", "application/json")
 			r.Header["MCODE"] = []string{e.paymentConfig.MerchantCode}
 		},
-		param,
+		&payload,
 		createMandateRes,
 		nil,
 	); err != nil {
@@ -42,4 +64,20 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 		return nil, err
 	}
 	return createMandateRes, nil
+}
+
+func GetDuration(frequency string, duration int64) (string, error) {
+
+	switch frequency {
+	case string(dto.FrequencyDaily):
+		return fmt.Sprint(1 * duration), nil
+	case string(dto.FrequencyWeekly):
+		return fmt.Sprint(1 * duration), nil
+	case string(dto.FrequencyMonthly):
+		return fmt.Sprint(1 * duration), nil
+	case string(dto.FrequencyYearly):
+		return fmt.Sprint(1 * duration), nil
+	default:
+		return "", errors.ErrEnatBankInvalidRequest.New("invalid frequency provided")
+	}
 }
