@@ -309,7 +309,7 @@ func (t *TelebirrSubscription) callBacknotificationIsSentFromTelebirr() error {
 	}
 	t.apiTest.Body = string(body)
 
-	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/%v/checkout", t.userSubscription.ID)
+	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/telebirrddm/callbacks/%v/create", t.usermandate.ID)
 	t.apiTest.Method = http.MethodPost
 	t.apiTest.SetHeader("Content-Type", "application/json")
 
@@ -415,7 +415,7 @@ func (t *TelebirrSubscription) theUserCreatesMandateWithTelebirrSuccessfully() e
 	}
 	t.usermandate = dto.CreateUserMandateRow{
 		ID:              uuid.New(),
-		PaymentMethodID: t.paymentMethod.ID,
+		PaymentMethodID: t.userSubscriptionPaymentMethod.ID,
 		Status:          dto.SubscriptionStatusProcessing,
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
@@ -535,4 +535,15 @@ func (t *TelebirrSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the usersubscription status should be processing$`, t.theUsersubscriptionStatusShouldBeProcessing)
 	ctx.Step(`^user chooses to pay with Telebirr and completes creating the mandate and first payment is initiated$`,
 		t.userChoosesToPayWithTelebirrAndCompletesCreatingTheMandateAndFirstPaymentIsInitiated)
+
+	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
+			[]string{"user_mandate", "user_subscription_payment_methods", "user_subscriptions", "prices",
+				"currencies", "products", "branches", "customers", "merchants"})
+		if err != nil {
+			t.Instance.Logger.Warn(ctx, "error while truncating tables")
+			return ctx, err
+		}
+		return ctx, nil
+	})
 }

@@ -34,6 +34,7 @@ func (s *userSubscription) TeleDDMCreateCallback(c *gin.Context) {
 	c.Header("Content-Type", "text/plain;charset=UTF-8")
 	c.Header("Transfer-Encoding", "chunked")
 	c.Header("Connection", "keep-alive")
+	//nolint: all
 	c.Header("Vary", "Origin, Access-Control-Request-Method, Access-Control-Request-Headers,Origin,Access-Control-Request-Method,Access-Control-Request-Headers")
 
 	_, err = c.Writer.Write([]byte(telebirr.DDMCallbackResponse))

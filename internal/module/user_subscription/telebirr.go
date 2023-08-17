@@ -9,7 +9,6 @@ import (
 	"strconv"
 
 	"github.com/google/uuid"
-	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
@@ -46,7 +45,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		return err
 	}
 	//TODO: Create payment intent with pending status
-	_, err = s.paymentIntent.CreatePaymentIntent(ctx, &dto.PaymentIntent{
+	paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, &dto.PaymentIntent{
 		ThirdPartyPaymentID: uuid.New().String(),
 		UserSubscriptionID:  userSubscription.ID,
 		Amount:              userSubscription.Subscription.Amount,
@@ -58,10 +57,10 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 	}
 	//TODO: Send InitTransaction request to telebirr
 	res, err := s.telebirrPlatform.InitTransDDMRequest(ctx, telebirr.DDMInitTransDDMRequest{
-		ID:         uuid.New(),                  // TODO: make this payment intent ID
-		PayerRefNo: "",                          // TODO: mandate payerRefNumber
-		Amount:     decimal.NewFromFloat(100.0), // TODO: user subscription amount
-		Remark:     "test payment",              // TODO: user subscription remark
+		ID:         paymentIntent.ID,                     // TODO: make this payment intent ID
+		PayerRefNo: mandate.PayerRefID.String(),          // TODO: mandate payerRefNumber
+		Amount:     userSubscription.Subscription.Amount, // TODO: user subscription amount
+		Remark:     "test payment",                       // TODO: user subscription remark
 	})
 	if err != nil {
 		err := errors.ErrTelebirrConn.Wrap(err, "Error in sending init transaction request to telebirr")
@@ -78,9 +77,18 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 			"Error sending init transaction request to telebirr")
 		s.logger.Error(ctx, "error sending init transaction request to telebirr", zap.Error(err))
 		// TODO:update payment intent status to failed
+		_, errupdate := s.paymentIntent.UpdatePaymentIntent(ctx, &dto.PaymentIntent{
+			ID:         paymentIntent.ID,
+			StatusCode: "200",
+		})
+		if errupdate != nil {
+			err := errors.ErrTelebirrConn.Wrap(fmt.Errorf("Error update payment intent on init transaction Error:%v",
+				statusCode),
+				"Error update payment intent")
+			s.logger.Error(ctx, "error sending init transaction request to telebirr", zap.Error(err))
+		}
 		return err
 	}
-	//TODO: if response is Successful: create Transaction with processing/pending status
 	return nil
 }
 func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res *telebirr.InitTransactionResult) error {
