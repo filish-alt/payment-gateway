@@ -35,7 +35,7 @@ type enatbankSubscriptionTest struct {
 	planName     string
 }
 
-func TestCreateUserSubscription(t *testing.T) {
+func TestEnatBankSubscription(t *testing.T) {
 	p := &enatbankSubscriptionTest{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
