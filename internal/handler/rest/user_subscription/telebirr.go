@@ -6,6 +6,7 @@ import (
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 
 	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 )
 
 func (s *userSubscription) TeleDDMCreateCallback(c *gin.Context) {
@@ -17,17 +18,19 @@ func (s *userSubscription) TeleDDMCreateCallback(c *gin.Context) {
 		return
 	}
 
-	s.module.ConfirmCreateDDMCallback(ctx, *create.Body.Result)
-
+	err := s.module.ConfirmCreateDDMCallback(ctx, *create.Body.Result)
+	if err != nil {
+		s.logger.Error(context.Background(), "Error on TeleBirr CreateMandate Module", zap.Error(err))
+	}
 	c.Header("Content-Type", "text/plain;charset=UTF-8")
 	c.Header("Transfer-Encoding", "chunked")
 	c.Header("Connection", "keep-alive")
 	//nolint: all
 	c.Header("Vary", "Origin, Access-Control-Request-Method, Access-Control-Request-Headers,Origin,Access-Control-Request-Method,Access-Control-Request-Headers")
 
-	_, err := c.Writer.Write([]byte(telebirr.DDMCallbackResponse))
+	_, err = c.Writer.Write([]byte(telebirr.DDMCallbackResponse))
 	if err != nil {
-		s.logger.Error(context.Background(), "Error while writing response to teleBirrDDMCallback response")
+		s.logger.Error(context.Background(), "Error while writing response to teleBirrDDMCallback response", zap.Error(err))
 	}
 }
 func (s *userSubscription) TeleDDMInitTransCallback(c *gin.Context) {

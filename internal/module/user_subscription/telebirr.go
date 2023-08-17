@@ -63,7 +63,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		BranchID:            getprice.Branch.ID,
 		BillRefNO:           uuid.NewString(),
 		Customer: &dto.Customer{
-			PhoneNumber: "0911233445",
+			PhoneNumber: userSubscription.Customer.PhoneNumber,
 		},
 		SplitBill: dto.StatusBoolNO,
 	})
@@ -108,8 +108,68 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 	return nil
 }
 func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res *telebirr.InitTransactionResult) error {
+	paymentIntentID, err := uuid.Parse(res.Header.OriginatorConversationID)
+	if err != nil {
+		err = errors.ErrParsingError.Wrap(err, "error parsing Originator ConversationID")
+		s.logger.Error(ctx, "error parsing Originator ConversationID", zap.Error(err))
+		return err
+	}
+	statusCode, err := strconv.Atoi(res.Body.ResultCode)
+	if err != nil {
+		s.logger.Error(ctx, fmt.Sprintf("error parsing create ddm response code. error %s", err.Error()))
+		return err
+	}
+	if statusCode != 0 {
+		paymentIntent, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.PaymentIntent{
+			ID:     paymentIntentID,
+			Status: dto.PaymentStatusFAILED,
+		})
+		if err != nil {
+			s.logger.Error(ctx, "error updating payment Intent to Active", zap.Error(err))
+			return err
+		}
+		// userSubscription, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx,
+		// paymentIntent.UserSubscriptionID)
+		// if err != nil {
+		// 	s.logger.Error(ctx, "unable to Get User Subscription", zap.Error(err))
+		// 	return err
+		// }
+		_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+			ID:     paymentIntent.UserSubscriptionID,
+			Status: dto.SubscriptionStatusFAILED,
+		})
+		if err != nil {
+			s.logger.Error(ctx, "error updating User Subscription to Active", zap.Error(err))
+			return err
+		}
+	}
+	/*****************************************************************
+	When payment completed successfully
+	******************************************************************
+	*/
+	paymentIntent, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.PaymentIntent{
+		ID:     paymentIntentID,
+		Status: dto.PaymentStatusSUCCEEDED,
+	})
+	if err != nil {
+		s.logger.Error(ctx, "error updating payment Intent to Active", zap.Error(err))
+		return err
+	}
+	userSubscription, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, paymentIntent.UserSubscriptionID)
+	if err != nil {
+		s.logger.Error(ctx, "unable to Get User Subscription", zap.Error(err))
+		return err
+	}
+	_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+		ID:              userSubscription.ID,
+		Status:          dto.SubscriptionStatusActive,
+		TotalCyclesPaid: userSubscription.TotalCyclesPaid + 1,
+	})
+	if err != nil {
+		s.logger.Error(ctx, "error updating User Subscription to Active", zap.Error(err))
+		return err
+	}
 	//Todo: Update User subscription status to Active
-	//TODO: Update user subscription Payment Method status to Active
 	//Todo: Update Transaction status to succeeded
 	//TODO: Update Payment intent status to succeeded
 	//Todo: Send Successful payment completion message to Merchant website

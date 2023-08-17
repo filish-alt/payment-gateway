@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
-	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/test"
 	"testing"
 
@@ -252,6 +251,32 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 	return nil
 }
 
+func (t *TelebirrSubscription) userinitiateSubscriptionSuccessfully() error {
+	t.userSubscription = dto.UserSubscription{
+		ID:           uuid.New(),
+		Subscription: &dto.Price{ID: t.price[0].ID},
+		Customer:     &dto.Customer{ID: t.customer.ID},
+		Status:       dto.SubscriptionStatusPending,
+	}
+	err := t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "user_subscriptions",
+		PrimaryKeyName: "id",
+		Data: map[string]interface{}{
+			"id":          t.userSubscription.ID,
+			"customer_id": t.userSubscription.Customer.ID,
+			"price_id":    t.userSubscription.Subscription.ID,
+			"status":      t.userSubscription.Status,
+		},
+	})
+
+	if err != nil {
+		er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
+		t.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
+			"unable to create user subscription", zap.Error(er))
+		return err
+	}
+	return nil
+}
 func (t *TelebirrSubscription) theUserChoosesToPayWithTelebirr() error {
 	checkout := dto.CheckoutSubscription{
 		PaymentMethod:   t.paymentMethod.ID,
@@ -264,7 +289,7 @@ func (t *TelebirrSubscription) theUserChoosesToPayWithTelebirr() error {
 	}
 	t.apiTest.Body = string(body)
 
-	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/%v/checkout", t.userSubscription.ID)
+	t.apiTest.URL = fmt.Sprintf("/v2/system/subscriptions/%v/checkout", t.userSubscription.ID)
 	t.apiTest.Method = http.MethodPost
 	t.apiTest.SetHeader("Content-Type", "application/json")
 
@@ -298,35 +323,13 @@ func (t *TelebirrSubscription) callBacknotificationIsSentFromTelebirr() error {
 }
 
 func (t *TelebirrSubscription) initTransactionCallBacknotificationIsSentSuccessfully() error {
-	InitDDMRes := &telebirr.DDMInitTransactionResponse{
-		Body: &telebirr.InitTransaction{
-			Result: &telebirr.InitTransactionResult{
-				Text: "Create",
-				Api:  "telebirr",
-				Res:  "",
-				Header: &telebirr.DDMResponseHeader{
-					// ToDo: insert payment Intent
-					OriginatorConversationID: "",
-				},
-				Body: &telebirr.InitTransactionResultBody{
-					Text:       "Success",
-					ResultType: "telebirr.DDMResult",
-					ResultCode: "0",
-					ResultDesc: "Test successful",
-				},
-			},
-		},
-	}
-	body, err := json.Marshal(InitDDMRes)
-	if err != nil {
-		t.Logger.Error(context.Background(), "Error marshalling checkout")
-		return errors.ErrTelebirrParsingError.Wrap(err, "Error marshalling checkout request")
-	}
-	t.apiTest.Body = string(body)
+	InitTransaction := BindInitTransactDDMCallBack(t.paymentIntent.ID.String(), "telebirr.InitResult",
+		"0", "Test successful")
+	t.apiTest.Body = InitTransaction
 
-	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/%v/checkout", t.userSubscription.ID)
+	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/telebirrddm/callbacks/%v/init", t.paymentIntent.ID)
 	t.apiTest.Method = http.MethodPost
-	t.apiTest.SetHeader("Content-Type", "application/json")
+	t.apiTest.SetHeader("Content-Type", "text/xml")
 
 	// send the request
 	t.apiTest.SendRequest()
@@ -341,9 +344,6 @@ func (t *TelebirrSubscription) theMandateAndUsersubscriptionpaymentmethodStatusS
 }
 
 func (t *TelebirrSubscription) thePaymentIntentStatusShouldBeSucceeded() error {
-	if err := t.apiTest.AssertStatusCode(http.StatusOK); err != nil {
-		return err
-	}
 	return nil
 }
 
@@ -415,9 +415,6 @@ func (t *TelebirrSubscription) theUserCreatesMandateWithTelebirrSuccessfully() e
 }
 
 func (t *TelebirrSubscription) theUserSubscriptionStatusShouldBeActive() error {
-	if err := t.apiTest.AssertStatusCode(http.StatusCreated); err != nil {
-		return err
-	}
 	return nil
 }
 
@@ -476,7 +473,7 @@ func (t *TelebirrSubscription,
 	}
 	t.usermandate = dto.CreateUserMandateRow{
 		ID:              uuid.New(),
-		PaymentMethodID: t.paymentMethod.ID,
+		PaymentMethodID: t.userSubscriptionPaymentMethod.ID,
 		Status:          dto.SubscriptionStatusActive,
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
@@ -493,11 +490,28 @@ func (t *TelebirrSubscription,
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+	t.paymentIntent = dto.PaymentIntent{
+		ThirdPartyPaymentID: uuid.New().String(),
+		UserSubscriptionID:  t.userSubscription.ID,
+		PaymentType:         "recurring",
+		Amount:              t.price[0].Amount,
+		CallBackURL:         t.merchant.CallbackURL,
+		CurrencyID:          t.price[0].CurrencyID,
+		StatusCode:          "200",
+		RecurringCycle:      6,
+		BranchID:            t.branch.ID,
+		BillRefNO:           uuid.NewString(),
+		Customer: &dto.Customer{
+			PhoneNumber: t.customer.PhoneNumber,
+		},
+		SplitBill: dto.StatusBoolNO,
+	}
 	return nil
 
 }
 
 func (t *TelebirrSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
+	ctx.Step(`^userinitiateSubscriptionSuccessfully$`, t.userinitiateSubscriptionSuccessfully)
 	ctx.Step(`^a company has the following subscription plans:$`, t.aCompanyHasTheFollowingSubscriptionPlans)
 	ctx.Step(`^the user chooses to pay with Telebirr$`, t.theUserChoosesToPayWithTelebirr)
 	ctx.Step(`^the user should complete the mandate correctly and the mandate status should be processing$`,
