@@ -30,7 +30,7 @@ func InitPaymentIntent(persistenceQueries persistencedb.PersistenceDB,
 }
 
 func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
-	param *dto.PaymentIntent) (*dto.PaymentIntent, error) {
+	param dto.PaymentIntent) (*dto.PaymentIntent, error) {
 	extra, err := json.Marshal(param.Extra)
 	if err != nil {
 		err := errors.ErrInternalServerError.Wrap(err, "error marshalling column extra")
@@ -41,7 +41,7 @@ func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
 	paymentIntent, err := p.persistenceQueries.CreatePaymentIntent(ctx, db.CreatePaymentIntentParams{
 		ThirdPartyPaymentID: sql.StringOrNull(param.ThirdPartyPaymentID),
 		UserSubscriptionID:  sql.UUIDOrNull(param.UserSubscriptionID),
-		PaymentType:         param.PaymentType,
+		PaymentType:         string(param.PaymentType),
 		Amount:              param.Amount,
 		StatusCode:          sql.StringOrNull(param.StatusCode),
 		ReasonFailed:        sql.StringOrNull(param.ReasonFailed),
@@ -65,7 +65,7 @@ func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
 		ID:                  paymentIntent.ID,
 		ThirdPartyPaymentID: paymentIntent.ThirdPartyPaymentID.String,
 		UserSubscriptionID:  paymentIntent.UserSubscriptionID.UUID,
-		PaymentType:         paymentIntent.PaymentType,
+		PaymentType:         dto.PaymentType(paymentIntent.PaymentType),
 		Amount:              paymentIntent.Amount,
 		StatusCode:          paymentIntent.StatusCode.String,
 		ReasonFailed:        paymentIntent.ReasonFailed.String,
@@ -87,7 +87,7 @@ func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
 }
 
 func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
-	param *dto.PaymentIntent) (*dto.PaymentIntent, error) {
+	param dto.PaymentIntent) (*dto.PaymentIntent, error) {
 	extra, err := json.Marshal(param.Extra)
 	if err != nil {
 		err := errors.ErrInternalServerError.Wrap(err, "error marshalling column extra")
@@ -99,7 +99,7 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 		ID:                  param.ID,
 		ThirdPartyPaymentID: sql.StringOrNull(param.ThirdPartyPaymentID),
 		UserSubscriptionID:  sql.UUIDOrNull(param.UserSubscriptionID),
-		PaymentType:         sql.StringOrNull(param.PaymentType),
+		PaymentType:         sql.StringOrNull(string(param.PaymentType)),
 		Amount:              sql.DecimalOrNull(param.Amount),
 		StatusCode:          sql.StringOrNull(param.StatusCode),
 		ReasonFailed:        sql.StringOrNull(param.ReasonFailed),
@@ -124,7 +124,7 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 		ID:                  paymentIntent.ID,
 		ThirdPartyPaymentID: paymentIntent.ThirdPartyPaymentID.String,
 		UserSubscriptionID:  paymentIntent.UserSubscriptionID.UUID,
-		PaymentType:         paymentIntent.PaymentType,
+		PaymentType:         dto.PaymentType(paymentIntent.PaymentType),
 		Amount:              paymentIntent.Amount,
 		StatusCode:          paymentIntent.StatusCode.String,
 		ReasonFailed:        paymentIntent.ReasonFailed.String,

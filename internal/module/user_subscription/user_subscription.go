@@ -3,9 +3,11 @@ package usersubscription
 import (
 	"context"
 	"fmt"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"time"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -117,11 +119,50 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 }
 
 func (s *userSubscription) enatBankCheckout(
-	_ context.Context,
-	_ dto.CheckoutSubscription,
-	_ dto.UserSubscription,
+	ctx context.Context,
+	checkoutParams dto.CheckoutSubscription,
+	subscriptionParam dto.UserSubscription,
 ) (interface{}, error) {
-	return true, nil
+
+	// get price config
+	price, err := s.pricePersistance.GetPriceByID(ctx, subscriptionParam.Subscription.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	payment, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.PaymentIntent{
+		ThirdPartyPaymentID: uuid.NewString(),
+		UserSubscriptionID:  subscriptionParam.ID,
+		PaymentType:         dto.PaymentTypeRecurring,
+		Amount:              price.Amount,
+		CurrencyID:          price.Currency.ID,
+		CallBackURL:         "enatbank call back url",
+		ReturnURL:           "checkout page",
+		RecurringCycle:      int(price.RecurringCycle),
+		BranchID:            price.Product.BranchID,
+		Description:         subscriptionParam.Subscription.Description,
+		Extra:               "checkout subscription with enat bank",
+		Customer:            subscriptionParam.Customer,
+		BillRefNO:           uuid.NewString(),
+		SplitBill:           dto.StatusBoolNO,
+		Status:              dto.PaymentStatusProcessing,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return s.enatbank.CreateMandate(ctx, enatbank.SubscriptionRequest{
+		PhoneNumber:      subscriptionParam.Customer.PhoneNumber,
+		SubscriptionID:   subscriptionParam.ID.String(),
+		Frequency:        string(subscriptionParam.Subscription.Frequency),
+		Amount:           subscriptionParam.Subscription.Amount,
+		Currency:         payment.CurrencyID.String(),
+		RequestDateTime:  time.Now().String(),
+		Remark:           subscriptionParam.Remark,
+		SubscriptionType: constant.SUBSCRIPTION_NEW,
+		EffectiveDate:    time.Now(),
+		NumberOfCycles:   int(subscriptionParam.Subscription.RecurringCycle),
+		ConversationID:   payment.ID.String(),
+	})
 }
 
 func (s *userSubscription) telebirrCheckout(
