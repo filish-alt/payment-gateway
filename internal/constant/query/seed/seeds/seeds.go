@@ -3,11 +3,12 @@ package seeds
 import (
 	"time"
 
+	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/query/seed/seed"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v4/pgxpool"
 	"github.com/shopspring/decimal"
-	"paymentgateway/internal/constant/model/dto"
-	"paymentgateway/internal/constant/query/seed/seed"
 )
 
 func All() []seed.Seed {
@@ -120,6 +121,23 @@ func All() []seed.Seed {
 					PhoneNumber: "0909090909",
 					Email:       "abebe@gmail.com",
 					Status:      dto.StatusActive,
+				})
+
+			},
+		},
+		{
+			// Seed customer
+			Name: "Create payment method enat bank",
+			Run: func(c *pgxpool.Pool) error {
+				return CreatePaymentMethod(c, &dto.PaymentMethod{
+					Label:            "ENAT_BANK",
+					Name:             "ENAT_BANK",
+					Status:           dto.StatusActive,
+					Logo:             "enat.logo",
+					WebSupport:       dto.StatusBoolYes,
+					BillSupport:      dto.StatusBoolYes,
+					RecurringSupport: dto.StatusBoolYes,
+					PayoutSupport:    dto.StatusBoolYes,
 				})
 
 			},
