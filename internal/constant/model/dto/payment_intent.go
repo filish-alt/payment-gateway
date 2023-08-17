@@ -8,13 +8,31 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+type PaymentType string
+
+const (
+	PaymentTypeRecurring PaymentType = "RECURRING"
+	PaymentTypeOneTime   PaymentType = "ONETIME"
+)
+
+type PaymentStatus string
+
+const (
+	PaymentStatusPending    PaymentStatus = "PENDING"
+	PaymentStatusProcessing PaymentStatus = "PROCESSING"
+	PaymentStatusSucceeded  PaymentStatus = "SUCCEEDED"
+	PaymentStatusFailed     PaymentStatus = "FAILED"
+	PaymentStatusExpired    PaymentStatus = "EXPIRED"
+)
+
 type PaymentIntent struct {
 	ID                  uuid.UUID       `json:"id,omitempty"`
 	ThirdPartyPaymentID string          `json:"third_party_payment_id,omitempty"`
 	UserSubscriptionID  uuid.UUID       `json:"user_subscription_id,omitempty"`
-	PaymentType         string          `json:"payment_type,omitempty"`
+	PaymentType         PaymentType     `json:"payment_type,omitempty"`
 	Amount              decimal.Decimal `json:"amount,omitempty"`
 	StatusCode          string          `json:"status_code,omitempty"`
+	Status              PaymentStatus   `json:"status,omitempty"`
 	ReasonFailed        string          `json:"reason_failed,omitempty"`
 	CurrencyID          uuid.UUID       `json:"currency_id,omitempty"`
 	CallBackURL         string          `json:"call_back_url,omitempty"`

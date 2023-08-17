@@ -17,18 +17,21 @@ const (
 )
 
 type Price struct {
-	ID             uuid.UUID       `json:"id"`
-	Name           string          `json:"name"`
-	ProductID      uuid.UUID       `json:"product_id"`
-	Product        Product         `json:"-"`
-	Branch         Branch          `json:"-"`
-	CurrencyID     uuid.UUID       `json:"currency_id"`
-	Description    string          `json:"description"`
-	Amount         decimal.Decimal `json:"amount"`
-	Expiration     time.Time       `json:"expiration"`
-	Status         Status          `json:"status"`
-	Frequency      Frequency       `json:"frequency"`
-	RecurringCycle int64           `json:"recurring_cycle"`
-	CreatedAt      time.Time       `json:"created_at"`
-	UpdatedAt      time.Time       `json:"updated_at"`
+	ID                uuid.UUID       `json:"id"`
+	Name              string          `json:"name"`
+	ProductID         uuid.UUID       `json:"product_id"`
+	Product           Product         `json:"-"`
+	Branch            Branch          `json:"-"`
+	Merchant          Merchant        `json:"-"`
+	CurrencyID        uuid.UUID       `json:"currency_id"`
+	Currency          Currency        `json:"-"`
+	Description       string          `json:"description"`
+	Amount            decimal.Decimal `json:"amount"`
+	Expiration        time.Time       `json:"expiration"`
+	Status            Status          `json:"status"`
+	Frequency         Frequency       `json:"frequency"`
+	FrequencyInterval int64           `json:"frequency_interval"`
+	RecurringCycle    int64           `json:"recurring_cycle"`
+	CreatedAt         time.Time       `json:"created_at"`
+	UpdatedAt         time.Time       `json:"updated_at"`
 }
