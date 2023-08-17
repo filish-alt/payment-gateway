@@ -5,7 +5,7 @@ CREATE TABLE  "products" (
   "branch_id" UUID,
   "merchant_id" UUID,
   "description" STRING,
-  "status" status_bool NOT NULL DEFAULT 'YES',
+  "status" status NOT NULL DEFAULT 'ACTIVE',
   "upgrade_policy" upgrade_policy NOT NULL DEFAULT 'OVERWRITE',
   "created_at" timestamptz NOT NULL DEFAULT now(),
   "updated_at" timestamptz NOT NULL DEFAULT now(),

@@ -40,3 +40,10 @@ type PaymentIntent interface {
 	CreatePaymentIntent(ctx context.Context, param *dto.PaymentIntent) (*dto.PaymentIntent, error)
 	UpdatePaymentIntent(ctx context.Context, param *dto.PaymentIntent) (*dto.PaymentIntent, error)
 }
+
+type Currency interface {
+	GetCurrenciesByID(ctx context.Context, id uuid.UUID) (*dto.Currency, error)
+}
+type Product interface {
+	GetProductByID(ctx context.Context, id uuid.UUID) (*dto.Product, error)
+}

@@ -28,7 +28,7 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			persistence.paymentMethod,
 			log.Named("user-subscription-module"),
 		),
-		priceConfig: price.InitPrice(persistence.price, log),
+		priceConfig: price.InitPrice(persistence.price, persistence.currency, persistence.product, log),
 		merchant: merchant.InitMerchant(
 			persistence.merchant,
 			log.Named("merchant-module"),

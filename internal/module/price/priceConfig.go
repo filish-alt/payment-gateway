@@ -2,6 +2,7 @@ package price
 
 import (
 	"context"
+	"fmt"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/module"
@@ -11,16 +12,25 @@ import (
 	"go.uber.org/zap"
 )
 
-type price struct {
-	storage storage.Price
-	logger  logit.Logger
+type prices struct {
+	price    storage.Price
+	currency storage.Currency
+	product  storage.Product
+	logger   logit.Logger
 }
 
-func InitPrice(storage storage.Price,
-	logger logit.Logger) module.PriceConfig {
-	return &price{storage: storage, logger: logger}
+func InitPrice(price storage.Price,
+	currency storage.Currency,
+	product storage.Product,
+	logger logit.Logger,
+) module.PriceConfig {
+	return &prices{price: price,
+		currency: currency,
+		product:  product,
+		logger:   logger,
+	}
 }
-func (p *price) CreatePriceConfig(ctx context.Context, req dto.CreatePriceConfigParams) (
+func (p *prices) CreatePriceConfig(ctx context.Context, req dto.CreatePriceConfigParams) (
 	*dto.CreatePriceConfigRow, error) {
 	if err := req.Validate(); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input for create price config")
@@ -28,7 +38,23 @@ func (p *price) CreatePriceConfig(ctx context.Context, req dto.CreatePriceConfig
 			"invalid user input for create price config", zap.Any("Create Price Config", "Validation"), zap.Error(err))
 		return nil, err
 	}
-	price, err := p.storage.CreatePriceConfig(ctx, req)
+	currencys, err := p.currency.GetCurrenciesByID(ctx, req.CurrencyID)
+	if err != nil {
+		p.logger.Error(ctx, "currency not found", zap.Error(err))
+		return nil, err
+	}
+	if currencys.Status != dto.StatusActive {
+		return nil, fmt.Errorf("This currency is not active")
+	}
+	product, err := p.product.GetProductByID(ctx, req.ProductID)
+	if err != nil {
+		p.logger.Error(ctx, "product not found", zap.Error(err))
+		return nil, err
+	}
+	if product.Status != dto.StatusActive {
+		return nil, fmt.Errorf("This product is not active")
+	}
+	price, err := p.price.CreatePriceConfig(ctx, req)
 	if err != nil {
 		return nil, err
 	}
