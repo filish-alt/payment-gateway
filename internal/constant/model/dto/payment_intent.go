@@ -10,6 +10,16 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+type PaymentStatus string
+
+const (
+	PaymentStatusPENDING    PaymentStatus = "PENDING"
+	PaymentStatusPROCESSING PaymentStatus = "PROCESSING"
+	PaymentStatusSUCCEEDED  PaymentStatus = "SUCCEEDED"
+	PaymentStatusFAILED     PaymentStatus = "FAILED"
+	PaymentStatusEXPIRED    PaymentStatus = "EXPIRED"
+)
+
 type PaymentIntent struct {
 	ID                  uuid.UUID       `json:"id,omitempty"`
 	ThirdPartyPaymentID string          `json:"third_party_payment_id,omitempty"`
@@ -26,26 +36,26 @@ type PaymentIntent struct {
 	Description         string          `json:"description,omitempty"`
 	Extra               string          `json:"extra,omitempty"`
 	Customer            *Customer       `json:"customer,omitempty"`
-	BillRefNO           string          `json:"bill_ref_no,omitempty"`
-	SplitBill           StatusBool      `json:"split_bill,omitempty"`
-	CreatedAt           time.Time       `json:"created_at,omitempty"`
-	UpdatedAt           time.Time       `json:"updated_at,omitempty"`
+	Status              PaymentStatus
+	BillRefNO           string     `json:"bill_ref_no,omitempty"`
+	SplitBill           StatusBool `json:"split_bill,omitempty"`
+	CreatedAt           time.Time  `json:"created_at,omitempty"`
+	UpdatedAt           time.Time  `json:"updated_at,omitempty"`
 }
-
 type CreatePaymentIntentParams struct {
-	ThirdPartyPaymentID string
-	UserSubscriptionID  uuid.UUID
+	ThirdPartyPaymentID sql.NullString
+	UserSubscriptionID  uuid.NullUUID
 	PaymentType         string
 	Amount              decimal.Decimal
 	StatusCode          string
-	ReasonFailed        string
+	ReasonFailed        sql.NullString
 	CurrencyID          uuid.UUID
-	CallbackUrl         string
-	ReturnUrl           string
-	BranchID            uuid.UUID
+	CallbackUrl         sql.NullString
+	ReturnUrl           sql.NullString
+	BranchID            uuid.NullUUID
 	Description         sql.NullString
 	Extra               pgtype.JSON
 	CustomerPhone       string
 	SplitBill           StatusBool
-	BillRefNo           string
+	BillRefNo           sql.NullString
 }

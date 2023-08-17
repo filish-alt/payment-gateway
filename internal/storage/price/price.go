@@ -59,6 +59,23 @@ func (p *pricePersistance) GetPriceByID(ctx context.Context,
 			"unable to bind branch json to branch dto", zap.Error(err))
 		return nil, err
 	}
+	currency := dto.Currency{}
+	err = json.Unmarshal(createPrice.Currency.Bytes, &currency)
+	if err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err, "unable to bind currency json to currency dto")
+		p.logger.Error(ctx,
+			"unable to bind currency json to currency dto", zap.Error(err))
+		return nil, err
+	}
+
+	merchant := dto.Merchant{}
+	err = json.Unmarshal(createPrice.Merchant.Bytes, &merchant)
+	if err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err, "unable to bind merchant json to merchant dto")
+		p.logger.Error(ctx,
+			"unable to bind merchant json to merchant dto", zap.Error(err))
+		return nil, err
+	}
 
 	return &dto.Price{
 		ID:             createPrice.ID,
@@ -74,6 +91,8 @@ func (p *pricePersistance) GetPriceByID(ctx context.Context,
 		UpdatedAt:      createPrice.UpdatedAt,
 		Branch:         branch,
 		Product:        product,
+		Currency:       currency,
+		Merchant:       merchant,
 	}, nil
 
 }

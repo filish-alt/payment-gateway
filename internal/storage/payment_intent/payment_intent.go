@@ -30,7 +30,7 @@ func InitPaymentIntent(persistenceQueries persistencedb.PersistenceDB,
 }
 
 func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
-	param *dto.PaymentIntent) (*dto.PaymentIntent, error) {
+	param dto.PaymentIntent) (*dto.PaymentIntent, error) {
 	extra, err := json.Marshal(param.Extra)
 	if err != nil {
 		err := errors.ErrInternalServerError.Wrap(err, "error marshalling column extra")
@@ -87,7 +87,7 @@ func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
 }
 
 func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
-	param *dto.PaymentIntent) (*dto.PaymentIntent, error) {
+	param dto.PaymentIntent) (*dto.PaymentIntent, error) {
 	extra, err := json.Marshal(param.Extra)
 	if err != nil {
 		err := errors.ErrInternalServerError.Wrap(err, "error marshalling column extra")

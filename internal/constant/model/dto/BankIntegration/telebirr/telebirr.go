@@ -247,7 +247,7 @@ type CreateDDM struct {
 
 type CreateDDMResponse struct {
 	Text   string             `xml:",chardata"`
-	Api    string             `xml:"api,attr"` //nolint:revive
+	Api    string             `xml:"api,attr"` //nolint:all
 	Res    string             `xml:"res,attr"`
 	Header *DDMResponseHeader `xml:"Header"`
 	Body   *DDMResponseBody   `xml:"Body"`
@@ -255,7 +255,7 @@ type CreateDDMResponse struct {
 
 type CreateDDMResult struct {
 	Text   string               `xml:",chardata"`
-	Api    string               `xml:"api,attr"` //nolint:revive
+	Api    string               `xml:"api,attr"` //nolint:all
 	Res    string               `xml:"res,attr"`
 	Header *DDMResponseHeader   `xml:"Header"`
 	Body   *CreateDDMResultBody `xml:"Body"`

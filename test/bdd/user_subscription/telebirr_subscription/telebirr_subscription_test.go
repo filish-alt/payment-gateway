@@ -31,6 +31,7 @@ type TelebirrSubscription struct {
 	paymentMethod                 dto.PaymentMethod
 	userSubscription              dto.UserSubscription
 	usermandate                   dto.CreateUserMandateRow
+	paymentIntent                 dto.PaymentIntent
 	userSubscriptionPaymentMethod dto.UserSubscriptionPaymentMethod
 }
 
@@ -284,34 +285,12 @@ func (t *TelebirrSubscription) theUserSubscriptionStatusShouldBePending() error 
 }
 
 func (t *TelebirrSubscription) callBacknotificationIsSentFromTelebirr() error {
-	createDDMRes := &telebirr.DDMCreateResponse{
-		Body: &telebirr.CreateDDM{
-			Result: &telebirr.CreateDDMResult{
-				Text: "Create",
-				Api:  "telebirr",
-				Res:  "",
-				Header: &telebirr.DDMResponseHeader{
-					OriginatorConversationID: t.usermandate.ID.String(),
-				},
-				Body: &telebirr.CreateDDMResultBody{
-					Text:       "Success",
-					ResultType: "telebirr.DDMResult",
-					ResultCode: "0",
-					ResultDesc: "Test successful",
-				},
-			},
-		},
-	}
-	body, err := json.Marshal(createDDMRes)
-	if err != nil {
-		t.Logger.Error(context.Background(), "Error marshalling checkout")
-		return errors.ErrTelebirrParsingError.Wrap(err, "Error marshalling checkout request")
-	}
-	t.apiTest.Body = string(body)
+	createDDMRes := BindCreateDDMCallBack(t.usermandate.ID.String(), "telebirr.DDMResult", "0", "Test successful")
+	t.apiTest.Body = createDDMRes
 
 	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/telebirrddm/callbacks/%v/create", t.usermandate.ID)
 	t.apiTest.Method = http.MethodPost
-	t.apiTest.SetHeader("Content-Type", "application/json")
+	t.apiTest.SetHeader("Content-Type", "text/xml")
 
 	// send the request
 	t.apiTest.SendRequest()
@@ -355,14 +334,14 @@ func (t *TelebirrSubscription) initTransactionCallBacknotificationIsSentSuccessf
 }
 
 func (t *TelebirrSubscription) theMandateAndUsersubscriptionpaymentmethodStatusShouldBeActive() error {
-	if err := t.apiTest.AssertStatusCode(http.StatusCreated); err != nil {
+	if err := t.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
 	return nil
 }
 
 func (t *TelebirrSubscription) thePaymentIntentStatusShouldBeSucceeded() error {
-	if err := t.apiTest.AssertStatusCode(http.StatusCreated); err != nil {
+	if err := t.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
 	return nil
@@ -443,7 +422,7 @@ func (t *TelebirrSubscription) theUserSubscriptionStatusShouldBeActive() error {
 }
 
 func (t *TelebirrSubscription) theUsersubscriptionStatusShouldBeProcessing() error {
-	if err := t.apiTest.AssertStatusCode(http.StatusCreated); err != nil {
+	if err := t.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
 	return nil
@@ -515,6 +494,7 @@ func (t *TelebirrSubscription,
 		return err
 	}
 	return nil
+
 }
 
 func (t *TelebirrSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
@@ -539,7 +519,7 @@ func (t *TelebirrSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
 			[]string{"user_mandate", "user_subscription_payment_methods", "user_subscriptions", "prices",
-				"currencies", "products", "branches", "customers", "merchants"})
+				"payment_intents", "currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
 			t.Instance.Logger.Warn(ctx, "error while truncating tables")
 			return ctx, err
