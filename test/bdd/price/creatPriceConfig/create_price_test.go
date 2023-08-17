@@ -202,19 +202,13 @@ func (c *createSubscriptionPriceConfig) priceconfigShouldBeCreatedWithStatusActi
 	if err = c.apiTest.AssertBodyColumnsMatch(); err != nil {
 		return err
 	}
-	if err = c.apiTest.AssertStringValueOnPathInResponse("data.Status", "ACTIVE"); err != nil {
-		return err
-	}
-	return nil
+	return c.apiTest.AssertStringValueOnPathInResponse("data.Status", "ACTIVE")
+
 }
 
 func (c *createSubscriptionPriceConfig) priceconfigShouldNotBeCreated() error {
-	var err error
-	if err = c.apiTest.AssertStatusCode(http.StatusBadRequest); err != nil {
-		return err
-	}
+	return c.apiTest.AssertStatusCode(http.StatusBadRequest)
 
-	return nil
 }
 
 func (c *createSubscriptionPriceConfig) theMerchantUsesTheFollowingWrongDetailsToCreateAPriceConfiguration(
