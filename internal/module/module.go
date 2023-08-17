@@ -19,3 +19,8 @@ type UserSubscription interface {
 type MPesa interface {
 	Validate(ctx context.Context, param dto.ValidationTransaction) error
 }
+
+type Merchant interface {
+	CreateMerchant(ctx context.Context,
+		param dto.Merchant) (*dto.Merchant, error)
+}

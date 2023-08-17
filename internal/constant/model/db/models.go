@@ -55,7 +55,7 @@ func (ns NullCallBackStatuses) Value() (driver.Value, error) {
 	if !ns.Valid {
 		return nil, nil
 	}
-	return string(ns.CallBackStatuses), nil
+	return ns.CallBackStatuses, nil
 }
 
 type Frequency string
@@ -99,7 +99,7 @@ func (ns NullFrequency) Value() (driver.Value, error) {
 	if !ns.Valid {
 		return nil, nil
 	}
-	return string(ns.Frequency), nil
+	return ns.Frequency, nil
 }
 
 type PaymentStatus string
@@ -144,7 +144,7 @@ func (ns NullPaymentStatus) Value() (driver.Value, error) {
 	if !ns.Valid {
 		return nil, nil
 	}
-	return string(ns.PaymentStatus), nil
+	return ns.PaymentStatus, nil
 }
 
 type Status string
@@ -187,7 +187,7 @@ func (ns NullStatus) Value() (driver.Value, error) {
 	if !ns.Valid {
 		return nil, nil
 	}
-	return string(ns.Status), nil
+	return ns.Status, nil
 }
 
 type StatusBool string
@@ -229,7 +229,7 @@ func (ns NullStatusBool) Value() (driver.Value, error) {
 	if !ns.Valid {
 		return nil, nil
 	}
-	return string(ns.StatusBool), nil
+	return ns.StatusBool, nil
 }
 
 type SubscriptionStatus string
@@ -275,7 +275,7 @@ func (ns NullSubscriptionStatus) Value() (driver.Value, error) {
 	if !ns.Valid {
 		return nil, nil
 	}
-	return string(ns.SubscriptionStatus), nil
+	return ns.SubscriptionStatus, nil
 }
 
 type UpgradePolicy string
@@ -318,7 +318,7 @@ func (ns NullUpgradePolicy) Value() (driver.Value, error) {
 	if !ns.Valid {
 		return nil, nil
 	}
-	return string(ns.UpgradePolicy), nil
+	return ns.UpgradePolicy, nil
 }
 
 type Branch struct {

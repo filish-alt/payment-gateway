@@ -13,3 +13,7 @@ type MPesa interface {
 	Confirm(ctx *gin.Context)
 	Callback(ctx *gin.Context)
 }
+
+type Merchant interface {
+	CreateMerchant(ctx *gin.Context)
+}

@@ -3,6 +3,7 @@ package domain
 import (
 	"paymentgateway/initiator/platform"
 	"paymentgateway/internal/module"
+	"paymentgateway/internal/module/merchant"
 	"paymentgateway/internal/module/mpesa"
 	usersubscription "paymentgateway/internal/module/user_subscription"
 
@@ -12,6 +13,7 @@ import (
 type Module struct {
 	userSubscription module.UserSubscription
 	mpesa            module.MPesa
+	merchant         module.Merchant
 }
 
 func InitModule(persistence PersistenceLayer, log logit.Logger, platform platform.Layer) Module {
@@ -25,6 +27,10 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			platform.Enatbank,
 			persistence.PaymentIntent,
 			log.Named("user-subscription-module"),
+		),
+		merchant: merchant.InitMerchant(
+			persistence.merchant,
+			log.Named("merchant-module"),
 		),
 		mpesa: mpesa.Init(log.Named("mpesa-module"), persistence.mpesa, platform.MPesa),
 	}

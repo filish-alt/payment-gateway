@@ -2,7 +2,6 @@ package foundation
 
 import (
 	"context"
-
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/state"
