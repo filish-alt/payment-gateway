@@ -29,7 +29,7 @@ func InitPriceConfig(module module.PriceConfig, logger logit.Logger, contextTime
 	}
 }
 func (p *priceConfig) CreatePriceConfig(c *gin.Context) {
-	ctx, cancel := context.WithTimeout(c, p.contextTimeout)
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
 
 	priceConfig := dto.CreatePriceConfigParams{}

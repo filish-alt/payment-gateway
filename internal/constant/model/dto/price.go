@@ -47,17 +47,6 @@ func ValidateAfterCurrentTime(timeval interface{}) error {
 	}
 	return nil
 }
-
-//	func ValidateDecimalMin(value interface{}) error {
-//		val, ok := value.(decimal.Decimal)
-//		if !ok {
-//			return fmt.Errorf("value must be an Decimal type: %T", value)
-//		}
-//		if val.LessThan(decimal.NewFromFloat(1)) {
-//			return validation.NewError("400", "value must be Greater than or equal t0 1")
-//		}
-//		return nil
-//	}
 func ValidateDecimalMin(minValue decimal.Decimal) validation.RuleFunc {
 	return func(value interface{}) error {
 		val, ok := value.(decimal.Decimal)
@@ -81,7 +70,7 @@ type CreatePriceConfigParams struct {
 	Frequency      Frequency       `json:"frequency"`
 	RecurringCycle int64           `json:"recurring_cycle"`
 }
-type CreatePriceConfigRow struct {
+type PriceConfig struct {
 	ID             uuid.UUID
 	Name           string
 	ProductID      uuid.UUID

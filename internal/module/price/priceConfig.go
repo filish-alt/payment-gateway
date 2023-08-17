@@ -31,7 +31,7 @@ func InitPrice(price storage.Price,
 	}
 }
 func (p *prices) CreatePriceConfig(ctx context.Context, req dto.CreatePriceConfigParams) (
-	*dto.CreatePriceConfigRow, error) {
+	*dto.PriceConfig, error) {
 	if err := req.Validate(); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input for create price config")
 		p.logger.Error(ctx,

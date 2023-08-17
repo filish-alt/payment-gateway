@@ -16,7 +16,7 @@ type UserSubscription interface {
 
 type Price interface {
 	GetPriceByID(ctx context.Context, id uuid.UUID) (*dto.Price, error)
-	CreatePriceConfig(ctx context.Context, req dto.CreatePriceConfigParams) (*dto.CreatePriceConfigRow, error)
+	CreatePriceConfig(ctx context.Context, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)
 }
 
 type Customer interface {

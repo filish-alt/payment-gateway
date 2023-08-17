@@ -187,13 +187,6 @@ func (c *createSubscriptionPriceConfig) userFillsInTheDataCorrectlyAndHitsSubmit
 	c.apiTest.SendRequest()
 	return nil
 }
-
-func (c *createSubscriptionPriceConfig) userFillsIncorrectDataAndHitsSubmit() error {
-	c.apiTest.URL = "/v2/system/prices"
-	c.apiTest.Method = http.MethodPost
-	c.apiTest.SendRequest()
-	return nil
-}
 func (c *createSubscriptionPriceConfig) priceconfigShouldBeCreatedWithStatusActive() error {
 	var err error
 	if err = c.apiTest.AssertStatusCode(http.StatusCreated); err != nil {
@@ -259,7 +252,6 @@ func (c *createSubscriptionPriceConfig) InitializeScenario(ctx *godog.ScenarioCo
 		c.theMerchantUsesTheFollowingWrongDetailsToCreateAPriceConfiguration)
 	ctx.Step(`^there is a merchant in the system$`, c.thereIsAMerchantInTheSystem)
 	ctx.Step(`^user fills in the data correctly and hits submit$`, c.userFillsInTheDataCorrectlyAndHitsSubmit)
-	ctx.Step(`^user fills incorrect data and hits submit$`, c.userFillsIncorrectDataAndHitsSubmit)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := c.Instance.PersistDB.TruncateTable(context.Background(), c.Instance.Logger,
 			[]string{"user_subscriptions", "prices",

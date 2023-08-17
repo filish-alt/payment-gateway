@@ -81,7 +81,7 @@ func (p *pricePersistance) GetPriceByID(ctx context.Context,
 }
 
 func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
-	req dto.CreatePriceConfigParams) (*dto.CreatePriceConfigRow, error) {
+	req dto.CreatePriceConfigParams) (*dto.PriceConfig, error) {
 	price, err := p.persistenceQueries.Queries.CreatePriceConfig(ctx, db.CreatePriceConfigParams{
 		Name:           req.Name,
 		ProductID:      req.ProductID,
@@ -98,7 +98,7 @@ func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
 			"unable to create Price Config", zap.Error(err))
 		return nil, err
 	}
-	return &dto.CreatePriceConfigRow{
+	return &dto.PriceConfig{
 		ID:             price.ID,
 		Name:           price.Name,
 		ProductID:      price.ProductID,

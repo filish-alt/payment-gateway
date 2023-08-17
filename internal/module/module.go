@@ -20,7 +20,7 @@ type MPesa interface {
 	Validate(ctx context.Context, param dto.ValidationTransaction) error
 }
 type PriceConfig interface {
-	CreatePriceConfig(ctx context.Context, req dto.CreatePriceConfigParams) (*dto.CreatePriceConfigRow, error)
+	CreatePriceConfig(ctx context.Context, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)
 }
 type Merchant interface {
 	CreateMerchant(ctx context.Context,

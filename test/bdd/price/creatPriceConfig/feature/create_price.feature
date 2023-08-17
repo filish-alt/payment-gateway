@@ -12,7 +12,7 @@ Feature: Creating Product Price Configuration
     Given the Merchant uses the following Wrong details to create a price configuration:
       | name    | description                        | amount | expiration                 | frequency | recurring_cycle |
       | <name>  | <description>                      | <amount>| <expiration>             | <frequency>| <recurring_cycle>|
-    When user fills incorrect data and hits submit
+    When user fills in the data correctly and hits submit
     Then priceconfig should not be created
 
     Examples:
