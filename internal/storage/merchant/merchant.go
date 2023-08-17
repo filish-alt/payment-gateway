@@ -87,6 +87,6 @@ func (c *merchantPersistance) CheckIFExist(ctx context.Context,
 		return false, err
 	}
 
-	return merchant == 0, nil
+	return merchant != 0, nil
 
 }

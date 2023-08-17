@@ -44,6 +44,7 @@ func (s *merchant) CreateMerchant(ctx context.Context,
 		err := errors.ErrBadRequest.New("merchant already exist")
 		s.logger.Error(ctx,
 			"merchant already exist", zap.Error(err))
+		return nil, err
 	}
 
 	return s.merchantPersistance.CreateMerchant(ctx, param)
