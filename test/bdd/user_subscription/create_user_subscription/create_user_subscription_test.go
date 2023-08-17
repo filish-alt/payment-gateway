@@ -4,10 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"testing"
+
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/test"
-	"testing"
 
 	"dev.azure.com/2f-capital/go-packages/utils.git"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
@@ -80,7 +81,6 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 	if err != nil {
 		return err
 	}
-
 	//seed test merchant data
 	s.merchant = dto.Merchant{
 		ID:              uuid.New(),
@@ -100,7 +100,6 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		CallbackURL:     "https://twofcapital.com",
 		Status:          dto.StatusActive,
 	}
-
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
@@ -111,7 +110,6 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
-
 	//seed test branch data
 	s.branch = dto.Branch{
 		ID:                 uuid.New(),
@@ -323,7 +321,6 @@ func (s *createUserSubscriptionTest) InitializeScenario(ctx *godog.ScenarioConte
 	ctx.Step(`^the product has the following subscription plans:$`, s.theProductHasTheFollowingSubscriptionPlans)
 	ctx.Step(`^the subscription should be created successfully$`, s.theSubscriptionShouldBeCreatedSuccessfully)
 	ctx.Step(`^the user sends create user subscription request$`, s.theUserSendsCreateUserSubscriptionRequest)
-
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Instance.Logger,
 			[]string{"user_subscriptions", "prices",

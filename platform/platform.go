@@ -3,7 +3,9 @@ package platform
 import (
 	"context"
 	"net/http"
+
 	"paymentgateway/internal/constant/model/dto"
+	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 
 	"github.com/gofrs/uuid"
 	"github.com/golang-jwt/jwt/v4"
@@ -47,4 +49,7 @@ type HTTPClient interface {
 
 type MPesa interface {
 	InitiateOC(ctx context.Context) (*dto.MpesaOcInitiateResponse, error)
+}
+type EnatBank interface {
+	CreateMandate(ctx context.Context, param enatbank.SubscriptionRequest) (*enatbank.EBSubscriptionRespone, error)
 }
