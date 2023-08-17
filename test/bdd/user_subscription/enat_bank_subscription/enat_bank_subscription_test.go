@@ -1,4 +1,4 @@
-package createusersubscription
+package enatbanksubscription
 
 import (
 	"context"
@@ -20,7 +20,7 @@ import (
 	"go.uber.org/zap"
 )
 
-type createUserSubscriptionTest struct {
+type enatbankSubscriptionTest struct {
 	test.Instance
 	apiTest      src.ApiTest
 	pgxSeeder    seed.DB
@@ -36,7 +36,7 @@ type createUserSubscriptionTest struct {
 }
 
 func TestCreateUserSubscription(t *testing.T) {
-	p := &createUserSubscriptionTest{}
+	p := &enatbankSubscriptionTest{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
 	p.Instance.Logger.Named("create-user-subscription-test")
@@ -61,7 +61,7 @@ func TestCreateUserSubscription(t *testing.T) {
 
 }
 
-func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(plans *godog.Table) error {
+func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(plans *godog.Table) error {
 	body, err := s.apiTest.ReadRows(plans, []src.Type{
 		{
 			Column: "amount",
@@ -252,7 +252,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 
 //     And the user already subscribe for "Plan 1"
 
-func (s *createUserSubscriptionTest) theUserAlreadySubscribeFor(plan string) error {
+func (s *enatbankSubscriptionTest) theUserAlreadySubscribeFor(plan string) error {
 	for i, v := range s.price {
 		if v.Name == plan {
 			s.planName = plan
@@ -279,7 +279,7 @@ func (s *createUserSubscriptionTest) theUserAlreadySubscribeFor(plan string) err
 	return nil
 }
 
-func (s *createUserSubscriptionTest) theUserSendsCheckoutSubscriptionRequestWithEnatbank() error {
+func (s *enatbankSubscriptionTest) theUserSendsCheckoutSubscriptionRequestWithEnatbank() error {
 	request := dto.CheckoutSubscription{
 		PaymentMethod:   s.method.ID,
 		PaymentPlatform: "web",
@@ -298,7 +298,7 @@ func (s *createUserSubscriptionTest) theUserSendsCheckoutSubscriptionRequestWith
 	return nil
 }
 
-func (s *createUserSubscriptionTest) theSystemShouldReturnTopayURLForTheUser() error {
+func (s *enatbankSubscriptionTest) theSystemShouldReturnTopayURLForTheUser() error {
 	if err := s.apiTest.AssertStatusCode(http.StatusCreated); err != nil {
 		return err
 	}
@@ -318,7 +318,7 @@ func (s *createUserSubscriptionTest) theSystemShouldReturnTopayURLForTheUser() e
 	}
 	return nil
 }
-func (s *createUserSubscriptionTest) InitializeScenario(ctx *godog.ScenarioContext) {
+func (s *enatbankSubscriptionTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, sc *godog.Scenario) (context.Context, error) {
 		s.apiTest.Method = http.MethodPost
 		s.apiTest.SetHeader("Content-Type", "application/json")
