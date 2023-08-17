@@ -153,17 +153,18 @@ func (s *userSubscription) enatBankCheckout(
 		return nil, err
 	}
 	return s.enatbank.CreateMandate(ctx, enatbank.SubscriptionRequest{
-		PhoneNumber:      subscriptionParam.Customer.PhoneNumber,
-		SubscriptionID:   subscriptionParam.ID.String(),
-		Frequency:        string(subscriptionParam.Subscription.Frequency),
-		Amount:           subscriptionParam.Subscription.Amount,
-		Currency:         payment.CurrencyID.String(),
-		RequestDateTime:  time.Now().String(),
-		Remark:           subscriptionParam.Remark,
-		SubscriptionType: constant.NEWSUBSCRIPTION,
-		EffectiveDate:    time.Now(),
-		NumberOfCycles:   int(subscriptionParam.Subscription.RecurringCycle),
-		ConversationID:   payment.ID.String(),
+		PhoneNumber:       subscriptionParam.Customer.PhoneNumber,
+		SubscriptionID:    subscriptionParam.ID.String(),
+		Frequency:         string(subscriptionParam.Subscription.Frequency),
+		Amount:            subscriptionParam.Subscription.Amount,
+		Currency:          payment.CurrencyID.String(),
+		RequestDateTime:   time.Now().String(),
+		Remark:            subscriptionParam.Remark,
+		SubscriptionType:  constant.NEWSUBSCRIPTION,
+		EffectiveDate:     time.Now(),
+		NumberOfCycles:    int(subscriptionParam.Subscription.RecurringCycle),
+		ConversationID:    payment.ID.String(),
+		FrequencyInterval: subscriptionParam.Subscription.FrequencyInterval,
 	})
 }
 

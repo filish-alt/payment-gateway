@@ -25,6 +25,7 @@ SELECT
     pr.amount,
     pr.expiration,
     pr.frequency,
+    pr.frequency_interval,
     pr.status,
     pr.recurring_cycle,
     pr.created_at,
@@ -86,22 +87,23 @@ WHERE pr.id = $1
 `
 
 type GetPriceByIDRow struct {
-	ID             uuid.UUID
-	Name           string
-	ProductID      uuid.UUID
-	CurrencyID     uuid.UUID
-	Description    sql.NullString
-	Amount         decimal.NullDecimal
-	Expiration     sql.NullTime
-	Frequency      Frequency
-	Status         Status
-	RecurringCycle sql.NullInt64
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
-	Product        pgtype.JSON
-	Branch         pgtype.JSON
-	Currency       pgtype.JSON
-	Merchant       pgtype.JSON
+	ID                uuid.UUID
+	Name              string
+	ProductID         uuid.UUID
+	CurrencyID        uuid.UUID
+	Description       sql.NullString
+	Amount            decimal.NullDecimal
+	Expiration        sql.NullTime
+	Frequency         Frequency
+	FrequencyInterval sql.NullInt64
+	Status            Status
+	RecurringCycle    sql.NullInt64
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	Product           pgtype.JSON
+	Branch            pgtype.JSON
+	Currency          pgtype.JSON
+	Merchant          pgtype.JSON
 }
 
 func (q *Queries) GetPriceByID(ctx context.Context, id uuid.UUID) (GetPriceByIDRow, error) {
@@ -116,6 +118,7 @@ func (q *Queries) GetPriceByID(ctx context.Context, id uuid.UUID) (GetPriceByIDR
 		&i.Amount,
 		&i.Expiration,
 		&i.Frequency,
+		&i.FrequencyInterval,
 		&i.Status,
 		&i.RecurringCycle,
 		&i.CreatedAt,

@@ -8,6 +8,7 @@ CREATE TABLE  "prices" (
   "amount" DECIMAL,
   "expiration" timestamptz,
   "frequency" frequency NOT NULL DEFAULT 'MONTH',
+  "frequency_interval" INT8,
   "status" status NOT NULL DEFAULT 'ACTIVE',
   "recurring_cycle" INT8,
   "created_at" timestamptz NOT NULL DEFAULT now(),

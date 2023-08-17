@@ -8,6 +8,7 @@ SELECT
     pr.amount,
     pr.expiration,
     pr.frequency,
+    pr.frequency_interval,
     pr.status,
     pr.recurring_cycle,
     pr.created_at,
