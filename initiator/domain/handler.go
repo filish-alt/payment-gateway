@@ -4,8 +4,8 @@ import (
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/handler/rest/merchant"
 	"paymentgateway/internal/handler/rest/mpesa"
-	"paymentgateway/internal/handler/rest/product"
 	"paymentgateway/internal/handler/rest/price"
+	"paymentgateway/internal/handler/rest/product"
 	usersubscription "paymentgateway/internal/handler/rest/user_subscription"
 	"time"
 

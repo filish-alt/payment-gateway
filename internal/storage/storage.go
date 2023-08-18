@@ -45,10 +45,8 @@ type Product interface {
 	CreateProduct(ctx context.Context, param dto.Product) (*dto.Product, error)
 	CheckIfProductExists(ctx context.Context, name string, merchantID, branchID uuid.UUID) (bool, error)
 	GetProductByID(ctx context.Context, id uuid.UUID) (*dto.Product, error)
-
 }
 
 type Currency interface {
 	GetCurrenciesByID(ctx context.Context, id uuid.UUID) (*dto.Currency, error)
 }
-

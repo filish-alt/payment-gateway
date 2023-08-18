@@ -4,8 +4,8 @@ import (
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/glue/routing/merchant"
 	"paymentgateway/internal/glue/routing/mpesa"
-	"paymentgateway/internal/glue/routing/product"
 	"paymentgateway/internal/glue/routing/price"
+	"paymentgateway/internal/glue/routing/product"
 	usersubscription "paymentgateway/internal/glue/routing/user_subscription"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"

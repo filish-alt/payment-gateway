@@ -5,8 +5,8 @@ import (
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/module/merchant"
 	"paymentgateway/internal/module/mpesa"
-	"paymentgateway/internal/module/product"
 	"paymentgateway/internal/module/price"
+	"paymentgateway/internal/module/product"
 	usersubscription "paymentgateway/internal/module/user_subscription"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
