@@ -43,6 +43,14 @@ type UserSubscription struct {
 	CreatedAt                time.Time          `json:"created_at"`
 	UpdatedAt                time.Time          `json:"updated_at"`
 }
+type UserSubscriptionPaymentMethod struct {
+	ID                 uuid.UUID          `json:"id,omitempty"`
+	UserSubscriptionID uuid.UUID          `json:"user_subscription_id"`
+	PaymentMethodID    uuid.UUID          `json:"payment_method_id"`
+	Status             SubscriptionStatus `json:"status"`
+	CreatedAt          time.Time          `json:"created_at"`
+	UpdatedAt          time.Time          `json:"updated_at"`
+}
 
 type CreateUserSubscription struct {
 	PriceID  uuid.UUID `json:"price_id"`

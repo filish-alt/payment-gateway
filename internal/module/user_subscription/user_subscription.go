@@ -101,6 +101,14 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 	}
 
 	// Check if the payment method is not active
+	if dto.Status(paymentMethod.RecurringSupport) != dto.Status(dto.StatusBoolYes) {
+		err := errors.ErrBadRequest.New("the payment method is not active")
+		s.logger.Error(ctx,
+			"the payment method is not active", zap.String("method status", string(paymentMethod.Status)), zap.Error(err))
+		return nil, err
+	}
+
+	// Check if the payment method is not active
 	if paymentMethod.Status != dto.StatusActive {
 		err := errors.ErrBadRequest.New("the payment method is not active")
 		s.logger.Error(ctx,
@@ -108,20 +116,30 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 		return nil, err
 	}
 
-	return map[string]func(
+	method := map[string]func(
 		ctx context.Context,
 		param dto.CheckoutSubscription,
 		subscription dto.UserSubscription,
+		method dto.PaymentMethod,
 	) (interface{}, error){
 		"ENAT_BANK": s.enatBankCheckout,
 		"TELEBIRR":  s.telebirrCheckout,
-	}[paymentMethod.Name](ctx, param, *userSubscription)
+	}
+	py, ok := method[paymentMethod.Name]
+	if !ok {
+		err := errors.ErrBadRequest.New("unsupported payment method provided")
+		s.logger.Error(ctx,
+			"unsupported payment method provided", zap.Error(err))
+		return nil, err
+	}
+	return py(ctx, param, *userSubscription, *paymentMethod)
 }
 
 func (s *userSubscription) enatBankCheckout(
 	ctx context.Context,
 	_ dto.CheckoutSubscription,
 	subscriptionParam dto.UserSubscription,
+	method dto.PaymentMethod,
 ) (interface{}, error) {
 
 	s.logger.Info(ctx, "Checkout subscription with enat bank",
@@ -131,9 +149,18 @@ func (s *userSubscription) enatBankCheckout(
 	if err != nil {
 		return nil, err
 	}
+	//create user subscription method
+	subscriptionMethod, err := s.userSubscriptionPersistance.CreateUserSubscriptionPaymentMethods(ctx,
+		dto.UserSubscriptionPaymentMethod{
+			UserSubscriptionID: subscriptionParam.ID,
+			PaymentMethodID:    method.ID,
+		})
+	if err != nil {
+		return nil, err
+	}
 	return s.enatbank.CreateMandate(ctx, enatbank.SubscriptionRequest{
 		PhoneNumber:       subscriptionParam.Customer.PhoneNumber,
-		SubscriptionID:    subscriptionParam.ID.String(),
+		SubscriptionID:    subscriptionMethod.ID.String(),
 		Frequency:         string(subscriptionParam.Subscription.Frequency),
 		Amount:            subscriptionParam.Subscription.Amount,
 		Currency:          price.Currency.Code,
@@ -151,6 +178,7 @@ func (s *userSubscription) telebirrCheckout(
 	_ context.Context,
 	_ dto.CheckoutSubscription,
 	_ dto.UserSubscription,
+	_ dto.PaymentMethod,
 ) (interface{}, error) {
 	return true, nil
 }

@@ -93,3 +93,15 @@ from user_subscriptions us
 JOIN customers cu ON us.customer_id = cu.id
 JOIN prices pr ON us.price_id = pr.id
 WHERE us.id =$1 and pr.deleted_at is null and cu.deleted_at is null and us.deleted_at is null;
+
+-- name: CreateUserSubscriptionMethod :one
+  INSERT INTO
+    "user_subscription_payment_methods" ("payment_method_id", "user_subscription_id")
+  VALUES ($1, $2) 
+  RETURNING
+   id,
+   user_subscription_id,
+   payment_method_id,
+   created_at,
+   updated_at,
+   status;

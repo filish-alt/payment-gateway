@@ -145,6 +145,47 @@ func (q *Queries) CreateUserSubscription(ctx context.Context, arg CreateUserSubs
 	return i, err
 }
 
+const createUserSubscriptionMethod = `-- name: CreateUserSubscriptionMethod :one
+  INSERT INTO
+    "user_subscription_payment_methods" ("payment_method_id", "user_subscription_id")
+  VALUES ($1, $2) 
+  RETURNING
+   id,
+   user_subscription_id,
+   payment_method_id,
+   created_at,
+   updated_at,
+   status
+`
+
+type CreateUserSubscriptionMethodParams struct {
+	PaymentMethodID    uuid.UUID
+	UserSubscriptionID uuid.UUID
+}
+
+type CreateUserSubscriptionMethodRow struct {
+	ID                 uuid.UUID
+	UserSubscriptionID uuid.UUID
+	PaymentMethodID    uuid.UUID
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+	Status             SubscriptionStatus
+}
+
+func (q *Queries) CreateUserSubscriptionMethod(ctx context.Context, arg CreateUserSubscriptionMethodParams) (CreateUserSubscriptionMethodRow, error) {
+	row := q.db.QueryRow(ctx, createUserSubscriptionMethod, arg.PaymentMethodID, arg.UserSubscriptionID)
+	var i CreateUserSubscriptionMethodRow
+	err := row.Scan(
+		&i.ID,
+		&i.UserSubscriptionID,
+		&i.PaymentMethodID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Status,
+	)
+	return i, err
+}
+
 const getUserSubscriptionByID = `-- name: GetUserSubscriptionByID :one
 SELECT us.id, us.customer_id, us.price_id, us.status, us.last_paid, us.next_payment_expected, us.total_cycles_paid, us.remark, us.processor_initiated, us.trial_start, us.trial_end, us.current_period_start, us.current_period_end, us.cancelled_at, us.cancel_at_period_end, us.require_payment_initiation, us.created_at, us.updated_at, us.deleted_at,
 cu.id AS customer_id,

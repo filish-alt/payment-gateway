@@ -3,10 +3,9 @@ package dto
 import (
 	"encoding/xml"
 	"fmt"
+	"paymentgateway/internal/constant"
 	"strconv"
 	"time"
-
-	"paymentgateway/internal/constant"
 
 	validation "github.com/go-ozzo/ozzo-validation"
 	"github.com/go-ozzo/ozzo-validation/is"
