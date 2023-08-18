@@ -38,4 +38,6 @@ type PaymentMethod interface {
 type PaymentIntent interface {
 	CreatePaymentIntent(ctx context.Context, param dto.PaymentIntent) (*dto.PaymentIntent, error)
 	UpdatePaymentIntent(ctx context.Context, param dto.PaymentIntent) (*dto.PaymentIntent, error)
+	GetPaymentIntentByID(ctx context.Context,
+		id uuid.UUID, subscriptionID uuid.UUID) (*dto.PaymentIntent, error)
 }

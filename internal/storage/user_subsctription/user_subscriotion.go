@@ -135,6 +135,7 @@ func (s *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context
 
 	updatedUserSubscription, err := s.persistenceQueries.UpdateUserSubscription(ctx,
 		db.UpdateUserSubscriptionParams{
+			ID:       param.ID,
 			LastPaid: sql.TimeOrNull(&param.LastPaid),
 			Status: db.NullSubscriptionStatus{
 				SubscriptionStatus: db.SubscriptionStatus(param.Status), Valid: param.Status != ""},
@@ -142,7 +143,7 @@ func (s *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context
 			TotalCyclesPaid:     sql.Int64OrNull(param.TotalCyclesPaid),
 			Remark:              sql.StringOrNull(param.Remark),
 			ProcessorInitiated: db.NullStatusBool{
-				StatusBool: db.StatusBool(param.Status), Valid: param.Status != ""},
+				StatusBool: db.StatusBool(param.ProcessorInitiated), Valid: param.ProcessorInitiated != ""},
 			TrialStart:         sql.TimeOrNull(&param.TrialStart),
 			TrialEnd:           sql.TimeOrNull(&param.TrialEnd),
 			CurrentPeriodStart: sql.TimeOrNull(&param.CurrentPeriodStart),
