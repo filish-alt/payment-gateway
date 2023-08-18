@@ -20,6 +20,10 @@ type MPesa interface {
 	Validate(ctx context.Context, param dto.ValidationTransaction) error
 }
 
+type Product interface {
+	CreateProduct(ctx context.Context, id string, param dto.CreateProduct) (*dto.Product, error)
+}
+
 type Merchant interface {
 	CreateMerchant(ctx context.Context,
 		param dto.Merchant) (*dto.Merchant, error)

@@ -39,3 +39,8 @@ type PaymentIntent interface {
 	CreatePaymentIntent(ctx context.Context, param *dto.PaymentIntent) (*dto.PaymentIntent, error)
 	UpdatePaymentIntent(ctx context.Context, param *dto.PaymentIntent) (*dto.PaymentIntent, error)
 }
+
+type Product interface {
+	CreateProduct(ctx context.Context, param dto.Product) (*dto.Product, error)
+	CheckIfProductExists(ctx context.Context, name string, merchantID, branchID uuid.UUID) (bool, error)
+}
