@@ -2,7 +2,6 @@ package usersubscription
 
 import (
 	"context"
-	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -65,10 +64,7 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 	param.Customer = customer
 	return s.userSubscriptionPersistance.CreateUserSubscription(ctx, param)
 }
-func (s *userSubscription) ConfirmCallBack(_ context.Context) (*enatbank.EBSubscriptionConfirmationForSystem, error) {
-	//TODO: to be implemented
-	return nil, fmt.Errorf("Incomplete:%v", "Incomplete")
-}
+
 func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 	id string, param dto.CheckoutSubscription) (interface{}, error) {
 
@@ -132,38 +128,18 @@ func (s *userSubscription) enatBankCheckout(
 		return nil, err
 	}
 
-	payment, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.PaymentIntent{
-		ThirdPartyPaymentID: uuid.NewString(),
-		UserSubscriptionID:  subscriptionParam.ID,
-		PaymentType:         dto.PaymentTypeRecurring,
-		Amount:              price.Amount,
-		CurrencyID:          price.Currency.ID,
-		CallBackURL:         "enatbank call back url",
-		ReturnURL:           "checkout page",
-		RecurringCycle:      int(price.RecurringCycle),
-		BranchID:            price.Product.BranchID,
-		Description:         subscriptionParam.Subscription.Description,
-		Extra:               "checkout subscription with enat bank",
-		Customer:            subscriptionParam.Customer,
-		BillRefNO:           uuid.NewString(),
-		SplitBill:           dto.StatusBoolNO,
-		Status:              dto.PaymentStatusProcessing,
-	})
-	if err != nil {
-		return nil, err
-	}
 	return s.enatbank.CreateMandate(ctx, enatbank.SubscriptionRequest{
 		PhoneNumber:       subscriptionParam.Customer.PhoneNumber,
 		SubscriptionID:    subscriptionParam.ID.String(),
 		Frequency:         string(subscriptionParam.Subscription.Frequency),
 		Amount:            subscriptionParam.Subscription.Amount,
-		Currency:          payment.CurrencyID.String(),
+		Currency:          price.Currency.Code,
 		RequestDateTime:   time.Now().String(),
 		Remark:            subscriptionParam.Remark,
 		SubscriptionType:  constant.NEWSUBSCRIPTION,
 		EffectiveDate:     time.Now(),
 		NumberOfCycles:    int(subscriptionParam.Subscription.RecurringCycle),
-		ConversationID:    payment.ID.String(),
+		ConversationID:    uuid.NewString(),
 		FrequencyInterval: subscriptionParam.Subscription.FrequencyInterval,
 	})
 }
