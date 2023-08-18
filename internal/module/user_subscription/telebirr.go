@@ -49,6 +49,20 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		s.logger.Error(ctx, "unable to Get price By ID", zap.Error(err))
 		return err
 	}
+	if getprice.Status != dto.StatusActive {
+		err = errors.ErrBadRequest.Wrap(fmt.Errorf("Error Subscription(priceConfig) status is not Active:%v", getprice.ID),
+			"Subscription plan status is not active")
+		s.logger.Error(ctx, "Error Subscription(priceConfig) status is not Active",
+			zap.Any("subscriptionID", getprice.ID))
+		return err
+	}
+	if getprice.Currency.Status != dto.StatusActive {
+		err = errors.ErrBadRequest.Wrap(fmt.Errorf("Error Currency status is not Active:%v", getprice.Currency.ID),
+			"Currency status is not active")
+		s.logger.Error(ctx, "Error Currency status is not Active",
+			zap.Any("CurrencyID", getprice.Currency.ID))
+		return err
+	}
 	//TODO:GetCustomerByID
 	//TODO: Create payment intent with pending status
 	paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.PaymentIntent{

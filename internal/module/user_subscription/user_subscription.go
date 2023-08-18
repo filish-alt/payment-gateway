@@ -138,13 +138,34 @@ func (s *userSubscription) telebirrCheckout(
 		s.logger.Info(ctx, "Checkout request Data is invalid", zap.Error(err))
 		return false, err
 	}
+	//Check UserSubscription Status if Processing return error already on processes
+	userSubscriptionget, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, usersubscription.ID)
+	if err != nil {
+		s.logger.Error(ctx, "unable to Get userSubscription By ID", zap.Error(err))
+		return false, err
+	}
+	if userSubscriptionget.Status == dto.SubscriptionStatusFAILED {
+		err = errors.ErrBadRequest.Wrap(fmt.Errorf("Error userSubscription is Failed:%v",
+			userSubscriptionget.ID), "userSubscription status is Faile")
+		s.logger.Error(ctx, "Error userSubscription status is not Active",
+			zap.Any("subscriptionID", userSubscriptionget.ID))
+		return false, err
+	}
+	if userSubscriptionget.Status == dto.SubscriptionStatusProcessing {
+		err = errors.ErrBadRequest.Wrap(fmt.Errorf("Error userSubscription is on process:%v",
+			userSubscriptionget.ID), "userSubscription is on process")
+		s.logger.Error(ctx, "userSubscription is on process",
+			zap.Any("subscriptionID", userSubscriptionget.ID))
+		return false, err
+	}
 	//TODO: update UserSubscription status to processing
-	_, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+	_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
 		ID:                       usersubscription.ID,
 		Status:                   dto.SubscriptionStatusProcessing,
 		RequirePaymentInitiation: dto.StatusBoolYes,
 	})
 	if err != nil {
+		s.logger.Error(ctx, "unable to Update userSubscription", zap.Error(err))
 		return nil, err
 	}
 	// ToDo: Create UserSubscription payment method
@@ -155,11 +176,13 @@ func (s *userSubscription) telebirrCheckout(
 				PaymentMethodID:    req.PaymentMethod,
 			})
 	if err != nil {
+		s.logger.Error(ctx, "unable to Create userSubscription Payment Method", zap.Error(err))
 		return nil, err
 	}
 	// TODO: Create mandate
 	mandate, err := s.mandatePersistance.CreateUserMandate(ctx, userSubscriptionPaymentMethod.ID)
 	if err != nil {
+		s.logger.Error(ctx, "unable to Create user mandat", zap.Error(err))
 		return nil, err
 	}
 	//TODO: Send CreateMandate Request
