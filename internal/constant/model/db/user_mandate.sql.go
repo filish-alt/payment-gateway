@@ -44,6 +44,34 @@ func (q *Queries) CreateUserMandate(ctx context.Context, paymentMethodID uuid.UU
 	return i, err
 }
 
+const getuserMandateByID = `-- name: GetuserMandateByID :one
+select "id","payment_method_id","payer_ref_id","status","created_at","updated_at"
+from "user_mandate" where "id" = $1 and deleted_at is NULL
+`
+
+type GetuserMandateByIDRow struct {
+	ID              uuid.UUID
+	PaymentMethodID uuid.UUID
+	PayerRefID      uuid.UUID
+	Status          SubscriptionStatus
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+
+func (q *Queries) GetuserMandateByID(ctx context.Context, id uuid.UUID) (GetuserMandateByIDRow, error) {
+	row := q.db.QueryRow(ctx, getuserMandateByID, id)
+	var i GetuserMandateByIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.PaymentMethodID,
+		&i.PayerRefID,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const updateUserMandateStatus = `-- name: UpdateUserMandateStatus :one
 UPDATE "user_mandate"
 SET "status" = $1

@@ -157,8 +157,9 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	******************************************************************
 	*/
 	paymentIntent, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.PaymentIntent{
-		ID:     paymentIntentID,
-		Status: dto.PaymentStatusSUCCEEDED,
+		ID:       paymentIntentID,
+		Status:   dto.PaymentStatusSUCCEEDED,
+		Customer: &dto.Customer{},
 	})
 	if err != nil {
 		return err
