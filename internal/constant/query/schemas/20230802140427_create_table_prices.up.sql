@@ -10,6 +10,7 @@ CREATE TABLE  "prices" (
   "frequency" frequency NOT NULL DEFAULT 'MONTH',
   "status" status NOT NULL DEFAULT 'ACTIVE',
   "recurring_cycle" INT8,
+  "frequency_interval" INT8,
   "created_at" timestamptz NOT NULL DEFAULT now(),
   "updated_at" timestamptz NOT NULL DEFAULT now(),
   "deleted_at" timestamptz,

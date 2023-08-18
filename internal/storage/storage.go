@@ -18,12 +18,17 @@ type UserSubscription interface {
 
 type Price interface {
 	GetPriceByID(ctx context.Context, id uuid.UUID) (*dto.Price, error)
+	CreatePriceConfig(ctx context.Context, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)
 }
 
 type Customer interface {
 	CreateCustomer(ctx context.Context, param *dto.Customer) (*dto.Customer, error)
 }
 
+type Merchant interface {
+	CreateMerchant(ctx context.Context, param dto.Merchant) (*dto.Merchant, error)
+	CheckIFExist(ctx context.Context, license string) (bool, error)
+}
 type MPesa interface {
 }
 
@@ -49,4 +54,14 @@ type UserSubscriptionPaymentMethod interface {
 		*dto.UserSubscriptionPaymentMethod, error)
 	GetUserSubscriptionMethodByUserSubIDandStatus(ctx context.Context, req dto.GetusersubscriptionMethodsParams) (
 		*dto.UserSubscriptionPaymentMethod, error)
+}
+
+type Product interface {
+	CreateProduct(ctx context.Context, param dto.Product) (*dto.Product, error)
+	CheckIfProductExists(ctx context.Context, name string, merchantID, branchID uuid.UUID) (bool, error)
+	GetProductByID(ctx context.Context, id uuid.UUID) (*dto.Product, error)
+}
+
+type Currency interface {
+	GetCurrenciesByID(ctx context.Context, id uuid.UUID) (*dto.Currency, error)
 }

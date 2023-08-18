@@ -2,7 +2,10 @@ package domain
 
 import (
 	"paymentgateway/internal/constant/state"
-	"paymentgateway/internal/glue/mpesa"
+	"paymentgateway/internal/glue/routing/merchant"
+	"paymentgateway/internal/glue/routing/mpesa"
+	"paymentgateway/internal/glue/routing/price"
+	"paymentgateway/internal/glue/routing/product"
 	usersubscription "paymentgateway/internal/glue/routing/user_subscription"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -31,5 +34,13 @@ func InitRouter(
 		log.Named("user-subscription-route"),
 		authDomains,
 	)
+	price.InitRoute(
+		group,
+		handler.priceconfig,
+		log.Named("price-config-route"),
+		authDomains,
+	)
 	mpesa.InitRoute(group, handler.mpesa, log.Named("mpesa-router"), authDomains)
+	product.InitRoute(group, handler.product, log.Named("product-router"), authDomains)
+	merchant.InitRoute(group, handler.merchant, log.Named("merchant-router"), authDomains)
 }

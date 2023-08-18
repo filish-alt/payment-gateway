@@ -3,11 +3,12 @@ package seeds
 import (
 	"time"
 
+	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/query/seed/seed"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v4/pgxpool"
 	"github.com/shopspring/decimal"
-	"paymentgateway/internal/constant/model/dto"
-	"paymentgateway/internal/constant/query/seed/seed"
 )
 
 func All() []seed.Seed {
@@ -72,7 +73,7 @@ func All() []seed.Seed {
 					BranchID:    branchID,
 					MerchantID:  merchantID,
 					Description: "test service",
-					Status:      dto.StatusBoolYes,
+					Status:      dto.StatusActive,
 				})
 
 			},
