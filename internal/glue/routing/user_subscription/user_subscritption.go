@@ -40,6 +40,13 @@ func InitRoute(grp *gin.RouterGroup,
 				// authMiddleware.Authorize(),
 			},
 		},
+		{
+			Method:      http.MethodPost,
+			Path:        "/subscriptions/enatbank/confirm",
+			Handler:     handler.EnatbankCallBackNotification,
+			Domain:      []state.Domain{authDomains.System, authDomains.User},
+			Middlewares: []gin.HandlerFunc{},
+		},
 	}
 	routing.RegisterRoute(grp, userSubscriptionRoutes, zapLogger, authDomains)
 
