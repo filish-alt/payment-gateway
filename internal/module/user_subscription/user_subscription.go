@@ -131,39 +131,18 @@ func (s *userSubscription) enatBankCheckout(
 	if err != nil {
 		return nil, err
 	}
-
-	payment, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.PaymentIntent{
-		ThirdPartyPaymentID: uuid.NewString(),
-		UserSubscriptionID:  subscriptionParam.ID,
-		PaymentType:         dto.PaymentTypeRecurring,
-		Amount:              price.Amount,
-		CurrencyID:          price.Currency.ID,
-		CallBackURL:         "enatbank call back url",
-		ReturnURL:           "checkout page",
-		RecurringCycle:      int(price.RecurringCycle),
-		BranchID:            price.Product.BranchID,
-		Description:         subscriptionParam.Subscription.Description,
-		Extra:               "checkout subscription with enat bank",
-		Customer:            subscriptionParam.Customer,
-		BillRefNO:           uuid.NewString(),
-		SplitBill:           dto.StatusBoolNO,
-		Status:              dto.PaymentStatusProcessing,
-	})
-	if err != nil {
-		return nil, err
-	}
 	return s.enatbank.CreateMandate(ctx, enatbank.SubscriptionRequest{
 		PhoneNumber:       subscriptionParam.Customer.PhoneNumber,
 		SubscriptionID:    subscriptionParam.ID.String(),
 		Frequency:         string(subscriptionParam.Subscription.Frequency),
 		Amount:            subscriptionParam.Subscription.Amount,
-		Currency:          payment.CurrencyID.String(),
+		Currency:          price.Currency.Code,
 		RequestDateTime:   time.Now().String(),
 		Remark:            subscriptionParam.Remark,
 		SubscriptionType:  constant.NEWSUBSCRIPTION,
 		EffectiveDate:     time.Now(),
 		NumberOfCycles:    int(subscriptionParam.Subscription.RecurringCycle),
-		ConversationID:    payment.ID.String(),
+		ConversationID:    uuid.NewString(),
 		FrequencyInterval: subscriptionParam.Subscription.FrequencyInterval,
 	})
 }

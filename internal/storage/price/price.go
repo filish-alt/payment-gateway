@@ -33,7 +33,7 @@ func (p *pricePersistance) GetPriceByID(ctx context.Context,
 
 	price, err := p.persistenceQueries.GetPriceByID(ctx, id)
 	if err != nil {
-		err = errors.ErrUnableToCreate.Wrap(err, "unable to get product price")
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get product price")
 		p.logger.Error(ctx,
 			"unable to get product price", zap.Error(err))
 		return nil, err
@@ -43,7 +43,7 @@ func (p *pricePersistance) GetPriceByID(ctx context.Context,
 	product := dto.Product{}
 	err = json.Unmarshal(price.Product.Bytes, &product)
 	if err != nil {
-		err = errors.ErrUnableToCreate.Wrap(err,
+		err = errors.ErrUnableToGet.Wrap(err,
 			"unable to bind product json to products dto")
 		p.logger.Error(ctx,
 			"unable to bind product json to products dto", zap.Error(err))
