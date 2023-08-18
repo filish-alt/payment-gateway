@@ -5,6 +5,7 @@ import (
 	"time"
 
 	validation "github.com/go-ozzo/ozzo-validation"
+	"github.com/go-ozzo/ozzo-validation/is"
 	"github.com/google/uuid"
 )
 
@@ -119,4 +120,73 @@ type GetUserSubscriptionsByUserMethodIDRow struct {
 	RequirePaymentInitiation StatusBool
 	CreatedAt                time.Time
 	UpdatedAt                time.Time
+}
+
+/*
+*****************************************************************
+Mandate DTO
+*****************************************************************
+*/
+type CreateUserMandateRow struct {
+	ID              uuid.UUID
+	PaymentMethodID uuid.UUID
+	PayerRefID      uuid.UUID
+	Status          SubscriptionStatus
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+type UpdateUserMandateStatusParams struct {
+	Status SubscriptionStatus
+	ID     uuid.UUID
+}
+
+func (c UpdateUserMandateStatusParams) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.ID, validation.Required.Error("mandateID is required"),
+			is.UUID.Error("Should be valid UUID")),
+		validation.Field(&c.Status, validation.Required.Error("Status is required")),
+	)
+}
+
+/*
+*****************************************************************
+User Subscription Method DTO
+*****************************************************************
+*/
+type GetusersubscriptionMethodsParams struct {
+	UserSubscriptionID uuid.UUID
+	Status             SubscriptionStatus
+}
+type CreateUserSubscriptionMethodsParams struct {
+	UserSubscriptionID uuid.UUID
+	PaymentMethodID    uuid.UUID
+}
+type UpdateUserSubscriptionMethodsParams struct {
+	Status SubscriptionStatus
+	ID     uuid.UUID
+}
+
+func (c CreateUserSubscriptionMethodsParams) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.PaymentMethodID, validation.Required.Error("paymentMethodID is required"),
+			is.UUID.Error("Should be valid UUID")),
+		validation.Field(&c.UserSubscriptionID, validation.Required.Error("UserSubscriptionID is required"),
+			is.UUID.Error("Should be valid UUID")),
+	)
+}
+func (c UpdateUserSubscriptionMethodsParams) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.ID, validation.Required.Error("paymentMethodID is required"),
+			is.UUID.Error("Should be valid UUID")),
+		validation.Field(&c.Status, validation.Required.Error("Status is required")),
+	)
+}
+
+type UserSubscriptionPaymentMethod struct {
+	ID                 uuid.UUID
+	UserSubscriptionID uuid.UUID
+	PaymentMethodID    uuid.UUID
+	Status             SubscriptionStatus
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
 }

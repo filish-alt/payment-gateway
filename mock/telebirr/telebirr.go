@@ -18,13 +18,13 @@ import (
 
 type TeleBirr struct {
 	httpClient    platform.HTTPClient
-	paymentConfig telebirr.TelebirrConfig
+	paymentConfig telebirr.TLConfig
 	log           logit.Logger
 }
 
 func InitTelebirrTest(
 	httpClient platform.HTTPClient,
-	paymentConfig telebirr.TelebirrConfig,
+	paymentConfig telebirr.TLConfig,
 	log logit.Logger) platform.Telebirr {
 	return &TeleBirr{
 		httpClient:    httpClient,

@@ -9,7 +9,7 @@ import (
 )
 
 func InitTelebirr(httpClient platform.HTTPClient, log logit.Logger,
-	telebirrConfig telebirr.TelebirrConfig) platform.Telebirr {
+	telebirrConfig telebirr.TLConfig) platform.Telebirr {
 	return telebirrp.Init(
 		httpClient,
 		telebirrConfig,

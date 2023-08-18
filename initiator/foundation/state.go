@@ -18,7 +18,7 @@ import (
 type State struct {
 	AuthDomains    state.AuthDomains
 	Mpesa          state.MPesaConfig
-	TelebirrConfig telebirr.TelebirrConfig
+	TelebirrConfig telebirr.TLConfig
 	HTTPConfig     state.HTTPTransport
 	EnatbankConfig state.EnatBankConfig
 }
@@ -69,7 +69,7 @@ func InitState(logger logit.Logger) State {
 		logger.Fatal(context.Background(), "missing configs", zap.Error(err))
 	}
 
-	telebirrconfig := telebirr.TelebirrConfig{
+	telebirrconfig := telebirr.TLConfig{
 		Caller: telebirr.Caller{
 			CallerType:   viper.GetInt("payments.telebirr.ddm.caller.caller_type"),
 			ThirdPartyID: viper.GetString("payments.telebirr.ddm.caller.third_party_id"),

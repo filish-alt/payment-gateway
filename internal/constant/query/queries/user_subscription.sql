@@ -114,7 +114,6 @@ us.require_payment_initiation,
 us.created_at,
 us.updated_at
 FROM user_subscriptions us
-JOIN user_subscription_payment_methods usm ON us.id = usm.UserSubscriptionID
-WHERE usm.id = $1 and usm.deleted_at is null and us.deleted_at is null;
+WHERE us.id = (select user_subscription_id from user_subscription_payment_methods usm where usm.id=$1 and deleted_at is null limit 1);
 
 

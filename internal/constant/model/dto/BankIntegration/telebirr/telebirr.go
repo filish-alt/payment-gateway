@@ -19,7 +19,7 @@ import (
 config models for telebirr Subscription Management
 *************************************************
 */
-type TelebirrConfig struct {
+type TLConfig struct {
 	Caller      Caller      `json:"caller"`
 	SPInitiator SPInitiator `json:"sp_initiator"`
 	OpInitiator OpInitiator `json:"op_initiator"`
@@ -28,7 +28,7 @@ type TelebirrConfig struct {
 }
 
 // Telebirr Config Validator
-func ValidateTelebirrConfig(config TelebirrConfig) error {
+func ValidateTelebirrConfig(config TLConfig) error {
 	// Validate each field in the nested structs
 	errCaller := validation.ValidateStruct(&config.Caller,
 		validation.Field(&config.Caller.CallerType, validation.Required.Error("Caller type is required")),
@@ -195,7 +195,7 @@ func (c CreateDDMRequest) Validate() error {
 		validation.Field(&c.ExpiredDate, validation.Required.Error("expired date is required")),
 	)
 }
-func (c *CreateDDMRequest) String(t TelebirrConfig) string {
+func (c *CreateDDMRequest) String(t TLConfig) string {
 	var ddmInfo string
 	caller := t.Caller
 	spInitiator := t.SPInitiator
@@ -349,7 +349,7 @@ func (c DDMInitTransDDMRequest) Validate() error {
 		validation.Field(&c.Amount, validation.Required),
 	)
 }
-func (c *DDMInitTransDDMRequest) String(t TelebirrConfig) string {
+func (c *DDMInitTransDDMRequest) String(t TLConfig) string {
 
 	caller := t.Caller
 	opInitiator := t.OpInitiator
@@ -480,7 +480,7 @@ func (c CancelDDMRequest) Validate() error {
 		validation.Field(&c.MandateID, validation.Required.Error("MandateID must be")),
 	)
 }
-func (c *CancelDDMRequest) String(t TelebirrConfig) string {
+func (c *CancelDDMRequest) String(t TLConfig) string {
 	caller := t.Caller
 	spInitiator := t.SPInitiator
 	resultURL := fmt.Sprintf(t.DDMUrl.DDMHost+t.DDMUrl.CancelResultURL, c.ID.String())
@@ -593,7 +593,7 @@ func (c QueryDDMRequest) Validate() error {
 		validation.Field(&c.ReceiverParty, validation.Required.Error("Receiver Party must be")),
 	)
 }
-func (c *QueryDDMRequest) String(t TelebirrConfig) string {
+func (c *QueryDDMRequest) String(t TLConfig) string {
 
 	caller := t.Caller
 	opInitiator := t.OpInitiator

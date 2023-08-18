@@ -1,32 +1,16 @@
-package mandate
+package usersubsctription
 
 import (
 	"context"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
-	persistencedb "paymentgateway/internal/constant/persistenceDB"
-	"paymentgateway/internal/storage"
 
-	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
-type mandatePersistance struct {
-	persistenceQueries persistencedb.PersistenceDB
-	logger             logit.Logger
-}
-
-func InitMandate(persistenceQueries persistencedb.PersistenceDB,
-	logger logit.Logger) storage.Mandate {
-	return &mandatePersistance{
-		logger:             logger,
-		persistenceQueries: persistenceQueries,
-	}
-}
-
-func (p *mandatePersistance) CreateUserMandate(ctx context.Context, paymentMethodID uuid.UUID) (
+func (p *userSubscriptionPersistance) CreateUserMandate(ctx context.Context, paymentMethodID uuid.UUID) (
 	*dto.CreateUserMandateRow, error) {
 	mandate, err := p.persistenceQueries.CreateUserMandate(ctx, paymentMethodID)
 	if err != nil {
@@ -46,7 +30,8 @@ func (p *mandatePersistance) CreateUserMandate(ctx context.Context, paymentMetho
 	}, nil
 }
 
-func (p *mandatePersistance) UpdateUserMandateStatus(ctx context.Context, req dto.UpdateUserMandateStatusParams) (
+func (p *userSubscriptionPersistance) UpdateUserMandateStatus(ctx context.Context,
+	req dto.UpdateUserMandateStatusParams) (
 	*dto.CreateUserMandateRow, error) {
 	mandate, err := p.persistenceQueries.UpdateUserMandateStatus(ctx, db.UpdateUserMandateStatusParams{
 		Status: db.SubscriptionStatus(req.Status),

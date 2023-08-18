@@ -14,6 +14,14 @@ type UserSubscription interface {
 	GetUserSubscriptionByID(ctx context.Context, id uuid.UUID) (*dto.UserSubscription, error)
 	GetUserSubscriptionsByUserMethodID(ctx context.Context, id uuid.UUID) (
 		*dto.GetUserSubscriptionsByUserMethodIDRow, error)
+	CreateUserSubscriptionPaymentMethod(ctx context.Context, req dto.CreateUserSubscriptionMethodsParams) (
+		*dto.UserSubscriptionPaymentMethod, error)
+	UpdateUserSubscriptionPaymentMethod(ctx context.Context, req dto.UpdateUserSubscriptionMethodsParams) (
+		*dto.UserSubscriptionPaymentMethod, error)
+	GetUserSubscriptionMethodByUserSubIDandStatus(ctx context.Context, req dto.GetusersubscriptionMethodsParams) (
+		*dto.UserSubscriptionPaymentMethod, error)
+	UpdateUserMandateStatus(ctx context.Context, req dto.UpdateUserMandateStatusParams) (*dto.CreateUserMandateRow, error)
+	CreateUserMandate(ctx context.Context, paymentMethodID uuid.UUID) (*dto.CreateUserMandateRow, error)
 }
 
 type Price interface {
@@ -43,18 +51,18 @@ type PaymentIntent interface {
 	UpdatePaymentIntent(ctx context.Context, param dto.PaymentIntent) (*dto.PaymentIntent, error)
 }
 
-type Mandate interface {
-	UpdateUserMandateStatus(ctx context.Context, req dto.UpdateUserMandateStatusParams) (*dto.CreateUserMandateRow, error)
-	CreateUserMandate(ctx context.Context, paymentMethodID uuid.UUID) (*dto.CreateUserMandateRow, error)
-}
-type UserSubscriptionPaymentMethod interface {
-	CreateUserSubscriptionPaymentMethod(ctx context.Context, req dto.CreateUserSubscriptionMethodsParams) (
-		*dto.UserSubscriptionPaymentMethod, error)
-	UpdateUserSubscriptionPaymentMethod(ctx context.Context, req dto.UpdateUserSubscriptionMethodsParams) (
-		*dto.UserSubscriptionPaymentMethod, error)
-	GetUserSubscriptionMethodByUserSubIDandStatus(ctx context.Context, req dto.GetusersubscriptionMethodsParams) (
-		*dto.UserSubscriptionPaymentMethod, error)
-}
+// type Mandate interface {
+// 	UpdateUserMandateStatus(ctx context.Context, req dto.UpdateUserMandateStatusParams) (*dto.CreateUserMandateRow, error)
+// 	CreateUserMandate(ctx context.Context, paymentMethodID uuid.UUID) (*dto.CreateUserMandateRow, error)
+// }
+// type UserSubscriptionPaymentMethod interface {
+// 	CreateUserSubscriptionPaymentMethod(ctx context.Context, req dto.CreateUserSubscriptionMethodsParams) (
+// 		*dto.UserSubscriptionPaymentMethod, error)
+// 	UpdateUserSubscriptionPaymentMethod(ctx context.Context, req dto.UpdateUserSubscriptionMethodsParams) (
+// 		*dto.UserSubscriptionPaymentMethod, error)
+// 	GetUserSubscriptionMethodByUserSubIDandStatus(ctx context.Context, req dto.GetusersubscriptionMethodsParams) (
+// 		*dto.UserSubscriptionPaymentMethod, error)
+// }
 
 type Product interface {
 	CreateProduct(ctx context.Context, param dto.Product) (*dto.Product, error)

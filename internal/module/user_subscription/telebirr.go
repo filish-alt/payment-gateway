@@ -22,7 +22,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 	}
 	//TODO: check status and failed mandate and return error
 	//TODO: Update mandate status to Active
-	mandate, err := s.mandatePersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
+	mandate, err := s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
 		ID:     ddmID,
 		Status: dto.SubscriptionStatusActive,
 	})
@@ -135,7 +135,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		if err != nil {
 			return err
 		}
-		_, err = s.userSubscriptionPaymentMethodPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+		_, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 			dto.UpdateUserSubscriptionMethodsParams{
 				ID:     paymentIntent.UserSubscriptionMethodID,
 				Status: dto.SubscriptionStatusFAILED,
@@ -164,7 +164,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		return err
 	}
 	// Update user SubscriptionMethod to Active After first payment
-	subscriptionMethod, err := s.userSubscriptionPaymentMethodPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+	subscriptionMethod, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 		dto.UpdateUserSubscriptionMethodsParams{
 			ID:     paymentIntent.UserSubscriptionMethodID,
 			Status: dto.SubscriptionStatusActive,
@@ -183,7 +183,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		Status:          dto.SubscriptionStatusActive,
 		TotalCyclesPaid: userSubscription.TotalCyclesPaid + 1,
 		NextPaymentExpected: userSubscription.NextPaymentExpected.Add(CalculateDurationInHour(
-			userSubscription.Subscription.Frequency, 1)),
+			userSubscription.Subscription.Frequency, userSubscription.Subscription.FrequencyInterval)),
 		LastPaid: time.Now(),
 	})
 	if err != nil {

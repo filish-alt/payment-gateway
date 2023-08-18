@@ -169,7 +169,7 @@ func (s *userSubscription) telebirrCheckout(
 		return nil, err
 	}
 	// ToDo: Create UserSubscription payment method
-	userSubscriptionPaymentMethod, err := s.userSubscriptionPaymentMethodPersistance.
+	userSubscriptionPaymentMethod, err := s.userSubscriptionPersistance.
 		CreateUserSubscriptionPaymentMethod(ctx,
 			dto.CreateUserSubscriptionMethodsParams{
 				UserSubscriptionID: usersubscription.ID,
@@ -180,7 +180,7 @@ func (s *userSubscription) telebirrCheckout(
 		return nil, err
 	}
 	// TODO: Create mandate
-	mandate, err := s.mandatePersistance.CreateUserMandate(ctx, userSubscriptionPaymentMethod.ID)
+	mandate, err := s.userSubscriptionPersistance.CreateUserMandate(ctx, userSubscriptionPaymentMethod.ID)
 	if err != nil {
 		s.logger.Error(ctx, "unable to Create user mandat", zap.Error(err))
 		return nil, err
@@ -217,7 +217,7 @@ func (s *userSubscription) telebirrCheckout(
 		err := errors.ErrTelebirrConn.Wrap(err, "Unable to create mandate")
 		s.logger.Error(ctx, fmt.Sprintf("response error when creating ddm: description %s", cm.Body.ResponseDesc))
 
-		_, errupdate := s.mandatePersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
+		_, errupdate := s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
 			ID:     mandate.ID,
 			Status: dto.SubscriptionStatusFAILED,
 		})
@@ -225,7 +225,7 @@ func (s *userSubscription) telebirrCheckout(
 			s.logger.Error(ctx, "unable to Update Mandate Status to Failed", zap.Error(err))
 			return false, errupdate
 		}
-		_, errupdate = s.userSubscriptionPaymentMethodPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+		_, errupdate = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 			dto.UpdateUserSubscriptionMethodsParams{
 				ID:     userSubscriptionPaymentMethod.ID,
 				Status: dto.SubscriptionStatusFAILED,

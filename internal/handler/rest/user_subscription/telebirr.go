@@ -13,7 +13,7 @@ func (s *userSubscription) TeleDDMCreateCallback(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
 	defer cancel()
 	create := &telebirr.DDMCreateResponse{}
-	if err := c.BindXML(&create); err != nil {
+	if err := c.ShouldBindXML(&create); err != nil {
 		c.XML(http.StatusBadRequest, nil)
 		return
 	}
@@ -35,7 +35,7 @@ func (s *userSubscription) TeleDDMCreateCallback(c *gin.Context) {
 }
 func (s *userSubscription) TeleDDMInitTransCallback(c *gin.Context) {
 	trans := &telebirr.DDMInitTransactionResponse{}
-	if err := c.BindXML(&trans); err != nil {
+	if err := c.ShouldBindXML(&trans); err != nil {
 		c.XML(http.StatusBadRequest, nil)
 		return
 	}
