@@ -54,7 +54,7 @@ type CreateProductRow struct {
 	BranchID    uuid.NullUUID
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
-	Status      StatusBool
+	Status      Status
 }
 
 func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (CreateProductRow, error) {
@@ -74,6 +74,40 @@ func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (C
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Status,
+	)
+	return i, err
+}
+
+const getProductByID = `-- name: GetProductByID :one
+SELECT "id","name","branch_id","merchant_id","description","status","upgrade_policy","created_at","updated_at"
+from products where "id"=$1 and deleted_at IS NULL
+`
+
+type GetProductByIDRow struct {
+	ID            uuid.UUID
+	Name          sql.NullString
+	BranchID      uuid.NullUUID
+	MerchantID    uuid.NullUUID
+	Description   sql.NullString
+	Status        Status
+	UpgradePolicy UpgradePolicy
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+}
+
+func (q *Queries) GetProductByID(ctx context.Context, id uuid.UUID) (GetProductByIDRow, error) {
+	row := q.db.QueryRow(ctx, getProductByID, id)
+	var i GetProductByIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.BranchID,
+		&i.MerchantID,
+		&i.Description,
+		&i.Status,
+		&i.UpgradePolicy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
 	)
 	return i, err
 }

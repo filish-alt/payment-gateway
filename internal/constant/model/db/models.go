@@ -462,9 +462,9 @@ type Price struct {
 	Amount            decimal.NullDecimal
 	Expiration        sql.NullTime
 	Frequency         Frequency
-	FrequencyInterval sql.NullInt64
 	Status            Status
 	RecurringCycle    sql.NullInt64
+	FrequencyInterval sql.NullInt64
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
 	DeletedAt         sql.NullTime
@@ -476,7 +476,7 @@ type Product struct {
 	BranchID      uuid.NullUUID
 	MerchantID    uuid.NullUUID
 	Description   sql.NullString
-	Status        StatusBool
+	Status        Status
 	UpgradePolicy UpgradePolicy
 	CreatedAt     time.Time
 	UpdatedAt     time.Time

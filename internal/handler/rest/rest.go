@@ -14,6 +14,9 @@ type MPesa interface {
 	Callback(ctx *gin.Context)
 }
 
+type PriceConfig interface {
+	CreatePriceConfig(ctx *gin.Context)
+}
 type Merchant interface {
 	CreateMerchant(ctx *gin.Context)
 }

@@ -4,6 +4,7 @@ import (
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/glue/routing/merchant"
 	"paymentgateway/internal/glue/routing/mpesa"
+	"paymentgateway/internal/glue/routing/price"
 	"paymentgateway/internal/glue/routing/product"
 	usersubscription "paymentgateway/internal/glue/routing/user_subscription"
 
@@ -31,6 +32,12 @@ func InitRouter(
 		group,
 		handler.userSubscription,
 		log.Named("user-subscription-route"),
+		authDomains,
+	)
+	price.InitRoute(
+		group,
+		handler.priceconfig,
+		log.Named("price-config-route"),
 		authDomains,
 	)
 	mpesa.InitRoute(group, handler.mpesa, log.Named("mpesa-router"), authDomains)

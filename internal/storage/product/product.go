@@ -3,6 +3,7 @@ package product
 import (
 	"context"
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
@@ -44,7 +45,7 @@ func (p *product) CreateProduct(ctx context.Context, param dto.Product) (*dto.Pr
 		BranchID:    product.BranchID.UUID,
 		MerchantID:  product.MerchantID.UUID,
 		Description: product.Description.String,
-		Status:      dto.StatusBool(product.Status),
+		Status:      dto.Status(product.Status),
 		CreatedAt:   product.CreatedAt,
 		UpdatedAt:   product.UpdatedAt,
 	}, nil
@@ -64,4 +65,33 @@ func (p *product) CheckIfProductExists(ctx context.Context, name string, merchan
 	}
 
 	return count, nil
+}
+
+func (p *product) GetProductByID(ctx context.Context, id uuid.UUID) (*dto.Product, error) {
+	product, err := p.db.GetProductByID(ctx, id)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "product is not found")
+			p.log.Warn(ctx,
+				"product is not found",
+				zap.Error(err),
+				zap.String("product-id", id.String()),
+			)
+			return nil, err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get currency")
+		p.log.Error(ctx,
+			"unable to get product", zap.Any("product-id", id), zap.Error(err))
+		return nil, err
+	}
+	return &dto.Product{
+		ID:          product.ID,
+		Name:        product.Name.String,
+		BranchID:    product.BranchID.UUID,
+		MerchantID:  product.MerchantID.UUID,
+		Description: product.Description.String,
+		Status:      dto.Status(product.Status),
+		CreatedAt:   product.CreatedAt,
+		UpdatedAt:   product.UpdatedAt,
+	}, nil
 }
