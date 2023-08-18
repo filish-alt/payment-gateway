@@ -8,6 +8,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgtype"
@@ -21,6 +22,7 @@ INSERT INTO "payment_intents" (
   "payment_type",
   "amount",
   "status_code",
+  "status",
   "reason_failed",
   "currency_id",
   "callback_url",
@@ -32,7 +34,7 @@ INSERT INTO "payment_intents" (
   "split_bill",
   "bill_ref_no"
 ) VALUES (
-  $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15
+  $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16
 )RETURNING id, third_party_payment_id, user_subscription_id, payment_type, amount, status_code, reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, customer_phone, status, split_bill, bill_ref_no, created_at, updated_at, deleted_at, expire_at
 `
 
@@ -42,6 +44,7 @@ type CreatePaymentIntentParams struct {
 	PaymentType         string
 	Amount              decimal.Decimal
 	StatusCode          sql.NullString
+	Status              PaymentStatus
 	ReasonFailed        sql.NullString
 	CurrencyID          uuid.UUID
 	CallbackUrl         sql.NullString
@@ -61,6 +64,7 @@ func (q *Queries) CreatePaymentIntent(ctx context.Context, arg CreatePaymentInte
 		arg.PaymentType,
 		arg.Amount,
 		arg.StatusCode,
+		arg.Status,
 		arg.ReasonFailed,
 		arg.CurrencyID,
 		arg.CallbackUrl,
@@ -99,6 +103,159 @@ func (q *Queries) CreatePaymentIntent(ctx context.Context, arg CreatePaymentInte
 	return i, err
 }
 
+const getPaymentIntentByConversationID = `-- name: GetPaymentIntentByConversationID :one
+SELECT 
+  "id",
+  "third_party_payment_id",
+  "user_subscription_id",
+  "payment_type",
+  "amount",
+  "status_code",
+  "reason_failed",
+  "currency_id",
+  "callback_url",
+  "return_url",
+  "branch_id",
+  "description",
+  "extra",
+  "customer_phone",
+  "split_bill",
+  "bill_ref_no",
+  "status",
+  "created_at",
+  "updated_at"
+   FROM payment_intents 
+   where id = $1 or (user_subscription_id=$2 and "status" = 'PROCESSING')
+`
+
+type GetPaymentIntentByConversationIDParams struct {
+	ID                 uuid.UUID
+	UserSubscriptionID uuid.NullUUID
+}
+
+type GetPaymentIntentByConversationIDRow struct {
+	ID                  uuid.UUID
+	ThirdPartyPaymentID sql.NullString
+	UserSubscriptionID  uuid.NullUUID
+	PaymentType         string
+	Amount              decimal.Decimal
+	StatusCode          sql.NullString
+	ReasonFailed        sql.NullString
+	CurrencyID          uuid.UUID
+	CallbackUrl         sql.NullString
+	ReturnUrl           sql.NullString
+	BranchID            uuid.NullUUID
+	Description         sql.NullString
+	Extra               pgtype.JSON
+	CustomerPhone       string
+	SplitBill           StatusBool
+	BillRefNo           sql.NullString
+	Status              PaymentStatus
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+}
+
+func (q *Queries) GetPaymentIntentByConversationID(ctx context.Context, arg GetPaymentIntentByConversationIDParams) (GetPaymentIntentByConversationIDRow, error) {
+	row := q.db.QueryRow(ctx, getPaymentIntentByConversationID, arg.ID, arg.UserSubscriptionID)
+	var i GetPaymentIntentByConversationIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.ThirdPartyPaymentID,
+		&i.UserSubscriptionID,
+		&i.PaymentType,
+		&i.Amount,
+		&i.StatusCode,
+		&i.ReasonFailed,
+		&i.CurrencyID,
+		&i.CallbackUrl,
+		&i.ReturnUrl,
+		&i.BranchID,
+		&i.Description,
+		&i.Extra,
+		&i.CustomerPhone,
+		&i.SplitBill,
+		&i.BillRefNo,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getPaymentIntentByID = `-- name: GetPaymentIntentByID :one
+SELECT 
+"id",
+"third_party_payment_id",
+  "user_subscription_id",
+  "payment_type",
+  "amount",
+  "status_code",
+  "reason_failed",
+  "currency_id",
+  "callback_url",
+  "return_url",
+  "branch_id",
+  "description",
+  "extra",
+  "customer_phone",
+  "split_bill",
+  "bill_ref_no",
+  "status",
+  "created_at",
+  "updated_at"
+   FROM payment_intents 
+   where id = $1
+`
+
+type GetPaymentIntentByIDRow struct {
+	ID                  uuid.UUID
+	ThirdPartyPaymentID sql.NullString
+	UserSubscriptionID  uuid.NullUUID
+	PaymentType         string
+	Amount              decimal.Decimal
+	StatusCode          sql.NullString
+	ReasonFailed        sql.NullString
+	CurrencyID          uuid.UUID
+	CallbackUrl         sql.NullString
+	ReturnUrl           sql.NullString
+	BranchID            uuid.NullUUID
+	Description         sql.NullString
+	Extra               pgtype.JSON
+	CustomerPhone       string
+	SplitBill           StatusBool
+	BillRefNo           sql.NullString
+	Status              PaymentStatus
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+}
+
+func (q *Queries) GetPaymentIntentByID(ctx context.Context, id uuid.UUID) (GetPaymentIntentByIDRow, error) {
+	row := q.db.QueryRow(ctx, getPaymentIntentByID, id)
+	var i GetPaymentIntentByIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.ThirdPartyPaymentID,
+		&i.UserSubscriptionID,
+		&i.PaymentType,
+		&i.Amount,
+		&i.StatusCode,
+		&i.ReasonFailed,
+		&i.CurrencyID,
+		&i.CallbackUrl,
+		&i.ReturnUrl,
+		&i.BranchID,
+		&i.Description,
+		&i.Extra,
+		&i.CustomerPhone,
+		&i.SplitBill,
+		&i.BillRefNo,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const updatePaymentIntent = `-- name: UpdatePaymentIntent :one
 UPDATE "payment_intents" SET
 "third_party_payment_id" = COALESCE($2, third_party_payment_id),
@@ -110,12 +267,13 @@ UPDATE "payment_intents" SET
 "return_url" = COALESCE($8, return_url),
 "branch_id" = COALESCE($9, branch_id),
 "status_code" = COALESCE($10, status_code),
-"currency_id" = COALESCE($11, currency_id),
-"description" = COALESCE($12, description),
-"extra" = COALESCE($13, extra),
-"customer_phone" = COALESCE($14, customer_phone),
-"split_bill" = COALESCE($15, split_bill),
-"bill_ref_no" = COALESCE($16, bill_ref_no),
+"status" = COALESCE($11, status),
+"currency_id" = COALESCE($12, currency_id),
+"description" = COALESCE($13, description),
+"extra" = COALESCE($14, extra),
+"customer_phone" = COALESCE($15, customer_phone),
+"split_bill" = COALESCE($16, split_bill),
+"bill_ref_no" = COALESCE($17, bill_ref_no),
 "updated_at" =now()
 WHERE id = $1 and deleted_at is null
 RETURNING id, third_party_payment_id, user_subscription_id, payment_type, amount, status_code, reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, customer_phone, status, split_bill, bill_ref_no, created_at, updated_at, deleted_at, expire_at
@@ -132,6 +290,7 @@ type UpdatePaymentIntentParams struct {
 	ReturnUrl           sql.NullString
 	BranchID            uuid.NullUUID
 	StatusCode          sql.NullString
+	Status              NullPaymentStatus
 	CurrencyID          uuid.NullUUID
 	Description         sql.NullString
 	Extra               pgtype.JSON
@@ -152,6 +311,7 @@ func (q *Queries) UpdatePaymentIntent(ctx context.Context, arg UpdatePaymentInte
 		arg.ReturnUrl,
 		arg.BranchID,
 		arg.StatusCode,
+		arg.Status,
 		arg.CurrencyID,
 		arg.Description,
 		arg.Extra,

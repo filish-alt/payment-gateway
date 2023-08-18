@@ -52,7 +52,9 @@ SET
 "require_payment_initiation" = COALESCE(sqlc.narg('require_payment_initiation'), require_payment_initiation),
 "updated_at"=now()
 WHERE id = $1
-RETURNING id, last_paid,
+RETURNING
+id,
+last_paid,
 status,
 next_payment_expected,
 total_cycles_paid,
