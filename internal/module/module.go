@@ -19,6 +19,10 @@ type UserSubscription interface {
 type MPesa interface {
 	Validate(ctx context.Context, param dto.ValidationTransaction) error
 }
+
+type Product interface {
+	CreateProduct(ctx context.Context, id string, param dto.CreateProduct) (*dto.Product, error)
+}
 type PriceConfig interface {
 	CreatePriceConfig(ctx context.Context, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)
 }

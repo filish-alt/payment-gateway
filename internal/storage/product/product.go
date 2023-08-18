@@ -3,33 +3,74 @@ package product
 import (
 	"context"
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
-type productPersistance struct {
-	persistenceQueries persistencedb.PersistenceDB
-	logger             logit.Logger
+type product struct {
+	log logit.Logger
+	db  persistencedb.PersistenceDB
 }
 
-func InitCurrenciesPersistance(
-	persistenceQueries persistencedb.PersistenceDB,
-	logger logit.Logger) storage.Product {
-	return &productPersistance{
-		persistenceQueries: persistenceQueries,
-		logger:             logger,
+func Init(log logit.Logger, db persistencedb.PersistenceDB) storage.Product {
+	return &product{
+		log: log,
+		db:  db,
 	}
 }
-func (p *productPersistance) GetProductByID(ctx context.Context, id uuid.UUID) (*dto.Product, error) {
-	product, err := p.persistenceQueries.GetProductByID(ctx, id)
+
+func (p *product) CreateProduct(ctx context.Context, param dto.Product) (*dto.Product, error) {
+	product, err := p.db.CreateProduct(ctx, db.CreateProductParams{
+		MerchantID:  sql.UUIDOrNull(param.MerchantID),
+		Name:        sql.StringOrNull(param.Name),
+		Description: sql.StringOrNull(param.Description),
+		BranchID:    sql.UUIDOrNull(param.BranchID),
+	})
+	if err != nil {
+		err := errors.ErrUnableToCreate.Wrap(err, "error creating the product")
+		p.log.Error(ctx, "unable to create the product", zap.Error(err), zap.Any("product", param))
+		return nil, err
+	}
+	return &dto.Product{
+		ID:          product.ID,
+		Name:        product.Name.String,
+		BranchID:    product.BranchID.UUID,
+		MerchantID:  product.MerchantID.UUID,
+		Description: product.Description.String,
+		Status:      dto.Status(product.Status),
+		CreatedAt:   product.CreatedAt,
+		UpdatedAt:   product.UpdatedAt,
+	}, nil
+}
+
+func (p *product) CheckIfProductExists(ctx context.Context, name string, merchantID, branchID uuid.UUID) (bool, error) {
+	count, err := p.db.CheckIfProductExist(ctx, db.CheckIfProductExistParams{
+		Lower:      name,
+		MerchantID: sql.UUIDOrNull(merchantID),
+		BranchID:   sql.UUIDOrNull(branchID),
+	})
+	if err != nil {
+		err := errors.ErrUnableToGet.Wrap(err, "unable to check if the product exist")
+		p.log.Error(ctx, "unable to check if the product exist", zap.Error(err), zap.Any("product-name", name))
+
+		return false, err
+	}
+
+	return count, nil
+}
+
+func (p *product) GetProductByID(ctx context.Context, id uuid.UUID) (*dto.Product, error) {
+	product, err := p.db.GetProductByID(ctx, id)
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to get currencies by this ID: %v", id)
-		p.logger.Error(ctx,
+		p.log.Error(ctx,
 			"unable to get currencies by this ID", zap.Any("currencyID", id), zap.Error(err))
 		return nil, err
 	}

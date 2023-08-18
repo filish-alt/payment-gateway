@@ -24,8 +24,8 @@ type PersistenceLayer struct {
 	PaymentIntent    storage.PaymentIntent
 	paymentMethod    storage.PaymentMethod
 	merchant         storage.Merchant
-	currency         storage.Currency
 	product          storage.Product
+	currency         storage.Currency
 }
 
 func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) PersistenceLayer {
@@ -41,7 +41,7 @@ func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) Persisten
 			log.Named("payment-intent-persistence")),
 		merchant: merchant.InitMerchant(db,
 			log.Named("merchant-persistence")),
+		product:  product.Init(log.Named("product-persistence"), db),
 		currency: currency.InitCurrenciesPersistance(db, log.Named("currency-persistence")),
-		product:  product.InitCurrenciesPersistance(db, log.Named("product-persistence")),
 	}
 }
