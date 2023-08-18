@@ -163,6 +163,10 @@ func (c *createSubscriptionPriceConfig) aMerchantNeedsToCreateProductPriceConfig
 			Column: "recurring_cycle",
 			Kind:   src.Number,
 		},
+		{
+			Column: "frequency_interval",
+			Kind:   src.Number,
+		},
 	}, true)
 	if err != nil {
 		return err
@@ -181,8 +185,8 @@ func (c *createSubscriptionPriceConfig) aMerchantNeedsToCreateProductPriceConfig
 	c.apiTest.Body = string(body)
 	return nil
 }
-func (c *createSubscriptionPriceConfig) userFillsInTheDataCorrectlyAndHitsSubmit() error {
-	c.apiTest.URL = "/v2/system/prices"
+func (c *createSubscriptionPriceConfig) userFillsInTheDataAndHitsSubmit() error {
+	c.apiTest.URL = "/v2/merchants/" + c.merchant.ID.String() + "/prices"
 	c.apiTest.Method = http.MethodPost
 	c.apiTest.SendRequest()
 	return nil
@@ -195,7 +199,7 @@ func (c *createSubscriptionPriceConfig) priceconfigShouldBeCreatedWithStatusActi
 	if err = c.apiTest.AssertBodyColumnsMatch(); err != nil {
 		return err
 	}
-	return c.apiTest.AssertStringValueOnPathInResponse("data.Status", "ACTIVE")
+	return c.apiTest.AssertStringValueOnPathInResponse("data.status", "ACTIVE")
 
 }
 
@@ -217,6 +221,10 @@ func (c *createSubscriptionPriceConfig) theMerchantUsesTheFollowingWrongDetailsT
 		},
 		{
 			Column: "recurring_cycle",
+			Kind:   src.Number,
+		},
+		{
+			Column: "frequency_interval",
 			Kind:   src.Number,
 		},
 	}, true)
@@ -245,7 +253,7 @@ func (c *createSubscriptionPriceConfig) InitializeScenario(ctx *godog.ScenarioCo
 	ctx.Step(`^the Merchant uses the following Wrong details to create a price configuration:$`,
 		c.theMerchantUsesTheFollowingWrongDetailsToCreateAPriceConfiguration)
 	ctx.Step(`^there is a merchant in the system$`, c.thereIsAMerchantInTheSystem)
-	ctx.Step(`^user fills in the data correctly and hits submit$`, c.userFillsInTheDataCorrectlyAndHitsSubmit)
+	ctx.Step(`^user fills in the data and hits submit$`, c.userFillsInTheDataAndHitsSubmit)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := c.Instance.PersistDB.TruncateTable(context.Background(), c.Instance.Logger,
 			[]string{"user_subscriptions", "prices",
