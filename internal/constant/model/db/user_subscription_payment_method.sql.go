@@ -46,6 +46,39 @@ func (q *Queries) CreateUserSubscriptionMethods(ctx context.Context, arg CreateU
 	return i, err
 }
 
+const getusersubscriptionMethods = `-- name: GetusersubscriptionMethods :one
+select "id","user_subscription_id","payment_method_id","status","created_at","updated_at"
+from user_subscription_payment_methods where user_subscription_id=$1 and status=$2 and deleted_at is NULL
+`
+
+type GetusersubscriptionMethodsParams struct {
+	UserSubscriptionID uuid.UUID
+	Status             SubscriptionStatus
+}
+
+type GetusersubscriptionMethodsRow struct {
+	ID                 uuid.UUID
+	UserSubscriptionID uuid.UUID
+	PaymentMethodID    uuid.UUID
+	Status             SubscriptionStatus
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+}
+
+func (q *Queries) GetusersubscriptionMethods(ctx context.Context, arg GetusersubscriptionMethodsParams) (GetusersubscriptionMethodsRow, error) {
+	row := q.db.QueryRow(ctx, getusersubscriptionMethods, arg.UserSubscriptionID, arg.Status)
+	var i GetusersubscriptionMethodsRow
+	err := row.Scan(
+		&i.ID,
+		&i.UserSubscriptionID,
+		&i.PaymentMethodID,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const updateUserSubscriptionMethods = `-- name: UpdateUserSubscriptionMethods :one
 UPDATE "user_subscription_payment_methods"
 SET "status" = $1

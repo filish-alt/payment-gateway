@@ -170,3 +170,33 @@ func (s *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context
 		CancelledAt:         updatedUserSubscription.CancelledAt.Time,
 	}, nil
 }
+
+func (s *userSubscriptionPersistance) GetUserSubscriptionsByUserMethodID(ctx context.Context, id uuid.UUID) (
+	*dto.GetUserSubscriptionsByUserMethodIDRow, error) {
+	userSubscription, err := s.persistenceQueries.GetUserSubscriptionsByUserMethodID(ctx, id)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "Unable to get usersubscription")
+		s.logger.Error(ctx, "Unable to get usersubscription", zap.Any("userSubscriptionMethodID",
+			id), zap.Error(err))
+	}
+	return &dto.GetUserSubscriptionsByUserMethodIDRow{
+		ID:                       userSubscription.ID,
+		CustomerID:               userSubscription.CustomerID,
+		PriceID:                  userSubscription.PriceID,
+		Status:                   dto.SubscriptionStatus(userSubscription.Status),
+		LastPaid:                 userSubscription.LastPaid.Time,
+		NextPaymentExpected:      userSubscription.NextPaymentExpected.Time,
+		TotalCyclesPaid:          userSubscription.TotalCyclesPaid.Int64,
+		Remark:                   userSubscription.Remark.String,
+		ProcessorInitiated:       dto.StatusBool(userSubscription.ProcessorInitiated.StatusBool),
+		TrialStart:               userSubscription.TrialStart.Time,
+		TrialEnd:                 userSubscription.TrialEnd.Time,
+		CurrentPeriodStart:       userSubscription.CurrentPeriodStart.Time,
+		CurrentPeriodEnd:         userSubscription.CurrentPeriodEnd.Time,
+		CancelAtPeriodEnd:        dto.StatusBool(userSubscription.CancelAtPeriodEnd.StatusBool),
+		CancelledAt:              userSubscription.CancelledAt.Time,
+		RequirePaymentInitiation: dto.StatusBool(userSubscription.RequirePaymentInitiation.StatusBool),
+		CreatedAt:                userSubscription.CreatedAt,
+		UpdatedAt:                userSubscription.UpdatedAt,
+	}, nil
+}

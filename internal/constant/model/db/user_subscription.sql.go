@@ -262,6 +262,78 @@ func (q *Queries) GetUserSubscriptionByID(ctx context.Context, id uuid.UUID) (Ge
 	return i, err
 }
 
+const getUserSubscriptionsByUserMethodID = `-- name: GetUserSubscriptionsByUserMethodID :one
+SELECT
+us.id,
+us.customer_id,
+us.price_id,
+us.status,
+us.last_paid,
+us.next_payment_expected,
+us.total_cycles_paid,
+us.remark,
+us.processor_initiated,
+us.trial_start,
+us.trial_end,
+us.current_period_start,
+us.current_period_end,
+us.cancel_at_period_end,
+us.cancelled_at,
+us.require_payment_initiation,
+us.created_at,
+us.updated_at
+FROM user_subscriptions us
+JOIN user_subscription_payment_methods usm ON us.id = usm.UserSubscriptionID
+WHERE usm.id = $1 and usm.deleted_at is null and us.deleted_at is null
+`
+
+type GetUserSubscriptionsByUserMethodIDRow struct {
+	ID                       uuid.UUID
+	CustomerID               uuid.UUID
+	PriceID                  uuid.UUID
+	Status                   SubscriptionStatus
+	LastPaid                 sql.NullTime
+	NextPaymentExpected      sql.NullTime
+	TotalCyclesPaid          sql.NullInt64
+	Remark                   sql.NullString
+	ProcessorInitiated       NullStatusBool
+	TrialStart               sql.NullTime
+	TrialEnd                 sql.NullTime
+	CurrentPeriodStart       sql.NullTime
+	CurrentPeriodEnd         sql.NullTime
+	CancelAtPeriodEnd        NullStatusBool
+	CancelledAt              sql.NullTime
+	RequirePaymentInitiation NullStatusBool
+	CreatedAt                time.Time
+	UpdatedAt                time.Time
+}
+
+func (q *Queries) GetUserSubscriptionsByUserMethodID(ctx context.Context, id uuid.UUID) (GetUserSubscriptionsByUserMethodIDRow, error) {
+	row := q.db.QueryRow(ctx, getUserSubscriptionsByUserMethodID, id)
+	var i GetUserSubscriptionsByUserMethodIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.CustomerID,
+		&i.PriceID,
+		&i.Status,
+		&i.LastPaid,
+		&i.NextPaymentExpected,
+		&i.TotalCyclesPaid,
+		&i.Remark,
+		&i.ProcessorInitiated,
+		&i.TrialStart,
+		&i.TrialEnd,
+		&i.CurrentPeriodStart,
+		&i.CurrentPeriodEnd,
+		&i.CancelAtPeriodEnd,
+		&i.CancelledAt,
+		&i.RequirePaymentInitiation,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const updateUserSubscription = `-- name: UpdateUserSubscription :one
 UPDATE "user_subscriptions"
 SET

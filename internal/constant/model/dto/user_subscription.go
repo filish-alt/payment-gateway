@@ -99,3 +99,24 @@ func (c CheckoutSubscription) Validate() error {
 		),
 	)
 }
+
+type GetUserSubscriptionsByUserMethodIDRow struct {
+	ID                       uuid.UUID
+	CustomerID               uuid.UUID
+	PriceID                  uuid.UUID
+	Status                   SubscriptionStatus
+	LastPaid                 time.Time
+	NextPaymentExpected      time.Time
+	TotalCyclesPaid          int64
+	Remark                   string
+	ProcessorInitiated       StatusBool
+	TrialStart               time.Time
+	TrialEnd                 time.Time
+	CurrentPeriodStart       time.Time
+	CurrentPeriodEnd         time.Time
+	CancelAtPeriodEnd        StatusBool
+	CancelledAt              time.Time
+	RequirePaymentInitiation StatusBool
+	CreatedAt                time.Time
+	UpdatedAt                time.Time
+}

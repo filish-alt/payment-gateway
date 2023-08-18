@@ -57,7 +57,7 @@ func (u *userSubscriptionpaymentMethodPersistance) UpdateUserSubscriptionPayment
 			ID:     req.ID,
 		})
 	if err != nil {
-		err = errors.ErrUnableToCreate.Wrap(err, "unable to create user mandate")
+		err = errors.ErrUnableToUpdate.Wrap(err, "unable to create user mandate")
 		u.logger.Error(ctx,
 			"unable to create user mandate", zap.Error(err))
 		return nil, err
@@ -70,5 +70,26 @@ func (u *userSubscriptionpaymentMethodPersistance) UpdateUserSubscriptionPayment
 		Status:             dto.SubscriptionStatus(userPaymentMethod.Status),
 		CreatedAt:          userPaymentMethod.CreatedAt,
 		UpdatedAt:          userPaymentMethod.UpdatedAt,
+	}, nil
+}
+func (u *userSubscriptionpaymentMethodPersistance) GetUserSubscriptionMethodByUserSubIDandStatus(ctx context.Context,
+	req dto.GetusersubscriptionMethodsParams) (
+	*dto.UserSubscriptionPaymentMethod, error) {
+	usermethod, err := u.persistenceQueries.GetusersubscriptionMethods(ctx, db.GetusersubscriptionMethodsParams{
+		UserSubscriptionID: req.UserSubscriptionID,
+		Status:             db.SubscriptionStatus(req.Status),
+	})
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "Unable to get usersubscription methods")
+		u.logger.Error(ctx, "Unable to get usersubscription methods", zap.Any("userSubscriptionID",
+			req.UserSubscriptionID), zap.Any("status", req.Status), zap.Error(err))
+	}
+	return &dto.UserSubscriptionPaymentMethod{
+		ID:                 usermethod.ID,
+		UserSubscriptionID: usermethod.UserSubscriptionID,
+		PaymentMethodID:    usermethod.PaymentMethodID,
+		Status:             dto.SubscriptionStatus(usermethod.Status),
+		CreatedAt:          usermethod.CreatedAt,
+		UpdatedAt:          usermethod.UpdatedAt,
 	}, nil
 }

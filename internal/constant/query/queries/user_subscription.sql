@@ -92,3 +92,29 @@ from user_subscriptions us
 JOIN customers cu ON us.customer_id = cu.id
 JOIN prices pr ON us.price_id = pr.id
 WHERE us.id =$1 and pr.deleted_at is null and cu.deleted_at is null and us.deleted_at is null;
+
+-- name: GetUserSubscriptionsByUserMethodID :one
+SELECT
+us.id,
+us.customer_id,
+us.price_id,
+us.status,
+us.last_paid,
+us.next_payment_expected,
+us.total_cycles_paid,
+us.remark,
+us.processor_initiated,
+us.trial_start,
+us.trial_end,
+us.current_period_start,
+us.current_period_end,
+us.cancel_at_period_end,
+us.cancelled_at,
+us.require_payment_initiation,
+us.created_at,
+us.updated_at
+FROM user_subscriptions us
+JOIN user_subscription_payment_methods usm ON us.id = usm.UserSubscriptionID
+WHERE usm.id = $1 and usm.deleted_at is null and us.deleted_at is null;
+
+

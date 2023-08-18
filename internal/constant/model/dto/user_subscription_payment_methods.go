@@ -8,6 +8,10 @@ import (
 	"github.com/google/uuid"
 )
 
+type GetusersubscriptionMethodsParams struct {
+	UserSubscriptionID uuid.UUID
+	Status             SubscriptionStatus
+}
 type CreateUserSubscriptionMethodsParams struct {
 	UserSubscriptionID uuid.UUID
 	PaymentMethodID    uuid.UUID

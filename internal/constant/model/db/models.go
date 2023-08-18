@@ -415,27 +415,27 @@ type MerchantBankAccount struct {
 }
 
 type PaymentIntent struct {
-	ID                  uuid.UUID
-	ThirdPartyPaymentID sql.NullString
-	UserSubscriptionID  uuid.NullUUID
-	PaymentType         string
-	Amount              decimal.Decimal
-	StatusCode          sql.NullString
-	ReasonFailed        sql.NullString
-	CurrencyID          uuid.UUID
-	CallbackUrl         sql.NullString
-	ReturnUrl           sql.NullString
-	BranchID            uuid.NullUUID
-	Description         sql.NullString
-	Extra               pgtype.JSON
-	CustomerPhone       string
-	Status              PaymentStatus
-	SplitBill           StatusBool
-	BillRefNo           sql.NullString
-	CreatedAt           time.Time
-	UpdatedAt           time.Time
-	DeletedAt           sql.NullTime
-	ExpireAt            sql.NullTime
+	ID                       uuid.UUID
+	ThirdPartyPaymentID      sql.NullString
+	PaymentType              string
+	Amount                   decimal.Decimal
+	StatusCode               sql.NullString
+	ReasonFailed             sql.NullString
+	CurrencyID               uuid.UUID
+	CallbackUrl              sql.NullString
+	ReturnUrl                sql.NullString
+	BranchID                 uuid.NullUUID
+	Description              sql.NullString
+	Extra                    pgtype.JSON
+	CustomerPhone            string
+	Status                   PaymentStatus
+	SplitBill                StatusBool
+	BillRefNo                sql.NullString
+	CreatedAt                time.Time
+	UpdatedAt                time.Time
+	DeletedAt                sql.NullTime
+	ExpireAt                 sql.NullTime
+	UserSubscriptionMethodID uuid.NullUUID
 }
 
 type PaymentMethod struct {

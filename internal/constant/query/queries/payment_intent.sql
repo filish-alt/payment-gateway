@@ -1,7 +1,7 @@
 -- name: CreatePaymentIntent :one
 INSERT INTO "payment_intents" (
   "third_party_payment_id",
-  "user_subscription_id",
+  "user_subscription_method_id",
   "payment_type",
   "amount",
   "status_code",
@@ -22,7 +22,7 @@ INSERT INTO "payment_intents" (
 -- name: UpdatePaymentIntent :one
 UPDATE "payment_intents" SET
 "third_party_payment_id" = COALESCE(sqlc.narg('third_party_payment_id'), third_party_payment_id),
-"user_subscription_id" = COALESCE(sqlc.narg('user_subscription_id'), user_subscription_id),
+"user_subscription_method_id" = COALESCE(sqlc.narg('user_subscription_method_id'), user_subscription_method_id),
 "payment_type" = COALESCE(sqlc.narg('payment_type'), payment_type),
 "amount" = COALESCE(sqlc.narg('amount'), amount),
 "reason_failed" = COALESCE(sqlc.narg('reason_failed'), reason_failed),

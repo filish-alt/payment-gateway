@@ -12,6 +12,8 @@ type UserSubscription interface {
 	CreateUserSubscription(ctx context.Context, param dto.CreateUserSubscription) (*dto.UserSubscription, error)
 	UpdateUserSubscription(ctx context.Context, param dto.UserSubscription) (*dto.UserSubscription, error)
 	GetUserSubscriptionByID(ctx context.Context, id uuid.UUID) (*dto.UserSubscription, error)
+	GetUserSubscriptionsByUserMethodID(ctx context.Context, id uuid.UUID) (
+		*dto.GetUserSubscriptionsByUserMethodIDRow, error)
 }
 
 type Price interface {
@@ -44,5 +46,7 @@ type UserSubscriptionPaymentMethod interface {
 	CreateUserSubscriptionPaymentMethod(ctx context.Context, req dto.CreateUserSubscriptionMethodsParams) (
 		*dto.UserSubscriptionPaymentMethod, error)
 	UpdateUserSubscriptionPaymentMethod(ctx context.Context, req dto.UpdateUserSubscriptionMethodsParams) (
+		*dto.UserSubscriptionPaymentMethod, error)
+	GetUserSubscriptionMethodByUserSubIDandStatus(ctx context.Context, req dto.GetusersubscriptionMethodsParams) (
 		*dto.UserSubscriptionPaymentMethod, error)
 }
