@@ -16,6 +16,7 @@ type UserSubscription interface {
 
 type Price interface {
 	GetPriceByID(ctx context.Context, id uuid.UUID) (*dto.Price, error)
+	CreatePriceConfig(ctx context.Context, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)
 }
 
 type Customer interface {
@@ -43,4 +44,9 @@ type PaymentIntent interface {
 type Product interface {
 	CreateProduct(ctx context.Context, param dto.Product) (*dto.Product, error)
 	CheckIfProductExists(ctx context.Context, name string, merchantID, branchID uuid.UUID) (bool, error)
+	GetProductByID(ctx context.Context, id uuid.UUID) (*dto.Product, error)
+}
+
+type Currency interface {
+	GetCurrenciesByID(ctx context.Context, id uuid.UUID) (*dto.Currency, error)
 }
