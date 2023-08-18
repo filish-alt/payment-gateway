@@ -16,6 +16,8 @@ const (
 	SubscriptionStatusActive SubscriptionStatus = "ACTIVE"
 	// SubscriptionStatusPending represents a pending user subscription.
 	SubscriptionStatusPending SubscriptionStatus = "PENDING"
+	// SubscriptionStatusPending represents a pending user subscription.
+	SubscriptionStatusProcessing SubscriptionStatus = "PROCESSING"
 	// SubscriptionStatusCanceled represents a canceled user subscription.
 	SubscriptionStatusCanceled SubscriptionStatus = "CANCELED"
 	// SubscriptionStatusExpired represents an expired user subscription.

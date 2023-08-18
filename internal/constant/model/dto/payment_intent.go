@@ -35,7 +35,7 @@ type PaymentIntent struct {
 	Status              PaymentStatus   `json:"status,omitempty"`
 	ReasonFailed        string          `json:"reason_failed,omitempty"`
 	CurrencyID          uuid.UUID       `json:"currency_id,omitempty"`
-	CallBackURL         string          `json:"call_back_url,omitempty"`
+	CallBackURL         string          `json:"callback_url,omitempty"`
 	ReturnURL           string          `json:"return_url,omitempty"`
 	RecurringCycle      int             `json:"recurring_cycle,omitempty"`
 	BranchID            uuid.UUID       `json:"branch_id,omitempty"`
