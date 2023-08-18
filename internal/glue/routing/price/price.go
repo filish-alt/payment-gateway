@@ -18,14 +18,9 @@ func InitRoute(grp *gin.RouterGroup,
 	priceRoute := []routing.Router{
 		{
 			Method:  http.MethodPost,
-			Path:    "/prices",
+			Path:    "prices",
 			Handler: handler.CreatePriceConfig,
-			Domain:  []state.Domain{authDomains.System, authDomains.Merchant},
-			// Permission:  permissions[permission.CreateUserSubscription],
-			Middlewares: []gin.HandlerFunc{
-				// authMiddleware.Authenticate(),
-				// authMiddleware.Authorize(),
-			},
+			Domain:  []state.Domain{authDomains.Merchant},
 		},
 	}
 	routing.RegisterRoute(grp, priceRoute, zapLogger, authDomains)

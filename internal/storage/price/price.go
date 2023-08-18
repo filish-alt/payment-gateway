@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
@@ -33,49 +34,80 @@ func InitPrice(persistenceQueries persistencedb.PersistenceDB,
 func (p *pricePersistance) GetPriceByID(ctx context.Context,
 	id uuid.UUID) (*dto.Price, error) {
 
-	createPrice, err := p.persistenceQueries.GetPriceByID(ctx, id)
+	price, err := p.persistenceQueries.GetPriceByID(ctx, id)
 	if err != nil {
-		err = errors.ErrUnableToCreate.Wrap(err, "unable to get product price")
-		p.logger.Named("Get Price ByID").Error(ctx,
-			"unable to get product price", zap.Error(err))
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "price is not found")
+			p.logger.Warn(ctx,
+				"price is not found",
+				zap.Error(err),
+				zap.String("price-id", id.String()),
+			)
+			return nil, err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get product price")
+		p.logger.Error(ctx,
+			"unable to get product price",
+			zap.String("price-id", id.String()),
+			zap.Error(err))
 		return nil, err
 	}
 
 	//bind product data to dto
 	product := dto.Product{}
-	err = json.Unmarshal(createPrice.Product.Bytes, &product)
+	err = json.Unmarshal(price.Product.Bytes, &product)
 	if err != nil {
-		err = errors.ErrUnableToCreate.Wrap(err,
+		err = errors.ErrUnableToGet.Wrap(err,
 			"unable to bind product json to products dto")
-		p.logger.Named("Get Price ByID").Error(ctx,
+		p.logger.Error(ctx,
 			"unable to bind product json to products dto", zap.Error(err))
 		return nil, err
 	}
 
 	//bind product data to dto
 	branch := dto.Branch{}
-	err = json.Unmarshal(createPrice.Branch.Bytes, &branch)
+	err = json.Unmarshal(price.Branch.Bytes, &branch)
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to bind branch json to branch dto")
-		p.logger.Named("Get Price ByID").Error(ctx,
+		p.logger.Error(ctx,
 			"unable to bind branch json to branch dto", zap.Error(err))
 		return nil, err
 	}
 
+	currency := dto.Currency{}
+	err = json.Unmarshal(price.Currency.Bytes, &currency)
+	if err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err, "unable to bind currency json to currency dto")
+		p.logger.Error(ctx,
+			"unable to bind currency json to currency dto", zap.Error(err))
+		return nil, err
+	}
+
+	merchant := dto.Merchant{}
+	err = json.Unmarshal(price.Merchant.Bytes, &merchant)
+	if err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err, "unable to bind merchant json to merchant dto")
+		p.logger.Error(ctx,
+			"unable to bind merchant json to merchant dto", zap.Error(err))
+		return nil, err
+	}
 	return &dto.Price{
-		ID:             createPrice.ID,
-		Name:           createPrice.Name,
-		ProductID:      createPrice.ProductID,
-		Description:    createPrice.Description.String,
-		Amount:         createPrice.Amount.Decimal,
-		Expiration:     createPrice.Expiration.Time,
-		Status:         dto.Status(createPrice.Status),
-		Frequency:      dto.Frequency(createPrice.Frequency),
-		RecurringCycle: createPrice.RecurringCycle.Int64,
-		CreatedAt:      createPrice.CreatedAt,
-		UpdatedAt:      createPrice.UpdatedAt,
-		Branch:         branch,
-		Product:        product,
+		ID:                price.ID,
+		Name:              price.Name,
+		ProductID:         price.ProductID,
+		Description:       price.Description.String,
+		Amount:            price.Amount.Decimal,
+		Expiration:        price.Expiration.Time,
+		Status:            dto.Status(price.Status),
+		Frequency:         dto.Frequency(price.Frequency),
+		FrequencyInterval: price.FrequencyInterval.Int64,
+		RecurringCycle:    price.RecurringCycle.Int64,
+		CreatedAt:         price.CreatedAt,
+		UpdatedAt:         price.UpdatedAt,
+		Branch:            branch,
+		Product:           product,
+		Currency:          currency,
+		Merchant:          merchant,
 	}, nil
 
 }

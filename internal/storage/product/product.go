@@ -3,6 +3,7 @@ package product
 import (
 	"context"
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
@@ -69,9 +70,18 @@ func (p *product) CheckIfProductExists(ctx context.Context, name string, merchan
 func (p *product) GetProductByID(ctx context.Context, id uuid.UUID) (*dto.Product, error) {
 	product, err := p.db.GetProductByID(ctx, id)
 	if err != nil {
-		err = errors.ErrUnableToCreate.Wrap(err, "unable to get currencies by this ID: %v", id)
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "product is not found")
+			p.log.Warn(ctx,
+				"product is not found",
+				zap.Error(err),
+				zap.String("product-id", id.String()),
+			)
+			return nil, err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get currency")
 		p.log.Error(ctx,
-			"unable to get currencies by this ID", zap.Any("currencyID", id), zap.Error(err))
+			"unable to get product", zap.Any("product-id", id), zap.Error(err))
 		return nil, err
 	}
 	return &dto.Product{

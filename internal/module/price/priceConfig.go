@@ -2,7 +2,6 @@ package price
 
 import (
 	"context"
-	"fmt"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/module"
@@ -38,25 +37,32 @@ func (p *prices) CreatePriceConfig(ctx context.Context, req dto.CreatePriceConfi
 			"invalid user input for create price config", zap.Any("Create Price Config", "Validation"), zap.Error(err))
 		return nil, err
 	}
-	currencys, err := p.currency.GetCurrenciesByID(ctx, req.CurrencyID)
+	currency, err := p.currency.GetCurrenciesByID(ctx, req.CurrencyID)
 	if err != nil {
-		p.logger.Error(ctx, "currency not found", zap.Error(err))
 		return nil, err
 	}
-	if currencys.Status != dto.StatusActive {
-		return nil, fmt.Errorf("This currency is not active")
+
+	if currency.Status != dto.StatusActive {
+		err = errors.ErrBadRequest.Wrap(err, "the chosen currency is currently "+string(currency.Status))
+		p.logger.Error(ctx,
+			"the chosen currency is currently "+string(currency.Status),
+			zap.String("currency-id", currency.ID.String()),
+			zap.Error(err),
+		)
+		return nil, err
 	}
 	product, err := p.product.GetProductByID(ctx, req.ProductID)
 	if err != nil {
-		p.logger.Error(ctx, "product not found", zap.Error(err))
 		return nil, err
 	}
 	if product.Status != dto.StatusActive {
-		return nil, fmt.Errorf("This product is not active")
+		err = errors.ErrBadRequest.Wrap(err, "the chosen product is currently "+string(product.Status))
+		p.logger.Error(ctx,
+			"the chosen product is currently "+string(product.Status),
+			zap.String("product-id", product.ID.String()),
+			zap.Error(err),
+		)
 	}
-	price, err := p.price.CreatePriceConfig(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	return price, nil
+
+	return p.price.CreatePriceConfig(ctx, req)
 }

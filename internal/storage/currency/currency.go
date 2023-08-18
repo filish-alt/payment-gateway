@@ -3,6 +3,7 @@ package currency
 import (
 	"context"
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/dto"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
@@ -29,9 +30,18 @@ func InitCurrenciesPersistance(
 func (c *currenciesPersistance) GetCurrenciesByID(ctx context.Context, id uuid.UUID) (*dto.Currency, error) {
 	currecy, err := c.persistenceQueries.GetcurrenciesByID(ctx, id)
 	if err != nil {
-		err = errors.ErrUnableToCreate.Wrap(err, "unable to get currencies by this ID: %v", id)
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "currency is not found")
+			c.logger.Warn(ctx,
+				"currency is not found",
+				zap.Error(err),
+				zap.String("currency-id", id.String()),
+			)
+			return nil, err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get currency")
 		c.logger.Error(ctx,
-			"unable to get currencies by this ID", zap.Any("currencyID", id), zap.Error(err))
+			"unable to get currency", zap.Any("currency-id", id), zap.Error(err))
 		return nil, err
 	}
 	return &dto.Currency{
