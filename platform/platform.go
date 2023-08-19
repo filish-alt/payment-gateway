@@ -30,7 +30,8 @@ type Telebirr interface {
 	// this method facilitates call back  and respond the data incoming as a handler for CreateDDM call back request
 	//CreateDDM CallBack(ctx context.Context) (DDMCreateResponse, error)
 	// this method called when DDM is successful to initialize the first payment for the subscription
-	InitTransDDMRequest(ctx context.Context, req telebirr.DDMInitTransDDMRequest) (*telebirr.InitTransactionResponse, error)
+	InitTransDDMRequest(ctx context.Context, req telebirr.DDMInitTransDDMRequest) (
+		*telebirr.InitTransactionResponse, error)
 	// this method facilitates call back and respond the data incoming as a handler for
 	//InitTransDDMRequest call back request
 	//InitDDMCallBack(ctx context.Context) (DDMInitTransactionResponse, error)

@@ -38,16 +38,16 @@ func (p *userSubscriptionPersistance) UpdateUserMandateStatus(ctx context.Contex
 		Status: db.SubscriptionStatus(req.Status),
 		ID:     req.ID,
 	})
-	if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-		err := errors.ErrNoRecordFound.Wrap(err, "user mandate is not found")
-		p.logger.Warn(ctx,
-			"user mandate is not found",
-			zap.Error(err),
-			zap.Any("mandate-id", req.ID),
-		)
-		return nil, err
-	}
 	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "user mandate is not found")
+			p.logger.Warn(ctx,
+				"user mandate is not found",
+				zap.Error(err),
+				zap.Any("mandate-id", req.ID),
+			)
+			return nil, err
+		}
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to create user mandate")
 		p.logger.Error(ctx,
 			"unable to create user mandate", zap.Error(err))
@@ -66,16 +66,16 @@ func (p *userSubscriptionPersistance) UpdateUserMandateStatus(ctx context.Contex
 func (p *userSubscriptionPersistance) GetUserMandateByID(ctx context.Context, mandateID uuid.UUID) (
 	*dto.Mandate, error) {
 	mandate, err := p.persistenceQueries.GetuserMandateByID(ctx, mandateID)
-	if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-		err := errors.ErrNoRecordFound.Wrap(err, "user mandate is not found")
-		p.logger.Warn(ctx,
-			"user mandate is not found",
-			zap.Error(err),
-			zap.Any("mandate-id", mandateID),
-		)
-		return nil, err
-	}
 	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "user mandate is not found")
+			p.logger.Warn(ctx,
+				"user mandate is not found",
+				zap.Error(err),
+				zap.Any("mandate-id", mandateID),
+			)
+			return nil, err
+		}
 		err = errors.ErrUnableToGet.Wrap(err, "Unable to get User Mandate")
 		p.logger.Error(ctx, "Unable to get User Mandate", zap.Any("userSubscriptionMethodID",
 			mandateID), zap.Error(err))

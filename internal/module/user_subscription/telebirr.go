@@ -35,7 +35,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		s.logger.Error(ctx, fmt.Sprintf("error parsing create ddm result code. error %s", err.Error()))
 		return err
 	}
-	if statusCode == 0 {
+	if statusCode != 0 {
 		/*
 			************************************************************************************************
 			When create DDM callBack notification from telebirr failed
@@ -76,7 +76,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 	if err != nil {
 		return err
 	}
-	getprice, err := s.pricePersistance.GetPriceByID(ctx, userSub.ID)
+	getprice, err := s.pricePersistance.GetPriceByID(ctx, userSub.PriceID)
 	if err != nil {
 		return err
 	}
@@ -178,8 +178,9 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		************************************************************************************************
 	*/
 	_, err = s.paymentIntent.UpdatePaymentIntent(ctx, dto.PaymentIntent{
-		ID:     paymentIntent.ID,
-		Status: dto.PaymentStatusPROCESSING,
+		ID:       paymentIntent.ID,
+		Status:   dto.PaymentStatusPROCESSING,
+		Customer: &dto.Customer{},
 	})
 	if err != nil {
 		return err

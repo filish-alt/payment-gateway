@@ -23,7 +23,7 @@ const (
 type PaymentIntent struct {
 	ID                       uuid.UUID       `json:"id,omitempty"`
 	ThirdPartyPaymentID      string          `json:"third_party_payment_id,omitempty"`
-	UserSubscriptionMethodID uuid.UUID       `json:"user_subscription_id,omitempty"`
+	UserSubscriptionMethodID uuid.UUID       `json:"user_subscription_method_id,omitempty"`
 	PaymentType              string          `json:"payment_type,omitempty"`
 	Amount                   decimal.Decimal `json:"amount,omitempty"`
 	StatusCode               string          `json:"status_code,omitempty"`
@@ -50,8 +50,8 @@ type CreatePaymentIntentParams struct {
 	StatusCode               string
 	ReasonFailed             sql.NullString
 	CurrencyID               uuid.UUID
-	CallbackUrl              sql.NullString
-	ReturnUrl                sql.NullString
+	CallbackURL              sql.NullString
+	ReturnURL                sql.NullString
 	BranchID                 uuid.NullUUID
 	Description              sql.NullString
 	Extra                    pgtype.JSON

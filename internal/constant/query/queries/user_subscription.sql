@@ -95,25 +95,30 @@ WHERE us.id =$1 and pr.deleted_at is null and cu.deleted_at is null and us.delet
 
 -- name: GetUserSubscriptionsByUserMethodID :one
 SELECT
-us.id,
-us.customer_id,
-us.price_id,
-us.status,
-us.last_paid,
-us.next_payment_expected,
-us.total_cycles_paid,
-us.remark,
-us.processor_initiated,
-us.trial_start,
-us.trial_end,
-us.current_period_start,
-us.current_period_end,
-us.cancel_at_period_end,
-us.cancelled_at,
-us.require_payment_initiation,
-us.created_at,
-us.updated_at
-FROM user_subscriptions us
-WHERE us.id = (select user_subscription_id from user_subscription_payment_methods usm where usm.id=$1 and deleted_at is null limit 1);
+    us.id,
+    us.customer_id,
+    us.price_id,
+    us.status,
+    us.last_paid,
+    us.next_payment_expected,
+    us.total_cycles_paid,
+    us.remark,
+    us.processor_initiated,
+    us.trial_start,
+    us.trial_end,
+    us.current_period_start,
+    us.current_period_end,
+    us.cancel_at_period_end,
+    us.cancelled_at,
+    us.require_payment_initiation,
+    us.created_at,
+    us.updated_at
+FROM
+    user_subscriptions us
+JOIN
+    user_subscription_payment_methods uspm ON us.id = uspm.user_subscription_id
+WHERE
+    uspm.id = $1 AND uspm.deleted_at IS NULL
+LIMIT 1;
 
 

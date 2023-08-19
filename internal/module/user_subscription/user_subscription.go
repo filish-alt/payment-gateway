@@ -157,6 +157,8 @@ func (s *userSubscription) telebirrCheckout(
 		ID:                       usersubscription.ID,
 		Status:                   dto.SubscriptionStatusProcessing,
 		RequirePaymentInitiation: dto.StatusBoolYes,
+		Customer:                 &dto.Customer{},
+		Subscription:             &dto.Price{},
 	})
 	if err != nil {
 		return nil, err

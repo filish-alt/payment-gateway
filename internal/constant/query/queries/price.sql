@@ -39,7 +39,8 @@ SELECT
        'id', c.id,
        'name', c.name,
        'code', c.code,
-       'create_at',c.created_at
+       'create_at',c.created_at,
+       'status',c.status
     ) AS currency,
      json_build_object(
        'id', m.id,

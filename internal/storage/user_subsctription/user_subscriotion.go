@@ -147,16 +147,16 @@ func (s *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context
 			CurrentPeriodStart:  sql.TimeOrNull(&param.CurrentPeriodStart),
 			CurrentPeriodEnd:    sql.TimeOrNull(&param.CurrentPeriodEnd),
 		})
-	if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-		err := errors.ErrNoRecordFound.Wrap(err, "user subscription is not found")
-		s.logger.Warn(ctx,
-			"user subscription is not found",
-			zap.Error(err),
-			zap.Any("user_subscription_id", param.ID),
-		)
-		return nil, err
-	}
 	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "user subscription is not found")
+			s.logger.Warn(ctx,
+				"user subscription is not found",
+				zap.Error(err),
+				zap.Any("user_subscription_id", param.ID),
+			)
+			return nil, err
+		}
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update user subscription")
 		s.logger.Error(ctx,
 			"unable to update user subscription", zap.Error(err))
@@ -183,16 +183,16 @@ func (s *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context
 func (s *userSubscriptionPersistance) GetUserSubscriptionsByUserMethodID(ctx context.Context, id uuid.UUID) (
 	*dto.GetUserSubscriptionsByUserMethodIDRow, error) {
 	userSubscription, err := s.persistenceQueries.GetUserSubscriptionsByUserMethodID(ctx, id)
-	if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-		err := errors.ErrNoRecordFound.Wrap(err, "user subscription is not found")
-		s.logger.Warn(ctx,
-			"user subscription is not found",
-			zap.Error(err),
-			zap.Any("user_subscription_method_id", id),
-		)
-		return nil, err
-	}
 	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "user subscription is not found")
+			s.logger.Warn(ctx,
+				"user subscription is not found",
+				zap.Error(err),
+				zap.Any("user_subscription_method_id", id),
+			)
+			return nil, err
+		}
 		err = errors.ErrUnableToGet.Wrap(err, "Unable to get usersubscription")
 		s.logger.Error(ctx, "Unable to get usersubscription", zap.Any("userSubscriptionMethodID",
 			id), zap.Error(err))
