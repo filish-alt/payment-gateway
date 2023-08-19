@@ -30,7 +30,7 @@ type TelebirrSubscription struct {
 	currency                      dto.Currency
 	paymentMethod                 dto.PaymentMethod
 	userSubscription              dto.UserSubscription
-	usermandate                   dto.CreateUserMandateRow
+	usermandate                   dto.Mandate
 	paymentIntent                 dto.PaymentIntent
 	userSubscriptionPaymentMethod dto.UserSubscriptionPaymentMethod
 }
@@ -451,7 +451,7 @@ func (t *TelebirrSubscription) theUserCreatesMandateWithTelebirrSuccessfully() e
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
-	t.usermandate = dto.CreateUserMandateRow{
+	t.usermandate = dto.Mandate{
 		ID:              uuid.New(),
 		PaymentMethodID: t.userSubscriptionPaymentMethod.ID,
 		Status:          dto.SubscriptionStatusProcessing,
@@ -559,7 +559,7 @@ func (t *TelebirrSubscription,
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
-	t.usermandate = dto.CreateUserMandateRow{
+	t.usermandate = dto.Mandate{
 		ID:              uuid.New(),
 		PaymentMethodID: t.userSubscriptionPaymentMethod.ID,
 		Status:          dto.SubscriptionStatusActive,

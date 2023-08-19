@@ -20,15 +20,53 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		s.logger.Error(ctx, "error parsing Originator ConversationID", zap.Error(err))
 		return err
 	}
-	//TODO: check status and failed mandate and return error
-	//TODO: Update mandate status to Active
-	mandate, err := s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
-		ID:     ddmID,
-		Status: dto.SubscriptionStatusActive,
-	})
+	// Get mandate by id
+	mandate, err := s.userSubscriptionPersistance.GetUserMandateByID(ctx, ddmID)
 	if err != nil {
 		return err
 	}
+	if mandate.Status != dto.SubscriptionStatusProcessing {
+		err = errors.ErrBadRequest.Wrap(fmt.Errorf("mandate status should be processing"),
+			"mandate status should be processing")
+	}
+	//TODO: check status and failed mandate and return error
+	statusCode, err := strconv.Atoi(cDDM.Body.ResultCode)
+	if err != nil {
+		s.logger.Error(ctx, fmt.Sprintf("error parsing create ddm result code. error %s", err.Error()))
+		return err
+	}
+	if statusCode == 0 {
+		/*
+			************************************************************************************************
+			When create DDM callBack notification from telebirr failed
+			************************************************************************************************
+		*/
+		//Update mandate status to FAILED
+		mandate, err := s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
+			ID:     ddmID,
+			Status: dto.SubscriptionStatusFAILED,
+		})
+		if err != nil {
+			return err
+		}
+		_, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+			dto.UpdateUserSubscriptionMethodsParams{
+				ID:     mandate.PaymentMethodID,
+				Status: dto.SubscriptionStatusFAILED,
+			})
+		if err != nil {
+			return err
+		}
+		err = errors.ErrrTelebirrError.Wrap(fmt.Errorf("telebirr notify unsuccessful user mandate"),
+			"error completing user mandate")
+		return err
+	}
+	/*
+		************************************************************************************************
+		When create DDM callBack notification from telebirr sent successfully
+		************************************************************************************************
+	*/
+	//Update mandate status to Active
 	userSub, err := s.userSubscriptionPersistance.GetUserSubscriptionsByUserMethodID(ctx, mandate.PaymentMethodID)
 	if err != nil {
 		return err
@@ -43,21 +81,27 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		return err
 	}
 	if getprice.Status != dto.StatusActive {
-		err = errors.ErrBadRequest.Wrap(fmt.Errorf("Error Subscription(priceConfig) status is not Active:%v", getprice.ID),
-			"Subscription plan status is not active")
-		s.logger.Error(ctx, "Error Subscription(priceConfig) status is not Active",
-			zap.Any("subscriptionID", getprice.ID))
+		err = errors.ErrBadRequest.Wrap(fmt.Errorf("error Subscription status is not active"),
+			"subscription plan status is not active")
+		s.logger.Error(ctx, "error subscription status is not active",
+			zap.Any("price_id", getprice.ID))
 		return err
 	}
 	if getprice.Currency.Status != dto.StatusActive {
-		err = errors.ErrBadRequest.Wrap(fmt.Errorf("Error Currency status is not Active:%v", getprice.Currency.ID),
+		err = errors.ErrBadRequest.Wrap(fmt.Errorf("error Currency status is not active"),
 			"Currency status is not active")
-		s.logger.Error(ctx, "Error Currency status is not Active",
-			zap.Any("CurrencyID", getprice.Currency.ID))
+		s.logger.Error(ctx, "error Currency status is not active",
+			zap.Any("currency_id", getprice.Currency.ID))
 		return err
 	}
-	//TODO:GetCustomerByID
-	//TODO: Create payment intent with pending status
+	mandate, err = s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
+		ID:     ddmID,
+		Status: dto.SubscriptionStatusActive,
+	})
+	if err != nil {
+		return err
+	}
+	//Create payment intent with pending status
 	paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.PaymentIntent{
 		ThirdPartyPaymentID:      uuid.New().String(),
 		UserSubscriptionMethodID: mandate.PaymentMethodID,
@@ -75,41 +119,69 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		SplitBill: dto.StatusBoolNO,
 	})
 	if err != nil {
-		s.logger.Error(ctx, "unable to Create payment Intent", zap.Error(err))
 		return err
 	}
-	//TODO: Send InitTransaction request to telebirr
+	//Send InitTransaction request to telebirr
 	res, err := s.telebirrPlatform.InitTransDDMRequest(ctx, telebirr.DDMInitTransDDMRequest{
-		ID:         paymentIntent.ID,            // TODO: make this payment intent ID
-		PayerRefNo: mandate.PayerRefID.String(), // TODO: mandate payerRefNumber
-		Amount:     getprice.Amount,             // TODO: user subscription amount
-		Remark:     "test payment",              // TODO: user subscription remark
+		ID:         paymentIntent.ID,            // make this payment intent ID
+		PayerRefNo: mandate.PayerRefID.String(), // mandate payerRefNumber
+		Amount:     getprice.Amount,             // user subscription amount
+		Remark:     "test payment",              // user subscription remark
 	})
 	if err != nil {
 		err := errors.ErrTelebirrConn.Wrap(err, "Error in sending init transaction request to telebirr")
 		s.logger.Error(ctx, "Error sending init transaction request to telebirr", zap.Error(err))
 		return err
 	}
-	statusCode, err := strconv.Atoi(res.Body.ResponseCode)
+	statusCode, err = strconv.Atoi(res.Body.ResponseCode)
 	if err != nil {
 		s.logger.Error(ctx, fmt.Sprintf("error parsing create ddm response code. error %s", err.Error()))
 		return err
 	}
 	if statusCode != 0 {
-		err := errors.ErrTelebirrConn.Wrap(fmt.Errorf("init transaction Error:%v", statusCode),
-			"Error sending init transaction request to telebirr")
-		s.logger.Error(ctx, "error sending init transaction request to telebirr", zap.Error(err))
-		// TODO:update payment intent status to failed
-		_, errupdate := s.paymentIntent.UpdatePaymentIntent(ctx, dto.PaymentIntent{
+		/*
+			************************************************************************************************
+			When init transaction request sent to telebirr failed
+			************************************************************************************************
+		*/
+		mandate, err := s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
+			ID:     ddmID,
+			Status: dto.SubscriptionStatusFAILED,
+		})
+		if err != nil {
+			return err
+		}
+		_, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+			dto.UpdateUserSubscriptionMethodsParams{
+				ID:     mandate.PaymentMethodID,
+				Status: dto.SubscriptionStatusFAILED,
+			})
+		if err != nil {
+			return err
+		}
+		//update payment intent status to failed
+		_, err = s.paymentIntent.UpdatePaymentIntent(ctx, dto.PaymentIntent{
 			ID:     paymentIntent.ID,
 			Status: dto.PaymentStatusFAILED,
 		})
-		if errupdate != nil {
-			err := errors.ErrTelebirrConn.Wrap(fmt.Errorf("Error update payment intent on init transaction Error:%v",
-				statusCode),
-				"Error update payment intent")
-			s.logger.Error(ctx, "error sending init transaction request to telebirr", zap.Error(err))
+		if err != nil {
+			return err
 		}
+		err = errors.ErrrTelebirrError.Wrap(fmt.Errorf("init transaction Error"),
+			"Error sending init transaction request to telebirr")
+		s.logger.Error(ctx, "error sending init transaction request to telebirr", zap.Error(err))
+		return err
+	}
+	/*
+		************************************************************************************************
+		When init transaction request sent to telebirr successfully
+		************************************************************************************************
+	*/
+	_, err = s.paymentIntent.UpdatePaymentIntent(ctx, dto.PaymentIntent{
+		ID:     paymentIntent.ID,
+		Status: dto.PaymentStatusPROCESSING,
+	})
+	if err != nil {
 		return err
 	}
 	return nil
@@ -124,10 +196,16 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 
 	statusCode, err := strconv.Atoi(res.Body.ResultCode)
 	if err != nil {
-		s.logger.Error(ctx, fmt.Sprintf("error parsing create ddm response code. error %s", err.Error()))
+		err = errors.ErrParsingError.Wrap(err, "error parsing result code")
+		s.logger.Error(ctx, "error parsing confirm init transaction result code", zap.Error(err))
 		return err
 	}
 	if statusCode != 0 {
+		/*
+			************************************************************************************************
+			When initiated transaction callBack notification from telebirr failed
+			************************************************************************************************
+		*/
 		paymentIntent, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.PaymentIntent{
 			ID:     paymentIntentID,
 			Status: dto.PaymentStatusFAILED,
@@ -143,19 +221,15 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		if err != nil {
 			return err
 		}
-		// _, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-		// 	ID:     paymentIntent.UserSubscriptionID,
-		// 	Status: dto.SubscriptionStatusPending,
-		// })
-		// if err != nil {
-		// 	return err
-		// }
-
+		err = errors.ErrrTelebirrError.Wrap(fmt.Errorf("telebirr notify unsuccessful payment"),
+			"error completing payment")
+		return err
 	}
 	/*****************************************************************
 	When payment completed successfully
 	******************************************************************
 	*/
+	//Update Payment intent status to succeeded
 	paymentIntent, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.PaymentIntent{
 		ID:       paymentIntentID,
 		Status:   dto.PaymentStatusSUCCEEDED,
@@ -178,7 +252,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	if err != nil {
 		return err
 	}
-	//ToDo: add freequenct_interval
+	//Update User subscription status to Active
 	_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
 		ID:              userSubscription.ID,
 		Status:          dto.SubscriptionStatusActive,
@@ -190,25 +264,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	if err != nil {
 		return err
 	}
-	//Todo: Update User subscription status to Active
 	//Todo: Update Transaction status to succeeded
-	//TODO: Update Payment intent status to succeeded
 	//Todo: Send Successful payment completion message to Merchant website
 	return nil
-}
-
-func CalculateDurationInHour(frequency dto.Frequency, frequencyinterval int64) time.Duration {
-	switch frequency {
-	case dto.FrequencyDaily:
-		return 1 * time.Duration(frequencyinterval) * 24 * time.Hour
-	case dto.FrequencyWeekly:
-		return 7 * time.Duration(frequencyinterval) * 24 * time.Hour
-	case dto.FrequencyMonthly:
-		return 30 * time.Duration(frequencyinterval) * 24 * time.Hour
-	case dto.FrequencyYearly:
-		return 365 * time.Duration(frequencyinterval) * 24 * time.Hour
-	default:
-		return 0 * time.Duration(frequencyinterval) * time.Hour
-	}
-
 }

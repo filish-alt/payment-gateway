@@ -134,41 +134,34 @@ func (s *userSubscription) telebirrCheckout(
 	usersubscription dto.UserSubscription,
 ) (interface{}, error) {
 	if err := req.Validate(); err != nil {
-		err := errors.ErrBadRequest.Wrap(err, "Checkout request Data is invalid")
-		s.logger.Info(ctx, "Checkout request Data is invalid", zap.Error(err))
+		err := errors.ErrBadRequest.Wrap(err, "invalid checkout subscription data")
+		s.logger.Info(ctx, "Cinvalid checkout subscription data", zap.Any("checkout subscription data", req), zap.Error(err))
 		return false, err
 	}
-	//Check UserSubscription Status if Processing return error already on processes
-	userSubscriptionget, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, usersubscription.ID)
-	if err != nil {
-		s.logger.Error(ctx, "unable to Get userSubscription By ID", zap.Error(err))
+	if usersubscription.Status == dto.SubscriptionStatusFAILED {
+		err := errors.ErrBadRequest.Wrap(fmt.Errorf("user subscription status should be pending"),
+			"failed user subscription")
+		s.logger.Error(ctx, "failed user subscription",
+			zap.Any("subscription_id", usersubscription.ID), zap.Error(err))
 		return false, err
 	}
-	if userSubscriptionget.Status == dto.SubscriptionStatusFAILED {
-		err = errors.ErrBadRequest.Wrap(fmt.Errorf("Error userSubscription is Failed:%v",
-			userSubscriptionget.ID), "userSubscription status is Faile")
-		s.logger.Error(ctx, "Error userSubscription status is not Active",
-			zap.Any("subscriptionID", userSubscriptionget.ID))
-		return false, err
-	}
-	if userSubscriptionget.Status == dto.SubscriptionStatusProcessing {
-		err = errors.ErrBadRequest.Wrap(fmt.Errorf("Error userSubscription is on process:%v",
-			userSubscriptionget.ID), "userSubscription is on process")
+	if usersubscription.Status == dto.SubscriptionStatusProcessing {
+		err := errors.ErrBadRequest.Wrap(fmt.Errorf("user subscription status should be pending"),
+			"userSubscription is on process")
 		s.logger.Error(ctx, "userSubscription is on process",
-			zap.Any("subscriptionID", userSubscriptionget.ID))
+			zap.Any("subscriptionID", usersubscription.ID), zap.Error(err))
 		return false, err
 	}
-	//TODO: update UserSubscription status to processing
-	_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+	//update UserSubscription status to processing
+	_, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
 		ID:                       usersubscription.ID,
 		Status:                   dto.SubscriptionStatusProcessing,
 		RequirePaymentInitiation: dto.StatusBoolYes,
 	})
 	if err != nil {
-		s.logger.Error(ctx, "unable to Update userSubscription", zap.Error(err))
 		return nil, err
 	}
-	// ToDo: Create UserSubscription payment method
+	//Create UserSubscription payment method
 	userSubscriptionPaymentMethod, err := s.userSubscriptionPersistance.
 		CreateUserSubscriptionPaymentMethod(ctx,
 			dto.CreateUserSubscriptionMethodsParams{
@@ -176,16 +169,14 @@ func (s *userSubscription) telebirrCheckout(
 				PaymentMethodID:    req.PaymentMethod,
 			})
 	if err != nil {
-		s.logger.Error(ctx, "unable to Create userSubscription Payment Method", zap.Error(err))
 		return nil, err
 	}
-	// TODO: Create mandate
+	//Create mandate
 	mandate, err := s.userSubscriptionPersistance.CreateUserMandate(ctx, userSubscriptionPaymentMethod.ID)
 	if err != nil {
-		s.logger.Error(ctx, "unable to Create user mandat", zap.Error(err))
 		return nil, err
 	}
-	//TODO: Send CreateMandate Request
+	//Send CreateMandate Request
 	timestamp := constant.DateString(time.Now())
 	cm, err := s.telebirrPlatform.CreateDDM(ctx, telebirr.CreateDDMRequest{
 		ID:                   mandate.ID,
@@ -197,7 +188,7 @@ func (s *userSubscription) telebirrCheckout(
 		ExpiredDate:          constant.DateString(time.Now().AddDate(20, 0, 0))[:8],
 	})
 	if err != nil {
-		err = errors.ErrTelebirrConn.Wrap(err, "telebirr failed to create customer mandate")
+		err = errors.ErrrTelebirrError.Wrap(err, "telebirr failed to create customer mandate")
 		s.logger.Error(ctx, "telebirr failed to create customer mandate", zap.Error(err))
 		return false, err
 	}
@@ -214,15 +205,11 @@ func (s *userSubscription) telebirrCheckout(
 	}
 
 	if statusCode != 0 {
-		err := errors.ErrTelebirrConn.Wrap(err, "Unable to create mandate")
-		s.logger.Error(ctx, fmt.Sprintf("response error when creating ddm: description %s", cm.Body.ResponseDesc))
-
 		_, errupdate := s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
 			ID:     mandate.ID,
 			Status: dto.SubscriptionStatusFAILED,
 		})
 		if err != nil {
-			s.logger.Error(ctx, "unable to Update Mandate Status to Failed", zap.Error(err))
 			return false, errupdate
 		}
 		_, errupdate = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
@@ -231,7 +218,6 @@ func (s *userSubscription) telebirrCheckout(
 				Status: dto.SubscriptionStatusFAILED,
 			})
 		if err != nil {
-			s.logger.Error(ctx, "unable to Update user subscription payment method Status to Failed", zap.Error(err))
 			return false, errupdate
 		}
 		_, errnew := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
@@ -241,9 +227,9 @@ func (s *userSubscription) telebirrCheckout(
 		if errnew != nil {
 			return nil, errnew
 		}
+		err := errors.ErrTelebirrConn.Wrap(err, "Unable to create mandate")
+		s.logger.Error(ctx, fmt.Sprintf("response error when creating ddm: description %s", cm.Body.ResponseDesc))
 		return false, err
 	}
-	//TODO: if imediate response fails update mandate and user subscription payment method status to failed
-	//TODO: if successful update mandate and user subscription payment method status to processing
 	return cm.Body, nil
 }

@@ -127,7 +127,7 @@ type GetUserSubscriptionsByUserMethodIDRow struct {
 Mandate DTO
 *****************************************************************
 */
-type CreateUserMandateRow struct {
+type Mandate struct {
 	ID              uuid.UUID
 	PaymentMethodID uuid.UUID
 	PayerRefID      uuid.UUID

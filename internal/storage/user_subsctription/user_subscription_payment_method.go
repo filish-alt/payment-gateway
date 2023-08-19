@@ -3,6 +3,7 @@ package usersubsctription
 import (
 	"context"
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 
@@ -41,6 +42,15 @@ func (u *userSubscriptionPersistance) UpdateUserSubscriptionPaymentMethod(ctx co
 			Status: db.SubscriptionStatus(req.Status),
 			ID:     req.ID,
 		})
+	if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+		err := errors.ErrNoRecordFound.Wrap(err, "user subscription method is not found")
+		u.logger.Warn(ctx,
+			"user subscription method is not found",
+			zap.Error(err),
+			zap.Any("user_subscription_method_id", req.ID),
+		)
+		return nil, err
+	}
 	if err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to create user mandate")
 		u.logger.Error(ctx,
@@ -64,6 +74,15 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionMethodByUserSubIDandSta
 		UserSubscriptionID: req.UserSubscriptionID,
 		Status:             db.SubscriptionStatus(req.Status),
 	})
+	if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+		err := errors.ErrNoRecordFound.Wrap(err, "user subscription method is not found")
+		u.logger.Warn(ctx,
+			"user subscription method is not found",
+			zap.Error(err),
+			zap.Any("user_subscription_id", req.UserSubscriptionID),
+		)
+		return nil, err
+	}
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "Unable to get usersubscription methods")
 		u.logger.Error(ctx, "Unable to get usersubscription methods", zap.Any("userSubscriptionID",

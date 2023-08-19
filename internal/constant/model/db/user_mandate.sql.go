@@ -21,7 +21,7 @@ WITH ins AS (
 SELECT id, payment_method_id, payer_ref_id, status, created_at, updated_at FROM ins
 `
 
-type CreateUserMandateRow struct {
+type Mandate struct {
 	ID              uuid.UUID
 	PaymentMethodID uuid.UUID
 	PayerRefID      uuid.UUID
@@ -30,9 +30,9 @@ type CreateUserMandateRow struct {
 	UpdatedAt       time.Time
 }
 
-func (q *Queries) CreateUserMandate(ctx context.Context, paymentMethodID uuid.UUID) (CreateUserMandateRow, error) {
+func (q *Queries) CreateUserMandate(ctx context.Context, paymentMethodID uuid.UUID) (Mandate, error) {
 	row := q.db.QueryRow(ctx, createUserMandate, paymentMethodID)
-	var i CreateUserMandateRow
+	var i Mandate
 	err := row.Scan(
 		&i.ID,
 		&i.PaymentMethodID,
