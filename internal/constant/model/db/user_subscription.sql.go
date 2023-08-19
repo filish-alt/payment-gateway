@@ -17,14 +17,14 @@ import (
 const createUserSubscription = `-- name: CreateUserSubscription :one
 WITH inserted AS (
   INSERT INTO
-    "user_subscriptions" ("customer_id", "price_id")
+    "user_subscriptions" ("customer_id", "price_id","third_party_id")
   VALUES
-    ($1, $2) ON CONFLICT ("customer_id", "price_id") 
+    ($1, $2,$3) ON CONFLICT ("customer_id", "price_id") 
   DO
-  UPDATE SET "customer_id" = excluded."customer_id" RETURNING id, customer_id, price_id, status, last_paid, next_payment_expected, total_cycles_paid, remark, processor_initiated, trial_start, trial_end, current_period_start, current_period_end, cancelled_at, cancel_at_period_end, require_payment_initiation, created_at, updated_at, deleted_at
+  UPDATE SET "customer_id" = excluded."customer_id" RETURNING id, customer_id, price_id, status, last_paid, next_payment_expected, total_cycles_paid, remark, processor_initiated, trial_start, trial_end, current_period_start, current_period_end, cancelled_at, third_party_id, cancel_at_period_end, require_payment_initiation, created_at, updated_at, deleted_at
 )
 SELECT
-  inserted.id, inserted.customer_id, inserted.price_id, inserted.status, inserted.last_paid, inserted.next_payment_expected, inserted.total_cycles_paid, inserted.remark, inserted.processor_initiated, inserted.trial_start, inserted.trial_end, inserted.current_period_start, inserted.current_period_end, inserted.cancelled_at, inserted.cancel_at_period_end, inserted.require_payment_initiation, inserted.created_at, inserted.updated_at, inserted.deleted_at,
+  inserted.id, inserted.customer_id, inserted.price_id, inserted.status, inserted.last_paid, inserted.next_payment_expected, inserted.total_cycles_paid, inserted.remark, inserted.processor_initiated, inserted.trial_start, inserted.trial_end, inserted.current_period_start, inserted.current_period_end, inserted.cancelled_at, inserted.third_party_id, inserted.cancel_at_period_end, inserted.require_payment_initiation, inserted.created_at, inserted.updated_at, inserted.deleted_at,
   customers.id AS customer_id,
   customers.full_name AS customer_full_name,
   customers.merchant_id AS merchant_id,
@@ -52,8 +52,9 @@ FROM
 `
 
 type CreateUserSubscriptionParams struct {
-	CustomerID uuid.UUID
-	PriceID    uuid.UUID
+	CustomerID   uuid.UUID
+	PriceID      uuid.UUID
+	ThirdPartyID string
 }
 
 type CreateUserSubscriptionRow struct {
@@ -71,6 +72,7 @@ type CreateUserSubscriptionRow struct {
 	CurrentPeriodStart       sql.NullTime
 	CurrentPeriodEnd         sql.NullTime
 	CancelledAt              sql.NullTime
+	ThirdPartyID             string
 	CancelAtPeriodEnd        NullStatusBool
 	RequirePaymentInitiation NullStatusBool
 	CreatedAt                time.Time
@@ -99,7 +101,7 @@ type CreateUserSubscriptionRow struct {
 }
 
 func (q *Queries) CreateUserSubscription(ctx context.Context, arg CreateUserSubscriptionParams) (CreateUserSubscriptionRow, error) {
-	row := q.db.QueryRow(ctx, createUserSubscription, arg.CustomerID, arg.PriceID)
+	row := q.db.QueryRow(ctx, createUserSubscription, arg.CustomerID, arg.PriceID, arg.ThirdPartyID)
 	var i CreateUserSubscriptionRow
 	err := row.Scan(
 		&i.ID,
@@ -116,6 +118,7 @@ func (q *Queries) CreateUserSubscription(ctx context.Context, arg CreateUserSubs
 		&i.CurrentPeriodStart,
 		&i.CurrentPeriodEnd,
 		&i.CancelledAt,
+		&i.ThirdPartyID,
 		&i.CancelAtPeriodEnd,
 		&i.RequirePaymentInitiation,
 		&i.CreatedAt,
@@ -146,7 +149,7 @@ func (q *Queries) CreateUserSubscription(ctx context.Context, arg CreateUserSubs
 }
 
 const getUserSubscriptionByID = `-- name: GetUserSubscriptionByID :one
-SELECT us.id, us.customer_id, us.price_id, us.status, us.last_paid, us.next_payment_expected, us.total_cycles_paid, us.remark, us.processor_initiated, us.trial_start, us.trial_end, us.current_period_start, us.current_period_end, us.cancelled_at, us.cancel_at_period_end, us.require_payment_initiation, us.created_at, us.updated_at, us.deleted_at,
+SELECT us.id, us.customer_id, us.price_id, us.status, us.last_paid, us.next_payment_expected, us.total_cycles_paid, us.remark, us.processor_initiated, us.trial_start, us.trial_end, us.current_period_start, us.current_period_end, us.cancelled_at, us.third_party_id, us.cancel_at_period_end, us.require_payment_initiation, us.created_at, us.updated_at, us.deleted_at,
 cu.id AS customer_id,
 cu.full_name AS customer_full_name,
 cu.merchant_id AS merchant_id,
@@ -188,6 +191,7 @@ type GetUserSubscriptionByIDRow struct {
 	CurrentPeriodStart       sql.NullTime
 	CurrentPeriodEnd         sql.NullTime
 	CancelledAt              sql.NullTime
+	ThirdPartyID             string
 	CancelAtPeriodEnd        NullStatusBool
 	RequirePaymentInitiation NullStatusBool
 	CreatedAt                time.Time
@@ -233,6 +237,7 @@ func (q *Queries) GetUserSubscriptionByID(ctx context.Context, id uuid.UUID) (Ge
 		&i.CurrentPeriodStart,
 		&i.CurrentPeriodEnd,
 		&i.CancelledAt,
+		&i.ThirdPartyID,
 		&i.CancelAtPeriodEnd,
 		&i.RequirePaymentInitiation,
 		&i.CreatedAt,
@@ -263,38 +268,7 @@ func (q *Queries) GetUserSubscriptionByID(ctx context.Context, id uuid.UUID) (Ge
 }
 
 const updateUserSubscription = `-- name: UpdateUserSubscription :one
-WITH customer_data AS (
-    SELECT
-    customers.id AS customer_id,
-    customers.full_name AS customer_full_name,
-    customers.merchant_id AS merchant_id,
-    customers.phone_number AS customer_phone,
-    customers.email AS customer_email,
-    customers.status AS customer_status,
-    customers.created_at AS customer_created_at,
-    customers.updated_at AS customer_updated_at
-  FROM customers
-  JOIN user_subscriptions AS us ON customers.id = us.customer_id
-),
-price_data AS (
-  SELECT
-    prices.id AS price_id,
-    prices.name AS price_name,
-    prices.currency_id AS price_currency_id,
-    prices.amount AS price_amount,
-    prices.expiration AS price_expiration,
-    prices.status AS price_status,
-    prices.frequency AS price_frequency,
-    prices.recurring_cycle AS price_recurring_cycle,
-    prices.product_id AS price_product_id,
-    prices.description AS price_description,
-    prices.created_at AS price_created_at,
-    prices.updated_at AS price_updated_at
-  FROM prices
-  JOIN user_subscriptions AS us ON prices.id = us.price_id
-)
-
-UPDATE "user_subscriptions"
+UPDATE "user_subscriptions" as us
 SET
 "last_paid" = COALESCE($2, us.last_paid),
 "status" = COALESCE($3, us.status),
@@ -313,6 +287,7 @@ WHERE us.id = $1
 RETURNING id, last_paid,
 status,
 next_payment_expected,
+third_party_id,
 total_cycles_paid,
 remark,
 processor_initiated,
@@ -346,6 +321,7 @@ type UpdateUserSubscriptionRow struct {
 	LastPaid                 sql.NullTime
 	Status                   SubscriptionStatus
 	NextPaymentExpected      sql.NullTime
+	ThirdPartyID             string
 	TotalCyclesPaid          sql.NullInt64
 	Remark                   sql.NullString
 	ProcessorInitiated       NullStatusBool
@@ -381,6 +357,7 @@ func (q *Queries) UpdateUserSubscription(ctx context.Context, arg UpdateUserSubs
 		&i.LastPaid,
 		&i.Status,
 		&i.NextPaymentExpected,
+		&i.ThirdPartyID,
 		&i.TotalCyclesPaid,
 		&i.Remark,
 		&i.ProcessorInitiated,
