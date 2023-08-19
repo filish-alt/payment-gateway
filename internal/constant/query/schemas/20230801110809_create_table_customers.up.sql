@@ -9,6 +9,6 @@ CREATE TABLE  "customers" (
   "created_at" timestamptz NOT NULL DEFAULT now(),
   "updated_at" timestamptz NOT NULL DEFAULT now(),
   "deleted_at" timestamptz,
-  FOREIGN KEY ("merchant_id") REFERENCES "merchants" ("id"),
-  CONSTRAINT "unique_customer_merchant" UNIQUE ("merchant_id", "phone_number")
+  FOREIGN KEY ("merchant_id") REFERENCES "merchants" ("id")
 );
+CREATE UNIQUE INDEX "unique_customer_merchant" on customers("merchant_id", "phone_number") where deleted_at is null;
