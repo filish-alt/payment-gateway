@@ -139,7 +139,7 @@ func (t *TeleBirr) QueryDDMSubscription(ctx context.Context, query telebirr.Quer
 	return res.Body.Response, nil
 }
 
-func (t *TeleBirr) CreateMandateCallBackConfirmation(ctx context.Context, mandateID string) {
+func (t *TeleBirr) CreateMandateCallBackConfirmation(_ context.Context, mandateID string) {
 	createDDMRes := &telebirr.DDMCreateResponse{
 		Body: &telebirr.CreateDDM{
 			Result: &telebirr.CreateDDMResult{
@@ -171,7 +171,7 @@ func (t *TeleBirr) CreateMandateCallBackConfirmation(ctx context.Context, mandat
 	router.ServeHTTP(Response, req)
 }
 
-func (t *TeleBirr) InitTransCallBackConfirmation(ctx context.Context, paymentIntentID string) {
+func (t *TeleBirr) InitTransCallBackConfirmation(_ context.Context, paymentIntentID string) {
 	InitDDMRes := &telebirr.DDMInitTransactionResponse{
 		Body: &telebirr.InitTransaction{
 			Result: &telebirr.InitTransactionResult{

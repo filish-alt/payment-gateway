@@ -2,7 +2,6 @@ package foundation
 
 import (
 	"context"
-	"fmt"
 	"log"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
@@ -103,7 +102,6 @@ func InitState(logger logit.Logger) State {
 	if err := telebirr.ValidateTelebirrConfig(telebirrconfig); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
 		log.Fatal(context.Background(), "All fields are required", zap.Error(err))
-		log.Fatal(context.Background(), fmt.Sprintf("Telebirr Config is mandatory: %v", err))
 	}
 
 	httpconfig := state.HTTPTransport{
@@ -114,7 +112,6 @@ func InitState(logger logit.Logger) State {
 	if err := httpconfig.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All http fields are required")
 		log.Fatal(context.Background(), "All http fields are required", zap.Error(err))
-		log.Fatal(context.Background(), fmt.Sprintf("http Config is mandatory: %v", err))
 	}
 
 	return State{

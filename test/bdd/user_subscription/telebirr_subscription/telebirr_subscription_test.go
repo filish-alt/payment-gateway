@@ -367,10 +367,7 @@ func (t *TelebirrSubscription) initTransactionCallBacknotificationIsSentSuccessf
 }
 
 func (t *TelebirrSubscription) theMandateAndUsersubscriptionpaymentmethodStatusShouldBeActive() error {
-	if err := t.apiTest.AssertStatusCode(http.StatusOK); err != nil {
-		return err
-	}
-	return nil
+	return t.apiTest.AssertStatusCode(http.StatusOK)
 }
 
 func (t *TelebirrSubscription) thePaymentIntentStatusShouldBeSucceeded() error {
