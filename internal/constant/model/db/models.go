@@ -428,7 +428,6 @@ type PaymentIntent struct {
 	BranchID            uuid.NullUUID
 	Description         sql.NullString
 	Extra               pgtype.JSON
-	CustomerPhone       string
 	Status              PaymentStatus
 	SplitBill           StatusBool
 	BillRefNo           sql.NullString
@@ -436,6 +435,7 @@ type PaymentIntent struct {
 	UpdatedAt           time.Time
 	DeletedAt           sql.NullTime
 	ExpireAt            sql.NullTime
+	CustomerID          uuid.UUID
 }
 
 type PaymentMethod struct {
@@ -527,6 +527,7 @@ type UserSubscription struct {
 	CurrentPeriodStart       sql.NullTime
 	CurrentPeriodEnd         sql.NullTime
 	CancelledAt              sql.NullTime
+	ThirdPartyID             string
 	CancelAtPeriodEnd        NullStatusBool
 	RequirePaymentInitiation NullStatusBool
 	CreatedAt                time.Time
