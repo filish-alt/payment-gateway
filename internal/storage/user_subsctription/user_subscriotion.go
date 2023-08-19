@@ -35,8 +35,9 @@ func (s *userSubscriptionPersistance) CreateUserSubscription(ctx context.Context
 	param dto.CreateUserSubscription) (*dto.UserSubscription, error) {
 	createdUserSubscription, err := s.persistenceQueries.CreateUserSubscription(ctx,
 		db.CreateUserSubscriptionParams{
-			CustomerID: param.Customer.ID,
-			PriceID:    param.PriceID,
+			CustomerID:   param.Customer.ID,
+			PriceID:      param.PriceID,
+			ThirdPartyID: param.ThirdPartyID,
 		})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
@@ -72,9 +73,10 @@ func (s *userSubscriptionPersistance) CreateUserSubscription(ctx context.Context
 			CreatedAt:      createdUserSubscription.PriceCreatedAt,
 			UpdatedAt:      createdUserSubscription.PriceUpdatedAt,
 		},
-		Status:    dto.SubscriptionStatus(createdUserSubscription.Status),
-		CreatedAt: createdUserSubscription.CreatedAt,
-		UpdatedAt: createdUserSubscription.UpdatedAt,
+		ThirdPartyID: createdUserSubscription.ThirdPartyID,
+		Status:       dto.SubscriptionStatus(createdUserSubscription.Status),
+		CreatedAt:    createdUserSubscription.CreatedAt,
+		UpdatedAt:    createdUserSubscription.UpdatedAt,
 	}, nil
 }
 
@@ -124,9 +126,10 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionByID(ctx context.Contex
 			CreatedAt:      userSubscription.PriceCreatedAt,
 			UpdatedAt:      userSubscription.PriceUpdatedAt,
 		},
-		Status:    dto.SubscriptionStatus(userSubscription.Status),
-		CreatedAt: userSubscription.CreatedAt,
-		UpdatedAt: userSubscription.UpdatedAt,
+		ThirdPartyID: userSubscription.ThirdPartyID,
+		Status:       dto.SubscriptionStatus(userSubscription.Status),
+		CreatedAt:    userSubscription.CreatedAt,
+		UpdatedAt:    userSubscription.UpdatedAt,
 	}, nil
 }
 
@@ -171,5 +174,6 @@ func (s *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context
 		CurrentPeriodStart:  updatedUserSubscription.CurrentPeriodStart.Time,
 		CurrentPeriodEnd:    updatedUserSubscription.CurrentPeriodEnd.Time,
 		CancelledAt:         updatedUserSubscription.CancelledAt.Time,
+		ThirdPartyID:        updatedUserSubscription.ThirdPartyID,
 	}, nil
 }

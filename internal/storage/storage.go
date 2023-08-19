@@ -20,7 +20,7 @@ type Price interface {
 }
 
 type Customer interface {
-	CreateCustomer(ctx context.Context, param *dto.Customer) (*dto.Customer, error)
+	CreateCustomer(ctx context.Context, param dto.Customer) (*dto.Customer, error)
 }
 
 type Merchant interface {
@@ -37,8 +37,8 @@ type PaymentMethod interface {
 }
 
 type PaymentIntent interface {
-	CreatePaymentIntent(ctx context.Context, param *dto.PaymentIntent) (*dto.PaymentIntent, error)
-	UpdatePaymentIntent(ctx context.Context, param *dto.PaymentIntent) (*dto.PaymentIntent, error)
+	CreatePaymentIntent(ctx context.Context, param dto.CreatePaymentIntent) (*dto.PaymentIntent, error)
+	UpdatePaymentIntent(ctx context.Context, param dto.CreatePaymentIntent) (*dto.PaymentIntent, error)
 }
 
 type Product interface {
