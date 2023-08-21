@@ -19,7 +19,8 @@ const (
 	// SubscriptionStatusCanceled represents a canceled user subscription.
 	SubscriptionStatusCanceled SubscriptionStatus = "CANCELED"
 	// SubscriptionStatusExpired represents an expired user subscription.
-	SubscriptionStatusExpired SubscriptionStatus = "EXPIRED"
+	SubscriptionStatusExpired    SubscriptionStatus = "EXPIRED"
+	SubscriptionStatusPROCESSING SubscriptionStatus = "PROCESSING"
 )
 
 type UserSubscription struct {
