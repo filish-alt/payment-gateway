@@ -111,8 +111,8 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		return err
 	}
 	//Create payment intent with pending status
-	paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.PaymentIntent{
-		ThirdPartyPaymentID:      uuid.New().String(),
+	paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		ThirdPartyPaymentID:      userSubscription.ThirdPartyID,
 		UserSubscriptionMethodID: mandate.PaymentMethodID,
 		PaymentType:              "recurring",
 		Amount:                   getprice.Amount,
@@ -122,10 +122,8 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		RecurringCycle:           6,
 		BranchID:                 getprice.Branch.ID,
 		BillRefNO:                ref,
-		Customer: &dto.Customer{
-			PhoneNumber: userSubscription.Customer.PhoneNumber,
-		},
-		SplitBill: dto.StatusBoolNO,
+		CustomerID:               userSubscription.Customer.ID,
+		SplitBill:                dto.StatusBoolNO,
 	})
 	if err != nil {
 		return err
@@ -168,9 +166,9 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 			return err
 		}
 		//update payment intent status to failed
-		_, err = s.paymentIntent.UpdatePaymentIntent(ctx, dto.PaymentIntent{
-			ID:     paymentIntent.ID,
-			Status: dto.PaymentStatusFAILED,
+		_, err = s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+			ID:         paymentIntent.ID,
+			StatusCode: "FAILED",
 		})
 		if err != nil {
 			return err
@@ -184,10 +182,9 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		When init transaction request sent to telebirr successfully
 		************************************************************************************************
 	*/
-	_, err = s.paymentIntent.UpdatePaymentIntent(ctx, dto.PaymentIntent{
-		ID:       paymentIntent.ID,
-		Status:   dto.PaymentStatusPROCESSING,
-		Customer: &dto.Customer{},
+	_, err = s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		ID:         paymentIntent.ID,
+		StatusCode: "PROCESSING",
 	})
 	if err != nil {
 		return err
@@ -215,16 +212,16 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 			When initiated transaction callBack notification from telebirr failed
 			************************************************************************************************
 		*/
-		paymentIntent, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.PaymentIntent{
-			ID:     paymentIntentID,
-			Status: dto.PaymentStatusFAILED,
+		paymentIntent, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+			ID:         paymentIntentID,
+			StatusCode: "FAILED",
 		})
 		if err != nil {
 			return err
 		}
 		_, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 			dto.UpdateUserSubscriptionMethodsParams{
-				ID:     paymentIntent.UserSubscriptionMethodID,
+				ID:     paymentIntent.UserSubscriptionID,
 				Status: dto.SubscriptionStatusFAILED,
 			})
 		if err != nil {
@@ -239,10 +236,9 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	******************************************************************
 	*/
 	//Update Payment intent status to succeeded
-	paymentIntent, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.PaymentIntent{
-		ID:       paymentIntentID,
-		Status:   dto.PaymentStatusSUCCEEDED,
-		Customer: &dto.Customer{},
+	paymentIntent, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		ID:         paymentIntentID,
+		StatusCode: "SUCCEEDED",
 	})
 	if err != nil {
 		return err
@@ -250,7 +246,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	// Update user SubscriptionMethod to Active After first payment
 	subscriptionMethod, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 		dto.UpdateUserSubscriptionMethodsParams{
-			ID:     paymentIntent.UserSubscriptionMethodID,
+			ID:     paymentIntent.UserSubscriptionID,
 			Status: dto.SubscriptionStatusActive,
 		})
 	if err != nil {

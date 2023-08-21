@@ -31,7 +31,7 @@ type TelebirrSubscription struct {
 	paymentMethod                 dto.PaymentMethod
 	userSubscription              dto.UserSubscription
 	usermandate                   dto.Mandate
-	paymentIntent                 dto.PaymentIntent
+	paymentIntent                 dto.CreatePaymentIntent
 	userSubscriptionPaymentMethod dto.UserSubscriptionPaymentMethod
 }
 
@@ -258,15 +258,17 @@ func (t *TelebirrSubscription) userinitiateSubscriptionSuccessfully() error {
 		Subscription: &dto.Price{ID: t.price[0].ID},
 		Customer:     &dto.Customer{ID: t.customer.ID},
 		Status:       dto.SubscriptionStatusPending,
+		ThirdPartyID: uuid.NewString(),
 	}
 	err := t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscriptions",
 		PrimaryKeyName: "id",
 		Data: map[string]interface{}{
-			"id":          t.userSubscription.ID,
-			"customer_id": t.userSubscription.Customer.ID,
-			"price_id":    t.userSubscription.Subscription.ID,
-			"status":      t.userSubscription.Status,
+			"id":             t.userSubscription.ID,
+			"customer_id":    t.userSubscription.Customer.ID,
+			"price_id":       t.userSubscription.Subscription.ID,
+			"status":         t.userSubscription.Status,
+			"third_party_id": t.userSubscription.ThirdPartyID,
 		},
 	})
 
@@ -409,15 +411,17 @@ func (t *TelebirrSubscription) theUserCreatesMandateWithTelebirrSuccessfully() e
 		Subscription: &dto.Price{ID: t.price[0].ID},
 		Customer:     &dto.Customer{ID: t.customer.ID},
 		Status:       dto.SubscriptionStatusProcessing,
+		ThirdPartyID: uuid.NewString(),
 	}
 	err := t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscriptions",
 		PrimaryKeyName: "id",
 		Data: map[string]interface{}{
-			"id":          t.userSubscription.ID,
-			"customer_id": t.userSubscription.Customer.ID,
-			"price_id":    t.userSubscription.Subscription.ID,
-			"status":      t.userSubscription.Status,
+			"id":             t.userSubscription.ID,
+			"customer_id":    t.userSubscription.Customer.ID,
+			"price_id":       t.userSubscription.Subscription.ID,
+			"status":         t.userSubscription.Status,
+			"third_party_id": t.userSubscription.ThirdPartyID,
 		},
 	})
 
@@ -514,6 +518,7 @@ func (t *TelebirrSubscription,
 ) userChoosesToPayWithTelebirrAndCompletesCreatingTheMandateAndFirstPaymentIsInitiated() error {
 	t.userSubscription = dto.UserSubscription{
 		ID:           uuid.New(),
+		ThirdPartyID: uuid.NewString(),
 		Subscription: &dto.Price{ID: t.price[0].ID},
 		Customer:     &dto.Customer{ID: t.customer.ID},
 		Status:       dto.SubscriptionStatusProcessing,
@@ -522,10 +527,11 @@ func (t *TelebirrSubscription,
 		TableName:      "user_subscriptions",
 		PrimaryKeyName: "id",
 		Data: map[string]interface{}{
-			"id":          t.userSubscription.ID,
-			"customer_id": t.userSubscription.Customer.ID,
-			"price_id":    t.userSubscription.Subscription.ID,
-			"status":      t.userSubscription.Status,
+			"id":             t.userSubscription.ID,
+			"customer_id":    t.userSubscription.Customer.ID,
+			"price_id":       t.userSubscription.Subscription.ID,
+			"status":         t.userSubscription.Status,
+			"third_party_id": t.userSubscription.ThirdPartyID,
 		},
 	})
 
@@ -575,7 +581,7 @@ func (t *TelebirrSubscription,
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
-	t.paymentIntent = dto.PaymentIntent{
+	t.paymentIntent = dto.CreatePaymentIntent{
 		ID:                       uuid.New(),
 		ThirdPartyPaymentID:      uuid.New().String(),
 		UserSubscriptionMethodID: t.userSubscriptionPaymentMethod.ID,
@@ -583,14 +589,11 @@ func (t *TelebirrSubscription,
 		Amount:                   t.price[0].Amount,
 		CallBackURL:              t.merchant.CallbackURL,
 		CurrencyID:               t.price[0].CurrencyID,
-		StatusCode:               "200",
+		StatusCode:               "PROCESSING",
 		BranchID:                 t.branch.ID,
 		BillRefNO:                uuid.NewString(),
-		Customer: &dto.Customer{
-			PhoneNumber: t.customer.PhoneNumber,
-		},
-		SplitBill: dto.StatusBoolNO,
-		Status:    dto.PaymentStatusPROCESSING,
+		CustomerID:               t.customer.ID,
+		SplitBill:                dto.StatusBoolNO,
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
@@ -604,10 +607,9 @@ func (t *TelebirrSubscription,
 			"callback_url":                t.paymentIntent.CallBackURL,
 			"currency_id":                 t.paymentIntent.CurrencyID,
 			"status_code":                 t.paymentIntent.StatusCode,
-			"status":                      t.paymentIntent.Status,
 			"branch_id":                   t.paymentIntent.BranchID,
 			"bill_ref_no":                 t.paymentIntent.BillRefNO,
-			"customer_phone":              t.paymentIntent.Customer.PhoneNumber,
+			"customer_id":                 t.paymentIntent.CustomerID,
 			"split_bill":                  t.paymentIntent.SplitBill,
 		},
 	})

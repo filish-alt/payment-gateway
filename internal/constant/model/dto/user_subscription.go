@@ -26,10 +26,10 @@ const (
 )
 
 type UserSubscription struct {
-	ID           uuid.UUID `json:"id,omitempty"`
-	Customer     *Customer `json:"customer"`
-	Subscription *Price    `json:"subscription"`
-
+	ID                       uuid.UUID          `json:"id,omitempty"`
+	Customer                 *Customer          `json:"customer"`
+	Subscription             *Price             `json:"subscription"`
+	ThirdPartyID             string             `json:"third_party_id,omitempty"`
 	Status                   SubscriptionStatus `json:"status"`
 	LastPaid                 time.Time          `json:"last_paid"`
 	NextPaymentExpected      time.Time          `json:"next_payment_expected"`
@@ -48,8 +48,9 @@ type UserSubscription struct {
 }
 
 type CreateUserSubscription struct {
-	PriceID  uuid.UUID `json:"price_id"`
-	Customer *Customer `json:"customer"`
+	Customer
+	PriceID      uuid.UUID `json:"price_id,omitempty"`
+	ThirdPartyID string    `json:"third_party_id,omitempty"`
 }
 
 func (c CreateUserSubscription) Validate() error {
@@ -66,6 +67,13 @@ func (c CreateUserSubscription) Validate() error {
 		),
 		validation.Field(&c.Customer,
 			validation.Required.Error("customer is required"),
+		),
+		validation.Field(&c.ThirdPartyID,
+			validation.Required.Error("third party is required"),
+		),
+		validation.Field(&c.PhoneNumber,
+			validation.Required.Error("third party is required"),
+			validation.By(ValidatePhone),
 		),
 	)
 }

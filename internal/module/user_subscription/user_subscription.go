@@ -25,14 +25,6 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 		return nil, err
 	}
 
-	if err := dto.ValidatePhone(param.Customer.PhoneNumber); err != nil {
-		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
-		s.logger.Error(ctx,
-			"Invalid Input Customer Phone Number", zap.Any("Create User Subscription",
-				"Validation"), zap.Error(err))
-		return nil, err
-	}
-
 	//check it the price exist and its status
 	s.logger.Info(ctx, "PriceID:", zap.Any("PriceID", param.PriceID))
 	price, err := s.pricePersistance.GetPriceByID(ctx, param.PriceID)
@@ -64,7 +56,7 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 			"unable to create customer", zap.Error(err))
 		return nil, err
 	}
-	param.Customer = customer
+	param.Customer = *customer
 	return s.userSubscriptionPersistance.CreateUserSubscription(ctx, param)
 }
 func (s *userSubscription) ConfirmCallBack(_ context.Context) (*enatbank.EBSubscriptionConfirmationForSystem, error) {

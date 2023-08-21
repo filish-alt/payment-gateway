@@ -1,9 +1,9 @@
 -- name: CreateUserSubscription :one
 WITH inserted AS (
   INSERT INTO
-    "user_subscriptions" ("customer_id", "price_id")
+    "user_subscriptions" ("customer_id", "price_id","third_party_id")
   VALUES
-    ($1, $2) ON CONFLICT ("customer_id", "price_id") 
+    ($1, $2,$3) ON CONFLICT ("customer_id", "price_id") 
   DO
   UPDATE SET "customer_id" = excluded."customer_id" RETURNING *
 )
@@ -36,7 +36,7 @@ FROM
 
 
 -- name: UpdateUserSubscription :one
-UPDATE "user_subscriptions"
+UPDATE "user_subscriptions" as us
 SET
 "last_paid" = COALESCE(sqlc.narg('last_paid'), last_paid),
 "status" = COALESCE(sqlc.narg('status'), status),
@@ -55,6 +55,7 @@ id,
 last_paid,
 status,
 next_payment_expected,
+third_party_id,
 total_cycles_paid,
 remark,
 trial_start,
