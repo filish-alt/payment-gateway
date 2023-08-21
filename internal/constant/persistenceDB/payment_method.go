@@ -8,7 +8,8 @@ import (
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 )
 
-func (q *PersistenceDB) GetAllPaymentMethods(ctx context.Context, param pagewave.FilterParams) ([]dto.PaymentMethod, *response.MetaData, error) {
+func (q *PersistenceDB) GetAllPaymentMethods(ctx context.Context,
+	param pagewave.FilterParams) ([]dto.PaymentMethod, *response.MetaData, error) {
 
 	filterParam := pagewave.GetFilterSQLWithCustomWhere("deleted_at IS NULL", param)
 	sql := pagewave.GetSelectColumnsQuery([]string{

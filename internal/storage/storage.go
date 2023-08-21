@@ -36,7 +36,8 @@ type PaymentMethod interface {
 	GetPaymentMethodByID(ctx context.Context, id uuid.UUID) (*dto.PaymentMethod, error)
 	CreatePaymentMethod(ctx context.Context, param *dto.PaymentMethod) (*dto.PaymentMethod, error)
 	UpdatePaymentMethod(ctx context.Context, param *dto.PaymentMethod) (*dto.PaymentMethod, error)
-	GetAllPaymentMethods(ctx context.Context, param pagewave.FilterParams) (*[]dto.PaymentMethod, *response.MetaData, error)
+	GetAllPaymentMethods(ctx context.Context,
+		param pagewave.FilterParams) (*[]dto.PaymentMethod, *response.MetaData, error)
 }
 
 type PaymentIntent interface {
