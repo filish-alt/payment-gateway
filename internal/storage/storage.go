@@ -4,7 +4,9 @@ import (
 	"context"
 
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
 
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/google/uuid"
 )
 
@@ -45,6 +47,8 @@ type Product interface {
 	CreateProduct(ctx context.Context, param dto.Product) (*dto.Product, error)
 	CheckIfProductExists(ctx context.Context, name string, merchantID, branchID uuid.UUID) (bool, error)
 	GetProductByID(ctx context.Context, id uuid.UUID) (*dto.Product, error)
+	GetAllProducts(ctx context.Context,
+		param pagewave.FilterParams) ([]dto.Product, *response.MetaData, error)
 }
 
 type Currency interface {

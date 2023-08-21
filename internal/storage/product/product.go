@@ -6,10 +6,12 @@ import (
 	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -94,4 +96,15 @@ func (p *product) GetProductByID(ctx context.Context, id uuid.UUID) (*dto.Produc
 		CreatedAt:   product.CreatedAt,
 		UpdatedAt:   product.UpdatedAt,
 	}, nil
+}
+
+func (p *product) GetAllProducts(ctx context.Context,
+	param pagewave.FilterParams) ([]dto.Product, *response.MetaData, error) {
+	products, metadata, err := p.db.GetAllProducts(ctx, param)
+	if err != nil {
+		p.log.Error(ctx,
+			"unable to get products", zap.Error(err))
+		return nil, nil, err
+	}
+	return products, metadata, nil
 }
