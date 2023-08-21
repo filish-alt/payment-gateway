@@ -5,6 +5,9 @@ import (
 
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"paymentgateway/internal/constant/model/response"
+
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 )
 
 type UserSubscription interface {
@@ -22,6 +25,8 @@ type MPesa interface {
 
 type Product interface {
 	CreateProduct(ctx context.Context, id string, param dto.CreateProduct) (*dto.Product, error)
+	GetAllProducts(ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.Product, *response.MetaData, error)
 }
 type PriceConfig interface {
 	CreatePriceConfig(ctx context.Context, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)

@@ -22,4 +22,5 @@ type Merchant interface {
 }
 type Product interface {
 	CreateProduct(ctx *gin.Context)
+	GetAllProducts(ctx *gin.Context)
 }

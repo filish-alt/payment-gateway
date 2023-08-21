@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
@@ -49,4 +50,26 @@ func (p *product) CreateProduct(c *gin.Context) {
 	}
 
 	response.SendSuccessResponse(c, http.StatusCreated, result, nil)
+}
+
+func (p *product) GetAllProducts(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
+	defer cancel()
+
+	param := pagewave.PgnFltQueryParams{}
+	err := c.ShouldBind(&param)
+	if err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind filter param data")
+		p.log.Info(c, "unable to bind filter param data", zap.Error(err))
+		_ = c.Error(er)
+		return
+	}
+
+	result, metadata, err := p.productModule.GetAllProducts(ctx, param)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, result, metadata)
 }

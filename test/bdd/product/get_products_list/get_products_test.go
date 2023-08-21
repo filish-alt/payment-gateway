@@ -52,23 +52,23 @@ func TestGetProducts(t *testing.T) {
 		})
 
 }
-func (c *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Table) error {
-	body, err := c.apiTest.ReadRow(merchant, nil, true)
+func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Table) error {
+	body, err := s.apiTest.ReadRow(merchant, nil, true)
 	if err != nil {
 		return err
 	}
-	err = json.Unmarshal([]byte(body), &c.merchant)
+	err = json.Unmarshal([]byte(body), &s.merchant)
 	if err != nil {
-		c.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
 		return err
 	}
 
-	c.merchant.ID = uuid.New()
-	return c.pgxSeeder.Feed(test.PgxSeederTable{
+	s.merchant.ID = uuid.New()
+	return s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
-		Data:           c.merchant,
+		Data:           s.merchant,
 	})
 }
 
