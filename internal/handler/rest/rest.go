@@ -6,6 +6,7 @@ type UserSubscription interface {
 	CreateUserSubscription(ctx *gin.Context)
 	EnatbankCallBackNotification(c *gin.Context)
 	CheckoutSubscription(ctx *gin.Context)
+	GetUserSubscription(ctx *gin.Context)
 }
 
 type MPesa interface {

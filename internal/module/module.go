@@ -14,6 +14,7 @@ type UserSubscription interface {
 
 	CheckoutSubscription(ctx context.Context,
 		id string, param dto.CheckoutSubscription) (interface{}, error)
+	GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscription, error)
 }
 
 type MPesa interface {

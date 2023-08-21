@@ -123,3 +123,17 @@ func (s *userSubscription) telebirrCheckout(
 ) (interface{}, error) {
 	return true, nil
 }
+
+func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscription, error) {
+	userSubsID, err := uuid.Parse(id)
+	if err != nil {
+		err = errors.ErrParsingError.Wrap(err, "Invalid user subscription_id")
+		s.logger.Error(ctx, "Invalid user subscription_id", zap.Error(err))
+		return nil, err
+	}
+	userSubscription, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, userSubsID)
+	if err != nil {
+		return nil, err
+	}
+	return userSubscription, nil
+}
