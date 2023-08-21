@@ -134,20 +134,18 @@ func (s *userSubscription) telebirrCheckout(
 	usersubscription dto.UserSubscription,
 ) (interface{}, error) {
 	if err := req.Validate(); err != nil {
-		err := errors.ErrBadRequest.Wrap(err, "invalid checkout subscription data")
-		s.logger.Info(ctx, "Cinvalid checkout subscription data", zap.Any("checkout subscription data", req), zap.Error(err))
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid checkout subscription data")
+		s.logger.Info(ctx, "invalid checkout subscription data", zap.Any("checkout subscription data", req), zap.Error(err))
 		return nil, err
 	}
 	if usersubscription.Status == dto.SubscriptionStatusFAILED {
-		err := errors.ErrBadRequest.Wrap(fmt.Errorf("user subscription status should be pending"),
-			"failed user subscription")
+		err := errors.ErrBadRequest.New("your subscription is failed")
 		s.logger.Error(ctx, "failed user subscription",
 			zap.Any("subscription_id", usersubscription.ID), zap.Error(err))
 		return nil, err
 	}
 	if usersubscription.Status == dto.SubscriptionStatusProcessing {
-		err := errors.ErrBadRequest.Wrap(fmt.Errorf("user subscription status should be pending"),
-			"your request is being processed")
+		err := errors.ErrBadRequest.New("your request is being processed")
 		s.logger.Error(ctx, "userSubscription is on process",
 			zap.Any("subscriptionID", usersubscription.ID), zap.Error(err))
 		return nil, err
@@ -190,7 +188,6 @@ func (s *userSubscription) telebirrCheckout(
 		ExpiredDate:          constant.DateString(time.Now().AddDate(20, 0, 0))[:8],
 	})
 	if err != nil {
-		err = errors.ErrrTelebirrError.Wrap(err, "telebirr failed to create customer mandate")
 		s.logger.Error(ctx, "telebirr failed to create customer mandate", zap.Error(err))
 		return nil, err
 	}
@@ -229,7 +226,7 @@ func (s *userSubscription) telebirrCheckout(
 		if errupdate != nil {
 			return nil, errupdate
 		}
-		err := errors.ErrTelebirrConn.Wrap(err, "Unable to create mandate")
+		err := errors.ErrTelebirrConn.New("Unable to create mandate")
 		s.logger.Error(ctx, fmt.Sprintf("response error when creating ddm: description %s", cm.Body.ResponseDesc))
 		return nil, err
 	}

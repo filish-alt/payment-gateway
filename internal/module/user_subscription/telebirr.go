@@ -6,6 +6,7 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"paymentgateway/platform/utils"
 	"strconv"
 	"time"
 
@@ -17,7 +18,8 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 	ddmID, err := uuid.Parse(cDDM.Header.OriginatorConversationID)
 	if err != nil {
 		err = errors.ErrParsingError.Wrap(err, "error parsing Originator ConversationID")
-		s.logger.Error(ctx, "error parsing Originator ConversationID", zap.Error(err))
+		s.logger.Error(ctx, "error parsing Originator ConversationID", zap.Any("OriginatorConversation_id",
+			cDDM.Header.OriginatorConversationID), zap.Error(err))
 		return err
 	}
 	// Get mandate by id
@@ -26,13 +28,16 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		return err
 	}
 	if mandate.Status != dto.SubscriptionStatusProcessing {
-		err = errors.ErrBadRequest.Wrap(fmt.Errorf("mandate status should be processing"),
-			"mandate status should be processing")
+		err = errors.ErrBadRequest.New("mandate status should be processing")
+		s.logger.Error(ctx, "mandate status should be processing", zap.Error(err))
+		return err
 	}
 	//TODO: check status and failed mandate and return error
 	statusCode, err := strconv.Atoi(cDDM.Body.ResultCode)
 	if err != nil {
-		s.logger.Error(ctx, fmt.Sprintf("error parsing create ddm result code. error %s", err.Error()))
+		err = errors.ErrBadRequest.New("error parsing create ddm result code")
+		s.logger.Error(ctx, "error parsing create ddm result code", zap.Any("result_code",
+			cDDM.Body.ResultCode), zap.Error(err))
 		return err
 	}
 	if statusCode != 0 {
@@ -57,8 +62,8 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		if err != nil {
 			return err
 		}
-		err = errors.ErrrTelebirrError.Wrap(fmt.Errorf("telebirr notify unsuccessful user mandate"),
-			"error completing user mandate")
+		err = errors.ErrrTelebirrError.New("error completing user mandate")
+		s.logger.Error(ctx, "error completing user mandate", zap.Error(err))
 		return err
 	}
 	/*
@@ -81,15 +86,13 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		return err
 	}
 	if getprice.Status != dto.StatusActive {
-		err = errors.ErrBadRequest.Wrap(fmt.Errorf("error Subscription status is not active"),
-			"subscription plan status is not active")
+		err = errors.ErrBadRequest.New("subscription plan status is not active")
 		s.logger.Error(ctx, "error subscription status is not active",
 			zap.Any("price_id", getprice.ID))
 		return err
 	}
 	if getprice.Currency.Status != dto.StatusActive {
-		err = errors.ErrBadRequest.Wrap(fmt.Errorf("error Currency status is not active"),
-			"Currency status is not active")
+		err = errors.ErrBadRequest.New("Currency status is not active")
 		s.logger.Error(ctx, "error Currency status is not active",
 			zap.Any("currency_id", getprice.Currency.ID))
 		return err
@@ -99,6 +102,12 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		Status: dto.SubscriptionStatusActive,
 	})
 	if err != nil {
+		return err
+	}
+	// Generate BillReference numenr
+	ref, err := utils.GenerateHash(mandate.PaymentMethodID.String(), 8)
+	if err != nil {
+		err = errors.ErrInternalServerError.Wrap(err, "Error generating BillReference")
 		return err
 	}
 	//Create payment intent with pending status
@@ -112,7 +121,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		StatusCode:               "200",
 		RecurringCycle:           6,
 		BranchID:                 getprice.Branch.ID,
-		BillRefNO:                uuid.NewString(),
+		BillRefNO:                ref,
 		Customer: &dto.Customer{
 			PhoneNumber: userSubscription.Customer.PhoneNumber,
 		},
@@ -129,7 +138,6 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		Remark:     "test payment",              // user subscription remark
 	})
 	if err != nil {
-		err := errors.ErrTelebirrConn.Wrap(err, "Error in sending init transaction request to telebirr")
 		s.logger.Error(ctx, "Error sending init transaction request to telebirr", zap.Error(err))
 		return err
 	}
@@ -167,8 +175,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		if err != nil {
 			return err
 		}
-		err = errors.ErrrTelebirrError.Wrap(fmt.Errorf("init transaction Error"),
-			"Error sending init transaction request to telebirr")
+		err = errors.ErrrTelebirrError.New("Error sending init transaction request to telebirr")
 		s.logger.Error(ctx, "error sending init transaction request to telebirr", zap.Error(err))
 		return err
 	}
@@ -191,7 +198,8 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	paymentIntentID, err := uuid.Parse(res.Header.OriginatorConversationID)
 	if err != nil {
 		err = errors.ErrParsingError.Wrap(err, "error parsing Originator ConversationID")
-		s.logger.Error(ctx, "error parsing Originator ConversationID", zap.Error(err))
+		s.logger.Error(ctx, "error parsing Originator ConversationID", zap.Any("OriginatorConversation_id",
+			res.Header.OriginatorConversationID), zap.Error(err))
 		return err
 	}
 
@@ -222,8 +230,8 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		if err != nil {
 			return err
 		}
-		err = errors.ErrrTelebirrError.Wrap(fmt.Errorf("telebirr notify unsuccessful payment"),
-			"error completing payment")
+		err = errors.ErrrTelebirrError.New("error completing payment")
+		s.logger.Error(ctx, "error completing payment", zap.Error(err))
 		return err
 	}
 	/*****************************************************************

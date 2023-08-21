@@ -33,13 +33,13 @@ SELECT
         'email',b.email,
         'website',b.website,
         'is_default',b.is_default,
-        'create_at',b.created_at
+        'created_at',b.created_at
     ) AS branch,
      json_build_object(
        'id', c.id,
        'name', c.name,
        'code', c.code,
-       'create_at',c.created_at,
+       'created_at',c.created_at,
        'status',c.status
     ) AS currency,
      json_build_object(
