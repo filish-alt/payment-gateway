@@ -23,3 +23,6 @@ type Merchant interface {
 type Product interface {
 	CreateProduct(ctx *gin.Context)
 }
+type PaymentMethod interface {
+	GetAllPaymentMethods(ctx *gin.Context)
+}
