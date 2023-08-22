@@ -252,8 +252,8 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionsByMethodID(ctx context
 
 func (s *userSubscriptionPersistance) CreateUserSubscriptionPaymentMethods(ctx context.Context,
 	param dto.UserSubscriptionPaymentMethod) (*dto.UserSubscriptionPaymentMethod, error) {
-	createdMethod, err := s.persistenceQueries.CreateUserSubscriptionMethod(ctx,
-		db.CreateUserSubscriptionMethodParams{
+	createdMethod, err := s.persistenceQueries.CreateUserSubscriptionMethods(ctx,
+		db.CreateUserSubscriptionMethodsParams{
 			PaymentMethodID:    param.PaymentMethodID,
 			UserSubscriptionID: param.UserSubscriptionID,
 		})
