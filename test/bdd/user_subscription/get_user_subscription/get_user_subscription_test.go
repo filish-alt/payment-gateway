@@ -224,7 +224,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		ThirdPartyID: uuid.NewString(),
 		Subscription: &dto.Price{ID: s.price[0].ID},
 		Customer:     &dto.Customer{ID: s.customer.ID},
-		Status:       dto.SubscriptionStatusPROCESSING,
+		Status:       dto.SubscriptionStatusProcessing,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscriptions",
