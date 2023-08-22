@@ -259,14 +259,16 @@ func (s *enatbankSubscriptionTest) theUserAlreadySubscribeFor(plan string) error
 			s.subscription.Customer = &s.customer
 			s.subscription.Subscription = &s.price[i]
 			s.subscription.ID = uuid.New()
+			s.subscription.ThirdPartyID = uuid.New().String()
 
 			err := s.pgxSeeder.Feed(test.PgxSeederTable{
 				TableName:      "user_subscriptions",
 				PrimaryKeyName: "id",
 				Data: map[string]any{
-					"id":          s.subscription.ID,
-					"customer_id": s.customer.ID,
-					"price_id":    s.price[i].ID,
+					"id":             s.subscription.ID,
+					"third_party_id": s.subscription.ThirdPartyID,
+					"customer_id":    s.customer.ID,
+					"price_id":       s.price[i].ID,
 				},
 			})
 			if err != nil {
@@ -331,7 +333,7 @@ func (s *enatbankSubscriptionTest) InitializeScenario(ctx *godog.ScenarioContext
 		s.theUserSendsCheckoutSubscriptionRequestWithEnatbank)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Instance.Logger,
-			[]string{"payment_intents", "user_subscriptions", "prices",
+			[]string{"user_subscription_payment_methods", "payment_intents", "user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
 			s.Instance.Logger.Warn(ctx, "error while truncating tables")

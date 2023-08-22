@@ -33,13 +33,14 @@ SELECT
         'email',b.email,
         'website',b.website,
         'is_default',b.is_default,
-        'create_at',b.created_at
+        'created_at',b.created_at
     ) AS branch,
      json_build_object(
        'id', c.id,
        'name', c.name,
        'code', c.code,
-       'create_at',c.created_at
+       'created_at',c.created_at,
+       'status',c.status
     ) AS currency,
      json_build_object(
        'id', m.id,
@@ -66,4 +67,18 @@ JOIN products p ON pr.product_id = p.id
 JOIN branches b ON p.branch_id = b.id
 JOIN currencies c ON pr.currency_id = c.id
 JOIN merchants m ON (p.merchant_id IS NOT NULL AND p.merchant_id = m.id) OR (b.merchant_id IS NOT NULL AND b.merchant_id = m.id)
-WHERE pr.id = $1;
+WHERE pr.id = $1 and pr.deleted_at is null;
+
+-- name: CreatePriceConfig :one
+INSERT INTO prices (
+    name,
+    product_id,
+    currency_id,
+    description,
+    amount,
+    expiration,
+    frequency,
+    recurring_cycle,
+    frequency_interval
+    )  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) 
+RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency,status,recurring_cycle,created_at;

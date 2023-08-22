@@ -415,27 +415,27 @@ type MerchantBankAccount struct {
 }
 
 type PaymentIntent struct {
-	ID                  uuid.UUID
-	ThirdPartyPaymentID sql.NullString
-	UserSubscriptionID  uuid.NullUUID
-	PaymentType         string
-	Amount              decimal.Decimal
-	StatusCode          sql.NullString
-	ReasonFailed        sql.NullString
-	CurrencyID          uuid.UUID
-	CallbackUrl         sql.NullString
-	ReturnUrl           sql.NullString
-	BranchID            uuid.NullUUID
-	Description         sql.NullString
-	Extra               pgtype.JSON
-	CustomerPhone       string
-	Status              PaymentStatus
-	SplitBill           StatusBool
-	BillRefNo           sql.NullString
-	CreatedAt           time.Time
-	UpdatedAt           time.Time
-	DeletedAt           sql.NullTime
-	ExpireAt            sql.NullTime
+	ID                       uuid.UUID
+	ThirdPartyPaymentID      sql.NullString
+	PaymentType              string
+	Amount                   decimal.Decimal
+	StatusCode               sql.NullString
+	ReasonFailed             sql.NullString
+	CurrencyID               uuid.UUID
+	CallbackUrl              sql.NullString
+	ReturnUrl                sql.NullString
+	BranchID                 uuid.NullUUID
+	Description              sql.NullString
+	Extra                    pgtype.JSON
+	Status                   PaymentStatus
+	SplitBill                StatusBool
+	BillRefNo                sql.NullString
+	CreatedAt                time.Time
+	UpdatedAt                time.Time
+	DeletedAt                sql.NullTime
+	ExpireAt                 sql.NullTime
+	UserSubscriptionMethodID uuid.NullUUID
+	CustomerID               uuid.UUID
 }
 
 type PaymentMethod struct {
@@ -462,9 +462,9 @@ type Price struct {
 	Amount            decimal.NullDecimal
 	Expiration        sql.NullTime
 	Frequency         Frequency
-	FrequencyInterval sql.NullInt64
 	Status            Status
 	RecurringCycle    sql.NullInt64
+	FrequencyInterval sql.NullInt64
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
 	DeletedAt         sql.NullTime
@@ -476,7 +476,7 @@ type Product struct {
 	BranchID      uuid.NullUUID
 	MerchantID    uuid.NullUUID
 	Description   sql.NullString
-	Status        StatusBool
+	Status        Status
 	UpgradePolicy UpgradePolicy
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
@@ -512,6 +512,16 @@ type User struct {
 	DeletedAt sql.NullTime
 }
 
+type UserMandate struct {
+	ID              uuid.UUID
+	PaymentMethodID uuid.UUID
+	PayerRefID      uuid.UUID
+	Status          SubscriptionStatus
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	DeletedAt       sql.NullTime
+}
+
 type UserSubscription struct {
 	ID                       uuid.UUID
 	CustomerID               uuid.UUID
@@ -527,6 +537,7 @@ type UserSubscription struct {
 	CurrentPeriodStart       sql.NullTime
 	CurrentPeriodEnd         sql.NullTime
 	CancelledAt              sql.NullTime
+	ThirdPartyID             string
 	CancelAtPeriodEnd        NullStatusBool
 	RequirePaymentInitiation NullStatusBool
 	CreatedAt                time.Time

@@ -73,7 +73,7 @@ func All() []seed.Seed {
 					BranchID:    branchID,
 					MerchantID:  merchantID,
 					Description: "test service",
-					Status:      dto.StatusBoolYes,
+					Status:      dto.StatusActive,
 				})
 
 			},

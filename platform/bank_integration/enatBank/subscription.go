@@ -44,8 +44,8 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 		return nil, err
 	}
 
-	createMandateRes := &enatbank.EBSubscriptionRespone{}
-	if err := e.httpclient.DoRequest(
+	createMandateRes := enatbank.EBSubscriptionRespone{}
+	_, err = e.httpclient.DoRequest(
 		ctx,
 		http.MethodPost,
 		fmt.Sprintf("%s/%s", e.paymentConfig.BaseURL, e.paymentConfig.SubscriptionPath),
@@ -55,15 +55,23 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 			r.Header.Set("Content-Type", "application/json")
 			r.Header["MCODE"] = []string{e.paymentConfig.MerchantCode}
 		},
-		&payload,
-		createMandateRes,
-		nil,
-	); err != nil {
+		param,
+		&createMandateRes,
+	)
+
+	if err != nil {
 		err := errors.ErrEnatBankConn.Wrap(err, "unable to send create DDM request to Enat Bank")
 		e.log.Error(ctx, "unable to send create DDM request to Enat Bank", zap.Error(err))
 		return nil, err
 	}
-	return createMandateRes, nil
+
+	if createMandateRes.ErrorCode != 0 {
+		err := errors.ErrEnatBankConn.New(createMandateRes.ErrorDescription)
+		e.log.Error(ctx, createMandateRes.ErrorDescription, zap.Error(err))
+		return nil, err
+	}
+
+	return &createMandateRes, nil
 }
 
 func GetDuration(frequency string, duration int64) (string, error) {

@@ -1,8 +1,12 @@
 package dto
 
 import (
+	"database/sql"
+	"fmt"
 	"time"
 
+	"github.com/go-ozzo/ozzo-validation/is"
+	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 )
@@ -17,21 +21,90 @@ const (
 )
 
 type Price struct {
-	ID                uuid.UUID       `json:"id"`
-	Name              string          `json:"name"`
-	ProductID         uuid.UUID       `json:"product_id"`
-	Product           Product         `json:"-"`
-	Branch            Branch          `json:"-"`
-	Merchant          Merchant        `json:"-"`
-	CurrencyID        uuid.UUID       `json:"currency_id"`
-	Currency          Currency        `json:"-"`
-	Description       string          `json:"description"`
-	Amount            decimal.Decimal `json:"amount"`
-	Expiration        time.Time       `json:"expiration"`
-	Status            Status          `json:"status"`
-	Frequency         Frequency       `json:"frequency"`
-	FrequencyInterval int64           `json:"frequency_interval"`
-	RecurringCycle    int64           `json:"recurring_cycle"`
-	CreatedAt         time.Time       `json:"created_at"`
-	UpdatedAt         time.Time       `json:"updated_at"`
+	ID                uuid.UUID       `json:"id,omitempty"`
+	Name              string          `json:"name,omitempty"`
+	ProductID         uuid.UUID       `json:"product_id,omitempty"`
+	Product           Product         `json:"product,omitempty"`
+	Merchant          Merchant        `json:"merchant,omitempty"`
+	Currency          Currency        `json:"currency,omitempty"`
+	Branch            Branch          `json:"branch,omitempty"`
+	CurrencyID        uuid.UUID       `json:"currency_id,omitempty"`
+	Description       string          `json:"description,omitempty"`
+	Amount            decimal.Decimal `json:"amount,omitempty"`
+	Expiration        time.Time       `json:"expiration,omitempty"`
+	Status            Status          `json:"status,omitempty"`
+	Frequency         Frequency       `json:"frequency,omitempty"`
+	RecurringCycle    int64           `json:"recurring_cycle,omitempty"`
+	FrequencyInterval int64           `json:"frequency_interval,omitempty"`
+	CreatedAt         time.Time       `json:"created_at,omitempty"`
+	UpdatedAt         time.Time       `json:"updated_at,omitempty"`
+}
+
+func ValidateAfterCurrentTime(timeval interface{}) error {
+	val, ok := timeval.(time.Time)
+	if !ok {
+		return fmt.Errorf("value must be an int64 type: %T", timeval)
+	}
+	if !val.After(time.Now()) {
+		return validation.NewError("400", "value must be positive")
+	}
+	return nil
+}
+func ValidateDecimalMin(minValue decimal.Decimal) validation.RuleFunc {
+	return func(value interface{}) error {
+		val, ok := value.(decimal.Decimal)
+		if !ok {
+			return fmt.Errorf("value must be a Decimal type: %T", value)
+		}
+		if val.LessThan(minValue) {
+			return validation.NewError("400", fmt.Sprintf("value must be greater than or equal to %s", minValue.String()))
+		}
+		return nil
+	}
+}
+
+type CreatePriceConfigParams struct {
+	Name              string          `json:"name,omitempty"`
+	ProductID         uuid.UUID       `json:"product_id,omitempty"`
+	CurrencyID        uuid.UUID       `json:"currency_id,omitempty"`
+	Description       string          `json:"description,omitempty" omitempty:"true"`
+	Amount            decimal.Decimal `json:"amount,omitempty"`
+	Expiration        time.Time       `json:"expiration,omitempty"`
+	Frequency         Frequency       `json:"frequency,omitempty"`
+	FrequencyInterval int64           `json:"frequency_interval,omitempty"`
+	RecurringCycle    int64           `json:"recurring_cycle,omitempty"`
+}
+type PriceConfig struct {
+	ID                uuid.UUID           `json:"id,omitempty"`
+	Name              string              `json:"name,omitempty"`
+	ProductID         uuid.UUID           `json:"product_id,omitempty"`
+	CurrencyID        uuid.UUID           `json:"currency_id,omitempty"`
+	Description       sql.NullString      `json:"description,omitempty"`
+	Amount            decimal.NullDecimal `json:"amount,omitempty"`
+	Expiration        sql.NullTime        `json:"expiration,omitempty"`
+	Frequency         Frequency           `json:"frequency,omitempty"`
+	Status            Status              `json:"status,omitempty"`
+	RecurringCycle    sql.NullInt64       `json:"recurring_cycle,omitempty"`
+	FrequencyInterval int64               `json:"frequency_interval,omitempty"`
+	CreatedAt         time.Time           `json:"created_at,omitempty"`
+}
+
+func (c CreatePriceConfigParams) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.Amount, validation.Required.Error("Amount is required"),
+			validation.By(ValidateDecimalMin(decimal.NewFromFloat(1)))),
+		validation.Field(&c.ProductID, validation.Required.Error("productIdd is required"),
+			is.UUID.Error("productID value must be a valid uuid")),
+		validation.Field(&c.CurrencyID, validation.Required.Error("Currency is required"),
+			is.UUID.Error("currency value must be a valid uuid")),
+		validation.Field(&c.Frequency, validation.Required.Error("Frequency is required"),
+			validation.In(FrequencyDaily, FrequencyWeekly, FrequencyMonthly,
+				FrequencyYearly).Error("frequency must be among DAY,WEEK,MONTH and YEAR")),
+		validation.Field(&c.RecurringCycle, validation.Required.Error("RecurringCycle is required"), validation.Min(1)),
+		validation.Field(&c.FrequencyInterval, validation.Required.Error("FrequencyInterval is required"),
+			validation.Min(1).Error("FrequencyInterval should be greater than or equel to zero")),
+		validation.Field(&c.Name, validation.Required.Error("Name is required")),
+		validation.Field(&c.Expiration, validation.Required.Error("Expiration time is required"),
+			validation.By(ValidateAfterCurrentTime)),
+	)
 }

@@ -15,9 +15,10 @@ var (
 type ContextKey any
 
 const (
-	Merchant Domain = "merchant"
-	User     Domain = "user"
-	System   Domain = "system"
+	Merchant        Domain = "merchant"
+	User            Domain = "user"
+	System          Domain = "system"
+	PaymentProvider Domain = "payment_provider"
 )
 
 // Subscription constant
