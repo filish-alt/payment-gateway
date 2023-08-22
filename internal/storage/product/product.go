@@ -101,9 +101,18 @@ func (p *product) GetProductByID(ctx context.Context, id uuid.UUID) (*dto.Produc
 func (p *product) GetAllProducts(ctx context.Context,
 	param pagewave.FilterParams) ([]dto.Product, *response.MetaData, error) {
 	products, metadata, err := p.db.GetAllProducts(ctx, param)
+
 	if err != nil {
-		p.log.Error(ctx,
-			"unable to get products", zap.Error(err))
+		//check if the error is no rows
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "products not found")
+			p.log.Warn(ctx,
+				"products is not found",
+				zap.Error(err))
+			return nil, nil, err
+		}
+
+		p.log.Error(ctx, "unable to get products", zap.Error(err))
 		return nil, nil, err
 	}
 	return products, metadata, nil
