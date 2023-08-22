@@ -8,7 +8,6 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
-	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -147,8 +146,6 @@ func (s *userSubscription) telebirrCheckout(
 		ID:                       usersubscription.ID,
 		Status:                   dto.SubscriptionStatusProcessing,
 		RequirePaymentInitiation: dto.StatusBoolYes,
-		Customer:                 &dto.Customer{},
-		Subscription:             &dto.Price{},
 	})
 	if err != nil {
 		return nil, err
@@ -180,47 +177,30 @@ func (s *userSubscription) telebirrCheckout(
 		ExpiredDate:          constant.DateString(time.Now().AddDate(20, 0, 0))[:8],
 	})
 	if err != nil {
-		s.logger.Error(ctx, "telebirr failed to create customer mandate", zap.Error(err))
-		return nil, err
-	}
-	/*
-	   ***************************************************
-	   check create mandate Statuses
-	   ******************************************************
-	*/
-	statusCode, err := strconv.Atoi(cm.Body.ResponseCode)
-	if err != nil {
-		err = errors.ErrParsingError.Wrap(err, "Status code parsing error")
-		s.logger.Error(ctx, "Status code parsing error", zap.Error(err))
-		return nil, err
-	}
-
-	if statusCode != 0 {
-		_, errupdate := s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
+		if _, err := s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
 			ID:     mandate.ID,
 			Status: dto.SubscriptionStatusFAILED,
-		})
-		if err != nil {
-			return nil, errupdate
+		}); err != nil {
+			return nil, err
 		}
-		_, errupdate = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+
+		if _, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 			dto.UpdateUserSubscriptionMethodsParams{
 				ID:     userSubscriptionPaymentMethod.ID,
 				Status: dto.SubscriptionStatusFAILED,
-			})
-		if err != nil {
-			return nil, errupdate
+			}); err != nil {
+			return nil, err
 		}
-		_, errupdate = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+
+		if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
 			ID:     usersubscription.ID,
-			Status: dto.SubscriptionStatusFAILED,
-		})
-		if errupdate != nil {
-			return nil, errupdate
+			Status: dto.SubscriptionStatusPending,
+		}); err != nil {
+			return nil, err
 		}
-		err := errors.ErrTelebirrConn.New("Unable to create mandate")
-		s.logger.Error(ctx, fmt.Sprintf("response error when creating ddm: description %s", cm.Body.ResponseDesc))
+
 		return nil, err
 	}
+
 	return cm.Body, nil
 }

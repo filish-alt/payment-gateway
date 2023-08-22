@@ -48,6 +48,7 @@ SET
 "trial_end" = COALESCE(sqlc.narg('trial_end'), trial_end),
 "current_period_start" = COALESCE(sqlc.narg('current_period_start'), current_period_start),
 "current_period_end" = COALESCE(sqlc.narg('current_period_end'), current_period_end),
+"require_payment_initiation" = COALESCE(sqlc.narg('require_payment_initiation'), require_payment_initiation),
 "updated_at"=now()
 WHERE id = $1
 RETURNING 
@@ -94,7 +95,7 @@ JOIN customers cu ON us.customer_id = cu.id
 JOIN prices pr ON us.price_id = pr.id
 WHERE us.id =$1 and pr.deleted_at is null and cu.deleted_at is null and us.deleted_at is null;
 
--- name: GetUserSubscriptionsByUserMethodID :one
+-- name: GetUserSubscriptionsByMethodID :one
 SELECT
     us.id,
     us.customer_id,
@@ -113,13 +114,35 @@ SELECT
     us.cancelled_at,
     us.require_payment_initiation,
     us.created_at,
-    us.updated_at
+    us.third_party_id,
+    us.updated_at,
+    cu.id AS customer_id,
+    cu.full_name AS customer_full_name,
+    cu.merchant_id AS merchant_id,
+    cu.phone_number AS customer_phone,
+    cu.email AS customer_email,
+    cu.status AS customer_status,
+    cu.created_at AS customer_created_at,
+    cu.updated_at AS customer_updated_at,
+    pr.id AS price_id,
+    pr.name AS price_name,
+    pr.currency_id AS price_currency_id,
+    pr.amount AS price_amount,
+    pr.expiration AS price_expiration,
+    pr.status AS price_status,
+    pr.frequency AS price_frequency,
+    pr.recurring_cycle AS price_recurring_cycle,
+    pr.product_id AS price_product_id,
+    pr.description AS price_description,
+    pr.created_at AS price_created_at,
+    pr.updated_at AS price_updated_at
 FROM
     user_subscriptions us
-JOIN
-    user_subscription_payment_methods uspm ON us.id = uspm.user_subscription_id
+JOIN user_subscription_payment_methods uspm ON us.id = uspm.user_subscription_id
+JOIN customers cu ON us.customer_id = cu.id
+JOIN prices pr ON us.price_id = pr.id
 WHERE
-    uspm.id = $1 AND uspm.deleted_at IS NULL
+    uspm.id = $1  and pr.deleted_at is null and cu.deleted_at is null and us.deleted_at is null AND uspm.deleted_at IS NULL
 LIMIT 1;
 
 

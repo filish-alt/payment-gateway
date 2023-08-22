@@ -149,6 +149,10 @@ func (s *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context
 			TrialEnd:            sql.TimeOrNull(&param.TrialEnd),
 			CurrentPeriodStart:  sql.TimeOrNull(&param.CurrentPeriodStart),
 			CurrentPeriodEnd:    sql.TimeOrNull(&param.CurrentPeriodEnd),
+			RequirePaymentInitiation: db.NullStatusBool{
+				StatusBool: db.StatusBool(param.RequirePaymentInitiation),
+				Valid:      param.RequirePaymentInitiation != "",
+			},
 		})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
@@ -184,9 +188,9 @@ func (s *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context
 	}, nil
 }
 
-func (s *userSubscriptionPersistance) GetUserSubscriptionsByUserMethodID(ctx context.Context, id uuid.UUID) (
-	*dto.GetUserSubscriptionsByUserMethodIDRow, error) {
-	userSubscription, err := s.persistenceQueries.GetUserSubscriptionsByUserMethodID(ctx, id)
+func (s *userSubscriptionPersistance) GetUserSubscriptionsByMethodID(ctx context.Context, id uuid.UUID) (
+	*dto.UserSubscription, error) {
+	userSubscription, err := s.persistenceQueries.GetUserSubscriptionsByMethodID(ctx, id)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "user subscription is not found")
@@ -201,10 +205,32 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionsByUserMethodID(ctx con
 		s.logger.Error(ctx, "Unable to get usersubscription", zap.Any("userSubscriptionMethodID",
 			id), zap.Error(err))
 	}
-	return &dto.GetUserSubscriptionsByUserMethodIDRow{
-		ID:                       userSubscription.ID,
-		CustomerID:               userSubscription.CustomerID,
-		PriceID:                  userSubscription.PriceID,
+	return &dto.UserSubscription{
+		ID: userSubscription.ID,
+		Customer: &dto.Customer{
+			ID:          userSubscription.CustomerID,
+			FullName:    userSubscription.CustomerFullName.String,
+			PhoneNumber: userSubscription.CustomerPhone,
+			Email:       userSubscription.CustomerEmail.String,
+			MerchantID:  userSubscription.MerchantID,
+			Status:      dto.Status(userSubscription.CustomerStatus),
+			CreatedAt:   userSubscription.CustomerCreatedAt,
+			UpdatedAt:   userSubscription.CustomerUpdatedAt,
+		},
+		Subscription: &dto.Price{
+			ID:             userSubscription.PriceID,
+			Name:           userSubscription.PriceName,
+			Amount:         userSubscription.PriceAmount.Decimal,
+			Description:    userSubscription.PriceDescription.String,
+			ProductID:      userSubscription.PriceProductID,
+			CurrencyID:     userSubscription.PriceCurrencyID,
+			Expiration:     userSubscription.PriceExpiration.Time,
+			Status:         dto.Status(userSubscription.PriceStatus),
+			Frequency:      dto.Frequency(userSubscription.PriceFrequency),
+			RecurringCycle: userSubscription.PriceRecurringCycle.Int64,
+			CreatedAt:      userSubscription.PriceCreatedAt,
+			UpdatedAt:      userSubscription.PriceUpdatedAt,
+		},
 		Status:                   dto.SubscriptionStatus(userSubscription.Status),
 		LastPaid:                 userSubscription.LastPaid.Time,
 		NextPaymentExpected:      userSubscription.NextPaymentExpected.Time,
@@ -220,5 +246,6 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionsByUserMethodID(ctx con
 		RequirePaymentInitiation: dto.StatusBool(userSubscription.RequirePaymentInitiation.StatusBool),
 		CreatedAt:                userSubscription.CreatedAt,
 		UpdatedAt:                userSubscription.UpdatedAt,
+		ThirdPartyID:             userSubscription.ThirdPartyID,
 	}, nil
 }

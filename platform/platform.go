@@ -46,7 +46,7 @@ type Telebirr interface {
 }
 type HTTPClient interface {
 	DoRequest(ctx context.Context, method, url string, contentTypeAccept string, modifyRequest func(*http.Request),
-		body interface{}, response interface{}, errorResponse interface{}) error
+		body interface{}, response interface{}) (*http.Response, error)
 }
 
 type MPesa interface {

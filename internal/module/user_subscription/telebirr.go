@@ -2,12 +2,10 @@ package usersubscription
 
 import (
 	"context"
-	"fmt"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/platform/utils"
-	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -22,6 +20,32 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 			cDDM.Header.OriginatorConversationID), zap.Error(err))
 		return err
 	}
+
+	if cDDM.Body.ResultCode != "0" {
+		/*
+			************************************************************************************************
+			When create DDM callBack notification from telebirr failed
+			************************************************************************************************
+		*/
+		mandate, err := s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
+			ID:     ddmID,
+			Status: dto.SubscriptionStatusFAILED,
+		})
+		if err != nil {
+			return err
+		}
+		if _, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+			dto.UpdateUserSubscriptionMethodsParams{
+				ID:     mandate.PaymentMethodID,
+				Status: dto.SubscriptionStatusFAILED,
+			}); err != nil {
+			return err
+		}
+		err = errors.ErrrTelebirrError.New("error completing user mandate")
+		s.logger.Error(ctx, "error completing user mandate")
+		return err
+	}
+
 	// Get mandate by id
 	mandate, err := s.userSubscriptionPersistance.GetUserMandateByID(ctx, ddmID)
 	if err != nil {
@@ -32,56 +56,19 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		s.logger.Error(ctx, "mandate status should be processing", zap.Error(err))
 		return err
 	}
-	//TODO: check status and failed mandate and return error
-	statusCode, err := strconv.Atoi(cDDM.Body.ResultCode)
-	if err != nil {
-		err = errors.ErrBadRequest.New("error parsing create ddm result code")
-		s.logger.Error(ctx, "error parsing create ddm result code", zap.Any("result_code",
-			cDDM.Body.ResultCode), zap.Error(err))
-		return err
-	}
-	if statusCode != 0 {
-		/*
-			************************************************************************************************
-			When create DDM callBack notification from telebirr failed
-			************************************************************************************************
-		*/
-		//Update mandate status to FAILED
-		mandate, err := s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
-			ID:     ddmID,
-			Status: dto.SubscriptionStatusFAILED,
-		})
-		if err != nil {
-			return err
-		}
-		_, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
-			dto.UpdateUserSubscriptionMethodsParams{
-				ID:     mandate.PaymentMethodID,
-				Status: dto.SubscriptionStatusFAILED,
-			})
-		if err != nil {
-			return err
-		}
-		err = errors.ErrrTelebirrError.New("error completing user mandate")
-		s.logger.Error(ctx, "error completing user mandate", zap.Error(err))
-		return err
-	}
+
 	/*
 		************************************************************************************************
 		When create DDM callBack notification from telebirr sent successfully
 		************************************************************************************************
 	*/
-	//Update mandate status to Active
-	userSub, err := s.userSubscriptionPersistance.GetUserSubscriptionsByUserMethodID(ctx, mandate.PaymentMethodID)
+
+	userSub, err := s.userSubscriptionPersistance.GetUserSubscriptionsByMethodID(ctx, mandate.PaymentMethodID)
 	if err != nil {
 		return err
 	}
-	userSubscription, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx,
-		userSub.ID)
-	if err != nil {
-		return err
-	}
-	getprice, err := s.pricePersistance.GetPriceByID(ctx, userSub.PriceID)
+
+	getprice, err := s.pricePersistance.GetPriceByID(ctx, userSub.Subscription.ID)
 	if err != nil {
 		return err
 	}
@@ -107,90 +94,63 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 	// Generate BillReference numenr
 	ref, err := utils.GenerateHash(mandate.PaymentMethodID.String(), 8)
 	if err != nil {
-		err = errors.ErrInternalServerError.Wrap(err, "Error generating BillReference")
+		err = errors.ErrInternalServerError.Wrap(err, "error generating BillReference")
+		s.logger.Error(ctx, "error generating bill reference number", zap.Error(err))
 		return err
 	}
 	//Create payment intent with pending status
 	paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		ThirdPartyPaymentID:      userSubscription.ThirdPartyID,
+		ThirdPartyPaymentID:      userSub.ThirdPartyID,
 		UserSubscriptionMethodID: mandate.PaymentMethodID,
 		PaymentType:              "recurring",
 		Amount:                   getprice.Amount,
 		CallBackURL:              getprice.Merchant.CallbackURL,
 		CurrencyID:               getprice.Currency.ID,
-		StatusCode:               "200",
+		StatusCode:               string(dto.StatusProcessing),
 		RecurringCycle:           6,
 		BranchID:                 getprice.Branch.ID,
 		BillRefNO:                ref,
-		CustomerID:               userSubscription.Customer.ID,
+		CustomerID:               userSub.Customer.ID,
 		SplitBill:                dto.StatusBoolNO,
 	})
 	if err != nil {
 		return err
 	}
 	//Send InitTransaction request to telebirr
-	res, err := s.telebirrPlatform.InitTransDDMRequest(ctx, telebirr.DDMInitTransDDMRequest{
+	if _, err := s.telebirrPlatform.InitTransDDMRequest(ctx, telebirr.DDMInitTransDDMRequest{
 		ID:         paymentIntent.ID,            // make this payment intent ID
 		PayerRefNo: mandate.PayerRefID.String(), // mandate payerRefNumber
 		Amount:     getprice.Amount,             // user subscription amount
 		Remark:     "test payment",              // user subscription remark
-	})
-	if err != nil {
-		s.logger.Error(ctx, "Error sending init transaction request to telebirr", zap.Error(err))
-		return err
-	}
-	statusCode, err = strconv.Atoi(res.Body.ResponseCode)
-	if err != nil {
-		s.logger.Error(ctx, fmt.Sprintf("error parsing create ddm response code. error %s", err.Error()))
-		return err
-	}
-	if statusCode != 0 {
-		/*
-			************************************************************************************************
-			When init transaction request sent to telebirr failed
-			************************************************************************************************
-		*/
-		mandate, err := s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
+	}); err != nil {
+
+		if _, err := s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
 			ID:     ddmID,
 			Status: dto.SubscriptionStatusFAILED,
-		})
-		if err != nil {
+		}); err != nil {
 			return err
 		}
-		_, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+
+		if _, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 			dto.UpdateUserSubscriptionMethodsParams{
 				ID:     mandate.PaymentMethodID,
 				Status: dto.SubscriptionStatusFAILED,
-			})
-		if err != nil {
+			}); err != nil {
 			return err
 		}
-		//update payment intent status to failed
-		_, err = s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		if _, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ID:         paymentIntent.ID,
-			StatusCode: "FAILED",
-		})
-		if err != nil {
+			StatusCode: string(dto.StatusFailed),
+		}); err != nil {
 			return err
 		}
-		err = errors.ErrrTelebirrError.New("Error sending init transaction request to telebirr")
-		s.logger.Error(ctx, "error sending init transaction request to telebirr", zap.Error(err))
+
 		return err
 	}
-	/*
-		************************************************************************************************
-		When init transaction request sent to telebirr successfully
-		************************************************************************************************
-	*/
-	_, err = s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		ID:         paymentIntent.ID,
-		StatusCode: "PROCESSING",
-	})
-	if err != nil {
-		return err
-	}
+
 	return nil
 }
+
 func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res *telebirr.InitTransactionResult) error {
 	paymentIntentID, err := uuid.Parse(res.Header.OriginatorConversationID)
 	if err != nil {
@@ -200,13 +160,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		return err
 	}
 
-	statusCode, err := strconv.Atoi(res.Body.ResultCode)
-	if err != nil {
-		err = errors.ErrParsingError.Wrap(err, "error parsing result code")
-		s.logger.Error(ctx, "error parsing confirm init transaction result code", zap.Error(err))
-		return err
-	}
-	if statusCode != 0 {
+	if res.Body.ResultCode != "0" {
 		/*
 			************************************************************************************************
 			When initiated transaction callBack notification from telebirr failed
@@ -214,21 +168,20 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		*/
 		paymentIntent, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ID:         paymentIntentID,
-			StatusCode: "FAILED",
+			StatusCode: string(dto.StatusFailed),
 		})
 		if err != nil {
 			return err
 		}
-		_, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+		if _, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 			dto.UpdateUserSubscriptionMethodsParams{
 				ID:     paymentIntent.UserSubscriptionID,
 				Status: dto.SubscriptionStatusFAILED,
-			})
-		if err != nil {
+			}); err != nil {
 			return err
 		}
 		err = errors.ErrrTelebirrError.New("error completing payment")
-		s.logger.Error(ctx, "error completing payment", zap.Error(err))
+		s.logger.Error(ctx, "error completing payment")
 		return err
 	}
 	/*****************************************************************
@@ -238,7 +191,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	//Update Payment intent status to succeeded
 	paymentIntent, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ID:         paymentIntentID,
-		StatusCode: "SUCCEEDED",
+		StatusCode: string(dto.StatusSucceeded),
 	})
 	if err != nil {
 		return err

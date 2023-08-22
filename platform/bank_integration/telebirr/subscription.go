@@ -18,8 +18,8 @@ func (t *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRe
 		return nil, err
 	}
 	payload := bytes.NewBuffer([]byte(createReq.String(t.paymentConfig)))
-	createDDMRes := &telebirr.DDMCreateResponse{}
-	if err := t.httpClient.DoRequest(
+	createDDMRes := telebirr.DDMCreateResponse{}
+	_, err := t.httpClient.DoRequest(
 		ctx, http.MethodPost,
 		t.paymentConfig.DDMUrl.DDMURL,
 		"text/xml",
@@ -27,13 +27,14 @@ func (t *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRe
 			r.Header.Set("Content-Type", "text/xml")
 		},
 		payload,
-		createDDMRes,
-		nil,
-	); err != nil {
+		&createDDMRes,
+	)
+	if err != nil || createDDMRes.Body.Response.Body.ResponseCode != "0" {
 		err := errors.ErrTelebirrConn.Wrap(err, "unable to send create DDM request")
 		t.log.Error(ctx, "unable to send create DDM request", zap.Error(err))
 		return nil, err
 	}
+
 	return createDDMRes.Body.Response, nil
 }
 
@@ -45,9 +46,9 @@ func (t *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans telebirr.D
 		return nil, err
 	}
 	payload := bytes.NewBuffer([]byte(initTrans.String(t.paymentConfig)))
-	initTransRes := &telebirr.DDMInitTransactionResponse{}
+	initTransRes := telebirr.DDMInitTransactionResponse{}
 
-	if err := t.httpClient.DoRequest(
+	_, err := t.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
 		t.paymentConfig.DDMUrl.DDMURL,
@@ -56,13 +57,14 @@ func (t *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans telebirr.D
 			r.Header.Set("Content-Type", "text/xml")
 		},
 		payload,
-		initTrans,
-		nil,
-	); err != nil {
+		&initTransRes,
+	)
+	if err != nil || initTransRes.Body.Response.Body.ResponseCode != "0" {
 		err := errors.ErrTelebirrConn.Wrap(err, "unable to send InitTrans request")
 		t.log.Error(ctx, "unable to send InitTrans request", zap.Error(err))
 		return nil, err
 	}
+
 	return initTransRes.Body.Response, nil
 }
 
@@ -74,8 +76,8 @@ func (t *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq telebirr
 		return nil, err
 	}
 	payload := bytes.NewBuffer([]byte(cancelReq.String(t.paymentConfig)))
-	res := &telebirr.DDMCancelResponse{}
-	if err := t.httpClient.DoRequest(
+	res := telebirr.DDMCancelResponse{}
+	_, err := t.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
 		t.paymentConfig.DDMUrl.DDMURL,
@@ -84,9 +86,9 @@ func (t *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq telebirr
 			r.Header.Set("Content-Type", "text/xml")
 		},
 		payload,
-		res,
-		nil,
-	); err != nil {
+		&res,
+	)
+	if err != nil || res.Body.Response.Body.ResponseCode != "0" {
 		err := errors.ErrTelebirrConn.Wrap(err, "unable to send cancel ddm request")
 		t.log.Error(ctx, "unable to send cancel ddm request", zap.Error(err))
 		return nil, err
@@ -103,8 +105,8 @@ func (t *TeleBirr) QueryDDMSubscription(ctx context.Context, query telebirr.Quer
 		return nil, err
 	}
 	payload := bytes.NewBuffer([]byte(query.String(t.paymentConfig)))
-	res := &telebirr.DDMQueryResponse{}
-	if err := t.httpClient.DoRequest(
+	res := telebirr.DDMQueryResponse{}
+	_, err := t.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
 		t.paymentConfig.DDMUrl.DDMURL,
@@ -113,12 +115,13 @@ func (t *TeleBirr) QueryDDMSubscription(ctx context.Context, query telebirr.Quer
 			r.Header.Set("Content-Type", "text/xml")
 		},
 		payload,
-		res,
-		nil,
-	); err != nil {
-		err := errors.ErrTelebirrConn.Wrap(err, "unable to send cancel ddm request")
-		t.log.Error(ctx, "unable to send cancel ddm request", zap.Error(err))
+		&res,
+	)
+	if err != nil || res.Body.Response.Body.ResponseCode != "0" {
+		err := errors.ErrTelebirrConn.Wrap(err, "unable to query ddm request")
+		t.log.Error(ctx, "unable to query ddm request", zap.Error(err))
 		return nil, err
 	}
+
 	return res.Body.Response, nil
 }

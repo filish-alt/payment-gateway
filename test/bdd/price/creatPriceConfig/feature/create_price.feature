@@ -4,7 +4,7 @@ Feature: Creating Product Price Configuration
   Scenario: Creating a valid product price configuration
     And A Merchant needs to create Product price config with the following details::
       | name   | description                      | amount | expiration               | frequency | recurring_cycle | frequency_interval |
-      | Plan 1 | Basic Plan with limited features | 10     | 2023-08-20T12:00:00.000Z | MONTH     | 1               | 1                  |
+      | Plan 1 | Basic Plan with limited features | 10     | 2024-08-20T12:00:00.000Z | MONTH     | 1               | 1                  |
     When user fills in the data and hits submit
     Then priceconfig should be created with status Active
 
