@@ -1,9 +1,9 @@
 -- name: CreateUserSubscription :one
 WITH inserted AS (
   INSERT INTO
-    "user_subscriptions" ("customer_id", "price_id")
+    "user_subscriptions" ("customer_id", "price_id","third_party_id")
   VALUES
-    ($1, $2) ON CONFLICT ("customer_id", "price_id") 
+    ($1, $2,$3) ON CONFLICT ("customer_id", "price_id") 
   DO
   UPDATE SET "customer_id" = excluded."customer_id" RETURNING *
 )
@@ -36,14 +36,13 @@ FROM
 
 
 -- name: UpdateUserSubscription :one
-UPDATE "user_subscriptions"
+UPDATE "user_subscriptions" as us
 SET
 "last_paid" = COALESCE(sqlc.narg('last_paid'), last_paid),
 "status" = COALESCE(sqlc.narg('status'), status),
 "next_payment_expected" = COALESCE(sqlc.narg('next_payment_expected'), next_payment_expected),
 "total_cycles_paid" = COALESCE(sqlc.narg('total_cycles_paid'), total_cycles_paid),
 "remark" = COALESCE(sqlc.narg('remark'), remark),
-"processor_initiated" = COALESCE(sqlc.narg('processor_initiated'), processor_initiated),
 "trial_start" = COALESCE(sqlc.narg('trial_start'), trial_start),
 "cancelled_at" = COALESCE(sqlc.narg('cancelled_at'), cancelled_at),
 "trial_end" = COALESCE(sqlc.narg('trial_end'), trial_end),
@@ -52,19 +51,21 @@ SET
 "require_payment_initiation" = COALESCE(sqlc.narg('require_payment_initiation'), require_payment_initiation),
 "updated_at"=now()
 WHERE id = $1
-RETURNING id, last_paid,
+RETURNING 
+id, 
+last_paid,
 status,
 next_payment_expected,
+third_party_id,
 total_cycles_paid,
 remark,
-processor_initiated,
 trial_start,
 trial_end,
 current_period_start,
 current_period_end,
 cancelled_at,
-require_payment_initiation,
-updated_at,created_at;
+updated_at,
+created_at;
 
 
 -- name: GetUserSubscriptionByID :one
@@ -94,14 +95,54 @@ JOIN customers cu ON us.customer_id = cu.id
 JOIN prices pr ON us.price_id = pr.id
 WHERE us.id =$1 and pr.deleted_at is null and cu.deleted_at is null and us.deleted_at is null;
 
--- name: CreateUserSubscriptionMethod :one
-  INSERT INTO
-    "user_subscription_payment_methods" ("payment_method_id", "user_subscription_id")
-  VALUES ($1, $2) 
-  RETURNING
-   id,
-   user_subscription_id,
-   payment_method_id,
-   created_at,
-   updated_at,
-   status;
+-- name: GetUserSubscriptionsByMethodID :one
+SELECT
+    us.id,
+    us.customer_id,
+    us.price_id,
+    us.status,
+    us.last_paid,
+    us.next_payment_expected,
+    us.total_cycles_paid,
+    us.remark,
+    us.processor_initiated,
+    us.trial_start,
+    us.trial_end,
+    us.current_period_start,
+    us.current_period_end,
+    us.cancel_at_period_end,
+    us.cancelled_at,
+    us.require_payment_initiation,
+    us.created_at,
+    us.third_party_id,
+    us.updated_at,
+    cu.id AS customer_id,
+    cu.full_name AS customer_full_name,
+    cu.merchant_id AS merchant_id,
+    cu.phone_number AS customer_phone,
+    cu.email AS customer_email,
+    cu.status AS customer_status,
+    cu.created_at AS customer_created_at,
+    cu.updated_at AS customer_updated_at,
+    pr.id AS price_id,
+    pr.name AS price_name,
+    pr.currency_id AS price_currency_id,
+    pr.amount AS price_amount,
+    pr.expiration AS price_expiration,
+    pr.status AS price_status,
+    pr.frequency AS price_frequency,
+    pr.recurring_cycle AS price_recurring_cycle,
+    pr.product_id AS price_product_id,
+    pr.description AS price_description,
+    pr.created_at AS price_created_at,
+    pr.updated_at AS price_updated_at
+FROM
+    user_subscriptions us
+JOIN user_subscription_payment_methods uspm ON us.id = uspm.user_subscription_id
+JOIN customers cu ON us.customer_id = cu.id
+JOIN prices pr ON us.price_id = pr.id
+WHERE
+    uspm.id = $1  and pr.deleted_at is null and cu.deleted_at is null and us.deleted_at is null AND uspm.deleted_at IS NULL
+LIMIT 1;
+
+

@@ -259,14 +259,16 @@ func (s *enatbankSubscriptionTest) theUserAlreadySubscribeFor(plan string) error
 			s.subscription.Customer = &s.customer
 			s.subscription.Subscription = &s.price[i]
 			s.subscription.ID = uuid.New()
+			s.subscription.ThirdPartyID = uuid.New().String()
 
 			err := s.pgxSeeder.Feed(test.PgxSeederTable{
 				TableName:      "user_subscriptions",
 				PrimaryKeyName: "id",
 				Data: map[string]any{
-					"id":          s.subscription.ID,
-					"customer_id": s.customer.ID,
-					"price_id":    s.price[i].ID,
+					"id":             s.subscription.ID,
+					"third_party_id": s.subscription.ThirdPartyID,
+					"customer_id":    s.customer.ID,
+					"price_id":       s.price[i].ID,
 				},
 			})
 			if err != nil {

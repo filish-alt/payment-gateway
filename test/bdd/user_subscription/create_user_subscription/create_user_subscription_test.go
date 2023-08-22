@@ -8,6 +8,7 @@ import (
 
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	util "paymentgateway/platform/utils"
 	"paymentgateway/test"
 
 	"dev.azure.com/2f-capital/go-packages/utils.git"
@@ -57,7 +58,6 @@ func TestCreateUserSubscription(t *testing.T) {
 		})
 
 }
-
 func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(plans *godog.Table) error {
 	body, err := s.apiTest.ReadRows(plans, []src.Type{
 		{
@@ -227,14 +227,20 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 }
 
 func (s *createUserSubscriptionTest) theCustomerSelectsASubscriptionPlanFromTheListOfPlans(plan string) error {
-	userSubscription := dto.CreateUserSubscription{}
+	hash, err := util.GenerateHash(uuid.NewString(), 8)
+	if err != nil {
+		return err
+	}
+	userSubscription := dto.CreateUserSubscription{
+		ThirdPartyID: hash,
+	}
 	for i, v := range s.price {
 		if v.Name == plan {
 			s.planName = plan
 			userSubscription.PriceID = s.price[i].ID
 		}
 	}
-	userSubscription.Customer = &dto.Customer{
+	userSubscription.Customer = dto.Customer{
 		ID:          s.customer.ID,
 		FullName:    s.customer.FullName,
 		Email:       s.customer.Email,

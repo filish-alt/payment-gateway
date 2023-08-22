@@ -11,9 +11,12 @@ import (
 type Status string
 
 const (
-	StatusPending  Status = "PENDING"
-	StatusActive   Status = "ACTIVE"
-	StatusInactive Status = "INACTIVE"
+	StatusPending    Status = "PENDING"
+	StatusActive     Status = "ACTIVE"
+	StatusInactive   Status = "INACTIVE"
+	StatusFailed     Status = "FAILED"
+	StatusSucceeded  Status = "SUCCEEDED"
+	StatusProcessing Status = "PROCESSING"
 )
 
 type Merchant struct {
