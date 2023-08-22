@@ -28,6 +28,8 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			persistence.customer,
 			persistence.userSubscription,
 			persistence.paymentMethod,
+			platform.Telebirr,
+			persistence.PaymentIntent,
 			log.Named("user-subscription-module"),
 		),
 		priceConfig: price.InitPrice(persistence.price, persistence.currency,

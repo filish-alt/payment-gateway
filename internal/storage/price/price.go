@@ -73,7 +73,6 @@ func (p *pricePersistance) GetPriceByID(ctx context.Context,
 			"unable to bind branch json to branch dto", zap.Error(err))
 		return nil, err
 	}
-
 	currency := dto.Currency{}
 	err = json.Unmarshal(price.Currency.Bytes, &currency)
 	if err != nil {
