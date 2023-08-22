@@ -7,6 +7,8 @@ type UserSubscription interface {
 	EnatbankCallBackNotification(c *gin.Context)
 	CheckoutSubscription(ctx *gin.Context)
 	GetUserSubscription(ctx *gin.Context)
+	TeleDDMCreateCallback(c *gin.Context)
+	TeleDDMInitTransCallback(c *gin.Context)
 }
 
 type MPesa interface {

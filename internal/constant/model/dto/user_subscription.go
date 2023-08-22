@@ -5,6 +5,7 @@ import (
 	"time"
 
 	validation "github.com/go-ozzo/ozzo-validation"
+	"github.com/go-ozzo/ozzo-validation/is"
 	"github.com/google/uuid"
 )
 
@@ -15,12 +16,13 @@ const (
 	// SubscriptionStatusActive represents an active user subscription.
 	SubscriptionStatusActive SubscriptionStatus = "ACTIVE"
 	// SubscriptionStatusPending represents a pending user subscription.
-	SubscriptionStatusPending SubscriptionStatus = "PENDING"
+	SubscriptionStatusPending    SubscriptionStatus = "PENDING"
+	SubscriptionStatusProcessing SubscriptionStatus = "PROCESSING"
 	// SubscriptionStatusCanceled represents a canceled user subscription.
 	SubscriptionStatusCanceled SubscriptionStatus = "CANCELED"
 	// SubscriptionStatusExpired represents an expired user subscription.
-	SubscriptionStatusExpired    SubscriptionStatus = "EXPIRED"
-	SubscriptionStatusPROCESSING SubscriptionStatus = "PROCESSING"
+	SubscriptionStatusExpired SubscriptionStatus = "EXPIRED"
+	SubscriptionStatusFAILED  SubscriptionStatus = "FAILED"
 )
 
 type UserSubscription struct {
@@ -33,14 +35,14 @@ type UserSubscription struct {
 	NextPaymentExpected      time.Time          `json:"next_payment_expected"`
 	TotalCyclesPaid          int64              `json:"total_cycles_paid"`
 	Remark                   string             `json:"remark"`
-	ProcessorInitiated       Status             `json:"processor_initiated"`
+	ProcessorInitiated       StatusBool         `json:"processor_initiated"`
 	TrialStart               time.Time          `json:"trial_start"`
 	TrialEnd                 time.Time          `json:"trial_end"`
 	CurrentPeriodStart       time.Time          `json:"current_period_start"`
 	CurrentPeriodEnd         time.Time          `json:"current_period_end"`
 	CancelledAt              time.Time          `json:"cancelled_at"`
-	CancelAtPeriodEnd        Status             `json:"cancel_at_period_end"`
-	RequirePaymentInitiation Status             `json:"require_payment_initiation"`
+	CancelAtPeriodEnd        StatusBool         `json:"cancel_at_period_end"`
+	RequirePaymentInitiation StatusBool         `json:"require_payment_initiation"`
 	CreatedAt                time.Time          `json:"created_at"`
 	UpdatedAt                time.Time          `json:"updated_at"`
 }
@@ -105,4 +107,73 @@ func (c CheckoutSubscription) Validate() error {
 			validation.In(PaymentPlatformWEB, PaymentPlatformSDK).Error("invalid payment method provided"),
 		),
 	)
+}
+
+/*
+*****************************************************************
+Mandate DTO
+*****************************************************************
+*/
+type Mandate struct {
+	ID              uuid.UUID
+	PaymentMethodID uuid.UUID
+	PayerRefID      uuid.UUID
+	Status          SubscriptionStatus
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+type UpdateUserMandateStatusParams struct {
+	Status SubscriptionStatus
+	ID     uuid.UUID
+}
+
+func (c UpdateUserMandateStatusParams) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.ID, validation.Required.Error("mandateID is required"),
+			is.UUID.Error("Should be valid UUID")),
+		validation.Field(&c.Status, validation.Required.Error("Status is required")),
+	)
+}
+
+/*
+*****************************************************************
+User Subscription Method DTO
+*****************************************************************
+*/
+type GetusersubscriptionMethodsParams struct {
+	UserSubscriptionID uuid.UUID
+	Status             SubscriptionStatus
+}
+type CreateUserSubscriptionMethodsParams struct {
+	UserSubscriptionID uuid.UUID
+	PaymentMethodID    uuid.UUID
+}
+type UpdateUserSubscriptionMethodsParams struct {
+	Status SubscriptionStatus
+	ID     uuid.UUID
+}
+
+func (c CreateUserSubscriptionMethodsParams) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.PaymentMethodID, validation.Required.Error("paymentMethodID is required"),
+			is.UUID.Error("Should be valid UUID")),
+		validation.Field(&c.UserSubscriptionID, validation.Required.Error("UserSubscriptionID is required"),
+			is.UUID.Error("Should be valid UUID")),
+	)
+}
+func (c UpdateUserSubscriptionMethodsParams) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.ID, validation.Required.Error("paymentMethodID is required"),
+			is.UUID.Error("Should be valid UUID")),
+		validation.Field(&c.Status, validation.Required.Error("Status is required")),
+	)
+}
+
+type UserSubscriptionPaymentMethod struct {
+	ID                 uuid.UUID
+	UserSubscriptionID uuid.UUID
+	PaymentMethodID    uuid.UUID
+	Status             SubscriptionStatus
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
 }

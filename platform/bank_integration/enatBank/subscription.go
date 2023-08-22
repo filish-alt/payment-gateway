@@ -22,8 +22,8 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 	// add merchant Code tp payload
 	param.MerchantCode = e.paymentConfig.MerchantCode
 
-	createMandateRes := &enatbank.EBSubscriptionRespone{}
-	if err := e.httpclient.DoRequest(
+	createMandateRes := enatbank.EBSubscriptionRespone{}
+	_, err := e.httpclient.DoRequest(
 		ctx,
 		http.MethodPost,
 		fmt.Sprintf("%s/%s", e.paymentConfig.BaseURL, e.paymentConfig.SubscriptionPath),
@@ -34,12 +34,20 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 			r.Header["MCODE"] = []string{e.paymentConfig.MerchantCode}
 		},
 		param,
-		createMandateRes,
-		nil,
-	); err != nil {
+		&createMandateRes,
+	)
+
+	if err != nil {
 		err := errors.ErrEnatBankConn.Wrap(err, "unable to send create DDM request to Enat Bank")
 		e.log.Error(ctx, "unable to send create DDM request to Enat Bank", zap.Error(err))
 		return nil, err
 	}
-	return createMandateRes, nil
+
+	if createMandateRes.ErrorCode != 0 {
+		err := errors.ErrEnatBankConn.New(createMandateRes.ErrorDescription)
+		e.log.Error(ctx, createMandateRes.ErrorDescription, zap.Error(err))
+		return nil, err
+	}
+
+	return &createMandateRes, nil
 }

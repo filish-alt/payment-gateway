@@ -3,6 +3,7 @@ package usersubscription
 import (
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
+	"paymentgateway/platform"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
@@ -12,6 +13,8 @@ type userSubscription struct {
 	pricePersistance            storage.Price
 	customerPersistance         storage.Customer
 	paymentMethodPersistance    storage.PaymentMethod
+	telebirrPlatform            platform.Telebirr
+	paymentIntent               storage.PaymentIntent
 	logger                      logit.Logger
 }
 
@@ -20,12 +23,16 @@ func InitUserSubscription(
 	customerPersistance storage.Customer,
 	userSubscriptionPersistance storage.UserSubscription,
 	paymentMethodPersistance storage.PaymentMethod,
+	telebirrPlatform platform.Telebirr,
+	paymentIntent storage.PaymentIntent,
 	logger logit.Logger) module.UserSubscription {
 	return &userSubscription{
 		userSubscriptionPersistance: userSubscriptionPersistance,
 		pricePersistance:            pricePersistance,
 		customerPersistance:         customerPersistance,
 		paymentMethodPersistance:    paymentMethodPersistance,
+		telebirrPlatform:            telebirrPlatform,
+		paymentIntent:               paymentIntent,
 		logger:                      logger,
 	}
 }

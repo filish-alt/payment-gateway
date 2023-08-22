@@ -58,7 +58,6 @@ func TestCreateUserSubscription(t *testing.T) {
 		})
 
 }
-
 func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(plans *godog.Table) error {
 	body, err := s.apiTest.ReadRows(plans, []src.Type{
 		{

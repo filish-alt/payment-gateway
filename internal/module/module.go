@@ -5,6 +5,7 @@ import (
 
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 )
 
 type UserSubscription interface {
@@ -15,6 +16,8 @@ type UserSubscription interface {
 	CheckoutSubscription(ctx context.Context,
 		id string, param dto.CheckoutSubscription) (interface{}, error)
 	GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscription, error)
+	ConfirmCreateDDMCallback(ctx context.Context, cDDM telebirr.CreateDDMResult) error
+	ConfirmInitTransDDMCallback(ctx context.Context, res *telebirr.InitTransactionResult) error
 }
 
 type MPesa interface {

@@ -3,9 +3,12 @@ package usersubscription
 import (
 	"context"
 	"fmt"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"time"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -117,11 +120,89 @@ func (s *userSubscription) enatBankCheckout(
 }
 
 func (s *userSubscription) telebirrCheckout(
-	_ context.Context,
-	_ dto.CheckoutSubscription,
-	_ dto.UserSubscription,
+	ctx context.Context,
+	req dto.CheckoutSubscription,
+	usersubscription dto.UserSubscription,
 ) (interface{}, error) {
-	return true, nil
+	if err := req.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid checkout subscription data")
+		s.logger.Info(ctx, "invalid checkout subscription data", zap.Any("checkout subscription data", req), zap.Error(err))
+		return nil, err
+	}
+	if usersubscription.Status == dto.SubscriptionStatusFAILED {
+		err := errors.ErrBadRequest.New("your subscription is failed")
+		s.logger.Error(ctx, "failed user subscription",
+			zap.Any("subscription_id", usersubscription.ID), zap.Error(err))
+		return nil, err
+	}
+	if usersubscription.Status == dto.SubscriptionStatusProcessing {
+		err := errors.ErrBadRequest.New("your request is being processed")
+		s.logger.Error(ctx, "userSubscription is on process",
+			zap.Any("subscriptionID", usersubscription.ID), zap.Error(err))
+		return nil, err
+	}
+	//update UserSubscription status to processing
+	_, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+		ID:                       usersubscription.ID,
+		Status:                   dto.SubscriptionStatusProcessing,
+		RequirePaymentInitiation: dto.StatusBoolYes,
+	})
+	if err != nil {
+		return nil, err
+	}
+	//Create UserSubscription payment method
+	userSubscriptionPaymentMethod, err := s.userSubscriptionPersistance.
+		CreateUserSubscriptionPaymentMethod(ctx,
+			dto.CreateUserSubscriptionMethodsParams{
+				UserSubscriptionID: usersubscription.ID,
+				PaymentMethodID:    req.PaymentMethod,
+			})
+	if err != nil {
+		return nil, err
+	}
+	//Create mandate
+	mandate, err := s.userSubscriptionPersistance.CreateUserMandate(ctx, userSubscriptionPaymentMethod.ID)
+	if err != nil {
+		return nil, err
+	}
+	//Send CreateMandate Request
+	timestamp := constant.DateString(time.Now())
+	cm, err := s.telebirrPlatform.CreateDDM(ctx, telebirr.CreateDDMRequest{
+		ID:                   mandate.ID,
+		TimeStamp:            timestamp,
+		ReceiverParty:        usersubscription.Customer.PhoneNumber,
+		PayerReferenceNumber: mandate.PayerRefID.String(),
+		FirstPaymentDate:     timestamp[:8],
+		Frequency:            string(usersubscription.Subscription.Frequency),
+		ExpiredDate:          constant.DateString(time.Now().AddDate(20, 0, 0))[:8],
+	})
+	if err != nil {
+		if _, err := s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
+			ID:     mandate.ID,
+			Status: dto.SubscriptionStatusFAILED,
+		}); err != nil {
+			return nil, err
+		}
+
+		if _, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+			dto.UpdateUserSubscriptionMethodsParams{
+				ID:     userSubscriptionPaymentMethod.ID,
+				Status: dto.SubscriptionStatusFAILED,
+			}); err != nil {
+			return nil, err
+		}
+
+		if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+			ID:     usersubscription.ID,
+			Status: dto.SubscriptionStatusPending,
+		}); err != nil {
+			return nil, err
+		}
+
+		return nil, err
+	}
+
+	return cm.Body, nil
 }
 
 func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscription, error) {
