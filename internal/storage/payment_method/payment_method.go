@@ -148,7 +148,15 @@ func (p *paymentMethodPersistance) GetAllPaymentMethods(ctx context.Context,
 	param pagewave.FilterParams) (*[]dto.PaymentMethod, *response.MetaData, error) {
 
 	paymentMethod, metadata, err := p.persistenceQueries.GetAllPaymentMethods(ctx, param)
+
 	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "payment methods not found")
+			p.logger.Warn(ctx,
+				"payment methods is not found",
+				zap.Error(err))
+			return nil, nil, err
+		}
 		err = errors.ErrUnableToGet.Wrap(err, "error unable to get the list of payment methods")
 		p.logger.Error(ctx,
 			"error unable to get the list of payment methods", zap.Error(err))
