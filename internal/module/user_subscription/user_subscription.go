@@ -143,8 +143,8 @@ func (s *userSubscription) enatBankCheckout(
 		return nil, err
 	}
 	//create user subscription method
-	subscriptionMethod, err := s.userSubscriptionPersistance.CreateUserSubscriptionPaymentMethods(ctx,
-		dto.UserSubscriptionPaymentMethod{
+	subscriptionMethod, err := s.userSubscriptionPersistance.CreateUserSubscriptionPaymentMethod(ctx,
+		dto.CreateUserSubscriptionMethodsParams{
 			UserSubscriptionID: subscriptionParam.ID,
 			PaymentMethodID:    method.ID,
 		})
@@ -162,7 +162,7 @@ func (s *userSubscription) enatBankCheckout(
 		SubscriptionType:  constant.NEWSUBSCRIPTION,
 		EffectiveDate:     time.Now(),
 		NumberOfCycles:    int(subscriptionParam.Subscription.RecurringCycle),
-		ConversationID:    uuid.NewString(),
+		ConversationID:    subscriptionMethod.ID.String(),
 		FrequencyInterval: subscriptionParam.Subscription.FrequencyInterval,
 	})
 }

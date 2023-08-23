@@ -10,8 +10,6 @@ import (
 
 type UserSubscription interface {
 	CreateUserSubscription(ctx context.Context, param dto.CreateUserSubscription) (*dto.UserSubscription, error)
-	CreateUserSubscriptionPaymentMethods(ctx context.Context,
-		param dto.UserSubscriptionPaymentMethod) (*dto.UserSubscriptionPaymentMethod, error)
 	UpdateUserSubscription(ctx context.Context, param dto.UserSubscription) (*dto.UserSubscription, error)
 	GetUserSubscriptionByID(ctx context.Context, id uuid.UUID) (*dto.UserSubscription, error)
 	GetUserSubscriptionsByMethodID(ctx context.Context, id uuid.UUID) (

@@ -80,11 +80,11 @@ func GetDuration(frequency string, duration int64) (string, error) {
 	case string(dto.FrequencyDaily):
 		return fmt.Sprint(1 * duration), nil
 	case string(dto.FrequencyWeekly):
-		return fmt.Sprint(1 * duration), nil
+		return fmt.Sprint(7 * duration), nil
 	case string(dto.FrequencyMonthly):
-		return fmt.Sprint(1 * duration), nil
+		return fmt.Sprint(30 * duration), nil
 	case string(dto.FrequencyYearly):
-		return fmt.Sprint(1 * duration), nil
+		return fmt.Sprint(365 * duration), nil
 	default:
 		return "", errors.ErrEnatBankInvalidRequest.New("invalid frequency provided")
 	}
