@@ -24,18 +24,18 @@ import (
 
 type enatbankCallbackTest struct {
 	test.Instance
-	apiTest      src.ApiTest
-	pgxSeeder    seed.DB
-	merchant     dto.Merchant
-	branch       dto.Branch
-	product      dto.Product
-	price        dto.Price
-	customer     dto.Customer
-	method       dto.PaymentMethod
-	currency     dto.Currency
-	subscription dto.UserSubscription
-	callbackData []enatbank.SubscriptionConfirmationResponse
-	payment      dto.PaymentIntent
+	apiTest                        src.ApiTest
+	pgxSeeder                      seed.DB
+	merchant                       dto.Merchant
+	branch                         dto.Branch
+	product                        dto.Product
+	price                          dto.Price
+	customer                       dto.Customer
+	method                         dto.PaymentMethod
+	currency                       dto.Currency
+	subscription                   dto.UserSubscription
+	userSubscriptionPaymentMethods dto.GetUserSubscriptionPaymentMethod
+	callbackData                   []enatbank.SubscriptionConfirmationResponse
 }
 
 func TestEnatbankCallback(t *testing.T) {
@@ -216,7 +216,19 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "prices",
 		PrimaryKeyName: "id",
-		Data:           s.price,
+		Data: map[string]any{
+			"id":                 s.price.ID,
+			"name":               s.price.Name,
+			"product_id":         s.price.ProductID,
+			"currency_id":        s.price.CurrencyID,
+			"description":        s.price.Description,
+			"amount":             s.price.Amount,
+			"expiration":         s.price.Expiration,
+			"status":             s.price.Status,
+			"frequency":          s.price.Frequency,
+			"frequency_interval": s.price.FrequencyInterval,
+			"recurring_cycle":    s.price.RecurringCycle,
+		},
 	})
 	if err != nil {
 		s.Instance.Logger.Error(context.Background(),
@@ -228,63 +240,21 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 	s.subscription.Customer = &s.customer
 	s.subscription.Subscription = &s.price
 	s.subscription.ID = uuid.New()
+	s.subscription.ThirdPartyID = uuid.New().String()
 
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscriptions",
 		PrimaryKeyName: "id",
 		Data: map[string]any{
-			"id":          s.subscription.ID,
-			"customer_id": s.customer.ID,
-			"price_id":    s.price.ID,
+			"id":             s.subscription.ID,
+			"customer_id":    s.customer.ID,
+			"price_id":       s.price.ID,
+			"third_party_id": s.subscription.ThirdPartyID,
 		},
 	})
 	if err != nil {
 		s.Instance.Logger.Error(context.Background(),
 			"unable to seed user subscription data", zap.Error(err))
-		return err
-	}
-
-	s.payment = dto.PaymentIntent{
-		ID:                  uuid.New(),
-		UserSubscriptionID:  s.subscription.ID,
-		PaymentType:         dto.PaymentTypeRecurring,
-		Amount:              s.price.Amount,
-		Status:              dto.PaymentStatusProcessing,
-		CurrencyID:          s.price.CurrencyID,
-		BranchID:            s.branch.ID,
-		Customer:            &s.customer,
-		BillRefNO:           uuid.NewString(),
-		ThirdPartyPaymentID: uuid.NewString(),
-		CallBackURL:         s.merchant.ReturnURL,
-		ReturnURL:           s.merchant.CallbackURL,
-		CreatedAt:           time.Now(),
-		UpdatedAt:           time.Now(),
-		Description:         "test payment intent",
-	}
-
-	//add payment intent
-	err = s.pgxSeeder.Feed(test.PgxSeederTable{
-		TableName:      "payment_intents",
-		PrimaryKeyName: "id",
-		Data: map[string]any{
-			"id":                     s.payment.ID,
-			"third_party_payment_id": s.payment.ThirdPartyPaymentID,
-			"user_subscription_id":   s.payment.UserSubscriptionID,
-			"payment_type":           s.payment.PaymentType,
-			"amount":                 s.payment.Amount,
-			"callback_url":           s.payment.CallBackURL,
-			"return_url":             s.payment.ReturnURL,
-			"branch_id":              s.payment.BranchID,
-			"description":            s.payment.Description,
-			"customer_phone":         s.payment.Customer.PhoneNumber,
-			"status":                 s.payment.Status,
-			"bill_ref_no":            s.payment.BillRefNO,
-			"currency_id":            s.payment.CurrencyID,
-		},
-	})
-	if err != nil {
-		s.Instance.Logger.Error(context.Background(),
-			"error unable to seed user payment intents", zap.Error(err))
 		return err
 	}
 	return nil
@@ -297,13 +267,23 @@ func (s *enatbankCallbackTest) theUserFillTheCallbackConfirmationData(callback *
 	}
 	err = json.Unmarshal([]byte(body), &s.callbackData)
 	if err != nil {
+		s.Instance.Logger.Error(context.Background(),
+			"unable to seed unmarshal call back data", zap.Error(err))
 		return err
 	}
+
+	id, err := uuid.Parse(s.callbackData[0].SubscriptionID)
+	if err != nil {
+		s.Instance.Logger.Error(context.Background(),
+			"unable to parse uuid from feature", zap.Error(err))
+		return err
+	}
+	s.userSubscriptionPaymentMethods.ID = id
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscription_payment_methods",
 		PrimaryKeyName: "id",
 		Data: map[string]any{
-			"id":                   s.callbackData[0].SubscriptionID,
+			"id":                   s.userSubscriptionPaymentMethods.ID,
 			"user_subscription_id": s.subscription.ID,
 			"payment_method_id":    s.method.ID,
 			"status":               dto.SubscriptionStatusProcessing,
@@ -311,7 +291,7 @@ func (s *enatbankCallbackTest) theUserFillTheCallbackConfirmationData(callback *
 	})
 	if err != nil {
 		s.Instance.Logger.Error(context.Background(),
-			"error unable to seed test product", zap.Error(err))
+			"unable to seed user subscription data", zap.Error(err))
 		return err
 	}
 	return nil
@@ -358,7 +338,7 @@ func (s *enatbankCallbackTest) thePaymentShouldBe(PaymentStatus string) error {
 			"unable to get payment intent by id", zap.Error(er))
 		return err
 	}
-	return s.apiTest.AssertEqual(payment.Status, db.PaymentStatus(PaymentStatus))
+	return s.apiTest.AssertEqual(payment.StatusCode.String, PaymentStatus)
 }
 func (s *enatbankCallbackTest) UserSubscriptionShouldBe(subscriptionStatus string) error {
 
@@ -399,7 +379,7 @@ func (s *enatbankCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the error message should be "([^"]*)"$`, s.theErrorMessageShouldBe)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Instance.Logger,
-			[]string{"user_subscription_payment_methods", "payment_intents", "user_subscriptions", "prices",
+			[]string{"payment_intents", "user_subscription_payment_methods", "user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
 			s.Instance.Logger.Warn(ctx, "error while truncating tables")

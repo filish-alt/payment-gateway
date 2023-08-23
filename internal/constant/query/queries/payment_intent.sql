@@ -5,7 +5,6 @@ INSERT INTO "payment_intents" (
   "payment_type",
   "amount",
   "status_code",
-  "status",
   "reason_failed",
   "currency_id",
   "callback_url",
@@ -17,7 +16,7 @@ INSERT INTO "payment_intents" (
   "split_bill",
   "bill_ref_no"
 ) VALUES (
-  $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16
+  $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15
 )RETURNING *;
 
 -- name: UpdatePaymentIntent :one
@@ -31,7 +30,6 @@ UPDATE "payment_intents" SET
 "return_url" = COALESCE(sqlc.narg('return_url'), return_url),
 "branch_id" = COALESCE(sqlc.narg('branch_id'), branch_id),
 "status_code" = COALESCE(sqlc.narg('status_code'), status_code),
-"status" = COALESCE(sqlc.narg('status'), status),
 "currency_id" = COALESCE(sqlc.narg('currency_id'), currency_id),
 "description" = COALESCE(sqlc.narg('description'), description),
 "extra" = COALESCE(sqlc.narg('extra'), extra),
@@ -60,13 +58,12 @@ SELECT
   "customer_id",
   "split_bill",
   "bill_ref_no",
-  "status",
   "created_at",
   "updated_at"
    FROM payment_intents 
-   where id = $1 or (user_subscription_method_id=$2 and "status" = 'PROCESSING');
+   where id = $1 or (user_subscription_method_id=$2 and "status_code" = 'PROCESSING');
 
-   -- name: GetPaymentIntentByID :one
+-- name: GetPaymentIntentByID :one
 SELECT 
 "id",
 "third_party_payment_id",
@@ -84,7 +81,6 @@ SELECT
   "customer_id",
   "split_bill",
   "bill_ref_no",
-  "status",
   "created_at",
   "updated_at"
    FROM payment_intents 

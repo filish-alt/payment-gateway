@@ -46,6 +46,55 @@ func (q *Queries) CreateUserSubscriptionMethods(ctx context.Context, arg CreateU
 	return i, err
 }
 
+const getActiveMethods = `-- name: GetActiveMethods :many
+SELECT
+id,
+user_subscription_id,
+payment_method_id,
+status,
+created_at,
+updated_at
+from "user_subscription_payment_methods"
+WHERE user_subscription_id = $1 and status ='ACTIVE'
+`
+
+type GetActiveMethodsRow struct {
+	ID                 uuid.UUID
+	UserSubscriptionID uuid.UUID
+	PaymentMethodID    uuid.UUID
+	Status             SubscriptionStatus
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+}
+
+// This query updates the status of a subscription payment method in the "user_subscription_payment_methods" table.
+func (q *Queries) GetActiveMethods(ctx context.Context, userSubscriptionID uuid.UUID) ([]GetActiveMethodsRow, error) {
+	rows, err := q.db.Query(ctx, getActiveMethods, userSubscriptionID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetActiveMethodsRow
+	for rows.Next() {
+		var i GetActiveMethodsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserSubscriptionID,
+			&i.PaymentMethodID,
+			&i.Status,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getusersubscriptionMethods = `-- name: GetusersubscriptionMethods :one
 select "id","user_subscription_id","payment_method_id","status","created_at","updated_at"
 from user_subscription_payment_methods where user_subscription_id=$1 and status=$2 and deleted_at is NULL
@@ -68,6 +117,37 @@ type GetusersubscriptionMethodsRow struct {
 func (q *Queries) GetusersubscriptionMethods(ctx context.Context, arg GetusersubscriptionMethodsParams) (GetusersubscriptionMethodsRow, error) {
 	row := q.db.QueryRow(ctx, getusersubscriptionMethods, arg.UserSubscriptionID, arg.Status)
 	var i GetusersubscriptionMethodsRow
+	err := row.Scan(
+		&i.ID,
+		&i.UserSubscriptionID,
+		&i.PaymentMethodID,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const updateActiveMethods = `-- name: UpdateActiveMethods :one
+UPDATE "user_subscription_payment_methods"
+SET "status" = 'PROCESSING_CANCEL'
+WHERE id = $1
+RETURNING "id","user_subscription_id","payment_method_id","status","created_at","updated_at"
+`
+
+type UpdateActiveMethodsRow struct {
+	ID                 uuid.UUID
+	UserSubscriptionID uuid.UUID
+	PaymentMethodID    uuid.UUID
+	Status             SubscriptionStatus
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+}
+
+// This query updates the status of a subscription payment method in the "user_subscription_payment_methods" table.
+func (q *Queries) UpdateActiveMethods(ctx context.Context, id uuid.UUID) (UpdateActiveMethodsRow, error) {
+	row := q.db.QueryRow(ctx, updateActiveMethods, id)
+	var i UpdateActiveMethodsRow
 	err := row.Scan(
 		&i.ID,
 		&i.UserSubscriptionID,

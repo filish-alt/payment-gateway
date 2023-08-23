@@ -5,6 +5,7 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"paymentgateway/platform/utils"
 	"time"
 
 	"github.com/google/uuid"
@@ -42,8 +43,49 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		return nil, err
 	}
 
-	//TODO: get user subscription methods
-	subscription, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, subscriptionID)
+	//get user subscription payment methods
+	subscription, err := s.userSubscriptionPersistance.GetUserSubscriptionsByMethodID(ctx, subscriptionID)
+	if err != nil {
+		err = errors.ErrBadRequest.Wrap(err, "unable to get user subscription")
+		s.logger.Error(ctx, "unable to get user subscription", zap.Error(err))
+		return nil, err
+	}
+
+	nextPaymentExpected, err := CalculatePaymentDate(subscription.UserSubscription.Subscription.Frequency,
+		int(subscription.UserSubscription.Subscription.FrequencyInterval),
+		subscription.UserSubscription.NextPaymentExpected,
+	)
+	if err != nil {
+		s.logger.Error(ctx, "unable to get user subscription", zap.Error(err))
+		return nil, err
+	}
+
+	//check if there is active payment method
+	activeMethods, err := s.userSubscriptionPersistance.GetActiveUserSubscriptionMethods(ctx, subscription.UserSubscription.ID)
+	if err != nil {
+		err = errors.ErrBadRequest.Wrap(err, "unable to get active user subscription methods")
+		s.logger.Error(ctx, "unable to get active user subscription methods", zap.Error(err))
+		return nil, err
+	}
+
+	for _, v := range activeMethods {
+		//check if there is active payment method
+		_, err := s.userSubscriptionPersistance.UpdateActiveMethod(ctx, v.ID)
+		if err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to update active user subscription methods")
+			s.logger.Error(ctx, "unable to update active user subscription methods", zap.Error(err))
+			return nil, err
+		}
+
+	}
+	// TODO: Call cancel subscription to banks
+
+	// update subscription method
+	updatedMethod, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+		dto.UpdateUserSubscriptionMethodsParams{
+			ID:     subscriptionID,
+			Status: dto.SubscriptionStatusActive,
+		})
 
 	if err != nil {
 		err = errors.ErrBadRequest.Wrap(err, "unable to get user subscription")
@@ -51,24 +93,15 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		return nil, err
 	}
 
-	nextPaymentExpected, err := CalculatePaymentDate(subscription.Subscription.Frequency,
-		int(subscription.Subscription.FrequencyInterval),
-		subscription.NextPaymentExpected,
-	)
-	if err != nil {
-		s.logger.Error(ctx, "unable to get user subscription", zap.Error(err))
-		return nil, err
-	}
-
 	// update subscription
 	updatedUserSubscription, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-		ID:                  subscriptionID,
+		ID:                  updatedMethod.UserSubscriptionID,
 		Status:              dto.SubscriptionStatusActive,
-		TotalCyclesPaid:     subscription.TotalCyclesPaid + 1,
+		TotalCyclesPaid:     subscription.UserSubscription.TotalCyclesPaid + 1,
 		NextPaymentExpected: nextPaymentExpected,
 		LastPaid:            time.Now(),
 		CurrentPeriodStart:  time.Now(),
-		CurrentPeriodEnd:    subscription.NextPaymentExpected,
+		CurrentPeriodEnd:    subscription.UserSubscription.NextPaymentExpected,
 	})
 
 	if err != nil {
@@ -78,27 +111,28 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	}
 
 	var branchID uuid.UUID
-	if subscription.Subscription.Branch.ID != uuid.Nil {
-		branchID = subscription.Subscription.Branch.ID
+	if subscription.UserSubscription.Subscription.Branch.ID != uuid.Nil {
+		branchID = subscription.UserSubscription.Subscription.Branch.ID
 	}
 	// this payment is the first payment then get the payment intent
-	newPaymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.PaymentIntent{
-		ID:                  paymentID,
-		Status:              dto.PaymentStatusSucceeded,
-		ThirdPartyPaymentID: uuid.NewString(),
-		UserSubscriptionID:  updatedUserSubscription.ID,
-		PaymentType:         dto.PaymentTypeRecurring,
-		Amount:              subscription.Subscription.Amount,
-		CurrencyID:          subscription.Subscription.CurrencyID,
-		CallBackURL:         "enatbank call back url",
-		ReturnURL:           "checkout page",
-		RecurringCycle:      int(subscription.Subscription.RecurringCycle),
-		BranchID:            branchID,
-		Description:         subscription.Subscription.Description,
-		Extra:               "checkout subscription with enat bank",
-		Customer:            subscription.Customer,
-		BillRefNO:           uuid.NewString(),
-		SplitBill:           dto.StatusBoolNO,
+	newPaymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		ID:                       paymentID,
+		StatusCode:               string(dto.PaymentStatusSUCCEEDED),
+		ThirdPartyPaymentID:      updatedUserSubscription.ThirdPartyID,
+		UserSubscriptionMethodID: updatedMethod.ID,
+		PaymentType:              string(dto.PaymentTypeRecurring),
+		Amount:                   subscription.UserSubscription.Subscription.Amount,
+		CurrencyID:               subscription.UserSubscription.Subscription.CurrencyID,
+		CallBackURL:              subscription.UserSubscription.Subscription.Merchant.CallbackURL,
+		RecurringCycle:           int(subscription.UserSubscription.Subscription.RecurringCycle),
+		BranchID:                 branchID,
+		Description:              subscription.UserSubscription.Subscription.Description,
+		Extra: map[string]interface{}{
+			"Extra": "checkout subscription with enat bank",
+		},
+		CustomerID: subscription.UserSubscription.Customer.ID,
+		BillRefNO:  utils.GenerateCustomRandomString("abcdefghijk", 8),
+		SplitBill:  dto.StatusBoolNO,
 	})
 	if err != nil {
 		err = errors.ErrBadRequest.Wrap(err, "unable to create payment intent for user subscription")

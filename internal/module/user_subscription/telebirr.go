@@ -68,7 +68,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		return err
 	}
 
-	getprice, err := s.pricePersistance.GetPriceByID(ctx, userSub.Subscription.ID)
+	getprice, err := s.pricePersistance.GetPriceByID(ctx, userSub.UserSubscription.Subscription.ID)
 	if err != nil {
 		return err
 	}
@@ -100,7 +100,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 	}
 	//Create payment intent with pending status
 	paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		ThirdPartyPaymentID:      userSub.ThirdPartyID,
+		ThirdPartyPaymentID:      userSub.UserSubscription.ThirdPartyID,
 		UserSubscriptionMethodID: mandate.PaymentMethodID,
 		PaymentType:              "recurring",
 		Amount:                   getprice.Amount,
@@ -110,7 +110,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		RecurringCycle:           6,
 		BranchID:                 getprice.Branch.ID,
 		BillRefNO:                ref,
-		CustomerID:               userSub.Customer.ID,
+		CustomerID:               userSub.UserSubscription.Customer.ID,
 		SplitBill:                dto.StatusBoolNO,
 	})
 	if err != nil {
@@ -175,7 +175,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		}
 		if _, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 			dto.UpdateUserSubscriptionMethodsParams{
-				ID:     paymentIntent.UserSubscriptionID,
+				ID:     paymentIntent.UserSubscriptionMethodID,
 				Status: dto.SubscriptionStatusFAILED,
 			}); err != nil {
 			return err
@@ -199,7 +199,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	// Update user SubscriptionMethod to Active After first payment
 	subscriptionMethod, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 		dto.UpdateUserSubscriptionMethodsParams{
-			ID:     paymentIntent.UserSubscriptionID,
+			ID:     paymentIntent.UserSubscriptionMethodID,
 			Status: dto.SubscriptionStatusActive,
 		})
 	if err != nil {
