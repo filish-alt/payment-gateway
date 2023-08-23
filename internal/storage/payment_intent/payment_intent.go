@@ -151,10 +151,11 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 func (p *paymentIntentPersistance) GetPaymentIntentByID(ctx context.Context,
 	id uuid.UUID, subscriptionID uuid.UUID) (*dto.PaymentIntent, error) {
 
-	paymentIntent, err := p.persistenceQueries.GetPaymentIntentByConversationID(ctx, db.GetPaymentIntentByConversationIDParams{
-		ID:                       id,
-		UserSubscriptionMethodID: sql.UUIDOrNull(subscriptionID),
-	})
+	paymentIntent, err := p.persistenceQueries.GetPaymentIntentByConversationID(ctx,
+		db.GetPaymentIntentByConversationIDParams{
+			ID:                       id,
+			UserSubscriptionMethodID: sql.UUIDOrNull(subscriptionID),
+		})
 	if err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update payment intent")
 		p.logger.Named("Update Payment Intent Storage").Error(ctx,

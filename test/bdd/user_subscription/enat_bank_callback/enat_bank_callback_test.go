@@ -312,10 +312,7 @@ func (s *enatbankCallbackTest) theBankSendCallbackForProcessingPayment() error {
 }
 
 func (s *enatbankCallbackTest) theCallbackShouldSuccessful() error {
-	if err := s.apiTest.AssertStatusCode(http.StatusOK); err != nil {
-		return err
-	}
-	return nil
+	return s.apiTest.AssertStatusCode(http.StatusOK)
 }
 func (s *enatbankCallbackTest) thePaymentShouldBe(PaymentStatus string) error {
 
@@ -354,10 +351,7 @@ func (s *enatbankCallbackTest) UserSubscriptionShouldBe(subscriptionStatus strin
 
 }
 func (s *enatbankCallbackTest) theCallbackShouldFailed() error {
-	if err := s.apiTest.AssertStatusCode(http.StatusBadRequest); err != nil {
-		return err
-	}
-	return nil
+	return s.apiTest.AssertStatusCode(http.StatusBadRequest)
 }
 
 func (s *enatbankCallbackTest) theErrorMessageShouldBe(errMsg string) error {

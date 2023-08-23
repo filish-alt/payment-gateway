@@ -12,17 +12,17 @@ import (
 	"go.uber.org/zap"
 )
 
-func (u *userSubscriptionPersistance) CreateUserSubscriptionPaymentMethod(ctx context.Context,
+func (s *userSubscriptionPersistance) CreateUserSubscriptionPaymentMethod(ctx context.Context,
 	req dto.CreateUserSubscriptionMethodsParams) (
 	*dto.UserSubscriptionPaymentMethod, error) {
-	userPaymentMethod, err := u.persistenceQueries.CreateUserSubscriptionMethods(ctx,
+	userPaymentMethod, err := s.persistenceQueries.CreateUserSubscriptionMethods(ctx,
 		db.CreateUserSubscriptionMethodsParams{
 			UserSubscriptionID: req.UserSubscriptionID,
 			PaymentMethodID:    req.PaymentMethodID,
 		})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create user mandate")
-		u.logger.Error(ctx,
+		s.logger.Error(ctx,
 			"unable to create user mandate", zap.Error(err))
 		return nil, err
 	}
@@ -36,10 +36,10 @@ func (u *userSubscriptionPersistance) CreateUserSubscriptionPaymentMethod(ctx co
 		UpdatedAt:          userPaymentMethod.UpdatedAt,
 	}, nil
 }
-func (u *userSubscriptionPersistance) UpdateUserSubscriptionPaymentMethod(ctx context.Context,
+func (s *userSubscriptionPersistance) UpdateUserSubscriptionPaymentMethod(ctx context.Context,
 	req dto.UpdateUserSubscriptionMethodsParams) (
 	*dto.UserSubscriptionPaymentMethod, error) {
-	userPaymentMethod, err := u.persistenceQueries.UpdateUserSubscriptionMethods(ctx,
+	userPaymentMethod, err := s.persistenceQueries.UpdateUserSubscriptionMethods(ctx,
 		db.UpdateUserSubscriptionMethodsParams{
 			Status: db.SubscriptionStatus(req.Status),
 			ID:     req.ID,
@@ -47,7 +47,7 @@ func (u *userSubscriptionPersistance) UpdateUserSubscriptionPaymentMethod(ctx co
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "user subscription method is not found")
-			u.logger.Warn(ctx,
+			s.logger.Warn(ctx,
 				"user subscription method is not found",
 				zap.Error(err),
 				zap.Any("user_subscription_method_id", req.ID),
@@ -55,7 +55,7 @@ func (u *userSubscriptionPersistance) UpdateUserSubscriptionPaymentMethod(ctx co
 			return nil, err
 		}
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to create user mandate")
-		u.logger.Error(ctx,
+		s.logger.Error(ctx,
 			"unable to create user mandate", zap.Error(err))
 		return nil, err
 	}
@@ -69,17 +69,17 @@ func (u *userSubscriptionPersistance) UpdateUserSubscriptionPaymentMethod(ctx co
 		UpdatedAt:          userPaymentMethod.UpdatedAt,
 	}, nil
 }
-func (u *userSubscriptionPersistance) GetUserSubscriptionMethodByUserSubIDandStatus(ctx context.Context,
+func (s *userSubscriptionPersistance) GetUserSubscriptionMethodByUserSubIDandStatus(ctx context.Context,
 	req dto.GetusersubscriptionMethodsParams) (
 	*dto.UserSubscriptionPaymentMethod, error) {
-	usermethod, err := u.persistenceQueries.GetusersubscriptionMethods(ctx, db.GetusersubscriptionMethodsParams{
+	usermethod, err := s.persistenceQueries.GetusersubscriptionMethods(ctx, db.GetusersubscriptionMethodsParams{
 		UserSubscriptionID: req.UserSubscriptionID,
 		Status:             db.SubscriptionStatus(req.Status),
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "user subscription method is not found")
-			u.logger.Warn(ctx,
+			s.logger.Warn(ctx,
 				"user subscription method is not found",
 				zap.Error(err),
 				zap.Any("user_subscription_id", req.UserSubscriptionID),
@@ -87,7 +87,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionMethodByUserSubIDandSta
 			return nil, err
 		}
 		err = errors.ErrUnableToGet.Wrap(err, "Unable to get usersubscription methods")
-		u.logger.Error(ctx, "Unable to get usersubscription methods", zap.Any("userSubscriptionID",
+		s.logger.Error(ctx, "Unable to get usersubscription methods", zap.Any("userSubscriptionID",
 			req.UserSubscriptionID), zap.Any("status", req.Status), zap.Error(err))
 	}
 	return &dto.UserSubscriptionPaymentMethod{
@@ -102,14 +102,14 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionMethodByUserSubIDandSta
 func (s *userSubscriptionPersistance) UpdateActiveMethod(ctx context.Context,
 	subscriptionID uuid.UUID) (*dto.UserSubscriptionPaymentMethod, error) {
 	method, err := s.persistenceQueries.UpdateActiveMethods(ctx, uuid.UUID(subscriptionID))
+	if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+		err := errors.ErrNoRecordFound.Wrap(err, "user subscription is not found")
+		s.logger.Warn(ctx,
+			"user subscription is not found",
+			zap.Error(err))
+		return nil, err
+	}
 	if err != nil {
-		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "user subscription is not found")
-			s.logger.Warn(ctx,
-				"user subscription is not found",
-				zap.Error(err))
-			return nil, err
-		}
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get active user subscription payment methods")
 		s.logger.Error(ctx,
 			"unable to update payment methods", zap.Error(err))

@@ -61,7 +61,8 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	}
 
 	//check if there is active payment method
-	activeMethods, err := s.userSubscriptionPersistance.GetActiveUserSubscriptionMethods(ctx, subscription.UserSubscription.ID)
+	activeMethods, err := s.userSubscriptionPersistance.GetActiveUserSubscriptionMethods(ctx,
+		subscription.UserSubscription.ID)
 	if err != nil {
 		err = errors.ErrBadRequest.Wrap(err, "unable to get active user subscription methods")
 		s.logger.Error(ctx, "unable to get active user subscription methods", zap.Error(err))
@@ -146,7 +147,8 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 
 }
 
-func CalculatePaymentDate(frequency dto.Frequency, FrequencyInterval int, currentExpectedTime time.Time) (time.Time, error) {
+func CalculatePaymentDate(frequency dto.Frequency,
+	FrequencyInterval int, currentExpectedTime time.Time) (time.Time, error) {
 
 	switch frequency {
 	case dto.FrequencyDaily:

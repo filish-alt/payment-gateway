@@ -26,7 +26,8 @@ type UserSubscription interface {
 	CreateUserMandate(ctx context.Context, paymentMethodID uuid.UUID) (*dto.Mandate, error)
 	GetUserMandateByID(ctx context.Context, mandateID uuid.UUID) (*dto.Mandate, error)
 	UpdateActiveMethod(ctx context.Context, subscriptionID uuid.UUID) (*dto.UserSubscriptionPaymentMethod, error)
-	GetActiveUserSubscriptionMethods(ctx context.Context, subscriptionID uuid.UUID) ([]dto.UserSubscriptionPaymentMethod, error)
+	GetActiveUserSubscriptionMethods(ctx context.Context,
+		subscriptionID uuid.UUID) ([]dto.UserSubscriptionPaymentMethod, error)
 }
 
 type Price interface {
