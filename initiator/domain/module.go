@@ -30,6 +30,7 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			persistence.paymentMethod,
 			platform.Telebirr,
 			persistence.PaymentIntent,
+			platform.Enatbank,
 			log.Named("user-subscription-module"),
 		),
 		priceConfig: price.InitPrice(persistence.price, persistence.currency,

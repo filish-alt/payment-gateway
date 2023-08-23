@@ -78,3 +78,34 @@ type SubscriptionConfirmationResponse struct {
 type EBSubscriptionConfirmationForSystem struct {
 	AcknowledgementID uuid.UUID `json:"acknowledgement_id"`
 }
+type SubscriptionStopRequest struct {
+	MerchantCode      string    `json:"merchant_code"`
+	PhoneNumber       string    `json:"phone_number"`
+	SubscriptionID    string    `json:"subscription_id"`
+	ConversationID    string    `json:"conversation_id"`
+	TerminationRemark string    `json:"termination_remark"`
+	TerminationDate   time.Time `json:"termination_date"`
+}
+
+func (c *SubscriptionStopRequest) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.MerchantCode, validation.Required.Error("merchantCode is required")),
+		validation.Field(&c.ConversationID, validation.Required.Error("ConversationID is required")),
+		validation.Field(&c.TerminationRemark, validation.Required.Error("TerminationRemark is required")),
+		validation.Field(&c.TerminationDate, validation.Required.Error("TerminationDate is required")),
+		validation.Field(&c.PhoneNumber, validation.Required.Error("phoneNumber is required"),
+			validation.By(ValidatePhoneNumber)),
+		validation.Field(&c.SubscriptionID, validation.Required.Error("SubscriptionID is Required")),
+	)
+}
+
+type SubscriptionStopResponse struct {
+	SubscriptionID    string `json:"subscription_id"`
+	TerminationMethod string `json:"termination_method"`
+	ErrorCode         int    `json:"error_code"`
+	ErrorDesc         string `json:"error_desc"`
+}
+
+type EnatBankSubscriptionConfirmationForSystem struct {
+	AcknowledgementID uuid.UUID `json:"acknowledgement_id"`
+}

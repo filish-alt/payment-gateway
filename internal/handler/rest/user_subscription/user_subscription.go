@@ -91,3 +91,13 @@ func (s *userSubscription) GetUserSubscription(c *gin.Context) {
 	}
 	response.SendSuccessResponse(c, http.StatusOK, userSubscription, nil)
 }
+func (s *userSubscription) CancelUserSubscriptionByUser(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
+	defer cancel()
+	userSubscriptiondetail, err := s.module.CancelUserSubscriptionByThirdPartyID(ctx, c.Param("user_subscription_method"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusOK, userSubscriptiondetail, nil)
+}

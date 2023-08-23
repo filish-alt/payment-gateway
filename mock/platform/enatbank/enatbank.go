@@ -42,3 +42,27 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 		ErrorDescription: "Successfully created a new Enat BankSubscription",
 	}, nil
 }
+func (e *enatBank) CancelSubscriptionEnatBank(ctx context.Context, stopRequest enatbank.SubscriptionStopRequest) (
+	*enatbank.SubscriptionStopResponse, error) {
+	// validate input data
+	stopRequest.MerchantCode = e.paymentConfig.MerchantCode
+	if err := stopRequest.Validate(); err != nil {
+		err := errors.ErrEnatBankInvalidRequest.Wrap(err,
+			"All fields are required to Cancel Subscription in Enat Bank")
+		e.log.Error(ctx, "All fields are required to Cancel Subscription in Enat Bank", zap.Error(err))
+		return nil, err
+	}
+	resp := &enatbank.SubscriptionStopResponse{
+		ErrorCode:         0,
+		ErrorDesc:         "Stop Subscription Success",
+		SubscriptionID:    stopRequest.SubscriptionID,
+		TerminationMethod: "stop",
+	}
+	if resp.ErrorCode != 0 {
+		err := errors.ErrEnatBankConn.New(resp.ErrorDesc)
+		e.log.Error(ctx, resp.ErrorDesc, zap.Error(err))
+		return nil, err
+	}
+
+	return resp, nil
+}

@@ -14,6 +14,7 @@ type userSubscription struct {
 	customerPersistance         storage.Customer
 	paymentMethodPersistance    storage.PaymentMethod
 	telebirrPlatform            platform.Telebirr
+	enatBankPlatform            platform.EnatBank
 	paymentIntent               storage.PaymentIntent
 	logger                      logit.Logger
 }
@@ -25,6 +26,7 @@ func InitUserSubscription(
 	paymentMethodPersistance storage.PaymentMethod,
 	telebirrPlatform platform.Telebirr,
 	paymentIntent storage.PaymentIntent,
+	enatBankPlatform platform.EnatBank,
 	logger logit.Logger) module.UserSubscription {
 	return &userSubscription{
 		userSubscriptionPersistance: userSubscriptionPersistance,
@@ -33,6 +35,7 @@ func InitUserSubscription(
 		paymentMethodPersistance:    paymentMethodPersistance,
 		telebirrPlatform:            telebirrPlatform,
 		paymentIntent:               paymentIntent,
+		enatBankPlatform:            enatBankPlatform,
 		logger:                      logger,
 	}
 }

@@ -204,7 +204,54 @@ func (s *userSubscription) telebirrCheckout(
 
 	return cm.Body, nil
 }
-
+func (s *userSubscription) CancelUserSubscriptionByThirdPartyID(ctx context.Context, thirdPartyID string) (
+	interface{}, error) {
+	userSubscriptionDetail, err := s.userSubscriptionPersistance.GetUserSubscriptionDetailsByThirdPartyID(ctx,
+		thirdPartyID)
+	if err != nil {
+		return nil, err
+	}
+	// receive termination remark from user
+	if userSubscriptionDetail.PaymentMethod.Name == "TELEBIRR" {
+		_, err := s.telebirrPlatform.CancelDDMSubscription(ctx, telebirr.CancelDDMRequest{
+			ID:            userSubscriptionDetail.UserPaymentMethod.ID,
+			ReceiverParty: userSubscriptionDetail.Customer.PhoneNumber,
+			MandateID:     userSubscriptionDetail.UserMandate.ID.String(),
+		})
+		if err != nil {
+			return nil, err
+		}
+	} else if userSubscriptionDetail.PaymentMethod.Name == "ENAT BANK" {
+		_, err = s.enatBankPlatform.CancelSubscriptionEnatBank(ctx, enatbank.SubscriptionStopRequest{
+			PhoneNumber:       userSubscriptionDetail.Customer.PhoneNumber,
+			SubscriptionID:    userSubscriptionDetail.UserPaymentMethod.ID.String(),
+			ConversationID:    userSubscriptionDetail.UserPaymentMethod.ID.String(),
+			TerminationRemark: userSubscriptionDetail.Remark,
+			TerminationDate:   time.Now(),
+		})
+		if err != nil {
+			return nil, err
+		}
+	}
+	_, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+		dto.UpdateUserSubscriptionMethodsParams{
+			ID:     userSubscriptionDetail.UserPaymentMethod.ID,
+			Status: dto.SubscriptionStatusCanceled,
+		})
+	if err != nil {
+		return nil, err
+	}
+	_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx,
+		dto.UserSubscription{
+			ID:          userSubscriptionDetail.ID,
+			Status:      dto.SubscriptionStatusCanceled,
+			CancelledAt: time.Now(),
+		})
+	if err != nil {
+		return nil, err
+	}
+	return &dto.UserSubscription{}, nil
+}
 func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscription, error) {
 	userSubsID, err := uuid.Parse(id)
 	if err != nil {

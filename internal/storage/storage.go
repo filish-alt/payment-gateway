@@ -23,6 +23,8 @@ type UserSubscription interface {
 	UpdateUserMandateStatus(ctx context.Context, req dto.UpdateUserMandateStatusParams) (*dto.Mandate, error)
 	CreateUserMandate(ctx context.Context, paymentMethodID uuid.UUID) (*dto.Mandate, error)
 	GetUserMandateByID(ctx context.Context, mandateID uuid.UUID) (*dto.Mandate, error)
+	GetUserSubscriptionDetailsByThirdPartyID(ctx context.Context, thirdpartyID string) (
+		*dto.UserSubscriptionDetail, error)
 }
 
 type Price interface {
