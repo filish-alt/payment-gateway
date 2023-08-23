@@ -44,6 +44,42 @@ func (q *Queries) CreateUserMandate(ctx context.Context, paymentMethodID uuid.UU
 	return i, err
 }
 
+const getUSerMandateBySubscriptionPaymentMethodID = `-- name: GetUSerMandateBySubscriptionPaymentMethodID :one
+select 
+    um.id,
+    um.payment_method_id,
+    um.payer_ref_id,
+    um.status,
+    um.created_at,
+    um.updated_at
+from user_mandate um 
+join user_subscription_payment_methods uspm on um.payment_method_id=uspm.id 
+where uspm.id=$1 AND um.deleted_at is NULL
+`
+
+type GetUSerMandateBySubscriptionPaymentMethodIDRow struct {
+	ID              uuid.UUID
+	PaymentMethodID uuid.UUID
+	PayerRefID      uuid.UUID
+	Status          SubscriptionStatus
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+
+func (q *Queries) GetUSerMandateBySubscriptionPaymentMethodID(ctx context.Context, id uuid.UUID) (GetUSerMandateBySubscriptionPaymentMethodIDRow, error) {
+	row := q.db.QueryRow(ctx, getUSerMandateBySubscriptionPaymentMethodID, id)
+	var i GetUSerMandateBySubscriptionPaymentMethodIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.PaymentMethodID,
+		&i.PayerRefID,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getuserMandateByID = `-- name: GetuserMandateByID :one
 select "id","payment_method_id","payer_ref_id","status","created_at","updated_at"
 from "user_mandate" where "id" = $1 and deleted_at is NULL

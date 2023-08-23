@@ -355,7 +355,16 @@ func (t *TelebirrSubscription) theUserSubscriptionAndSubscriptionMethodStatusSho
 	return nil
 }
 func (t *TelebirrSubscription) userNeedsToCancelHisSubscription() error {
-	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/telebirrddm/%v/cancel", t.userSubscription.ThirdPartyID)
+	req := dto.GetUserSubscriptionsByID{
+		Remark:      "Cancel my subscription for telebirr",
+		PaymentType: string(dto.PaymentTypeThirdPartyID),
+	}
+	body, err := json.Marshal(req)
+	if err != nil {
+		return err
+	}
+	t.apiTest.Body = string(body)
+	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/%v/cancel", t.userSubscription.ThirdPartyID)
 	t.apiTest.Method = http.MethodPatch
 	t.apiTest.SetHeader("Content-Type", "application/json")
 
@@ -365,16 +374,7 @@ func (t *TelebirrSubscription) userNeedsToCancelHisSubscription() error {
 }
 func (t *TelebirrSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^a company has the following subscription plans:$`, t.aCompanyHasTheFollowingSubscriptionPlans)
-	ctx.Step(`^actx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
-		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
-			[]string{"user_mandate", "payment_intents", "user_subscription_payment_methods", "user_subscriptions", "prices",
-				"currencies", "products", "branches", "customers", "merchants"})
-		if err != nil {
-			t.Instance.Logger.Warn(ctx, "error while truncating tables")
-			return ctx, err
-		}
-		return ctx, nil
-	}) user subscribes with third-party_id of "([^"]*)"$`, t.aUserSubscribesWithThirdpartyidOf)
+	ctx.Step(`^a user subscribes with third-party_id of "([^"]*)"$`, t.aUserSubscribesWithThirdpartyidOf)
 	ctx.Step(`^the System should send cancel request to Telebirror server$`,
 		t.theSystemShouldSendCancelRequestToTelebirrorServer)
 	ctx.Step(`^user needs to cancel his subscription$`, t.userNeedsToCancelHisSubscription)

@@ -204,19 +204,37 @@ func (s *userSubscription) telebirrCheckout(
 
 	return cm.Body, nil
 }
-func (s *userSubscription) CancelUserSubscriptionByThirdPartyID(ctx context.Context, thirdPartyID string) (
+func (s *userSubscription) CancelUserSubscriptionByThirdPartyID(ctx context.Context,
+	req dto.GetUserSubscriptionsByID, id string) (
 	interface{}, error) {
+	var err error
+	param := dto.GetUserSubscriptionsByThirdPartyIDParams{}
+	if req.PaymentType == string(dto.PaymentTypeSubscriptionID) {
+		param.ID, err = uuid.Parse(id)
+		if err != nil {
+			err = errors.ErrParsingError.Wrap(err, "invalid user subscription_id")
+			s.logger.Error(ctx, "invalid user subscription_id", zap.Error(err))
+			return nil, err
+		}
+	} else {
+		param.ThirdPartyID = id
+	}
 	userSubscriptionDetail, err := s.userSubscriptionPersistance.GetUserSubscriptionDetailsByThirdPartyID(ctx,
-		thirdPartyID)
+		param)
 	if err != nil {
 		return nil, err
 	}
 	// receive termination remark from user
 	if userSubscriptionDetail.PaymentMethod.Name == "TELEBIRR" {
-		_, err := s.telebirrPlatform.CancelDDMSubscription(ctx, telebirr.CancelDDMRequest{
+		userMandate, err := s.userSubscriptionPersistance.GetUserMandateBySubscriptionPaymnetMethodID(ctx,
+			userSubscriptionDetail.UserPaymentMethod.ID)
+		if err != nil {
+			return nil, err
+		}
+		_, err = s.telebirrPlatform.CancelDDMSubscription(ctx, telebirr.CancelDDMRequest{
 			ID:            userSubscriptionDetail.UserPaymentMethod.ID,
 			ReceiverParty: userSubscriptionDetail.Customer.PhoneNumber,
-			MandateID:     userSubscriptionDetail.UserMandate.ID.String(),
+			MandateID:     userMandate.ID.String(),
 		})
 		if err != nil {
 			return nil, err

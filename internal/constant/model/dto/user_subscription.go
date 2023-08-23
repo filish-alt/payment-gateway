@@ -11,6 +11,7 @@ import (
 
 // SubscriptionStatus represents the status of a user subscription.
 type SubscriptionStatus string
+type PaymentType string
 
 const (
 	// SubscriptionStatusActive represents an active user subscription.
@@ -23,6 +24,8 @@ const (
 	// SubscriptionStatusExpired represents an expired user subscription.
 	SubscriptionStatusExpired SubscriptionStatus = "EXPIRED"
 	SubscriptionStatusFAILED  SubscriptionStatus = "FAILED"
+	PaymentTypeSubscriptionID PaymentType        = "subscription_id"
+	PaymentTypeThirdPartyID   PaymentType        = "third_party_id"
 )
 
 type UserSubscription struct {
@@ -47,28 +50,28 @@ type UserSubscription struct {
 	UpdatedAt                time.Time          `json:"updated_at"`
 }
 type UserSubscriptionDetail struct {
-	ID                       uuid.UUID                     `json:"id,omitempty"`
-	Customer                 Customer                      `json:"customer"`
-	PaymentMethod            PaymentMethod                 `json:"payment_method,omitempty"`
-	UserMandate              Mandate                       `json:"user_mandate,omitempty"`
-	UserPaymentMethod        UserSubscriptionPaymentMethod `json:"user_payment_method,omitempty"`
-	ThirdPartyID             string                        `json:"third_party_id,omitempty"`
-	Status                   SubscriptionStatus            `json:"status"`
-	LastPaid                 time.Time                     `json:"last_paid"`
-	NextPaymentExpected      time.Time                     `json:"next_payment_expected"`
-	TotalCyclesPaid          int64                         `json:"total_cycles_paid"`
-	Remark                   string                        `json:"remark"`
-	ProcessorInitiated       StatusBool                    `json:"processor_initiated"`
-	TrialStart               time.Time                     `json:"trial_start"`
-	TrialEnd                 time.Time                     `json:"trial_end"`
-	CurrentPeriodStart       time.Time                     `json:"current_period_start"`
-	CurrentPeriodEnd         time.Time                     `json:"current_period_end"`
-	CancelledAt              time.Time                     `json:"cancelled_at"`
-	CancelAtPeriodEnd        StatusBool                    `json:"cancel_at_period_end"`
-	RequirePaymentInitiation StatusBool                    `json:"require_payment_initiation"`
-	CreatedAt                time.Time                     `json:"created_at"`
-	UpdatedAt                time.Time                     `json:"updated_at"`
+	PaymentMethod     PaymentMethod                 `json:"payment_method,omitempty"`
+	UserPaymentMethod UserSubscriptionPaymentMethod `json:"user_payment_method,omitempty"`
+	UserSubscription
 }
+type GetUserSubscriptionsByID struct {
+	Remark      string `json:"remark"`
+	PaymentType string `json:"payment_type"`
+}
+type GetUserSubscriptionsByThirdPartyIDParams struct {
+	ThirdPartyID string
+	ID           uuid.UUID
+}
+
+func (c GetUserSubscriptionsByID) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.Remark, validation.Required.Error("ID is required")),
+		validation.Field(&c.PaymentType, validation.Required.Error("PaymentType is required"),
+			validation.In(PaymentTypeSubscriptionID, PaymentTypeThirdPartyID).Error(
+				"PaymentType sholud be either third_party_id or subscription_id")),
+	)
+}
+
 type CreateUserSubscription struct {
 	Customer
 	PriceID      uuid.UUID `json:"price_id,omitempty"`

@@ -251,21 +251,22 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionsByMethodID(ctx context
 	}, nil
 }
 func (s *userSubscriptionPersistance) GetUserSubscriptionDetailsByThirdPartyID(ctx context.Context,
-	thirdpartyID string) (*dto.UserSubscriptionDetail, error) {
-	subscriptionDetail, err := s.persistenceQueries.GetUserSubscriptionsByThirdPartyID(ctx, thirdpartyID)
+	param dto.GetUserSubscriptionsByThirdPartyIDParams) (*dto.UserSubscriptionDetail, error) {
+	subscriptionDetail, err := s.persistenceQueries.GetUserSubscriptionsByThirdPartyID(ctx,
+		db.GetUserSubscriptionsByThirdPartyIDParams(param))
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "user subscription method is not found")
 			s.logger.Warn(ctx,
 				"subscription is not found with this id",
 				zap.Error(err),
-				zap.Any("third_party_id", thirdpartyID),
+				zap.Any("get-subscription", param),
 			)
 			return nil, err
 		}
 		err = errors.ErrUnableToGet.Wrap(err, "Unable to get usersubscription Details")
-		s.logger.Error(ctx, "Unable to get usersubscription Details", zap.Any("third_party_id",
-			thirdpartyID), zap.Error(err))
+		s.logger.Error(ctx, "Unable to get usersubscription Details", zap.Any("get-subscription",
+			param), zap.Error(err))
 	}
 	//bind Customer data to dto
 	customer := dto.Customer{}
@@ -287,16 +288,6 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionDetailsByThirdPartyID(c
 			"unable to bind userPaymentMethod json to userPaymentMethod dto", zap.Error(err))
 		return nil, err
 	}
-	//bind User Mandate data to dto
-	userMandate := dto.Mandate{}
-	err = json.Unmarshal(subscriptionDetail.Usermandate.Bytes, &userMandate)
-	if err != nil {
-		err = errors.ErrUnableToGet.Wrap(err,
-			"unable to bind userMandate json to userMandate dto")
-		s.logger.Error(ctx,
-			"unable to bind userMandate json to userMandate dto", zap.Error(err))
-		return nil, err
-	}
 	//bind paymentMethod data to dto
 	paymentMethod := dto.PaymentMethod{}
 	err = json.Unmarshal(subscriptionDetail.Paymentmethod.Bytes, &paymentMethod)
@@ -309,16 +300,34 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionDetailsByThirdPartyID(c
 	}
 
 	return &dto.UserSubscriptionDetail{
-		ID: subscriptionDetail.ID,
-		Customer: dto.Customer{
-			ID:          customer.ID,
-			FullName:    customer.FullName,
-			PhoneNumber: customer.PhoneNumber,
-			Email:       customer.Email,
-			MerchantID:  customer.MerchantID,
-			Status:      dto.Status(customer.Status),
-			CreatedAt:   customer.CreatedAt,
-			UpdatedAt:   customer.UpdatedAt,
+		UserSubscription: dto.UserSubscription{
+			ID: subscriptionDetail.SubscriptionID,
+			Customer: &dto.Customer{
+				ID:          customer.ID,
+				FullName:    customer.FullName,
+				PhoneNumber: customer.PhoneNumber,
+				Email:       customer.Email,
+				MerchantID:  customer.MerchantID,
+				Status:      dto.Status(customer.Status),
+				CreatedAt:   customer.CreatedAt,
+				UpdatedAt:   customer.UpdatedAt,
+			},
+			Status:                   dto.SubscriptionStatus(subscriptionDetail.Status),
+			LastPaid:                 subscriptionDetail.LastPaid.Time,
+			NextPaymentExpected:      subscriptionDetail.NextPaymentExpected.Time,
+			TotalCyclesPaid:          subscriptionDetail.TotalCyclesPaid.Int64,
+			Remark:                   subscriptionDetail.Remark.String,
+			ProcessorInitiated:       dto.StatusBool(subscriptionDetail.ProcessorInitiated.StatusBool),
+			TrialStart:               subscriptionDetail.TrialStart.Time,
+			TrialEnd:                 subscriptionDetail.TrialEnd.Time,
+			CurrentPeriodStart:       subscriptionDetail.CurrentPeriodStart.Time,
+			CurrentPeriodEnd:         subscriptionDetail.CurrentPeriodEnd.Time,
+			CancelAtPeriodEnd:        dto.StatusBool(subscriptionDetail.CancelAtPeriodEnd.StatusBool),
+			CancelledAt:              subscriptionDetail.CancelledAt.Time,
+			RequirePaymentInitiation: dto.StatusBool(subscriptionDetail.RequirePaymentInitiation.StatusBool),
+			CreatedAt:                subscriptionDetail.CreatedAt,
+			UpdatedAt:                subscriptionDetail.UpdatedAt,
+			ThirdPartyID:             subscriptionDetail.ThirdPartyID,
 		},
 		PaymentMethod: dto.PaymentMethod{
 			ID:               paymentMethod.ID,
@@ -333,14 +342,6 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionDetailsByThirdPartyID(c
 			CreatedAt:        paymentMethod.CreatedAt,
 			UpdatedAt:        paymentMethod.UpdatedAt,
 		},
-		UserMandate: dto.Mandate{
-			ID:              userMandate.ID,
-			PaymentMethodID: userMandate.PaymentMethodID,
-			PayerRefID:      userMandate.PayerRefID,
-			Status:          userMandate.Status,
-			CreatedAt:       userMandate.CreatedAt,
-			UpdatedAt:       userMandate.UpdatedAt,
-		},
 		UserPaymentMethod: dto.UserSubscriptionPaymentMethod{
 			ID:                 userPaymentMethod.ID,
 			UserSubscriptionID: userPaymentMethod.UserSubscriptionID,
@@ -349,21 +350,5 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionDetailsByThirdPartyID(c
 			CreatedAt:          userPaymentMethod.CreatedAt,
 			UpdatedAt:          userPaymentMethod.UpdatedAt,
 		},
-		Status:                   dto.SubscriptionStatus(subscriptionDetail.Status),
-		LastPaid:                 subscriptionDetail.LastPaid.Time,
-		NextPaymentExpected:      subscriptionDetail.NextPaymentExpected.Time,
-		TotalCyclesPaid:          subscriptionDetail.TotalCyclesPaid.Int64,
-		Remark:                   subscriptionDetail.Remark.String,
-		ProcessorInitiated:       dto.StatusBool(subscriptionDetail.ProcessorInitiated.StatusBool),
-		TrialStart:               subscriptionDetail.TrialStart.Time,
-		TrialEnd:                 subscriptionDetail.TrialEnd.Time,
-		CurrentPeriodStart:       subscriptionDetail.CurrentPeriodStart.Time,
-		CurrentPeriodEnd:         subscriptionDetail.CurrentPeriodEnd.Time,
-		CancelAtPeriodEnd:        dto.StatusBool(subscriptionDetail.CancelAtPeriodEnd.StatusBool),
-		CancelledAt:              subscriptionDetail.CancelledAt.Time,
-		RequirePaymentInitiation: dto.StatusBool(subscriptionDetail.RequirePaymentInitiation.StatusBool),
-		CreatedAt:                subscriptionDetail.CreatedAt,
-		UpdatedAt:                subscriptionDetail.UpdatedAt,
-		ThirdPartyID:             subscriptionDetail.ThirdPartyID,
 	}, nil
 }

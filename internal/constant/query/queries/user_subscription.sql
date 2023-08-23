@@ -147,7 +147,7 @@ LIMIT 1;
 
 -- name: GetUserSubscriptionsByThirdPartyID :one
 SELECT
-   us.id,
+    us.id AS subscription_id,
     us.customer_id,
     us.price_id,
     us.status,
@@ -167,60 +167,52 @@ SELECT
     us.third_party_id,
     us.updated_at,
     json_build_object(
-      cu.id,
-      cu.merchant_id,
-      cu.full_name,
-      cu.phone_number,
-      cu.email,
-      cu.status,
-      cu.created_at,
-      cu.updated_at
-    ) As customer,
+        'id', cu.id,
+        'full_name', cu.full_name,
+        'merchant_id', cu.merchant_id,
+        'phone_number', cu.phone_number,
+        'email', cu.email,
+        'status', cu.status,
+        'created_at', cu.created_at,
+        'updated_at', cu.updated_at
+    ) AS customer,
     json_build_object(
-      uspm.id,
-      uspm.user_subscription_id,
-      uspm.payment_method_id,
-      uspm.status,
-      uspm.created_at,
-      uspm.updated_at
+        'id', uspm.id,
+        'user_subscription_id', uspm.user_subscription_id,
+        'payment_method_id', uspm.payment_method_id,
+        'status', uspm.status,
+        'created_at', uspm.created_at,
+        'updated_at', uspm.updated_at
     ) AS userPaymentMethod,
     json_build_object(
-      um.id,
-      um.payment_method_id,
-      um.payer_ref_id,
-      um.status,
-      um.created_at,
-      um.updated_at
-     ) As userMandate,
-    json_build_object(
-      pm.id,
-      pm.label,
-      pm.name,
-      pm.logo,
-      pm.web_support,
-      pm.bill_support,
-      pm.recurring_support,
-      pm.payout_support
-    ) As paymentMethod
+        'id', pm.id,
+        'label', pm.label,
+        'name', pm.name,
+        'logo', pm.logo,
+        'status', pm.status,
+        'web_support', pm.web_support,
+        'bill_support', pm.bill_support,
+        'recurring_support', pm.recurring_support,
+        'payout_support', pm.payout_support,
+        'created_at', pm.created_at,
+        'updated_at', pm.updated_at
+    ) AS paymentMethod
 FROM
     "user_subscriptions" us
 JOIN 
-  "customers" cu ON us."customer_id" = cu."id"
+    "customers" cu ON us."customer_id" = cu."id"
 JOIN
     "user_subscription_payment_methods" uspm ON us."id" = uspm."user_subscription_id"
-LEFT JOIN
-    "user_mandate" um ON uspm."id" = um."payment_method_id"
 JOIN
-    "payment_methods" pm ON uspm."payment_method_id" = pm."id" -- Joining payment_methods table
+    "payment_methods" pm ON uspm."payment_method_id" = pm."id"
 WHERE
-    us."third_party_id" = $1
+    (us."third_party_id" = $1 OR us."id" = $2)
     AND us."deleted_at" IS NULL
     AND us."status" = 'ACTIVE'
     AND uspm."status" = 'ACTIVE'
     AND uspm."deleted_at" IS NULL
-    AND (um."deleted_at" IS NULL OR um."id" IS NULL)
-    AND um."status" = 'ACTIVE'
     AND pm."status" = 'ACTIVE'
-    AND pm."deleted_at" IS NULL;
+    AND pm."deleted_at" IS NULL;                                                                                                                                                              
+
 
 

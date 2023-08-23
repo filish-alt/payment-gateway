@@ -105,7 +105,3 @@ type SubscriptionStopResponse struct {
 	ErrorCode         int    `json:"error_code"`
 	ErrorDesc         string `json:"error_desc"`
 }
-
-type EnatBankSubscriptionConfirmationForSystem struct {
-	AcknowledgementID uuid.UUID `json:"acknowledgement_id"`
-}

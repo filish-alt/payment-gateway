@@ -89,3 +89,30 @@ func (p *userSubscriptionPersistance) GetUserMandateByID(ctx context.Context, ma
 		UpdatedAt:       mandate.UpdatedAt,
 	}, nil
 }
+func (p *userSubscriptionPersistance) GetUserMandateBySubscriptionPaymnetMethodID(ctx context.Context,
+	subscriptionPaymentMethodID uuid.UUID) (
+	*dto.Mandate, error) {
+	mandate, err := p.persistenceQueries.GetUSerMandateBySubscriptionPaymentMethodID(ctx, subscriptionPaymentMethodID)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "user mandate is not found")
+			p.logger.Warn(ctx,
+				"user mandate is not found",
+				zap.Error(err),
+				zap.Any("subscription-payment-method-id", subscriptionPaymentMethodID),
+			)
+			return nil, err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "Unable to get User Mandate")
+		p.logger.Error(ctx, "Unable to get User Mandate", zap.Any("user-subscription-method-id",
+			subscriptionPaymentMethodID), zap.Error(err))
+	}
+	return &dto.Mandate{
+		ID:              mandate.ID,
+		PaymentMethodID: mandate.PaymentMethodID,
+		PayerRefID:      mandate.PayerRefID,
+		Status:          dto.SubscriptionStatus(mandate.Status),
+		CreatedAt:       mandate.CreatedAt,
+		UpdatedAt:       mandate.UpdatedAt,
+	}, nil
+}

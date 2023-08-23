@@ -94,7 +94,15 @@ func (s *userSubscription) GetUserSubscription(c *gin.Context) {
 func (s *userSubscription) CancelUserSubscriptionByUser(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
 	defer cancel()
-	userSubscriptiondetail, err := s.module.CancelUserSubscriptionByThirdPartyID(ctx, c.Param("user_subscription_method"))
+	req := &dto.GetUserSubscriptionsByID{}
+	err := c.ShouldBindJSON(req)
+	if err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "Enat bank Error parsing subscription confirmation")
+		s.logger.Info(c, "Error parsing subscription confirmation", zap.Error(err))
+		_ = c.Error(er)
+		return
+	}
+	userSubscriptiondetail, err := s.module.CancelUserSubscriptionByThirdPartyID(ctx, *req, c.Param("id"))
 	if err != nil {
 		_ = c.Error(err)
 		return

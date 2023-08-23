@@ -64,7 +64,7 @@ func InitRoute(grp *gin.RouterGroup,
 		},
 		{
 			Method:  http.MethodPatch,
-			Path:    "/subscriptions/telebirrddm/:user_subscription_method/cancel",
+			Path:    "/subscriptions/:id/cancel",
 			Handler: handler.CancelUserSubscriptionByUser,
 			Domain:  []state.Domain{authDomains.System, authDomains.User},
 			// Permission:  permissions[permission.CreateUserSubscription],

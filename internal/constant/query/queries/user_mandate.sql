@@ -14,3 +14,15 @@ RETURNING "id","payment_method_id","payer_ref_id","status","created_at","updated
 -- name: GetuserMandateByID :one
 select "id","payment_method_id","payer_ref_id","status","created_at","updated_at"
 from "user_mandate" where "id" = $1 and deleted_at is NULL;
+
+-- name: GetUSerMandateBySubscriptionPaymentMethodID :one
+select 
+    um.id,
+    um.payment_method_id,
+    um.payer_ref_id,
+    um.status,
+    um.created_at,
+    um.updated_at
+from user_mandate um 
+join user_subscription_payment_methods uspm on um.payment_method_id=uspm.id 
+where uspm.id=$1 AND um.deleted_at is NULL;
