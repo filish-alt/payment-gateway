@@ -2,6 +2,7 @@ package currency
 
 import (
 	"context"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/dto"
@@ -48,7 +49,7 @@ func (c *currenciesPersistance) GetCurrenciesByID(ctx context.Context, id uuid.U
 		ID:        currecy.ID,
 		Name:      currecy.Name,
 		Code:      currecy.Code,
-		Status:    dto.Status(currecy.Status),
+		Status:    constant.Status(currecy.Status),
 		CreatedAt: currecy.CreatedAt,
 		UpdatedAt: currecy.UpdatedAt,
 	}, nil

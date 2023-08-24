@@ -28,7 +28,7 @@ func Init(
 }
 
 func (p *paymentMethod) GetAllPaymentMethods(ctx context.Context,
-	param pagewave.PgnFltQueryParams) (*[]dto.PaymentMethod, *response.MetaData, error) {
+	param pagewave.PgnFltQueryParams) ([]dto.PaymentMethod, *response.MetaData, error) {
 
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{

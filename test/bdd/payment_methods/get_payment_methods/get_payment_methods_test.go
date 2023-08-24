@@ -82,7 +82,7 @@ func (s *getPaymentMethodsTest) thereAreAListOfPaymentMethods(methods *godog.Tab
 	return nil
 }
 func (s *getPaymentMethodsTest) theUserSendsGetPaymentMethodsRequest() error {
-	s.apiTest.URL = "/v2/methods"
+	s.apiTest.URL = "/v2/payment-methods"
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SendRequest()
 	return nil
@@ -128,7 +128,7 @@ func (s *getPaymentMethodsTest) theUserShouldGetTheListOfPaymentMethods() error 
 }
 func (s *getPaymentMethodsTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, sc *godog.Scenario) (context.Context, error) {
-		s.apiTest.Method = http.MethodPost
+		s.apiTest.Method = http.MethodGet
 		s.apiTest.SetHeader("Content-Type", "application/json")
 		return ctx, nil
 	})

@@ -17,11 +17,10 @@ func InitRoute(grp *gin.RouterGroup,
 ) {
 	merchantRoutes := []routing.Router{
 		{
-			Method:      http.MethodPost,
-			Path:        "/methods",
-			Handler:     handler.GetAllPaymentMethods,
-			Domain:      []state.Domain{authDomains.System, authDomains.Merchant, authDomains.User},
-			Middlewares: []gin.HandlerFunc{},
+			Method:  http.MethodGet,
+			Path:    "payment-methods",
+			Handler: handler.GetAllPaymentMethods,
+			Domain:  []state.Domain{authDomains.User},
 		},
 	}
 	routing.RegisterRoute(grp, merchantRoutes, zapLogger, authDomains)

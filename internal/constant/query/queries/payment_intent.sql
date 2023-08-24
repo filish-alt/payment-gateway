@@ -1,7 +1,7 @@
 -- name: CreatePaymentIntent :one
 INSERT INTO "payment_intents" (
   "third_party_payment_id",
-  "user_subscription_id",
+  "user_subscription_method_id",
   "payment_type",
   "amount",
   "status_code",
