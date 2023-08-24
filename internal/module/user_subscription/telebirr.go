@@ -229,10 +229,10 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	}
 	if userSubscription.NextPaymentExpected.Add(24 * time.Hour).Before(time.Now()) {
 		updateSubscriptionParam.NextPaymentExpected = userSubscription.NextPaymentExpected.Add(CalculateDurationInHour(
-			userSubscription.Subscription.Frequency, userSubscription.Subscription.FrequencyInterval))
+			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval))
 	} else {
 		updateSubscriptionParam.NextPaymentExpected = time.Now().Add(CalculateDurationInHour(
-			userSubscription.Subscription.Frequency, userSubscription.Subscription.FrequencyInterval))
+			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval))
 	}
 	//Update User subscription status to Active
 	_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, updateSubscriptionParam)
@@ -264,7 +264,7 @@ func (s *userSubscription) ConfirmCancelDDMCallback(ctx context.Context, req tel
 	}
 	_, err = s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
 		ID:     mandate.ID,
-		Status: dto.SubscriptionStatusCanceled,
+		Status: constant.StatusCancelled,
 	})
 	if err != nil {
 		return nil, err

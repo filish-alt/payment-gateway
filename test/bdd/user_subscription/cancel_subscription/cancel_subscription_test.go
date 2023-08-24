@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
@@ -100,7 +101,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		Detail:          "this is test merchant info",
 		ReturnURL:       "https://twofcapital.com",
 		CallbackURL:     "https://twofcapital.com",
-		Status:          dto.StatusActive,
+		Status:          constant.StatusActive,
 	}
 
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
@@ -124,8 +125,8 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		Phone:              "0988888888",
 		Address:            "Bole, Addis Ababa, Ethiopia",
 		Website:            "www.twofcapital.com",
-		IsDefault:          dto.StatusBoolYes,
-		Status:             dto.StatusActive,
+		IsDefault:          constant.StatusBoolYes,
+		Status:             constant.StatusActive,
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
@@ -167,7 +168,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		FullName:    "abebe kebede",
 		PhoneNumber: "0999999999",
 		Email:       "abebe@gmail.com",
-		Status:      dto.StatusActive,
+		Status:      constant.StatusActive,
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "customers",
@@ -186,7 +187,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		ID:     uuid.New(),
 		Name:   "ETB",
 		Code:   "ETB",
-		Status: dto.StatusActive,
+		Status: constant.StatusActive,
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
@@ -232,7 +233,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		Label: "telebirrWallet",
 		Name:  "TELEBIRR",
 		Logo:  "tele",
-		// Status: dto.StatusBoolYES,
+		// Status: constant.StatusBoolYES,
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
@@ -254,9 +255,9 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 func (t *TelebirrSubscription) aUserSubscribesWithThirdpartyidOf(arg1 string) error {
 	t.userSubscription = dto.UserSubscription{
 		ID:           uuid.New(),
-		Subscription: &dto.Price{ID: t.price[0].ID},
+		Price:        &dto.Price{ID: t.price[0].ID},
 		Customer:     &dto.Customer{ID: t.customer.ID},
-		Status:       dto.SubscriptionStatusActive,
+		Status:       constant.StatusActive,
 		ThirdPartyID: arg1,
 	}
 	err := t.pgxSeeder.Feed(test.PgxSeederTable{
@@ -265,7 +266,7 @@ func (t *TelebirrSubscription) aUserSubscribesWithThirdpartyidOf(arg1 string) er
 		Data: map[string]interface{}{
 			"id":             t.userSubscription.ID,
 			"customer_id":    t.userSubscription.Customer.ID,
-			"price_id":       t.userSubscription.Subscription.ID,
+			"price_id":       t.userSubscription.Price.ID,
 			"status":         t.userSubscription.Status,
 			"third_party_id": t.userSubscription.ThirdPartyID,
 		},
@@ -281,7 +282,7 @@ func (t *TelebirrSubscription) aUserSubscribesWithThirdpartyidOf(arg1 string) er
 		ID:                 uuid.New(),
 		UserSubscriptionID: t.userSubscription.ID,
 		PaymentMethodID:    t.paymentMethod.ID,
-		Status:             dto.SubscriptionStatusActive,
+		Status:             constant.StatusActive,
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscription_payment_methods",
@@ -301,7 +302,7 @@ func (t *TelebirrSubscription) aUserSubscribesWithThirdpartyidOf(arg1 string) er
 	t.usermandate = dto.Mandate{
 		ID:                       uuid.New(),
 		PaymentMethodID:          t.userSubscriptionPaymentMethod.ID,
-		Status:                   dto.SubscriptionStatusActive,
+		Status:                   constant.StatusActive,
 		PaymentProviderMandateID: uuid.NewString(),
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
@@ -331,9 +332,9 @@ func (t *TelebirrSubscription) theUserSubscriptionAndSubscriptionMethodStatusSho
 	if err != nil {
 		return err
 	}
-	if userSub.Status != db.SubscriptionStatus(dto.SubscriptionStatusCanceled) {
+	if userSub.Status != db.SubscriptionStatus(constant.StatusCancelled) {
 		return fmt.Errorf("user Subscription status mismatch: got %v, want %v",
-			userSub.Status, db.SubscriptionStatus(dto.SubscriptionStatusCanceled))
+			userSub.Status, db.SubscriptionStatus(constant.StatusCancelled))
 	}
 	userSubMethod, err := t.Instance.PersistDB.GetusersubscriptionMethods(context.Background(),
 		db.GetusersubscriptionMethodsParams{
@@ -379,9 +380,9 @@ func (t *TelebirrSubscription) userNeedsToCancelHisSubscription() error {
 func (t *TelebirrSubscription) aUserSendsCancelRequestToHisSubscriptionSuccessfully() error {
 	t.userSubscription = dto.UserSubscription{
 		ID:           uuid.New(),
-		Subscription: &dto.Price{ID: t.price[0].ID},
+		Price:        &dto.Price{ID: t.price[0].ID},
 		Customer:     &dto.Customer{ID: t.customer.ID},
-		Status:       dto.SubscriptionStatusCanceled,
+		Status:       constant.StatusCancelled,
 		ThirdPartyID: uuid.NewString(),
 	}
 	err := t.pgxSeeder.Feed(test.PgxSeederTable{
@@ -390,7 +391,7 @@ func (t *TelebirrSubscription) aUserSendsCancelRequestToHisSubscriptionSuccessfu
 		Data: map[string]interface{}{
 			"id":             t.userSubscription.ID,
 			"customer_id":    t.userSubscription.Customer.ID,
-			"price_id":       t.userSubscription.Subscription.ID,
+			"price_id":       t.userSubscription.Price.ID,
 			"status":         t.userSubscription.Status,
 			"third_party_id": t.userSubscription.ThirdPartyID,
 		},
@@ -406,7 +407,7 @@ func (t *TelebirrSubscription) aUserSendsCancelRequestToHisSubscriptionSuccessfu
 		ID:                 uuid.New(),
 		UserSubscriptionID: t.userSubscription.ID,
 		PaymentMethodID:    t.paymentMethod.ID,
-		Status:             dto.SubscriptionStatusCanceled,
+		Status:             constant.StatusCancelled,
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscription_payment_methods",
@@ -426,7 +427,7 @@ func (t *TelebirrSubscription) aUserSendsCancelRequestToHisSubscriptionSuccessfu
 	t.usermandate = dto.Mandate{
 		ID:                       uuid.New(),
 		PaymentMethodID:          t.userSubscriptionPaymentMethod.ID,
-		Status:                   dto.SubscriptionStatusActive,
+		Status:                   constant.StatusActive,
 		PaymentProviderMandateID: uuid.NewString(),
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
@@ -470,9 +471,9 @@ func (t *TelebirrSubscription) theUserSubscriptionAndSubscriptionPaymentMethodSt
 	if err != nil {
 		return err
 	}
-	if userSub.Status != db.SubscriptionStatus(dto.SubscriptionStatusCanceled) {
+	if userSub.Status != db.SubscriptionStatus(constant.StatusCancelled) {
 		return fmt.Errorf("user Subscription status mismatch: got %v, want %v",
-			userSub.Status, db.SubscriptionStatus(dto.SubscriptionStatusCanceled))
+			userSub.Status, db.SubscriptionStatus(constant.StatusCancelled))
 	}
 	userSubMethod, err := t.Instance.PersistDB.GetusersubscriptionMethods(context.Background(),
 		db.GetusersubscriptionMethodsParams{

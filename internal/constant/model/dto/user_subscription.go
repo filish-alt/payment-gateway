@@ -10,6 +10,13 @@ import (
 	"github.com/google/uuid"
 )
 
+type PaymentType string
+
+const (
+	PaymentTypeSubscriptionID PaymentType = "subscription_id"
+	PaymentTypeThirdPartyID   PaymentType = "third_party_id"
+)
+
 type UserSubscription struct {
 	ID                       uuid.UUID           `json:"id,omitempty"`
 	Customer                 *Customer           `json:"customer"`
@@ -125,14 +132,14 @@ type Mandate struct {
 	ID                       uuid.UUID
 	PaymentMethodID          uuid.UUID
 	PayerRefID               uuid.UUID
-	Status                   SubscriptionStatus
+	Status                   constant.Status
 	PaymentProviderMandateID string
 	CreatedAt                time.Time
 	UpdatedAt                time.Time
 }
 type UpdateUserMandateStatusParams struct {
 	ID                       uuid.UUID
-	Status                   SubscriptionStatus
+	Status                   constant.Status
 	PaymentProviderMandateID string
 }
 

@@ -331,7 +331,7 @@ func (s *userSubscription) CancelUserSubscriptionByThirdPartyID(ctx context.Cont
 	_, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 		dto.UpdateUserSubscriptionMethodsParams{
 			ID:     userSubscriptionDetail.UserPaymentMethod.ID,
-			Status: dto.SubscriptionStatusCanceled,
+			Status: constant.StatusCancelled,
 		})
 	if err != nil {
 		return nil, err
@@ -339,7 +339,7 @@ func (s *userSubscription) CancelUserSubscriptionByThirdPartyID(ctx context.Cont
 	return s.userSubscriptionPersistance.UpdateUserSubscription(ctx,
 		dto.UserSubscription{
 			ID:          userSubscriptionDetail.ID,
-			Status:      dto.SubscriptionStatusCanceled,
+			Status:      constant.StatusCancelled,
 			CancelledAt: time.Now(),
 		})
 }

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/test"
@@ -95,7 +96,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		Detail:          "this is test merchant info",
 		ReturnURL:       "https://twofcapital.com",
 		CallbackURL:     "https://twofcapital.com",
-		Status:          dto.StatusActive,
+		Status:          constant.StatusActive,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
@@ -117,8 +118,8 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		Phone:              "0988888888",
 		Address:            "Bole, Addis Ababa, Ethiopia",
 		Website:            "www.twofcapital.com",
-		IsDefault:          dto.StatusBoolYes,
-		Status:             dto.StatusActive,
+		IsDefault:          constant.StatusBoolYes,
+		Status:             constant.StatusActive,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
@@ -160,7 +161,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		FullName:    "abebe kebede",
 		PhoneNumber: "0999999999",
 		Email:       "abebe@gmail.com",
-		Status:      dto.StatusActive,
+		Status:      constant.StatusActive,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "customers",
@@ -178,7 +179,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		ID:     uuid.New(),
 		Name:   "ETB",
 		Code:   "ETB",
-		Status: dto.StatusActive,
+		Status: constant.StatusActive,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
@@ -222,9 +223,9 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 	s.userSubscription = dto.UserSubscription{
 		ID:           uuid.New(),
 		ThirdPartyID: uuid.NewString(),
-		Subscription: &dto.Price{ID: s.price[0].ID},
+		Price:        &dto.Price{ID: s.price[0].ID},
 		Customer:     &dto.Customer{ID: s.customer.ID},
-		Status:       dto.SubscriptionStatusProcessing,
+		Status:       constant.StatusProcessing,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscriptions",
@@ -232,7 +233,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		Data: map[string]interface{}{
 			"id":             s.userSubscription.ID,
 			"customer_id":    s.userSubscription.Customer.ID,
-			"price_id":       s.userSubscription.Subscription.ID,
+			"price_id":       s.userSubscription.Price.ID,
 			"status":         s.userSubscription.Status,
 			"third_party_id": s.userSubscription.ThirdPartyID,
 		},
@@ -264,8 +265,8 @@ func (s *createUserSubscriptionTest) theSystemShouldReturnTheSubscriptionDetails
 		return err
 	}
 
-	if err = s.apiTest.AssertStringValueOnPathInResponse("data.subscription.id",
-		s.userSubscription.Subscription.ID.String()); err != nil {
+	if err = s.apiTest.AssertStringValueOnPathInResponse("data.price.id",
+		s.userSubscription.Price.ID.String()); err != nil {
 		return err
 	}
 	if err = s.apiTest.AssertStringValueOnPathInResponse("data.third_party_id",
