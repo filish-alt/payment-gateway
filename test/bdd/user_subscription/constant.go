@@ -83,19 +83,19 @@ const QueryDDMCallBack = `<?xml version='1.0' encoding='UTF-8'?>
         <api:Result xmlns:api="http://cps.huawei.com/cpsinterface/api_resultmgr" xmlns:res="http://cps.huawei.com/cpsinterface/result" xmlns:com="http://cps.huawei.com/cpsinterface/common">
             <res:Header>
                 <res:Version>1.0</res:Version>
-                <res:OriginatorConversationID>d1481adb-23e2-4072-9da3-db238d7daadc</res:OriginatorConversationID>
+                <res:OriginatorConversationID>%v</res:OriginatorConversationID>
                 <res:ConversationID>AG_20230817</res:ConversationID>
             </res:Header>
             <res:Body>
-                <res:ResultType>0</res:ResultType>
-                <res:ResultCode>0</res:ResultCode>
-                <res:ResultDesc>Process service request successfully.</res:ResultDesc>
+                <res:ResultType>%v</res:ResultType>
+                <res:ResultCode>%v</res:ResultCode>
+                <res:ResultDesc>%v</res:ResultDesc>
                 <res:QueryDirectDebitMandateResult>
                     <res:DirectDebitMandateInfo>
-                        <res:PayeeName>SEWASEW MULTIMEDIA</res:PayeeName>
+                        <res:PayeeName>%v</res:PayeeName>
                         <res:PayerName>Wubshet Taye WMariam</res:PayerName>
                         <res:DirectDebitMandateInfo>
-                            <com:PayerReferenceNumber>d8285c10-b010-4054-8d83-1c2309f2c63b</com:PayerReferenceNumber>
+                            <com:PayerReferenceNumber>%v</com:PayerReferenceNumber>
                             <com:AgreedTC>1</com:AgreedTC>
                             <com:PayeeAccountName/>
                             <com:PayerAccountName/>
@@ -103,7 +103,7 @@ const QueryDDMCallBack = `<?xml version='1.0' encoding='UTF-8'?>
                             <com:Frequency>04</com:Frequency>
                             <com:StartRangeOfDays>1</com:StartRangeOfDays>
                             <com:EndRangeOfDays>31</com:EndRangeOfDays>
-                            <com:MandateID>30326</com:MandateID>
+                            <com:MandateID>%v</com:MandateID>
                             <com:ExpiryDate>20330817</com:ExpiryDate>
                         </res:DirectDebitMandateInfo>
                     </res:DirectDebitMandateInfo>
@@ -114,3 +114,16 @@ const QueryDDMCallBack = `<?xml version='1.0' encoding='UTF-8'?>
 </soapenv:Envelope>
 
 `
+
+func BindQueryDDMCallBack(OriginatorConversationID, resultType, ResultCode, ResultDesc, PayeeName,
+	PayerReferenceNumber, mandateID string) string {
+	return fmt.Sprintf(QueryDDMCallBack,
+		OriginatorConversationID,
+		resultType,
+		ResultCode,
+		ResultDesc,
+		PayeeName,
+		PayerReferenceNumber,
+		mandateID,
+	)
+}

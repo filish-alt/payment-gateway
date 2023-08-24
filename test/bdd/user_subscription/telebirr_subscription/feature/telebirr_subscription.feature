@@ -26,3 +26,7 @@ Feature: Subscription Payment with Telebirr
     And Init transaction callBacknotification is sent successfully
     Then the UserSubscription status should be Active
     And the paymentIntent status should be succeeded
+  Scenario: confirm Querry CallBack with Telebirr
+    When user chooses to pay with Telebirr and completes creating the mandate and first payment is initiated
+    And DDM Query callBacknotification is sent successfully
+    Then the User Mandates paymentProvider-third-party-id status should not be nill

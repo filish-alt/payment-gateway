@@ -569,6 +569,7 @@ func (t *TelebirrSubscription,
 		ID:              uuid.New(),
 		PaymentMethodID: t.userSubscriptionPaymentMethod.ID,
 		Status:          constant.StatusActive,
+		PayerRefID:      uuid.New(),
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_mandate",
@@ -577,6 +578,7 @@ func (t *TelebirrSubscription,
 			"id":                t.usermandate.ID,
 			"payment_method_id": t.usermandate.PaymentMethodID,
 			"status":            t.usermandate.Status,
+			"payer_ref_id":      t.usermandate.PayerRefID,
 		},
 	})
 	if err != nil {
@@ -624,7 +626,35 @@ func (t *TelebirrSubscription,
 	return nil
 
 }
+func (t *TelebirrSubscription) dDMQueryCallBacknotificationIsSentSuccessfully() error {
+	t.usermandate.PaymentProviderMandateID = uuid.NewString()
+	QueryDDmCallback := usersubscription.BindQueryDDMCallBack(t.usermandate.ID.String(),
+		"telebirr.DDMResult", "0", "Test successful", "sewasew_multimedia", t.usermandate.PayerRefID.String(),
+		t.usermandate.PaymentProviderMandateID)
+	t.apiTest.Body = QueryDDmCallback
 
+	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/telebirrddm/callbacks/%v/query", t.usermandate.ID)
+	t.apiTest.Method = http.MethodPost
+	t.apiTest.SetHeader("Content-Type", "text/xml")
+
+	// send the request
+	t.apiTest.SendRequest()
+	return nil
+}
+func (t *TelebirrSubscription) theUserMandatesPaymentProviderthirdpartyidStatusShouldNotBeNill() error {
+	if err := t.apiTest.AssertStatusCode(http.StatusOK); err != nil {
+		return err
+	}
+	usermandate, err := t.Instance.PersistDB.Queries.GetuserMandateByID(context.Background(), t.usermandate.ID)
+	if err != nil {
+		return err
+	}
+	if usermandate.PaymentProviderMandateID.String != t.usermandate.PaymentProviderMandateID {
+		return fmt.Errorf("user Mandate PaymentProviderMandateID mismatch: got %v want:%v",
+			usermandate.PaymentProviderMandateID, t.usermandate.PaymentProviderMandateID)
+	}
+	return nil
+}
 func (t *TelebirrSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^userinitiateSubscriptionSuccessfully$`, t.userinitiateSubscriptionSuccessfully)
 	ctx.Step(`^a company has the following subscription plans:$`, t.aCompanyHasTheFollowingSubscriptionPlans)
@@ -644,7 +674,9 @@ func (t *TelebirrSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the usersubscription status should be processing$`, t.theUsersubscriptionStatusShouldBeProcessing)
 	ctx.Step(`^user chooses to pay with Telebirr and completes creating the mandate and first payment is initiated$`,
 		t.userChoosesToPayWithTelebirrAndCompletesCreatingTheMandateAndFirstPaymentIsInitiated)
-
+	ctx.Step(`^DDM Query callBacknotification is sent successfully$`, t.dDMQueryCallBacknotificationIsSentSuccessfully)
+	ctx.Step(`^the User Mandates paymentProvider-third-party-id status should not be nill$`,
+		t.theUserMandatesPaymentProviderthirdpartyidStatusShouldNotBeNill)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
 			[]string{"user_mandate", "payment_intents", "user_subscription_payment_methods", "user_subscriptions", "prices",

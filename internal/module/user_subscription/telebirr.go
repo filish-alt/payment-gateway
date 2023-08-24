@@ -2,7 +2,6 @@ package usersubscription
 
 import (
 	"context"
-	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -309,5 +308,5 @@ func (s *userSubscription) ConfirmQueryDDMCallBack(ctx context.Context, req tele
 			}
 		}
 	}
-	return fmt.Errorf("Incomplete")
+	return nil
 }
