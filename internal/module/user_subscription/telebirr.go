@@ -2,6 +2,7 @@ package usersubscription
 
 import (
 	"context"
+	"fmt"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
@@ -147,10 +148,19 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 
 		return err
 	}
+	// send QueryMandateID request to telebirr
+	go s.QueryDDMRequest(ctx, telebirr.QueryDDMRequest{
+		ID:            ddmID,                        // make this payment intent ID
+		ReceiverParty: userSub.Customer.PhoneNumber, // customer phone Number
+	})
 
 	return nil
 }
-
+func (s *userSubscription) QueryDDMRequest(ctx context.Context, req telebirr.QueryDDMRequest) {
+	if _, err := s.telebirrPlatform.QueryDDMSubscription(ctx, req); err == nil {
+		s.logger.Error(ctx, "error sending DDM Query", zap.Any("parameter", req), zap.Error(err))
+	}
+}
 func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res *telebirr.InitTransactionResult) error {
 	paymentIntentID, err := uuid.Parse(res.Header.OriginatorConversationID)
 	if err != nil {
@@ -259,4 +269,44 @@ func (s *userSubscription) ConfirmCancelDDMCallback(ctx context.Context, req tel
 		return nil, err
 	}
 	return mandate, nil
+}
+func (s *userSubscription) ConfirmQueryDDMCallBack(ctx context.Context, req telebirr.DDMQueryResult) error {
+	mandateID, err := uuid.Parse(req.Header.OriginatorConversationID)
+	if err != nil {
+		err = errors.ErrParsingError.Wrap(err, "error parsing Originator ConversationID")
+		s.logger.Error(ctx, "error parsing Originator ConversationID", zap.Any("OriginatorConversation_id",
+			req.Header.OriginatorConversationID), zap.Error(err))
+		return err
+	}
+	var ddms []telebirr.DDMDirectDebitMandates
+	if req.Body != nil && req.Body.QueryDirectDebitMandateResult != nil {
+		ddms = req.Body.QueryDirectDebitMandateResult.DirectDebitMandateInfo
+	} else {
+		s.logger.Error(ctx, "invalid ddm query request received", zap.Any("payload", req))
+	}
+	mandate, err := s.userSubscriptionPersistance.GetUserMandateByID(ctx, mandateID)
+	if err != nil {
+		return err
+	}
+	payeeName := s.teleBirrConfig.Payee.PayeeName
+
+	for i := 0; i < len(ddms); i++ {
+		if ddms[i].PayeeName == payeeName {
+			payerRefID, err := uuid.Parse(ddms[i].DirectDebitMandateInfo.PayerReferenceNumber)
+			if err != nil {
+				s.logger.Error(ctx, "unable to parse uuid for telebirr ddm query callback", zap.Error(err))
+				continue
+			}
+			if mandate.PayerRefID == payerRefID {
+				_, err := s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
+					ID:                       mandate.ID,
+					PaymentProviderMandateID: ddms[i].DirectDebitMandateInfo.MandateID,
+				})
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return fmt.Errorf("Incomplete")
 }

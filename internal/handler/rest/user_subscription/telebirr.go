@@ -80,3 +80,27 @@ func (s *userSubscription) TeleDDMCancelSubscriptionCallback(c *gin.Context) {
 	}
 
 }
+
+func (s *userSubscription) TeleDDMQueryCallback(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
+	defer cancel()
+	query := &telebirr.DDMQueryResponse{}
+	if err := c.ShouldBindXML(&query); err != nil {
+		c.XML(http.StatusBadRequest, nil)
+		return
+	}
+	err := s.module.ConfirmQueryDDMCallBack(ctx, *query.Body.Result)
+	if err != nil {
+		s.logger.Error(ctx, "unable to send update user mandates paymentprovider mandateID")
+	}
+	c.Header("Content-Type", "text/plain;charset=UTF-8")
+	c.Header("Transfer-Encoding", "chunked")
+	c.Header("Connection", "keep-alive")
+	//nolint:all
+	c.Header("Vary", "Origin, Access-Control-Request-Method, Access-Control-Request-Headers,Origin,Access-Control-Request-Method,Access-Control-Request-Headers")
+
+	_, err = c.Writer.Write([]byte(telebirr.DDMCallbackResponse))
+	if err != nil {
+		s.logger.Error(ctx, "unable to send DDM Query Callback response")
+	}
+}

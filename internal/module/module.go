@@ -21,6 +21,7 @@ type UserSubscription interface {
 	CancelUserSubscriptionByThirdPartyID(ctx context.Context, req dto.GetUserSubscriptionsByID, id string) (
 		interface{}, error)
 	ConfirmCancelDDMCallback(ctx context.Context, req telebirr.DDMCancelResult) (interface{}, error)
+	ConfirmQueryDDMCallBack(ctx context.Context, req telebirr.DDMQueryResult) error
 	// CancelTelebirrDDM(ctx context.Context, userSubDetail dto.UserSubscriptionDetail) (interface{}, error)
 	// CancelEnatBank(ctx context.Context, userSubDetail dto.UserSubscriptionDetail) (interface{}, error)
 }

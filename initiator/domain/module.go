@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"paymentgateway/initiator/foundation"
 	"paymentgateway/initiator/platform"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/module/merchant"
@@ -20,10 +21,12 @@ type Module struct {
 	product          module.Product
 }
 
-func InitModule(persistence PersistenceLayer, log logit.Logger, platform platform.Layer) Module {
+func InitModule(persistence PersistenceLayer, log logit.Logger, platform platform.Layer,
+	state foundation.State) Module {
 
 	return Module{
 		userSubscription: usersubscription.InitUserSubscription(
+			state.TelebirrConfig,
 			persistence.price,
 			persistence.customer,
 			persistence.userSubscription,

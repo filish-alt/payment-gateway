@@ -55,8 +55,8 @@ type UserSubscriptionDetail struct {
 	UserSubscription
 }
 type GetUserSubscriptionsByID struct {
-	Remark      string `json:"remark"`
-	PaymentType string `json:"payment_type"`
+	Remark      string      `json:"remark"`
+	PaymentType PaymentType `json:"payment_type"`
 }
 type GetUserSubscriptionsByThirdPartyIDParams struct {
 	ThirdPartyID string
@@ -140,16 +140,18 @@ Mandate DTO
 *****************************************************************
 */
 type Mandate struct {
-	ID              uuid.UUID
-	PaymentMethodID uuid.UUID
-	PayerRefID      uuid.UUID
-	Status          SubscriptionStatus
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	ID                       uuid.UUID
+	PaymentMethodID          uuid.UUID
+	PayerRefID               uuid.UUID
+	Status                   SubscriptionStatus
+	PaymentProviderMandateID string
+	CreatedAt                time.Time
+	UpdatedAt                time.Time
 }
 type UpdateUserMandateStatusParams struct {
-	Status SubscriptionStatus
-	ID     uuid.UUID
+	ID                       uuid.UUID
+	Status                   SubscriptionStatus
+	PaymentProviderMandateID string
 }
 
 func (c UpdateUserMandateStatusParams) Validate() error {

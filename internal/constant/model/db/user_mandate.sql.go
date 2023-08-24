@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"database/sql"
 	"time"
 
 	"github.com/google/uuid"
@@ -16,18 +17,19 @@ const createUserMandate = `-- name: CreateUserMandate :one
 WITH ins AS (
   INSERT INTO "user_mandate" ("payment_method_id", "status")
   VALUES ($1, 'PENDING')
-  RETURNING "id","payment_method_id","payer_ref_id","status","created_at","updated_at"
+  RETURNING "id","payment_method_id","payer_ref_id","status","payment_provider_mandate_id","created_at","updated_at"
 )
-SELECT id, payment_method_id, payer_ref_id, status, created_at, updated_at FROM ins
+SELECT id, payment_method_id, payer_ref_id, status, payment_provider_mandate_id, created_at, updated_at FROM ins
 `
 
 type CreateUserMandateRow struct {
-	ID              uuid.UUID
-	PaymentMethodID uuid.UUID
-	PayerRefID      uuid.UUID
-	Status          SubscriptionStatus
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	ID                       uuid.UUID
+	PaymentMethodID          uuid.UUID
+	PayerRefID               uuid.UUID
+	Status                   SubscriptionStatus
+	PaymentProviderMandateID sql.NullString
+	CreatedAt                time.Time
+	UpdatedAt                time.Time
 }
 
 func (q *Queries) CreateUserMandate(ctx context.Context, paymentMethodID uuid.UUID) (CreateUserMandateRow, error) {
@@ -38,6 +40,7 @@ func (q *Queries) CreateUserMandate(ctx context.Context, paymentMethodID uuid.UU
 		&i.PaymentMethodID,
 		&i.PayerRefID,
 		&i.Status,
+		&i.PaymentProviderMandateID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -50,6 +53,7 @@ select
     um.payment_method_id,
     um.payer_ref_id,
     um.status,
+    um.payment_provider_mandate_id,
     um.created_at,
     um.updated_at
 from user_mandate um 
@@ -58,12 +62,13 @@ where uspm.id=$1 AND um.deleted_at is NULL
 `
 
 type GetUSerMandateBySubscriptionPaymentMethodIDRow struct {
-	ID              uuid.UUID
-	PaymentMethodID uuid.UUID
-	PayerRefID      uuid.UUID
-	Status          SubscriptionStatus
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	ID                       uuid.UUID
+	PaymentMethodID          uuid.UUID
+	PayerRefID               uuid.UUID
+	Status                   SubscriptionStatus
+	PaymentProviderMandateID sql.NullString
+	CreatedAt                time.Time
+	UpdatedAt                time.Time
 }
 
 func (q *Queries) GetUSerMandateBySubscriptionPaymentMethodID(ctx context.Context, id uuid.UUID) (GetUSerMandateBySubscriptionPaymentMethodIDRow, error) {
@@ -74,6 +79,7 @@ func (q *Queries) GetUSerMandateBySubscriptionPaymentMethodID(ctx context.Contex
 		&i.PaymentMethodID,
 		&i.PayerRefID,
 		&i.Status,
+		&i.PaymentProviderMandateID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -81,17 +87,18 @@ func (q *Queries) GetUSerMandateBySubscriptionPaymentMethodID(ctx context.Contex
 }
 
 const getuserMandateByID = `-- name: GetuserMandateByID :one
-select "id","payment_method_id","payer_ref_id","status","created_at","updated_at"
+select "id","payment_method_id","payer_ref_id","status","payment_provider_mandate_id","created_at","updated_at"
 from "user_mandate" where "id" = $1 and deleted_at is NULL
 `
 
 type GetuserMandateByIDRow struct {
-	ID              uuid.UUID
-	PaymentMethodID uuid.UUID
-	PayerRefID      uuid.UUID
-	Status          SubscriptionStatus
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	ID                       uuid.UUID
+	PaymentMethodID          uuid.UUID
+	PayerRefID               uuid.UUID
+	Status                   SubscriptionStatus
+	PaymentProviderMandateID sql.NullString
+	CreatedAt                time.Time
+	UpdatedAt                time.Time
 }
 
 func (q *Queries) GetuserMandateByID(ctx context.Context, id uuid.UUID) (GetuserMandateByIDRow, error) {
@@ -102,6 +109,7 @@ func (q *Queries) GetuserMandateByID(ctx context.Context, id uuid.UUID) (Getuser
 		&i.PaymentMethodID,
 		&i.PayerRefID,
 		&i.Status,
+		&i.PaymentProviderMandateID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -110,34 +118,39 @@ func (q *Queries) GetuserMandateByID(ctx context.Context, id uuid.UUID) (Getuser
 
 const updateUserMandateStatus = `-- name: UpdateUserMandateStatus :one
 UPDATE "user_mandate"
-SET "status" = $1,
+SET
+"status" = COALESCE($2, status),
+"payment_provider_mandate_id" = COALESCE($3, payment_provider_mandate_id),
 "updated_at"=now()
-WHERE "id" = $2 AND "deleted_at" IS NULL 
-RETURNING "id","payment_method_id","payer_ref_id","status","created_at","updated_at"
+WHERE "id" = $1 AND "deleted_at" IS NULL 
+RETURNING "id","payment_method_id","payer_ref_id","status","payment_provider_mandate_id","created_at","updated_at"
 `
 
 type UpdateUserMandateStatusParams struct {
-	Status SubscriptionStatus
-	ID     uuid.UUID
+	ID                       uuid.UUID
+	Status                   NullSubscriptionStatus
+	PaymentProviderMandateID sql.NullString
 }
 
 type UpdateUserMandateStatusRow struct {
-	ID              uuid.UUID
-	PaymentMethodID uuid.UUID
-	PayerRefID      uuid.UUID
-	Status          SubscriptionStatus
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	ID                       uuid.UUID
+	PaymentMethodID          uuid.UUID
+	PayerRefID               uuid.UUID
+	Status                   SubscriptionStatus
+	PaymentProviderMandateID sql.NullString
+	CreatedAt                time.Time
+	UpdatedAt                time.Time
 }
 
 func (q *Queries) UpdateUserMandateStatus(ctx context.Context, arg UpdateUserMandateStatusParams) (UpdateUserMandateStatusRow, error) {
-	row := q.db.QueryRow(ctx, updateUserMandateStatus, arg.Status, arg.ID)
+	row := q.db.QueryRow(ctx, updateUserMandateStatus, arg.ID, arg.Status, arg.PaymentProviderMandateID)
 	var i UpdateUserMandateStatusRow
 	err := row.Scan(
 		&i.ID,
 		&i.PaymentMethodID,
 		&i.PayerRefID,
 		&i.Status,
+		&i.PaymentProviderMandateID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)

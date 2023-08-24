@@ -513,13 +513,14 @@ type User struct {
 }
 
 type UserMandate struct {
-	ID              uuid.UUID
-	PaymentMethodID uuid.UUID
-	PayerRefID      uuid.UUID
-	Status          SubscriptionStatus
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	DeletedAt       sql.NullTime
+	ID                       uuid.UUID
+	PaymentMethodID          uuid.UUID
+	PayerRefID               uuid.UUID
+	Status                   SubscriptionStatus
+	PaymentProviderMandateID sql.NullString
+	CreatedAt                time.Time
+	UpdatedAt                time.Time
+	DeletedAt                sql.NullTime
 }
 
 type UserSubscription struct {

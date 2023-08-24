@@ -215,7 +215,7 @@ func (s *userSubscription) CancelUserSubscriptionByThirdPartyID(ctx context.Cont
 		return nil, err
 	}
 	param := dto.GetUserSubscriptionsByThirdPartyIDParams{}
-	if req.PaymentType == string(dto.PaymentTypeSubscriptionID) {
+	if req.PaymentType == dto.PaymentTypeSubscriptionID {
 		param.ID, err = uuid.Parse(id)
 		if err != nil {
 			err = errors.ErrParsingError.Wrap(err, "invalid user subscription_id")
@@ -240,7 +240,7 @@ func (s *userSubscription) CancelUserSubscriptionByThirdPartyID(ctx context.Cont
 		_, err = s.telebirrPlatform.CancelDDMSubscription(ctx, telebirr.CancelDDMRequest{
 			ID:            userSubscriptionDetail.UserPaymentMethod.ID,
 			ReceiverParty: userSubscriptionDetail.Customer.PhoneNumber,
-			MandateID:     userMandate.ID.String(),
+			MandateID:     userMandate.PaymentProviderMandateID,
 		})
 		if err != nil {
 			return nil, err

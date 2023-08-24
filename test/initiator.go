@@ -163,7 +163,7 @@ func Initiate(path string) (Instance, func() error) {
 
 	//Initiate Module
 	log.Info(context.Background(), "initializing module")
-	module := domain.InitModule(persistence, log, platform)
+	module := domain.InitModule(persistence, log, platform, state)
 	log.Info(context.Background(), "module initialized")
 
 	log.Info(context.Background(), "initializing handler")

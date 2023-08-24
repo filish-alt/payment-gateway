@@ -1,6 +1,7 @@
 package usersubscription
 
 import (
+	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
@@ -9,6 +10,7 @@ import (
 )
 
 type userSubscription struct {
+	teleBirrConfig              telebirr.TLConfig
 	userSubscriptionPersistance storage.UserSubscription
 	pricePersistance            storage.Price
 	customerPersistance         storage.Customer
@@ -20,6 +22,7 @@ type userSubscription struct {
 }
 
 func InitUserSubscription(
+	teleBirrConfig telebirr.TLConfig,
 	pricePersistance storage.Price,
 	customerPersistance storage.Customer,
 	userSubscriptionPersistance storage.UserSubscription,
@@ -29,6 +32,7 @@ func InitUserSubscription(
 	enatBankPlatform platform.EnatBank,
 	logger logit.Logger) module.UserSubscription {
 	return &userSubscription{
+		teleBirrConfig:              teleBirrConfig,
 		userSubscriptionPersistance: userSubscriptionPersistance,
 		pricePersistance:            pricePersistance,
 		customerPersistance:         customerPersistance,

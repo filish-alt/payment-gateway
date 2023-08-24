@@ -7,6 +7,8 @@ import (
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
+
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
@@ -22,12 +24,13 @@ func (p *userSubscriptionPersistance) CreateUserMandate(ctx context.Context, pay
 	}
 
 	return &dto.Mandate{
-		ID:              mandate.ID,
-		PaymentMethodID: mandate.PaymentMethodID,
-		PayerRefID:      mandate.PayerRefID,
-		Status:          dto.SubscriptionStatus(mandate.Status),
-		CreatedAt:       mandate.CreatedAt,
-		UpdatedAt:       mandate.UpdatedAt,
+		ID:                       mandate.ID,
+		PaymentMethodID:          mandate.PaymentMethodID,
+		PayerRefID:               mandate.PayerRefID,
+		Status:                   dto.SubscriptionStatus(mandate.Status),
+		PaymentProviderMandateID: mandate.PaymentProviderMandateID.String,
+		CreatedAt:                mandate.CreatedAt,
+		UpdatedAt:                mandate.UpdatedAt,
 	}, nil
 }
 
@@ -35,8 +38,12 @@ func (p *userSubscriptionPersistance) UpdateUserMandateStatus(ctx context.Contex
 	req dto.UpdateUserMandateStatusParams) (
 	*dto.Mandate, error) {
 	mandate, err := p.persistenceQueries.UpdateUserMandateStatus(ctx, db.UpdateUserMandateStatusParams{
-		Status: db.SubscriptionStatus(req.Status),
-		ID:     req.ID,
+		Status: db.NullSubscriptionStatus{
+			SubscriptionStatus: db.SubscriptionStatus(req.Status),
+			Valid:              req.Status != "",
+		},
+		ID:                       req.ID,
+		PaymentProviderMandateID: sql.StringOrNull(req.PaymentProviderMandateID),
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
@@ -55,12 +62,13 @@ func (p *userSubscriptionPersistance) UpdateUserMandateStatus(ctx context.Contex
 	}
 
 	return &dto.Mandate{
-		ID:              mandate.ID,
-		PaymentMethodID: mandate.PaymentMethodID,
-		PayerRefID:      mandate.PayerRefID,
-		Status:          dto.SubscriptionStatus(mandate.Status),
-		CreatedAt:       mandate.CreatedAt,
-		UpdatedAt:       mandate.UpdatedAt,
+		ID:                       mandate.ID,
+		PaymentMethodID:          mandate.PaymentMethodID,
+		PayerRefID:               mandate.PayerRefID,
+		Status:                   dto.SubscriptionStatus(mandate.Status),
+		PaymentProviderMandateID: mandate.PaymentProviderMandateID.String,
+		CreatedAt:                mandate.CreatedAt,
+		UpdatedAt:                mandate.UpdatedAt,
 	}, nil
 }
 func (p *userSubscriptionPersistance) GetUserMandateByID(ctx context.Context, mandateID uuid.UUID) (
@@ -81,12 +89,13 @@ func (p *userSubscriptionPersistance) GetUserMandateByID(ctx context.Context, ma
 			mandateID), zap.Error(err))
 	}
 	return &dto.Mandate{
-		ID:              mandate.ID,
-		PaymentMethodID: mandate.PaymentMethodID,
-		PayerRefID:      mandate.PayerRefID,
-		Status:          dto.SubscriptionStatus(mandate.Status),
-		CreatedAt:       mandate.CreatedAt,
-		UpdatedAt:       mandate.UpdatedAt,
+		ID:                       mandate.ID,
+		PaymentMethodID:          mandate.PaymentMethodID,
+		PayerRefID:               mandate.PayerRefID,
+		Status:                   dto.SubscriptionStatus(mandate.Status),
+		PaymentProviderMandateID: mandate.PaymentProviderMandateID.String,
+		CreatedAt:                mandate.CreatedAt,
+		UpdatedAt:                mandate.UpdatedAt,
 	}, nil
 }
 func (p *userSubscriptionPersistance) GetUserMandateBySubscriptionPaymnetMethodID(ctx context.Context,
@@ -108,11 +117,12 @@ func (p *userSubscriptionPersistance) GetUserMandateBySubscriptionPaymnetMethodI
 			subscriptionPaymentMethodID), zap.Error(err))
 	}
 	return &dto.Mandate{
-		ID:              mandate.ID,
-		PaymentMethodID: mandate.PaymentMethodID,
-		PayerRefID:      mandate.PayerRefID,
-		Status:          dto.SubscriptionStatus(mandate.Status),
-		CreatedAt:       mandate.CreatedAt,
-		UpdatedAt:       mandate.UpdatedAt,
+		ID:                       mandate.ID,
+		PaymentMethodID:          mandate.PaymentMethodID,
+		PayerRefID:               mandate.PayerRefID,
+		Status:                   dto.SubscriptionStatus(mandate.Status),
+		PaymentProviderMandateID: mandate.PaymentProviderMandateID.String,
+		CreatedAt:                mandate.CreatedAt,
+		UpdatedAt:                mandate.UpdatedAt,
 	}, nil
 }
