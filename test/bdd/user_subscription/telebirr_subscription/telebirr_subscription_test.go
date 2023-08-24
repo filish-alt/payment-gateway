@@ -36,7 +36,7 @@ type TelebirrSubscription struct {
 	userSubscriptionPaymentMethod dto.UserSubscriptionPaymentMethod
 }
 
-func TestCreateSubscriptionPriceConfig(t *testing.T) {
+func TestCreateSubscription(t *testing.T) {
 	p := &TelebirrSubscription{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
