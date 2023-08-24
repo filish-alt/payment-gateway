@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"net/http"
 
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
-	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 
 	"go.uber.org/zap"
@@ -77,13 +77,13 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 func GetDuration(frequency string, duration int64) (string, error) {
 
 	switch frequency {
-	case string(dto.FrequencyDaily):
+	case string(constant.FrequencyDaily):
 		return fmt.Sprint(1 * duration), nil
-	case string(dto.FrequencyWeekly):
+	case string(constant.FrequencyWeekly):
 		return fmt.Sprint(7 * duration), nil
-	case string(dto.FrequencyMonthly):
+	case string(constant.FrequencyMonthly):
 		return fmt.Sprint(30 * duration), nil
-	case string(dto.FrequencyYearly):
+	case string(constant.FrequencyYearly):
 		return fmt.Sprint(365 * duration), nil
 	default:
 		return "", errors.ErrEnatBankInvalidRequest.New("invalid frequency provided")

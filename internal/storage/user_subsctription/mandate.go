@@ -2,6 +2,7 @@ package usersubsctription
 
 import (
 	"context"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
@@ -25,7 +26,7 @@ func (p *userSubscriptionPersistance) CreateUserMandate(ctx context.Context, pay
 		ID:              mandate.ID,
 		PaymentMethodID: mandate.PaymentMethodID,
 		PayerRefID:      mandate.PayerRefID,
-		Status:          dto.SubscriptionStatus(mandate.Status),
+		Status:          constant.Status(mandate.Status),
 		CreatedAt:       mandate.CreatedAt,
 		UpdatedAt:       mandate.UpdatedAt,
 	}, nil
@@ -58,7 +59,7 @@ func (p *userSubscriptionPersistance) UpdateUserMandateStatus(ctx context.Contex
 		ID:              mandate.ID,
 		PaymentMethodID: mandate.PaymentMethodID,
 		PayerRefID:      mandate.PayerRefID,
-		Status:          dto.SubscriptionStatus(mandate.Status),
+		Status:          constant.Status(mandate.Status),
 		CreatedAt:       mandate.CreatedAt,
 		UpdatedAt:       mandate.UpdatedAt,
 	}, nil
@@ -84,7 +85,7 @@ func (p *userSubscriptionPersistance) GetUserMandateByID(ctx context.Context, ma
 		ID:              mandate.ID,
 		PaymentMethodID: mandate.PaymentMethodID,
 		PayerRefID:      mandate.PayerRefID,
-		Status:          dto.SubscriptionStatus(mandate.Status),
+		Status:          constant.Status(mandate.Status),
 		CreatedAt:       mandate.CreatedAt,
 		UpdatedAt:       mandate.UpdatedAt,
 	}, nil

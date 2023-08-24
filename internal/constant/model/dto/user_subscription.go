@@ -2,6 +2,7 @@ package dto
 
 import (
 	"errors"
+	"paymentgateway/internal/constant"
 	"time"
 
 	validation "github.com/go-ozzo/ozzo-validation"
@@ -9,42 +10,26 @@ import (
 	"github.com/google/uuid"
 )
 
-// SubscriptionStatus represents the status of a user subscription.
-type SubscriptionStatus string
-
-const (
-	// SubscriptionStatusActive represents an active user subscription.
-	SubscriptionStatusActive SubscriptionStatus = "ACTIVE"
-	// SubscriptionStatusPending represents a pending user subscription.
-	SubscriptionStatusPending    SubscriptionStatus = "PENDING"
-	SubscriptionStatusProcessing SubscriptionStatus = "PROCESSING"
-	// SubscriptionStatusCanceled represents a canceled user subscription.
-	SubscriptionStatusCanceled SubscriptionStatus = "CANCELED"
-	// SubscriptionStatusExpired represents an expired user subscription.
-	SubscriptionStatusExpired SubscriptionStatus = "EXPIRED"
-	SubscriptionStatusFAILED  SubscriptionStatus = "FAILED"
-)
-
 type UserSubscription struct {
-	ID                       uuid.UUID          `json:"id,omitempty"`
-	Customer                 *Customer          `json:"customer"`
-	Subscription             *Price             `json:"subscription"`
-	ThirdPartyID             string             `json:"third_party_id,omitempty"`
-	Status                   SubscriptionStatus `json:"status"`
-	LastPaid                 time.Time          `json:"last_paid"`
-	NextPaymentExpected      time.Time          `json:"next_payment_expected"`
-	TotalCyclesPaid          int64              `json:"total_cycles_paid"`
-	Remark                   string             `json:"remark"`
-	ProcessorInitiated       StatusBool         `json:"processor_initiated"`
-	TrialStart               time.Time          `json:"trial_start"`
-	TrialEnd                 time.Time          `json:"trial_end"`
-	CurrentPeriodStart       time.Time          `json:"current_period_start"`
-	CurrentPeriodEnd         time.Time          `json:"current_period_end"`
-	CancelledAt              time.Time          `json:"cancelled_at"`
-	CancelAtPeriodEnd        StatusBool         `json:"cancel_at_period_end"`
-	RequirePaymentInitiation StatusBool         `json:"require_payment_initiation"`
-	CreatedAt                time.Time          `json:"created_at"`
-	UpdatedAt                time.Time          `json:"updated_at"`
+	ID                       uuid.UUID           `json:"id,omitempty"`
+	Customer                 *Customer           `json:"customer"`
+	Price                    *Price              `json:"price"`
+	ThirdPartyID             string              `json:"third_party_id,omitempty"`
+	Status                   constant.Status     `json:"status"`
+	LastPaid                 time.Time           `json:"last_paid"`
+	NextPaymentExpected      time.Time           `json:"next_payment_expected"`
+	TotalCyclesPaid          int64               `json:"total_cycles_paid"`
+	Remark                   string              `json:"remark"`
+	ProcessorInitiated       constant.StatusBool `json:"processor_initiated"`
+	TrialStart               time.Time           `json:"trial_start"`
+	TrialEnd                 time.Time           `json:"trial_end"`
+	CurrentPeriodStart       time.Time           `json:"current_period_start"`
+	CurrentPeriodEnd         time.Time           `json:"current_period_end"`
+	CancelledAt              time.Time           `json:"cancelled_at"`
+	CancelAtPeriodEnd        constant.StatusBool `json:"cancel_at_period_end"`
+	RequirePaymentInitiation constant.StatusBool `json:"require_payment_initiation"`
+	CreatedAt                time.Time           `json:"created_at"`
+	UpdatedAt                time.Time           `json:"updated_at"`
 }
 
 type CreateUserSubscription struct {
@@ -104,7 +89,7 @@ func (c CheckoutSubscription) Validate() error {
 		),
 		validation.Field(&c.PaymentPlatform,
 			validation.Required.Error("payment platform is required"),
-			validation.In(PaymentPlatformWEB, PaymentPlatformSDK).Error("invalid payment method provided"),
+			validation.In(PaymentPlatformWEB, PaymentPlatformSDK).Error("invalid payment platform provided"),
 		),
 	)
 }
@@ -118,13 +103,13 @@ type Mandate struct {
 	ID              uuid.UUID
 	PaymentMethodID uuid.UUID
 	PayerRefID      uuid.UUID
-	Status          SubscriptionStatus
+	Status          constant.Status
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 }
 type UpdateUserMandateStatusParams struct {
-	Status SubscriptionStatus
-	ID     uuid.UUID
+	Status constant.Status `json:"status,omitempty"`
+	ID     uuid.UUID       `json:"id,omitempty"`
 }
 
 func (c UpdateUserMandateStatusParams) Validate() error {
@@ -142,14 +127,14 @@ User Subscription Method DTO
 */
 type GetusersubscriptionMethodsParams struct {
 	UserSubscriptionID uuid.UUID
-	Status             SubscriptionStatus
+	Status             constant.Status
 }
 type CreateUserSubscriptionMethodsParams struct {
 	UserSubscriptionID uuid.UUID
 	PaymentMethodID    uuid.UUID
 }
 type UpdateUserSubscriptionMethodsParams struct {
-	Status SubscriptionStatus
+	Status constant.Status
 	ID     uuid.UUID
 }
 
@@ -170,10 +155,10 @@ func (c UpdateUserSubscriptionMethodsParams) Validate() error {
 }
 
 type UserSubscriptionPaymentMethod struct {
-	ID                 uuid.UUID          `json:"id,omitempty"`
-	UserSubscriptionID uuid.UUID          `json:"user_subscription_id"`
-	PaymentMethodID    uuid.UUID          `json:"payment_method_id"`
-	Status             SubscriptionStatus `json:"status"`
-	CreatedAt          time.Time          `json:"created_at"`
-	UpdatedAt          time.Time          `json:"updated_at"`
+	ID                 uuid.UUID       `json:"id,omitempty"`
+	UserSubscriptionID uuid.UUID       `json:"user_subscription_id"`
+	PaymentMethodID    uuid.UUID       `json:"payment_method_id"`
+	Status             constant.Status `json:"status"`
+	CreatedAt          time.Time       `json:"created_at"`
+	UpdatedAt          time.Time       `json:"updated_at"`
 }

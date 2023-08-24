@@ -2,6 +2,7 @@ package product
 
 import (
 	"context"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
@@ -45,7 +46,7 @@ func (p *product) CreateProduct(ctx context.Context, param dto.Product) (*dto.Pr
 		BranchID:    product.BranchID.UUID,
 		MerchantID:  product.MerchantID.UUID,
 		Description: product.Description.String,
-		Status:      dto.Status(product.Status),
+		Status:      constant.Status(product.Status),
 		CreatedAt:   product.CreatedAt,
 		UpdatedAt:   product.UpdatedAt,
 	}, nil
@@ -90,7 +91,7 @@ func (p *product) GetProductByID(ctx context.Context, id uuid.UUID) (*dto.Produc
 		BranchID:    product.BranchID.UUID,
 		MerchantID:  product.MerchantID.UUID,
 		Description: product.Description.String,
-		Status:      dto.Status(product.Status),
+		Status:      constant.Status(product.Status),
 		CreatedAt:   product.CreatedAt,
 		UpdatedAt:   product.UpdatedAt,
 	}, nil
