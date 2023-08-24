@@ -5,6 +5,7 @@ import (
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/module/merchant"
 	"paymentgateway/internal/module/mpesa"
+	paymentmethods "paymentgateway/internal/module/payment_methods"
 	"paymentgateway/internal/module/price"
 	"paymentgateway/internal/module/product"
 	usersubscription "paymentgateway/internal/module/user_subscription"
@@ -18,6 +19,7 @@ type Module struct {
 	mpesa            module.MPesa
 	merchant         module.Merchant
 	product          module.Product
+	paymentMethod    module.PaymentMethod
 }
 
 func InitModule(persistence PersistenceLayer, log logit.Logger, platform platform.Layer) Module {
@@ -40,7 +42,8 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			persistence.merchant,
 			log.Named("merchant-module"),
 		),
-		mpesa:   mpesa.Init(log.Named("mpesa-module"), persistence.mpesa, platform.MPesa),
-		product: product.Init(log.Named("product-module"), persistence.product),
+		mpesa:         mpesa.Init(log.Named("mpesa-module"), persistence.mpesa, platform.MPesa),
+		product:       product.Init(log.Named("product-module"), persistence.product),
+		paymentMethod: paymentmethods.Init(persistence.paymentMethod, log.Named("payment-method-module")),
 	}
 }
