@@ -1,6 +1,7 @@
 package dto
 
 import (
+	"paymentgateway/internal/constant"
 	"time"
 
 	validation "github.com/go-ozzo/ozzo-validation"
@@ -8,14 +9,14 @@ import (
 )
 
 type Product struct {
-	ID          uuid.UUID `json:"id"`
-	Name        string    `json:"name"`
-	BranchID    uuid.UUID `json:"branch_id"`
-	MerchantID  uuid.UUID `json:"merchant_id"`
-	Description string    `json:"description"`
-	Status      Status    `json:"status"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
+	ID          uuid.UUID       `json:"id"`
+	Name        string          `json:"name"`
+	BranchID    uuid.UUID       `json:"branch_id"`
+	MerchantID  uuid.UUID       `json:"merchant_id"`
+	Description string          `json:"description"`
+	Status      constant.Status `json:"status"`
+	CreatedAt   time.Time       `json:"created_at"`
+	UpdatedAt   time.Time       `json:"updated_at"`
 }
 
 type CreateProduct struct {

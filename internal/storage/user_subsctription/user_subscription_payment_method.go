@@ -2,6 +2,7 @@ package usersubsctription
 
 import (
 	"context"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
@@ -29,7 +30,7 @@ func (u *userSubscriptionPersistance) CreateUserSubscriptionPaymentMethod(ctx co
 		ID:                 userPaymentMethod.ID,
 		UserSubscriptionID: userPaymentMethod.UserSubscriptionID,
 		PaymentMethodID:    userPaymentMethod.PaymentMethodID,
-		Status:             dto.SubscriptionStatus(userPaymentMethod.Status),
+		Status:             constant.Status(userPaymentMethod.Status),
 		CreatedAt:          userPaymentMethod.CreatedAt,
 		UpdatedAt:          userPaymentMethod.UpdatedAt,
 	}, nil
@@ -43,18 +44,9 @@ func (u *userSubscriptionPersistance) UpdateUserSubscriptionPaymentMethod(ctx co
 			ID:     req.ID,
 		})
 	if err != nil {
-		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "user subscription method is not found")
-			u.logger.Warn(ctx,
-				"user subscription method is not found",
-				zap.Error(err),
-				zap.Any("user_subscription_method_id", req.ID),
-			)
-			return nil, err
-		}
-		err = errors.ErrUnableToUpdate.Wrap(err, "unable to create user mandate")
+		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update user mandate")
 		u.logger.Error(ctx,
-			"unable to create user mandate", zap.Error(err))
+			"unable to update user mandate", zap.Error(err))
 		return nil, err
 	}
 
@@ -62,7 +54,7 @@ func (u *userSubscriptionPersistance) UpdateUserSubscriptionPaymentMethod(ctx co
 		ID:                 userPaymentMethod.ID,
 		UserSubscriptionID: userPaymentMethod.UserSubscriptionID,
 		PaymentMethodID:    userPaymentMethod.PaymentMethodID,
-		Status:             dto.SubscriptionStatus(userPaymentMethod.Status),
+		Status:             constant.Status(userPaymentMethod.Status),
 		CreatedAt:          userPaymentMethod.CreatedAt,
 		UpdatedAt:          userPaymentMethod.UpdatedAt,
 	}, nil
@@ -92,7 +84,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionMethodByUserSubIDandSta
 		ID:                 usermethod.ID,
 		UserSubscriptionID: usermethod.UserSubscriptionID,
 		PaymentMethodID:    usermethod.PaymentMethodID,
-		Status:             dto.SubscriptionStatus(usermethod.Status),
+		Status:             constant.Status(usermethod.Status),
 		CreatedAt:          usermethod.CreatedAt,
 		UpdatedAt:          usermethod.UpdatedAt,
 	}, nil

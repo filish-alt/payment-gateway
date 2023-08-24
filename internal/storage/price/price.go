@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
@@ -97,8 +98,8 @@ func (p *pricePersistance) GetPriceByID(ctx context.Context,
 		Description:       price.Description.String,
 		Amount:            price.Amount.Decimal,
 		Expiration:        price.Expiration.Time,
-		Status:            dto.Status(price.Status),
-		Frequency:         dto.Frequency(price.Frequency),
+		Status:            constant.Status(price.Status),
+		Frequency:         constant.Frequency(price.Frequency),
 		FrequencyInterval: price.FrequencyInterval.Int64,
 		RecurringCycle:    price.RecurringCycle.Int64,
 		CreatedAt:         price.CreatedAt,
@@ -136,9 +137,9 @@ func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
 		CurrencyID:     price.CurrencyID,
 		Description:    price.Description,
 		Amount:         price.Amount,
-		Frequency:      dto.Frequency(price.Frequency),
+		Frequency:      constant.Frequency(price.Frequency),
 		Expiration:     price.Expiration,
-		Status:         dto.Status(price.Status),
+		Status:         constant.Status(price.Status),
 		RecurringCycle: price.RecurringCycle,
 		CreatedAt:      price.CreatedAt,
 	}, nil

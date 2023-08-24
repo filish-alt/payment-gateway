@@ -3,6 +3,7 @@ package customer
 import (
 	"context"
 
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
@@ -50,7 +51,7 @@ func (c *customerPersistance) CreateCustomer(ctx context.Context,
 		MerchantID:  createdCustomer.MerchantID,
 		FullName:    createdCustomer.FullName.String,
 		PhoneNumber: createdCustomer.Email.String,
-		Status:      dto.Status(createdCustomer.Status),
+		Status:      constant.Status(createdCustomer.Status),
 		CreatedAt:   param.CreatedAt,
 		UpdatedAt:   param.UpdatedAt,
 	}, nil

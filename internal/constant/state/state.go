@@ -26,12 +26,16 @@ type EnatBankConfig struct {
 	MerchantCode             string `json:"merchant_code,omitempty"`
 	SubscriptionPath         string `json:"subscription_path,omitempty"`
 	BaseURL                  string `json:"base_url,omitempty"`
+	ReturnURL                string `json:"return_url,omitempty"`
+	ServiceCode              string `json:"service_code,omitempty"`
 	TransactionAuthorization string `json:"transaction_authorization,omitempty"`
 }
 
 func (c EnatBankConfig) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.BaseURL, validation.Required),
+		validation.Field(&c.ReturnURL, validation.Required),
+		validation.Field(&c.ServiceCode, validation.Required),
 		validation.Field(&c.MerchantCode, validation.Required),
 		validation.Field(&c.TransactionAuthorization, validation.Required),
 		validation.Field(&c.SubscriptionPath, validation.Required),
