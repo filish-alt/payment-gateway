@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"testing"
 
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	util "paymentgateway/platform/utils"
@@ -98,7 +99,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		Detail:          "this is test merchant info",
 		ReturnURL:       "https://twofcapital.com",
 		CallbackURL:     "https://twofcapital.com",
-		Status:          dto.StatusActive,
+		Status:          constant.StatusActive,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
@@ -120,8 +121,8 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		Phone:              "0988888888",
 		Address:            "Bole, Addis Ababa, Ethiopia",
 		Website:            "www.twofcapital.com",
-		IsDefault:          dto.StatusBoolYes,
-		Status:             dto.StatusActive,
+		IsDefault:          constant.StatusBoolYes,
+		Status:             constant.StatusActive,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
@@ -163,7 +164,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		FullName:    "abebe kebede",
 		PhoneNumber: "0999999999",
 		Email:       "abebe@gmail.com",
-		Status:      dto.StatusActive,
+		Status:      constant.StatusActive,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "customers",
@@ -181,7 +182,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		ID:     uuid.New(),
 		Name:   "ETB",
 		Code:   "ETB",
-		Status: dto.StatusActive,
+		Status: constant.StatusActive,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
@@ -295,13 +296,13 @@ func (s *createUserSubscriptionTest) theSubscriptionShouldBeCreatedSuccessfully(
 
 	// assert price information
 	for _, v := range s.price {
-		if v.Name == userSubscriptionResponse.Subscription.Name {
+		if v.Name == userSubscriptionResponse.Price.Name {
 			if err := utils.StructEqual(s.price[0], dto.Price{
-				Amount:     userSubscriptionResponse.Subscription.Amount,
-				Name:       userSubscriptionResponse.Subscription.Name,
-				ID:         userSubscriptionResponse.Subscription.ID,
-				ProductID:  userSubscriptionResponse.Subscription.ProductID,
-				CurrencyID: userSubscriptionResponse.Subscription.CurrencyID,
+				Amount:     userSubscriptionResponse.Price.Amount,
+				Name:       userSubscriptionResponse.Price.Name,
+				ID:         userSubscriptionResponse.Price.ID,
+				ProductID:  userSubscriptionResponse.Price.ProductID,
+				CurrencyID: userSubscriptionResponse.Price.CurrencyID,
 			}, []string{
 				"Amount",
 				"Name",
