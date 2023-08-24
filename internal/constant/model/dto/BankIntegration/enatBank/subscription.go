@@ -78,7 +78,7 @@ type SubscriptionConfirmationResponse struct {
 type EBSubscriptionConfirmationForSystem struct {
 	AcknowledgementID uuid.UUID `json:"acknowledgement_id"`
 }
-type SubscriptionStopRequest struct {
+type EBcancelSubscriptionRequest struct {
 	MerchantCode      string    `json:"merchant_code"`
 	PhoneNumber       string    `json:"phone_number"`
 	SubscriptionID    string    `json:"subscription_id"`
@@ -87,7 +87,7 @@ type SubscriptionStopRequest struct {
 	TerminationDate   time.Time `json:"termination_date"`
 }
 
-func (c *SubscriptionStopRequest) Validate() error {
+func (c *EBcancelSubscriptionRequest) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.MerchantCode, validation.Required.Error("merchantCode is required")),
 		validation.Field(&c.ConversationID, validation.Required.Error("ConversationID is required")),

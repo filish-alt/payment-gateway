@@ -208,6 +208,12 @@ func (s *userSubscription) CancelUserSubscriptionByThirdPartyID(ctx context.Cont
 	req dto.GetUserSubscriptionsByID, id string) (
 	interface{}, error) {
 	var err error
+	if err := req.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid Cancel subscription request data")
+		s.logger.Info(ctx, "invalid Cancel subscription request data", zap.Any("Cancel subscription request data",
+			req), zap.Error(err))
+		return nil, err
+	}
 	param := dto.GetUserSubscriptionsByThirdPartyIDParams{}
 	if req.PaymentType == string(dto.PaymentTypeSubscriptionID) {
 		param.ID, err = uuid.Parse(id)
@@ -240,7 +246,7 @@ func (s *userSubscription) CancelUserSubscriptionByThirdPartyID(ctx context.Cont
 			return nil, err
 		}
 	} else if userSubscriptionDetail.PaymentMethod.Name == "ENAT BANK" {
-		_, err = s.enatBankPlatform.CancelSubscriptionEnatBank(ctx, enatbank.SubscriptionStopRequest{
+		_, err = s.enatBankPlatform.CancelSubscriptionEnatBank(ctx, enatbank.EBcancelSubscriptionRequest{
 			PhoneNumber:       userSubscriptionDetail.Customer.PhoneNumber,
 			SubscriptionID:    userSubscriptionDetail.UserPaymentMethod.ID.String(),
 			ConversationID:    userSubscriptionDetail.UserPaymentMethod.ID.String(),
@@ -259,27 +265,19 @@ func (s *userSubscription) CancelUserSubscriptionByThirdPartyID(ctx context.Cont
 	if err != nil {
 		return nil, err
 	}
-	_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx,
+	return s.userSubscriptionPersistance.UpdateUserSubscription(ctx,
 		dto.UserSubscription{
 			ID:          userSubscriptionDetail.ID,
 			Status:      dto.SubscriptionStatusCanceled,
 			CancelledAt: time.Now(),
 		})
-	if err != nil {
-		return nil, err
-	}
-	return &dto.UserSubscription{}, nil
 }
 func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscription, error) {
 	userSubsID, err := uuid.Parse(id)
 	if err != nil {
-		err = errors.ErrParsingError.Wrap(err, "invalid user subscription_id")
-		s.logger.Error(ctx, "invalid user subscription_id", zap.Error(err))
+		err = errors.ErrParsingError.Wrap(err, "invalid user-subscription-id")
+		s.logger.Error(ctx, "invalid user-subscription-id", zap.Error(err))
 		return nil, err
 	}
-	userSubscription, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, userSubsID)
-	if err != nil {
-		return nil, err
-	}
-	return userSubscription, nil
+	return s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, userSubsID)
 }

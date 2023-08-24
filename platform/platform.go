@@ -54,5 +54,6 @@ type MPesa interface {
 }
 type EnatBank interface {
 	CreateMandate(ctx context.Context, param enatbank.SubscriptionRequest) (*enatbank.EBSubscriptionRespone, error)
-	CancelSubscriptionEnatBank(ctx context.Context, stopRequest enatbank.SubscriptionStopRequest) (*enatbank.SubscriptionStopResponse, error)
+	CancelSubscriptionEnatBank(ctx context.Context, stopRequest enatbank.EBcancelSubscriptionRequest) (
+		*enatbank.SubscriptionStopResponse, error)
 }

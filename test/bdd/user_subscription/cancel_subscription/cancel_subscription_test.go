@@ -501,7 +501,7 @@ func (t *TelebirrSubscription) theUserSubscriptionAndSubscriptionPaymentMethodSt
 func (t *TelebirrSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^a company has the following subscription plans:$`, t.aCompanyHasTheFollowingSubscriptionPlans)
 	ctx.Step(`^a user subscribes with third-party_id of "([^"]*)"$`, t.aUserSubscribesWithThirdpartyidOf)
-	ctx.Step(`^the System should send cancel request to Telebirror server$`,
+	ctx.Step(`^the System should send cancel request to paymentProvider server$`,
 		t.theSystemShouldSendCancelRequestToTelebirrorServer)
 	ctx.Step(`^user needs to cancel his subscription$`, t.userNeedsToCancelHisSubscription)
 	ctx.Step(`^the user subscription and subscription method status should be status canceled$`,

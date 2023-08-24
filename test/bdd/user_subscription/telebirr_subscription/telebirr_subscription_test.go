@@ -343,7 +343,8 @@ func (t *TelebirrSubscription) theUserSubscriptionStatusShouldBePending() error 
 }
 
 func (t *TelebirrSubscription) callBacknotificationIsSentFromTelebirr() error {
-	createDDMRes := usersubscription.BindCreateDDMCallBack(t.usermandate.ID.String(), "telebirr.DDMResult", "0", "Test successful")
+	createDDMRes := usersubscription.BindCreateDDMCallBack(t.usermandate.ID.String(),
+		"telebirr.DDMResult", "0", "Test successful")
 	t.apiTest.Body = createDDMRes
 
 	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/telebirrddm/callbacks/%v/create", t.usermandate.ID)

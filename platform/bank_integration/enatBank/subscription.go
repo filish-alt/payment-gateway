@@ -49,7 +49,7 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 	}
 	return &createMandateRes, nil
 }
-func (e *enatBank) CancelSubscriptionEnatBank(ctx context.Context, stopRequest enatbank.SubscriptionStopRequest) (
+func (e *enatBank) CancelSubscriptionEnatBank(ctx context.Context, stopRequest enatbank.EBcancelSubscriptionRequest) (
 	*enatbank.SubscriptionStopResponse, error) {
 	// validate input data
 	stopRequest.MerchantCode = e.paymentConfig.MerchantCode

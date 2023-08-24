@@ -8,7 +8,7 @@ Feature: Subscription Payment with Telebirr
     Scenario: cancel user_subscription
         And a user subscribes with third-party_id of "f7fc6831-1902-4979-a578-f0aa931456e4" 
         When user needs to cancel his subscription
-        Then the System should send cancel request to Telebirror server
+        Then the System should send cancel request to paymentProvider server
         And the user subscription and subscription method status should be status canceled
     Scenario: confirm cancel subscription with Telebirr
         And a user sends cancel request to his subscription successfully
