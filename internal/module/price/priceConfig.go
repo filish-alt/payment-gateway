@@ -2,6 +2,7 @@ package price
 
 import (
 	"context"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/module"
@@ -42,7 +43,7 @@ func (p *prices) CreatePriceConfig(ctx context.Context, req dto.CreatePriceConfi
 		return nil, err
 	}
 
-	if currency.Status != dto.StatusActive {
+	if currency.Status != constant.StatusActive {
 		err = errors.ErrBadRequest.Wrap(err, "the chosen currency is currently "+string(currency.Status))
 		p.logger.Error(ctx,
 			"the chosen currency is currently "+string(currency.Status),
@@ -55,7 +56,7 @@ func (p *prices) CreatePriceConfig(ctx context.Context, req dto.CreatePriceConfi
 	if err != nil {
 		return nil, err
 	}
-	if product.Status != dto.StatusActive {
+	if product.Status != constant.StatusActive {
 		err = errors.ErrBadRequest.Wrap(err, "the chosen product is currently "+string(product.Status))
 		p.logger.Error(ctx,
 			"the chosen product is currently "+string(product.Status),

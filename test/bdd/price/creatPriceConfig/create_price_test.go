@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/test"
 	"testing"
@@ -70,7 +71,7 @@ func (c *createSubscriptionPriceConfig) thereIsAMerchantInTheSystem() error {
 		Detail:          "this is test merchant info",
 		ReturnURL:       "https://twofcapital.com",
 		CallbackURL:     "https://twofcapital.com",
-		Status:          dto.StatusActive,
+		Status:          constant.StatusActive,
 	}
 
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
@@ -94,8 +95,8 @@ func (c *createSubscriptionPriceConfig) thereIsAMerchantInTheSystem() error {
 		Phone:              "0988888888",
 		Address:            "Bole, Addis Ababa, Ethiopia",
 		Website:            "www.twofcapital.com",
-		IsDefault:          dto.StatusBoolYes,
-		Status:             dto.StatusActive,
+		IsDefault:          constant.StatusBoolYes,
+		Status:             constant.StatusActive,
 	}
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
@@ -134,7 +135,7 @@ func (c *createSubscriptionPriceConfig) thereIsAMerchantInTheSystem() error {
 		ID:     uuid.New(),
 		Name:   "ETB",
 		Code:   "ETB",
-		Status: dto.StatusActive,
+		Status: constant.StatusActive,
 	}
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",

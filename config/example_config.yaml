@@ -105,7 +105,9 @@ platforms:
       online_checkout_initiate_url: https://apisandbox.safaricom.et/mpesa/stkpush/v1/processrequest
     enatbank:
       merchant_code: 0450
+      service_code: 0450
       subscription_path: /api/v1/ddm/
-      base_url: http://
+      base_url: http://enatbank.com
+      return_url: http://enatbank.com
       transaction_authorization: 0021
     

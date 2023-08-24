@@ -11,6 +11,20 @@ import (
 )
 
 type SubscriptionRequest struct {
+	PhoneNumber       string          `json:"phone_number"`
+	SubscriptionID    string          `json:"subscription_id"`
+	ConversationID    string          `json:"conversation_id"`
+	Frequency         string          `json:"frequency"`
+	Amount            decimal.Decimal `json:"amount"`
+	Currency          string          `json:"currency"`
+	RequestDateTime   string          `json:"request_date_time"`
+	Remark            string          `json:"remark"`
+	SubscriptionType  string          `json:"subscription_type"`
+	EffectiveDate     time.Time       `json:"effective_date"`
+	FrequencyInterval int64           `json:"frequency_interval"`
+	NumberOfCycles    int             `json:"number_of_cycles"`
+}
+type SubscriptionRequestPayload struct {
 	PhoneNumber      string          `json:"phone_number"`
 	SubscriptionID   string          `json:"subscription_id"`
 	MerchantCode     string          `json:"merchant_code"`
@@ -42,7 +56,7 @@ func ValidatePhoneNumber(value interface{}) error {
 	}
 	return nil
 }
-func (c *SubscriptionRequest) Validate() error {
+func (c SubscriptionRequestPayload) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.Amount, validation.Required.Error("Amount is required")),
 		validation.Field(&c.ConversationID, validation.Required.Error("ConversationID is required")),

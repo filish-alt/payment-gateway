@@ -2,6 +2,7 @@ package merchant
 
 import (
 	"context"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
@@ -65,11 +66,11 @@ func (c *merchantPersistance) CreateMerchant(ctx context.Context,
 		Logo:            createdMerchant.Logo.String,
 		TINNumber:       createdMerchant.TinNumber.String,
 		Secret:          createdMerchant.Secret.String,
-		Recurring:       dto.StatusBool(createdMerchant.Recurring.String),
+		Recurring:       constant.StatusBool(createdMerchant.Recurring.String),
 		Detail:          createdMerchant.Detail.String,
 		ReturnURL:       createdMerchant.ReturnUrl.String,
 		CallbackURL:     createdMerchant.CallbackUrl.String,
-		Status:          dto.Status(createdMerchant.Status),
+		Status:          constant.Status(createdMerchant.Status),
 		CreatedAt:       createdMerchant.CreatedAt,
 		UpdatedAt:       createdMerchant.UpdatedAt,
 	}, nil
