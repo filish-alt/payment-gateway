@@ -8,7 +8,8 @@ SELECT * FROM ins;
 
 -- name: UpdateUserMandateStatus :one
 UPDATE "user_mandate"
-SET "status" = $1
+SET "status" = $1,
+"updated_at"=now()
 WHERE "id" = $2 AND "deleted_at" IS NULL 
 RETURNING "id","payment_method_id","payer_ref_id","status","created_at","updated_at";
 -- name: GetuserMandateByID :one

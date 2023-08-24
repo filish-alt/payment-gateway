@@ -81,7 +81,9 @@ func (q *Queries) GetusersubscriptionMethods(ctx context.Context, arg Getusersub
 
 const updateUserSubscriptionMethods = `-- name: UpdateUserSubscriptionMethods :one
 UPDATE "user_subscription_payment_methods"
-SET "status" = $1
+SET 
+"status" = $1,
+"updated_at"=now()
 WHERE "id" = $2 AND "deleted_at" IS NULL 
 RETURNING "id","user_subscription_id","payment_method_id","status","created_at","updated_at"
 `

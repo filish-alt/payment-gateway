@@ -74,6 +74,17 @@ func InitRoute(grp *gin.RouterGroup,
 			},
 		},
 		{
+			Method:  http.MethodPost,
+			Path:    "/subscriptions/telebirrddm/callbacks/:conversationID/cancel",
+			Handler: handler.TeleDDMCancelSubscriptionCallback,
+			Domain:  []state.Domain{authDomains.System, authDomains.User},
+			// Permission:  permissions[permission.CreateUserSubscription],
+			Middlewares: []gin.HandlerFunc{
+				// authMiddleware.Authenticate(),
+				// authMiddleware.Authorize(),
+			},
+		},
+		{
 			Method:  http.MethodGet,
 			Path:    "/subscriptions/:id",
 			Handler: handler.GetUserSubscription,

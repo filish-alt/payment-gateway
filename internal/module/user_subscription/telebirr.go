@@ -210,19 +210,53 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	if err != nil {
 		return err
 	}
-	//Update User subscription status to Active
-	_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+	updateSubscriptionParam := dto.UserSubscription{
 		ID:              userSubscription.ID,
 		Status:          dto.SubscriptionStatusActive,
 		TotalCyclesPaid: userSubscription.TotalCyclesPaid + 1,
-		NextPaymentExpected: userSubscription.NextPaymentExpected.Add(CalculateDurationInHour(
-			userSubscription.Subscription.Frequency, userSubscription.Subscription.FrequencyInterval)),
-		LastPaid: time.Now(),
-	})
+		LastPaid:        time.Now(),
+	}
+	if userSubscription.NextPaymentExpected.Add(24 * time.Hour).Before(time.Now()) {
+		updateSubscriptionParam.NextPaymentExpected = userSubscription.NextPaymentExpected.Add(CalculateDurationInHour(
+			userSubscription.Subscription.Frequency, userSubscription.Subscription.FrequencyInterval))
+	} else {
+		updateSubscriptionParam.NextPaymentExpected = time.Now().Add(CalculateDurationInHour(
+			userSubscription.Subscription.Frequency, userSubscription.Subscription.FrequencyInterval))
+	}
+	//Update User subscription status to Active
+	_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, updateSubscriptionParam)
 	if err != nil {
 		return err
 	}
 	//Todo: Update Transaction status to succeeded
 	//Todo: Send Successful payment completion message to Merchant website
 	return nil
+}
+
+func (s *userSubscription) ConfirmCancelDDMCallback(ctx context.Context, req telebirr.DDMCancelResult) (
+	interface{}, error) {
+	subscriptionPaymentMethodID, err := uuid.Parse(req.Header.OriginatorConversationID)
+	if err != nil {
+		err = errors.ErrParsingError.Wrap(err, "error parsing Originator ConversationID")
+		s.logger.Error(ctx, "error parsing Originator ConversationID", zap.Any("OriginatorConversation_id",
+			req.Header.OriginatorConversationID), zap.Error(err))
+		return nil, err
+	}
+	// TODO: What We should do if cancel request is failed
+	if req.Body.ResultCode != "0" {
+		return nil, errors.ErrTelebirrConn.New("canceled subscription request failed")
+	}
+	mandate, err := s.userSubscriptionPersistance.GetUserMandateBySubscriptionPaymnetMethodID(ctx,
+		subscriptionPaymentMethodID)
+	if err != nil {
+		return nil, err
+	}
+	_, err = s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
+		ID:     mandate.ID,
+		Status: dto.SubscriptionStatusCanceled,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return mandate, nil
 }

@@ -9,6 +9,7 @@ import (
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/test"
+	usersubscription "paymentgateway/test/bdd/user_subscription"
 	"testing"
 
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
@@ -372,6 +373,131 @@ func (t *TelebirrSubscription) userNeedsToCancelHisSubscription() error {
 	t.apiTest.SendRequest()
 	return nil
 }
+func (t *TelebirrSubscription) aUserSendsCancelRequestToHisSubscriptionSuccessfully() error {
+	t.userSubscription = dto.UserSubscription{
+		ID:           uuid.New(),
+		Subscription: &dto.Price{ID: t.price[0].ID},
+		Customer:     &dto.Customer{ID: t.customer.ID},
+		Status:       dto.SubscriptionStatusCanceled,
+		ThirdPartyID: uuid.NewString(),
+	}
+	err := t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "user_subscriptions",
+		PrimaryKeyName: "id",
+		Data: map[string]interface{}{
+			"id":             t.userSubscription.ID,
+			"customer_id":    t.userSubscription.Customer.ID,
+			"price_id":       t.userSubscription.Subscription.ID,
+			"status":         t.userSubscription.Status,
+			"third_party_id": t.userSubscription.ThirdPartyID,
+		},
+	})
+
+	if err != nil {
+		er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
+		t.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
+			"unable to create user subscription", zap.Error(er))
+		return err
+	}
+	t.userSubscriptionPaymentMethod = dto.UserSubscriptionPaymentMethod{
+		ID:                 uuid.New(),
+		UserSubscriptionID: t.userSubscription.ID,
+		PaymentMethodID:    t.paymentMethod.ID,
+		Status:             dto.SubscriptionStatusCanceled,
+	}
+	err = t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "user_subscription_payment_methods",
+		PrimaryKeyName: "id",
+		Data: map[string]interface{}{
+			"id":                   t.userSubscriptionPaymentMethod.ID,
+			"user_subscription_id": t.userSubscriptionPaymentMethod.UserSubscriptionID,
+			"payment_method_id":    t.userSubscriptionPaymentMethod.PaymentMethodID,
+			"status":               t.userSubscriptionPaymentMethod.Status,
+		},
+	})
+	if err != nil {
+		t.Logger.Named("Create User Subscription Test").Error(context.Background(),
+			"error unable to seed test paymentMethod", zap.Error(err))
+		return err
+	}
+	t.usermandate = dto.Mandate{
+		ID:              uuid.New(),
+		PaymentMethodID: t.userSubscriptionPaymentMethod.ID,
+		Status:          dto.SubscriptionStatusActive,
+	}
+	err = t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "user_mandate",
+		PrimaryKeyName: "id",
+		Data: map[string]interface{}{
+			"id":                t.usermandate.ID,
+			"payment_method_id": t.usermandate.PaymentMethodID,
+			"status":            t.usermandate.Status,
+		},
+	})
+	if err != nil {
+		t.Logger.Named("Create User Subscription Test").Error(context.Background(),
+			"error unable to seed test paymentMethod", zap.Error(err))
+		return err
+	}
+	return nil
+}
+
+func (t *TelebirrSubscription) cancelSabscriptionCallBacknotificationIsSentWith(statusCode string) error {
+	createDDMRes := usersubscription.BindCreateDDMCallBack(t.userSubscriptionPaymentMethod.ID.String(),
+		"telebirr.DDMResult", statusCode, "Test successful")
+	t.apiTest.Body = createDDMRes
+	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/telebirrddm/callbacks/%v/cancel", t.userSubscription.ID)
+	t.apiTest.Method = http.MethodPost
+	t.apiTest.SetHeader("Content-Type", "application/json")
+
+	// send the request
+	t.apiTest.SendRequest()
+	return nil
+}
+
+//nolint:all
+func (t *TelebirrSubscription) theUserSubscriptionAndSubscriptionPaymentMethodStatusShouldBeCanceledAndMandateStatusWouldBe(mandateStatus string) error {
+	if err := t.apiTest.AssertStatusCode(http.StatusOK); err != nil {
+		return err
+	}
+	userSub, err := t.PersistDB.Queries.GetUserSubscriptionByID(context.Background(),
+		t.userSubscription.ID)
+	if err != nil {
+		return err
+	}
+	if userSub.Status != db.SubscriptionStatus(dto.SubscriptionStatusCanceled) {
+		return fmt.Errorf("user Subscription status mismatch: got %v, want %v",
+			userSub.Status, db.SubscriptionStatus(dto.SubscriptionStatusCanceled))
+	}
+	userSubMethod, err := t.PersistDB.GetusersubscriptionMethods(context.Background(),
+		db.GetusersubscriptionMethodsParams{
+			UserSubscriptionID: t.userSubscription.ID,
+			Status:             db.SubscriptionStatusCANCELED,
+		},
+	)
+	if err != nil {
+		return err
+	}
+	if userSubMethod.Status != db.SubscriptionStatusCANCELED {
+		return fmt.Errorf("user subscription status mismatch: got %v want:%v",
+			userSubMethod.Status, db.SubscriptionStatusCANCELED)
+	}
+	usermandate, err := t.PersistDB.Queries.GetuserMandateByID(context.Background(), t.usermandate.ID)
+	if err != nil {
+		return err
+	}
+	if mandateStatus == "CANCELED" {
+		if usermandate.Status != db.SubscriptionStatusCANCELED {
+			return fmt.Errorf("user Mandate status mismatch: got %v want:%v", usermandate.Status, db.SubscriptionStatusCANCELED)
+		}
+	} else {
+		if usermandate.Status != db.SubscriptionStatusACTIVE {
+			return fmt.Errorf("user Mandate status mismatch: got %v want:%v", usermandate.Status, db.SubscriptionStatusACTIVE)
+		}
+	}
+
+	return nil
+}
 func (t *TelebirrSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^a company has the following subscription plans:$`, t.aCompanyHasTheFollowingSubscriptionPlans)
 	ctx.Step(`^a user subscribes with third-party_id of "([^"]*)"$`, t.aUserSubscribesWithThirdpartyidOf)
@@ -380,6 +506,13 @@ func (t *TelebirrSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^user needs to cancel his subscription$`, t.userNeedsToCancelHisSubscription)
 	ctx.Step(`^the user subscription and subscription method status should be status canceled$`,
 		t.theUserSubscriptionAndSubscriptionMethodStatusShouldBeStatusCanceled)
+	ctx.Step(`^a user sends cancel request to his subscription successfully$`,
+		t.aUserSendsCancelRequestToHisSubscriptionSuccessfully)
+	ctx.Step(`^cancel Sabscription callBacknotification is sent with "([^"]*)"$`,
+		t.cancelSabscriptionCallBacknotificationIsSentWith)
+	//nolint:lll
+	ctx.Step(`^the UserSubscription and subscriptionPaymentMethod status should be canceled and mandate status would be "([^"]*)"$`,
+		t.theUserSubscriptionAndSubscriptionPaymentMethodStatusShouldBeCanceledAndMandateStatusWouldBe)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
 			[]string{"user_mandate", "payment_intents", "user_subscription_payment_methods", "user_subscriptions", "prices",

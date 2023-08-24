@@ -9,6 +9,7 @@ import (
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/test"
+	usersubscription "paymentgateway/test/bdd/user_subscription"
 	"testing"
 
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
@@ -342,7 +343,7 @@ func (t *TelebirrSubscription) theUserSubscriptionStatusShouldBePending() error 
 }
 
 func (t *TelebirrSubscription) callBacknotificationIsSentFromTelebirr() error {
-	createDDMRes := BindCreateDDMCallBack(t.usermandate.ID.String(), "telebirr.DDMResult", "0", "Test successful")
+	createDDMRes := usersubscription.BindCreateDDMCallBack(t.usermandate.ID.String(), "telebirr.DDMResult", "0", "Test successful")
 	t.apiTest.Body = createDDMRes
 
 	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/telebirrddm/callbacks/%v/create", t.usermandate.ID)
@@ -355,7 +356,7 @@ func (t *TelebirrSubscription) callBacknotificationIsSentFromTelebirr() error {
 }
 
 func (t *TelebirrSubscription) initTransactionCallBacknotificationIsSentSuccessfully() error {
-	InitTransaction := BindInitTransactDDMCallBack(t.paymentIntent.ID.String(), "telebirr.InitResult",
+	InitTransaction := usersubscription.BindInitTransactDDMCallBack(t.paymentIntent.ID.String(), "telebirr.InitResult",
 		"0", "Test successful")
 	t.apiTest.Body = InitTransaction
 

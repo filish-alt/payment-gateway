@@ -1,4 +1,4 @@
-package createmandate
+package usersubscription
 
 import (
 	"fmt"

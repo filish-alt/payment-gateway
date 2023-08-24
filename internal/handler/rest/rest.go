@@ -10,6 +10,7 @@ type UserSubscription interface {
 	TeleDDMCreateCallback(c *gin.Context)
 	TeleDDMInitTransCallback(c *gin.Context)
 	CancelUserSubscriptionByUser(c *gin.Context)
+	TeleDDMCancelSubscriptionCallback(ctx *gin.Context)
 }
 
 type MPesa interface {
