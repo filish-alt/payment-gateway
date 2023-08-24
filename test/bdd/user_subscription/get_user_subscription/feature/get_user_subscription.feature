@@ -20,5 +20,5 @@ Feature: Get User Subscription by ID
       Then the response status code should be 400 and error message should be "<message>"
       Examples:
       | id                                   | message                      |
-      | 75eyre0yr0yt8ter0wr                  | invalid user subscription_id |
+      | 75eyre0yr0yt8ter0wr                  | invalid user-subscription-id |
       | fcb93edb-3017-48ce-9664-cc1e49054025 | user subscription is not found|
