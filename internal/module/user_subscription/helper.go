@@ -1,19 +1,19 @@
 package usersubscription
 
 import (
-	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant"
 	"time"
 )
 
-func CalculateDurationInHour(frequency dto.Frequency, frequencyinterval int64) time.Duration {
+func CalculateDurationInHour(frequency constant.Frequency, frequencyinterval int64) time.Duration {
 	switch frequency {
-	case dto.FrequencyDaily:
+	case constant.FrequencyDaily:
 		return 1 * time.Duration(frequencyinterval) * 24 * time.Hour
-	case dto.FrequencyWeekly:
+	case constant.FrequencyWeekly:
 		return 7 * time.Duration(frequencyinterval) * 24 * time.Hour
-	case dto.FrequencyMonthly:
+	case constant.FrequencyMonthly:
 		return 30 * time.Duration(frequencyinterval) * 24 * time.Hour
-	case dto.FrequencyYearly:
+	case constant.FrequencyYearly:
 		return 365 * time.Duration(frequencyinterval) * 24 * time.Hour
 	default:
 		return 0 * time.Duration(frequencyinterval) * time.Hour

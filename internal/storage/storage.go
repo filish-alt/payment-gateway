@@ -4,7 +4,11 @@ import (
 	"context"
 
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
 
+	zemenbankDto "paymentgateway/internal/constant/model/dto/BankIntegration/zemen_bank"
+
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/google/uuid"
 )
 
@@ -37,6 +41,7 @@ type Customer interface {
 type Merchant interface {
 	CreateMerchant(ctx context.Context, param dto.Merchant) (*dto.Merchant, error)
 	CheckIFExist(ctx context.Context, license string) (bool, error)
+	GetMerchantByID(ctx context.Context, merchanID uuid.UUID) (*dto.Merchant, error)
 }
 type MPesa interface {
 }
@@ -45,6 +50,8 @@ type PaymentMethod interface {
 	GetPaymentMethodByID(ctx context.Context, id uuid.UUID) (*dto.PaymentMethod, error)
 	CreatePaymentMethod(ctx context.Context, param *dto.PaymentMethod) (*dto.PaymentMethod, error)
 	UpdatePaymentMethod(ctx context.Context, param *dto.PaymentMethod) (*dto.PaymentMethod, error)
+	GetAllPaymentMethods(ctx context.Context,
+		param pagewave.FilterParams) ([]dto.PaymentMethod, *response.MetaData, error)
 }
 
 type PaymentIntent interface {
@@ -60,4 +67,9 @@ type Product interface {
 
 type Currency interface {
 	GetCurrenciesByID(ctx context.Context, id uuid.UUID) (*dto.Currency, error)
+}
+
+type ZemenBank interface {
+	Query(ctx context.Context, id string) (*zemenbankDto.Payment, error)
+	Confirm(ctx context.Context, id string, param zemenbankDto.PaymentConfirmation) (*zemenbankDto.Payment, error)
 }
