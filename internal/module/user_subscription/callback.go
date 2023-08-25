@@ -51,14 +51,6 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		return nil, err
 	}
 
-	nextPaymentExpected, err := CalculatePaymentDate(subscription.Price.Frequency,
-		int(subscription.Price.FrequencyInterval),
-		subscription.NextPaymentExpected,
-	)
-	if err != nil {
-		return nil, err
-	}
-
 	//check if there is active payment method
 	if _, err := s.userSubscriptionPersistance.CancelleActiveUserSubscriptionMethods(ctx,
 		subscriptionMethodID, string(constant.StatusCancelling)); err != nil {
@@ -75,20 +67,20 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		})
 
 	if err != nil {
-		err = errors.ErrBadRequest.Wrap(err, "unable to get user subscription")
-		s.logger.Error(ctx, "unable to get user subscription", zap.Error(err))
 		return nil, err
 	}
 
 	// update subscription
 	updatedUserSubscription, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-		ID:                  updatedMethod.UserSubscriptionID,
-		Status:              constant.StatusActive,
-		TotalCyclesPaid:     subscription.TotalCyclesPaid + 1,
-		NextPaymentExpected: nextPaymentExpected,
-		LastPaid:            time.Now(),
-		CurrentPeriodStart:  time.Now(),
-		CurrentPeriodEnd:    nextPaymentExpected,
+		ID:              updatedMethod.UserSubscriptionID,
+		Status:          constant.StatusActive,
+		TotalCyclesPaid: subscription.TotalCyclesPaid + 1,
+		NextPaymentExpected: subscription.NextPaymentExpected.Add(CalculateDurationInHour(
+			subscription.Price.Frequency, subscription.Price.FrequencyInterval)),
+		LastPaid:           time.Now(),
+		CurrentPeriodStart: time.Now(),
+		CurrentPeriodEnd: subscription.NextPaymentExpected.Add(CalculateDurationInHour(
+			subscription.Price.Frequency, subscription.Price.FrequencyInterval)),
 	})
 
 	if err != nil {
@@ -138,13 +130,13 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 
 	//make the transaction
 	_, err = s.paymentIntent.CreateTransaction(ctx, dto.CreateTransaction{
-		ProviderTransID: subscription.UserSubscription.ThirdPartyID,
+		ProviderTransID: subscription.ThirdPartyID,
 		Amount:          newPaymentIntent.Amount,
-		CustomerID:      subscription.UserSubscription.Customer.ID,
+		CustomerID:      subscription.Customer.ID,
 		PaymentID:       newPaymentIntent.ID,
 		PaymentMethod:   updatedMethod.PaymentMethodID,
 		TransTime:       param.SubscriptionRequest.RequestDateTime,
-		Status:          dto.PaymentStatusSUCCEEDED,
+		Status:          constant.StatusSucceeded,
 	})
 	if err != nil {
 		err = errors.ErrBadRequest.Wrap(err, "unable to create transaction for user subscription")
@@ -155,24 +147,5 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	return &enatbank.EBSubscriptionConfirmationForSystem{
 		AcknowledgementID: newPaymentIntent.ID,
 	}, nil
-
-}
-
-func CalculatePaymentDate(frequency constant.Frequency,
-	FrequencyInterval int, currentExpectedTime time.Time) (time.Time, error) {
-
-	switch frequency {
-	case constant.FrequencyDaily:
-		return currentExpectedTime.AddDate(0, 0, FrequencyInterval), nil
-	case constant.FrequencyWeekly:
-		return currentExpectedTime.AddDate(0, 0, 7*FrequencyInterval), nil
-	case constant.FrequencyMonthly:
-		return currentExpectedTime.AddDate(0, FrequencyInterval, 0), nil
-	case constant.FrequencyYearly:
-		return currentExpectedTime.AddDate(FrequencyInterval, 0, 0), nil
-
-	}
-	err := errors.ErrBadRequest.New("invalid payment duration provided")
-	return time.Time{}, err
 
 }

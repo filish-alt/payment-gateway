@@ -1,6 +1,7 @@
 package dto
 
 import (
+	"paymentgateway/internal/constant"
 	"time"
 
 	"github.com/google/uuid"
@@ -15,7 +16,7 @@ type Transaction struct {
 	Customer        Customer        `json:"-"`
 	PaymentMethod   PaymentMethod   `json:"-"`
 	TransTime       string          `json:"trans_time"`
-	Status          PaymentStatus   `json:"status"`
+	Status          constant.Status `json:"status"`
 	CreatedAt       time.Time       `json:"created_at"`
 	UpdatedAt       time.Time       `json:"updated_at"`
 }
@@ -27,7 +28,7 @@ type CreateTransaction struct {
 	CustomerID      uuid.UUID       `json:"customer_id"`
 	PaymentMethod   uuid.UUID       `json:"payment_method"`
 	TransTime       string          `json:"trans_time"`
-	Status          PaymentStatus   `json:"status"`
+	Status          constant.Status `json:"status"`
 	CreatedAt       time.Time       `json:"created_at"`
 	UpdatedAt       time.Time       `json:"updated_at"`
 }

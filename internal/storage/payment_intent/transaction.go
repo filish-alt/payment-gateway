@@ -3,6 +3,7 @@ package paymentintent
 import (
 	"context"
 	"encoding/json"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
@@ -39,7 +40,7 @@ func (p *paymentIntentPersistance) CreateTransaction(ctx context.Context,
 		CustomerID:      transaction.CustomerID,
 		PaymentMethod:   transaction.PaymentMethod,
 		TransTime:       transaction.TransTime,
-		Status:          dto.PaymentStatus(transaction.Status),
+		Status:          constant.Status(transaction.Status),
 	}, nil
 }
 
@@ -87,7 +88,7 @@ func (p *paymentIntentPersistance) GetTransactionByID(ctx context.Context,
 		Payment:         payment,
 		Customer:        customer,
 		PaymentMethod:   paymentMethod,
-		Status:          dto.PaymentStatus(transaction.Status),
+		Status:          constant.Status(transaction.Status),
 		CreatedAt:       transaction.CreatedAt,
 		UpdatedAt:       transaction.UpdatedAt,
 	}, nil
