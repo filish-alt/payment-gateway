@@ -289,7 +289,7 @@ func (s *userSubscription) CancelUserSubscriptionByThirdPartyID(ctx context.Cont
 	if req.PaymentType == dto.PaymentTypeSubscriptionID {
 		param.ID, err = uuid.Parse(id)
 		if err != nil {
-			err = errors.ErrParsingError.Wrap(err, "invalid user subscription_id")
+			err = errors.ErrParsingError.Wrap(err, "invalid user subscription-id")
 			s.logger.Error(ctx, "invalid user subscription_id", zap.Error(err))
 			return nil, err
 		}
@@ -308,6 +308,9 @@ func (s *userSubscription) CancelUserSubscriptionByThirdPartyID(ctx context.Cont
 		if err != nil {
 			return nil, err
 		}
+		if userMandate.PaymentProviderMandateID == "" {
+			return nil, fmt.Errorf("unable to cancel user subscription")
+		}
 		_, err = s.telebirrPlatform.CancelDDMSubscription(ctx, telebirr.CancelDDMRequest{
 			ID:            userSubscriptionDetail.UserPaymentMethod.ID,
 			ReceiverParty: userSubscriptionDetail.Customer.PhoneNumber,
@@ -316,7 +319,8 @@ func (s *userSubscription) CancelUserSubscriptionByThirdPartyID(ctx context.Cont
 		if err != nil {
 			return nil, err
 		}
-	} else if userSubscriptionDetail.PaymentMethod.Name == "ENAT BANK" {
+	}
+	if userSubscriptionDetail.PaymentMethod.Name == "ENAT BANK" {
 		_, err = s.enatBankPlatform.CancelSubscriptionEnatBank(ctx, enatbank.EBcancelSubscriptionRequest{
 			PhoneNumber:       userSubscriptionDetail.Customer.PhoneNumber,
 			SubscriptionID:    userSubscriptionDetail.UserPaymentMethod.ID.String(),

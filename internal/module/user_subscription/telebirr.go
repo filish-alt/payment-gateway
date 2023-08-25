@@ -2,6 +2,7 @@ package usersubscription
 
 import (
 	"context"
+	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -9,6 +10,7 @@ import (
 	"paymentgateway/platform/utils"
 	"time"
 
+	"dev.azure.com/2f-capital/go-packages/promise.git"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
@@ -148,18 +150,21 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 
 		return err
 	}
-	// send QueryMandateID request to telebirr
-	go s.QueryDDMRequest(ctx, telebirr.QueryDDMRequest{
+	req := telebirr.QueryDDMRequest{
 		ID:            ddmID,                        // make this payment intent ID
 		ReceiverParty: userSub.Customer.PhoneNumber, // customer phone Number
-	})
+	}
+	promise.PushJobWithLimitedCount[*telebirr.QueryResponse](ctx, s.logger, promise.RetryParams{
+		InitialInterval: 10 * time.Minute,
+	},
+		promise.Job[*telebirr.QueryResponse]{
+			Name: fmt.Sprintf("send-DDM-query-qequest:%v", req.ID),
+			Operation: func(ctx context.Context) (*telebirr.QueryResponse, error) {
+				return s.telebirrPlatform.QueryDDMSubscription(ctx, req)
+			},
+		}, 3)
 
 	return nil
-}
-func (s *userSubscription) QueryDDMRequest(ctx context.Context, req telebirr.QueryDDMRequest) {
-	if _, err := s.telebirrPlatform.QueryDDMSubscription(ctx, req); err == nil {
-		s.logger.Error(ctx, "error sending DDM Query", zap.Any("parameter", req), zap.Error(err))
-	}
 }
 func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res *telebirr.InitTransactionResult) error {
 	paymentIntentID, err := uuid.Parse(res.Header.OriginatorConversationID)
