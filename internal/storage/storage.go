@@ -17,7 +17,7 @@ type UserSubscription interface {
 	UpdateUserSubscription(ctx context.Context, param dto.UserSubscription) (*dto.UserSubscription, error)
 	GetUserSubscriptionByID(ctx context.Context, id uuid.UUID) (*dto.UserSubscription, error)
 	GetUserSubscriptionsByMethodID(ctx context.Context, id uuid.UUID) (
-		*dto.GetUserSubscriptionPaymentMethod, error)
+		*dto.UserSubscription, error)
 	CreateUserSubscriptionPaymentMethod(ctx context.Context, req dto.CreateUserSubscriptionMethodsParams) (
 		*dto.UserSubscriptionPaymentMethod, error)
 	UpdateUserSubscriptionPaymentMethod(ctx context.Context, req dto.UpdateUserSubscriptionMethodsParams) (
@@ -27,8 +27,8 @@ type UserSubscription interface {
 	UpdateUserMandateStatus(ctx context.Context, req dto.UpdateUserMandateStatusParams) (*dto.Mandate, error)
 	CreateUserMandate(ctx context.Context, paymentMethodID uuid.UUID) (*dto.Mandate, error)
 	GetUserMandateByID(ctx context.Context, mandateID uuid.UUID) (*dto.Mandate, error)
-	GetActiveUserSubscriptionMethods(ctx context.Context,
-		subscriptionID uuid.UUID) ([]dto.UserSubscriptionPaymentMethod, error)
+	CancelleActiveUserSubscriptionMethods(ctx context.Context,
+		subscriptionID uuid.UUID, status string) (*dto.UserSubscriptionPaymentMethod, error)
 }
 
 type Price interface {

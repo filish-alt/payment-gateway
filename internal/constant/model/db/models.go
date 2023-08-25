@@ -474,7 +474,7 @@ type Product struct {
 	ID            uuid.UUID
 	Name          sql.NullString
 	BranchID      uuid.NullUUID
-	MerchantID    uuid.NullUUID
+	MerchantID    uuid.UUID
 	Description   sql.NullString
 	Status        Status
 	UpgradePolicy UpgradePolicy

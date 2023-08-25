@@ -30,7 +30,7 @@ func Init(log logit.Logger, db persistencedb.PersistenceDB) storage.Product {
 
 func (p *product) CreateProduct(ctx context.Context, param dto.Product) (*dto.Product, error) {
 	product, err := p.db.CreateProduct(ctx, db.CreateProductParams{
-		MerchantID:  sql.UUIDOrNull(param.MerchantID),
+		MerchantID:  param.MerchantID,
 		Name:        sql.StringOrNull(param.Name),
 		Description: sql.StringOrNull(param.Description),
 		BranchID:    sql.UUIDOrNull(param.BranchID),
@@ -44,7 +44,7 @@ func (p *product) CreateProduct(ctx context.Context, param dto.Product) (*dto.Pr
 		ID:          product.ID,
 		Name:        product.Name.String,
 		BranchID:    product.BranchID.UUID,
-		MerchantID:  product.MerchantID.UUID,
+		MerchantID:  product.MerchantID,
 		Description: product.Description.String,
 		Status:      constant.Status(product.Status),
 		CreatedAt:   product.CreatedAt,
@@ -55,7 +55,7 @@ func (p *product) CreateProduct(ctx context.Context, param dto.Product) (*dto.Pr
 func (p *product) CheckIfProductExists(ctx context.Context, name string, merchantID, branchID uuid.UUID) (bool, error) {
 	count, err := p.db.CheckIfProductExist(ctx, db.CheckIfProductExistParams{
 		Lower:      name,
-		MerchantID: sql.UUIDOrNull(merchantID),
+		MerchantID: merchantID,
 		BranchID:   sql.UUIDOrNull(branchID),
 	})
 	if err != nil {
@@ -89,7 +89,7 @@ func (p *product) GetProductByID(ctx context.Context, id uuid.UUID) (*dto.Produc
 		ID:          product.ID,
 		Name:        product.Name.String,
 		BranchID:    product.BranchID.UUID,
-		MerchantID:  product.MerchantID.UUID,
+		MerchantID:  product.MerchantID,
 		Description: product.Description.String,
 		Status:      constant.Status(product.Status),
 		CreatedAt:   product.CreatedAt,

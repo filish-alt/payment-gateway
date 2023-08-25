@@ -161,12 +161,3 @@ type UserSubscriptionPaymentMethod struct {
 	CreatedAt          time.Time       `json:"created_at"`
 	UpdatedAt          time.Time       `json:"updated_at"`
 }
-
-type GetUserSubscriptionPaymentMethod struct {
-	ID               uuid.UUID        `json:"id,omitempty"`
-	UserSubscription UserSubscription `json:"user_subscription"`
-	PaymentMethod    PaymentMethod    `json:"payment_method"`
-	CreatedAt        time.Time        `json:"created_at"`
-	UpdatedAt        time.Time        `json:"updated_at"`
-	Status           constant.Status  `json:"status"`
-}

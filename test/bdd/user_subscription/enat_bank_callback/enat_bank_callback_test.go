@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
@@ -34,7 +35,7 @@ type enatbankCallbackTest struct {
 	method                         dto.PaymentMethod
 	currency                       dto.Currency
 	subscription                   dto.UserSubscription
-	userSubscriptionPaymentMethods dto.GetUserSubscriptionPaymentMethod
+	userSubscriptionPaymentMethods dto.UserSubscriptionPaymentMethod
 	callbackData                   []enatbank.SubscriptionConfirmationResponse
 }
 
@@ -82,7 +83,7 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		Recurring:       "twofcapital.com",
 		Detail:          "this is test merchant info",
 		ReturnURL:       "https://twofcapital.com",
-		Status:          dto.StatusActive,
+		Status:          constant.StatusActive,
 	}
 	err := s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
@@ -104,8 +105,8 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		Phone:              "0988888888",
 		Address:            "Bole, Addis Ababa, Ethiopia",
 		Website:            "www.twofcapital.com",
-		IsDefault:          dto.StatusBoolYes,
-		Status:             dto.StatusActive,
+		IsDefault:          constant.StatusBoolYes,
+		Status:             constant.StatusActive,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
@@ -123,6 +124,7 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		Name:        "sewasew multi midea",
 		BranchID:    s.branch.ID,
 		Description: "Sewasew music stream",
+		MerchantID:  s.merchant.ID,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
@@ -131,6 +133,7 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 			"id":          s.product.ID,
 			"name":        s.product.Name,
 			"branch_id":   s.branch.ID,
+			"merchant_id": s.product.MerchantID,
 			"description": "Sewasew music stream",
 		},
 	})
@@ -147,7 +150,7 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		FullName:    "abebe kebede",
 		PhoneNumber: "0910101010",
 		Email:       "kebede@gmail.com",
-		Status:      dto.StatusActive,
+		Status:      constant.StatusActive,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "customers",
@@ -164,11 +167,11 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		ID:               uuid.New(),
 		Label:            "ENAT_BANK",
 		Name:             "ENAT_BANK",
-		Status:           dto.StatusActive,
-		WebSupport:       dto.StatusBoolYes,
-		BillSupport:      dto.StatusBoolYes,
-		RecurringSupport: dto.StatusBoolYes,
-		PayoutSupport:    dto.StatusBoolYes,
+		Status:           constant.StatusActive,
+		WebSupport:       constant.StatusBoolYes,
+		BillSupport:      constant.StatusBoolYes,
+		RecurringSupport: constant.StatusBoolYes,
+		PayoutSupport:    constant.StatusBoolYes,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
@@ -186,7 +189,7 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		ID:     uuid.New(),
 		Name:   "ETB",
 		Code:   "ETB",
-		Status: dto.StatusActive,
+		Status: constant.StatusActive,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
@@ -208,8 +211,8 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		Description:       "Test plan for Sewasew Music Weekly Subscription",
 		Amount:            decimal.NewFromInt(100),
 		Expiration:        time.Now().AddDate(1, 1, 1),
-		Status:            dto.StatusActive,
-		Frequency:         dto.FrequencyWeekly,
+		Status:            constant.StatusActive,
+		Frequency:         constant.FrequencyWeekly,
 		FrequencyInterval: 2,
 		RecurringCycle:    10,
 	}
@@ -238,7 +241,7 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 
 	//add user subscription
 	s.subscription.Customer = &s.customer
-	s.subscription.Subscription = &s.price
+	s.subscription.Price = &s.price
 	s.subscription.ID = uuid.New()
 	s.subscription.ThirdPartyID = uuid.New().String()
 
@@ -286,7 +289,7 @@ func (s *enatbankCallbackTest) theUserFillTheCallbackConfirmationData(callback *
 			"id":                   s.userSubscriptionPaymentMethods.ID,
 			"user_subscription_id": s.subscription.ID,
 			"payment_method_id":    s.method.ID,
-			"status":               dto.SubscriptionStatusProcessing,
+			"status":               constant.StatusProcessing,
 		},
 	})
 	if err != nil {

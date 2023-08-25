@@ -127,10 +127,22 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionByID(ctx context.Contex
 			CreatedAt:      userSubscription.PriceCreatedAt,
 			UpdatedAt:      userSubscription.PriceUpdatedAt,
 		},
-		ThirdPartyID: userSubscription.ThirdPartyID,
-		Status:       constant.Status(userSubscription.Status),
-		CreatedAt:    userSubscription.CreatedAt,
-		UpdatedAt:    userSubscription.UpdatedAt,
+		ThirdPartyID:             userSubscription.ThirdPartyID,
+		Status:                   constant.Status(userSubscription.Status),
+		CreatedAt:                userSubscription.CreatedAt,
+		UpdatedAt:                userSubscription.UpdatedAt,
+		LastPaid:                 userSubscription.LastPaid.Time,
+		NextPaymentExpected:      userSubscription.NextPaymentExpected.Time,
+		TotalCyclesPaid:          userSubscription.TotalCyclesPaid.Int64,
+		Remark:                   userSubscription.Remark.String,
+		ProcessorInitiated:       constant.StatusBool(userSubscription.ProcessorInitiated.StatusBool),
+		TrialStart:               userSubscription.TrialStart.Time,
+		TrialEnd:                 userSubscription.TrialEnd.Time,
+		CurrentPeriodStart:       userSubscription.CurrentPeriodStart.Time,
+		CurrentPeriodEnd:         userSubscription.CurrentPeriodEnd.Time,
+		CancelledAt:              userSubscription.CancelledAt.Time,
+		CancelAtPeriodEnd:        constant.StatusBool(userSubscription.CancelAtPeriodEnd.StatusBool),
+		RequirePaymentInitiation: constant.StatusBool(userSubscription.RequirePaymentInitiation.StatusBool),
 	}, nil
 }
 
@@ -205,27 +217,30 @@ func (s *userSubscriptionPersistance) CreateUserSubscriptionPaymentMethods(ctx c
 	}, nil
 }
 
-func (s *userSubscriptionPersistance) GetActiveUserSubscriptionMethods(ctx context.Context,
-	subscriptionID uuid.UUID) ([]dto.UserSubscriptionPaymentMethod, error) {
-	methods, err := s.persistenceQueries.GetActiveMethods(ctx, subscriptionID)
+func (s *userSubscriptionPersistance) CancelleActiveUserSubscriptionMethods(ctx context.Context,
+	methodID uuid.UUID, status string) (*dto.UserSubscriptionPaymentMethod, error) {
+	methods, err := s.persistenceQueries.CancelleActiveUserSubscriptionMethods(
+		ctx, db.CancelleActiveUserSubscriptionMethodsParams{
+			ID:     methodID,
+			Status: db.SubscriptionStatus(status),
+		})
 	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			return nil, nil //nolint: nilnil
+		}
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get active user subscription payment method")
 		s.logger.Error(ctx,
 			"unable to get active user subscription payment method", zap.Error(err))
 		return nil, err
 	}
 
-	response := []dto.UserSubscriptionPaymentMethod{}
-	for _, v := range methods {
-		response = append(response, dto.UserSubscriptionPaymentMethod{
-			ID:                 v.ID,
-			UserSubscriptionID: v.UserSubscriptionID,
-			PaymentMethodID:    v.PaymentMethodID,
-			Status:             constant.Status(v.Status),
-			CreatedAt:          v.CreatedAt,
-			UpdatedAt:          v.UpdatedAt,
-		})
-	}
 	//map created user subscription value to user subscription dto
-	return response, nil
+	return &dto.UserSubscriptionPaymentMethod{
+		ID:                 methods.ID,
+		UserSubscriptionID: methods.UserSubscriptionID,
+		PaymentMethodID:    methods.PaymentMethodID,
+		Status:             constant.Status(methods.Status),
+		CreatedAt:          methods.CreatedAt,
+		UpdatedAt:          methods.UpdatedAt,
+	}, nil
 }

@@ -2,7 +2,6 @@ package usersubsctription
 
 import (
 	"context"
-	"encoding/json"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/errors/sqlcerr"
@@ -94,8 +93,8 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionMethodByUserSubIDandSta
 }
 
 func (s *userSubscriptionPersistance) GetUserSubscriptionsByMethodID(ctx context.Context, id uuid.UUID) (
-	*dto.GetUserSubscriptionPaymentMethod, error) {
-	method, err := s.persistenceQueries.GetUserSubscriptionsByMethodID(ctx, id)
+	*dto.UserSubscription, error) {
+	userSubscription, err := s.persistenceQueries.GetUserSubscriptionsByMethodID(ctx, id)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "user subscription is not found")
@@ -111,55 +110,47 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionsByMethodID(ctx context
 			zap.Error(err))
 	}
 
-	//bind customer data to dto
-	customer := dto.Customer{}
-	err = json.Unmarshal(method.Customer.Bytes, &customer)
-	if err != nil {
-		err = errors.ErrUnableToGet.Wrap(err,
-			"unable to bind customer json to customer dto")
-		s.logger.Error(ctx,
-			"unable to bind customer json to customer dto", zap.Error(err))
-		return nil, err
-	}
-	//bind user subscription data to dto
-	subscription := dto.UserSubscription{}
-	err = json.Unmarshal(method.UserSubscription.Bytes, &subscription)
-	if err != nil {
-		err = errors.ErrUnableToGet.Wrap(err,
-			"unable to bind user subscription json to user subscription dto")
-		s.logger.Error(ctx,
-			"unable to bind user subscription json to user subscription dto", zap.Error(err))
-		return nil, err
-	}
-
-	//bind customer data to dto
-	paymentMethod := dto.PaymentMethod{}
-	err = json.Unmarshal(method.PaymentMethod.Bytes, &method)
-	if err != nil {
-		err = errors.ErrUnableToGet.Wrap(err,
-			"unable to bind payment methods json to payment method dto")
-		s.logger.Error(ctx,
-			"unable to bind payment methods json to payment method dto", zap.Error(err))
-		return nil, err
-	}
-
-	//bind price data to dto
-	price := dto.Price{}
-	err = json.Unmarshal(method.Price.Bytes, &price)
-	if err != nil {
-		err = errors.ErrUnableToGet.Wrap(err,
-			"unable to bind price  json to price  dto")
-		s.logger.Error(ctx,
-			"unable to bind price  json to price  dto", zap.Error(err))
-		return nil, err
-	}
-	subscription.Customer = &customer
-	subscription.Price = &price
-
-	return &dto.GetUserSubscriptionPaymentMethod{
-		ID:               method.ID,
-		UserSubscription: subscription,
-		PaymentMethod:    paymentMethod,
-		Status:           constant.Status(method.Status),
+	return &dto.UserSubscription{
+		ID: userSubscription.ID,
+		Customer: &dto.Customer{
+			ID:          userSubscription.CustomerID,
+			FullName:    userSubscription.CustomerFullName.String,
+			PhoneNumber: userSubscription.CustomerPhone,
+			Email:       userSubscription.CustomerEmail.String,
+			MerchantID:  userSubscription.MerchantID,
+			Status:      constant.Status(userSubscription.CustomerStatus),
+			CreatedAt:   userSubscription.CustomerCreatedAt,
+			UpdatedAt:   userSubscription.CustomerUpdatedAt,
+		},
+		Price: &dto.Price{
+			ID:             userSubscription.PriceID,
+			Name:           userSubscription.PriceName,
+			Amount:         userSubscription.PriceAmount.Decimal,
+			Description:    userSubscription.PriceDescription.String,
+			ProductID:      userSubscription.PriceProductID,
+			CurrencyID:     userSubscription.PriceCurrencyID,
+			Expiration:     userSubscription.PriceExpiration.Time,
+			Status:         constant.Status(userSubscription.PriceStatus),
+			Frequency:      constant.Frequency(userSubscription.PriceFrequency),
+			RecurringCycle: userSubscription.PriceRecurringCycle.Int64,
+			CreatedAt:      userSubscription.PriceCreatedAt,
+			UpdatedAt:      userSubscription.PriceUpdatedAt,
+		},
+		ThirdPartyID:             userSubscription.ThirdPartyID,
+		Status:                   constant.Status(userSubscription.Status),
+		CreatedAt:                userSubscription.CreatedAt,
+		UpdatedAt:                userSubscription.UpdatedAt,
+		LastPaid:                 userSubscription.LastPaid.Time,
+		NextPaymentExpected:      userSubscription.NextPaymentExpected.Time,
+		TotalCyclesPaid:          userSubscription.TotalCyclesPaid.Int64,
+		Remark:                   userSubscription.Remark.String,
+		ProcessorInitiated:       constant.StatusBool(userSubscription.ProcessorInitiated.StatusBool),
+		TrialStart:               userSubscription.TrialStart.Time,
+		TrialEnd:                 userSubscription.TrialEnd.Time,
+		CurrentPeriodStart:       userSubscription.CurrentPeriodStart.Time,
+		CurrentPeriodEnd:         userSubscription.CurrentPeriodEnd.Time,
+		CancelledAt:              userSubscription.CancelledAt.Time,
+		CancelAtPeriodEnd:        constant.StatusBool(userSubscription.CancelAtPeriodEnd.StatusBool),
+		RequirePaymentInitiation: constant.StatusBool(userSubscription.RequirePaymentInitiation.StatusBool),
 	}, nil
 }

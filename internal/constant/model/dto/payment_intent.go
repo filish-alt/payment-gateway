@@ -9,16 +9,6 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-type PaymentStatus string
-
-const (
-	PaymentStatusPENDING    PaymentStatus = "PENDING"
-	PaymentStatusPROCESSING PaymentStatus = "PROCESSING"
-	PaymentStatusSUCCEEDED  PaymentStatus = "SUCCEEDED"
-	PaymentStatusFAILED     PaymentStatus = "FAILED"
-	PaymentStatusEXPIRED    PaymentStatus = "EXPIRED"
-)
-
 type PaymentType string
 
 const (

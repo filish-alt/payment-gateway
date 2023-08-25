@@ -40,3 +40,24 @@ RETURNING
 SELECT COUNT(license_number) AS count
 FROM merchants
 WHERE license_number = $1;
+
+-- name: GetMerchantByID :one
+select   "id",
+    "name",
+    "status",
+    "email",
+    "phone_number",
+    "address",
+    "merchant_name",
+    "license_document",
+    "license_number",
+    "tin_number",
+    "secret",
+    "logo",
+    "recurring",
+    "detail",
+    "return_url",
+    "callback_url",
+    "created_at",
+    "updated_at"
+ from merchants where id=$1 and deleted_at is null;

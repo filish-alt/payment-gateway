@@ -31,10 +31,10 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	}
 
 	//get user subscription
-	subscriptionID, err := uuid.Parse(param.SubscriptionID)
+	subscriptionMethodID, err := uuid.Parse(param.SubscriptionID)
 	if err != nil {
-		err = errors.ErrEnatBankInvalidRequest.Wrap(err, "unable to parse subscription id")
-		s.logger.Error(ctx, "unable to parse subscription id", zap.Error(err))
+		err = errors.ErrEnatBankInvalidRequest.Wrap(err, "unable to parse subscription method id")
+		s.logger.Error(ctx, "unable to parse subscription method id", zap.Error(err))
 		return nil, err
 	}
 
@@ -46,41 +46,31 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	}
 
 	//get user subscription payment methods
-	subscription, err := s.userSubscriptionPersistance.GetUserSubscriptionsByMethodID(ctx, subscriptionID)
+	subscription, err := s.userSubscriptionPersistance.GetUserSubscriptionsByMethodID(ctx, subscriptionMethodID)
 	if err != nil {
 		return nil, err
 	}
 
-	nextPaymentExpected, err := CalculatePaymentDate(subscription.UserSubscription.Price.Frequency,
-		int(subscription.UserSubscription.Price.FrequencyInterval),
-		subscription.UserSubscription.NextPaymentExpected,
+	nextPaymentExpected, err := CalculatePaymentDate(subscription.Price.Frequency,
+		int(subscription.Price.FrequencyInterval),
+		subscription.NextPaymentExpected,
 	)
 	if err != nil {
 		return nil, err
 	}
 
 	//check if there is active payment method
-	activeMethods, err := s.userSubscriptionPersistance.GetActiveUserSubscriptionMethods(ctx,
-		subscription.UserSubscription.ID)
-	if err != nil {
+	if _, err := s.userSubscriptionPersistance.CancelleActiveUserSubscriptionMethods(ctx,
+		subscriptionMethodID, string(constant.StatusCancelling)); err != nil {
 		return nil, err
 	}
 
-	for _, v := range activeMethods {
-		_, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx, dto.UpdateUserSubscriptionMethodsParams{
-			ID:     v.ID,
-			Status: constant.StatusCancelling,
-		})
-		if err != nil {
-			return nil, err
-		}
-	}
 	// TODO: Call cancel subscription to banks
 
 	// update subscription method
 	updatedMethod, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 		dto.UpdateUserSubscriptionMethodsParams{
-			ID:     subscriptionID,
+			ID:     subscriptionMethodID,
 			Status: constant.StatusActive,
 		})
 
@@ -92,7 +82,7 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	updatedUserSubscription, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
 		ID:                  updatedMethod.UserSubscriptionID,
 		Status:              constant.StatusActive,
-		TotalCyclesPaid:     subscription.UserSubscription.TotalCyclesPaid + 1,
+		TotalCyclesPaid:     subscription.TotalCyclesPaid + 1,
 		NextPaymentExpected: nextPaymentExpected,
 		LastPaid:            time.Now(),
 		CurrentPeriodStart:  time.Now(),
@@ -103,8 +93,14 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		return nil, err
 	}
 
-	branchID := subscription.UserSubscription.Price.Branch.ID
-
+	product, err := s.productPersistance.GetProductByID(ctx, subscription.Price.ProductID)
+	if err != nil {
+		return nil, err
+	}
+	merchant, err := s.merchantPersistance.GetMerchantByID(ctx, product.MerchantID)
+	if err != nil {
+		return nil, err
+	}
 	// Generate BillReference
 	ref, err := utils.GenerateHash(updatedUserSubscription.ID.String(), 8)
 	if err != nil {
@@ -116,19 +112,19 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	// this payment is the first payment then get the payment intent
 	newPaymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ID:                       paymentID,
-		StatusCode:               string(dto.PaymentStatusSUCCEEDED),
+		StatusCode:               string(constant.StatusSucceeded),
 		ThirdPartyPaymentID:      updatedUserSubscription.ThirdPartyID,
 		UserSubscriptionMethodID: updatedMethod.ID,
 		PaymentType:              string(dto.PaymentTypeRecurring),
-		Amount:                   subscription.UserSubscription.Price.Amount,
-		CurrencyID:               subscription.UserSubscription.Price.CurrencyID,
-		CallBackURL:              subscription.UserSubscription.Price.Merchant.CallbackURL,
-		BranchID:                 branchID,
-		Description:              subscription.UserSubscription.Price.Description,
+		Amount:                   subscription.Price.Amount,
+		CurrencyID:               subscription.Price.CurrencyID,
+		CallBackURL:              merchant.CallbackURL,
+		BranchID:                 product.BranchID,
+		Description:              subscription.Price.Description,
 		Extra: map[string]interface{}{
 			"Extra": "checkout subscription with enat bank",
 		},
-		CustomerID: subscription.UserSubscription.Customer.ID,
+		CustomerID: subscription.Customer.ID,
 		BillRefNO:  ref,
 		SplitBill:  constant.StatusBoolNO,
 	})
