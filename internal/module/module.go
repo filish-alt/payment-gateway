@@ -6,6 +6,9 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"paymentgateway/internal/constant/model/response"
+
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 )
 
 type UserSubscription interface {
@@ -39,4 +42,9 @@ type PriceConfig interface {
 type Merchant interface {
 	CreateMerchant(ctx context.Context,
 		param dto.Merchant) (*dto.Merchant, error)
+}
+
+type PaymentMethod interface {
+	GetAllPaymentMethods(ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.PaymentMethod, *response.MetaData, error)
 }

@@ -157,15 +157,6 @@ func (s *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context
 			},
 		})
 	if err != nil {
-		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "user subscription is not found")
-			s.logger.Warn(ctx,
-				"user subscription is not found",
-				zap.Error(err),
-				zap.Any("user_subscription_id", param.ID),
-			)
-			return nil, err
-		}
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update user subscription")
 		s.logger.Error(ctx,
 			"unable to update user subscription", zap.Error(err))
