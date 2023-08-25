@@ -474,7 +474,7 @@ type Product struct {
 	ID            uuid.UUID
 	Name          sql.NullString
 	BranchID      uuid.NullUUID
-	MerchantID    uuid.NullUUID
+	MerchantID    uuid.UUID
 	Description   sql.NullString
 	Status        Status
 	UpgradePolicy UpgradePolicy
@@ -492,7 +492,6 @@ type Seed struct {
 type Transaction struct {
 	ID              uuid.UUID
 	ProviderTransID sql.NullString
-	Amount          string
 	PaymentID       uuid.UUID
 	CustomerID      uuid.UUID
 	PaymentMethod   uuid.UUID
@@ -501,6 +500,7 @@ type Transaction struct {
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 	DeletedAt       sql.NullTime
+	Amount          decimal.NullDecimal
 }
 
 type User struct {

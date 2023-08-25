@@ -145,6 +145,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		Name:        "sewasew multi midea",
 		BranchID:    t.branch.ID,
 		Description: "Sewasew music stream",
+		MerchantID:  t.merchant.ID,
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
@@ -152,7 +153,8 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		Data: map[string]interface{}{
 			"id":          t.product.ID,
 			"name":        t.product.Name,
-			"branch_id":   t.branch.ID,
+			"branch_id":   t.product.BranchID,
+			"merchant_id": t.product.MerchantID,
 			"description": "Sewasew music stream",
 		},
 	})
@@ -548,7 +550,7 @@ func (t *TelebirrSubscription,
 		ID:                 uuid.New(),
 		UserSubscriptionID: t.userSubscription.ID,
 		PaymentMethodID:    t.paymentMethod.ID,
-		Status:             constant.StatusActive,
+		Status:             constant.StatusProcessing,
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscription_payment_methods",

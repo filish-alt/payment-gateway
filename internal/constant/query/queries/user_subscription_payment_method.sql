@@ -17,3 +17,9 @@ RETURNING "id","user_subscription_id","payment_method_id","status","created_at",
 -- name: GetusersubscriptionMethods :one
 select "id","user_subscription_id","payment_method_id","status","created_at","updated_at"
 from user_subscription_payment_methods where user_subscription_id=$1 and status=$2 and deleted_at is NULL;
+
+-- name: CancelleActiveUserSubscriptionMethods :one
+UPDATE "user_subscription_payment_methods"
+SET "status" = $1
+WHERE "id" = $2 AND "deleted_at" IS NULL and status ='ACTIVE'
+RETURNING "id","user_subscription_id","payment_method_id","status","created_at","updated_at";

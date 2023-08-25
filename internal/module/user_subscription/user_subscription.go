@@ -2,7 +2,6 @@ package usersubscription
 
 import (
 	"context"
-	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -40,13 +39,7 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 		return nil, err
 	}
 
-	//check joined merchant id on price and pass to customers dto
-	if price.Product.MerchantID != uuid.Nil {
-		param.Customer.MerchantID = price.Product.MerchantID
-	} else {
-		param.Customer.MerchantID = price.Branch.MerchantID
-	}
-
+	param.Customer.MerchantID = price.Product.MerchantID
 	//check if the customer exist this function make update or insert
 	customer, err := s.customerPersistance.CreateCustomer(ctx, param.Customer)
 	if err != nil {
@@ -55,13 +48,10 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 			"unable to create customer", zap.Error(err))
 		return nil, err
 	}
-	param.Customer = *customer
+	param.Customer.ID = customer.ID
 	return s.userSubscriptionPersistance.CreateUserSubscription(ctx, param)
 }
-func (s *userSubscription) ConfirmCallBack(_ context.Context) (*enatbank.EBSubscriptionConfirmationForSystem, error) {
-	//TODO: to be implemented
-	return nil, fmt.Errorf("Incomplete:%v", "Incomplete")
-}
+
 func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 	id string, param dto.CheckoutSubscription) (interface{}, error) {
 	if err := param.Validate(); err != nil {
