@@ -62,22 +62,29 @@ func (s *userSubscription) CheckoutSubscription(c *gin.Context) {
 func (s *userSubscription) EnatbankCallBackNotification(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
 	defer cancel()
-	subPayment := &enatbank.SubscriptionConfirmationResponse{}
-	err := c.ShouldBindJSON(subPayment)
+
+	subPayment := enatbank.SubscriptionConfirmationResponse{}
+	err := c.ShouldBindJSON(&subPayment)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "Enat bank Error parsing subscription confirmation")
 		s.logger.Info(c, "Error parsing subscription confirmation", zap.Error(err))
 		_ = c.Error(er)
 		return
 	}
-	// ToDo: Call Enat Bank call Back Module
-	confirm, err := s.module.ConfirmCallBack(ctx)
+	confirm, err := s.module.ConfirmCallBack(ctx, subPayment)
 	if err != nil {
-		err := errors.ErrBadRequest.Wrap(err, "Enat bank Confirm Call back failed")
-		s.logger.Error(ctx, "Enat bank Confirm Call back failed", zap.Error(err))
-		c.JSON(http.StatusBadRequest, confirm)
 		_ = c.Error(err)
 		return
 	}
 	response.SendSuccessResponse(c, http.StatusOK, confirm, nil)
+}
+func (s *userSubscription) GetUserSubscription(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
+	defer cancel()
+	userSubscription, err := s.module.GetUserSubscription(ctx, c.Param("id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusOK, userSubscription, nil)
 }

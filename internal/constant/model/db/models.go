@@ -415,27 +415,27 @@ type MerchantBankAccount struct {
 }
 
 type PaymentIntent struct {
-	ID                  uuid.UUID
-	ThirdPartyPaymentID sql.NullString
-	UserSubscriptionID  uuid.NullUUID
-	PaymentType         string
-	Amount              decimal.Decimal
-	StatusCode          sql.NullString
-	ReasonFailed        sql.NullString
-	CurrencyID          uuid.UUID
-	CallbackUrl         sql.NullString
-	ReturnUrl           sql.NullString
-	BranchID            uuid.NullUUID
-	Description         sql.NullString
-	Extra               pgtype.JSON
-	Status              PaymentStatus
-	SplitBill           StatusBool
-	BillRefNo           sql.NullString
-	CreatedAt           time.Time
-	UpdatedAt           time.Time
-	DeletedAt           sql.NullTime
-	ExpireAt            sql.NullTime
-	CustomerID          uuid.UUID
+	ID                       uuid.UUID
+	ThirdPartyPaymentID      sql.NullString
+	PaymentType              string
+	Amount                   decimal.Decimal
+	StatusCode               sql.NullString
+	ReasonFailed             sql.NullString
+	CurrencyID               uuid.UUID
+	CallbackUrl              sql.NullString
+	ReturnUrl                sql.NullString
+	BranchID                 uuid.NullUUID
+	Description              sql.NullString
+	Extra                    pgtype.JSON
+	Status                   PaymentStatus
+	SplitBill                StatusBool
+	BillRefNo                sql.NullString
+	CreatedAt                time.Time
+	UpdatedAt                time.Time
+	DeletedAt                sql.NullTime
+	ExpireAt                 sql.NullTime
+	UserSubscriptionMethodID uuid.NullUUID
+	CustomerID               uuid.UUID
 }
 
 type PaymentMethod struct {
@@ -474,7 +474,7 @@ type Product struct {
 	ID            uuid.UUID
 	Name          sql.NullString
 	BranchID      uuid.NullUUID
-	MerchantID    uuid.NullUUID
+	MerchantID    uuid.UUID
 	Description   sql.NullString
 	Status        Status
 	UpgradePolicy UpgradePolicy
@@ -492,7 +492,6 @@ type Seed struct {
 type Transaction struct {
 	ID              uuid.UUID
 	ProviderTransID sql.NullString
-	Amount          string
 	PaymentID       uuid.UUID
 	CustomerID      uuid.UUID
 	PaymentMethod   uuid.UUID
@@ -501,6 +500,7 @@ type Transaction struct {
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 	DeletedAt       sql.NullTime
+	Amount          decimal.NullDecimal
 }
 
 type User struct {
@@ -510,6 +510,16 @@ type User struct {
 	CreatedAt time.Time
 	UpdatedAt time.Time
 	DeletedAt sql.NullTime
+}
+
+type UserMandate struct {
+	ID              uuid.UUID
+	PaymentMethodID uuid.UUID
+	PayerRefID      uuid.UUID
+	Status          SubscriptionStatus
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	DeletedAt       sql.NullTime
 }
 
 type UserSubscription struct {

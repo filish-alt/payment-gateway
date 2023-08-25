@@ -2,6 +2,7 @@ package platform
 
 import (
 	"paymentgateway/initiator/foundation"
+	"paymentgateway/mock/telebirr"
 	"paymentgateway/platform"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -15,17 +16,17 @@ type Layer struct {
 }
 
 func InitPlatform(log logit.Logger, state foundation.State) Layer {
-	httpClient := InitHTTPClient(log)
+	httpClient := InitHTTPClient(state.HTTPConfig, log)
 	return Layer{
-		Telebirr: InitTelebirr(httpClient, log),
+		Telebirr: InitTelebirr(httpClient, log, state.TelebirrConfig),
 		MPesa:    InitMPesa(httpClient, log, state.Mpesa),
 		Enatbank: InitEnatBank(httpClient, state.EnatbankConfig, log),
 	}
 }
 func InitPlatformMock(log logit.Logger, state foundation.State) Layer {
-	httpClient := InitHTTPClient(log)
+	httpClient := InitHTTPClient(state.HTTPConfig, log)
 	return Layer{
-		Telebirr: InitTelebirr(httpClient, log),
+		Telebirr: telebirr.InitTelebirrTest(httpClient, state.TelebirrConfig, log),
 		MPesa:    InitMpesaMock(httpClient, state.Mpesa, log),
 		Enatbank: InitEnatBankMock(httpClient, state.EnatbankConfig, log),
 	}

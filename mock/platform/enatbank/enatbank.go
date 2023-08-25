@@ -7,6 +7,7 @@ import (
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform"
+	enatbankPlatform "paymentgateway/platform/bank_integration/enatBank"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"go.uber.org/zap"
@@ -29,7 +30,30 @@ func InitEnatBankMock(httpclient platform.HTTPClient,
 
 func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.SubscriptionRequest) (
 	*enatbank.EBSubscriptionRespone, error) {
-	if err := param.Validate(); err != nil {
+
+	payload := enatbank.SubscriptionRequestPayload{
+		PhoneNumber:      param.PhoneNumber,
+		SubscriptionID:   param.SubscriptionID,
+		ConversationID:   param.ConversationID,
+		Frequency:        param.Frequency,
+		Amount:           param.Amount,
+		Currency:         param.Currency,
+		RequestDateTime:  param.RequestDateTime,
+		Remark:           param.Remark,
+		SubscriptionType: param.SubscriptionType,
+		EffectiveDate:    param.EffectiveDate,
+		NumberOfCycles:   param.NumberOfCycles,
+		MerchantCode:     e.paymentConfig.MerchantCode,
+		ReturnURL:        e.paymentConfig.ReturnURL,
+		ServiceCode:      e.paymentConfig.ServiceCode,
+	}
+	numberOfDays, err := enatbankPlatform.GetDuration(param.Frequency, param.FrequencyInterval)
+	if err != nil {
+		e.log.Error(ctx, "invalid frequency provided", zap.Error(err))
+		return nil, err
+	}
+	payload.NumberOfDays = numberOfDays
+	if err := payload.Validate(); err != nil {
 		err := errors.ErrEnatBankInvalidRequest.Wrap(err,
 			"All fields are required to create a new EnatBankSubscriptionRespone")
 		e.log.Error(ctx, "All fields are required to create a new Enat Bank Subscription Response",

@@ -38,10 +38,9 @@ func (m *mpesa) InitiateOC(ctx context.Context) (*dto.MpesaOcInitiateResponse, e
 		TransactionDesc:   "OnlinePayment",
 	}
 
-	response := &dto.MpesaOcInitiateResponse{}
-	errResponse := &dto.MpesaOcInitiateErrorResponse{}
+	response := dto.MpesaOcInitiateResponse{}
 
-	if err := m.httpClient.DoRequest(
+	_, err = m.httpClient.DoRequest(
 		ctx, http.MethodPost,
 		m.config.OnlineCheckoutInitiateURL,
 		"application/json",
@@ -50,13 +49,20 @@ func (m *mpesa) InitiateOC(ctx context.Context) (*dto.MpesaOcInitiateResponse, e
 			r.Header.Set("Authorization", "Bearer "+m.AuthToken.Token)
 		},
 		param,
-		response,
-		errResponse,
-	); err != nil {
+		&response,
+	)
+	if err != nil {
 		err := errors.ErrMpesaConn.Wrap(err, "unable to initiate the payment process")
 		m.log.Error(ctx, "unable to initiate the payment process", zap.Error(err))
 		return nil, err
 	}
+	if response.ResponseCode != "0" {
+		// Read the response body
+		err := errors.ErrMpesaConn.Wrap(err, "error initiating the payment process")
+		m.log.Error(ctx, "error initiating the payment process", zap.Error(err))
+		return nil, err
 
-	return response, nil
+	}
+
+	return &response, nil
 }
