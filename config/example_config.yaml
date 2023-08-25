@@ -74,7 +74,7 @@ payments:
       create:
         result_url: /api/v1/ddm/callbacks/%s/create
         payee:
-          payee_name: "Sewasew_multimedia"
+          payee_name: "sewasew_multimedia"
           identifier_type: 4
           identifier_value: 4444
       init_trans:
