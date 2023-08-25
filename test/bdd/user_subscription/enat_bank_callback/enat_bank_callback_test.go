@@ -376,7 +376,7 @@ func (s *enatbankCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the error message should be "([^"]*)"$`, s.theErrorMessageShouldBe)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Instance.Logger,
-			[]string{"payment_intents", "user_subscription_payment_methods", "user_subscriptions", "prices",
+			[]string{"transactions", "payment_intents", "user_subscription_payment_methods", "user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
 			s.Instance.Logger.Warn(ctx, "error while truncating tables")

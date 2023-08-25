@@ -75,6 +75,8 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		})
 
 	if err != nil {
+		err = errors.ErrBadRequest.Wrap(err, "unable to get user subscription")
+		s.logger.Error(ctx, "unable to get user subscription", zap.Error(err))
 		return nil, err
 	}
 
@@ -131,6 +133,22 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	if err != nil {
 		err = errors.ErrBadRequest.Wrap(err, "unable to create payment intent for user subscription")
 		s.logger.Error(ctx, "unable to create payment intent for user subscription", zap.Error(err))
+		return nil, err
+	}
+
+	//make the transaction
+	_, err = s.paymentIntent.CreateTransaction(ctx, dto.CreateTransaction{
+		ProviderTransID: subscription.UserSubscription.ThirdPartyID,
+		Amount:          newPaymentIntent.Amount,
+		CustomerID:      subscription.UserSubscription.Customer.ID,
+		PaymentID:       newPaymentIntent.ID,
+		PaymentMethod:   updatedMethod.PaymentMethodID,
+		TransTime:       param.SubscriptionRequest.RequestDateTime,
+		Status:          dto.PaymentStatusSUCCEEDED,
+	})
+	if err != nil {
+		err = errors.ErrBadRequest.Wrap(err, "unable to create transaction for user subscription")
+		s.logger.Error(ctx, "unable to create transaction for user subscription", zap.Error(err))
 		return nil, err
 	}
 
