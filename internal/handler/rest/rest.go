@@ -6,6 +6,9 @@ type UserSubscription interface {
 	CreateUserSubscription(ctx *gin.Context)
 	EnatbankCallBackNotification(c *gin.Context)
 	CheckoutSubscription(ctx *gin.Context)
+	GetUserSubscription(ctx *gin.Context)
+	TeleDDMCreateCallback(c *gin.Context)
+	TeleDDMInitTransCallback(c *gin.Context)
 }
 
 type MPesa interface {
@@ -23,4 +26,7 @@ type Merchant interface {
 type Product interface {
 	CreateProduct(ctx *gin.Context)
 	GetAllProducts(ctx *gin.Context)
+}
+type PaymentMethod interface {
+	GetAllPaymentMethods(ctx *gin.Context)
 }

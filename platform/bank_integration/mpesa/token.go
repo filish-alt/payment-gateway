@@ -17,9 +17,8 @@ func (m *mpesa) isExpired() bool {
 
 func (m *mpesa) refresh(ctx context.Context) error {
 	// Logic to refresh token
-	response := &TokenResponse{}
-	var errResponse any
-	if err := m.httpClient.DoRequest(
+	response := TokenResponse{}
+	if _, err := m.httpClient.DoRequest(
 		ctx,
 		http.MethodGet,
 		"https://apisandbox.safaricom.et/v1/token/generate?grant_type=client_credentials",
@@ -29,8 +28,7 @@ func (m *mpesa) refresh(ctx context.Context) error {
 			r.Header.Set("Authorization", "Basic "+utils.GenerateBase64EncodedString(m.config.Username+":"+m.config.Password))
 		},
 		nil,
-		response,
-		&errResponse,
+		&response,
 	); err != nil {
 		err := errors.ErrMpesaConn.Wrap(err, "unable to refresh the token")
 		m.log.Error(ctx, "unable to refresh the token", zap.Error(err))
