@@ -143,3 +143,72 @@ func (q *Queries) GetMerchantBYLicense(ctx context.Context, licenseNumber sql.Nu
 	err := row.Scan(&count)
 	return count, err
 }
+
+const getMerchantByID = `-- name: GetMerchantByID :one
+select   "id",
+    "name",
+    "status",
+    "email",
+    "phone_number",
+    "address",
+    "merchant_name",
+    "license_document",
+    "license_number",
+    "tin_number",
+    "secret",
+    "logo",
+    "recurring",
+    "detail",
+    "return_url",
+    "callback_url",
+    "created_at",
+    "updated_at"
+ from merchants where id=$1 and deleted_at is null
+`
+
+type GetMerchantByIDRow struct {
+	ID              uuid.UUID
+	Name            string
+	Status          Status
+	Email           string
+	PhoneNumber     string
+	Address         string
+	MerchantName    sql.NullString
+	LicenseDocument sql.NullString
+	LicenseNumber   sql.NullString
+	TinNumber       sql.NullString
+	Secret          sql.NullString
+	Logo            sql.NullString
+	Recurring       sql.NullString
+	Detail          sql.NullString
+	ReturnUrl       sql.NullString
+	CallbackUrl     sql.NullString
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+
+func (q *Queries) GetMerchantByID(ctx context.Context, id uuid.UUID) (GetMerchantByIDRow, error) {
+	row := q.db.QueryRow(ctx, getMerchantByID, id)
+	var i GetMerchantByIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Status,
+		&i.Email,
+		&i.PhoneNumber,
+		&i.Address,
+		&i.MerchantName,
+		&i.LicenseDocument,
+		&i.LicenseNumber,
+		&i.TinNumber,
+		&i.Secret,
+		&i.Logo,
+		&i.Recurring,
+		&i.Detail,
+		&i.ReturnUrl,
+		&i.CallbackUrl,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
@@ -93,13 +94,52 @@ func (m *merchantPersistance) CheckIFExist(ctx context.Context,
 
 }
 
-func (m *merchantPersistance) GetMerchantByID(_ context.Context, merchanID uuid.UUID) (*dto.Merchant, error) {
-	if merchanID != uuid.MustParse("07947fa3-ce94-4c13-882e-0a79ec6ada69") {
-		return nil, errors.ErrResourceNotFound.New("service not found")
+func (m *merchantPersistance) GetMerchantByID(ctx context.Context, merchantID uuid.UUID) (*dto.Merchant, error) {
+
+	// if merchanID != uuid.MustParse("07947fa3-ce94-4c13-882e-0a79ec6ada69") {
+	// 	return nil, errors.ErrResourceNotFound.New("service not found")
+	// }
+	// return &dto.Merchant{
+	// 	Status: constant.StatusActive,
+	// 	ID:     uuid.MustParse("07947fa3-ce94-4c13-882e-0a79ec6ada69"),
+	// 	Secret: "$argon2id$v=19$m=65536,t=4,p=8$0iecG2UIh5CfMQ$lnN7Ra9sMsg6eghee8AITyGBa1g0sEB562uLHY8LF4w",
+	// }, nil
+
+	merchant, err := m.persistenceQueries.GetMerchantByID(ctx, merchantID)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "merchant is not found")
+			m.logger.Warn(ctx,
+				"merchant is not found",
+				zap.Error(err),
+				zap.String("merchant-id", merchantID.String()),
+			)
+			return nil, err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "error getting the merchant")
+		m.logger.Error(ctx,
+			"error getting the merchant",
+			zap.String("merchant-id", merchantID.String()),
+			zap.Error(err))
+		return nil, err
 	}
 	return &dto.Merchant{
-		Status: constant.StatusActive,
-		ID:     uuid.MustParse("07947fa3-ce94-4c13-882e-0a79ec6ada69"),
-		Secret: "$argon2id$v=19$m=65536,t=4,p=8$0iecG2UIh5CfMQ$lnN7Ra9sMsg6eghee8AITyGBa1g0sEB562uLHY8LF4w",
+		ID:              merchant.ID,
+		Name:            merchant.Name,
+		Email:           merchant.Email,
+		PhoneNumber:     merchant.PhoneNumber,
+		Address:         merchant.Address,
+		TINNumber:       merchant.TinNumber.String,
+		LicenseDocument: merchant.LicenseDocument.String,
+		LicenseNumber:   merchant.LicenseNumber.String,
+		Secret:          merchant.Secret.String,
+		Logo:            merchant.Logo.String,
+		Recurring:       constant.StatusBool(merchant.Recurring.String),
+		Detail:          merchant.Detail.String,
+		Status:          constant.Status(merchant.Status),
+		CallbackURL:     merchant.CallbackUrl.String,
+		ReturnURL:       merchant.Recurring.String,
+		CreatedAt:       merchant.CreatedAt,
+		UpdatedAt:       merchant.UpdatedAt,
 	}, nil
 }

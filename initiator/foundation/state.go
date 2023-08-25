@@ -15,11 +15,12 @@ import (
 )
 
 type State struct {
-	AuthDomains    state.AuthDomains
-	Mpesa          state.MPesaConfig
-	TelebirrConfig telebirr.TLConfig
-	HTTPConfig     state.HTTPTransport
-	EnatbankConfig state.EnatBankConfig
+	AuthDomains      state.AuthDomains
+	Mpesa            state.MPesaConfig
+	TelebirrConfig   telebirr.TLConfig
+	HTTPConfig       state.HTTPTransport
+	EnatbankConfig   state.EnatBankConfig
+	PaymentProviders map[string]interface{}
 }
 
 func InitState(logger logit.Logger) State {

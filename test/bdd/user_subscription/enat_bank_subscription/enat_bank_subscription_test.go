@@ -143,6 +143,7 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 		Name:        "sewasew multi midea",
 		BranchID:    s.branch.ID,
 		Description: "Sewasew music stream",
+		MerchantID:  s.merchant.ID,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
@@ -151,6 +152,7 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 			"id":          s.product.ID,
 			"name":        s.product.Name,
 			"branch_id":   s.branch.ID,
+			"merchant_id": s.product.MerchantID,
 			"description": "Sewasew music stream",
 		},
 	})

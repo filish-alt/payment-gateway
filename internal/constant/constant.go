@@ -50,6 +50,7 @@ const (
 	StatusProcessing Status = "PROCESSING"
 	StatusExpired    Status = "EXPIRED"
 	StatusCancelled  Status = "CANCELLED"
+	StatusCancelling Status = "CANCELLING"
 )
 
 type Frequency string
