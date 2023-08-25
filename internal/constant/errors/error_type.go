@@ -18,6 +18,7 @@ var (
 	badRequest        = errorx.NewNamespace("bad request error")
 	Unauthenticated   = errorx.NewNamespace("user authentication failed")
 	mpesaServiceError = errorx.NewNamespace("mpesa service error")
+	unauthorized      = errorx.NewNamespace("unauthorized").ApplyModifiers(errorx.TypeModifierOmitStackTrace)
 )
 
 var (
@@ -44,6 +45,7 @@ var (
 	ErrInvalidAccessToken = errorx.NewType(Unauthenticated, "invalid token").
 				ApplyModifiers(errorx.TypeModifierOmitStackTrace)
 	ErrMpesaConn = errorx.NewType(mpesaServiceError, "mpesa service failed")
+	ErrAuthError = errorx.NewType(unauthorized, "you are not authorized.")
 )
 
 type ErrorType struct {
@@ -125,11 +127,11 @@ var Error = []ErrorType{
 	},
 	{
 		StatusCode: http.StatusBadRequest,
-		ErrorType:  ErrEnatBankInvalidRequest,
+		ErrorType:  ErrTelebirrInvalidRequest,
 	},
 	{
-		StatusCode: http.StatusBadRequest,
-		ErrorType:  ErrParsingError,
+		StatusCode: http.StatusUnauthorized,
+		ErrorType:  ErrAuthError,
 	},
 	{
 		StatusCode: http.StatusInternalServerError,

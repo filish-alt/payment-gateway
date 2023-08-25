@@ -8,6 +8,7 @@ import (
 	"paymentgateway/internal/handler/rest/price"
 	"paymentgateway/internal/handler/rest/product"
 	usersubscription "paymentgateway/internal/handler/rest/user_subscription"
+	zemenbank "paymentgateway/internal/handler/rest/zemen_bank"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -20,6 +21,7 @@ type Handler struct {
 	merchant         rest.Merchant
 	product          rest.Product
 	paymentMethod    rest.PaymentMethod
+	zemenbank        rest.ZemenBank
 }
 
 func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler {
@@ -32,5 +34,6 @@ func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler
 		merchant:      merchant.NewMerchant(log.Named("merchant-handler"), module.merchant, timeout),
 		product:       product.Init(module.product, log.Named("product-handler"), timeout),
 		paymentMethod: paymentmethod.Init(log.Named("payment-method-handler"), module.paymentMethod, timeout),
+		zemenbank:     zemenbank.Init(module.zemenbank, log.Named("zemen-bank-handler"), timeout),
 	}
 }

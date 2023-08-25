@@ -1,6 +1,8 @@
 package rest
 
-import "github.com/gin-gonic/gin"
+import (
+	"github.com/gin-gonic/gin"
+)
 
 type UserSubscription interface {
 	CreateUserSubscription(ctx *gin.Context)
@@ -28,4 +30,9 @@ type Product interface {
 }
 type PaymentMethod interface {
 	GetAllPaymentMethods(ctx *gin.Context)
+}
+
+type ZemenBank interface {
+	Query(ctx *gin.Context)
+	Confirm(ctx *gin.Context)
 }
