@@ -492,7 +492,6 @@ type Seed struct {
 type Transaction struct {
 	ID              uuid.UUID
 	ProviderTransID sql.NullString
-	Amount          string
 	PaymentID       uuid.UUID
 	CustomerID      uuid.UUID
 	PaymentMethod   uuid.UUID
@@ -501,6 +500,7 @@ type Transaction struct {
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 	DeletedAt       sql.NullTime
+	Amount          decimal.NullDecimal
 }
 
 type User struct {

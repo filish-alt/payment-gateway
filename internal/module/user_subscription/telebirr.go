@@ -210,14 +210,25 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	if err != nil {
 		return err
 	}
+
+	//calculate nxt payment expected time
+	if time.Since(userSubscription.NextPaymentExpected).Hours() > 24 {
+		userSubscription.NextPaymentExpected = time.Now()
+	}
+	duration, err := CalculateDurationInHour(userSubscription.Subscription.Frequency,
+		userSubscription.Subscription.FrequencyInterval,
+	)
+	if err != nil {
+		s.logger.Error(ctx, "unable to calculate next expected time", zap.Error(err))
+		return err
+	}
 	//Update User subscription status to Active
 	_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-		ID:              userSubscription.ID,
-		Status:          dto.SubscriptionStatusActive,
-		TotalCyclesPaid: userSubscription.TotalCyclesPaid + 1,
-		NextPaymentExpected: userSubscription.NextPaymentExpected.Add(CalculateDurationInHour(
-			userSubscription.Subscription.Frequency, userSubscription.Subscription.FrequencyInterval)),
-		LastPaid: time.Now(),
+		ID:                  userSubscription.ID,
+		Status:              dto.SubscriptionStatusActive,
+		TotalCyclesPaid:     userSubscription.TotalCyclesPaid + 1,
+		NextPaymentExpected: userSubscription.NextPaymentExpected.Add(duration),
+		LastPaid:            time.Now(),
 	})
 	if err != nil {
 		return err
