@@ -106,7 +106,7 @@ func Initiate() {
 	log.Info(context.Background(), "initializing router")
 
 	// Initiate Routing
-	domain.InitRouter(server.Group("/v2"), handler, log, state.AuthDomains)
+	domain.InitRouter(server.Group("/v2"), handler, persistence, log, state.AuthDomains)
 	log.Info(context.Background(), "router initialized")
 
 	// http server configuration
