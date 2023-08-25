@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 
 	// "database/sql"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
@@ -88,7 +89,7 @@ func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
 		Extra:                    extraMap,
 		Customer:                 &dto.Customer{ID: paymentIntent.CustomerID},
 		BillRefNO:                paymentIntent.BillRefNo.String,
-		SplitBill:                dto.StatusBool(paymentIntent.SplitBill),
+		SplitBill:                constant.StatusBool(paymentIntent.SplitBill),
 		CreatedAt:                paymentIntent.CreatedAt,
 		UpdatedAt:                paymentIntent.UpdatedAt,
 	}, nil
@@ -142,7 +143,7 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 		Extra:                    extraMap,
 		Customer:                 &dto.Customer{ID: paymentIntent.CustomerID},
 		BillRefNO:                paymentIntent.BillRefNo.String,
-		SplitBill:                dto.StatusBool(paymentIntent.SplitBill),
+		SplitBill:                constant.StatusBool(paymentIntent.SplitBill),
 		CreatedAt:                paymentIntent.CreatedAt,
 		UpdatedAt:                paymentIntent.UpdatedAt,
 	}, nil
@@ -183,7 +184,7 @@ func (p *paymentIntentPersistance) GetPaymentIntentByID(ctx context.Context,
 			ID: paymentIntent.CustomerID,
 		},
 		BillRefNO: paymentIntent.BillRefNo.String,
-		SplitBill: dto.StatusBool(paymentIntent.SplitBill),
+		SplitBill: constant.StatusBool(paymentIntent.SplitBill),
 		CreatedAt: paymentIntent.CreatedAt,
 		UpdatedAt: paymentIntent.UpdatedAt,
 	}, nil

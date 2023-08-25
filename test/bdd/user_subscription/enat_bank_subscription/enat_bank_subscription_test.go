@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"testing"
 
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
@@ -101,7 +102,7 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 		Detail:          "this is test merchant info",
 		ReturnURL:       "https://twofcapital.com",
 		CallbackURL:     "https://twofcapital.com",
-		Status:          dto.StatusActive,
+		Status:          constant.StatusActive,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
@@ -123,8 +124,8 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 		Phone:              "0988888888",
 		Address:            "Bole, Addis Ababa, Ethiopia",
 		Website:            "www.twofcapital.com",
-		IsDefault:          dto.StatusBoolYes,
-		Status:             dto.StatusActive,
+		IsDefault:          constant.StatusBoolYes,
+		Status:             constant.StatusActive,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
@@ -166,7 +167,7 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 		FullName:    "abebe kebede",
 		PhoneNumber: "0910101010",
 		Email:       "kebede@gmail.com",
-		Status:      dto.StatusActive,
+		Status:      constant.StatusActive,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "customers",
@@ -183,11 +184,11 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 		ID:               uuid.New(),
 		Label:            "ENAT_BANK",
 		Name:             "ENAT_BANK",
-		Status:           dto.StatusActive,
-		WebSupport:       dto.StatusBoolYes,
-		BillSupport:      dto.StatusBoolYes,
-		RecurringSupport: dto.StatusBoolYes,
-		PayoutSupport:    dto.StatusBoolYes,
+		Status:           constant.StatusActive,
+		WebSupport:       constant.StatusBoolYes,
+		BillSupport:      constant.StatusBoolYes,
+		RecurringSupport: constant.StatusBoolYes,
+		PayoutSupport:    constant.StatusBoolYes,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
@@ -205,7 +206,7 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 		ID:     uuid.New(),
 		Name:   "ETB",
 		Code:   "ETB",
-		Status: dto.StatusActive,
+		Status: constant.StatusActive,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
@@ -257,7 +258,7 @@ func (s *enatbankSubscriptionTest) theUserAlreadySubscribeFor(plan string) error
 		if v.Name == plan {
 			s.planName = plan
 			s.subscription.Customer = &s.customer
-			s.subscription.Subscription = &s.price[i]
+			s.subscription.Price = &s.price[i]
 			s.subscription.ID = uuid.New()
 			s.subscription.ThirdPartyID = uuid.New().String()
 
@@ -284,7 +285,7 @@ func (s *enatbankSubscriptionTest) theUserAlreadySubscribeFor(plan string) error
 func (s *enatbankSubscriptionTest) theUserSendsCheckoutSubscriptionRequestWithEnatbank() error {
 	request := dto.CheckoutSubscription{
 		PaymentMethod:   s.method.ID,
-		PaymentPlatform: "web",
+		PaymentPlatform: dto.PaymentPlatformWEB,
 	}
 	body, err := json.Marshal(&request)
 	if err != nil {
@@ -301,6 +302,8 @@ func (s *enatbankSubscriptionTest) theUserSendsCheckoutSubscriptionRequestWithEn
 }
 
 func (s *enatbankSubscriptionTest) theSystemShouldReturnTopayURLForTheUser() error {
+
+	fmt.Println("respo ena", string(s.apiTest.ResponseBody))
 	if err := s.apiTest.AssertStatusCode(http.StatusCreated); err != nil {
 		return err
 	}

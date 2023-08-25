@@ -4,14 +4,14 @@ import (
 	"context"
 
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
 
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/google/uuid"
 )
 
 type UserSubscription interface {
 	CreateUserSubscription(ctx context.Context, param dto.CreateUserSubscription) (*dto.UserSubscription, error)
-	CreateUserSubscriptionPaymentMethods(ctx context.Context,
-		param dto.UserSubscriptionPaymentMethod) (*dto.UserSubscriptionPaymentMethod, error)
 	UpdateUserSubscription(ctx context.Context, param dto.UserSubscription) (*dto.UserSubscription, error)
 	GetUserSubscriptionByID(ctx context.Context, id uuid.UUID) (*dto.UserSubscription, error)
 	GetUserSubscriptionsByMethodID(ctx context.Context, id uuid.UUID) (
@@ -25,7 +25,6 @@ type UserSubscription interface {
 	UpdateUserMandateStatus(ctx context.Context, req dto.UpdateUserMandateStatusParams) (*dto.Mandate, error)
 	CreateUserMandate(ctx context.Context, paymentMethodID uuid.UUID) (*dto.Mandate, error)
 	GetUserMandateByID(ctx context.Context, mandateID uuid.UUID) (*dto.Mandate, error)
-	UpdateActiveMethod(ctx context.Context, subscriptionID uuid.UUID) (*dto.UserSubscriptionPaymentMethod, error)
 	GetActiveUserSubscriptionMethods(ctx context.Context,
 		subscriptionID uuid.UUID) ([]dto.UserSubscriptionPaymentMethod, error)
 }
@@ -50,6 +49,8 @@ type PaymentMethod interface {
 	GetPaymentMethodByID(ctx context.Context, id uuid.UUID) (*dto.PaymentMethod, error)
 	CreatePaymentMethod(ctx context.Context, param *dto.PaymentMethod) (*dto.PaymentMethod, error)
 	UpdatePaymentMethod(ctx context.Context, param *dto.PaymentMethod) (*dto.PaymentMethod, error)
+	GetAllPaymentMethods(ctx context.Context,
+		param pagewave.FilterParams) ([]dto.PaymentMethod, *response.MetaData, error)
 }
 
 type PaymentIntent interface {

@@ -78,3 +78,13 @@ func (s *userSubscription) EnatbankCallBackNotification(c *gin.Context) {
 	}
 	response.SendSuccessResponse(c, http.StatusOK, confirm, nil)
 }
+func (s *userSubscription) GetUserSubscription(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
+	defer cancel()
+	userSubscription, err := s.module.GetUserSubscription(ctx, c.Param("id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusOK, userSubscription, nil)
+}

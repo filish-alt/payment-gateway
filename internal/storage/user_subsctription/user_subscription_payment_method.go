@@ -3,6 +3,7 @@ package usersubsctription
 import (
 	"context"
 	"encoding/json"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
@@ -31,7 +32,7 @@ func (s *userSubscriptionPersistance) CreateUserSubscriptionPaymentMethod(ctx co
 		ID:                 userPaymentMethod.ID,
 		UserSubscriptionID: userPaymentMethod.UserSubscriptionID,
 		PaymentMethodID:    userPaymentMethod.PaymentMethodID,
-		Status:             dto.SubscriptionStatus(userPaymentMethod.Status),
+		Status:             constant.Status(userPaymentMethod.Status),
 		CreatedAt:          userPaymentMethod.CreatedAt,
 		UpdatedAt:          userPaymentMethod.UpdatedAt,
 	}, nil
@@ -45,15 +46,7 @@ func (s *userSubscriptionPersistance) UpdateUserSubscriptionPaymentMethod(ctx co
 			ID:     req.ID,
 		})
 	if err != nil {
-		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "user subscription method is not found")
-			s.logger.Warn(ctx,
-				"user subscription method is not found",
-				zap.Error(err),
-				zap.Any("user_subscription_method_id", req.ID),
-			)
-			return nil, err
-		}
+
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to create user mandate")
 		s.logger.Error(ctx,
 			"unable to create user mandate", zap.Error(err))
@@ -64,7 +57,7 @@ func (s *userSubscriptionPersistance) UpdateUserSubscriptionPaymentMethod(ctx co
 		ID:                 userPaymentMethod.ID,
 		UserSubscriptionID: userPaymentMethod.UserSubscriptionID,
 		PaymentMethodID:    userPaymentMethod.PaymentMethodID,
-		Status:             dto.SubscriptionStatus(userPaymentMethod.Status),
+		Status:             constant.Status(userPaymentMethod.Status),
 		CreatedAt:          userPaymentMethod.CreatedAt,
 		UpdatedAt:          userPaymentMethod.UpdatedAt,
 	}, nil
@@ -94,59 +87,33 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionMethodByUserSubIDandSta
 		ID:                 usermethod.ID,
 		UserSubscriptionID: usermethod.UserSubscriptionID,
 		PaymentMethodID:    usermethod.PaymentMethodID,
-		Status:             dto.SubscriptionStatus(usermethod.Status),
+		Status:             constant.Status(usermethod.Status),
 		CreatedAt:          usermethod.CreatedAt,
 		UpdatedAt:          usermethod.UpdatedAt,
-	}, nil
-}
-func (s *userSubscriptionPersistance) UpdateActiveMethod(ctx context.Context,
-	subscriptionID uuid.UUID) (*dto.UserSubscriptionPaymentMethod, error) {
-	method, err := s.persistenceQueries.UpdateActiveMethods(ctx, uuid.UUID(subscriptionID))
-	if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-		err := errors.ErrNoRecordFound.Wrap(err, "user subscription is not found")
-		s.logger.Warn(ctx,
-			"user subscription is not found",
-			zap.Error(err))
-		return nil, err
-	}
-	if err != nil {
-		err = errors.ErrUnableToGet.Wrap(err, "unable to get active user subscription payment methods")
-		s.logger.Error(ctx,
-			"unable to update payment methods", zap.Error(err))
-		return nil, err
-	}
-
-	return &dto.UserSubscriptionPaymentMethod{
-		ID:                 method.ID,
-		UserSubscriptionID: method.UserSubscriptionID,
-		PaymentMethodID:    method.PaymentMethodID,
-		Status:             dto.SubscriptionStatus(method.Status),
-		CreatedAt:          method.CreatedAt,
-		UpdatedAt:          method.UpdatedAt,
 	}, nil
 }
 
 func (s *userSubscriptionPersistance) GetUserSubscriptionsByMethodID(ctx context.Context, id uuid.UUID) (
 	*dto.GetUserSubscriptionPaymentMethod, error) {
-	userSubscription, err := s.persistenceQueries.GetUserSubscriptionsByMethodID(ctx, id)
+	method, err := s.persistenceQueries.GetUserSubscriptionsByMethodID(ctx, id)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "user subscription is not found")
 			s.logger.Warn(ctx,
 				"user subscription is not found",
 				zap.Error(err),
-				zap.Any("user_subscription_method_id", id),
+				zap.Any("user-subscription-method-id", id),
 			)
 			return nil, err
 		}
 		err = errors.ErrUnableToGet.Wrap(err, "Unable to get usersubscription")
-		s.logger.Error(ctx, "Unable to get usersubscription", zap.Any("userSubscriptionMethodID",
-			id), zap.Error(err))
+		s.logger.Error(ctx, "Unable to get usersubscription", zap.Any("user-subscription-method-id", id),
+			zap.Error(err))
 	}
 
 	//bind customer data to dto
 	customer := dto.Customer{}
-	err = json.Unmarshal(userSubscription.Customer.Bytes, &customer)
+	err = json.Unmarshal(method.Customer.Bytes, &customer)
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err,
 			"unable to bind customer json to customer dto")
@@ -156,7 +123,7 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionsByMethodID(ctx context
 	}
 	//bind user subscription data to dto
 	subscription := dto.UserSubscription{}
-	err = json.Unmarshal(userSubscription.UserSubscription.Bytes, &subscription)
+	err = json.Unmarshal(method.UserSubscription.Bytes, &subscription)
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err,
 			"unable to bind user subscription json to user subscription dto")
@@ -166,8 +133,8 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionsByMethodID(ctx context
 	}
 
 	//bind customer data to dto
-	method := dto.PaymentMethod{}
-	err = json.Unmarshal(userSubscription.PaymentMethod.Bytes, &method)
+	paymentMethod := dto.PaymentMethod{}
+	err = json.Unmarshal(method.PaymentMethod.Bytes, &method)
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err,
 			"unable to bind payment methods json to payment method dto")
@@ -178,7 +145,7 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionsByMethodID(ctx context
 
 	//bind price data to dto
 	price := dto.Price{}
-	err = json.Unmarshal(userSubscription.Price.Bytes, &price)
+	err = json.Unmarshal(method.Price.Bytes, &price)
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err,
 			"unable to bind price  json to price  dto")
@@ -187,12 +154,12 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionsByMethodID(ctx context
 		return nil, err
 	}
 	subscription.Customer = &customer
-	subscription.Subscription = &price
+	subscription.Price = &price
 
 	return &dto.GetUserSubscriptionPaymentMethod{
-		ID:               userSubscription.ID,
+		ID:               method.ID,
 		UserSubscription: subscription,
-		PaymentMethod:    method,
-		Status:           dto.SubscriptionStatus(userSubscription.Status),
+		PaymentMethod:    paymentMethod,
+		Status:           constant.Status(method.Status),
 	}, nil
 }

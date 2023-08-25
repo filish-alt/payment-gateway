@@ -2,6 +2,7 @@ package usersubscription
 
 import (
 	"context"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
@@ -29,7 +30,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		*/
 		mandate, err := s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
 			ID:     ddmID,
-			Status: dto.SubscriptionStatusFAILED,
+			Status: constant.StatusFailed,
 		})
 		if err != nil {
 			return err
@@ -37,7 +38,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		if _, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 			dto.UpdateUserSubscriptionMethodsParams{
 				ID:     mandate.PaymentMethodID,
-				Status: dto.SubscriptionStatusFAILED,
+				Status: constant.StatusFailed,
 			}); err != nil {
 			return err
 		}
@@ -51,7 +52,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 	if err != nil {
 		return err
 	}
-	if mandate.Status != dto.SubscriptionStatusProcessing {
+	if mandate.Status != constant.StatusProcessing {
 		err = errors.ErrBadRequest.New("mandate status should be processing")
 		s.logger.Error(ctx, "mandate status should be processing", zap.Error(err))
 		return err
@@ -68,17 +69,17 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		return err
 	}
 
-	getprice, err := s.pricePersistance.GetPriceByID(ctx, userSub.UserSubscription.Subscription.ID)
+	getprice, err := s.pricePersistance.GetPriceByID(ctx, userSub.UserSubscription.Price.ID)
 	if err != nil {
 		return err
 	}
-	if getprice.Status != dto.StatusActive {
+	if getprice.Status != constant.StatusActive {
 		err = errors.ErrBadRequest.New("subscription plan status is not active")
 		s.logger.Error(ctx, "error subscription status is not active",
 			zap.Any("price_id", getprice.ID))
 		return err
 	}
-	if getprice.Currency.Status != dto.StatusActive {
+	if getprice.Currency.Status != constant.StatusActive {
 		err = errors.ErrBadRequest.New("Currency status is not active")
 		s.logger.Error(ctx, "error Currency status is not active",
 			zap.Any("currency_id", getprice.Currency.ID))
@@ -86,7 +87,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 	}
 	mandate, err = s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
 		ID:     ddmID,
-		Status: dto.SubscriptionStatusActive,
+		Status: constant.StatusActive,
 	})
 	if err != nil {
 		return err
@@ -106,12 +107,11 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		Amount:                   getprice.Amount,
 		CallBackURL:              getprice.Merchant.CallbackURL,
 		CurrencyID:               getprice.Currency.ID,
-		StatusCode:               string(dto.StatusProcessing),
-		RecurringCycle:           6,
+		StatusCode:               string(constant.StatusProcessing),
 		BranchID:                 getprice.Branch.ID,
 		BillRefNO:                ref,
 		CustomerID:               userSub.UserSubscription.Customer.ID,
-		SplitBill:                dto.StatusBoolNO,
+		SplitBill:                constant.StatusBoolNO,
 	})
 	if err != nil {
 		return err
@@ -126,7 +126,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 
 		if _, err := s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
 			ID:     ddmID,
-			Status: dto.SubscriptionStatusFAILED,
+			Status: constant.StatusFailed,
 		}); err != nil {
 			return err
 		}
@@ -134,13 +134,13 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		if _, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 			dto.UpdateUserSubscriptionMethodsParams{
 				ID:     mandate.PaymentMethodID,
-				Status: dto.SubscriptionStatusFAILED,
+				Status: constant.StatusFailed,
 			}); err != nil {
 			return err
 		}
 		if _, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ID:         paymentIntent.ID,
-			StatusCode: string(dto.StatusFailed),
+			StatusCode: string(constant.StatusFailed),
 		}); err != nil {
 			return err
 		}
@@ -168,7 +168,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		*/
 		paymentIntent, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ID:         paymentIntentID,
-			StatusCode: string(dto.StatusFailed),
+			StatusCode: string(constant.StatusFailed),
 		})
 		if err != nil {
 			return err
@@ -176,7 +176,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		if _, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 			dto.UpdateUserSubscriptionMethodsParams{
 				ID:     paymentIntent.UserSubscriptionMethodID,
-				Status: dto.SubscriptionStatusFAILED,
+				Status: constant.StatusFailed,
 			}); err != nil {
 			return err
 		}
@@ -191,7 +191,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	//Update Payment intent status to succeeded
 	paymentIntent, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ID:         paymentIntentID,
-		StatusCode: string(dto.StatusSucceeded),
+		StatusCode: string(constant.StatusSucceeded),
 	})
 	if err != nil {
 		return err
@@ -200,7 +200,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	subscriptionMethod, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 		dto.UpdateUserSubscriptionMethodsParams{
 			ID:     paymentIntent.UserSubscriptionMethodID,
-			Status: dto.SubscriptionStatusActive,
+			Status: constant.StatusActive,
 		})
 	if err != nil {
 		return err
@@ -213,10 +213,10 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	//Update User subscription status to Active
 	_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
 		ID:              userSubscription.ID,
-		Status:          dto.SubscriptionStatusActive,
+		Status:          constant.StatusActive,
 		TotalCyclesPaid: userSubscription.TotalCyclesPaid + 1,
 		NextPaymentExpected: userSubscription.NextPaymentExpected.Add(CalculateDurationInHour(
-			userSubscription.Subscription.Frequency, userSubscription.Subscription.FrequencyInterval)),
+			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval)),
 		LastPaid: time.Now(),
 	})
 	if err != nil {
