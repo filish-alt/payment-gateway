@@ -1,8 +1,8 @@
 package middleware
 
 import (
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
-	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform/argon"
 
@@ -90,7 +90,7 @@ func (a *authMiddleware) BasicAuth() gin.HandlerFunc {
 		}
 
 		switch service.Status {
-		case dto.StatusInactive:
+		case constant.StatusInactive:
 			Err := errors.ErrAuthError.New(
 				"Your service is not active, Please consult the system administrator to activate your service",
 			)
@@ -98,7 +98,7 @@ func (a *authMiddleware) BasicAuth() gin.HandlerFunc {
 			_ = ctx.Error(Err)
 			ctx.Abort()
 			return
-		case dto.StatusPending:
+		case constant.StatusPending:
 			Err := errors.ErrAuthError.New(
 				"Your service is on pending state, Please consult the system administrator to activate your service",
 			)

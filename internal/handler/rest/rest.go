@@ -8,12 +8,28 @@ type UserSubscription interface {
 	CreateUserSubscription(ctx *gin.Context)
 	EnatbankCallBackNotification(c *gin.Context)
 	CheckoutSubscription(ctx *gin.Context)
+	GetUserSubscription(ctx *gin.Context)
+	TeleDDMCreateCallback(c *gin.Context)
+	TeleDDMInitTransCallback(c *gin.Context)
 }
 
 type MPesa interface {
 	Validate(ctx *gin.Context)
 	Confirm(ctx *gin.Context)
 	Callback(ctx *gin.Context)
+}
+
+type PriceConfig interface {
+	CreatePriceConfig(ctx *gin.Context)
+}
+type Merchant interface {
+	CreateMerchant(ctx *gin.Context)
+}
+type Product interface {
+	CreateProduct(ctx *gin.Context)
+}
+type PaymentMethod interface {
+	GetAllPaymentMethods(ctx *gin.Context)
 }
 
 type ZemenBank interface {

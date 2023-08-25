@@ -3,11 +3,13 @@ package seeds
 import (
 	"time"
 
+	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/query/seed/seed"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v4/pgxpool"
 	"github.com/shopspring/decimal"
-	"paymentgateway/internal/constant/model/dto"
-	"paymentgateway/internal/constant/query/seed/seed"
 )
 
 func All() []seed.Seed {
@@ -37,7 +39,7 @@ func All() []seed.Seed {
 					Detail:          "test merchant",
 					ReturnURL:       "ride.com",
 					CallbackURL:     "ride.com",
-					Status:          dto.StatusActive,
+					Status:          constant.StatusActive,
 				})
 
 			},
@@ -53,10 +55,10 @@ func All() []seed.Seed {
 					MerchantBranchCode: "RIDE-HQ",
 					Phone:              "0988889988",
 					Address:            "ride.jpg",
-					Status:             dto.StatusActive,
+					Status:             constant.StatusActive,
 					Email:              "hq@ride.com",
 					Website:            "ride.com",
-					IsDefault:          dto.StatusBoolYes,
+					IsDefault:          constant.StatusBoolYes,
 				})
 
 			},
@@ -72,7 +74,7 @@ func All() []seed.Seed {
 					BranchID:    branchID,
 					MerchantID:  merchantID,
 					Description: "test service",
-					Status:      dto.StatusBoolYes,
+					Status:      constant.StatusActive,
 				})
 
 			},
@@ -86,7 +88,7 @@ func All() []seed.Seed {
 					ID:     CurrencyID,
 					Name:   "Ethiopian Birr",
 					Code:   "ETB",
-					Status: dto.StatusActive,
+					Status: constant.StatusActive,
 				})
 
 			},
@@ -104,8 +106,8 @@ func All() []seed.Seed {
 					Expiration:     time.Now().AddDate(1, 1, 30),
 					RecurringCycle: 10,
 					Amount:         decimal.NewFromInt(10),
-					Status:         dto.StatusActive,
-					Frequency:      dto.Frequency(dto.FrequencyMonthly),
+					Status:         constant.StatusActive,
+					Frequency:      constant.Frequency(constant.FrequencyMonthly),
 				})
 
 			},
@@ -119,7 +121,24 @@ func All() []seed.Seed {
 					FullName:    "abebe kebede",
 					PhoneNumber: "0909090909",
 					Email:       "abebe@gmail.com",
-					Status:      dto.StatusActive,
+					Status:      constant.StatusActive,
+				})
+
+			},
+		},
+		{
+			// Seed customer
+			Name: "Create payment method enat bank",
+			Run: func(c *pgxpool.Pool) error {
+				return CreatePaymentMethod(c, &dto.PaymentMethod{
+					Label:            "ENAT_BANK",
+					Name:             "ENAT_BANK",
+					Status:           constant.StatusActive,
+					Logo:             "enat.logo",
+					WebSupport:       constant.StatusBoolYes,
+					BillSupport:      constant.StatusBoolYes,
+					RecurringSupport: constant.StatusBoolYes,
+					PayoutSupport:    constant.StatusBoolYes,
 				})
 
 			},

@@ -7,6 +7,10 @@ import (
 	zemenbankDto "paymentgateway/internal/constant/model/dto/BankIntegration/zemen_bank"
 
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"paymentgateway/internal/constant/model/response"
+
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 )
 
 type UserSubscription interface {
@@ -16,10 +20,29 @@ type UserSubscription interface {
 
 	CheckoutSubscription(ctx context.Context,
 		id string, param dto.CheckoutSubscription) (interface{}, error)
+	GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscription, error)
+	ConfirmCreateDDMCallback(ctx context.Context, cDDM telebirr.CreateDDMResult) error
+	ConfirmInitTransDDMCallback(ctx context.Context, res *telebirr.InitTransactionResult) error
 }
 
 type MPesa interface {
 	Validate(ctx context.Context, param dto.ValidationTransaction) error
+}
+
+type Product interface {
+	CreateProduct(ctx context.Context, id string, param dto.CreateProduct) (*dto.Product, error)
+}
+type PriceConfig interface {
+	CreatePriceConfig(ctx context.Context, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)
+}
+type Merchant interface {
+	CreateMerchant(ctx context.Context,
+		param dto.Merchant) (*dto.Merchant, error)
+}
+
+type PaymentMethod interface {
+	GetAllPaymentMethods(ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.PaymentMethod, *response.MetaData, error)
 }
 
 type ZemenBank interface {

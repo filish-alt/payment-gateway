@@ -6,8 +6,8 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
-	"paymentgateway/internal/constant/model/dto"
 	zemenbankDto "paymentgateway/internal/constant/model/dto/BankIntegration/zemen_bank"
 
 	"paymentgateway/internal/module"
@@ -47,7 +47,7 @@ func (z *zemenbank) Confirm(ctx context.Context,
 	if sign != param.Signature {
 		return nil, errors.ErrBadRequest.New("invalid signiture")
 	}
-	pay.Status = string(dto.StatusActive)
+	pay.Status = string(constant.StatusActive)
 	return pay, nil
 }
 

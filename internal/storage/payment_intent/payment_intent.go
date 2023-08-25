@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 
 	// "database/sql"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
@@ -30,7 +31,7 @@ func InitPaymentIntent(persistenceQueries persistencedb.PersistenceDB,
 }
 
 func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
-	param *dto.PaymentIntent) (*dto.PaymentIntent, error) {
+	param dto.CreatePaymentIntent) (*dto.PaymentIntent, error) {
 	extra, err := json.Marshal(param.Extra)
 	if err != nil {
 		err := errors.ErrInternalServerError.Wrap(err, "error marshalling column extra")
@@ -39,20 +40,21 @@ func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
 	}
 
 	paymentIntent, err := p.persistenceQueries.CreatePaymentIntent(ctx, db.CreatePaymentIntentParams{
-		ThirdPartyPaymentID: sql.StringOrNull(param.ThirdPartyPaymentID),
-		UserSubscriptionID:  sql.UUIDOrNull(param.UserSubscriptionID),
-		PaymentType:         param.PaymentType,
-		Amount:              param.Amount,
-		StatusCode:          sql.StringOrNull(param.StatusCode),
-		ReasonFailed:        sql.StringOrNull(param.ReasonFailed),
-		CurrencyID:          param.CurrencyID,
-		CallbackUrl:         sql.StringOrNull(param.CallBackURL),
-		ReturnUrl:           sql.StringOrNull(param.ReturnURL),
-		BranchID:            sql.UUIDOrNull(param.BranchID),
-		Description:         sql.StringOrNull(param.Description),
-		Extra:               sql.MapJSONOrNull(extra),
-		CustomerPhone:       param.Customer.PhoneNumber,
-		SplitBill:           db.StatusBool(param.SplitBill),
+		ThirdPartyPaymentID:      sql.StringOrNull(param.ThirdPartyPaymentID),
+		UserSubscriptionMethodID: sql.UUIDOrNull(param.UserSubscriptionMethodID),
+		PaymentType:              param.PaymentType,
+		Amount:                   param.Amount,
+		StatusCode:               sql.StringOrNull(param.StatusCode),
+		ReasonFailed:             sql.StringOrNull(param.ReasonFailed),
+		CurrencyID:               param.CurrencyID,
+		CallbackUrl:              sql.StringOrNull(param.CallBackURL),
+		ReturnUrl:                sql.StringOrNull(param.ReturnURL),
+		BranchID:                 sql.UUIDOrNull(param.BranchID),
+		Description:              sql.StringOrNull(param.Description),
+		Extra:                    sql.MapJSONOrNull(extra),
+		CustomerID:               param.CustomerID,
+		SplitBill:                db.StatusBool(param.SplitBill),
+		BillRefNo:                sql.StringOrNull(param.BillRefNO),
 	})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create payment intent")
@@ -61,10 +63,19 @@ func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
 		return nil, err
 	}
 
+	extraMap := make(map[string]any)
+	if err := json.Unmarshal(paymentIntent.Extra.Bytes, &extraMap); err != nil {
+		err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+		p.logger.Error(ctx,
+			"unable to unmarshal extra fields", zap.Error(err),
+			zap.String("extra", string(paymentIntent.Extra.Bytes)))
+		return nil, err
+	}
+
 	return &dto.PaymentIntent{
 		ID:                  paymentIntent.ID,
 		ThirdPartyPaymentID: paymentIntent.ThirdPartyPaymentID.String,
-		UserSubscriptionID:  paymentIntent.UserSubscriptionID.UUID,
+		UserSubscriptionID:  paymentIntent.UserSubscriptionMethodID.UUID,
 		PaymentType:         paymentIntent.PaymentType,
 		Amount:              paymentIntent.Amount,
 		StatusCode:          paymentIntent.StatusCode.String,
@@ -74,20 +85,17 @@ func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
 		ReturnURL:           paymentIntent.ReturnUrl.String,
 		BranchID:            paymentIntent.BranchID.UUID,
 		Description:         paymentIntent.Description.String,
-		Extra:               string(paymentIntent.Extra.Bytes),
-		Customer: &dto.Customer{
-			ID:          paymentIntent.CurrencyID,
-			PhoneNumber: paymentIntent.CustomerPhone,
-		},
-		BillRefNO: paymentIntent.BillRefNo.String,
-		SplitBill: dto.StatusBool(paymentIntent.SplitBill),
-		CreatedAt: paymentIntent.CreatedAt,
-		UpdatedAt: paymentIntent.UpdatedAt,
+		Extra:               extraMap,
+		Customer:            &dto.Customer{ID: paymentIntent.CustomerID},
+		BillRefNO:           paymentIntent.BillRefNo.String,
+		SplitBill:           constant.StatusBool(paymentIntent.SplitBill),
+		CreatedAt:           paymentIntent.CreatedAt,
+		UpdatedAt:           paymentIntent.UpdatedAt,
 	}, nil
 }
 
 func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
-	param *dto.PaymentIntent) (*dto.PaymentIntent, error) {
+	param dto.CreatePaymentIntent) (*dto.PaymentIntent, error) {
 	extra, err := json.Marshal(param.Extra)
 	if err != nil {
 		err := errors.ErrInternalServerError.Wrap(err, "error marshalling column extra")
@@ -96,22 +104,11 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 	}
 
 	paymentIntent, err := p.persistenceQueries.UpdatePaymentIntent(ctx, db.UpdatePaymentIntentParams{
-		ID:                  param.ID,
-		ThirdPartyPaymentID: sql.StringOrNull(param.ThirdPartyPaymentID),
-		UserSubscriptionID:  sql.UUIDOrNull(param.UserSubscriptionID),
-		PaymentType:         sql.StringOrNull(param.PaymentType),
-		Amount:              sql.DecimalOrNull(param.Amount),
-		StatusCode:          sql.StringOrNull(param.StatusCode),
-		ReasonFailed:        sql.StringOrNull(param.ReasonFailed),
-		CurrencyID:          sql.UUIDOrNull(param.CurrencyID),
-		CallbackUrl:         sql.StringOrNull(param.CallBackURL),
-		ReturnUrl:           sql.StringOrNull(param.ReturnURL),
-		BranchID:            sql.UUIDOrNull(param.BranchID),
-		Description:         sql.StringOrNull(param.Description),
-		Extra:               sql.MapJSONOrNull(extra),
-		CustomerPhone:       sql.StringOrNull(param.Customer.PhoneNumber),
-		SplitBill: db.NullStatusBool{
-			StatusBool: db.StatusBool(param.SplitBill), Valid: param.SplitBill != ""},
+		ID:           param.ID,
+		StatusCode:   sql.StringOrNull(param.StatusCode),
+		ReasonFailed: sql.StringOrNull(param.ReasonFailed),
+		Description:  sql.StringOrNull(param.Description),
+		Extra:        sql.MapJSONOrNull(extra),
 	})
 	if err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update payment intent")
@@ -120,10 +117,19 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 		return nil, err
 	}
 
+	extraMap := make(map[string]any)
+	if err := json.Unmarshal(paymentIntent.Extra.Bytes, &extraMap); err != nil {
+		err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+		p.logger.Error(ctx,
+			"unable to unmarshal extra fields", zap.Error(err),
+			zap.String("extra", string(paymentIntent.Extra.Bytes)))
+		return nil, err
+	}
+
 	return &dto.PaymentIntent{
 		ID:                  paymentIntent.ID,
 		ThirdPartyPaymentID: paymentIntent.ThirdPartyPaymentID.String,
-		UserSubscriptionID:  paymentIntent.UserSubscriptionID.UUID,
+		UserSubscriptionID:  paymentIntent.UserSubscriptionMethodID.UUID,
 		PaymentType:         paymentIntent.PaymentType,
 		Amount:              paymentIntent.Amount,
 		StatusCode:          paymentIntent.StatusCode.String,
@@ -133,14 +139,11 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 		ReturnURL:           paymentIntent.ReturnUrl.String,
 		BranchID:            paymentIntent.BranchID.UUID,
 		Description:         paymentIntent.Description.String,
-		Extra:               string(paymentIntent.Extra.Bytes),
-		Customer: &dto.Customer{
-			ID:          paymentIntent.CurrencyID,
-			PhoneNumber: paymentIntent.CustomerPhone,
-		},
-		BillRefNO: paymentIntent.BillRefNo.String,
-		SplitBill: dto.StatusBool(paymentIntent.SplitBill),
-		CreatedAt: paymentIntent.CreatedAt,
-		UpdatedAt: paymentIntent.UpdatedAt,
+		Extra:               extraMap,
+		Customer:            &dto.Customer{ID: paymentIntent.CustomerID},
+		BillRefNO:           paymentIntent.BillRefNo.String,
+		SplitBill:           constant.StatusBool(paymentIntent.SplitBill),
+		CreatedAt:           paymentIntent.CreatedAt,
+		UpdatedAt:           paymentIntent.UpdatedAt,
 	}, nil
 }

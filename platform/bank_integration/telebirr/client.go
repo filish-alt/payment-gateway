@@ -1,7 +1,7 @@
 package telebirr
 
 import (
-	dto "paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/platform"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -9,16 +9,12 @@ import (
 
 type TeleBirr struct {
 	httpClient    platform.HTTPClient
-	paymentConfig dto.TelebirrConfig
+	paymentConfig telebirr.TLConfig
 	log           logit.Logger
 }
 
-func Init(httpClient platform.HTTPClient, paymentConfig dto.TelebirrConfig, log logit.Logger) platform.Telebirr {
-	// if err := dto.ValidateTelebirrConfig(paymentConfig); err != nil {
-	// 	err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
-	// 	log.Named("Telebirr Platform").Fatal(context.Background(), fmt.Sprintf("Telebirr Config is mandatory: %v", err),
-	// 		zap.Any("PaymentConfig", paymentConfig))
-	// }
+func Init(httpClient platform.HTTPClient, paymentConfig telebirr.TLConfig,
+	log logit.Logger) platform.Telebirr {
 	return &TeleBirr{
 		httpClient:    httpClient,
 		paymentConfig: paymentConfig,

@@ -2,8 +2,8 @@ package zemenbank
 
 import (
 	"context"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
-	"paymentgateway/internal/constant/model/dto"
 	zemenbankDto "paymentgateway/internal/constant/model/dto/BankIntegration/zemen_bank"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
@@ -34,7 +34,7 @@ func (z *zemenbank) Query(_ context.Context, id string) (*zemenbankDto.Payment, 
 		Description: "some description",
 		Merchant:    "elpa",
 		Timestamp:   time.Now().Unix(),
-		Status:      string(dto.StatusPending),
+		Status:      string(constant.StatusPending),
 		BillRefNo:   "87sdhj32298",
 	}, nil
 }
@@ -50,7 +50,7 @@ func (z *zemenbank) Confirm(_ context.Context,
 		Description: "some description",
 		Merchant:    "elpa",
 		Timestamp:   time.Now().Unix(),
-		Status:      string(dto.StatusPending),
+		Status:      string(constant.StatusPending),
 		BillRefNo:   "87sdhj32298",
 	}, nil
 }

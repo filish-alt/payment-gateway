@@ -40,6 +40,7 @@ var (
 	ErrEnatBankConn             = errorx.NewType(serverError, "telebirr service failed")
 	ErrEnatBankInvalidRequest   = errorx.NewType(badRequest, "parsing service failed")
 	ErrParsingError             = errorx.NewType(badRequest, "parsing service failed")
+	ErrrTelebirrError           = errorx.NewType(serverError, "error from telebirr platform")
 
 	ErrInvalidAccessToken = errorx.NewType(Unauthenticated, "invalid token").
 				ApplyModifiers(errorx.TypeModifierOmitStackTrace)
@@ -131,5 +132,9 @@ var Error = []ErrorType{
 	{
 		StatusCode: http.StatusUnauthorized,
 		ErrorType:  ErrAuthError,
+	},
+	{
+		StatusCode: http.StatusInternalServerError,
+		ErrorType:  ErrrTelebirrError,
 	},
 }

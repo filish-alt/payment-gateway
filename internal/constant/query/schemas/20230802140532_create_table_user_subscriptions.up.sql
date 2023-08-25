@@ -14,6 +14,7 @@ CREATE TABLE "user_subscriptions" (
   "current_period_start" timestamp,
   "current_period_end" timestamp,
   "cancelled_at" timestamp,
+  "third_party_id" varchar not null,
   "cancel_at_period_end" status_bool,
   "require_payment_initiation" status_bool,
   "created_at" timestamptz NOT NULL DEFAULT (now()),
