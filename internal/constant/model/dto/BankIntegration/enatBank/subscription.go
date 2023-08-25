@@ -5,8 +5,9 @@ import (
 	"time"
 
 	"github.com/dongri/phonenumber"
-	validation "github.com/go-ozzo/ozzo-validation/v4"
-	"github.com/gofrs/uuid"
+	validation "github.com/go-ozzo/ozzo-validation"
+	validation2 "github.com/go-ozzo/ozzo-validation/v4"
+	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 )
 
@@ -24,6 +25,15 @@ type SubscriptionRequest struct {
 	FrequencyInterval int64           `json:"frequency_interval"`
 	NumberOfCycles    int             `json:"number_of_cycles"`
 }
+
+func (m SubscriptionRequest) Validate() error {
+	return validation.ValidateStruct(&m,
+		validation.Field(&m.SubscriptionID,
+			validation.Required.Error("subscription id is required"),
+		),
+	)
+}
+
 type SubscriptionRequestPayload struct {
 	PhoneNumber      string          `json:"phone_number"`
 	SubscriptionID   string          `json:"subscription_id"`
@@ -52,7 +62,7 @@ func ValidatePhoneNumber(value interface{}) error {
 		return fmt.Errorf("value must be string format:%v", "Invalid phone number")
 	}
 	if !isvalidPhoneNumber(phoneNumberStr, "ET") {
-		return validation.NewError("401", "Invalid phone number")
+		return validation2.NewError("401", "Invalid phone number")
 	}
 	return nil
 }
@@ -89,6 +99,15 @@ type SubscriptionConfirmationResponse struct {
 	ErrorCode        string `json:"error_code"`
 	ErrorDescription string `json:"error_description"`
 }
+
+func (m SubscriptionConfirmationResponse) Validate() error {
+	return validation.ValidateStruct(&m,
+		validation.Field(&m.ErrorCode,
+			validation.Required.Error("error_code is required"),
+		),
+	)
+}
+
 type EBSubscriptionConfirmationForSystem struct {
 	AcknowledgementID uuid.UUID `json:"acknowledgement_id"`
 }

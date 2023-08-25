@@ -14,6 +14,7 @@ import (
 
 type AuthMiddleware interface {
 	BasicAuth() gin.HandlerFunc
+	AuthenticateMerchant() gin.HandlerFunc
 }
 type authMiddleware struct {
 	logger   logit.Logger
@@ -115,5 +116,13 @@ func (a *authMiddleware) BasicAuth() gin.HandlerFunc {
 
 		ctx.Set("x-service-id", serviceID.String())
 		ctx.Next()
+	}
+}
+
+func (a *authMiddleware) AuthenticateMerchant() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		// TODO: authenticate merchant
+
+		ctx.Set("x-merchant", "j")
 	}
 }

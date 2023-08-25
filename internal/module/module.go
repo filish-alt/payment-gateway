@@ -16,7 +16,8 @@ import (
 type UserSubscription interface {
 	CreateUserSubscription(ctx context.Context,
 		param dto.CreateUserSubscription) (*dto.UserSubscription, error)
-	ConfirmCallBack(ctx context.Context) (*enatbank.EBSubscriptionConfirmationForSystem, error)
+	ConfirmCallBack(ctx context.Context,
+		param enatbank.SubscriptionConfirmationResponse) (*enatbank.EBSubscriptionConfirmationForSystem, error)
 
 	CheckoutSubscription(ctx context.Context,
 		id string, param dto.CheckoutSubscription) (interface{}, error)

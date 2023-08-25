@@ -27,6 +27,8 @@ type UserSubscription interface {
 	UpdateUserMandateStatus(ctx context.Context, req dto.UpdateUserMandateStatusParams) (*dto.Mandate, error)
 	CreateUserMandate(ctx context.Context, paymentMethodID uuid.UUID) (*dto.Mandate, error)
 	GetUserMandateByID(ctx context.Context, mandateID uuid.UUID) (*dto.Mandate, error)
+	CancelleActiveUserSubscriptionMethods(ctx context.Context,
+		subscriptionID uuid.UUID, status string) (*dto.UserSubscriptionPaymentMethod, error)
 }
 
 type Price interface {
@@ -57,6 +59,8 @@ type PaymentMethod interface {
 type PaymentIntent interface {
 	CreatePaymentIntent(ctx context.Context, param dto.CreatePaymentIntent) (*dto.PaymentIntent, error)
 	UpdatePaymentIntent(ctx context.Context, param dto.CreatePaymentIntent) (*dto.PaymentIntent, error)
+	CreateTransaction(ctx context.Context, param dto.CreateTransaction) (*dto.CreateTransaction, error)
+	GetTransactionByID(ctx context.Context, id uuid.UUID) (*dto.Transaction, error)
 }
 
 type Product interface {

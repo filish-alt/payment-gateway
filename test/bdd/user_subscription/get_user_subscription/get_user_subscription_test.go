@@ -137,6 +137,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		Name:        "sewasew multi midea",
 		BranchID:    s.branch.ID,
 		Description: "Sewasew music stream",
+		MerchantID:  s.merchant.ID,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
@@ -146,6 +147,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 			"name":        s.product.Name,
 			"branch_id":   s.branch.ID,
 			"description": "Sewasew music stream",
+			"merchant_id": s.product.MerchantID,
 		},
 	})
 	if err != nil {

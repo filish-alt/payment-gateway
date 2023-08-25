@@ -29,6 +29,8 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 	return Module{
 		userSubscription: usersubscription.InitUserSubscription(
 			persistence.price,
+			persistence.merchant,
+			persistence.product,
 			persistence.customer,
 			persistence.userSubscription,
 			persistence.paymentMethod,

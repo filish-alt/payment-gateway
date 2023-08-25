@@ -16,10 +16,8 @@ type Price struct {
 	ID                uuid.UUID          `json:"id,omitempty"`
 	Name              string             `json:"name,omitempty"`
 	ProductID         uuid.UUID          `json:"product_id,omitempty"`
-	Product           Product            `json:"product,omitempty"`
-	Merchant          Merchant           `json:"merchant,omitempty"`
-	Currency          Currency           `json:"currency,omitempty"`
-	Branch            Branch             `json:"branch,omitempty"`
+	Product           *Product           `json:"product,omitempty"`
+	Currency          *Currency          `json:"currency,omitempty"`
 	CurrencyID        uuid.UUID          `json:"currency_id,omitempty"`
 	Description       string             `json:"description,omitempty"`
 	Amount            decimal.Decimal    `json:"amount,omitempty"`

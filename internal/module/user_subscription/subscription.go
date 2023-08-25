@@ -11,6 +11,8 @@ import (
 type userSubscription struct {
 	userSubscriptionPersistance storage.UserSubscription
 	pricePersistance            storage.Price
+	merchantPersistance         storage.Merchant
+	productPersistance          storage.Product
 	customerPersistance         storage.Customer
 	paymentMethodPersistance    storage.PaymentMethod
 	telebirrPlatform            platform.Telebirr
@@ -21,6 +23,8 @@ type userSubscription struct {
 
 func InitUserSubscription(
 	pricePersistance storage.Price,
+	merchantPersistance storage.Merchant,
+	productPersistance storage.Product,
 	customerPersistance storage.Customer,
 	userSubscriptionPersistance storage.UserSubscription,
 	paymentMethodPersistance storage.PaymentMethod,
@@ -37,5 +41,7 @@ func InitUserSubscription(
 		telebirrPlatform:            telebirrPlatform,
 		paymentIntent:               paymentIntent,
 		logger:                      logger,
+		merchantPersistance:         merchantPersistance,
+		productPersistance:          productPersistance,
 	}
 }
