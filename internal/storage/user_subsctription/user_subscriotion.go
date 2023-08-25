@@ -2,7 +2,6 @@ package usersubsctription
 
 import (
 	"context"
-	"encoding/json"
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
@@ -83,15 +82,15 @@ func (s *userSubscriptionPersistance) CreateUserSubscription(ctx context.Context
 }
 
 func (s *userSubscriptionPersistance) GetUserSubscriptionByID(ctx context.Context,
-	id uuid.UUID) (*dto.UserSubscription, error) {
-	userSubscription, err := s.persistenceQueries.GetUserSubscriptionByID(ctx, id)
+	req dto.GetUserSubscriptionByIDParams) (*dto.UserSubscription, error) {
+	userSubscription, err := s.persistenceQueries.GetUserSubscriptionByID(ctx, db.GetUserSubscriptionByIDParams(req))
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "user subscription is not found")
 			s.logger.Warn(ctx,
 				"user subscription is not found",
 				zap.Error(err),
-				zap.String("user-subscription-id", id.String()),
+				zap.String("user-subscription-id", req.ID.String()),
 			)
 			return nil, err
 		}
@@ -115,18 +114,19 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionByID(ctx context.Contex
 			UpdatedAt:   userSubscription.CustomerUpdatedAt,
 		},
 		Price: &dto.Price{
-			ID:             userSubscription.PriceID,
-			Name:           userSubscription.PriceName,
-			Amount:         userSubscription.PriceAmount.Decimal,
-			Description:    userSubscription.PriceDescription.String,
-			ProductID:      userSubscription.PriceProductID,
-			CurrencyID:     userSubscription.PriceCurrencyID,
-			Expiration:     userSubscription.PriceExpiration.Time,
-			Status:         constant.Status(userSubscription.PriceStatus),
-			Frequency:      constant.Frequency(userSubscription.PriceFrequency),
-			RecurringCycle: userSubscription.PriceRecurringCycle.Int64,
-			CreatedAt:      userSubscription.PriceCreatedAt,
-			UpdatedAt:      userSubscription.PriceUpdatedAt,
+			ID:                      userSubscription.PriceID,
+			Name:                    userSubscription.PriceName,
+			Amount:                  userSubscription.PriceAmount.Decimal,
+			Description:             userSubscription.PriceDescription.String,
+			ProductID:               userSubscription.PriceProductID,
+			CurrencyID:              userSubscription.PriceCurrencyID,
+			Expiration:              userSubscription.PriceExpiration.Time,
+			Status:                  constant.Status(userSubscription.PriceStatus),
+			Frequency:               constant.Frequency(userSubscription.PriceFrequency),
+			RecurringCycle:          userSubscription.PriceRecurringCycle.Int64,
+			ImmediateCancellRequire: constant.StatusBool(userSubscription.PriceImmediateCancellRequire),
+			CreatedAt:               userSubscription.PriceCreatedAt,
+			UpdatedAt:               userSubscription.PriceUpdatedAt,
 		},
 		ThirdPartyID:             userSubscription.ThirdPartyID,
 		Status:                   constant.Status(userSubscription.Status),
@@ -190,109 +190,6 @@ func (s *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context
 		CurrentPeriodEnd:    updatedUserSubscription.CurrentPeriodEnd.Time,
 		CancelledAt:         updatedUserSubscription.CancelledAt.Time,
 		ThirdPartyID:        updatedUserSubscription.ThirdPartyID,
-	}, nil
-}
-
-func (s *userSubscriptionPersistance) GetUserSubscriptionDetailsByThirdPartyID(ctx context.Context,
-	param dto.GetUserSubscriptionsByThirdPartyIDParams) (*dto.UserSubscriptionDetail, error) {
-	subscriptionDetail, err := s.persistenceQueries.GetUserSubscriptionsByThirdPartyID(ctx,
-		db.GetUserSubscriptionsByThirdPartyIDParams(param))
-	if err != nil {
-		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "user subscription method is not found")
-			s.logger.Warn(ctx,
-				"subscription is not found with this id",
-				zap.Error(err),
-				zap.Any("get-subscription", param),
-			)
-			return nil, err
-		}
-		err = errors.ErrUnableToGet.Wrap(err, "Unable to get usersubscription Details")
-		s.logger.Error(ctx, "Unable to get usersubscription Details", zap.Any("get-subscription",
-			param), zap.Error(err))
-	}
-	//bind Customer data to dto
-	customer := dto.Customer{}
-	err = json.Unmarshal(subscriptionDetail.Customer.Bytes, &customer)
-	if err != nil {
-		err = errors.ErrUnableToGet.Wrap(err,
-			"unable to bind customer json to customer dto")
-		s.logger.Error(ctx,
-			"unable to bind customer json to customer dto", zap.Error(err))
-		return nil, err
-	}
-	//bind userPaymentMethod data to dto
-	userPaymentMethod := dto.UserSubscriptionPaymentMethod{}
-	err = json.Unmarshal(subscriptionDetail.Userpaymentmethod.Bytes, &userPaymentMethod)
-	if err != nil {
-		err = errors.ErrUnableToGet.Wrap(err,
-			"unable to bind userPaymentMethod json to userPaymentMethod dto")
-		s.logger.Error(ctx,
-			"unable to bind userPaymentMethod json to userPaymentMethod dto", zap.Error(err))
-		return nil, err
-	}
-	//bind paymentMethod data to dto
-	paymentMethod := dto.PaymentMethod{}
-	err = json.Unmarshal(subscriptionDetail.Paymentmethod.Bytes, &paymentMethod)
-	if err != nil {
-		err = errors.ErrUnableToGet.Wrap(err,
-			"unable to bind paymentMethod json to paymentMethod dto")
-		s.logger.Error(ctx,
-			"unable to bind paymentMethod json to paymentMethod dto", zap.Error(err))
-		return nil, err
-	}
-
-	return &dto.UserSubscriptionDetail{
-		UserSubscription: dto.UserSubscription{
-			ID: subscriptionDetail.SubscriptionID,
-			Customer: &dto.Customer{
-				ID:          customer.ID,
-				FullName:    customer.FullName,
-				PhoneNumber: customer.PhoneNumber,
-				Email:       customer.Email,
-				MerchantID:  customer.MerchantID,
-				Status:      constant.Status(customer.Status),
-				CreatedAt:   customer.CreatedAt,
-				UpdatedAt:   customer.UpdatedAt,
-			},
-			Status:                   constant.Status(subscriptionDetail.Status),
-			LastPaid:                 subscriptionDetail.LastPaid.Time,
-			NextPaymentExpected:      subscriptionDetail.NextPaymentExpected.Time,
-			TotalCyclesPaid:          subscriptionDetail.TotalCyclesPaid.Int64,
-			Remark:                   subscriptionDetail.Remark.String,
-			ProcessorInitiated:       constant.StatusBool(subscriptionDetail.ProcessorInitiated.StatusBool),
-			TrialStart:               subscriptionDetail.TrialStart.Time,
-			TrialEnd:                 subscriptionDetail.TrialEnd.Time,
-			CurrentPeriodStart:       subscriptionDetail.CurrentPeriodStart.Time,
-			CurrentPeriodEnd:         subscriptionDetail.CurrentPeriodEnd.Time,
-			CancelAtPeriodEnd:        constant.StatusBool(subscriptionDetail.CancelAtPeriodEnd.StatusBool),
-			CancelledAt:              subscriptionDetail.CancelledAt.Time,
-			RequirePaymentInitiation: constant.StatusBool(subscriptionDetail.RequirePaymentInitiation.StatusBool),
-			CreatedAt:                subscriptionDetail.CreatedAt,
-			UpdatedAt:                subscriptionDetail.UpdatedAt,
-			ThirdPartyID:             subscriptionDetail.ThirdPartyID,
-		},
-		PaymentMethod: dto.PaymentMethod{
-			ID:               paymentMethod.ID,
-			Label:            paymentMethod.Label,
-			Logo:             paymentMethod.Logo,
-			Name:             paymentMethod.Name,
-			Status:           paymentMethod.Status,
-			WebSupport:       paymentMethod.WebSupport,
-			BillSupport:      paymentMethod.BillSupport,
-			RecurringSupport: paymentMethod.RecurringSupport,
-			PayoutSupport:    paymentMethod.PayoutSupport,
-			CreatedAt:        paymentMethod.CreatedAt,
-			UpdatedAt:        paymentMethod.UpdatedAt,
-		},
-		UserPaymentMethod: dto.UserSubscriptionPaymentMethod{
-			ID:                 userPaymentMethod.ID,
-			UserSubscriptionID: userPaymentMethod.UserSubscriptionID,
-			PaymentMethodID:    userPaymentMethod.PaymentMethodID,
-			Status:             userPaymentMethod.Status,
-			CreatedAt:          userPaymentMethod.CreatedAt,
-			UpdatedAt:          userPaymentMethod.UpdatedAt,
-		},
 	}, nil
 }
 func (s *userSubscriptionPersistance) CreateUserSubscriptionPaymentMethods(ctx context.Context,

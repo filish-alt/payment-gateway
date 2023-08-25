@@ -241,6 +241,7 @@ const (
 	SubscriptionStatusACTIVE     SubscriptionStatus = "ACTIVE"
 	SubscriptionStatusPROCESSING SubscriptionStatus = "PROCESSING"
 	SubscriptionStatusFAILED     SubscriptionStatus = "FAILED"
+	SubscriptionStatusCANCELLING SubscriptionStatus = "CANCELLING"
 )
 
 func (e *SubscriptionStatus) Scan(src interface{}) error {
@@ -454,20 +455,21 @@ type PaymentMethod struct {
 }
 
 type Price struct {
-	ID                uuid.UUID
-	Name              string
-	ProductID         uuid.UUID
-	CurrencyID        uuid.UUID
-	Description       sql.NullString
-	Amount            decimal.NullDecimal
-	Expiration        sql.NullTime
-	Frequency         Frequency
-	Status            Status
-	RecurringCycle    sql.NullInt64
-	FrequencyInterval sql.NullInt64
-	CreatedAt         time.Time
-	UpdatedAt         time.Time
-	DeletedAt         sql.NullTime
+	ID                      uuid.UUID
+	Name                    string
+	ProductID               uuid.UUID
+	CurrencyID              uuid.UUID
+	Description             sql.NullString
+	Amount                  decimal.NullDecimal
+	Expiration              sql.NullTime
+	Frequency               Frequency
+	Status                  Status
+	RecurringCycle          sql.NullInt64
+	FrequencyInterval       sql.NullInt64
+	CreatedAt               time.Time
+	UpdatedAt               time.Time
+	DeletedAt               sql.NullTime
+	ImmediateCancellRequire StatusBool
 }
 
 type Product struct {

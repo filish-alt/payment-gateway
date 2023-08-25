@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgtype"
 	"github.com/shopspring/decimal"
 )
 
@@ -170,58 +169,65 @@ pr.recurring_cycle AS price_recurring_cycle,
 pr.product_id AS price_product_id,
 pr.description AS price_description,
 pr.created_at AS price_created_at,
+pr.immediate_cancell_require AS price_immediate_cancell_require,
 pr.updated_at AS price_updated_at
 from user_subscriptions us
 JOIN customers cu ON us.customer_id = cu.id
 JOIN prices pr ON us.price_id = pr.id
-WHERE us.id =$1 and pr.deleted_at is null and cu.deleted_at is null and us.deleted_at is null
+WHERE ((us."third_party_id" = $1 OR us."id" = $2)) and pr.deleted_at is null and cu.deleted_at is null and us.deleted_at is null
 `
 
-type GetUserSubscriptionByIDRow struct {
-	ID                       uuid.UUID
-	CustomerID               uuid.UUID
-	PriceID                  uuid.UUID
-	Status                   SubscriptionStatus
-	LastPaid                 sql.NullTime
-	NextPaymentExpected      sql.NullTime
-	TotalCyclesPaid          sql.NullInt64
-	Remark                   sql.NullString
-	ProcessorInitiated       NullStatusBool
-	TrialStart               sql.NullTime
-	TrialEnd                 sql.NullTime
-	CurrentPeriodStart       sql.NullTime
-	CurrentPeriodEnd         sql.NullTime
-	CancelledAt              sql.NullTime
-	ThirdPartyID             string
-	CancelAtPeriodEnd        NullStatusBool
-	RequirePaymentInitiation NullStatusBool
-	CreatedAt                time.Time
-	UpdatedAt                time.Time
-	DeletedAt                sql.NullTime
-	CustomerID_2             uuid.UUID
-	CustomerFullName         sql.NullString
-	MerchantID               uuid.UUID
-	CustomerPhone            string
-	CustomerEmail            sql.NullString
-	CustomerStatus           Status
-	CustomerCreatedAt        time.Time
-	CustomerUpdatedAt        time.Time
-	PriceID_2                uuid.UUID
-	PriceName                string
-	PriceCurrencyID          uuid.UUID
-	PriceAmount              decimal.NullDecimal
-	PriceExpiration          sql.NullTime
-	PriceStatus              Status
-	PriceFrequency           Frequency
-	PriceRecurringCycle      sql.NullInt64
-	PriceProductID           uuid.UUID
-	PriceDescription         sql.NullString
-	PriceCreatedAt           time.Time
-	PriceUpdatedAt           time.Time
+type GetUserSubscriptionByIDParams struct {
+	ThirdPartyID string
+	ID           uuid.UUID
 }
 
-func (q *Queries) GetUserSubscriptionByID(ctx context.Context, id uuid.UUID) (GetUserSubscriptionByIDRow, error) {
-	row := q.db.QueryRow(ctx, getUserSubscriptionByID, id)
+type GetUserSubscriptionByIDRow struct {
+	ID                           uuid.UUID
+	CustomerID                   uuid.UUID
+	PriceID                      uuid.UUID
+	Status                       SubscriptionStatus
+	LastPaid                     sql.NullTime
+	NextPaymentExpected          sql.NullTime
+	TotalCyclesPaid              sql.NullInt64
+	Remark                       sql.NullString
+	ProcessorInitiated           NullStatusBool
+	TrialStart                   sql.NullTime
+	TrialEnd                     sql.NullTime
+	CurrentPeriodStart           sql.NullTime
+	CurrentPeriodEnd             sql.NullTime
+	CancelledAt                  sql.NullTime
+	ThirdPartyID                 string
+	CancelAtPeriodEnd            NullStatusBool
+	RequirePaymentInitiation     NullStatusBool
+	CreatedAt                    time.Time
+	UpdatedAt                    time.Time
+	DeletedAt                    sql.NullTime
+	CustomerID_2                 uuid.UUID
+	CustomerFullName             sql.NullString
+	MerchantID                   uuid.UUID
+	CustomerPhone                string
+	CustomerEmail                sql.NullString
+	CustomerStatus               Status
+	CustomerCreatedAt            time.Time
+	CustomerUpdatedAt            time.Time
+	PriceID_2                    uuid.UUID
+	PriceName                    string
+	PriceCurrencyID              uuid.UUID
+	PriceAmount                  decimal.NullDecimal
+	PriceExpiration              sql.NullTime
+	PriceStatus                  Status
+	PriceFrequency               Frequency
+	PriceRecurringCycle          sql.NullInt64
+	PriceProductID               uuid.UUID
+	PriceDescription             sql.NullString
+	PriceCreatedAt               time.Time
+	PriceImmediateCancellRequire StatusBool
+	PriceUpdatedAt               time.Time
+}
+
+func (q *Queries) GetUserSubscriptionByID(ctx context.Context, arg GetUserSubscriptionByIDParams) (GetUserSubscriptionByIDRow, error) {
+	row := q.db.QueryRow(ctx, getUserSubscriptionByID, arg.ThirdPartyID, arg.ID)
 	var i GetUserSubscriptionByIDRow
 	err := row.Scan(
 		&i.ID,
@@ -263,6 +269,7 @@ func (q *Queries) GetUserSubscriptionByID(ctx context.Context, id uuid.UUID) (Ge
 		&i.PriceProductID,
 		&i.PriceDescription,
 		&i.PriceCreatedAt,
+		&i.PriceImmediateCancellRequire,
 		&i.PriceUpdatedAt,
 	)
 	return i, err
@@ -384,136 +391,6 @@ func (q *Queries) GetUserSubscriptionsByMethodID(ctx context.Context, id uuid.UU
 		&i.PriceDescription,
 		&i.PriceCreatedAt,
 		&i.PriceUpdatedAt,
-	)
-	return i, err
-}
-
-const getUserSubscriptionsByThirdPartyID = `-- name: GetUserSubscriptionsByThirdPartyID :one
-SELECT
-    us.id AS subscription_id,
-    us.customer_id,
-    us.price_id,
-    us.status,
-    us.last_paid,
-    us.next_payment_expected,
-    us.total_cycles_paid,
-    us.remark,
-    us.processor_initiated,
-    us.trial_start,
-    us.trial_end,
-    us.current_period_start,
-    us.current_period_end,
-    us.cancel_at_period_end,
-    us.cancelled_at,
-    us.require_payment_initiation,
-    us.created_at,
-    us.third_party_id,
-    us.updated_at,
-    json_build_object(
-        'id', cu.id,
-        'full_name', cu.full_name,
-        'merchant_id', cu.merchant_id,
-        'phone_number', cu.phone_number,
-        'email', cu.email,
-        'status', cu.status,
-        'created_at', cu.created_at,
-        'updated_at', cu.updated_at
-    ) AS customer,
-    json_build_object(
-        'id', uspm.id,
-        'user_subscription_id', uspm.user_subscription_id,
-        'payment_method_id', uspm.payment_method_id,
-        'status', uspm.status,
-        'created_at', uspm.created_at,
-        'updated_at', uspm.updated_at
-    ) AS userPaymentMethod,
-    json_build_object(
-        'id', pm.id,
-        'label', pm.label,
-        'name', pm.name,
-        'logo', pm.logo,
-        'status', pm.status,
-        'web_support', pm.web_support,
-        'bill_support', pm.bill_support,
-        'recurring_support', pm.recurring_support,
-        'payout_support', pm.payout_support,
-        'created_at', pm.created_at,
-        'updated_at', pm.updated_at
-    ) AS paymentMethod
-FROM
-    "user_subscriptions" us
-JOIN 
-    "customers" cu ON us."customer_id" = cu."id"
-JOIN
-    "user_subscription_payment_methods" uspm ON us."id" = uspm."user_subscription_id"
-JOIN
-    "payment_methods" pm ON uspm."payment_method_id" = pm."id"
-WHERE
-    (us."third_party_id" = $1 OR us."id" = $2)
-    AND us."deleted_at" IS NULL
-    AND us."status" = 'ACTIVE'
-    AND uspm."status" = 'ACTIVE'
-    AND uspm."deleted_at" IS NULL
-    AND pm."status" = 'ACTIVE'
-    AND pm."deleted_at" IS NULL
-`
-
-type GetUserSubscriptionsByThirdPartyIDParams struct {
-	ThirdPartyID string
-	ID           uuid.UUID
-}
-
-type GetUserSubscriptionsByThirdPartyIDRow struct {
-	SubscriptionID           uuid.UUID
-	CustomerID               uuid.UUID
-	PriceID                  uuid.UUID
-	Status                   SubscriptionStatus
-	LastPaid                 sql.NullTime
-	NextPaymentExpected      sql.NullTime
-	TotalCyclesPaid          sql.NullInt64
-	Remark                   sql.NullString
-	ProcessorInitiated       NullStatusBool
-	TrialStart               sql.NullTime
-	TrialEnd                 sql.NullTime
-	CurrentPeriodStart       sql.NullTime
-	CurrentPeriodEnd         sql.NullTime
-	CancelAtPeriodEnd        NullStatusBool
-	CancelledAt              sql.NullTime
-	RequirePaymentInitiation NullStatusBool
-	CreatedAt                time.Time
-	ThirdPartyID             string
-	UpdatedAt                time.Time
-	Customer                 pgtype.JSON
-	Userpaymentmethod        pgtype.JSON
-	Paymentmethod            pgtype.JSON
-}
-
-func (q *Queries) GetUserSubscriptionsByThirdPartyID(ctx context.Context, arg GetUserSubscriptionsByThirdPartyIDParams) (GetUserSubscriptionsByThirdPartyIDRow, error) {
-	row := q.db.QueryRow(ctx, getUserSubscriptionsByThirdPartyID, arg.ThirdPartyID, arg.ID)
-	var i GetUserSubscriptionsByThirdPartyIDRow
-	err := row.Scan(
-		&i.SubscriptionID,
-		&i.CustomerID,
-		&i.PriceID,
-		&i.Status,
-		&i.LastPaid,
-		&i.NextPaymentExpected,
-		&i.TotalCyclesPaid,
-		&i.Remark,
-		&i.ProcessorInitiated,
-		&i.TrialStart,
-		&i.TrialEnd,
-		&i.CurrentPeriodStart,
-		&i.CurrentPeriodEnd,
-		&i.CancelAtPeriodEnd,
-		&i.CancelledAt,
-		&i.RequirePaymentInitiation,
-		&i.CreatedAt,
-		&i.ThirdPartyID,
-		&i.UpdatedAt,
-		&i.Customer,
-		&i.Userpaymentmethod,
-		&i.Paymentmethod,
 	)
 	return i, err
 }

@@ -213,15 +213,16 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 			TableName:      "prices",
 			PrimaryKeyName: "id",
 			Data: map[string]interface{}{
-				"id":              t.price[i].ID,
-				"name":            t.price[i].Name,
-				"product_id":      t.price[i].ProductID,
-				"currency_id":     t.price[i].CurrencyID,
-				"description":     t.price[i].Description,
-				"amount":          t.price[i].Amount,
-				"expiration":      t.price[i].Expiration,
-				"frequency":       t.price[i].Frequency,
-				"recurring_cycle": t.price[i].RecurringCycle,
+				"id":                        t.price[i].ID,
+				"name":                      t.price[i].Name,
+				"product_id":                t.price[i].ProductID,
+				"currency_id":               t.price[i].CurrencyID,
+				"description":               t.price[i].Description,
+				"amount":                    t.price[i].Amount,
+				"expiration":                t.price[i].Expiration,
+				"frequency":                 t.price[i].Frequency,
+				"recurring_cycle":           t.price[i].RecurringCycle,
+				"immediate_cancell_require": t.price[i].ImmediateCancellRequire,
 			},
 		})
 		if err != nil {
@@ -310,7 +311,9 @@ func (t *TelebirrSubscription) theUserShouldCompleteTheMandateCorrectlyAndTheMan
 		return err
 	}
 	userSub, err := t.Instance.PersistDB.Queries.GetUserSubscriptionByID(context.Background(),
-		t.userSubscription.ID)
+		db.GetUserSubscriptionByIDParams{
+			ID: t.userSubscription.ID,
+		})
 	if err != nil {
 		return err
 	}
@@ -379,7 +382,9 @@ func (t *TelebirrSubscription) theMandateAndUsersubscriptionpaymentmethodStatusS
 
 func (t *TelebirrSubscription) thePaymentIntentStatusShouldBeSucceeded() error {
 	userSub, err := t.Instance.PersistDB.Queries.GetUserSubscriptionByID(context.Background(),
-		t.userSubscription.ID)
+		db.GetUserSubscriptionByIDParams{
+			ID: t.userSubscription.ID,
+		})
 	if err != nil {
 		return err
 	}
@@ -488,7 +493,9 @@ func (t *TelebirrSubscription) theUsersubscriptionStatusShouldBeProcessing() err
 		return err
 	}
 	userSub, err := t.Instance.PersistDB.Queries.GetUserSubscriptionByID(context.Background(),
-		t.userSubscription.ID)
+		db.GetUserSubscriptionByIDParams{
+			ID: t.userSubscription.ID,
+		})
 	if err != nil {
 		return err
 	}

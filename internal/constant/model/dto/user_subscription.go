@@ -38,10 +38,9 @@ type UserSubscription struct {
 	CreatedAt                time.Time           `json:"created_at"`
 	UpdatedAt                time.Time           `json:"updated_at"`
 }
-type UserSubscriptionDetail struct {
-	PaymentMethod     PaymentMethod                 `json:"payment_method,omitempty"`
-	UserPaymentMethod UserSubscriptionPaymentMethod `json:"user_payment_method,omitempty"`
-	UserSubscription
+type GetUserSubscriptionByIDParams struct {
+	ThirdPartyID string
+	ID           uuid.UUID
 }
 type GetUserSubscriptionsByID struct {
 	Remark      string      `json:"remark"`

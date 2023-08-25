@@ -204,33 +204,35 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 
 	//add test  prices
 	s.price = dto.Price{
-		ID:                uuid.New(),
-		Name:              "Sewasew Music Weekly Subscription",
-		ProductID:         s.product.ID,
-		CurrencyID:        s.currency.ID,
-		Description:       "Test plan for Sewasew Music Weekly Subscription",
-		Amount:            decimal.NewFromInt(100),
-		Expiration:        time.Now().AddDate(1, 1, 1),
-		Status:            constant.StatusActive,
-		Frequency:         constant.FrequencyWeekly,
-		FrequencyInterval: 2,
-		RecurringCycle:    10,
+		ID:                      uuid.New(),
+		Name:                    "Sewasew Music Weekly Subscription",
+		ProductID:               s.product.ID,
+		CurrencyID:              s.currency.ID,
+		Description:             "Test plan for Sewasew Music Weekly Subscription",
+		Amount:                  decimal.NewFromInt(100),
+		Expiration:              time.Now().AddDate(1, 1, 1),
+		Status:                  constant.StatusActive,
+		Frequency:               constant.FrequencyWeekly,
+		FrequencyInterval:       2,
+		RecurringCycle:          10,
+		ImmediateCancellRequire: constant.StatusBoolYes,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "prices",
 		PrimaryKeyName: "id",
 		Data: map[string]any{
-			"id":                 s.price.ID,
-			"name":               s.price.Name,
-			"product_id":         s.price.ProductID,
-			"currency_id":        s.price.CurrencyID,
-			"description":        s.price.Description,
-			"amount":             s.price.Amount,
-			"expiration":         s.price.Expiration,
-			"status":             s.price.Status,
-			"frequency":          s.price.Frequency,
-			"frequency_interval": s.price.FrequencyInterval,
-			"recurring_cycle":    s.price.RecurringCycle,
+			"id":                        s.price.ID,
+			"name":                      s.price.Name,
+			"product_id":                s.price.ProductID,
+			"currency_id":               s.price.CurrencyID,
+			"description":               s.price.Description,
+			"amount":                    s.price.Amount,
+			"expiration":                s.price.Expiration,
+			"status":                    s.price.Status,
+			"frequency":                 s.price.Frequency,
+			"frequency_interval":        s.price.FrequencyInterval,
+			"recurring_cycle":           s.price.RecurringCycle,
+			"immediate_cancell_require": s.price.ImmediateCancellRequire,
 		},
 	})
 	if err != nil {
@@ -342,7 +344,9 @@ func (s *enatbankCallbackTest) thePaymentShouldBe(PaymentStatus string) error {
 }
 func (s *enatbankCallbackTest) UserSubscriptionShouldBe(subscriptionStatus string) error {
 
-	subscription, err := s.PersistDB.GetUserSubscriptionByID(context.Background(), s.subscription.ID)
+	subscription, err := s.PersistDB.GetUserSubscriptionByID(context.Background(), db.GetUserSubscriptionByIDParams{
+		ID: s.subscription.ID,
+	})
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to get user subscription by id")

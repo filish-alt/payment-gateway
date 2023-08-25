@@ -25,35 +25,38 @@ INSERT INTO prices (
     expiration,
     frequency,
     recurring_cycle,
+    immediate_cancell_require,
     frequency_interval
-    )  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) 
-RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency,status,recurring_cycle,created_at
+    )  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) 
+RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency,status,recurring_cycle,immediate_cancell_require,created_at
 `
 
 type CreatePriceConfigParams struct {
-	Name              string
-	ProductID         uuid.UUID
-	CurrencyID        uuid.UUID
-	Description       sql.NullString
-	Amount            decimal.NullDecimal
-	Expiration        sql.NullTime
-	Frequency         Frequency
-	RecurringCycle    sql.NullInt64
-	FrequencyInterval sql.NullInt64
+	Name                    string
+	ProductID               uuid.UUID
+	CurrencyID              uuid.UUID
+	Description             sql.NullString
+	Amount                  decimal.NullDecimal
+	Expiration              sql.NullTime
+	Frequency               Frequency
+	RecurringCycle          sql.NullInt64
+	ImmediateCancellRequire StatusBool
+	FrequencyInterval       sql.NullInt64
 }
 
 type CreatePriceConfigRow struct {
-	ID             uuid.UUID
-	Name           string
-	ProductID      uuid.UUID
-	CurrencyID     uuid.UUID
-	Description    sql.NullString
-	Amount         decimal.NullDecimal
-	Expiration     sql.NullTime
-	Frequency      Frequency
-	Status         Status
-	RecurringCycle sql.NullInt64
-	CreatedAt      time.Time
+	ID                      uuid.UUID
+	Name                    string
+	ProductID               uuid.UUID
+	CurrencyID              uuid.UUID
+	Description             sql.NullString
+	Amount                  decimal.NullDecimal
+	Expiration              sql.NullTime
+	Frequency               Frequency
+	Status                  Status
+	RecurringCycle          sql.NullInt64
+	ImmediateCancellRequire StatusBool
+	CreatedAt               time.Time
 }
 
 func (q *Queries) CreatePriceConfig(ctx context.Context, arg CreatePriceConfigParams) (CreatePriceConfigRow, error) {
@@ -66,6 +69,7 @@ func (q *Queries) CreatePriceConfig(ctx context.Context, arg CreatePriceConfigPa
 		arg.Expiration,
 		arg.Frequency,
 		arg.RecurringCycle,
+		arg.ImmediateCancellRequire,
 		arg.FrequencyInterval,
 	)
 	var i CreatePriceConfigRow
@@ -80,6 +84,7 @@ func (q *Queries) CreatePriceConfig(ctx context.Context, arg CreatePriceConfigPa
 		&i.Frequency,
 		&i.Status,
 		&i.RecurringCycle,
+		&i.ImmediateCancellRequire,
 		&i.CreatedAt,
 	)
 	return i, err
@@ -98,6 +103,7 @@ SELECT
     pr.frequency_interval,
     pr.status,
     pr.recurring_cycle,
+    pr.immediate_cancell_require,
     pr.created_at,
     json_build_object(
          'id', p.id,
@@ -123,20 +129,21 @@ WHERE pr.id = $1 and pr.deleted_at is null
 `
 
 type GetPriceByIDRow struct {
-	ID                uuid.UUID
-	Name              string
-	ProductID         uuid.UUID
-	CurrencyID        uuid.UUID
-	Description       sql.NullString
-	Amount            decimal.NullDecimal
-	Expiration        sql.NullTime
-	Frequency         Frequency
-	FrequencyInterval sql.NullInt64
-	Status            Status
-	RecurringCycle    sql.NullInt64
-	CreatedAt         time.Time
-	Product           pgtype.JSON
-	Currency          pgtype.JSON
+	ID                      uuid.UUID
+	Name                    string
+	ProductID               uuid.UUID
+	CurrencyID              uuid.UUID
+	Description             sql.NullString
+	Amount                  decimal.NullDecimal
+	Expiration              sql.NullTime
+	Frequency               Frequency
+	FrequencyInterval       sql.NullInt64
+	Status                  Status
+	RecurringCycle          sql.NullInt64
+	ImmediateCancellRequire StatusBool
+	CreatedAt               time.Time
+	Product                 pgtype.JSON
+	Currency                pgtype.JSON
 }
 
 func (q *Queries) GetPriceByID(ctx context.Context, id uuid.UUID) (GetPriceByIDRow, error) {
@@ -154,6 +161,7 @@ func (q *Queries) GetPriceByID(ctx context.Context, id uuid.UUID) (GetPriceByIDR
 		&i.FrequencyInterval,
 		&i.Status,
 		&i.RecurringCycle,
+		&i.ImmediateCancellRequire,
 		&i.CreatedAt,
 		&i.Product,
 		&i.Currency,

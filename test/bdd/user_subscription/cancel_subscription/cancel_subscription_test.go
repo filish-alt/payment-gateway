@@ -144,6 +144,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		Name:        "sewasew multi midea",
 		BranchID:    t.branch.ID,
 		Description: "Sewasew music stream",
+		MerchantID:  t.merchant.ID,
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
@@ -153,6 +154,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 			"name":        t.product.Name,
 			"branch_id":   t.branch.ID,
 			"description": "Sewasew music stream",
+			"merchant_id": t.product.MerchantID,
 		},
 	})
 	if err != nil {
@@ -210,15 +212,16 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 			TableName:      "prices",
 			PrimaryKeyName: "id",
 			Data: map[string]interface{}{
-				"id":              t.price[i].ID,
-				"name":            t.price[i].Name,
-				"product_id":      t.price[i].ProductID,
-				"currency_id":     t.price[i].CurrencyID,
-				"description":     t.price[i].Description,
-				"amount":          t.price[i].Amount,
-				"expiration":      t.price[i].Expiration,
-				"frequency":       t.price[i].Frequency,
-				"recurring_cycle": t.price[i].RecurringCycle,
+				"id":                        t.price[i].ID,
+				"name":                      t.price[i].Name,
+				"product_id":                t.price[i].ProductID,
+				"currency_id":               t.price[i].CurrencyID,
+				"description":               t.price[i].Description,
+				"amount":                    t.price[i].Amount,
+				"expiration":                t.price[i].Expiration,
+				"frequency":                 t.price[i].Frequency,
+				"recurring_cycle":           t.price[i].RecurringCycle,
+				"immediate_cancell_require": t.price[i].ImmediateCancellRequire,
 			},
 		})
 		if err != nil {
@@ -328,7 +331,9 @@ func (t *TelebirrSubscription) theSystemShouldSendCancelRequestToTelebirrorServe
 }
 func (t *TelebirrSubscription) theUserSubscriptionAndSubscriptionMethodStatusShouldBeStatusCanceled() error {
 	userSub, err := t.Instance.PersistDB.Queries.GetUserSubscriptionByID(context.Background(),
-		t.userSubscription.ID)
+		db.GetUserSubscriptionByIDParams{
+			ID: t.userSubscription.ID,
+		})
 	if err != nil {
 		return err
 	}
@@ -467,7 +472,9 @@ func (t *TelebirrSubscription) theUserSubscriptionAndSubscriptionPaymentMethodSt
 		return err
 	}
 	userSub, err := t.Instance.PersistDB.Queries.GetUserSubscriptionByID(context.Background(),
-		t.userSubscription.ID)
+		db.GetUserSubscriptionByIDParams{
+			ID: t.userSubscription.ID,
+		})
 	if err != nil {
 		return err
 	}
