@@ -359,6 +359,12 @@ type CallBackStatus struct {
 	DeletedAt  sql.NullTime
 }
 
+type CronLock struct {
+	Name      string
+	Locked    bool
+	UpdatedAt time.Time
+}
+
 type Currency struct {
 	ID        uuid.UUID
 	Name      string

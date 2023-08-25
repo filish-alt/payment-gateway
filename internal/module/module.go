@@ -42,3 +42,8 @@ type PaymentMethod interface {
 	GetAllPaymentMethods(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.PaymentMethod, *response.MetaData, error)
 }
+type Cron interface {
+	AddCron(ctx context.Context, name string) error
+	Lock(ctx context.Context, name string) (bool, error)
+	Unlock(ctx context.Context, name string) error
+}
