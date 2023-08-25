@@ -5,6 +5,7 @@ import (
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/module/mpesa"
 	usersubscription "paymentgateway/internal/module/user_subscription"
+	zemenbank "paymentgateway/internal/module/zemen_bank"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
@@ -12,6 +13,7 @@ import (
 type Module struct {
 	userSubscription module.UserSubscription
 	mpesa            module.MPesa
+	zemenbank        module.ZemenBank
 }
 
 func InitModule(persistence PersistenceLayer, log logit.Logger, platform platform.Layer) Module {
@@ -24,6 +26,7 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			persistence.paymentMethod,
 			log.Named("user-subscription-module"),
 		),
-		mpesa: mpesa.Init(log.Named("mpesa-module"), persistence.mpesa, platform.MPesa),
+		mpesa:     mpesa.Init(log.Named("mpesa-module"), persistence.mpesa, platform.MPesa),
+		zemenbank: zemenbank.Init(persistence.zemenbank, log.Named("zemen-bank-module")),
 	}
 }

@@ -3,8 +3,10 @@ package storage
 import (
 	"context"
 
-	"github.com/google/uuid"
 	"paymentgateway/internal/constant/model/dto"
+	zemenbankDto "paymentgateway/internal/constant/model/dto/BankIntegration/zemen_bank"
+
+	"github.com/google/uuid"
 )
 
 type UserSubscription interface {
@@ -33,4 +35,12 @@ type PaymentMethod interface {
 type PaymentIntent interface {
 	CreatePaymentIntent(ctx context.Context, param *dto.PaymentIntent) (*dto.PaymentIntent, error)
 	UpdatePaymentIntent(ctx context.Context, param *dto.PaymentIntent) (*dto.PaymentIntent, error)
+}
+
+type Merchant interface {
+	GetMerchantByID(ctx context.Context, merchanID uuid.UUID) (*dto.Merchant, error)
+}
+type ZemenBank interface {
+	Query(ctx context.Context, id string) (*zemenbankDto.Payment, error)
+	Confirm(ctx context.Context, id string, param zemenbankDto.PaymentConfirmation) (*zemenbankDto.Payment, error)
 }
