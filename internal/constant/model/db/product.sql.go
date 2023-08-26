@@ -22,7 +22,7 @@ where LOWER('name')=LOWER($1) and  merchant_id=$2 and branch_id =$3 and deleted_
 
 type CheckIfProductExistParams struct {
 	Lower      string
-	MerchantID uuid.NullUUID
+	MerchantID uuid.UUID
 	BranchID   uuid.NullUUID
 }
 
@@ -40,7 +40,7 @@ RETURNING id,merchant_id,name,description,branch_id,created_at,updated_at,status
 `
 
 type CreateProductParams struct {
-	MerchantID  uuid.NullUUID
+	MerchantID  uuid.UUID
 	Name        sql.NullString
 	Description sql.NullString
 	BranchID    uuid.NullUUID
@@ -48,7 +48,7 @@ type CreateProductParams struct {
 
 type CreateProductRow struct {
 	ID          uuid.UUID
-	MerchantID  uuid.NullUUID
+	MerchantID  uuid.UUID
 	Name        sql.NullString
 	Description sql.NullString
 	BranchID    uuid.NullUUID
@@ -87,7 +87,7 @@ type GetProductByIDRow struct {
 	ID            uuid.UUID
 	Name          sql.NullString
 	BranchID      uuid.NullUUID
-	MerchantID    uuid.NullUUID
+	MerchantID    uuid.UUID
 	Description   sql.NullString
 	Status        Status
 	UpgradePolicy UpgradePolicy
