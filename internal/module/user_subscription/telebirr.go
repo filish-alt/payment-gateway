@@ -231,9 +231,12 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	}
 	if userSubscription.TotalCyclesPaid != 0 {
 		updateSubscriptionParam := dto.UserSubscription{
-			ID:              userSubscription.ID,
-			TotalCyclesPaid: userSubscription.TotalCyclesPaid + 1,
-			LastPaid:        time.Now(),
+			ID:                 userSubscription.ID,
+			TotalCyclesPaid:    userSubscription.TotalCyclesPaid + 1,
+			LastPaid:           time.Now(),
+			CurrentPeriodStart: time.Now(),
+			CurrentPeriodEnd: userSubscription.NextPaymentExpected.Add(CalculateDurationInHour(
+				userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval)),
 		}
 		//userSubscription.NextPaymentExpected.
 		if time.Since(userSubscription.NextPaymentExpected).Hours() < 24 {
