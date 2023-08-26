@@ -227,3 +227,6 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	//Todo: Send Successful payment completion message to Merchant website
 	return nil
 }
+func (s *userSubscription) TelebirrDDMRecurring(ctx context.Context) {
+
+}

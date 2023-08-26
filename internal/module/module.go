@@ -21,6 +21,7 @@ type UserSubscription interface {
 	GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscription, error)
 	ConfirmCreateDDMCallback(ctx context.Context, cDDM telebirr.CreateDDMResult) error
 	ConfirmInitTransDDMCallback(ctx context.Context, res *telebirr.InitTransactionResult) error
+	TelebirrDDMRecurring(ctx context.Context)
 }
 
 type MPesa interface {
