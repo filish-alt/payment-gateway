@@ -51,6 +51,7 @@ func ValidateTelebirrConfig(config TLConfig) error {
 	)
 
 	errPayee := validation.ValidateStruct(&config.Payee,
+		validation.Field(&config.Payee.PayeeName, validation.Required.Error("payee-name is required")),
 		validation.Field(&config.Payee.IdentifierType, validation.Required.Error("payee is required")),
 		validation.Field(&config.Payee.IdentifierValue, validation.Required.Error("payee value is required")),
 	)
@@ -93,6 +94,7 @@ type OpInitiator struct {
 	ShortCode         string `mapstructure:"short_code"`
 }
 type Payee struct {
+	PayeeName       string `json:"payee_name"`
 	IdentifierType  int    `mapstructure:"identifier_type"`
 	IdentifierValue string `mapstructure:"identifier_value"`
 }
@@ -661,7 +663,6 @@ type DDMDirectDebitMandates struct {
 	PayerName              string              `xml:"PayerName"`
 	DirectDebitMandateInfo *DirectDebitMandate `xml:"DirectDebitMandateInfo"`
 }
-
 type DirectDebitMandate struct {
 	Text                 string `xml:",chardata"`
 	PayerReferenceNumber string `xml:"PayerReferenceNumber"`

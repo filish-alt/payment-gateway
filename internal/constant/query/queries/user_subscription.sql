@@ -89,11 +89,12 @@ pr.recurring_cycle AS price_recurring_cycle,
 pr.product_id AS price_product_id,
 pr.description AS price_description,
 pr.created_at AS price_created_at,
+pr.immediate_cancell_require AS price_immediate_cancell_require,
 pr.updated_at AS price_updated_at
 from user_subscriptions us
 JOIN customers cu ON us.customer_id = cu.id
 JOIN prices pr ON us.price_id = pr.id
-WHERE us.id =$1 and pr.deleted_at is null and cu.deleted_at is null and us.deleted_at is null;
+WHERE ((us."third_party_id" = $1 OR us."id" = $2)) and pr.deleted_at is null and cu.deleted_at is null and us.deleted_at is null;
 
 -- name: GetUserSubscriptionsByMethodID :one
 SELECT us.*,
@@ -121,6 +122,7 @@ FROM user_subscriptions us
 JOIN user_subscription_payment_methods uspm ON uspm.user_subscription_id = us.id
 JOIN customers cu ON us.customer_id = cu.id
 JOIN prices pr ON us.price_id = pr.id WHERE
-    uspm.id = $1 and pr.deleted_at is null and cu.deleted_at is null  and us.deleted_at is null AND uspm.deleted_at IS NULL;
+    uspm.id = $1 and pr.deleted_at is null and cu.deleted_at is null  and us.deleted_at is null AND uspm.deleted_at IS NULL;                                                                                                                                                           
+
 
 
