@@ -82,3 +82,15 @@ func (p *product) GetAllProducts(c *gin.Context) {
 
 	response.SendSuccessResponse(c, http.StatusOK, result, metadata)
 }
+func (p *product) GetProductByID(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
+	defer cancel()
+
+	result, err := p.productModule.GetProductByID(ctx, c.Param("id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, result, nil)
+}

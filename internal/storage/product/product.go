@@ -2,6 +2,7 @@ package product
 
 import (
 	"context"
+	"encoding/json"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/errors/sqlcerr"
@@ -87,6 +88,15 @@ func (p *product) GetProductByID(ctx context.Context, id uuid.UUID) (*dto.Produc
 			"unable to get product", zap.Any("product-id", id), zap.Error(err))
 		return nil, err
 	}
+	prices := []dto.Price{}
+	if err := json.Unmarshal(product.Prices.Bytes, &prices); err != nil {
+		err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal product prices fields")
+		p.log.Error(ctx,
+			"unable to unmarshal product prices fields", zap.Error(err),
+			zap.String("extra", string(product.Prices.Bytes)))
+		return nil, err
+	}
+
 	return &dto.Product{
 		ID:          product.ID,
 		Name:        product.Name.String,
@@ -96,6 +106,7 @@ func (p *product) GetProductByID(ctx context.Context, id uuid.UUID) (*dto.Produc
 		Status:      constant.Status(product.Status),
 		CreatedAt:   product.CreatedAt,
 		UpdatedAt:   product.UpdatedAt,
+		Prices:      prices,
 	}, nil
 }
 
@@ -104,15 +115,7 @@ func (p *product) GetAllProducts(ctx context.Context,
 	products, metadata, err := p.db.GetAllProducts(ctx, param)
 
 	if err != nil {
-		//check if the error is no rows
-		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "products not found")
-			p.log.Warn(ctx,
-				"products is not found",
-				zap.Error(err))
-			return nil, nil, err
-		}
-
+		err := errors.ErrUnableToGet.Wrap(err, "unable to get products")
 		p.log.Error(ctx, "unable to get products", zap.Error(err))
 		return nil, nil, err
 	}

@@ -40,6 +40,8 @@ type Product interface {
 	CreateProduct(ctx context.Context, id string, param dto.CreateProduct) (*dto.Product, error)
 	GetAllProducts(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.Product, *response.MetaData, error)
+	GetProductByID(ctx context.Context,
+		id string) (*dto.Product, error)
 }
 type PriceConfig interface {
 	CreatePriceConfig(ctx context.Context, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)
