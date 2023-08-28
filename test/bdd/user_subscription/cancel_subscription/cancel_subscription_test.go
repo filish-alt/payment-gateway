@@ -221,7 +221,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 				"expiration":                t.price[i].Expiration,
 				"frequency":                 t.price[i].Frequency,
 				"recurring_cycle":           t.price[i].RecurringCycle,
-				"immediate_cancell_require": t.price[i].ImmediateCancellRequire,
+				"immediate_cancell_require": t.price[i].ImmediateCancelRequire,
 			},
 		})
 		if err != nil {

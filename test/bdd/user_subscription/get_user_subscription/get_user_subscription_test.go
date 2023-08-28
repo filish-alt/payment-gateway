@@ -214,7 +214,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 				"expiration":                s.price[i].Expiration,
 				"frequency":                 s.price[i].Frequency,
 				"recurring_cycle":           s.price[i].RecurringCycle,
-				"immediate_cancell_require": s.price[i].ImmediateCancellRequire,
+				"immediate_cancell_require": s.price[i].ImmediateCancelRequire,
 			},
 		})
 		if err != nil {

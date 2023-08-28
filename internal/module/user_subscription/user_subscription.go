@@ -344,7 +344,7 @@ func (s *userSubscription) CancelUserSubscriptionByThirdPartyID(ctx context.Cont
 		}
 	}
 
-	if userSubscriptionDetail.Price.ImmediateCancellRequire == constant.StatusBoolNO {
+	if userSubscriptionDetail.Price.ImmediateCancelRequire == constant.StatusBoolNO {
 		_, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 			dto.UpdateUserSubscriptionMethodsParams{
 				ID:     userPaymentMethod.ID,

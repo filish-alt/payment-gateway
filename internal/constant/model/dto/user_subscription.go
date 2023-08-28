@@ -46,10 +46,6 @@ type GetUserSubscriptionsByID struct {
 	Remark      string      `json:"remark"`
 	PaymentType PaymentType `json:"payment_type"`
 }
-type GetUserSubscriptionsByThirdPartyIDParams struct {
-	ThirdPartyID string
-	ID           uuid.UUID
-}
 
 func (c GetUserSubscriptionsByID) Validate() error {
 	return validation.ValidateStruct(&c,

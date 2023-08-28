@@ -27,8 +27,6 @@ type UserSubscription interface {
 	UpdateUserMandateStatus(ctx context.Context, req dto.UpdateUserMandateStatusParams) (*dto.Mandate, error)
 	CreateUserMandate(ctx context.Context, paymentMethodID uuid.UUID) (*dto.Mandate, error)
 	GetUserMandateByID(ctx context.Context, mandateID uuid.UUID) (*dto.Mandate, error)
-	// GetUserSubscriptionDetailsByThirdPartyID(ctx context.Context, param dto.GetUserSubscriptionsByThirdPartyIDParams) (
-	// 	*dto.UserSubscriptionDetail, error)
 	GetUserMandateBySubscriptionPaymnetMethodID(ctx context.Context, subscriptionPaymentMethodID uuid.UUID) (
 		*dto.Mandate, error)
 	CancelleActiveUserSubscriptionMethods(ctx context.Context,

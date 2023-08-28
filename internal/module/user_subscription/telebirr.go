@@ -105,12 +105,12 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		return err
 	}
 	//Send InitTransaction request to telebirr
-	if _, err := s.telebirrPlatform.InitTransDDMRequest(ctx, telebirr.DDMInitTransDDMRequest{
+	if _, errT := s.telebirrPlatform.InitTransDDMRequest(ctx, telebirr.DDMInitTransDDMRequest{
 		ID:         paymentIntent.ID,            // make this payment intent ID
 		PayerRefNo: mandate.PayerRefID.String(), // mandate payerRefNumber
 		Amount:     getprice.Amount,             // user subscription amount
 		Remark:     "test payment",              // user subscription remark
-	}); err != nil {
+	}); errT != nil {
 
 		if _, err := s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
 			ID:     ddmID,
@@ -133,14 +133,16 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		}); err != nil {
 			return err
 		}
-		if _, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+		if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
 			ID:     updateUserSubPaymentMethod.UserSubscriptionID,
 			Status: constant.StatusPending,
 		}); err != nil {
 			return err
 		}
-		return err
+
+		return errT
 	}
+
 	if _, err = s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
 		ID:     ddmID,
 		Status: constant.StatusActive,

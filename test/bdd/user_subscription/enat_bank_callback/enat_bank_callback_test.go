@@ -204,18 +204,18 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 
 	//add test  prices
 	s.price = dto.Price{
-		ID:                      uuid.New(),
-		Name:                    "Sewasew Music Weekly Subscription",
-		ProductID:               s.product.ID,
-		CurrencyID:              s.currency.ID,
-		Description:             "Test plan for Sewasew Music Weekly Subscription",
-		Amount:                  decimal.NewFromInt(100),
-		Expiration:              time.Now().AddDate(1, 1, 1),
-		Status:                  constant.StatusActive,
-		Frequency:               constant.FrequencyWeekly,
-		FrequencyInterval:       2,
-		RecurringCycle:          10,
-		ImmediateCancellRequire: constant.StatusBoolYes,
+		ID:                     uuid.New(),
+		Name:                   "Sewasew Music Weekly Subscription",
+		ProductID:              s.product.ID,
+		CurrencyID:             s.currency.ID,
+		Description:            "Test plan for Sewasew Music Weekly Subscription",
+		Amount:                 decimal.NewFromInt(100),
+		Expiration:             time.Now().AddDate(1, 1, 1),
+		Status:                 constant.StatusActive,
+		Frequency:              constant.FrequencyWeekly,
+		FrequencyInterval:      2,
+		RecurringCycle:         10,
+		ImmediateCancelRequire: constant.StatusBoolYes,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "prices",
@@ -232,7 +232,7 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 			"frequency":                 s.price.Frequency,
 			"frequency_interval":        s.price.FrequencyInterval,
 			"recurring_cycle":           s.price.RecurringCycle,
-			"immediate_cancell_require": s.price.ImmediateCancellRequire,
+			"immediate_cancell_require": s.price.ImmediateCancelRequire,
 		},
 	})
 	if err != nil {

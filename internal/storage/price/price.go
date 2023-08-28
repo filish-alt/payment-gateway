@@ -75,20 +75,20 @@ func (p *pricePersistance) GetPriceByID(ctx context.Context,
 	}
 
 	return &dto.Price{
-		ID:                      price.ID,
-		Name:                    price.Name,
-		ProductID:               price.ProductID,
-		Description:             price.Description.String,
-		Amount:                  price.Amount.Decimal,
-		Expiration:              price.Expiration.Time,
-		Status:                  constant.Status(price.Status),
-		Frequency:               constant.Frequency(price.Frequency),
-		FrequencyInterval:       price.FrequencyInterval.Int64,
-		RecurringCycle:          price.RecurringCycle.Int64,
-		ImmediateCancellRequire: constant.StatusBool(price.ImmediateCancellRequire),
-		CreatedAt:               price.CreatedAt,
-		Product:                 &product,
-		Currency:                &currency,
+		ID:                     price.ID,
+		Name:                   price.Name,
+		ProductID:              price.ProductID,
+		Description:            price.Description.String,
+		Amount:                 price.Amount.Decimal,
+		Expiration:             price.Expiration.Time,
+		Status:                 constant.Status(price.Status),
+		Frequency:              constant.Frequency(price.Frequency),
+		FrequencyInterval:      price.FrequencyInterval.Int64,
+		RecurringCycle:         price.RecurringCycle.Int64,
+		ImmediateCancelRequire: constant.StatusBool(price.ImmediateCancellRequire),
+		CreatedAt:              price.CreatedAt,
+		Product:                &product,
+		Currency:               &currency,
 	}, nil
 
 }
@@ -104,7 +104,7 @@ func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
 		Expiration:              sql.TimeOrNull(&req.Expiration),
 		Frequency:               db.Frequency(req.Frequency),
 		RecurringCycle:          sql.Int64OrNull(req.RecurringCycle),
-		ImmediateCancellRequire: db.StatusBool(req.ImmediateCancellRequire),
+		ImmediateCancellRequire: db.StatusBool(req.ImmediateCancelRequire),
 	})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
@@ -113,17 +113,17 @@ func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
 		return nil, err
 	}
 	return &dto.PriceConfig{
-		ID:                      price.ID,
-		Name:                    price.Name,
-		ProductID:               price.ProductID,
-		CurrencyID:              price.CurrencyID,
-		Description:             price.Description,
-		Amount:                  price.Amount,
-		Frequency:               constant.Frequency(price.Frequency),
-		Expiration:              price.Expiration,
-		Status:                  constant.Status(price.Status),
-		RecurringCycle:          price.RecurringCycle,
-		ImmediateCancellRequire: constant.StatusBool(price.ImmediateCancellRequire),
-		CreatedAt:               price.CreatedAt,
+		ID:                     price.ID,
+		Name:                   price.Name,
+		ProductID:              price.ProductID,
+		CurrencyID:             price.CurrencyID,
+		Description:            price.Description,
+		Amount:                 price.Amount,
+		Frequency:              constant.Frequency(price.Frequency),
+		Expiration:             price.Expiration,
+		Status:                 constant.Status(price.Status),
+		RecurringCycle:         price.RecurringCycle,
+		ImmediateCancelRequire: constant.StatusBool(price.ImmediateCancellRequire),
+		CreatedAt:              price.CreatedAt,
 	}, nil
 }
