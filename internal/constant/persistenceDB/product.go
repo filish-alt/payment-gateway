@@ -3,7 +3,6 @@ package persistencedb
 import (
 	"context"
 	"database/sql"
-	"fmt"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/response"
 	"time"
@@ -111,8 +110,6 @@ func (q *PersistenceDB) GetAllProducts(ctx context.Context,
 
 	products := []Product{}
 	var count int
-
-	fmt.Println(rows)
 
 	for rows.Next() {
 		var i Product

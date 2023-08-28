@@ -124,8 +124,8 @@ func (p *product) GetAllProducts(ctx context.Context,
 
 			price = append(price, dto.Price{
 				ID:                pr.ID,
-				ProductID:         pr.ProductID,
-				CurrencyID:        pr.CurrencyID,
+				ProductID:         v.ID,
+				CurrencyID:        pr.Currency.ID,
 				Name:              pr.Name,
 				Description:       pr.Description,
 				Amount:            pr.Amount.Decimal,
