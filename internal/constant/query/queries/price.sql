@@ -11,6 +11,7 @@ SELECT
     pr.frequency_interval,
     pr.status,
     pr.recurring_cycle,
+    pr.immediate_cancell_require,
     pr.created_at,
     json_build_object(
          'id', p.id,
@@ -44,6 +45,7 @@ INSERT INTO prices (
     expiration,
     frequency,
     recurring_cycle,
+    immediate_cancell_require,
     frequency_interval
-    )  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) 
-RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency,status,recurring_cycle,created_at;
+    )  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) 
+RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency,status,recurring_cycle,immediate_cancell_require,created_at;

@@ -9,7 +9,7 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-type PaymentType string
+//type PaymentType string
 
 const (
 	PaymentTypeRecurring PaymentType = "RECURRING"
