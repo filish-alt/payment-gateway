@@ -2,7 +2,7 @@ package platform
 
 import (
 	"paymentgateway/initiator/foundation"
-	"paymentgateway/mock/telebirr"
+	"paymentgateway/mock/platform/telebirr"
 	"paymentgateway/platform"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"

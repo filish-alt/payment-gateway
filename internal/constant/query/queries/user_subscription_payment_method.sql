@@ -7,7 +7,9 @@ VALUES ($1, $2) RETURNING "id","user_subscription_id","payment_method_id","statu
 -- name: UpdateUserSubscriptionMethods :one
 -- This query updates the status of a subscription payment method in the "user_subscription_payment_methods" table.
 UPDATE "user_subscription_payment_methods"
-SET "status" = $1
+SET 
+"status" = $1,
+"updated_at"=now()
 WHERE "id" = $2 AND "deleted_at" IS NULL 
 RETURNING "id","user_subscription_id","payment_method_id","status","created_at","updated_at";
 
@@ -15,3 +17,9 @@ RETURNING "id","user_subscription_id","payment_method_id","status","created_at",
 -- name: GetusersubscriptionMethods :one
 select "id","user_subscription_id","payment_method_id","status","created_at","updated_at"
 from user_subscription_payment_methods where user_subscription_id=$1 and status=$2 and deleted_at is NULL;
+
+-- name: CancelleActiveUserSubscriptionMethods :one
+UPDATE "user_subscription_payment_methods"
+SET "status" = $1
+WHERE "id" = $2 AND "deleted_at" IS NULL and status ='ACTIVE'
+RETURNING "id","user_subscription_id","payment_method_id","status","created_at","updated_at";

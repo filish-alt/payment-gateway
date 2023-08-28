@@ -114,6 +114,7 @@ func (c *createSubscriptionPriceConfig) thereIsAMerchantInTheSystem() error {
 		Name:        "sewasew multi midea",
 		BranchID:    c.branch.ID,
 		Description: "Sewasew music stream",
+		MerchantID:  c.merchant.ID,
 	}
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
@@ -122,6 +123,7 @@ func (c *createSubscriptionPriceConfig) thereIsAMerchantInTheSystem() error {
 			"id":          c.product.ID,
 			"name":        c.product.Name,
 			"branch_id":   c.branch.ID,
+			"merchant_id": c.product.MerchantID,
 			"description": "Sewasew music stream",
 		},
 	})

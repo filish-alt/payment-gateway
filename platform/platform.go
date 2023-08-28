@@ -8,8 +8,8 @@ import (
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 
-	"github.com/gofrs/uuid"
 	"github.com/golang-jwt/jwt/v4"
+	"github.com/google/uuid"
 )
 
 type Token interface {
@@ -54,4 +54,6 @@ type MPesa interface {
 }
 type EnatBank interface {
 	CreateMandate(ctx context.Context, param enatbank.SubscriptionRequest) (*enatbank.EBSubscriptionRespone, error)
+	CancelSubscriptionEnatBank(ctx context.Context, stopRequest enatbank.EBcancelSubscriptionRequest) (
+		*enatbank.SubscriptionStopResponse, error)
 }

@@ -83,7 +83,7 @@ func Initiate() {
 
 	//Initiate Module
 	log.Info(context.Background(), "initializing module")
-	module := domain.InitModule(persistence, log, platform)
+	module := domain.InitModule(persistence, log, platform, state)
 	log.Info(context.Background(), "module initialized")
 
 	// Initiate Handler
@@ -121,7 +121,7 @@ func Initiate() {
 	log.Info(context.Background(), "initializing router")
 
 	// Initiate Routing
-	domain.InitRouter(server.Group("/v2"), handler, log, state.AuthDomains)
+	domain.InitRouter(server.Group("/v2"), handler, persistence, log, state.AuthDomains)
 	log.Info(context.Background(), "router initialized")
 
 	// http server configuration

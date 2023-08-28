@@ -10,6 +10,13 @@ import (
 	"github.com/google/uuid"
 )
 
+type PaymentType string
+
+const (
+	PaymentTypeSubscriptionID PaymentType = "subscription_id"
+	PaymentTypeThirdPartyID   PaymentType = "third_party_id"
+)
+
 type UserSubscription struct {
 	ID                       uuid.UUID           `json:"id,omitempty"`
 	Customer                 *Customer           `json:"customer"`
@@ -30,6 +37,23 @@ type UserSubscription struct {
 	RequirePaymentInitiation constant.StatusBool `json:"require_payment_initiation"`
 	CreatedAt                time.Time           `json:"created_at"`
 	UpdatedAt                time.Time           `json:"updated_at"`
+}
+type GetUserSubscriptionByIDParams struct {
+	ThirdPartyID string
+	ID           uuid.UUID
+}
+type GetUserSubscriptionsByID struct {
+	Remark      string      `json:"remark"`
+	PaymentType PaymentType `json:"payment_type"`
+}
+
+func (c GetUserSubscriptionsByID) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.Remark, validation.Required.Error("ID is required")),
+		validation.Field(&c.PaymentType, validation.Required.Error("PaymentType is required"),
+			validation.In(PaymentTypeSubscriptionID, PaymentTypeThirdPartyID).Error(
+				"PaymentType sholud be either third_party_id or subscription_id")),
+	)
 }
 
 type CreateUserSubscription struct {
@@ -100,16 +124,18 @@ Mandate DTO
 *****************************************************************
 */
 type Mandate struct {
-	ID              uuid.UUID
-	PaymentMethodID uuid.UUID
-	PayerRefID      uuid.UUID
-	Status          constant.Status
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	ID                       uuid.UUID
+	PaymentMethodID          uuid.UUID
+	PayerRefID               uuid.UUID
+	Status                   constant.Status
+	PaymentProviderMandateID string
+	CreatedAt                time.Time
+	UpdatedAt                time.Time
 }
 type UpdateUserMandateStatusParams struct {
-	Status constant.Status `json:"status,omitempty"`
-	ID     uuid.UUID       `json:"id,omitempty"`
+	ID                       uuid.UUID
+	Status                   constant.Status
+	PaymentProviderMandateID string
 }
 
 func (c UpdateUserMandateStatusParams) Validate() error {

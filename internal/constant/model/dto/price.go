@@ -13,24 +13,23 @@ import (
 )
 
 type Price struct {
-	ID                uuid.UUID          `json:"id,omitempty"`
-	Name              string             `json:"name,omitempty"`
-	ProductID         uuid.UUID          `json:"product_id,omitempty"`
-	Product           Product            `json:"product,omitempty"`
-	Merchant          Merchant           `json:"merchant,omitempty"`
-	Currency          Currency           `json:"currency,omitempty"`
-	Branch            Branch             `json:"branch,omitempty"`
-	CurrencyID        uuid.UUID          `json:"currency_id,omitempty"`
-	Description       string             `json:"description,omitempty"`
-	Amount            decimal.Decimal    `json:"amount,omitempty"`
-	Expiration        time.Time          `json:"expiration,omitempty"`
-	Status            constant.Status    `json:"status,omitempty"`
-	Frequency         constant.Frequency `json:"frequency,omitempty"`
-	RecurringCycle    int64              `json:"recurring_cycle,omitempty"`
-	FrequencyInterval int64              `json:"frequency_interval,omitempty"`
-	GracePeriod       string             `json:"grace_period"`
-	CreatedAt         time.Time          `json:"created_at,omitempty"`
-	UpdatedAt         time.Time          `json:"updated_at,omitempty"`
+	ID                     uuid.UUID           `json:"id,omitempty"`
+	Name                   string              `json:"name,omitempty"`
+	ProductID              uuid.UUID           `json:"product_id,omitempty"`
+	Product                *Product            `json:"product,omitempty"`
+	Currency               *Currency           `json:"currency,omitempty"`
+	CurrencyID             uuid.UUID           `json:"currency_id,omitempty"`
+	Description            string              `json:"description,omitempty"`
+	Amount                 decimal.Decimal     `json:"amount,omitempty"`
+	Expiration             time.Time           `json:"expiration,omitempty"`
+	Status                 constant.Status     `json:"status,omitempty"`
+	Frequency              constant.Frequency  `json:"frequency,omitempty"`
+	RecurringCycle         int64               `json:"recurring_cycle,omitempty"`
+	GracePeriod            string              `json:"grace_period"`
+	FrequencyInterval      int64               `json:"frequency_interval,omitempty"`
+	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancel_require"`
+	CreatedAt              time.Time           `json:"created_at,omitempty"`
+	UpdatedAt              time.Time           `json:"updated_at,omitempty"`
 }
 
 func ValidateAfterCurrentTime(timeval interface{}) error {
@@ -71,31 +70,33 @@ func ValidateIntervaltime(timeval interface{}) error {
 }
 
 type CreatePriceConfigParams struct {
-	Name              string             `json:"name,omitempty"`
-	ProductID         uuid.UUID          `json:"product_id,omitempty"`
-	CurrencyID        uuid.UUID          `json:"currency_id,omitempty"`
-	Description       string             `json:"description,omitempty" omitempty:"true"`
-	Amount            decimal.Decimal    `json:"amount,omitempty"`
-	Expiration        time.Time          `json:"expiration,omitempty"`
-	Frequency         constant.Frequency `json:"frequency,omitempty"`
-	FrequencyInterval int64              `json:"frequency_interval,omitempty"`
-	RecurringCycle    int64              `json:"recurring_cycle,omitempty"`
-	GracePeriod       string             `json:"grace_period"`
+	Name                   string              `json:"name,omitempty"`
+	ProductID              uuid.UUID           `json:"product_id,omitempty"`
+	CurrencyID             uuid.UUID           `json:"currency_id,omitempty"`
+	Description            string              `json:"description,omitempty" omitempty:"true"`
+	Amount                 decimal.Decimal     `json:"amount,omitempty"`
+	Expiration             time.Time           `json:"expiration,omitempty"`
+	Frequency              constant.Frequency  `json:"frequency,omitempty"`
+	FrequencyInterval      int64               `json:"frequency_interval,omitempty"`
+	RecurringCycle         int64               `json:"recurring_cycle,omitempty"`
+	GracePeriod            string              `json:"grace_period"`
+	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancel_require"`
 }
 type PriceConfig struct {
-	ID                uuid.UUID           `json:"id,omitempty"`
-	Name              string              `json:"name,omitempty"`
-	ProductID         uuid.UUID           `json:"product_id,omitempty"`
-	CurrencyID        uuid.UUID           `json:"currency_id,omitempty"`
-	Description       sql.NullString      `json:"description,omitempty"`
-	Amount            decimal.NullDecimal `json:"amount,omitempty"`
-	Expiration        sql.NullTime        `json:"expiration,omitempty"`
-	Frequency         constant.Frequency  `json:"frequency,omitempty"`
-	Status            constant.Status     `json:"status,omitempty"`
-	RecurringCycle    sql.NullInt64       `json:"recurring_cycle,omitempty"`
-	GracePeriod       string              `json:"grace_period"`
-	FrequencyInterval int64               `json:"frequency_interval,omitempty"`
-	CreatedAt         time.Time           `json:"created_at,omitempty"`
+	ID                     uuid.UUID           `json:"id,omitempty"`
+	Name                   string              `json:"name,omitempty"`
+	ProductID              uuid.UUID           `json:"product_id,omitempty"`
+	CurrencyID             uuid.UUID           `json:"currency_id,omitempty"`
+	Description            sql.NullString      `json:"description,omitempty"`
+	Amount                 decimal.NullDecimal `json:"amount,omitempty"`
+	Expiration             sql.NullTime        `json:"expiration,omitempty"`
+	Frequency              constant.Frequency  `json:"frequency,omitempty"`
+	Status                 constant.Status     `json:"status,omitempty"`
+	RecurringCycle         sql.NullInt64       `json:"recurring_cycle,omitempty"`
+	GracePeriod            string              `json:"grace_period"`
+	FrequencyInterval      int64               `json:"frequency_interval,omitempty"`
+	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancel_require"`
+	CreatedAt              time.Time           `json:"created_at,omitempty"`
 }
 
 func (c CreatePriceConfigParams) Validate() error {
@@ -117,5 +118,6 @@ func (c CreatePriceConfigParams) Validate() error {
 			validation.By(ValidateAfterCurrentTime)),
 		validation.Field(&c.GracePeriod, validation.Required.Error("grace-period is required"),
 			validation.By(ValidateIntervaltime)),
+		validation.Field(&c.ImmediateCancelRequire, validation.Required.Error("immediate-cancel-require time is required")),
 	)
 }

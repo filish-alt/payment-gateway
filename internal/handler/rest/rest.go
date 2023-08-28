@@ -1,6 +1,8 @@
 package rest
 
-import "github.com/gin-gonic/gin"
+import (
+	"github.com/gin-gonic/gin"
+)
 
 type UserSubscription interface {
 	CreateUserSubscription(ctx *gin.Context)
@@ -9,6 +11,9 @@ type UserSubscription interface {
 	GetUserSubscription(ctx *gin.Context)
 	TeleDDMCreateCallback(c *gin.Context)
 	TeleDDMInitTransCallback(c *gin.Context)
+	CancelUserSubscriptionByUser(c *gin.Context)
+	TeleDDMCancelSubscriptionCallback(ctx *gin.Context)
+	TeleDDMQueryCallback(ctx *gin.Context)
 }
 
 type MPesa interface {
@@ -28,4 +33,9 @@ type Product interface {
 }
 type PaymentMethod interface {
 	GetAllPaymentMethods(ctx *gin.Context)
+}
+
+type ZemenBank interface {
+	Query(ctx *gin.Context)
+	Confirm(ctx *gin.Context)
 }

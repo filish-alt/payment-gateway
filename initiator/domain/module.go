@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"paymentgateway/initiator/foundation"
 	"paymentgateway/initiator/platform"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/module/cron"
@@ -10,6 +11,7 @@ import (
 	"paymentgateway/internal/module/price"
 	"paymentgateway/internal/module/product"
 	usersubscription "paymentgateway/internal/module/user_subscription"
+	zemenbank "paymentgateway/internal/module/zemen_bank"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
@@ -22,19 +24,25 @@ type Module struct {
 	product          module.Product
 	paymentMethod    module.PaymentMethod
 	cron             module.Cron
+	zemenbank        module.ZemenBank
 }
 
-func InitModule(persistence PersistenceLayer, log logit.Logger, platform platform.Layer) Module {
+func InitModule(persistence PersistenceLayer, log logit.Logger, platform platform.Layer,
+	state foundation.State) Module {
 
 	return Module{
 		userSubscription: usersubscription.InitUserSubscription(
+			state.TelebirrConfig,
 			persistence.price,
+			persistence.merchant,
+			persistence.product,
 			persistence.customer,
 			persistence.userSubscription,
 			persistence.paymentMethod,
 			platform.Enatbank,
 			platform.Telebirr,
 			persistence.PaymentIntent,
+			platform.Enatbank,
 			log.Named("user-subscription-module"),
 		),
 		priceConfig: price.InitPrice(persistence.price, persistence.currency,
@@ -48,5 +56,6 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 		product:       product.Init(log.Named("product-module"), persistence.product),
 		paymentMethod: paymentmethods.Init(persistence.paymentMethod, log.Named("payment-method-module")),
 		cron:          cron.Init(log.Named("cron-module"), persistence.cron),
+		zemenbank:     zemenbank.Init(persistence.zemenbank, log.Named("zemen-bank-module")),
 	}
 }

@@ -1,0 +1,14 @@
+FROM golang:1.20.0-alpine3.17 AS builder
+WORKDIR /
+ADD . .
+RUN go build -o bin/merchant_portal /cmd/main.go
+
+FROM alpine:3.17.0
+WORKDIR /
+ENV ZONEINFO=/zoneinfo.zip
+COPY --from=builder /usr/local/go/lib/time/zoneinfo.zip /zoneinfo.zip
+COPY --from=builder /config/example_config.yaml /config/config.yaml
+COPY --from=builder /internal/constant/query/schemas /internal/constant/query/schemas
+COPY --from=builder /bin/merchant_portal .
+
+ENTRYPOINT [ "./merchant_portal" ]

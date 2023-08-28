@@ -6,6 +6,8 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
 
+	zemenbankDto "paymentgateway/internal/constant/model/dto/BankIntegration/zemen_bank"
+
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/google/uuid"
 )
@@ -13,7 +15,7 @@ import (
 type UserSubscription interface {
 	CreateUserSubscription(ctx context.Context, param dto.CreateUserSubscription) (*dto.UserSubscription, error)
 	UpdateUserSubscription(ctx context.Context, param dto.UserSubscription) (*dto.UserSubscription, error)
-	GetUserSubscriptionByID(ctx context.Context, id uuid.UUID) (*dto.UserSubscription, error)
+	GetUserSubscriptionByID(ctx context.Context, req dto.GetUserSubscriptionByIDParams) (*dto.UserSubscription, error)
 	GetUserSubscriptionsByMethodID(ctx context.Context, id uuid.UUID) (
 		*dto.UserSubscription, error)
 	CreateUserSubscriptionPaymentMethod(ctx context.Context, req dto.CreateUserSubscriptionMethodsParams) (
@@ -25,6 +27,10 @@ type UserSubscription interface {
 	UpdateUserMandateStatus(ctx context.Context, req dto.UpdateUserMandateStatusParams) (*dto.Mandate, error)
 	CreateUserMandate(ctx context.Context, paymentMethodID uuid.UUID) (*dto.Mandate, error)
 	GetUserMandateByID(ctx context.Context, mandateID uuid.UUID) (*dto.Mandate, error)
+	GetUserMandateBySubscriptionPaymnetMethodID(ctx context.Context, subscriptionPaymentMethodID uuid.UUID) (
+		*dto.Mandate, error)
+	CancelleActiveUserSubscriptionMethods(ctx context.Context,
+		subscriptionID uuid.UUID, status string) (*dto.UserSubscriptionPaymentMethod, error)
 }
 
 type Price interface {
@@ -39,6 +45,7 @@ type Customer interface {
 type Merchant interface {
 	CreateMerchant(ctx context.Context, param dto.Merchant) (*dto.Merchant, error)
 	CheckIFExist(ctx context.Context, license string) (bool, error)
+	GetMerchantByID(ctx context.Context, merchanID uuid.UUID) (*dto.Merchant, error)
 }
 type MPesa interface {
 }
@@ -54,6 +61,8 @@ type PaymentMethod interface {
 type PaymentIntent interface {
 	CreatePaymentIntent(ctx context.Context, param dto.CreatePaymentIntent) (*dto.PaymentIntent, error)
 	UpdatePaymentIntent(ctx context.Context, param dto.CreatePaymentIntent) (*dto.PaymentIntent, error)
+	CreateTransaction(ctx context.Context, param dto.CreateTransaction) (*dto.CreateTransaction, error)
+	GetTransactionByID(ctx context.Context, id uuid.UUID) (*dto.Transaction, error)
 }
 
 type Product interface {
@@ -69,4 +78,8 @@ type Cron interface {
 	AddCron(ctx context.Context, name string) error
 	Lock(ctx context.Context, name string) (bool, error)
 	Unlock(ctx context.Context, name string) error
+}
+type ZemenBank interface {
+	Query(ctx context.Context, id string) (*zemenbankDto.Payment, error)
+	Confirm(ctx context.Context, id string, param zemenbankDto.PaymentConfirmation) (*zemenbankDto.Payment, error)
 }

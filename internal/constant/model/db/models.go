@@ -241,6 +241,7 @@ const (
 	SubscriptionStatusACTIVE     SubscriptionStatus = "ACTIVE"
 	SubscriptionStatusPROCESSING SubscriptionStatus = "PROCESSING"
 	SubscriptionStatusFAILED     SubscriptionStatus = "FAILED"
+	SubscriptionStatusCANCELLING SubscriptionStatus = "CANCELLING"
 )
 
 func (e *SubscriptionStatus) Scan(src interface{}) error {
@@ -460,28 +461,29 @@ type PaymentMethod struct {
 }
 
 type Price struct {
-	ID                uuid.UUID
-	Name              string
-	ProductID         uuid.UUID
-	CurrencyID        uuid.UUID
-	Description       sql.NullString
-	Amount            decimal.NullDecimal
-	Expiration        sql.NullTime
-	Frequency         Frequency
-	Status            Status
-	RecurringCycle    sql.NullInt64
-	FrequencyInterval sql.NullInt64
-	CreatedAt         time.Time
-	UpdatedAt         time.Time
-	DeletedAt         sql.NullTime
-	GracePeriod       string
+	ID                      uuid.UUID
+	Name                    string
+	ProductID               uuid.UUID
+	CurrencyID              uuid.UUID
+	Description             sql.NullString
+	Amount                  decimal.NullDecimal
+	Expiration              sql.NullTime
+	Frequency               Frequency
+	Status                  Status
+	RecurringCycle          sql.NullInt64
+	FrequencyInterval       sql.NullInt64
+	CreatedAt               time.Time
+	UpdatedAt               time.Time
+	DeletedAt               sql.NullTime
+	ImmediateCancellRequire StatusBool
+	GracePeriod             string
 }
 
 type Product struct {
 	ID            uuid.UUID
 	Name          sql.NullString
 	BranchID      uuid.NullUUID
-	MerchantID    uuid.NullUUID
+	MerchantID    uuid.UUID
 	Description   sql.NullString
 	Status        Status
 	UpgradePolicy UpgradePolicy
@@ -499,7 +501,6 @@ type Seed struct {
 type Transaction struct {
 	ID              uuid.UUID
 	ProviderTransID sql.NullString
-	Amount          string
 	PaymentID       uuid.UUID
 	CustomerID      uuid.UUID
 	PaymentMethod   uuid.UUID
@@ -508,6 +509,7 @@ type Transaction struct {
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 	DeletedAt       sql.NullTime
+	Amount          decimal.NullDecimal
 }
 
 type User struct {
@@ -520,13 +522,14 @@ type User struct {
 }
 
 type UserMandate struct {
-	ID              uuid.UUID
-	PaymentMethodID uuid.UUID
-	PayerRefID      uuid.UUID
-	Status          SubscriptionStatus
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	DeletedAt       sql.NullTime
+	ID                       uuid.UUID
+	PaymentMethodID          uuid.UUID
+	PayerRefID               uuid.UUID
+	Status                   SubscriptionStatus
+	PaymentProviderMandateID sql.NullString
+	CreatedAt                time.Time
+	UpdatedAt                time.Time
+	DeletedAt                sql.NullTime
 }
 
 type UserSubscription struct {

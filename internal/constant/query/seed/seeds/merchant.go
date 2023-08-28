@@ -3,8 +3,9 @@ package seeds
 import (
 	"context"
 
-	"github.com/jackc/pgx/v4/pgxpool"
 	"paymentgateway/internal/constant/model/dto"
+
+	"github.com/jackc/pgx/v4/pgxpool"
 )
 
 func CreateMerchant(db *pgxpool.Pool, param *dto.Merchant) error {

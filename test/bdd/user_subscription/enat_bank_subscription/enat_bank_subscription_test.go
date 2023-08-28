@@ -143,6 +143,7 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 		Name:        "sewasew multi midea",
 		BranchID:    s.branch.ID,
 		Description: "Sewasew music stream",
+		MerchantID:  s.merchant.ID,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
@@ -151,6 +152,7 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 			"id":          s.product.ID,
 			"name":        s.product.Name,
 			"branch_id":   s.branch.ID,
+			"merchant_id": s.product.MerchantID,
 			"description": "Sewasew music stream",
 		},
 	})
@@ -231,16 +233,17 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 			TableName:      "prices",
 			PrimaryKeyName: "id",
 			Data: map[string]any{
-				"id":              s.price[i].ID,
-				"name":            s.price[i].Name,
-				"product_id":      s.price[i].ProductID,
-				"currency_id":     s.price[i].CurrencyID,
-				"description":     s.price[i].Description,
-				"amount":          s.price[i].Amount,
-				"expiration":      s.price[i].Expiration,
-				"frequency":       s.price[i].Frequency,
-				"recurring_cycle": s.price[i].RecurringCycle,
-				"grace_period":    s.price[i].GracePeriod,
+				"id":                        s.price[i].ID,
+				"name":                      s.price[i].Name,
+				"product_id":                s.price[i].ProductID,
+				"currency_id":               s.price[i].CurrencyID,
+				"description":               s.price[i].Description,
+				"amount":                    s.price[i].Amount,
+				"expiration":                s.price[i].Expiration,
+				"frequency":                 s.price[i].Frequency,
+				"recurring_cycle":           s.price[i].RecurringCycle,
+				"grace_period":              s.price[i].GracePeriod,
+				"immediate_cancell_require": s.price[i].ImmediateCancelRequire,
 			},
 		})
 		if err != nil {
