@@ -2,6 +2,7 @@ package product
 
 import (
 	"context"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
@@ -70,8 +71,12 @@ func (p *product) GetAllProducts(ctx context.Context,
 			DBName: "p.name",
 		},
 		{
-			Name:   "status",
-			Type:   pagewave.String,
+			Name: "status",
+			Type: pagewave.Enum,
+			Values: []string{string(constant.ACTIVE),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+			},
 			DBName: "p.status",
 		},
 		{
@@ -85,8 +90,12 @@ func (p *product) GetAllProducts(ctx context.Context,
 			DBName: "p.created_at",
 		},
 		{
-			Name:   "price_status",
-			Type:   pagewave.String,
+			Name: "price_status",
+			Type: pagewave.Enum,
+			Values: []string{string(constant.ACTIVE),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+			},
 			DBName: "pr.status",
 		},
 		{
@@ -101,8 +110,13 @@ func (p *product) GetAllProducts(ctx context.Context,
 			DBName: "pr.frequency_interval",
 		},
 		{
-			Name:   "frequency",
-			Type:   pagewave.String,
+			Name: "frequency",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.FrequencyMonthly),
+				string(constant.FrequencyDaily),
+				string(constant.FrequencyYearly),
+				string(constant.FrequencyWeekly)},
 			DBName: "pr.frequency",
 		},
 		{

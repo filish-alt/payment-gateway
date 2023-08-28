@@ -47,7 +47,7 @@ func (q *PersistenceDB) GetAllProducts(ctx context.Context,
 	param pagewave.FilterParams) ([]Product, *response.MetaData, error) {
 
 	filterParam := pagewave.GetFilterSQLWithCustomWhere("p.deleted_at IS NULL", param)
-	filterParam.GroupBy = `p.id, pr.product_id,total_count`
+	filterParam.GroupBy = `p.id,total_count`
 
 	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{
 		"p.id",
