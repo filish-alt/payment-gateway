@@ -69,7 +69,9 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 		return nil, err
 	}
 
-	userSubscription, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, sID)
+	userSubscription, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
+		ID: sID,
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -211,7 +213,12 @@ func (s *userSubscription) telebirrCheckout(
 	subscriptionMethod dto.UserSubscriptionPaymentMethod,
 	subscription dto.UserSubscription,
 ) (interface{}, error) {
-
+	if subscription.Price.Status != constant.StatusActive {
+		err := errors.ErrBadRequest.New("subscription plan status is not active")
+		s.logger.Error(ctx, "error subscription status is not active",
+			zap.Any("price_id", subscription.Price.ID))
+		return nil, err
+	}
 	//update UserSubscription status to processing
 	if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
 		ID:                       subscription.ID,
@@ -265,14 +272,119 @@ func (s *userSubscription) telebirrCheckout(
 
 	return cm.Body, nil
 }
+func (s *userSubscription) CancelUserSubscriptionByThirdPartyID(ctx context.Context,
+	req dto.GetUserSubscriptionsByID, id string) (
+	interface{}, error) {
+	var err error
+	if err := req.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid Cancel subscription request data")
+		s.logger.Info(ctx, "invalid Cancel subscription request data", zap.Any("Cancel subscription request data",
+			req), zap.Error(err))
+		return nil, err
+	}
+	param := dto.GetUserSubscriptionByIDParams{}
+	if req.PaymentType == dto.PaymentTypeSubscriptionID {
+		param.ID, err = uuid.Parse(id)
+		if err != nil {
+			err = errors.ErrParsingError.Wrap(err, "invalid user subscription-id")
+			s.logger.Error(ctx, "invalid user subscription_id", zap.Error(err))
+			return nil, err
+		}
+	} else {
+		param.ThirdPartyID = id
+	}
+	userSubscriptionDetail, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx,
+		param)
+	if err != nil {
+		return nil, err
+	}
+	userPaymentMethod, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
+		dto.GetusersubscriptionMethodsParams{
+			UserSubscriptionID: userSubscriptionDetail.ID,
+			Status:             constant.StatusActive,
+		})
+	if err != nil {
+		return nil, err
+	}
+	paymentMethod, err := s.paymentMethodPersistance.GetPaymentMethodByID(ctx,
+		userPaymentMethod.PaymentMethodID)
+	if err != nil {
+		return nil, err
+	}
+	// receive termination remark from user
+	if paymentMethod.Name == "TELEBIRR" {
+		userMandate, err := s.userSubscriptionPersistance.GetUserMandateBySubscriptionPaymnetMethodID(ctx,
+			userPaymentMethod.ID)
+		if err != nil {
+			return nil, err
+		}
+		if userMandate.PaymentProviderMandateID == "" {
+			s.logger.Error(ctx, "unable to cancel user subscription", zap.Any("user-mandate-id", userMandate.ID))
+			return nil, errors.ErrUnableToGet.New("unable to cancel user subscription")
 
+		}
+		_, err = s.telebirrPlatform.CancelDDMSubscription(ctx, telebirr.CancelDDMRequest{
+			ID:            userPaymentMethod.ID,
+			ReceiverParty: userSubscriptionDetail.Customer.PhoneNumber,
+			MandateID:     userMandate.PaymentProviderMandateID,
+		})
+		if err != nil {
+			return nil, err
+		}
+	}
+	if paymentMethod.Name == "ENAT BANK" {
+		_, err = s.enatBankPlatform.CancelSubscriptionEnatBank(ctx, enatbank.EBcancelSubscriptionRequest{
+			PhoneNumber:       userSubscriptionDetail.Customer.PhoneNumber,
+			SubscriptionID:    userPaymentMethod.ID.String(),
+			ConversationID:    userPaymentMethod.ID.String(),
+			TerminationRemark: userSubscriptionDetail.Remark,
+			TerminationDate:   time.Now(),
+		})
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if userSubscriptionDetail.Price.ImmediateCancelRequire == constant.StatusBoolNO {
+		_, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+			dto.UpdateUserSubscriptionMethodsParams{
+				ID:     userPaymentMethod.ID,
+				Status: constant.StatusCancelled,
+			})
+		if err != nil {
+			return nil, err
+		}
+		return s.userSubscriptionPersistance.UpdateUserSubscription(ctx,
+			dto.UserSubscription{
+				ID:                userSubscriptionDetail.ID,
+				CancelAtPeriodEnd: constant.StatusBoolYes,
+				CancelledAt:       time.Now(),
+			})
+	}
+	_, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+		dto.UpdateUserSubscriptionMethodsParams{
+			ID:     userPaymentMethod.ID,
+			Status: constant.StatusCancelled,
+		})
+	if err != nil {
+		return nil, err
+	}
+	return s.userSubscriptionPersistance.UpdateUserSubscription(ctx,
+		dto.UserSubscription{
+			ID:          userSubscriptionDetail.ID,
+			Status:      constant.StatusCancelled,
+			CancelledAt: time.Now(),
+		})
+	// TODO: send cancel webhook request for merchant
+}
 func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscription, error) {
 	userSubsID, err := uuid.Parse(id)
 	if err != nil {
-		err = errors.ErrParsingError.Wrap(err, "invalid user subscription_id")
-		s.logger.Error(ctx, "invalid user subscription_id", zap.Error(err))
+		err = errors.ErrParsingError.Wrap(err, "invalid user-subscription-id")
+		s.logger.Error(ctx, "invalid user-subscription-id", zap.Error(err))
 		return nil, err
 	}
-
-	return s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, userSubsID)
+	return s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
+		ID: userSubsID,
+	})
 }

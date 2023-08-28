@@ -13,6 +13,7 @@ type Product struct {
 	Name        string          `json:"name"`
 	BranchID    uuid.UUID       `json:"branch_id"`
 	MerchantID  uuid.UUID       `json:"merchant_id"`
+	Prices      []Price         `json:"prices"`
 	Description string          `json:"description"`
 	Status      constant.Status `json:"status"`
 	CreatedAt   time.Time       `json:"created_at"`

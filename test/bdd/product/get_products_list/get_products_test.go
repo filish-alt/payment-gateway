@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"net/http"
 	"testing"
+	"time"
 
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/test"
@@ -24,6 +26,7 @@ type getProductsTest struct {
 	apiTest   src.ApiTest
 	pgxSeeder seed.DB
 	products  []dto.Product
+	currency  dto.Currency
 	merchant  dto.Merchant
 }
 
@@ -85,13 +88,16 @@ func (s *getProductsTest) thereAreAListOfRegisteredProducts(products *godog.Tabl
 
 	//seed payment methods
 	for i, v := range s.products {
-		v.ID = s.products[i].ID
+
+		v.ID = uuid.New()
+		s.products[i].ID = v.ID
 		v.MerchantID = s.merchant.ID
 
 		err = s.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "products",
 			PrimaryKeyName: "id",
 			Data: map[string]any{
+				"id":          v.ID,
 				"name":        v.Name,
 				"status":      v.Status,
 				"description": v.Description,
@@ -104,10 +110,50 @@ func (s *getProductsTest) thereAreAListOfRegisteredProducts(products *godog.Tabl
 			return err
 		}
 	}
+	//test currency data
+	s.currency = dto.Currency{
+		ID:     uuid.New(),
+		Name:   "ETB",
+		Code:   "ETB",
+		Status: constant.StatusActive,
+	}
+	err = s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "currencies",
+		PrimaryKeyName: "id",
+		Data:           s.currency,
+	})
+	if err != nil {
+		s.Instance.Logger.Error(context.Background(),
+			"error unable to seed test currency data", zap.Error(err))
+		return err
+	}
+
+	//seed test prices and test currencies
+	err = s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "prices",
+		PrimaryKeyName: "id",
+		Data: map[string]any{
+			"name":               "Sewasew Music Monthly Subscription",
+			"product_id":         s.products[0].ID,
+			"currency_id":        s.currency.ID,
+			"description":        "Sewasew Music Monthly Subscription",
+			"amount":             "100",
+			"expiration":         time.Now().AddDate(1, 1, 1),
+			"frequency":          constant.FrequencyMonthly,
+			"frequency_interval": 2,
+			"recurring_cycle":    2,
+		},
+	})
+	if err != nil {
+		s.Instance.Logger.Error(context.Background(),
+			"error unable to seed test prices", zap.Error(err))
+		return err
+	}
+
 	return nil
 }
 func (s *getProductsTest) theUserSendsGetProductsRequest() error {
-	s.apiTest.URL = "/v2/products"
+	s.apiTest.URL = "/v2/system/products"
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SendRequest()
 	return nil
@@ -159,7 +205,7 @@ func (s *getProductsTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the user should get the list of productd$`, s.theUserShouldGetTheListOfProducts)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Instance.Logger,
-			[]string{"products", "merchants"})
+			[]string{"prices", "currencies", "products", "merchants"})
 		if err != nil {
 			s.Instance.Logger.Warn(ctx, "error while truncating tables")
 			return ctx, err

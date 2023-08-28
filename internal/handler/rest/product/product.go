@@ -3,6 +3,7 @@ package product
 import (
 	"context"
 	"net/http"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
@@ -65,6 +66,14 @@ func (p *product) GetAllProducts(c *gin.Context) {
 		return
 	}
 
+	if c.GetString("x-domain") == string(constant.Merchant) {
+		id := c.Param("merchant_id")
+		if param.Filter != "" {
+			param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+id+`"`)
+		} else {
+			param.Filter = pagewave.CreateFilter("merchant_id", "=", id)
+		}
+	}
 	result, metadata, err := p.productModule.GetAllProducts(ctx, param)
 	if err != nil {
 		_ = c.Error(err)

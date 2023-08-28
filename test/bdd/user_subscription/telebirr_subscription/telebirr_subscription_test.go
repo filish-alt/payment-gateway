@@ -10,6 +10,7 @@ import (
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/test"
+	usersubscription "paymentgateway/test/bdd/user_subscription"
 	"testing"
 
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
@@ -110,7 +111,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		Data:           t.merchant,
 	})
 	if err != nil {
-		t.Logger.Named("Create User Subscription Test").Error(context.Background(),
+		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
@@ -134,7 +135,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		Data:           t.branch,
 	})
 	if err != nil {
-		t.Logger.Named("Create User Subscription Test").Error(context.Background(),
+		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
 		return err
 	}
@@ -158,7 +159,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		},
 	})
 	if err != nil {
-		t.Logger.Named("Create User Subscription Test").Error(context.Background(),
+		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
 		return err
 	}
@@ -179,7 +180,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 	})
 
 	if err != nil {
-		t.Logger.Named("Create User Subscription Test").Error(context.Background(),
+		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test customer", zap.Error(err))
 		return err
 	}
@@ -197,7 +198,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		Data:           t.currency,
 	})
 	if err != nil {
-		t.Logger.Named("Create User Subscription Test").Error(context.Background(),
+		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
@@ -212,19 +213,20 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 			TableName:      "prices",
 			PrimaryKeyName: "id",
 			Data: map[string]interface{}{
-				"id":              t.price[i].ID,
-				"name":            t.price[i].Name,
-				"product_id":      t.price[i].ProductID,
-				"currency_id":     t.price[i].CurrencyID,
-				"description":     t.price[i].Description,
-				"amount":          t.price[i].Amount,
-				"expiration":      t.price[i].Expiration,
-				"frequency":       t.price[i].Frequency,
-				"recurring_cycle": t.price[i].RecurringCycle,
+				"id":                        t.price[i].ID,
+				"name":                      t.price[i].Name,
+				"product_id":                t.price[i].ProductID,
+				"currency_id":               t.price[i].CurrencyID,
+				"description":               t.price[i].Description,
+				"amount":                    t.price[i].Amount,
+				"expiration":                t.price[i].Expiration,
+				"frequency":                 t.price[i].Frequency,
+				"recurring_cycle":           t.price[i].RecurringCycle,
+				"immediate_cancell_require": t.price[i].ImmediateCancelRequire,
 			},
 		})
 		if err != nil {
-			t.Logger.Named("Create User Subscription Test").Error(context.Background(),
+			t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 				"error unable to seed test prices", zap.Error(err))
 			return err
 		}
@@ -248,7 +250,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		},
 	})
 	if err != nil {
-		t.Logger.Named("Create User Subscription Test").Error(context.Background(),
+		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
@@ -277,7 +279,7 @@ func (t *TelebirrSubscription) userinitiateSubscriptionSuccessfully() error {
 
 	if err != nil {
 		er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
-		t.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
+		t.Instance.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
 			"unable to create user subscription", zap.Error(er))
 		return err
 	}
@@ -290,7 +292,7 @@ func (t *TelebirrSubscription) theUserChoosesToPayWithTelebirr() error {
 	}
 	body, err := json.Marshal(checkout)
 	if err != nil {
-		t.Logger.Error(context.Background(), "Error marshalling checkout")
+		t.Instance.Logger.Error(context.Background(), "Error marshalling checkout")
 		return errors.ErrTelebirrParsingError.Wrap(err, "Error marshalling checkout request")
 	}
 	t.apiTest.Body = string(body)
@@ -308,8 +310,10 @@ func (t *TelebirrSubscription) theUserShouldCompleteTheMandateCorrectlyAndTheMan
 	if err := t.apiTest.AssertStatusCode(http.StatusCreated); err != nil {
 		return err
 	}
-	userSub, err := t.PersistDB.Queries.GetUserSubscriptionByID(context.Background(),
-		t.userSubscription.ID)
+	userSub, err := t.Instance.PersistDB.Queries.GetUserSubscriptionByID(context.Background(),
+		db.GetUserSubscriptionByIDParams{
+			ID: t.userSubscription.ID,
+		})
 	if err != nil {
 		return err
 	}
@@ -317,7 +321,7 @@ func (t *TelebirrSubscription) theUserShouldCompleteTheMandateCorrectlyAndTheMan
 		return fmt.Errorf("user Subscription status mismatch: got %v, want %v",
 			userSub.Status, db.SubscriptionStatus(constant.StatusProcessing))
 	}
-	userSubMethod, err := t.PersistDB.GetusersubscriptionMethods(context.Background(),
+	userSubMethod, err := t.Instance.PersistDB.GetusersubscriptionMethods(context.Background(),
 		db.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: t.userSubscription.ID,
 			Status:             db.SubscriptionStatusPENDING,
@@ -330,7 +334,7 @@ func (t *TelebirrSubscription) theUserShouldCompleteTheMandateCorrectlyAndTheMan
 		return fmt.Errorf("user subscription status mismatch: got %v want:%v",
 			userSubMethod.Status, db.SubscriptionStatusPENDING)
 	}
-	// usermandate, err := t.PersistDB.Queries.GetuserMandateByID(context.Background(), t.usermandate.ID)
+	// usermandate, err := t.Instance.PersistDB.Queries.GetuserMandateByID(context.Background(), t.usermandate.ID)
 	// if err != nil {
 	// 	return err
 	// }
@@ -345,7 +349,8 @@ func (t *TelebirrSubscription) theUserSubscriptionStatusShouldBePending() error 
 }
 
 func (t *TelebirrSubscription) callBacknotificationIsSentFromTelebirr() error {
-	createDDMRes := BindCreateDDMCallBack(t.usermandate.ID.String(), "telebirr.DDMResult", "0", "Test successful")
+	createDDMRes := usersubscription.BindCreateDDMCallBack(t.usermandate.ID.String(),
+		"telebirr.DDMResult", "0", "Test successful")
 	t.apiTest.Body = createDDMRes
 
 	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/telebirrddm/callbacks/%v/create", t.usermandate.ID)
@@ -358,7 +363,7 @@ func (t *TelebirrSubscription) callBacknotificationIsSentFromTelebirr() error {
 }
 
 func (t *TelebirrSubscription) initTransactionCallBacknotificationIsSentSuccessfully() error {
-	InitTransaction := BindInitTransactDDMCallBack(t.paymentIntent.ID.String(), "telebirr.InitResult",
+	InitTransaction := usersubscription.BindInitTransactDDMCallBack(t.paymentIntent.ID.String(), "telebirr.InitResult",
 		"0", "Test successful")
 	t.apiTest.Body = InitTransaction
 
@@ -376,8 +381,10 @@ func (t *TelebirrSubscription) theMandateAndUsersubscriptionpaymentmethodStatusS
 }
 
 func (t *TelebirrSubscription) thePaymentIntentStatusShouldBeSucceeded() error {
-	userSub, err := t.PersistDB.Queries.GetUserSubscriptionByID(context.Background(),
-		t.userSubscription.ID)
+	userSub, err := t.Instance.PersistDB.Queries.GetUserSubscriptionByID(context.Background(),
+		db.GetUserSubscriptionByIDParams{
+			ID: t.userSubscription.ID,
+		})
 	if err != nil {
 		return err
 	}
@@ -385,7 +392,7 @@ func (t *TelebirrSubscription) thePaymentIntentStatusShouldBeSucceeded() error {
 		return fmt.Errorf("user Subscription status mismatch: got %v, want %v",
 			userSub.Status, db.SubscriptionStatus(constant.StatusActive))
 	}
-	userSubMethod, err := t.PersistDB.GetusersubscriptionMethods(context.Background(),
+	userSubMethod, err := t.Instance.PersistDB.GetusersubscriptionMethods(context.Background(),
 		db.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: t.userSubscription.ID,
 			Status:             db.SubscriptionStatusACTIVE,
@@ -398,7 +405,7 @@ func (t *TelebirrSubscription) thePaymentIntentStatusShouldBeSucceeded() error {
 		return fmt.Errorf("user subscription status mismatch: got %v want:%v",
 			userSubMethod.Status, db.SubscriptionStatusACTIVE)
 	}
-	usermandate, err := t.PersistDB.Queries.GetuserMandateByID(context.Background(), t.usermandate.ID)
+	usermandate, err := t.Instance.PersistDB.Queries.GetuserMandateByID(context.Background(), t.usermandate.ID)
 	if err != nil {
 		return err
 	}
@@ -430,7 +437,7 @@ func (t *TelebirrSubscription) theUserCreatesMandateWithTelebirrSuccessfully() e
 
 	if err != nil {
 		er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
-		t.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
+		t.Instance.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
 			"unable to create user subscription", zap.Error(er))
 		return err
 	}
@@ -451,7 +458,7 @@ func (t *TelebirrSubscription) theUserCreatesMandateWithTelebirrSuccessfully() e
 		},
 	})
 	if err != nil {
-		t.Logger.Named("Create User Subscription Test").Error(context.Background(),
+		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
@@ -470,7 +477,7 @@ func (t *TelebirrSubscription) theUserCreatesMandateWithTelebirrSuccessfully() e
 		},
 	})
 	if err != nil {
-		t.Logger.Named("Create User Subscription Test").Error(context.Background(),
+		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
@@ -485,8 +492,10 @@ func (t *TelebirrSubscription) theUsersubscriptionStatusShouldBeProcessing() err
 	if err := t.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
-	userSub, err := t.PersistDB.Queries.GetUserSubscriptionByID(context.Background(),
-		t.userSubscription.ID)
+	userSub, err := t.Instance.PersistDB.Queries.GetUserSubscriptionByID(context.Background(),
+		db.GetUserSubscriptionByIDParams{
+			ID: t.userSubscription.ID,
+		})
 	if err != nil {
 		return err
 	}
@@ -494,7 +503,7 @@ func (t *TelebirrSubscription) theUsersubscriptionStatusShouldBeProcessing() err
 		return fmt.Errorf("user Subscription status mismatch: got %v, want %v",
 			userSub.Status, db.SubscriptionStatus(constant.StatusProcessing))
 	}
-	userSubMethod, err := t.PersistDB.GetusersubscriptionMethods(context.Background(),
+	userSubMethod, err := t.Instance.PersistDB.GetusersubscriptionMethods(context.Background(),
 		db.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: t.userSubscription.ID,
 			Status:             db.SubscriptionStatusPROCESSING,
@@ -507,7 +516,7 @@ func (t *TelebirrSubscription) theUsersubscriptionStatusShouldBeProcessing() err
 		return fmt.Errorf("user subscription status mismatch: got %v want:%v",
 			userSubMethod.Status, db.SubscriptionStatusPROCESSING)
 	}
-	usermandate, err := t.PersistDB.Queries.GetuserMandateByID(context.Background(), t.usermandate.ID)
+	usermandate, err := t.Instance.PersistDB.Queries.GetuserMandateByID(context.Background(), t.usermandate.ID)
 	if err != nil {
 		return err
 	}
@@ -540,7 +549,7 @@ func (t *TelebirrSubscription,
 
 	if err != nil {
 		er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
-		t.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
+		t.Instance.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
 			"unable to create user subscription", zap.Error(er))
 		return err
 	}
@@ -561,7 +570,7 @@ func (t *TelebirrSubscription,
 		},
 	})
 	if err != nil {
-		t.Logger.Named("Create User Subscription Test").Error(context.Background(),
+		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
@@ -569,6 +578,7 @@ func (t *TelebirrSubscription,
 		ID:              uuid.New(),
 		PaymentMethodID: t.userSubscriptionPaymentMethod.ID,
 		Status:          constant.StatusActive,
+		PayerRefID:      uuid.New(),
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_mandate",
@@ -577,10 +587,11 @@ func (t *TelebirrSubscription,
 			"id":                t.usermandate.ID,
 			"payment_method_id": t.usermandate.PaymentMethodID,
 			"status":            t.usermandate.Status,
+			"payer_ref_id":      t.usermandate.PayerRefID,
 		},
 	})
 	if err != nil {
-		t.Logger.Named("Create User Subscription Test").Error(context.Background(),
+		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
@@ -617,14 +628,42 @@ func (t *TelebirrSubscription,
 		},
 	})
 	if err != nil {
-		t.Logger.Named("Create Payment Intent Test").Error(context.Background(),
+		t.Instance.Logger.Named("Create Payment Intent Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
 	return nil
 
 }
+func (t *TelebirrSubscription) dDMQueryCallBacknotificationIsSentSuccessfully() error {
+	t.usermandate.PaymentProviderMandateID = uuid.NewString()
+	QueryDDmCallback := usersubscription.BindQueryDDMCallBack(t.usermandate.ID.String(),
+		"telebirr.DDMResult", "0", "Test successful", "sewasew_multimedia", t.usermandate.PayerRefID.String(),
+		t.usermandate.PaymentProviderMandateID)
+	t.apiTest.Body = QueryDDmCallback
 
+	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/telebirrddm/callbacks/%v/query", t.usermandate.ID)
+	t.apiTest.Method = http.MethodPost
+	t.apiTest.SetHeader("Content-Type", "text/xml")
+
+	// send the request
+	t.apiTest.SendRequest()
+	return nil
+}
+func (t *TelebirrSubscription) theUserMandatesPaymentProviderthirdpartyidStatusShouldNotBeNill() error {
+	if err := t.apiTest.AssertStatusCode(http.StatusOK); err != nil {
+		return err
+	}
+	usermandate, err := t.Instance.PersistDB.Queries.GetuserMandateByID(context.Background(), t.usermandate.ID)
+	if err != nil {
+		return err
+	}
+	if usermandate.PaymentProviderMandateID.String != t.usermandate.PaymentProviderMandateID {
+		return fmt.Errorf("user Mandate PaymentProviderMandateID mismatch: got %v want:%v",
+			usermandate.PaymentProviderMandateID, t.usermandate.PaymentProviderMandateID)
+	}
+	return nil
+}
 func (t *TelebirrSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^userinitiateSubscriptionSuccessfully$`, t.userinitiateSubscriptionSuccessfully)
 	ctx.Step(`^a company has the following subscription plans:$`, t.aCompanyHasTheFollowingSubscriptionPlans)
@@ -644,7 +683,9 @@ func (t *TelebirrSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the usersubscription status should be processing$`, t.theUsersubscriptionStatusShouldBeProcessing)
 	ctx.Step(`^user chooses to pay with Telebirr and completes creating the mandate and first payment is initiated$`,
 		t.userChoosesToPayWithTelebirrAndCompletesCreatingTheMandateAndFirstPaymentIsInitiated)
-
+	ctx.Step(`^DDM Query callBacknotification is sent successfully$`, t.dDMQueryCallBacknotificationIsSentSuccessfully)
+	ctx.Step(`^the User Mandates paymentProvider-third-party-id status should not be nill$`,
+		t.theUserMandatesPaymentProviderthirdpartyidStatusShouldNotBeNill)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
 			[]string{"user_mandate", "payment_intents", "user_subscription_payment_methods", "user_subscriptions", "prices",
