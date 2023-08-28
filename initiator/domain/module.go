@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"paymentgateway/initiator/foundation"
 	"paymentgateway/initiator/platform"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/module/merchant"
@@ -24,10 +25,12 @@ type Module struct {
 	zemenbank        module.ZemenBank
 }
 
-func InitModule(persistence PersistenceLayer, log logit.Logger, platform platform.Layer) Module {
+func InitModule(persistence PersistenceLayer, log logit.Logger, platform platform.Layer,
+	state foundation.State) Module {
 
 	return Module{
 		userSubscription: usersubscription.InitUserSubscription(
+			state.TelebirrConfig,
 			persistence.price,
 			persistence.merchant,
 			persistence.product,
@@ -37,6 +40,7 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			platform.Enatbank,
 			platform.Telebirr,
 			persistence.PaymentIntent,
+			platform.Enatbank,
 			log.Named("user-subscription-module"),
 		),
 		priceConfig: price.InitPrice(persistence.price, persistence.currency,

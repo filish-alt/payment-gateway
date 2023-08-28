@@ -89,6 +89,7 @@ func InitState(logger logit.Logger) State {
 			ShortCode:         viper.GetString("payments.telebirr.ddm.op_initiator.short_code"),          // Added line
 		},
 		Payee: telebirr.Payee{
+			PayeeName:       viper.GetString("payments.telebirr.ddm.create.payee.payee_name"),
 			IdentifierType:  viper.GetInt("payments.telebirr.ddm.create.payee.identifier_type"),
 			IdentifierValue: viper.GetString("payments.telebirr.ddm.create.payee.identifier_value"),
 		},
