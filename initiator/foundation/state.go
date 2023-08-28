@@ -60,12 +60,12 @@ func InitState(logger logit.Logger) State {
 		)
 	}
 	amharaBankConfig := state.AmharaBankConfig{
-		BaseURL:                 viper.GetString("amhara_bank.baseurl"),
-		AuthenticatePath:        viper.GetString("amhara_bank.authentication_path"),
-		MakeTransactionPath:     viper.GetString("amhara_bank.make_transaction_path"),
-		ValidateTransactionPath: viper.GetString("amhara_bank.validate_transaction_path"),
-		UserName:                viper.GetString("amhara_bank.username"),
-		Password:                viper.GetString("amhara_bank.password"),
+		BaseURL:                 viper.GetString("platforms.banks.amhara_bank.baseurl"),
+		AuthenticatePath:        viper.GetString("platforms.banks.amhara_bank.authentication_path"),
+		MakeTransactionPath:     viper.GetString("platforms.banks.amhara_bank.make_transaction_path"),
+		ValidateTransactionPath: viper.GetString("platforms.banks.amhara_bank.validate_transaction_path"),
+		UserName:                viper.GetString("platforms.banks.amhara_bank.username"),
+		Password:                viper.GetString("platforms.banks.amhara_bank.password"),
 	}
 
 	if err := amharaBankConfig.Validate(); err != nil {

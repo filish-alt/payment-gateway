@@ -111,4 +111,11 @@ platforms:
       base_url: http://enatbank.com
       return_url: http://enatbank.com
       transaction_authorization: 0021
+    amhara_bank:
+      baseurl: amharabank.com
+      authentication_path: amharabank.com/auth
+      make_transaction_path: https://amharabank.com/transaction
+      validate_transaction_path: https://amharabank.com/transaction/validate
+      username: test
+      password: test
     
