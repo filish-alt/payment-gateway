@@ -278,16 +278,10 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		CurrentPeriodStart: time.Now(),
 		CurrentPeriodEnd: userSubscription.NextPaymentExpected.Add(CalculateDurationInHour(
 			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval)),
+		NextPaymentExpected: time.Now().Add(CalculateDurationInHour(
+			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval)),
 	}
-	//userSubscription.NextPaymentExpected.
-	if time.Since(userSubscription.NextPaymentExpected).Hours() < 24 {
-		updateSubscriptionParam.NextPaymentExpected = userSubscription.NextPaymentExpected.Add(CalculateDurationInHour(
-			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval))
-	} else {
-		updateSubscriptionParam.NextPaymentExpected = time.Now().Add(CalculateDurationInHour(
-			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval))
-	}
-	//Update User subscription status to Active
+
 	_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, updateSubscriptionParam)
 	if err != nil {
 		return err
@@ -308,7 +302,9 @@ func (s *userSubscription) ConfirmCancelDDMCallback(ctx context.Context, req tel
 	}
 	// TODO: What We should do if cancel request is failed
 	if req.Body.ResultCode != "0" {
-		return nil, errors.ErrTelebirrConn.New("canceled subscription request failed")
+		err := errors.ErrTelebirrConn.New("canceled subscription request failed")
+		s.logger.Error(ctx, "canceled subscription request failed", zap.Error(err))
+		return nil, err
 	}
 	mandate, err := s.userSubscriptionPersistance.GetUserMandateBySubscriptionPaymnetMethodID(ctx,
 		subscriptionPaymentMethodID)

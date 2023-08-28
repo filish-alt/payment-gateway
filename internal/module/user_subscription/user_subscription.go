@@ -375,6 +375,7 @@ func (s *userSubscription) CancelUserSubscriptionByThirdPartyID(ctx context.Cont
 			Status:      constant.StatusCancelled,
 			CancelledAt: time.Now(),
 		})
+	// TODO: send cancel webhook request for merchant
 }
 func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscription, error) {
 	userSubsID, err := uuid.Parse(id)

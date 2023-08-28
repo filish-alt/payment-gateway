@@ -167,6 +167,7 @@ func (s *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context
 				StatusBool: db.StatusBool(param.RequirePaymentInitiation),
 				Valid:      param.RequirePaymentInitiation != "",
 			},
+			CancelledAt: sql.TimeOrNull(&param.CancelledAt),
 		})
 	if err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update user subscription")
