@@ -3,12 +3,16 @@ package domain
 import (
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
+	"paymentgateway/internal/storage/currency"
 	"paymentgateway/internal/storage/customer"
+	"paymentgateway/internal/storage/merchant"
 	"paymentgateway/internal/storage/mpesa"
 	paymentintent "paymentgateway/internal/storage/payment_intent"
 	paymentmethod "paymentgateway/internal/storage/payment_method"
 	price "paymentgateway/internal/storage/price"
+	"paymentgateway/internal/storage/product"
 	usersubsctription "paymentgateway/internal/storage/user_subsctription"
+	zemenbank "paymentgateway/internal/storage/zemen_bank"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
@@ -20,6 +24,10 @@ type PersistenceLayer struct {
 	mpesa            storage.MPesa
 	PaymentIntent    storage.PaymentIntent
 	paymentMethod    storage.PaymentMethod
+	merchant         storage.Merchant
+	product          storage.Product
+	currency         storage.Currency
+	zemenbank        storage.ZemenBank
 }
 
 func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) PersistenceLayer {
@@ -33,5 +41,10 @@ func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) Persisten
 			log.Named("payment-method-persistence")),
 		PaymentIntent: paymentintent.InitPaymentIntent(db,
 			log.Named("payment-intent-persistence")),
+		merchant: merchant.InitMerchant(db,
+			log.Named("merchant-persistence")),
+		product:   product.Init(log.Named("product-persistence"), db),
+		currency:  currency.InitCurrenciesPersistance(db, log.Named("currency-persistence")),
+		zemenbank: zemenbank.Init(log.Named("zemen-bank-persistence"), db),
 	}
 }

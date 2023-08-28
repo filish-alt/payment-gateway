@@ -3,33 +3,15 @@ package usersubscription
 import (
 	"context"
 	"net/http"
+
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/model/response"
-	"paymentgateway/internal/handler/rest"
-	"paymentgateway/internal/module"
-	"time"
 
-	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
-
-type userSubscription struct {
-	logger         logit.Logger
-	module         module.UserSubscription
-	contextTimeout time.Duration
-}
-
-func NewUserSubscription(logger logit.Logger,
-	module module.UserSubscription,
-	contextTimeout time.Duration) rest.UserSubscription {
-	return &userSubscription{
-		logger:         logger,
-		module:         module,
-		contextTimeout: contextTimeout,
-	}
-}
 
 func (s *userSubscription) CreateUserSubscription(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
@@ -76,4 +58,51 @@ func (s *userSubscription) CheckoutSubscription(c *gin.Context) {
 	}
 	response.SendSuccessResponse(c, http.StatusCreated, data, nil)
 
+}
+func (s *userSubscription) EnatbankCallBackNotification(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
+	defer cancel()
+
+	subPayment := enatbank.SubscriptionConfirmationResponse{}
+	err := c.ShouldBindJSON(&subPayment)
+	if err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "Enat bank Error parsing subscription confirmation")
+		s.logger.Info(c, "Error parsing subscription confirmation", zap.Error(err))
+		_ = c.Error(er)
+		return
+	}
+	confirm, err := s.module.ConfirmCallBack(ctx, subPayment)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusOK, confirm, nil)
+}
+func (s *userSubscription) GetUserSubscription(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
+	defer cancel()
+	userSubscription, err := s.module.GetUserSubscription(ctx, c.Param("id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusOK, userSubscription, nil)
+}
+func (s *userSubscription) CancelUserSubscriptionByUser(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
+	defer cancel()
+	req := &dto.GetUserSubscriptionsByID{}
+	err := c.ShouldBindJSON(req)
+	if err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "Enat bank Error parsing subscription confirmation")
+		s.logger.Info(c, "Error parsing subscription confirmation", zap.Error(err))
+		_ = c.Error(er)
+		return
+	}
+	userSubscriptiondetail, err := s.module.CancelUserSubscriptionByThirdPartyID(ctx, *req, c.Param("id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusOK, userSubscriptiondetail, nil)
 }

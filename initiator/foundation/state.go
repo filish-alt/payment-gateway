@@ -4,17 +4,24 @@ import (
 	"context"
 	"log"
 	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/state"
 
-	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
 
 type State struct {
 	AuthDomains      state.AuthDomains
-	AmharaBankConfig state.AmharaBankConfig
 	Mpesa            state.MPesaConfig
+	TelebirrConfig   telebirr.TLConfig
+	HTTPConfig       state.HTTPTransport
+	EnatbankConfig   state.EnatBankConfig
+	PaymentProviders map[string]interface{}
+	AmharaBankConfig state.AmharaBankConfig
 }
 
 func InitState(logger logit.Logger) State {
@@ -38,7 +45,20 @@ func InitState(logger logit.Logger) State {
 			zap.Error(err),
 		)
 	}
-
+	enatbankConfig := state.EnatBankConfig{
+		MerchantCode:             viper.GetString("platforms.banks.enatbank.merchant_code"),
+		ServiceCode:              viper.GetString("platforms.banks.enatbank.service_code"),
+		SubscriptionPath:         viper.GetString("platforms.banks.enatbank.subscription_path"),
+		BaseURL:                  viper.GetString("platforms.banks.enatbank.base_url"),
+		ReturnURL:                viper.GetString("platforms.banks.enatbank.return_url"),
+		TransactionAuthorization: viper.GetString("platforms.banks.enatbank.transaction_authorization"),
+	}
+	if err := enatbankConfig.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid enat bank configuration")
+		logger.Fatal(context.Background(), "invalid enat bank configuration",
+			zap.Error(err),
+		)
+	}
 	amharaBankConfig := state.AmharaBankConfig{
 		BaseURL:                 viper.GetString("amhara_bank.baseurl"),
 		AuthenticatePath:        viper.GetString("amhara_bank.authentication_path"),
@@ -63,11 +83,62 @@ func InitState(logger logit.Logger) State {
 	}
 
 	if err := MPesaConfig.Validate(); err != nil {
-		log.Fatal(context.Background(), "missing configs", zap.Error(err))
+		logger.Fatal(context.Background(), "missing configs", zap.Error(err))
 	}
+
+	telebirrconfig := telebirr.TLConfig{
+		Caller: telebirr.Caller{
+			CallerType:   viper.GetInt("payments.telebirr.ddm.caller.caller_type"),
+			ThirdPartyID: viper.GetString("payments.telebirr.ddm.caller.third_party_id"),
+			Password:     viper.GetString("payments.telebirr.ddm.caller.password"),
+		},
+		SPInitiator: telebirr.SPInitiator{
+			IdentifierType:    viper.GetInt("payments.telebirr.ddm.sp_initiator.identifier_type"),
+			Identifier:        viper.GetString("payments.telebirr.ddm.sp_initiator.identifier"),
+			SecurityCredentia: viper.GetString("payments.telebirr.ddm.sp_initiator.security_credential"), // Corrected field name
+		},
+		OpInitiator: telebirr.OpInitiator{
+			IdentifierType:    viper.GetInt("payments.telebirr.ddm.op_initiator.identifier_type"),
+			Identifier:        viper.GetString("payments.telebirr.ddm.op_initiator.identifier"),
+			SecurityCredentia: viper.GetString("payments.telebirr.ddm.op_initiator.security_credential"), // Corrected field name
+			ShortCode:         viper.GetString("payments.telebirr.ddm.op_initiator.short_code"),          // Added line
+		},
+		Payee: telebirr.Payee{
+			PayeeName:       viper.GetString("payments.telebirr.ddm.create.payee.payee_name"),
+			IdentifierType:  viper.GetInt("payments.telebirr.ddm.create.payee.identifier_type"),
+			IdentifierValue: viper.GetString("payments.telebirr.ddm.create.payee.identifier_value"),
+		},
+		DDMUrl: telebirr.DDMUrl{
+			DDMURL:             viper.GetString("payments.telebirr.ddm.url"),
+			DDMHost:            viper.GetString("payments.telebirr.ddm.host"),
+			CreateResultURL:    viper.GetString("payments.telebirr.ddm.create.result_url"),
+			CancelResultURL:    viper.GetString("payments.telebirr.ddm.cancel.result_url"),
+			QueryResultURL:     viper.GetString("payments.telebirr.ddm.query.result_url"),
+			InitTransResultURL: viper.GetString("payments.telebirr.ddm.init_trans.result_url"),
+		},
+	}
+
+	if err := telebirr.ValidateTelebirrConfig(telebirrconfig); err != nil {
+		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
+		log.Fatal(context.Background(), "All fields are required", zap.Error(err))
+	}
+
+	httpconfig := state.HTTPTransport{
+		MaxIdleConnsPerHost: viper.GetInt("http.max_idle_conns_per_host"),
+		MaxIdleConns:        viper.GetInt("http.max_idle_conns"),
+		MaxConnsPerHost:     viper.GetInt("http.max_conns_per_host"),
+	}
+	if err := httpconfig.Validate(); err != nil {
+		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All http fields are required")
+		log.Fatal(context.Background(), "All http fields are required", zap.Error(err))
+	}
+
 	return State{
 		AuthDomains:      authDomains,
 		Mpesa:            MPesaConfig,
+		HTTPConfig:       httpconfig,
+		TelebirrConfig:   telebirrconfig,
+		EnatbankConfig:   enatbankConfig,
 		AmharaBankConfig: amharaBankConfig,
 	}
 }

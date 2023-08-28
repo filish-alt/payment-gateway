@@ -2,14 +2,17 @@ package paymentmethod
 
 import (
 	"context"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -52,11 +55,11 @@ func (p *paymentMethodPersistance) GetPaymentMethodByID(ctx context.Context,
 		ID:               paymentMethod.ID,
 		Name:             paymentMethod.Name,
 		Logo:             paymentMethod.Logo,
-		Status:           dto.Status(paymentMethod.Status),
-		WebSupport:       dto.StatusBool(paymentMethod.WebSupport),
-		BillSupport:      dto.StatusBool(paymentMethod.BillSupport),
-		RecurringSupport: dto.StatusBool(paymentMethod.RecurringSupport),
-		PayoutSupport:    dto.StatusBool(paymentMethod.PayoutSupport),
+		Status:           constant.Status(paymentMethod.Status),
+		WebSupport:       constant.StatusBool(paymentMethod.WebSupport),
+		BillSupport:      constant.StatusBool(paymentMethod.BillSupport),
+		RecurringSupport: constant.StatusBool(paymentMethod.RecurringSupport),
+		PayoutSupport:    constant.StatusBool(paymentMethod.PayoutSupport),
 		CreatedAt:        paymentMethod.CreatedAt,
 		UpdatedAt:        paymentMethod.UpdatedAt,
 		Label:            paymentMethod.Label,
@@ -88,11 +91,11 @@ func (p *paymentMethodPersistance) CreatePaymentMethod(ctx context.Context,
 		ID:               paymentMethod.ID,
 		Name:             paymentMethod.Name,
 		Logo:             paymentMethod.Logo,
-		Status:           dto.Status(paymentMethod.Status),
-		WebSupport:       dto.StatusBool(paymentMethod.WebSupport),
-		BillSupport:      dto.StatusBool(paymentMethod.BillSupport),
-		RecurringSupport: dto.StatusBool(paymentMethod.RecurringSupport),
-		PayoutSupport:    dto.StatusBool(paymentMethod.PayoutSupport),
+		Status:           constant.Status(paymentMethod.Status),
+		WebSupport:       constant.StatusBool(paymentMethod.WebSupport),
+		BillSupport:      constant.StatusBool(paymentMethod.BillSupport),
+		RecurringSupport: constant.StatusBool(paymentMethod.RecurringSupport),
+		PayoutSupport:    constant.StatusBool(paymentMethod.PayoutSupport),
 		CreatedAt:        paymentMethod.CreatedAt,
 		UpdatedAt:        paymentMethod.UpdatedAt,
 	}, nil
@@ -132,12 +135,28 @@ func (p *paymentMethodPersistance) UpdatePaymentMethod(ctx context.Context,
 		ID:               paymentMethod.ID,
 		Name:             paymentMethod.Name,
 		Logo:             paymentMethod.Logo,
-		Status:           dto.Status(paymentMethod.Status),
-		WebSupport:       dto.StatusBool(paymentMethod.WebSupport),
-		BillSupport:      dto.StatusBool(paymentMethod.BillSupport),
-		RecurringSupport: dto.StatusBool(paymentMethod.RecurringSupport),
-		PayoutSupport:    dto.StatusBool(paymentMethod.PayoutSupport),
+		Status:           constant.Status(paymentMethod.Status),
+		WebSupport:       constant.StatusBool(paymentMethod.WebSupport),
+		BillSupport:      constant.StatusBool(paymentMethod.BillSupport),
+		RecurringSupport: constant.StatusBool(paymentMethod.RecurringSupport),
+		PayoutSupport:    constant.StatusBool(paymentMethod.PayoutSupport),
 		CreatedAt:        paymentMethod.CreatedAt,
 		UpdatedAt:        paymentMethod.UpdatedAt,
 	}, nil
+}
+
+func (p *paymentMethodPersistance) GetAllPaymentMethods(ctx context.Context,
+	param pagewave.FilterParams) ([]dto.PaymentMethod, *response.MetaData, error) {
+
+	paymentMethod, metadata, err := p.persistenceQueries.GetAllPaymentMethods(ctx, param)
+
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "error unable to get the list of payment methods")
+		p.logger.Error(ctx,
+			"error unable to get the list of payment methods", zap.Error(err))
+		return nil, nil, err
+	}
+
+	return paymentMethod, metadata, nil
+
 }

@@ -3,14 +3,13 @@ package middleware
 import (
 	"fmt"
 	"net/http"
-	"paymentgateway/internal/constant/errors"
-	response2 "paymentgateway/internal/constant/model/response"
 
+	"github.com/gin-gonic/gin"
 	validation "github.com/go-ozzo/ozzo-validation"
 	"github.com/joomcode/errorx"
 	"github.com/spf13/viper"
-
-	"github.com/gin-gonic/gin"
+	"paymentgateway/internal/constant/errors"
+	response2 "paymentgateway/internal/constant/model/response"
 )
 
 func ErrorHandler() gin.HandlerFunc {

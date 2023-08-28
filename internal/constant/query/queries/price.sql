@@ -1,6 +1,18 @@
 -- name: GetPriceByID :one
 SELECT
-    pr.*,
+    pr.id,
+    pr.name,
+    pr.product_id,
+    pr.currency_id,
+    pr.description,
+    pr.amount,
+    pr.expiration,
+    pr.frequency,
+    pr.frequency_interval,
+    pr.status,
+    pr.recurring_cycle,
+    pr.immediate_cancell_require,
+    pr.created_at,
     json_build_object(
          'id', p.id,
         'name', p.name,
@@ -12,18 +24,28 @@ SELECT
         'created_at', p.created_at
     ) AS product,
      json_build_object(
-       'id', b.id,
-       'merchant_id', b.merchant_id,
-        'name', b.name,
-        'phone',b.phone,
-        'address',b.address,
-        'status',b.status,
-        'email',b.email,
-        'website',b.website,
-        'is_default',b.is_default,
-        'create_at',b.created_at
-    ) AS branch
+       'id', c.id,
+       'name', c.name,
+       'code', c.code,
+       'created_at',c.created_at,
+       'status',c.status
+    ) AS currency
 FROM prices pr
 JOIN products p ON pr.product_id = p.id
-JOIN branches b ON p.branch_id = b.id
-WHERE pr.id = $1;
+JOIN currencies c ON pr.currency_id = c.id
+WHERE pr.id = $1 and pr.deleted_at is null;
+
+-- name: CreatePriceConfig :one
+INSERT INTO prices (
+    name,
+    product_id,
+    currency_id,
+    description,
+    amount,
+    expiration,
+    frequency,
+    recurring_cycle,
+    immediate_cancell_require,
+    frequency_interval
+    )  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) 
+RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency,status,recurring_cycle,immediate_cancell_require,created_at;

@@ -4,7 +4,6 @@ import (
 	"net/http"
 
 	"github.com/joomcode/errorx"
-	"go.uber.org/zap"
 )
 
 // list of error namespaces
@@ -19,6 +18,7 @@ var (
 	badRequest        = errorx.NewNamespace("bad request error")
 	Unauthenticated   = errorx.NewNamespace("user authentication failed")
 	mpesaServiceError = errorx.NewNamespace("mpesa service error")
+	unauthorized      = errorx.NewNamespace("unauthorized").ApplyModifiers(errorx.TypeModifierOmitStackTrace)
 )
 
 var (
@@ -34,35 +34,21 @@ var (
 	ErrBadRequest               = errorx.NewType(badRequest, "bad request error")
 	ErrSSOAuthenticationFailed  = errorx.NewType(Unauthenticated, "user authentication failed")
 	ErrSSOError                 = errorx.NewType(serverError, "sso communication failed")
-	ErrInvalidAccessToken       = errorx.NewType(Unauthenticated, "invalid token").
-					ApplyModifiers(errorx.TypeModifierOmitStackTrace)
-	ErrTelebirrConn           = errorx.NewType(serverError, "telebirr service failed")
-	ErrTelebirrParsingError   = errorx.NewType(badRequest, "parsing service failed")
-	ErrTelebirrInvalidRequest = errorx.NewType(badRequest, "parsing service failed")
-	ErrEnatBankConn           = errorx.NewType(serverError, "telebirr service failed")
-	ErrMpesaConn              = errorx.NewType(mpesaServiceError, "mpesa service failed")
-	ErrAmharaBankClientError  = errorx.NewType(serverError, "amhara bank client error")
+	ErrTelebirrConn             = errorx.NewType(serverError, "telebirr service failed")
+	ErrTelebirrParsingError     = errorx.NewType(badRequest, "parsing service failed")
+	ErrTelebirrInvalidRequest   = errorx.NewType(badRequest, "parsing service failed")
+	ErrEnatBankConn             = errorx.NewType(serverError, "telebirr service failed")
+	ErrEnatBankInvalidRequest   = errorx.NewType(badRequest, "parsing service failed")
+	ErrParsingError             = errorx.NewType(badRequest, "parsing service failed")
+	ErrrTelebirrError           = errorx.NewType(serverError, "error from telebirr platform")
+
+	ErrInvalidAccessToken = errorx.NewType(Unauthenticated, "invalid token").
+				ApplyModifiers(errorx.TypeModifierOmitStackTrace)
+	ErrMpesaConn             = errorx.NewType(mpesaServiceError, "mpesa service failed")
+	ErrAuthError             = errorx.NewType(unauthorized, "you are not authorized.")
+	ErrAmharaBankClientError = errorx.NewType(serverError, "amhara bank client error")
 )
 
-type LogLevel string
-
-var (
-	DEBUG   LogLevel = "DEBUG"
-	INFO    LogLevel = "INFO"
-	WARNING LogLevel = "WARNING"
-	ERROR   LogLevel = "ERROR"
-	PANIC   LogLevel = "PANIC"
-	FATAL   LogLevel = "FATAL"
-)
-
-type ErrorParams struct {
-	Error error
-	// Logger   logit.Logger
-	ErrType  *errorx.Type
-	LogLevel LogLevel
-	Msg      string
-	Fields   []zap.Field
-}
 type ErrorType struct {
 	StatusCode int
 	ErrorType  *errorx.Type
@@ -133,12 +119,24 @@ var Error = []ErrorType{
 		ErrorType:  ErrTelebirrParsingError,
 	},
 	{
+		StatusCode: http.StatusBadRequest,
+		ErrorType:  ErrTelebirrInvalidRequest,
+	},
+	{
 		StatusCode: http.StatusInternalServerError,
 		ErrorType:  ErrEnatBankConn,
 	},
 	{
 		StatusCode: http.StatusBadRequest,
 		ErrorType:  ErrTelebirrInvalidRequest,
+	},
+	{
+		StatusCode: http.StatusUnauthorized,
+		ErrorType:  ErrAuthError,
+	},
+	{
+		StatusCode: http.StatusInternalServerError,
+		ErrorType:  ErrrTelebirrError,
 	},
 	{
 		StatusCode: http.StatusBadRequest,

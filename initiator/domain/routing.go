@@ -2,8 +2,14 @@ package domain
 
 import (
 	"paymentgateway/internal/constant/state"
-	"paymentgateway/internal/glue/mpesa"
+	"paymentgateway/internal/glue/routing/merchant"
+	"paymentgateway/internal/glue/routing/mpesa"
+	paymentmethod "paymentgateway/internal/glue/routing/payment_method"
+	"paymentgateway/internal/glue/routing/price"
+	"paymentgateway/internal/glue/routing/product"
 	usersubscription "paymentgateway/internal/glue/routing/user_subscription"
+	zemenbank "paymentgateway/internal/glue/routing/zemen_bank"
+	"paymentgateway/internal/handler/middleware"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/gin-gonic/gin"
@@ -16,10 +22,11 @@ import (
 func InitRouter(
 	group *gin.RouterGroup,
 	handler Handler,
+	storage PersistenceLayer,
 	log logit.Logger,
 	authDomains state.AuthDomains,
 ) {
-
+	authmiddleware := middleware.InitAuthMiddleware(log.Named("auth-middleware"), storage.merchant)
 	docs.SwaggerInfo.Schemes = viper.GetStringSlice("swagger.schemes")
 	docs.SwaggerInfo.Host = viper.GetString("swagger.host")
 	docs.SwaggerInfo.BasePath = "/v2"
@@ -31,5 +38,22 @@ func InitRouter(
 		log.Named("user-subscription-route"),
 		authDomains,
 	)
-	mpesa.InitRoute(group, handler.mpesa, log.Named("mpesa-router"), authDomains)
+	price.InitRoute(
+		group,
+		handler.priceconfig,
+		log.Named("price-config-route"),
+		authDomains,
+	)
+	mpesa.InitRoute(group, handler.mpesa, log.Named("mpesa-route"), authDomains)
+	product.InitRoute(group, handler.product, log.Named("product-router"), authDomains)
+	merchant.InitRoute(group, handler.merchant, log.Named("merchant-router"), authDomains)
+	paymentmethod.InitRoute(group, handler.paymentMethod, log.Named("payment-method-router"), authDomains)
+
+	zemenbank.InitRoute(
+		group,
+		handler.zemenbank,
+		log.Named("zemen-bank-route"),
+		authDomains,
+		authmiddleware,
+	)
 }

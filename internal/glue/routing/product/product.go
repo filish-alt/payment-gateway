@@ -1,0 +1,41 @@
+package product
+
+import (
+	"net/http"
+	"paymentgateway/internal/constant/state"
+	"paymentgateway/internal/glue/routing"
+	"paymentgateway/internal/handler/rest"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"github.com/gin-gonic/gin"
+)
+
+func InitRoute(grp *gin.RouterGroup,
+	handler rest.Product,
+	zapLogger logit.Logger,
+	authDomains state.AuthDomains,
+) {
+	productRoutes := []routing.Router{
+		{
+			Method:  http.MethodPost,
+			Handler: handler.CreateProduct,
+			Path:    "products",
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+			Middlewares: []gin.HandlerFunc{},
+		},
+		{
+			Method:  http.MethodGet,
+			Handler: handler.GetAllProducts,
+			Path:    "products",
+			Domain: []state.Domain{
+				authDomains.Merchant,
+				authDomains.System,
+			},
+			Middlewares: []gin.HandlerFunc{},
+		},
+	}
+
+	routing.RegisterRoute(grp, productRoutes, zapLogger, authDomains)
+}

@@ -4,10 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"testing"
+
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	util "paymentgateway/platform/utils"
 	"paymentgateway/test"
-	"testing"
 
 	"dev.azure.com/2f-capital/go-packages/utils.git"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
@@ -56,7 +59,6 @@ func TestCreateUserSubscription(t *testing.T) {
 		})
 
 }
-
 func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(plans *godog.Table) error {
 	body, err := s.apiTest.ReadRows(plans, []src.Type{
 		{
@@ -80,7 +82,6 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 	if err != nil {
 		return err
 	}
-
 	//seed test merchant data
 	s.merchant = dto.Merchant{
 		ID:              uuid.New(),
@@ -98,9 +99,8 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		Detail:          "this is test merchant info",
 		ReturnURL:       "https://twofcapital.com",
 		CallbackURL:     "https://twofcapital.com",
-		Status:          dto.StatusActive,
+		Status:          constant.StatusActive,
 	}
-
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
@@ -111,7 +111,6 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
-
 	//seed test branch data
 	s.branch = dto.Branch{
 		ID:                 uuid.New(),
@@ -122,8 +121,8 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		Phone:              "0988888888",
 		Address:            "Bole, Addis Ababa, Ethiopia",
 		Website:            "www.twofcapital.com",
-		IsDefault:          dto.StatusBoolYes,
-		Status:             dto.StatusActive,
+		IsDefault:          constant.StatusBoolYes,
+		Status:             constant.StatusActive,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
@@ -141,6 +140,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		Name:        "sewasew multi midea",
 		BranchID:    s.branch.ID,
 		Description: "Sewasew music stream",
+		MerchantID:  s.merchant.ID,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
@@ -149,6 +149,8 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 			"id":          s.product.ID,
 			"name":        s.product.Name,
 			"branch_id":   s.branch.ID,
+			"merchant_id": s.product.MerchantID,
+
 			"description": "Sewasew music stream",
 		},
 	})
@@ -165,7 +167,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		FullName:    "abebe kebede",
 		PhoneNumber: "0999999999",
 		Email:       "abebe@gmail.com",
-		Status:      dto.StatusActive,
+		Status:      constant.StatusActive,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "customers",
@@ -183,7 +185,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		ID:     uuid.New(),
 		Name:   "ETB",
 		Code:   "ETB",
-		Status: dto.StatusActive,
+		Status: constant.StatusActive,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
@@ -207,15 +209,16 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 			TableName:      "prices",
 			PrimaryKeyName: "id",
 			Data: map[string]any{
-				"id":              s.price[i].ID,
-				"name":            s.price[i].Name,
-				"product_id":      s.price[i].ProductID,
-				"currency_id":     s.price[i].CurrencyID,
-				"description":     s.price[i].Description,
-				"amount":          s.price[i].Amount,
-				"expiration":      s.price[i].Expiration,
-				"frequency":       s.price[i].Frequency,
-				"recurring_cycle": s.price[i].RecurringCycle,
+				"id":                        s.price[i].ID,
+				"name":                      s.price[i].Name,
+				"product_id":                s.price[i].ProductID,
+				"currency_id":               s.price[i].CurrencyID,
+				"description":               s.price[i].Description,
+				"amount":                    s.price[i].Amount,
+				"expiration":                s.price[i].Expiration,
+				"frequency":                 s.price[i].Frequency,
+				"recurring_cycle":           s.price[i].RecurringCycle,
+				"immediate_cancell_require": s.price[i].ImmediateCancelRequire,
 			},
 		})
 		if err != nil {
@@ -229,14 +232,20 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 }
 
 func (s *createUserSubscriptionTest) theCustomerSelectsASubscriptionPlanFromTheListOfPlans(plan string) error {
-	userSubscription := dto.CreateUserSubscription{}
+	hash, err := util.GenerateHash(uuid.NewString(), 8)
+	if err != nil {
+		return err
+	}
+	userSubscription := dto.CreateUserSubscription{
+		ThirdPartyID: hash,
+	}
 	for i, v := range s.price {
 		if v.Name == plan {
 			s.planName = plan
 			userSubscription.PriceID = s.price[i].ID
 		}
 	}
-	userSubscription.Customer = &dto.Customer{
+	userSubscription.Customer = dto.Customer{
 		ID:          s.customer.ID,
 		FullName:    s.customer.FullName,
 		Email:       s.customer.Email,
@@ -291,13 +300,13 @@ func (s *createUserSubscriptionTest) theSubscriptionShouldBeCreatedSuccessfully(
 
 	// assert price information
 	for _, v := range s.price {
-		if v.Name == userSubscriptionResponse.Subscription.Name {
+		if v.Name == userSubscriptionResponse.Price.Name {
 			if err := utils.StructEqual(s.price[0], dto.Price{
-				Amount:     userSubscriptionResponse.Subscription.Amount,
-				Name:       userSubscriptionResponse.Subscription.Name,
-				ID:         userSubscriptionResponse.Subscription.ID,
-				ProductID:  userSubscriptionResponse.Subscription.ProductID,
-				CurrencyID: userSubscriptionResponse.Subscription.CurrencyID,
+				Amount:     userSubscriptionResponse.Price.Amount,
+				Name:       userSubscriptionResponse.Price.Name,
+				ID:         userSubscriptionResponse.Price.ID,
+				ProductID:  userSubscriptionResponse.Price.ProductID,
+				CurrencyID: userSubscriptionResponse.Price.CurrencyID,
 			}, []string{
 				"Amount",
 				"Name",
@@ -323,7 +332,6 @@ func (s *createUserSubscriptionTest) InitializeScenario(ctx *godog.ScenarioConte
 	ctx.Step(`^the product has the following subscription plans:$`, s.theProductHasTheFollowingSubscriptionPlans)
 	ctx.Step(`^the subscription should be created successfully$`, s.theSubscriptionShouldBeCreatedSuccessfully)
 	ctx.Step(`^the user sends create user subscription request$`, s.theUserSendsCreateUserSubscriptionRequest)
-
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Instance.Logger,
 			[]string{"user_subscriptions", "prices",

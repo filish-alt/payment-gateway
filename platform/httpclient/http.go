@@ -6,15 +6,14 @@ import (
 	"crypto/tls"
 	"encoding/json"
 	"encoding/xml"
-	"fmt"
 	"io"
-	"log"
 	"net/http"
-	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform"
 
-	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"go.uber.org/zap"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
 
 type client struct {
@@ -22,7 +21,7 @@ type client struct {
 	log    logit.Logger
 }
 
-func Init(clientconfig dto.HTTPTransport) platform.HTTPClient {
+func Init(clientconfig state.HTTPTransport, log logit.Logger) platform.HTTPClient {
 	t := http.DefaultTransport.(*http.Transport).Clone()
 	t.MaxIdleConns = clientconfig.MaxIdleConns
 	t.MaxConnsPerHost = clientconfig.MaxIdleConns
@@ -31,9 +30,8 @@ func Init(clientconfig dto.HTTPTransport) platform.HTTPClient {
 	return &client{
 		client: &http.Client{
 			Transport: t,
-			// Timeout specifies a time limit for requests made by this Client.
-			Timeout: clientconfig.TimeOut,
 		},
+		log: log,
 	}
 }
 func (c *client) DoRequest(
@@ -44,8 +42,7 @@ func (c *client) DoRequest(
 	modifyRequest func(*http.Request),
 	body interface{},
 	response interface{},
-	errorResponse interface{},
-) error {
+) (*http.Response, error) {
 	// Convert body to []byte
 	var reqBody []byte
 	if body != nil {
@@ -55,7 +52,7 @@ func (c *client) DoRequest(
 			// Convert body to JSON
 			jsonBody, err := json.Marshal(body)
 			if err != nil {
-				return err
+				return nil, err
 			}
 			reqBody = jsonBody
 		}
@@ -63,7 +60,7 @@ func (c *client) DoRequest(
 	// Create a new request object
 	req, err := http.NewRequestWithContext(ctx, method, url, bytes.NewReader(reqBody))
 	if err != nil {
-		return err
+		return nil, err
 	}
 	// Set headers
 	if modifyRequest != nil {
@@ -75,63 +72,36 @@ func (c *client) DoRequest(
 	// Send the request and get the response
 	resp, err := c.client.Do(req)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer func() {
 		err := resp.Body.Close()
 		if err != nil {
-			log.Printf("Failed to close the response body. Error Details: %s", err.Error())
+			c.log.Warn(ctx, "Failed to close the response body", zap.Error(err))
 		}
 	}()
-	// Read the response body
-	respBody, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return err
+
+	if response == nil {
+		return resp, nil
 	}
 
-	if (resp.StatusCode < 200 || resp.StatusCode >= 300) && (contentTypeAccept == "text/xml") {
-		err = xml.Unmarshal(respBody, &errorResponse)
-		if err != nil {
-			c.log.Error(ctx, "Failed to unmarshal ErrorResponse", zap.Error(err))
-			return err
-		}
-		return fmt.Errorf("request failed with status %d: %s", resp.StatusCode, errorResponse)
-	} else if (resp.StatusCode < 200 || resp.StatusCode >= 300) && (contentTypeAccept != "text/xml") {
-		err = json.Unmarshal(respBody, &errorResponse)
-		if err != nil {
-			c.log.Error(ctx, "Failed to unmarshal ErrorResponse", zap.Error(err))
-			return err
-		}
-		return fmt.Errorf("request failed with status %d: %s", resp.StatusCode, errorResponse)
+	// Create a buffer to store the response content
+	var responseBodyBuffer bytes.Buffer
+
+	// Create a TeeReader to read and capture the response content
+	teeReader := io.TeeReader(resp.Body, &responseBodyBuffer)
+
+	// Read the response body
+	respBody, err := io.ReadAll(teeReader)
+	if err != nil {
+		return nil, err
 	}
-	// If the response status code is not in the 200-299 range, unmarshal the error onto the provided struct
-	// if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-	// 	if contentTypeAccept == "text/xml" {
-	// 		err = xml.Unmarshal(respBody, &errorResponse)
-	// 		if err != nil {
-	// 			return err
-	// 		}
-	// 	} else {
-	// 		err = json.Unmarshal(respBody, &errorResponse)
-	// 		if err != nil {
-	// 			return err
-	// 		}
-	// 	}
-	// 	return fmt.Errorf("request failed with status %d: %s", resp.StatusCode, errorResponse)
-	// }
-	// Unmarshal the response onto the provided struct
-	if response != nil && contentTypeAccept == "text/xml" {
-		err = xml.Unmarshal(respBody, &response)
-		if err != nil {
-			c.log.Error(ctx, "Failed to unmarshal response", zap.Error(err))
-			return err
-		}
-	} else if response != nil && contentTypeAccept != "text/xml" {
-		err = json.Unmarshal(respBody, &response)
-		if err != nil {
-			c.log.Error(ctx, "Failed to unmarshal response", zap.Error(err))
-			return err
-		}
+
+	if response != nil && contentTypeAccept == "text/json" || contentTypeAccept == "" {
+		err = json.Unmarshal(respBody, response)
+	} else {
+		err = xml.Unmarshal(respBody, response)
 	}
-	return nil
+
+	return resp, err
 }
