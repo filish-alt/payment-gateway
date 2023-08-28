@@ -59,7 +59,7 @@ func ValidateIntervaltime(timeval interface{}) error {
 	if !ok {
 		return fmt.Errorf("value must be an int64 type: %T", timeval)
 	}
-	duration, err := parseMixedDuration(time)
+	duration, err := ParseMixedDuration(time)
 	if err != nil {
 		return validation.NewError("400", "invalid input time Interval")
 	}

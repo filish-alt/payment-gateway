@@ -50,7 +50,7 @@ func convertTimeFormatToInterval(input string) (string, error) {
 	formattedTime := fmt.Sprintf("%s day %s:%s:%s", days, hours, minutes, seconds)
 	return formattedTime, nil
 }
-func parseMixedDuration(input string) (time.Duration, error) {
+func ParseMixedDuration(input string) (time.Duration, error) {
 	timein, err := convertTimeFormatToInterval(input)
 	if err != nil {
 		return 0, err

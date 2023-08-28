@@ -51,6 +51,7 @@ const (
 	StatusExpired    Status = "EXPIRED"
 	StatusCancelled  Status = "CANCELED"
 	StatusCancelling Status = "CANCELLING"
+	StatusPassDue    Status = "StatusPASSDUE"
 )
 
 type Frequency string

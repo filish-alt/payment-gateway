@@ -31,6 +31,7 @@ type UserSubscription interface {
 		*dto.Mandate, error)
 	CancelleActiveUserSubscriptionMethods(ctx context.Context,
 		subscriptionID uuid.UUID, status string) (*dto.UserSubscriptionPaymentMethod, error)
+	GetActiveUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error)
 }
 
 type Price interface {

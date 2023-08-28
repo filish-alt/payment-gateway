@@ -388,3 +388,95 @@ func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (
 		ID: userSubsID,
 	})
 }
+
+func (s *userSubscription) TelebirrDDMRecurring(ctx context.Context) {
+	usersubscriptions, err := s.userSubscriptionPersistance.GetActiveUserSubscriptions(ctx)
+	if err != nil {
+		s.logger.Warn(ctx, "Recurring Payment Not proceeding")
+	}
+	for i := 0; i < len(usersubscriptions); i++ {
+		currentGraceperiodInterval := time.Since(usersubscriptions[i].NextPaymentExpected).Hours()
+		expectedGracePeriodInterval, err := dto.ParseMixedDuration(usersubscriptions[i].Price.GracePeriod)
+		if err != nil {
+			s.logger.Warn(ctx, "failed to parse grace period")
+			continue
+		}
+		if currentGraceperiodInterval < expectedGracePeriodInterval.Hours() {
+			_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+				ID:     usersubscriptions[i].ID,
+				Status: constant.StatusPassDue,
+			})
+			if err != nil {
+				continue
+			}
+			// TODO: send WebHook notification to merchant
+			continue
+		}
+		if usersubscriptions[i].CancelAtPeriodEnd == constant.StatusBoolYes {
+			_, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+				ID:     usersubscriptions[i].ID,
+				Status: constant.StatusCancelled,
+			})
+			if err != nil {
+				continue
+			}
+			// TODO: send WebHook notification to merchant
+		}
+		userSubscriptionMethod, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
+			dto.GetusersubscriptionMethodsParams{
+				UserSubscriptionID: usersubscriptions[i].ID,
+				Status:             constant.StatusActive,
+			})
+		if err != nil {
+			continue
+		}
+		paymentMethods, err := s.paymentMethodPersistance.GetPaymentMethodByID(
+			ctx, userSubscriptionMethod.PaymentMethodID)
+		if err != nil {
+			continue
+		}
+		product, err := s.productPersistance.GetProductByID(ctx, usersubscriptions[i].Price.ProductID)
+		if err != nil {
+			continue
+		}
+		merchant, err := s.merchantPersistance.GetMerchantByID(ctx, usersubscriptions[i].Customer.MerchantID)
+		if err != nil {
+			continue
+		}
+		// TODO: check if paymentInitiation require is true
+		paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
+			ThirdPartyPaymentID:      usersubscriptions[i].ThirdPartyID,
+			UserSubscriptionMethodID: userSubscriptionMethod.ID,
+			PaymentType:              "recurring",
+			Amount:                   usersubscriptions[i].Price.Amount,
+			CurrencyID:               usersubscriptions[i].Price.CurrencyID,
+			CallBackURL:              merchant.CallbackURL,
+			ReturnURL:                "",
+			BranchID:                 product.BranchID,
+			CustomerID:               usersubscriptions[i].Customer.ID,
+			BillRefNO:                "",
+			SplitBill:                constant.StatusBoolNO,
+			StatusCode:               string(constant.StatusProcessing),
+			Description:              "recurring payment",
+		})
+		if err != nil {
+			continue
+		}
+		mandate, err := s.userSubscriptionPersistance.GetUserMandateBySubscriptionPaymnetMethodID(ctx,
+			userSubscriptionMethod.ID)
+		if err != nil {
+			continue
+		}
+		if paymentMethods.Name == "TELEBIRR" {
+			_, err = s.telebirrPlatform.InitTransDDMRequest(ctx, telebirr.DDMInitTransDDMRequest{
+				ID:         paymentIntent.ID,                  // make this payment intent ID
+				PayerRefNo: mandate.PayerRefID.String(),       // mandate payerRefNumber
+				Amount:     usersubscriptions[i].Price.Amount, // user subscription amount
+				Remark:     usersubscriptions[i].Remark,       // user subscription remark
+			})
+			if err != nil {
+				continue
+			}
+		}
+	}
+}
