@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgtype"
 )
 
 const checkIfProductExist = `-- name: CheckIfProductExist :one
@@ -79,8 +80,43 @@ func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (C
 }
 
 const getProductByID = `-- name: GetProductByID :one
-SELECT "id","name","branch_id","merchant_id","description","status","upgrade_policy","created_at","updated_at"
-from products where "id"=$1 and deleted_at IS NULL
+SELECT
+ p.id,
+ p.name,
+ p.branch_id,
+ p.merchant_id,
+ p.description,
+ p.status,
+ p.upgrade_policy,
+ p.created_at,
+ p.updated_at,
+ json_agg(json_build_object(
+					'id', pr.id, 
+					'name',pr.name,
+					'product_id',pr.product_id,
+					'currency_id',pr.currency_id,
+					'description',pr.description,
+					'amount',pr.amount,
+					'expiration',pr.expiration,
+					'frequency',pr.frequency,
+					'frequency_interval',pr.frequency_interval,
+					'status',pr.status,
+					'recurring_cycle',pr.recurring_cycle,
+					'created_at',pr.created_at,
+					'updated_at',pr.updated_at,
+					'currency',json_build_object(
+						'id', cu.id, 
+						'name', cu.name, 
+						'code', cu.code, 
+						'status', cu.status, 
+						'created_at',cu.created_at,
+						'updated_at',cu.updated_at)	
+					)) AS prices
+from products p
+LEFT JOIN prices pr on p.id=pr.product_id 
+LEFT JOIN currencies cu on pr.currency_id=cu.id 
+where p.id =$1 and p.deleted_at IS NULL
+GROUP BY p.id
 `
 
 type GetProductByIDRow struct {
@@ -93,6 +129,7 @@ type GetProductByIDRow struct {
 	UpgradePolicy UpgradePolicy
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
+	Prices        pgtype.JSON
 }
 
 func (q *Queries) GetProductByID(ctx context.Context, id uuid.UUID) (GetProductByIDRow, error) {
@@ -108,6 +145,7 @@ func (q *Queries) GetProductByID(ctx context.Context, id uuid.UUID) (GetProductB
 		&i.UpgradePolicy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Prices,
 	)
 	return i, err
 }
