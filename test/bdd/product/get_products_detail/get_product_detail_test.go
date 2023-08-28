@@ -116,7 +116,7 @@ func (s *getProductDetailTest) theUserSendsGetProductDetailRequest(product strin
 			s.productID = v.ID.String()
 		}
 	}
-	s.apiTest.URL = "/v2/products/" + s.productID
+	s.apiTest.URL = "/v2/system/products/" + s.productID
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SendRequest()
 	return nil
