@@ -9,6 +9,8 @@ import (
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"time"
 
+	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/promise.git"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
@@ -468,15 +470,37 @@ func (s *userSubscription) TelebirrDDMRecurring(ctx context.Context) {
 			continue
 		}
 		if paymentMethods.Name == "TELEBIRR" {
-			_, err = s.telebirrPlatform.InitTransDDMRequest(ctx, telebirr.DDMInitTransDDMRequest{
-				ID:         paymentIntent.ID,                  // make this payment intent ID
-				PayerRefNo: mandate.PayerRefID.String(),       // mandate payerRefNumber
-				Amount:     usersubscriptions[i].Price.Amount, // user subscription amount
-				Remark:     usersubscriptions[i].Remark,       // user subscription remark
-			})
-			if err != nil {
-				continue
-			}
+			promise.ExecuteRoutine(ctx, promise.Routine{
+				Name: paymentIntent.ID.String(),
+				Operation: func(ctx context.Context, log logit.Logger) {
+					_, err = s.telebirrPlatform.InitTransDDMRequest(ctx, telebirr.DDMInitTransDDMRequest{
+						ID:         paymentIntent.ID,                  // make this payment intent ID
+						PayerRefNo: mandate.PayerRefID.String(),       // mandate payerRefNumber
+						Amount:     usersubscriptions[i].Price.Amount, // user subscription amount
+						Remark:     usersubscriptions[i].Remark,       // user subscription remark
+					})
+					if err != nil {
+						_, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+							ID:         paymentIntent.ID,
+							StatusCode: string(constant.StatusFailed),
+						})
+						if err != nil {
+							log.Error(ctx, "unsuccessful update of payment intent")
+						}
+						log.Error(ctx, "unsuccessful sending inittransaction to telebirr")
+					}
+				},
+				OnCancelled: func(ctx context.Context, log logit.Logger) {
+					_, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+						ID:         paymentIntent.ID,
+						StatusCode: string(constant.StatusFailed),
+					})
+					if err != nil {
+						log.Error(ctx, "unsuccessful update of payment intent")
+					}
+				},
+			}, s.logger)
+
 		}
 	}
 }
