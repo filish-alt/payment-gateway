@@ -11,6 +11,7 @@ SELECT
     pr.frequency_interval,
     pr.status,
     pr.recurring_cycle,
+    pr.grace_period::string,
     pr.created_at,
     pr.updated_at,
     json_build_object(
@@ -79,6 +80,7 @@ INSERT INTO prices (
     expiration,
     frequency,
     recurring_cycle,
+    grace_period,
     frequency_interval
-    )  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) 
-RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency,status,recurring_cycle,created_at;
+    )  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) 
+RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency,status,recurring_cycle,grace_period::string,created_at;

@@ -43,6 +43,7 @@ SELECT
   prices.recurring_cycle AS price_recurring_cycle,
   prices.product_id AS price_product_id,
   prices.description AS price_description,
+  prices.grace_period::string As price_grace_period,
   prices.created_at AS price_created_at,
   prices.updated_at AS price_updated_at
 FROM
@@ -96,6 +97,7 @@ type CreateUserSubscriptionRow struct {
 	PriceRecurringCycle      sql.NullInt64
 	PriceProductID           uuid.UUID
 	PriceDescription         sql.NullString
+	PriceGracePeriod         string
 	PriceCreatedAt           time.Time
 	PriceUpdatedAt           time.Time
 }
@@ -142,6 +144,7 @@ func (q *Queries) CreateUserSubscription(ctx context.Context, arg CreateUserSubs
 		&i.PriceRecurringCycle,
 		&i.PriceProductID,
 		&i.PriceDescription,
+		&i.PriceGracePeriod,
 		&i.PriceCreatedAt,
 		&i.PriceUpdatedAt,
 	)
@@ -168,6 +171,7 @@ pr.frequency AS price_frequency,
 pr.recurring_cycle AS price_recurring_cycle,
 pr.product_id AS price_product_id,
 pr.description AS price_description,
+pr.grace_period::string As price_grace_period,
 pr.created_at AS price_created_at,
 pr.updated_at AS price_updated_at
 from user_subscriptions us
@@ -215,6 +219,7 @@ type GetUserSubscriptionByIDRow struct {
 	PriceRecurringCycle      sql.NullInt64
 	PriceProductID           uuid.UUID
 	PriceDescription         sql.NullString
+	PriceGracePeriod         string
 	PriceCreatedAt           time.Time
 	PriceUpdatedAt           time.Time
 }
@@ -261,6 +266,7 @@ func (q *Queries) GetUserSubscriptionByID(ctx context.Context, id uuid.UUID) (Ge
 		&i.PriceRecurringCycle,
 		&i.PriceProductID,
 		&i.PriceDescription,
+		&i.PriceGracePeriod,
 		&i.PriceCreatedAt,
 		&i.PriceUpdatedAt,
 	)
@@ -305,6 +311,7 @@ SELECT
     pr.frequency AS price_frequency,
     pr.recurring_cycle AS price_recurring_cycle,
     pr.product_id AS price_product_id,
+    pr.grace_period::string As price_grace_period,
     pr.description AS price_description,
     pr.created_at AS price_created_at,
     pr.updated_at AS price_updated_at
@@ -355,6 +362,7 @@ type GetUserSubscriptionsByMethodIDRow struct {
 	PriceFrequency           Frequency
 	PriceRecurringCycle      sql.NullInt64
 	PriceProductID           uuid.UUID
+	PriceGracePeriod         string
 	PriceDescription         sql.NullString
 	PriceCreatedAt           time.Time
 	PriceUpdatedAt           time.Time
@@ -400,6 +408,7 @@ func (q *Queries) GetUserSubscriptionsByMethodID(ctx context.Context, id uuid.UU
 		&i.PriceFrequency,
 		&i.PriceRecurringCycle,
 		&i.PriceProductID,
+		&i.PriceGracePeriod,
 		&i.PriceDescription,
 		&i.PriceCreatedAt,
 		&i.PriceUpdatedAt,

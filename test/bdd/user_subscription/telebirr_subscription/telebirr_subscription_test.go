@@ -205,6 +205,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		t.price[i].CurrencyID = t.currency.ID
 		t.price[i].ProductID = t.product.ID
 		t.price[i].ID = uuid.New()
+		t.price[i].GracePeriod = "1 day 2 hour"
 
 		err = t.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "prices",
@@ -219,6 +220,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 				"expiration":      t.price[i].Expiration,
 				"frequency":       t.price[i].Frequency,
 				"recurring_cycle": t.price[i].RecurringCycle,
+				"grace_period":    t.price[i].GracePeriod,
 			},
 		})
 		if err != nil {

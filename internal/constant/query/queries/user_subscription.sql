@@ -27,6 +27,7 @@ SELECT
   prices.recurring_cycle AS price_recurring_cycle,
   prices.product_id AS price_product_id,
   prices.description AS price_description,
+  prices.grace_period::string As price_grace_period,
   prices.created_at AS price_created_at,
   prices.updated_at AS price_updated_at
 FROM
@@ -88,6 +89,7 @@ pr.frequency AS price_frequency,
 pr.recurring_cycle AS price_recurring_cycle,
 pr.product_id AS price_product_id,
 pr.description AS price_description,
+pr.grace_period::string As price_grace_period,
 pr.created_at AS price_created_at,
 pr.updated_at AS price_updated_at
 from user_subscriptions us
@@ -133,6 +135,7 @@ SELECT
     pr.frequency AS price_frequency,
     pr.recurring_cycle AS price_recurring_cycle,
     pr.product_id AS price_product_id,
+    pr.grace_period::string As price_grace_period,
     pr.description AS price_description,
     pr.created_at AS price_created_at,
     pr.updated_at AS price_updated_at

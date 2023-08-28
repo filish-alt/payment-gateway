@@ -474,6 +474,7 @@ type Price struct {
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
 	DeletedAt         sql.NullTime
+	GracePeriod       string
 }
 
 type Product struct {

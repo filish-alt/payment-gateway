@@ -198,6 +198,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		s.price[i].CurrencyID = s.currency.ID
 		s.price[i].ProductID = s.product.ID
 		s.price[i].ID = uuid.New()
+		s.price[i].GracePeriod = "1 day 2 hour"
 
 		err = s.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "prices",
@@ -212,6 +213,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 				"expiration":      s.price[i].Expiration,
 				"frequency":       s.price[i].Frequency,
 				"recurring_cycle": s.price[i].RecurringCycle,
+				"grace_period":    s.price[i].GracePeriod,
 			},
 		})
 		if err != nil {

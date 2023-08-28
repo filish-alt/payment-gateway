@@ -102,6 +102,7 @@ func (p *pricePersistance) GetPriceByID(ctx context.Context,
 		Frequency:         constant.Frequency(price.Frequency),
 		FrequencyInterval: price.FrequencyInterval.Int64,
 		RecurringCycle:    price.RecurringCycle.Int64,
+		GracePeriod:       price.PrGracePeriod,
 		CreatedAt:         price.CreatedAt,
 		UpdatedAt:         price.UpdatedAt,
 		Branch:            branch,
@@ -123,6 +124,7 @@ func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
 		Expiration:     sql.TimeOrNull(&req.Expiration),
 		Frequency:      db.Frequency(req.Frequency),
 		RecurringCycle: sql.Int64OrNull(req.RecurringCycle),
+		GracePeriod:    req.GracePeriod,
 	})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
@@ -141,6 +143,7 @@ func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
 		Expiration:     price.Expiration,
 		Status:         constant.Status(price.Status),
 		RecurringCycle: price.RecurringCycle,
+		GracePeriod:    price.GracePeriod,
 		CreatedAt:      price.CreatedAt,
 	}, nil
 }

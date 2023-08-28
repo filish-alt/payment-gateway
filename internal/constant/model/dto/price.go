@@ -28,6 +28,7 @@ type Price struct {
 	Frequency         constant.Frequency `json:"frequency,omitempty"`
 	RecurringCycle    int64              `json:"recurring_cycle,omitempty"`
 	FrequencyInterval int64              `json:"frequency_interval,omitempty"`
+	GracePeriod       string             `json:"grace_period"`
 	CreatedAt         time.Time          `json:"created_at,omitempty"`
 	UpdatedAt         time.Time          `json:"updated_at,omitempty"`
 }
@@ -54,6 +55,20 @@ func ValidateDecimalMin(minValue decimal.Decimal) validation.RuleFunc {
 		return nil
 	}
 }
+func ValidateIntervaltime(timeval interface{}) error {
+	time, ok := timeval.(string)
+	if !ok {
+		return fmt.Errorf("value must be an int64 type: %T", timeval)
+	}
+	duration, err := parseMixedDuration(time)
+	if err != nil {
+		return validation.NewError("400", "invalid input time Interval")
+	}
+	if duration < 1 {
+		return validation.NewError("400", "value must be greater than or equal to 1 hour")
+	}
+	return nil
+}
 
 type CreatePriceConfigParams struct {
 	Name              string             `json:"name,omitempty"`
@@ -65,6 +80,7 @@ type CreatePriceConfigParams struct {
 	Frequency         constant.Frequency `json:"frequency,omitempty"`
 	FrequencyInterval int64              `json:"frequency_interval,omitempty"`
 	RecurringCycle    int64              `json:"recurring_cycle,omitempty"`
+	GracePeriod       string             `json:"grace_period"`
 }
 type PriceConfig struct {
 	ID                uuid.UUID           `json:"id,omitempty"`
@@ -77,6 +93,7 @@ type PriceConfig struct {
 	Frequency         constant.Frequency  `json:"frequency,omitempty"`
 	Status            constant.Status     `json:"status,omitempty"`
 	RecurringCycle    sql.NullInt64       `json:"recurring_cycle,omitempty"`
+	GracePeriod       string              `json:"grace_period"`
 	FrequencyInterval int64               `json:"frequency_interval,omitempty"`
 	CreatedAt         time.Time           `json:"created_at,omitempty"`
 }
@@ -98,5 +115,7 @@ func (c CreatePriceConfigParams) Validate() error {
 		validation.Field(&c.Name, validation.Required.Error("Name is required")),
 		validation.Field(&c.Expiration, validation.Required.Error("Expiration time is required"),
 			validation.By(ValidateAfterCurrentTime)),
+		validation.Field(&c.GracePeriod, validation.Required.Error("grace-period is required"),
+			validation.By(ValidateIntervaltime)),
 	)
 }

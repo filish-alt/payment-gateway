@@ -25,9 +25,10 @@ INSERT INTO prices (
     expiration,
     frequency,
     recurring_cycle,
+    grace_period,
     frequency_interval
-    )  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) 
-RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency,status,recurring_cycle,created_at
+    )  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) 
+RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency,status,recurring_cycle,grace_period::string,created_at
 `
 
 type CreatePriceConfigParams struct {
@@ -39,6 +40,7 @@ type CreatePriceConfigParams struct {
 	Expiration        sql.NullTime
 	Frequency         Frequency
 	RecurringCycle    sql.NullInt64
+	GracePeriod       string
 	FrequencyInterval sql.NullInt64
 }
 
@@ -53,6 +55,7 @@ type CreatePriceConfigRow struct {
 	Frequency      Frequency
 	Status         Status
 	RecurringCycle sql.NullInt64
+	GracePeriod    string
 	CreatedAt      time.Time
 }
 
@@ -66,6 +69,7 @@ func (q *Queries) CreatePriceConfig(ctx context.Context, arg CreatePriceConfigPa
 		arg.Expiration,
 		arg.Frequency,
 		arg.RecurringCycle,
+		arg.GracePeriod,
 		arg.FrequencyInterval,
 	)
 	var i CreatePriceConfigRow
@@ -80,6 +84,7 @@ func (q *Queries) CreatePriceConfig(ctx context.Context, arg CreatePriceConfigPa
 		&i.Frequency,
 		&i.Status,
 		&i.RecurringCycle,
+		&i.GracePeriod,
 		&i.CreatedAt,
 	)
 	return i, err
@@ -98,6 +103,7 @@ SELECT
     pr.frequency_interval,
     pr.status,
     pr.recurring_cycle,
+    pr.grace_period::string,
     pr.created_at,
     pr.updated_at,
     json_build_object(
@@ -169,6 +175,7 @@ type GetPriceByIDRow struct {
 	FrequencyInterval sql.NullInt64
 	Status            Status
 	RecurringCycle    sql.NullInt64
+	PrGracePeriod     string
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
 	Product           pgtype.JSON
@@ -192,6 +199,7 @@ func (q *Queries) GetPriceByID(ctx context.Context, id uuid.UUID) (GetPriceByIDR
 		&i.FrequencyInterval,
 		&i.Status,
 		&i.RecurringCycle,
+		&i.PrGracePeriod,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Product,
