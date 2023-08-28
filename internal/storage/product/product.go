@@ -115,6 +115,7 @@ func (p *product) GetAllProducts(ctx context.Context,
 	products, metadata, err := p.db.GetAllProducts(ctx, param)
 
 	if err != nil {
+		err := errors.ErrUnableToGet.Wrap(err, "unable to get products")
 		p.log.Error(ctx, "unable to get products", zap.Error(err))
 		return nil, nil, err
 	}
