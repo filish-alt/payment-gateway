@@ -1,16 +1,15 @@
-package dto
+package telebirr
 
 import (
 	"encoding/xml"
 	"fmt"
+	"paymentgateway/internal/constant"
 	"strconv"
 	"time"
 
-	"paymentgateway/internal/constant"
-
 	validation "github.com/go-ozzo/ozzo-validation"
 	"github.com/go-ozzo/ozzo-validation/is"
-	"github.com/gofrs/uuid"
+	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 )
 
@@ -19,7 +18,7 @@ import (
 config models for telebirr Subscription Management
 *************************************************
 */
-type TelebirrConfig struct {
+type TLConfig struct {
 	Caller      Caller      `json:"caller"`
 	SPInitiator SPInitiator `json:"sp_initiator"`
 	OpInitiator OpInitiator `json:"op_initiator"`
@@ -28,7 +27,7 @@ type TelebirrConfig struct {
 }
 
 // Telebirr Config Validator
-func ValidateTelebirrConfig(config TelebirrConfig) error {
+func ValidateTelebirrConfig(config TLConfig) error {
 	// Validate each field in the nested structs
 	errCaller := validation.ValidateStruct(&config.Caller,
 		validation.Field(&config.Caller.CallerType, validation.Required.Error("Caller type is required")),
@@ -52,6 +51,7 @@ func ValidateTelebirrConfig(config TelebirrConfig) error {
 	)
 
 	errPayee := validation.ValidateStruct(&config.Payee,
+		validation.Field(&config.Payee.PayeeName, validation.Required.Error("payee-name is required")),
 		validation.Field(&config.Payee.IdentifierType, validation.Required.Error("payee is required")),
 		validation.Field(&config.Payee.IdentifierValue, validation.Required.Error("payee value is required")),
 	)
@@ -94,6 +94,7 @@ type OpInitiator struct {
 	ShortCode         string `mapstructure:"short_code"`
 }
 type Payee struct {
+	PayeeName       string `json:"payee_name"`
 	IdentifierType  int    `mapstructure:"identifier_type"`
 	IdentifierValue string `mapstructure:"identifier_value"`
 }
@@ -184,7 +185,7 @@ type CreateDDMRequest struct {
 	ExpiredDate          string `json:"expired_date"`
 }
 
-func (c *CreateDDMRequest) Validate() error {
+func (c CreateDDMRequest) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.ID, validation.Required, is.UUID.Error("ID Must be type of a valid UUID")),
 		validation.Field(&c.TimeStamp, validation.Required.Error("TimeStamp must be a valid")),
@@ -195,7 +196,7 @@ func (c *CreateDDMRequest) Validate() error {
 		validation.Field(&c.ExpiredDate, validation.Required.Error("expired date is required")),
 	)
 }
-func (c *CreateDDMRequest) String(t TelebirrConfig) string {
+func (c *CreateDDMRequest) String(t TLConfig) string {
 	var ddmInfo string
 	caller := t.Caller
 	spInitiator := t.SPInitiator
@@ -247,7 +248,7 @@ type CreateDDM struct {
 
 type CreateDDMResponse struct {
 	Text   string             `xml:",chardata"`
-	Api    string             `xml:"api,attr"` //nolint:revive
+	Api    string             `xml:"api,attr"` //nolint:all
 	Res    string             `xml:"res,attr"`
 	Header *DDMResponseHeader `xml:"Header"`
 	Body   *DDMResponseBody   `xml:"Body"`
@@ -255,7 +256,7 @@ type CreateDDMResponse struct {
 
 type CreateDDMResult struct {
 	Text   string               `xml:",chardata"`
-	Api    string               `xml:"api,attr"` //nolint:revive
+	Api    string               `xml:"api,attr"` //nolint:all
 	Res    string               `xml:"res,attr"`
 	Header *DDMResponseHeader   `xml:"Header"`
 	Body   *CreateDDMResultBody `xml:"Body"`
@@ -342,14 +343,14 @@ type DDMInitTransDDMRequest struct {
 	Remark     string          `json:"remark"`
 }
 
-func (c *DDMInitTransDDMRequest) Validate() error {
+func (c DDMInitTransDDMRequest) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.ID, validation.Required, is.UUID.Error("ID Must be type of a valid UUID")),
 		validation.Field(&c.PayerRefNo, validation.Required),
 		validation.Field(&c.Amount, validation.Required),
 	)
 }
-func (c *DDMInitTransDDMRequest) String(t TelebirrConfig) string {
+func (c *DDMInitTransDDMRequest) String(t TLConfig) string {
 
 	caller := t.Caller
 	opInitiator := t.OpInitiator
@@ -473,14 +474,14 @@ type CancelDDMRequest struct {
 	MandateID     string    `json:"mandate_id"`
 }
 
-func (c *CancelDDMRequest) Validate() error {
+func (c CancelDDMRequest) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.ID, validation.Required, is.UUID.Error("ID Must be type of a valid UUID")),
 		validation.Field(&c.ReceiverParty, validation.Required.Error("ReceiverParty must be")),
 		validation.Field(&c.MandateID, validation.Required.Error("MandateID must be")),
 	)
 }
-func (c *CancelDDMRequest) String(t TelebirrConfig) string {
+func (c *CancelDDMRequest) String(t TLConfig) string {
 	caller := t.Caller
 	spInitiator := t.SPInitiator
 	resultURL := fmt.Sprintf(t.DDMUrl.DDMHost+t.DDMUrl.CancelResultURL, c.ID.String())
@@ -587,13 +588,13 @@ type QueryDDMRequest struct {
 	ReceiverParty string    `json:"receiver_party"`
 }
 
-func (c *QueryDDMRequest) Validate() error {
+func (c QueryDDMRequest) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.ID, validation.Required, is.UUID.Error("ID Must be type of a valid UUID")),
 		validation.Field(&c.ReceiverParty, validation.Required.Error("Receiver Party must be")),
 	)
 }
-func (c *QueryDDMRequest) String(t TelebirrConfig) string {
+func (c *QueryDDMRequest) String(t TLConfig) string {
 
 	caller := t.Caller
 	opInitiator := t.OpInitiator
@@ -662,7 +663,6 @@ type DDMDirectDebitMandates struct {
 	PayerName              string              `xml:"PayerName"`
 	DirectDebitMandateInfo *DirectDebitMandate `xml:"DirectDebitMandateInfo"`
 }
-
 type DirectDebitMandate struct {
 	Text                 string `xml:",chardata"`
 	PayerReferenceNumber string `xml:"PayerReferenceNumber"`
@@ -676,3 +676,17 @@ type DirectDebitMandate struct {
 	MandateID            string `xml:"MandateID"`
 	ExpiryDate           string `xml:"ExpiryDate"`
 }
+
+/*
+*************************************************
+Telebirr CallBack Response
+*************************************************
+*/
+//nolint: all
+var DDMCallbackResponse = `
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:api="http://cps.huawei.com/cpsinterface/api_resultmgr">
+    <soapenv:Body>
+        <api:Response>0</api:Response>
+    </soapenv:Body>
+</soapenv:Envelope>
+`

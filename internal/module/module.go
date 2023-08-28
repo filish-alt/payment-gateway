@@ -4,7 +4,10 @@ import (
 	"context"
 
 	"paymentgateway/internal/constant/model/dto"
+	zemenbankDto "paymentgateway/internal/constant/model/dto/BankIntegration/zemen_bank"
+
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/model/response"
 
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
@@ -13,10 +16,20 @@ import (
 type UserSubscription interface {
 	CreateUserSubscription(ctx context.Context,
 		param dto.CreateUserSubscription) (*dto.UserSubscription, error)
-	ConfirmCallBack(ctx context.Context) (*enatbank.EBSubscriptionConfirmationForSystem, error)
+	ConfirmCallBack(ctx context.Context,
+		param enatbank.SubscriptionConfirmationResponse) (*enatbank.EBSubscriptionConfirmationForSystem, error)
 
 	CheckoutSubscription(ctx context.Context,
 		id string, param dto.CheckoutSubscription) (interface{}, error)
+	GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscription, error)
+	ConfirmCreateDDMCallback(ctx context.Context, cDDM telebirr.CreateDDMResult) error
+	ConfirmInitTransDDMCallback(ctx context.Context, res *telebirr.InitTransactionResult) error
+	CancelUserSubscriptionByThirdPartyID(ctx context.Context, req dto.GetUserSubscriptionsByID, id string) (
+		interface{}, error)
+	ConfirmCancelDDMCallback(ctx context.Context, req telebirr.DDMCancelResult) (interface{}, error)
+	ConfirmQueryDDMCallBack(ctx context.Context, req telebirr.DDMQueryResult) error
+	// CancelTelebirrDDM(ctx context.Context, userSubDetail dto.UserSubscriptionDetail) (interface{}, error)
+	// CancelEnatBank(ctx context.Context, userSubDetail dto.UserSubscriptionDetail) (interface{}, error)
 }
 
 type MPesa interface {
@@ -36,4 +49,14 @@ type PriceConfig interface {
 type Merchant interface {
 	CreateMerchant(ctx context.Context,
 		param dto.Merchant) (*dto.Merchant, error)
+}
+
+type PaymentMethod interface {
+	GetAllPaymentMethods(ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.PaymentMethod, *response.MetaData, error)
+}
+
+type ZemenBank interface {
+	Query(ctx context.Context, id string) (*zemenbankDto.Payment, error)
+	Confirm(ctx context.Context, id string, param zemenbankDto.PaymentConfirmation) (*zemenbankDto.Payment, error)
 }

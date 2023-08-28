@@ -32,7 +32,6 @@ func InitRoute(grp *gin.RouterGroup,
 			Domain: []state.Domain{
 				authDomains.Merchant,
 				authDomains.System,
-				authDomains.User,
 			},
 			Middlewares: []gin.HandlerFunc{},
 		},

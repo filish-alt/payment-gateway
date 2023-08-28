@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
@@ -64,16 +65,6 @@ func (p *pricePersistance) GetPriceByID(ctx context.Context,
 		return nil, err
 	}
 
-	//bind product data to dto
-	branch := dto.Branch{}
-	err = json.Unmarshal(price.Branch.Bytes, &branch)
-	if err != nil {
-		err = errors.ErrUnableToCreate.Wrap(err, "unable to bind branch json to branch dto")
-		p.logger.Error(ctx,
-			"unable to bind branch json to branch dto", zap.Error(err))
-		return nil, err
-	}
-
 	currency := dto.Currency{}
 	err = json.Unmarshal(price.Currency.Bytes, &currency)
 	if err != nil {
@@ -83,31 +74,21 @@ func (p *pricePersistance) GetPriceByID(ctx context.Context,
 		return nil, err
 	}
 
-	merchant := dto.Merchant{}
-	err = json.Unmarshal(price.Merchant.Bytes, &merchant)
-	if err != nil {
-		err = errors.ErrUnableToCreate.Wrap(err, "unable to bind merchant json to merchant dto")
-		p.logger.Error(ctx,
-			"unable to bind merchant json to merchant dto", zap.Error(err))
-		return nil, err
-	}
 	return &dto.Price{
-		ID:                price.ID,
-		Name:              price.Name,
-		ProductID:         price.ProductID,
-		Description:       price.Description.String,
-		Amount:            price.Amount.Decimal,
-		Expiration:        price.Expiration.Time,
-		Status:            dto.Status(price.Status),
-		Frequency:         dto.Frequency(price.Frequency),
-		FrequencyInterval: price.FrequencyInterval.Int64,
-		RecurringCycle:    price.RecurringCycle.Int64,
-		CreatedAt:         price.CreatedAt,
-		UpdatedAt:         price.UpdatedAt,
-		Branch:            branch,
-		Product:           product,
-		Currency:          currency,
-		Merchant:          merchant,
+		ID:                     price.ID,
+		Name:                   price.Name,
+		ProductID:              price.ProductID,
+		Description:            price.Description.String,
+		Amount:                 price.Amount.Decimal,
+		Expiration:             price.Expiration.Time,
+		Status:                 constant.Status(price.Status),
+		Frequency:              constant.Frequency(price.Frequency),
+		FrequencyInterval:      price.FrequencyInterval.Int64,
+		RecurringCycle:         price.RecurringCycle.Int64,
+		ImmediateCancelRequire: constant.StatusBool(price.ImmediateCancellRequire),
+		CreatedAt:              price.CreatedAt,
+		Product:                &product,
+		Currency:               &currency,
 	}, nil
 
 }
@@ -115,14 +96,15 @@ func (p *pricePersistance) GetPriceByID(ctx context.Context,
 func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
 	req dto.CreatePriceConfigParams) (*dto.PriceConfig, error) {
 	price, err := p.persistenceQueries.Queries.CreatePriceConfig(ctx, db.CreatePriceConfigParams{
-		Name:           req.Name,
-		ProductID:      req.ProductID,
-		CurrencyID:     req.CurrencyID,
-		Description:    sql.StringOrNull(req.Description),
-		Amount:         sql.DecimalOrNull(req.Amount),
-		Expiration:     sql.TimeOrNull(&req.Expiration),
-		Frequency:      db.Frequency(req.Frequency),
-		RecurringCycle: sql.Int64OrNull(req.RecurringCycle),
+		Name:                    req.Name,
+		ProductID:               req.ProductID,
+		CurrencyID:              req.CurrencyID,
+		Description:             sql.StringOrNull(req.Description),
+		Amount:                  sql.DecimalOrNull(req.Amount),
+		Expiration:              sql.TimeOrNull(&req.Expiration),
+		Frequency:               db.Frequency(req.Frequency),
+		RecurringCycle:          sql.Int64OrNull(req.RecurringCycle),
+		ImmediateCancellRequire: db.StatusBool(req.ImmediateCancelRequire),
 	})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
@@ -131,16 +113,17 @@ func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
 		return nil, err
 	}
 	return &dto.PriceConfig{
-		ID:             price.ID,
-		Name:           price.Name,
-		ProductID:      price.ProductID,
-		CurrencyID:     price.CurrencyID,
-		Description:    price.Description,
-		Amount:         price.Amount,
-		Frequency:      dto.Frequency(price.Frequency),
-		Expiration:     price.Expiration,
-		Status:         dto.Status(price.Status),
-		RecurringCycle: price.RecurringCycle,
-		CreatedAt:      price.CreatedAt,
+		ID:                     price.ID,
+		Name:                   price.Name,
+		ProductID:              price.ProductID,
+		CurrencyID:             price.CurrencyID,
+		Description:            price.Description,
+		Amount:                 price.Amount,
+		Frequency:              constant.Frequency(price.Frequency),
+		Expiration:             price.Expiration,
+		Status:                 constant.Status(price.Status),
+		RecurringCycle:         price.RecurringCycle,
+		ImmediateCancelRequire: constant.StatusBool(price.ImmediateCancellRequire),
+		CreatedAt:              price.CreatedAt,
 	}, nil
 }

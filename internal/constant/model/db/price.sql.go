@@ -25,35 +25,38 @@ INSERT INTO prices (
     expiration,
     frequency,
     recurring_cycle,
+    immediate_cancell_require,
     frequency_interval
-    )  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) 
-RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency,status,recurring_cycle,created_at
+    )  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) 
+RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency,status,recurring_cycle,immediate_cancell_require,created_at
 `
 
 type CreatePriceConfigParams struct {
-	Name              string
-	ProductID         uuid.UUID
-	CurrencyID        uuid.UUID
-	Description       sql.NullString
-	Amount            decimal.NullDecimal
-	Expiration        sql.NullTime
-	Frequency         Frequency
-	RecurringCycle    sql.NullInt64
-	FrequencyInterval sql.NullInt64
+	Name                    string
+	ProductID               uuid.UUID
+	CurrencyID              uuid.UUID
+	Description             sql.NullString
+	Amount                  decimal.NullDecimal
+	Expiration              sql.NullTime
+	Frequency               Frequency
+	RecurringCycle          sql.NullInt64
+	ImmediateCancellRequire StatusBool
+	FrequencyInterval       sql.NullInt64
 }
 
 type CreatePriceConfigRow struct {
-	ID             uuid.UUID
-	Name           string
-	ProductID      uuid.UUID
-	CurrencyID     uuid.UUID
-	Description    sql.NullString
-	Amount         decimal.NullDecimal
-	Expiration     sql.NullTime
-	Frequency      Frequency
-	Status         Status
-	RecurringCycle sql.NullInt64
-	CreatedAt      time.Time
+	ID                      uuid.UUID
+	Name                    string
+	ProductID               uuid.UUID
+	CurrencyID              uuid.UUID
+	Description             sql.NullString
+	Amount                  decimal.NullDecimal
+	Expiration              sql.NullTime
+	Frequency               Frequency
+	Status                  Status
+	RecurringCycle          sql.NullInt64
+	ImmediateCancellRequire StatusBool
+	CreatedAt               time.Time
 }
 
 func (q *Queries) CreatePriceConfig(ctx context.Context, arg CreatePriceConfigParams) (CreatePriceConfigRow, error) {
@@ -66,6 +69,7 @@ func (q *Queries) CreatePriceConfig(ctx context.Context, arg CreatePriceConfigPa
 		arg.Expiration,
 		arg.Frequency,
 		arg.RecurringCycle,
+		arg.ImmediateCancellRequire,
 		arg.FrequencyInterval,
 	)
 	var i CreatePriceConfigRow
@@ -80,6 +84,7 @@ func (q *Queries) CreatePriceConfig(ctx context.Context, arg CreatePriceConfigPa
 		&i.Frequency,
 		&i.Status,
 		&i.RecurringCycle,
+		&i.ImmediateCancellRequire,
 		&i.CreatedAt,
 	)
 	return i, err
@@ -98,8 +103,8 @@ SELECT
     pr.frequency_interval,
     pr.status,
     pr.recurring_cycle,
+    pr.immediate_cancell_require,
     pr.created_at,
-    pr.updated_at,
     json_build_object(
          'id', p.id,
         'name', p.name,
@@ -111,69 +116,34 @@ SELECT
         'created_at', p.created_at
     ) AS product,
      json_build_object(
-       'id', b.id,
-       'merchant_id', b.merchant_id,
-        'name', b.name,
-        'phone',b.phone,
-        'address',b.address,
-        'status',b.status,
-        'email',b.email,
-        'website',b.website,
-        'is_default',b.is_default,
-        'create_at',b.created_at
-    ) AS branch,
-     json_build_object(
        'id', c.id,
        'name', c.name,
        'code', c.code,
-       'create_at',c.created_at
-    ) AS currency,
-     json_build_object(
-       'id', m.id,
-       'name', m.name,
-       'email', m.email,
-       'address', m.address,
-       'merchant_name', m.merchant_name,
-       'phone_number',m.phone_number,
-       'license_document',m.license_document,
-       'license_number',m.license_number,
-       'tin_number',m.tin_number,
-       'secret',m.secret,
-       'logo',m.logo,
-       'recurring',m.recurring,
-       'detail',m.detail,
-       'return_url',m.return_url,
-       'callback_url',m.callback_url,
-       'status',m.status,
-       'created_at',m.created_at,
-       'updated_at',m.updated_at
-    ) AS merchant
+       'created_at',c.created_at,
+       'status',c.status
+    ) AS currency
 FROM prices pr
 JOIN products p ON pr.product_id = p.id
-JOIN branches b ON p.branch_id = b.id
 JOIN currencies c ON pr.currency_id = c.id
-JOIN merchants m ON (p.merchant_id IS NOT NULL AND p.merchant_id = m.id) OR (b.merchant_id IS NOT NULL AND b.merchant_id = m.id)
 WHERE pr.id = $1 and pr.deleted_at is null
 `
 
 type GetPriceByIDRow struct {
-	ID                uuid.UUID
-	Name              string
-	ProductID         uuid.UUID
-	CurrencyID        uuid.UUID
-	Description       sql.NullString
-	Amount            decimal.NullDecimal
-	Expiration        sql.NullTime
-	Frequency         Frequency
-	FrequencyInterval sql.NullInt64
-	Status            Status
-	RecurringCycle    sql.NullInt64
-	CreatedAt         time.Time
-	UpdatedAt         time.Time
-	Product           pgtype.JSON
-	Branch            pgtype.JSON
-	Currency          pgtype.JSON
-	Merchant          pgtype.JSON
+	ID                      uuid.UUID
+	Name                    string
+	ProductID               uuid.UUID
+	CurrencyID              uuid.UUID
+	Description             sql.NullString
+	Amount                  decimal.NullDecimal
+	Expiration              sql.NullTime
+	Frequency               Frequency
+	FrequencyInterval       sql.NullInt64
+	Status                  Status
+	RecurringCycle          sql.NullInt64
+	ImmediateCancellRequire StatusBool
+	CreatedAt               time.Time
+	Product                 pgtype.JSON
+	Currency                pgtype.JSON
 }
 
 func (q *Queries) GetPriceByID(ctx context.Context, id uuid.UUID) (GetPriceByIDRow, error) {
@@ -191,12 +161,10 @@ func (q *Queries) GetPriceByID(ctx context.Context, id uuid.UUID) (GetPriceByIDR
 		&i.FrequencyInterval,
 		&i.Status,
 		&i.RecurringCycle,
+		&i.ImmediateCancellRequire,
 		&i.CreatedAt,
-		&i.UpdatedAt,
 		&i.Product,
-		&i.Branch,
 		&i.Currency,
-		&i.Merchant,
 	)
 	return i, err
 }

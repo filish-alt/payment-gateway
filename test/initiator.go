@@ -163,7 +163,7 @@ func Initiate(path string) (Instance, func() error) {
 
 	//Initiate Module
 	log.Info(context.Background(), "initializing module")
-	module := domain.InitModule(persistence, log, platform)
+	module := domain.InitModule(persistence, log, platform, state)
 	log.Info(context.Background(), "module initialized")
 
 	log.Info(context.Background(), "initializing handler")
@@ -180,7 +180,7 @@ func Initiate(path string) (Instance, func() error) {
 
 	log.Info(context.Background(), "initializing router")
 	v2 := server.Group("/v2")
-	domain.InitRouter(v2, handler, log, state.AuthDomains)
+	domain.InitRouter(v2, handler, persistence, log, state.AuthDomains)
 	log.Info(context.Background(), "router initialized")
 
 	return Instance{
