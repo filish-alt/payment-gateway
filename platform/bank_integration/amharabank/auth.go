@@ -23,7 +23,7 @@ func (a *amharaBank) Authenticate(ctx context.Context) error {
 
 	url := a.config.BaseURL + a.config.AuthenticatePath
 
-	if err := a.httpClient.DoRequest(
+	_, err := a.httpClient.DoRequest(
 		ctx, http.MethodPost,
 		url,
 		"application/json",
@@ -32,8 +32,8 @@ func (a *amharaBank) Authenticate(ctx context.Context) error {
 		},
 		lrq,
 		lres,
-		nil,
-	); err != nil {
+	)
+	if err != nil {
 		err = errors.ErrAmharaBankClientError.Wrap(err,
 			"error occurred on amhara bank authentication request",
 		)

@@ -45,7 +45,8 @@ func (a *amharaBank) MakeTransaction(ctx context.Context,
 		return nil, err
 	}
 	payload := bytes.NewBuffer([]byte(p))
-	if err := a.httpClient.DoRequest(
+
+	_, err = a.httpClient.DoRequest(
 		ctx, http.MethodPost,
 		url,
 		"application/json",
@@ -54,8 +55,8 @@ func (a *amharaBank) MakeTransaction(ctx context.Context,
 		},
 		payload,
 		mres,
-		nil,
-	); err != nil {
+	)
+	if err != nil {
 		err = errors.ErrAmharaBankClientError.Wrap(err,
 			"error occurred on amhara bank transaction validation request")
 		a.log.Named("Amhara Bank Platform").Error(ctx, "Amhara Bank Platform Error:", zap.Error(err))
@@ -106,7 +107,7 @@ func (a *amharaBank) ValidateTransaction(ctx context.Context,
 	}
 
 	payload := bytes.NewBuffer([]byte(p))
-	if err := a.httpClient.DoRequest(
+	_, err = a.httpClient.DoRequest(
 		ctx, http.MethodPost,
 		url,
 		"application/json",
@@ -115,8 +116,8 @@ func (a *amharaBank) ValidateTransaction(ctx context.Context,
 		},
 		payload,
 		vres,
-		nil,
-	); err != nil {
+	)
+	if err != nil {
 		err = errors.ErrAmharaBankClientError.Wrap(err,
 			"error occurred on amhara bank transaction validation request")
 		a.log.Named("Amhara Bank Platform").Error(ctx, "Amhara Bank Platform Error:", zap.Error(err))
