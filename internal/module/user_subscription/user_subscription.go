@@ -2,7 +2,6 @@ package usersubscription
 
 import (
 	"context"
-	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -320,7 +319,9 @@ func (s *userSubscription) CancelUserSubscriptionByThirdPartyID(ctx context.Cont
 			return nil, err
 		}
 		if userMandate.PaymentProviderMandateID == "" {
-			return nil, fmt.Errorf("unable to cancel user subscription")
+			s.logger.Error(ctx, "unable to cancel user subscription", zap.Any("user-mandate-id", userMandate.ID))
+			return nil, errors.ErrUnableToGet.New("unable to cancel user subscription")
+
 		}
 		_, err = s.telebirrPlatform.CancelDDMSubscription(ctx, telebirr.CancelDDMRequest{
 			ID:            userPaymentMethod.ID,
