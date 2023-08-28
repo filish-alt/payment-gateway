@@ -179,9 +179,9 @@ from user_subscriptions us
 JOIN customers cu ON us.customer_id = cu.id
 JOIN prices pr ON us.price_id = pr.id
 Join user_subscription_payment_methods uspm ON uspm.user_subscription_id=us.id
-Join payment_intents pi on pi.user_subscription_method_id=uspm.id
+Left Join payment_intents pi on pi.user_subscription_method_id=uspm.id
 WHERE pr.deleted_at is null and cu.deleted_at is null and us.deleted_at is null 
-and us.status="ACTIVE" and us.next_payment_expected < now() and pi.status="PROCESSING"
+and us.status="ACTIVE" and us.next_payment_expected < now() and (uspm.status=="ACTIVE" and pi.status !="PROCESSING")
 `
 
 type GetActiveUserSubscriptionsRow struct {

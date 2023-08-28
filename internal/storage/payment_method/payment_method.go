@@ -52,17 +52,18 @@ func (p *paymentMethodPersistance) GetPaymentMethodByID(ctx context.Context,
 	}
 
 	return &dto.PaymentMethod{
-		ID:               paymentMethod.ID,
-		Name:             paymentMethod.Name,
-		Logo:             paymentMethod.Logo,
-		Status:           constant.Status(paymentMethod.Status),
-		WebSupport:       constant.StatusBool(paymentMethod.WebSupport),
-		BillSupport:      constant.StatusBool(paymentMethod.BillSupport),
-		RecurringSupport: constant.StatusBool(paymentMethod.RecurringSupport),
-		PayoutSupport:    constant.StatusBool(paymentMethod.PayoutSupport),
-		CreatedAt:        paymentMethod.CreatedAt,
-		UpdatedAt:        paymentMethod.UpdatedAt,
-		Label:            paymentMethod.Label,
+		ID:                       paymentMethod.ID,
+		Name:                     paymentMethod.Name,
+		Logo:                     paymentMethod.Logo,
+		Status:                   constant.Status(paymentMethod.Status),
+		WebSupport:               constant.StatusBool(paymentMethod.WebSupport),
+		BillSupport:              constant.StatusBool(paymentMethod.BillSupport),
+		RecurringSupport:         constant.StatusBool(paymentMethod.RecurringSupport),
+		PayoutSupport:            constant.StatusBool(paymentMethod.PayoutSupport),
+		RequirePaymentInitiation: constant.StatusBool(paymentMethod.RequirePaymentInitiation),
+		CreatedAt:                paymentMethod.CreatedAt,
+		UpdatedAt:                paymentMethod.UpdatedAt,
+		Label:                    paymentMethod.Label,
 	}, nil
 
 }
@@ -88,16 +89,17 @@ func (p *paymentMethodPersistance) CreatePaymentMethod(ctx context.Context,
 	}
 
 	return &dto.PaymentMethod{
-		ID:               paymentMethod.ID,
-		Name:             paymentMethod.Name,
-		Logo:             paymentMethod.Logo,
-		Status:           constant.Status(paymentMethod.Status),
-		WebSupport:       constant.StatusBool(paymentMethod.WebSupport),
-		BillSupport:      constant.StatusBool(paymentMethod.BillSupport),
-		RecurringSupport: constant.StatusBool(paymentMethod.RecurringSupport),
-		PayoutSupport:    constant.StatusBool(paymentMethod.PayoutSupport),
-		CreatedAt:        paymentMethod.CreatedAt,
-		UpdatedAt:        paymentMethod.UpdatedAt,
+		ID:                       paymentMethod.ID,
+		Name:                     paymentMethod.Name,
+		Logo:                     paymentMethod.Logo,
+		Status:                   constant.Status(paymentMethod.Status),
+		WebSupport:               constant.StatusBool(paymentMethod.WebSupport),
+		BillSupport:              constant.StatusBool(paymentMethod.BillSupport),
+		RecurringSupport:         constant.StatusBool(paymentMethod.RecurringSupport),
+		RequirePaymentInitiation: constant.StatusBool(paymentMethod.RequirePaymentInitiation),
+		PayoutSupport:            constant.StatusBool(paymentMethod.PayoutSupport),
+		CreatedAt:                paymentMethod.CreatedAt,
+		UpdatedAt:                paymentMethod.UpdatedAt,
 	}, nil
 }
 
@@ -132,16 +134,17 @@ func (p *paymentMethodPersistance) UpdatePaymentMethod(ctx context.Context,
 	}
 
 	return &dto.PaymentMethod{
-		ID:               paymentMethod.ID,
-		Name:             paymentMethod.Name,
-		Logo:             paymentMethod.Logo,
-		Status:           constant.Status(paymentMethod.Status),
-		WebSupport:       constant.StatusBool(paymentMethod.WebSupport),
-		BillSupport:      constant.StatusBool(paymentMethod.BillSupport),
-		RecurringSupport: constant.StatusBool(paymentMethod.RecurringSupport),
-		PayoutSupport:    constant.StatusBool(paymentMethod.PayoutSupport),
-		CreatedAt:        paymentMethod.CreatedAt,
-		UpdatedAt:        paymentMethod.UpdatedAt,
+		ID:                       paymentMethod.ID,
+		Name:                     paymentMethod.Name,
+		Logo:                     paymentMethod.Logo,
+		Status:                   constant.Status(paymentMethod.Status),
+		WebSupport:               constant.StatusBool(paymentMethod.WebSupport),
+		BillSupport:              constant.StatusBool(paymentMethod.BillSupport),
+		RecurringSupport:         constant.StatusBool(paymentMethod.RecurringSupport),
+		RequirePaymentInitiation: constant.StatusBool(paymentMethod.RequirePaymentInitiation),
+		PayoutSupport:            constant.StatusBool(paymentMethod.PayoutSupport),
+		CreatedAt:                paymentMethod.CreatedAt,
+		UpdatedAt:                paymentMethod.UpdatedAt,
 	}, nil
 }
 

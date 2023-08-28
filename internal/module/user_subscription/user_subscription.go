@@ -446,6 +446,10 @@ func (s *userSubscription) TelebirrDDMRecurring(ctx context.Context) {
 			continue
 		}
 		// TODO: check if paymentInitiation require is true
+		if paymentMethods.RequirePaymentInitiation != constant.StatusBoolYes {
+			s.logger.Info(ctx, "it does not require paymentInitiation")
+			continue
+		}
 		paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ThirdPartyPaymentID:      usersubscriptions[i].ThirdPartyID,
 			UserSubscriptionMethodID: userSubscriptionMethod.ID,

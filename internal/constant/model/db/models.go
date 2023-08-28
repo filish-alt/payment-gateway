@@ -446,18 +446,19 @@ type PaymentIntent struct {
 }
 
 type PaymentMethod struct {
-	ID               uuid.UUID
-	Label            string
-	Name             string
-	Logo             string
-	Status           Status
-	WebSupport       StatusBool
-	BillSupport      StatusBool
-	RecurringSupport StatusBool
-	PayoutSupport    StatusBool
-	UpdatedAt        time.Time
-	CreatedAt        time.Time
-	DeletedAt        sql.NullTime
+	ID                       uuid.UUID
+	Label                    string
+	Name                     string
+	Logo                     string
+	Status                   Status
+	WebSupport               StatusBool
+	BillSupport              StatusBool
+	RecurringSupport         StatusBool
+	PayoutSupport            StatusBool
+	UpdatedAt                time.Time
+	CreatedAt                time.Time
+	DeletedAt                sql.NullTime
+	RequirePaymentInitiation StatusBool
 }
 
 type Price struct {
