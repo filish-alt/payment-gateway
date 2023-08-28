@@ -65,20 +65,61 @@ func (p *product) GetAllProducts(ctx context.Context,
 
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
-			Name: "name",
-			Type: pagewave.String,
+			Name:   "name",
+			Type:   pagewave.String,
+			DBName: "p.name",
 		},
 		{
-			Name: "status",
-			Type: pagewave.String,
+			Name:   "status",
+			Type:   pagewave.String,
+			DBName: "p.status",
 		},
 		{
-			Name: "updated_at",
-			Type: pagewave.Date,
+			Name:   "updated_at",
+			Type:   pagewave.Date,
+			DBName: "p.updated_at",
 		},
 		{
-			Name: "created_at",
-			Type: pagewave.Date,
+			Name:   "created_at",
+			Type:   pagewave.Date,
+			DBName: "p.created_at",
+		},
+		{
+			Name:   "price_status",
+			Type:   pagewave.String,
+			DBName: "pr.status",
+		},
+		{
+			Name:   "amount",
+			Type:   pagewave.Number,
+			DBName: "pr.amount",
+		},
+
+		{
+			Name:   "frequency_interval",
+			Type:   pagewave.Number,
+			DBName: "pr.frequency_interval",
+		},
+		{
+			Name:   "frequency",
+			Type:   pagewave.String,
+			DBName: "pr.frequency",
+		},
+		{
+			Name:   "recurring_cycle",
+			Type:   pagewave.Number,
+			DBName: "pr.recurring_cycle",
+		},
+
+		{
+			Name:   "price_updated_at",
+			Type:   pagewave.Date,
+			DBName: "pr.updated_at",
+		},
+		{
+			Name:   "price_created_at",
+			Type:   pagewave.Date,
+			DBName: "pr.created_at",
 		},
 	}, pagewave.Defaults{
 		Sort: []pagewave.Sort{

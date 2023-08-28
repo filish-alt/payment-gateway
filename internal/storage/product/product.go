@@ -116,5 +116,47 @@ func (p *product) GetAllProducts(ctx context.Context,
 		p.log.Error(ctx, "unable to get products", zap.Error(err))
 		return nil, nil, err
 	}
-	return products, metadata, nil
+
+	productsResp := []dto.Product{}
+	for _, v := range products {
+		price := []dto.Price{}
+		for _, pr := range v.Prices {
+
+			price = append(price, dto.Price{
+				ID:                pr.ID,
+				ProductID:         pr.ProductID,
+				CurrencyID:        pr.CurrencyID,
+				Name:              pr.Name,
+				Description:       pr.Description,
+				Amount:            pr.Amount.Decimal,
+				Expiration:        pr.Expiration,
+				Frequency:         constant.Frequency(pr.Frequency),
+				FrequencyInterval: pr.FrequencyInterval.Int64,
+				Status:            constant.Status(pr.Status),
+				CreatedAt:         pr.CreatedAt,
+				UpdatedAt:         pr.UpdatedAt,
+				Currency: &dto.Currency{
+					ID:        pr.Currency.ID,
+					Name:      pr.Currency.Name,
+					Code:      pr.Currency.Code,
+					Status:    constant.Status(pr.Currency.Status),
+					CreatedAt: pr.Currency.CreatedAt,
+					UpdatedAt: pr.Currency.UpdatedAt,
+				},
+			})
+
+		}
+		productsResp = append(productsResp, dto.Product{
+			ID:          v.ID,
+			Name:        v.Name.String,
+			BranchID:    v.BranchID.UUID,
+			MerchantID:  v.MerchantID,
+			Description: v.Description.String,
+			Status:      constant.Status(v.Status),
+			CreatedAt:   v.CreatedAt,
+			UpdatedAt:   v.UpdatedAt,
+			Prices:      price,
+		})
+	}
+	return productsResp, metadata, nil
 }
