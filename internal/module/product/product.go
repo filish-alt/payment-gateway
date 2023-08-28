@@ -121,6 +121,11 @@ func (p *product) GetAllProducts(ctx context.Context,
 			Type:   pagewave.Date,
 			DBName: "pr.created_at",
 		},
+		{
+			Name:   "merchant_id",
+			Type:   pagewave.Date,
+			DBName: "p.merchant_id",
+		},
 	}, pagewave.Defaults{
 		Sort: []pagewave.Sort{
 			{

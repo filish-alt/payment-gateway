@@ -153,7 +153,7 @@ func (s *getProductsTest) thereAreAListOfRegisteredProducts(products *godog.Tabl
 	return nil
 }
 func (s *getProductsTest) theUserSendsGetProductsRequest() error {
-	s.apiTest.URL = "/v2/products"
+	s.apiTest.URL = "/v2/system/products"
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SendRequest()
 	return nil
