@@ -170,6 +170,10 @@ func (s *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context
 				Valid:      param.RequirePaymentInitiation != "",
 			},
 			CancelledAt: sql.TimeOrNull(&param.CancelledAt),
+			CancelAtPeriodEnd: db.NullStatusBool{
+				StatusBool: db.StatusBool(param.CancelAtPeriodEnd),
+				Valid:      param.CancelAtPeriodEnd != "",
+			},
 		})
 	if err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update user subscription")
@@ -251,14 +255,7 @@ func (s *userSubscriptionPersistance) CancelleActiveUserSubscriptionMethods(ctx 
 func (s *userSubscriptionPersistance) GetActiveUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error) {
 	usersub, err := s.persistenceQueries.GetActiveUserSubscriptions(ctx)
 	if err != nil {
-		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "there are no active user subscriptions for next payment")
-			s.logger.Warn(ctx,
-				"there are no active user subscriptions for next payment",
-				zap.Error(err),
-			)
-			return nil, err
-		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get user subscription")
 		s.logger.Error(ctx,
 			"unable to get user subscription", zap.Error(err))

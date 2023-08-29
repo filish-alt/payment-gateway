@@ -171,17 +171,27 @@ pr.frequency AS price_frequency,
 pr.recurring_cycle AS price_recurring_cycle,
 pr.product_id AS price_product_id,
 pr.description AS price_description,
-pr.grace_period::string As price_grace_period,
+pr.grace_period::string AS price_grace_period,
 pr.created_at AS price_created_at,
 pr.immediate_cancell_require AS price_immediate_cancell_require,
 pr.updated_at AS price_updated_at
-from user_subscriptions us
+FROM user_subscriptions us
 JOIN customers cu ON us.customer_id = cu.id
 JOIN prices pr ON us.price_id = pr.id
-Join user_subscription_payment_methods uspm ON uspm.user_subscription_id=us.id
-Left Join payment_intents pi on pi.user_subscription_method_id=uspm.id
-WHERE pr.deleted_at is null and cu.deleted_at is null and us.deleted_at is null 
-and us.status="ACTIVE" and us.next_payment_expected < now() and (uspm.status=="ACTIVE" and pi.status !="PROCESSING")
+JOIN user_subscription_payment_methods uspm ON uspm.user_subscription_id = us.id
+JOIN payment_intents pi ON pi.user_subscription_method_id = uspm.id
+WHERE pr.deleted_at IS NULL
+  AND cu.deleted_at IS NULL
+  AND us.deleted_at IS NULL
+  AND us.status = 'ACTIVE'
+  AND us.next_payment_expected < NOW()
+  AND (uspm.status = 'ACTIVE')
+  AND NOT EXISTS (
+    SELECT 1
+    FROM payment_intents pi_processing
+    WHERE pi_processing.user_subscription_method_id = uspm.id
+      AND pi_processing.status = 'PROCESSING'
+  )
 `
 
 type GetActiveUserSubscriptionsRow struct {
@@ -559,6 +569,7 @@ SET
 "current_period_start" = COALESCE($10, current_period_start),
 "current_period_end" = COALESCE($11, current_period_end),
 "require_payment_initiation" = COALESCE($12, require_payment_initiation),
+"cancel_at_period_end" = COALESCE($13, cancel_at_period_end),
 "updated_at"=now()
 WHERE id = $1
 RETURNING 
@@ -591,6 +602,7 @@ type UpdateUserSubscriptionParams struct {
 	CurrentPeriodStart       sql.NullTime
 	CurrentPeriodEnd         sql.NullTime
 	RequirePaymentInitiation NullStatusBool
+	CancelAtPeriodEnd        NullStatusBool
 }
 
 type UpdateUserSubscriptionRow struct {
@@ -624,6 +636,7 @@ func (q *Queries) UpdateUserSubscription(ctx context.Context, arg UpdateUserSubs
 		arg.CurrentPeriodStart,
 		arg.CurrentPeriodEnd,
 		arg.RequirePaymentInitiation,
+		arg.CancelAtPeriodEnd,
 	)
 	var i UpdateUserSubscriptionRow
 	err := row.Scan(

@@ -207,6 +207,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		t.price[i].CurrencyID = t.currency.ID
 		t.price[i].ProductID = t.product.ID
 		t.price[i].ID = uuid.New()
+		t.price[i].ImmediateCancelRequire = constant.StatusBoolNO
 
 		err = t.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "prices",
@@ -232,10 +233,11 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 	}
 	//test currency data
 	t.paymentMethod = dto.PaymentMethod{
-		ID:    uuid.New(),
-		Label: "telebirrWallet",
-		Name:  "TELEBIRR",
-		Logo:  "tele",
+		ID:                       uuid.New(),
+		Label:                    "telebirrWallet",
+		Name:                     "TELEBIRR",
+		Logo:                     "tele",
+		RequirePaymentInitiation: constant.StatusBoolNO,
 		// Status: constant.StatusBoolYES,
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
@@ -337,7 +339,7 @@ func (t *TelebirrSubscription) theUserSubscriptionAndSubscriptionMethodStatusSho
 	if err != nil {
 		return err
 	}
-	if userSub.Status != db.SubscriptionStatus(constant.StatusCancelled) {
+	if userSub.CancelAtPeriodEnd.StatusBool != db.StatusBool(constant.StatusBoolYes) {
 		return fmt.Errorf("user Subscription status mismatch: got %v, want %v",
 			userSub.Status, db.SubscriptionStatus(constant.StatusCancelled))
 	}

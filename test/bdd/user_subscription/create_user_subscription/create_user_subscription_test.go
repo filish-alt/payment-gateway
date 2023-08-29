@@ -205,6 +205,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		s.price[i].ProductID = s.product.ID
 		s.price[i].ID = uuid.New()
 		s.price[i].GracePeriod = "1 day 2 hour"
+		s.price[i].ImmediateCancelRequire = constant.StatusBoolNO
 
 		err = s.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "prices",

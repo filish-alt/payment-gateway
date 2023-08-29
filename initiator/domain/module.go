@@ -17,7 +17,7 @@ import (
 )
 
 type Module struct {
-	userSubscription module.UserSubscription
+	UserSubscription module.UserSubscription
 	priceConfig      module.PriceConfig
 	mpesa            module.MPesa
 	merchant         module.Merchant
@@ -31,7 +31,7 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 	state foundation.State) Module {
 
 	return Module{
-		userSubscription: usersubscription.InitUserSubscription(
+		UserSubscription: usersubscription.InitUserSubscription(
 			state.TelebirrConfig,
 			persistence.price,
 			persistence.merchant,

@@ -403,7 +403,7 @@ func (s *userSubscription) TelebirrDDMRecurring(ctx context.Context) {
 			s.logger.Warn(ctx, "failed to parse grace period")
 			continue
 		}
-		if currentGraceperiodInterval < expectedGracePeriodInterval.Hours() {
+		if currentGraceperiodInterval > expectedGracePeriodInterval.Hours() {
 			_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
 				ID:     usersubscriptions[i].ID,
 				Status: constant.StatusPassDue,
@@ -437,17 +437,18 @@ func (s *userSubscription) TelebirrDDMRecurring(ctx context.Context) {
 		if err != nil {
 			continue
 		}
+
+		// TODO: check if paymentInitiation require is true
+		if paymentMethods.RequirePaymentInitiation != constant.StatusBoolYes {
+			s.logger.Info(ctx, "it does not require paymentInitiation")
+			continue
+		}
 		product, err := s.productPersistance.GetProductByID(ctx, usersubscriptions[i].Price.ProductID)
 		if err != nil {
 			continue
 		}
 		merchant, err := s.merchantPersistance.GetMerchantByID(ctx, usersubscriptions[i].Customer.MerchantID)
 		if err != nil {
-			continue
-		}
-		// TODO: check if paymentInitiation require is true
-		if paymentMethods.RequirePaymentInitiation != constant.StatusBoolYes {
-			s.logger.Info(ctx, "it does not require paymentInitiation")
 			continue
 		}
 		paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{

@@ -242,6 +242,7 @@ const (
 	SubscriptionStatusPROCESSING SubscriptionStatus = "PROCESSING"
 	SubscriptionStatusFAILED     SubscriptionStatus = "FAILED"
 	SubscriptionStatusCANCELLING SubscriptionStatus = "CANCELLING"
+	SubscriptionStatusPASSDUE    SubscriptionStatus = "PASSDUE"
 )
 
 func (e *SubscriptionStatus) Scan(src interface{}) error {

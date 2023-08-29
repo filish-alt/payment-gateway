@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-func convertTimeFormatToInterval(input string) (string, error) {
+func ConvertTimeFormatToInterval(input string) (string, error) {
 	// Split the input by spaces
 	parts := strings.Split(input, " ")
 	// Validate input format
@@ -51,11 +51,11 @@ func convertTimeFormatToInterval(input string) (string, error) {
 	return formattedTime, nil
 }
 func ParseMixedDuration(input string) (time.Duration, error) {
-	timein, err := convertTimeFormatToInterval(input)
-	if err != nil {
-		return 0, err
-	}
-	parts := strings.Fields(timein)
+	// timein, err := convertTimeFormatToInterval(input)
+	// if err != nil {
+	// 	return 0, err
+	// }
+	parts := strings.Fields(input)
 	var days, hours, minutes, seconds int
 
 	for i := 0; i < len(parts); i++ {

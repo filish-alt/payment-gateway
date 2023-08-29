@@ -164,14 +164,15 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 	}
 	//seed test payment method data
 	s.method = dto.PaymentMethod{
-		ID:               uuid.New(),
-		Label:            "ENAT_BANK",
-		Name:             "ENAT_BANK",
-		Status:           constant.StatusActive,
-		WebSupport:       constant.StatusBoolYes,
-		BillSupport:      constant.StatusBoolYes,
-		RecurringSupport: constant.StatusBoolYes,
-		PayoutSupport:    constant.StatusBoolYes,
+		ID:                       uuid.New(),
+		Label:                    "ENAT_BANK",
+		Name:                     "ENAT_BANK",
+		Status:                   constant.StatusActive,
+		WebSupport:               constant.StatusBoolYes,
+		BillSupport:              constant.StatusBoolYes,
+		RecurringSupport:         constant.StatusBoolYes,
+		RequirePaymentInitiation: constant.StatusBoolNO,
+		PayoutSupport:            constant.StatusBoolYes,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
