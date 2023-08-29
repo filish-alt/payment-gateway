@@ -15,15 +15,15 @@ func CreateProducts(db *pgxpool.Pool, param *dto.Product) error {
 		`INSERT INTO products(
 			id,
 			name,
-			branch_id,
 			merchant_id,
+			branch_id,
 			description, 
 			status
 			) VALUES ($1, $2, $3, $4, $5,$6)`,
 		param.ID,
 		param.Name,
-		param.BranchID,
 		param.MerchantID,
+		param.BranchID,
 		param.Description,
 		param.Status,
 	)
