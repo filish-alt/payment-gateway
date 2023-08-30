@@ -5,6 +5,7 @@ import (
 	"paymentgateway/mock/platform/telebirr"
 	"paymentgateway/platform"
 
+	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
 
@@ -13,6 +14,7 @@ type Layer struct {
 	Telebirr platform.Telebirr
 	MPesa    platform.MPesa
 	Enatbank platform.EnatBank
+	Acc      accounting_client.AccountingClient
 }
 
 func InitPlatform(log logit.Logger, state foundation.State) Layer {
@@ -21,6 +23,7 @@ func InitPlatform(log logit.Logger, state foundation.State) Layer {
 		Telebirr: InitTelebirr(httpClient, log, state.TelebirrConfig),
 		MPesa:    InitMPesa(httpClient, log, state.Mpesa),
 		Enatbank: InitEnatBank(httpClient, state.EnatbankConfig, log),
+		Acc:      InitAccounting(),
 	}
 }
 func InitPlatformMock(log logit.Logger, state foundation.State) Layer {
@@ -29,5 +32,6 @@ func InitPlatformMock(log logit.Logger, state foundation.State) Layer {
 		Telebirr: telebirr.InitTelebirrTest(httpClient, state.TelebirrConfig, log),
 		MPesa:    InitMpesaMock(httpClient, state.Mpesa, log),
 		Enatbank: InitEnatBankMock(httpClient, state.EnatbankConfig, log),
+		Acc:      InitMockAccounting(),
 	}
 }
