@@ -55,7 +55,7 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 			r.Header.Set("Content-Type", "application/json")
 			r.Header["MCODE"] = []string{e.paymentConfig.MerchantCode}
 		},
-		param,
+		payload,
 		&createMandateRes,
 	)
 	if err != nil {

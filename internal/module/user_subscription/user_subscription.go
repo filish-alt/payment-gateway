@@ -205,6 +205,7 @@ func (s *userSubscription) enatBankCheckout(
 		}); err != nil {
 			return nil, err
 		}
+		return nil, err
 	}
 
 	return result, nil
