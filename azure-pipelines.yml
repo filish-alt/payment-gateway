@@ -111,7 +111,7 @@ stages:
           - task: Cache@2
             displayName: Fetch vendor cache
             inputs:
-              key: vendorCache
+              key: go.sum
               path: $(Build.SourcesDirectory)/vendor
           - task: InstallSSHKey@0
             displayName: Setup private key
@@ -133,7 +133,7 @@ stages:
           - task: Cache@2
             displayName: Fetch vendor cache
             inputs:
-              key: vendorCache
+              key: go.sum
               path: $(Build.SourcesDirectory)/vendor
           - bash: docker build -t $(imageTag) .
             displayName: Build image
