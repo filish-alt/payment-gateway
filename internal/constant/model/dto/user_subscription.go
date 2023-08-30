@@ -18,25 +18,24 @@ const (
 )
 
 type UserSubscription struct {
-	ID                       uuid.UUID           `json:"id,omitempty"`
-	Customer                 *Customer           `json:"customer"`
-	Price                    *Price              `json:"price"`
-	ThirdPartyID             string              `json:"third_party_id,omitempty"`
-	Status                   constant.Status     `json:"status"`
-	LastPaid                 time.Time           `json:"last_paid"`
-	NextPaymentExpected      time.Time           `json:"next_payment_expected"`
-	TotalCyclesPaid          int64               `json:"total_cycles_paid"`
-	Remark                   string              `json:"remark"`
-	ProcessorInitiated       constant.StatusBool `json:"processor_initiated"`
-	TrialStart               time.Time           `json:"trial_start"`
-	TrialEnd                 time.Time           `json:"trial_end"`
-	CurrentPeriodStart       time.Time           `json:"current_period_start"`
-	CurrentPeriodEnd         time.Time           `json:"current_period_end"`
-	CancelledAt              time.Time           `json:"cancelled_at"`
-	CancelAtPeriodEnd        constant.StatusBool `json:"cancel_at_period_end"`
-	RequirePaymentInitiation constant.StatusBool `json:"require_payment_initiation"`
-	CreatedAt                time.Time           `json:"created_at"`
-	UpdatedAt                time.Time           `json:"updated_at"`
+	ID                  uuid.UUID           `json:"id,omitempty"`
+	Customer            *Customer           `json:"customer"`
+	Price               *Price              `json:"price"`
+	ThirdPartyID        string              `json:"third_party_id,omitempty"`
+	Status              constant.Status     `json:"status"`
+	LastPaid            time.Time           `json:"last_paid"`
+	NextPaymentExpected time.Time           `json:"next_payment_expected"`
+	TotalCyclesPaid     int64               `json:"total_cycles_paid"`
+	Remark              string              `json:"remark"`
+	ProcessorInitiated  constant.StatusBool `json:"processor_initiated"`
+	TrialStart          time.Time           `json:"trial_start"`
+	TrialEnd            time.Time           `json:"trial_end"`
+	CurrentPeriodStart  time.Time           `json:"current_period_start"`
+	CurrentPeriodEnd    time.Time           `json:"current_period_end"`
+	CancelledAt         time.Time           `json:"cancelled_at"`
+	CancelAtPeriodEnd   constant.StatusBool `json:"cancel_at_period_end"`
+	CreatedAt           time.Time           `json:"created_at"`
+	UpdatedAt           time.Time           `json:"updated_at"`
 }
 type GetUserSubscriptionByIDParams struct {
 	ThirdPartyID string

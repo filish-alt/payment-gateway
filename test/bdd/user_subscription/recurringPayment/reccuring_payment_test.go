@@ -3,6 +3,7 @@ package recurringpayment_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
@@ -30,7 +31,7 @@ type RecurringSubscription struct {
 	customer                      dto.Customer
 	currency                      dto.Currency
 	paymentMethod                 dto.PaymentMethod
-	userSubscription              []dto.UserSubscription
+	userSubscription              []UserSubscription
 	usermandate                   []dto.Mandate
 	paymentIntent                 []dto.CreatePaymentIntent
 	userSubscriptionPaymentMethod []dto.UserSubscriptionPaymentMethod
@@ -65,10 +66,10 @@ func TestRecurringSubscription(t *testing.T) {
 //nolint:all
 func (r *RecurringSubscription) subscribersSubscribeFromTheAboveGivenPlansAtDifferentTimeWithSuccessfulFirstPayment(arg1 int) error {
 	for i := 0; i < arg1; i++ {
-		r.userSubscription = append(r.userSubscription, dto.UserSubscription{
+		r.userSubscription = append(r.userSubscription, UserSubscription{
 			ID:                  uuid.New(),
-			Price:               &dto.Price{ID: r.price[i].ID},
-			Customer:            &dto.Customer{ID: r.customer.ID},
+			Price:               dto.Price{ID: r.price[i].ID},
+			Customer:            dto.Customer{ID: r.customer.ID},
 			Status:              constant.StatusActive,
 			ThirdPartyID:        uuid.NewString(),
 			NextPaymentExpected: time.Now().Add(-24 * time.Hour),
@@ -174,6 +175,9 @@ func (r *RecurringSubscription) subscribersSubscribeFromTheAboveGivenPlansAtDiff
 	return nil
 }
 func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans *godog.Table) error {
+	r.price = []dto.Price{}
+	r.userSubscription = []UserSubscription{}
+
 	body, err := r.apiTest.ReadRows(plans, []src.Type{
 		{
 			Column: "amount",
@@ -390,6 +394,170 @@ func (r *RecurringSubscription) thereMustBePaymentIntentForThoseSubscriptions() 
 	}
 	return nil
 }
+func (r *RecurringSubscription) firstUserCancelsSubscriptionAndTheSubscriptionIgnoreImmediateCancellation() error {
+	_, err := r.PersistDB.Queries.UpdateUserSubscription(context.Background(), db.UpdateUserSubscriptionParams{
+		ID: r.userSubscription[0].ID,
+		CancelAtPeriodEnd: db.NullStatusBool{
+			StatusBool: db.StatusBool(constant.StatusBoolYes),
+			Valid:      true,
+		},
+	})
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func (r *RecurringSubscription) subscribersSubscribeFromTheAboveGivenPlansAndTheGraceperiodIsPassed(arg1 int) error {
+	for i := 0; i < arg1; i++ {
+		r.userSubscription = append(r.userSubscription, UserSubscription{
+			ID:                  uuid.New(),
+			Price:               dto.Price{ID: r.price[i].ID},
+			Customer:            dto.Customer{ID: r.customer.ID},
+			Status:              constant.StatusActive,
+			ThirdPartyID:        uuid.NewString(),
+			NextPaymentExpected: time.Now().Add(-96 * time.Hour),
+		})
+		err := r.pgxSeeder.Feed(test.PgxSeederTable{
+			TableName:      "user_subscriptions",
+			PrimaryKeyName: "id",
+			Data: map[string]interface{}{
+				"id":                    r.userSubscription[i].ID,
+				"customer_id":           r.userSubscription[i].Customer.ID,
+				"price_id":              r.userSubscription[i].Price.ID,
+				"status":                r.userSubscription[i].Status,
+				"third_party_id":        r.userSubscription[i].ThirdPartyID,
+				"next_payment_expected": r.userSubscription[i].NextPaymentExpected,
+			},
+		})
+
+		if err != nil {
+			er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
+			r.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
+				"unable to create user subscription", zap.Error(er))
+			return err
+		}
+
+		r.userSubscriptionPaymentMethod = append(r.userSubscriptionPaymentMethod, dto.UserSubscriptionPaymentMethod{
+			ID:                 uuid.New(),
+			UserSubscriptionID: r.userSubscription[i].ID,
+			PaymentMethodID:    r.paymentMethod.ID,
+			Status:             constant.StatusActive,
+		})
+		err = r.pgxSeeder.Feed(test.PgxSeederTable{
+			TableName:      "user_subscription_payment_methods",
+			PrimaryKeyName: "id",
+			Data: map[string]interface{}{
+				"id":                   r.userSubscriptionPaymentMethod[i].ID,
+				"user_subscription_id": r.userSubscriptionPaymentMethod[i].UserSubscriptionID,
+				"payment_method_id":    r.userSubscriptionPaymentMethod[i].PaymentMethodID,
+				"status":               r.userSubscriptionPaymentMethod[i].Status,
+			},
+		})
+		if err != nil {
+			r.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
+				"error unable to seed test paymentMethod", zap.Error(err))
+			return err
+		}
+		r.usermandate = append(r.usermandate, dto.Mandate{
+			ID:              uuid.New(),
+			PaymentMethodID: r.userSubscriptionPaymentMethod[i].ID,
+			Status:          constant.StatusActive,
+		})
+		err = r.pgxSeeder.Feed(test.PgxSeederTable{
+			TableName:      "user_mandate",
+			PrimaryKeyName: "id",
+			Data: map[string]interface{}{
+				"id":                r.usermandate[i].ID,
+				"payment_method_id": r.usermandate[i].PaymentMethodID,
+				"status":            r.usermandate[i].Status,
+			},
+		})
+		if err != nil {
+			r.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
+				"error unable to seed test paymentMethod", zap.Error(err))
+			return err
+		}
+		r.paymentIntent = append(r.paymentIntent, dto.CreatePaymentIntent{
+			ID:                       uuid.New(),
+			ThirdPartyPaymentID:      uuid.New().String(),
+			UserSubscriptionMethodID: r.userSubscriptionPaymentMethod[i].ID,
+			PaymentType:              "recurring",
+			Amount:                   r.price[0].Amount,
+			CallBackURL:              r.merchant.CallbackURL,
+			CurrencyID:               r.price[0].CurrencyID,
+			StatusCode:               string(constant.StatusSucceeded),
+			BranchID:                 r.branch.ID,
+			BillRefNO:                uuid.NewString(),
+			CustomerID:               r.customer.ID,
+			SplitBill:                constant.StatusBoolNO,
+		})
+		err = r.pgxSeeder.Feed(test.PgxSeederTable{
+			TableName:      "payment_intents",
+			PrimaryKeyName: "id",
+			Data: map[string]interface{}{
+				"id":                          r.paymentIntent[i].ID,
+				"third_party_payment_id":      r.paymentIntent[i].ThirdPartyPaymentID,
+				"user_subscription_method_id": r.paymentIntent[i].UserSubscriptionMethodID,
+				"payment_type":                r.paymentIntent[i].PaymentType,
+				"amount":                      r.paymentIntent[i].Amount,
+				"callback_url":                r.paymentIntent[i].CallBackURL,
+				"currency_id":                 r.paymentIntent[i].CurrencyID,
+				"status_code":                 r.paymentIntent[i].StatusCode,
+				"branch_id":                   r.paymentIntent[i].BranchID,
+				"bill_ref_no":                 r.paymentIntent[i].BillRefNO,
+				"customer_id":                 r.paymentIntent[i].CustomerID,
+				"split_bill":                  r.paymentIntent[i].SplitBill,
+			},
+		})
+		if err != nil {
+			r.Instance.Logger.Named("Create Payment Intent Test").Error(context.Background(),
+				"error unable to seed test paymentMethod", zap.Error(err))
+			return err
+		}
+	}
+	return nil
+}
+
+func (r *RecurringSubscription) theFirstUserSubscriptionCouldNotHavePaymentIntentWithProcessingStatus() error {
+	sub, err := r.PersistDB.Queries.GetUserSubscriptionByID(context.Background(),
+		db.GetUserSubscriptionByIDParams{
+			ID: r.userSubscription[0].ID,
+		})
+	if err != nil {
+		return err
+	}
+	if sub.Status != db.SubscriptionStatus(constant.StatusCancelled) {
+		return fmt.Errorf("status could be Cancele")
+	}
+	// pi, err := r.PersistDB.Queries.GetPaymentIntentByConversationID(context.Background(),
+	// 	db.GetPaymentIntentByConversationIDParams{
+	// 		UserSubscriptionMethodID: sql.UUIDOrNull(r.userSubscriptionPaymentMethod[0].ID),
+	// 	})
+	// if err != nil {
+	// 	return err
+	// }
+	// if pi.StatusCode.String != string(constant.StatusSucceeded) {
+	// 	return fmt.Errorf("status could be StatusSucceeded")
+	// }
+	return nil
+}
+
+func (r *RecurringSubscription) theUserSubscriptionStatusShouldBe(arg1 string) error {
+	for i := 0; i < 3; i++ {
+		sub, err := r.PersistDB.Queries.GetUserSubscriptionByID(context.Background(),
+			db.GetUserSubscriptionByIDParams{
+				ID: r.userSubscription[i].ID,
+			})
+		if err != nil {
+			return err
+		}
+		if sub.Status != db.SubscriptionStatus(arg1) {
+			return fmt.Errorf("status could be%s", arg1)
+		}
+	}
+	return nil
+}
 
 func (r *RecurringSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^(\d+) subscribers subscribe from the above given plans at different time with successful first payment$`,
@@ -397,4 +565,49 @@ func (r *RecurringSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the product has the following subscription plans:$`, r.theProductHasTheFollowingSubscriptionPlans)
 	ctx.Step(`^the time to pay next time reaches$`, r.theTimeToPayNextTimeReaches)
 	ctx.Step(`^there must be payment Intent for those subscriptions$`, r.thereMustBePaymentIntentForThoseSubscriptions)
+	ctx.Step(`^first user Cancels subscription and the subscription ignore immediate cancellation$`,
+		r.firstUserCancelsSubscriptionAndTheSubscriptionIgnoreImmediateCancellation)
+	ctx.Step(`^(\d+) subscribers subscribe from the above given plans and the grace_period is passed$`,
+		r.subscribersSubscribeFromTheAboveGivenPlansAndTheGraceperiodIsPassed)
+	ctx.Step(`^the first user subscription could not have payment intent with processing status$`,
+		r.theFirstUserSubscriptionCouldNotHavePaymentIntentWithProcessingStatus)
+	ctx.Step(`^the user subscription status should be "([^"]*)"$`, r.theUserSubscriptionStatusShouldBe)
+	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+		err := r.Instance.PersistDB.TruncateTable(context.Background(), r.Instance.Logger,
+			[]string{"user_mandate", "payment_intents", "user_subscription_payment_methods", "user_subscriptions", "prices",
+				"currencies", "products", "branches", "customers", "merchants"})
+		if err != nil {
+			r.Instance.Logger.Warn(ctx, "error while truncating tables")
+			return ctx, err
+		}
+		r.price = []dto.Price{}
+		r.userSubscription = []UserSubscription{}
+		r.paymentIntent = []dto.CreatePaymentIntent{}
+		r.userSubscriptionPaymentMethod = []dto.UserSubscriptionPaymentMethod{}
+		r.usermandate = []dto.Mandate{}
+
+		return ctx, nil
+	})
+}
+
+type UserSubscription struct {
+	ID                       uuid.UUID           `json:"id,omitempty"`
+	Customer                 dto.Customer        `json:"customer"`
+	Price                    dto.Price           `json:"price"`
+	ThirdPartyID             string              `json:"third_party_id,omitempty"`
+	Status                   constant.Status     `json:"status"`
+	LastPaid                 time.Time           `json:"last_paid"`
+	NextPaymentExpected      time.Time           `json:"next_payment_expected"`
+	TotalCyclesPaid          int64               `json:"total_cycles_paid"`
+	Remark                   string              `json:"remark"`
+	ProcessorInitiated       constant.StatusBool `json:"processor_initiated"`
+	TrialStart               time.Time           `json:"trial_start"`
+	TrialEnd                 time.Time           `json:"trial_end"`
+	CurrentPeriodStart       time.Time           `json:"current_period_start"`
+	CurrentPeriodEnd         time.Time           `json:"current_period_end"`
+	CancelledAt              time.Time           `json:"cancelled_at"`
+	CancelAtPeriodEnd        constant.StatusBool `json:"cancel_at_period_end"`
+	RequirePaymentInitiation constant.StatusBool `json:"require_payment_initiation"`
+	CreatedAt                time.Time           `json:"created_at"`
+	UpdatedAt                time.Time           `json:"updated_at"`
 }

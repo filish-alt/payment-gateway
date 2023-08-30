@@ -10,6 +10,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/promise.git"
 	"github.com/google/uuid"
 	"github.com/robfig/cron/v3"
+	"github.com/spf13/viper"
 	"go.uber.org/zap"
 )
 
@@ -21,16 +22,16 @@ type jobsOption struct {
 	timeout       time.Duration
 }
 type Job struct {
-	cron   *cron.Cron
-	module Module
-	log    logit.Logger
+	Cron   *cron.Cron
+	Module Module
+	Log    logit.Logger
 }
 
 func InitCronWorker(module Module, log logit.Logger) Job {
 	return Job{
-		cron:   cron.New(cron.WithLogger(cron.DefaultLogger)),
-		module: module,
-		log:    log,
+		Cron:   cron.New(cron.WithLogger(cron.DefaultLogger)),
+		Module: module,
+		Log:    log,
 	}
 }
 
@@ -38,9 +39,9 @@ func (j *Job) getCronJobRoutine(option jobsOption) promise.Routine {
 	return promise.Routine{
 		Name: fmt.Sprintf("cron-job-%s-(%s)", option.name, option.spec),
 		Operation: func(ctx context.Context, log logit.Logger) {
-			locked, err := j.module.cron.Lock(ctx, option.name)
+			locked, err := j.Module.cron.Lock(ctx, option.name)
 			if err != nil {
-				j.log.Error(ctx, "error locking cron lock",
+				j.Log.Error(ctx, "error locking cron lock",
 					zap.Error(err),
 					zap.String("cron-name", option.name))
 
@@ -48,20 +49,20 @@ func (j *Job) getCronJobRoutine(option jobsOption) promise.Routine {
 			}
 			if locked {
 				option.scheduledFunc(ctx)
-				if err := j.module.cron.Unlock(ctx, option.name); err != nil {
-					j.log.Error(ctx, "error unlocking cron lock",
+				if err := j.Module.cron.Unlock(ctx, option.name); err != nil {
+					j.Log.Error(ctx, "error unlocking cron lock",
 						zap.Error(err),
 						zap.String("cron-name", option.name))
 				}
 			} else {
-				j.log.Info(ctx, "cron job is already running",
+				j.Log.Info(ctx, "cron job is already running",
 					zap.String("cron-name", option.name),
 				)
 			}
 		},
 		OnCancelled: func(ctx context.Context, log logit.Logger) {
-			if err := j.module.cron.Unlock(ctx, option.name); err != nil {
-				j.log.Error(ctx, "error unlocking cron lock on context cancellation",
+			if err := j.Module.cron.Unlock(ctx, option.name); err != nil {
+				j.Log.Error(ctx, "error unlocking cron lock on context cancellation",
 					zap.Error(err),
 					zap.String("cron-name", option.name))
 			}
@@ -74,8 +75,8 @@ func (j *Job) getCronJobRoutine(option jobsOption) promise.Routine {
 func (j *Job) RegisterJobs(options []jobsOption) error {
 	for _, option := range options {
 		// create lock install if not exist
-		if err := j.module.cron.AddCron(context.Background(), option.name); err != nil {
-			j.log.Error(context.Background(),
+		if err := j.Module.cron.AddCron(context.Background(), option.name); err != nil {
+			j.Log.Error(context.Background(),
 				"skipping cron job due to error while creating cron lock",
 				zap.String("cron-name", option.name),
 				zap.Error(err),
@@ -84,12 +85,12 @@ func (j *Job) RegisterJobs(options []jobsOption) error {
 			continue
 		}
 
-		_, err := j.cron.AddFunc(option.spec,
+		_, err := j.Cron.AddFunc(option.spec,
 			promise.GetExecutableRoutine(
 				context.WithValue(context.Background(),
 					//TODO: check the use of ContextKey
 					dto.ContextKey("x-request-id"), uuid.NewString()),
-				j.getCronJobRoutine(option), j.log))
+				j.getCronJobRoutine(option), j.Log))
 		if err != nil {
 			return err
 		}
@@ -101,9 +102,15 @@ func (j *Job) RegisterJobs(options []jobsOption) error {
 
 func (j *Job) InitiateCronJobsFromModule() error {
 	// add spec from config or according to the rule of cronV3
-
+	var recurringPaymentSchedule = viper.GetString("cron.spec.reccurring_payment")
 	err := j.RegisterJobs([]jobsOption{
 		// initiate jobs
+		{
+			name:          "recurring-payment-initiator",
+			spec:          recurringPaymentSchedule,
+			scheduledFunc: j.Module.UserSubscription.TelebirrDDMRecurring,
+			delay:         5 * time.Millisecond,
+		},
 	})
 	return err
 }

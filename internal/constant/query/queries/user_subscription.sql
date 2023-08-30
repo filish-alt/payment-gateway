@@ -49,7 +49,6 @@ SET
 "trial_end" = COALESCE(sqlc.narg('trial_end'), trial_end),
 "current_period_start" = COALESCE(sqlc.narg('current_period_start'), current_period_start),
 "current_period_end" = COALESCE(sqlc.narg('current_period_end'), current_period_end),
-"require_payment_initiation" = COALESCE(sqlc.narg('require_payment_initiation'), require_payment_initiation),
 "cancel_at_period_end" = COALESCE(sqlc.narg('cancel_at_period_end'), cancel_at_period_end),
 "updated_at"=now()
 WHERE id = $1
@@ -162,7 +161,7 @@ JOIN payment_intents pi ON pi.user_subscription_method_id = uspm.id
 WHERE pr.deleted_at IS NULL
   AND cu.deleted_at IS NULL
   AND us.deleted_at IS NULL
-  AND us.status = 'ACTIVE'
+  AND (us.status = 'ACTIVE' or us.status = 'PASSDUE')
   AND us.next_payment_expected < NOW()
   AND (uspm.status = 'ACTIVE')
   AND NOT EXISTS (

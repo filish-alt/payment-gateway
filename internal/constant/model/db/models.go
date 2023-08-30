@@ -535,26 +535,25 @@ type UserMandate struct {
 }
 
 type UserSubscription struct {
-	ID                       uuid.UUID
-	CustomerID               uuid.UUID
-	PriceID                  uuid.UUID
-	Status                   SubscriptionStatus
-	LastPaid                 sql.NullTime
-	NextPaymentExpected      sql.NullTime
-	TotalCyclesPaid          sql.NullInt64
-	Remark                   sql.NullString
-	ProcessorInitiated       NullStatusBool
-	TrialStart               sql.NullTime
-	TrialEnd                 sql.NullTime
-	CurrentPeriodStart       sql.NullTime
-	CurrentPeriodEnd         sql.NullTime
-	CancelledAt              sql.NullTime
-	ThirdPartyID             string
-	CancelAtPeriodEnd        NullStatusBool
-	RequirePaymentInitiation NullStatusBool
-	CreatedAt                time.Time
-	UpdatedAt                time.Time
-	DeletedAt                sql.NullTime
+	ID                  uuid.UUID
+	CustomerID          uuid.UUID
+	PriceID             uuid.UUID
+	Status              SubscriptionStatus
+	LastPaid            sql.NullTime
+	NextPaymentExpected sql.NullTime
+	TotalCyclesPaid     sql.NullInt64
+	Remark              sql.NullString
+	ProcessorInitiated  NullStatusBool
+	TrialStart          sql.NullTime
+	TrialEnd            sql.NullTime
+	CurrentPeriodStart  sql.NullTime
+	CurrentPeriodEnd    sql.NullTime
+	CancelledAt         sql.NullTime
+	ThirdPartyID        string
+	CancelAtPeriodEnd   NullStatusBool
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+	DeletedAt           sql.NullTime
 }
 
 type UserSubscriptionPaymentMethod struct {

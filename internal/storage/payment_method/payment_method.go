@@ -72,14 +72,15 @@ func (p *paymentMethodPersistance) CreatePaymentMethod(ctx context.Context,
 	param *dto.PaymentMethod) (*dto.PaymentMethod, error) {
 
 	paymentMethod, err := p.persistenceQueries.CreatePaymentMethod(ctx, db.CreatePaymentMethodParams{
-		Label:            param.Label,
-		Name:             param.Name,
-		Logo:             param.Logo,
-		Status:           db.Status(param.Status),
-		WebSupport:       db.StatusBool(param.WebSupport),
-		BillSupport:      db.StatusBool(param.BillSupport),
-		RecurringSupport: db.StatusBool(param.RecurringSupport),
-		PayoutSupport:    db.StatusBool(param.PayoutSupport),
+		Label:                    param.Label,
+		Name:                     param.Name,
+		Logo:                     param.Logo,
+		Status:                   db.Status(param.Status),
+		WebSupport:               db.StatusBool(param.WebSupport),
+		BillSupport:              db.StatusBool(param.BillSupport),
+		RecurringSupport:         db.StatusBool(param.RecurringSupport),
+		RequirePaymentInitiation: db.StatusBool(param.RequirePaymentInitiation),
+		PayoutSupport:            db.StatusBool(param.PayoutSupport),
 	})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create payment method")

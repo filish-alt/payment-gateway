@@ -169,9 +169,8 @@ func (s *userSubscription) enatBankCheckout(
 
 	//update UserSubscription status to processing
 	if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-		ID:                       subscription.ID,
-		Status:                   constant.StatusProcessing,
-		RequirePaymentInitiation: constant.StatusBoolNO,
+		ID:     subscription.ID,
+		Status: constant.StatusProcessing,
 	}); err != nil {
 		return nil, err
 	}
@@ -223,9 +222,8 @@ func (s *userSubscription) telebirrCheckout(
 	}
 	//update UserSubscription status to processing
 	if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-		ID:                       subscription.ID,
-		Status:                   constant.StatusProcessing,
-		RequirePaymentInitiation: constant.StatusBoolYes,
+		ID:     subscription.ID,
+		Status: constant.StatusProcessing,
 	}); err != nil {
 		return nil, err
 	}
@@ -403,7 +401,8 @@ func (s *userSubscription) TelebirrDDMRecurring(ctx context.Context) {
 			s.logger.Warn(ctx, "failed to parse grace period")
 			continue
 		}
-		if currentGraceperiodInterval > expectedGracePeriodInterval.Hours() {
+		if currentGraceperiodInterval > expectedGracePeriodInterval.Hours() &&
+			usersubscriptions[i].Status == constant.StatusActive {
 			_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
 				ID:     usersubscriptions[i].ID,
 				Status: constant.StatusPassDue,
@@ -412,7 +411,6 @@ func (s *userSubscription) TelebirrDDMRecurring(ctx context.Context) {
 				continue
 			}
 			// TODO: send WebHook notification to merchant
-			continue
 		}
 		if usersubscriptions[i].CancelAtPeriodEnd == constant.StatusBoolYes {
 			_, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
@@ -422,6 +420,7 @@ func (s *userSubscription) TelebirrDDMRecurring(ctx context.Context) {
 			if err != nil {
 				continue
 			}
+			continue
 			// TODO: send WebHook notification to merchant
 		}
 		userSubscriptionMethod, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
