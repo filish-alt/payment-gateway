@@ -65,3 +65,4 @@ type UserInfo struct {
 	// ProfilePicture is the profile image url for the user
 	ProfilePicture string `json:"profile_picture,omitempty"`
 }
+type ContextKey any

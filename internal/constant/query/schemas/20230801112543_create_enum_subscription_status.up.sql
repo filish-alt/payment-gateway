@@ -6,5 +6,6 @@ CREATE TYPE   "subscription_status" AS ENUM (
   'ACTIVE',
   'PROCESSING',
   'FAILED',
-  'CANCELLING'
+  'CANCELLING',
+  'PASSDUE'
 );

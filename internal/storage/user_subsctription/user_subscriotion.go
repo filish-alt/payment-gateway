@@ -71,6 +71,7 @@ func (s *userSubscriptionPersistance) CreateUserSubscription(ctx context.Context
 			Status:         constant.Status(createdUserSubscription.PriceStatus),
 			Frequency:      constant.Frequency(createdUserSubscription.PriceFrequency),
 			RecurringCycle: createdUserSubscription.PriceRecurringCycle.Int64,
+			GracePeriod:    createdUserSubscription.PriceGracePeriod,
 			CreatedAt:      createdUserSubscription.PriceCreatedAt,
 			UpdatedAt:      createdUserSubscription.PriceUpdatedAt,
 		},
@@ -124,26 +125,26 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionByID(ctx context.Contex
 			Status:                 constant.Status(userSubscription.PriceStatus),
 			Frequency:              constant.Frequency(userSubscription.PriceFrequency),
 			RecurringCycle:         userSubscription.PriceRecurringCycle.Int64,
+			GracePeriod:            userSubscription.PriceGracePeriod,
 			ImmediateCancelRequire: constant.StatusBool(userSubscription.PriceImmediateCancellRequire),
 			CreatedAt:              userSubscription.PriceCreatedAt,
 			UpdatedAt:              userSubscription.PriceUpdatedAt,
 		},
-		ThirdPartyID:             userSubscription.ThirdPartyID,
-		Status:                   constant.Status(userSubscription.Status),
-		CreatedAt:                userSubscription.CreatedAt,
-		UpdatedAt:                userSubscription.UpdatedAt,
-		LastPaid:                 userSubscription.LastPaid.Time,
-		NextPaymentExpected:      userSubscription.NextPaymentExpected.Time,
-		TotalCyclesPaid:          userSubscription.TotalCyclesPaid.Int64,
-		Remark:                   userSubscription.Remark.String,
-		ProcessorInitiated:       constant.StatusBool(userSubscription.ProcessorInitiated.StatusBool),
-		TrialStart:               userSubscription.TrialStart.Time,
-		TrialEnd:                 userSubscription.TrialEnd.Time,
-		CurrentPeriodStart:       userSubscription.CurrentPeriodStart.Time,
-		CurrentPeriodEnd:         userSubscription.CurrentPeriodEnd.Time,
-		CancelledAt:              userSubscription.CancelledAt.Time,
-		CancelAtPeriodEnd:        constant.StatusBool(userSubscription.CancelAtPeriodEnd.StatusBool),
-		RequirePaymentInitiation: constant.StatusBool(userSubscription.RequirePaymentInitiation.StatusBool),
+		ThirdPartyID:        userSubscription.ThirdPartyID,
+		Status:              constant.Status(userSubscription.Status),
+		CreatedAt:           userSubscription.CreatedAt,
+		UpdatedAt:           userSubscription.UpdatedAt,
+		LastPaid:            userSubscription.LastPaid.Time,
+		NextPaymentExpected: userSubscription.NextPaymentExpected.Time,
+		TotalCyclesPaid:     userSubscription.TotalCyclesPaid.Int64,
+		Remark:              userSubscription.Remark.String,
+		ProcessorInitiated:  constant.StatusBool(userSubscription.ProcessorInitiated.StatusBool),
+		TrialStart:          userSubscription.TrialStart.Time,
+		TrialEnd:            userSubscription.TrialEnd.Time,
+		CurrentPeriodStart:  userSubscription.CurrentPeriodStart.Time,
+		CurrentPeriodEnd:    userSubscription.CurrentPeriodEnd.Time,
+		CancelledAt:         userSubscription.CancelledAt.Time,
+		CancelAtPeriodEnd:   constant.StatusBool(userSubscription.CancelAtPeriodEnd.StatusBool),
 	}, nil
 }
 
@@ -163,11 +164,11 @@ func (s *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context
 			TrialEnd:            sql.TimeOrNull(&param.TrialEnd),
 			CurrentPeriodStart:  sql.TimeOrNull(&param.CurrentPeriodStart),
 			CurrentPeriodEnd:    sql.TimeOrNull(&param.CurrentPeriodEnd),
-			RequirePaymentInitiation: db.NullStatusBool{
-				StatusBool: db.StatusBool(param.RequirePaymentInitiation),
-				Valid:      param.RequirePaymentInitiation != "",
+			CancelledAt:         sql.TimeOrNull(&param.CancelledAt),
+			CancelAtPeriodEnd: db.NullStatusBool{
+				StatusBool: db.StatusBool(param.CancelAtPeriodEnd),
+				Valid:      param.CancelAtPeriodEnd != "",
 			},
-			CancelledAt: sql.TimeOrNull(&param.CancelledAt),
 		})
 	if err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update user subscription")
@@ -244,4 +245,63 @@ func (s *userSubscriptionPersistance) CancelleActiveUserSubscriptionMethods(ctx 
 		CreatedAt:          methods.CreatedAt,
 		UpdatedAt:          methods.UpdatedAt,
 	}, nil
+}
+
+func (s *userSubscriptionPersistance) GetActiveUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error) {
+	usersub, err := s.persistenceQueries.GetActiveUserSubscriptions(ctx)
+	if err != nil {
+
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get user subscription")
+		s.logger.Error(ctx,
+			"unable to get user subscription", zap.Error(err))
+		return nil, err
+	}
+	result := []dto.UserSubscription{}
+	for _, userSubscription := range usersub {
+		result = append(result, dto.UserSubscription{
+			ID: userSubscription.ID,
+			Customer: &dto.Customer{
+				ID:          userSubscription.CustomerID,
+				FullName:    userSubscription.CustomerFullName.String,
+				PhoneNumber: userSubscription.CustomerPhone,
+				Email:       userSubscription.CustomerEmail.String,
+				MerchantID:  userSubscription.MerchantID,
+				Status:      constant.Status(userSubscription.CustomerStatus),
+				CreatedAt:   userSubscription.CustomerCreatedAt,
+				UpdatedAt:   userSubscription.CustomerUpdatedAt,
+			},
+			Price: &dto.Price{
+				ID:                     userSubscription.PriceID,
+				Name:                   userSubscription.PriceName,
+				Amount:                 userSubscription.PriceAmount.Decimal,
+				Description:            userSubscription.PriceDescription.String,
+				ProductID:              userSubscription.PriceProductID,
+				CurrencyID:             userSubscription.PriceCurrencyID,
+				Expiration:             userSubscription.PriceExpiration.Time,
+				Status:                 constant.Status(userSubscription.PriceStatus),
+				Frequency:              constant.Frequency(userSubscription.PriceFrequency),
+				RecurringCycle:         userSubscription.PriceRecurringCycle.Int64,
+				GracePeriod:            userSubscription.PriceGracePeriod,
+				ImmediateCancelRequire: constant.StatusBool(userSubscription.PriceImmediateCancellRequire),
+				CreatedAt:              userSubscription.PriceCreatedAt,
+				UpdatedAt:              userSubscription.PriceUpdatedAt,
+			},
+			ThirdPartyID:        userSubscription.ThirdPartyID,
+			Status:              constant.Status(userSubscription.Status),
+			CreatedAt:           userSubscription.CreatedAt,
+			UpdatedAt:           userSubscription.UpdatedAt,
+			LastPaid:            userSubscription.LastPaid.Time,
+			NextPaymentExpected: userSubscription.NextPaymentExpected.Time,
+			TotalCyclesPaid:     userSubscription.TotalCyclesPaid.Int64,
+			Remark:              userSubscription.Remark.String,
+			ProcessorInitiated:  constant.StatusBool(userSubscription.ProcessorInitiated.StatusBool),
+			TrialStart:          userSubscription.TrialStart.Time,
+			TrialEnd:            userSubscription.TrialEnd.Time,
+			CurrentPeriodStart:  userSubscription.CurrentPeriodStart.Time,
+			CurrentPeriodEnd:    userSubscription.CurrentPeriodEnd.Time,
+			CancelledAt:         userSubscription.CancelledAt.Time,
+			CancelAtPeriodEnd:   constant.StatusBool(userSubscription.CancelAtPeriodEnd.StatusBool),
+		})
+	}
+	return result, nil
 }

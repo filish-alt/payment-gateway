@@ -21,21 +21,23 @@ INSERT INTO "payment_methods" (
   "web_support",
   "bill_support",
   "recurring_support",
-  "payout_support"
+  "payout_support",
+  "require_payment_initiation"
 ) VALUES (
-  $1,$2,$3,$4,$5,$6,$7,$8
-)RETURNING id, label, name, logo, status, web_support, bill_support, recurring_support, payout_support, updated_at, created_at, deleted_at
+  $1,$2,$3,$4,$5,$6,$7,$8,$9)
+  RETURNING id, label, name, logo, status, web_support, bill_support, recurring_support, payout_support, updated_at, created_at, deleted_at, require_payment_initiation
 `
 
 type CreatePaymentMethodParams struct {
-	Label            string
-	Name             string
-	Logo             string
-	Status           Status
-	WebSupport       StatusBool
-	BillSupport      StatusBool
-	RecurringSupport StatusBool
-	PayoutSupport    StatusBool
+	Label                    string
+	Name                     string
+	Logo                     string
+	Status                   Status
+	WebSupport               StatusBool
+	BillSupport              StatusBool
+	RecurringSupport         StatusBool
+	PayoutSupport            StatusBool
+	RequirePaymentInitiation StatusBool
 }
 
 func (q *Queries) CreatePaymentMethod(ctx context.Context, arg CreatePaymentMethodParams) (PaymentMethod, error) {
@@ -48,6 +50,7 @@ func (q *Queries) CreatePaymentMethod(ctx context.Context, arg CreatePaymentMeth
 		arg.BillSupport,
 		arg.RecurringSupport,
 		arg.PayoutSupport,
+		arg.RequirePaymentInitiation,
 	)
 	var i PaymentMethod
 	err := row.Scan(
@@ -63,12 +66,13 @@ func (q *Queries) CreatePaymentMethod(ctx context.Context, arg CreatePaymentMeth
 		&i.UpdatedAt,
 		&i.CreatedAt,
 		&i.DeletedAt,
+		&i.RequirePaymentInitiation,
 	)
 	return i, err
 }
 
 const getPaymentMethodByID = `-- name: GetPaymentMethodByID :one
-SELECT id, label, name, logo, status, web_support, bill_support, recurring_support, payout_support, updated_at, created_at, deleted_at from payment_methods where id =$1 and deleted_at is null
+SELECT id, label, name, logo, status, web_support, bill_support, recurring_support, payout_support, updated_at, created_at, deleted_at, require_payment_initiation from payment_methods where id =$1 and deleted_at is null
 `
 
 func (q *Queries) GetPaymentMethodByID(ctx context.Context, id uuid.UUID) (PaymentMethod, error) {
@@ -87,6 +91,7 @@ func (q *Queries) GetPaymentMethodByID(ctx context.Context, id uuid.UUID) (Payme
 		&i.UpdatedAt,
 		&i.CreatedAt,
 		&i.DeletedAt,
+		&i.RequirePaymentInitiation,
 	)
 	return i, err
 }
@@ -102,21 +107,23 @@ SET
   "bill_support" = COALESCE($7, bill_support),
   "recurring_support" = COALESCE($8, recurring_support),
   "payout_support" = COALESCE($9, payout_support),
+  "require_payment_initiation" = COALESCE($10,require_payment_initiation),
   "updated_at"=now()
 WHERE id = $1 and deleted_at is null
-RETURNING id, label, name, logo, status, web_support, bill_support, recurring_support, payout_support, updated_at, created_at, deleted_at
+RETURNING id, label, name, logo, status, web_support, bill_support, recurring_support, payout_support, updated_at, created_at, deleted_at, require_payment_initiation
 `
 
 type UpdatePaymentMethodParams struct {
-	ID               uuid.UUID
-	Label            sql.NullString
-	Name             sql.NullString
-	Logo             sql.NullString
-	Status           NullStatus
-	WebSupport       NullStatusBool
-	BillSupport      NullStatusBool
-	RecurringSupport NullStatusBool
-	PayoutSupport    NullStatusBool
+	ID                       uuid.UUID
+	Label                    sql.NullString
+	Name                     sql.NullString
+	Logo                     sql.NullString
+	Status                   NullStatus
+	WebSupport               NullStatusBool
+	BillSupport              NullStatusBool
+	RecurringSupport         NullStatusBool
+	PayoutSupport            NullStatusBool
+	RequirePaymentInitiation NullStatusBool
 }
 
 func (q *Queries) UpdatePaymentMethod(ctx context.Context, arg UpdatePaymentMethodParams) (PaymentMethod, error) {
@@ -130,6 +137,7 @@ func (q *Queries) UpdatePaymentMethod(ctx context.Context, arg UpdatePaymentMeth
 		arg.BillSupport,
 		arg.RecurringSupport,
 		arg.PayoutSupport,
+		arg.RequirePaymentInitiation,
 	)
 	var i PaymentMethod
 	err := row.Scan(
@@ -145,6 +153,7 @@ func (q *Queries) UpdatePaymentMethod(ctx context.Context, arg UpdatePaymentMeth
 		&i.UpdatedAt,
 		&i.CreatedAt,
 		&i.DeletedAt,
+		&i.RequirePaymentInitiation,
 	)
 	return i, err
 }

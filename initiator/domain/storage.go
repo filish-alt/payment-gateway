@@ -3,6 +3,7 @@ package domain
 import (
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
+	"paymentgateway/internal/storage/cron"
 	"paymentgateway/internal/storage/currency"
 	"paymentgateway/internal/storage/customer"
 	"paymentgateway/internal/storage/merchant"
@@ -27,6 +28,7 @@ type PersistenceLayer struct {
 	merchant         storage.Merchant
 	product          storage.Product
 	currency         storage.Currency
+	cron             storage.Cron
 	zemenbank        storage.ZemenBank
 }
 
@@ -45,6 +47,7 @@ func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) Persisten
 			log.Named("merchant-persistence")),
 		product:   product.Init(log.Named("product-persistence"), db),
 		currency:  currency.InitCurrenciesPersistance(db, log.Named("currency-persistence")),
+		cron:      cron.Init(log.Named("cron-persistence"), db),
 		zemenbank: zemenbank.Init(log.Named("zemen-bank-persistence"), db),
 	}
 }

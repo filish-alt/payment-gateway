@@ -90,7 +90,22 @@ func Initiate() {
 	log.Info(context.Background(), "initializing handler")
 	handler := domain.InitHandler(module, log, viper.GetDuration("server.timeout"))
 	log.Info(context.Background(), "handler initialized")
-
+	// Initiate cron job
+	log.Info(context.Background(), "initializing cron jobs")
+	cronWorker := domain.InitCronWorker(module, log)
+	log.Info(context.Background(), "cron job initialized")
+	err = cronWorker.InitiateCronJobsFromModule()
+	if err != nil {
+		log.Fatal(context.Background(), fmt.Sprintf("failed to register all cron jobs: %v", err))
+	}
+	log.Info(context.Background(), "cron jobs registered")
+	promise.ExecuteRoutine(context.Background(), promise.Routine{
+		Name:   "cron",
+		NoWait: true,
+		Operation: func(ctx context.Context, log logit.Logger) {
+			cronWorker.Cron.Run()
+		},
+	}, log)
 	// Initiate Server
 	log.Info(context.Background(), "initializing server")
 	server := gin.New()

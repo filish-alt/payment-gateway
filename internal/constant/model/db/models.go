@@ -242,6 +242,7 @@ const (
 	SubscriptionStatusPROCESSING SubscriptionStatus = "PROCESSING"
 	SubscriptionStatusFAILED     SubscriptionStatus = "FAILED"
 	SubscriptionStatusCANCELLING SubscriptionStatus = "CANCELLING"
+	SubscriptionStatusPASSDUE    SubscriptionStatus = "PASSDUE"
 )
 
 func (e *SubscriptionStatus) Scan(src interface{}) error {
@@ -360,6 +361,12 @@ type CallBackStatus struct {
 	DeletedAt  sql.NullTime
 }
 
+type CronLock struct {
+	Name      string
+	Locked    bool
+	UpdatedAt time.Time
+}
+
 type Currency struct {
 	ID        uuid.UUID
 	Name      string
@@ -402,6 +409,7 @@ type Merchant struct {
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 	DeletedAt       sql.NullTime
+	WalletID        sql.NullString
 }
 
 type MerchantBankAccount struct {
@@ -440,18 +448,19 @@ type PaymentIntent struct {
 }
 
 type PaymentMethod struct {
-	ID               uuid.UUID
-	Label            string
-	Name             string
-	Logo             string
-	Status           Status
-	WebSupport       StatusBool
-	BillSupport      StatusBool
-	RecurringSupport StatusBool
-	PayoutSupport    StatusBool
-	UpdatedAt        time.Time
-	CreatedAt        time.Time
-	DeletedAt        sql.NullTime
+	ID                       uuid.UUID
+	Label                    string
+	Name                     string
+	Logo                     string
+	Status                   Status
+	WebSupport               StatusBool
+	BillSupport              StatusBool
+	RecurringSupport         StatusBool
+	PayoutSupport            StatusBool
+	UpdatedAt                time.Time
+	CreatedAt                time.Time
+	DeletedAt                sql.NullTime
+	RequirePaymentInitiation StatusBool
 }
 
 type Price struct {
@@ -470,6 +479,7 @@ type Price struct {
 	UpdatedAt               time.Time
 	DeletedAt               sql.NullTime
 	ImmediateCancellRequire StatusBool
+	GracePeriod             string
 }
 
 type Product struct {
@@ -526,26 +536,25 @@ type UserMandate struct {
 }
 
 type UserSubscription struct {
-	ID                       uuid.UUID
-	CustomerID               uuid.UUID
-	PriceID                  uuid.UUID
-	Status                   SubscriptionStatus
-	LastPaid                 sql.NullTime
-	NextPaymentExpected      sql.NullTime
-	TotalCyclesPaid          sql.NullInt64
-	Remark                   sql.NullString
-	ProcessorInitiated       NullStatusBool
-	TrialStart               sql.NullTime
-	TrialEnd                 sql.NullTime
-	CurrentPeriodStart       sql.NullTime
-	CurrentPeriodEnd         sql.NullTime
-	CancelledAt              sql.NullTime
-	ThirdPartyID             string
-	CancelAtPeriodEnd        NullStatusBool
-	RequirePaymentInitiation NullStatusBool
-	CreatedAt                time.Time
-	UpdatedAt                time.Time
-	DeletedAt                sql.NullTime
+	ID                  uuid.UUID
+	CustomerID          uuid.UUID
+	PriceID             uuid.UUID
+	Status              SubscriptionStatus
+	LastPaid            sql.NullTime
+	NextPaymentExpected sql.NullTime
+	TotalCyclesPaid     sql.NullInt64
+	Remark              sql.NullString
+	ProcessorInitiated  NullStatusBool
+	TrialStart          sql.NullTime
+	TrialEnd            sql.NullTime
+	CurrentPeriodStart  sql.NullTime
+	CurrentPeriodEnd    sql.NullTime
+	CancelledAt         sql.NullTime
+	ThirdPartyID        string
+	CancelAtPeriodEnd   NullStatusBool
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+	DeletedAt           sql.NullTime
 }
 
 type UserSubscriptionPaymentMethod struct {

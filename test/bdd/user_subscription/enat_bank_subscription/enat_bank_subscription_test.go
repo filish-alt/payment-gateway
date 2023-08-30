@@ -183,14 +183,15 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 	}
 	//seed test payment method data
 	s.method = dto.PaymentMethod{
-		ID:               uuid.New(),
-		Label:            "ENAT_BANK",
-		Name:             "ENAT_BANK",
-		Status:           constant.StatusActive,
-		WebSupport:       constant.StatusBoolYes,
-		BillSupport:      constant.StatusBoolYes,
-		RecurringSupport: constant.StatusBoolYes,
-		PayoutSupport:    constant.StatusBoolYes,
+		ID:                       uuid.New(),
+		Label:                    "ENAT_BANK",
+		Name:                     "ENAT_BANK",
+		Status:                   constant.StatusActive,
+		WebSupport:               constant.StatusBoolYes,
+		BillSupport:              constant.StatusBoolYes,
+		RecurringSupport:         constant.StatusBoolYes,
+		RequirePaymentInitiation: constant.StatusBoolNO,
+		PayoutSupport:            constant.StatusBoolYes,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
@@ -227,6 +228,8 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 		s.price[i].CurrencyID = s.currency.ID
 		s.price[i].ProductID = s.product.ID
 		s.price[i].ID = uuid.New()
+		s.price[i].GracePeriod = "1 day 2 hour"
+		s.price[i].ImmediateCancelRequire = constant.StatusBoolNO
 
 		err = s.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "prices",
@@ -241,6 +244,7 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 				"expiration":                s.price[i].Expiration,
 				"frequency":                 s.price[i].Frequency,
 				"recurring_cycle":           s.price[i].RecurringCycle,
+				"grace_period":              s.price[i].GracePeriod,
 				"immediate_cancell_require": s.price[i].ImmediateCancelRequire,
 			},
 		})

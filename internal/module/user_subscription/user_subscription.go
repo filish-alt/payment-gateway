@@ -7,8 +7,11 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"paymentgateway/platform/utils"
 	"time"
 
+	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/promise.git"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
@@ -167,9 +170,8 @@ func (s *userSubscription) enatBankCheckout(
 
 	//update UserSubscription status to processing
 	if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-		ID:                       subscription.ID,
-		Status:                   constant.StatusProcessing,
-		RequirePaymentInitiation: constant.StatusBoolNO,
+		ID:     subscription.ID,
+		Status: constant.StatusProcessing,
 	}); err != nil {
 		return nil, err
 	}
@@ -221,9 +223,8 @@ func (s *userSubscription) telebirrCheckout(
 	}
 	//update UserSubscription status to processing
 	if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-		ID:                       subscription.ID,
-		Status:                   constant.StatusProcessing,
-		RequirePaymentInitiation: constant.StatusBoolYes,
+		ID:     subscription.ID,
+		Status: constant.StatusProcessing,
 	}); err != nil {
 		return nil, err
 	}
@@ -387,4 +388,124 @@ func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (
 	return s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
 		ID: userSubsID,
 	})
+}
+
+func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
+	usersubscriptions, err := s.userSubscriptionPersistance.GetActiveUserSubscriptions(ctx)
+	if err != nil {
+		s.logger.Warn(ctx, "Recurring Payment Not proceeding")
+	}
+	for i := 0; i < len(usersubscriptions); i++ {
+		currentGraceperiodInterval := time.Since(usersubscriptions[i].NextPaymentExpected).Hours()
+		expectedGracePeriodInterval, err := utils.ParseMixedDuration(usersubscriptions[i].Price.GracePeriod)
+		if err != nil {
+			s.logger.Warn(ctx, "failed to parse grace period")
+			continue
+		}
+		if currentGraceperiodInterval > expectedGracePeriodInterval.Hours() &&
+			usersubscriptions[i].Status == constant.StatusActive {
+			_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+				ID:     usersubscriptions[i].ID,
+				Status: constant.StatusPassDue,
+			})
+			if err != nil {
+				continue
+			}
+			// TODO: send WebHook notification to merchant
+		}
+		if usersubscriptions[i].CancelAtPeriodEnd == constant.StatusBoolYes {
+			_, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+				ID:     usersubscriptions[i].ID,
+				Status: constant.StatusCancelled,
+			})
+			if err != nil {
+				continue
+			}
+			continue
+			// TODO: send WebHook notification to merchant
+		}
+		userSubscriptionMethod, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
+			dto.GetusersubscriptionMethodsParams{
+				UserSubscriptionID: usersubscriptions[i].ID,
+				Status:             constant.StatusActive,
+			})
+		if err != nil {
+			continue
+		}
+		paymentMethods, err := s.paymentMethodPersistance.GetPaymentMethodByID(
+			ctx, userSubscriptionMethod.PaymentMethodID)
+		if err != nil {
+			continue
+		}
+
+		// TODO: check if paymentInitiation require is true
+		if paymentMethods.RequirePaymentInitiation != constant.StatusBoolYes {
+			s.logger.Info(ctx, "it does not require paymentInitiation")
+			continue
+		}
+		product, err := s.productPersistance.GetProductByID(ctx, usersubscriptions[i].Price.ProductID)
+		if err != nil {
+			continue
+		}
+		merchant, err := s.merchantPersistance.GetMerchantByID(ctx, usersubscriptions[i].Customer.MerchantID)
+		if err != nil {
+			continue
+		}
+		paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
+			ThirdPartyPaymentID:      usersubscriptions[i].ThirdPartyID,
+			UserSubscriptionMethodID: userSubscriptionMethod.ID,
+			PaymentType:              "recurring",
+			Amount:                   usersubscriptions[i].Price.Amount,
+			CurrencyID:               usersubscriptions[i].Price.CurrencyID,
+			CallBackURL:              merchant.CallbackURL,
+			ReturnURL:                "",
+			BranchID:                 product.BranchID,
+			CustomerID:               usersubscriptions[i].Customer.ID,
+			BillRefNO:                "",
+			SplitBill:                constant.StatusBoolNO,
+			StatusCode:               string(constant.StatusProcessing),
+			Description:              "recurring payment",
+		})
+		if err != nil {
+			continue
+		}
+		mandate, err := s.userSubscriptionPersistance.GetUserMandateBySubscriptionPaymnetMethodID(ctx,
+			userSubscriptionMethod.ID)
+		if err != nil {
+			continue
+		}
+		if paymentMethods.Name == "TELEBIRR" {
+			promise.ExecuteRoutine(ctx, promise.Routine{
+				Name: paymentIntent.ID.String(),
+				Operation: func(ctx context.Context, log logit.Logger) {
+					_, err = s.telebirrPlatform.InitTransDDMRequest(ctx, telebirr.DDMInitTransDDMRequest{
+						ID:         paymentIntent.ID,                  // make this payment intent ID
+						PayerRefNo: mandate.PayerRefID.String(),       // mandate payerRefNumber
+						Amount:     usersubscriptions[i].Price.Amount, // user subscription amount
+						Remark:     usersubscriptions[i].Remark,       // user subscription remark
+					})
+					if err != nil {
+						_, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+							ID:         paymentIntent.ID,
+							StatusCode: string(constant.StatusFailed),
+						})
+						if err != nil {
+							log.Error(ctx, "unsuccessful update of payment intent")
+						}
+						log.Error(ctx, "unsuccessful sending inittransaction to telebirr")
+					}
+				},
+				OnCancelled: func(ctx context.Context, log logit.Logger) {
+					_, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+						ID:         paymentIntent.ID,
+						StatusCode: string(constant.StatusFailed),
+					})
+					if err != nil {
+						log.Error(ctx, "unsuccessful update of payment intent")
+					}
+				},
+			}, s.logger)
+
+		}
+	}
 }

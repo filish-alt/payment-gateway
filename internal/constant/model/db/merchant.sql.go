@@ -28,9 +28,10 @@ INSERT INTO "merchants" (
     "recurring",
     "detail",
     "return_url",
-    "callback_url"
+    "callback_url",
+    "wallet_id"
     )
-VALUES ($1, $2, $3, $4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) 
+VALUES ($1, $2, $3, $4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) 
 RETURNING 
     "id",
     "name",
@@ -49,7 +50,8 @@ RETURNING
     "return_url",
     "callback_url",
     "created_at",
-    "updated_at"
+    "updated_at",
+    "wallet_id"
 `
 
 type CreateMerchantParams struct {
@@ -67,6 +69,7 @@ type CreateMerchantParams struct {
 	Detail          sql.NullString
 	ReturnUrl       sql.NullString
 	CallbackUrl     sql.NullString
+	WalletID        sql.NullString
 }
 
 type CreateMerchantRow struct {
@@ -88,6 +91,7 @@ type CreateMerchantRow struct {
 	CallbackUrl     sql.NullString
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	WalletID        sql.NullString
 }
 
 func (q *Queries) CreateMerchant(ctx context.Context, arg CreateMerchantParams) (CreateMerchantRow, error) {
@@ -106,6 +110,7 @@ func (q *Queries) CreateMerchant(ctx context.Context, arg CreateMerchantParams) 
 		arg.Detail,
 		arg.ReturnUrl,
 		arg.CallbackUrl,
+		arg.WalletID,
 	)
 	var i CreateMerchantRow
 	err := row.Scan(
@@ -127,6 +132,7 @@ func (q *Queries) CreateMerchant(ctx context.Context, arg CreateMerchantParams) 
 		&i.CallbackUrl,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.WalletID,
 	)
 	return i, err
 }
@@ -145,7 +151,8 @@ func (q *Queries) GetMerchantBYLicense(ctx context.Context, licenseNumber sql.Nu
 }
 
 const getMerchantByID = `-- name: GetMerchantByID :one
-select   "id",
+select   
+    "id",
     "name",
     "status",
     "email",
@@ -162,7 +169,8 @@ select   "id",
     "return_url",
     "callback_url",
     "created_at",
-    "updated_at"
+    "updated_at",
+    "wallet_id"
  from merchants where id=$1 and deleted_at is null
 `
 
@@ -185,6 +193,7 @@ type GetMerchantByIDRow struct {
 	CallbackUrl     sql.NullString
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	WalletID        sql.NullString
 }
 
 func (q *Queries) GetMerchantByID(ctx context.Context, id uuid.UUID) (GetMerchantByIDRow, error) {
@@ -209,6 +218,137 @@ func (q *Queries) GetMerchantByID(ctx context.Context, id uuid.UUID) (GetMerchan
 		&i.CallbackUrl,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.WalletID,
+	)
+	return i, err
+}
+
+const updateMerchant = `-- name: UpdateMerchant :one
+
+ update merchants set
+    "name" = COALESCE($2, name),
+    "status"=COALESCE($3,status),
+    "email"=COALESCE($4,email),
+    "wallet_id"=COALESCE($5,wallet_id),
+    "phone_number"=COALESCE($6,phone_number),
+    "address"=COALESCE($7,address),
+    "merchant_name"=COALESCE($8,merchant_name),
+    "license_document"=COALESCE($9,license_document),
+    "license_number"=COALESCE($10,license_number),
+    "tin_number"=COALESCE($11,tin_number),
+    "secret"=COALESCE($12,secret),
+    "logo"=COALESCE($13,logo),
+    "recurring"=COALESCE($14,recurring),
+    "detail"=COALESCE($15,detail),
+    "return_url"=COALESCE($16,return_url),
+    "callback_url"=COALESCE($17,callback_url),
+    "updated_at"=now()
+where id=$1 and deleted_at is null
+RETURNING
+"id",
+"name",
+"status",
+"email",
+"phone_number",
+"address",
+"merchant_name",
+"license_document",
+"license_number",
+"tin_number",
+"secret",
+"logo",
+"recurring",
+"detail",
+"return_url",
+"callback_url",
+"created_at",
+"updated_at",
+"wallet_id"
+`
+
+type UpdateMerchantParams struct {
+	ID              uuid.UUID
+	Name            sql.NullString
+	Status          NullStatus
+	Email           sql.NullString
+	WalletID        sql.NullString
+	PhoneNumber     sql.NullString
+	Address         sql.NullString
+	MerchantName    sql.NullString
+	LicenseDocument sql.NullString
+	LicenseNumber   sql.NullString
+	TinNumber       sql.NullString
+	Secret          sql.NullString
+	Logo            sql.NullString
+	Recurring       sql.NullString
+	Detail          sql.NullString
+	ReturnUrl       sql.NullString
+	CallbackUrl     sql.NullString
+}
+
+type UpdateMerchantRow struct {
+	ID              uuid.UUID
+	Name            string
+	Status          Status
+	Email           string
+	PhoneNumber     string
+	Address         string
+	MerchantName    sql.NullString
+	LicenseDocument sql.NullString
+	LicenseNumber   sql.NullString
+	TinNumber       sql.NullString
+	Secret          sql.NullString
+	Logo            sql.NullString
+	Recurring       sql.NullString
+	Detail          sql.NullString
+	ReturnUrl       sql.NullString
+	CallbackUrl     sql.NullString
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	WalletID        sql.NullString
+}
+
+func (q *Queries) UpdateMerchant(ctx context.Context, arg UpdateMerchantParams) (UpdateMerchantRow, error) {
+	row := q.db.QueryRow(ctx, updateMerchant,
+		arg.ID,
+		arg.Name,
+		arg.Status,
+		arg.Email,
+		arg.WalletID,
+		arg.PhoneNumber,
+		arg.Address,
+		arg.MerchantName,
+		arg.LicenseDocument,
+		arg.LicenseNumber,
+		arg.TinNumber,
+		arg.Secret,
+		arg.Logo,
+		arg.Recurring,
+		arg.Detail,
+		arg.ReturnUrl,
+		arg.CallbackUrl,
+	)
+	var i UpdateMerchantRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Status,
+		&i.Email,
+		&i.PhoneNumber,
+		&i.Address,
+		&i.MerchantName,
+		&i.LicenseDocument,
+		&i.LicenseNumber,
+		&i.TinNumber,
+		&i.Secret,
+		&i.Logo,
+		&i.Recurring,
+		&i.Detail,
+		&i.ReturnUrl,
+		&i.CallbackUrl,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.WalletID,
 	)
 	return i, err
 }
