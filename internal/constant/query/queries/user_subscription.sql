@@ -27,6 +27,7 @@ SELECT
   prices.recurring_cycle AS price_recurring_cycle,
   prices.product_id AS price_product_id,
   prices.description AS price_description,
+  prices.grace_period::string As price_grace_period,
   prices.created_at AS price_created_at,
   prices.updated_at AS price_updated_at
 FROM
@@ -48,7 +49,7 @@ SET
 "trial_end" = COALESCE(sqlc.narg('trial_end'), trial_end),
 "current_period_start" = COALESCE(sqlc.narg('current_period_start'), current_period_start),
 "current_period_end" = COALESCE(sqlc.narg('current_period_end'), current_period_end),
-"require_payment_initiation" = COALESCE(sqlc.narg('require_payment_initiation'), require_payment_initiation),
+"cancel_at_period_end" = COALESCE(sqlc.narg('cancel_at_period_end'), cancel_at_period_end),
 "updated_at"=now()
 WHERE id = $1
 RETURNING 
@@ -88,6 +89,7 @@ pr.frequency AS price_frequency,
 pr.recurring_cycle AS price_recurring_cycle,
 pr.product_id AS price_product_id,
 pr.description AS price_description,
+pr.grace_period::string As price_grace_period,
 pr.created_at AS price_created_at,
 pr.immediate_cancell_require AS price_immediate_cancell_require,
 pr.updated_at AS price_updated_at
@@ -114,6 +116,7 @@ SELECT us.*,
   pr.status AS price_status,
   pr.frequency AS price_frequency,
   pr.recurring_cycle AS price_recurring_cycle,
+  pr.grace_period::string As price_grace_period,
   pr.product_id AS price_product_id,
   pr.description AS price_description,
   pr.created_at AS price_created_at,
@@ -126,3 +129,44 @@ JOIN prices pr ON us.price_id = pr.id WHERE
 
 
 
+-- name: GetActiveUserSubscriptions :many
+SELECT us.*,
+cu.id AS customer_id,
+cu.full_name AS customer_full_name,
+cu.merchant_id AS merchant_id,
+cu.phone_number AS customer_phone,
+cu.email AS customer_email,
+cu.status AS customer_status,
+cu.created_at AS customer_created_at,
+cu.updated_at AS customer_updated_at,
+pr.id AS price_id,
+pr.name AS price_name,
+pr.currency_id AS price_currency_id,
+pr.amount AS price_amount,
+pr.expiration AS price_expiration,
+pr.status AS price_status,
+pr.frequency AS price_frequency,
+pr.recurring_cycle AS price_recurring_cycle,
+pr.product_id AS price_product_id,
+pr.description AS price_description,
+pr.grace_period::string AS price_grace_period,
+pr.created_at AS price_created_at,
+pr.immediate_cancell_require AS price_immediate_cancell_require,
+pr.updated_at AS price_updated_at
+FROM user_subscriptions us
+JOIN customers cu ON us.customer_id = cu.id
+JOIN prices pr ON us.price_id = pr.id
+JOIN user_subscription_payment_methods uspm ON uspm.user_subscription_id = us.id
+JOIN payment_intents pi ON pi.user_subscription_method_id = uspm.id
+WHERE pr.deleted_at IS NULL
+  AND cu.deleted_at IS NULL
+  AND us.deleted_at IS NULL
+  AND (us.status = 'ACTIVE' or us.status = 'PASSDUE')
+  AND us.next_payment_expected < NOW()
+  AND (uspm.status = 'ACTIVE')
+  AND NOT EXISTS (
+    SELECT 1
+    FROM payment_intents pi_processing
+    WHERE pi_processing.user_subscription_method_id = uspm.id
+      AND pi_processing.status = 'PROCESSING'
+  );

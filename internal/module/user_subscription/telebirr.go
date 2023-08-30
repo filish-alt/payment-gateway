@@ -235,6 +235,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		updateSubscriptionParam := dto.UserSubscription{
 			ID:                 userSubscription.ID,
 			TotalCyclesPaid:    userSubscription.TotalCyclesPaid + 1,
+			Status:             constant.StatusActive,
 			LastPaid:           time.Now(),
 			CurrentPeriodStart: time.Now(),
 			CurrentPeriodEnd: userSubscription.NextPaymentExpected.Add(CalculateDurationInHour(

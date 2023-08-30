@@ -24,6 +24,7 @@ type UserSubscription interface {
 	GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscription, error)
 	ConfirmCreateDDMCallback(ctx context.Context, cDDM telebirr.CreateDDMResult) error
 	ConfirmInitTransDDMCallback(ctx context.Context, res *telebirr.InitTransactionResult) error
+	InitiateRecurringPayment(ctx context.Context)
 	CancelUserSubscriptionByThirdPartyID(ctx context.Context, req dto.GetUserSubscriptionsByID, id string) (
 		interface{}, error)
 	ConfirmCancelDDMCallback(ctx context.Context, req telebirr.DDMCancelResult) (interface{}, error)
@@ -55,7 +56,11 @@ type PaymentMethod interface {
 	GetAllPaymentMethods(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.PaymentMethod, *response.MetaData, error)
 }
-
+type Cron interface {
+	AddCron(ctx context.Context, name string) error
+	Lock(ctx context.Context, name string) (bool, error)
+	Unlock(ctx context.Context, name string) error
+}
 type ZemenBank interface {
 	Query(ctx context.Context, id string) (*zemenbankDto.Payment, error)
 	Confirm(ctx context.Context, id string, param zemenbankDto.PaymentConfirmation) (*zemenbankDto.Payment, error)
