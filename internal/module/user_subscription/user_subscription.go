@@ -390,7 +390,7 @@ func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (
 	})
 }
 
-func (s *userSubscription) TelebirrDDMRecurring(ctx context.Context) {
+func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 	usersubscriptions, err := s.userSubscriptionPersistance.GetActiveUserSubscriptions(ctx)
 	if err != nil {
 		s.logger.Warn(ctx, "Recurring Payment Not proceeding")

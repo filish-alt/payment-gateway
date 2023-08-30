@@ -108,7 +108,7 @@ func (j *Job) InitiateCronJobsFromModule() error {
 		{
 			name:          "recurring-payment-initiator",
 			spec:          recurringPaymentSchedule,
-			scheduledFunc: j.Module.UserSubscription.TelebirrDDMRecurring,
+			scheduledFunc: j.Module.UserSubscription.InitiateRecurringPayment,
 			delay:         5 * time.Millisecond,
 		},
 	})

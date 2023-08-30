@@ -377,7 +377,7 @@ func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans
 }
 
 func (r *RecurringSubscription) theTimeToPayNextTimeReaches() error {
-	r.Instance.Module.UserSubscription.TelebirrDDMRecurring(context.Background())
+	r.Instance.Module.UserSubscription.InitiateRecurringPayment(context.Background())
 	//module.UserSubscription.TelebirrDDMRecurring(r.Instance.Module, context.Background())
 	return nil
 }
