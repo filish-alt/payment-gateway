@@ -97,7 +97,7 @@ stages:
               testResultsFiles: 'test_report.xml'
   - stage: Publish
     dependsOn: Testing
-    condition: and(not(or(failed(), canceled())), in(variables['Build.SourceBranchName'],'staging','production'))
+    condition: and(not(or(failed(), canceled())), in(variables['Build.SourceBranchName'],'staging','production','azure-pipelines'))
     jobs:
       - job: get_go_packages
         displayName: Setup go packages
