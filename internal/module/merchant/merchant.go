@@ -2,50 +2,90 @@ package merchant
 
 import (
 	"context"
+	"fmt"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
+	"time"
 
+	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/promise.git"
+	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
 type merchant struct {
 	merchantPersistance storage.Merchant
 	logger              logit.Logger
+	acc                 accounting_client.AccountingClient
 }
 
 func InitMerchant(
 	merchantPersistance storage.Merchant,
-	logger logit.Logger) module.Merchant {
+	logger logit.Logger,
+	acc accounting_client.AccountingClient,
+) module.Merchant {
 	return &merchant{
 		merchantPersistance: merchantPersistance,
 		logger:              logger,
+		acc:                 acc,
 	}
 }
 
-func (s *merchant) CreateMerchant(ctx context.Context,
+func (m *merchant) CreateMerchant(ctx context.Context,
 	param dto.Merchant) (*dto.Merchant, error) {
 
 	if err := param.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
-		s.logger.Error(ctx,
+		m.logger.Error(ctx,
 			"Invalid Input", zap.Error(err))
 		return nil, err
 	}
 
 	// check if merchant exists by license number
-	check, err := s.merchantPersistance.CheckIFExist(ctx, param.LicenseNumber)
+	check, err := m.merchantPersistance.CheckIFExist(ctx, param.LicenseNumber)
 	if err != nil {
 		return nil, err
 	}
 	if check {
 		err := errors.ErrBadRequest.New("merchant already exist")
-		s.logger.Error(ctx,
+		m.logger.Error(ctx,
 			"merchant already exist", zap.Error(err))
 		return nil, err
 	}
 
-	return s.merchantPersistance.CreateMerchant(ctx, param)
+	merchant, err := m.merchantPersistance.CreateMerchant(ctx, param)
+	if err != nil {
+		return nil, err
+	}
+	//tenant creation via opaClient
+	promise.PushJob(ctx, m.logger, promise.SetParams(promise.RetryParams{
+		InitialInterval: 1 * time.Minute,
+	}), promise.Job[*accounting_client.AccountResponse]{
+		Name: fmt.Sprintf("create-merchant-wallet-%v", merchant.ID),
+		Operation: func(ctx context.Context) (*accounting_client.AccountResponse, error) {
+
+			return m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
+				// TODO: update this with an actual parent id
+				ParentID:      uuid.NewString(),
+				AccountHolder: merchant.ID.String(),
+				Name:          merchant.Name,
+				Balance:       decimal.Zero,
+			})
+		},
+		OnSuccess: func(ctx context.Context, account *accounting_client.AccountResponse) error {
+			if _, err := m.merchantPersistance.UpdateMerchant(ctx, dto.Merchant{
+				ID:       merchant.ID,
+				WalletID: account.Data.ID,
+			}); err != nil {
+				return err
+			}
+			return nil
+		},
+	})
+
+	return merchant, nil
 }
