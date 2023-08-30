@@ -49,6 +49,7 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 		merchant: merchant.InitMerchant(
 			persistence.merchant,
 			log.Named("merchant-module"),
+			platform.Acc,
 		),
 		mpesa:         mpesa.Init(log.Named("mpesa-module"), persistence.mpesa, platform.MPesa),
 		product:       product.Init(log.Named("product-module"), persistence.product),
