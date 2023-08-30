@@ -7,6 +7,7 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"paymentgateway/platform/utils"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -396,7 +397,7 @@ func (s *userSubscription) TelebirrDDMRecurring(ctx context.Context) {
 	}
 	for i := 0; i < len(usersubscriptions); i++ {
 		currentGraceperiodInterval := time.Since(usersubscriptions[i].NextPaymentExpected).Hours()
-		expectedGracePeriodInterval, err := dto.ParseMixedDuration(usersubscriptions[i].Price.GracePeriod)
+		expectedGracePeriodInterval, err := utils.ParseMixedDuration(usersubscriptions[i].Price.GracePeriod)
 		if err != nil {
 			s.logger.Warn(ctx, "failed to parse grace period")
 			continue

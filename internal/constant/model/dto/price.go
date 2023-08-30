@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"fmt"
 	"paymentgateway/internal/constant"
+	"paymentgateway/platform/utils"
 	"time"
 
 	"github.com/go-ozzo/ozzo-validation/is"
@@ -59,7 +60,7 @@ func ValidateIntervaltime(timeval interface{}) error {
 	if !ok {
 		return fmt.Errorf("value must be an int64 type: %T", timeval)
 	}
-	duration, err := ParseMixedDuration(time)
+	duration, err := utils.ParseMixedDuration(utils.ConvertTimeFormatToInterval(time))
 	if err != nil {
 		return validation.NewError("400", "invalid input time Interval")
 	}
