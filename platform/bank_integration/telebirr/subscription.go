@@ -19,7 +19,7 @@ func (t *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRe
 		return nil, err
 	}
 	createReq.Frequency = DDMFrequency(createReq.Frequency)
-	payload := bytes.NewBuffer([]byte(createReq.String(t.paymentConfig)))
+	payload := []byte(createReq.String(t.paymentConfig))
 	createDDMRes := telebirr.DDMCreateResponse{}
 	_, err := t.httpClient.DoRequest(
 		ctx, http.MethodPost,
