@@ -37,7 +37,7 @@ var (
 	ErrTelebirrConn             = errorx.NewType(serverError, "telebirr service failed")
 	ErrTelebirrParsingError     = errorx.NewType(badRequest, "parsing service failed")
 	ErrTelebirrInvalidRequest   = errorx.NewType(badRequest, "parsing service failed")
-	ErrEnatBankConn             = errorx.NewType(serverError, "telebirr service failed")
+	ErrEnatBankConn             = errorx.NewType(serverError, "enatbank service failed")
 	ErrEnatBankInvalidRequest   = errorx.NewType(badRequest, "parsing service failed")
 	ErrParsingError             = errorx.NewType(badRequest, "parsing service failed")
 	ErrrTelebirrError           = errorx.NewType(serverError, "error from telebirr platform")

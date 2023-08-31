@@ -62,3 +62,7 @@ const (
 	FrequencyWeekly  Frequency = "WEEK"
 	FrequencyDaily   Frequency = "DAY"
 )
+const (
+	REQUESTTIME                      = "2006-01-02 15:04:05"
+	ENAT_BANK_CONVERSATION_ID_FORMAT = "20060102150405.999"
+)

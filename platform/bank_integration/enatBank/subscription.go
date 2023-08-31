@@ -3,7 +3,9 @@ package enatbank
 import (
 	"context"
 	"fmt"
+	"math/rand"
 	"net/http"
+	"time"
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
@@ -16,13 +18,14 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 	*enatbank.EBSubscriptionRespone, error) {
 
 	payload := enatbank.SubscriptionRequestPayload{
-		PhoneNumber:      param.PhoneNumber,
-		SubscriptionID:   param.SubscriptionID,
-		ConversationID:   param.ConversationID,
-		Frequency:        param.Frequency,
+		PhoneNumber:    param.PhoneNumber,
+		SubscriptionID: param.SubscriptionID,
+		//conversation id is required by enat bank with this format
+		ConversationID:   GenerateConversationID(),
+		Frequency:        "daily",
 		Amount:           param.Amount,
 		Currency:         param.Currency,
-		RequestDateTime:  param.RequestDateTime,
+		RequestDateTime:  time.Now().Format(constant.REQUESTTIME),
 		Remark:           param.Remark,
 		SubscriptionType: param.SubscriptionType,
 		EffectiveDate:    param.EffectiveDate,
@@ -51,7 +54,7 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 		fmt.Sprintf("%s/%s", e.paymentConfig.BaseURL, e.paymentConfig.SubscriptionPath),
 		"",
 		func(r *http.Request) {
-			r.Header.Add("Authorization", e.paymentConfig.TransactionAuthorization)
+			r.Header.Set("Authorization", e.paymentConfig.TransactionAuthorization)
 			r.Header.Set("Content-Type", "application/json")
 			r.Header["MCODE"] = []string{e.paymentConfig.MerchantCode}
 		},
@@ -59,8 +62,8 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 		&createMandateRes,
 	)
 	if err != nil {
-		err := errors.ErrEnatBankConn.Wrap(err, "unable to send create DDM request to Enat Bank")
-		e.log.Error(ctx, "unable to send create DDM request to Enat Bank", zap.Error(err))
+		err := errors.ErrEnatBankConn.Wrap(err, "unable to send create subscription request to Enat Bank")
+		e.log.Error(ctx, "unable to send create subscription request to Enat Bank", zap.Error(err))
 		return nil, err
 	}
 
@@ -123,4 +126,14 @@ func (e *enatBank) CancelSubscriptionEnatBank(ctx context.Context, stopRequest e
 	}
 
 	return resp, nil
+}
+
+func GenerateConversationID() string {
+	rand.Seed(time.Now().Unix())
+	timestamp := time.Now().Format(constant.ENAT_BANK_CONVERSATION_ID_FORMAT)
+	now := time.Now()
+	r := now.Hour() + now.Minute() + 1
+	conversationID := fmt.Sprintf("%v%v%v", "RIDE", timestamp, rand.Intn(r))
+
+	return conversationID
 }
