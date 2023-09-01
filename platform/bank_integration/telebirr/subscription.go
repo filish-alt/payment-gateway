@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"strings"
 
 	"go.uber.org/zap"
 )
@@ -17,7 +18,8 @@ func (t *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRe
 		t.log.Error(ctx, "All fields are required", zap.Error(err))
 		return nil, err
 	}
-	payload := bytes.NewBuffer([]byte(createReq.String(t.paymentConfig)))
+	createReq.Frequency = DDMFrequency(createReq.Frequency)
+	payload := []byte(createReq.String(t.paymentConfig))
 	createDDMRes := telebirr.DDMCreateResponse{}
 	_, err := t.httpClient.DoRequest(
 		ctx, http.MethodPost,
@@ -124,4 +126,18 @@ func (t *TeleBirr) QueryDDMSubscription(ctx context.Context, query telebirr.Quer
 	}
 
 	return res.Body.Response, nil
+}
+
+func DDMFrequency(frequency string) string {
+	switch strings.ToLower(frequency) {
+	case "day":
+		return "02"
+	case "week":
+		return "03"
+	case "month":
+		return "04"
+	case "year":
+		return "07"
+	}
+	return frequency
 }

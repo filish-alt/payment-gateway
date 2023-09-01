@@ -16,6 +16,7 @@ type UserSubscription interface {
 	CreateUserSubscription(ctx context.Context, param dto.CreateUserSubscription) (*dto.UserSubscription, error)
 	UpdateUserSubscription(ctx context.Context, param dto.UserSubscription) (*dto.UserSubscription, error)
 	GetUserSubscriptionByID(ctx context.Context, req dto.GetUserSubscriptionByIDParams) (*dto.UserSubscription, error)
+	GetUserSubscriptionDetailByID(ctx context.Context, ID uuid.UUID) (*dto.UserSubscriptionDetail, error)
 	GetUserSubscriptionsByMethodID(ctx context.Context, id uuid.UUID) (
 		*dto.UserSubscription, error)
 	CreateUserSubscriptionPaymentMethod(ctx context.Context, req dto.CreateUserSubscriptionMethodsParams) (
@@ -31,6 +32,7 @@ type UserSubscription interface {
 		*dto.Mandate, error)
 	CancelleActiveUserSubscriptionMethods(ctx context.Context,
 		subscriptionID uuid.UUID, status string) (*dto.UserSubscriptionPaymentMethod, error)
+	GetActiveUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error)
 }
 
 type Price interface {
@@ -44,8 +46,11 @@ type Customer interface {
 
 type Merchant interface {
 	CreateMerchant(ctx context.Context, param dto.Merchant) (*dto.Merchant, error)
+	UpdateMerchant(ctx context.Context, param dto.Merchant) (*dto.Merchant, error)
 	CheckIFExist(ctx context.Context, license string) (bool, error)
 	GetMerchantByID(ctx context.Context, merchanID uuid.UUID) (*dto.Merchant, error)
+	CreateMerchantKey(ctx context.Context, req dto.CreateMerchantKeyParams) (*dto.MerchantKey, error)
+	GetMerchantKeyByMerchantID(ctx context.Context, merchantID uuid.UUID) (*dto.MerchantKey, error)
 }
 type MPesa interface {
 }
@@ -62,6 +67,7 @@ type PaymentIntent interface {
 	CreatePaymentIntent(ctx context.Context, param dto.CreatePaymentIntent) (*dto.PaymentIntent, error)
 	UpdatePaymentIntent(ctx context.Context, param dto.CreatePaymentIntent) (*dto.PaymentIntent, error)
 	CreateTransaction(ctx context.Context, param dto.CreateTransaction) (*dto.CreateTransaction, error)
+	UpdateTransaction(ctx context.Context, param dto.CreateTransaction) (*dto.CreateTransaction, error)
 	GetTransactionByID(ctx context.Context, id uuid.UUID) (*dto.Transaction, error)
 }
 
@@ -69,12 +75,18 @@ type Product interface {
 	CreateProduct(ctx context.Context, param dto.Product) (*dto.Product, error)
 	CheckIfProductExists(ctx context.Context, name string, merchantID, branchID uuid.UUID) (bool, error)
 	GetProductByID(ctx context.Context, id uuid.UUID) (*dto.Product, error)
+	GetAllProducts(ctx context.Context,
+		param pagewave.FilterParams) ([]dto.Product, *response.MetaData, error)
 }
 
 type Currency interface {
 	GetCurrenciesByID(ctx context.Context, id uuid.UUID) (*dto.Currency, error)
 }
-
+type Cron interface {
+	AddCron(ctx context.Context, name string) error
+	Lock(ctx context.Context, name string) (bool, error)
+	Unlock(ctx context.Context, name string) error
+}
 type ZemenBank interface {
 	Query(ctx context.Context, id string) (*zemenbankDto.Payment, error)
 	Confirm(ctx context.Context, id string, param zemenbankDto.PaymentConfirmation) (*zemenbankDto.Payment, error)

@@ -10,24 +10,25 @@ import (
 )
 
 type Merchant struct {
-	ID              uuid.UUID           `json:"id"`
-	Name            string              `json:"name"`
-	Email           string              `json:"email"`
-	PhoneNumber     string              `json:"phone_number"`
-	Address         string              `json:"address"`
-	MerchantName    string              `json:"merchant_name"`
-	LicenseDocument string              `json:"license_document"`
-	LicenseNumber   string              `json:"license_number"`
-	TINNumber       string              `json:"tin_number"`
-	Secret          string              `json:"secret"`
-	Logo            string              `json:"logo"`
-	Recurring       constant.StatusBool `json:"recurring"`
-	Detail          string              `json:"detail"`
-	ReturnURL       string              `json:"return_url"`
-	CallbackURL     string              `json:"callback_url"`
-	Status          constant.Status     `json:"status"`
-	CreatedAt       time.Time           `json:"created_at"`
-	UpdatedAt       time.Time           `json:"updated_at"`
+	ID              uuid.UUID           `json:"id,omitempty"`
+	Name            string              `json:"name,omitempty"`
+	Email           string              `json:"email,omitempty"`
+	PhoneNumber     string              `json:"phone_number,omitempty"`
+	Address         string              `json:"address,omitempty"`
+	MerchantName    string              `json:"merchant_name,omitempty"`
+	LicenseDocument string              `json:"license_document,omitempty"`
+	LicenseNumber   string              `json:"license_number,omitempty"`
+	TINNumber       string              `json:"tin_number,omitempty"`
+	Secret          string              `json:"secret,omitempty"`
+	Logo            string              `json:"logo,omitempty"`
+	Recurring       constant.StatusBool `json:"recurring,omitempty"`
+	Detail          string              `json:"detail,omitempty"`
+	ReturnURL       string              `json:"return_url,omitempty"`
+	CallbackURL     string              `json:"callback_url,omitempty"`
+	Status          constant.Status     `json:"status,omitempty"`
+	WalletID        string              `json:"wallet_id,omitempty"`
+	CreatedAt       time.Time           `json:"created_at,omitempty"`
+	UpdatedAt       time.Time           `json:"updated_at,omitempty"`
 }
 
 func (m Merchant) Validate() error {
@@ -43,4 +44,18 @@ func (m Merchant) Validate() error {
 			validation.By(ValidatePhone),
 		),
 	)
+}
+
+type MerchantKey struct {
+	ID            uuid.UUID
+	TokenID       uuid.UUID
+	WebhookSecret uuid.UUID
+	MerchantID    uuid.UUID
+	Status        constant.Status
+	CreatedAt     time.Time
+}
+type CreateMerchantKeyParams struct {
+	TokenID       uuid.UUID `json:"token_id"`
+	MerchantID    uuid.UUID `json:"merchant_id"`
+	WebhookSecret uuid.UUID `json:"webhook_secret"`
 }

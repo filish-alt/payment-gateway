@@ -200,6 +200,8 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		s.price[i].CurrencyID = s.currency.ID
 		s.price[i].ProductID = s.product.ID
 		s.price[i].ID = uuid.New()
+		s.price[i].GracePeriod = "1 day 2 hour"
+		s.price[i].ImmediateCancelRequire = constant.StatusBoolNO
 
 		err = s.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "prices",
@@ -214,6 +216,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 				"expiration":                s.price[i].Expiration,
 				"frequency":                 s.price[i].Frequency,
 				"recurring_cycle":           s.price[i].RecurringCycle,
+				"grace_period":              s.price[i].GracePeriod,
 				"immediate_cancell_require": s.price[i].ImmediateCancelRequire,
 			},
 		})
@@ -259,12 +262,9 @@ func (s *createUserSubscriptionTest) theSystemShouldReturnTheSubscriptionDetails
 	if err = s.apiTest.AssertStringValueOnPathInResponse("data.id", s.userSubscription.ID.String()); err != nil {
 		return err
 	}
-	if err = s.apiTest.AssertStringValueOnPathInResponse("data.status", "PROCESSING"); err != nil {
-		return err
-	}
 
-	if err = s.apiTest.AssertStringValueOnPathInResponse("data.customer.id",
-		s.userSubscription.Customer.ID.String()); err != nil {
+	if err = s.apiTest.AssertStringValueOnPathInResponse("data.merchant.id",
+		s.merchant.ID.String()); err != nil {
 		return err
 	}
 
@@ -272,12 +272,16 @@ func (s *createUserSubscriptionTest) theSystemShouldReturnTheSubscriptionDetails
 		s.userSubscription.Price.ID.String()); err != nil {
 		return err
 	}
+
+	if err = s.apiTest.AssertStringValueOnPathInResponse("data.currency.id",
+		s.currency.ID.String()); err != nil {
+		return err
+	}
 	if err = s.apiTest.AssertStringValueOnPathInResponse("data.third_party_id",
 		s.userSubscription.ThirdPartyID); err != nil {
 		return err
 	}
-	//return s.apiTest.AssertStringValueOnPathInResponse("data.third_party_id", s.userSubscription.ThirdPartyID)
-	return nil
+	return s.apiTest.AssertStringValueOnPathInResponse("data.product.id", s.product.ID.String())
 }
 func (s *createUserSubscriptionTest) theResponseStatusCodeShouldBe(arg1 int) error {
 	return s.apiTest.AssertStatusCode(arg1)

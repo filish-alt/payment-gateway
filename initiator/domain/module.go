@@ -4,6 +4,7 @@ import (
 	"paymentgateway/initiator/foundation"
 	"paymentgateway/initiator/platform"
 	"paymentgateway/internal/module"
+	"paymentgateway/internal/module/cron"
 	"paymentgateway/internal/module/merchant"
 	"paymentgateway/internal/module/mpesa"
 	paymentmethods "paymentgateway/internal/module/payment_methods"
@@ -16,12 +17,13 @@ import (
 )
 
 type Module struct {
-	userSubscription module.UserSubscription
+	UserSubscription module.UserSubscription
 	priceConfig      module.PriceConfig
 	mpesa            module.MPesa
 	merchant         module.Merchant
 	product          module.Product
 	paymentMethod    module.PaymentMethod
+	cron             module.Cron
 	zemenbank        module.ZemenBank
 }
 
@@ -29,7 +31,7 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 	state foundation.State) Module {
 
 	return Module{
-		userSubscription: usersubscription.InitUserSubscription(
+		UserSubscription: usersubscription.InitUserSubscription(
 			state.TelebirrConfig,
 			persistence.price,
 			persistence.merchant,
@@ -42,6 +44,8 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			persistence.PaymentIntent,
 			platform.Enatbank,
 			log.Named("user-subscription-module"),
+			platform.Acc,
+			state.AccountingParams,
 		),
 		priceConfig: price.InitPrice(persistence.price, persistence.currency,
 			persistence.product,
@@ -49,10 +53,12 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 		merchant: merchant.InitMerchant(
 			persistence.merchant,
 			log.Named("merchant-module"),
+			platform.Acc,
 		),
 		mpesa:         mpesa.Init(log.Named("mpesa-module"), persistence.mpesa, platform.MPesa),
 		product:       product.Init(log.Named("product-module"), persistence.product),
 		paymentMethod: paymentmethods.Init(persistence.paymentMethod, log.Named("payment-method-module")),
+		cron:          cron.Init(log.Named("cron-module"), persistence.cron),
 		zemenbank:     zemenbank.Init(persistence.zemenbank, log.Named("zemen-bank-module")),
 	}
 }

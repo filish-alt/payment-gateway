@@ -21,9 +21,10 @@ type UserSubscription interface {
 
 	CheckoutSubscription(ctx context.Context,
 		id string, param dto.CheckoutSubscription) (interface{}, error)
-	GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscription, error)
+	GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscriptionDetail, error)
 	ConfirmCreateDDMCallback(ctx context.Context, cDDM telebirr.CreateDDMResult) error
 	ConfirmInitTransDDMCallback(ctx context.Context, res *telebirr.InitTransactionResult) error
+	InitiateRecurringPayment(ctx context.Context)
 	CancelUserSubscriptionByThirdPartyID(ctx context.Context, req dto.GetUserSubscriptionsByID, id string) (
 		interface{}, error)
 	ConfirmCancelDDMCallback(ctx context.Context, req telebirr.DDMCancelResult) (interface{}, error)
@@ -38,6 +39,10 @@ type MPesa interface {
 
 type Product interface {
 	CreateProduct(ctx context.Context, id string, param dto.CreateProduct) (*dto.Product, error)
+	GetAllProducts(ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.Product, *response.MetaData, error)
+	GetProductByID(ctx context.Context,
+		id string) (*dto.Product, error)
 }
 type PriceConfig interface {
 	CreatePriceConfig(ctx context.Context, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)
@@ -51,7 +56,11 @@ type PaymentMethod interface {
 	GetAllPaymentMethods(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.PaymentMethod, *response.MetaData, error)
 }
-
+type Cron interface {
+	AddCron(ctx context.Context, name string) error
+	Lock(ctx context.Context, name string) (bool, error)
+	Unlock(ctx context.Context, name string) error
+}
 type ZemenBank interface {
 	Query(ctx context.Context, id string) (*zemenbankDto.Payment, error)
 	Confirm(ctx context.Context, id string, param zemenbankDto.PaymentConfirmation) (*zemenbankDto.Payment, error)

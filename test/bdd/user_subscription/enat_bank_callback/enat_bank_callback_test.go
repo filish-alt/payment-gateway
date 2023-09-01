@@ -68,8 +68,13 @@ func TestEnatbankCallback(t *testing.T) {
 func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 
 	//seed test merchant data
+
+	mID, err := uuid.Parse("40623a89-8f64-4312-95a9-5d67c120d123")
+	if err != nil {
+		return err
+	}
 	s.merchant = dto.Merchant{
-		ID:              uuid.New(),
+		ID:              mID,
 		Name:            "Twof Capital",
 		Email:           "test@twofcapital.com",
 		PhoneNumber:     "0988888888",
@@ -84,8 +89,9 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		Detail:          "this is test merchant info",
 		ReturnURL:       "https://twofcapital.com",
 		Status:          constant.StatusActive,
+		WalletID:        "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
 	}
-	err := s.pgxSeeder.Feed(test.PgxSeederTable{
+	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
 		Data:           s.merchant,
@@ -164,14 +170,15 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 	}
 	//seed test payment method data
 	s.method = dto.PaymentMethod{
-		ID:               uuid.New(),
-		Label:            "ENAT_BANK",
-		Name:             "ENAT_BANK",
-		Status:           constant.StatusActive,
-		WebSupport:       constant.StatusBoolYes,
-		BillSupport:      constant.StatusBoolYes,
-		RecurringSupport: constant.StatusBoolYes,
-		PayoutSupport:    constant.StatusBoolYes,
+		ID:                       uuid.New(),
+		Label:                    "ENAT_BANK",
+		Name:                     "ENAT_BANK",
+		Status:                   constant.StatusActive,
+		WebSupport:               constant.StatusBoolYes,
+		BillSupport:              constant.StatusBoolYes,
+		RecurringSupport:         constant.StatusBoolYes,
+		RequirePaymentInitiation: constant.StatusBoolNO,
+		PayoutSupport:            constant.StatusBoolYes,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",

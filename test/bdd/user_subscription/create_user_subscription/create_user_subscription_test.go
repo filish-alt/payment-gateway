@@ -87,7 +87,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		ID:              uuid.New(),
 		Name:            "Twof Capital",
 		Email:           "test@twofcapital.com",
-		PhoneNumber:     "0988888888",
+		PhoneNumber:     "251988888888",
 		Address:         "Bole, Addis Ababa, Ethiopia",
 		MerchantName:    "test one merchant",
 		LicenseDocument: "testmerchant.jpg",
@@ -118,7 +118,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		MerchantBranchCode: "HQ0123",
 		Name:               "HQ",
 		Email:              "hq@twofcapital.com",
-		Phone:              "0988888888",
+		Phone:              "251988888888",
 		Address:            "Bole, Addis Ababa, Ethiopia",
 		Website:            "www.twofcapital.com",
 		IsDefault:          constant.StatusBoolYes,
@@ -165,7 +165,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		ID:          uuid.New(),
 		MerchantID:  s.merchant.ID,
 		FullName:    "abebe kebede",
-		PhoneNumber: "0999999999",
+		PhoneNumber: "251999999999",
 		Email:       "abebe@gmail.com",
 		Status:      constant.StatusActive,
 	}
@@ -204,6 +204,8 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		s.price[i].CurrencyID = s.currency.ID
 		s.price[i].ProductID = s.product.ID
 		s.price[i].ID = uuid.New()
+		s.price[i].GracePeriod = "1 day 2 hour"
+		s.price[i].ImmediateCancelRequire = constant.StatusBoolNO
 
 		err = s.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "prices",
@@ -218,6 +220,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 				"expiration":                s.price[i].Expiration,
 				"frequency":                 s.price[i].Frequency,
 				"recurring_cycle":           s.price[i].RecurringCycle,
+				"grace_period":              s.price[i].GracePeriod,
 				"immediate_cancell_require": s.price[i].ImmediateCancelRequire,
 			},
 		})

@@ -3,11 +3,13 @@ module paymentgateway
 go 1.19
 
 require (
+	dev.azure.com/2f-capital/go-packages/accounting_client.git v1.3.7
 	dev.azure.com/2f-capital/go-packages/logit.git v0.0.1
 	dev.azure.com/2f-capital/go-packages/pagewave.git v0.0.17
 	dev.azure.com/2f-capital/go-packages/promise.git v0.0.1
 	dev.azure.com/2f-capital/go-packages/utils.git v0.0.2
 	dev.azure.com/2f-capital/go-packages/wetest.git v0.1.11
+	github.com/avast/retry-go v3.0.0+incompatible
 	github.com/cucumber/godog v0.12.5
 	github.com/dongri/phonenumber v0.0.0-20230802110131-300a6e978570
 	github.com/fsnotify/fsnotify v1.6.0
@@ -89,12 +91,14 @@ require (
 	github.com/pelletier/go-toml/v2 v2.0.9 // indirect
 	github.com/pkg/errors v0.9.1 // indirect
 	github.com/posener/wstest v1.2.0 // indirect
+	github.com/robfig/cron/v3 v3.0.1
 	github.com/rogpeppe/go-internal v1.11.0 // indirect
 	github.com/spf13/afero v1.9.5 // indirect
 	github.com/spf13/cast v1.5.1 // indirect
 	github.com/spf13/jwalterweatherman v1.1.0 // indirect
 	github.com/spf13/pflag v1.0.5 // indirect
 	github.com/subosito/gotenv v1.4.2 // indirect
+	github.com/tcnksm/go-httpstat v0.2.0 // indirect
 	github.com/tidwall/gjson v1.14.1 // indirect
 	github.com/tidwall/match v1.1.1 // indirect
 	github.com/tidwall/pretty v1.2.0 // indirect

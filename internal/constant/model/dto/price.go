@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"fmt"
 	"paymentgateway/internal/constant"
+	"paymentgateway/platform/utils"
 	"time"
 
 	"github.com/go-ozzo/ozzo-validation/is"
@@ -25,8 +26,9 @@ type Price struct {
 	Status                 constant.Status     `json:"status,omitempty"`
 	Frequency              constant.Frequency  `json:"frequency,omitempty"`
 	RecurringCycle         int64               `json:"recurring_cycle,omitempty"`
+	GracePeriod            string              `json:"grace_period,omitempty"`
 	FrequencyInterval      int64               `json:"frequency_interval,omitempty"`
-	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancel_require"`
+	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancel_require,omitempty"`
 	CreatedAt              time.Time           `json:"created_at,omitempty"`
 	UpdatedAt              time.Time           `json:"updated_at,omitempty"`
 }
@@ -53,6 +55,20 @@ func ValidateDecimalMin(minValue decimal.Decimal) validation.RuleFunc {
 		return nil
 	}
 }
+func ValidateIntervaltime(timeval interface{}) error {
+	time, ok := timeval.(string)
+	if !ok {
+		return fmt.Errorf("value must be an int64 type: %T", timeval)
+	}
+	duration, err := utils.ParseMixedDuration(utils.ConvertTimeFormatToInterval(time))
+	if err != nil {
+		return validation.NewError("400", "invalid input time Interval")
+	}
+	if duration < 1 {
+		return validation.NewError("400", "value must be greater than or equal to 1 hour")
+	}
+	return nil
+}
 
 type CreatePriceConfigParams struct {
 	Name                   string              `json:"name,omitempty"`
@@ -63,8 +79,9 @@ type CreatePriceConfigParams struct {
 	Expiration             time.Time           `json:"expiration,omitempty"`
 	Frequency              constant.Frequency  `json:"frequency,omitempty"`
 	FrequencyInterval      int64               `json:"frequency_interval,omitempty"`
-	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancel_require"`
 	RecurringCycle         int64               `json:"recurring_cycle,omitempty"`
+	GracePeriod            string              `json:"grace_period"`
+	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancel_require"`
 }
 type PriceConfig struct {
 	ID                     uuid.UUID           `json:"id,omitempty"`
@@ -77,6 +94,7 @@ type PriceConfig struct {
 	Frequency              constant.Frequency  `json:"frequency,omitempty"`
 	Status                 constant.Status     `json:"status,omitempty"`
 	RecurringCycle         sql.NullInt64       `json:"recurring_cycle,omitempty"`
+	GracePeriod            string              `json:"grace_period"`
 	FrequencyInterval      int64               `json:"frequency_interval,omitempty"`
 	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancel_require"`
 	CreatedAt              time.Time           `json:"created_at,omitempty"`
@@ -99,6 +117,8 @@ func (c CreatePriceConfigParams) Validate() error {
 		validation.Field(&c.Name, validation.Required.Error("Name is required")),
 		validation.Field(&c.Expiration, validation.Required.Error("Expiration time is required"),
 			validation.By(ValidateAfterCurrentTime)),
+		validation.Field(&c.GracePeriod, validation.Required.Error("grace-period is required"),
+			validation.By(ValidateIntervaltime)),
 		validation.Field(&c.ImmediateCancelRequire, validation.Required.Error("immediate-cancel-require time is required")),
 	)
 }
