@@ -185,7 +185,8 @@ UPDATE "transactions" SET
 "payment_id" = COALESCE($4, payment_id),
 "customer_id" = COALESCE($5, customer_id),
 "payment_method" = COALESCE($6, payment_method),
-"status" = COALESCE($7, status),
+"accounting_transaction_id" = COALESCE($7, accounting_transaction_id),
+"status" = COALESCE($8, "status"),
 "updated_at" =now()
 WHERE id = $1 and deleted_at is null
 RETURNING  
@@ -197,31 +198,34 @@ RETURNING
     "payment_method",
     "trans_time",
     "status",
+    "accounting_transaction_id",
     "created_at",
     "updated_at"
 `
 
 type UpdateTransactionParams struct {
-	ID              uuid.UUID
-	ProviderTransID sql.NullString
-	Amount          decimal.NullDecimal
-	PaymentID       uuid.NullUUID
-	CustomerID      uuid.NullUUID
-	PaymentMethod   uuid.NullUUID
-	Status          NullPaymentStatus
+	ID                      uuid.UUID
+	ProviderTransID         sql.NullString
+	Amount                  decimal.NullDecimal
+	PaymentID               uuid.NullUUID
+	CustomerID              uuid.NullUUID
+	PaymentMethod           uuid.NullUUID
+	AccountingTransactionID uuid.NullUUID
+	Status                  NullPaymentStatus
 }
 
 type UpdateTransactionRow struct {
-	ID              uuid.UUID
-	ProviderTransID sql.NullString
-	Amount          decimal.NullDecimal
-	PaymentID       uuid.UUID
-	CustomerID      uuid.UUID
-	PaymentMethod   uuid.UUID
-	TransTime       string
-	Status          PaymentStatus
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	ID                      uuid.UUID
+	ProviderTransID         sql.NullString
+	Amount                  decimal.NullDecimal
+	PaymentID               uuid.UUID
+	CustomerID              uuid.UUID
+	PaymentMethod           uuid.UUID
+	TransTime               string
+	Status                  PaymentStatus
+	AccountingTransactionID uuid.NullUUID
+	CreatedAt               time.Time
+	UpdatedAt               time.Time
 }
 
 func (q *Queries) UpdateTransaction(ctx context.Context, arg UpdateTransactionParams) (UpdateTransactionRow, error) {
@@ -232,6 +236,7 @@ func (q *Queries) UpdateTransaction(ctx context.Context, arg UpdateTransactionPa
 		arg.PaymentID,
 		arg.CustomerID,
 		arg.PaymentMethod,
+		arg.AccountingTransactionID,
 		arg.Status,
 	)
 	var i UpdateTransactionRow
@@ -244,6 +249,7 @@ func (q *Queries) UpdateTransaction(ctx context.Context, arg UpdateTransactionPa
 		&i.PaymentMethod,
 		&i.TransTime,
 		&i.Status,
+		&i.AccountingTransactionID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)

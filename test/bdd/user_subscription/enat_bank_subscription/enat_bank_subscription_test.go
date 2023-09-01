@@ -85,9 +85,13 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 	if err != nil {
 		return err
 	}
+	mID, err := uuid.Parse("40623a89-8f64-4312-95a9-5d67c120d123")
+	if err != nil {
+		return err
+	}
 	//seed test merchant data
 	s.merchant = dto.Merchant{
-		ID:              uuid.New(),
+		ID:              mID,
 		Name:            "Twof Capital",
 		Email:           "test@twofcapital.com",
 		PhoneNumber:     "0988888888",
@@ -310,7 +314,6 @@ func (s *enatbankSubscriptionTest) theUserSendsCheckoutSubscriptionRequestWithEn
 
 func (s *enatbankSubscriptionTest) theSystemShouldReturnTopayURLForTheUser() error {
 
-	fmt.Println("respo ena", string(s.apiTest.ResponseBody))
 	if err := s.apiTest.AssertStatusCode(http.StatusCreated); err != nil {
 		return err
 	}

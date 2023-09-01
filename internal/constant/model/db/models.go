@@ -105,11 +105,12 @@ func (ns NullFrequency) Value() (driver.Value, error) {
 type PaymentStatus string
 
 const (
-	PaymentStatusPENDING    PaymentStatus = "PENDING"
-	PaymentStatusPROCESSING PaymentStatus = "PROCESSING"
-	PaymentStatusSUCCEEDED  PaymentStatus = "SUCCEEDED"
-	PaymentStatusFAILED     PaymentStatus = "FAILED"
-	PaymentStatusEXPIRED    PaymentStatus = "EXPIRED"
+	PaymentStatusPENDING      PaymentStatus = "PENDING"
+	PaymentStatusPROCESSING   PaymentStatus = "PROCESSING"
+	PaymentStatusSUCCEEDED    PaymentStatus = "SUCCEEDED"
+	PaymentStatusFAILED       PaymentStatus = "FAILED"
+	PaymentStatusEXPIRED      PaymentStatus = "EXPIRED"
+	PaymentStatusACCTXPENDING PaymentStatus = "ACC_TX_PENDING"
 )
 
 func (e *PaymentStatus) Scan(src interface{}) error {
@@ -502,17 +503,18 @@ type Seed struct {
 }
 
 type Transaction struct {
-	ID              uuid.UUID
-	ProviderTransID sql.NullString
-	PaymentID       uuid.UUID
-	CustomerID      uuid.UUID
-	PaymentMethod   uuid.UUID
-	TransTime       string
-	Status          PaymentStatus
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	DeletedAt       sql.NullTime
-	Amount          decimal.NullDecimal
+	ID                      uuid.UUID
+	ProviderTransID         sql.NullString
+	PaymentID               uuid.UUID
+	CustomerID              uuid.UUID
+	PaymentMethod           uuid.UUID
+	TransTime               string
+	Status                  PaymentStatus
+	CreatedAt               time.Time
+	UpdatedAt               time.Time
+	DeletedAt               sql.NullTime
+	Amount                  decimal.NullDecimal
+	AccountingTransactionID uuid.NullUUID
 }
 
 type User struct {

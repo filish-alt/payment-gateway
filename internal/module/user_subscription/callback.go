@@ -2,7 +2,6 @@ package usersubscription
 
 import (
 	"context"
-	"encoding/json"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -37,13 +36,6 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	if err != nil {
 		err = errors.ErrEnatBankInvalidRequest.Wrap(err, "unable to parse subscription method id")
 		s.logger.Error(ctx, "unable to parse subscription method id", zap.Error(err))
-		return nil, err
-	}
-
-	paymentID, err := uuid.Parse(param.ConversationID)
-	if err != nil {
-		err = errors.ErrEnatBankInvalidRequest.Wrap(err, "unable to parse payment id")
-		s.logger.Error(ctx, "unable to parse payment id", zap.Error(err))
 		return nil, err
 	}
 
@@ -115,7 +107,6 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 
 	// this payment is the first payment then get the payment intent
 	newPaymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		ID:                       paymentID,
 		StatusCode:               string(constant.StatusSucceeded),
 		ThirdPartyPaymentID:      updatedUserSubscription.ThirdPartyID,
 		UserSubscriptionMethodID: updatedMethod.ID,
@@ -170,20 +161,17 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		s.logger.Error(ctx, "unable to get merchant account", zap.Error(err))
 		return nil, err
 	}
-
-	detail, err := json.Marshal(trX)
-	if err != nil {
-		err = errors.ErrBadRequest.Wrap(err, "unable to marshal transaction detail for accounting")
-		s.logger.Error(ctx, "unable to get merchant account", zap.Error(err))
-		return nil, err
-	}
-
 	// get merchant account
-	_, err = s.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
+	accTransaction, err := s.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 		Transaction: accounting_client.Transaction{
 			Type: accounting_client.TransactionTypeTransfer,
 			Detail: map[string]interface{}{
-				"detail": detail,
+				"customer_id":          transaction.CustomerID,
+				"customer_phone":       subscription.Customer.PhoneNumber,
+				"user_subscription_id": subscription.ID,
+				"merchant_id":          merchant.ID,
+				"amount":               newPaymentIntent.Amount,
+				"payment_method":       subscriptionMethodID,
 			},
 		},
 		Ledgers: []accounting_client.Ledgers{
@@ -207,8 +195,9 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 
 	//update local the transaction
 	_, err = s.paymentIntent.UpdateTransaction(ctx, dto.CreateTransaction{
-		ID:     transaction.ID,
-		Status: constant.StatusSucceeded,
+		ID:                      transaction.ID,
+		Status:                  constant.StatusSucceeded,
+		AccountingTransactionID: accTransaction.Data.Transaction.ID,
 	})
 	if err != nil {
 		err = errors.ErrBadRequest.Wrap(err, "unable to create transaction for user subscription")

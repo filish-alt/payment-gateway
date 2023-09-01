@@ -99,6 +99,7 @@ func (p *paymentIntentPersistance) UpdateTransaction(ctx context.Context,
 	param dto.CreateTransaction) (*dto.CreateTransaction, error) {
 
 	transaction, err := p.persistenceQueries.UpdateTransaction(ctx, db.UpdateTransactionParams{
+		ID:              param.ID,
 		ProviderTransID: sql.StringOrNull(param.ProviderTransID),
 		Amount:          sql.DecimalOrNull(param.Amount),
 		PaymentID:       sql.UUIDOrNull(param.PaymentID),
@@ -116,15 +117,16 @@ func (p *paymentIntentPersistance) UpdateTransaction(ctx context.Context,
 	}
 
 	return &dto.CreateTransaction{
-		ID:              transaction.ID,
-		ProviderTransID: transaction.ProviderTransID.String,
-		Amount:          transaction.Amount.Decimal,
-		PaymentID:       transaction.PaymentID,
-		CustomerID:      transaction.CustomerID,
-		PaymentMethod:   transaction.PaymentMethod,
-		TransTime:       transaction.TransTime,
-		Status:          constant.Status(transaction.Status),
-		CreatedAt:       transaction.CreatedAt,
-		UpdatedAt:       transaction.UpdatedAt,
+		ID:                      transaction.ID,
+		ProviderTransID:         transaction.ProviderTransID.String,
+		Amount:                  transaction.Amount.Decimal,
+		PaymentID:               transaction.PaymentID,
+		CustomerID:              transaction.CustomerID,
+		PaymentMethod:           transaction.PaymentMethod,
+		TransTime:               transaction.TransTime,
+		Status:                  constant.Status(transaction.Status),
+		CreatedAt:               transaction.CreatedAt,
+		UpdatedAt:               transaction.UpdatedAt,
+		AccountingTransactionID: transaction.AccountingTransactionID.UUID,
 	}, nil
 }

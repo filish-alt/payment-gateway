@@ -68,8 +68,13 @@ func TestEnatbankCallback(t *testing.T) {
 func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 
 	//seed test merchant data
+
+	mID, err := uuid.Parse("40623a89-8f64-4312-95a9-5d67c120d123")
+	if err != nil {
+		return err
+	}
 	s.merchant = dto.Merchant{
-		ID:              uuid.New(),
+		ID:              mID,
 		Name:            "Twof Capital",
 		Email:           "test@twofcapital.com",
 		PhoneNumber:     "0988888888",
@@ -85,7 +90,7 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		ReturnURL:       "https://twofcapital.com",
 		Status:          constant.StatusActive,
 	}
-	err := s.pgxSeeder.Feed(test.PgxSeederTable{
+	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
 		Data:           s.merchant,
