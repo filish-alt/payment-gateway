@@ -262,12 +262,9 @@ func (s *createUserSubscriptionTest) theSystemShouldReturnTheSubscriptionDetails
 	if err = s.apiTest.AssertStringValueOnPathInResponse("data.id", s.userSubscription.ID.String()); err != nil {
 		return err
 	}
-	if err = s.apiTest.AssertStringValueOnPathInResponse("data.status", "PROCESSING"); err != nil {
-		return err
-	}
 
-	if err = s.apiTest.AssertStringValueOnPathInResponse("data.customer.id",
-		s.userSubscription.Customer.ID.String()); err != nil {
+	if err = s.apiTest.AssertStringValueOnPathInResponse("data.merchant.id",
+		s.merchant.ID.String()); err != nil {
 		return err
 	}
 
@@ -275,12 +272,16 @@ func (s *createUserSubscriptionTest) theSystemShouldReturnTheSubscriptionDetails
 		s.userSubscription.Price.ID.String()); err != nil {
 		return err
 	}
+
+	if err = s.apiTest.AssertStringValueOnPathInResponse("data.currency.id",
+		s.currency.ID.String()); err != nil {
+		return err
+	}
 	if err = s.apiTest.AssertStringValueOnPathInResponse("data.third_party_id",
 		s.userSubscription.ThirdPartyID); err != nil {
 		return err
 	}
-	//return s.apiTest.AssertStringValueOnPathInResponse("data.third_party_id", s.userSubscription.ThirdPartyID)
-	return nil
+	return s.apiTest.AssertStringValueOnPathInResponse("data.product.id", s.product.ID.String())
 }
 func (s *createUserSubscriptionTest) theResponseStatusCodeShouldBe(arg1 int) error {
 	return s.apiTest.AssertStatusCode(arg1)
