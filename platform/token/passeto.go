@@ -1,34 +1,30 @@
 package token
 
 import (
-	"crypto"
-	"errors"
+	"context"
 	"fmt"
+	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/state"
 	"time"
 
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/aead/chacha20poly1305"
 	"github.com/google/uuid"
 	"github.com/o1egl/paseto"
-)
-
-var (
-	ErrInvalidToken = errors.New("token is invalid")
-	ErrExpiredToken = errors.New("token has expired")
+	"go.uber.org/zap"
 )
 
 type PassetoMaker interface {
-	CreatepassetoToken(MerchantID string) (string, error)
-	VerifyPassetoToken(token string) (*Payload, error)
-	CreateSignToken(payload interface{}) (string, error)
-	VerifyToken(token string, publicKey crypto.PublicKey, payload interface{}) error
+	CreatePasetoToken(MerchantID string) (string, error)
+	VerifyPasetoToken(token string) (*Payload, error)
 }
 
 type pasetoMaker struct {
+	Logger       logit.Logger
 	paseto       *paseto.V2
 	symmetricKey []byte
 	Issuer       string
 	Footer       string
-	PrivateKey   crypto.PrivateKey
 }
 type Payload struct {
 	Issuer     string
@@ -39,22 +35,26 @@ type Payload struct {
 	ExpiredAt  time.Time `json:"expired_at"`
 }
 
-func NewPasetoMaker(symmetricKey string) (PassetoMaker, error) {
-	if len(symmetricKey) != chacha20poly1305.KeySize {
-		return nil, fmt.Errorf("invalid key size: must be exactly %d characters", chacha20poly1305.KeySize)
+func PasetoInit(tokenconfig state.TokenKey, logger logit.Logger) PassetoMaker {
+	if len(tokenconfig.SymmetricKey) != chacha20poly1305.KeySize {
+		err := errors.ErrInvalidUserInput.New(fmt.Sprintf("invalid key size: must be exactly %d characters", chacha20poly1305.KeySize))
+		logger.Error(context.Background(), "Invalid key size", zap.Error(err))
+		return nil
 	}
-
 	maker := &pasetoMaker{
+		Logger:       logger,
 		paseto:       paseto.NewV2(),
-		symmetricKey: []byte(symmetricKey),
+		symmetricKey: []byte(tokenconfig.SymmetricKey),
+		Issuer:       tokenconfig.Issuer,
+		Footer:       tokenconfig.Footer,
 	}
 
-	return maker, nil
+	return maker
 }
-func (maker *pasetoMaker) CreatepassetoToken(MerchantID string) (string, error) {
+func (maker *pasetoMaker) CreatePasetoToken(MerchantID string) (string, error) {
 	tokenID, err := uuid.NewRandom()
 	if err != nil {
-		return "", err
+		return "", errors.ErrParsingError.Wrap(err, "error generating random token-id")
 	}
 	payload := Payload{
 		Audience:   "2f-pg-test",
@@ -63,24 +63,18 @@ func (maker *pasetoMaker) CreatepassetoToken(MerchantID string) (string, error) 
 		MerchantID: MerchantID,
 		IssuedAt:   time.Now(),
 	}
-	return maker.paseto.Encrypt(maker.symmetricKey, payload, maker.Footer)
+	pay, err := maker.paseto.Encrypt(maker.symmetricKey, payload, maker.Footer)
+	if err != nil {
+		errors.ErrUnableToCreate.Wrap(err, "failed to create token")
+	}
+	return pay, nil
 }
-func (maker *pasetoMaker) VerifyPassetoToken(token string) (*Payload, error) {
+func (maker *pasetoMaker) VerifyPasetoToken(token string) (*Payload, error) {
 	payload := &Payload{}
 
 	err := maker.paseto.Decrypt(token, maker.symmetricKey, payload, nil)
 	if err != nil {
-		return nil, ErrInvalidToken
+		return nil, errors.ErrAuthError.Wrap(err, "token is invalid")
 	}
 	return payload, nil
-}
-func (maker *pasetoMaker) CreateSignToken(payload interface{}) (string, error) {
-	return maker.paseto.Sign(maker.PrivateKey, payload, maker.Footer)
-}
-
-// or create a new keypair
-// publicKey, privateKey, err := ed25519.GenerateKey(nil)
-// just example to verify but not needed for our implemantation
-func (maker *pasetoMaker) VerifyToken(token string, publicKey crypto.PublicKey, payload interface{}) error {
-	return maker.paseto.Verify(token, publicKey, payload, maker.Footer)
 }

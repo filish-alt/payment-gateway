@@ -28,10 +28,12 @@ type authMiddleware struct {
 func InitAuthMiddleware(
 	logger logit.Logger,
 	merchant storage.Merchant,
+	maker token.PassetoMaker,
 ) AuthMiddleware {
 	return &authMiddleware{
 		logger:   logger,
 		merchant: merchant,
+		maker:    maker,
 	}
 }
 func (a *authMiddleware) BasicAuth() gin.HandlerFunc {
@@ -149,7 +151,7 @@ func (a *authMiddleware) AuthenticateMerchant() gin.HandlerFunc {
 			return
 		}
 		accessToken := fields[1]
-		payload, err := a.maker.VerifyPassetoToken(accessToken)
+		payload, err := a.maker.VerifyPasetoToken(accessToken)
 		if payload == nil {
 			a.logger.Error(ctx, "the payload is nil", zap.Error(err))
 			_ = ctx.Error(errors.ErrAuthError.New("the payload is nil"))

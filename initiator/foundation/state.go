@@ -21,6 +21,7 @@ type State struct {
 	HTTPConfig       state.HTTPTransport
 	EnatbankConfig   state.EnatBankConfig
 	PaymentProviders map[string]interface{}
+	TokenConfig      state.TokenKey
 }
 
 func InitState(logger logit.Logger) State {
@@ -117,12 +118,21 @@ func InitState(logger logit.Logger) State {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All http fields are required")
 		log.Fatal(context.Background(), "All http fields are required", zap.Error(err))
 	}
-
+	TokenConfig := state.TokenKey{
+		SymmetricKey: viper.GetString("security_credential.symmetric_key"),
+		Issuer:       viper.GetString("security_credential.issuer"),
+		Footer:       viper.GetString("security_credential.footer"),
+	}
+	if err := httpconfig.Validate(); err != nil {
+		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All tokenKey fields are required")
+		log.Fatal(context.Background(), "All tokenKey fields are required", zap.Error(err))
+	}
 	return State{
 		AuthDomains:    authDomains,
 		Mpesa:          MPesaConfig,
 		HTTPConfig:     httpconfig,
 		TelebirrConfig: telebirrconfig,
 		EnatbankConfig: enatbankConfig,
+		TokenConfig:    TokenConfig,
 	}
 }
