@@ -424,6 +424,17 @@ type MerchantBankAccount struct {
 	DeletedAt     sql.NullTime
 }
 
+type MerchantKey struct {
+	ID            uuid.UUID
+	TokenID       uuid.UUID
+	WebhookSecret uuid.UUID
+	MerchantID    uuid.UUID
+	Status        Status
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	DeletedAt     sql.NullTime
+}
+
 type PaymentIntent struct {
 	ID                       uuid.UUID
 	ThirdPartyPaymentID      sql.NullString
