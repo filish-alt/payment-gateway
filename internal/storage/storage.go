@@ -16,6 +16,7 @@ type UserSubscription interface {
 	CreateUserSubscription(ctx context.Context, param dto.CreateUserSubscription) (*dto.UserSubscription, error)
 	UpdateUserSubscription(ctx context.Context, param dto.UserSubscription) (*dto.UserSubscription, error)
 	GetUserSubscriptionByID(ctx context.Context, req dto.GetUserSubscriptionByIDParams) (*dto.UserSubscription, error)
+	GetUserSubscriptionDetailByID(ctx context.Context, ID uuid.UUID) (*dto.UserSubscriptionDetail, error)
 	GetUserSubscriptionsByMethodID(ctx context.Context, id uuid.UUID) (
 		*dto.UserSubscription, error)
 	CreateUserSubscriptionPaymentMethod(ctx context.Context, req dto.CreateUserSubscriptionMethodsParams) (

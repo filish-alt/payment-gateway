@@ -21,7 +21,7 @@ type UserSubscription interface {
 
 	CheckoutSubscription(ctx context.Context,
 		id string, param dto.CheckoutSubscription) (interface{}, error)
-	GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscription, error)
+	GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscriptionDetail, error)
 	ConfirmCreateDDMCallback(ctx context.Context, cDDM telebirr.CreateDDMResult) error
 	ConfirmInitTransDDMCallback(ctx context.Context, res *telebirr.InitTransactionResult) error
 	InitiateRecurringPayment(ctx context.Context)

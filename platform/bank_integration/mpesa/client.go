@@ -1,8 +1,6 @@
 package mpesa
 
 import (
-	"context"
-	"fmt"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform"
 	"time"
@@ -36,9 +34,9 @@ func Init(httpClient platform.HTTPClient, config state.MPesaConfig, log logit.Lo
 		log:        log,
 	}
 
-	if err := mpesa.refresh(context.Background()); err != nil {
-		log.Fatal(context.Background(), fmt.Sprintf("Unable to generate a token: %v", err))
-	}
+	// if err := mpesa.refresh(context.Background()); err != nil {
+	// 	log.Fatal(context.Background(), fmt.Sprintf("Unable to generate a token: %v", err))
+	// }
 
 	return &mpesa
 }
