@@ -124,8 +124,6 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		SplitBill:  constant.StatusBoolNO,
 	})
 	if err != nil {
-		err = errors.ErrBadRequest.Wrap(err, "unable to create payment intent for user subscription")
-		s.logger.Error(ctx, "unable to create payment intent for user subscription", zap.Error(err))
 		return nil, err
 	}
 
@@ -141,8 +139,6 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	//make local the transaction
 	transaction, err := s.paymentIntent.CreateTransaction(ctx, trX)
 	if err != nil {
-		err = errors.ErrBadRequest.Wrap(err, "unable to create transaction for user subscription")
-		s.logger.Error(ctx, "unable to create transaction for user subscription", zap.Error(err))
 		return nil, err
 	}
 
@@ -200,8 +196,6 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		AccountingTransactionID: accTransaction.Data.Transaction.ID,
 	})
 	if err != nil {
-		err = errors.ErrBadRequest.Wrap(err, "unable to create transaction for user subscription")
-		s.logger.Error(ctx, "unable to create transaction for user subscription", zap.Error(err))
 		return nil, err
 	}
 

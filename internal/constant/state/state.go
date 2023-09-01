@@ -58,8 +58,7 @@ type AccountingParams struct {
 	RetainedBalance string
 
 	//Revenue 4000
-	ServiceCharge                 string
-	MerchantServiceChargeParentID string
+	ServiceCharge string
 
 	// Expense 5000
 	OperationalCost string
@@ -80,7 +79,6 @@ func (a AccountingParams) Validate() error {
 		a.RetainedBalance,
 
 		a.ServiceCharge,
-		a.MerchantServiceChargeParentID,
 		a.OperationalCost,
 		a.Reimbursement,
 		a.Gift,

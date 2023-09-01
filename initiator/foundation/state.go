@@ -134,9 +134,6 @@ func InitState(logger logit.Logger) State {
 		RetainedBalance: viper.GetString(
 			"service.accounting.chart_of_account.retained_earnings_account",
 		),
-		MerchantServiceChargeParentID: viper.GetString(
-			"service.accounting.chart_of_account.merchant_service_charge_account",
-		),
 		OperationalCost: viper.GetString(
 			"service.accounting.chart_of_account.operational_cost_account",
 		),
