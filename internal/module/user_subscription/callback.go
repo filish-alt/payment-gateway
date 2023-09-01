@@ -70,8 +70,7 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		return nil, err
 	}
 
-	// update subscription
-	updatedUserSubscription, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+	updateSubscriptionParam := dto.UserSubscription{
 		ID:              updatedMethod.UserSubscriptionID,
 		Status:          constant.StatusActive,
 		TotalCyclesPaid: subscription.TotalCyclesPaid + 1,
@@ -81,7 +80,18 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		CurrentPeriodStart: time.Now(),
 		CurrentPeriodEnd: subscription.NextPaymentExpected.Add(CalculateDurationInHour(
 			subscription.Price.Frequency, subscription.Price.FrequencyInterval)),
-	})
+	}
+
+	updateSubscriptionParam.NextPaymentExpected = time.Now().Add(CalculateDurationInHour(
+		subscription.Price.Frequency, subscription.Price.FrequencyInterval))
+
+	if subscription.TotalCyclesPaid != 0 && time.Since(subscription.NextPaymentExpected).Hours() < 24 {
+		updateSubscriptionParam.NextPaymentExpected = subscription.NextPaymentExpected.Add(CalculateDurationInHour(
+			subscription.Price.Frequency, subscription.Price.FrequencyInterval))
+	}
+
+	// update subscription
+	updatedUserSubscription, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, updateSubscriptionParam)
 
 	if err != nil {
 		return nil, err

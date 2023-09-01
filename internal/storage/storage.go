@@ -46,6 +46,7 @@ type Customer interface {
 
 type Merchant interface {
 	CreateMerchant(ctx context.Context, param dto.Merchant) (*dto.Merchant, error)
+	UpdateMerchant(ctx context.Context, param dto.Merchant) (*dto.Merchant, error)
 	CheckIFExist(ctx context.Context, license string) (bool, error)
 	GetMerchantByID(ctx context.Context, merchanID uuid.UUID) (*dto.Merchant, error)
 }

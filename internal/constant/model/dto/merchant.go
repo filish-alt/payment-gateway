@@ -26,6 +26,7 @@ type Merchant struct {
 	ReturnURL       string              `json:"return_url,omitempty"`
 	CallbackURL     string              `json:"callback_url,omitempty"`
 	Status          constant.Status     `json:"status,omitempty"`
+	WalletID        string              `json:"wallet_id,omitempty"`
 	CreatedAt       time.Time           `json:"created_at,omitempty"`
 	UpdatedAt       time.Time           `json:"updated_at,omitempty"`
 }
