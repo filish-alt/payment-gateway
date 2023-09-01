@@ -181,7 +181,7 @@ JOIN payment_intents pi ON pi.user_subscription_method_id = uspm.id
 WHERE pr.deleted_at IS NULL
   AND cu.deleted_at IS NULL
   AND us.deleted_at IS NULL
-  AND us.status = 'ACTIVE'
+  AND (us.status = 'ACTIVE' or us.status = 'PASSDUE')
   AND us.next_payment_expected < NOW()
   AND (uspm.status = 'ACTIVE')
   AND NOT EXISTS (

@@ -202,3 +202,66 @@ func (m *merchantPersistance) UpdateMerchant(ctx context.Context, param dto.Merc
 		WalletID:        merchant.WalletID.String,
 	}, nil
 }
+
+func (m *merchantPersistance) CreateMerchantKey(ctx context.Context, req dto.CreateMerchantkEYParams) (*dto.MerchantKey, error) {
+	merchantkey, err := m.persistenceQueries.CreateMerchantkEY(ctx, db.CreateMerchantkEYParams{
+		MerchantID:    req.MerchantID,
+		TokenID:       req.TokenID,
+		WebhookSecret: req.WebhookSecret,
+	})
+	if err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err, "Unable to create merchant key")
+		m.logger.Error(ctx, "Error creating merchant key", zap.Error(err))
+	}
+	return &dto.MerchantKey{
+		ID:            merchantkey.ID,
+		MerchantID:    merchantkey.MerchantID,
+		TokenID:       merchantkey.TokenID,
+		WebhookSecret: merchantkey.WebhookSecret,
+		Status:        constant.Status(merchantkey.Status),
+		CreatedAt:     merchantkey.CreatedAt,
+	}, nil
+}
+func (m *merchantPersistance) UpdateMerchantKey(ctx context.Context, req dto.UpdateMerchantKeyParams) (*dto.MerchantKey, error) {
+	merchantkey, err := m.persistenceQueries.UpdateMerchantKey(ctx, db.UpdateMerchantKeyParams{
+		MerchantID: req.MerchantID,
+		Status:     db.Status(req.Status),
+	})
+	if err != nil {
+		err = errors.ErrUnableToUpdate.Wrap(err, "Unable to Update merchant key")
+		m.logger.Error(ctx, "Error updating merchant key", zap.Error(err))
+	}
+	return &dto.MerchantKey{
+		ID:            merchantkey.ID,
+		MerchantID:    merchantkey.MerchantID,
+		TokenID:       merchantkey.TokenID,
+		WebhookSecret: merchantkey.WebhookSecret,
+		Status:        constant.Status(merchantkey.Status),
+		CreatedAt:     merchantkey.CreatedAt,
+	}, nil
+}
+func (m *merchantPersistance) GetMerchantKeyByMerchantID(ctx context.Context, merchantId uuid.UUID) (*dto.MerchantKey, error) {
+	merchantkey, err := m.persistenceQueries.GetMerchantKeyByMerchantID(ctx, merchantId)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "merchant-key is not found")
+			m.logger.Warn(ctx,
+				"merchant-key is not found",
+				zap.Error(err),
+				zap.String("merchant-id", merchantId.String()),
+			)
+			return nil, err
+		}
+
+		err = errors.ErrUnableToGet.Wrap(err, "Unable to get merchant key")
+		m.logger.Error(ctx, "Error get merchant key", zap.Error(err))
+	}
+	return &dto.MerchantKey{
+		ID:            merchantkey.ID,
+		MerchantID:    merchantkey.MerchantID,
+		TokenID:       merchantkey.TokenID,
+		WebhookSecret: merchantkey.WebhookSecret,
+		Status:        constant.Status(merchantkey.Status),
+		CreatedAt:     merchantkey.CreatedAt,
+	}, nil
+}

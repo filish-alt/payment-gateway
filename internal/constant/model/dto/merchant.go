@@ -45,3 +45,22 @@ func (m Merchant) Validate() error {
 		),
 	)
 }
+
+type MerchantKey struct {
+	ID            uuid.UUID
+	TokenID       uuid.UUID
+	WebhookSecret uuid.UUID
+	MerchantID    uuid.UUID
+	Status        constant.Status
+	CreatedAt     time.Time
+}
+type CreateMerchantkEYParams struct {
+	TokenID       uuid.UUID
+	MerchantID    uuid.UUID
+	WebhookSecret uuid.UUID
+}
+
+type UpdateMerchantKeyParams struct {
+	Status     constant.Status
+	MerchantID uuid.UUID
+}
