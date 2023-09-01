@@ -54,14 +54,8 @@ type MerchantKey struct {
 	Status        constant.Status
 	CreatedAt     time.Time
 }
-type CreateMerchantkEYParams struct {
+type CreateMerchantKeyParams struct {
 	TokenID       uuid.UUID `json:"token_id"`
 	MerchantID    uuid.UUID `json:"merchant_id"`
 	WebhookSecret uuid.UUID `json:"webhook_secret"`
-}
-
-type UpdateMerchantKeyParams struct {
-	Status     constant.Status `json:"status"`
-	DeletedAt  time.Time       `json:"deleted_at"`
-	MerchantID uuid.UUID       `json:"merchant_id"`
 }

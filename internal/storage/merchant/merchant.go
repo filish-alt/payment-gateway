@@ -203,7 +203,7 @@ func (m *merchantPersistance) UpdateMerchant(ctx context.Context, param dto.Merc
 	}, nil
 }
 
-func (m *merchantPersistance) CreateMerchantKey(ctx context.Context, req dto.CreateMerchantkEYParams) (
+func (m *merchantPersistance) CreateMerchantKey(ctx context.Context, req dto.CreateMerchantKeyParams) (
 	*dto.MerchantKey, error) {
 	merchantkey, err := m.persistenceQueries.CreateMerchantKey(ctx, db.CreateMerchantKeyParams{
 		MerchantID:    req.MerchantID,
@@ -213,6 +213,7 @@ func (m *merchantPersistance) CreateMerchantKey(ctx context.Context, req dto.Cre
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "Unable to create merchant key")
 		m.logger.Error(ctx, "Error creating merchant key", zap.Error(err))
+		return nil, err
 	}
 	return &dto.MerchantKey{
 		ID:            merchantkey.ID,
@@ -240,6 +241,7 @@ func (m *merchantPersistance) GetMerchantKeyByMerchantID(ctx context.Context, me
 
 		err = errors.ErrUnableToGet.Wrap(err, "Unable to get merchant key")
 		m.logger.Error(ctx, "Error get merchant key", zap.Error(err))
+		return nil, err
 	}
 	return &dto.MerchantKey{
 		ID:            merchantkey.ID,
