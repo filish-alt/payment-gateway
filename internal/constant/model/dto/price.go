@@ -26,9 +26,9 @@ type Price struct {
 	Status                 constant.Status     `json:"status,omitempty"`
 	Frequency              constant.Frequency  `json:"frequency,omitempty"`
 	RecurringCycle         int64               `json:"recurring_cycle,omitempty"`
-	GracePeriod            string              `json:"grace_period"`
+	GracePeriod            string              `json:"grace_period,omitempty"`
 	FrequencyInterval      int64               `json:"frequency_interval,omitempty"`
-	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancel_require"`
+	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancel_require,omitempty"`
 	CreatedAt              time.Time           `json:"created_at,omitempty"`
 	UpdatedAt              time.Time           `json:"updated_at,omitempty"`
 }

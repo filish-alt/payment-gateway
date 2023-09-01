@@ -9,15 +9,15 @@ import (
 )
 
 type Product struct {
-	ID          uuid.UUID       `json:"id"`
-	Name        string          `json:"name"`
-	BranchID    uuid.UUID       `json:"branch_id"`
-	MerchantID  uuid.UUID       `json:"merchant_id"`
-	Prices      []Price         `json:"prices"`
-	Description string          `json:"description"`
-	Status      constant.Status `json:"status"`
-	CreatedAt   time.Time       `json:"created_at"`
-	UpdatedAt   time.Time       `json:"updated_at"`
+	ID          uuid.UUID       `json:"id,omitempty"`
+	Name        string          `json:"name,omitempty"`
+	BranchID    uuid.UUID       `json:"branch_id,omitempty"`
+	MerchantID  uuid.UUID       `json:"merchant_id,omitempty"`
+	Prices      []Price         `json:"prices,omitempty"`
+	Description string          `json:"description,omitempty"`
+	Status      constant.Status `json:"status,omitempty"`
+	CreatedAt   time.Time       `json:"created_at,omitempty"`
+	UpdatedAt   time.Time       `json:"updated_at,omitempty"`
 }
 
 type CreateProduct struct {

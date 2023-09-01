@@ -127,6 +127,9 @@ service:
       gift_account: "5000-2a0ba30d-1a0d-4ac9-9ce6-e45593ddf542"
       operational_cost_account: "5000-091704b2-e8f8-4ae0-93a3-a17b3b58f003"
 
+cron:
+  spec:
+    reccurring_payment: "@daily"
 http:
   max_idle_conns_per_host: 100
   max_idle_conns: 100

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgtype"
 	"github.com/shopspring/decimal"
 )
 
@@ -431,6 +432,96 @@ func (q *Queries) GetUserSubscriptionByID(ctx context.Context, arg GetUserSubscr
 		&i.PriceCreatedAt,
 		&i.PriceImmediateCancellRequire,
 		&i.PriceUpdatedAt,
+	)
+	return i, err
+}
+
+const getUserSubscriptionDetail = `-- name: GetUserSubscriptionDetail :one
+SELECT 
+  us.id,
+   us.status,
+   us.created_at,
+   us.remark,
+   us.third_party_id,
+ json_build_object(
+ 'id', pr.id,
+    'name',pr.name,
+    'product_id',pr.product_id,
+    'currency_id',pr.currency_id,
+    'description',pr.description,
+    'amount',pr.amount,
+    'expiration',pr.expiration,
+    'frequency',pr.frequency,
+    'frequency_interval',pr.frequency_interval,
+    'status',pr.status,
+    'recurring_cycle',pr.recurring_cycle,
+    'grace_period',pr.grace_period::string,
+    'immediate_cancell_require',pr.immediate_cancell_require,
+    'created_at',pr.created_at
+    ) as price,
+  json_build_object(
+        'id', p.id,
+        'name', p.name,
+        'branch_id', p.branch_id,
+        'merchant_id', p.merchant_id,
+        'description', p.description,
+        'status', p.status,
+        'upgrade_policy', p.upgrade_policy,
+        'created_at', p.created_at
+    ) AS product,
+     json_build_object(
+       'id', c.id,
+       'name', c.name,
+       'code', c.code,
+       'created_at',c.created_at,
+       'status',c.status
+    ) AS currency,
+    json_build_object(
+      'id',m.id,
+      'name',m.name,
+      'status',m.status,
+      'email',m.email,
+      'phone_number',m.phone_number,
+      'address',m.address,
+      'merchant_name',m.merchant_name,
+      'logo',m.logo,
+      'created_at',m.created_at
+    ) as merchant
+FROM user_subscriptions us
+JOIN prices pr ON us.price_id = pr.id 
+JOIN products p ON pr.product_id = p.id
+JOIN currencies c ON pr.currency_id = c.id
+JOIN merchants m ON m.id = p.merchant_id
+WHERE
+ us.id = $1 and pr.deleted_at is null and c.deleted_at is null 
+ and us.deleted_at is null AND c.deleted_at IS NULL
+`
+
+type GetUserSubscriptionDetailRow struct {
+	ID           uuid.UUID
+	Status       SubscriptionStatus
+	CreatedAt    time.Time
+	Remark       sql.NullString
+	ThirdPartyID string
+	Price        pgtype.JSON
+	Product      pgtype.JSON
+	Currency     pgtype.JSON
+	Merchant     pgtype.JSON
+}
+
+func (q *Queries) GetUserSubscriptionDetail(ctx context.Context, id uuid.UUID) (GetUserSubscriptionDetailRow, error) {
+	row := q.db.QueryRow(ctx, getUserSubscriptionDetail, id)
+	var i GetUserSubscriptionDetailRow
+	err := row.Scan(
+		&i.ID,
+		&i.Status,
+		&i.CreatedAt,
+		&i.Remark,
+		&i.ThirdPartyID,
+		&i.Price,
+		&i.Product,
+		&i.Currency,
+		&i.Merchant,
 	)
 	return i, err
 }
