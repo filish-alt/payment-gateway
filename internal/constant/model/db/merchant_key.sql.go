@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"database/sql"
 	"time"
 
 	"github.com/google/uuid"
@@ -80,13 +81,15 @@ const updateMerchantKey = `-- name: UpdateMerchantKey :one
 UPDATE "merchant_key"
 SET
   "status" = $1,
+  "deleted_at"=$2,
   "updated_at"=now()
-WHERE "merchant_id" = $2 and deleted_at is null and "status" ="ACTIVE"
+WHERE "merchant_id" = $3 and deleted_at is null and "status" ="ACTIVE"
 RETURNING "id","token_id","webhook_secret","merchant_id","status","created_at"
 `
 
 type UpdateMerchantKeyParams struct {
 	Status     Status
+	DeletedAt  sql.NullTime
 	MerchantID uuid.UUID
 }
 
@@ -100,7 +103,7 @@ type UpdateMerchantKeyRow struct {
 }
 
 func (q *Queries) UpdateMerchantKey(ctx context.Context, arg UpdateMerchantKeyParams) (UpdateMerchantKeyRow, error) {
-	row := q.db.QueryRow(ctx, updateMerchantKey, arg.Status, arg.MerchantID)
+	row := q.db.QueryRow(ctx, updateMerchantKey, arg.Status, arg.DeletedAt, arg.MerchantID)
 	var i UpdateMerchantKeyRow
 	err := row.Scan(
 		&i.ID,

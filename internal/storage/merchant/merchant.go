@@ -203,7 +203,8 @@ func (m *merchantPersistance) UpdateMerchant(ctx context.Context, param dto.Merc
 	}, nil
 }
 
-func (m *merchantPersistance) CreateMerchantKey(ctx context.Context, req dto.CreateMerchantkEYParams) (*dto.MerchantKey, error) {
+func (m *merchantPersistance) CreateMerchantKey(ctx context.Context, req dto.CreateMerchantkEYParams) (
+	*dto.MerchantKey, error) {
 	merchantkey, err := m.persistenceQueries.CreateMerchantkEY(ctx, db.CreateMerchantkEYParams{
 		MerchantID:    req.MerchantID,
 		TokenID:       req.TokenID,
@@ -222,10 +223,12 @@ func (m *merchantPersistance) CreateMerchantKey(ctx context.Context, req dto.Cre
 		CreatedAt:     merchantkey.CreatedAt,
 	}, nil
 }
-func (m *merchantPersistance) UpdateMerchantKey(ctx context.Context, req dto.UpdateMerchantKeyParams) (*dto.MerchantKey, error) {
+func (m *merchantPersistance) UpdateMerchantKey(ctx context.Context, req dto.UpdateMerchantKeyParams) (
+	*dto.MerchantKey, error) {
 	merchantkey, err := m.persistenceQueries.UpdateMerchantKey(ctx, db.UpdateMerchantKeyParams{
 		MerchantID: req.MerchantID,
 		Status:     db.Status(req.Status),
+		DeletedAt:  sql.TimeOrNull(&req.DeletedAt),
 	})
 	if err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "Unable to Update merchant key")
@@ -240,15 +243,16 @@ func (m *merchantPersistance) UpdateMerchantKey(ctx context.Context, req dto.Upd
 		CreatedAt:     merchantkey.CreatedAt,
 	}, nil
 }
-func (m *merchantPersistance) GetMerchantKeyByMerchantID(ctx context.Context, merchantId uuid.UUID) (*dto.MerchantKey, error) {
-	merchantkey, err := m.persistenceQueries.GetMerchantKeyByMerchantID(ctx, merchantId)
+func (m *merchantPersistance) GetMerchantKeyByMerchantID(ctx context.Context, merchantID uuid.UUID) (
+	*dto.MerchantKey, error) {
+	merchantkey, err := m.persistenceQueries.GetMerchantKeyByMerchantID(ctx, merchantID)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "merchant-key is not found")
 			m.logger.Warn(ctx,
 				"merchant-key is not found",
 				zap.Error(err),
-				zap.String("merchant-id", merchantId.String()),
+				zap.String("merchant-id", merchantID.String()),
 			)
 			return nil, err
 		}

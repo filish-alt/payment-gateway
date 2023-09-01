@@ -7,8 +7,9 @@ RETURNING "id","token_id","webhook_secret","merchant_id","status","created_at";
 UPDATE "merchant_key"
 SET
   "status" = $1,
+  "deleted_at"=$2,
   "updated_at"=now()
-WHERE "merchant_id" = $2 and deleted_at is null and "status" ="ACTIVE"
+WHERE "merchant_id" = $3 and deleted_at is null and "status" ="ACTIVE"
 RETURNING "id","token_id","webhook_secret","merchant_id","status","created_at";
 
 -- name: GetMerchantKeyByMerchantID :one
