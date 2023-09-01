@@ -378,16 +378,14 @@ func (s *userSubscription) CancelUserSubscriptionByThirdPartyID(ctx context.Cont
 		})
 	// TODO: send cancel webhook request for merchant
 }
-func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscription, error) {
+func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscriptionDetail, error) {
 	userSubsID, err := uuid.Parse(id)
 	if err != nil {
 		err = errors.ErrParsingError.Wrap(err, "invalid user-subscription-id")
 		s.logger.Error(ctx, "invalid user-subscription-id", zap.Error(err))
 		return nil, err
 	}
-	return s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
-		ID: userSubsID,
-	})
+	return s.userSubscriptionPersistance.GetUserSubscriptionDetailByID(ctx, userSubsID)
 }
 
 func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {

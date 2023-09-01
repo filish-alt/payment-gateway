@@ -17,6 +17,17 @@ const (
 	PaymentTypeThirdPartyID   PaymentType = "third_party_id"
 )
 
+type UserSubscriptionDetail struct {
+	ID           uuid.UUID       `json:"id,omitempty"`
+	Merchant     *Merchant       `json:"merchant,omitempty"`
+	Price        *Price          `json:"price,omitempty"`
+	Product      *Product        `json:"product,omitempty"`
+	Currency     *Currency       `json:"currency,omitempty"`
+	ThirdPartyID string          `json:"third_party_id,omitempty"`
+	Status       constant.Status `json:"status,omitempty"`
+	Remark       string          `json:"remark,omitempty"`
+	CreatedAt    time.Time       `json:"created_at,omitempty"`
+}
 type UserSubscription struct {
 	ID                  uuid.UUID           `json:"id,omitempty"`
 	Customer            *Customer           `json:"customer"`
