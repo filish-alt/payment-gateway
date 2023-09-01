@@ -62,3 +62,8 @@ const (
 	FrequencyWeekly  Frequency = "WEEK"
 	FrequencyDaily   Frequency = "DAY"
 )
+const (
+	AuthorizationHeaderkey  = "authorization"
+	AuthorizationTypeBearer = "bearer"
+	AuthorizationPayloadKey = "authorization_payload"
+)

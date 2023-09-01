@@ -1,10 +1,13 @@
 package middleware
 
 import (
+	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform/argon"
+	"paymentgateway/platform/token"
+	"strings"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/gin-gonic/gin"
@@ -19,6 +22,7 @@ type AuthMiddleware interface {
 type authMiddleware struct {
 	logger   logit.Logger
 	merchant storage.Merchant
+	maker    token.PassetoMaker
 }
 
 func InitAuthMiddleware(
@@ -122,7 +126,42 @@ func (a *authMiddleware) BasicAuth() gin.HandlerFunc {
 func (a *authMiddleware) AuthenticateMerchant() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		// TODO: authenticate merchant
-
-		ctx.Set("x-merchant", "j")
+		authorizationHeader := ctx.GetHeader(constant.AuthorizationHeaderkey)
+		if len(authorizationHeader) == 0 {
+			err := errors.ErrAuthError.New("authorization Header is not provided")
+			a.logger.Error(ctx, "authorization Header is not provided")
+			_ = ctx.Error(err)
+			return
+		}
+		fmt.Printf("authorization payload:%s", authorizationHeader)
+		fields := strings.Fields(authorizationHeader)
+		if len(fields) < 2 {
+			err := errors.ErrAuthError.New("invalid authorization header format")
+			a.logger.Error(ctx, "invalid authorization header format")
+			_ = ctx.Error(err)
+			return
+		}
+		authorizationType := strings.ToLower(fields[0])
+		if authorizationType != constant.AuthorizationTypeBearer {
+			err := errors.ErrAuthError.New(fmt.Sprintf("unsupported authorization type: %s", authorizationType))
+			a.logger.Error(ctx, fmt.Sprintf("unsupported authorization type: %s", authorizationType), zap.Error(err))
+			_ = ctx.Error(err)
+			return
+		}
+		accessToken := fields[1]
+		payload, err := a.maker.VerifyPassetoToken(accessToken)
+		if payload == nil {
+			a.logger.Error(ctx, "the payload is nil", zap.Error(err))
+			_ = ctx.Error(errors.ErrAuthError.New("the payload is nil"))
+			return
+		}
+		if err != nil {
+			err = errors.ErrAuthError.Wrap(err, "unsupported authorization type")
+			a.logger.Error(ctx, "unsupported authorization type", zap.Error(err))
+			_ = ctx.Error(err)
+			return
+		}
+		ctx.Set(constant.AuthorizationPayloadKey, payload)
+		ctx.Next()
 	}
 }
