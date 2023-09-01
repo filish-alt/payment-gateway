@@ -49,7 +49,6 @@ type Merchant interface {
 	CheckIFExist(ctx context.Context, license string) (bool, error)
 	GetMerchantByID(ctx context.Context, merchanID uuid.UUID) (*dto.Merchant, error)
 	CreateMerchantKey(ctx context.Context, req dto.CreateMerchantkEYParams) (*dto.MerchantKey, error)
-	UpdateMerchantKey(ctx context.Context, req dto.UpdateMerchantKeyParams) (*dto.MerchantKey, error)
 	GetMerchantKeyByMerchantID(ctx context.Context, merchantID uuid.UUID) (*dto.MerchantKey, error)
 }
 type MPesa interface {

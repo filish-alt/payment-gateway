@@ -7,25 +7,24 @@ package db
 
 import (
 	"context"
-	"database/sql"
 	"time"
 
 	"github.com/google/uuid"
 )
 
-const createMerchantkEY = `-- name: CreateMerchantkEY :one
+const createMerchantKey = `-- name: CreateMerchantKey :one
 INSERT INTO "merchant_key" (token_id, merchant_id,webhook_secret) 
 VALUES($1,$2,$3) 
 RETURNING "id","token_id","webhook_secret","merchant_id","status","created_at"
 `
 
-type CreateMerchantkEYParams struct {
+type CreateMerchantKeyParams struct {
 	TokenID       uuid.UUID
 	MerchantID    uuid.UUID
 	WebhookSecret uuid.UUID
 }
 
-type CreateMerchantkEYRow struct {
+type CreateMerchantKeyRow struct {
 	ID            uuid.UUID
 	TokenID       uuid.UUID
 	WebhookSecret uuid.UUID
@@ -34,9 +33,9 @@ type CreateMerchantkEYRow struct {
 	CreatedAt     time.Time
 }
 
-func (q *Queries) CreateMerchantkEY(ctx context.Context, arg CreateMerchantkEYParams) (CreateMerchantkEYRow, error) {
-	row := q.db.QueryRow(ctx, createMerchantkEY, arg.TokenID, arg.MerchantID, arg.WebhookSecret)
-	var i CreateMerchantkEYRow
+func (q *Queries) CreateMerchantKey(ctx context.Context, arg CreateMerchantKeyParams) (CreateMerchantKeyRow, error) {
+	row := q.db.QueryRow(ctx, createMerchantKey, arg.TokenID, arg.MerchantID, arg.WebhookSecret)
+	var i CreateMerchantKeyRow
 	err := row.Scan(
 		&i.ID,
 		&i.TokenID,
@@ -51,7 +50,7 @@ func (q *Queries) CreateMerchantkEY(ctx context.Context, arg CreateMerchantkEYPa
 const getMerchantKeyByMerchantID = `-- name: GetMerchantKeyByMerchantID :one
 select "id","token_id","webhook_secret","merchant_id","status","created_at"
 from "merchant_key" 
-where "merchant_id" = $1 and deleted_at is null and "status" ="ACTIVE"
+where "merchant_id" = $1 and deleted_at is null and "status" ='ACTIVE'
 `
 
 type GetMerchantKeyByMerchantIDRow struct {
@@ -66,45 +65,6 @@ type GetMerchantKeyByMerchantIDRow struct {
 func (q *Queries) GetMerchantKeyByMerchantID(ctx context.Context, merchantID uuid.UUID) (GetMerchantKeyByMerchantIDRow, error) {
 	row := q.db.QueryRow(ctx, getMerchantKeyByMerchantID, merchantID)
 	var i GetMerchantKeyByMerchantIDRow
-	err := row.Scan(
-		&i.ID,
-		&i.TokenID,
-		&i.WebhookSecret,
-		&i.MerchantID,
-		&i.Status,
-		&i.CreatedAt,
-	)
-	return i, err
-}
-
-const updateMerchantKey = `-- name: UpdateMerchantKey :one
-UPDATE "merchant_key"
-SET
-  "status" = $1,
-  "deleted_at"=$2,
-  "updated_at"=now()
-WHERE "merchant_id" = $3 and deleted_at is null and "status" ="ACTIVE"
-RETURNING "id","token_id","webhook_secret","merchant_id","status","created_at"
-`
-
-type UpdateMerchantKeyParams struct {
-	Status     Status
-	DeletedAt  sql.NullTime
-	MerchantID uuid.UUID
-}
-
-type UpdateMerchantKeyRow struct {
-	ID            uuid.UUID
-	TokenID       uuid.UUID
-	WebhookSecret uuid.UUID
-	MerchantID    uuid.UUID
-	Status        Status
-	CreatedAt     time.Time
-}
-
-func (q *Queries) UpdateMerchantKey(ctx context.Context, arg UpdateMerchantKeyParams) (UpdateMerchantKeyRow, error) {
-	row := q.db.QueryRow(ctx, updateMerchantKey, arg.Status, arg.DeletedAt, arg.MerchantID)
-	var i UpdateMerchantKeyRow
 	err := row.Scan(
 		&i.ID,
 		&i.TokenID,

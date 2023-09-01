@@ -205,7 +205,7 @@ func (m *merchantPersistance) UpdateMerchant(ctx context.Context, param dto.Merc
 
 func (m *merchantPersistance) CreateMerchantKey(ctx context.Context, req dto.CreateMerchantkEYParams) (
 	*dto.MerchantKey, error) {
-	merchantkey, err := m.persistenceQueries.CreateMerchantkEY(ctx, db.CreateMerchantkEYParams{
+	merchantkey, err := m.persistenceQueries.CreateMerchantKey(ctx, db.CreateMerchantKeyParams{
 		MerchantID:    req.MerchantID,
 		TokenID:       req.TokenID,
 		WebhookSecret: req.WebhookSecret,
@@ -223,26 +223,7 @@ func (m *merchantPersistance) CreateMerchantKey(ctx context.Context, req dto.Cre
 		CreatedAt:     merchantkey.CreatedAt,
 	}, nil
 }
-func (m *merchantPersistance) UpdateMerchantKey(ctx context.Context, req dto.UpdateMerchantKeyParams) (
-	*dto.MerchantKey, error) {
-	merchantkey, err := m.persistenceQueries.UpdateMerchantKey(ctx, db.UpdateMerchantKeyParams{
-		MerchantID: req.MerchantID,
-		Status:     db.Status(req.Status),
-		DeletedAt:  sql.TimeOrNull(&req.DeletedAt),
-	})
-	if err != nil {
-		err = errors.ErrUnableToUpdate.Wrap(err, "Unable to Update merchant key")
-		m.logger.Error(ctx, "Error updating merchant key", zap.Error(err))
-	}
-	return &dto.MerchantKey{
-		ID:            merchantkey.ID,
-		MerchantID:    merchantkey.MerchantID,
-		TokenID:       merchantkey.TokenID,
-		WebhookSecret: merchantkey.WebhookSecret,
-		Status:        constant.Status(merchantkey.Status),
-		CreatedAt:     merchantkey.CreatedAt,
-	}, nil
-}
+
 func (m *merchantPersistance) GetMerchantKeyByMerchantID(ctx context.Context, merchantID uuid.UUID) (
 	*dto.MerchantKey, error) {
 	merchantkey, err := m.persistenceQueries.GetMerchantKeyByMerchantID(ctx, merchantID)

@@ -12,3 +12,6 @@ CREATE TABLE "merchant_key" (
   CONSTRAINT "un_webhook_secret" UNIQUE ("webhook_secret"),
   CONSTRAINT "un_token_id" UNIQUE ("token_id")
 );
+CREATE UNIQUE INDEX merchant_key_unique_active_status
+ON "merchant_key" (merchant_id, status)
+WHERE (status = 'ACTIVE');
