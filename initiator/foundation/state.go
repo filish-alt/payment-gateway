@@ -128,14 +128,6 @@ func InitState(logger logit.Logger) State {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All tokenKey fields are required")
 		log.Fatal(context.Background(), "All tokenKey fields are required", zap.Error(err))
 	}
-	return State{
-		AuthDomains:    authDomains,
-		Mpesa:          MPesaConfig,
-		HTTPConfig:     httpconfig,
-		TelebirrConfig: telebirrconfig,
-		EnatbankConfig: enatbankConfig,
-		TokenConfig:    TokenConfig,
-
 	coa := state.AccountingParams{
 		TelebirrCashInAccount:  viper.GetString("service.accounting.chart_of_account.bank.telebirr_account.in"),
 		TelebirrCashOutAccount: viper.GetString("service.accounting.chart_of_account.bank.telebirr_account.out"),
@@ -179,6 +171,7 @@ func InitState(logger logit.Logger) State {
 		HTTPConfig:       httpconfig,
 		TelebirrConfig:   telebirrconfig,
 		EnatbankConfig:   enatbankConfig,
+		TokenConfig:      TokenConfig,
 		AccountingParams: coa,
 	}
 }
