@@ -15,7 +15,7 @@ import (
 )
 
 type PassetoMaker interface {
-	CreatePasetoToken(MerchantID string) (string, error)
+	CreatePasetoToken(MerchantID uuid.UUID) (string, error)
 	VerifyPasetoToken(token string) (*Payload, error)
 }
 
@@ -29,15 +29,15 @@ type pasetoMaker struct {
 type Payload struct {
 	Issuer     string
 	Audience   string
-	TokenID    string    `json:"id"`
-	MerchantID string    `json:"username"`
+	TokenID    uuid.UUID `json:"token_id"`
+	MerchantID uuid.UUID `json:"merchant_id"`
 	IssuedAt   time.Time `json:"issued_at"`
-	ExpiredAt  time.Time `json:"expired_at"`
 }
 
 func PasetoInit(tokenconfig state.TokenKey, logger logit.Logger) PassetoMaker {
 	if len(tokenconfig.SymmetricKey) != chacha20poly1305.KeySize {
-		err := errors.ErrInvalidUserInput.New(fmt.Sprintf("invalid key size: must be exactly %d characters", chacha20poly1305.KeySize))
+		err := errors.ErrInvalidUserInput.New(fmt.Sprintf("invalid key size: must be exactly %d characters",
+			chacha20poly1305.KeySize))
 		logger.Error(context.Background(), "Invalid key size", zap.Error(err))
 		return nil
 	}
@@ -51,7 +51,7 @@ func PasetoInit(tokenconfig state.TokenKey, logger logit.Logger) PassetoMaker {
 
 	return maker
 }
-func (maker *pasetoMaker) CreatePasetoToken(MerchantID string) (string, error) {
+func (maker *pasetoMaker) CreatePasetoToken(MerchantID uuid.UUID) (string, error) {
 	tokenID, err := uuid.NewRandom()
 	if err != nil {
 		return "", errors.ErrParsingError.Wrap(err, "error generating random token-id")
@@ -59,13 +59,14 @@ func (maker *pasetoMaker) CreatePasetoToken(MerchantID string) (string, error) {
 	payload := Payload{
 		Audience:   "2f-pg-test",
 		Issuer:     maker.Issuer,
-		TokenID:    tokenID.String(),
+		TokenID:    tokenID,
 		MerchantID: MerchantID,
 		IssuedAt:   time.Now(),
 	}
 	pay, err := maker.paseto.Encrypt(maker.symmetricKey, payload, maker.Footer)
 	if err != nil {
-		errors.ErrUnableToCreate.Wrap(err, "failed to create token")
+		return "", errors.ErrUnableToCreate.Wrap(err, "failed to create token")
+
 	}
 	return pay, nil
 }

@@ -163,6 +163,19 @@ func (a *authMiddleware) AuthenticateMerchant() gin.HandlerFunc {
 			_ = ctx.Error(err)
 			return
 		}
+		merchantKey, err := a.merchant.GetMerchantKeyByMerchantID(ctx, payload.MerchantID)
+		if err != nil {
+			err := errors.ErrAuthError.New("merchant unauthorized")
+			a.logger.Error(ctx, "merchant unauthorized", zap.Error(err))
+			_ = ctx.Error(err)
+			return
+		}
+		if merchantKey.TokenID != payload.TokenID {
+			err := errors.ErrAuthError.New("merchant unauthorized")
+			a.logger.Error(ctx, "merchant unauthorized", zap.Error(err))
+			_ = ctx.Error(err)
+			return
+		}
 		ctx.Set(constant.AuthorizationPayloadKey, payload)
 		ctx.Next()
 	}
