@@ -18,12 +18,12 @@ type SubscriptionRequest struct {
 	Frequency         string          `json:"frequency"`
 	Amount            decimal.Decimal `json:"amount"`
 	Currency          string          `json:"currency"`
-	RequestDateTime   string          `json:"requestdatetime"`
+	RequestDateTime   string          `json:"requestdatetime"` //nolint:tagliatelle // amhara bank needs camelCase
 	Remark            string          `json:"remark"`
 	SubscriptionType  string          `json:"subscription_type"`
 	EffectiveDate     time.Time       `json:"effective_date"`
 	FrequencyInterval int64           `json:"frequency_interval"`
-	NumberOfCycles    int             `json:"numberofcycles"`
+	NumberOfCycles    int             `json:"numberofcycles"` //nolint:tagliatelle // amhara bank needs camelCase
 	Discount          decimal.Decimal `json:"discount"`
 }
 
@@ -43,15 +43,15 @@ type SubscriptionRequestPayload struct {
 	Frequency        string          `json:"frequency"`
 	Amount           decimal.Decimal `json:"amount"`
 	Currency         string          `json:"currency"`
-	RequestDateTime  string          `json:"requestdatetime"`
+	RequestDateTime  string          `json:"requestdatetime"` //nolint:tagliatelle // amhara bank needs camelCase
 	Remark           string          `json:"remark"`
 	ReturnURL        string          `json:"return_url"`
 	ServiceCode      string          `json:"service_code"`
-	NumberOfDays     string          `json:"noofdays"`
+	NumberOfDays     string          `json:"noofdays"` //nolint:tagliatelle // amhara bank needs camelCase
 	SubscriptionType string          `json:"subscription_type"`
 	Discount         decimal.Decimal `json:"discount"`
 	EffectiveDate    time.Time       `json:"effective_date"`
-	NumberOfCycles   int             `json:"numberofcycles"`
+	NumberOfCycles   int             `json:"numberofcycles"` //nolint:tagliatelle // amhara bank needs camelCase
 }
 
 func isvalidPhoneNumber(number string, countrycode string) bool {

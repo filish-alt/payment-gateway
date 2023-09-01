@@ -3,7 +3,6 @@ package enatbank
 import (
 	"context"
 	"fmt"
-	"math/rand"
 	"net/http"
 	"time"
 
@@ -11,6 +10,7 @@ import (
 	"paymentgateway/internal/constant/errors"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 
+	"dev.azure.com/2f-capital/go-packages/utils.git"
 	"go.uber.org/zap"
 )
 
@@ -18,9 +18,8 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 	*enatbank.EBSubscriptionRespone, error) {
 
 	payload := enatbank.SubscriptionRequestPayload{
-		PhoneNumber:    param.PhoneNumber,
-		SubscriptionID: param.SubscriptionID,
-		//conversation id is required by enat bank with this format
+		PhoneNumber:      param.PhoneNumber,
+		SubscriptionID:   param.SubscriptionID,
 		ConversationID:   GenerateConversationID(),
 		Frequency:        "daily",
 		Amount:           param.Amount,
@@ -129,11 +128,8 @@ func (e *enatBank) CancelSubscriptionEnatBank(ctx context.Context, stopRequest e
 }
 
 func GenerateConversationID() string {
-	rand.Seed(time.Now().Unix())
-	timestamp := time.Now().Format(constant.ENAT_BANK_CONVERSATION_ID_FORMAT)
-	now := time.Now()
-	r := now.Hour() + now.Minute() + 1
-	conversationID := fmt.Sprintf("%v%v%v", "RIDE", timestamp, rand.Intn(r))
+	timestamp := time.Now().Format(constant.ENATBANKCONVERSATIONIDFORMAT)
+	conversationID := fmt.Sprintf("%v%v%v", "RIDE", timestamp, utils.GenerateRandomDigits(2))
 
 	return conversationID
 }
