@@ -1,5 +1,5 @@
 -- Create 'mandate' table
-CREATE TABLE "merchant_key" (
+CREATE TABLE "merchant_keys" (
   "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   "token_id" UUID NOT NULL,
   "webhook_secret" UUID NOT NULL,
@@ -13,5 +13,5 @@ CREATE TABLE "merchant_key" (
   CONSTRAINT "un_token_id" UNIQUE ("token_id")
 );
 CREATE UNIQUE INDEX merchant_key_unique_active_status
-ON "merchant_key" (merchant_id)
+ON "merchant_keys" (merchant_id)
 WHERE (status = 'ACTIVE');

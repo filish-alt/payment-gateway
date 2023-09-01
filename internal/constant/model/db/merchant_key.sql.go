@@ -13,7 +13,7 @@ import (
 )
 
 const createMerchantKey = `-- name: CreateMerchantKey :one
-INSERT INTO "merchant_key" (token_id, merchant_id,webhook_secret) 
+INSERT INTO "merchant_keys" (token_id, merchant_id,webhook_secret) 
 VALUES($1,$2,$3) 
 RETURNING "id","token_id","webhook_secret","merchant_id","status","created_at"
 `
@@ -49,7 +49,7 @@ func (q *Queries) CreateMerchantKey(ctx context.Context, arg CreateMerchantKeyPa
 
 const getMerchantKeyByMerchantID = `-- name: GetMerchantKeyByMerchantID :one
 select "id","token_id","webhook_secret","merchant_id","status","created_at"
-from "merchant_key" 
+from "merchant_keys" 
 where "merchant_id" = $1 and deleted_at is null and "status" ='ACTIVE'
 `
 
