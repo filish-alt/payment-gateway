@@ -44,6 +44,8 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			persistence.PaymentIntent,
 			platform.Enatbank,
 			log.Named("user-subscription-module"),
+			platform.Acc,
+			state.AccountingParams,
 		),
 		priceConfig: price.InitPrice(persistence.price, persistence.currency,
 			persistence.product,

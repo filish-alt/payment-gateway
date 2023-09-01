@@ -2,6 +2,7 @@ package usersubscription
 
 import (
 	"context"
+	"encoding/json"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -9,6 +10,7 @@ import (
 	"paymentgateway/platform/utils"
 	"time"
 
+	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
@@ -69,9 +71,6 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-
-	
-
 	updateSubscriptionParam := dto.UserSubscription{
 		ID:              updatedMethod.UserSubscriptionID,
 		Status:          constant.StatusActive,
@@ -83,8 +82,6 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		CurrentPeriodEnd: subscription.NextPaymentExpected.Add(CalculateDurationInHour(
 			subscription.Price.Frequency, subscription.Price.FrequencyInterval)),
 	}
-	
-
 	updateSubscriptionParam.NextPaymentExpected = time.Now().Add(CalculateDurationInHour(
 		subscription.Price.Frequency, subscription.Price.FrequencyInterval))
 
@@ -141,15 +138,77 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		return nil, err
 	}
 
-	//make the transaction
-	_, err = s.paymentIntent.CreateTransaction(ctx, dto.CreateTransaction{
+	trX := dto.CreateTransaction{
 		ProviderTransID: subscription.ThirdPartyID,
 		Amount:          newPaymentIntent.Amount,
 		CustomerID:      subscription.Customer.ID,
 		PaymentID:       newPaymentIntent.ID,
 		PaymentMethod:   updatedMethod.PaymentMethodID,
 		TransTime:       param.SubscriptionRequest.RequestDateTime,
-		Status:          constant.StatusSucceeded,
+		Status:          constant.StatusAccountingTransactionPending,
+	}
+	//make local the transaction
+	transaction, err := s.paymentIntent.CreateTransaction(ctx, trX)
+	if err != nil {
+		err = errors.ErrBadRequest.Wrap(err, "unable to create transaction for user subscription")
+		s.logger.Error(ctx, "unable to create transaction for user subscription", zap.Error(err))
+		return nil, err
+	}
+
+	// get merchant account
+	merchantAccount, err := s.acc.GetAccountByHolder(ctx, merchant.ID.String())
+	if err != nil {
+		err = errors.ErrAccountingClientError.Wrap(err, "unable to get merchant account")
+		s.logger.Error(ctx, "unable to get merchant account", zap.Error(err))
+		return nil, err
+	}
+
+	// get merchant account
+	enatBankAccount, err := s.acc.GetAccount(ctx, s.aacountingParams.EnatBankCashInAccount)
+	if err != nil {
+		err = errors.ErrAccountingClientError.Wrap(err, "unable to get merchant account")
+		s.logger.Error(ctx, "unable to get merchant account", zap.Error(err))
+		return nil, err
+	}
+
+	detail, err := json.Marshal(trX)
+	if err != nil {
+		err = errors.ErrBadRequest.Wrap(err, "unable to marshal transaction detail for accounting")
+		s.logger.Error(ctx, "unable to get merchant account", zap.Error(err))
+		return nil, err
+	}
+
+	// get merchant account
+	_, err = s.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
+		Transaction: accounting_client.Transaction{
+			Type: accounting_client.TransactionTypeTransfer,
+			Detail: map[string]interface{}{
+				"detail": detail,
+			},
+		},
+		Ledgers: []accounting_client.Ledgers{
+			{
+				AccountID:            merchantAccount.Data[0].ID,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               param.Amount,
+			},
+			{
+				AccountID:            enatBankAccount.Data.ID,
+				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+				Amount:               param.Amount,
+			},
+		},
+	})
+	if err != nil {
+		err = errors.ErrAccountingClientError.Wrap(err, "unable to get merchant account")
+		s.logger.Error(ctx, "unable to get merchant account", zap.Error(err))
+		return nil, err
+	}
+
+	//update local the transaction
+	_, err = s.paymentIntent.UpdateTransaction(ctx, dto.CreateTransaction{
+		ID:     transaction.ID,
+		Status: constant.StatusSucceeded,
 	})
 	if err != nil {
 		err = errors.ErrBadRequest.Wrap(err, "unable to create transaction for user subscription")
