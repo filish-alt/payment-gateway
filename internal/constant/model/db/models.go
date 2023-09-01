@@ -446,6 +446,7 @@ type PaymentIntent struct {
 	ExpireAt                 sql.NullTime
 	UserSubscriptionMethodID uuid.NullUUID
 	CustomerID               uuid.UUID
+	AccountingTransactionID  uuid.NullUUID
 }
 
 type PaymentMethod struct {
@@ -503,18 +504,17 @@ type Seed struct {
 }
 
 type Transaction struct {
-	ID                      uuid.UUID
-	ProviderTransID         sql.NullString
-	PaymentID               uuid.UUID
-	CustomerID              uuid.UUID
-	PaymentMethod           uuid.UUID
-	TransTime               string
-	Status                  PaymentStatus
-	CreatedAt               time.Time
-	UpdatedAt               time.Time
-	DeletedAt               sql.NullTime
-	Amount                  decimal.NullDecimal
-	AccountingTransactionID uuid.NullUUID
+	ID              uuid.UUID
+	ProviderTransID sql.NullString
+	PaymentID       uuid.UUID
+	CustomerID      uuid.UUID
+	PaymentMethod   uuid.UUID
+	TransTime       string
+	Status          PaymentStatus
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	DeletedAt       sql.NullTime
+	Amount          decimal.NullDecimal
 }
 
 type User struct {

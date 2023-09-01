@@ -86,7 +86,6 @@ UPDATE "transactions" SET
 "payment_id" = COALESCE(sqlc.narg('payment_id'), payment_id),
 "customer_id" = COALESCE(sqlc.narg('customer_id'), customer_id),
 "payment_method" = COALESCE(sqlc.narg('payment_method'), payment_method),
-"accounting_transaction_id" = COALESCE(sqlc.narg('accounting_transaction_id'), accounting_transaction_id),
 "status" = COALESCE(sqlc.narg('status'), "status"),
 "updated_at" =now()
 WHERE id = $1 and deleted_at is null
@@ -99,6 +98,5 @@ RETURNING
     "payment_method",
     "trans_time",
     "status",
-    "accounting_transaction_id",
     "created_at",
     "updated_at";

@@ -107,7 +107,7 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 
 	// this payment is the first payment then get the payment intent
 	newPaymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		StatusCode:               string(constant.StatusSucceeded),
+		StatusCode:               string(constant.StatusAccountingTransactionPending),
 		ThirdPartyPaymentID:      updatedUserSubscription.ThirdPartyID,
 		UserSubscriptionMethodID: updatedMethod.ID,
 		PaymentType:              string(dto.PaymentTypeRecurring),
@@ -127,23 +127,8 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		return nil, err
 	}
 
-	trX := dto.CreateTransaction{
-		ProviderTransID: subscription.ThirdPartyID,
-		Amount:          newPaymentIntent.Amount,
-		CustomerID:      subscription.Customer.ID,
-		PaymentID:       newPaymentIntent.ID,
-		PaymentMethod:   updatedMethod.PaymentMethodID,
-		TransTime:       param.SubscriptionRequest.RequestDateTime,
-		Status:          constant.StatusAccountingTransactionPending,
-	}
-	//make local the transaction
-	transaction, err := s.paymentIntent.CreateTransaction(ctx, trX)
-	if err != nil {
-		return nil, err
-	}
-
 	// get merchant account
-	merchantAccount, err := s.acc.GetAccountByHolder(ctx, merchant.ID.String())
+	merchantAccount, err := s.acc.GetAccount(ctx, merchant.WalletID)
 	if err != nil {
 		err = errors.ErrAccountingClientError.Wrap(err, "unable to get merchant account")
 		s.logger.Error(ctx, "unable to get merchant account", zap.Error(err))
@@ -160,9 +145,12 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	// get merchant account
 	accTransaction, err := s.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 		Transaction: accounting_client.Transaction{
-			Type: accounting_client.TransactionTypeTransfer,
+			Type:                   accounting_client.TransactionTypeTransfer,
+			ProductPaymentID:       newPaymentIntent.ID.String(),
+			Note:                   subscription.Price.Description,
+			PaymentReferenceNumber: newPaymentIntent.ThirdPartyPaymentID,
 			Detail: map[string]interface{}{
-				"customer_id":          transaction.CustomerID,
+				"customer_id":          subscription.Customer.ID,
 				"customer_phone":       subscription.Customer.PhoneNumber,
 				"user_subscription_id": subscription.ID,
 				"merchant_id":          merchant.ID,
@@ -172,7 +160,7 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		},
 		Ledgers: []accounting_client.Ledgers{
 			{
-				AccountID:            merchantAccount.Data[0].ID,
+				AccountID:            merchantAccount.Data.ID,
 				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
 				Amount:               param.Amount,
 			},
@@ -190,10 +178,24 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	}
 
 	//update local the transaction
-	_, err = s.paymentIntent.UpdateTransaction(ctx, dto.CreateTransaction{
-		ID:                      transaction.ID,
-		Status:                  constant.StatusSucceeded,
+	updatedPaymentIntent, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		ID:                      newPaymentIntent.ID,
+		StatusCode:              string(constant.StatusSucceeded),
 		AccountingTransactionID: accTransaction.Data.Transaction.ID,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	//make local the transaction
+	_, err = s.paymentIntent.CreateTransaction(ctx, dto.CreateTransaction{
+		ProviderTransID: subscription.ThirdPartyID,
+		Amount:          updatedPaymentIntent.Amount,
+		CustomerID:      subscription.Customer.ID,
+		PaymentID:       updatedPaymentIntent.ID,
+		PaymentMethod:   updatedMethod.PaymentMethodID,
+		TransTime:       param.SubscriptionRequest.RequestDateTime,
+		Status:          constant.StatusAccountingTransactionPending,
 	})
 	if err != nil {
 		return nil, err

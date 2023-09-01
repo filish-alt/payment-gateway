@@ -117,16 +117,15 @@ func (p *paymentIntentPersistance) UpdateTransaction(ctx context.Context,
 	}
 
 	return &dto.CreateTransaction{
-		ID:                      transaction.ID,
-		ProviderTransID:         transaction.ProviderTransID.String,
-		Amount:                  transaction.Amount.Decimal,
-		PaymentID:               transaction.PaymentID,
-		CustomerID:              transaction.CustomerID,
-		PaymentMethod:           transaction.PaymentMethod,
-		TransTime:               transaction.TransTime,
-		Status:                  constant.Status(transaction.Status),
-		CreatedAt:               transaction.CreatedAt,
-		UpdatedAt:               transaction.UpdatedAt,
-		AccountingTransactionID: transaction.AccountingTransactionID.UUID,
+		ID:              transaction.ID,
+		ProviderTransID: transaction.ProviderTransID.String,
+		Amount:          transaction.Amount.Decimal,
+		PaymentID:       transaction.PaymentID,
+		CustomerID:      transaction.CustomerID,
+		PaymentMethod:   transaction.PaymentMethod,
+		TransTime:       transaction.TransTime,
+		Status:          constant.Status(transaction.Status),
+		CreatedAt:       transaction.CreatedAt,
+		UpdatedAt:       transaction.UpdatedAt,
 	}, nil
 }
