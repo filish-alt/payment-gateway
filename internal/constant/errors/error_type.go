@@ -44,8 +44,9 @@ var (
 
 	ErrInvalidAccessToken = errorx.NewType(Unauthenticated, "invalid token").
 				ApplyModifiers(errorx.TypeModifierOmitStackTrace)
-	ErrMpesaConn = errorx.NewType(mpesaServiceError, "mpesa service failed")
-	ErrAuthError = errorx.NewType(unauthorized, "you are not authorized.")
+	ErrMpesaConn             = errorx.NewType(mpesaServiceError, "mpesa service failed")
+	ErrAuthError             = errorx.NewType(unauthorized, "you are not authorized.")
+	ErrAccountingClientError = errorx.NewType(serverError, "accounting client error")
 )
 
 type ErrorType struct {
@@ -136,5 +137,10 @@ var Error = []ErrorType{
 	{
 		StatusCode: http.StatusInternalServerError,
 		ErrorType:  ErrrTelebirrError,
+	},
+
+	{
+		StatusCode: http.StatusInternalServerError,
+		ErrorType:  ErrAccountingClientError,
 	},
 }

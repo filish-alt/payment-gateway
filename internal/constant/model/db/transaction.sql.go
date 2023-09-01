@@ -177,3 +177,75 @@ func (q *Queries) GetTransactionByID(ctx context.Context, id uuid.UUID) (GetTran
 	)
 	return i, err
 }
+
+const updateTransaction = `-- name: UpdateTransaction :one
+UPDATE "transactions" SET
+"provider_trans_id" = COALESCE($2, provider_trans_id),
+"amount" = COALESCE($3, amount),
+"payment_id" = COALESCE($4, payment_id),
+"customer_id" = COALESCE($5, customer_id),
+"payment_method" = COALESCE($6, payment_method),
+"status" = COALESCE($7, status),
+"updated_at" =now()
+WHERE id = $1 and deleted_at is null
+RETURNING  
+    "id",
+    "provider_trans_id",
+    "amount",
+    "payment_id",
+    "customer_id",
+    "payment_method",
+    "trans_time",
+    "status",
+    "created_at",
+    "updated_at"
+`
+
+type UpdateTransactionParams struct {
+	ID              uuid.UUID
+	ProviderTransID sql.NullString
+	Amount          decimal.NullDecimal
+	PaymentID       uuid.NullUUID
+	CustomerID      uuid.NullUUID
+	PaymentMethod   uuid.NullUUID
+	Status          NullPaymentStatus
+}
+
+type UpdateTransactionRow struct {
+	ID              uuid.UUID
+	ProviderTransID sql.NullString
+	Amount          decimal.NullDecimal
+	PaymentID       uuid.UUID
+	CustomerID      uuid.UUID
+	PaymentMethod   uuid.UUID
+	TransTime       string
+	Status          PaymentStatus
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+
+func (q *Queries) UpdateTransaction(ctx context.Context, arg UpdateTransactionParams) (UpdateTransactionRow, error) {
+	row := q.db.QueryRow(ctx, updateTransaction,
+		arg.ID,
+		arg.ProviderTransID,
+		arg.Amount,
+		arg.PaymentID,
+		arg.CustomerID,
+		arg.PaymentMethod,
+		arg.Status,
+	)
+	var i UpdateTransactionRow
+	err := row.Scan(
+		&i.ID,
+		&i.ProviderTransID,
+		&i.Amount,
+		&i.PaymentID,
+		&i.CustomerID,
+		&i.PaymentMethod,
+		&i.TransTime,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
