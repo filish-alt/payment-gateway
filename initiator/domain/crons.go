@@ -102,7 +102,7 @@ func (j *Job) RegisterJobs(options []jobsOption) error {
 
 func (j *Job) InitiateCronJobsFromModule() error {
 	// add spec from config or according to the rule of cronV3
-	var recurringPaymentSchedule = viper.GetString("cron.spec.reccurring_payment")
+	var recurringPaymentSchedule = viper.GetString("cron.spec.recurring_payment")
 	err := j.RegisterJobs([]jobsOption{
 		// initiate jobs
 		{

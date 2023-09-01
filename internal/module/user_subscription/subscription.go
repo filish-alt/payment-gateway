@@ -2,10 +2,12 @@ package usersubscription
 
 import (
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
 
+	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
 
@@ -22,6 +24,8 @@ type userSubscription struct {
 	paymentIntent               storage.PaymentIntent
 	logger                      logit.Logger
 	enatbank                    platform.EnatBank
+	acc                         accounting_client.AccountingClient
+	aacountingParams            state.AccountingParams
 }
 
 func InitUserSubscription(
@@ -36,7 +40,9 @@ func InitUserSubscription(
 	telebirrPlatform platform.Telebirr,
 	paymentIntent storage.PaymentIntent,
 	enatBankPlatform platform.EnatBank,
-	logger logit.Logger) module.UserSubscription {
+	logger logit.Logger,
+	acc accounting_client.AccountingClient,
+	aacountingParams state.AccountingParams) module.UserSubscription {
 	return &userSubscription{
 		teleBirrConfig:              teleBirrConfig,
 		userSubscriptionPersistance: userSubscriptionPersistance,
@@ -50,5 +56,7 @@ func InitUserSubscription(
 		logger:                      logger,
 		merchantPersistance:         merchantPersistance,
 		productPersistance:          productPersistance,
+		acc:                         acc,
+		aacountingParams:            aacountingParams,
 	}
 }

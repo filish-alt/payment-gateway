@@ -36,6 +36,7 @@ UPDATE "payment_intents" SET
 "customer_id" = COALESCE(sqlc.narg('customer_id'), customer_id),
 "split_bill" = COALESCE(sqlc.narg('split_bill'), split_bill),
 "bill_ref_no" = COALESCE(sqlc.narg('bill_ref_no'), bill_ref_no),
+"accounting_transaction_id" = COALESCE(sqlc.narg('accounting_transaction_id'), accounting_transaction_id),
 "updated_at" =now()
 WHERE id = $1 and deleted_at is null
 RETURNING *;
@@ -59,6 +60,7 @@ SELECT
   "split_bill",
   "bill_ref_no",
   "created_at",
+  "accounting_transaction_id",
   "updated_at"
    FROM payment_intents 
    where id = $1 or (user_subscription_method_id=$2 and "status_code" = 'PROCESSING');

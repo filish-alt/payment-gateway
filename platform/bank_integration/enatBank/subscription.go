@@ -4,11 +4,13 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"time"
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 
+	"dev.azure.com/2f-capital/go-packages/utils.git"
 	"go.uber.org/zap"
 )
 
@@ -18,11 +20,11 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 	payload := enatbank.SubscriptionRequestPayload{
 		PhoneNumber:      param.PhoneNumber,
 		SubscriptionID:   param.SubscriptionID,
-		ConversationID:   param.ConversationID,
-		Frequency:        param.Frequency,
+		ConversationID:   GenerateConversationID(),
+		Frequency:        "daily",
 		Amount:           param.Amount,
 		Currency:         param.Currency,
-		RequestDateTime:  param.RequestDateTime,
+		RequestDateTime:  time.Now().Format(constant.REQUESTTIME),
 		Remark:           param.Remark,
 		SubscriptionType: param.SubscriptionType,
 		EffectiveDate:    param.EffectiveDate,
@@ -51,16 +53,16 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 		fmt.Sprintf("%s/%s", e.paymentConfig.BaseURL, e.paymentConfig.SubscriptionPath),
 		"",
 		func(r *http.Request) {
-			r.Header.Add("Authorization", e.paymentConfig.TransactionAuthorization)
+			r.Header.Set("Authorization", e.paymentConfig.TransactionAuthorization)
 			r.Header.Set("Content-Type", "application/json")
 			r.Header["MCODE"] = []string{e.paymentConfig.MerchantCode}
 		},
-		param,
+		payload,
 		&createMandateRes,
 	)
 	if err != nil {
-		err := errors.ErrEnatBankConn.Wrap(err, "unable to send create DDM request to Enat Bank")
-		e.log.Error(ctx, "unable to send create DDM request to Enat Bank", zap.Error(err))
+		err := errors.ErrEnatBankConn.Wrap(err, "unable to send create subscription request to Enat Bank")
+		e.log.Error(ctx, "unable to send create subscription request to Enat Bank", zap.Error(err))
 		return nil, err
 	}
 
@@ -123,4 +125,11 @@ func (e *enatBank) CancelSubscriptionEnatBank(ctx context.Context, stopRequest e
 	}
 
 	return resp, nil
+}
+
+func GenerateConversationID() string {
+	timestamp := time.Now().Format(constant.ENATBANKCONVERSATIONIDFORMAT)
+	conversationID := fmt.Sprintf("%v%v%v", "RIDE", timestamp, utils.GenerateRandomDigits(2))
+
+	return conversationID
 }

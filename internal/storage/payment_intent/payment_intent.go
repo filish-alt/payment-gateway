@@ -105,11 +105,12 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 	}
 
 	paymentIntent, err := p.persistenceQueries.UpdatePaymentIntent(ctx, db.UpdatePaymentIntentParams{
-		ID:           param.ID,
-		StatusCode:   sql.StringOrNull(param.StatusCode),
-		ReasonFailed: sql.StringOrNull(param.ReasonFailed),
-		Description:  sql.StringOrNull(param.Description),
-		Extra:        sql.MapJSONOrNull(extra),
+		ID:                      param.ID,
+		StatusCode:              sql.StringOrNull(param.StatusCode),
+		ReasonFailed:            sql.StringOrNull(param.ReasonFailed),
+		Description:             sql.StringOrNull(param.Description),
+		Extra:                   sql.MapJSONOrNull(extra),
+		AccountingTransactionID: sql.UUIDOrNull(param.AccountingTransactionID),
 	})
 	if err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update payment intent")
@@ -146,6 +147,7 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 		SplitBill:                constant.StatusBool(paymentIntent.SplitBill),
 		CreatedAt:                paymentIntent.CreatedAt,
 		UpdatedAt:                paymentIntent.UpdatedAt,
+		AccountingTransactionID:  paymentIntent.AccountingTransactionID.UUID,
 	}, nil
 }
 
@@ -183,9 +185,10 @@ func (p *paymentIntentPersistance) GetPaymentIntentByID(ctx context.Context,
 		Customer: &dto.Customer{
 			ID: paymentIntent.CustomerID,
 		},
-		BillRefNO: paymentIntent.BillRefNo.String,
-		SplitBill: constant.StatusBool(paymentIntent.SplitBill),
-		CreatedAt: paymentIntent.CreatedAt,
-		UpdatedAt: paymentIntent.UpdatedAt,
+		BillRefNO:               paymentIntent.BillRefNo.String,
+		SplitBill:               constant.StatusBool(paymentIntent.SplitBill),
+		CreatedAt:               paymentIntent.CreatedAt,
+		UpdatedAt:               paymentIntent.UpdatedAt,
+		AccountingTransactionID: paymentIntent.AccountingTransactionID.UUID,
 	}, nil
 }
