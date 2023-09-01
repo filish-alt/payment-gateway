@@ -16,6 +16,7 @@ type UserSubscription interface {
 	CreateUserSubscription(ctx context.Context, param dto.CreateUserSubscription) (*dto.UserSubscription, error)
 	UpdateUserSubscription(ctx context.Context, param dto.UserSubscription) (*dto.UserSubscription, error)
 	GetUserSubscriptionByID(ctx context.Context, req dto.GetUserSubscriptionByIDParams) (*dto.UserSubscription, error)
+	GetUserSubscriptionDetailByID(ctx context.Context, ID uuid.UUID) (*dto.UserSubscriptionDetail, error)
 	GetUserSubscriptionsByMethodID(ctx context.Context, id uuid.UUID) (
 		*dto.UserSubscription, error)
 	CreateUserSubscriptionPaymentMethod(ctx context.Context, req dto.CreateUserSubscriptionMethodsParams) (
@@ -48,6 +49,8 @@ type Merchant interface {
 	UpdateMerchant(ctx context.Context, param dto.Merchant) (*dto.Merchant, error)
 	CheckIFExist(ctx context.Context, license string) (bool, error)
 	GetMerchantByID(ctx context.Context, merchanID uuid.UUID) (*dto.Merchant, error)
+	CreateMerchantKey(ctx context.Context, req dto.CreateMerchantKeyParams) (*dto.MerchantKey, error)
+	GetMerchantKeyByMerchantID(ctx context.Context, merchantID uuid.UUID) (*dto.MerchantKey, error)
 }
 type MPesa interface {
 }
@@ -64,6 +67,7 @@ type PaymentIntent interface {
 	CreatePaymentIntent(ctx context.Context, param dto.CreatePaymentIntent) (*dto.PaymentIntent, error)
 	UpdatePaymentIntent(ctx context.Context, param dto.CreatePaymentIntent) (*dto.PaymentIntent, error)
 	CreateTransaction(ctx context.Context, param dto.CreateTransaction) (*dto.CreateTransaction, error)
+	UpdateTransaction(ctx context.Context, param dto.CreateTransaction) (*dto.CreateTransaction, error)
 	GetTransactionByID(ctx context.Context, id uuid.UUID) (*dto.Transaction, error)
 }
 

@@ -105,11 +105,12 @@ func (ns NullFrequency) Value() (driver.Value, error) {
 type PaymentStatus string
 
 const (
-	PaymentStatusPENDING    PaymentStatus = "PENDING"
-	PaymentStatusPROCESSING PaymentStatus = "PROCESSING"
-	PaymentStatusSUCCEEDED  PaymentStatus = "SUCCEEDED"
-	PaymentStatusFAILED     PaymentStatus = "FAILED"
-	PaymentStatusEXPIRED    PaymentStatus = "EXPIRED"
+	PaymentStatusPENDING      PaymentStatus = "PENDING"
+	PaymentStatusPROCESSING   PaymentStatus = "PROCESSING"
+	PaymentStatusSUCCEEDED    PaymentStatus = "SUCCEEDED"
+	PaymentStatusFAILED       PaymentStatus = "FAILED"
+	PaymentStatusEXPIRED      PaymentStatus = "EXPIRED"
+	PaymentStatusACCTXPENDING PaymentStatus = "ACC_TX_PENDING"
 )
 
 func (e *PaymentStatus) Scan(src interface{}) error {
@@ -423,6 +424,17 @@ type MerchantBankAccount struct {
 	DeletedAt     sql.NullTime
 }
 
+type MerchantKey struct {
+	ID            uuid.UUID
+	TokenID       uuid.UUID
+	WebhookSecret uuid.UUID
+	MerchantID    uuid.UUID
+	Status        Status
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	DeletedAt     sql.NullTime
+}
+
 type PaymentIntent struct {
 	ID                       uuid.UUID
 	ThirdPartyPaymentID      sql.NullString
@@ -445,6 +457,7 @@ type PaymentIntent struct {
 	ExpireAt                 sql.NullTime
 	UserSubscriptionMethodID uuid.NullUUID
 	CustomerID               uuid.UUID
+	AccountingTransactionID  uuid.NullUUID
 }
 
 type PaymentMethod struct {

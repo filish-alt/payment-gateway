@@ -34,7 +34,7 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 	payload := enatbank.SubscriptionRequestPayload{
 		PhoneNumber:      param.PhoneNumber,
 		SubscriptionID:   param.SubscriptionID,
-		ConversationID:   param.ConversationID,
+		ConversationID:   param.SubscriptionID,
 		Frequency:        param.Frequency,
 		Amount:           param.Amount,
 		Currency:         param.Currency,

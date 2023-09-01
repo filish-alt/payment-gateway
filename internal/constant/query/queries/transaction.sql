@@ -78,3 +78,25 @@ join payment_intents pi on pi.id=t.payment_id
 join customers cu on cu.id=t.customer_id
 join payment_methods pm on pm.id=t.payment_method
 where t.id = $1;
+
+-- name: UpdateTransaction :one
+UPDATE "transactions" SET
+"provider_trans_id" = COALESCE(sqlc.narg('provider_trans_id'), provider_trans_id),
+"amount" = COALESCE(sqlc.narg('amount'), amount),
+"payment_id" = COALESCE(sqlc.narg('payment_id'), payment_id),
+"customer_id" = COALESCE(sqlc.narg('customer_id'), customer_id),
+"payment_method" = COALESCE(sqlc.narg('payment_method'), payment_method),
+"status" = COALESCE(sqlc.narg('status'), "status"),
+"updated_at" =now()
+WHERE id = $1 and deleted_at is null
+RETURNING  
+    "id",
+    "provider_trans_id",
+    "amount",
+    "payment_id",
+    "customer_id",
+    "payment_method",
+    "trans_time",
+    "status",
+    "created_at",
+    "updated_at";

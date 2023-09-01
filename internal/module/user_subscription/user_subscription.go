@@ -12,6 +12,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/promise.git"
+	"github.com/dongri/phonenumber"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
@@ -43,6 +44,15 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 	}
 
 	param.Customer.MerchantID = price.Product.MerchantID
+	//parse phone number before save to the database
+	phone := phonenumber.Parse(param.Customer.PhoneNumber, "ET")
+	if phone == "" {
+		err := errors.ErrInvalidUserInput.New("invalid phone number")
+		s.logger.Error(ctx, "invalid phone number", zap.String("user-phone", phone))
+		return nil, err
+	}
+	param.Customer.PhoneNumber = phone
+
 	//check if the customer exist this function make update or insert
 	customer, err := s.customerPersistance.CreateCustomer(ctx, param.Customer)
 	if err != nil {
@@ -54,7 +64,6 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 	param.Customer.ID = customer.ID
 	return s.userSubscriptionPersistance.CreateUserSubscription(ctx, param)
 }
-
 func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 	id string, param dto.CheckoutSubscription) (interface{}, error) {
 	if err := param.Validate(); err != nil {
@@ -187,7 +196,6 @@ func (s *userSubscription) enatBankCheckout(
 		SubscriptionType:  constant.NEWSUBSCRIPTION,
 		EffectiveDate:     time.Now(),
 		NumberOfCycles:    int(subscription.Price.RecurringCycle),
-		ConversationID:    subscriptionMethod.ID.String(),
 		FrequencyInterval: subscription.Price.FrequencyInterval,
 	})
 	if err != nil {
@@ -205,6 +213,7 @@ func (s *userSubscription) enatBankCheckout(
 		}); err != nil {
 			return nil, err
 		}
+		return nil, err
 	}
 
 	return result, nil
@@ -378,16 +387,14 @@ func (s *userSubscription) CancelUserSubscriptionByThirdPartyID(ctx context.Cont
 		})
 	// TODO: send cancel webhook request for merchant
 }
-func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscription, error) {
+func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscriptionDetail, error) {
 	userSubsID, err := uuid.Parse(id)
 	if err != nil {
 		err = errors.ErrParsingError.Wrap(err, "invalid user-subscription-id")
 		s.logger.Error(ctx, "invalid user-subscription-id", zap.Error(err))
 		return nil, err
 	}
-	return s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
-		ID: userSubsID,
-	})
+	return s.userSubscriptionPersistance.GetUserSubscriptionDetailByID(ctx, userSubsID)
 }
 
 func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {

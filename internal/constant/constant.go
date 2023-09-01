@@ -42,16 +42,17 @@ const (
 type Status string
 
 const (
-	StatusPending    Status = "PENDING"
-	StatusActive     Status = "ACTIVE"
-	StatusInactive   Status = "INACTIVE"
-	StatusFailed     Status = "FAILED"
-	StatusSucceeded  Status = "SUCCEEDED"
-	StatusProcessing Status = "PROCESSING"
-	StatusExpired    Status = "EXPIRED"
-	StatusCancelled  Status = "CANCELED"
-	StatusCancelling Status = "CANCELLING"
-	StatusPassDue    Status = "PASSDUE"
+	StatusPending                      Status = "PENDING"
+	StatusActive                       Status = "ACTIVE"
+	StatusInactive                     Status = "INACTIVE"
+	StatusFailed                       Status = "FAILED"
+	StatusSucceeded                    Status = "SUCCEEDED"
+	StatusProcessing                   Status = "PROCESSING"
+	StatusExpired                      Status = "EXPIRED"
+	StatusCancelled                    Status = "CANCELED"
+	StatusCancelling                   Status = "CANCELLING"
+	StatusPassDue                      Status = "PASSDUE"
+	StatusAccountingTransactionPending Status = "ACC_TX_PENDING"
 )
 
 type Frequency string
@@ -63,7 +64,9 @@ const (
 	FrequencyDaily   Frequency = "DAY"
 )
 const (
-	AuthorizationHeaderkey  = "authorization"
-	AuthorizationTypeBearer = "bearer"
-	AuthorizationPayloadKey = "authorization_payload"
+	AuthorizationHeaderkey       = "authorization"
+	AuthorizationTypeBearer      = "bearer"
+	AuthorizationPayloadKey      = "authorization_payload"
+	REQUESTTIME                  = "2006-01-02 15:04:05"
+	ENATBANKCONVERSATIONIDFORMAT = "20060102150405.999"
 )

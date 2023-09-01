@@ -41,6 +41,8 @@ func (p *paymentIntentPersistance) CreateTransaction(ctx context.Context,
 		PaymentMethod:   transaction.PaymentMethod,
 		TransTime:       transaction.TransTime,
 		Status:          constant.Status(transaction.Status),
+		CreatedAt:       transaction.CreatedAt,
+		UpdatedAt:       transaction.UpdatedAt,
 	}, nil
 }
 
@@ -88,6 +90,40 @@ func (p *paymentIntentPersistance) GetTransactionByID(ctx context.Context,
 		Payment:         payment,
 		Customer:        customer,
 		PaymentMethod:   paymentMethod,
+		Status:          constant.Status(transaction.Status),
+		CreatedAt:       transaction.CreatedAt,
+		UpdatedAt:       transaction.UpdatedAt,
+	}, nil
+}
+func (p *paymentIntentPersistance) UpdateTransaction(ctx context.Context,
+	param dto.CreateTransaction) (*dto.CreateTransaction, error) {
+
+	transaction, err := p.persistenceQueries.UpdateTransaction(ctx, db.UpdateTransactionParams{
+		ID:              param.ID,
+		ProviderTransID: sql.StringOrNull(param.ProviderTransID),
+		Amount:          sql.DecimalOrNull(param.Amount),
+		PaymentID:       sql.UUIDOrNull(param.PaymentID),
+		CustomerID:      sql.UUIDOrNull(param.CustomerID),
+		PaymentMethod:   sql.UUIDOrNull(param.PaymentMethod),
+		Status: db.NullPaymentStatus{
+			PaymentStatus: db.PaymentStatus(param.Status),
+		},
+	})
+	if err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err, "unable to create transaction")
+		p.logger.Error(ctx,
+			"unable to create transaction", zap.Error(err))
+		return nil, err
+	}
+
+	return &dto.CreateTransaction{
+		ID:              transaction.ID,
+		ProviderTransID: transaction.ProviderTransID.String,
+		Amount:          transaction.Amount.Decimal,
+		PaymentID:       transaction.PaymentID,
+		CustomerID:      transaction.CustomerID,
+		PaymentMethod:   transaction.PaymentMethod,
+		TransTime:       transaction.TransTime,
 		Status:          constant.Status(transaction.Status),
 		CreatedAt:       transaction.CreatedAt,
 		UpdatedAt:       transaction.UpdatedAt,

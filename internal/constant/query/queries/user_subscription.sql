@@ -24,6 +24,7 @@ SELECT
   prices.expiration AS price_expiration,
   prices.status AS price_status,
   prices.frequency AS price_frequency,
+  prices.frequency_interval AS price_frequency_interval,
   prices.recurring_cycle AS price_recurring_cycle,
   prices.product_id AS price_product_id,
   prices.description AS price_description,
@@ -86,6 +87,7 @@ pr.amount AS price_amount,
 pr.expiration AS price_expiration,
 pr.status AS price_status,
 pr.frequency AS price_frequency,
+pr.frequency_interval AS price_frequency_interval,
 pr.recurring_cycle AS price_recurring_cycle,
 pr.product_id AS price_product_id,
 pr.description AS price_description,
@@ -115,6 +117,7 @@ SELECT us.*,
   pr.expiration AS price_expiration,
   pr.status AS price_status,
   pr.frequency AS price_frequency,
+  pr.frequency_interval AS price_frequency_interval,
   pr.recurring_cycle AS price_recurring_cycle,
   pr.grace_period::string As price_grace_period,
   pr.product_id AS price_product_id,
@@ -145,7 +148,8 @@ pr.currency_id AS price_currency_id,
 pr.amount AS price_amount,
 pr.expiration AS price_expiration,
 pr.status AS price_status,
-pr.frequency AS price_frequency,
+pr.frequency AS price_frequency,  
+pr.frequency_interval AS price_frequency_interval,
 pr.recurring_cycle AS price_recurring_cycle,
 pr.product_id AS price_product_id,
 pr.description AS price_description,
@@ -170,3 +174,63 @@ WHERE pr.deleted_at IS NULL
     WHERE pi_processing.user_subscription_method_id = uspm.id
       AND pi_processing.status = 'PROCESSING'
   );
+
+-- name: GetUserSubscriptionDetail :one
+SELECT 
+  us.id,
+   us.status,
+   us.created_at,
+   us.remark,
+   us.third_party_id,
+ json_build_object(
+ 'id', pr.id,
+    'name',pr.name,
+    'product_id',pr.product_id,
+    'currency_id',pr.currency_id,
+    'description',pr.description,
+    'amount',pr.amount,
+    'expiration',pr.expiration,
+    'frequency',pr.frequency,
+    'frequency_interval',pr.frequency_interval,
+    'status',pr.status,
+    'recurring_cycle',pr.recurring_cycle,
+    'grace_period',pr.grace_period::string,
+    'immediate_cancell_require',pr.immediate_cancell_require,
+    'created_at',pr.created_at
+    ) as price,
+  json_build_object(
+        'id', p.id,
+        'name', p.name,
+        'branch_id', p.branch_id,
+        'merchant_id', p.merchant_id,
+        'description', p.description,
+        'status', p.status,
+        'upgrade_policy', p.upgrade_policy,
+        'created_at', p.created_at
+    ) AS product,
+     json_build_object(
+       'id', c.id,
+       'name', c.name,
+       'code', c.code,
+       'created_at',c.created_at,
+       'status',c.status
+    ) AS currency,
+    json_build_object(
+      'id',m.id,
+      'name',m.name,
+      'status',m.status,
+      'email',m.email,
+      'phone_number',m.phone_number,
+      'address',m.address,
+      'merchant_name',m.merchant_name,
+      'logo',m.logo,
+      'created_at',m.created_at
+    ) as merchant
+FROM user_subscriptions us
+JOIN prices pr ON us.price_id = pr.id 
+JOIN products p ON pr.product_id = p.id
+JOIN currencies c ON pr.currency_id = c.id
+JOIN merchants m ON m.id = p.merchant_id
+WHERE
+ us.id = $1 and pr.deleted_at is null and c.deleted_at is null 
+ and us.deleted_at is null AND c.deleted_at IS NULL;                                                                                                                                                           
