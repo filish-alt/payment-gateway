@@ -21,13 +21,13 @@ RETURNING "id","token_id","webhook_secret","merchant_id","status","created_at"
 type CreateMerchantKeyParams struct {
 	TokenID       uuid.UUID
 	MerchantID    uuid.UUID
-	WebhookSecret uuid.UUID
+	WebhookSecret string
 }
 
 type CreateMerchantKeyRow struct {
 	ID            uuid.UUID
 	TokenID       uuid.UUID
-	WebhookSecret uuid.UUID
+	WebhookSecret string
 	MerchantID    uuid.UUID
 	Status        Status
 	CreatedAt     time.Time
@@ -56,7 +56,7 @@ where "merchant_id" = $1 and deleted_at is null and "status" ='ACTIVE'
 type GetMerchantKeyByMerchantIDRow struct {
 	ID            uuid.UUID
 	TokenID       uuid.UUID
-	WebhookSecret uuid.UUID
+	WebhookSecret string
 	MerchantID    uuid.UUID
 	Status        Status
 	CreatedAt     time.Time

@@ -123,6 +123,7 @@ func InitState(logger logit.Logger) State {
 		SymmetricKey: viper.GetString("security_credential.symmetric_key"),
 		Issuer:       viper.GetString("security_credential.issuer"),
 		Footer:       viper.GetString("security_credential.footer"),
+		KeyLength:    viper.GetInt("security_credential.key_length"),
 	}
 	if err := httpconfig.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All tokenKey fields are required")

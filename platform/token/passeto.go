@@ -2,6 +2,8 @@ package token
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/base64"
 	"fmt"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/state"
@@ -15,8 +17,9 @@ import (
 )
 
 type PassetoMaker interface {
-	CreatePasetoToken(MerchantID uuid.UUID) (string, error)
+	CreatePasetoToken(MerchantID uuid.UUID) (string, uuid.UUID, error)
 	VerifyPasetoToken(token string) (*Payload, error)
+	GenerateRandomKey(length int) (string, error)
 }
 
 type pasetoMaker struct {
@@ -51,10 +54,10 @@ func PasetoInit(tokenconfig state.TokenKey, logger logit.Logger) PassetoMaker {
 
 	return maker
 }
-func (maker *pasetoMaker) CreatePasetoToken(MerchantID uuid.UUID) (string, error) {
+func (maker *pasetoMaker) CreatePasetoToken(MerchantID uuid.UUID) (string, uuid.UUID, error) {
 	tokenID, err := uuid.NewRandom()
 	if err != nil {
-		return "", errors.ErrParsingError.Wrap(err, "error generating random token-id")
+		return "", uuid.Nil, errors.ErrParsingError.Wrap(err, "error generating random token-id")
 	}
 	payload := Payload{
 		Audience:   "2f-pg-test",
@@ -65,10 +68,10 @@ func (maker *pasetoMaker) CreatePasetoToken(MerchantID uuid.UUID) (string, error
 	}
 	pay, err := maker.paseto.Encrypt(maker.symmetricKey, payload, maker.Footer)
 	if err != nil {
-		return "", errors.ErrUnableToCreate.Wrap(err, "failed to create token")
+		return "", uuid.Nil, errors.ErrUnableToCreate.Wrap(err, "failed to create token")
 
 	}
-	return pay, nil
+	return pay, payload.TokenID, nil
 }
 func (maker *pasetoMaker) VerifyPasetoToken(token string) (*Payload, error) {
 	payload := &Payload{}
@@ -78,4 +81,16 @@ func (maker *pasetoMaker) VerifyPasetoToken(token string) (*Payload, error) {
 		return nil, errors.ErrAuthError.Wrap(err, "token is invalid")
 	}
 	return payload, nil
+}
+func (maker *pasetoMaker) GenerateRandomKey(length int) (string, error) {
+	uuidkey := uuid.New().String()
+	key := maker.Issuer + "-" + uuidkey + "-" + maker.Footer
+
+	// Calculate the SHA-256 hash of the concatenated string
+	hash := sha256.Sum256([]byte(key))
+
+	// Truncate the hash to the desired length
+	truncatedHash := hash[:length]
+
+	return base64.URLEncoding.EncodeToString(truncatedHash), nil
 }
