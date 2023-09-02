@@ -36,5 +36,6 @@ func InitPlatformMock(log logit.Logger, state foundation.State) Layer {
 		MPesa:    InitMpesaMock(httpClient, state.Mpesa, log),
 		Enatbank: InitEnatBankMock(httpClient, state.EnatbankConfig, log),
 		Acc:      InitMockAccounting(),
+		Token:    InitToken(state.TokenConfig, log),
 	}
 }

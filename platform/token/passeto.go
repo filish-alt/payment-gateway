@@ -19,7 +19,7 @@ import (
 type PassetoMaker interface {
 	CreatePasetoToken(MerchantID uuid.UUID) (string, uuid.UUID, error)
 	VerifyPasetoToken(token string) (*Payload, error)
-	GenerateRandomKey(length int) (string, error)
+	GenerateRandomKey() string
 }
 
 type pasetoMaker struct {
@@ -28,6 +28,7 @@ type pasetoMaker struct {
 	symmetricKey []byte
 	Issuer       string
 	Footer       string
+	KeyLength    int
 }
 type Payload struct {
 	Issuer     string
@@ -41,8 +42,7 @@ func PasetoInit(tokenconfig state.TokenKey, logger logit.Logger) PassetoMaker {
 	if len(tokenconfig.SymmetricKey) != chacha20poly1305.KeySize {
 		err := errors.ErrInvalidUserInput.New(fmt.Sprintf("invalid key size: must be exactly %d characters",
 			chacha20poly1305.KeySize))
-		logger.Error(context.Background(), "Invalid key size", zap.Error(err))
-		return nil
+		logger.Fatal(context.Background(), "Invalid key size", zap.Error(err))
 	}
 	maker := &pasetoMaker{
 		Logger:       logger,
@@ -50,6 +50,7 @@ func PasetoInit(tokenconfig state.TokenKey, logger logit.Logger) PassetoMaker {
 		symmetricKey: []byte(tokenconfig.SymmetricKey),
 		Issuer:       tokenconfig.Issuer,
 		Footer:       tokenconfig.Footer,
+		KeyLength:    tokenconfig.KeyLength,
 	}
 
 	return maker
@@ -82,7 +83,7 @@ func (maker *pasetoMaker) VerifyPasetoToken(token string) (*Payload, error) {
 	}
 	return payload, nil
 }
-func (maker *pasetoMaker) GenerateRandomKey(length int) (string, error) {
+func (maker *pasetoMaker) GenerateRandomKey() string {
 	uuidkey := uuid.New().String()
 	key := maker.Issuer + "-" + uuidkey + "-" + maker.Footer
 
@@ -90,7 +91,7 @@ func (maker *pasetoMaker) GenerateRandomKey(length int) (string, error) {
 	hash := sha256.Sum256([]byte(key))
 
 	// Truncate the hash to the desired length
-	truncatedHash := hash[:length]
+	truncatedHash := hash[:maker.KeyLength]
 
-	return base64.URLEncoding.EncodeToString(truncatedHash), nil
+	return base64.URLEncoding.EncodeToString(truncatedHash)
 }

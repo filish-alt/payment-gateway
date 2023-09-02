@@ -96,14 +96,12 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 	})
 
 	// generate Merchant key
-	webHookSecret, err := m.pasetoToken.GenerateRandomKey(m.tokenKeyconfig.KeyLength)
-	if err != nil {
-		return nil, err
-	}
+
 	_, tokenID, err := m.pasetoToken.CreatePasetoToken(merchant.ID)
 	if err != nil {
 		return nil, err
 	}
+	webHookSecret := m.pasetoToken.GenerateRandomKey()
 	_, err = m.merchantPersistance.CreateMerchantKey(ctx, dto.CreateMerchantKeyParams{
 		TokenID:       tokenID,
 		MerchantID:    merchant.ID,
