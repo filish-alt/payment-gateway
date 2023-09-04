@@ -376,7 +376,7 @@ func (t *TelebirrSubscription) userNeedsToCancelHisSubscription() error {
 	}
 
 	t.apiTest.Body = string(body)
-	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/%v/cancel", t.userSubscription.ThirdPartyID)
+	t.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/subscriptions/%v/cancel", t.merchant.ID, t.userSubscription.ThirdPartyID)
 	t.apiTest.Method = http.MethodPatch
 	t.apiTest.SetHeader("Content-Type", "application/json")
 

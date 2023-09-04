@@ -283,8 +283,16 @@ func (s *userSubscription) telebirrCheckout(
 	return cm.Body, nil
 }
 func (s *userSubscription) CancelUserSubscriptionByThirdPartyID(ctx context.Context,
-	req dto.GetUserSubscriptionsByID, id string) (
+	req dto.GetUserSubscriptionsByID, id string, MerchantID string) (
 	interface{}, error) {
+	var merchantIDuuid uuid.UUID
+	if MerchantID != "" {
+		merchantID, err := uuid.Parse(MerchantID)
+		if err != nil {
+			errors.ErrParsingError.Wrap(err, "merchantID must be a valid uuid")
+		}
+		merchantIDuuid = merchantID
+	}
 	var err error
 	if err := req.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid Cancel subscription request data")
@@ -307,6 +315,9 @@ func (s *userSubscription) CancelUserSubscriptionByThirdPartyID(ctx context.Cont
 		param)
 	if err != nil {
 		return nil, err
+	}
+	if merchantIDuuid != uuid.Nil && userSubscriptionDetail.Customer.MerchantID != merchantIDuuid {
+		return nil, errors.ErrAuthError.New("this merchant can not Cancel this subscription")
 	}
 	userPaymentMethod, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
 		dto.GetusersubscriptionMethodsParams{
