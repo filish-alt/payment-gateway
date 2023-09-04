@@ -7,10 +7,12 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/platform/utils"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"dev.azure.com/2f-capital/go-packages/promise.git"
 	"github.com/dongri/phonenumber"
 	"github.com/google/uuid"
@@ -515,4 +517,228 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 
 		}
 	}
+}
+func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
+	param pagewave.PgnFltQueryParams) ([]dto.UserSubscriptionDetail, *response.MetaData, error) {
+	filter, err := param.ToFilterParams([]pagewave.FieldType{
+		{
+			Name: "status",
+			Type: pagewave.Enum,
+			Values: []string{string(constant.ACTIVE),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+				string(constant.StatusProcessing),
+				string(constant.StatusCancelled),
+			},
+			DBName: "us.status",
+		},
+		{
+			Name:   "cancelled_at",
+			Type:   pagewave.Date,
+			DBName: "us.cancelled_at",
+		},
+		{
+			Name:   "third_party_id",
+			Type:   pagewave.String,
+			DBName: "us.third_party_id",
+		},
+		{
+			Name:   "created_at",
+			Type:   pagewave.Date,
+			DBName: "us.created_at",
+		},
+		{
+			Name: "price_status",
+			Type: pagewave.Enum,
+			Values: []string{string(constant.ACTIVE),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+			},
+			DBName: "pr.status",
+		},
+		{
+			Name:   "amount",
+			Type:   pagewave.Number,
+			DBName: "pr.amount",
+		},
+
+		{
+			Name:   "frequency_interval",
+			Type:   pagewave.Number,
+			DBName: "pr.frequency_interval",
+		},
+		{
+			Name: "frequency",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.FrequencyMonthly),
+				string(constant.FrequencyDaily),
+				string(constant.FrequencyYearly),
+				string(constant.FrequencyWeekly)},
+			DBName: "pr.frequency",
+		},
+		{
+			Name:   "recurring_cycle",
+			Type:   pagewave.Number,
+			DBName: "pr.recurring_cycle",
+		},
+
+		{
+			Name:   "price_updated_at",
+			Type:   pagewave.Date,
+			DBName: "pr.updated_at",
+		},
+		{
+			Name:   "currency_name",
+			Type:   pagewave.String,
+			DBName: "cu.name",
+		},
+		{
+			Name:   "currency_code",
+			Type:   pagewave.String,
+			DBName: "cu.code",
+		},
+		{
+			Name:   "currency_created_at",
+			Type:   pagewave.Date,
+			DBName: "cu.created_at",
+		},
+		{
+			Name: "currency_status",
+			Type: pagewave.Enum,
+			Values: []string{string(constant.ACTIVE),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+			},
+			DBName: "cu.status",
+		},
+		{
+			Name:   "currency_updated_at",
+			Type:   pagewave.Date,
+			DBName: "cu.updated_at",
+		},
+		{
+			Name:   "price_created_at",
+			Type:   pagewave.Date,
+			DBName: "pr.created_at",
+		},
+		{
+			Name:   "price_updated_at",
+			Type:   pagewave.Date,
+			DBName: "pr.updated_at",
+		},
+		{
+			Name:   "merchant_id",
+			Type:   pagewave.Date,
+			DBName: "m.id",
+		},
+		{
+			Name:   "merchant_name",
+			Type:   pagewave.String,
+			DBName: "m.name",
+		},
+		{
+			Name: "merchant_status",
+			Type: pagewave.Enum,
+			Values: []string{string(constant.ACTIVE),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+			},
+			DBName: "m.status",
+		},
+		{
+			Name:   "merchant_phone_number",
+			Type:   pagewave.String,
+			DBName: "m.phone_number",
+		},
+		{
+			Name:   "merchant_email",
+			Type:   pagewave.String,
+			DBName: "m.email",
+		},
+		{
+			Name:   "merchant_address",
+			Type:   pagewave.String,
+			DBName: "m.address",
+		},
+		{
+			Name:   "merchant_name",
+			Type:   pagewave.String,
+			DBName: "m.merchant_name",
+		},
+		{
+			Name:   "business_name",
+			Type:   pagewave.String,
+			DBName: "m.name",
+		},
+		{
+			Name:   "license_number",
+			Type:   pagewave.String,
+			DBName: "m.license_number",
+		},
+		{
+			Name:   "tin_number",
+			Type:   pagewave.String,
+			DBName: "m.tin_number",
+		},
+		{
+			Name:   "secret",
+			Type:   pagewave.String,
+			DBName: "m.secret",
+		},
+		{
+			Name:   "merchant_created_at",
+			Type:   pagewave.Date,
+			DBName: "m.created_at",
+		},
+		{
+			Name:   "merchant_updated_at",
+			Type:   pagewave.Date,
+			DBName: "m.updated_at",
+		},
+		{
+			Name:   "customer_full_name",
+			Type:   pagewave.String,
+			DBName: "c.full_name",
+		},
+		{
+			Name:   "customer_phone_number",
+			Type:   pagewave.String,
+			DBName: "c.phone_number",
+		},
+		{
+			Name: "customer_status",
+			Type: pagewave.Enum,
+			Values: []string{string(constant.ACTIVE),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+			},
+			DBName: "c.status",
+		},
+		{
+			Name:   "customer_created_at",
+			Type:   pagewave.Date,
+			DBName: "c.created_at",
+		},
+		{
+			Name:   "customer_updated_at",
+			Type:   pagewave.Date,
+			DBName: "c.updated_at",
+		},
+	}, pagewave.Defaults{
+		Sort: []pagewave.Sort{
+			{
+				Field: "created_at",
+				Sort:  pagewave.SortDesc,
+			},
+		},
+		PerPage: 10,
+	})
+
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
+		s.logger.Info(ctx, "invalid filed provided for filter param", zap.Error(err))
+		return nil, nil, err
+	}
+	return s.userSubscriptionPersistance.GetListOfUserSubscriptions(ctx, filter)
 }
