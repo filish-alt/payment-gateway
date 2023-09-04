@@ -427,7 +427,7 @@ type MerchantBankAccount struct {
 type MerchantKey struct {
 	ID            uuid.UUID
 	TokenID       uuid.UUID
-	WebhookSecret uuid.UUID
+	WebhookSecret string
 	MerchantID    uuid.UUID
 	Status        Status
 	CreatedAt     time.Time

@@ -180,7 +180,7 @@ func Initiate(path string) (Instance, func() error) {
 
 	log.Info(context.Background(), "initializing router")
 	v2 := server.Group("/v2")
-	domain.InitRouter(v2, handler, persistence, log, state.AuthDomains)
+	domain.InitRouter(v2, handler, persistence, log, state.AuthDomains, platform.Token)
 	log.Info(context.Background(), "router initialized")
 
 	return Instance{
