@@ -24,6 +24,7 @@ type MPesa interface {
 
 type PriceConfig interface {
 	CreatePriceConfig(ctx *gin.Context)
+	GetPriceListByMerchant(ctx *gin.Context)
 }
 type Merchant interface {
 	CreateMerchant(ctx *gin.Context)

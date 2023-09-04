@@ -176,3 +176,98 @@ func (q *Queries) GetPriceByID(ctx context.Context, id uuid.UUID) (GetPriceByIDR
 	)
 	return i, err
 }
+
+const getPricesByMerchantID = `-- name: GetPricesByMerchantID :many
+SELECT
+    pr.id,
+    pr.name,
+    pr.product_id,
+    pr.currency_id,
+    pr.description,
+    pr.amount,
+    pr.expiration,
+    pr.frequency,
+    pr.frequency_interval,
+    pr.status,
+    pr.recurring_cycle,
+    pr.grace_period::string,
+    pr.immediate_cancell_require,
+    pr.created_at,
+    json_build_object(
+         'id', p.id,
+        'name', p.name,
+        'branch_id', p.branch_id,
+        'merchant_id', p.merchant_id,
+        'description', p.description,
+        'status', p.status,
+        'upgrade_policy', p.upgrade_policy,
+        'created_at', p.created_at
+    ) AS product,
+     json_build_object(
+       'id', c.id,
+       'name', c.name,
+       'code', c.code,
+       'created_at',c.created_at,
+       'status',c.status
+    ) AS currency
+FROM prices pr
+JOIN products p ON pr.product_id = p.id
+JOIN currencies c ON pr.currency_id = c.id
+WHERE p.merchant_id = $1 and pr.deleted_at is null
+`
+
+type GetPricesByMerchantIDRow struct {
+	ID                      uuid.UUID
+	Name                    string
+	ProductID               uuid.UUID
+	CurrencyID              uuid.UUID
+	Description             sql.NullString
+	Amount                  decimal.NullDecimal
+	Expiration              sql.NullTime
+	Frequency               Frequency
+	FrequencyInterval       sql.NullInt64
+	Status                  Status
+	RecurringCycle          sql.NullInt64
+	PrGracePeriod           string
+	ImmediateCancellRequire StatusBool
+	CreatedAt               time.Time
+	Product                 pgtype.JSON
+	Currency                pgtype.JSON
+}
+
+func (q *Queries) GetPricesByMerchantID(ctx context.Context, merchantID uuid.UUID) ([]GetPricesByMerchantIDRow, error) {
+	rows, err := q.db.Query(ctx, getPricesByMerchantID, merchantID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetPricesByMerchantIDRow
+	for rows.Next() {
+		var i GetPricesByMerchantIDRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.ProductID,
+			&i.CurrencyID,
+			&i.Description,
+			&i.Amount,
+			&i.Expiration,
+			&i.Frequency,
+			&i.FrequencyInterval,
+			&i.Status,
+			&i.RecurringCycle,
+			&i.PrGracePeriod,
+			&i.ImmediateCancellRequire,
+			&i.CreatedAt,
+			&i.Product,
+			&i.Currency,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

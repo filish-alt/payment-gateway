@@ -130,3 +130,61 @@ func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
 		CreatedAt:              price.CreatedAt,
 	}, nil
 }
+func (p *pricePersistance) GetPricesByMerchantID(ctx context.Context, merchantID uuid.UUID) ([]dto.Price, error) {
+	prices, err := p.persistenceQueries.GetPricesByMerchantID(ctx, merchantID)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "price is not found")
+			p.logger.Warn(ctx,
+				"price is not found",
+				zap.Error(err),
+				zap.String("merchant-id", merchantID.String()),
+			)
+			return nil, err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get prices list for merchant")
+		p.logger.Error(ctx,
+			"unable to get prices list for merchant", zap.Error(err))
+		return nil, err
+	}
+	var PricesList []dto.Price
+	for _, price := range prices {
+		//bind product data to dto
+		product := dto.Product{}
+		err = json.Unmarshal(price.Product.Bytes, &product)
+		if err != nil {
+			err = errors.ErrUnableToGet.Wrap(err,
+				"unable to bind product json to products dto")
+			p.logger.Error(ctx,
+				"unable to bind product json to products dto", zap.Error(err))
+			return nil, err
+		}
+
+		currency := dto.Currency{}
+		err = json.Unmarshal(price.Currency.Bytes, &currency)
+		if err != nil {
+			err = errors.ErrUnableToCreate.Wrap(err, "unable to bind currency json to currency dto")
+			p.logger.Error(ctx,
+				"unable to bind currency json to currency dto", zap.Error(err))
+			return nil, err
+		}
+		PricesList = append(PricesList, dto.Price{
+			ID:                     price.ID,
+			Name:                   price.Name,
+			ProductID:              price.ProductID,
+			Description:            price.Description.String,
+			Amount:                 price.Amount.Decimal,
+			Expiration:             price.Expiration.Time,
+			Status:                 constant.Status(price.Status),
+			Frequency:              constant.Frequency(price.Frequency),
+			FrequencyInterval:      price.FrequencyInterval.Int64,
+			RecurringCycle:         price.RecurringCycle.Int64,
+			GracePeriod:            price.PrGracePeriod,
+			ImmediateCancelRequire: constant.StatusBool(price.ImmediateCancellRequire),
+			CreatedAt:              price.CreatedAt,
+			Product:                &product,
+			Currency:               &currency,
+		})
+	}
+	return PricesList, nil
+}
