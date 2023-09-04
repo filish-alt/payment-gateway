@@ -8,5 +8,5 @@ import (
 )
 
 func InitToken(tokenconfig state.TokenKey, log logit.Logger) token.PassetoMaker {
-	return token.PasetoInit(tokenconfig, log)
+	return token.PasetoInit(tokenconfig, log.Named("token-platform"))
 }
