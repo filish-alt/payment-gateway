@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"database/sql"
 	"time"
 
 	"github.com/google/uuid"
@@ -48,18 +49,50 @@ func (q *Queries) CreateMerchantKey(ctx context.Context, arg CreateMerchantKeyPa
 }
 
 const getMerchantKeyByMerchantID = `-- name: GetMerchantKeyByMerchantID :one
-select "id","token_id","webhook_secret","merchant_id","status","created_at"
-from "merchant_keys" 
-where "merchant_id" = $1 and deleted_at is null and "status" ='ACTIVE'
+select mk.id,
+mk.token_id,
+mk.webhook_secret,
+mk.status,
+mk.created_at,
+m.id as merchant_id,
+m.name as merchant_name,
+m.status as merchant_status,
+m.email as merchant_email,
+m.phone_number as merchant_phone_number,
+m.address as merchant_address,
+m.merchant_name as merchant_merchant_name,
+m.logo as merchant_logo,
+m.recurring as merchant_recurring,
+m.return_url as merchant_return_url,
+m.callback_url as merchant_callback_url,
+m.created_at as merchant_created_at,
+m.updated_at as merchant_updated_at,
+m.wallet_id as merchant_wallet_id
+from merchant_keys mk
+JOIN merchants m on m.id=mk.merchant_id
+where mk.merchant_id = $1 and m.deleted_at is null and mk.deleted_at is null and mk.status ='ACTIVE'
 `
 
 type GetMerchantKeyByMerchantIDRow struct {
-	ID            uuid.UUID
-	TokenID       uuid.UUID
-	WebhookSecret string
-	MerchantID    uuid.UUID
-	Status        Status
-	CreatedAt     time.Time
+	ID                   uuid.UUID
+	TokenID              uuid.UUID
+	WebhookSecret        string
+	Status               Status
+	CreatedAt            time.Time
+	MerchantID           uuid.UUID
+	MerchantName         string
+	MerchantStatus       Status
+	MerchantEmail        string
+	MerchantPhoneNumber  string
+	MerchantAddress      string
+	MerchantMerchantName sql.NullString
+	MerchantLogo         sql.NullString
+	MerchantRecurring    sql.NullString
+	MerchantReturnUrl    sql.NullString
+	MerchantCallbackUrl  sql.NullString
+	MerchantCreatedAt    time.Time
+	MerchantUpdatedAt    time.Time
+	MerchantWalletID     sql.NullString
 }
 
 func (q *Queries) GetMerchantKeyByMerchantID(ctx context.Context, merchantID uuid.UUID) (GetMerchantKeyByMerchantIDRow, error) {
@@ -69,9 +102,22 @@ func (q *Queries) GetMerchantKeyByMerchantID(ctx context.Context, merchantID uui
 		&i.ID,
 		&i.TokenID,
 		&i.WebhookSecret,
-		&i.MerchantID,
 		&i.Status,
 		&i.CreatedAt,
+		&i.MerchantID,
+		&i.MerchantName,
+		&i.MerchantStatus,
+		&i.MerchantEmail,
+		&i.MerchantPhoneNumber,
+		&i.MerchantAddress,
+		&i.MerchantMerchantName,
+		&i.MerchantLogo,
+		&i.MerchantRecurring,
+		&i.MerchantReturnUrl,
+		&i.MerchantCallbackUrl,
+		&i.MerchantCreatedAt,
+		&i.MerchantUpdatedAt,
+		&i.MerchantWalletID,
 	)
 	return i, err
 }

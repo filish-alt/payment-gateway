@@ -67,7 +67,8 @@ func (a *authMiddleware) BasicAuth() gin.HandlerFunc {
 			return
 		}
 
-		ok, err = argon.ComparePasswordAndHash(secret, service.Secret)
+		ok, err = argon.ComparePasswordAndHash(secret, "some secret")
+		//TODO: to be implemented t authenticate the payment providers
 		if err != nil {
 			err = errors.ErrAuthError.Wrap(err, "unable to identify third party")
 			a.logger.Warn(ctx,
@@ -133,6 +134,8 @@ func (a *authMiddleware) AuthenticateMerchant() gin.HandlerFunc {
 			err := errors.ErrAuthError.New("authorization Header is not provided")
 			a.logger.Error(ctx, "authorization Header is not provided")
 			_ = ctx.Error(err)
+			ctx.Abort()
+
 			return
 		}
 		fmt.Printf("authorization payload:%s", authorizationHeader)
@@ -141,6 +144,8 @@ func (a *authMiddleware) AuthenticateMerchant() gin.HandlerFunc {
 			err := errors.ErrAuthError.New("invalid authorization header format")
 			a.logger.Error(ctx, "invalid authorization header format")
 			_ = ctx.Error(err)
+			ctx.Abort()
+
 			return
 		}
 		authorizationType := strings.ToLower(fields[0])
@@ -148,6 +153,8 @@ func (a *authMiddleware) AuthenticateMerchant() gin.HandlerFunc {
 			err := errors.ErrAuthError.New(fmt.Sprintf("unsupported authorization type: %s", authorizationType))
 			a.logger.Error(ctx, fmt.Sprintf("unsupported authorization type: %s", authorizationType), zap.Error(err))
 			_ = ctx.Error(err)
+			ctx.Abort()
+
 			return
 		}
 		accessToken := fields[1]
@@ -155,28 +162,49 @@ func (a *authMiddleware) AuthenticateMerchant() gin.HandlerFunc {
 		if payload == nil {
 			a.logger.Error(ctx, "the payload is nil", zap.Error(err))
 			_ = ctx.Error(errors.ErrAuthError.New("the payload is nil"))
+			ctx.Abort()
+
 			return
 		}
 		if err != nil {
 			err = errors.ErrAuthError.Wrap(err, "unsupported authorization type")
 			a.logger.Error(ctx, "unsupported authorization type", zap.Error(err))
 			_ = ctx.Error(err)
+			ctx.Abort()
+
 			return
 		}
 		merchantKey, err := a.merchant.GetMerchantKeyByMerchantID(ctx, payload.MerchantID)
 		if err != nil {
-			err := errors.ErrAuthError.New("merchant unauthorized")
-			a.logger.Error(ctx, "merchant unauthorized", zap.Error(err))
 			_ = ctx.Error(err)
+			ctx.Abort()
+
 			return
 		}
 		if merchantKey.TokenID != payload.TokenID {
 			err := errors.ErrAuthError.New("merchant unauthorized")
 			a.logger.Error(ctx, "merchant unauthorized", zap.Error(err))
 			_ = ctx.Error(err)
+			ctx.Abort()
+
 			return
 		}
+		if merchantKey.Merchant.Status != constant.StatusActive {
+			err := errors.ErrInvalidAccessToken.New(
+				fmt.Sprintf(
+					"unable to proced with the request, merchant status is %v",
+					merchantKey.Merchant.Status))
+			a.logger.Info(ctx, fmt.Sprintf(
+				"unable to proced with the request, merchant status is %v",
+				merchantKey.Merchant.Status),
+				zap.Error(err))
+			_ = ctx.Error(err)
+			ctx.Abort()
+			return
+		}
+
 		ctx.Set(constant.AuthorizationPayloadKey, payload)
+		ctx.Set("x-merchant", merchantKey.Merchant)
 		ctx.Next()
 	}
 }

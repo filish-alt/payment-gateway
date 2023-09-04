@@ -115,7 +115,6 @@ func (m *merchantRegistrationTest) theRegisteredMerchantInformationShouldBeTheSa
 		"LicenseDocument",
 		"LicenseNumber",
 		"TINNumber",
-		"Secret",
 		"Logo",
 		"Recurring",
 		"Detail",

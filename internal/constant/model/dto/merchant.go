@@ -50,7 +50,7 @@ type MerchantKey struct {
 	ID            uuid.UUID
 	TokenID       uuid.UUID
 	WebhookSecret string
-	MerchantID    uuid.UUID
+	Merchant      Merchant
 	Status        constant.Status
 	CreatedAt     time.Time
 }
