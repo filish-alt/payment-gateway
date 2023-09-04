@@ -68,10 +68,10 @@ func (p *prices) CreatePriceConfig(ctx context.Context, req dto.CreatePriceConfi
 
 	return p.price.CreatePriceConfig(ctx, req)
 }
-func (p *prices) GetPricesByMerchantID(ctx context.Context, merchantID string) ([]dto.Price, error) {
-	merchantIDuuid, err := uuid.Parse(merchantID)
+func (p *prices) GetPricesByProductID(ctx context.Context, productID string) ([]dto.Price, error) {
+	merchantIDuuid, err := uuid.Parse(productID)
 	if err != nil {
 		errors.ErrParsingError.Wrap(err, "merchantID must be a valid uuid")
 	}
-	return p.price.GetPricesByMerchantID(ctx, merchantIDuuid)
+	return p.price.GetPricesByProductID(ctx, merchantIDuuid)
 }

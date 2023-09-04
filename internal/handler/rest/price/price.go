@@ -49,10 +49,10 @@ func (p *prices) CreatePriceConfig(c *gin.Context) {
 	}
 	response.SendSuccessResponse(c, http.StatusCreated, data, nil)
 }
-func (p *prices) GetPriceListByMerchant(c *gin.Context) {
+func (p *prices) GetPriceListByProduct(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
-	data, err := p.module.GetPricesByMerchantID(ctx, c.Param("merchant_id"))
+	data, err := p.module.GetPricesByProductID(ctx, c.Param("product_id"))
 	if err != nil {
 		_ = c.Error(err)
 		return

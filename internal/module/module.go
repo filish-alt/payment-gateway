@@ -46,7 +46,7 @@ type Product interface {
 }
 type PriceConfig interface {
 	CreatePriceConfig(ctx context.Context, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)
-	GetPricesByMerchantID(ctx context.Context, merchantID string) ([]dto.Price, error)
+	GetPricesByProductID(ctx context.Context, productID string) ([]dto.Price, error)
 }
 type Merchant interface {
 	CreateMerchant(ctx context.Context,

@@ -130,7 +130,7 @@ func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
 		CreatedAt:              price.CreatedAt,
 	}, nil
 }
-func (p *pricePersistance) GetPricesByMerchantID(ctx context.Context, merchantID uuid.UUID) ([]dto.Price, error) {
+func (p *pricePersistance) GetPricesByProductID(ctx context.Context, merchantID uuid.UUID) ([]dto.Price, error) {
 	prices, err := p.persistenceQueries.GetPricesByMerchantID(ctx, merchantID)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {

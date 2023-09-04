@@ -213,7 +213,7 @@ SELECT
 FROM prices pr
 JOIN products p ON pr.product_id = p.id
 JOIN currencies c ON pr.currency_id = c.id
-WHERE p.merchant_id = $1 and pr.deleted_at is null
+WHERE pr.product_id = $1 and pr.deleted_at is null
 `
 
 type GetPricesByMerchantIDRow struct {
@@ -235,8 +235,8 @@ type GetPricesByMerchantIDRow struct {
 	Currency                pgtype.JSON
 }
 
-func (q *Queries) GetPricesByMerchantID(ctx context.Context, merchantID uuid.UUID) ([]GetPricesByMerchantIDRow, error) {
-	rows, err := q.db.Query(ctx, getPricesByMerchantID, merchantID)
+func (q *Queries) GetPricesByMerchantID(ctx context.Context, productID uuid.UUID) ([]GetPricesByMerchantIDRow, error) {
+	rows, err := q.db.Query(ctx, getPricesByMerchantID, productID)
 	if err != nil {
 		return nil, err
 	}

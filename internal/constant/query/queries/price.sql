@@ -88,4 +88,4 @@ SELECT
 FROM prices pr
 JOIN products p ON pr.product_id = p.id
 JOIN currencies c ON pr.currency_id = c.id
-WHERE p.merchant_id = $1 and pr.deleted_at is null;
+WHERE pr.product_id = $1 and pr.deleted_at is null;
