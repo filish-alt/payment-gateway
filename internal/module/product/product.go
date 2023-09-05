@@ -196,3 +196,47 @@ func (p *product) GetProductByID(ctx context.Context,
 	}
 	return p.productStorage.GetProductByID(ctx, parsedID)
 }
+
+func (p *product) UpdateProduct(ctx context.Context,
+	merchantID, productID string, param dto.UpdateProduct) (*dto.Product, error) {
+
+	if err := param.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		p.log.Error(ctx,
+			"Invalid Input", zap.Error(err))
+		return nil, err
+	}
+
+	//parse product id
+	pID, err := uuid.Parse(productID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid product id")
+		p.log.Error(ctx, "invalid product id", zap.String("product-id", productID))
+		return nil, err
+	}
+	param.ID = pID
+
+	//parse merchant id
+	mID := uuid.Nil
+	if merchantID != "" {
+		mID, err = uuid.Parse(merchantID)
+		if err != nil {
+			err := errors.ErrBadRequest.Wrap(err, "invalid product id")
+			p.log.Error(ctx, "invalid product id", zap.String("product-id", productID))
+			return nil, err
+		}
+	}
+
+	//get product detail
+	product, err := p.productStorage.GetProductByID(ctx, pID)
+	if err != nil {
+		return nil, err
+	}
+
+	// check if product owned by the merchant
+	if mID != uuid.Nil && mID != product.MerchantID {
+		err = errors.ErrUnableToGet.Wrap(err, "product not found")
+		return nil, err
+	}
+	return p.productStorage.UpdateProduct(ctx, param)
+}

@@ -43,6 +43,8 @@ type Product interface {
 		param pagewave.PgnFltQueryParams) ([]dto.Product, *response.MetaData, error)
 	GetProductByID(ctx context.Context,
 		id string) (*dto.Product, error)
+	UpdateProduct(ctx context.Context,
+		merchantID, productID string, param dto.UpdateProduct) (*dto.Product, error)
 }
 type PriceConfig interface {
 	CreatePriceConfig(ctx context.Context, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)

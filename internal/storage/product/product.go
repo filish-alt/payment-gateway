@@ -163,3 +163,31 @@ func (p *product) GetAllProducts(ctx context.Context,
 	}
 	return productsResp, metadata, nil
 }
+
+func (p *product) UpdateProduct(ctx context.Context, param dto.UpdateProduct) (*dto.Product, error) {
+
+	product, err := p.db.UpdateProduct(ctx, db.UpdateProductParams{
+		ID:          param.ID,
+		Name:        sql.StringOrNull(param.Name),
+		Description: sql.StringOrNull(param.Description),
+		Status:      db.NullStatus{Status: db.Status(param.Status), Valid: param.Status != ""},
+		UpgradePolicy: db.NullUpgradePolicy{UpgradePolicy: db.UpgradePolicy(param.UpgradePolicy),
+			Valid: param.UpgradePolicy != ""},
+	})
+	if err != nil {
+		err := errors.ErrUnableToUpdate.Wrap(err, "error updating the product")
+		p.log.Error(ctx, "unable to update the product", zap.Error(err), zap.Any("product", param))
+		return nil, err
+	}
+	return &dto.Product{
+		ID:            product.ID,
+		Name:          product.Name.String,
+		BranchID:      product.BranchID.UUID,
+		MerchantID:    product.MerchantID,
+		Description:   product.Description.String,
+		Status:        constant.Status(product.Status),
+		UpgradePolicy: constant.UpgradePolicy(product.UpgradePolicy),
+		CreatedAt:     product.CreatedAt,
+		UpdatedAt:     product.UpdatedAt,
+	}, nil
+}
