@@ -4,6 +4,7 @@ import (
 	"paymentgateway/initiator/foundation"
 	"paymentgateway/mock/platform/telebirr"
 	"paymentgateway/platform"
+	"paymentgateway/platform/token"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -15,6 +16,7 @@ type Layer struct {
 	MPesa    platform.MPesa
 	Enatbank platform.EnatBank
 	Acc      accounting_client.AccountingClient
+	Token    token.PassetoMaker
 }
 
 func InitPlatform(log logit.Logger, state foundation.State) Layer {
@@ -24,6 +26,7 @@ func InitPlatform(log logit.Logger, state foundation.State) Layer {
 		MPesa:    InitMPesa(httpClient, log, state.Mpesa),
 		Enatbank: InitEnatBank(httpClient, state.EnatbankConfig, log),
 		Acc:      InitAccounting(),
+		Token:    InitToken(state.TokenConfig, log),
 	}
 }
 func InitPlatformMock(log logit.Logger, state foundation.State) Layer {
@@ -33,5 +36,6 @@ func InitPlatformMock(log logit.Logger, state foundation.State) Layer {
 		MPesa:    InitMpesaMock(httpClient, state.Mpesa, log),
 		Enatbank: InitEnatBankMock(httpClient, state.EnatbankConfig, log),
 		Acc:      InitMockAccounting(),
+		Token:    InitToken(state.TokenConfig, log),
 	}
 }
