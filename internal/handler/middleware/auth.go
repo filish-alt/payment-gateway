@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"context"
 	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
@@ -148,7 +149,7 @@ func (a *authMiddleware) AuthenticateMerchant() gin.HandlerFunc {
 
 			return
 		}
-		authorizationType := strings.ToLower(fields[0])
+		authorizationType := fields[0]
 		if authorizationType != constant.AuthorizationTypeBearer {
 			err := errors.ErrAuthError.New(fmt.Sprintf("unsupported authorization type: %s", authorizationType))
 			a.logger.Error(ctx, fmt.Sprintf("unsupported authorization type: %s", authorizationType), zap.Error(err))
@@ -203,8 +204,18 @@ func (a *authMiddleware) AuthenticateMerchant() gin.HandlerFunc {
 			return
 		}
 
-		ctx.Set(constant.AuthorizationPayloadKey, payload)
-		ctx.Set("x-merchant", merchantKey.Merchant)
+		ctx.Request = ctx.Request.WithContext(
+			context.WithValue(
+				ctx.Request.Context(), constant.ContextKey("x-merchant"), merchantKey.Merchant,
+			),
+		)
+
+		ctx.Request = ctx.Request.WithContext(
+			context.WithValue(
+				ctx.Request.Context(), constant.ContextKey(constant.AuthorizationPayloadKey), payload,
+			),
+		)
+
 		ctx.Next()
 	}
 }
