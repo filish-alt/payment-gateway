@@ -21,6 +21,7 @@ type State struct {
 	HTTPConfig       state.HTTPTransport
 	EnatbankConfig   state.EnatBankConfig
 	PaymentProviders map[string]interface{}
+	TokenConfig      state.TokenKey
 	AccountingParams state.AccountingParams
 }
 
@@ -118,7 +119,16 @@ func InitState(logger logit.Logger) State {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All http fields are required")
 		log.Fatal(context.Background(), "All http fields are required", zap.Error(err))
 	}
-
+	TokenConfig := state.TokenKey{
+		SymmetricKey: viper.GetString("security_credential.symmetric_key"),
+		Issuer:       viper.GetString("security_credential.issuer"),
+		Footer:       viper.GetString("security_credential.footer"),
+		KeyLength:    viper.GetInt("security_credential.key_length"),
+	}
+	if err := httpconfig.Validate(); err != nil {
+		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All tokenKey fields are required")
+		log.Fatal(context.Background(), "All tokenKey fields are required", zap.Error(err))
+	}
 	coa := state.AccountingParams{
 		TelebirrCashInAccount:  viper.GetString("service.accounting.chart_of_account.bank.telebirr_account.in"),
 		TelebirrCashOutAccount: viper.GetString("service.accounting.chart_of_account.bank.telebirr_account.out"),
@@ -162,6 +172,7 @@ func InitState(logger logit.Logger) State {
 		HTTPConfig:       httpconfig,
 		TelebirrConfig:   telebirrconfig,
 		EnatbankConfig:   enatbankConfig,
+		TokenConfig:      TokenConfig,
 		AccountingParams: coa,
 	}
 }

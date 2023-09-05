@@ -3,6 +3,7 @@ package merchantregistration
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -13,6 +14,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -72,7 +74,24 @@ func (m *merchantRegistrationTest) theUserSendsTheMerchantRegistrationRequest() 
 }
 
 func (m *merchantRegistrationTest) theSystemShouldCreateAMerchantWithTheProvidedInformation() error {
-	return m.apiTest.AssertStatusCode(http.StatusCreated)
+	if err := m.apiTest.AssertStatusCode(http.StatusCreated); err != nil {
+		return err
+	}
+	merchant := &dto.Merchant{}
+	if err := m.apiTest.UnmarshalJSONAt(m.apiTest.ResponseBody, "data", &merchant); err != nil {
+		return err
+	}
+	merchantKey, err := m.Instance.PersistDB.Queries.GetMerchantKeyByMerchantID(context.Background(), merchant.ID)
+	if err != nil {
+		return err
+	}
+	if merchantKey.TokenID == uuid.Nil {
+		return fmt.Errorf("Token Id should not be nil")
+	}
+	if merchantKey.WebhookSecret == "" {
+		return fmt.Errorf("Webhook Secret should not be nil")
+	}
+	return nil
 }
 
 func (m *merchantRegistrationTest) theRegisteredMerchantInformationShouldBeTheSameAsTheGivenInformation() error {
@@ -96,7 +115,6 @@ func (m *merchantRegistrationTest) theRegisteredMerchantInformationShouldBeTheSa
 		"LicenseDocument",
 		"LicenseNumber",
 		"TINNumber",
-		"Secret",
 		"Logo",
 		"Recurring",
 		"Detail",
@@ -125,7 +143,7 @@ func (m *merchantRegistrationTest) InitializeScenario(ctx *godog.ScenarioContext
 
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := m.Instance.PersistDB.TruncateTable(context.Background(), m.Instance.Logger,
-			[]string{"merchants"})
+			[]string{"merchant_keys", "merchants"})
 		if err != nil {
 			m.Instance.Logger.Warn(ctx, "error while truncating tables")
 			return ctx, err

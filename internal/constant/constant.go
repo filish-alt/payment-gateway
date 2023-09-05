@@ -64,6 +64,9 @@ const (
 	FrequencyDaily   Frequency = "DAY"
 )
 const (
+	AuthorizationHeaderkey       = "authorization"
+	AuthorizationTypeBearer      = "bearer"
+	AuthorizationPayloadKey      = "authorization_payload"
 	REQUESTTIME                  = "2006-01-02 15:04:05"
 	ENATBANKCONVERSATIONIDFORMAT = "20060102150405.999"
 )
