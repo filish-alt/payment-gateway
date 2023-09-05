@@ -92,9 +92,9 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 }
 
 func (m *merchant) UpdateMerchantDetails(ctx context.Context, param dto.UpdateMerchantParams) (*dto.Merchant, error) {
-	// if err := param.Validate(); err != nil {
-	// 	return nil, errors.ErrInvalidUserInput.Wrap(err, "the parameter field is required")
-	// }
+	if err := param.Validate(); err != nil {
+		return nil, errors.ErrInvalidUserInput.Wrap(err, "the parameter field is required")
+	}
 	return m.merchantPersistance.UpdateMerchant(ctx, dto.Merchant{
 		ID:              param.ID,
 		Name:            param.Name,

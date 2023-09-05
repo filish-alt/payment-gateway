@@ -10,34 +10,57 @@ import (
 )
 
 type UpdateMerchantParams struct {
-	ID              uuid.UUID
-	Name            string
-	Status          constant.Status
-	Email           string
-	PhoneNumber     string
-	Address         string
-	MerchantName    string
-	LicenseDocument string
-	Logo            string
-	Recurring       string
-	Detail          string
-	ReturnUrl       string
-	CallbackUrl     string
+	ID              uuid.UUID       `json:"id,omitempty"`
+	Name            string          `json:"name,omitempty"`
+	Status          constant.Status `json:"status,omitempty"`
+	Email           string          `json:"email,omitempty"`
+	PhoneNumber     string          `json:"phoneNumber,omitempty"`
+	Address         string          `json:"address,omitempty"`
+	MerchantName    string          `json:"merchantName,omitempty"`
+	LicenseDocument string          `json:"licenseDocument,omitempty"`
+	Logo            string          `json:"logo,omitempty"`
+	Recurring       string          `json:"recurring,omitempty"`
+	Detail          string          `json:"detail,omitempty"`
+	ReturnUrl       string          `json:"return_URL,omitempty"`
+	CallbackUrl     string          `json:"callback_URL,omitempty"`
 }
 
 func (c UpdateMerchantParams) Validate() error {
-	validateIfNotEmpty := func(value interface{}) error {
-		if value == "" {
-			return nil
+	errors := validation.Errors{}
+
+	// Validate the ID as UUID if it has a value.
+	if c.ID != uuid.Nil {
+		if err := validation.Validate(c.ID, is.UUID.Error("id is not a valid uuid")); err != nil {
+			errors["ID"] = err
 		}
-		return nil
 	}
-	return validation.ValidateStruct(&c,
-		validation.Field(&c.ID, validation.By(validateIfNotEmpty), is.UUID.Error("id is not a valid uuid")),
-		validation.Field(&c.Status, validation.By(validateIfNotEmpty), validation.In(constant.StatusActive, constant.StatusInactive, constant.StatusPending)),
-		validation.Field(&c.PhoneNumber, validation.By(validateIfNotEmpty), validation.By(ValidatePhone)),
-		validation.Field(&c.Email, validation.By(validateIfNotEmpty), is.Email.Error("your email is not a valid email")),
-	)
+
+	// Validate the Status if it has a value.
+	if c.Status != "" {
+		if err := validation.Validate(c.Status, validation.In(constant.StatusActive, constant.StatusInactive, constant.StatusPending)); err != nil {
+			errors["Status"] = err
+		}
+	}
+
+	// Validate the PhoneNumber using the ValidatePhone function if it has a value.
+	if c.PhoneNumber != "" {
+		if err := validation.Validate(c.PhoneNumber, validation.By(ValidatePhone)); err != nil {
+			errors["PhoneNumber"] = err
+		}
+	}
+
+	// Validate the Email as an email if it has a value.
+	if c.Email != "" {
+		if err := validation.Validate(c.Email, is.Email.Error("your email is not a valid email")); err != nil {
+			errors["Email"] = err
+		}
+	}
+
+	if len(errors) > 0 {
+		return errors
+	}
+
+	return nil
 }
 
 type Merchant struct {
