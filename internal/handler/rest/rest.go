@@ -41,3 +41,6 @@ type ZemenBank interface {
 	Query(ctx *gin.Context)
 	Confirm(ctx *gin.Context)
 }
+type Customer interface {
+	GetAllCustomers(ctx *gin.Context)
+}
