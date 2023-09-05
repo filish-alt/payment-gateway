@@ -40,7 +40,7 @@ func TestCreateSubscriptionPriceConfig(t *testing.T) {
 	p.apiTest.RunTest(t, "create user subscription test",
 		&src.TestOptions{
 			Paths: []string{
-				"feature/get-prices-by-merchant.feature",
+				"feature/get-list-of-prices.feature",
 			},
 		},
 		p.InitializeScenario,
