@@ -568,6 +568,9 @@ type UserSubscription struct {
 	CreatedAt           time.Time
 	UpdatedAt           time.Time
 	DeletedAt           sql.NullTime
+	CallBackUrl         string
+	ReturnUrl           string
+	Extra               pgtype.JSON
 }
 
 type UserSubscriptionPaymentMethod struct {
