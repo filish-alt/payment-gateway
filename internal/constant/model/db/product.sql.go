@@ -149,3 +149,67 @@ func (q *Queries) GetProductByID(ctx context.Context, id uuid.UUID) (GetProductB
 	)
 	return i, err
 }
+
+const updateProduct = `-- name: UpdateProduct :one
+UPDATE "products" as us
+SET
+"name" = COALESCE($2, name),
+"status" = COALESCE($3, status),
+"description" = COALESCE($4, description),
+"upgrade_policy" = COALESCE($5, upgrade_policy),
+"updated_at"=now()
+WHERE id = $1
+RETURNING 
+id, 
+name,
+branch_id,
+merchant_id,
+description,
+status,
+upgrade_policy,
+updated_at,
+created_at
+`
+
+type UpdateProductParams struct {
+	ID            uuid.UUID
+	Name          sql.NullString
+	Status        NullStatus
+	Description   sql.NullString
+	UpgradePolicy NullUpgradePolicy
+}
+
+type UpdateProductRow struct {
+	ID            uuid.UUID
+	Name          sql.NullString
+	BranchID      uuid.NullUUID
+	MerchantID    uuid.UUID
+	Description   sql.NullString
+	Status        Status
+	UpgradePolicy UpgradePolicy
+	UpdatedAt     time.Time
+	CreatedAt     time.Time
+}
+
+func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (UpdateProductRow, error) {
+	row := q.db.QueryRow(ctx, updateProduct,
+		arg.ID,
+		arg.Name,
+		arg.Status,
+		arg.Description,
+		arg.UpgradePolicy,
+	)
+	var i UpdateProductRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.BranchID,
+		&i.MerchantID,
+		&i.Description,
+		&i.Status,
+		&i.UpgradePolicy,
+		&i.UpdatedAt,
+		&i.CreatedAt,
+	)
+	return i, err
+}
