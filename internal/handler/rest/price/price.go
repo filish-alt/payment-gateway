@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
@@ -52,10 +53,24 @@ func (p *prices) CreatePriceConfig(c *gin.Context) {
 func (p *prices) GetPriceListByProduct(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
-	data, err := p.module.GetPricesByProductID(ctx, c.Param("product_id"))
+	param := pagewave.PgnFltQueryParams{}
+	err := c.ShouldBind(&param)
+	if err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind filter param data")
+		p.logger.Info(c, "unable to bind filter param data", zap.Error(err))
+		_ = c.Error(er)
+		return
+	}
+	if param.Filter != "" {
+		param.Filter = pagewave.AddFilter(param.Filter, "product_id", "=", `"`+c.Param("product_id")+`"`)
+	} else {
+		param.Filter = pagewave.CreateFilter("product_id", "=", c.Param("product_id"))
+	}
+	// ToDo: refactor the module to accept the param
+	data, metadata, err := p.module.GetPricesByProductID(ctx, param)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-	response.SendSuccessResponse(c, http.StatusCreated, data, nil)
+	response.SendSuccessResponse(c, http.StatusCreated, data, metadata)
 }

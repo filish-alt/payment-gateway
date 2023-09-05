@@ -217,7 +217,9 @@ func (p *GetPricesList) theSystemShouldRespondAllPriceLists() error {
 		return err
 	}
 	pricesList := &[]dto.Price{}
-	p.apiTest.UnmarshalJSONAt(p.apiTest.ResponseBody, "data", pricesList)
+	if err := p.apiTest.UnmarshalJSONAt(p.apiTest.ResponseBody, "data", pricesList); err != nil {
+		return err
+	}
 	if len(p.price) != len(*pricesList) {
 		return fmt.Errorf("some price data is missing")
 	}
