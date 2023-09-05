@@ -9,6 +9,37 @@ import (
 	"github.com/google/uuid"
 )
 
+type UpdateMerchantParams struct {
+	ID              uuid.UUID
+	Name            string
+	Status          constant.Status
+	Email           string
+	PhoneNumber     string
+	Address         string
+	MerchantName    string
+	LicenseDocument string
+	Logo            string
+	Recurring       string
+	Detail          string
+	ReturnUrl       string
+	CallbackUrl     string
+}
+
+func (c UpdateMerchantParams) Validate() error {
+	validateIfNotEmpty := func(value interface{}) error {
+		if value == "" {
+			return nil
+		}
+		return nil
+	}
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.ID, validation.By(validateIfNotEmpty), is.UUID.Error("id is not a valid uuid")),
+		validation.Field(&c.Status, validation.By(validateIfNotEmpty), validation.In(constant.StatusActive, constant.StatusInactive, constant.StatusPending)),
+		validation.Field(&c.PhoneNumber, validation.By(validateIfNotEmpty), validation.By(ValidatePhone)),
+		validation.Field(&c.Email, validation.By(validateIfNotEmpty), is.Email.Error("your email is not a valid email")),
+	)
+}
+
 type Merchant struct {
 	ID              uuid.UUID           `json:"id,omitempty"`
 	Name            string              `json:"name,omitempty"`

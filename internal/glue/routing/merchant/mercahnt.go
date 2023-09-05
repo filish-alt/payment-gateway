@@ -23,6 +23,13 @@ func InitRoute(grp *gin.RouterGroup,
 			Domain:      []state.Domain{authDomains.System, authDomains.Merchant},
 			Middlewares: []gin.HandlerFunc{},
 		},
+		{
+			Method:      http.MethodPatch,
+			Path:        "/merchants",
+			Handler:     handler.UpdateMerchantDetails,
+			Domain:      []state.Domain{authDomains.System, authDomains.Merchant},
+			Middlewares: []gin.HandlerFunc{},
+		},
 	}
 	routing.RegisterRoute(grp, merchantRoutes, zapLogger, authDomains)
 

@@ -54,3 +54,25 @@ func (m merchant) CreateMerchant(c *gin.Context) {
 	response.SendSuccessResponse(c, http.StatusCreated, data, nil)
 
 }
+
+func (m *merchant) UpdateMerchantDetails(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
+	defer cancel()
+	merchant := dto.UpdateMerchantParams{}
+	err := c.ShouldBind(&merchant)
+	if err != nil {
+		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
+		m.logger.Info(c,
+			"unable to bind Update merchant params", zap.Error(err))
+
+		_ = c.Error(er)
+		return
+	}
+
+	data, err := m.module.UpdateMerchantDetails(ctx, merchant)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusOK, data, nil)
+}
