@@ -28,7 +28,7 @@ func InitRouter(
 	authDomains state.AuthDomains,
 	tokenmaker token.PassetoMaker,
 ) {
-	authmiddleware := middleware.InitAuthMiddleware(log.Named("auth-middleware"), storage.merchant, tokenmaker)
+	authMiddleware := middleware.InitAuthMiddleware(log.Named("auth-middleware"), storage.merchant, tokenmaker)
 	docs.SwaggerInfo.Schemes = viper.GetStringSlice("swagger.schemes")
 	docs.SwaggerInfo.Host = viper.GetString("swagger.host")
 	docs.SwaggerInfo.BasePath = "/v2"
@@ -39,6 +39,7 @@ func InitRouter(
 		handler.userSubscription,
 		log.Named("user-subscription-route"),
 		authDomains,
+		authMiddleware,
 	)
 	price.InitRoute(
 		group,
@@ -56,6 +57,6 @@ func InitRouter(
 		handler.zemenbank,
 		log.Named("zemen-bank-route"),
 		authDomains,
-		authmiddleware,
+		authMiddleware,
 	)
 }
