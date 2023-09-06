@@ -19,6 +19,12 @@ import (
 
 func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 	param dto.CreateUserSubscription) (*dto.UserSubscription, error) {
+	merchant, ok := ctx.Value("x-merchant").(dto.Merchant)
+	if !ok {
+		err := errors.ErrInternalServerError.New("unable to parse merchant")
+		s.logger.Error(ctx, "unable to parse merchant")
+		return nil, err
+	}
 
 	if err := param.Validate(); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
@@ -28,7 +34,6 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 	}
 
 	//check it the price exist and its status
-	s.logger.Info(ctx, "PriceID:", zap.Any("PriceID", param.PriceID))
 	price, err := s.pricePersistance.GetPriceByID(ctx, param.PriceID)
 	if err != nil {
 		err = errors.ErrBadRequest.Wrap(err, "unable to get price")
@@ -43,17 +48,18 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 		return nil, err
 	}
 
-	param.Customer.MerchantID = price.Product.MerchantID
-	//parse phone number before save to the database
-	phone := phonenumber.Parse(param.Customer.PhoneNumber, "ET")
-	if phone == "" {
-		err := errors.ErrInvalidUserInput.New("invalid phone number")
-		s.logger.Error(ctx, "invalid phone number", zap.String("user-phone", phone))
-		return nil, err
+	param.Customer.MerchantID = merchant.ID
+
+	if param.CallBackURL == "" {
+		param.CallBackURL = merchant.CallbackURL
 	}
-	param.Customer.PhoneNumber = phone
+
+	if param.ReturnURL == "" {
+		param.ReturnURL = merchant.ReturnURL
+	}
 
 	//check if the customer exist this function make update or insert
+	param.Customer.PhoneNumber = phonenumber.Parse(param.Customer.PhoneNumber, "ET")
 	customer, err := s.customerPersistance.CreateCustomer(ctx, param.Customer)
 	if err != nil {
 		err = errors.ErrBadRequest.Wrap(err, "unable to create customer")

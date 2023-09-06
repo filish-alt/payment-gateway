@@ -23,15 +23,17 @@ import (
 
 type createUserSubscriptionTest struct {
 	test.Instance
-	apiTest   src.ApiTest
-	pgxSeeder seed.DB
-	merchant  dto.Merchant
-	branch    dto.Branch
-	product   dto.Product
-	price     []dto.Price
-	customer  dto.Customer
-	currency  dto.Currency
-	planName  string
+	apiTest     src.ApiTest
+	pgxSeeder   seed.DB
+	merchant    dto.Merchant
+	branch      dto.Branch
+	product     dto.Product
+	price       []dto.Price
+	customer    dto.Customer
+	currency    dto.Currency
+	merchantKey map[string]any
+	token       string
+	planName    string
 }
 
 func TestCreateUserSubscription(t *testing.T) {
@@ -111,6 +113,31 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
+	token, tokenID, err := s.Platform.Token.CreatePasetoToken(s.merchant.ID)
+	if err != nil {
+		return err
+	}
+	webHookSecret := s.Platform.Token.GenerateRandomKey()
+
+	s.merchantKey = map[string]any{
+		"id":             uuid.New(),
+		"token_id":       tokenID,
+		"webhook_secret": webHookSecret,
+		"merchant_id":    s.merchant.ID,
+		"status":         constant.StatusActive,
+	}
+	err = s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "merchant_keys",
+		PrimaryKeyName: "id",
+		Data:           s.merchantKey,
+	})
+	if err != nil {
+		s.Instance.Logger.Error(context.Background(),
+			"error unable to seed test merchant", zap.Error(err))
+		return err
+	}
+	s.token = token
 	//seed test branch data
 	s.branch = dto.Branch{
 		ID:                 uuid.New(),
@@ -268,6 +295,7 @@ func (s *createUserSubscriptionTest) theCustomerSelectsASubscriptionPlanFromTheL
 func (s *createUserSubscriptionTest) theUserSendsCreateUserSubscriptionRequest() error {
 	s.apiTest.URL = "/v2/subscriptions"
 	s.apiTest.SetHeader("Content-Type", "application/json")
+	s.apiTest.SetHeader("Authorization", "Bearer "+s.token)
 	s.apiTest.SendRequest()
 	return nil
 }
@@ -338,7 +366,7 @@ func (s *createUserSubscriptionTest) InitializeScenario(ctx *godog.ScenarioConte
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Instance.Logger,
 			[]string{"user_subscriptions", "prices",
-				"currencies", "products", "branches", "customers", "merchants"})
+				"currencies", "products", "branches", "customers", "merchant_keys", "merchants"})
 		if err != nil {
 			s.Instance.Logger.Warn(ctx, "error while truncating tables")
 			return ctx, err

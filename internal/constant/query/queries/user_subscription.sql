@@ -1,9 +1,9 @@
 -- name: CreateUserSubscription :one
 WITH inserted AS (
   INSERT INTO
-    "user_subscriptions" ("customer_id", "price_id","third_party_id")
+    "user_subscriptions" ("customer_id", "price_id","third_party_id","call_back_url","return_url","extra")
   VALUES
-    ($1, $2,$3) ON CONFLICT ("customer_id", "price_id") 
+    ($1, $2,$3,$4,$5,$6) ON CONFLICT ("customer_id", "price_id") 
   DO
   UPDATE SET "customer_id" = excluded."customer_id" RETURNING *
 )
@@ -67,7 +67,10 @@ current_period_start,
 current_period_end,
 cancelled_at,
 updated_at,
-created_at;
+created_at,
+return_url,
+call_back_url,
+extra;
 
 
 -- name: GetUserSubscriptionByID :one
@@ -182,6 +185,9 @@ SELECT
    us.created_at,
    us.remark,
    us.third_party_id,
+   us.call_back_url,
+   us.return_url,
+   us.extra,
  json_build_object(
  'id', pr.id,
     'name',pr.name,

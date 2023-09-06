@@ -274,6 +274,8 @@ func (t *TelebirrSubscription) aUserSubscribesWithThirdpartyidOf(arg1 string) er
 			"price_id":       t.userSubscription.Price.ID,
 			"status":         t.userSubscription.Status,
 			"third_party_id": t.userSubscription.ThirdPartyID,
+			"call_back_url":  t.merchant.CallbackURL,
+			"return_url":     t.merchant.ReturnURL,
 		},
 	})
 
@@ -401,6 +403,8 @@ func (t *TelebirrSubscription) aUserSendsCancelRequestToHisSubscriptionSuccessfu
 			"price_id":       t.userSubscription.Price.ID,
 			"status":         t.userSubscription.Status,
 			"third_party_id": t.userSubscription.ThirdPartyID,
+			"call_back_url":  t.merchant.CallbackURL,
+			"return_url":     t.merchant.ReturnURL,
 		},
 	})
 
