@@ -94,3 +94,22 @@ func (p *product) GetProductByID(c *gin.Context) {
 
 	response.SendSuccessResponse(c, http.StatusOK, result, nil)
 }
+func (p *product) GetProductPriceslist(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
+	defer cancel()
+	param := pagewave.PgnFltQueryParams{}
+	err := c.ShouldBind(&param)
+	if err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind filter param data")
+		p.log.Info(c, "unable to bind filter param data", zap.Error(err))
+		_ = c.Error(er)
+		return
+	}
+	// ToDo: refactor the module to accept the param
+	data, metadata, err := p.productModule.GetProductPriceslist(ctx, param, c.Param("merchant_id"), c.Param("id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusCreated, data, metadata)
+}

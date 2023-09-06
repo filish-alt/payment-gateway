@@ -9,12 +9,10 @@ import (
 	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
-	"paymentgateway/internal/constant/model/response"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
-	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 
 	"github.com/google/uuid"
@@ -131,52 +129,4 @@ func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
 		ImmediateCancelRequire: constant.StatusBool(price.ImmediateCancellRequire),
 		CreatedAt:              price.CreatedAt,
 	}, nil
-}
-func (p *pricePersistance) GetPricesByProductID(ctx context.Context, param pagewave.FilterParams) (
-	[]dto.Price, *response.MetaData, error) {
-	prices, metadata, err := p.persistenceQueries.GetAllProductPrices(ctx, param)
-	if err != nil {
-		err := errors.ErrUnableToGet.Wrap(err, "unable to get prices")
-		p.logger.Error(ctx, "unable to get prices", zap.Error(err))
-		return nil, nil, err
-	}
-	PricesList := []dto.Price{}
-	for _, price := range prices {
-		//bind product data to dto
-		PricesList = append(PricesList, dto.Price{
-			ID:                     price.ID,
-			Name:                   price.Name,
-			ProductID:              price.ProductID,
-			Description:            price.Description.String,
-			Amount:                 price.Amount.Decimal,
-			Expiration:             price.Expiration.Time,
-			Status:                 constant.Status(price.Status),
-			Frequency:              constant.Frequency(price.Frequency),
-			FrequencyInterval:      price.FrequencyInterval.Int64,
-			RecurringCycle:         price.RecurringCycle.Int64,
-			GracePeriod:            price.GracePeriod,
-			ImmediateCancelRequire: constant.StatusBool(price.ImmediateCancellRequire),
-			CreatedAt:              price.CreatedAt,
-			UpdatedAt:              price.UpdatedAt,
-			Product: &dto.Product{
-				ID:          price.Product.ID,
-				Name:        price.Product.Name,
-				BranchID:    price.Product.BranchID,
-				MerchantID:  price.Product.MerchantID,
-				Description: price.Product.Description,
-				Status:      constant.Status(price.Product.Status),
-				CreatedAt:   price.Product.CreatedAt,
-				UpdatedAt:   price.Product.UpdatedAt,
-			},
-			Currency: &dto.Currency{
-				ID:        price.Currency.ID,
-				Name:      price.Currency.Name,
-				Code:      price.Currency.Code,
-				Status:    constant.Status(price.Currency.Status),
-				CreatedAt: price.Currency.CreatedAt,
-				UpdatedAt: price.Currency.UpdatedAt,
-			},
-		})
-	}
-	return PricesList, metadata, nil
 }

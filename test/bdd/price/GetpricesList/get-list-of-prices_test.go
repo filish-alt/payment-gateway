@@ -204,8 +204,8 @@ func (p *GetPricesList) aCompanyHaveTheFollowingSubscriptions(plans *godog.Table
 	return nil
 }
 
-func (p *GetPricesList) merchantNeedsToGetTheSubscriptionList() error {
-	p.apiTest.URL = "/v2/merchants/" + p.product.ID.String() + "/product/" + p.product.ID.String() + "/prices"
+func (p *GetPricesList) merchantNeedsToGetThePriceList() error {
+	p.apiTest.URL = "/v2/merchants/" + p.product.MerchantID.String() + "/products/" + p.product.ID.String() + "/prices"
 	p.apiTest.Method = http.MethodGet
 	p.apiTest.SendRequest()
 	return nil
@@ -228,6 +228,6 @@ func (p *GetPricesList) theSystemShouldRespondAllPriceLists() error {
 
 func (p *GetPricesList) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^a company have the following subscriptions:$`, p.aCompanyHaveTheFollowingSubscriptions)
-	ctx.Step(`^merchant needs to get the subscription list$`, p.merchantNeedsToGetTheSubscriptionList)
+	ctx.Step(`^merchant needs to get the price list$`, p.merchantNeedsToGetThePriceList)
 	ctx.Step(`^the system should respond all price lists$`, p.theSystemShouldRespondAllPriceLists)
 }

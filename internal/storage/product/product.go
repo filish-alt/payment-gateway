@@ -163,3 +163,52 @@ func (p *product) GetAllProducts(ctx context.Context,
 	}
 	return productsResp, metadata, nil
 }
+func (p *product) GetProductPriceslist(ctx context.Context, param pagewave.FilterParams,
+	productID uuid.UUID) (
+	[]dto.Price, *response.MetaData, error) {
+	prices, metadata, err := p.db.GetAllProductPrices(ctx, param, productID)
+	if err != nil {
+		err := errors.ErrUnableToGet.Wrap(err, "unable to get prices")
+		p.log.Error(ctx, "unable to get prices", zap.Error(err))
+		return nil, nil, err
+	}
+	PricesList := []dto.Price{}
+	for _, price := range prices {
+		//bind product data to dto
+		PricesList = append(PricesList, dto.Price{
+			ID:                     price.ID,
+			Name:                   price.Name,
+			ProductID:              price.ProductID,
+			Description:            price.Description.String,
+			Amount:                 price.Amount.Decimal,
+			Expiration:             price.Expiration.Time,
+			Status:                 constant.Status(price.Status),
+			Frequency:              constant.Frequency(price.Frequency),
+			FrequencyInterval:      price.FrequencyInterval.Int64,
+			RecurringCycle:         price.RecurringCycle.Int64,
+			GracePeriod:            price.GracePeriod,
+			ImmediateCancelRequire: constant.StatusBool(price.ImmediateCancellRequire),
+			CreatedAt:              price.CreatedAt,
+			UpdatedAt:              price.UpdatedAt,
+			Product: &dto.Product{
+				ID:          price.Product.ID,
+				Name:        price.Product.Name,
+				BranchID:    price.Product.BranchID,
+				MerchantID:  price.Product.MerchantID,
+				Description: price.Product.Description,
+				Status:      constant.Status(price.Product.Status),
+				CreatedAt:   price.Product.CreatedAt,
+				UpdatedAt:   price.Product.UpdatedAt,
+			},
+			Currency: &dto.Currency{
+				ID:        price.Currency.ID,
+				Name:      price.Currency.Name,
+				Code:      price.Currency.Code,
+				Status:    constant.Status(price.Currency.Status),
+				CreatedAt: price.Currency.CreatedAt,
+				UpdatedAt: price.Currency.UpdatedAt,
+			},
+		})
+	}
+	return PricesList, metadata, nil
+}

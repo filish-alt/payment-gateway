@@ -24,7 +24,6 @@ type MPesa interface {
 
 type PriceConfig interface {
 	CreatePriceConfig(ctx *gin.Context)
-	GetPriceListByProduct(ctx *gin.Context)
 }
 type Merchant interface {
 	CreateMerchant(ctx *gin.Context)
@@ -33,6 +32,7 @@ type Product interface {
 	CreateProduct(ctx *gin.Context)
 	GetAllProducts(ctx *gin.Context)
 	GetProductByID(c *gin.Context)
+	GetProductPriceslist(c *gin.Context)
 }
 type PaymentMethod interface {
 	GetAllPaymentMethods(ctx *gin.Context)

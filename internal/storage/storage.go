@@ -38,7 +38,6 @@ type UserSubscription interface {
 type Price interface {
 	GetPriceByID(ctx context.Context, id uuid.UUID) (*dto.Price, error)
 	CreatePriceConfig(ctx context.Context, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)
-	GetPricesByProductID(ctx context.Context, param pagewave.FilterParams) ([]dto.Price, *response.MetaData, error)
 }
 
 type Customer interface {
@@ -78,6 +77,8 @@ type Product interface {
 	GetProductByID(ctx context.Context, id uuid.UUID) (*dto.Product, error)
 	GetAllProducts(ctx context.Context,
 		param pagewave.FilterParams) ([]dto.Product, *response.MetaData, error)
+	GetProductPriceslist(ctx context.Context, param pagewave.FilterParams,
+		productID uuid.UUID) ([]dto.Price, *response.MetaData, error)
 }
 
 type Currency interface {
