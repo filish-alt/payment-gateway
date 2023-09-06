@@ -168,6 +168,7 @@ func (p *product) UpdateProduct(ctx context.Context, param dto.UpdateProduct) (*
 
 	product, err := p.db.UpdateProduct(ctx, db.UpdateProductParams{
 		ID:          param.ID,
+		MerchantID:  param.MerchantID,
 		Name:        sql.StringOrNull(param.Name),
 		Description: sql.StringOrNull(param.Description),
 		Status:      db.NullStatus{Status: db.Status(param.Status), Valid: param.Status != ""},

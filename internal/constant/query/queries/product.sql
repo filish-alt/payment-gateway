@@ -56,7 +56,7 @@ SET
 "description" = COALESCE(sqlc.narg('description'), description),
 "upgrade_policy" = COALESCE(sqlc.narg('upgrade_policy'), upgrade_policy),
 "updated_at"=now()
-WHERE id = $1 and deleted_at IS NULL
+WHERE id = $1 AND merchant_id = $2 AND deleted_at IS NULL
 RETURNING 
 id, 
 name,

@@ -37,7 +37,8 @@ func (c CreateProduct) Validate() error {
 }
 
 type UpdateProduct struct {
-	ID            uuid.UUID              `json:"id,omitempty"`
+	ID            uuid.UUID              `json:"-"`
+	MerchantID    uuid.UUID              `json:"-"`
 	Name          string                 `json:"name,omitempty"`
 	Description   string                 `json:"description,omitempty"`
 	UpgradePolicy constant.UpgradePolicy `json:"upgrade_policy,omitempty"`

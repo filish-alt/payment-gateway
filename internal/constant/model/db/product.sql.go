@@ -153,12 +153,12 @@ func (q *Queries) GetProductByID(ctx context.Context, id uuid.UUID) (GetProductB
 const updateProduct = `-- name: UpdateProduct :one
 UPDATE "products" as us
 SET
-"name" = COALESCE($2, name),
-"status" = COALESCE($3, status),
-"description" = COALESCE($4, description),
-"upgrade_policy" = COALESCE($5, upgrade_policy),
+"name" = COALESCE($3, name),
+"status" = COALESCE($4, status),
+"description" = COALESCE($5, description),
+"upgrade_policy" = COALESCE($6, upgrade_policy),
 "updated_at"=now()
-WHERE id = $1 and deleted_at IS NULL
+WHERE id = $1 AND merchant_id = $2 AND deleted_at IS NULL
 RETURNING 
 id, 
 name,
@@ -173,6 +173,7 @@ created_at
 
 type UpdateProductParams struct {
 	ID            uuid.UUID
+	MerchantID    uuid.UUID
 	Name          sql.NullString
 	Status        NullStatus
 	Description   sql.NullString
@@ -194,6 +195,7 @@ type UpdateProductRow struct {
 func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (UpdateProductRow, error) {
 	row := q.db.QueryRow(ctx, updateProduct,
 		arg.ID,
+		arg.MerchantID,
 		arg.Name,
 		arg.Status,
 		arg.Description,
