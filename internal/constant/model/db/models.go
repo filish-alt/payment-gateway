@@ -427,7 +427,7 @@ type MerchantBankAccount struct {
 type MerchantKey struct {
 	ID            uuid.UUID
 	TokenID       uuid.UUID
-	WebhookSecret uuid.UUID
+	WebhookSecret string
 	MerchantID    uuid.UUID
 	Status        Status
 	CreatedAt     time.Time
@@ -568,6 +568,9 @@ type UserSubscription struct {
 	CreatedAt           time.Time
 	UpdatedAt           time.Time
 	DeletedAt           sql.NullTime
+	CallBackUrl         string
+	ReturnUrl           string
+	Extra               pgtype.JSON
 }
 
 type UserSubscriptionPaymentMethod struct {

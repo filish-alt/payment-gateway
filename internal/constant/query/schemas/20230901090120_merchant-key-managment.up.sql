@@ -2,7 +2,7 @@
 CREATE TABLE "merchant_keys" (
   "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   "token_id" UUID NOT NULL,
-  "webhook_secret" UUID NOT NULL,
+  "webhook_secret" string NOT NULL,
   "merchant_id" UUID NOT NULL,
   "status" status NOT NULL DEFAULT 'ACTIVE',
   "created_at" timestamptz NOT NULL DEFAULT now(),
