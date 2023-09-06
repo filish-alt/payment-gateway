@@ -90,33 +90,23 @@ func (c *customer) GetAllCustomers(ctx context.Context,
 			DBName: "m.created_at",
 		},
 		{
-			Name:   "merchant_id",
-			Type:   pagewave.Date,
-			DBName: "m.merchant_id",
-		},
-		{
 			Name:   "merchant_email",
-			Type:   pagewave.Date,
+			Type:   pagewave.String,
 			DBName: "m.email",
 		},
 		{
 			Name:   "merchant_phone_number",
-			Type:   pagewave.Date,
+			Type:   pagewave.String,
 			DBName: "m.phone_number",
 		},
 		{
 			Name:   "merchant_name",
-			Type:   pagewave.Date,
+			Type:   pagewave.String,
 			DBName: "m.merchant_name",
 		},
 		{
 			Name:   "tin_number",
-			Type:   pagewave.Date,
-			DBName: "m.tin_number",
-		},
-		{
-			Name:   "tin_number",
-			Type:   pagewave.Date,
+			Type:   pagewave.String,
 			DBName: "m.tin_number",
 		},
 	}, pagewave.Defaults{
