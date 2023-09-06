@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
@@ -99,11 +100,26 @@ func (s *userSubscription) CancelUserSubscriptionByUser(c *gin.Context) {
 		_ = c.Error(er)
 		return
 	}
-	userSubscriptiondetail, err := s.module.CancelUserSubscriptionByThirdPartyID(ctx,
-		*req, c.Param("id"), c.Param("merchant_id"))
+	// Define userSubscriptiondetail as an empty interface
+	var userSubscriptiondetail interface{}
+	switch c.GetString("x-domain") {
+	case string(constant.Merchant):
+		// Cancel subscription by merchant
+		userSubscriptiondetail, err = s.module.CancelByMerchant(ctx, *req, c.Param("id"), c.Param("merchant_id"))
+	case string(constant.User):
+		// Cancel subscription by user
+		userSubscriptiondetail, err = s.module.CancelByUSer(ctx, *req, c.Param("id"))
+	//TODO: cancel the default
+	default:
+		// Default to cancel by merchant if "x-domain" is not recognized
+		userSubscriptiondetail, err = s.module.CancelByMerchant(ctx, *req, c.Param("id"), c.Param("merchant_id"))
+	}
+
+	// Check for errors
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, userSubscriptiondetail, nil)
 }

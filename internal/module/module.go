@@ -25,12 +25,13 @@ type UserSubscription interface {
 	ConfirmCreateDDMCallback(ctx context.Context, cDDM telebirr.CreateDDMResult) error
 	ConfirmInitTransDDMCallback(ctx context.Context, res *telebirr.InitTransactionResult) error
 	InitiateRecurringPayment(ctx context.Context)
-	CancelUserSubscriptionByThirdPartyID(ctx context.Context, req dto.GetUserSubscriptionsByID,
-		id string, MerchantID string) (interface{}, error)
+	CancelUserSubscriptionByID(ctx context.Context, param dto.UserSubscription) (interface{}, error)
 	ConfirmCancelDDMCallback(ctx context.Context, req telebirr.DDMCancelResult) (interface{}, error)
 	ConfirmQueryDDMCallBack(ctx context.Context, req telebirr.DDMQueryResult) error
-	// CancelTelebirrDDM(ctx context.Context, userSubDetail dto.UserSubscriptionDetail) (interface{}, error)
-	// CancelEnatBank(ctx context.Context, userSubDetail dto.UserSubscriptionDetail) (interface{}, error)
+	CancelByMerchant(ctx context.Context, req dto.GetUserSubscriptionsByID,
+		id string, MerchantID string) (interface{}, error)
+	CancelByUSer(ctx context.Context, req dto.GetUserSubscriptionsByID,
+		id string) (interface{}, error)
 }
 
 type MPesa interface {

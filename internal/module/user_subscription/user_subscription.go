@@ -2,6 +2,7 @@ package usersubscription
 
 import (
 	"context"
+	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -288,44 +289,10 @@ func (s *userSubscription) telebirrCheckout(
 
 	return cm.Body, nil
 }
-func (s *userSubscription) CancelUserSubscriptionByThirdPartyID(ctx context.Context,
-	req dto.GetUserSubscriptionsByID, id string, MerchantID string) (
+func (s *userSubscription) CancelUserSubscriptionByID(ctx context.Context,
+	userSubscriptionDetail dto.UserSubscription) (
 	interface{}, error) {
-	var merchantIDuuid uuid.UUID
-	if MerchantID != "" {
-		merchantID, err := uuid.Parse(MerchantID)
-		if err != nil {
-			err = errors.ErrParsingError.Wrap(err, "merchantID must be a valid uuid")
-			return nil, err
-		}
-		merchantIDuuid = merchantID
-	}
-	var err error
-	if err := req.Validate(); err != nil {
-		err := errors.ErrInvalidUserInput.Wrap(err, "invalid Cancel subscription request data")
-		s.logger.Info(ctx, "invalid Cancel subscription request data", zap.Any("Cancel subscription request data",
-			req), zap.Error(err))
-		return nil, err
-	}
-	param := dto.GetUserSubscriptionByIDParams{}
-	if req.PaymentType == dto.PaymentTypeSubscriptionID {
-		param.ID, err = uuid.Parse(id)
-		if err != nil {
-			err = errors.ErrParsingError.Wrap(err, "invalid user subscription-id")
-			s.logger.Error(ctx, "invalid user subscription_id", zap.Error(err))
-			return nil, err
-		}
-	} else {
-		param.ThirdPartyID = id
-	}
-	userSubscriptionDetail, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx,
-		param)
-	if err != nil {
-		return nil, err
-	}
-	if merchantIDuuid != uuid.Nil && userSubscriptionDetail.Customer.MerchantID != merchantIDuuid {
-		return nil, errors.ErrAuthError.New("this merchant can not Cancel this subscription")
-	}
+
 	userPaymentMethod, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
 		dto.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: userSubscriptionDetail.ID,
@@ -404,6 +371,51 @@ func (s *userSubscription) CancelUserSubscriptionByThirdPartyID(ctx context.Cont
 			CancelledAt: time.Now(),
 		})
 	// TODO: send cancel webhook request for merchant
+}
+func (s *userSubscription) CancelByMerchant(ctx context.Context, req dto.GetUserSubscriptionsByID,
+	id string, MerchantID string) (interface{}, error) {
+	var merchantIDuuid uuid.UUID
+	if MerchantID != "" {
+		merchantID, err := uuid.Parse(MerchantID)
+		if err != nil {
+			err = errors.ErrParsingError.Wrap(err, "merchantID must be a valid uuid")
+			return nil, err
+		}
+		merchantIDuuid = merchantID
+	}
+	var err error
+	if err := req.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid Cancel subscription request data")
+		s.logger.Info(ctx, "invalid Cancel subscription request data", zap.Any("Cancel subscription request data",
+			req), zap.Error(err))
+		return nil, err
+	}
+	param := dto.GetUserSubscriptionByIDParams{}
+	if req.PaymentType == dto.PaymentTypeSubscriptionID {
+		param.ID, err = uuid.Parse(id)
+		if err != nil {
+			err = errors.ErrParsingError.Wrap(err, "invalid user subscription-id")
+			s.logger.Error(ctx, "invalid user subscription_id", zap.Error(err))
+			return nil, err
+		}
+	} else {
+		param.ThirdPartyID = id
+	}
+
+	userSubscriptionDetail, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx,
+		param)
+	if err != nil {
+		return nil, err
+	}
+	if merchantIDuuid != uuid.Nil && userSubscriptionDetail.Customer.MerchantID != merchantIDuuid {
+		return nil, errors.ErrAuthError.New("this merchant can not Cancel this subscription")
+	}
+	return s.CancelUserSubscriptionByID(ctx, *userSubscriptionDetail)
+
+}
+func (s *userSubscription) CancelByUSer(ctx context.Context, req dto.GetUserSubscriptionsByID,
+	id string) (interface{}, error) {
+	return nil, fmt.Errorf("not implemented for user subscription")
 }
 func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscriptionDetail, error) {
 	userSubsID, err := uuid.Parse(id)
