@@ -3,7 +3,7 @@ Feature: Get the merchant detail
   I want to Get The the merchant detail
   So that I can have detail information about the merchant
 
-  # Scenario to create a new user subscription
+  # Scenario to get mercnaht detail information
   Scenario: Get The merchant detail informaiton
     Given a merchant has been registered in the system:
       | name                | status | merchant_name | email            | phone_number | address           | merchant_name | license_document | license_number | tin_number | secret          | logo     | recurring | detail             | return_url                 | callback_url                 |
