@@ -50,6 +50,8 @@ type PriceConfig interface {
 type Merchant interface {
 	CreateMerchant(ctx context.Context,
 		param dto.Merchant) (*dto.Merchant, error)
+	GetMerchantByID(ctx context.Context,
+		mID1, mID2 string) (*dto.Merchant, error)
 }
 
 type PaymentMethod interface {

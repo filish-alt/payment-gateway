@@ -112,3 +112,33 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 	}
 	return merchant, nil
 }
+func (m *merchant) GetMerchantByID(ctx context.Context,
+	mID1, mID2 string) (*dto.Merchant, error) {
+
+	// parse merchant id on param
+	merchantID1, err := uuid.Parse(mID1)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "unable to parse merchant id to uuid")
+		m.logger.Info(ctx, "unable to parse merchant id to uuid", zap.Error(err))
+		return nil, err
+	}
+
+	//parse merchant id on domain
+	merchantID2 := uuid.Nil
+	if mID2 != "" {
+		merchantID2, err = uuid.Parse(mID2)
+		if err != nil {
+			err = errors.ErrInvalidUserInput.Wrap(err, "unable to parse merchant id to uuid")
+			m.logger.Info(ctx, "unable to parse merchant id to uuid", zap.Error(err))
+			return nil, err
+		}
+	}
+
+	//check if the merchant is not authorized to access the detail information
+	if merchantID2 != uuid.Nil && merchantID1 != merchantID2 {
+		err = errors.ErrAuthError.Wrap(err, "unauthorized to get merchant detail information")
+		m.logger.Info(ctx, "unauthorized to get merchant detail information", zap.Error(err))
+		return nil, err
+	}
+	return m.merchantPersistance.GetMerchantByID(ctx, merchantID1)
+}
