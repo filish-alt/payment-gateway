@@ -99,7 +99,8 @@ func (s *userSubscription) CancelUserSubscriptionByUser(c *gin.Context) {
 		_ = c.Error(er)
 		return
 	}
-	userSubscriptiondetail, err := s.module.CancelUserSubscriptionByThirdPartyID(ctx, *req, c.Param("id"), c.Param("merchant_id"))
+	userSubscriptiondetail, err := s.module.CancelUserSubscriptionByThirdPartyID(ctx,
+		*req, c.Param("id"), c.Param("merchant_id"))
 	if err != nil {
 		_ = c.Error(err)
 		return

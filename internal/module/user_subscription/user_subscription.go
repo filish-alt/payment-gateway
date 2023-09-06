@@ -295,7 +295,8 @@ func (s *userSubscription) CancelUserSubscriptionByThirdPartyID(ctx context.Cont
 	if MerchantID != "" {
 		merchantID, err := uuid.Parse(MerchantID)
 		if err != nil {
-			errors.ErrParsingError.Wrap(err, "merchantID must be a valid uuid")
+			err = errors.ErrParsingError.Wrap(err, "merchantID must be a valid uuid")
+			return nil, err
 		}
 		merchantIDuuid = merchantID
 	}
