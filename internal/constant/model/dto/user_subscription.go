@@ -2,6 +2,7 @@ package dto
 
 import (
 	"errors"
+	"fmt"
 	"paymentgateway/internal/constant"
 	"time"
 
@@ -27,6 +28,9 @@ type UserSubscriptionDetail struct {
 	Status       constant.Status `json:"status,omitempty"`
 	Remark       string          `json:"remark,omitempty"`
 	CreatedAt    time.Time       `json:"created_at,omitempty"`
+	CallBackURL  string          `json:"call_back_url,omitempty"`
+	ReturnURL    string          `json:"return_url,omitempty"`
+	Extra        map[string]any  `json:"extra,omitempty"`
 }
 type UserSubscription struct {
 	ID                  uuid.UUID           `json:"id,omitempty"`
@@ -46,6 +50,9 @@ type UserSubscription struct {
 	CancelledAt         time.Time           `json:"cancelled_at"`
 	CancelAtPeriodEnd   constant.StatusBool `json:"cancel_at_period_end"`
 	CreatedAt           time.Time           `json:"created_at"`
+	ReturnURL           string              `json:"return_url,omitempty"`
+	CallBackURL         string              `json:"call_back_url,omitempty"`
+	Extra               map[string]any      `json:"extra,omitempty"`
 	UpdatedAt           time.Time           `json:"updated_at"`
 }
 type GetUserSubscriptionByIDParams struct {
@@ -67,9 +74,12 @@ func (c GetUserSubscriptionsByID) Validate() error {
 }
 
 type CreateUserSubscription struct {
-	Customer
-	PriceID      uuid.UUID `json:"price_id,omitempty"`
-	ThirdPartyID string    `json:"third_party_id,omitempty"`
+	Customer     Customer       `json:"customer,omitempty"`
+	PriceID      uuid.UUID      `json:"price_id,omitempty"`
+	ThirdPartyID string         `json:"third_party_id,omitempty"`
+	ReturnURL    string         `json:"return_url,omitempty"`
+	CallBackURL  string         `json:"call_back_url,omitempty"`
+	Extra        map[string]any `json:"extra,omitempty"`
 }
 
 func (c CreateUserSubscription) Validate() error {
@@ -86,13 +96,17 @@ func (c CreateUserSubscription) Validate() error {
 		),
 		validation.Field(&c.Customer,
 			validation.Required.Error("customer is required"),
+			validation.By(func(value interface{}) error {
+				customer, ok := value.(Customer)
+				if !ok {
+					return fmt.Errorf("invalid customer detail")
+				}
+
+				return ValidatePhone(customer.PhoneNumber)
+			}),
 		),
 		validation.Field(&c.ThirdPartyID,
 			validation.Required.Error("third party is required"),
-		),
-		validation.Field(&c.PhoneNumber,
-			validation.Required.Error("third party is required"),
-			validation.By(ValidatePhone),
 		),
 	)
 }

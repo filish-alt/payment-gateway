@@ -101,6 +101,7 @@ type Instance struct {
 	Logger    logit.Logger
 	Conn      *pgxpool.Pool
 	PersistDB persistencedb.PersistenceDB
+	Platform  platform.Layer
 }
 
 func Initiate(path string) (Instance, func() error) {
@@ -180,7 +181,7 @@ func Initiate(path string) (Instance, func() error) {
 
 	log.Info(context.Background(), "initializing router")
 	v2 := server.Group("/v2")
-	domain.InitRouter(v2, handler, persistence, log, state.AuthDomains)
+	domain.InitRouter(v2, handler, persistence, log, state.AuthDomains, platform.Token)
 	log.Info(context.Background(), "router initialized")
 
 	return Instance{
@@ -190,6 +191,7 @@ func Initiate(path string) (Instance, func() error) {
 			Logger:    log,
 			Conn:      testConn,
 			PersistDB: persistDB,
+			Platform:  platform,
 		}, func() error {
 			_, err = pgxConn.Exec(context.Background(), fmt.Sprintf("DROP DATABASE %s cascade", dbName))
 			if err != nil {
