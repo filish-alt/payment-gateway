@@ -27,7 +27,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Method:      http.MethodGet,
 			Path:        "/merchants/:id",
 			Handler:     handler.GetMerchantByID,
-			Domain:      []state.Domain{authDomains.System, authDomains.Merchant},
+			Domain:      []state.Domain{authDomains.System},
 			Middlewares: []gin.HandlerFunc{},
 		},
 	}

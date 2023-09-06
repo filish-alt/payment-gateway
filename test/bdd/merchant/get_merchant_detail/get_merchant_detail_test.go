@@ -73,7 +73,7 @@ func (s *getMerchantDetailTest) aMerchantHasBeenRegisteredInTheSystem(merchant *
 }
 func (s *getMerchantDetailTest) theUserSendsGetMerchantDetailRequest() error {
 
-	s.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/merchants/%s", s.merchant.ID.String(), s.merchant.ID.String())
+	s.apiTest.URL = fmt.Sprintf("/v2/system/merchants/%s", s.merchant.ID.String())
 	s.apiTest.Method = http.MethodGet
 
 	s.apiTest.SetHeader("Content-Type", "application/json")
