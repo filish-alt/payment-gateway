@@ -23,6 +23,13 @@ func InitRoute(grp *gin.RouterGroup,
 			Domain:      []state.Domain{authDomains.System, authDomains.Merchant},
 			Middlewares: []gin.HandlerFunc{},
 		},
+		{
+			Method:      http.MethodGet,
+			Path:        "/merchants/:id",
+			Handler:     handler.GetMerchantByID,
+			Domain:      []state.Domain{authDomains.System},
+			Middlewares: []gin.HandlerFunc{},
+		},
 	}
 	routing.RegisterRoute(grp, merchantRoutes, zapLogger, authDomains)
 
