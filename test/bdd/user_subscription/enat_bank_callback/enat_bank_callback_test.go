@@ -262,6 +262,8 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 			"customer_id":    s.customer.ID,
 			"price_id":       s.price.ID,
 			"third_party_id": s.subscription.ThirdPartyID,
+			"call_back_url":  s.merchant.CallbackURL,
+			"return_url":     s.merchant.ReturnURL,
 		},
 	})
 	if err != nil {
