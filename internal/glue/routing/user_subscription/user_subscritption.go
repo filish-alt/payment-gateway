@@ -5,6 +5,7 @@ import (
 
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/glue/routing"
+	"paymentgateway/internal/handler/middleware"
 	"paymentgateway/internal/handler/rest"
 
 	"github.com/gin-gonic/gin"
@@ -16,17 +17,16 @@ func InitRoute(grp *gin.RouterGroup,
 	handler rest.UserSubscription,
 	zapLogger logit.Logger,
 	authDomains state.AuthDomains,
+	authMiddleware middleware.AuthMiddleware,
 ) {
 	userSubscriptionRoutes := []routing.Router{
 		{
 			Method:  http.MethodPost,
 			Path:    "/subscriptions",
 			Handler: handler.CreateUserSubscription,
-			Domain:  []state.Domain{authDomains.System, authDomains.User},
-			// Permission:  permissions[permission.CreateUserSubscription],
+			Domain:  []state.Domain{authDomains.User},
 			Middlewares: []gin.HandlerFunc{
-				// authMiddleware.Authenticate(),
-				// authMiddleware.Authorize(),
+				authMiddleware.AuthenticateMerchant(),
 			},
 		},
 		{

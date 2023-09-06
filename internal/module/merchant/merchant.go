@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
+	"paymentgateway/platform/token"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
@@ -21,17 +23,23 @@ type merchant struct {
 	merchantPersistance storage.Merchant
 	logger              logit.Logger
 	acc                 accounting_client.AccountingClient
+	tokenKeyconfig      state.TokenKey
+	pasetoToken         token.PassetoMaker
 }
 
 func InitMerchant(
 	merchantPersistance storage.Merchant,
 	logger logit.Logger,
+	tokenKeyconfig state.TokenKey,
 	acc accounting_client.AccountingClient,
+	pasetoToken token.PassetoMaker,
 ) module.Merchant {
 	return &merchant{
 		merchantPersistance: merchantPersistance,
 		logger:              logger,
 		acc:                 acc,
+		tokenKeyconfig:      tokenKeyconfig,
+		pasetoToken:         pasetoToken,
 	}
 }
 
@@ -87,5 +95,20 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 		},
 	})
 
+	// generate Merchant key
+
+	_, tokenID, err := m.pasetoToken.CreatePasetoToken(merchant.ID)
+	if err != nil {
+		return nil, err
+	}
+	webHookSecret := m.pasetoToken.GenerateRandomKey()
+	_, err = m.merchantPersistance.CreateMerchantKey(ctx, dto.CreateMerchantKeyParams{
+		TokenID:       tokenID,
+		MerchantID:    merchant.ID,
+		WebhookSecret: webHookSecret,
+	})
+	if err != nil {
+		return nil, err
+	}
 	return merchant, nil
 }
