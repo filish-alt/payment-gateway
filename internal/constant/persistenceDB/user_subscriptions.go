@@ -41,7 +41,6 @@ func (q *PersistenceDB) GetAllUserSubscriptions(ctx context.Context,
 	param pagewave.FilterParams) ([]UserSubscription, *response.MetaData, error) {
 
 	filterParam := pagewave.GetFilterSQLWithCustomWhere("us.deleted_at IS NULL", param)
-	filterParam.GroupBy = `us.id,pr.id,p.id,c.id,cu.id,m.id,total_count`
 
 	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{
 		"us.id",

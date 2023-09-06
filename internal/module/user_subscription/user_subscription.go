@@ -672,31 +672,6 @@ func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
 			DBName: "m.name",
 		},
 		{
-			Name:   "license_number",
-			Type:   pagewave.String,
-			DBName: "m.license_number",
-		},
-		{
-			Name:   "tin_number",
-			Type:   pagewave.String,
-			DBName: "m.tin_number",
-		},
-		{
-			Name:   "secret",
-			Type:   pagewave.String,
-			DBName: "m.secret",
-		},
-		{
-			Name:   "merchant_created_at",
-			Type:   pagewave.Date,
-			DBName: "m.created_at",
-		},
-		{
-			Name:   "merchant_updated_at",
-			Type:   pagewave.Date,
-			DBName: "m.updated_at",
-		},
-		{
 			Name:   "customer_full_name",
 			Type:   pagewave.String,
 			DBName: "c.full_name",
@@ -714,16 +689,6 @@ func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
 				string(constant.StatusPending),
 			},
 			DBName: "c.status",
-		},
-		{
-			Name:   "customer_created_at",
-			Type:   pagewave.Date,
-			DBName: "c.created_at",
-		},
-		{
-			Name:   "customer_updated_at",
-			Type:   pagewave.Date,
-			DBName: "c.updated_at",
 		},
 	}, pagewave.Defaults{
 		Sort: []pagewave.Sort{
