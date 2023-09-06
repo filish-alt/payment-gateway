@@ -71,7 +71,7 @@ func (s *getMerchantDetailTest) aMerchantHasBeenRegisteredInTheSystem(merchant *
 		Data:           s.merchant,
 	})
 }
-func (s *getMerchantDetailTest) theUserSendsGetMerchantDetailRequest(merchant string) error {
+func (s *getMerchantDetailTest) theUserSendsGetMerchantDetailRequest() error {
 
 	s.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/merchants/%s", s.merchant.ID.String(), s.merchant.ID.String())
 	s.apiTest.Method = http.MethodGet
