@@ -217,14 +217,11 @@ func (p *product) UpdateProduct(ctx context.Context,
 	param.ID = pID
 
 	//parse merchant id
-	mID := uuid.Nil
-	if merchantID != "" {
-		mID, err = uuid.Parse(merchantID)
-		if err != nil {
-			err := errors.ErrBadRequest.Wrap(err, "invalid product id")
-			p.log.Error(ctx, "invalid product id", zap.String("product-id", productID), zap.Error(err))
-			return nil, err
-		}
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid product id")
+		p.log.Error(ctx, "invalid product id", zap.String("product-id", productID), zap.Error(err))
+		return nil, err
 	}
 
 	//get product detail

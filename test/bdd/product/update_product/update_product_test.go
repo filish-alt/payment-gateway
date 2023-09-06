@@ -3,6 +3,7 @@ package updateproduct
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
@@ -138,7 +139,8 @@ func (c *updateProduct) iAmLoggedInAndHaveAPermission() error {
 }
 
 func (c *updateProduct) iSendARequestToUpdateTheProduct() error {
-	c.apiTest.URL = "/v2/system/products/" + c.product.ID.String()
+	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/products/%s",
+		c.merchant.ID.String(), c.product.ID.String())
 	c.apiTest.Method = http.MethodPatch
 	c.apiTest.SetHeader("Content-Type", "application/json")
 	c.apiTest.SendRequest()
