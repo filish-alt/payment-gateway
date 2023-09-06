@@ -225,11 +225,5 @@ func (p *product) UpdateProduct(ctx context.Context,
 	}
 	param.MerchantID = mID
 
-	//get product detail
-	_, err = p.productStorage.GetProductByID(ctx, pID)
-	if err != nil {
-		return nil, err
-	}
-
 	return p.productStorage.UpdateProduct(ctx, param)
 }
