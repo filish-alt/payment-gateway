@@ -47,14 +47,14 @@ type UpdateProduct struct {
 func (c UpdateProduct) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.UpgradePolicy,
-			validation.In("",
+			validation.In(
 				constant.UpgradePolicyAdded,
 				constant.UpgradePolicyCanceled,
 				constant.UpgradePolicyOverwrite,
 			).Error("invalid upgrade policy provided"),
 		),
 		validation.Field(&c.Status,
-			validation.In("",
+			validation.In(
 				string(constant.StatusActive),
 				string(constant.StatusInactive),
 				string(constant.StatusPending),

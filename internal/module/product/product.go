@@ -222,7 +222,7 @@ func (p *product) UpdateProduct(ctx context.Context,
 		mID, err = uuid.Parse(merchantID)
 		if err != nil {
 			err := errors.ErrBadRequest.Wrap(err, "invalid product id")
-			p.log.Error(ctx, "invalid product id", zap.String("product-id", productID))
+			p.log.Error(ctx, "invalid product id", zap.String("product-id", productID), zap.Error(err))
 			return nil, err
 		}
 	}
@@ -236,6 +236,7 @@ func (p *product) UpdateProduct(ctx context.Context,
 	// check if product owned by the merchant
 	if mID != uuid.Nil && mID != product.MerchantID {
 		err = errors.ErrUnableToGet.Wrap(err, "product not found")
+		p.log.Error(ctx, "product not found", zap.String("product-id", productID), zap.Error(err))
 		return nil, err
 	}
 	return p.productStorage.UpdateProduct(ctx, param)

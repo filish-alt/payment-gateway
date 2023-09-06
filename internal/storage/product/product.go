@@ -175,6 +175,15 @@ func (p *product) UpdateProduct(ctx context.Context, param dto.UpdateProduct) (*
 			Valid: param.UpgradePolicy != ""},
 	})
 	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "product is not found")
+			p.log.Warn(ctx,
+				"product is not found",
+				zap.Error(err),
+				zap.String("product-id", param.ID.String()),
+			)
+			return nil, err
+		}
 		err := errors.ErrUnableToUpdate.Wrap(err, "error updating the product")
 		p.log.Error(ctx, "unable to update the product", zap.Error(err), zap.Any("product", param))
 		return nil, err

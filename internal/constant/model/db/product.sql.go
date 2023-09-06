@@ -158,7 +158,7 @@ SET
 "description" = COALESCE($4, description),
 "upgrade_policy" = COALESCE($5, upgrade_policy),
 "updated_at"=now()
-WHERE id = $1
+WHERE id = $1 and deleted_at IS NULL
 RETURNING 
 id, 
 name,
