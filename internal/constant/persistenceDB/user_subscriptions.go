@@ -31,6 +31,8 @@ type UserSubscription struct {
 	CurrentPeriodEnd    sql.NullTime
 	CancelledAt         sql.NullTime
 	ThirdPartyID        string
+	ReturnURL           sql.NullString
+	CallBackURL         sql.NullString
 	CancelAtPeriodEnd   db.NullStatusBool
 	CreatedAt           time.Time
 	UpdatedAt           time.Time
@@ -48,6 +50,8 @@ func (q *PersistenceDB) GetAllUserSubscriptions(ctx context.Context,
 		"us.remark",
 		"us.cancelled_at",
 		"us.third_party_id",
+		"us.return_url",
+		"us.call_back_url",
 		"us.created_at",
 		"us.updated_at",
 		`json_build_object(
@@ -169,6 +173,8 @@ func (q *PersistenceDB) GetAllUserSubscriptions(ctx context.Context,
 			&i.Remark,
 			&i.CancelledAt,
 			&i.ThirdPartyID,
+			&i.ReturnURL,
+			&i.CallBackURL,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Price,

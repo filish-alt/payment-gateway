@@ -473,6 +473,8 @@ func (u *userSubscriptionPersistance) GetListOfUserSubscriptions(
 			UpdatedAt:    v.UpdatedAt,
 			CancelledAt:  v.CancelledAt.Time,
 			Remark:       v.Remark.String,
+			ReturnURL:    v.ReturnURL.String,
+			CallBackURL:  v.CallBackURL.String,
 			Merchant:     &v.Merchant,
 			Price:        &v.Price,
 			Customer:     &v.Customer,

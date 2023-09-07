@@ -25,7 +25,7 @@ type listUserSubscriptionsTest struct {
 	merchant         dto.Merchant
 	branch           dto.Branch
 	product          dto.Product
-	customer         dto.Customer
+	customer         []dto.Customer
 	currency         dto.Currency
 	userSubscription []dto.CreateUserSubscription
 }
@@ -126,6 +126,10 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 	if err != nil {
 		return err
 	}
+	err = json.Unmarshal([]byte(body), &s.customer)
+	if err != nil {
+		return err
+	}
 	//seed test merchant data
 	s.merchant = dto.Merchant{
 		ID:              uuid.New(),
@@ -221,19 +225,17 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 		return err
 	}
 	//seed test currency data
-	for _, v := range s.userSubscription {
-		s.customer = dto.Customer{
-			ID:          v.Customer.ID,
-			MerchantID:  s.merchant.ID,
-			FullName:    "abebe kebede",
-			PhoneNumber: "2519" + utils.GenerateRandomDigits(8),
-			Email:       "abebe@gmail.com",
-			Status:      constant.StatusActive,
-		}
+	for i, v := range s.userSubscription {
+		s.customer[i].MerchantID = s.merchant.ID
+		s.customer[i].FullName = "abebe kebede"
+		s.customer[i].PhoneNumber = "2519" + utils.GenerateRandomDigits(8)
+		s.customer[i].Email = "abebe@gmail.com"
+		s.customer[i].Status = constant.StatusActive
+
 		err = s.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "customers",
 			PrimaryKeyName: "id",
-			Data:           &s.customer,
+			Data:           &s.customer[i],
 		})
 		if err != nil {
 			s.Instance.Logger.Error(context.Background(),
@@ -265,15 +267,19 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 
 	}
 
-	for _, v := range s.userSubscription {
+	for i, v := range s.userSubscription {
+		s.userSubscription[i].ReturnURL = s.merchant.ReturnURL
+		s.userSubscription[i].CallBackURL = s.merchant.CallbackURL
 		err = s.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "user_subscriptions",
 			PrimaryKeyName: "id",
 			Data: map[string]interface{}{
-				"customer_id":    v.Customer.ID,
+				"customer_id":    s.customer[i].ID,
 				"price_id":       v.PriceID,
-				"status":         v.Status,
+				"status":         constant.StatusActive,
 				"third_party_id": v.ThirdPartyID,
+				"call_back_url":  s.merchant.CallbackURL,
+				"return_url":     s.merchant.ReturnURL,
 			},
 		})
 
@@ -302,7 +308,8 @@ func (s *listUserSubscriptionsTest) theSystemShouldReturnUserSubscriptionsList()
 		for _, re := range response {
 			if err = utils.StructEqual(v, re, []string{
 				"ThirdPartyID",
-				"Status",
+				"ReturnURL",
+				"CallBackURL",
 			}); err == nil {
 				break
 			}
