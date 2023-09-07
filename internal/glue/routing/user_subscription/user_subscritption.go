@@ -66,7 +66,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Method:  http.MethodPatch,
 			Path:    "/subscriptions/:id/cancel",
 			Handler: handler.CancelUserSubscriptionByUser,
-			Domain:  []state.Domain{authDomains.System, authDomains.User},
+			Domain:  []state.Domain{authDomains.System, authDomains.User, authDomains.Merchant},
 			// Permission:  permissions[permission.CreateUserSubscription],
 			Middlewares: []gin.HandlerFunc{
 				// authMiddleware.Authenticate(),
