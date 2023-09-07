@@ -46,6 +46,15 @@ func InitRoute(grp *gin.RouterGroup,
 			},
 			Middlewares: []gin.HandlerFunc{},
 		},
+		{
+			Method:  http.MethodPatch,
+			Handler: handler.UpdateProduct,
+			Path:    "products/:id",
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+			Middlewares: []gin.HandlerFunc{},
+		},
 	}
 
 	routing.RegisterRoute(grp, productRoutes, zapLogger, authDomains)

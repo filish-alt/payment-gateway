@@ -76,3 +76,15 @@ func (m *merchant) UpdateMerchantDetails(c *gin.Context) {
 	}
 	response.SendSuccessResponse(c, http.StatusOK, data, nil)
 }
+func (m merchant) GetMerchantByID(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
+	defer cancel()
+
+	data, err := m.module.GetMerchantByID(ctx, c.Param("id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusOK, data, nil)
+
+}

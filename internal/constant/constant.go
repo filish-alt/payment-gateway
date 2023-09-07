@@ -70,3 +70,11 @@ const (
 	REQUESTTIME                  = "2006-01-02 15:04:05"
 	ENATBANKCONVERSATIONIDFORMAT = "20060102150405.999"
 )
+
+type UpgradePolicy string
+
+const (
+	UpgradePolicyOverwrite UpgradePolicy = "OVERWRITE"
+	UpgradePolicyAdded     UpgradePolicy = "ADDED"
+	UpgradePolicyCanceled  UpgradePolicy = "CANCELED"
+)

@@ -140,6 +140,7 @@ func (m *merchantPersistance) GetMerchantByID(ctx context.Context, merchantID uu
 		CreatedAt:       merchant.CreatedAt,
 		UpdatedAt:       merchant.UpdatedAt,
 		WalletID:        merchant.WalletID.String,
+		MerchantName:    merchant.MerchantName.String,
 	}, nil
 }
 

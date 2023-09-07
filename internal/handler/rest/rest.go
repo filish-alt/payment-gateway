@@ -28,11 +28,13 @@ type PriceConfig interface {
 type Merchant interface {
 	CreateMerchant(ctx *gin.Context)
 	UpdateMerchantDetails(ctx *gin.Context)
+	GetMerchantByID(c *gin.Context)
 }
 type Product interface {
 	CreateProduct(ctx *gin.Context)
 	GetAllProducts(ctx *gin.Context)
 	GetProductByID(c *gin.Context)
+	UpdateProduct(c *gin.Context)
 }
 type PaymentMethod interface {
 	GetAllPaymentMethods(ctx *gin.Context)

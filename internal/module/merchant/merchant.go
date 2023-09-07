@@ -135,3 +135,15 @@ func (m *merchant) UpdateMerchantDetails(ctx context.Context, param dto.UpdateMe
 		Detail:          param.Detail,
 	})
 }
+func (m *merchant) GetMerchantByID(ctx context.Context,
+	mID1 string) (*dto.Merchant, error) {
+
+	// parse merchant id on param
+	merchantID, err := uuid.Parse(mID1)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "unable to parse merchant id to uuid")
+		m.logger.Info(ctx, "unable to parse merchant id to uuid", zap.Error(err))
+		return nil, err
+	}
+	return m.merchantPersistance.GetMerchantByID(ctx, merchantID)
+}
