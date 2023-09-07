@@ -7,12 +7,14 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
 
 	"go.uber.org/zap"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 )
 
@@ -55,5 +57,35 @@ func (c *customerPersistance) CreateCustomer(ctx context.Context,
 		CreatedAt:   param.CreatedAt,
 		UpdatedAt:   param.UpdatedAt,
 	}, nil
+
+}
+
+func (c *customerPersistance) GetAllCustomers(ctx context.Context,
+	param pagewave.FilterParams) ([]dto.CustomerList, *response.MetaData, error) {
+
+	customers, metadata, err := c.persistenceQueries.GetAllCustomers(ctx, param)
+
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "error unable to get the list of customers")
+		c.logger.Error(ctx,
+			"error unable to get the list of customers", zap.Error(err))
+		return nil, nil, err
+	}
+
+	result := []dto.CustomerList{}
+	for _, v := range customers {
+		result = append(result, dto.CustomerList{
+			ID:          v.ID,
+			FullName:    v.FullName.String,
+			Email:       v.Email.String,
+			PhoneNumber: v.PhoneNumber,
+			Status:      constant.Status(v.Status),
+			CreatedAt:   v.CreatedAt,
+			UpdatedAt:   v.UpdatedAt,
+			Merchant:    &v.Merchant,
+		})
+	}
+
+	return result, metadata, nil
 
 }

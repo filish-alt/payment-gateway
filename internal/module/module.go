@@ -68,3 +68,7 @@ type ZemenBank interface {
 	Query(ctx context.Context, id string) (*zemenbankDto.Payment, error)
 	Confirm(ctx context.Context, id string, param zemenbankDto.PaymentConfirmation) (*zemenbankDto.Payment, error)
 }
+type Customer interface {
+	GetAllCustomers(ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.CustomerList, *response.MetaData, error)
+}
