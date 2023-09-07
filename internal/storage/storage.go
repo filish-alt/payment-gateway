@@ -42,6 +42,7 @@ type Price interface {
 
 type Customer interface {
 	CreateCustomer(ctx context.Context, param dto.Customer) (*dto.Customer, error)
+	GetCustomerByID(ctx context.Context, param uuid.UUID) (*dto.Customer, error)
 }
 
 type Merchant interface {
@@ -69,6 +70,7 @@ type PaymentIntent interface {
 	CreateTransaction(ctx context.Context, param dto.CreateTransaction) (*dto.CreateTransaction, error)
 	UpdateTransaction(ctx context.Context, param dto.CreateTransaction) (*dto.CreateTransaction, error)
 	GetTransactionByID(ctx context.Context, id uuid.UUID) (*dto.Transaction, error)
+	GetPaymentIntentDetail(ctx context.Context, id uuid.UUID) (*dto.PaymentIntentDetail, error)
 }
 
 type Product interface {
@@ -90,4 +92,10 @@ type Cron interface {
 type ZemenBank interface {
 	Query(ctx context.Context, id string) (*zemenbankDto.Payment, error)
 	Confirm(ctx context.Context, id string, param zemenbankDto.PaymentConfirmation) (*zemenbankDto.Payment, error)
+}
+
+type CallBack interface {
+	AddCallBack(ctx context.Context, c dto.CallBack) (dto.CallBack, error)
+	UpdateCallBackStatus(ctx context.Context, c dto.CallBack) (dto.CallBack, error)
+	GetCallBack(ctx context.Context, c dto.CallBack) (dto.CallBack, error)
 }

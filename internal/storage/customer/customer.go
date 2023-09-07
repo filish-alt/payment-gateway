@@ -5,11 +5,13 @@ import (
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
 
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -55,5 +57,31 @@ func (c *customerPersistance) CreateCustomer(ctx context.Context,
 		CreatedAt:   param.CreatedAt,
 		UpdatedAt:   param.UpdatedAt,
 	}, nil
+}
 
+func (c *customerPersistance) GetCustomerByID(ctx context.Context,
+	param uuid.UUID) (*dto.Customer, error) {
+	cDB, err := c.persistenceQueries.Queries.GetCustomerByID(ctx, param)
+	if err != nil {
+		if sqlcerr.ErrNoRows == err {
+			err = errors.ErrNoRecordFound.Wrap(err, "customer not found")
+			c.logger.Warn(ctx, "customer not found with this ID", zap.Error(err))
+			return nil, err
+		}
+
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get customer")
+		c.logger.Error(ctx, "unable to find customer due to db error", zap.Error(err))
+		return nil, err
+	}
+
+	return &dto.Customer{
+		ID:          cDB.ID,
+		MerchantID:  cDB.MerchantID,
+		FullName:    cDB.FullName.String,
+		PhoneNumber: cDB.PhoneNumber,
+		Email:       cDB.Email.String,
+		Status:      constant.Status(cDB.Status),
+		CreatedAt:   cDB.CreatedAt,
+		UpdatedAt:   cDB.UpdatedAt,
+	}, nil
 }
