@@ -84,6 +84,8 @@ func (r *RecurringSubscription) subscribersSubscribeFromTheAboveGivenPlansAtDiff
 				"status":                r.userSubscription[i].Status,
 				"third_party_id":        r.userSubscription[i].ThirdPartyID,
 				"next_payment_expected": r.userSubscription[i].NextPaymentExpected,
+				"call_back_url":         r.merchant.CallbackURL,
+				"return_url":            r.merchant.ReturnURL,
 			},
 		})
 
@@ -352,7 +354,7 @@ func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans
 	r.paymentMethod = dto.PaymentMethod{
 		ID:                       uuid.New(),
 		Label:                    "telebirrWallet",
-		Name:                     "TELEBIRR",
+		Name:                     constant.Telebirr,
 		Logo:                     "tele",
 		RequirePaymentInitiation: constant.StatusBoolYes,
 		// Status: dto.StatusBoolYES,
@@ -428,6 +430,8 @@ func (r *RecurringSubscription) subscribersSubscribeFromTheAboveGivenPlansAndThe
 				"status":                r.userSubscription[i].Status,
 				"third_party_id":        r.userSubscription[i].ThirdPartyID,
 				"next_payment_expected": r.userSubscription[i].NextPaymentExpected,
+				"call_back_url":         r.merchant.CallbackURL,
+				"return_url":            r.merchant.ReturnURL,
 			},
 		})
 

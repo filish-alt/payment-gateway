@@ -281,6 +281,8 @@ func (s *enatbankSubscriptionTest) theUserAlreadySubscribeFor(plan string) error
 					"third_party_id": s.subscription.ThirdPartyID,
 					"customer_id":    s.customer.ID,
 					"price_id":       s.price[i].ID,
+					"call_back_url":  s.merchant.CallbackURL,
+					"return_url":     s.merchant.ReturnURL,
 				},
 			})
 			if err != nil {

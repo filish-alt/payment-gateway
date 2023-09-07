@@ -79,6 +79,7 @@ type Product interface {
 	GetProductByID(ctx context.Context, id uuid.UUID) (*dto.Product, error)
 	GetAllProducts(ctx context.Context,
 		param pagewave.FilterParams) ([]dto.Product, *response.MetaData, error)
+	UpdateProduct(ctx context.Context, param dto.UpdateProduct) (*dto.Product, error)
 }
 
 type Currency interface {

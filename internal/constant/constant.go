@@ -5,20 +5,15 @@ import (
 	"time"
 )
 
-type Domain string
-
-var (
-	Client Domain = "client"
-	ACTIVE        = "ACTIVE"
-)
-
 type ContextKey any
 
+type Domain string
+
 const (
-	Merchant        Domain = "merchant"
-	User            Domain = "user"
-	System          Domain = "system"
-	PaymentProvider Domain = "payment_provider"
+	Client   Domain = "client"
+	Merchant Domain = "merchant"
+	User     Domain = "user"
+	System   Domain = "system"
 )
 
 // Subscription constant
@@ -64,9 +59,24 @@ const (
 	FrequencyDaily   Frequency = "DAY"
 )
 const (
-	AuthorizationHeaderkey       = "authorization"
-	AuthorizationTypeBearer      = "bearer"
+	AuthorizationHeaderkey       = "Authorization"
+	AuthorizationTypeBearer      = "Bearer"
 	AuthorizationPayloadKey      = "authorization_payload"
 	REQUESTTIME                  = "2006-01-02 15:04:05"
 	ENATBANKCONVERSATIONIDFORMAT = "20060102150405.999"
+)
+
+type UpgradePolicy string
+
+const (
+	UpgradePolicyOverwrite UpgradePolicy = "OVERWRITE"
+	UpgradePolicyAdded     UpgradePolicy = "ADDED"
+	UpgradePolicyCanceled  UpgradePolicy = "CANCELED"
+)
+
+type PaymentProvider string
+
+const (
+	Telebirr = "TELEBIRR"
+	EnatBank = "ENAT_BANK"
 )

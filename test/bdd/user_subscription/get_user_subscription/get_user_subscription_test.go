@@ -242,6 +242,8 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 			"price_id":       s.userSubscription.Price.ID,
 			"status":         s.userSubscription.Status,
 			"third_party_id": s.userSubscription.ThirdPartyID,
+			"call_back_url":  s.merchant.CallbackURL,
+			"return_url":     s.merchant.ReturnURL,
 		},
 	})
 
