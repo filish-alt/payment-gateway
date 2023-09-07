@@ -94,3 +94,11 @@ const (
 	SubscriptionActive    CallBackSource = "subscription.active"
 	SubscriptionSuspended CallBackSource = "subscription.suspended"
 )
+
+type UpgradePolicy string
+
+const (
+	UpgradePolicyOverwrite UpgradePolicy = "OVERWRITE"
+	UpgradePolicyAdded     UpgradePolicy = "ADDED"
+	UpgradePolicyCanceled  UpgradePolicy = "CANCELED"
+)
