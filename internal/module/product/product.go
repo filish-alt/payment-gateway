@@ -225,7 +225,7 @@ func (p *product) GetProductPriceslist(ctx context.Context, param pagewave.PgnFl
 		{
 			Name: "status",
 			Type: pagewave.Enum,
-			Values: []string{string(constant.ACTIVE),
+			Values: []string{string(constant.StatusActive),
 				string(constant.StatusInactive),
 				string(constant.StatusPending),
 			},
@@ -286,7 +286,7 @@ func (p *product) GetProductPriceslist(ctx context.Context, param pagewave.PgnFl
 		{
 			Name: "currency_status",
 			Type: pagewave.Enum,
-			Values: []string{string(constant.ACTIVE),
+			Values: []string{string(constant.StatusActive),
 				string(constant.StatusInactive),
 				string(constant.StatusPending),
 			},

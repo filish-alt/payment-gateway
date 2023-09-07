@@ -28,7 +28,7 @@ type GetPricesList struct {
 	currency  dto.Currency
 }
 
-func TestCreateSubscriptionPriceConfig(t *testing.T) {
+func TestGetProductPricesList(t *testing.T) {
 	p := &GetPricesList{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
