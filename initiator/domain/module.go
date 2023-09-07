@@ -11,7 +11,9 @@ import (
 	"paymentgateway/internal/module/price"
 	"paymentgateway/internal/module/product"
 	usersubscription "paymentgateway/internal/module/user_subscription"
+	callback "paymentgateway/internal/module/webhook"
 	zemenbank "paymentgateway/internal/module/zemen_bank"
+	"paymentgateway/platform/httpclient"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
@@ -25,6 +27,7 @@ type Module struct {
 	paymentMethod    module.PaymentMethod
 	cron             module.Cron
 	zemenbank        module.ZemenBank
+	Callback         module.Webhook
 }
 
 func InitModule(persistence PersistenceLayer, log logit.Logger, platform platform.Layer,
@@ -62,5 +65,14 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 		paymentMethod: paymentmethods.Init(persistence.paymentMethod, log.Named("payment-method-module")),
 		cron:          cron.Init(log.Named("cron-module"), persistence.cron),
 		zemenbank:     zemenbank.Init(persistence.zemenbank, log.Named("zemen-bank-module")),
+		Callback: callback.InitWebhook(
+			persistence.customer,
+			persistence.PaymentIntent,
+			persistence.callback,
+			persistence.userSubscription,
+			persistence.price,
+			persistence.merchant,
+			httpclient.Init(state.HTTPConfig, log),
+			log),
 	}
 }
