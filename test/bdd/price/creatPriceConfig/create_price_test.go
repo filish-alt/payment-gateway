@@ -190,7 +190,7 @@ func (c *createSubscriptionPriceConfig) aMerchantNeedsToCreateProductPriceConfig
 	return nil
 }
 func (c *createSubscriptionPriceConfig) userFillsInTheDataAndHitsSubmit() error {
-	c.apiTest.URL = "/v2/merchants/" + c.merchant.ID.String() + "/price"
+	c.apiTest.URL = "/v2/merchants/" + c.merchant.ID.String() + "/prices"
 	c.apiTest.Method = http.MethodPost
 	c.apiTest.SendRequest()
 	return nil

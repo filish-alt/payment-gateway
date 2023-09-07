@@ -200,29 +200,26 @@ func (p *product) GetProductByID(ctx context.Context,
 func (p *product) GetProductPriceslist(ctx context.Context, param pagewave.PgnFltQueryParams,
 	merchantID string, productID string) (
 	[]dto.Price, *response.MetaData, error) {
-	var productIDuuid uuid.UUID
-	if merchantID != "" {
-		merchantIDuuid, err := uuid.Parse(merchantID)
-		if err != nil {
-			err = errors.ErrParsingError.Wrap(err, "merchant_id must be valid uuid")
-			return nil, nil, err
-		}
-		productIDuuid, err = uuid.Parse(productID)
-		if err != nil {
-			err = errors.ErrParsingError.Wrap(err, "product_id must be valid uuid")
-			p.log.Error(ctx, "invalid product_id", zap.Error(err))
-			return nil, nil, err
+	merchantIDuuid, err := uuid.Parse(merchantID)
+	if err != nil {
+		err = errors.ErrParsingError.Wrap(err, "merchant_id must be valid uuid")
+		return nil, nil, err
+	}
+	productIDuuid, err := uuid.Parse(productID)
+	if err != nil {
+		err = errors.ErrParsingError.Wrap(err, "product_id must be valid uuid")
+		p.log.Error(ctx, "invalid product_id", zap.Error(err))
+		return nil, nil, err
 
-		}
-		product, err := p.productStorage.GetProductByID(ctx, productIDuuid)
-		if err != nil {
-			return nil, nil, err
-		}
-		if product.MerchantID != merchantIDuuid {
-			err := errors.ErrAuthError.New("this product is not created by the this merchant")
-			p.log.Error(ctx, "you are not allowed to see this product", zap.Error(err))
-			return nil, nil, err
-		}
+	}
+	product, err := p.productStorage.GetProductByID(ctx, productIDuuid)
+	if err != nil {
+		return nil, nil, err
+	}
+	if product.MerchantID != merchantIDuuid {
+		err := errors.ErrAuthError.New("this product is not created by the this merchant")
+		p.log.Error(ctx, "you are not allowed to see this product", zap.Error(err))
+		return nil, nil, err
 	}
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
