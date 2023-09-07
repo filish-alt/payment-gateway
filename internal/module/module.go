@@ -11,6 +11,8 @@ import (
 	"paymentgateway/internal/constant/model/response"
 
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+
+	"github.com/google/uuid"
 )
 
 type UserSubscription interface {
@@ -64,4 +66,9 @@ type Cron interface {
 type ZemenBank interface {
 	Query(ctx context.Context, id string) (*zemenbankDto.Payment, error)
 	Confirm(ctx context.Context, id string, param zemenbankDto.PaymentConfirmation) (*zemenbankDto.Payment, error)
+}
+
+type Webhook interface {
+	AddPaymentWebhook(ctx context.Context, paymentIntentID uuid.UUID) error
+	AddCancelUserSubscriptionWebhook(ctx context.Context, userSubscriptionID uuid.UUID) error
 }
