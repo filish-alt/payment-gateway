@@ -68,7 +68,7 @@ func (m *merchant) UpdateMerchantDetails(c *gin.Context) {
 		_ = c.Error(er)
 		return
 	}
-
+	merchant.ID = c.Param("merchant_id")
 	data, err := m.module.UpdateMerchantDetails(ctx, merchant)
 	if err != nil {
 		_ = c.Error(err)

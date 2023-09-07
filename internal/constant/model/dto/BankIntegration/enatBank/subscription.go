@@ -1,12 +1,10 @@
 package enatbank
 
 import (
-	"fmt"
+	"paymentgateway/internal/constant/model/dto"
 	"time"
 
-	"github.com/dongri/phonenumber"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
-	validation2 "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 )
@@ -54,20 +52,6 @@ type SubscriptionRequestPayload struct {
 	NumberOfCycles   int             `json:"numberofcycles"` //nolint:tagliatelle // amhara bank needs camelCase
 }
 
-func isvalidPhoneNumber(number string, countrycode string) bool {
-	phoneNum := phonenumber.Parse(number, countrycode)
-	return phoneNum != ""
-}
-func ValidatePhoneNumber(value interface{}) error {
-	phoneNumberStr, ok := value.(string)
-	if !ok {
-		return fmt.Errorf("value must be string format:%v", "Invalid phone number")
-	}
-	if !isvalidPhoneNumber(phoneNumberStr, "ET") {
-		return validation2.NewError("401", "Invalid phone number")
-	}
-	return nil
-}
 func (c SubscriptionRequestPayload) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.Amount, validation.Required.Error("Amount is required")),
@@ -78,7 +62,7 @@ func (c SubscriptionRequestPayload) Validate() error {
 		validation.Field(&c.NumberOfCycles, validation.Required.Error("NumberOfCycles is required")),
 		validation.Field(&c.NumberOfDays, validation.Required.Error("Number of Days is required")),
 		validation.Field(&c.PhoneNumber, validation.Required.Error("phoneNumber is required"),
-			validation.By(ValidatePhoneNumber)),
+			validation.By(dto.ValidatePhone)),
 		validation.Field(&c.RequestDateTime, validation.Required.Error("requestDateTime is required")),
 		validation.Field(&c.ReturnURL, validation.Required.Error("ReturnUrl is required")),
 		validation.Field(&c.ServiceCode, validation.Required.Error("ServiceCode is required")),
@@ -129,7 +113,7 @@ func (c *EBcancelSubscriptionRequest) Validate() error {
 		validation.Field(&c.TerminationRemark, validation.Required.Error("TerminationRemark is required")),
 		validation.Field(&c.TerminationDate, validation.Required.Error("TerminationDate is required")),
 		validation.Field(&c.PhoneNumber, validation.Required.Error("phoneNumber is required"),
-			validation.By(ValidatePhoneNumber)),
+			validation.By(dto.ValidatePhone)),
 		validation.Field(&c.SubscriptionID, validation.Required.Error("SubscriptionID is Required")),
 	)
 }

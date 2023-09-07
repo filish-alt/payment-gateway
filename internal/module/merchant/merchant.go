@@ -120,8 +120,14 @@ func (m *merchant) UpdateMerchantDetails(ctx context.Context, param dto.UpdateMe
 		m.logger.Error(ctx, "invalid user input", zap.Error(err))
 		return nil, err
 	}
+	ID, err := uuid.Parse(param.ID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+		m.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", param.ID))
+		return nil, err
+	}
 	return m.merchantPersistance.UpdateMerchant(ctx, dto.Merchant{
-		ID:              param.ID,
+		ID:              ID,
 		Name:            param.Name,
 		Email:           param.Email,
 		PhoneNumber:     param.PhoneNumber,

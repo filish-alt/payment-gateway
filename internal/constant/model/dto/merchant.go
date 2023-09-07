@@ -10,7 +10,7 @@ import (
 )
 
 type UpdateMerchantParams struct {
-	ID              uuid.UUID       `json:"id,omitempty"`
+	ID              string          `json:"id,omitempty"`
 	Name            string          `json:"name,omitempty"`
 	Status          constant.Status `json:"status,omitempty"`
 	Email           string          `json:"email,omitempty"`
@@ -27,9 +27,6 @@ type UpdateMerchantParams struct {
 
 func (c UpdateMerchantParams) Validate() error {
 	return validation.ValidateStruct(&c,
-		// Validate the ID as UUID if it has a value.
-		validation.Field(&c.ID, validation.When(c.ID != uuid.Nil, is.UUID.Error("id is not a valid uuid"))),
-		// Validate the Status if it has a value.
 		validation.Field(&c.Status, validation.When(c.Status != "", validation.In(constant.StatusActive,
 			constant.StatusInactive, constant.StatusPending).Error("invalid status"))),
 		// Validate the PhoneNumber using the ValidatePhone function if it has a value.

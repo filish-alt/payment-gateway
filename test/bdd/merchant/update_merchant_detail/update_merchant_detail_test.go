@@ -63,7 +63,7 @@ func (m *merchantUpdateTest) theMerchantUpdatesTheFollowingDetail(merchant *godo
 }
 
 func (m *merchantUpdateTest) theSystemShouldUpdateAMerchantDetailWithTheProvidedInformation() error {
-	m.apiTest.URL = "/v2/merchants/" + m.merchant.ID.String() + "/merchants"
+	m.apiTest.URL = "/v2/merchants/" + m.merchant.ID.String()
 	m.apiTest.SetHeader("Content-Type", "application/json")
 	m.apiTest.Method = http.MethodPatch
 	m.apiTest.SendRequest()
