@@ -116,7 +116,9 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 
 func (m *merchant) UpdateMerchantDetails(ctx context.Context, param dto.UpdateMerchantParams) (*dto.Merchant, error) {
 	if err := param.Validate(); err != nil {
-		return nil, errors.ErrInvalidUserInput.Wrap(err, "the parameter field is required")
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
+		m.logger.Error(ctx, "invalid user input", zap.Error(err))
+		return nil, err
 	}
 	return m.merchantPersistance.UpdateMerchant(ctx, dto.Merchant{
 		ID:              param.ID,
@@ -128,8 +130,8 @@ func (m *merchant) UpdateMerchantDetails(ctx context.Context, param dto.UpdateMe
 		LicenseDocument: param.LicenseDocument,
 		Logo:            param.Logo,
 		Recurring:       constant.StatusBool(param.Recurring),
-		ReturnURL:       param.ReturnUrl,
-		CallbackURL:     param.CallbackUrl,
+		ReturnURL:       param.ReturnURL,
+		CallbackURL:     param.CallbackURL,
 		Detail:          param.Detail,
 	})
 }

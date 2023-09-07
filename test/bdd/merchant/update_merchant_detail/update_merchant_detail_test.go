@@ -63,7 +63,7 @@ func (m *merchantUpdateTest) theMerchantUpdatesTheFollowingDetail(merchant *godo
 }
 
 func (m *merchantUpdateTest) theSystemShouldUpdateAMerchantDetailWithTheProvidedInformation() error {
-	m.apiTest.URL = "/v2/system/merchants"
+	m.apiTest.URL = "/v2/merchants/" + m.merchant.ID.String() + "/merchants"
 	m.apiTest.SetHeader("Content-Type", "application/json")
 	m.apiTest.Method = http.MethodPatch
 	m.apiTest.SendRequest()
@@ -101,10 +101,27 @@ func (m *merchantUpdateTest) theUserRegistersWithFollowingInformation(merchant *
 	}
 	return nil
 }
-
+func (m *merchantUpdateTest) theSystemShouldDisplayError(message string) error {
+	if err := m.apiTest.AssertStatusCode(http.StatusBadRequest); err != nil {
+		return err
+	}
+	return m.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", message)
+}
 func (m *merchantUpdateTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the merchant updates the following detail:$`, m.theMerchantUpdatesTheFollowingDetail)
-	ctx.Step(`^the system should update a merchant Detail with the provided information$`, m.theSystemShouldUpdateAMerchantDetailWithTheProvidedInformation)
-	ctx.Step(`^the Updated merchant information should be the same as the given information$`, m.theUpdatedMerchantInformationShouldBeTheSameAsTheGivenInformation)
+	ctx.Step(`^the system should update a merchant Detail with the provided information$`,
+		m.theSystemShouldUpdateAMerchantDetailWithTheProvidedInformation)
+	ctx.Step(`^the Updated merchant information should be the same as the given information$`,
+		m.theUpdatedMerchantInformationShouldBeTheSameAsTheGivenInformation)
 	ctx.Step(`^the user registers with following information:$`, m.theUserRegistersWithFollowingInformation)
+	ctx.Step(`^the system should display error "([^"]*)"$`, m.theSystemShouldDisplayError)
+	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+		err := m.Instance.PersistDB.TruncateTable(context.Background(), m.Instance.Logger,
+			[]string{"merchant_keys", "merchants"})
+		if err != nil {
+			m.Instance.Logger.Warn(ctx, "error while truncating tables")
+			return ctx, err
+		}
+		return ctx, nil
+	})
 }

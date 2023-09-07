@@ -4,7 +4,7 @@ import (
 	"paymentgateway/internal/constant"
 	"time"
 
-	validation "github.com/go-ozzo/ozzo-validation"
+	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/go-ozzo/ozzo-validation/v4/is"
 	"github.com/google/uuid"
 )
@@ -14,53 +14,29 @@ type UpdateMerchantParams struct {
 	Name            string          `json:"name,omitempty"`
 	Status          constant.Status `json:"status,omitempty"`
 	Email           string          `json:"email,omitempty"`
-	PhoneNumber     string          `json:"phoneNumber,omitempty"`
+	PhoneNumber     string          `json:"phone_number,omitempty"`
 	Address         string          `json:"address,omitempty"`
-	MerchantName    string          `json:"merchantName,omitempty"`
-	LicenseDocument string          `json:"licenseDocument,omitempty"`
+	MerchantName    string          `json:"merchant_name,omitempty"`
+	LicenseDocument string          `json:"license_document,omitempty"`
 	Logo            string          `json:"logo,omitempty"`
 	Recurring       string          `json:"recurring,omitempty"`
 	Detail          string          `json:"detail,omitempty"`
-	ReturnUrl       string          `json:"return_URL,omitempty"`
-	CallbackUrl     string          `json:"callback_URL,omitempty"`
+	ReturnURL       string          `json:"return_url,omitempty"`
+	CallbackURL     string          `json:"callback_url,omitempty"`
 }
 
 func (c UpdateMerchantParams) Validate() error {
-	errors := validation.Errors{}
-
-	// Validate the ID as UUID if it has a value.
-	if c.ID != uuid.Nil {
-		if err := validation.Validate(c.ID, is.UUID.Error("id is not a valid uuid")); err != nil {
-			errors["ID"] = err
-		}
-	}
-
-	// Validate the Status if it has a value.
-	if c.Status != "" {
-		if err := validation.Validate(c.Status, validation.In(constant.StatusActive, constant.StatusInactive, constant.StatusPending)); err != nil {
-			errors["Status"] = err
-		}
-	}
-
-	// Validate the PhoneNumber using the ValidatePhone function if it has a value.
-	if c.PhoneNumber != "" {
-		if err := validation.Validate(c.PhoneNumber, validation.By(ValidatePhone)); err != nil {
-			errors["PhoneNumber"] = err
-		}
-	}
-
-	// Validate the Email as an email if it has a value.
-	if c.Email != "" {
-		if err := validation.Validate(c.Email, is.Email.Error("your email is not a valid email")); err != nil {
-			errors["Email"] = err
-		}
-	}
-
-	if len(errors) > 0 {
-		return errors
-	}
-
-	return nil
+	return validation.ValidateStruct(&c,
+		// Validate the ID as UUID if it has a value.
+		validation.Field(&c.ID, validation.When(c.ID != uuid.Nil, is.UUID.Error("id is not a valid uuid"))),
+		// Validate the Status if it has a value.
+		validation.Field(&c.Status, validation.When(c.Status != "", validation.In(constant.StatusActive,
+			constant.StatusInactive, constant.StatusPending).Error("invalid status"))),
+		// Validate the PhoneNumber using the ValidatePhone function if it has a value.
+		validation.Field(&c.PhoneNumber, validation.When(c.PhoneNumber != "", validation.By(ValidatePhone))),
+		// Validate the Email as an email if it has a value.
+		validation.Field(&c.Email, validation.When(c.Email != "", is.Email.Error("invalid email"))),
+	)
 }
 
 type Merchant struct {

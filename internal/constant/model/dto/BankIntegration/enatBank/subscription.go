@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/dongri/phonenumber"
-	validation "github.com/go-ozzo/ozzo-validation"
+	validation "github.com/go-ozzo/ozzo-validation/v4"
 	validation2 "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
