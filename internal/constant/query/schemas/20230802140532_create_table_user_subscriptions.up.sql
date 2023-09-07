@@ -15,12 +15,13 @@ CREATE TABLE "user_subscriptions" (
   "current_period_end" timestamp,
   "cancelled_at" timestamp,
   "third_party_id" varchar not null,
-  "cancel_at_period_end" status_bool,
+  "cancel_at_period_end" status_bool DEFAULT 'NO',
   "require_payment_initiation" status_bool,
   "created_at" timestamptz NOT NULL DEFAULT (now()),
   "updated_at" timestamptz NOT NULL DEFAULT (now()),
   "deleted_at" timestamptz,
   FOREIGN KEY ("price_id") REFERENCES "prices" ("id"),
-  FOREIGN KEY ("customer_id") REFERENCES "customers" ("id"),
-  CONSTRAINT "user_subscriptions_unique_customer_price" UNIQUE ("customer_id", "price_id")
+  FOREIGN KEY ("customer_id") REFERENCES "customers" ("id")
 );
+
+CREATE UNIQUE INDEX "user_subscriptions_unique_customer_price" on user_subscriptions ("customer_id", "price_id") where status='PENDING' or (status='ACTIVE'and cancel_at_period_end = 'NO');

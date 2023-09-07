@@ -240,31 +240,6 @@ func (u *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context
 		Extra:               extraMap,
 	}, nil
 }
-func (u *userSubscriptionPersistance) CreateUserSubscriptionPaymentMethods(ctx context.Context,
-	param dto.UserSubscriptionPaymentMethod) (*dto.UserSubscriptionPaymentMethod, error) {
-	createdMethod, err := u.persistenceQueries.CreateUserSubscriptionMethods(ctx,
-		db.CreateUserSubscriptionMethodsParams{
-			PaymentMethodID:    param.PaymentMethodID,
-			UserSubscriptionID: param.UserSubscriptionID,
-		})
-	if err != nil {
-		err = errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription payment method")
-		u.logger.Error(ctx,
-			"unable to create user subscription payment method", zap.Error(err))
-		return nil, err
-	}
-
-	//map created user subscription value to user subscription dto
-	return &dto.UserSubscriptionPaymentMethod{
-		ID:                 createdMethod.ID,
-		PaymentMethodID:    createdMethod.PaymentMethodID,
-		UserSubscriptionID: createdMethod.UserSubscriptionID,
-		Status:             constant.Status(createdMethod.Status),
-		CreatedAt:          createdMethod.CreatedAt,
-		UpdatedAt:          createdMethod.UpdatedAt,
-	}, nil
-}
-
 func (u *userSubscriptionPersistance) CancelleActiveUserSubscriptionMethods(ctx context.Context,
 	methodID uuid.UUID, status string) (*dto.UserSubscriptionPaymentMethod, error) {
 	methods, err := u.persistenceQueries.CancelleActiveUserSubscriptionMethods(
