@@ -38,8 +38,10 @@ type Price struct {
 	Frequency         db.Frequency
 	Status            db.Status
 	Currency          db.Currency
+	Product           db.Product
 	RecurringCycle    sql.NullInt64
 	FrequencyInterval sql.NullInt64
+	GracePeriod       sql.NullString
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
 	DeletedAt         sql.NullTime
