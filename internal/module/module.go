@@ -30,8 +30,6 @@ type UserSubscription interface {
 	ConfirmQueryDDMCallBack(ctx context.Context, req telebirr.DDMQueryResult) error
 	CancelByMerchant(ctx context.Context, req dto.GetUserSubscriptionsByID,
 		id string, MerchantID string) (interface{}, error)
-	CancelByUSer(ctx context.Context, req dto.GetUserSubscriptionsByID,
-		id string) (interface{}, error)
 }
 
 type MPesa interface {

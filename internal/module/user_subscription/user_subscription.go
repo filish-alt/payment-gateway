@@ -2,7 +2,6 @@ package usersubscription
 
 import (
 	"context"
-	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -314,8 +313,9 @@ func (s *userSubscription) CancelUserSubscriptionByID(ctx context.Context,
 			return nil, err
 		}
 		if userMandate.PaymentProviderMandateID == "" {
-			s.logger.Error(ctx, "unable to cancel user subscription", zap.Any("user-mandate-id", userMandate.ID))
-			return nil, errors.ErrUnableToGet.New("unable to cancel user subscription")
+			err = errors.ErrUnableToGet.New("unable to cancel user subscription")
+			s.logger.Error(ctx, "unable to cancel user subscription", zap.Any("user-mandate-id", userMandate.ID), zap.Error(err))
+			return nil, err
 
 		}
 		_, err = s.telebirrPlatform.CancelDDMSubscription(ctx, telebirr.CancelDDMRequest{
@@ -339,23 +339,6 @@ func (s *userSubscription) CancelUserSubscriptionByID(ctx context.Context,
 			return nil, err
 		}
 	}
-
-	if userSubscriptionDetail.Price.ImmediateCancelRequire == constant.StatusBoolNO {
-		_, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
-			dto.UpdateUserSubscriptionMethodsParams{
-				ID:     userPaymentMethod.ID,
-				Status: constant.StatusCancelled,
-			})
-		if err != nil {
-			return nil, err
-		}
-		return s.userSubscriptionPersistance.UpdateUserSubscription(ctx,
-			dto.UserSubscription{
-				ID:                userSubscriptionDetail.ID,
-				CancelAtPeriodEnd: constant.StatusBoolYes,
-				CancelledAt:       time.Now(),
-			})
-	}
 	_, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 		dto.UpdateUserSubscriptionMethodsParams{
 			ID:     userPaymentMethod.ID,
@@ -363,6 +346,14 @@ func (s *userSubscription) CancelUserSubscriptionByID(ctx context.Context,
 		})
 	if err != nil {
 		return nil, err
+	}
+	if userSubscriptionDetail.Price.ImmediateCancelRequire == constant.StatusBoolNO {
+		return s.userSubscriptionPersistance.UpdateUserSubscription(ctx,
+			dto.UserSubscription{
+				ID:                userSubscriptionDetail.ID,
+				CancelAtPeriodEnd: constant.StatusBoolYes,
+				CancelledAt:       time.Now(),
+			})
 	}
 	return s.userSubscriptionPersistance.UpdateUserSubscription(ctx,
 		dto.UserSubscription{
@@ -373,20 +364,17 @@ func (s *userSubscription) CancelUserSubscriptionByID(ctx context.Context,
 	// TODO: send cancel webhook request for merchant
 }
 func (s *userSubscription) CancelByMerchant(ctx context.Context, req dto.GetUserSubscriptionsByID,
-	id string, MerchantID string) (interface{}, error) {
-	var merchantIDuuid uuid.UUID
-	if MerchantID != "" {
-		merchantID, err := uuid.Parse(MerchantID)
-		if err != nil {
-			err = errors.ErrParsingError.Wrap(err, "merchantID must be a valid uuid")
-			return nil, err
-		}
-		merchantIDuuid = merchantID
+	id string, merchantID string) (interface{}, error) {
+	merchantIDuuid, err := uuid.Parse(merchantID)
+	if err != nil {
+		err = errors.ErrParsingError.Wrap(err, "merchantID must be a valid uuid")
+		s.logger.Info(ctx, "merchantID must be a valid uuid", zap.Any("merchant-id",
+			merchantID), zap.Error(err))
+		return nil, err
 	}
-	var err error
 	if err := req.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid Cancel subscription request data")
-		s.logger.Info(ctx, "invalid Cancel subscription request data", zap.Any("Cancel subscription request data",
+		s.logger.Info(ctx, "invalid Cancel subscription request data", zap.Any("cancel-subscription-Request-Body",
 			req), zap.Error(err))
 		return nil, err
 	}
@@ -408,14 +396,12 @@ func (s *userSubscription) CancelByMerchant(ctx context.Context, req dto.GetUser
 		return nil, err
 	}
 	if merchantIDuuid != uuid.Nil && userSubscriptionDetail.Customer.MerchantID != merchantIDuuid {
-		return nil, errors.ErrAuthError.New("this merchant can not Cancel this subscription")
+		err = errors.ErrAuthError.New("this merchant can not Cancel this subscription")
+		s.logger.Error(ctx, "this merchant can not Cancel this subscription", zap.Error(err))
+		return nil, err
 	}
 	return s.CancelUserSubscriptionByID(ctx, *userSubscriptionDetail)
 
-}
-func (s *userSubscription) CancelByUSer(ctx context.Context, req dto.GetUserSubscriptionsByID,
-	id string) (interface{}, error) {
-	return nil, fmt.Errorf("not implemented for user subscription")
 }
 func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscriptionDetail, error) {
 	userSubsID, err := uuid.Parse(id)
