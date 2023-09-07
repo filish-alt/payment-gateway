@@ -235,7 +235,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 	t.paymentMethod = dto.PaymentMethod{
 		ID:                       uuid.New(),
 		Label:                    "telebirrWallet",
-		Name:                     "TELEBIRR",
+		Name:                     constant.Telebirr,
 		Logo:                     "tele",
 		RequirePaymentInitiation: constant.StatusBoolNO,
 		// Status: constant.StatusBoolYES,
@@ -348,15 +348,15 @@ func (t *TelebirrSubscription) theUserSubscriptionAndSubscriptionMethodStatusSho
 	userSubMethod, err := t.Instance.PersistDB.GetusersubscriptionMethods(context.Background(),
 		db.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: t.userSubscription.ID,
-			Status:             db.SubscriptionStatusCANCELED,
+			Status:             db.SubscriptionStatusACTIVE,
 		},
 	)
 	if err != nil {
 		return err
 	}
-	if userSubMethod.Status != db.SubscriptionStatusCANCELED {
+	if userSubMethod.Status != db.SubscriptionStatusACTIVE {
 		return fmt.Errorf("user subscription status mismatch: got %v want:%v",
-			userSubMethod.Status, db.SubscriptionStatusCANCELED)
+			userSubMethod.Status, db.SubscriptionStatusACTIVE)
 	}
 	usermandate, err := t.Instance.PersistDB.Queries.GetuserMandateByID(context.Background(), t.usermandate.ID)
 	if err != nil {
@@ -378,7 +378,7 @@ func (t *TelebirrSubscription) userNeedsToCancelHisSubscription() error {
 	}
 
 	t.apiTest.Body = string(body)
-	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/%v/cancel", t.userSubscription.ThirdPartyID)
+	t.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/subscriptions/%v/cancel", t.merchant.ID, t.userSubscription.ThirdPartyID)
 	t.apiTest.Method = http.MethodPatch
 	t.apiTest.SetHeader("Content-Type", "application/json")
 

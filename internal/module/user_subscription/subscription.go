@@ -25,7 +25,7 @@ type userSubscription struct {
 	logger                      logit.Logger
 	enatbank                    platform.EnatBank
 	acc                         accounting_client.AccountingClient
-	aacountingParams            state.AccountingParams
+	acountingParams             state.AccountingParams
 }
 
 func InitUserSubscription(
@@ -42,7 +42,7 @@ func InitUserSubscription(
 	enatBankPlatform platform.EnatBank,
 	logger logit.Logger,
 	acc accounting_client.AccountingClient,
-	aacountingParams state.AccountingParams) module.UserSubscription {
+	acountingParams state.AccountingParams) module.UserSubscription {
 	return &userSubscription{
 		teleBirrConfig:              teleBirrConfig,
 		userSubscriptionPersistance: userSubscriptionPersistance,
@@ -57,6 +57,6 @@ func InitUserSubscription(
 		merchantPersistance:         merchantPersistance,
 		productPersistance:          productPersistance,
 		acc:                         acc,
-		aacountingParams:            aacountingParams,
+		acountingParams:             acountingParams,
 	}
 }

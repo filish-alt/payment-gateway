@@ -45,6 +45,8 @@ type Price interface {
 
 type Customer interface {
 	CreateCustomer(ctx context.Context, param dto.Customer) (*dto.Customer, error)
+	GetAllCustomers(ctx context.Context,
+		param pagewave.FilterParams) ([]dto.CustomerList, *response.MetaData, error)
 }
 
 type Merchant interface {

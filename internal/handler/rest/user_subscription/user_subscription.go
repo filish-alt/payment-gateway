@@ -96,16 +96,18 @@ func (s *userSubscription) CancelUserSubscriptionByUser(c *gin.Context) {
 	req := &dto.GetUserSubscriptionsByID{}
 	err := c.ShouldBindJSON(req)
 	if err != nil {
-		er := errors.ErrBadRequest.Wrap(err, "Enat bank Error parsing subscription confirmation")
-		s.logger.Info(c, "Error parsing subscription confirmation", zap.Error(err))
+		er := errors.ErrBadRequest.Wrap(err, "Error parsing cancel subscription request body")
+		s.logger.Info(c, "Error parsing cancel subscription request body", zap.Error(err))
 		_ = c.Error(er)
 		return
 	}
-	userSubscriptiondetail, err := s.module.CancelUserSubscriptionByThirdPartyID(ctx, *req, c.Param("id"))
+	userSubscriptiondetail, err := s.module.CancelByMerchant(ctx, *req, c.Param("id"), c.Param("merchant_id"))
+	// Check for errors
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, userSubscriptiondetail, nil)
 }
 

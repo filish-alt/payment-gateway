@@ -28,6 +28,7 @@ type PriceConfig interface {
 }
 type Merchant interface {
 	CreateMerchant(ctx *gin.Context)
+	UpdateMerchantDetails(ctx *gin.Context)
 	GetMerchantByID(c *gin.Context)
 }
 type Product interface {
@@ -43,4 +44,7 @@ type PaymentMethod interface {
 type ZemenBank interface {
 	Query(ctx *gin.Context)
 	Confirm(ctx *gin.Context)
+}
+type Customer interface {
+	GetAllCustomers(ctx *gin.Context)
 }

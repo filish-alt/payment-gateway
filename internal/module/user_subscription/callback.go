@@ -45,13 +45,9 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		return nil, err
 	}
 
-	//check if there is active payment method
-	if _, err := s.userSubscriptionPersistance.CancelleActiveUserSubscriptionMethods(ctx,
-		subscriptionMethodID, string(constant.StatusCancelling)); err != nil {
-		return nil, err
+	if subscription.TotalCyclesPaid != 0 {
+		s.cancel(ctx, *subscription, constant.EnatBank)
 	}
-
-	// TODO: Call cancel subscription to banks
 
 	// update subscription method
 	updatedMethod, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
@@ -135,14 +131,6 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		return nil, err
 	}
 
-	// get merchant account
-	enatBankAccount, err := s.acc.GetAccount(ctx, s.aacountingParams.EnatBankCashInAccount)
-	if err != nil {
-		err = errors.ErrAccountingClientError.Wrap(err, "unable to get merchant account")
-		s.logger.Error(ctx, "unable to get merchant account", zap.Error(err))
-		return nil, err
-	}
-	// get merchant account
 	accTransaction, err := s.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 		Transaction: accounting_client.Transaction{
 			Type:                   accounting_client.TransactionTypeTransfer,
@@ -165,7 +153,7 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 				Amount:               param.Amount,
 			},
 			{
-				AccountID:            enatBankAccount.Data.ID,
+				AccountID:            s.acountingParams.EnatBankCashInAccount,
 				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
 				Amount:               param.Amount,
 			},
