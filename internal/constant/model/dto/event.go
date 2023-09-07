@@ -3,16 +3,38 @@ package dto
 import (
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 )
+
+type CallBack struct {
+	ID                 uuid.UUID `json:"id"`
+	Trials             int64     `json:"trials"`
+	Status             string    `json:"status"`
+	URL                string    `json:"url"`
+	CallBackAction     string    `json:"call_back_action"`
+	Source             string    `json:"source"`
+	PaymentIntentID    uuid.UUID `json:"payment_intent_id"`
+	UserSubscriptionID uuid.UUID `json:"user_subscription_id"`
+	Locked             bool      `json:"locked"`
+	CreatedAt          time.Time `json:"created_at"`
+	UpdatedAt          time.Time `json:"updated_at"`
+}
+
+type StatusResult struct {
+	Source string
+	Type   string
+}
 
 type Event struct {
 	// Source represents the the source of web hook
 	Source string `json:"source"`
 	// Type represents a brief description what the event is for
 	Type string `json:"type"`
-	// ID represents event ID
+	// ID represents call back ID
 	ID string `json:"id"`
+	//CreatedAt represents when the call back was created
+	CreatedAt time.Time `json:"created_at"`
 	// Data Represents the actual payload
 	Data EventPayload `json:"data"`
 	// LiveMode indicate the event environment test/production
@@ -27,29 +49,29 @@ type EventPayload struct {
 	// Customer holds the customer info for the specific merchant
 	Customer *Customer `json:"customer"`
 	// Confirmation
-	Confirmation Confirmation `json:"confirmation"`
+	Confirmation *Confirmation `json:"confirmation,omitempty"`
 	// CancellationDetails hold the user feed back for their cancellation
-	CancellationDetails CancellationDetails `json:"cancellation_details"`
+	CancellationDetails *CancellationDetails `json:"cancellation_details,omitempty"`
 }
 
 type Metadata struct {
 }
 
 type Confirmation struct {
-	ThirdPartyRefID      string          `json:"third_party_ref_id"`
-	PaymentIntentID      string          `json:"payment_intent_id"`
-	UserSubscriptionID   string          `json:"user_subscription_id"`
-	TransactionRefID     []string        `json:"transaction_ref_id"`
-	Status               string          `json:"status"`
-	ReceiptID            string          `json:"receipt_id"`
-	Amount               decimal.Decimal `json:"amount"`
-	Message              string          `json:"message"`
-	BalanceTransactionID string          `json:"balance_transaction_id"`
-	PaidAt               time.Time       `json:"paid_at"`
-	CreatedAt            time.Time       `json:"created_at"`
-	Channel              string          `json:"channel"`
-	Currency             string          `json:"currency"`
-	ReasonFailed         string          `json:"reason_failed"`
+	ThirdPartyRefID      string                 `json:"third_party_ref_id"`
+	PaymentIntentID      string                 `json:"payment_intent_id"`
+	UserSubscriptionID   string                 `json:"user_subscription_id"`
+	TransactionRefID     []string               `json:"transaction_ref_id"`
+	ReceiptID            string                 `json:"receipt_id"`
+	Status               string                 `json:"status"`
+	Amount               decimal.Decimal        `json:"amount"`
+	BalanceTransactionID string                 `json:"balance_transaction_id"`
+	PaidAt               time.Time              `json:"paid_at"`
+	CreatedAt            time.Time              `json:"created_at"`
+	Channel              string                 `json:"channel"`
+	Currency             string                 `json:"currency"`
+	ReasonFailed         string                 `json:"reason_failed"`
+	Extra                map[string]interface{} `json:"extra,omitempty"`
 }
 
 type CancellationDetails struct {
@@ -63,7 +85,6 @@ type CancellationDetails struct {
 }
 
 type CancellationDetailsFromUser struct {
-	Comment  string `json:"comment"`
 	Feedback string `json:"feedback"`
 	Reason   string `json:"reason"`
 }
