@@ -33,6 +33,9 @@ type UserSubscription interface {
 	CancelleActiveUserSubscriptionMethods(ctx context.Context,
 		subscriptionID uuid.UUID, status string) (*dto.UserSubscriptionPaymentMethod, error)
 	GetActiveUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error)
+	GetListOfUserSubscriptions(
+		ctx context.Context,
+		param pagewave.FilterParams) ([]dto.UserSubscriptionDetail, *response.MetaData, error)
 }
 
 type Price interface {

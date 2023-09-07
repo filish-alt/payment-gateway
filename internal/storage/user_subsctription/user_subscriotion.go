@@ -9,12 +9,14 @@ import (
 	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
 
 	"go.uber.org/zap"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 
 	"github.com/google/uuid"
@@ -422,4 +424,39 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionDetailByID(
 		ReturnURL:    sub.ReturnUrl,
 		Extra:        extraMap,
 	}, nil
+}
+
+func (u *userSubscriptionPersistance) GetListOfUserSubscriptions(
+	ctx context.Context,
+	param pagewave.FilterParams) ([]dto.UserSubscriptionDetail, *response.MetaData, error) {
+	data, metadata, err := u.persistenceQueries.GetAllUserSubscriptions(ctx, param)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get user subscriptions list")
+		u.logger.Error(ctx,
+			"unable to get user subscription", zap.Error(err))
+		return nil, nil, err
+	}
+
+	userSubscriptionList := []dto.UserSubscriptionDetail{}
+
+	for _, v := range data {
+		userSubscriptionList = append(userSubscriptionList, dto.UserSubscriptionDetail{
+			ID:           v.ID,
+			ThirdPartyID: v.ThirdPartyID,
+			Status:       constant.Status(v.Status),
+			CreatedAt:    v.CreatedAt,
+			UpdatedAt:    v.UpdatedAt,
+			CancelledAt:  v.CancelledAt.Time,
+			Remark:       v.Remark.String,
+			ReturnURL:    v.ReturnURL.String,
+			CallBackURL:  v.CallBackURL.String,
+			Merchant:     &v.Merchant,
+			Price:        &v.Price,
+			Customer:     &v.Customer,
+			Currency:     &v.Currency,
+		},
+		)
+	}
+
+	return userSubscriptionList, metadata, nil
 }

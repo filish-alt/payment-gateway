@@ -118,6 +118,17 @@ func InitRoute(grp *gin.RouterGroup,
 				// authMiddleware.Authorize(),
 			},
 		},
+		{
+			Method:  http.MethodGet,
+			Path:    "/subscriptions",
+			Handler: handler.GetListOfUserSubscriptions,
+			Domain:  []state.Domain{authDomains.System, authDomains.Merchant},
+			// Permission:  permissions[permission.CreateUserSubscription],
+			Middlewares: []gin.HandlerFunc{
+				// authMiddleware.Authenticate(),
+				// authMiddleware.Authorize(),
+			},
+		},
 	}
 	routing.RegisterRoute(grp, userSubscriptionRoutes, zapLogger, authDomains)
 
