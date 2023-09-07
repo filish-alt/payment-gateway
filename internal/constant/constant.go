@@ -70,3 +70,27 @@ const (
 	REQUESTTIME                  = "2006-01-02 15:04:05"
 	ENATBANKCONVERSATIONIDFORMAT = "20060102150405.999"
 )
+
+type CallBackAction string
+
+const (
+	AddSubscriptionConfirmed          CallBackAction = "ADD_SUBSCRIPTION_CONFIRMED"
+	AddSubscriptionFailed             CallBackAction = "ADD_SUBSCRIPTION_FAILED"
+	SubscriptionRenewed               CallBackAction = "SUBSCRIPTION_RENEWED"
+	FailedToRenewSubscription         CallBackAction = "FAILED_TO_RENEW_SUBSCRIPTION"
+	UserSubscriptionPaymentExpired    CallBackAction = "USER_SUBSCRIPTION_PAYMENT_EXPIRED"
+	UserSubscriptionPaymentInProgress CallBackAction = "USER_SUBSCRIPTION_PAYMENT_IN_PROGRESS"
+	UserSubscriptionCancelled         CallBackAction = "USER_SUBSCRIPTION_CANCELLED"
+	PaymentCompleted                  CallBackAction = "PAYMENT_FULFILLED"
+	PaymentIncomplete                 CallBackAction = "PAYMENT_FAILED"
+)
+
+type CallBackSource string
+
+const (
+	ChargeSuccess         CallBackSource = "charge.success"
+	ChargeFailed          CallBackSource = "charge.failed"
+	SubscriptionCancelled CallBackSource = "subscription.cancelled"
+	SubscriptionActive    CallBackSource = "subscription.active"
+	SubscriptionSuspended CallBackSource = "subscription.suspended"
+)
