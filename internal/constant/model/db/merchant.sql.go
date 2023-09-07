@@ -224,24 +224,20 @@ func (q *Queries) GetMerchantByID(ctx context.Context, id uuid.UUID) (GetMerchan
 }
 
 const updateMerchant = `-- name: UpdateMerchant :one
-
  update merchants set
     "name" = COALESCE($2, name),
     "status"=COALESCE($3,status),
     "email"=COALESCE($4,email),
-    "wallet_id"=COALESCE($5,wallet_id),
-    "phone_number"=COALESCE($6,phone_number),
-    "address"=COALESCE($7,address),
-    "merchant_name"=COALESCE($8,merchant_name),
-    "license_document"=COALESCE($9,license_document),
-    "license_number"=COALESCE($10,license_number),
-    "tin_number"=COALESCE($11,tin_number),
-    "secret"=COALESCE($12,secret),
-    "logo"=COALESCE($13,logo),
-    "recurring"=COALESCE($14,recurring),
-    "detail"=COALESCE($15,detail),
-    "return_url"=COALESCE($16,return_url),
-    "callback_url"=COALESCE($17,callback_url),
+    "phone_number"=COALESCE($5,phone_number),
+    "address"=COALESCE($6,address),
+    "merchant_name"=COALESCE($7,merchant_name),
+    "license_document"=COALESCE($8,license_document),
+    "logo"=COALESCE($9,logo),
+    "recurring"=COALESCE($10,recurring),
+    "detail"=COALESCE($11,detail),
+    "wallet_id"=COALESCE($12,wallet_id),
+    "return_url"=COALESCE($13,return_url),
+    "callback_url"=COALESCE($14,callback_url),
     "updated_at"=now()
 where id=$1 and deleted_at is null
 RETURNING
@@ -255,7 +251,6 @@ RETURNING
 "license_document",
 "license_number",
 "tin_number",
-"secret",
 "logo",
 "recurring",
 "detail",
@@ -271,17 +266,14 @@ type UpdateMerchantParams struct {
 	Name            sql.NullString
 	Status          NullStatus
 	Email           sql.NullString
-	WalletID        sql.NullString
 	PhoneNumber     sql.NullString
 	Address         sql.NullString
 	MerchantName    sql.NullString
 	LicenseDocument sql.NullString
-	LicenseNumber   sql.NullString
-	TinNumber       sql.NullString
-	Secret          sql.NullString
 	Logo            sql.NullString
 	Recurring       sql.NullString
 	Detail          sql.NullString
+	WalletID        sql.NullString
 	ReturnUrl       sql.NullString
 	CallbackUrl     sql.NullString
 }
@@ -297,7 +289,6 @@ type UpdateMerchantRow struct {
 	LicenseDocument sql.NullString
 	LicenseNumber   sql.NullString
 	TinNumber       sql.NullString
-	Secret          sql.NullString
 	Logo            sql.NullString
 	Recurring       sql.NullString
 	Detail          sql.NullString
@@ -314,17 +305,14 @@ func (q *Queries) UpdateMerchant(ctx context.Context, arg UpdateMerchantParams) 
 		arg.Name,
 		arg.Status,
 		arg.Email,
-		arg.WalletID,
 		arg.PhoneNumber,
 		arg.Address,
 		arg.MerchantName,
 		arg.LicenseDocument,
-		arg.LicenseNumber,
-		arg.TinNumber,
-		arg.Secret,
 		arg.Logo,
 		arg.Recurring,
 		arg.Detail,
+		arg.WalletID,
 		arg.ReturnUrl,
 		arg.CallbackUrl,
 	)
@@ -340,7 +328,6 @@ func (q *Queries) UpdateMerchant(ctx context.Context, arg UpdateMerchantParams) 
 		&i.LicenseDocument,
 		&i.LicenseNumber,
 		&i.TinNumber,
-		&i.Secret,
 		&i.Logo,
 		&i.Recurring,
 		&i.Detail,

@@ -73,7 +73,7 @@ func (p *product) GetAllProducts(ctx context.Context,
 		{
 			Name: "status",
 			Type: pagewave.Enum,
-			Values: []string{string(constant.ACTIVE),
+			Values: []string{string(constant.StatusActive),
 				string(constant.StatusInactive),
 				string(constant.StatusPending),
 			},
@@ -92,7 +92,7 @@ func (p *product) GetAllProducts(ctx context.Context,
 		{
 			Name: "price_status",
 			Type: pagewave.Enum,
-			Values: []string{string(constant.ACTIVE),
+			Values: []string{string(constant.StatusActive),
 				string(constant.StatusInactive),
 				string(constant.StatusPending),
 			},
@@ -148,7 +148,7 @@ func (p *product) GetAllProducts(ctx context.Context,
 		{
 			Name: "currency_status",
 			Type: pagewave.Enum,
-			Values: []string{string(constant.ACTIVE),
+			Values: []string{string(constant.StatusActive),
 				string(constant.StatusInactive),
 				string(constant.StatusPending),
 			},
@@ -313,5 +313,34 @@ func (p *product) GetProductPriceslist(ctx context.Context, param pagewave.PgnFl
 		return nil, nil, err
 	}
 	return p.productStorage.GetProductPriceslist(ctx, filter, productIDuuid)
-	//return nil, nil, fmt.Errorf("not implemented:%v", filter)
+}
+func (p *product) UpdateProduct(ctx context.Context,
+	merchantID, productID string, param dto.UpdateProduct) (*dto.Product, error) {
+
+	if err := param.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		p.log.Error(ctx,
+			"Invalid Input", zap.Error(err))
+		return nil, err
+	}
+
+	//parse product id
+	pID, err := uuid.Parse(productID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid product id")
+		p.log.Error(ctx, "invalid product id", zap.String("product-id", productID))
+		return nil, err
+	}
+	param.ID = pID
+
+	//parse merchant id
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+		p.log.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
+		return nil, err
+	}
+	param.MerchantID = mID
+
+	return p.productStorage.UpdateProduct(ctx, param)
 }

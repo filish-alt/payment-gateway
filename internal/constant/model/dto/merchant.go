@@ -4,10 +4,37 @@ import (
 	"paymentgateway/internal/constant"
 	"time"
 
-	validation "github.com/go-ozzo/ozzo-validation"
+	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/go-ozzo/ozzo-validation/v4/is"
 	"github.com/google/uuid"
 )
+
+type UpdateMerchantParams struct {
+	ID              string          `json:"id,omitempty"`
+	Name            string          `json:"name,omitempty"`
+	Status          constant.Status `json:"status,omitempty"`
+	Email           string          `json:"email,omitempty"`
+	PhoneNumber     string          `json:"phone_number,omitempty"`
+	Address         string          `json:"address,omitempty"`
+	MerchantName    string          `json:"merchant_name,omitempty"`
+	LicenseDocument string          `json:"license_document,omitempty"`
+	Logo            string          `json:"logo,omitempty"`
+	Recurring       string          `json:"recurring,omitempty"`
+	Detail          string          `json:"detail,omitempty"`
+	ReturnURL       string          `json:"return_url,omitempty"`
+	CallbackURL     string          `json:"callback_url,omitempty"`
+}
+
+func (c UpdateMerchantParams) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.Status, validation.When(c.Status != "", validation.In(constant.StatusActive,
+			constant.StatusInactive, constant.StatusPending).Error("invalid status"))),
+		// Validate the PhoneNumber using the ValidatePhone function if it has a value.
+		validation.Field(&c.PhoneNumber, validation.When(c.PhoneNumber != "", validation.By(ValidatePhone))),
+		// Validate the Email as an email if it has a value.
+		validation.Field(&c.Email, validation.When(c.Email != "", is.Email.Error("invalid email"))),
+	)
+}
 
 type Merchant struct {
 	ID              uuid.UUID           `json:"id,omitempty"`

@@ -27,3 +27,14 @@ func ValidatePhone(phone any) error {
 	}
 	return nil
 }
+
+type CustomerList struct {
+	ID          uuid.UUID       `json:"id"`
+	FullName    string          `json:"full_name"`
+	PhoneNumber string          `json:"phone_number"`
+	Email       string          `json:"email"`
+	Status      constant.Status `json:"status"`
+	CreatedAt   time.Time       `json:"created_at"`
+	UpdatedAt   time.Time       `json:"updated_at"`
+	Merchant    *Merchant       `json:"merchant"`
+}

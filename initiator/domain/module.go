@@ -5,6 +5,7 @@ import (
 	"paymentgateway/initiator/platform"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/module/cron"
+	"paymentgateway/internal/module/customer"
 	"paymentgateway/internal/module/merchant"
 	"paymentgateway/internal/module/mpesa"
 	paymentmethods "paymentgateway/internal/module/payment_methods"
@@ -25,6 +26,7 @@ type Module struct {
 	paymentMethod    module.PaymentMethod
 	cron             module.Cron
 	zemenbank        module.ZemenBank
+	customer         module.Customer
 }
 
 func InitModule(persistence PersistenceLayer, log logit.Logger, platform platform.Layer,
@@ -62,5 +64,6 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 		paymentMethod: paymentmethods.Init(persistence.paymentMethod, log.Named("payment-method-module")),
 		cron:          cron.Init(log.Named("cron-module"), persistence.cron),
 		zemenbank:     zemenbank.Init(persistence.zemenbank, log.Named("zemen-bank-module")),
+		customer:      customer.Init(log.Named("customer-module"), persistence.customer),
 	}
 }

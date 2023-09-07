@@ -42,6 +42,8 @@ type Price interface {
 
 type Customer interface {
 	CreateCustomer(ctx context.Context, param dto.Customer) (*dto.Customer, error)
+	GetAllCustomers(ctx context.Context,
+		param pagewave.FilterParams) ([]dto.CustomerList, *response.MetaData, error)
 }
 
 type Merchant interface {
@@ -79,6 +81,7 @@ type Product interface {
 		param pagewave.FilterParams) ([]dto.Product, *response.MetaData, error)
 	GetProductPriceslist(ctx context.Context, param pagewave.FilterParams,
 		productID uuid.UUID) ([]dto.Price, *response.MetaData, error)
+	UpdateProduct(ctx context.Context, param dto.UpdateProduct) (*dto.Product, error)
 }
 
 type Currency interface {

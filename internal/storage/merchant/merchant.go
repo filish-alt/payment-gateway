@@ -140,6 +140,7 @@ func (m *merchantPersistance) GetMerchantByID(ctx context.Context, merchantID uu
 		CreatedAt:       merchant.CreatedAt,
 		UpdatedAt:       merchant.UpdatedAt,
 		WalletID:        merchant.WalletID.String,
+		MerchantName:    merchant.MerchantName.String,
 	}, nil
 }
 
@@ -153,12 +154,10 @@ func (m *merchantPersistance) UpdateMerchant(ctx context.Context, param dto.Merc
 		PhoneNumber:     sql.StringOrNull(param.PhoneNumber),
 		MerchantName:    sql.StringOrNull(param.MerchantName),
 		LicenseDocument: sql.StringOrNull(param.LicenseDocument),
-		LicenseNumber:   sql.StringOrNull(param.LicenseNumber),
-		TinNumber:       sql.StringOrNull(param.TINNumber),
 		Recurring:       sql.StringOrNull(string(param.Recurring)),
-		WalletID:        sql.StringOrNull(param.WalletID),
 		ReturnUrl:       sql.StringOrNull(param.ReturnURL),
 		CallbackUrl:     sql.StringOrNull(param.CallbackURL),
+		WalletID:        sql.StringOrNull(param.WalletID),
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {

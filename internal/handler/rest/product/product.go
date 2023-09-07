@@ -113,3 +113,24 @@ func (p *product) GetProductPriceslist(c *gin.Context) {
 	}
 	response.SendSuccessResponse(c, http.StatusCreated, data, metadata)
 }
+func (p *product) UpdateProduct(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
+	defer cancel()
+
+	product := dto.UpdateProduct{}
+	err := c.ShouldBind(&product)
+	if err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind product data")
+		p.log.Info(c, "unable to bind product data", zap.Error(err))
+		_ = c.Error(er)
+		return
+	}
+
+	result, err := p.productModule.UpdateProduct(ctx, c.Param("merchant_id"), c.Param("id"), product)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, result, nil)
+}
