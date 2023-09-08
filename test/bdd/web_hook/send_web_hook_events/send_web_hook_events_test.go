@@ -47,6 +47,46 @@ type sendWebHookTest struct {
 	userSubscriptionID uuid.UUID
 }
 
+func TestWebhookEvent(t *testing.T) {
+	s := &sendWebHookTest{}
+	instance, cleanDB := test.Initiate("../../../../")
+	s.instance = instance
+	s.log = s.instance.Logger.Named("send-web-hook-test")
+	s.pgxSeeder = &test.PgxSeeder{
+		DB: s.instance.Conn,
+	}
+	s.apiTest.InitializeServer(s.instance.Server)
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch strings.TrimSpace(r.URL.Path) {
+		case "/v1/callbacks":
+			s.verifyCallbacks(w, r)
+		default:
+			http.NotFoundHandler().ServeHTTP(w, r)
+		}
+	}))
+
+	defer server.Close()
+
+	s.callBackURL = server.URL
+
+	s.apiTest.RunTest(t, "send web hook test",
+		&src.TestOptions{
+			Paths: []string{
+				"features/send_web_hook_events.feature",
+			},
+		},
+		s.InitializeScenario,
+		func(ctx *godog.TestSuiteContext) {
+			ctx.AfterSuite(func() {
+				if err := cleanDB(); err != nil {
+					t.Error(err)
+				}
+			})
+		})
+
+}
+
 func (s *sendWebHookTest) verifyCallbacks(w http.ResponseWriter, r *http.Request) {
 	sign := r.Header.Get("X-MP-SIGNATURE")
 	t := r.Header.Get("X-MP-Time")
@@ -96,46 +136,6 @@ func (s *sendWebHookTest) verifyCallbacks(w http.ResponseWriter, r *http.Request
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-}
-
-func TestMerchantRegistration(t *testing.T) {
-	s := &sendWebHookTest{}
-	instance, cleanDB := test.Initiate("../../../../")
-	s.instance = instance
-	s.log = s.instance.Logger.Named("send-web-hook-test")
-	s.pgxSeeder = &test.PgxSeeder{
-		DB: s.instance.Conn,
-	}
-	s.apiTest.InitializeServer(s.instance.Server)
-
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch strings.TrimSpace(r.URL.Path) {
-		case "/v1/callbacks":
-			s.verifyCallbacks(w, r)
-		default:
-			http.NotFoundHandler().ServeHTTP(w, r)
-		}
-	}))
-
-	defer server.Close()
-
-	s.callBackURL = server.URL
-
-	s.apiTest.RunTest(t, "send web hook test",
-		&src.TestOptions{
-			Paths: []string{
-				"features/send_web_hook_events.feature",
-			},
-		},
-		s.InitializeScenario,
-		func(ctx *godog.TestSuiteContext) {
-			ctx.AfterSuite(func() {
-				if err := cleanDB(); err != nil {
-					t.Error(err)
-				}
-			})
-		})
-
 }
 
 func (s *sendWebHookTest) theCallBackStatusShouldBeFailed() error {
@@ -249,7 +249,7 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEvent() error {
 
 	s.paymentID = res.AcknowledgementID
 
-	s.sleep, err = time.ParseDuration("0.5s")
+	s.sleep, err = time.ParseDuration("2s")
 	if err != nil {
 		return err
 	}
