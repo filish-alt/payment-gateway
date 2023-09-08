@@ -228,7 +228,7 @@ func (s *userSubscription) SendWebhookEvent(
 		Operation: func(ctx context.Context) (*string, error) {
 			ht := time.Now()
 
-			h, err := utils.GenerateEventHash(ctx, payload, m.WebhookSecret, ht)
+			h, err := utils.GenerateEventHash(payload, m.WebhookSecret, ht)
 			if err != nil {
 				err := errors.ErrHashError.Wrap(err, "unable to create for the event")
 				s.logger.Error(ctx, "error during writing payload to hmac", zap.Error(err))

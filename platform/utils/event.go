@@ -1,7 +1,6 @@
 package utils
 
 import (
-	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
@@ -9,7 +8,7 @@ import (
 	"time"
 )
 
-func GenerateEventHash(ctx context.Context, payload []byte, sk string, t time.Time) (string, error) {
+func GenerateEventHash(payload []byte, sk string, t time.Time) (string, error) {
 	mac := hmac.New(sha256.New, []byte(sk))
 
 	_, err := mac.Write([]byte(fmt.Sprintf("%d", t.Unix())))
