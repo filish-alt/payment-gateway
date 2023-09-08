@@ -265,12 +265,13 @@ func (u *userSubscriptionPersistance) CreateUserSubscriptionPaymentMethods(ctx c
 	}, nil
 }
 
-func (u *userSubscriptionPersistance) CancelleActiveUserSubscriptionMethods(ctx context.Context,
-	methodID uuid.UUID, status string) (*dto.UserSubscriptionPaymentMethod, error) {
-	methods, err := u.persistenceQueries.CancelleActiveUserSubscriptionMethods(
-		ctx, db.CancelleActiveUserSubscriptionMethodsParams{
-			ID:     methodID,
-			Status: db.SubscriptionStatus(status),
+func (u *userSubscriptionPersistance) CancelActiveUserSubscriptionMethods(ctx context.Context,
+	param dto.UserSubscriptionPaymentMethod) (*dto.UserSubscriptionPaymentMethod, error) {
+	methods, err := u.persistenceQueries.CancelActiveUserSubscriptionMethods(
+		ctx, db.CancelActiveUserSubscriptionMethodsParams{
+			ID:                 param.ID,
+			UserSubscriptionID: param.UserSubscriptionID,
+			Status:             db.SubscriptionStatus(param.Status),
 		})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {

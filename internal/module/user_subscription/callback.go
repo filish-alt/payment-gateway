@@ -46,12 +46,14 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	}
 
 	//check if there is active payment method
-	if _, err := s.userSubscriptionPersistance.CancelleActiveUserSubscriptionMethods(ctx,
-		subscriptionMethodID, string(constant.StatusCancelling)); err != nil {
+	if _, err := s.userSubscriptionPersistance.CancelActiveUserSubscriptionMethods(ctx,
+		dto.UserSubscriptionPaymentMethod{
+			ID:                 subscriptionMethodID,
+			UserSubscriptionID: subscription.ID,
+			Status:             constant.StatusCancelling,
+		}); err != nil {
 		return nil, err
 	}
-
-	// TODO: Call cancel subscription to banks
 
 	// update subscription method
 	updatedMethod, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
@@ -132,7 +134,10 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	if err != nil {
 		err = errors.ErrAccountingClientError.Wrap(err, "unable to get merchant account")
 		s.logger.Error(ctx, "unable to get merchant account", zap.Error(err))
-		return nil, err
+		return &enatbank.EBSubscriptionConfirmationForSystem{
+			AcknowledgementID: newPaymentIntent.ID,
+		}, nil
+
 	}
 
 	// get merchant account
@@ -140,7 +145,9 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	if err != nil {
 		err = errors.ErrAccountingClientError.Wrap(err, "unable to get merchant account")
 		s.logger.Error(ctx, "unable to get merchant account", zap.Error(err))
-		return nil, err
+		return &enatbank.EBSubscriptionConfirmationForSystem{
+			AcknowledgementID: newPaymentIntent.ID,
+		}, nil
 	}
 	// get merchant account
 	accTransaction, err := s.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
@@ -174,7 +181,9 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	if err != nil {
 		err = errors.ErrAccountingClientError.Wrap(err, "unable to get merchant account")
 		s.logger.Error(ctx, "unable to get merchant account", zap.Error(err))
-		return nil, err
+		return &enatbank.EBSubscriptionConfirmationForSystem{
+			AcknowledgementID: newPaymentIntent.ID,
+		}, nil
 	}
 
 	//update local the transaction
@@ -195,7 +204,7 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		PaymentID:       updatedPaymentIntent.ID,
 		PaymentMethod:   updatedMethod.PaymentMethodID,
 		TransTime:       param.SubscriptionRequest.RequestDateTime,
-		Status:          constant.StatusAccountingTransactionPending,
+		Status:          constant.StatusSucceeded,
 	})
 	if err != nil {
 		return nil, err

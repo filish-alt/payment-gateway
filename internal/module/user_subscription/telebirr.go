@@ -250,15 +250,19 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 				userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval))
 		}
 		//Update User subscription status to Active
-		_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, updateSubscriptionParam)
+		_, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, updateSubscriptionParam)
 		if err != nil {
 			return err
 		}
 		return nil
 	}
 	//check if there is active payment method
-	if _, err := s.userSubscriptionPersistance.CancelleActiveUserSubscriptionMethods(ctx,
-		paymentIntent.UserSubscriptionMethodID, string(constant.StatusCancelling)); err != nil {
+	if _, err := s.userSubscriptionPersistance.CancelActiveUserSubscriptionMethods(ctx,
+		dto.UserSubscriptionPaymentMethod{
+			ID:                 paymentIntent.UserSubscriptionMethodID,
+			UserSubscriptionID: userSubscription.ID,
+			Status:             constant.StatusCancelling,
+		}); err != nil {
 		return err
 	}
 

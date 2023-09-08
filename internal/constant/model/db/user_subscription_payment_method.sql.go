@@ -12,19 +12,20 @@ import (
 	"github.com/google/uuid"
 )
 
-const cancelleActiveUserSubscriptionMethods = `-- name: CancelleActiveUserSubscriptionMethods :one
+const cancelActiveUserSubscriptionMethods = `-- name: CancelActiveUserSubscriptionMethods :one
 UPDATE "user_subscription_payment_methods"
 SET "status" = $1
-WHERE "id" = $2 AND "deleted_at" IS NULL and status ='ACTIVE'
+WHERE  id != $3  AND "user_subscription_id" = $2 AND "deleted_at" IS NULL and status ='ACTIVE'
 RETURNING "id","user_subscription_id","payment_method_id","status","created_at","updated_at"
 `
 
-type CancelleActiveUserSubscriptionMethodsParams struct {
-	Status SubscriptionStatus
-	ID     uuid.UUID
+type CancelActiveUserSubscriptionMethodsParams struct {
+	Status             SubscriptionStatus
+	UserSubscriptionID uuid.UUID
+	ID                 uuid.UUID
 }
 
-type CancelleActiveUserSubscriptionMethodsRow struct {
+type CancelActiveUserSubscriptionMethodsRow struct {
 	ID                 uuid.UUID
 	UserSubscriptionID uuid.UUID
 	PaymentMethodID    uuid.UUID
@@ -33,9 +34,9 @@ type CancelleActiveUserSubscriptionMethodsRow struct {
 	UpdatedAt          time.Time
 }
 
-func (q *Queries) CancelleActiveUserSubscriptionMethods(ctx context.Context, arg CancelleActiveUserSubscriptionMethodsParams) (CancelleActiveUserSubscriptionMethodsRow, error) {
-	row := q.db.QueryRow(ctx, cancelleActiveUserSubscriptionMethods, arg.Status, arg.ID)
-	var i CancelleActiveUserSubscriptionMethodsRow
+func (q *Queries) CancelActiveUserSubscriptionMethods(ctx context.Context, arg CancelActiveUserSubscriptionMethodsParams) (CancelActiveUserSubscriptionMethodsRow, error) {
+	row := q.db.QueryRow(ctx, cancelActiveUserSubscriptionMethods, arg.Status, arg.UserSubscriptionID, arg.ID)
+	var i CancelActiveUserSubscriptionMethodsRow
 	err := row.Scan(
 		&i.ID,
 		&i.UserSubscriptionID,

@@ -30,8 +30,8 @@ type UserSubscription interface {
 	GetUserMandateByID(ctx context.Context, mandateID uuid.UUID) (*dto.Mandate, error)
 	GetUserMandateBySubscriptionPaymnetMethodID(ctx context.Context, subscriptionPaymentMethodID uuid.UUID) (
 		*dto.Mandate, error)
-	CancelleActiveUserSubscriptionMethods(ctx context.Context,
-		subscriptionID uuid.UUID, status string) (*dto.UserSubscriptionPaymentMethod, error)
+	CancelActiveUserSubscriptionMethods(ctx context.Context,
+		param dto.UserSubscriptionPaymentMethod) (*dto.UserSubscriptionPaymentMethod, error)
 	GetActiveUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error)
 }
 
