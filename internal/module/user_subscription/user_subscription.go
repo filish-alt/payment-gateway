@@ -217,7 +217,15 @@ func (s *userSubscription) enatBankCheckout(
 		return nil, err
 	}
 
-	result, err := s.enatbank.CreateMandate(ctx, enatbank.SubscriptionRequest{
+	//update UserSubscription status to processing
+	if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+		ID:     subscription.ID,
+		Status: constant.StatusProcessing,
+	}); err != nil {
+		return nil, err
+	}
+
+	result, err := s.enatBankPlatform.CreateMandate(ctx, enatbank.SubscriptionRequest{
 		PhoneNumber:       subscription.Customer.PhoneNumber,
 		SubscriptionID:    subscriptionMethod.ID.String(),
 		Frequency:         string(subscription.Price.Frequency),
@@ -593,15 +601,16 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 			continue
 		}
 		if paymentMethods.Name == constant.Telebirr {
+			param := telebirr.DDMInitTransDDMRequest{
+				ID:         paymentIntent.ID,                  // make this payment intent ID
+				PayerRefNo: mandate.PayerRefID.String(),       // mandate payerRefNumber
+				Amount:     usersubscriptions[i].Price.Amount, // user subscription amount
+				Remark:     usersubscriptions[i].Remark,       // user subscription remark
+			}
 			promise.ExecuteRoutine(ctx, promise.Routine{
 				Name: paymentIntent.ID.String(),
 				Operation: func(ctx context.Context, log logit.Logger) {
-					_, err = s.telebirrPlatform.InitTransDDMRequest(ctx, telebirr.DDMInitTransDDMRequest{
-						ID:         paymentIntent.ID,                  // make this payment intent ID
-						PayerRefNo: mandate.PayerRefID.String(),       // mandate payerRefNumber
-						Amount:     usersubscriptions[i].Price.Amount, // user subscription amount
-						Remark:     usersubscriptions[i].Remark,       // user subscription remark
-					})
+					_, err = s.telebirrPlatform.InitTransDDMRequest(ctx, param)
 					if err != nil {
 						_, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 							ID:         paymentIntent.ID,

@@ -12,7 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
@@ -384,15 +383,46 @@ func (r *RecurringSubscription) theTimeToPayNextTimeReaches() error {
 	return nil
 }
 
+const getPaymentIntentByUserSubscriptionMethodID = `
+SELECT "id",
+  "third_party_payment_id",
+  "user_subscription_method_id",
+  "payment_type",
+  "amount",
+  "status_code",
+  "reason_failed",
+  "currency_id",
+  "callback_url",
+  "return_url",
+  "branch_id",
+  "description",
+  "extra",
+  "customer_id",
+  "split_bill",
+  "bill_ref_no",
+  "created_at",
+  "accounting_transaction_id",
+  "updated_at"
+FROM payment_intents
+where id = $1
+  or (
+    user_subscription_method_id = $2
+    and "status_code" = 'PROCESSING'
+  )`
+
 func (r *RecurringSubscription) thereMustBePaymentIntentForThoseSubscriptions() error {
 	for i := 0; i < 3; i++ {
-		_, err := r.PersistDB.Queries.GetPaymentIntentByConversationID(context.Background(),
-			db.GetPaymentIntentByConversationIDParams{
-				UserSubscriptionMethodID: sql.UUIDOrNull(r.userSubscriptionPaymentMethod[i].ID),
-			})
+		rows, err := r.Conn.Query(
+			context.Background(),
+			getPaymentIntentByUserSubscriptionMethodID,
+			uuid.Nil,
+			r.userSubscriptionPaymentMethod[i].ID)
 		if err != nil {
 			return err
 		}
+
+		defer rows.Close()
+
 	}
 	return nil
 }

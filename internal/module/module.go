@@ -11,6 +11,8 @@ import (
 	"paymentgateway/internal/constant/model/response"
 
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+
+	"github.com/google/uuid"
 )
 
 type UserSubscription interface {
@@ -30,6 +32,9 @@ type UserSubscription interface {
 	ConfirmQueryDDMCallBack(ctx context.Context, req telebirr.DDMQueryResult) error
 	CancelByMerchant(ctx context.Context, req dto.GetUserSubscriptionsByID,
 		id string, MerchantID string) (interface{}, error)
+
+	AddUserSubscriptionPaymentEvent(ctx context.Context, paymentIntentID uuid.UUID) error
+	AddCancelUserSubscriptionWebhook(ctx context.Context, userSubscriptionID uuid.UUID) error
 	GetListOfUserSubscriptions(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.UserSubscriptionDetail, *response.MetaData, error)
 }

@@ -7,6 +7,7 @@ import (
 	// "database/sql"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
@@ -151,44 +152,53 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 	}, nil
 }
 
-func (p *paymentIntentPersistance) GetPaymentIntentByID(ctx context.Context,
-	id uuid.UUID, subscriptionID uuid.UUID) (*dto.PaymentIntent, error) {
+func (p *paymentIntentPersistance) GetPaymentIntentDetail(ctx context.Context,
+	id uuid.UUID) (*dto.PaymentIntentDetail, error) {
 
-	paymentIntent, err := p.persistenceQueries.GetPaymentIntentByConversationID(ctx,
-		db.GetPaymentIntentByConversationIDParams{
-			ID:                       id,
-			UserSubscriptionMethodID: sql.UUIDOrNull(subscriptionID),
-		})
+	paymentIntent, err := p.persistenceQueries.GetPaymentIntentDetail(ctx, id)
 	if err != nil {
-		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update payment intent")
-		p.logger.Named("Update Payment Intent Storage").Error(ctx,
-			"unable to create payment payment intent", zap.Error(err))
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "payment intent is not found")
+			p.logger.Warn(ctx,
+				"payment intent is not found",
+				zap.Error(err),
+				zap.String("payment_intent_id", id.String()),
+			)
+			return nil, err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get payment intent")
+		p.logger.Error(ctx, "unable to unable to get payment intent detail", zap.Error(err))
 		return nil, err
 	}
 
-	return &dto.PaymentIntent{
-		ID:                       paymentIntent.ID,
-		ThirdPartyPaymentID:      paymentIntent.ThirdPartyPaymentID.String,
-		UserSubscriptionMethodID: paymentIntent.UserSubscriptionMethodID.UUID,
-		PaymentType:              paymentIntent.PaymentType,
-		Amount:                   paymentIntent.Amount,
-		StatusCode:               paymentIntent.StatusCode.String,
-		ReasonFailed:             paymentIntent.ReasonFailed.String,
-		CurrencyID:               paymentIntent.CurrencyID,
-		CallBackURL:              paymentIntent.CallbackUrl.String,
-		ReturnURL:                paymentIntent.ReturnUrl.String,
-		BranchID:                 paymentIntent.BranchID.UUID,
-		Description:              paymentIntent.Description.String,
-		Extra: map[string]interface{}{
-			"Extra": string(paymentIntent.Extra.Bytes),
+	return &dto.PaymentIntentDetail{
+		PaymentIntent: dto.PaymentIntent{
+			ID:                       paymentIntent.ID,
+			ThirdPartyPaymentID:      paymentIntent.ThirdPartyPaymentID.String,
+			UserSubscriptionMethodID: paymentIntent.UserSubscriptionMethodID.UUID,
+			PaymentType:              paymentIntent.PaymentType,
+			Amount:                   paymentIntent.Amount,
+			StatusCode:               paymentIntent.StatusCode.String,
+			ReasonFailed:             paymentIntent.ReasonFailed.String,
+			CurrencyID:               paymentIntent.CurrencyID,
+			CallBackURL:              paymentIntent.CallbackUrl.String,
+			ReturnURL:                paymentIntent.ReturnUrl.String,
+			BranchID:                 paymentIntent.BranchID.UUID,
+			Description:              paymentIntent.Description.String,
+			Extra: map[string]interface{}{
+				"Extra": string(paymentIntent.Extra.Bytes),
+			},
+			Customer: &dto.Customer{
+				ID: paymentIntent.CustomerID,
+			},
+			BillRefNO:               paymentIntent.BillRefNo.String,
+			SplitBill:               constant.StatusBool(paymentIntent.SplitBill),
+			CreatedAt:               paymentIntent.CreatedAt,
+			UpdatedAt:               paymentIntent.UpdatedAt,
+			AccountingTransactionID: paymentIntent.AccountingTransactionID.UUID,
 		},
-		Customer: &dto.Customer{
-			ID: paymentIntent.CustomerID,
-		},
-		BillRefNO:               paymentIntent.BillRefNo.String,
-		SplitBill:               constant.StatusBool(paymentIntent.SplitBill),
-		CreatedAt:               paymentIntent.CreatedAt,
-		UpdatedAt:               paymentIntent.UpdatedAt,
-		AccountingTransactionID: paymentIntent.AccountingTransactionID.UUID,
+
+		TransactionIDS: paymentIntent.TransactionIds,
+		MerchantID:     paymentIntent.MerchantID,
 	}, nil
 }
