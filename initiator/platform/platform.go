@@ -4,6 +4,7 @@ import (
 	"paymentgateway/initiator/foundation"
 	"paymentgateway/mock/platform/telebirr"
 	"paymentgateway/platform"
+	"paymentgateway/platform/httpclient"
 	"paymentgateway/platform/token"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
@@ -11,22 +12,24 @@ import (
 )
 
 type Layer struct {
-	SSO      platform.SSO
-	Telebirr platform.Telebirr
-	MPesa    platform.MPesa
-	Enatbank platform.EnatBank
-	Acc      accounting_client.AccountingClient
-	Token    token.PassetoMaker
+	SSO        platform.SSO
+	Telebirr   platform.Telebirr
+	MPesa      platform.MPesa
+	Enatbank   platform.EnatBank
+	Acc        accounting_client.AccountingClient
+	Token      token.PassetoMaker
+	HTTPClient platform.HTTPClient
 }
 
 func InitPlatform(log logit.Logger, state foundation.State) Layer {
 	httpClient := InitHTTPClient(state.HTTPConfig, log)
 	return Layer{
-		Telebirr: InitTelebirr(httpClient, log, state.TelebirrConfig),
-		MPesa:    InitMPesa(httpClient, log, state.Mpesa),
-		Enatbank: InitEnatBank(httpClient, state.EnatbankConfig, log),
-		Acc:      InitAccounting(),
-		Token:    InitToken(state.TokenConfig, log),
+		Telebirr:   InitTelebirr(httpClient, log, state.TelebirrConfig),
+		MPesa:      InitMPesa(httpClient, log, state.Mpesa),
+		Enatbank:   InitEnatBank(httpClient, state.EnatbankConfig, log),
+		Acc:        InitAccounting(),
+		Token:      InitToken(state.TokenConfig, log),
+		HTTPClient: httpclient.Init(state.HTTPConfig, log),
 	}
 }
 func InitPlatformMock(log logit.Logger, state foundation.State) Layer {
