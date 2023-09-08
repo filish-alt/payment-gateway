@@ -165,5 +165,7 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionsByMethodID(ctx context
 		CancelledAt:         userSubscription.CancelledAt.Time,
 		CancelAtPeriodEnd:   constant.StatusBool(userSubscription.CancelAtPeriodEnd.StatusBool),
 		Extra:               extraMap,
+		CallBackURL:         userSubscription.CallBackUrl,
+		ReturnURL:           userSubscription.ReturnUrl,
 	}, nil
 }

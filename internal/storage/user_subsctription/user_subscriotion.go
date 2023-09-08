@@ -253,7 +253,17 @@ func (u *userSubscriptionPersistance) GetActiveUserSubscriptions(ctx context.Con
 	}
 	result := []dto.UserSubscription{}
 	for _, userSubscription := range usersub {
+		extraMap := make(map[string]any)
+		if userSubscription.Extra.Bytes != nil {
 
+			if err := json.Unmarshal(userSubscription.Extra.Bytes, &extraMap); err != nil {
+				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+				u.logger.Error(ctx,
+					"unable to unmarshal extra fields", zap.Error(err),
+					zap.String("extra", string(userSubscription.Extra.Bytes)))
+				return nil, err
+			}
+		}
 		result = append(result, dto.UserSubscription{
 			ID: userSubscription.ID,
 			Customer: &dto.Customer{
@@ -300,6 +310,7 @@ func (u *userSubscriptionPersistance) GetActiveUserSubscriptions(ctx context.Con
 			CancelAtPeriodEnd:   constant.StatusBool(userSubscription.CancelAtPeriodEnd.StatusBool),
 			CallBackURL:         userSubscription.CallBackUrl,
 			ReturnURL:           userSubscription.ReturnUrl,
+			Extra:               extraMap,
 		})
 	}
 	return result, nil
