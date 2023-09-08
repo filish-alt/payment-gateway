@@ -581,4 +581,5 @@ type UserSubscriptionPaymentMethod struct {
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
 	DeletedAt          sql.NullTime
+	ReasonFailed       sql.NullString
 }

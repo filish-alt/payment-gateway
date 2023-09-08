@@ -233,8 +233,9 @@ func (s *userSubscription) enatBankCheckout(
 	if err != nil {
 		if _, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 			dto.UpdateUserSubscriptionMethodsParams{
-				ID:     subscriptionMethod.ID,
-				Status: constant.StatusFailed,
+				ID:           subscriptionMethod.ID,
+				Status:       constant.StatusFailed,
+				ReasonFailed: err.Error(),
 			}); err != nil {
 			return nil, err
 		}
@@ -283,8 +284,9 @@ func (s *userSubscription) telebirrCheckout(
 
 		if _, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 			dto.UpdateUserSubscriptionMethodsParams{
-				ID:     subscriptionMethod.ID,
-				Status: constant.StatusFailed,
+				ID:           subscriptionMethod.ID,
+				Status:       constant.StatusFailed,
+				ReasonFailed: err.Error(),
 			}); err != nil {
 			return nil, err
 		}
@@ -376,7 +378,7 @@ func (s *userSubscription) CancelUserSubscriptionByID(ctx context.Context,
 		})
 	// TODO: send cancel webhook request for merchant
 }
-func (s *userSubscription) CancelByMerchant(ctx context.Context, req dto.GetUserSubscriptionsByID,
+func (s *userSubscription) CancelByMerchant(ctx context.Context, req dto.CancelUserSubscriptions,
 	id string, merchantID string) (interface{}, error) {
 	merchantIDuuid, err := uuid.Parse(merchantID)
 	if err != nil {
@@ -417,7 +419,10 @@ func (s *userSubscription) CancelByMerchant(ctx context.Context, req dto.GetUser
 
 }
 
-func (s *userSubscription) cancel(ctx context.Context, subscription dto.UserSubscription, payment string) {
+func (s *userSubscription) cancelDuplicatedSubscriptions(
+	ctx context.Context,
+	subscription dto.UserSubscription,
+	payment string) {
 	uspm, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(
 		ctx, dto.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: subscription.ID,
@@ -565,18 +570,15 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 		if err != nil {
 			continue
 		}
-		merchant, err := s.merchantPersistance.GetMerchantByID(ctx, usersubscriptions[i].Customer.MerchantID)
-		if err != nil {
-			continue
-		}
+
 		paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ThirdPartyPaymentID:      usersubscriptions[i].ThirdPartyID,
 			UserSubscriptionMethodID: userSubscriptionMethod.ID,
 			PaymentType:              "recurring",
 			Amount:                   usersubscriptions[i].Price.Amount,
 			CurrencyID:               usersubscriptions[i].Price.CurrencyID,
-			CallBackURL:              merchant.CallbackURL,
-			ReturnURL:                "",
+			CallBackURL:              usersubscriptions[i].CallBackURL,
+			ReturnURL:                usersubscriptions[i].ReturnURL,
 			BranchID:                 product.BranchID,
 			CustomerID:               usersubscriptions[i].Customer.ID,
 			BillRefNO:                "",

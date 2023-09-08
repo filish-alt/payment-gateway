@@ -242,34 +242,6 @@ func (u *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context
 		Extra:               extraMap,
 	}, nil
 }
-func (u *userSubscriptionPersistance) CancelleActiveUserSubscriptionMethods(ctx context.Context,
-	methodID uuid.UUID, status string) (*dto.UserSubscriptionPaymentMethod, error) {
-	methods, err := u.persistenceQueries.CancelleActiveUserSubscriptionMethods(
-		ctx, db.CancelleActiveUserSubscriptionMethodsParams{
-			ID:     methodID,
-			Status: db.SubscriptionStatus(status),
-		})
-	if err != nil {
-		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			return nil, nil //nolint: nilnil
-		}
-		err = errors.ErrUnableToGet.Wrap(err, "unable to get active user subscription payment method")
-		u.logger.Error(ctx,
-			"unable to get active user subscription payment method", zap.Error(err))
-		return nil, err
-	}
-
-	//map created user subscription value to user subscription dto
-	return &dto.UserSubscriptionPaymentMethod{
-		ID:                 methods.ID,
-		UserSubscriptionID: methods.UserSubscriptionID,
-		PaymentMethodID:    methods.PaymentMethodID,
-		Status:             constant.Status(methods.Status),
-		CreatedAt:          methods.CreatedAt,
-		UpdatedAt:          methods.UpdatedAt,
-	}, nil
-}
-
 func (u *userSubscriptionPersistance) GetActiveUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error) {
 	usersub, err := u.persistenceQueries.GetActiveUserSubscriptions(ctx)
 	if err != nil {
