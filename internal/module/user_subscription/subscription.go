@@ -12,20 +12,31 @@ import (
 )
 
 type userSubscription struct {
-	teleBirrConfig              telebirr.TLConfig
+	// States
+	accountingParams state.AccountingParams
+
+	teleBirrConfig telebirr.TLConfig
+
+	// Storage
 	userSubscriptionPersistance storage.UserSubscription
 	pricePersistance            storage.Price
 	merchantPersistance         storage.Merchant
 	productPersistance          storage.Product
 	customerPersistance         storage.Customer
 	paymentMethodPersistance    storage.PaymentMethod
-	telebirrPlatform            platform.Telebirr
-	enatBankPlatform            platform.EnatBank
 	paymentIntent               storage.PaymentIntent
-	logger                      logit.Logger
-	enatbank                    platform.EnatBank
-	acc                         accounting_client.AccountingClient
-	acountingParams             state.AccountingParams
+	callBack                    storage.CallBack
+
+	// Platform
+	telebirrPlatform platform.Telebirr
+	enatBankPlatform platform.EnatBank
+	httpClient       platform.HTTPClient
+
+	// logger
+	logger logit.Logger
+
+	// Clients
+	acc accounting_client.AccountingClient
 }
 
 func InitUserSubscription(
@@ -36,20 +47,20 @@ func InitUserSubscription(
 	customerPersistance storage.Customer,
 	userSubscriptionPersistance storage.UserSubscription,
 	paymentMethodPersistance storage.PaymentMethod,
-	enatbank platform.EnatBank,
 	telebirrPlatform platform.Telebirr,
 	paymentIntent storage.PaymentIntent,
 	enatBankPlatform platform.EnatBank,
 	logger logit.Logger,
 	acc accounting_client.AccountingClient,
-	acountingParams state.AccountingParams) module.UserSubscription {
+	aacountingParams state.AccountingParams,
+	cbs storage.CallBack,
+	hc platform.HTTPClient) module.UserSubscription {
 	return &userSubscription{
 		teleBirrConfig:              teleBirrConfig,
 		userSubscriptionPersistance: userSubscriptionPersistance,
 		pricePersistance:            pricePersistance,
 		customerPersistance:         customerPersistance,
 		paymentMethodPersistance:    paymentMethodPersistance,
-		enatbank:                    enatbank,
 		telebirrPlatform:            telebirrPlatform,
 		paymentIntent:               paymentIntent,
 		enatBankPlatform:            enatBankPlatform,
@@ -57,6 +68,8 @@ func InitUserSubscription(
 		merchantPersistance:         merchantPersistance,
 		productPersistance:          productPersistance,
 		acc:                         acc,
-		acountingParams:             acountingParams,
+		accountingParams:            aacountingParams,
+		callBack:                    cbs,
+		httpClient:                  hc,
 	}
 }

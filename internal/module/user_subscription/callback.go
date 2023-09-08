@@ -152,7 +152,7 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 				Amount:               param.Amount,
 			},
 			{
-				AccountID:            s.acountingParams.EnatBankCashInAccount,
+				AccountID:            s.accountingParams.EnatBankCashInAccount,
 				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
 				Amount:               param.Amount,
 			},
