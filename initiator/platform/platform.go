@@ -35,10 +35,11 @@ func InitPlatform(log logit.Logger, state foundation.State) Layer {
 func InitPlatformMock(log logit.Logger, state foundation.State) Layer {
 	httpClient := InitHTTPClient(state.HTTPConfig, log)
 	return Layer{
-		Telebirr: telebirr.InitTelebirrTest(httpClient, state.TelebirrConfig, log),
-		MPesa:    InitMpesaMock(httpClient, state.Mpesa, log),
-		Enatbank: InitEnatBankMock(httpClient, state.EnatbankConfig, log),
-		Acc:      InitMockAccounting(),
-		Token:    InitToken(state.TokenConfig, log),
+		Telebirr:   telebirr.InitTelebirrTest(httpClient, state.TelebirrConfig, log),
+		MPesa:      InitMpesaMock(httpClient, state.Mpesa, log),
+		Enatbank:   InitEnatBankMock(httpClient, state.EnatbankConfig, log),
+		Acc:        InitMockAccounting(),
+		Token:      InitToken(state.TokenConfig, log),
+		HTTPClient: httpClient,
 	}
 }
