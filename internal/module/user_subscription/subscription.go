@@ -13,7 +13,7 @@ import (
 
 type userSubscription struct {
 	// States
-	aacountingParams state.AccountingParams
+	accountingParams state.AccountingParams
 
 	teleBirrConfig telebirr.TLConfig
 
@@ -25,9 +25,18 @@ type userSubscription struct {
 	customerPersistance         storage.Customer
 	paymentMethodPersistance    storage.PaymentMethod
 	paymentIntent               storage.PaymentIntent
-	logger                      logit.Logger
-	enatbank                    platform.EnatBank
-	acc                         accounting_client.AccountingClient
+	callBack                    storage.CallBack
+
+	// Platform
+	telebirrPlatform platform.Telebirr
+	enatBankPlatform platform.EnatBank
+	httpClient       platform.HTTPClient
+
+	// logger
+	logger logit.Logger
+
+	// Clients
+	acc accounting_client.AccountingClient
 }
 
 func InitUserSubscription(
@@ -43,7 +52,9 @@ func InitUserSubscription(
 	enatBankPlatform platform.EnatBank,
 	logger logit.Logger,
 	acc accounting_client.AccountingClient,
-	aacountingParams state.AccountingParams) module.UserSubscription {
+	aacountingParams state.AccountingParams,
+	cbs storage.CallBack,
+	hc platform.HTTPClient) module.UserSubscription {
 	return &userSubscription{
 		teleBirrConfig:              teleBirrConfig,
 		userSubscriptionPersistance: userSubscriptionPersistance,
@@ -57,6 +68,8 @@ func InitUserSubscription(
 		merchantPersistance:         merchantPersistance,
 		productPersistance:          productPersistance,
 		acc:                         acc,
-		aacountingParams:            aacountingParams,
+		accountingParams:            aacountingParams,
+		callBack:                    cbs,
+		httpClient:                  hc,
 	}
 }
