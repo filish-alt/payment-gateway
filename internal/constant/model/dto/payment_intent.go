@@ -58,3 +58,9 @@ type CreatePaymentIntent struct {
 	SplitBill                constant.StatusBool    `json:"split_bill,omitempty"`
 	AccountingTransactionID  uuid.UUID              `json:"accounting_transaction_id"`
 }
+
+type PaymentIntentDetail struct {
+	PaymentIntent
+	TransactionIDS []string  `json:"transaction_ids"`
+	MerchantID     uuid.UUID `json:"merchant_id"`
+}

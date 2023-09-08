@@ -7,13 +7,16 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/platform/utils"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"dev.azure.com/2f-capital/go-packages/promise.git"
 	"github.com/dongri/phonenumber"
 	"github.com/google/uuid"
+	"github.com/joomcode/errorx"
 	"go.uber.org/zap"
 )
 
@@ -94,6 +97,28 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 		return nil, err
 	}
 
+	uspm, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(
+		ctx,
+		dto.GetusersubscriptionMethodsParams{
+			UserSubscriptionID: userSubscription.ID,
+			Status:             constant.StatusActive,
+		},
+	)
+	if err != nil && !errorx.IsOfType(err, errors.ErrNoRecordFound) {
+		return nil, err
+	}
+
+	if uspm != nil && uspm.PaymentMethodID == param.PaymentMethod {
+		err := errors.ErrBadRequest.New("You have already subscribed to this subscription plan")
+		s.logger.Error(ctx, "already subscribed",
+			zap.Error(err),
+			zap.String("customer-id", userSubscription.Customer.ID.String()),
+			zap.String("product-id", userSubscription.Price.ProductID.String()),
+			zap.String("plan-id", userSubscription.Price.ID.String()),
+			zap.String("payment-method", param.PaymentMethod.String()),
+		)
+	}
+
 	if userSubscription.Status == constant.StatusFailed ||
 		userSubscription.Status == constant.StatusExpired ||
 		userSubscription.Status == constant.StatusCancelled {
@@ -156,8 +181,8 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 		param dto.UserSubscriptionPaymentMethod,
 		subscription dto.UserSubscription,
 	) (interface{}, error){
-		"ENAT_BANK": s.enatBankCheckout,
-		"TELEBIRR":  s.telebirrCheckout,
+		constant.EnatBank: s.enatBankCheckout,
+		constant.Telebirr: s.telebirrCheckout,
 	}
 	py, ok := method[paymentMethod.Name]
 	if !ok {
@@ -166,6 +191,15 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 			"unsupported payment method provided", zap.Error(err))
 		return nil, err
 	}
+
+	//update UserSubscription status to processing
+	if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+		ID:     userSubscription.ID,
+		Status: constant.StatusProcessing,
+	}); err != nil {
+		return nil, err
+	}
+
 	return py(ctx, *userSubscriptionPaymentMethod, *userSubscription)
 }
 
@@ -191,7 +225,7 @@ func (s *userSubscription) enatBankCheckout(
 		return nil, err
 	}
 
-	result, err := s.enatbank.CreateMandate(ctx, enatbank.SubscriptionRequest{
+	result, err := s.enatBankPlatform.CreateMandate(ctx, enatbank.SubscriptionRequest{
 		PhoneNumber:       subscription.Customer.PhoneNumber,
 		SubscriptionID:    subscriptionMethod.ID.String(),
 		Frequency:         string(subscription.Price.Frequency),
@@ -230,19 +264,6 @@ func (s *userSubscription) telebirrCheckout(
 	subscriptionMethod dto.UserSubscriptionPaymentMethod,
 	subscription dto.UserSubscription,
 ) (interface{}, error) {
-	if subscription.Price.Status != constant.StatusActive {
-		err := errors.ErrBadRequest.New("subscription plan status is not active")
-		s.logger.Error(ctx, "error subscription status is not active",
-			zap.Any("price_id", subscription.Price.ID))
-		return nil, err
-	}
-	//update UserSubscription status to processing
-	if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-		ID:     subscription.ID,
-		Status: constant.StatusProcessing,
-	}); err != nil {
-		return nil, err
-	}
 
 	//Create mandate
 	mandate, err := s.userSubscriptionPersistance.CreateUserMandate(ctx, subscriptionMethod.ID)
@@ -306,7 +327,8 @@ func (s *userSubscription) CancelUserSubscriptionByID(ctx context.Context,
 		return nil, err
 	}
 	// receive termination remark from user
-	if paymentMethod.Name == "TELEBIRR" {
+	switch paymentMethod.Name {
+	case constant.Telebirr:
 		userMandate, err := s.userSubscriptionPersistance.GetUserMandateBySubscriptionPaymnetMethodID(ctx,
 			userPaymentMethod.ID)
 		if err != nil {
@@ -316,18 +338,16 @@ func (s *userSubscription) CancelUserSubscriptionByID(ctx context.Context,
 			err = errors.ErrUnableToGet.New("unable to cancel user subscription")
 			s.logger.Error(ctx, "unable to cancel user subscription", zap.Any("user-mandate-id", userMandate.ID), zap.Error(err))
 			return nil, err
-
 		}
-		_, err = s.telebirrPlatform.CancelDDMSubscription(ctx, telebirr.CancelDDMRequest{
+
+		if _, err = s.telebirrPlatform.CancelDDMSubscription(ctx, telebirr.CancelDDMRequest{
 			ID:            userPaymentMethod.ID,
 			ReceiverParty: userSubscriptionDetail.Customer.PhoneNumber,
 			MandateID:     userMandate.PaymentProviderMandateID,
-		})
-		if err != nil {
+		}); err != nil {
 			return nil, err
 		}
-	}
-	if paymentMethod.Name == "ENAT BANK" {
+	case constant.EnatBank:
 		_, err = s.enatBankPlatform.CancelSubscriptionEnatBank(ctx, enatbank.EBcancelSubscriptionRequest{
 			PhoneNumber:       userSubscriptionDetail.Customer.PhoneNumber,
 			SubscriptionID:    userPaymentMethod.ID.String(),
@@ -338,15 +358,15 @@ func (s *userSubscription) CancelUserSubscriptionByID(ctx context.Context,
 		if err != nil {
 			return nil, err
 		}
+		if _, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+			dto.UpdateUserSubscriptionMethodsParams{
+				ID:     userPaymentMethod.ID,
+				Status: constant.StatusCancelled,
+			}); err != nil {
+			return nil, err
+		}
 	}
-	_, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
-		dto.UpdateUserSubscriptionMethodsParams{
-			ID:     userPaymentMethod.ID,
-			Status: constant.StatusCancelled,
-		})
-	if err != nil {
-		return nil, err
-	}
+
 	if userSubscriptionDetail.Price.ImmediateCancelRequire == constant.StatusBoolNO {
 		return s.userSubscriptionPersistance.UpdateUserSubscription(ctx,
 			dto.UserSubscription{
@@ -355,6 +375,7 @@ func (s *userSubscription) CancelUserSubscriptionByID(ctx context.Context,
 				CancelledAt:       time.Now(),
 			})
 	}
+
 	return s.userSubscriptionPersistance.UpdateUserSubscription(ctx,
 		dto.UserSubscription{
 			ID:          userSubscriptionDetail.ID,
@@ -402,6 +423,88 @@ func (s *userSubscription) CancelByMerchant(ctx context.Context, req dto.GetUser
 	}
 	return s.CancelUserSubscriptionByID(ctx, *userSubscriptionDetail)
 
+}
+
+func (s *userSubscription) cancel(ctx context.Context, subscription dto.UserSubscription, payment string) {
+	uspm, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(
+		ctx, dto.GetusersubscriptionMethodsParams{
+			UserSubscriptionID: subscription.ID,
+			Status:             constant.StatusActive,
+		},
+	)
+	if err != nil && !errorx.IsOfType(err, errors.ErrNoRecordFound) {
+		return
+	}
+
+	if uspm == nil {
+		s.logger.Warn(ctx,
+			"A user need to have an active user subscription payment method",
+			zap.String("customer-id", subscription.Customer.ID.String()),
+			zap.String("subscription-id", subscription.ID.String()),
+			zap.String("subscription-plan-id", subscription.Price.ID.String()),
+		)
+		return
+	}
+
+	paymentMethod, err := s.paymentMethodPersistance.GetPaymentMethodByID(ctx, uspm.PaymentMethodID)
+	if err != nil {
+		return
+	}
+
+	if paymentMethod.Name == payment {
+		return
+	}
+
+	if _, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+		dto.UpdateUserSubscriptionMethodsParams{
+			ID:     uspm.ID,
+			Status: constant.StatusCancelling,
+		}); err != nil {
+		return
+	}
+
+	switch paymentMethod.Name {
+	case constant.Telebirr:
+		userMandate, err := s.userSubscriptionPersistance.GetUserMandateBySubscriptionPaymnetMethodID(ctx,
+			paymentMethod.ID)
+		if err != nil {
+			return
+		}
+		if userMandate.PaymentProviderMandateID == "" {
+			err := errors.ErrBadRequest.New("unable to cancel user subscription")
+			s.logger.Error(ctx,
+				"unable to cancel user subscription",
+				zap.Any("user-mandate-id", userMandate.ID),
+				zap.Error(err),
+			)
+			return
+		}
+		if _, err = s.telebirrPlatform.CancelDDMSubscription(ctx, telebirr.CancelDDMRequest{
+			ID:            paymentMethod.ID,
+			ReceiverParty: subscription.Customer.PhoneNumber,
+			MandateID:     userMandate.PaymentProviderMandateID,
+		}); err != nil {
+			return
+		}
+	case constant.EnatBank:
+		if _, err := s.enatBankPlatform.CancelSubscriptionEnatBank(ctx, enatbank.EBcancelSubscriptionRequest{
+			PhoneNumber:       subscription.Customer.PhoneNumber,
+			SubscriptionID:    paymentMethod.ID.String(),
+			ConversationID:    paymentMethod.ID.String(),
+			TerminationRemark: subscription.Remark,
+			TerminationDate:   time.Now(),
+		}); err != nil {
+			return
+		}
+		if _, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+			dto.UpdateUserSubscriptionMethodsParams{
+				ID:     uspm.ID,
+				Status: constant.StatusCancelled,
+			}); err != nil {
+			return
+		}
+
+	}
 }
 func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscriptionDetail, error) {
 	userSubsID, err := uuid.Parse(id)
@@ -497,16 +600,17 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 		if err != nil {
 			continue
 		}
-		if paymentMethods.Name == "TELEBIRR" {
+		if paymentMethods.Name == constant.Telebirr {
+			param := telebirr.DDMInitTransDDMRequest{
+				ID:         paymentIntent.ID,                  // make this payment intent ID
+				PayerRefNo: mandate.PayerRefID.String(),       // mandate payerRefNumber
+				Amount:     usersubscriptions[i].Price.Amount, // user subscription amount
+				Remark:     usersubscriptions[i].Remark,       // user subscription remark
+			}
 			promise.ExecuteRoutine(ctx, promise.Routine{
 				Name: paymentIntent.ID.String(),
 				Operation: func(ctx context.Context, log logit.Logger) {
-					_, err = s.telebirrPlatform.InitTransDDMRequest(ctx, telebirr.DDMInitTransDDMRequest{
-						ID:         paymentIntent.ID,                  // make this payment intent ID
-						PayerRefNo: mandate.PayerRefID.String(),       // mandate payerRefNumber
-						Amount:     usersubscriptions[i].Price.Amount, // user subscription amount
-						Remark:     usersubscriptions[i].Remark,       // user subscription remark
-					})
+					_, err = s.telebirrPlatform.InitTransDDMRequest(ctx, param)
 					if err != nil {
 						_, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 							ID:         paymentIntent.ID,
@@ -531,4 +635,193 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 
 		}
 	}
+}
+func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
+	param pagewave.PgnFltQueryParams) ([]dto.UserSubscriptionDetail, *response.MetaData, error) {
+	filter, err := param.ToFilterParams([]pagewave.FieldType{
+		{
+			Name: "status",
+			Type: pagewave.Enum,
+			Values: []string{string(constant.StatusActive),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+				string(constant.StatusProcessing),
+				string(constant.StatusCancelled),
+			},
+			DBName: "us.status",
+		},
+		{
+			Name:   "cancelled_at",
+			Type:   pagewave.Date,
+			DBName: "us.cancelled_at",
+		},
+		{
+			Name:   "third_party_id",
+			Type:   pagewave.String,
+			DBName: "us.third_party_id",
+		},
+		{
+			Name:   "created_at",
+			Type:   pagewave.Date,
+			DBName: "us.created_at",
+		},
+		{
+			Name: "price_status",
+			Type: pagewave.Enum,
+			Values: []string{string(constant.StatusActive),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+			},
+			DBName: "pr.status",
+		},
+		{
+			Name:   "amount",
+			Type:   pagewave.Number,
+			DBName: "pr.amount",
+		},
+
+		{
+			Name:   "frequency_interval",
+			Type:   pagewave.Number,
+			DBName: "pr.frequency_interval",
+		},
+		{
+			Name: "frequency",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.FrequencyMonthly),
+				string(constant.FrequencyDaily),
+				string(constant.FrequencyYearly),
+				string(constant.FrequencyWeekly)},
+			DBName: "pr.frequency",
+		},
+		{
+			Name:   "recurring_cycle",
+			Type:   pagewave.Number,
+			DBName: "pr.recurring_cycle",
+		},
+
+		{
+			Name:   "price_updated_at",
+			Type:   pagewave.Date,
+			DBName: "pr.updated_at",
+		},
+		{
+			Name:   "currency_name",
+			Type:   pagewave.String,
+			DBName: "cu.name",
+		},
+		{
+			Name:   "currency_code",
+			Type:   pagewave.String,
+			DBName: "cu.code",
+		},
+		{
+			Name:   "currency_created_at",
+			Type:   pagewave.Date,
+			DBName: "cu.created_at",
+		},
+		{
+			Name: "currency_status",
+			Type: pagewave.Enum,
+			Values: []string{string(constant.StatusActive),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+			},
+			DBName: "cu.status",
+		},
+		{
+			Name:   "currency_updated_at",
+			Type:   pagewave.Date,
+			DBName: "cu.updated_at",
+		},
+		{
+			Name:   "price_created_at",
+			Type:   pagewave.Date,
+			DBName: "pr.created_at",
+		},
+		{
+			Name:   "price_updated_at",
+			Type:   pagewave.Date,
+			DBName: "pr.updated_at",
+		},
+		{
+			Name:   "merchant_id",
+			Type:   pagewave.Date,
+			DBName: "m.id",
+		},
+		{
+			Name:   "merchant_name",
+			Type:   pagewave.String,
+			DBName: "m.name",
+		},
+		{
+			Name: "merchant_status",
+			Type: pagewave.Enum,
+			Values: []string{string(constant.StatusActive),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+			},
+			DBName: "m.status",
+		},
+		{
+			Name:   "merchant_phone_number",
+			Type:   pagewave.String,
+			DBName: "m.phone_number",
+		},
+		{
+			Name:   "merchant_email",
+			Type:   pagewave.String,
+			DBName: "m.email",
+		},
+		{
+			Name:   "merchant_address",
+			Type:   pagewave.String,
+			DBName: "m.address",
+		},
+		{
+			Name:   "merchant_name",
+			Type:   pagewave.String,
+			DBName: "m.merchant_name",
+		},
+		{
+			Name:   "business_name",
+			Type:   pagewave.String,
+			DBName: "m.name",
+		},
+		{
+			Name:   "customer_full_name",
+			Type:   pagewave.String,
+			DBName: "c.full_name",
+		},
+		{
+			Name:   "customer_phone_number",
+			Type:   pagewave.String,
+			DBName: "c.phone_number",
+		},
+		{
+			Name: "customer_status",
+			Type: pagewave.Enum,
+			Values: []string{string(constant.StatusActive),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+			},
+			DBName: "c.status",
+		},
+	}, pagewave.Defaults{
+		Sort: []pagewave.Sort{
+			{
+				Field: "created_at",
+				Sort:  pagewave.SortDesc,
+			},
+		},
+		PerPage: 10,
+	})
+
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
+		s.logger.Info(ctx, "invalid filed provided for filter param", zap.Error(err))
+		return nil, nil, err
+	}
+	return s.userSubscriptionPersistance.GetListOfUserSubscriptions(ctx, filter)
 }

@@ -4,12 +4,13 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/gin-gonic/gin"
-	validation "github.com/go-ozzo/ozzo-validation"
-	"github.com/joomcode/errorx"
-	"github.com/spf13/viper"
 	"paymentgateway/internal/constant/errors"
 	response2 "paymentgateway/internal/constant/model/response"
+
+	"github.com/gin-gonic/gin"
+	validation "github.com/go-ozzo/ozzo-validation/v4"
+	"github.com/joomcode/errorx"
+	"github.com/spf13/viper"
 )
 
 func ErrorHandler() gin.HandlerFunc {

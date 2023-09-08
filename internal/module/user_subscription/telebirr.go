@@ -231,64 +231,44 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	if err != nil {
 		return err
 	}
-	if userSubscription.TotalCyclesPaid != 0 {
-		updateSubscriptionParam := dto.UserSubscription{
-			ID:                 userSubscription.ID,
-			TotalCyclesPaid:    userSubscription.TotalCyclesPaid + 1,
-			Status:             constant.StatusActive,
-			LastPaid:           time.Now(),
-			CurrentPeriodStart: time.Now(),
-			CurrentPeriodEnd: userSubscription.NextPaymentExpected.Add(CalculateDurationInHour(
-				userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval)),
-		}
-		//userSubscription.NextPaymentExpected.
-		if time.Since(userSubscription.NextPaymentExpected).Hours() < 24 {
-			updateSubscriptionParam.NextPaymentExpected = userSubscription.NextPaymentExpected.Add(CalculateDurationInHour(
-				userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval))
-		} else {
-			updateSubscriptionParam.NextPaymentExpected = time.Now().Add(CalculateDurationInHour(
-				userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval))
-		}
-		//Update User subscription status to Active
-		_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, updateSubscriptionParam)
-		if err != nil {
-			return err
-		}
-		return nil
-	}
-	//check if there is active payment method
-	if _, err := s.userSubscriptionPersistance.CancelleActiveUserSubscriptionMethods(ctx,
-		paymentIntent.UserSubscriptionMethodID, string(constant.StatusCancelling)); err != nil {
-		return err
-	}
 
-	// Update user SubscriptionMethod to Active After first payment
-	_, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
-		dto.UpdateUserSubscriptionMethodsParams{
-			ID:     paymentIntent.UserSubscriptionMethodID,
-			Status: constant.StatusActive,
-		})
-	if err != nil {
-		return err
-	}
 	updateSubscriptionParam := dto.UserSubscription{
 		ID:                 userSubscription.ID,
-		Status:             constant.StatusActive,
 		TotalCyclesPaid:    userSubscription.TotalCyclesPaid + 1,
+		Status:             constant.StatusActive,
 		LastPaid:           time.Now(),
 		CurrentPeriodStart: time.Now(),
 		CurrentPeriodEnd: userSubscription.NextPaymentExpected.Add(CalculateDurationInHour(
 			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval)),
-		NextPaymentExpected: time.Now().Add(CalculateDurationInHour(
-			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval)),
 	}
 
+	updateSubscriptionParam.NextPaymentExpected = time.Now().Add(CalculateDurationInHour(
+		userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval))
+
+	if userSubscription.TotalCyclesPaid != 0 && time.Since(userSubscription.NextPaymentExpected).Hours() < 24 {
+		updateSubscriptionParam.NextPaymentExpected = userSubscription.NextPaymentExpected.Add(CalculateDurationInHour(
+			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval))
+	}
+
+	//Update User subscription status to Active
 	_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, updateSubscriptionParam)
 	if err != nil {
 		return err
 	}
-	//Todo: Update Transaction status to succeeded
-	//Todo: Send Successful payment completion message to Merchant website
+
+	if userSubscription.TotalCyclesPaid != 0 {
+		s.cancel(ctx, *userSubscription, constant.Telebirr)
+	}
+
+	// Update user SubscriptionMethod to Active After first payment
+	if _, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+		dto.UpdateUserSubscriptionMethodsParams{
+			ID:     paymentIntent.UserSubscriptionMethodID,
+			Status: constant.StatusActive,
+		}); err != nil {
+		return err
+	}
+
 	return nil
 }
 
@@ -312,6 +292,15 @@ func (s *userSubscription) ConfirmCancelDDMCallback(ctx context.Context, req tel
 	if err != nil {
 		return nil, err
 	}
+
+	if _, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+		dto.UpdateUserSubscriptionMethodsParams{
+			ID:     subscriptionPaymentMethodID,
+			Status: constant.StatusCancelled,
+		}); err != nil {
+		return nil, err
+	}
+
 	_, err = s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
 		ID:     mandate.ID,
 		Status: constant.StatusCancelled,

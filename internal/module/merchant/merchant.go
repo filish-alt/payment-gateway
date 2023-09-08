@@ -3,6 +3,7 @@ package merchant
 import (
 	"context"
 	"fmt"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/state"
@@ -111,6 +112,34 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 		return nil, err
 	}
 	return merchant, nil
+}
+
+func (m *merchant) UpdateMerchantDetails(ctx context.Context, param dto.UpdateMerchantParams) (*dto.Merchant, error) {
+	if err := param.Validate(); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
+		m.logger.Error(ctx, "invalid user input", zap.Error(err))
+		return nil, err
+	}
+	ID, err := uuid.Parse(param.ID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+		m.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", param.ID))
+		return nil, err
+	}
+	return m.merchantPersistance.UpdateMerchant(ctx, dto.Merchant{
+		ID:              ID,
+		Name:            param.Name,
+		Email:           param.Email,
+		PhoneNumber:     param.PhoneNumber,
+		Address:         param.Address,
+		MerchantName:    param.MerchantName,
+		LicenseDocument: param.LicenseDocument,
+		Logo:            param.Logo,
+		Recurring:       constant.StatusBool(param.Recurring),
+		ReturnURL:       param.ReturnURL,
+		CallbackURL:     param.CallbackURL,
+		Detail:          param.Detail,
+	})
 }
 func (m *merchant) GetMerchantByID(ctx context.Context,
 	mID1 string) (*dto.Merchant, error) {
