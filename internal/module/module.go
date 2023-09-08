@@ -32,6 +32,9 @@ type UserSubscription interface {
 	ConfirmQueryDDMCallBack(ctx context.Context, req telebirr.DDMQueryResult) error
 	CancelByMerchant(ctx context.Context, req dto.GetUserSubscriptionsByID,
 		id string, MerchantID string) (interface{}, error)
+
+	AddUserSubscriptionPaymentEvent(ctx context.Context, paymentIntentID uuid.UUID) error
+	AddCancelUserSubscriptionWebhook(ctx context.Context, userSubscriptionID uuid.UUID) error
 }
 
 type MPesa interface {
@@ -69,9 +72,4 @@ type Cron interface {
 type ZemenBank interface {
 	Query(ctx context.Context, id string) (*zemenbankDto.Payment, error)
 	Confirm(ctx context.Context, id string, param zemenbankDto.PaymentConfirmation) (*zemenbankDto.Payment, error)
-}
-
-type Webhook interface {
-	AddPaymentWebhook(ctx context.Context, paymentIntentID uuid.UUID) error
-	AddCancelUserSubscriptionWebhook(ctx context.Context, userSubscriptionID uuid.UUID) error
 }
