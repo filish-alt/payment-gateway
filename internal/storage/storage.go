@@ -33,6 +33,9 @@ type UserSubscription interface {
 	CancelleActiveUserSubscriptionMethods(ctx context.Context,
 		subscriptionID uuid.UUID, status string) (*dto.UserSubscriptionPaymentMethod, error)
 	GetActiveUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error)
+	GetListOfUserSubscriptions(
+		ctx context.Context,
+		param pagewave.FilterParams) ([]dto.UserSubscriptionDetail, *response.MetaData, error)
 }
 
 type Price interface {
@@ -43,6 +46,8 @@ type Price interface {
 type Customer interface {
 	CreateCustomer(ctx context.Context, param dto.Customer) (*dto.Customer, error)
 	GetCustomerByID(ctx context.Context, param uuid.UUID) (*dto.Customer, error)
+	GetAllCustomers(ctx context.Context,
+		param pagewave.FilterParams) ([]dto.CustomerList, *response.MetaData, error)
 }
 
 type Merchant interface {
@@ -79,6 +84,8 @@ type Product interface {
 	GetProductByID(ctx context.Context, id uuid.UUID) (*dto.Product, error)
 	GetAllProducts(ctx context.Context,
 		param pagewave.FilterParams) ([]dto.Product, *response.MetaData, error)
+	GetProductPriceslist(ctx context.Context, param pagewave.FilterParams,
+		productID uuid.UUID) ([]dto.Price, *response.MetaData, error)
 	UpdateProduct(ctx context.Context, param dto.UpdateProduct) (*dto.Product, error)
 }
 

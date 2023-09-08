@@ -353,7 +353,7 @@ func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans
 	r.paymentMethod = dto.PaymentMethod{
 		ID:                       uuid.New(),
 		Label:                    "telebirrWallet",
-		Name:                     "TELEBIRR",
+		Name:                     constant.Telebirr,
 		Logo:                     "tele",
 		RequirePaymentInitiation: constant.StatusBoolYes,
 		// Status: dto.StatusBoolYES,

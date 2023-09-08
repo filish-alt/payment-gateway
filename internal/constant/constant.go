@@ -5,20 +5,15 @@ import (
 	"time"
 )
 
-type Domain string
-
-var (
-	Client Domain = "client"
-	ACTIVE        = "ACTIVE"
-)
-
 type ContextKey any
 
+type Domain string
+
 const (
-	Merchant        Domain = "merchant"
-	User            Domain = "user"
-	System          Domain = "system"
-	PaymentProvider Domain = "payment_provider"
+	Client   Domain = "client"
+	Merchant Domain = "merchant"
+	User     Domain = "user"
+	System   Domain = "system"
 )
 
 // Subscription constant
@@ -101,4 +96,11 @@ const (
 	UpgradePolicyOverwrite UpgradePolicy = "OVERWRITE"
 	UpgradePolicyAdded     UpgradePolicy = "ADDED"
 	UpgradePolicyCanceled  UpgradePolicy = "CANCELED"
+)
+
+type PaymentProvider string
+
+const (
+	Telebirr = "TELEBIRR"
+	EnatBank = "ENAT_BANK"
 )
