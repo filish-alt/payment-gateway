@@ -174,11 +174,11 @@ func (s *sendWebHookTest) theWebHookEndpointShouldBeNotified() error {
 }
 
 func (s *sendWebHookTest) theWebHookEventProcessingStarts() error {
-	return s.instance.Module.Callback.AddPaymentWebhook(context.Background(), s.paymentID)
+	return s.instance.Module.UserSubscription.AddUserSubscriptionPaymentEvent(context.Background(), s.paymentID)
 }
 
 func (s *sendWebHookTest) theCancellationWebHookEventProcessingStarts() error {
-	return s.instance.Module.Callback.AddCancelUserSubscriptionWebhook(context.Background(), s.userSubscriptionID)
+	return s.instance.Module.UserSubscription.AddCancelUserSubscriptionWebhook(context.Background(), s.userSubscriptionID)
 }
 
 func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEvent() error {

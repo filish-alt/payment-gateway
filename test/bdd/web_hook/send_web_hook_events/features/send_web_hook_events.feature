@@ -13,10 +13,11 @@ Feature: Send webhook events
         When the web hook event processing starts
         Then the web hook endpoint should be notified
 
-    Scenario: Gateway should send successful one time payment web hook events
-        Given there is a successful one time event
-        When the web hook event processing starts
-        Then the web hook endpoint should be notified
+    # this scenario will be implemented when web payment module gets implemented
+    # Scenario: Gateway should send successful one time payment web hook events
+    #     Given there is a successful one time event
+    #     When the web hook event processing starts
+    #     Then the web hook endpoint should be notified
 
     Scenario: Gateway should send successful subscription web hook events to a unresponsive merchant
         Given there is a successful user subscription event
