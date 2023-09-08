@@ -35,6 +35,7 @@ type Product interface {
 	CreateProduct(ctx *gin.Context)
 	GetAllProducts(ctx *gin.Context)
 	GetProductByID(c *gin.Context)
+	GetProductPriceslist(c *gin.Context)
 	UpdateProduct(c *gin.Context)
 }
 type PaymentMethod interface {

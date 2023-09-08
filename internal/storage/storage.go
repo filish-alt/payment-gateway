@@ -82,6 +82,8 @@ type Product interface {
 	GetProductByID(ctx context.Context, id uuid.UUID) (*dto.Product, error)
 	GetAllProducts(ctx context.Context,
 		param pagewave.FilterParams) ([]dto.Product, *response.MetaData, error)
+	GetProductPriceslist(ctx context.Context, param pagewave.FilterParams,
+		productID uuid.UUID) ([]dto.Price, *response.MetaData, error)
 	UpdateProduct(ctx context.Context, param dto.UpdateProduct) (*dto.Product, error)
 }
 
