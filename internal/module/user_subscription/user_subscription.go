@@ -582,17 +582,16 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 		paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ThirdPartyPaymentID:      usersubscriptions[i].ThirdPartyID,
 			UserSubscriptionMethodID: userSubscriptionMethod.ID,
-			PaymentType:              "recurring",
+			PaymentType:              string(dto.PaymentTypeRecurring),
 			Amount:                   usersubscriptions[i].Price.Amount,
 			CurrencyID:               usersubscriptions[i].Price.CurrencyID,
 			CallBackURL:              usersubscriptions[i].CallBackURL,
 			ReturnURL:                usersubscriptions[i].ReturnURL,
 			BranchID:                 product.BranchID,
 			CustomerID:               usersubscriptions[i].Customer.ID,
-			BillRefNO:                "",
 			SplitBill:                constant.StatusBoolNO,
 			StatusCode:               string(constant.StatusProcessing),
-			Description:              "recurring payment",
+			Extra:                    usersubscriptions[i].Extra,
 		})
 		if err != nil {
 			continue
@@ -609,16 +608,17 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 				Amount:     usersubscriptions[i].Price.Amount, // user subscription amount
 				Remark:     usersubscriptions[i].Remark,       // user subscription remark
 			}
+
 			promise.ExecuteRoutine(ctx, promise.Routine{
 				Name: paymentIntent.ID.String(),
 				Operation: func(ctx context.Context, log logit.Logger) {
 					_, err = s.telebirrPlatform.InitTransDDMRequest(ctx, param)
 					if err != nil {
-						_, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-							ID:         paymentIntent.ID,
-							StatusCode: string(constant.StatusFailed),
-						})
-						if err != nil {
+						if _, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+							ID:           paymentIntent.ID,
+							StatusCode:   string(constant.StatusFailed),
+							ReasonFailed: err.Error(),
+						}); err != nil {
 							log.Error(ctx, "unsuccessful update of payment intent")
 						}
 						log.Error(ctx, "unsuccessful sending inittransaction to telebirr")
@@ -626,8 +626,9 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 				},
 				OnCancelled: func(ctx context.Context, log logit.Logger) {
 					_, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-						ID:         paymentIntent.ID,
-						StatusCode: string(constant.StatusFailed),
+						ID:           paymentIntent.ID,
+						StatusCode:   string(constant.StatusFailed),
+						ReasonFailed: "job cancelled",
 					})
 					if err != nil {
 						log.Error(ctx, "unsuccessful update of payment intent")

@@ -108,15 +108,12 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		PaymentType:              string(dto.PaymentTypeRecurring),
 		Amount:                   subscription.Price.Amount,
 		CurrencyID:               subscription.Price.CurrencyID,
-		CallBackURL:              merchant.CallbackURL,
+		CallBackURL:              subscription.CallBackURL,
+		ReturnURL:                subscription.ReturnURL,
 		BranchID:                 product.BranchID,
-		Description:              subscription.Price.Description,
-		Extra: map[string]interface{}{
-			"Extra": "checkout subscription with enat bank",
-		},
-		CustomerID: subscription.Customer.ID,
-		BillRefNO:  "",
-		SplitBill:  constant.StatusBoolNO,
+		Extra:                    subscription.Extra,
+		CustomerID:               subscription.Customer.ID,
+		SplitBill:                constant.StatusBoolNO,
 	})
 	if err != nil {
 		return nil, err

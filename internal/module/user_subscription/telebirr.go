@@ -80,17 +80,16 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 	paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ThirdPartyPaymentID:      userSub.ThirdPartyID,
 		UserSubscriptionMethodID: mandate.PaymentMethodID,
-		PaymentType:              "recurring",
+		PaymentType:              string(dto.PaymentTypeRecurring),
 		Amount:                   getprice.Amount,
 		CallBackURL:              userSub.CallBackURL,
 		ReturnURL:                userSub.ReturnURL,
 		CurrencyID:               getprice.Currency.ID,
 		StatusCode:               string(constant.StatusProcessing),
 		BranchID:                 getprice.Product.BranchID,
-		BillRefNO:                "",
 		CustomerID:               userSub.Customer.ID,
-		Description:              "",
 		SplitBill:                constant.StatusBoolNO,
+		Extra:                    userSub.Extra,
 	})
 	if err != nil {
 		return err
@@ -120,8 +119,9 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 			return err
 		}
 		if _, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-			ID:         paymentIntent.ID,
-			StatusCode: string(constant.StatusFailed),
+			ID:           paymentIntent.ID,
+			StatusCode:   string(constant.StatusFailed),
+			ReasonFailed: errT.Error(),
 		}); err != nil {
 			return err
 		}
@@ -173,8 +173,9 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 			************************************************************************************************
 		*/
 		paymentIntent, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-			ID:         paymentIntentID,
-			StatusCode: string(constant.StatusFailed),
+			ID:           paymentIntentID,
+			StatusCode:   string(constant.StatusFailed),
+			ReasonFailed: res.Body.ResultDesc,
 		})
 		if err != nil {
 			return err
