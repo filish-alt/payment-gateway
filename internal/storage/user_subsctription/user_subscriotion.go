@@ -242,34 +242,6 @@ func (u *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context
 		Extra:               extraMap,
 	}, nil
 }
-func (u *userSubscriptionPersistance) CancelleActiveUserSubscriptionMethods(ctx context.Context,
-	methodID uuid.UUID, status string) (*dto.UserSubscriptionPaymentMethod, error) {
-	methods, err := u.persistenceQueries.CancelleActiveUserSubscriptionMethods(
-		ctx, db.CancelleActiveUserSubscriptionMethodsParams{
-			ID:     methodID,
-			Status: db.SubscriptionStatus(status),
-		})
-	if err != nil {
-		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			return nil, nil //nolint: nilnil
-		}
-		err = errors.ErrUnableToGet.Wrap(err, "unable to get active user subscription payment method")
-		u.logger.Error(ctx,
-			"unable to get active user subscription payment method", zap.Error(err))
-		return nil, err
-	}
-
-	//map created user subscription value to user subscription dto
-	return &dto.UserSubscriptionPaymentMethod{
-		ID:                 methods.ID,
-		UserSubscriptionID: methods.UserSubscriptionID,
-		PaymentMethodID:    methods.PaymentMethodID,
-		Status:             constant.Status(methods.Status),
-		CreatedAt:          methods.CreatedAt,
-		UpdatedAt:          methods.UpdatedAt,
-	}, nil
-}
-
 func (u *userSubscriptionPersistance) GetActiveUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error) {
 	usersub, err := u.persistenceQueries.GetActiveUserSubscriptions(ctx)
 	if err != nil {
@@ -281,7 +253,17 @@ func (u *userSubscriptionPersistance) GetActiveUserSubscriptions(ctx context.Con
 	}
 	result := []dto.UserSubscription{}
 	for _, userSubscription := range usersub {
+		extraMap := make(map[string]any)
+		if userSubscription.Extra.Bytes != nil {
 
+			if err := json.Unmarshal(userSubscription.Extra.Bytes, &extraMap); err != nil {
+				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+				u.logger.Error(ctx,
+					"unable to unmarshal extra fields", zap.Error(err),
+					zap.String("extra", string(userSubscription.Extra.Bytes)))
+				return nil, err
+			}
+		}
 		result = append(result, dto.UserSubscription{
 			ID: userSubscription.ID,
 			Customer: &dto.Customer{
@@ -328,6 +310,7 @@ func (u *userSubscriptionPersistance) GetActiveUserSubscriptions(ctx context.Con
 			CancelAtPeriodEnd:   constant.StatusBool(userSubscription.CancelAtPeriodEnd.StatusBool),
 			CallBackURL:         userSubscription.CallBackUrl,
 			ReturnURL:           userSubscription.ReturnUrl,
+			Extra:               extraMap,
 		})
 	}
 	return result, nil

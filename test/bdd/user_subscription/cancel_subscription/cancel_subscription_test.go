@@ -368,7 +368,7 @@ func (t *TelebirrSubscription) theUserSubscriptionAndSubscriptionMethodStatusSho
 	return nil
 }
 func (t *TelebirrSubscription) userNeedsToCancelHisSubscription() error {
-	req := dto.GetUserSubscriptionsByID{
+	req := dto.CancelUserSubscriptions{
 		Remark:      "Cancel my subscription for telebirr",
 		PaymentType: dto.PaymentTypeThirdPartyID,
 	}

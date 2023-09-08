@@ -171,6 +171,14 @@ func (p *paymentIntentPersistance) GetPaymentIntentDetail(ctx context.Context,
 		return nil, err
 	}
 
+	extraMap := make(map[string]any)
+	if err := json.Unmarshal(paymentIntent.Extra.Bytes, &extraMap); err != nil {
+		err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+		p.logger.Error(ctx,
+			"unable to unmarshal extra fields", zap.Error(err),
+			zap.String("extra", string(paymentIntent.Extra.Bytes)))
+		return nil, err
+	}
 	return &dto.PaymentIntentDetail{
 		PaymentIntent: dto.PaymentIntent{
 			ID:                       paymentIntent.ID,
@@ -185,9 +193,7 @@ func (p *paymentIntentPersistance) GetPaymentIntentDetail(ctx context.Context,
 			ReturnURL:                paymentIntent.ReturnUrl.String,
 			BranchID:                 paymentIntent.BranchID.UUID,
 			Description:              paymentIntent.Description.String,
-			Extra: map[string]interface{}{
-				"Extra": string(paymentIntent.Extra.Bytes),
-			},
+			Extra:                    extraMap,
 			Customer: &dto.Customer{
 				ID: paymentIntent.CustomerID,
 			},

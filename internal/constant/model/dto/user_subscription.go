@@ -62,12 +62,12 @@ type GetUserSubscriptionByIDParams struct {
 	ThirdPartyID string
 	ID           uuid.UUID
 }
-type GetUserSubscriptionsByID struct {
+type CancelUserSubscriptions struct {
 	Remark      string      `json:"remark"`
 	PaymentType PaymentType `json:"payment_type"`
 }
 
-func (c GetUserSubscriptionsByID) Validate() error {
+func (c CancelUserSubscriptions) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.Remark, validation.Required.Error("ID is required")),
 		validation.Field(&c.PaymentType, validation.Required.Error("PaymentType is required"),
@@ -187,24 +187,9 @@ type CreateUserSubscriptionMethodsParams struct {
 	PaymentMethodID    uuid.UUID
 }
 type UpdateUserSubscriptionMethodsParams struct {
-	Status constant.Status
-	ID     uuid.UUID
-}
-
-func (c CreateUserSubscriptionMethodsParams) Validate() error {
-	return validation.ValidateStruct(&c,
-		validation.Field(&c.PaymentMethodID, validation.Required.Error("paymentMethodID is required"),
-			is.UUID.Error("Should be valid UUID")),
-		validation.Field(&c.UserSubscriptionID, validation.Required.Error("UserSubscriptionID is required"),
-			is.UUID.Error("Should be valid UUID")),
-	)
-}
-func (c UpdateUserSubscriptionMethodsParams) Validate() error {
-	return validation.ValidateStruct(&c,
-		validation.Field(&c.ID, validation.Required.Error("paymentMethodID is required"),
-			is.UUID.Error("Should be valid UUID")),
-		validation.Field(&c.Status, validation.Required.Error("Status is required")),
-	)
+	Status       constant.Status
+	ReasonFailed string
+	ID           uuid.UUID
 }
 
 type UserSubscriptionPaymentMethod struct {
