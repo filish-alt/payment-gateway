@@ -1,4 +1,7 @@
 Feature: Subscription Payment with Telebirr
+ As Merchant
+    I want to provide ability to cancel Subscription plan
+    SO That Users Can Cancel their Subscription Plan
     Background:
         Given a company has the following subscription plans:
             | name   | description                      | amount | expiration                  | frequency | recurring_cycle | immediate_cancel_require |

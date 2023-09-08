@@ -1,4 +1,7 @@
 Feature: Subscription Payment with Telebirr
+ As Auser
+    I want to subscripe to the given subscription plan
+    SO That I Can get Access to the service
   Background:
      Given a company has the following subscription plans:
       | name   | description                      | amount | expiration                  | frequency | recurring_cycle | immediate_cancel_require |

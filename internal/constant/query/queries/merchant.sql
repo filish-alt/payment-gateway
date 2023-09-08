@@ -67,22 +67,18 @@ select
  from merchants where id=$1 and deleted_at is null;
 
  -- name: UpdateMerchant :one
-
  update merchants set
     "name" = COALESCE(sqlc.narg('name'), name),
     "status"=COALESCE(sqlc.narg('status'),status),
     "email"=COALESCE(sqlc.narg('email'),email),
-    "wallet_id"=COALESCE(sqlc.narg('wallet_id'),wallet_id),
     "phone_number"=COALESCE(sqlc.narg('phone_number'),phone_number),
     "address"=COALESCE(sqlc.narg('address'),address),
     "merchant_name"=COALESCE(sqlc.narg('merchant_name'),merchant_name),
     "license_document"=COALESCE(sqlc.narg('license_document'),license_document),
-    "license_number"=COALESCE(sqlc.narg('license_number'),license_number),
-    "tin_number"=COALESCE(sqlc.narg('tin_number'),tin_number),
-    "secret"=COALESCE(sqlc.narg('secret'),secret),
     "logo"=COALESCE(sqlc.narg('logo'),logo),
     "recurring"=COALESCE(sqlc.narg('recurring'),recurring),
     "detail"=COALESCE(sqlc.narg('detail'),detail),
+    "wallet_id"=COALESCE(sqlc.narg('wallet_id'),wallet_id),
     "return_url"=COALESCE(sqlc.narg('return_url'),return_url),
     "callback_url"=COALESCE(sqlc.narg('callback_url'),callback_url),
     "updated_at"=now()
@@ -98,7 +94,6 @@ RETURNING
 "license_document",
 "license_number",
 "tin_number",
-"secret",
 "logo",
 "recurring",
 "detail",

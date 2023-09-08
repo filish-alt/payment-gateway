@@ -1,4 +1,7 @@
 Feature: Creating Product Price Configuration
+ As A Merchant
+    I want to add subscription plans
+    SO That User Can get Access to my services
   Background:
     Given there is a merchant in the system
   Scenario: Creating a valid product price configuration

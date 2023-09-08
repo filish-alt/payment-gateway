@@ -33,6 +33,9 @@ type UserSubscription interface {
 	CancelActiveUserSubscriptionMethods(ctx context.Context,
 		param dto.UserSubscriptionPaymentMethod) (*dto.UserSubscriptionPaymentMethod, error)
 	GetActiveUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error)
+	GetListOfUserSubscriptions(
+		ctx context.Context,
+		param pagewave.FilterParams) ([]dto.UserSubscriptionDetail, *response.MetaData, error)
 }
 
 type Price interface {
@@ -42,6 +45,9 @@ type Price interface {
 
 type Customer interface {
 	CreateCustomer(ctx context.Context, param dto.Customer) (*dto.Customer, error)
+	GetCustomerByID(ctx context.Context, param uuid.UUID) (*dto.Customer, error)
+	GetAllCustomers(ctx context.Context,
+		param pagewave.FilterParams) ([]dto.CustomerList, *response.MetaData, error)
 }
 
 type Merchant interface {
@@ -69,6 +75,7 @@ type PaymentIntent interface {
 	CreateTransaction(ctx context.Context, param dto.CreateTransaction) (*dto.CreateTransaction, error)
 	UpdateTransaction(ctx context.Context, param dto.CreateTransaction) (*dto.CreateTransaction, error)
 	GetTransactionByID(ctx context.Context, id uuid.UUID) (*dto.Transaction, error)
+	GetPaymentIntentDetail(ctx context.Context, id uuid.UUID) (*dto.PaymentIntentDetail, error)
 }
 
 type Product interface {
@@ -77,6 +84,8 @@ type Product interface {
 	GetProductByID(ctx context.Context, id uuid.UUID) (*dto.Product, error)
 	GetAllProducts(ctx context.Context,
 		param pagewave.FilterParams) ([]dto.Product, *response.MetaData, error)
+	GetProductPriceslist(ctx context.Context, param pagewave.FilterParams,
+		productID uuid.UUID) ([]dto.Price, *response.MetaData, error)
 	UpdateProduct(ctx context.Context, param dto.UpdateProduct) (*dto.Product, error)
 }
 
@@ -91,4 +100,10 @@ type Cron interface {
 type ZemenBank interface {
 	Query(ctx context.Context, id string) (*zemenbankDto.Payment, error)
 	Confirm(ctx context.Context, id string, param zemenbankDto.PaymentConfirmation) (*zemenbankDto.Payment, error)
+}
+
+type CallBack interface {
+	AddCallBack(ctx context.Context, c dto.CallBack) (dto.CallBack, error)
+	UpdateCallBackStatus(ctx context.Context, c dto.CallBack) (dto.CallBack, error)
+	GetCallBack(ctx context.Context, c dto.CallBack) (dto.CallBack, error)
 }

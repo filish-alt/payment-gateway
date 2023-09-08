@@ -20,9 +20,9 @@ WITH inserted AS (
   INSERT INTO
     "user_subscriptions" ("customer_id", "price_id","third_party_id","call_back_url","return_url","extra")
   VALUES
-    ($1, $2,$3,$4,$5,$6) ON CONFLICT ("customer_id", "price_id") 
+    ($1, $2,$3,$4,$5,$6) ON CONFLICT ("customer_id", "price_id") where status='PENDING' or (status='ACTIVE'and cancel_at_period_end = 'NO')
   DO
-  UPDATE SET "customer_id" = excluded."customer_id" RETURNING id, customer_id, price_id, status, last_paid, next_payment_expected, total_cycles_paid, remark, processor_initiated, trial_start, trial_end, current_period_start, current_period_end, cancelled_at, third_party_id, cancel_at_period_end, created_at, updated_at, deleted_at, call_back_url, return_url, extra
+  UPDATE SET "updated_at" = now() RETURNING id, customer_id, price_id, status, last_paid, next_payment_expected, total_cycles_paid, remark, processor_initiated, trial_start, trial_end, current_period_start, current_period_end, cancelled_at, third_party_id, cancel_at_period_end, created_at, updated_at, deleted_at, call_back_url, return_url, extra
 )
 SELECT
   inserted.id, inserted.customer_id, inserted.price_id, inserted.status, inserted.last_paid, inserted.next_payment_expected, inserted.total_cycles_paid, inserted.remark, inserted.processor_initiated, inserted.trial_start, inserted.trial_end, inserted.current_period_start, inserted.current_period_end, inserted.cancelled_at, inserted.third_party_id, inserted.cancel_at_period_end, inserted.created_at, inserted.updated_at, inserted.deleted_at, inserted.call_back_url, inserted.return_url, inserted.extra,

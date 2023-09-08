@@ -3,9 +3,9 @@ WITH inserted AS (
   INSERT INTO
     "user_subscriptions" ("customer_id", "price_id","third_party_id","call_back_url","return_url","extra")
   VALUES
-    ($1, $2,$3,$4,$5,$6) ON CONFLICT ("customer_id", "price_id") 
+    ($1, $2,$3,$4,$5,$6) ON CONFLICT ("customer_id", "price_id") where status='PENDING' or (status='ACTIVE'and cancel_at_period_end = 'NO')
   DO
-  UPDATE SET "customer_id" = excluded."customer_id" RETURNING *
+  UPDATE SET "updated_at" = now() RETURNING *
 )
 SELECT
   inserted.*,

@@ -341,15 +341,18 @@ type Branch struct {
 }
 
 type CallBack struct {
-	ID              uuid.UUID
-	Trials          int64
-	Status          CallBackStatuses
-	Url             sql.NullString
-	CallBackAction  sql.NullString
-	PaymentIntentID uuid.UUID
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	DeletedAt       sql.NullTime
+	ID                 uuid.UUID
+	Trials             int64
+	Status             CallBackStatuses
+	Url                sql.NullString
+	CallBackAction     sql.NullString
+	PaymentIntentID    uuid.NullUUID
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+	DeletedAt          sql.NullTime
+	Source             sql.NullString
+	Locked             bool
+	UserSubscriptionID uuid.NullUUID
 }
 
 type CallBackStatus struct {

@@ -44,9 +44,13 @@ var (
 
 	ErrInvalidAccessToken = errorx.NewType(Unauthenticated, "invalid token").
 				ApplyModifiers(errorx.TypeModifierOmitStackTrace)
-	ErrMpesaConn             = errorx.NewType(mpesaServiceError, "mpesa service failed")
-	ErrAuthError             = errorx.NewType(unauthorized, "you are not authorized.")
-	ErrAccountingClientError = errorx.NewType(serverError, "accounting client error")
+	ErrAccountingClientError         = errorx.NewType(serverError, "accounting client error")
+	ErrMpesaConn                     = errorx.NewType(mpesaServiceError, "mpesa service failed")
+	ErrAuthError                     = errorx.NewType(unauthorized, "you are not authorized.")
+	ErrHashError                     = errorx.NewType(serverError, "error generating hash")
+	ErrWebHookSendError              = errorx.NewType(httpError, "can't send webhook")
+	ErrWebHookRejectedByMerchat      = errorx.NewType(httpError, "merchant rejected the webhook request")
+	ErrInvalidUserSubscriptionStatus = errorx.NewType(badRequest, "invalid user subscription status")
 )
 
 type ErrorType struct {

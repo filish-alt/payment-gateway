@@ -140,8 +140,8 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 
 	}
 
-	// get merchant account
-	enatBankAccount, err := s.acc.GetAccount(ctx, s.aacountingParams.EnatBankCashInAccount)
+	// get enatbank account
+	enatBankAccount, err := s.acc.GetAccount(ctx, s.accountingParams.EnatBankCashInAccount)
 	if err != nil {
 		err = errors.ErrAccountingClientError.Wrap(err, "unable to get merchant account")
 		s.logger.Error(ctx, "unable to get merchant account", zap.Error(err))

@@ -5,20 +5,15 @@ import (
 	"time"
 )
 
-type Domain string
-
-var (
-	Client Domain = "client"
-	ACTIVE        = "ACTIVE"
-)
-
 type ContextKey any
 
+type Domain string
+
 const (
-	Merchant        Domain = "merchant"
-	User            Domain = "user"
-	System          Domain = "system"
-	PaymentProvider Domain = "payment_provider"
+	Client   Domain = "client"
+	Merchant Domain = "merchant"
+	User     Domain = "user"
+	System   Domain = "system"
 )
 
 // Subscription constant
@@ -71,10 +66,41 @@ const (
 	ENATBANKCONVERSATIONIDFORMAT = "20060102150405.999"
 )
 
+type CallBackAction string
+
+const (
+	AddSubscriptionConfirmed          CallBackAction = "ADD_SUBSCRIPTION_CONFIRMED"
+	AddSubscriptionFailed             CallBackAction = "ADD_SUBSCRIPTION_FAILED"
+	SubscriptionRenewed               CallBackAction = "SUBSCRIPTION_RENEWED"
+	FailedToRenewSubscription         CallBackAction = "FAILED_TO_RENEW_SUBSCRIPTION"
+	UserSubscriptionPaymentExpired    CallBackAction = "USER_SUBSCRIPTION_PAYMENT_EXPIRED"
+	UserSubscriptionPaymentInProgress CallBackAction = "USER_SUBSCRIPTION_PAYMENT_IN_PROGRESS"
+	UserSubscriptionCancelled         CallBackAction = "USER_SUBSCRIPTION_CANCELLED"
+	PaymentCompleted                  CallBackAction = "PAYMENT_FULFILLED"
+	PaymentIncomplete                 CallBackAction = "PAYMENT_FAILED"
+)
+
+type CallBackSource string
+
+const (
+	ChargeSuccess         CallBackSource = "charge.success"
+	ChargeFailed          CallBackSource = "charge.failed"
+	SubscriptionCancelled CallBackSource = "subscription.cancelled"
+	SubscriptionActive    CallBackSource = "subscription.active"
+	SubscriptionSuspended CallBackSource = "subscription.suspended"
+)
+
 type UpgradePolicy string
 
 const (
 	UpgradePolicyOverwrite UpgradePolicy = "OVERWRITE"
 	UpgradePolicyAdded     UpgradePolicy = "ADDED"
 	UpgradePolicyCanceled  UpgradePolicy = "CANCELED"
+)
+
+type PaymentProvider string
+
+const (
+	Telebirr = "TELEBIRR"
+	EnatBank = "ENAT_BANK"
 )

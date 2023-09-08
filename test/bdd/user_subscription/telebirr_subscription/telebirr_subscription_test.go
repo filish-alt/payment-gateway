@@ -237,7 +237,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 	t.paymentMethod = dto.PaymentMethod{
 		ID:    uuid.New(),
 		Label: "telebirrWallet",
-		Name:  "TELEBIRR",
+		Name:  constant.Telebirr,
 		Logo:  "tele",
 		// Status: dto.StatusBoolYES,
 	}
