@@ -230,4 +230,13 @@ func (p *GetPricesList) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^a company have the following subscriptions:$`, p.aCompanyHaveTheFollowingSubscriptions)
 	ctx.Step(`^merchant needs to get the price list$`, p.merchantNeedsToGetThePriceList)
 	ctx.Step(`^the system should respond all price lists$`, p.theSystemShouldRespondAllPriceLists)
+	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+		err := p.Instance.PersistDB.TruncateTable(context.Background(), p.Instance.Logger,
+			[]string{"prices", "products", "user_subscriptions"})
+		if err != nil {
+			p.Instance.Logger.Warn(ctx, "error while truncating tables")
+			return ctx, err
+		}
+		return ctx, nil
+	})
 }

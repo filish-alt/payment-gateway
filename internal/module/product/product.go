@@ -203,15 +203,17 @@ func (p *product) GetProductPriceslist(ctx context.Context, param pagewave.PgnFl
 	merchantIDuuid, err := uuid.Parse(merchantID)
 	if err != nil {
 		err = errors.ErrParsingError.Wrap(err, "merchant_id must be valid uuid")
+		p.log.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
 		return nil, nil, err
 	}
 	productIDuuid, err := uuid.Parse(productID)
 	if err != nil {
 		err = errors.ErrParsingError.Wrap(err, "product_id must be valid uuid")
-		p.log.Error(ctx, "invalid product_id", zap.Error(err))
+		p.log.Error(ctx, "invalid product id", zap.String("product-id", productID), zap.Error(err))
 		return nil, nil, err
 
 	}
+
 	product, err := p.productStorage.GetProductByID(ctx, productIDuuid)
 	if err != nil {
 		return nil, nil, err
