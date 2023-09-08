@@ -79,7 +79,7 @@ type CancellationDetails struct {
 	CancelAt time.Time `json:"cancel_at"`
 	// CancelAtPeriodEnd represents if the subscription will be cancelled immediately
 	// or when the user subscription current end date is reached
-	CancelAtPeriodEnd bool `json:"cancel_at_period_end"`
+	CancelAtPeriodEnd string `json:"cancel_at_period_end"`
 	// CancellationDetails represents the customer reason on why he cancelled the subscription
 	CancellationDetails CancellationDetailsFromUser `json:"cancellation_details"`
 }
