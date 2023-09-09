@@ -251,13 +251,8 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		return nil
 	}
 	//check if there is active payment method
-	if _, err := s.userSubscriptionPersistance.CancelActiveUserSubscriptionMethods(ctx,
-		dto.UserSubscriptionPaymentMethod{
-			ID:                 paymentIntent.UserSubscriptionMethodID,
-			UserSubscriptionID: userSubscription.ID,
-			Status:             constant.StatusCancelling,
-		}); err != nil {
-		return err
+	if userSubscription.TotalCyclesPaid != 0 {
+		s.cancelDuplicatedSubscriptions(ctx, *userSubscription, constant.Telebirr)
 	}
 
 	updateSubscriptionParam := dto.UserSubscription{
