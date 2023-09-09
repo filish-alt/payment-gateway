@@ -200,6 +200,7 @@ func (s *userSubscription) GenerateCancelUserSubscriptionEvent(
 			Confirmation: &dto.Confirmation{
 				ThirdPartyRefID:    us.ThirdPartyID,
 				UserSubscriptionID: us.ID.String(),
+				Extra:              us.Extra,
 			},
 			CancellationDetails: &dto.CancellationDetails{
 				CancelAt:            us.CancelledAt,

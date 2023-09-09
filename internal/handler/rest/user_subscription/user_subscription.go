@@ -93,7 +93,7 @@ func (s *userSubscription) GetUserSubscription(c *gin.Context) {
 func (s *userSubscription) CancelUserSubscriptionByUser(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
 	defer cancel()
-	req := &dto.GetUserSubscriptionsByID{}
+	req := &dto.CancelUserSubscriptions{}
 	err := c.ShouldBindJSON(req)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "Error parsing cancel subscription request body")

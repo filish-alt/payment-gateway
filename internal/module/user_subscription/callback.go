@@ -6,7 +6,6 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
-	"paymentgateway/platform/utils"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
@@ -16,6 +15,13 @@ import (
 
 func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	param enatbank.SubscriptionConfirmationResponse) (*enatbank.EBSubscriptionConfirmationForSystem, error) {
+	// get user subscription
+	subscriptionMethodID, err := uuid.Parse(param.SubscriptionID)
+	if err != nil {
+		err = errors.ErrEnatBankInvalidRequest.Wrap(err, "unable to parse subscription method id")
+		s.logger.Error(ctx, "unable to parse subscription method id", zap.Error(err))
+		return nil, err
+	}
 
 	if err := param.Validate(); err != nil {
 		// error_code Validation required error code is required
@@ -26,16 +32,16 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	}
 	// just incase if the error code is not 0 then send error message to the banks
 	if param.ErrorCode != "0" {
+		if _, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+			dto.UpdateUserSubscriptionMethodsParams{
+				ID:           subscriptionMethodID,
+				Status:       constant.StatusFailed,
+				ReasonFailed: param.ErrorDescription,
+			}); err != nil {
+			return nil, err
+		}
 		err := errors.ErrEnatBankInvalidRequest.New("invalid error code provided")
 		s.logger.Error(ctx, "invalid error code provided", zap.Error(err))
-		return nil, err
-	}
-
-	//get user subscription
-	subscriptionMethodID, err := uuid.Parse(param.SubscriptionID)
-	if err != nil {
-		err = errors.ErrEnatBankInvalidRequest.Wrap(err, "unable to parse subscription method id")
-		s.logger.Error(ctx, "unable to parse subscription method id", zap.Error(err))
 		return nil, err
 	}
 
@@ -45,14 +51,8 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		return nil, err
 	}
 
-	//check if there is active payment method
-	if _, err := s.userSubscriptionPersistance.CancelActiveUserSubscriptionMethods(ctx,
-		dto.UserSubscriptionPaymentMethod{
-			ID:                 subscriptionMethodID,
-			UserSubscriptionID: subscription.ID,
-			Status:             constant.StatusCancelling,
-		}); err != nil {
-		return nil, err
+	if subscription.TotalCyclesPaid != 0 {
+		s.cancelDuplicatedSubscriptions(ctx, *subscription, constant.EnatBank)
 	}
 
 	// update subscription method
@@ -99,13 +99,6 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-	// Generate BillReference
-	ref, err := utils.GenerateHash(updatedUserSubscription.ID.String(), 8)
-	if err != nil {
-		err = errors.ErrInternalServerError.Wrap(err, "error generating BillReference")
-		s.logger.Error(ctx, "error generating bill reference number", zap.Error(err))
-		return nil, err
-	}
 
 	// this payment is the first payment then get the payment intent
 	newPaymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
@@ -115,15 +108,12 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		PaymentType:              string(dto.PaymentTypeRecurring),
 		Amount:                   subscription.Price.Amount,
 		CurrencyID:               subscription.Price.CurrencyID,
-		CallBackURL:              merchant.CallbackURL,
+		CallBackURL:              subscription.CallBackURL,
+		ReturnURL:                subscription.ReturnURL,
 		BranchID:                 product.BranchID,
-		Description:              subscription.Price.Description,
-		Extra: map[string]interface{}{
-			"Extra": "checkout subscription with enat bank",
-		},
-		CustomerID: subscription.Customer.ID,
-		BillRefNO:  ref,
-		SplitBill:  constant.StatusBoolNO,
+		Extra:                    subscription.Extra,
+		CustomerID:               subscription.Customer.ID,
+		SplitBill:                constant.StatusBoolNO,
 	})
 	if err != nil {
 		return nil, err

@@ -2,6 +2,7 @@ package usersubsctription
 
 import (
 	"context"
+	"encoding/json"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/errors/sqlcerr"
@@ -108,6 +109,18 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionsByMethodID(ctx context
 		err = errors.ErrUnableToGet.Wrap(err, "Unable to get usersubscription")
 		s.logger.Error(ctx, "Unable to get usersubscription", zap.Any("user-subscription-method-id", id),
 			zap.Error(err))
+		return nil, err
+	}
+	extraMap := make(map[string]any)
+	if userSubscription.Extra.Bytes != nil {
+
+		if err := json.Unmarshal(userSubscription.Extra.Bytes, &extraMap); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+			s.logger.Error(ctx,
+				"unable to unmarshal extra fields", zap.Error(err),
+				zap.String("extra", string(userSubscription.Extra.Bytes)))
+			return nil, err
+		}
 	}
 
 	return &dto.UserSubscription{
@@ -151,5 +164,8 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionsByMethodID(ctx context
 		CurrentPeriodEnd:    userSubscription.CurrentPeriodEnd.Time,
 		CancelledAt:         userSubscription.CancelledAt.Time,
 		CancelAtPeriodEnd:   constant.StatusBool(userSubscription.CancelAtPeriodEnd.StatusBool),
+		Extra:               extraMap,
+		CallBackURL:         userSubscription.CallBackUrl,
+		ReturnURL:           userSubscription.ReturnUrl,
 	}, nil
 }

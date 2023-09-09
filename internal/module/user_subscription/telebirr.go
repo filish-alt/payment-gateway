@@ -7,7 +7,6 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
-	"paymentgateway/platform/utils"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/promise.git"
@@ -39,8 +38,9 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		}
 		updateUserSubPaymentMethod, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 			dto.UpdateUserSubscriptionMethodsParams{
-				ID:     mandate.PaymentMethodID,
-				Status: constant.StatusFailed,
+				ID:           mandate.PaymentMethodID,
+				Status:       constant.StatusFailed,
+				ReasonFailed: cDDM.Body.ResultDesc,
 			})
 		if err != nil {
 			return err
@@ -76,30 +76,20 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		return err
 	}
 
-	merchant, err := s.merchantPersistance.GetMerchantByID(ctx, getprice.Product.MerchantID)
-	if err != nil {
-		return err
-	}
-	// Generate BillReference numenr
-	ref, err := utils.GenerateHash(mandate.PaymentMethodID.String(), 8)
-	if err != nil {
-		err = errors.ErrInternalServerError.Wrap(err, "error generating BillReference")
-		s.logger.Error(ctx, "error generating bill reference number", zap.Error(err))
-		return err
-	}
 	//Create payment intent with pending status
 	paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ThirdPartyPaymentID:      userSub.ThirdPartyID,
 		UserSubscriptionMethodID: mandate.PaymentMethodID,
-		PaymentType:              "recurring",
+		PaymentType:              string(dto.PaymentTypeRecurring),
 		Amount:                   getprice.Amount,
-		CallBackURL:              merchant.CallbackURL,
+		CallBackURL:              userSub.CallBackURL,
+		ReturnURL:                userSub.ReturnURL,
 		CurrencyID:               getprice.Currency.ID,
 		StatusCode:               string(constant.StatusProcessing),
 		BranchID:                 getprice.Product.BranchID,
-		BillRefNO:                ref,
 		CustomerID:               userSub.Customer.ID,
 		SplitBill:                constant.StatusBoolNO,
+		Extra:                    userSub.Extra,
 	})
 	if err != nil {
 		return err
@@ -121,15 +111,17 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 
 		updateUserSubPaymentMethod, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 			dto.UpdateUserSubscriptionMethodsParams{
-				ID:     mandate.PaymentMethodID,
-				Status: constant.StatusFailed,
+				ID:           mandate.PaymentMethodID,
+				Status:       constant.StatusFailed,
+				ReasonFailed: errT.Error(),
 			})
 		if err != nil {
 			return err
 		}
 		if _, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-			ID:         paymentIntent.ID,
-			StatusCode: string(constant.StatusFailed),
+			ID:           paymentIntent.ID,
+			StatusCode:   string(constant.StatusFailed),
+			ReasonFailed: errT.Error(),
 		}); err != nil {
 			return err
 		}
@@ -181,8 +173,9 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 			************************************************************************************************
 		*/
 		paymentIntent, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-			ID:         paymentIntentID,
-			StatusCode: string(constant.StatusFailed),
+			ID:           paymentIntentID,
+			StatusCode:   string(constant.StatusFailed),
+			ReasonFailed: res.Body.ResultDesc,
 		})
 		if err != nil {
 			return err
@@ -197,8 +190,9 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		}
 		updateUserSubPaymentMethod, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 			dto.UpdateUserSubscriptionMethodsParams{
-				ID:     paymentIntent.UserSubscriptionMethodID,
-				Status: constant.StatusFailed,
+				ID:           paymentIntent.UserSubscriptionMethodID,
+				Status:       constant.StatusFailed,
+				ReasonFailed: res.Body.ResultDesc,
 			})
 		if err != nil {
 			return err
@@ -291,7 +285,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	}
 
 	if userSubscription.TotalCyclesPaid != 0 {
-		s.cancel(ctx, *userSubscription, constant.Telebirr)
+		s.cancelDuplicatedSubscriptions(ctx, *userSubscription, constant.Telebirr)
 	}
 
 	// Update user SubscriptionMethod to Active After first payment
