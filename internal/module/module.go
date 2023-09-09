@@ -30,7 +30,7 @@ type UserSubscription interface {
 	CancelUserSubscriptionByID(ctx context.Context, param dto.UserSubscription) (interface{}, error)
 	ConfirmCancelDDMCallback(ctx context.Context, req telebirr.DDMCancelResult) (interface{}, error)
 	ConfirmQueryDDMCallBack(ctx context.Context, req telebirr.DDMQueryResult) error
-	CancelByMerchant(ctx context.Context, req dto.GetUserSubscriptionsByID,
+	CancelByMerchant(ctx context.Context, req dto.CancelUserSubscriptions,
 		id string, MerchantID string) (interface{}, error)
 
 	AddUserSubscriptionPaymentEvent(ctx context.Context, paymentIntentID uuid.UUID) error

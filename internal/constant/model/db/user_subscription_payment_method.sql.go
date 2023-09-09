@@ -12,41 +12,6 @@ import (
 	"github.com/google/uuid"
 )
 
-const cancelleActiveUserSubscriptionMethods = `-- name: CancelleActiveUserSubscriptionMethods :one
-UPDATE "user_subscription_payment_methods"
-SET "status" = $1
-WHERE "id" = $2 AND "deleted_at" IS NULL and status ='ACTIVE'
-RETURNING "id","user_subscription_id","payment_method_id","status","created_at","updated_at"
-`
-
-type CancelleActiveUserSubscriptionMethodsParams struct {
-	Status SubscriptionStatus
-	ID     uuid.UUID
-}
-
-type CancelleActiveUserSubscriptionMethodsRow struct {
-	ID                 uuid.UUID
-	UserSubscriptionID uuid.UUID
-	PaymentMethodID    uuid.UUID
-	Status             SubscriptionStatus
-	CreatedAt          time.Time
-	UpdatedAt          time.Time
-}
-
-func (q *Queries) CancelleActiveUserSubscriptionMethods(ctx context.Context, arg CancelleActiveUserSubscriptionMethodsParams) (CancelleActiveUserSubscriptionMethodsRow, error) {
-	row := q.db.QueryRow(ctx, cancelleActiveUserSubscriptionMethods, arg.Status, arg.ID)
-	var i CancelleActiveUserSubscriptionMethodsRow
-	err := row.Scan(
-		&i.ID,
-		&i.UserSubscriptionID,
-		&i.PaymentMethodID,
-		&i.Status,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
-}
-
 const createUserSubscriptionMethods = `-- name: CreateUserSubscriptionMethods :one
 INSERT INTO "user_subscription_payment_methods" ("user_subscription_id", "payment_method_id")
 VALUES ($1, $2) RETURNING "id","user_subscription_id","payment_method_id","status","created_at","updated_at"
