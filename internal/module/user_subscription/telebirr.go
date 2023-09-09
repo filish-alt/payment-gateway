@@ -225,35 +225,6 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	if err != nil {
 		return err
 	}
-	if userSubscription.TotalCyclesPaid != 0 {
-		updateSubscriptionParam := dto.UserSubscription{
-			ID:                 userSubscription.ID,
-			TotalCyclesPaid:    userSubscription.TotalCyclesPaid + 1,
-			Status:             constant.StatusActive,
-			LastPaid:           time.Now(),
-			CurrentPeriodStart: time.Now(),
-			CurrentPeriodEnd: userSubscription.NextPaymentExpected.Add(CalculateDurationInHour(
-				userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval)),
-		}
-		//userSubscription.NextPaymentExpected.
-		if time.Since(userSubscription.NextPaymentExpected).Hours() < 24 {
-			updateSubscriptionParam.NextPaymentExpected = userSubscription.NextPaymentExpected.Add(CalculateDurationInHour(
-				userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval))
-		} else {
-			updateSubscriptionParam.NextPaymentExpected = time.Now().Add(CalculateDurationInHour(
-				userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval))
-		}
-		//Update User subscription status to Active
-		_, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, updateSubscriptionParam)
-		if err != nil {
-			return err
-		}
-		return nil
-	}
-	//check if there is active payment method
-	if userSubscription.TotalCyclesPaid != 0 {
-		s.cancelDuplicatedSubscriptions(ctx, *userSubscription, constant.Telebirr)
-	}
 
 	updateSubscriptionParam := dto.UserSubscription{
 		ID:                 userSubscription.ID,
