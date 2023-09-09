@@ -52,39 +52,38 @@ service:
       payment_provider: f7f82b57-2cbf-4e29-b98d-779a3150baec
   accounting:
     db_name: "accounting"
-    url: "http://206.189.54.235:3499"
+    url: "http://206.189.21.34"
     product_id: "b7a45a93-7efe-460c-8cbf-730cbe3bfbf0"
     secret: "12345"
     client:
       retry: 1
     chart_of_account:
       #Liability Accounts
-      merchant_account: "2000-9af62808-4978-48d4-abdd-88d7266005b8"
-      vat_account: "2000-6429821c-64ed-454d-bcf9-03d9da9da58e"
-      tax_account: "1000-ef6a7bff-3811-47f6-844a-992fa0e6e3a4"
+      merchant_account: "2000-121c6671-fb0b-418b-8a8b-22972c535d9e"
+      vat_account: "2000-67d3f3d0-5cf2-4852-a2ca-7437d84909cc"
+      tax_account: "1000-feab249f-35b7-47d0-8637-363add8c6768"
       bank:
-        bank_accounts: "1000-b0c74700-6407-43f8-9cd5-999f8daa5f64"
+        in: "1000-770f5b7d-ecf0-4c71-a876-6fb9a836e058"
+        out: "1000-143049da-27d6-469b-84bd-19e57b601e1e"
+        bank_accounts: "1000-fabcc3fe-2531-45af-a97a-e69bbee8602a"
         telebirr_account:
-          in: "1000-7c8d6b9a-5f44-4d0b-8969-567f015ec3fe"
-          out: "1000-6d6dbdd2-d3cb-4ed0-8e9c-f27b4872e6b2"
+          in: "1000-988ffb66-c2b5-481e-b10f-7a3560761093"
+          out: "1000-c78d5359-a57c-48ab-8896-4db720a821f7"
         enat_bank_account:
-          in: "1000-7ba97b97-2487-460c-b5b1-95c7fc9f524d"
-          out: "1000-ced5feeb-1d39-443b-abad-27ee4f97ad8d"
+          in: "1000-61900526-bdfc-4ed1-a059-5a86aa259f67"
+          out: "1000-dd63fb93-77dc-4381-89df-aced09d44ff3"
         cbe_account:
-          cbe_birr_cash_in: "1000-593d4266-b120-4d7e-8a9f-bb85fa724709"
-          cbe_mobile_cash_in: "1000-1e8e7a8c-1333-482a-be15-6f94809cbbf5"
+          cbe_birr_cash_in: "1000-4ab9ea3a-9139-4a24-982a-fcff429e877f"
+          cbe_mobile_cash_in: "1000-0096bdf4-bb3c-4748-898b-52c4e31cb8fd"
 
-      # revenue accounts
-      merchant_service_charge_account: "4000-f7d94bf3-6663-458c-b1df-e78a20a998ee"
-      
       # Equity Accounts
-      retained_earnings_account: "3000-c045e3c4-7354-43a8-88f6-9bf1199ff0bb"
+      retained_earnings_account: "3000-0a77e575-d083-4e99-9bfd-5d554f8b5332"
 
       # Expense Accounts
-      service_charge_account: "4000-1972b976-ccf6-4a4a-b3f4-975140c3b11f"
-      reimbursement_account: "5000-104f14d0-2c58-4c9b-88c9-c99605467fb4"
-      gift_account: "5000-2a0ba30d-1a0d-4ac9-9ce6-e45593ddf542"
-      operational_cost_account: "5000-091704b2-e8f8-4ae0-93a3-a17b3b58f003"
+      service_charge_account: "4000-5e41ba89-16e7-4015-9785-8c42563a46b4"
+      reimbursement_account: "5000-e2cc0a83-fde9-4711-8f7a-49a903c72804"
+      gift_account: "5000-ca100ec1-3ff9-433a-84de-8b26540cebc1"
+      operational_cost_account: "5000-98bcbc64-5416-46a4-9b60-5536affca223"
 cron:
   spec:
     reccurring_payment: "@daily"
