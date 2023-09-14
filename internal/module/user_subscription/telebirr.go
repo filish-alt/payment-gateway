@@ -303,7 +303,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 				Amount:               paymentIntent.Amount,
 			},
 			{
-				AccountID:            s.accountingParams.EnatBankCashInAccount,
+				AccountID:            s.accountingParams.TelebirrCashInAccount,
 				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
 				Amount:               paymentIntent.Amount,
 			},

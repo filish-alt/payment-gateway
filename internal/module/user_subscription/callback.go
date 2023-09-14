@@ -2,7 +2,6 @@ package usersubscription
 
 import (
 	"context"
-	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -41,8 +40,9 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		return nil, err
 	}
 	// just incase if the error code is not 0 then send error message to the banks
-	if param.ErrorCode != "0" {
-		_, err = s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
+	if param.ErrorCode != "0" { //nolint:nestif
+		// this if condition is nolint because it is complex to reduce nestif lint
+		paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			StatusCode:               string(constant.StatusFailed),
 			ThirdPartyPaymentID:      subscription.ThirdPartyID,
 			UserSubscriptionMethodID: subscriptionMethodID,
@@ -59,26 +59,27 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		if err != nil {
 			return nil, err
 		}
-		if subscription.TotalCyclesPaid != 0 {
-			return nil, fmt.Errorf("error not needed")
+		if subscription.TotalCyclesPaid == 0 {
+			updateUserSubPaymentMethod, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+				dto.UpdateUserSubscriptionMethodsParams{
+					ID:           subscriptionMethodID,
+					Status:       constant.StatusFailed,
+					ReasonFailed: param.ErrorDescription,
+				})
+			if err != nil {
+				return nil, err
+			}
+			if _, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+				ID:     updateUserSubPaymentMethod.UserSubscriptionID,
+				Status: constant.StatusPending,
+			}); err != nil {
+				return nil, err
+			}
+
 		}
-		updateUserSubPaymentMethod, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
-			dto.UpdateUserSubscriptionMethodsParams{
-				ID:           subscriptionMethodID,
-				Status:       constant.StatusFailed,
-				ReasonFailed: param.ErrorDescription,
-			})
-		if err != nil {
-			return nil, err
-		}
-		if _, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-			ID:     updateUserSubPaymentMethod.UserSubscriptionID,
-			Status: constant.StatusPending,
-		}); err != nil {
-			return nil, err
-		}
-		err = errors.ErrEnatBankInvalidRequest.New("invalid error code provided")
-		s.logger.Error(ctx, "invalid error code provided", zap.Error(err))
+		err = errors.ErrEnatBankInvalidRequest.New(param.ErrorDescription)
+		s.logger.Error(ctx, param.ErrorDescription, zap.Error(err), zap.String("subscription-id",
+			subscription.ID.String()), zap.String("payments-intent-id", paymentIntent.ID.String()))
 		return nil, err
 	}
 
