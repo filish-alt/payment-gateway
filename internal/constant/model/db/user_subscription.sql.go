@@ -22,10 +22,10 @@ WITH inserted AS (
   VALUES
     ($1, $2,$3,$4,$5,$6) ON CONFLICT ("customer_id", "price_id") where status='PENDING' or (status='ACTIVE'and cancel_at_period_end = 'NO')
   DO
-  UPDATE SET "updated_at" = now() RETURNING id, customer_id, price_id, status, last_paid, next_payment_expected, total_cycles_paid, remark, processor_initiated, trial_start, trial_end, current_period_start, current_period_end, cancelled_at, third_party_id, cancel_at_period_end, created_at, updated_at, deleted_at, call_back_url, return_url, extra
+  UPDATE SET "updated_at" = now() RETURNING id, customer_id, price_id, status, last_paid, next_payment_expected, total_cycles_paid, remark, processor_initiated, trial_start, trial_end, current_period_start, current_period_end, cancelled_at, third_party_id, cancel_at_period_end, created_at, updated_at, deleted_at, call_back_url, return_url, extra, cancellation_deail
 )
 SELECT
-  inserted.id, inserted.customer_id, inserted.price_id, inserted.status, inserted.last_paid, inserted.next_payment_expected, inserted.total_cycles_paid, inserted.remark, inserted.processor_initiated, inserted.trial_start, inserted.trial_end, inserted.current_period_start, inserted.current_period_end, inserted.cancelled_at, inserted.third_party_id, inserted.cancel_at_period_end, inserted.created_at, inserted.updated_at, inserted.deleted_at, inserted.call_back_url, inserted.return_url, inserted.extra,
+  inserted.id, inserted.customer_id, inserted.price_id, inserted.status, inserted.last_paid, inserted.next_payment_expected, inserted.total_cycles_paid, inserted.remark, inserted.processor_initiated, inserted.trial_start, inserted.trial_end, inserted.current_period_start, inserted.current_period_end, inserted.cancelled_at, inserted.third_party_id, inserted.cancel_at_period_end, inserted.created_at, inserted.updated_at, inserted.deleted_at, inserted.call_back_url, inserted.return_url, inserted.extra, inserted.cancellation_deail,
   customers.id AS customer_id,
   customers.full_name AS customer_full_name,
   customers.merchant_id AS merchant_id,
@@ -86,6 +86,7 @@ type CreateUserSubscriptionRow struct {
 	CallBackUrl            string
 	ReturnUrl              string
 	Extra                  pgtype.JSON
+	CancellationDeail      pgtype.JSON
 	CustomerID_2           uuid.UUID
 	CustomerFullName       sql.NullString
 	MerchantID             uuid.UUID
@@ -143,6 +144,7 @@ func (q *Queries) CreateUserSubscription(ctx context.Context, arg CreateUserSubs
 		&i.CallBackUrl,
 		&i.ReturnUrl,
 		&i.Extra,
+		&i.CancellationDeail,
 		&i.CustomerID_2,
 		&i.CustomerFullName,
 		&i.MerchantID,
@@ -170,7 +172,7 @@ func (q *Queries) CreateUserSubscription(ctx context.Context, arg CreateUserSubs
 }
 
 const getActiveUserSubscriptions = `-- name: GetActiveUserSubscriptions :many
-SELECT us.id, us.customer_id, us.price_id, us.status, us.last_paid, us.next_payment_expected, us.total_cycles_paid, us.remark, us.processor_initiated, us.trial_start, us.trial_end, us.current_period_start, us.current_period_end, us.cancelled_at, us.third_party_id, us.cancel_at_period_end, us.created_at, us.updated_at, us.deleted_at, us.call_back_url, us.return_url, us.extra,
+SELECT us.id, us.customer_id, us.price_id, us.status, us.last_paid, us.next_payment_expected, us.total_cycles_paid, us.remark, us.processor_initiated, us.trial_start, us.trial_end, us.current_period_start, us.current_period_end, us.cancelled_at, us.third_party_id, us.cancel_at_period_end, us.created_at, us.updated_at, us.deleted_at, us.call_back_url, us.return_url, us.extra, us.cancellation_deail,
 cu.id AS customer_id,
 cu.full_name AS customer_full_name,
 cu.merchant_id AS merchant_id,
@@ -236,6 +238,7 @@ type GetActiveUserSubscriptionsRow struct {
 	CallBackUrl                  string
 	ReturnUrl                    string
 	Extra                        pgtype.JSON
+	CancellationDeail            pgtype.JSON
 	CustomerID_2                 uuid.UUID
 	CustomerFullName             sql.NullString
 	MerchantID                   uuid.UUID
@@ -293,6 +296,7 @@ func (q *Queries) GetActiveUserSubscriptions(ctx context.Context) ([]GetActiveUs
 			&i.CallBackUrl,
 			&i.ReturnUrl,
 			&i.Extra,
+			&i.CancellationDeail,
 			&i.CustomerID_2,
 			&i.CustomerFullName,
 			&i.MerchantID,
@@ -328,7 +332,7 @@ func (q *Queries) GetActiveUserSubscriptions(ctx context.Context) ([]GetActiveUs
 }
 
 const getUserSubscriptionByID = `-- name: GetUserSubscriptionByID :one
-SELECT us.id, us.customer_id, us.price_id, us.status, us.last_paid, us.next_payment_expected, us.total_cycles_paid, us.remark, us.processor_initiated, us.trial_start, us.trial_end, us.current_period_start, us.current_period_end, us.cancelled_at, us.third_party_id, us.cancel_at_period_end, us.created_at, us.updated_at, us.deleted_at, us.call_back_url, us.return_url, us.extra,
+SELECT us.id, us.customer_id, us.price_id, us.status, us.last_paid, us.next_payment_expected, us.total_cycles_paid, us.remark, us.processor_initiated, us.trial_start, us.trial_end, us.current_period_start, us.current_period_end, us.cancelled_at, us.third_party_id, us.cancel_at_period_end, us.created_at, us.updated_at, us.deleted_at, us.call_back_url, us.return_url, us.extra, us.cancellation_deail,
 cu.id AS customer_id,
 cu.full_name AS customer_full_name,
 cu.merchant_id AS merchant_id,
@@ -386,6 +390,7 @@ type GetUserSubscriptionByIDRow struct {
 	CallBackUrl                  string
 	ReturnUrl                    string
 	Extra                        pgtype.JSON
+	CancellationDeail            pgtype.JSON
 	CustomerID_2                 uuid.UUID
 	CustomerFullName             sql.NullString
 	MerchantID                   uuid.UUID
@@ -437,6 +442,7 @@ func (q *Queries) GetUserSubscriptionByID(ctx context.Context, arg GetUserSubscr
 		&i.CallBackUrl,
 		&i.ReturnUrl,
 		&i.Extra,
+		&i.CancellationDeail,
 		&i.CustomerID_2,
 		&i.CustomerFullName,
 		&i.MerchantID,
@@ -564,7 +570,7 @@ func (q *Queries) GetUserSubscriptionDetail(ctx context.Context, id uuid.UUID) (
 }
 
 const getUserSubscriptionsByMethodID = `-- name: GetUserSubscriptionsByMethodID :one
-SELECT us.id, us.customer_id, us.price_id, us.status, us.last_paid, us.next_payment_expected, us.total_cycles_paid, us.remark, us.processor_initiated, us.trial_start, us.trial_end, us.current_period_start, us.current_period_end, us.cancelled_at, us.third_party_id, us.cancel_at_period_end, us.created_at, us.updated_at, us.deleted_at, us.call_back_url, us.return_url, us.extra,
+SELECT us.id, us.customer_id, us.price_id, us.status, us.last_paid, us.next_payment_expected, us.total_cycles_paid, us.remark, us.processor_initiated, us.trial_start, us.trial_end, us.current_period_start, us.current_period_end, us.cancelled_at, us.third_party_id, us.cancel_at_period_end, us.created_at, us.updated_at, us.deleted_at, us.call_back_url, us.return_url, us.extra, us.cancellation_deail,
   cu.id AS customer_id,
   cu.full_name AS customer_full_name,
   cu.merchant_id AS merchant_id,
@@ -617,6 +623,7 @@ type GetUserSubscriptionsByMethodIDRow struct {
 	CallBackUrl            string
 	ReturnUrl              string
 	Extra                  pgtype.JSON
+	CancellationDeail      pgtype.JSON
 	CustomerID_2           uuid.UUID
 	CustomerFullName       sql.NullString
 	MerchantID             uuid.UUID
@@ -667,6 +674,7 @@ func (q *Queries) GetUserSubscriptionsByMethodID(ctx context.Context, id uuid.UU
 		&i.CallBackUrl,
 		&i.ReturnUrl,
 		&i.Extra,
+		&i.CancellationDeail,
 		&i.CustomerID_2,
 		&i.CustomerFullName,
 		&i.MerchantID,
