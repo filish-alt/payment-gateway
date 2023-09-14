@@ -111,24 +111,3 @@ GROUP BY "p"."id",
   "p"."updated_at",
   "p"."accounting_transaction_id",
   "b"."merchant_id";
--- -- name: GetPaymentIntentByID :one
--- SELECT "id",
---   "third_party_payment_id",
---   "user_subscription_method_id",
---   "payment_type",
---   "amount",
---   "status_code",
---   "reason_failed",
---   "currency_id",
---   "callback_url",
---   "return_url",
---   "branch_id",
---   "description",
---   "extra",
---   "customer_id",
---   "split_bill",
---   "bill_ref_no",
---   "created_at",
---   "updated_at"
--- FROM payment_intents
--- where id = $1;

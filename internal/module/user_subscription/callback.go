@@ -2,6 +2,7 @@ package usersubscription
 
 import (
 	"context"
+	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -59,7 +60,7 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 			return nil, err
 		}
 		if subscription.TotalCyclesPaid != 0 {
-			return nil, nil
+			return nil, fmt.Errorf("error not needed")
 		}
 		updateUserSubPaymentMethod, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 			dto.UpdateUserSubscriptionMethodsParams{
