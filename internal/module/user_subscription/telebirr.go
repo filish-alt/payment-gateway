@@ -9,6 +9,7 @@ import (
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"time"
 
+	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/promise.git"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -215,7 +216,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	//Update Payment intent status to succeeded
 	paymentIntent, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ID:         paymentIntentID,
-		StatusCode: string(constant.StatusSucceeded),
+		StatusCode: string(constant.StatusAccountingTransactionPending),
 	})
 	if err != nil {
 		return err
@@ -225,7 +226,18 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	if err != nil {
 		return err
 	}
-
+	if userSubscription.TotalCyclesPaid != 0 {
+		s.cancelDuplicatedSubscriptions(ctx, *userSubscription, constant.Telebirr)
+	}
+	// Update user SubscriptionMethod to Active After first payment
+	updateUserSubPaymentMethod, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+		dto.UpdateUserSubscriptionMethodsParams{
+			ID:     paymentIntent.UserSubscriptionMethodID,
+			Status: constant.StatusActive,
+		})
+	if err != nil {
+		return err
+	}
 	updateSubscriptionParam := dto.UserSubscription{
 		ID:                 userSubscription.ID,
 		TotalCyclesPaid:    userSubscription.TotalCyclesPaid + 1,
@@ -249,20 +261,81 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	if err != nil {
 		return err
 	}
-
-	if userSubscription.TotalCyclesPaid != 0 {
-		s.cancelDuplicatedSubscriptions(ctx, *userSubscription, constant.Telebirr)
+	product, err := s.productPersistance.GetProductByID(ctx, userSubscription.Price.ProductID)
+	if err != nil {
+		return err
 	}
-
-	// Update user SubscriptionMethod to Active After first payment
-	if _, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
-		dto.UpdateUserSubscriptionMethodsParams{
-			ID:     paymentIntent.UserSubscriptionMethodID,
-			Status: constant.StatusActive,
-		}); err != nil {
+	if err != nil {
+		return err
+	}
+	merchant, err := s.merchantPersistance.GetMerchantByID(ctx, product.MerchantID)
+	if err != nil {
 		return err
 	}
 
+	// get merchant account
+	merchantAccount, err := s.acc.GetAccount(ctx, merchant.WalletID)
+	if err != nil {
+		err = errors.ErrAccountingClientError.Wrap(err, "unable to get merchant account")
+		s.logger.Error(ctx, "unable to get merchant account", zap.Error(err))
+		return err
+	}
+	// make transaction
+	accTransaction, err := s.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
+		Transaction: accounting_client.Transaction{
+			Type:                   accounting_client.TransactionTypeTransfer,
+			ProductPaymentID:       paymentIntent.ID.String(),
+			Note:                   userSubscription.Price.Description,
+			PaymentReferenceNumber: paymentIntent.ThirdPartyPaymentID,
+			Detail: map[string]interface{}{
+				"customer_id":          userSubscription.Customer.ID,
+				"customer_phone":       userSubscription.Customer.PhoneNumber,
+				"user_subscription_id": userSubscription.ID,
+				"merchant_id":          merchant.ID,
+				"amount":               paymentIntent.Amount,
+				"payment_method":       updateUserSubPaymentMethod.ID,
+			},
+		},
+		Ledgers: []accounting_client.Ledgers{
+			{
+				AccountID:            merchantAccount.Data.ID,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               paymentIntent.Amount,
+			},
+			{
+				AccountID:            s.accountingParams.EnatBankCashInAccount,
+				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+				Amount:               paymentIntent.Amount,
+			},
+		},
+	})
+	if err != nil {
+		err = errors.ErrAccountingClientError.Wrap(err, "unable to get merchant account")
+		s.logger.Error(ctx, "unable to get merchant account", zap.Error(err))
+		return err
+	}
+	//update local the transaction
+	_, err = s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		ID:                      paymentIntent.ID,
+		StatusCode:              string(constant.StatusSucceeded),
+		AccountingTransactionID: accTransaction.Data.Transaction.ID,
+	})
+	if err != nil {
+		return err
+	}
+	//make local the transaction
+	_, err = s.paymentIntent.CreateTransaction(ctx, dto.CreateTransaction{
+		ProviderTransID: userSubscription.ThirdPartyID,
+		Amount:          paymentIntent.Amount,
+		CustomerID:      userSubscription.Customer.ID,
+		PaymentID:       paymentIntent.ID,
+		PaymentMethod:   updateUserSubPaymentMethod.PaymentMethodID,
+		TransTime:       time.Now().String(),
+		Status:          constant.StatusAccountingTransactionPending,
+	})
+	if err != nil {
+		return err
+	}
 	return nil
 }
 
