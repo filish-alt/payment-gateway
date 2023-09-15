@@ -26,6 +26,7 @@ type merchant struct {
 	acc                 accounting_client.AccountingClient
 	tokenKeyconfig      state.TokenKey
 	pasetoToken         token.PassetoMaker
+	accConfig           state.AccountingParams
 }
 
 func InitMerchant(
@@ -34,6 +35,7 @@ func InitMerchant(
 	tokenKeyconfig state.TokenKey,
 	acc accounting_client.AccountingClient,
 	pasetoToken token.PassetoMaker,
+	accConfig state.AccountingParams,
 ) module.Merchant {
 	return &merchant{
 		merchantPersistance: merchantPersistance,
@@ -41,6 +43,7 @@ func InitMerchant(
 		acc:                 acc,
 		tokenKeyconfig:      tokenKeyconfig,
 		pasetoToken:         pasetoToken,
+		accConfig:           accConfig,
 	}
 }
 
@@ -78,8 +81,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 		Operation: func(ctx context.Context) (*accounting_client.AccountResponse, error) {
 
 			return m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
-				// TODO: update this with an actual parent id
-				ParentID:      uuid.NewString(),
+				ParentID:      m.accConfig.MerchantsAccountParentID,
 				AccountHolder: merchant.ID.String(),
 				Name:          merchant.Name,
 				Balance:       decimal.Zero,
