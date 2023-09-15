@@ -19,21 +19,22 @@ const (
 )
 
 type UserSubscriptionDetail struct {
-	ID           uuid.UUID       `json:"id,omitempty"`
-	Merchant     *Merchant       `json:"merchant,omitempty"`
-	Price        *Price          `json:"price,omitempty"`
-	Customer     *Customer       `json:"customer,omitempty"`
-	Product      *Product        `json:"product,omitempty"`
-	Currency     *Currency       `json:"currency,omitempty"`
-	ThirdPartyID string          `json:"third_party_id,omitempty"`
-	Status       constant.Status `json:"status,omitempty"`
-	Remark       string          `json:"remark,omitempty"`
-	CreatedAt    time.Time       `json:"created_at,omitempty"`
-	UpdatedAt    time.Time       `json:"updated_at,omitempty"`
-	CancelledAt  time.Time       `json:"cancelled_at,omitempty"`
-	CallBackURL  string          `json:"call_back_url,omitempty"`
-	ReturnURL    string          `json:"return_url,omitempty"`
-	Extra        map[string]any  `json:"extra,omitempty"`
+	ID                 uuid.UUID       `json:"id,omitempty"`
+	Merchant           *Merchant       `json:"merchant,omitempty"`
+	Price              *Price          `json:"price,omitempty"`
+	Customer           *Customer       `json:"customer,omitempty"`
+	Product            *Product        `json:"product,omitempty"`
+	Currency           *Currency       `json:"currency,omitempty"`
+	ThirdPartyID       string          `json:"third_party_id,omitempty"`
+	Status             constant.Status `json:"status,omitempty"`
+	Remark             string          `json:"remark,omitempty"`
+	CreatedAt          time.Time       `json:"created_at,omitempty"`
+	UpdatedAt          time.Time       `json:"updated_at,omitempty"`
+	CancelledAt        time.Time       `json:"cancelled_at,omitempty"`
+	CallBackURL        string          `json:"call_back_url,omitempty"`
+	ReturnURL          string          `json:"return_url,omitempty"`
+	Extra              map[string]any  `json:"extra,omitempty"`
+	CancellationDetail map[string]any  `json:"cancellation_detail,omitempty"`
 }
 type UserSubscription struct {
 	ID                  uuid.UUID           `json:"id,omitempty"`
@@ -57,14 +58,17 @@ type UserSubscription struct {
 	CallBackURL         string              `json:"call_back_url,omitempty"`
 	Extra               map[string]any      `json:"extra,omitempty"`
 	UpdatedAt           time.Time           `json:"updated_at"`
+	CancellationDetail  map[string]any      `json:"cancellation_detail,omitempty"`
 }
 type GetUserSubscriptionByIDParams struct {
 	ThirdPartyID string
 	ID           uuid.UUID
 }
 type CancelUserSubscriptions struct {
-	Remark      string      `json:"remark"`
-	PaymentType PaymentType `json:"payment_type"`
+	Remark             string      `json:"remark"`
+	PaymentType        PaymentType `json:"payment_type"`
+	FeedBack           string      `json:"feedback"`
+	CancellationReason string      `json:"cancellation_reason"`
 }
 
 func (c CancelUserSubscriptions) Validate() error {

@@ -312,9 +312,17 @@ func (s *userSubscription) telebirrCheckout(
 	return cm.Body, nil
 }
 func (s *userSubscription) CancelUserSubscriptionByID(ctx context.Context,
-	userSubscriptionDetail dto.UserSubscription) (
+	userSubscriptionDetail dto.UserSubscription, cancellationDetail dto.CancellationDetailsFromUser) (
 	interface{}, error) {
-
+	if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx,
+		dto.UserSubscription{
+			ID: userSubscriptionDetail.ID,
+			CancellationDetail: map[string]any{
+				"cancellationDetail": cancellationDetail,
+			},
+		}); err != nil {
+		return nil, err
+	}
 	userPaymentMethod, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
 		dto.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: userSubscriptionDetail.ID,
@@ -423,7 +431,10 @@ func (s *userSubscription) CancelByMerchant(ctx context.Context, req dto.CancelU
 		s.logger.Error(ctx, "this merchant can not Cancel this subscription", zap.Error(err))
 		return nil, err
 	}
-	return s.CancelUserSubscriptionByID(ctx, *userSubscriptionDetail)
+	return s.CancelUserSubscriptionByID(ctx, *userSubscriptionDetail, dto.CancellationDetailsFromUser{
+		Feedback: req.FeedBack,
+		Reason:   req.CancellationReason,
+	})
 
 }
 

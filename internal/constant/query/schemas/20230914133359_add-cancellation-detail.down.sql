@@ -1,2 +1,2 @@
 ALTER TABLE user_subscriptions
-DROP COLUMN cancellation_deail;
+DROP COLUMN cancellation_detail;
