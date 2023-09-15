@@ -73,7 +73,7 @@ func (p *product) GetAllProducts(ctx context.Context,
 		{
 			Name: "status",
 			Type: pagewave.Enum,
-			Values: []string{string(constant.ACTIVE),
+			Values: []string{string(constant.StatusActive),
 				string(constant.StatusInactive),
 				string(constant.StatusPending),
 			},
@@ -92,7 +92,7 @@ func (p *product) GetAllProducts(ctx context.Context,
 		{
 			Name: "price_status",
 			Type: pagewave.Enum,
-			Values: []string{string(constant.ACTIVE),
+			Values: []string{string(constant.StatusActive),
 				string(constant.StatusInactive),
 				string(constant.StatusPending),
 			},
@@ -148,7 +148,7 @@ func (p *product) GetAllProducts(ctx context.Context,
 		{
 			Name: "currency_status",
 			Type: pagewave.Enum,
-			Values: []string{string(constant.ACTIVE),
+			Values: []string{string(constant.StatusActive),
 				string(constant.StatusInactive),
 				string(constant.StatusPending),
 			},
@@ -195,4 +195,154 @@ func (p *product) GetProductByID(ctx context.Context,
 		return nil, err
 	}
 	return p.productStorage.GetProductByID(ctx, parsedID)
+}
+
+func (p *product) GetProductPriceslist(ctx context.Context, param pagewave.PgnFltQueryParams,
+	merchantID string, productID string) (
+	[]dto.Price, *response.MetaData, error) {
+	merchantIDuuid, err := uuid.Parse(merchantID)
+	if err != nil {
+		err = errors.ErrParsingError.Wrap(err, "merchant_id must be valid uuid")
+		p.log.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
+		return nil, nil, err
+	}
+	productIDuuid, err := uuid.Parse(productID)
+	if err != nil {
+		err = errors.ErrParsingError.Wrap(err, "product_id must be valid uuid")
+		p.log.Error(ctx, "invalid product id", zap.String("product-id", productID), zap.Error(err))
+		return nil, nil, err
+
+	}
+
+	product, err := p.productStorage.GetProductByID(ctx, productIDuuid)
+	if err != nil {
+		return nil, nil, err
+	}
+	if product.MerchantID != merchantIDuuid {
+		err := errors.ErrAuthError.New("this product is not created by the this merchant")
+		p.log.Error(ctx, "you are not allowed to see this product", zap.Error(err))
+		return nil, nil, err
+	}
+	filter, err := param.ToFilterParams([]pagewave.FieldType{
+		{
+			Name: "status",
+			Type: pagewave.Enum,
+			Values: []string{string(constant.StatusActive),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+			},
+			DBName: "pr.status",
+		},
+		{
+			Name:   "amount",
+			Type:   pagewave.Number,
+			DBName: "pr.amount",
+		},
+
+		{
+			Name:   "frequency_interval",
+			Type:   pagewave.Number,
+			DBName: "pr.frequency_interval",
+		},
+		{
+			Name: "frequency",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.FrequencyMonthly),
+				string(constant.FrequencyDaily),
+				string(constant.FrequencyYearly),
+				string(constant.FrequencyWeekly)},
+			DBName: "pr.frequency",
+		},
+		{
+			Name:   "recurring_cycle",
+			Type:   pagewave.Number,
+			DBName: "pr.recurring_cycle",
+		},
+
+		{
+			Name:   "updated_at",
+			Type:   pagewave.Date,
+			DBName: "pr.updated_at",
+		},
+		{
+			Name:   "created_at",
+			Type:   pagewave.Date,
+			DBName: "pr.created_at",
+		},
+		{
+			Name:   "currency_name",
+			Type:   pagewave.String,
+			DBName: "cu.name",
+		},
+		{
+			Name:   "currency_code",
+			Type:   pagewave.String,
+			DBName: "cu.code",
+		},
+		{
+			Name:   "currency_created_at",
+			Type:   pagewave.Date,
+			DBName: "cu.created_at",
+		},
+		{
+			Name: "currency_status",
+			Type: pagewave.Enum,
+			Values: []string{string(constant.StatusActive),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+			},
+			DBName: "cu.status",
+		},
+		{
+			Name:   "currency_updated_at",
+			Type:   pagewave.Date,
+			DBName: "cu.updated_at",
+		},
+	}, pagewave.Defaults{
+		Sort: []pagewave.Sort{
+			{
+				Field: "created_at",
+				Sort:  pagewave.SortDesc,
+			},
+		},
+		PerPage: 10,
+	})
+
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
+		p.log.Info(ctx, "invalid filed provided for filter param", zap.Error(err))
+		return nil, nil, err
+	}
+	return p.productStorage.GetProductPriceslist(ctx, filter, productIDuuid)
+}
+func (p *product) UpdateProduct(ctx context.Context,
+	merchantID, productID string, param dto.UpdateProduct) (*dto.Product, error) {
+
+	if err := param.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		p.log.Error(ctx,
+			"Invalid Input", zap.Error(err))
+		return nil, err
+	}
+
+	//parse product id
+	pID, err := uuid.Parse(productID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid product id")
+		p.log.Error(ctx, "invalid product id", zap.String("product-id", productID))
+		return nil, err
+	}
+	param.ID = pID
+
+	//parse merchant id
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+		p.log.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
+		return nil, err
+	}
+	param.MerchantID = mID
+
+	return p.productStorage.UpdateProduct(ctx, param)
 }

@@ -37,15 +37,20 @@ var (
 	ErrTelebirrConn             = errorx.NewType(serverError, "telebirr service failed")
 	ErrTelebirrParsingError     = errorx.NewType(badRequest, "parsing service failed")
 	ErrTelebirrInvalidRequest   = errorx.NewType(badRequest, "parsing service failed")
-	ErrEnatBankConn             = errorx.NewType(serverError, "telebirr service failed")
+	ErrEnatBankConn             = errorx.NewType(serverError, "enatbank service failed")
 	ErrEnatBankInvalidRequest   = errorx.NewType(badRequest, "parsing service failed")
 	ErrParsingError             = errorx.NewType(badRequest, "parsing service failed")
 	ErrrTelebirrError           = errorx.NewType(serverError, "error from telebirr platform")
 
 	ErrInvalidAccessToken = errorx.NewType(Unauthenticated, "invalid token").
 				ApplyModifiers(errorx.TypeModifierOmitStackTrace)
-	ErrMpesaConn = errorx.NewType(mpesaServiceError, "mpesa service failed")
-	ErrAuthError = errorx.NewType(unauthorized, "you are not authorized.")
+	ErrAccountingClientError         = errorx.NewType(serverError, "accounting client error")
+	ErrMpesaConn                     = errorx.NewType(mpesaServiceError, "mpesa service failed")
+	ErrAuthError                     = errorx.NewType(unauthorized, "you are not authorized.")
+	ErrHashError                     = errorx.NewType(serverError, "error generating hash")
+	ErrWebHookSendError              = errorx.NewType(httpError, "can't send webhook")
+	ErrWebHookRejectedByMerchat      = errorx.NewType(httpError, "merchant rejected the webhook request")
+	ErrInvalidUserSubscriptionStatus = errorx.NewType(badRequest, "invalid user subscription status")
 )
 
 type ErrorType struct {
@@ -136,5 +141,10 @@ var Error = []ErrorType{
 	{
 		StatusCode: http.StatusInternalServerError,
 		ErrorType:  ErrrTelebirrError,
+	},
+
+	{
+		StatusCode: http.StatusInternalServerError,
+		ErrorType:  ErrAccountingClientError,
 	},
 }

@@ -41,3 +41,46 @@ func (c EnatBankConfig) Validate() error {
 		validation.Field(&c.SubscriptionPath, validation.Required),
 	)
 }
+
+type AccountingParams struct {
+	// Asset 1000
+	TelebirrCashInAccount  string
+	TelebirrCashOutAccount string
+	EnatBankCashInAccount  string
+	EnatBankCashOutAccount string
+	CBEBirrCashInAccount   string
+	CBEMobileCashInAccount string
+
+	// Liability 2000
+	MerchantsAccountParentID string
+
+	// Equity 3000
+	RetainedBalance string
+
+	//Revenue 4000
+	ServiceCharge string
+
+	// Expense 5000
+	OperationalCost string
+	Reimbursement   string
+	Gift            string
+}
+
+func (a AccountingParams) Validate() error {
+	return validation.Validate([]string{
+		a.TelebirrCashInAccount,
+		a.TelebirrCashOutAccount,
+		a.EnatBankCashInAccount,
+		a.EnatBankCashOutAccount,
+		a.CBEBirrCashInAccount,
+		a.CBEMobileCashInAccount,
+		a.MerchantsAccountParentID,
+
+		a.RetainedBalance,
+
+		a.ServiceCharge,
+		a.OperationalCost,
+		a.Reimbursement,
+		a.Gift,
+	}, validation.Each(validation.Required))
+}

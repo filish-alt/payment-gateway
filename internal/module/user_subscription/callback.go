@@ -6,15 +6,22 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
-	"paymentgateway/platform/utils"
 	"time"
 
+	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
 func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	param enatbank.SubscriptionConfirmationResponse) (*enatbank.EBSubscriptionConfirmationForSystem, error) {
+	// get user subscription
+	subscriptionMethodID, err := uuid.Parse(param.SubscriptionID)
+	if err != nil {
+		err = errors.ErrEnatBankInvalidRequest.Wrap(err, "unable to parse subscription method id")
+		s.logger.Error(ctx, "unable to parse subscription method id", zap.Error(err))
+		return nil, err
+	}
 
 	if err := param.Validate(); err != nil {
 		// error_code Validation required error code is required
@@ -25,23 +32,16 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	}
 	// just incase if the error code is not 0 then send error message to the banks
 	if param.ErrorCode != "0" {
+		if _, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+			dto.UpdateUserSubscriptionMethodsParams{
+				ID:           subscriptionMethodID,
+				Status:       constant.StatusFailed,
+				ReasonFailed: param.ErrorDescription,
+			}); err != nil {
+			return nil, err
+		}
 		err := errors.ErrEnatBankInvalidRequest.New("invalid error code provided")
 		s.logger.Error(ctx, "invalid error code provided", zap.Error(err))
-		return nil, err
-	}
-
-	//get user subscription
-	subscriptionMethodID, err := uuid.Parse(param.SubscriptionID)
-	if err != nil {
-		err = errors.ErrEnatBankInvalidRequest.Wrap(err, "unable to parse subscription method id")
-		s.logger.Error(ctx, "unable to parse subscription method id", zap.Error(err))
-		return nil, err
-	}
-
-	paymentID, err := uuid.Parse(param.ConversationID)
-	if err != nil {
-		err = errors.ErrEnatBankInvalidRequest.Wrap(err, "unable to parse payment id")
-		s.logger.Error(ctx, "unable to parse payment id", zap.Error(err))
 		return nil, err
 	}
 
@@ -51,13 +51,9 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		return nil, err
 	}
 
-	//check if there is active payment method
-	if _, err := s.userSubscriptionPersistance.CancelleActiveUserSubscriptionMethods(ctx,
-		subscriptionMethodID, string(constant.StatusCancelling)); err != nil {
-		return nil, err
+	if subscription.TotalCyclesPaid != 0 {
+		s.cancelDuplicatedSubscriptions(ctx, *subscription, constant.EnatBank)
 	}
-
-	// TODO: Call cancel subscription to banks
 
 	// update subscription method
 	updatedMethod, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
@@ -69,7 +65,6 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-
 	updateSubscriptionParam := dto.UserSubscription{
 		ID:              updatedMethod.UserSubscriptionID,
 		Status:          constant.StatusActive,
@@ -81,7 +76,6 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		CurrentPeriodEnd: subscription.NextPaymentExpected.Add(CalculateDurationInHour(
 			subscription.Price.Frequency, subscription.Price.FrequencyInterval)),
 	}
-
 	updateSubscriptionParam.NextPaymentExpected = time.Now().Add(CalculateDurationInHour(
 		subscription.Price.Frequency, subscription.Price.FrequencyInterval))
 
@@ -105,52 +99,104 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-	// Generate BillReference
-	ref, err := utils.GenerateHash(updatedUserSubscription.ID.String(), 8)
-	if err != nil {
-		err = errors.ErrInternalServerError.Wrap(err, "error generating BillReference")
-		s.logger.Error(ctx, "error generating bill reference number", zap.Error(err))
-		return nil, err
-	}
 
 	// this payment is the first payment then get the payment intent
 	newPaymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		ID:                       paymentID,
-		StatusCode:               string(constant.StatusSucceeded),
+		StatusCode:               string(constant.StatusAccountingTransactionPending),
 		ThirdPartyPaymentID:      updatedUserSubscription.ThirdPartyID,
 		UserSubscriptionMethodID: updatedMethod.ID,
 		PaymentType:              string(dto.PaymentTypeRecurring),
 		Amount:                   subscription.Price.Amount,
 		CurrencyID:               subscription.Price.CurrencyID,
-		CallBackURL:              merchant.CallbackURL,
+		CallBackURL:              subscription.CallBackURL,
+		ReturnURL:                subscription.ReturnURL,
 		BranchID:                 product.BranchID,
-		Description:              subscription.Price.Description,
-		Extra: map[string]interface{}{
-			"Extra": "checkout subscription with enat bank",
-		},
-		CustomerID: subscription.Customer.ID,
-		BillRefNO:  ref,
-		SplitBill:  constant.StatusBoolNO,
+		Extra:                    subscription.Extra,
+		CustomerID:               subscription.Customer.ID,
+		SplitBill:                constant.StatusBoolNO,
 	})
 	if err != nil {
-		err = errors.ErrBadRequest.Wrap(err, "unable to create payment intent for user subscription")
-		s.logger.Error(ctx, "unable to create payment intent for user subscription", zap.Error(err))
 		return nil, err
 	}
 
-	//make the transaction
+	// get merchant account
+	merchantAccount, err := s.acc.GetAccount(ctx, merchant.WalletID)
+	if err != nil {
+		err = errors.ErrAccountingClientError.Wrap(err, "unable to get merchant account")
+		s.logger.Error(ctx, "unable to get merchant account", zap.Error(err))
+		return &enatbank.EBSubscriptionConfirmationForSystem{
+			AcknowledgementID: newPaymentIntent.ID,
+		}, nil
+
+	}
+
+	// get enatbank account
+	enatBankAccount, err := s.acc.GetAccount(ctx, s.accountingParams.EnatBankCashInAccount)
+	if err != nil {
+		err = errors.ErrAccountingClientError.Wrap(err, "unable to get merchant account")
+		s.logger.Error(ctx, "unable to get merchant account", zap.Error(err))
+		return &enatbank.EBSubscriptionConfirmationForSystem{
+			AcknowledgementID: newPaymentIntent.ID,
+		}, nil
+	}
+	// get merchant account
+	accTransaction, err := s.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
+		Transaction: accounting_client.Transaction{
+			Type:                   accounting_client.TransactionTypeTransfer,
+			ProductPaymentID:       newPaymentIntent.ID.String(),
+			Note:                   subscription.Price.Description,
+			PaymentReferenceNumber: newPaymentIntent.ThirdPartyPaymentID,
+			Detail: map[string]interface{}{
+				"customer_id":          subscription.Customer.ID,
+				"customer_phone":       subscription.Customer.PhoneNumber,
+				"user_subscription_id": subscription.ID,
+				"merchant_id":          merchant.ID,
+				"amount":               newPaymentIntent.Amount,
+				"payment_method":       subscriptionMethodID,
+			},
+		},
+		Ledgers: []accounting_client.Ledgers{
+			{
+				AccountID:            merchantAccount.Data.ID,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               param.Amount,
+			},
+			{
+				AccountID:            enatBankAccount.Data.ID,
+				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+				Amount:               param.Amount,
+			},
+		},
+	})
+	if err != nil {
+		err = errors.ErrAccountingClientError.Wrap(err, "unable to get merchant account")
+		s.logger.Error(ctx, "unable to get merchant account", zap.Error(err))
+		return &enatbank.EBSubscriptionConfirmationForSystem{
+			AcknowledgementID: newPaymentIntent.ID,
+		}, nil
+	}
+
+	//update local the transaction
+	updatedPaymentIntent, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		ID:                      newPaymentIntent.ID,
+		StatusCode:              string(constant.StatusSucceeded),
+		AccountingTransactionID: accTransaction.Data.Transaction.ID,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	//make local the transaction
 	_, err = s.paymentIntent.CreateTransaction(ctx, dto.CreateTransaction{
 		ProviderTransID: subscription.ThirdPartyID,
-		Amount:          newPaymentIntent.Amount,
+		Amount:          updatedPaymentIntent.Amount,
 		CustomerID:      subscription.Customer.ID,
-		PaymentID:       newPaymentIntent.ID,
+		PaymentID:       updatedPaymentIntent.ID,
 		PaymentMethod:   updatedMethod.PaymentMethodID,
 		TransTime:       param.SubscriptionRequest.RequestDateTime,
 		Status:          constant.StatusSucceeded,
 	})
 	if err != nil {
-		err = errors.ErrBadRequest.Wrap(err, "unable to create transaction for user subscription")
-		s.logger.Error(ctx, "unable to create transaction for user subscription", zap.Error(err))
 		return nil, err
 	}
 

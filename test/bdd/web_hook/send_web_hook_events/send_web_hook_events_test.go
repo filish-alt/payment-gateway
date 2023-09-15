@@ -1,0 +1,615 @@
+package sendwebhookevents_test
+
+import (
+	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/model/db"
+	"paymentgateway/internal/constant/model/dto"
+	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"paymentgateway/test"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
+	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
+	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
+	"github.com/cucumber/godog"
+	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
+	"go.uber.org/zap"
+)
+
+type sendWebHookTest struct {
+	instance           test.Instance
+	apiTest            src.ApiTest
+	pgxSeeder          seed.DB
+	callBackURL        string
+	merchantKey        string
+	paymentID          uuid.UUID
+	log                logit.Logger
+	currencyID         uuid.UUID
+	branchID           uuid.UUID
+	customer           *dto.Customer
+	price              *dto.Price
+	merchant           *dto.Merchant
+	method             *dto.PaymentMethod
+	sleep              time.Duration
+	userSubscriptionID uuid.UUID
+}
+
+func TestWebhookEvent(t *testing.T) {
+	s := &sendWebHookTest{}
+	instance, cleanDB := test.Initiate("../../../../")
+	s.instance = instance
+	s.log = s.instance.Logger.Named("send-web-hook-test")
+	s.pgxSeeder = &test.PgxSeeder{
+		DB: s.instance.Conn,
+	}
+	s.apiTest.InitializeServer(s.instance.Server)
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch strings.TrimSpace(r.URL.Path) {
+		case "/v1/callbacks":
+			s.verifyCallbacks(w, r)
+		default:
+			http.NotFoundHandler().ServeHTTP(w, r)
+		}
+	}))
+
+	defer server.Close()
+
+	s.callBackURL = server.URL
+
+	s.apiTest.RunTest(t, "send web hook test",
+		&src.TestOptions{
+			Paths: []string{
+				"features/send_web_hook_events.feature",
+			},
+		},
+		s.InitializeScenario,
+		func(ctx *godog.TestSuiteContext) {
+			ctx.AfterSuite(func() {
+				if err := cleanDB(); err != nil {
+					t.Error(err)
+				}
+			})
+		})
+
+}
+
+func (s *sendWebHookTest) verifyCallbacks(w http.ResponseWriter, r *http.Request) {
+	sign := r.Header.Get("X-MP-SIGNATURE")
+	t := r.Header.Get("X-MP-Time")
+	tH := strings.Split(t, "=")
+
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		s.log.Error(context.Background(), "error reading request body", zap.Error(err))
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+
+	if len(tH) < 2 {
+		s.log.Error(context.Background(), "invalid time stamp header", zap.Error(err))
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+
+	st, err := strconv.ParseInt(tH[1], 10, 64)
+	if err != nil {
+		s.log.Error(context.Background(), "error parsing int", zap.Error(err))
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+
+	timestamp := time.Unix(st, 0)
+
+	mac := hmac.New(sha256.New, []byte(s.merchantKey))
+	mac.Write([]byte(fmt.Sprintf("%d", timestamp.Unix())))
+	mac.Write([]byte("."))
+	mac.Write(body)
+
+	gS := mac.Sum(nil)
+
+	sig, err := hex.DecodeString(sign)
+	if err != nil {
+		s.log.Error(context.Background(), "invalid signature detected")
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+
+	if !hmac.Equal(gS, sig) {
+		s.log.Error(context.Background(), "invalid signature detected")
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+}
+
+func (s *sendWebHookTest) theCallBackStatusShouldBeFailed() error {
+	time.Sleep(s.sleep)
+	cb, err := s.instance.PersistDB.GetCallBackByID(context.Background(), db.GetCallBackByIDParams{
+		PaymentIntentID: sql.UUIDOrNull(s.paymentID),
+	})
+
+	if err != nil {
+		return err
+	}
+
+	if string(cb.Status) != string(constant.StatusFailed) {
+		return fmt.Errorf("call back status need to be %v but got %v", constant.StatusFailed, cb.Status)
+	}
+
+	return nil
+}
+
+func (s *sendWebHookTest) theWebHookEndpointShouldBeNotified() error {
+	time.Sleep(s.sleep)
+	cbdb, err := s.instance.PersistDB.GetCallBackByID(context.Background(), db.GetCallBackByIDParams{
+		PaymentIntentID:    sql.UUIDOrNull(s.paymentID),
+		UserSubscriptionID: sql.UUIDOrNull(s.userSubscriptionID),
+	})
+
+	if err != nil {
+		return err
+	}
+
+	if string(cbdb.Status) != string(constant.StatusSucceeded) {
+		return fmt.Errorf("call back is invalid state. got %v want %v", cbdb.Status, constant.StatusSucceeded)
+	}
+
+	return nil
+}
+
+func (s *sendWebHookTest) theWebHookEventProcessingStarts() error {
+	return s.instance.Module.UserSubscription.AddUserSubscriptionPaymentEvent(context.Background(), s.paymentID)
+}
+
+func (s *sendWebHookTest) theCancellationWebHookEventProcessingStarts() error {
+	return s.instance.Module.UserSubscription.AddCancelUserSubscriptionWebhook(context.Background(), s.userSubscriptionID)
+}
+
+func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEvent() error {
+
+	subscription := dto.UserSubscription{}
+
+	//add user subscription
+	subscription.Customer = s.customer
+	subscription.Price = s.price
+	subscription.ID = uuid.New()
+	subscription.ThirdPartyID = uuid.NewString()
+
+	err := s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "user_subscriptions",
+		PrimaryKeyName: "id",
+		Data: map[string]any{
+			"id":             subscription.ID,
+			"customer_id":    s.customer.ID,
+			"price_id":       s.price.ID,
+			"third_party_id": subscription.ThirdPartyID,
+			"call_back_url":  s.merchant.CallbackURL,
+			"return_url":     s.merchant.ReturnURL,
+		},
+	})
+
+	if err != nil {
+		s.log.Error(context.Background(),
+			"unable to seed user subscription data", zap.Error(err))
+		return err
+	}
+
+	userSubscriptionPaymentMethods := dto.UserSubscriptionPaymentMethod{}
+
+	userSubscriptionPaymentMethods.ID = uuid.New()
+	err = s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "user_subscription_payment_methods",
+		PrimaryKeyName: "id",
+		Data: map[string]any{
+			"id":                   userSubscriptionPaymentMethods.ID,
+			"user_subscription_id": subscription.ID,
+			"payment_method_id":    s.method.ID,
+			"status":               constant.StatusProcessing,
+		},
+	})
+
+	if err != nil {
+		s.log.Error(context.Background(),
+			"unable to seed user subscription data", zap.Error(err))
+		return err
+	}
+
+	res, err := s.instance.Module.UserSubscription.ConfirmCallBack(
+		context.Background(),
+		enatbank.SubscriptionConfirmationResponse{
+			SubscriptionRequest: enatbank.SubscriptionRequest{
+				PhoneNumber:    s.customer.PhoneNumber,
+				SubscriptionID: userSubscriptionPaymentMethods.ID.String(),
+			},
+			BillRefNo:        uuid.NewString(),
+			VRefNo:           uuid.NewString(),
+			ErrorCode:        "0",
+			ErrorDescription: "success",
+		})
+
+	if err != nil {
+		return err
+	}
+
+	s.paymentID = res.AcknowledgementID
+
+	s.sleep, err = time.ParseDuration("2s")
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (s *sendWebHookTest) thereIsASuccessfulOneTimeEvent() error {
+	p, err := s.instance.PersistDB.Queries.CreatePaymentIntent(
+		context.Background(),
+		db.CreatePaymentIntentParams{
+			ThirdPartyPaymentID:      sql.StringOrNull(uuid.NewString()),
+			UserSubscriptionMethodID: uuid.NullUUID{},
+			PaymentType:              "test",
+			Amount:                   decimal.NewFromInt(30),
+			StatusCode:               sql.StringOrNull(string(constant.StatusSucceeded)),
+			ReasonFailed:             sql.StringOrNull(""),
+			CurrencyID:               s.currencyID,
+			CallbackUrl:              sql.StringOrNull(s.merchant.CallbackURL),
+			ReturnUrl:                sql.StringOrNull("http://test.com"),
+			BranchID:                 sql.UUIDOrNull(s.branchID),
+			Description:              sql.StringOrNull(""),
+			Extra:                    sql.MapJSONOrNull(nil),
+			CustomerID:               s.customer.ID,
+			SplitBill:                db.StatusBoolNO,
+			BillRefNo:                sql.StringOrNull(uuid.NewString()),
+		})
+	if err != nil {
+		return err
+	}
+
+	s.paymentID = p.ID
+
+	s.sleep, err = time.ParseDuration("0.5s")
+	if err != nil {
+		return err
+	}
+
+	_, err = s.instance.PersistDB.CreateTransaction(context.Background(), db.CreateTransactionParams{
+		ProviderTransID: sql.StringOrNull(uuid.NewString()),
+		Amount:          sql.DecimalOrNull(p.Amount),
+		PaymentID:       p.ID,
+		CustomerID:      p.CustomerID,
+		PaymentMethod:   s.method.ID,
+		TransTime:       time.Now().String(),
+		Status:          db.PaymentStatus(constant.StatusSucceeded),
+	})
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (s *sendWebHookTest) Seed() error {
+	//seed test merchant data
+	merchant := dto.Merchant{
+		ID:              uuid.New(),
+		Name:            "Twof Capital",
+		Email:           "test@twofcapital.com",
+		PhoneNumber:     "251988888888",
+		Address:         "Bole, Addis Ababa, Ethiopia",
+		MerchantName:    "test one merchant",
+		LicenseDocument: "testmerchant.jpg",
+		LicenseNumber:   "123456789",
+		TINNumber:       "123456789",
+		Secret:          "test12",
+		Logo:            "test.merchant.jpg",
+		Recurring:       "twofcapital.com",
+		Detail:          "this is test merchant info",
+		ReturnURL:       "https://twofcapital.com",
+		CallbackURL:     fmt.Sprintf("%s/%s", s.callBackURL, "v1/callbacks"),
+		Status:          constant.StatusActive,
+		WalletID:        "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
+	}
+
+	err := s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "merchants",
+		PrimaryKeyName: "id",
+		Data:           merchant,
+	})
+
+	if err != nil {
+		s.log.Error(context.Background(),
+			"error unable to seed test merchant", zap.Error(err))
+		return err
+	}
+
+	_, tokenID, err := s.instance.Platform.Token.CreatePasetoToken(merchant.ID)
+	if err != nil {
+		return err
+	}
+
+	s.merchantKey = s.instance.Platform.Token.GenerateRandomKey()
+
+	merchantKey := map[string]any{
+		"id":             uuid.New(),
+		"token_id":       tokenID,
+		"webhook_secret": s.merchantKey,
+		"merchant_id":    merchant.ID,
+		"status":         constant.StatusActive,
+	}
+
+	err = s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "merchant_keys",
+		PrimaryKeyName: "id",
+		Data:           merchantKey,
+	})
+
+	if err != nil {
+		s.log.Error(context.Background(),
+			"error unable to seed test merchant", zap.Error(err))
+		return err
+	}
+
+	//seed test branch data
+	branch := dto.Branch{
+		ID:                 uuid.New(),
+		MerchantID:         merchant.ID,
+		MerchantBranchCode: "HQ0123",
+		Name:               "HQ",
+		Email:              "hq@twofcapital.com",
+		Phone:              "251988888888",
+		Address:            "Bole, Addis Ababa, Ethiopia",
+		Website:            "www.twofcapital.com",
+		IsDefault:          constant.StatusBoolYes,
+		Status:             constant.StatusActive,
+	}
+	err = s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "branches",
+		PrimaryKeyName: "id",
+		Data:           branch,
+	})
+	if err != nil {
+		s.log.Error(context.Background(),
+			"error unable to seed test branch", zap.Error(err))
+		return err
+	}
+
+	//seed test payment method data
+	method := dto.PaymentMethod{
+		ID:                       uuid.New(),
+		Label:                    "ENAT_BANK",
+		Name:                     "ENAT_BANK",
+		Status:                   constant.StatusActive,
+		WebSupport:               constant.StatusBoolYes,
+		BillSupport:              constant.StatusBoolYes,
+		RecurringSupport:         constant.StatusBoolYes,
+		RequirePaymentInitiation: constant.StatusBoolNO,
+		PayoutSupport:            constant.StatusBoolYes,
+	}
+	err = s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "payment_methods",
+		PrimaryKeyName: "id",
+		Data:           &method,
+	})
+	if err != nil {
+		s.log.Error(context.Background(),
+			"error unable to seed test payment method", zap.Error(err))
+		return err
+	}
+
+	//seed test product data
+	product := dto.Product{
+		ID:          uuid.New(),
+		Name:        "sewasew multi midea",
+		BranchID:    branch.ID,
+		Description: "Sewasew music stream",
+		MerchantID:  merchant.ID,
+	}
+	err = s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "products",
+		PrimaryKeyName: "id",
+		Data: map[string]any{
+			"id":          product.ID,
+			"name":        product.Name,
+			"branch_id":   branch.ID,
+			"merchant_id": product.MerchantID,
+
+			"description": "Sewasew music stream",
+		},
+	})
+	if err != nil {
+		s.log.Error(context.Background(),
+			"error unable to seed test product", zap.Error(err))
+		return err
+	}
+
+	//seed test currency data
+	customer := dto.Customer{
+		ID:          uuid.New(),
+		MerchantID:  merchant.ID,
+		FullName:    "abebe kebede",
+		PhoneNumber: "251999999999",
+		Email:       "abebe@gmail.com",
+		Status:      constant.StatusActive,
+	}
+
+	err = s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "customers",
+		PrimaryKeyName: "id",
+		Data:           &customer,
+	})
+	if err != nil {
+		s.log.Error(context.Background(),
+			"error unable to seed test customer", zap.Error(err))
+		return err
+	}
+
+	//test currency data
+	currency := dto.Currency{
+		ID:     uuid.New(),
+		Name:   "ETB",
+		Code:   "ETB",
+		Status: constant.StatusActive,
+	}
+	err = s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "currencies",
+		PrimaryKeyName: "id",
+		Data:           currency,
+	})
+	if err != nil {
+		s.log.Error(context.Background(),
+			"error unable to seed test merchant", zap.Error(err))
+		return err
+	}
+
+	s.currencyID = currency.ID
+
+	price := dto.Price{
+		ID:                     uuid.New(),
+		Name:                   "test pric",
+		ProductID:              product.ID,
+		Product:                &product,
+		Currency:               &currency,
+		CurrencyID:             currency.ID,
+		Description:            "test price for send web hook",
+		Amount:                 decimal.NewFromInt(10),
+		Expiration:             time.Now().Add(time.Hour * 24 * 365),
+		Status:                 constant.StatusActive,
+		Frequency:              "DAY",
+		RecurringCycle:         5000,
+		GracePeriod:            "1",
+		FrequencyInterval:      1,
+		ImmediateCancelRequire: constant.StatusBoolYes,
+		CreatedAt:              time.Now(),
+		UpdatedAt:              time.Now(),
+	}
+	err = s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "prices",
+		PrimaryKeyName: "id",
+		Data: map[string]any{
+			"id":                        price.ID,
+			"name":                      price.Name,
+			"product_id":                price.ProductID,
+			"currency_id":               price.CurrencyID,
+			"description":               price.Description,
+			"amount":                    price.Amount,
+			"expiration":                price.Expiration,
+			"frequency":                 price.Frequency,
+			"recurring_cycle":           price.RecurringCycle,
+			"grace_period":              price.GracePeriod,
+			"immediate_cancell_require": price.ImmediateCancelRequire,
+		},
+	})
+
+	if err != nil {
+		s.log.Error(context.Background(),
+			"error unable to seed test prices", zap.Error(err))
+		return err
+	}
+
+	s.customer = &customer
+	s.price = &price
+	s.method = &method
+	s.merchant = &merchant
+	s.branchID = branch.ID
+
+	return nil
+}
+
+func (s *sendWebHookTest) theMerchantServiceIsDown() error {
+
+	c := strings.TrimSuffix(s.callBackURL, "/callbacks")
+	// Simulate the merchant's status failure by changing the call back url for the payment
+	_, err := s.instance.Conn.Exec(
+		context.Background(),
+		"update payment_intents set callback_url = $1 where id = $2", c, s.paymentID)
+
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (s *sendWebHookTest) thereIsACancelledUserSubscriptionEvent() error {
+	subscription := dto.UserSubscription{}
+
+	//add user subscription
+	subscription.Customer = s.customer
+	subscription.Price = s.price
+	subscription.ID = uuid.New()
+	subscription.ThirdPartyID = uuid.NewString()
+
+	err := s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "user_subscriptions",
+		PrimaryKeyName: "id",
+		Data: map[string]any{
+			"id":             subscription.ID,
+			"customer_id":    s.customer.ID,
+			"price_id":       s.price.ID,
+			"third_party_id": subscription.ThirdPartyID,
+			"call_back_url":  s.merchant.CallbackURL,
+			"return_url":     s.merchant.ReturnURL,
+			"status":         constant.StatusCancelled,
+		},
+	})
+
+	if err != nil {
+		s.log.Error(context.Background(),
+			"unable to seed user subscription data", zap.Error(err))
+		return err
+	}
+
+	s.userSubscriptionID = subscription.ID
+
+	return nil
+}
+
+func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
+	ctx.Before(func(ctx context.Context, sc *godog.Scenario) (context.Context, error) {
+		err := s.Seed()
+		if err != nil {
+			return nil, err
+		}
+
+		return ctx, nil
+	})
+
+	ctx.Step(`^the call back status should be failed$`, s.theCallBackStatusShouldBeFailed)
+	ctx.Step(`^the web hook endpoint should be notified$`, s.theWebHookEndpointShouldBeNotified)
+	ctx.Step(`^the web hook event processing starts$`, s.theWebHookEventProcessingStarts)
+	ctx.Step(`^there is a successful one time event$`, s.thereIsASuccessfulOneTimeEvent)
+	ctx.Step(`^there is a successful user subscription event$`, s.thereIsASuccessfulUserSubscriptionEvent)
+	ctx.Step(`^the merchant service is down$`, s.theMerchantServiceIsDown)
+	ctx.Step(`^there is a cancelled user subscription event$`, s.thereIsACancelledUserSubscriptionEvent)
+	ctx.Step(`^the cancellation web hook event processing starts$`, s.theCancellationWebHookEventProcessingStarts)
+
+	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+		err := s.instance.PersistDB.TruncateTable(context.Background(), s.instance.Logger,
+			[]string{"user_mandate", "transactions", "call_backs", "payment_intents",
+				"user_subscription_payment_methods", "user_subscriptions",
+				"prices", "currencies", "products", "branches",
+				"customers", "merchant_keys", "merchants", "call_backs"})
+		if err != nil {
+			s.instance.Logger.Warn(ctx, "error while truncating tables")
+			return ctx, err
+		}
+
+		return ctx, nil
+	})
+}

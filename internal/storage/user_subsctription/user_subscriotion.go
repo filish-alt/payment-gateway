@@ -9,12 +9,14 @@ import (
 	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
 
 	"go.uber.org/zap"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 
 	"github.com/google/uuid"
@@ -35,11 +37,21 @@ func InitUserSubscription(persistenceQueries persistencedb.PersistenceDB,
 
 func (u *userSubscriptionPersistance) CreateUserSubscription(ctx context.Context,
 	param dto.CreateUserSubscription) (*dto.UserSubscription, error) {
+	extra, err := json.Marshal(param.Extra)
+	if err != nil {
+		err := errors.ErrInternalServerError.Wrap(err, "error marshalling column extra")
+		u.logger.Error(ctx, "error marshalling column extra", zap.Error(err))
+		return nil, err
+	}
+
 	createdUserSubscription, err := u.persistenceQueries.CreateUserSubscription(ctx,
 		db.CreateUserSubscriptionParams{
 			CustomerID:   param.Customer.ID,
 			PriceID:      param.PriceID,
 			ThirdPartyID: param.ThirdPartyID,
+			CallBackUrl:  param.CallBackURL,
+			ReturnUrl:    param.ReturnURL,
+			Extra:        sql.MapJSONOrNull(extra),
 		})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
@@ -62,24 +74,28 @@ func (u *userSubscriptionPersistance) CreateUserSubscription(ctx context.Context
 			UpdatedAt:   createdUserSubscription.CustomerUpdatedAt,
 		},
 		Price: &dto.Price{
-			ID:             createdUserSubscription.PriceID,
-			Name:           createdUserSubscription.PriceName,
-			Amount:         createdUserSubscription.PriceAmount.Decimal,
-			Description:    createdUserSubscription.PriceDescription.String,
-			ProductID:      createdUserSubscription.PriceProductID,
-			CurrencyID:     createdUserSubscription.PriceCurrencyID,
-			Expiration:     createdUserSubscription.PriceExpiration.Time,
-			Status:         constant.Status(createdUserSubscription.PriceStatus),
-			Frequency:      constant.Frequency(createdUserSubscription.PriceFrequency),
-			RecurringCycle: createdUserSubscription.PriceRecurringCycle.Int64,
-			GracePeriod:    createdUserSubscription.PriceGracePeriod,
-			CreatedAt:      createdUserSubscription.PriceCreatedAt,
-			UpdatedAt:      createdUserSubscription.PriceUpdatedAt,
+			ID:                createdUserSubscription.PriceID,
+			Name:              createdUserSubscription.PriceName,
+			Amount:            createdUserSubscription.PriceAmount.Decimal,
+			Description:       createdUserSubscription.PriceDescription.String,
+			ProductID:         createdUserSubscription.PriceProductID,
+			CurrencyID:        createdUserSubscription.PriceCurrencyID,
+			Expiration:        createdUserSubscription.PriceExpiration.Time,
+			Status:            constant.Status(createdUserSubscription.PriceStatus),
+			Frequency:         constant.Frequency(createdUserSubscription.PriceFrequency),
+			RecurringCycle:    createdUserSubscription.PriceRecurringCycle.Int64,
+			GracePeriod:       createdUserSubscription.PriceGracePeriod,
+			CreatedAt:         createdUserSubscription.PriceCreatedAt,
+			UpdatedAt:         createdUserSubscription.PriceUpdatedAt,
+			FrequencyInterval: createdUserSubscription.PriceFrequencyInterval.Int64,
 		},
 		ThirdPartyID: createdUserSubscription.ThirdPartyID,
 		Status:       constant.Status(createdUserSubscription.Status),
 		CreatedAt:    createdUserSubscription.CreatedAt,
 		UpdatedAt:    createdUserSubscription.UpdatedAt,
+		CallBackURL:  createdUserSubscription.CallBackUrl,
+		ReturnURL:    createdUserSubscription.ReturnUrl,
+		Extra:        param.Extra,
 	}, nil
 }
 
@@ -100,6 +116,18 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionByID(ctx context.Contex
 		u.logger.Error(ctx,
 			"unable to get user subscription", zap.Error(err))
 		return nil, err
+	}
+
+	extraMap := make(map[string]any)
+
+	if userSubscription.Extra.Bytes != nil {
+		if err := json.Unmarshal(userSubscription.Extra.Bytes, &extraMap); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+			u.logger.Error(ctx,
+				"unable to unmarshal extra fields", zap.Error(err),
+				zap.String("extra", string(userSubscription.Extra.Bytes)))
+			return nil, err
+		}
 	}
 
 	//map created user subscription value to user subscription dto
@@ -130,6 +158,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionByID(ctx context.Contex
 			ImmediateCancelRequire: constant.StatusBool(userSubscription.PriceImmediateCancellRequire),
 			CreatedAt:              userSubscription.PriceCreatedAt,
 			UpdatedAt:              userSubscription.PriceUpdatedAt,
+			FrequencyInterval:      userSubscription.PriceFrequencyInterval.Int64,
 		},
 		ThirdPartyID:        userSubscription.ThirdPartyID,
 		Status:              constant.Status(userSubscription.Status),
@@ -146,6 +175,9 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionByID(ctx context.Contex
 		CurrentPeriodEnd:    userSubscription.CurrentPeriodEnd.Time,
 		CancelledAt:         userSubscription.CancelledAt.Time,
 		CancelAtPeriodEnd:   constant.StatusBool(userSubscription.CancelAtPeriodEnd.StatusBool),
+		CallBackURL:         userSubscription.CallBackUrl,
+		ReturnURL:           userSubscription.ReturnUrl,
+		Extra:               extraMap,
 	}, nil
 }
 
@@ -178,6 +210,18 @@ func (u *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context
 		return nil, err
 	}
 
+	extraMap := make(map[string]any)
+	if updatedUserSubscription.Extra.Bytes != nil {
+
+		if err := json.Unmarshal(updatedUserSubscription.Extra.Bytes, &extraMap); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+			u.logger.Error(ctx,
+				"unable to unmarshal extra fields", zap.Error(err),
+				zap.String("extra", string(updatedUserSubscription.Extra.Bytes)))
+			return nil, err
+		}
+	}
+
 	//map created user subscription value to user subscription dto
 	return &dto.UserSubscription{
 		ID:                  updatedUserSubscription.ID,
@@ -193,61 +237,11 @@ func (u *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context
 		CurrentPeriodEnd:    updatedUserSubscription.CurrentPeriodEnd.Time,
 		CancelledAt:         updatedUserSubscription.CancelledAt.Time,
 		ThirdPartyID:        updatedUserSubscription.ThirdPartyID,
+		CallBackURL:         updatedUserSubscription.CallBackUrl,
+		ReturnURL:           updatedUserSubscription.ReturnUrl,
+		Extra:               extraMap,
 	}, nil
 }
-func (u *userSubscriptionPersistance) CreateUserSubscriptionPaymentMethods(ctx context.Context,
-	param dto.UserSubscriptionPaymentMethod) (*dto.UserSubscriptionPaymentMethod, error) {
-	createdMethod, err := u.persistenceQueries.CreateUserSubscriptionMethods(ctx,
-		db.CreateUserSubscriptionMethodsParams{
-			PaymentMethodID:    param.PaymentMethodID,
-			UserSubscriptionID: param.UserSubscriptionID,
-		})
-	if err != nil {
-		err = errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription payment method")
-		u.logger.Error(ctx,
-			"unable to create user subscription payment method", zap.Error(err))
-		return nil, err
-	}
-
-	//map created user subscription value to user subscription dto
-	return &dto.UserSubscriptionPaymentMethod{
-		ID:                 createdMethod.ID,
-		PaymentMethodID:    createdMethod.PaymentMethodID,
-		UserSubscriptionID: createdMethod.UserSubscriptionID,
-		Status:             constant.Status(createdMethod.Status),
-		CreatedAt:          createdMethod.CreatedAt,
-		UpdatedAt:          createdMethod.UpdatedAt,
-	}, nil
-}
-
-func (u *userSubscriptionPersistance) CancelleActiveUserSubscriptionMethods(ctx context.Context,
-	methodID uuid.UUID, status string) (*dto.UserSubscriptionPaymentMethod, error) {
-	methods, err := u.persistenceQueries.CancelleActiveUserSubscriptionMethods(
-		ctx, db.CancelleActiveUserSubscriptionMethodsParams{
-			ID:     methodID,
-			Status: db.SubscriptionStatus(status),
-		})
-	if err != nil {
-		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			return nil, nil //nolint: nilnil
-		}
-		err = errors.ErrUnableToGet.Wrap(err, "unable to get active user subscription payment method")
-		u.logger.Error(ctx,
-			"unable to get active user subscription payment method", zap.Error(err))
-		return nil, err
-	}
-
-	//map created user subscription value to user subscription dto
-	return &dto.UserSubscriptionPaymentMethod{
-		ID:                 methods.ID,
-		UserSubscriptionID: methods.UserSubscriptionID,
-		PaymentMethodID:    methods.PaymentMethodID,
-		Status:             constant.Status(methods.Status),
-		CreatedAt:          methods.CreatedAt,
-		UpdatedAt:          methods.UpdatedAt,
-	}, nil
-}
-
 func (u *userSubscriptionPersistance) GetActiveUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error) {
 	usersub, err := u.persistenceQueries.GetActiveUserSubscriptions(ctx)
 	if err != nil {
@@ -259,6 +253,17 @@ func (u *userSubscriptionPersistance) GetActiveUserSubscriptions(ctx context.Con
 	}
 	result := []dto.UserSubscription{}
 	for _, userSubscription := range usersub {
+		extraMap := make(map[string]any)
+		if userSubscription.Extra.Bytes != nil {
+
+			if err := json.Unmarshal(userSubscription.Extra.Bytes, &extraMap); err != nil {
+				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+				u.logger.Error(ctx,
+					"unable to unmarshal extra fields", zap.Error(err),
+					zap.String("extra", string(userSubscription.Extra.Bytes)))
+				return nil, err
+			}
+		}
 		result = append(result, dto.UserSubscription{
 			ID: userSubscription.ID,
 			Customer: &dto.Customer{
@@ -286,6 +291,7 @@ func (u *userSubscriptionPersistance) GetActiveUserSubscriptions(ctx context.Con
 				ImmediateCancelRequire: constant.StatusBool(userSubscription.PriceImmediateCancellRequire),
 				CreatedAt:              userSubscription.PriceCreatedAt,
 				UpdatedAt:              userSubscription.PriceUpdatedAt,
+				FrequencyInterval:      userSubscription.PriceFrequencyInterval.Int64,
 			},
 			ThirdPartyID:        userSubscription.ThirdPartyID,
 			Status:              constant.Status(userSubscription.Status),
@@ -302,6 +308,9 @@ func (u *userSubscriptionPersistance) GetActiveUserSubscriptions(ctx context.Con
 			CurrentPeriodEnd:    userSubscription.CurrentPeriodEnd.Time,
 			CancelledAt:         userSubscription.CancelledAt.Time,
 			CancelAtPeriodEnd:   constant.StatusBool(userSubscription.CancelAtPeriodEnd.StatusBool),
+			CallBackURL:         userSubscription.CallBackUrl,
+			ReturnURL:           userSubscription.ReturnUrl,
+			Extra:               extraMap,
 		})
 	}
 	return result, nil
@@ -372,6 +381,18 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionDetailByID(
 		return nil, err
 	}
 
+	extraMap := make(map[string]any)
+	if sub.Extra.Bytes != nil {
+
+		if err := json.Unmarshal(sub.Extra.Bytes, &extraMap); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+			u.logger.Error(ctx,
+				"unable to unmarshal extra fields", zap.Error(err),
+				zap.String("extra", string(sub.Extra.Bytes)))
+			return nil, err
+		}
+	}
+
 	return &dto.UserSubscriptionDetail{
 		ID:           sub.ID,
 		Price:        &prices,
@@ -382,5 +403,43 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionDetailByID(
 		Merchant:     &merchant,
 		Product:      &product,
 		Remark:       sub.Remark.String,
+		CallBackURL:  sub.CallBackUrl,
+		ReturnURL:    sub.ReturnUrl,
+		Extra:        extraMap,
 	}, nil
+}
+
+func (u *userSubscriptionPersistance) GetListOfUserSubscriptions(
+	ctx context.Context,
+	param pagewave.FilterParams) ([]dto.UserSubscriptionDetail, *response.MetaData, error) {
+	data, metadata, err := u.persistenceQueries.GetAllUserSubscriptions(ctx, param)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get user subscriptions list")
+		u.logger.Error(ctx,
+			"unable to get user subscription", zap.Error(err))
+		return nil, nil, err
+	}
+
+	userSubscriptionList := []dto.UserSubscriptionDetail{}
+
+	for _, v := range data {
+		userSubscriptionList = append(userSubscriptionList, dto.UserSubscriptionDetail{
+			ID:           v.ID,
+			ThirdPartyID: v.ThirdPartyID,
+			Status:       constant.Status(v.Status),
+			CreatedAt:    v.CreatedAt,
+			UpdatedAt:    v.UpdatedAt,
+			CancelledAt:  v.CancelledAt.Time,
+			Remark:       v.Remark.String,
+			ReturnURL:    v.ReturnURL.String,
+			CallBackURL:  v.CallBackURL.String,
+			Merchant:     &v.Merchant,
+			Price:        &v.Price,
+			Customer:     &v.Customer,
+			Currency:     &v.Currency,
+		},
+		)
+	}
+
+	return userSubscriptionList, metadata, nil
 }

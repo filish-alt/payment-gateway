@@ -89,7 +89,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		ID:              uuid.New(),
 		Name:            "Twof Capital",
 		Email:           "test@twofcapital.com",
-		PhoneNumber:     "0988888888",
+		PhoneNumber:     "251988888888",
 		Address:         "Bole, Addis Ababa, Ethiopia",
 		MerchantName:    "test one merchant",
 		LicenseDocument: "testmerchant.jpg",
@@ -122,7 +122,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		MerchantBranchCode: "HQ0123",
 		Name:               "HQ",
 		Email:              "hq@twofcapital.com",
-		Phone:              "0988888888",
+		Phone:              "251988888888",
 		Address:            "Bole, Addis Ababa, Ethiopia",
 		Website:            "www.twofcapital.com",
 		IsDefault:          constant.StatusBoolYes,
@@ -168,7 +168,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		ID:          uuid.New(),
 		MerchantID:  t.merchant.ID,
 		FullName:    "abebe kebede",
-		PhoneNumber: "0999999999",
+		PhoneNumber: "251999999999",
 		Email:       "abebe@gmail.com",
 		Status:      constant.StatusActive,
 	}
@@ -235,7 +235,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 	t.paymentMethod = dto.PaymentMethod{
 		ID:                       uuid.New(),
 		Label:                    "telebirrWallet",
-		Name:                     "TELEBIRR",
+		Name:                     constant.Telebirr,
 		Logo:                     "tele",
 		RequirePaymentInitiation: constant.StatusBoolNO,
 		// Status: constant.StatusBoolYES,
@@ -274,6 +274,8 @@ func (t *TelebirrSubscription) aUserSubscribesWithThirdpartyidOf(arg1 string) er
 			"price_id":       t.userSubscription.Price.ID,
 			"status":         t.userSubscription.Status,
 			"third_party_id": t.userSubscription.ThirdPartyID,
+			"call_back_url":  t.merchant.CallbackURL,
+			"return_url":     t.merchant.ReturnURL,
 		},
 	})
 
@@ -346,15 +348,15 @@ func (t *TelebirrSubscription) theUserSubscriptionAndSubscriptionMethodStatusSho
 	userSubMethod, err := t.Instance.PersistDB.GetusersubscriptionMethods(context.Background(),
 		db.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: t.userSubscription.ID,
-			Status:             db.SubscriptionStatusCANCELED,
+			Status:             db.SubscriptionStatusACTIVE,
 		},
 	)
 	if err != nil {
 		return err
 	}
-	if userSubMethod.Status != db.SubscriptionStatusCANCELED {
+	if userSubMethod.Status != db.SubscriptionStatusACTIVE {
 		return fmt.Errorf("user subscription status mismatch: got %v want:%v",
-			userSubMethod.Status, db.SubscriptionStatusCANCELED)
+			userSubMethod.Status, db.SubscriptionStatusACTIVE)
 	}
 	usermandate, err := t.Instance.PersistDB.Queries.GetuserMandateByID(context.Background(), t.usermandate.ID)
 	if err != nil {
@@ -366,7 +368,7 @@ func (t *TelebirrSubscription) theUserSubscriptionAndSubscriptionMethodStatusSho
 	return nil
 }
 func (t *TelebirrSubscription) userNeedsToCancelHisSubscription() error {
-	req := dto.GetUserSubscriptionsByID{
+	req := dto.CancelUserSubscriptions{
 		Remark:      "Cancel my subscription for telebirr",
 		PaymentType: dto.PaymentTypeThirdPartyID,
 	}
@@ -376,7 +378,7 @@ func (t *TelebirrSubscription) userNeedsToCancelHisSubscription() error {
 	}
 
 	t.apiTest.Body = string(body)
-	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/%v/cancel", t.userSubscription.ThirdPartyID)
+	t.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/subscriptions/%v/cancel", t.merchant.ID, t.userSubscription.ThirdPartyID)
 	t.apiTest.Method = http.MethodPatch
 	t.apiTest.SetHeader("Content-Type", "application/json")
 
@@ -401,6 +403,8 @@ func (t *TelebirrSubscription) aUserSendsCancelRequestToHisSubscriptionSuccessfu
 			"price_id":       t.userSubscription.Price.ID,
 			"status":         t.userSubscription.Status,
 			"third_party_id": t.userSubscription.ThirdPartyID,
+			"call_back_url":  t.merchant.CallbackURL,
+			"return_url":     t.merchant.ReturnURL,
 		},
 	})
 

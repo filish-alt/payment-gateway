@@ -1,11 +1,11 @@
 -- name: CreateUserSubscription :one
 WITH inserted AS (
   INSERT INTO
-    "user_subscriptions" ("customer_id", "price_id","third_party_id")
+    "user_subscriptions" ("customer_id", "price_id","third_party_id","call_back_url","return_url","extra")
   VALUES
-    ($1, $2,$3) ON CONFLICT ("customer_id", "price_id") 
+    ($1, $2,$3,$4,$5,$6) ON CONFLICT ("customer_id", "price_id") where status='PENDING' or (status='ACTIVE'and cancel_at_period_end = 'NO')
   DO
-  UPDATE SET "customer_id" = excluded."customer_id" RETURNING *
+  UPDATE SET "updated_at" = now() RETURNING *
 )
 SELECT
   inserted.*,
@@ -24,6 +24,7 @@ SELECT
   prices.expiration AS price_expiration,
   prices.status AS price_status,
   prices.frequency AS price_frequency,
+  prices.frequency_interval AS price_frequency_interval,
   prices.recurring_cycle AS price_recurring_cycle,
   prices.product_id AS price_product_id,
   prices.description AS price_description,
@@ -66,7 +67,10 @@ current_period_start,
 current_period_end,
 cancelled_at,
 updated_at,
-created_at;
+created_at,
+return_url,
+call_back_url,
+extra;
 
 
 -- name: GetUserSubscriptionByID :one
@@ -86,6 +90,7 @@ pr.amount AS price_amount,
 pr.expiration AS price_expiration,
 pr.status AS price_status,
 pr.frequency AS price_frequency,
+pr.frequency_interval AS price_frequency_interval,
 pr.recurring_cycle AS price_recurring_cycle,
 pr.product_id AS price_product_id,
 pr.description AS price_description,
@@ -115,6 +120,7 @@ SELECT us.*,
   pr.expiration AS price_expiration,
   pr.status AS price_status,
   pr.frequency AS price_frequency,
+  pr.frequency_interval AS price_frequency_interval,
   pr.recurring_cycle AS price_recurring_cycle,
   pr.grace_period::string As price_grace_period,
   pr.product_id AS price_product_id,
@@ -145,7 +151,8 @@ pr.currency_id AS price_currency_id,
 pr.amount AS price_amount,
 pr.expiration AS price_expiration,
 pr.status AS price_status,
-pr.frequency AS price_frequency,
+pr.frequency AS price_frequency,  
+pr.frequency_interval AS price_frequency_interval,
 pr.recurring_cycle AS price_recurring_cycle,
 pr.product_id AS price_product_id,
 pr.description AS price_description,
@@ -178,6 +185,9 @@ SELECT
    us.created_at,
    us.remark,
    us.third_party_id,
+   us.call_back_url,
+   us.return_url,
+   us.extra,
  json_build_object(
  'id', pr.id,
     'name',pr.name,

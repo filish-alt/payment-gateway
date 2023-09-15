@@ -1,10 +1,14 @@
 package middleware
 
 import (
+	"context"
+	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform/argon"
+	"paymentgateway/platform/token"
+	"strings"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/gin-gonic/gin"
@@ -19,15 +23,18 @@ type AuthMiddleware interface {
 type authMiddleware struct {
 	logger   logit.Logger
 	merchant storage.Merchant
+	maker    token.PassetoMaker
 }
 
 func InitAuthMiddleware(
 	logger logit.Logger,
 	merchant storage.Merchant,
+	maker token.PassetoMaker,
 ) AuthMiddleware {
 	return &authMiddleware{
 		logger:   logger,
 		merchant: merchant,
+		maker:    maker,
 	}
 }
 func (a *authMiddleware) BasicAuth() gin.HandlerFunc {
@@ -61,7 +68,8 @@ func (a *authMiddleware) BasicAuth() gin.HandlerFunc {
 			return
 		}
 
-		ok, err = argon.ComparePasswordAndHash(secret, service.Secret)
+		ok, err = argon.ComparePasswordAndHash(secret, "some secret")
+		//TODO: to be implemented t authenticate the payment providers
 		if err != nil {
 			err = errors.ErrAuthError.Wrap(err, "unable to identify third party")
 			a.logger.Warn(ctx,
@@ -122,7 +130,92 @@ func (a *authMiddleware) BasicAuth() gin.HandlerFunc {
 func (a *authMiddleware) AuthenticateMerchant() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		// TODO: authenticate merchant
+		authorizationHeader := ctx.GetHeader(constant.AuthorizationHeaderkey)
+		if len(authorizationHeader) == 0 {
+			err := errors.ErrAuthError.New("authorization Header is not provided")
+			a.logger.Error(ctx, "authorization Header is not provided")
+			_ = ctx.Error(err)
+			ctx.Abort()
 
-		ctx.Set("x-merchant", "j")
+			return
+		}
+		fmt.Printf("authorization payload:%s", authorizationHeader)
+		fields := strings.Fields(authorizationHeader)
+		if len(fields) < 2 {
+			err := errors.ErrAuthError.New("invalid authorization header format")
+			a.logger.Error(ctx, "invalid authorization header format")
+			_ = ctx.Error(err)
+			ctx.Abort()
+
+			return
+		}
+		authorizationType := fields[0]
+		if authorizationType != constant.AuthorizationTypeBearer {
+			err := errors.ErrAuthError.New(fmt.Sprintf("unsupported authorization type: %s", authorizationType))
+			a.logger.Error(ctx, fmt.Sprintf("unsupported authorization type: %s", authorizationType), zap.Error(err))
+			_ = ctx.Error(err)
+			ctx.Abort()
+
+			return
+		}
+		accessToken := fields[1]
+		payload, err := a.maker.VerifyPasetoToken(accessToken)
+		if payload == nil {
+			a.logger.Error(ctx, "the payload is nil", zap.Error(err))
+			_ = ctx.Error(errors.ErrAuthError.New("the payload is nil"))
+			ctx.Abort()
+
+			return
+		}
+		if err != nil {
+			err = errors.ErrAuthError.Wrap(err, "unsupported authorization type")
+			a.logger.Error(ctx, "unsupported authorization type", zap.Error(err))
+			_ = ctx.Error(err)
+			ctx.Abort()
+
+			return
+		}
+		merchantKey, err := a.merchant.GetMerchantKeyByMerchantID(ctx, payload.MerchantID)
+		if err != nil {
+			_ = ctx.Error(err)
+			ctx.Abort()
+
+			return
+		}
+		if merchantKey.TokenID != payload.TokenID {
+			err := errors.ErrAuthError.New("merchant unauthorized")
+			a.logger.Error(ctx, "merchant unauthorized", zap.Error(err))
+			_ = ctx.Error(err)
+			ctx.Abort()
+
+			return
+		}
+		if merchantKey.Merchant.Status != constant.StatusActive {
+			err := errors.ErrInvalidAccessToken.New(
+				fmt.Sprintf(
+					"unable to proced with the request, merchant status is %v",
+					merchantKey.Merchant.Status))
+			a.logger.Info(ctx, fmt.Sprintf(
+				"unable to proced with the request, merchant status is %v",
+				merchantKey.Merchant.Status),
+				zap.Error(err))
+			_ = ctx.Error(err)
+			ctx.Abort()
+			return
+		}
+
+		ctx.Request = ctx.Request.WithContext(
+			context.WithValue(
+				ctx.Request.Context(), constant.ContextKey("x-merchant"), merchantKey.Merchant,
+			),
+		)
+
+		ctx.Request = ctx.Request.WithContext(
+			context.WithValue(
+				ctx.Request.Context(), constant.ContextKey(constant.AuthorizationPayloadKey), payload,
+			),
+		)
+
+		ctx.Next()
 	}
 }

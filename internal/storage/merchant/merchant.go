@@ -44,7 +44,6 @@ func (m *merchantPersistance) CreateMerchant(ctx context.Context,
 			LicenseNumber:   sql.StringOrNull(param.LicenseNumber),
 			TinNumber:       sql.StringOrNull(param.TINNumber),
 			Logo:            sql.StringOrNull(param.Logo),
-			Secret:          sql.StringOrNull(param.Secret),
 			Recurring:       sql.StringOrNull(string(param.Recurring)),
 			Detail:          sql.StringOrNull(param.Detail),
 			ReturnUrl:       sql.StringOrNull(param.ReturnURL),
@@ -67,7 +66,6 @@ func (m *merchantPersistance) CreateMerchant(ctx context.Context,
 		LicenseNumber:   createdMerchant.LicenseNumber.String,
 		Logo:            createdMerchant.Logo.String,
 		TINNumber:       createdMerchant.TinNumber.String,
-		Secret:          createdMerchant.Secret.String,
 		Recurring:       constant.StatusBool(createdMerchant.Recurring.String),
 		Detail:          createdMerchant.Detail.String,
 		ReturnURL:       createdMerchant.ReturnUrl.String,
@@ -133,7 +131,6 @@ func (m *merchantPersistance) GetMerchantByID(ctx context.Context, merchantID uu
 		TINNumber:       merchant.TinNumber.String,
 		LicenseDocument: merchant.LicenseDocument.String,
 		LicenseNumber:   merchant.LicenseNumber.String,
-		Secret:          merchant.Secret.String,
 		Logo:            merchant.Logo.String,
 		Recurring:       constant.StatusBool(merchant.Recurring.String),
 		Detail:          merchant.Detail.String,
@@ -143,6 +140,7 @@ func (m *merchantPersistance) GetMerchantByID(ctx context.Context, merchantID uu
 		CreatedAt:       merchant.CreatedAt,
 		UpdatedAt:       merchant.UpdatedAt,
 		WalletID:        merchant.WalletID.String,
+		MerchantName:    merchant.MerchantName.String,
 	}, nil
 }
 
@@ -156,13 +154,10 @@ func (m *merchantPersistance) UpdateMerchant(ctx context.Context, param dto.Merc
 		PhoneNumber:     sql.StringOrNull(param.PhoneNumber),
 		MerchantName:    sql.StringOrNull(param.MerchantName),
 		LicenseDocument: sql.StringOrNull(param.LicenseDocument),
-		LicenseNumber:   sql.StringOrNull(param.LicenseNumber),
-		TinNumber:       sql.StringOrNull(param.TINNumber),
-		Secret:          sql.StringOrNull(param.Secret),
 		Recurring:       sql.StringOrNull(string(param.Recurring)),
-		WalletID:        sql.StringOrNull(param.WalletID),
 		ReturnUrl:       sql.StringOrNull(param.ReturnURL),
 		CallbackUrl:     sql.StringOrNull(param.CallbackURL),
+		WalletID:        sql.StringOrNull(param.WalletID),
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
@@ -190,7 +185,6 @@ func (m *merchantPersistance) UpdateMerchant(ctx context.Context, param dto.Merc
 		TINNumber:       merchant.TinNumber.String,
 		LicenseDocument: merchant.LicenseDocument.String,
 		LicenseNumber:   merchant.LicenseNumber.String,
-		Secret:          merchant.Secret.String,
 		Logo:            merchant.Logo.String,
 		Recurring:       constant.StatusBool(merchant.Recurring.String),
 		Detail:          merchant.Detail.String,
@@ -200,5 +194,69 @@ func (m *merchantPersistance) UpdateMerchant(ctx context.Context, param dto.Merc
 		CreatedAt:       merchant.CreatedAt,
 		UpdatedAt:       merchant.UpdatedAt,
 		WalletID:        merchant.WalletID.String,
+	}, nil
+}
+
+func (m *merchantPersistance) CreateMerchantKey(ctx context.Context, req dto.CreateMerchantKeyParams) (
+	*dto.MerchantKey, error) {
+	merchantkey, err := m.persistenceQueries.CreateMerchantKey(ctx, db.CreateMerchantKeyParams{
+		MerchantID:    req.MerchantID,
+		TokenID:       req.TokenID,
+		WebhookSecret: req.WebhookSecret,
+	})
+	if err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err, "Unable to create merchant key")
+		m.logger.Error(ctx, "Error creating merchant key", zap.Error(err))
+		return nil, err
+	}
+	return &dto.MerchantKey{
+		ID:            merchantkey.ID,
+		TokenID:       merchantkey.TokenID,
+		WebhookSecret: merchantkey.WebhookSecret,
+		Status:        constant.Status(merchantkey.Status),
+		CreatedAt:     merchantkey.CreatedAt,
+	}, nil
+}
+
+func (m *merchantPersistance) GetMerchantKeyByMerchantID(ctx context.Context, merchantID uuid.UUID) (
+	*dto.MerchantKey, error) {
+	merchantkey, err := m.persistenceQueries.GetMerchantKeyByMerchantID(ctx, merchantID)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "merchant-key is not found")
+			m.logger.Warn(ctx,
+				"merchant-key is not found",
+				zap.Error(err),
+				zap.String("merchant-id", merchantID.String()),
+			)
+			return nil, err
+		}
+
+		err = errors.ErrUnableToGet.Wrap(err, "Unable to get merchant key")
+		m.logger.Error(ctx, "Error get merchant key", zap.Error(err))
+		return nil, err
+	}
+	return &dto.MerchantKey{
+		ID:            merchantkey.ID,
+		TokenID:       merchantkey.TokenID,
+		WebhookSecret: merchantkey.WebhookSecret,
+		Status:        constant.Status(merchantkey.Status),
+		CreatedAt:     merchantkey.CreatedAt,
+		Merchant: dto.Merchant{
+			ID:           merchantkey.MerchantID,
+			Name:         merchantkey.MerchantName,
+			Email:        merchantkey.MerchantEmail,
+			PhoneNumber:  merchantkey.MerchantPhoneNumber,
+			Address:      merchantkey.MerchantAddress,
+			MerchantName: merchantkey.MerchantName,
+			Logo:         merchantkey.MerchantLogo.String,
+			ReturnURL:    merchantkey.MerchantReturnUrl.String,
+			WalletID:     merchantkey.MerchantWalletID.String,
+			CreatedAt:    merchantkey.MerchantCreatedAt,
+			Status:       constant.Status(merchantkey.MerchantStatus),
+			Recurring:    constant.StatusBool(merchantkey.MerchantRecurring.String),
+			CallbackURL:  merchantkey.MerchantCallbackUrl.String,
+			UpdatedAt:    merchantkey.MerchantUpdatedAt,
+		},
 	}, nil
 }

@@ -105,11 +105,12 @@ func (ns NullFrequency) Value() (driver.Value, error) {
 type PaymentStatus string
 
 const (
-	PaymentStatusPENDING    PaymentStatus = "PENDING"
-	PaymentStatusPROCESSING PaymentStatus = "PROCESSING"
-	PaymentStatusSUCCEEDED  PaymentStatus = "SUCCEEDED"
-	PaymentStatusFAILED     PaymentStatus = "FAILED"
-	PaymentStatusEXPIRED    PaymentStatus = "EXPIRED"
+	PaymentStatusPENDING      PaymentStatus = "PENDING"
+	PaymentStatusPROCESSING   PaymentStatus = "PROCESSING"
+	PaymentStatusSUCCEEDED    PaymentStatus = "SUCCEEDED"
+	PaymentStatusFAILED       PaymentStatus = "FAILED"
+	PaymentStatusEXPIRED      PaymentStatus = "EXPIRED"
+	PaymentStatusACCTXPENDING PaymentStatus = "ACC_TX_PENDING"
 )
 
 func (e *PaymentStatus) Scan(src interface{}) error {
@@ -340,15 +341,18 @@ type Branch struct {
 }
 
 type CallBack struct {
-	ID              uuid.UUID
-	Trials          int64
-	Status          CallBackStatuses
-	Url             sql.NullString
-	CallBackAction  sql.NullString
-	PaymentIntentID uuid.UUID
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	DeletedAt       sql.NullTime
+	ID                 uuid.UUID
+	Trials             int64
+	Status             CallBackStatuses
+	Url                sql.NullString
+	CallBackAction     sql.NullString
+	PaymentIntentID    uuid.NullUUID
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+	DeletedAt          sql.NullTime
+	Source             sql.NullString
+	Locked             bool
+	UserSubscriptionID uuid.NullUUID
 }
 
 type CallBackStatus struct {
@@ -423,6 +427,17 @@ type MerchantBankAccount struct {
 	DeletedAt     sql.NullTime
 }
 
+type MerchantKey struct {
+	ID            uuid.UUID
+	TokenID       uuid.UUID
+	WebhookSecret string
+	MerchantID    uuid.UUID
+	Status        Status
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	DeletedAt     sql.NullTime
+}
+
 type PaymentIntent struct {
 	ID                       uuid.UUID
 	ThirdPartyPaymentID      sql.NullString
@@ -445,6 +460,7 @@ type PaymentIntent struct {
 	ExpireAt                 sql.NullTime
 	UserSubscriptionMethodID uuid.NullUUID
 	CustomerID               uuid.UUID
+	AccountingTransactionID  uuid.NullUUID
 }
 
 type PaymentMethod struct {
@@ -555,6 +571,9 @@ type UserSubscription struct {
 	CreatedAt           time.Time
 	UpdatedAt           time.Time
 	DeletedAt           sql.NullTime
+	CallBackUrl         string
+	ReturnUrl           string
+	Extra               pgtype.JSON
 }
 
 type UserSubscriptionPaymentMethod struct {
@@ -565,4 +584,5 @@ type UserSubscriptionPaymentMethod struct {
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
 	DeletedAt          sql.NullTime
+	ReasonFailed       sql.NullString
 }

@@ -21,6 +21,8 @@ type State struct {
 	HTTPConfig       state.HTTPTransport
 	EnatbankConfig   state.EnatBankConfig
 	PaymentProviders map[string]interface{}
+	TokenConfig      state.TokenKey
+	AccountingParams state.AccountingParams
 }
 
 func InitState(logger logit.Logger) State {
@@ -117,12 +119,60 @@ func InitState(logger logit.Logger) State {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All http fields are required")
 		log.Fatal(context.Background(), "All http fields are required", zap.Error(err))
 	}
+	TokenConfig := state.TokenKey{
+		SymmetricKey: viper.GetString("security_credential.symmetric_key"),
+		Issuer:       viper.GetString("security_credential.issuer"),
+		Footer:       viper.GetString("security_credential.footer"),
+		KeyLength:    viper.GetInt("security_credential.key_length"),
+	}
+	if err := httpconfig.Validate(); err != nil {
+		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All tokenKey fields are required")
+		log.Fatal(context.Background(), "All tokenKey fields are required", zap.Error(err))
+	}
+	coa := state.AccountingParams{
+		TelebirrCashInAccount:  viper.GetString("service.accounting.chart_of_account.bank.telebirr_account.in"),
+		TelebirrCashOutAccount: viper.GetString("service.accounting.chart_of_account.bank.telebirr_account.out"),
+		EnatBankCashInAccount:  viper.GetString("service.accounting.chart_of_account.bank.enat_bank_account.in"),
+		EnatBankCashOutAccount: viper.GetString(
+			"service.accounting.chart_of_account.bank.enat_bank_account.out",
+		),
+		CBEBirrCashInAccount:   viper.GetString("service.accounting.chart_of_account.bank.cbe_account.cbe_birr_cash_in"),
+		CBEMobileCashInAccount: viper.GetString("service.accounting.chart_of_account.bank.cbe_account.cbe_mobile_cash_in"),
+		MerchantsAccountParentID: viper.GetString(
+			"service.accounting.chart_of_account.merchant_account",
+		),
+		RetainedBalance: viper.GetString(
+			"service.accounting.chart_of_account.retained_earnings_account",
+		),
+		OperationalCost: viper.GetString(
+			"service.accounting.chart_of_account.operational_cost_account",
+		),
+		Gift: viper.GetString(
+			"service.accounting.chart_of_account.gift_account",
+		),
+		Reimbursement: viper.GetString(
+			"service.accounting.chart_of_account.reimbursement_account",
+		),
+
+		ServiceCharge: viper.GetString(
+			"service.accounting.chart_of_account.service_charge_account",
+		),
+	}
+
+	if err := coa.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "Missing some account values")
+		logger.Fatal(context.Background(), "Missing some account values",
+			zap.Error(err),
+		)
+	}
 
 	return State{
-		AuthDomains:    authDomains,
-		Mpesa:          MPesaConfig,
-		HTTPConfig:     httpconfig,
-		TelebirrConfig: telebirrconfig,
-		EnatbankConfig: enatbankConfig,
+		AuthDomains:      authDomains,
+		Mpesa:            MPesaConfig,
+		HTTPConfig:       httpconfig,
+		TelebirrConfig:   telebirrconfig,
+		EnatbankConfig:   enatbankConfig,
+		TokenConfig:      TokenConfig,
+		AccountingParams: coa,
 	}
 }

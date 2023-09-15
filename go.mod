@@ -6,9 +6,10 @@ require (
 	dev.azure.com/2f-capital/go-packages/accounting_client.git v1.3.7
 	dev.azure.com/2f-capital/go-packages/logit.git v0.0.1
 	dev.azure.com/2f-capital/go-packages/pagewave.git v0.0.17
-	dev.azure.com/2f-capital/go-packages/promise.git v0.0.1
+	dev.azure.com/2f-capital/go-packages/promise.git v0.0.2
 	dev.azure.com/2f-capital/go-packages/utils.git v0.0.2
 	dev.azure.com/2f-capital/go-packages/wetest.git v0.1.11
+	github.com/aead/chacha20poly1305 v0.0.0-20201124145622-1a5aba2a8b29
 	github.com/avast/retry-go v3.0.0+incompatible
 	github.com/cucumber/godog v0.12.5
 	github.com/dongri/phonenumber v0.0.0-20230802110131-300a6e978570
@@ -25,6 +26,7 @@ require (
 	github.com/jackc/pgx/v4 v4.18.1
 	github.com/joomcode/errorx v1.1.1
 	github.com/lib/pq v1.10.2
+	github.com/o1egl/paseto v1.0.0
 	github.com/shopspring/decimal v1.3.1
 	github.com/spf13/viper v1.16.0
 	github.com/swaggo/files v1.0.1
@@ -33,6 +35,11 @@ require (
 	go.uber.org/zap v1.25.0
 	golang.org/x/crypto v0.12.0
 	gorm.io/gorm v1.23.6
+)
+
+require (
+	github.com/aead/chacha20 v0.0.0-20180709150244-8b13a72661da // indirect
+	github.com/aead/poly1305 v0.0.0-20180717145839-3fee0db0b635 // indirect
 )
 
 require (
