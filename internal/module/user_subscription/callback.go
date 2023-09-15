@@ -97,11 +97,9 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		return nil, err
 	}
 	updateSubscriptionParam := dto.UserSubscription{
-		ID:              updatedMethod.UserSubscriptionID,
-		Status:          constant.StatusActive,
-		TotalCyclesPaid: subscription.TotalCyclesPaid + 1,
-		NextPaymentExpected: subscription.NextPaymentExpected.Add(CalculateDurationInHour(
-			subscription.Price.Frequency, subscription.Price.FrequencyInterval)),
+		ID:                 updatedMethod.UserSubscriptionID,
+		Status:             constant.StatusActive,
+		TotalCyclesPaid:    subscription.TotalCyclesPaid + 1,
 		LastPaid:           time.Now(),
 		CurrentPeriodStart: time.Now(),
 		CurrentPeriodEnd: time.Now().Add(CalculateDurationInHour(
