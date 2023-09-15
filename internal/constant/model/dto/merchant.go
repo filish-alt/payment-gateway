@@ -56,6 +56,7 @@ type Merchant struct {
 	WalletID        string              `json:"wallet_id,omitempty"`
 	CreatedAt       time.Time           `json:"created_at,omitempty"`
 	UpdatedAt       time.Time           `json:"updated_at,omitempty"`
+	SecretToken     string              `json:"secret_token,omitempty"`
 }
 
 func (m Merchant) Validate() error {

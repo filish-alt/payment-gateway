@@ -98,7 +98,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 
 	// generate Merchant key
 
-	_, tokenID, err := m.pasetoToken.CreatePasetoToken(merchant.ID)
+	secretToken, tokenID, err := m.pasetoToken.CreatePasetoToken(merchant.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -111,6 +111,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
+	merchant.SecretToken = secretToken
 	return merchant, nil
 }
 
