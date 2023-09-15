@@ -249,7 +249,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	updateSubscriptionParam.NextPaymentExpected = time.Now().Add(CalculateDurationInHour(
 		userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval))
 
-	if userSubscription.TotalCyclesPaid != 0 && time.Since(userSubscription.NextPaymentExpected).Hours() > 24 {
+	if userSubscription.TotalCyclesPaid != 0 && time.Since(userSubscription.NextPaymentExpected).Hours() < 24 {
 		updateSubscriptionParam.NextPaymentExpected = userSubscription.NextPaymentExpected.Add(CalculateDurationInHour(
 			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval))
 	}

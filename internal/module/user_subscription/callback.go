@@ -110,7 +110,7 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	updateSubscriptionParam.NextPaymentExpected = time.Now().Add(CalculateDurationInHour(
 		subscription.Price.Frequency, subscription.Price.FrequencyInterval))
 
-	if subscription.TotalCyclesPaid != 0 && time.Since(subscription.NextPaymentExpected).Hours() > 24 {
+	if subscription.TotalCyclesPaid != 0 && time.Since(subscription.NextPaymentExpected).Hours() < 24 {
 		updateSubscriptionParam.NextPaymentExpected = subscription.NextPaymentExpected.Add(CalculateDurationInHour(
 			subscription.Price.Frequency, subscription.Price.FrequencyInterval))
 	}
@@ -144,7 +144,16 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-
+	// get enatbank account
+	enatBankAccount, err := s.acc.GetAccount(ctx, s.accountingParams.EnatBankCashInAccount)
+	if err != nil {
+		err = errors.ErrAccountingClientError.Wrap(err, "unable to get merchant account")
+		s.logger.Error(ctx, "unable to get merchant account", zap.Error(err))
+		return &enatbank.EBSubscriptionConfirmationForSystem{
+			AcknowledgementID: newPaymentIntent.ID,
+		}, nil
+	}
+	// get merchant account
 	accTransaction, err := s.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 		Transaction: accounting_client.Transaction{
 			Type:                   accounting_client.TransactionTypeTransfer,
@@ -167,7 +176,7 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 				Amount:               param.Amount,
 			},
 			{
-				AccountID:            s.accountingParams.EnatBankCashInAccount,
+				AccountID:            enatBankAccount.Data.ID,
 				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
 				Amount:               param.Amount,
 			},
@@ -176,7 +185,9 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	if err != nil {
 		err = errors.ErrAccountingClientError.Wrap(err, "unable to get merchant account")
 		s.logger.Error(ctx, "unable to get merchant account", zap.Error(err))
-		return nil, err
+		return &enatbank.EBSubscriptionConfirmationForSystem{
+			AcknowledgementID: newPaymentIntent.ID,
+		}, nil
 	}
 
 	//update local the transaction
@@ -197,7 +208,7 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		PaymentID:       updatedPaymentIntent.ID,
 		PaymentMethod:   updatedMethod.PaymentMethodID,
 		TransTime:       param.SubscriptionRequest.RequestDateTime,
-		Status:          constant.StatusAccountingTransactionPending,
+		Status:          constant.StatusSucceeded,
 	})
 	if err != nil {
 		return nil, err
