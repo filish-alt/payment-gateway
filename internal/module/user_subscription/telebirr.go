@@ -52,9 +52,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		}); err != nil {
 			return err
 		}
-		err = errors.ErrrTelebirrError.New("error completing user mandate")
-		s.logger.Error(ctx, "error completing user mandate")
-		return err
+		return nil
 	}
 	/*
 		************************************************************************************************

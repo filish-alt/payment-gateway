@@ -77,10 +77,9 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 			}
 
 		}
-		err = errors.ErrEnatBankInvalidRequest.New(param.ErrorDescription)
-		s.logger.Error(ctx, param.ErrorDescription, zap.Error(err), zap.String("subscription-id",
-			subscription.ID.String()), zap.String("payments-intent-id", paymentIntent.ID.String()))
-		return nil, err
+		return &enatbank.EBSubscriptionConfirmationForSystem{
+			AcknowledgementID: paymentIntent.ID,
+		}, nil
 	}
 
 	if subscription.TotalCyclesPaid != 0 {
