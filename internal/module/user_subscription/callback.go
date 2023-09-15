@@ -104,13 +104,13 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 			subscription.Price.Frequency, subscription.Price.FrequencyInterval)),
 		LastPaid:           time.Now(),
 		CurrentPeriodStart: time.Now(),
-		CurrentPeriodEnd: subscription.NextPaymentExpected.Add(CalculateDurationInHour(
+		CurrentPeriodEnd: time.Now().Add(CalculateDurationInHour(
 			subscription.Price.Frequency, subscription.Price.FrequencyInterval)),
 	}
 	updateSubscriptionParam.NextPaymentExpected = time.Now().Add(CalculateDurationInHour(
 		subscription.Price.Frequency, subscription.Price.FrequencyInterval))
 
-	if subscription.TotalCyclesPaid != 0 && time.Since(subscription.NextPaymentExpected).Hours() < 24 {
+	if subscription.TotalCyclesPaid != 0 && time.Since(subscription.NextPaymentExpected).Hours() > 24 {
 		updateSubscriptionParam.NextPaymentExpected = subscription.NextPaymentExpected.Add(CalculateDurationInHour(
 			subscription.Price.Frequency, subscription.Price.FrequencyInterval))
 	}
@@ -145,14 +145,6 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		return nil, err
 	}
 
-	// get merchant account
-	merchantAccount, err := s.acc.GetAccount(ctx, merchant.WalletID)
-	if err != nil {
-		err = errors.ErrAccountingClientError.Wrap(err, "unable to get merchant account")
-		s.logger.Error(ctx, "unable to get merchant account", zap.Error(err))
-		return nil, err
-	}
-
 	accTransaction, err := s.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 		Transaction: accounting_client.Transaction{
 			Type:                   accounting_client.TransactionTypeTransfer,
@@ -170,7 +162,7 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		},
 		Ledgers: []accounting_client.Ledgers{
 			{
-				AccountID:            merchantAccount.Data.ID,
+				AccountID:            merchant.WalletID,
 				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
 				Amount:               param.Amount,
 			},

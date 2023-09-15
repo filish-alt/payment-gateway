@@ -242,14 +242,14 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		Status:             constant.StatusActive,
 		LastPaid:           time.Now(),
 		CurrentPeriodStart: time.Now(),
-		CurrentPeriodEnd: userSubscription.NextPaymentExpected.Add(CalculateDurationInHour(
+		CurrentPeriodEnd: time.Now().Add(CalculateDurationInHour(
 			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval)),
 	}
 
 	updateSubscriptionParam.NextPaymentExpected = time.Now().Add(CalculateDurationInHour(
 		userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval))
 
-	if userSubscription.TotalCyclesPaid != 0 && time.Since(userSubscription.NextPaymentExpected).Hours() < 24 {
+	if userSubscription.TotalCyclesPaid != 0 && time.Since(userSubscription.NextPaymentExpected).Hours() > 24 {
 		updateSubscriptionParam.NextPaymentExpected = userSubscription.NextPaymentExpected.Add(CalculateDurationInHour(
 			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval))
 	}
@@ -270,14 +270,6 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	if err != nil {
 		return err
 	}
-
-	// get merchant account
-	merchantAccount, err := s.acc.GetAccount(ctx, merchant.WalletID)
-	if err != nil {
-		err = errors.ErrAccountingClientError.Wrap(err, "unable to get merchant account")
-		s.logger.Error(ctx, "unable to get merchant account", zap.Error(err))
-		return err
-	}
 	// make transaction
 	accTransaction, err := s.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 		Transaction: accounting_client.Transaction{
@@ -296,7 +288,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		},
 		Ledgers: []accounting_client.Ledgers{
 			{
-				AccountID:            merchantAccount.Data.ID,
+				AccountID:            merchant.WalletID,
 				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
 				Amount:               paymentIntent.Amount,
 			},
