@@ -52,6 +52,11 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		}); err != nil {
 			return err
 		}
+
+		err = errors.ErrAccountingClientError.Wrap(err, cDDM.Body.ResultDesc)
+		s.logger.Error(ctx, cDDM.Body.ResultDesc,
+			zap.Error(err),
+			zap.String("subscription-method-id", updateUserSubPaymentMethod.ID.String()))
 		return nil
 	}
 	/*
@@ -184,27 +189,29 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		if err != nil {
 			return err
 		}
-		if userSubscription.TotalCyclesPaid != 0 {
-			return nil
+		if userSubscription.TotalCyclesPaid == 0 {
+
+			updateUserSubPaymentMethod, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+				dto.UpdateUserSubscriptionMethodsParams{
+					ID:           paymentIntent.UserSubscriptionMethodID,
+					Status:       constant.StatusFailed,
+					ReasonFailed: res.Body.ResultDesc,
+				})
+			if err != nil {
+				return err
+			}
+			if _, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+				ID:     updateUserSubPaymentMethod.UserSubscriptionID,
+				Status: constant.StatusPending,
+			}); err != nil {
+				return err
+			}
 		}
-		updateUserSubPaymentMethod, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
-			dto.UpdateUserSubscriptionMethodsParams{
-				ID:           paymentIntent.UserSubscriptionMethodID,
-				Status:       constant.StatusFailed,
-				ReasonFailed: res.Body.ResultDesc,
-			})
-		if err != nil {
-			return err
-		}
-		if _, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-			ID:     updateUserSubPaymentMethod.UserSubscriptionID,
-			Status: constant.StatusPending,
-		}); err != nil {
-			return err
-		}
-		err = errors.ErrrTelebirrError.New("error completing payment")
-		s.logger.Error(ctx, "error completing payment")
-		return err
+		err = errors.ErrrTelebirrError.New(res.Body.ResultDesc)
+		s.logger.Error(ctx, res.Body.ResultDesc,
+			zap.Error(err),
+			zap.String("subscription-method-id", paymentIntent.UserSubscriptionMethodID.String()))
+		return nil
 	}
 
 	/*****************************************************************

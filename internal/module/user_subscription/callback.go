@@ -55,6 +55,7 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 			Extra:                    subscription.Extra,
 			CustomerID:               subscription.Customer.ID,
 			SplitBill:                constant.StatusBoolNO,
+			ReasonFailed:             param.ErrorDescription,
 		})
 		if err != nil {
 			return nil, err
@@ -77,6 +78,11 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 			}
 
 		}
+
+		err = errors.ErrAccountingClientError.New(param.ErrorDescription)
+		s.logger.Error(ctx, param.ErrorDescription,
+			zap.Error(err),
+			zap.String("subscription-method-id", subscriptionMethodID.String()))
 		return &enatbank.EBSubscriptionConfirmationForSystem{
 			AcknowledgementID: paymentIntent.ID,
 		}, nil
@@ -142,15 +148,7 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-	// get enatbank account
-	enatBankAccount, err := s.acc.GetAccount(ctx, s.accountingParams.EnatBankCashInAccount)
-	if err != nil {
-		err = errors.ErrAccountingClientError.Wrap(err, "unable to get merchant account")
-		s.logger.Error(ctx, "unable to get merchant account", zap.Error(err))
-		return &enatbank.EBSubscriptionConfirmationForSystem{
-			AcknowledgementID: newPaymentIntent.ID,
-		}, nil
-	}
+
 	// get merchant account
 	accTransaction, err := s.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 		Transaction: accounting_client.Transaction{
@@ -174,15 +172,15 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 				Amount:               param.Amount,
 			},
 			{
-				AccountID:            enatBankAccount.Data.ID,
+				AccountID:            s.accountingParams.EnatBankCashInAccount,
 				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
 				Amount:               param.Amount,
 			},
 		},
 	})
 	if err != nil {
-		err = errors.ErrAccountingClientError.Wrap(err, "unable to get merchant account")
-		s.logger.Error(ctx, "unable to get merchant account", zap.Error(err))
+		err = errors.ErrAccountingClientError.Wrap(err, err.Error())
+		s.logger.Error(ctx, err.Error(), zap.Error(err))
 		return &enatbank.EBSubscriptionConfirmationForSystem{
 			AcknowledgementID: newPaymentIntent.ID,
 		}, nil
