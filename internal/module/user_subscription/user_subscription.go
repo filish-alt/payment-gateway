@@ -316,10 +316,8 @@ func (s *userSubscription) CancelUserSubscriptionByID(ctx context.Context,
 	interface{}, error) {
 	if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx,
 		dto.UserSubscription{
-			ID: userSubscriptionDetail.ID,
-			CancellationDetail: map[string]any{
-				"cancellationDetail": cancellationDetail,
-			},
+			ID:                 userSubscriptionDetail.ID,
+			CancellationDetail: cancellationDetail,
 		}); err != nil {
 		return nil, err
 	}

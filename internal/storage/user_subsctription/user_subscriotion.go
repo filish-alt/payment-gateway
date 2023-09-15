@@ -129,7 +129,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionByID(ctx context.Contex
 			return nil, err
 		}
 	}
-	cancellationDetailMap := make(map[string]any)
+	cancellationDetailMap := dto.CancellationDetailsFromUser{}
 	if userSubscription.CancellationDetail.Bytes != nil {
 		if err := json.Unmarshal(userSubscription.CancellationDetail.Bytes, &cancellationDetailMap); err != nil {
 			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal cancellationDetail fields")
@@ -237,7 +237,7 @@ func (u *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context
 			return nil, err
 		}
 	}
-	cancellationDetailMap := make(map[string]any)
+	cancellationDetailMap := dto.CancellationDetailsFromUser{}
 	if updatedUserSubscription.CancellationDetail.Bytes != nil {
 		if err := json.Unmarshal(updatedUserSubscription.CancellationDetail.Bytes, &cancellationDetailMap); err != nil {
 			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
@@ -290,7 +290,7 @@ func (u *userSubscriptionPersistance) GetActiveUserSubscriptions(ctx context.Con
 				return nil, err
 			}
 		}
-		cancellationDetailMap := make(map[string]any)
+		cancellationDetailMap := dto.CancellationDetailsFromUser{}
 		if userSubscription.CancellationDetail.Bytes != nil {
 			if err := json.Unmarshal(userSubscription.CancellationDetail.Bytes, &cancellationDetailMap); err != nil {
 				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
@@ -429,7 +429,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionDetailByID(
 			return nil, err
 		}
 	}
-	cancellationDetailMap := make(map[string]any)
+	cancellationDetailMap := dto.CancellationDetailsFromUser{}
 	if sub.CancellationDetail.Bytes != nil {
 		if err := json.Unmarshal(sub.CancellationDetail.Bytes, &cancellationDetailMap); err != nil {
 			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")

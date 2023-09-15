@@ -19,46 +19,46 @@ const (
 )
 
 type UserSubscriptionDetail struct {
-	ID                 uuid.UUID       `json:"id,omitempty"`
-	Merchant           *Merchant       `json:"merchant,omitempty"`
-	Price              *Price          `json:"price,omitempty"`
-	Customer           *Customer       `json:"customer,omitempty"`
-	Product            *Product        `json:"product,omitempty"`
-	Currency           *Currency       `json:"currency,omitempty"`
-	ThirdPartyID       string          `json:"third_party_id,omitempty"`
-	Status             constant.Status `json:"status,omitempty"`
-	Remark             string          `json:"remark,omitempty"`
-	CreatedAt          time.Time       `json:"created_at,omitempty"`
-	UpdatedAt          time.Time       `json:"updated_at,omitempty"`
-	CancelledAt        time.Time       `json:"cancelled_at,omitempty"`
-	CallBackURL        string          `json:"call_back_url,omitempty"`
-	ReturnURL          string          `json:"return_url,omitempty"`
-	Extra              map[string]any  `json:"extra,omitempty"`
-	CancellationDetail map[string]any  `json:"cancellation_detail,omitempty"`
+	ID                 uuid.UUID                   `json:"id,omitempty"`
+	Merchant           *Merchant                   `json:"merchant,omitempty"`
+	Price              *Price                      `json:"price,omitempty"`
+	Customer           *Customer                   `json:"customer,omitempty"`
+	Product            *Product                    `json:"product,omitempty"`
+	Currency           *Currency                   `json:"currency,omitempty"`
+	ThirdPartyID       string                      `json:"third_party_id,omitempty"`
+	Status             constant.Status             `json:"status,omitempty"`
+	Remark             string                      `json:"remark,omitempty"`
+	CreatedAt          time.Time                   `json:"created_at,omitempty"`
+	UpdatedAt          time.Time                   `json:"updated_at,omitempty"`
+	CancelledAt        time.Time                   `json:"cancelled_at,omitempty"`
+	CallBackURL        string                      `json:"call_back_url,omitempty"`
+	ReturnURL          string                      `json:"return_url,omitempty"`
+	Extra              map[string]any              `json:"extra,omitempty"`
+	CancellationDetail CancellationDetailsFromUser `json:"cancellation_detail,omitempty"`
 }
 type UserSubscription struct {
-	ID                  uuid.UUID           `json:"id,omitempty"`
-	Customer            *Customer           `json:"customer"`
-	Price               *Price              `json:"price"`
-	ThirdPartyID        string              `json:"third_party_id,omitempty"`
-	Status              constant.Status     `json:"status"`
-	LastPaid            time.Time           `json:"last_paid"`
-	NextPaymentExpected time.Time           `json:"next_payment_expected"`
-	TotalCyclesPaid     int64               `json:"total_cycles_paid"`
-	Remark              string              `json:"remark"`
-	ProcessorInitiated  constant.StatusBool `json:"processor_initiated"`
-	TrialStart          time.Time           `json:"trial_start"`
-	TrialEnd            time.Time           `json:"trial_end"`
-	CurrentPeriodStart  time.Time           `json:"current_period_start"`
-	CurrentPeriodEnd    time.Time           `json:"current_period_end"`
-	CancelledAt         time.Time           `json:"cancelled_at"`
-	CancelAtPeriodEnd   constant.StatusBool `json:"cancel_at_period_end"`
-	CreatedAt           time.Time           `json:"created_at"`
-	ReturnURL           string              `json:"return_url,omitempty"`
-	CallBackURL         string              `json:"call_back_url,omitempty"`
-	Extra               map[string]any      `json:"extra,omitempty"`
-	UpdatedAt           time.Time           `json:"updated_at"`
-	CancellationDetail  map[string]any      `json:"cancellation_detail,omitempty"`
+	ID                  uuid.UUID                   `json:"id,omitempty"`
+	Customer            *Customer                   `json:"customer"`
+	Price               *Price                      `json:"price"`
+	ThirdPartyID        string                      `json:"third_party_id,omitempty"`
+	Status              constant.Status             `json:"status"`
+	LastPaid            time.Time                   `json:"last_paid"`
+	NextPaymentExpected time.Time                   `json:"next_payment_expected"`
+	TotalCyclesPaid     int64                       `json:"total_cycles_paid"`
+	Remark              string                      `json:"remark"`
+	ProcessorInitiated  constant.StatusBool         `json:"processor_initiated"`
+	TrialStart          time.Time                   `json:"trial_start"`
+	TrialEnd            time.Time                   `json:"trial_end"`
+	CurrentPeriodStart  time.Time                   `json:"current_period_start"`
+	CurrentPeriodEnd    time.Time                   `json:"current_period_end"`
+	CancelledAt         time.Time                   `json:"cancelled_at"`
+	CancelAtPeriodEnd   constant.StatusBool         `json:"cancel_at_period_end"`
+	CreatedAt           time.Time                   `json:"created_at"`
+	ReturnURL           string                      `json:"return_url,omitempty"`
+	CallBackURL         string                      `json:"call_back_url,omitempty"`
+	Extra               map[string]any              `json:"extra,omitempty"`
+	UpdatedAt           time.Time                   `json:"updated_at"`
+	CancellationDetail  CancellationDetailsFromUser `json:"cancellation_detail,omitempty"`
 }
 type GetUserSubscriptionByIDParams struct {
 	ThirdPartyID string
@@ -67,7 +67,7 @@ type GetUserSubscriptionByIDParams struct {
 type CancelUserSubscriptions struct {
 	Remark             string      `json:"remark"`
 	PaymentType        PaymentType `json:"payment_type"`
-	FeedBack           string      `json:"feedback"`
+	FeedBack           string      `json:"feed_back"`
 	CancellationReason string      `json:"cancellation_reason"`
 }
 
