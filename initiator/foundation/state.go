@@ -114,6 +114,7 @@ func InitState(logger logit.Logger) State {
 		MaxIdleConnsPerHost: viper.GetInt("http.max_idle_conns_per_host"),
 		MaxIdleConns:        viper.GetInt("http.max_idle_conns"),
 		MaxConnsPerHost:     viper.GetInt("http.max_conns_per_host"),
+		Timeout:             viper.GetDuration("http.timeout"),
 	}
 	if err := httpconfig.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All http fields are required")
