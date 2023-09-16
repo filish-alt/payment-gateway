@@ -29,7 +29,7 @@ INSERT INTO prices (
     immediate_cancell_require,
     frequency_interval
     )  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) 
-RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency,status,recurring_cycle,grace_period::string,created_at,immediate_cancell_require
+RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency,status,recurring_cycle,grace_period::string,created_at,immediate_cancell_require,frequency_interval
 `
 
 type CreatePriceConfigParams struct {
@@ -60,6 +60,7 @@ type CreatePriceConfigRow struct {
 	GracePeriod             string
 	CreatedAt               time.Time
 	ImmediateCancellRequire StatusBool
+	FrequencyInterval       sql.NullInt64
 }
 
 func (q *Queries) CreatePriceConfig(ctx context.Context, arg CreatePriceConfigParams) (CreatePriceConfigRow, error) {
@@ -91,6 +92,7 @@ func (q *Queries) CreatePriceConfig(ctx context.Context, arg CreatePriceConfigPa
 		&i.GracePeriod,
 		&i.CreatedAt,
 		&i.ImmediateCancellRequire,
+		&i.FrequencyInterval,
 	)
 	return i, err
 }
