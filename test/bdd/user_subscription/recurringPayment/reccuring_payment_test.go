@@ -324,7 +324,7 @@ func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans
 		r.price[i].CurrencyID = r.currency.ID
 		r.price[i].ProductID = r.product.ID
 		r.price[i].ID = uuid.New()
-		r.price[i].GracePeriod = "2 day 2 hour"
+		r.price[i].GracePeriod = "48h30m5s"
 
 		err = r.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "prices",

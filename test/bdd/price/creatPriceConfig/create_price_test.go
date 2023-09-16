@@ -180,7 +180,7 @@ func (c *createSubscriptionPriceConfig) aMerchantNeedsToCreateProductPriceConfig
 	}
 	c.price.CurrencyID = c.currency.ID
 	c.price.ProductID = c.product.ID
-	c.price.GracePeriod = "1 day 2 hour"
+	c.price.GracePeriod = "50m"
 	c.Logger.Info(context.Background(), "body sending price", zap.Any("price", c.price))
 	body, err := json.Marshal(c.price)
 	if err != nil {
@@ -241,7 +241,7 @@ func (c *createSubscriptionPriceConfig) theMerchantUsesTheFollowingWrongDetailsT
 	}
 	c.price.CurrencyID = c.currency.ID
 	c.price.ProductID = c.product.ID
-	c.price.GracePeriod = "1 day 2 hour"
+	c.price.GracePeriod = "50m"
 	body, err := json.Marshal(c.price)
 	if err != nil {
 		return err
