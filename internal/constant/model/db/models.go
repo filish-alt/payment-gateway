@@ -574,6 +574,7 @@ type UserSubscription struct {
 	CallBackUrl         string
 	ReturnUrl           string
 	Extra               pgtype.JSON
+	CancellationDetail  pgtype.JSON
 }
 
 type UserSubscriptionPaymentMethod struct {

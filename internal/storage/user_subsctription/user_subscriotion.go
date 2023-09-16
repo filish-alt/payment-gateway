@@ -129,7 +129,16 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionByID(ctx context.Contex
 			return nil, err
 		}
 	}
-
+	cancellationDetailMap := dto.CancellationDetailsFromUser{}
+	if userSubscription.CancellationDetail.Bytes != nil {
+		if err := json.Unmarshal(userSubscription.CancellationDetail.Bytes, &cancellationDetailMap); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal cancellationDetail fields")
+			u.logger.Error(ctx,
+				"unable to unmarshal cancellation detail fields", zap.Error(err),
+				zap.String("cancellationDetail", string(userSubscription.CancellationDetail.Bytes)))
+			return nil, err
+		}
+	}
 	//map created user subscription value to user subscription dto
 	return &dto.UserSubscription{
 		ID: userSubscription.ID,
@@ -178,12 +187,18 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionByID(ctx context.Contex
 		CallBackURL:         userSubscription.CallBackUrl,
 		ReturnURL:           userSubscription.ReturnUrl,
 		Extra:               extraMap,
+		CancellationDetail:  cancellationDetailMap,
 	}, nil
 }
 
 func (u *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context,
 	param dto.UserSubscription) (*dto.UserSubscription, error) {
-
+	cancellationDetail, err := json.Marshal(param.CancellationDetail)
+	if err != nil {
+		err := errors.ErrInternalServerError.Wrap(err, "error marshalling column CancellationDetail")
+		u.logger.Error(ctx, "error marshalling column CancellationDetail", zap.Error(err))
+		return nil, err
+	}
 	updatedUserSubscription, err := u.persistenceQueries.UpdateUserSubscription(ctx,
 		db.UpdateUserSubscriptionParams{
 			ID:       param.ID,
@@ -202,6 +217,7 @@ func (u *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context
 				StatusBool: db.StatusBool(param.CancelAtPeriodEnd),
 				Valid:      param.CancelAtPeriodEnd != "",
 			},
+			CancellationDetail: sql.MapJSONOrNull(cancellationDetail),
 		})
 	if err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update user subscription")
@@ -221,7 +237,16 @@ func (u *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context
 			return nil, err
 		}
 	}
-
+	cancellationDetailMap := dto.CancellationDetailsFromUser{}
+	if updatedUserSubscription.CancellationDetail.Bytes != nil {
+		if err := json.Unmarshal(updatedUserSubscription.CancellationDetail.Bytes, &cancellationDetailMap); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+			u.logger.Error(ctx,
+				"unable to unmarshal extra fields", zap.Error(err),
+				zap.String("extra", string(updatedUserSubscription.CancellationDetail.Bytes)))
+			return nil, err
+		}
+	}
 	//map created user subscription value to user subscription dto
 	return &dto.UserSubscription{
 		ID:                  updatedUserSubscription.ID,
@@ -240,6 +265,7 @@ func (u *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context
 		CallBackURL:         updatedUserSubscription.CallBackUrl,
 		ReturnURL:           updatedUserSubscription.ReturnUrl,
 		Extra:               extraMap,
+		CancellationDetail:  cancellationDetailMap,
 	}, nil
 }
 func (u *userSubscriptionPersistance) GetActiveUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error) {
@@ -261,6 +287,16 @@ func (u *userSubscriptionPersistance) GetActiveUserSubscriptions(ctx context.Con
 				u.logger.Error(ctx,
 					"unable to unmarshal extra fields", zap.Error(err),
 					zap.String("extra", string(userSubscription.Extra.Bytes)))
+				return nil, err
+			}
+		}
+		cancellationDetailMap := dto.CancellationDetailsFromUser{}
+		if userSubscription.CancellationDetail.Bytes != nil {
+			if err := json.Unmarshal(userSubscription.CancellationDetail.Bytes, &cancellationDetailMap); err != nil {
+				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+				u.logger.Error(ctx,
+					"unable to unmarshal extra fields", zap.Error(err),
+					zap.String("extra", string(userSubscription.CancellationDetail.Bytes)))
 				return nil, err
 			}
 		}
@@ -311,6 +347,7 @@ func (u *userSubscriptionPersistance) GetActiveUserSubscriptions(ctx context.Con
 			CallBackURL:         userSubscription.CallBackUrl,
 			ReturnURL:           userSubscription.ReturnUrl,
 			Extra:               extraMap,
+			CancellationDetail:  cancellationDetailMap,
 		})
 	}
 	return result, nil
@@ -392,20 +429,30 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionDetailByID(
 			return nil, err
 		}
 	}
-
+	cancellationDetailMap := dto.CancellationDetailsFromUser{}
+	if sub.CancellationDetail.Bytes != nil {
+		if err := json.Unmarshal(sub.CancellationDetail.Bytes, &cancellationDetailMap); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+			u.logger.Error(ctx,
+				"unable to unmarshal extra fields", zap.Error(err),
+				zap.String("extra", string(sub.CancellationDetail.Bytes)))
+			return nil, err
+		}
+	}
 	return &dto.UserSubscriptionDetail{
-		ID:           sub.ID,
-		Price:        &prices,
-		ThirdPartyID: sub.ThirdPartyID,
-		Status:       constant.Status(sub.Status),
-		CreatedAt:    sub.CreatedAt,
-		Currency:     &currency,
-		Merchant:     &merchant,
-		Product:      &product,
-		Remark:       sub.Remark.String,
-		CallBackURL:  sub.CallBackUrl,
-		ReturnURL:    sub.ReturnUrl,
-		Extra:        extraMap,
+		ID:                 sub.ID,
+		Price:              &prices,
+		ThirdPartyID:       sub.ThirdPartyID,
+		Status:             constant.Status(sub.Status),
+		CreatedAt:          sub.CreatedAt,
+		Currency:           &currency,
+		Merchant:           &merchant,
+		Product:            &product,
+		Remark:             sub.Remark.String,
+		CallBackURL:        sub.CallBackUrl,
+		ReturnURL:          sub.ReturnUrl,
+		Extra:              extraMap,
+		CancellationDetail: cancellationDetailMap,
 	}, nil
 }
 

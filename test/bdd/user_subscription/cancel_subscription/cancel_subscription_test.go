@@ -36,7 +36,7 @@ type TelebirrSubscription struct {
 	userSubscriptionPaymentMethod dto.UserSubscriptionPaymentMethod
 }
 
-func TestCreateSubscription(t *testing.T) {
+func TestCancelSubscription(t *testing.T) {
 	p := &TelebirrSubscription{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
@@ -341,6 +341,9 @@ func (t *TelebirrSubscription) theUserSubscriptionAndSubscriptionMethodStatusSho
 	if err != nil {
 		return err
 	}
+	if userSub.CancellationDetail.Bytes == nil {
+		return fmt.Errorf("feedback and reason cannot be empty")
+	}
 	if userSub.CancelAtPeriodEnd.StatusBool != db.StatusBool(constant.StatusBoolYes) {
 		return fmt.Errorf("user Subscription status mismatch: got %v, want %v",
 			userSub.Status, db.SubscriptionStatus(constant.StatusCancelled))
@@ -369,8 +372,10 @@ func (t *TelebirrSubscription) theUserSubscriptionAndSubscriptionMethodStatusSho
 }
 func (t *TelebirrSubscription) userNeedsToCancelHisSubscription() error {
 	req := dto.CancelUserSubscriptions{
-		Remark:      "Cancel my subscription for telebirr",
-		PaymentType: dto.PaymentTypeThirdPartyID,
+		Remark:             "Cancel my subscription for telebirr",
+		PaymentType:        dto.PaymentTypeThirdPartyID,
+		FeedBack:           "your service is expensive",
+		CancellationReason: "I am tired",
 	}
 	body, err := json.Marshal(req)
 	if err != nil {
