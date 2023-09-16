@@ -30,6 +30,7 @@ func Init(clientconfig state.HTTPTransport, log logit.Logger) platform.HTTPClien
 	return &client{
 		client: &http.Client{
 			Transport: t,
+			Timeout:   clientconfig.Timeout,
 		},
 		log: log,
 	}
@@ -58,7 +59,7 @@ func (c *client) DoRequest(
 		}
 	}
 	// Create a new request object
-	req, err := http.NewRequestWithContext(ctx, method, url, bytes.NewReader(reqBody))
+	req, err := http.NewRequest(method, url, bytes.NewReader(reqBody))
 	if err != nil {
 		return nil, err
 	}
