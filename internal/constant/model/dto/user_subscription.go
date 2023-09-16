@@ -11,6 +11,11 @@ import (
 	"github.com/google/uuid"
 )
 
+type GetUserSubscriptionByCustomerIDandProductIDParams struct {
+	CustomerID uuid.UUID
+	ProductID  uuid.UUID
+	PriceID    uuid.UUID
+}
 type PaymentType string
 
 const (

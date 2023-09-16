@@ -34,6 +34,7 @@ type UserSubscription interface {
 	GetListOfUserSubscriptions(
 		ctx context.Context,
 		param pagewave.FilterParams) ([]dto.UserSubscriptionDetail, *response.MetaData, error)
+	CheckIFCustomerhaveActiveSubscriptions(ctx context.Context, param dto.GetUserSubscriptionByCustomerIDandProductIDParams) (*dto.UserSubscription, bool, error)
 }
 
 type Price interface {
