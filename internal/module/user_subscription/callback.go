@@ -155,7 +155,7 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 			Type:                   accounting_client.TransactionTypeTransfer,
 			ProductPaymentID:       newPaymentIntent.ID.String(),
 			Note:                   subscription.Price.Description,
-			PaymentReferenceNumber: newPaymentIntent.ThirdPartyPaymentID,
+			PaymentReferenceNumber: param.BillRefNo,
 			Detail: map[string]interface{}{
 				"customer_id":          subscription.Customer.ID,
 				"customer_phone":       subscription.Customer.PhoneNumber,
