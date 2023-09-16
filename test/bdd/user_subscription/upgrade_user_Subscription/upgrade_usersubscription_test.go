@@ -3,9 +3,14 @@ package upgradeusersubscription
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"net/http"
 	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/test"
+	usersubscription "paymentgateway/test/bdd/user_subscription"
 	"testing"
 
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
@@ -17,18 +22,19 @@ import (
 
 type UpgradeSubscription struct {
 	test.Instance
-	apiTest       src.ApiTest
-	pgxSeeder     seed.DB
-	merchant      dto.Merchant
-	branch        dto.Branch
-	product       dto.Product
-	price         []dto.Price
-	customer      dto.Customer
-	currency      dto.Currency
-	paymentMethod dto.PaymentMethod
-	// userSubscription              dto.UserSubscription
-	// usermandate                   dto.Mandate
-	// userSubscriptionPaymentMethod dto.UserSubscriptionPaymentMethod
+	apiTest                       src.ApiTest
+	pgxSeeder                     seed.DB
+	merchant                      dto.Merchant
+	branch                        dto.Branch
+	product                       dto.Product
+	price                         []dto.Price
+	customer                      dto.Customer
+	currency                      dto.Currency
+	paymentMethod                 dto.PaymentMethod
+	userSubscription              []dto.UserSubscription
+	usermandate                   dto.Mandate
+	paymentIntent                 dto.CreatePaymentIntent
+	userSubscriptionPaymentMethod dto.UserSubscriptionPaymentMethod
 }
 
 func TestUpgradeSubscription(t *testing.T) {
@@ -43,7 +49,7 @@ func TestUpgradeSubscription(t *testing.T) {
 	p.apiTest.RunTest(t, "create user subscription test",
 		&src.TestOptions{
 			Paths: []string{
-				"feature/cancel_subscription.feature",
+				"feature/upgrade_usersubscription.feature",
 			},
 		},
 		p.InitializeScenario,
@@ -252,31 +258,296 @@ func (t *UpgradeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *go
 	}
 	return nil
 }
-func aUserSubscribesForPlan(arg1 int) error {
-	return godog.ErrPending
+func (t *UpgradeSubscription) aUserSubscribesForPlan(arg1 int) error {
+	t.userSubscription = append(t.userSubscription, dto.UserSubscription{
+		ID:           uuid.New(),
+		ThirdPartyID: uuid.NewString(),
+		Price:        &dto.Price{ID: t.price[0].ID},
+		Customer:     &dto.Customer{ID: t.customer.ID},
+		Status:       constant.StatusActive,
+	})
+	err := t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "user_subscriptions",
+		PrimaryKeyName: "id",
+		Data: map[string]interface{}{
+			"id":             t.userSubscription[0].ID,
+			"customer_id":    t.userSubscription[0].Customer.ID,
+			"price_id":       t.userSubscription[0].Price.ID,
+			"status":         t.userSubscription[0].Status,
+			"third_party_id": t.userSubscription[0].ThirdPartyID,
+			"call_back_url":  t.merchant.CallbackURL,
+			"return_url":     t.merchant.ReturnURL,
+		},
+	})
+
+	if err != nil {
+		er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
+		t.Instance.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
+			"unable to create user subscription", zap.Error(er))
+		return err
+	}
+	t.userSubscriptionPaymentMethod = dto.UserSubscriptionPaymentMethod{
+		ID:                 uuid.New(),
+		UserSubscriptionID: t.userSubscription[0].ID,
+		PaymentMethodID:    t.paymentMethod.ID,
+		Status:             constant.StatusActive,
+	}
+	err = t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "user_subscription_payment_methods",
+		PrimaryKeyName: "id",
+		Data: map[string]interface{}{
+			"id":                   t.userSubscriptionPaymentMethod.ID,
+			"user_subscription_id": t.userSubscriptionPaymentMethod.UserSubscriptionID,
+			"payment_method_id":    t.userSubscriptionPaymentMethod.PaymentMethodID,
+			"status":               t.userSubscriptionPaymentMethod.Status,
+		},
+	})
+	if err != nil {
+		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
+			"error unable to seed test paymentMethod", zap.Error(err))
+		return err
+	}
+	t.usermandate = dto.Mandate{
+		ID:                       uuid.New(),
+		PaymentMethodID:          t.userSubscriptionPaymentMethod.ID,
+		Status:                   constant.StatusActive,
+		PayerRefID:               uuid.New(),
+		PaymentProviderMandateID: uuid.NewString(),
+	}
+	err = t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "user_mandate",
+		PrimaryKeyName: "id",
+		Data: map[string]interface{}{
+			"id":                          t.usermandate.ID,
+			"payment_method_id":           t.usermandate.PaymentMethodID,
+			"status":                      t.usermandate.Status,
+			"payer_ref_id":                t.usermandate.PayerRefID,
+			"payment_provider_mandate_id": t.usermandate.PaymentProviderMandateID,
+		},
+	})
+	if err != nil {
+		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
+			"error unable to seed test paymentMethod", zap.Error(err))
+		return err
+	}
+	t.paymentIntent = dto.CreatePaymentIntent{
+		ID:                       uuid.New(),
+		ThirdPartyPaymentID:      uuid.New().String(),
+		UserSubscriptionMethodID: t.userSubscriptionPaymentMethod.ID,
+		PaymentType:              "recurring",
+		Amount:                   t.price[0].Amount,
+		CallBackURL:              t.merchant.CallbackURL,
+		CurrencyID:               t.price[0].CurrencyID,
+		StatusCode:               string(constant.StatusActive),
+		BranchID:                 t.branch.ID,
+		BillRefNO:                uuid.NewString(),
+		CustomerID:               t.customer.ID,
+		SplitBill:                constant.StatusBoolNO,
+	}
+	err = t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "payment_intents",
+		PrimaryKeyName: "id",
+		Data: map[string]interface{}{
+			"id":                          t.paymentIntent.ID,
+			"third_party_payment_id":      t.paymentIntent.ThirdPartyPaymentID,
+			"user_subscription_method_id": t.paymentIntent.UserSubscriptionMethodID,
+			"payment_type":                t.paymentIntent.PaymentType,
+			"amount":                      t.paymentIntent.Amount,
+			"callback_url":                t.paymentIntent.CallBackURL,
+			"currency_id":                 t.paymentIntent.CurrencyID,
+			"status_code":                 t.paymentIntent.StatusCode,
+			"branch_id":                   t.paymentIntent.BranchID,
+			"bill_ref_no":                 t.paymentIntent.BillRefNO,
+			"customer_id":                 t.paymentIntent.CustomerID,
+			"split_bill":                  t.paymentIntent.SplitBill,
+		},
+	})
+	if err != nil {
+		t.Instance.Logger.Named("Create Payment Intent Test").Error(context.Background(),
+			"error unable to seed test paymentMethod", zap.Error(err))
+		return err
+	}
+	return nil
 }
 
-func theSystemShouldCancelTheUser_subscriptionForPlan(arg1 int) error {
-	return godog.ErrPending
+func (t *UpgradeSubscription) theSystemShouldCancelTheUser_subscriptionForPlan(arg1 int) error {
+	InitTransaction := usersubscription.BindInitTransactDDMCallBack(t.paymentIntent.ID.String(), "telebirr.InitResult",
+		"0", "Test successful")
+	t.apiTest.Body = InitTransaction
+
+	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/telebirrddm/callbacks/%v/init", t.paymentIntent.ID)
+	t.apiTest.Method = http.MethodPost
+	t.apiTest.SetHeader("Content-Type", "text/xml")
+
+	// send the request
+	t.apiTest.SendRequest()
+	return nil
 }
 
-func theUser_subscriptionForPlanShouldBeACTIVE(arg1 int) error {
-	return godog.ErrPending
+func (t *UpgradeSubscription) theUser_subscriptionForPlanShouldBeACTIVE(arg1 int) error {
+	if err := t.apiTest.AssertStatusCode(http.StatusOK); err != nil {
+		return err
+	}
+	usersubold, err := t.PersistDB.Queries.GetUserSubscriptionByID(context.Background(), db.GetUserSubscriptionByIDParams{
+		ID: t.userSubscription[0].ID,
+	})
+	if err != nil {
+		return err
+	}
+	if usersubold.Status != db.SubscriptionStatus(constant.StatusCancelled) && db.SubscriptionStatus(usersubold.CancelAtPeriodEnd.StatusBool) != db.SubscriptionStatus(constant.StatusBoolYes) {
+		return fmt.Errorf("the first subscription should be cancelled")
+	}
+	userSubNEw, err := t.Instance.PersistDB.Queries.GetUserSubscriptionByID(context.Background(),
+		db.GetUserSubscriptionByIDParams{
+			ID: t.userSubscription[1].ID,
+		})
+	if err != nil {
+		return err
+	}
+	if userSubNEw.Status != db.SubscriptionStatus(constant.StatusActive) {
+		return fmt.Errorf("user Subscription status mismatch: got %v, want %v",
+			userSubNEw.Status, db.SubscriptionStatus(constant.StatusActive))
+	}
+	userSubMethod, err := t.Instance.PersistDB.GetusersubscriptionMethods(context.Background(),
+		db.GetusersubscriptionMethodsParams{
+			UserSubscriptionID: t.userSubscription[1].ID,
+			Status:             db.SubscriptionStatusACTIVE,
+		},
+	)
+	if err != nil {
+		return err
+	}
+	if userSubMethod.Status != db.SubscriptionStatusACTIVE {
+		return fmt.Errorf("user subscription status mismatch: got %v want:%v",
+			userSubMethod.Status, db.SubscriptionStatusACTIVE)
+	}
+	usermandate, err := t.Instance.PersistDB.Queries.GetuserMandateByID(context.Background(), t.usermandate.ID)
+	if err != nil {
+		return err
+	}
+	if usermandate.Status != db.SubscriptionStatusACTIVE {
+		return fmt.Errorf("user Mandate status mismatch: got %v want:%v", usermandate.Status, db.SubscriptionStatusACTIVE)
+	}
+	return nil
 }
 
-func userNeedsToUpgradeToPlan(arg1 int) error {
-	return godog.ErrPending
-}
+func (t *UpgradeSubscription) userNeedsToUpgradeToPlan(arg1 int) error {
+	t.userSubscription = append(t.userSubscription, dto.UserSubscription{
+		ID:           uuid.New(),
+		ThirdPartyID: uuid.NewString(),
+		Price:        &dto.Price{ID: t.price[2].ID},
+		Customer:     &dto.Customer{ID: t.customer.ID},
+		Status:       constant.StatusProcessing,
+	})
+	err := t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "user_subscriptions",
+		PrimaryKeyName: "id",
+		Data: map[string]interface{}{
+			"id":             t.userSubscription[1].ID,
+			"customer_id":    t.userSubscription[1].Customer.ID,
+			"price_id":       t.userSubscription[1].Price.ID,
+			"status":         t.userSubscription[1].Status,
+			"third_party_id": t.userSubscription[1].ThirdPartyID,
+			"call_back_url":  t.merchant.CallbackURL,
+			"return_url":     t.merchant.ReturnURL,
+		},
+	})
 
-func InitializeScenario(ctx *godog.ScenarioContext) {
-
+	if err != nil {
+		er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
+		t.Instance.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
+			"unable to create user subscription", zap.Error(er))
+		return err
+	}
+	t.userSubscriptionPaymentMethod = dto.UserSubscriptionPaymentMethod{
+		ID:                 uuid.New(),
+		UserSubscriptionID: t.userSubscription[1].ID,
+		PaymentMethodID:    t.paymentMethod.ID,
+		Status:             constant.StatusProcessing,
+	}
+	err = t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "user_subscription_payment_methods",
+		PrimaryKeyName: "id",
+		Data: map[string]interface{}{
+			"id":                   t.userSubscriptionPaymentMethod.ID,
+			"user_subscription_id": t.userSubscriptionPaymentMethod.UserSubscriptionID,
+			"payment_method_id":    t.userSubscriptionPaymentMethod.PaymentMethodID,
+			"status":               t.userSubscriptionPaymentMethod.Status,
+		},
+	})
+	if err != nil {
+		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
+			"error unable to seed test paymentMethod", zap.Error(err))
+		return err
+	}
+	t.usermandate = dto.Mandate{
+		ID:                       uuid.New(),
+		PaymentMethodID:          t.userSubscriptionPaymentMethod.ID,
+		Status:                   constant.StatusActive,
+		PayerRefID:               uuid.New(),
+		PaymentProviderMandateID: uuid.NewString(),
+	}
+	err = t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "user_mandate",
+		PrimaryKeyName: "id",
+		Data: map[string]interface{}{
+			"id":                          t.usermandate.ID,
+			"payment_method_id":           t.usermandate.PaymentMethodID,
+			"status":                      t.usermandate.Status,
+			"payer_ref_id":                t.usermandate.PayerRefID,
+			"payment_provider_mandate_id": t.usermandate.PaymentProviderMandateID,
+		},
+	})
+	if err != nil {
+		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
+			"error unable to seed test paymentMethod", zap.Error(err))
+		return err
+	}
+	t.paymentIntent = dto.CreatePaymentIntent{
+		ID:                       uuid.New(),
+		ThirdPartyPaymentID:      uuid.New().String(),
+		UserSubscriptionMethodID: t.userSubscriptionPaymentMethod.ID,
+		PaymentType:              "recurring",
+		Amount:                   t.price[0].Amount,
+		CallBackURL:              t.merchant.CallbackURL,
+		CurrencyID:               t.price[0].CurrencyID,
+		StatusCode:               "PROCESSING",
+		BranchID:                 t.branch.ID,
+		BillRefNO:                uuid.NewString(),
+		CustomerID:               t.customer.ID,
+		SplitBill:                constant.StatusBoolNO,
+	}
+	err = t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "payment_intents",
+		PrimaryKeyName: "id",
+		Data: map[string]interface{}{
+			"id":                          t.paymentIntent.ID,
+			"third_party_payment_id":      t.paymentIntent.ThirdPartyPaymentID,
+			"user_subscription_method_id": t.paymentIntent.UserSubscriptionMethodID,
+			"payment_type":                t.paymentIntent.PaymentType,
+			"amount":                      t.paymentIntent.Amount,
+			"callback_url":                t.paymentIntent.CallBackURL,
+			"currency_id":                 t.paymentIntent.CurrencyID,
+			"status_code":                 t.paymentIntent.StatusCode,
+			"branch_id":                   t.paymentIntent.BranchID,
+			"bill_ref_no":                 t.paymentIntent.BillRefNO,
+			"customer_id":                 t.paymentIntent.CustomerID,
+			"split_bill":                  t.paymentIntent.SplitBill,
+		},
+	})
+	if err != nil {
+		t.Instance.Logger.Named("Create Payment Intent Test").Error(context.Background(),
+			"error unable to seed test paymentMethod", zap.Error(err))
+		return err
+	}
+	return nil
 }
 func (t *UpgradeSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^a company has the following subscription plans:$`, t.aCompanyHasTheFollowingSubscriptionPlans)
-	ctx.Step(`^a user subscribes for plan (\d+)$`, aUserSubscribesForPlan)
-	ctx.Step(`^the System should cancel the user_subscription for plan (\d+)$`, theSystemShouldCancelTheUser_subscriptionForPlan)
-	ctx.Step(`^the user_subscription for plan (\d+) should be ACTIVE$`, theUser_subscriptionForPlanShouldBeACTIVE)
-	ctx.Step(`^user needs to upgrade to plan (\d+)$`, userNeedsToUpgradeToPlan)
+	ctx.Step(`^a user subscribes for plan (\d+)$`, t.aUserSubscribesForPlan)
+	ctx.Step(`^the System should cancel the user_subscription for plan (\d+)$`, t.theSystemShouldCancelTheUser_subscriptionForPlan)
+	ctx.Step(`^the user_subscription for plan (\d+) should be ACTIVE$`, t.theUser_subscriptionForPlanShouldBeACTIVE)
+	ctx.Step(`^user needs to upgrade to plan (\d+)$`, t.userNeedsToUpgradeToPlan)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
 			[]string{"user_mandate", "payment_intents", "user_subscription_payment_methods", "user_subscriptions", "prices",

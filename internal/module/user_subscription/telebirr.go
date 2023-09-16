@@ -234,13 +234,15 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	if err != nil {
 		return err
 	}
-	product, err := s.productPersistance.GetProductByID(ctx, subscriptionOld.Price.ProductID)
-	if err != nil {
-		return err
-	}
+	product := dto.Product{}
 	if Ok {
+		product1, err := s.productPersistance.GetProductByID(ctx, subscriptionOld.Price.ProductID)
+		if err != nil {
+			return err
+		}
+		product = *product1
 		s.CancelUserSubscriptionByID(ctx, *subscriptionOld)
-		// TODO: cancell the subscription
+		//cancell the subscription
 
 	}
 	updateSubscriptionParam := dto.UserSubscription{
