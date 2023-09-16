@@ -283,7 +283,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 			Type:                   accounting_client.TransactionTypeTransfer,
 			ProductPaymentID:       paymentIntent.ID.String(),
 			Note:                   userSubscription.Price.Description,
-			PaymentReferenceNumber: paymentIntent.ThirdPartyPaymentID,
+			PaymentReferenceNumber: res.Body.TransactionResult.TransactionID,
 			Detail: map[string]interface{}{
 				"customer_id":          userSubscription.Customer.ID,
 				"customer_phone":       userSubscription.Customer.PhoneNumber,
