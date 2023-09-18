@@ -243,7 +243,8 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	}
 	if exist {
 		err := errors.ErrBadRequest.New("transaction already exist by the given bill reference number")
-		s.logger.Error(ctx, "transaction already exist", zap.Error(err), zap.Any("Bil Reference Number:", res.Body.TransactionResult.TransactionID))
+		s.logger.Error(ctx, "transaction already exist",
+			zap.Error(err), zap.Any("Bil Reference Number:", res.Body.TransactionResult.TransactionID))
 		return err
 	}
 
