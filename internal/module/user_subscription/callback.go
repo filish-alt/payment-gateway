@@ -50,7 +50,23 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
+	subscriptionOld, Ok, err := s.userSubscriptionPersistance.CheckIFCustomerhaveActiveSubscriptions(ctx, dto.GetUserSubscriptionByCustomerIDandProductIDParams{
+		CustomerID: subscription.Customer.ID,
+		ProductID:  subscription.Price.ProductID,
+		PriceID:    subscription.Price.ID,
+	})
+	if err != nil {
+		return nil, err
+	}
+	product, err := s.productPersistance.GetProductByID(ctx, subscriptionOld.Price.ProductID)
+	if err != nil {
+		return nil, err
+	}
+	if Ok {
+		s.CancelUserSubscriptionByID(ctx, *subscriptionOld)
+		//cancell the subscription
 
+	}
 	if subscription.TotalCyclesPaid != 0 {
 		s.cancelDuplicatedSubscriptions(ctx, *subscription, constant.EnatBank)
 	}
@@ -83,15 +99,15 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		updateSubscriptionParam.NextPaymentExpected = subscription.NextPaymentExpected.Add(CalculateDurationInHour(
 			subscription.Price.Frequency, subscription.Price.FrequencyInterval))
 	}
-
+	if product.UpgradePolicy == constant.UpgradePolicyAdded && Ok {
+		updateSubscriptionParam.CurrentPeriodEnd = time.Now().Add(CalculateDurationInHour(
+			subscription.Price.Frequency, subscription.Price.FrequencyInterval) + time.Since(subscriptionOld.CurrentPeriodEnd))
+		updateSubscriptionParam.NextPaymentExpected = time.Now().Add(CalculateDurationInHour(
+			subscription.Price.Frequency, subscription.Price.FrequencyInterval) + time.Since(subscriptionOld.CurrentPeriodEnd))
+	}
 	// update subscription
 	updatedUserSubscription, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, updateSubscriptionParam)
 
-	if err != nil {
-		return nil, err
-	}
-
-	product, err := s.productPersistance.GetProductByID(ctx, subscription.Price.ProductID)
 	if err != nil {
 		return nil, err
 	}
