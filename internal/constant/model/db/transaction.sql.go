@@ -15,6 +15,30 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+const checkTransactionExists = `-- name: CheckTransactionExists :one
+SELECT CASE
+    WHEN EXISTS (
+        SELECT 1
+        FROM transactions
+        WHERE provider_trans_id = $1 AND payment_method = $2
+    )
+    THEN true
+    ELSE false
+END AS transaction_exists
+`
+
+type CheckTransactionExistsParams struct {
+	ProviderTransID sql.NullString
+	PaymentMethod   uuid.UUID
+}
+
+func (q *Queries) CheckTransactionExists(ctx context.Context, arg CheckTransactionExistsParams) (bool, error) {
+	row := q.db.QueryRow(ctx, checkTransactionExists, arg.ProviderTransID, arg.PaymentMethod)
+	var transaction_exists bool
+	err := row.Scan(&transaction_exists)
+	return transaction_exists, err
+}
+
 const createTransaction = `-- name: CreateTransaction :one
 INSERT INTO "transactions" (
   "provider_trans_id",

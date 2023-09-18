@@ -129,3 +129,19 @@ func (p *paymentIntentPersistance) UpdateTransaction(ctx context.Context,
 		UpdatedAt:       transaction.UpdatedAt,
 	}, nil
 }
+
+func (p *paymentIntentPersistance) CheckTransactionExists(ctx context.Context,
+	param dto.CreateTransaction) (bool, error) {
+
+	transaction, err := p.persistenceQueries.CheckTransactionExists(ctx, db.CheckTransactionExistsParams{
+		ProviderTransID: sql.StringOrNull(param.ProviderTransID),
+	})
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to check provider transaction status")
+		p.logger.Error(ctx,
+			"unable to check provider transaction status", zap.Error(err))
+		return false, err
+	}
+
+	return transaction, nil
+}

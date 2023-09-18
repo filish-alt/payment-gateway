@@ -169,6 +169,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 			res.Header.OriginatorConversationID), zap.Error(err))
 		return err
 	}
+
 	//nolint:nestif
 	if res.Body.ResultCode != "0" {
 		/*
