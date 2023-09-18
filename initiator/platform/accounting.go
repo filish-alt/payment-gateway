@@ -81,7 +81,7 @@ func InitMockAccounting() accounting_client.AccountingClient {
 				UpdatedAt:      time.Now(),
 			},
 			{
-				ID:             "2000-6429821c-64ed-454d-bcf9-03d9da9da58e",
+				ID:             "2000-67d3f3d0-5cf2-4852-a2ca-7437d84909cc",
 				ParentID:       "2000",
 				AccountHolder:  "PAYMENT_GATEWAY",
 				Name:           "VAT",
@@ -96,7 +96,7 @@ func InitMockAccounting() accounting_client.AccountingClient {
 				UpdatedAt:      time.Now(),
 			},
 			{
-				ID:             "1000-ef6a7bff-3811-47f6-844a-992fa0e6e3a4",
+				ID:             "1000-feab249f-35b7-47d0-8637-363add8c6768",
 				ParentID:       "1000",
 				AccountHolder:  "PAYMENT_GATEWAY",
 				Name:           "TAX",
@@ -111,7 +111,7 @@ func InitMockAccounting() accounting_client.AccountingClient {
 				UpdatedAt:      time.Now(),
 			},
 			{
-				ID:             "4000-1972b976-ccf6-4a4a-b3f4-975140c3b11f",
+				ID:             "4000-5e41ba89-16e7-4015-9785-8c42563a46b4",
 				ParentID:       "4000",
 				AccountHolder:  "PAYMENT_GATEWAY",
 				Name:           "Service Charge Account",
@@ -143,7 +143,7 @@ func InitMockAccounting() accounting_client.AccountingClient {
 			},
 
 			{
-				ID:             "3000-c045e3c4-7354-43a8-88f6-9bf1199ff0bb",
+				ID:             "3000-0a77e575-d083-4e99-9bfd-5d554f8b5332",
 				ParentID:       "3000",
 				AccountHolder:  "PAYMENT_GATEWAY",
 				Name:           "retained earnings Account",
@@ -191,7 +191,7 @@ func InitMockAccounting() accounting_client.AccountingClient {
 				UpdatedAt:      time.Now(),
 			},
 			{
-				ID:             "5000-104f14d0-2c58-4c9b-88c9-c99605467fb4",
+				ID:             "5000-e2cc0a83-fde9-4711-8f7a-49a903c72804",
 				ParentID:       "5000",
 				AccountHolder:  "PAYMENT_GATEWAY",
 				Name:           "Reimbursement account",
@@ -206,7 +206,7 @@ func InitMockAccounting() accounting_client.AccountingClient {
 				UpdatedAt:      time.Now(),
 			},
 			{
-				ID:             "5000-2a0ba30d-1a0d-4ac9-9ce6-e45593ddf542",
+				ID:             "5000-ca100ec1-3ff9-433a-84de-8b26540cebc1",
 				ParentID:       "5000",
 				AccountHolder:  "PAYMENT_GATEWAY",
 				Name:           "Gift account",
@@ -224,7 +224,7 @@ func InitMockAccounting() accounting_client.AccountingClient {
 			// ride plus bank accounts
 
 			{
-				ID:             "1000-b0c74700-6407-43f8-9cd5-999f8daa5f64",
+				ID:             "1000-770f5b7d-ecf0-4c71-a876-6fb9a836e058",
 				ParentID:       "1000",
 				AccountHolder:  "RIDE-PLUS",
 				Name:           "bank account parent",
@@ -239,7 +239,7 @@ func InitMockAccounting() accounting_client.AccountingClient {
 				UpdatedAt:      time.Now(),
 			},
 			{
-				ID:             "1000-7c8d6b9a-5f44-4d0b-8969-567f015ec3fe",
+				ID:             "1000-988ffb66-c2b5-481e-b10f-7a3560761093",
 				ParentID:       "1000-b0c74700-6407-43f8-9cd5-999f8daa5f64",
 				AccountHolder:  "PAYMENT_GATEWAY",
 				Name:           "tele birr cash in account",
@@ -254,8 +254,8 @@ func InitMockAccounting() accounting_client.AccountingClient {
 				UpdatedAt:      time.Now(),
 			},
 			{
-				ID:             "1000-6d6dbdd2-d3cb-4ed0-8e9c-f27b4872e6b2",
-				ParentID:       "1000-b0c74700-6407-43f8-9cd5-999f8daa5f64",
+				ID:             "1000-c78d5359-a57c-48ab-8896-4db720a821f7",
+				ParentID:       "1000-143049da-27d6-469b-84bd-19e57b601e1e",
 				AccountHolder:  "PAYMENT_GATEWAY",
 				Name:           "tele birr cash out account",
 				NormalBalance:  string(accounting_client.BalanceTypeDebit),
@@ -269,7 +269,7 @@ func InitMockAccounting() accounting_client.AccountingClient {
 				UpdatedAt:      time.Now(),
 			},
 			{
-				ID:             "1000-593d4266-b120-4d7e-8a9f-bb85fa724709",
+				ID:             "1000-770f5b7d-ecf0-4c71-a876-6fb9a836e058",
 				ParentID:       "1000-b0c74700-6407-43f8-9cd5-999f8daa5f64",
 				AccountHolder:  "PAYMENT_GATEWAY",
 				Name:           "cbe birr",
@@ -284,8 +284,8 @@ func InitMockAccounting() accounting_client.AccountingClient {
 				UpdatedAt:      time.Now(),
 			},
 			{
-				ID:             "1000-7ba97b97-2487-460c-b5b1-95c7fc9f524d",
-				ParentID:       "1000-b0c74700-6407-43f8-9cd5-999f8daa5f64",
+				ID:             "1000-61900526-bdfc-4ed1-a059-5a86aa259f67",
+				ParentID:       "1000-770f5b7d-ecf0-4c71-a876-6fb9a836e058",
 				AccountHolder:  "PAYMENT_GATEWAY",
 				Name:           "enat bank cash in account",
 				NormalBalance:  string(accounting_client.BalanceTypeDebit),
@@ -299,10 +299,10 @@ func InitMockAccounting() accounting_client.AccountingClient {
 				UpdatedAt:      time.Now(),
 			},
 			{
-				ID:             "1000-fcc14020-813a-4ccd-919d-325a8d3dbe80",
-				ParentID:       "1000-b0c74700-6407-43f8-9cd5-999f8daa5f64",
+				ID:             "1000-c78d5359-a57c-48ab-8896-4db720a821f7",
+				ParentID:       "1000-143049da-27d6-469b-84bd-19e57b601e1e",
 				AccountHolder:  "PAYMENT_GATEWAY",
-				Name:           "enat bank branch cash in account",
+				Name:           "enat bank branch cash out account",
 				NormalBalance:  string(accounting_client.BalanceTypeDebit),
 				Status:         accounting_client.AccountStatusActive,
 				Balance:        decimal.NewFromInt(1000),
@@ -315,24 +315,9 @@ func InitMockAccounting() accounting_client.AccountingClient {
 			},
 			{
 				ID:             "1000-e2b439a3-8e64-4afe-a095-5d7efde0c9e8",
-				ParentID:       "1000-b0c74700-6407-43f8-9cd5-999f8daa5f64",
+				ParentID:       "1000-770f5b7d-ecf0-4c71-a876-6fb9a836e058",
 				AccountHolder:  "PAYMENT_GATEWAY",
 				Name:           "zemen bank branch cash in account",
-				NormalBalance:  string(accounting_client.BalanceTypeDebit),
-				Status:         accounting_client.AccountStatusActive,
-				Balance:        decimal.NewFromInt(1000),
-				Type:           accounting_client.AccountTypeLeaf,
-				OpeningBalance: decimal.NewFromInt(0),
-				CanGoNegative:  true,
-				IsInternal:     true,
-				CreatedAt:      time.Now(),
-				UpdatedAt:      time.Now(),
-			},
-			{
-				ID:             "1000-ced5feeb-1d39-443b-abad-27ee4f97ad8d",
-				ParentID:       "1000-b0c74700-6407-43f8-9cd5-999f8daa5f64",
-				AccountHolder:  "PAYMENT_GATEWAY",
-				Name:           "ride plus enat bank cash in account",
 				NormalBalance:  string(accounting_client.BalanceTypeDebit),
 				Status:         accounting_client.AccountStatusActive,
 				Balance:        decimal.NewFromInt(1000),

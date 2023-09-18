@@ -30,20 +30,6 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 			"Invalid Input", zap.Error(err))
 		return nil, err
 	}
-	// just incase if the error code is not 0 then send error message to the banks
-	if param.ErrorCode != "0" {
-		if _, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
-			dto.UpdateUserSubscriptionMethodsParams{
-				ID:           subscriptionMethodID,
-				Status:       constant.StatusFailed,
-				ReasonFailed: param.ErrorDescription,
-			}); err != nil {
-			return nil, err
-		}
-		err := errors.ErrEnatBankInvalidRequest.New("invalid error code provided")
-		s.logger.Error(ctx, "invalid error code provided", zap.Error(err))
-		return nil, err
-	}
 
 	method, err := s.userSubscriptionPersistance.GetUserSubscriptionPaymentMethodByID(ctx, subscriptionMethodID)
 	if err != nil {
@@ -69,6 +55,58 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
+	product, err := s.productPersistance.GetProductByID(ctx, subscription.Price.ProductID)
+	if err != nil {
+		return nil, err
+	}
+	// just incase if the error code is not 0 then send error message to the banks
+	if param.ErrorCode != "0" { //nolint:nestif
+		// this if condition is nolint because it is complex to reduce nestif lint
+		paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
+			StatusCode:               string(constant.StatusFailed),
+			ThirdPartyPaymentID:      subscription.ThirdPartyID,
+			UserSubscriptionMethodID: subscriptionMethodID,
+			PaymentType:              string(dto.PaymentTypeRecurring),
+			Amount:                   subscription.Price.Amount,
+			CurrencyID:               subscription.Price.CurrencyID,
+			CallBackURL:              subscription.CallBackURL,
+			ReturnURL:                subscription.ReturnURL,
+			BranchID:                 product.BranchID,
+			Extra:                    subscription.Extra,
+			CustomerID:               subscription.Customer.ID,
+			SplitBill:                constant.StatusBoolNO,
+			ReasonFailed:             param.ErrorDescription,
+		})
+		if err != nil {
+			return nil, err
+		}
+		if subscription.TotalCyclesPaid == 0 {
+			updateUserSubPaymentMethod, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+				dto.UpdateUserSubscriptionMethodsParams{
+					ID:           subscriptionMethodID,
+					Status:       constant.StatusFailed,
+					ReasonFailed: param.ErrorDescription,
+				})
+			if err != nil {
+				return nil, err
+			}
+			if _, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+				ID:     updateUserSubPaymentMethod.UserSubscriptionID,
+				Status: constant.StatusPending,
+			}); err != nil {
+				return nil, err
+			}
+
+		}
+
+		err = errors.ErrAccountingClientError.New(param.ErrorDescription)
+		s.logger.Error(ctx, param.ErrorDescription,
+			zap.Error(err),
+			zap.String("subscription-method-id", subscriptionMethodID.String()))
+		return &enatbank.EBSubscriptionConfirmationForSystem{
+			AcknowledgementID: paymentIntent.ID,
+		}, nil
+	}
 
 	if subscription.TotalCyclesPaid != 0 {
 		s.cancelDuplicatedSubscriptions(ctx, *subscription, constant.EnatBank)
@@ -86,14 +124,12 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	}
 
 	updateSubscriptionParam := dto.UserSubscription{
-		ID:              updatedMethod.UserSubscriptionID,
-		Status:          constant.StatusActive,
-		TotalCyclesPaid: subscription.TotalCyclesPaid + 1,
-		NextPaymentExpected: subscription.NextPaymentExpected.Add(CalculateDurationInHour(
-			subscription.Price.Frequency, subscription.Price.FrequencyInterval)),
+		ID:                 updatedMethod.UserSubscriptionID,
+		Status:             constant.StatusActive,
+		TotalCyclesPaid:    subscription.TotalCyclesPaid + 1,
 		LastPaid:           time.Now(),
 		CurrentPeriodStart: time.Now(),
-		CurrentPeriodEnd: subscription.NextPaymentExpected.Add(CalculateDurationInHour(
+		CurrentPeriodEnd: time.Now().Add(CalculateDurationInHour(
 			subscription.Price.Frequency, subscription.Price.FrequencyInterval)),
 	}
 	updateSubscriptionParam.NextPaymentExpected = time.Now().Add(CalculateDurationInHour(
@@ -107,11 +143,6 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	// update subscription
 	updatedUserSubscription, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, updateSubscriptionParam)
 
-	if err != nil {
-		return nil, err
-	}
-
-	product, err := s.productPersistance.GetProductByID(ctx, subscription.Price.ProductID)
 	if err != nil {
 		return nil, err
 	}
@@ -140,19 +171,12 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	}
 
 	// get merchant account
-	merchantAccount, err := s.acc.GetAccount(ctx, merchant.WalletID)
-	if err != nil {
-		err = errors.ErrAccountingClientError.Wrap(err, "unable to get merchant account")
-		s.logger.Error(ctx, "unable to get merchant account", zap.Error(err))
-		return nil, err
-	}
-
 	accTransaction, err := s.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 		Transaction: accounting_client.Transaction{
 			Type:                   accounting_client.TransactionTypeTransfer,
 			ProductPaymentID:       newPaymentIntent.ID.String(),
 			Note:                   subscription.Price.Description,
-			PaymentReferenceNumber: newPaymentIntent.ThirdPartyPaymentID,
+			PaymentReferenceNumber: param.BillRefNo,
 			Detail: map[string]interface{}{
 				"customer_id":          subscription.Customer.ID,
 				"customer_phone":       subscription.Customer.PhoneNumber,
@@ -164,7 +188,7 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		},
 		Ledgers: []accounting_client.Ledgers{
 			{
-				AccountID:            merchantAccount.Data.ID,
+				AccountID:            merchant.WalletID,
 				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
 				Amount:               param.Amount,
 			},
@@ -176,9 +200,11 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		},
 	})
 	if err != nil {
-		err = errors.ErrAccountingClientError.Wrap(err, "unable to get merchant account")
-		s.logger.Error(ctx, "unable to get merchant account", zap.Error(err))
-		return nil, err
+		err = errors.ErrAccountingClientError.Wrap(err, err.Error())
+		s.logger.Error(ctx, err.Error(), zap.Error(err))
+		return &enatbank.EBSubscriptionConfirmationForSystem{
+			AcknowledgementID: newPaymentIntent.ID,
+		}, nil
 	}
 
 	//update local the transaction
@@ -199,7 +225,7 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		PaymentID:       updatedPaymentIntent.ID,
 		PaymentMethod:   updatedMethod.PaymentMethodID,
 		TransTime:       param.SubscriptionRequest.RequestDateTime,
-		Status:          constant.StatusAccountingTransactionPending,
+		Status:          constant.StatusSucceeded,
 	})
 	if err != nil {
 		return nil, err
