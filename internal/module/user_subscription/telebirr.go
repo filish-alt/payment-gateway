@@ -170,11 +170,6 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		return err
 	}
 
-	method, err := s.userSubscriptionPersistance.GetUserSubscriptionPaymentMethodByID(ctx, paymentIntentID)
-	if err != nil {
-		return err
-	}
-
 	//nolint:nestif
 	if res.Body.ResultCode != "0" {
 		/*
@@ -232,22 +227,6 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	if err != nil {
 		return err
 	}
-
-	//check if transaction already exist
-	exist, err := s.paymentIntent.CheckTransactionExists(ctx, dto.CreateTransaction{
-		ProviderTransID: res.Body.TransactionResult.TransactionID,
-		PaymentID:       method.PaymentMethodID,
-	})
-	if err != nil {
-		return err
-	}
-	if exist {
-		err := errors.ErrBadRequest.New("transaction already exist by the given bill reference number")
-		s.logger.Error(ctx, "transaction already exist",
-			zap.Error(err), zap.Any("Bil Reference Number:", res.Body.TransactionResult.TransactionID))
-		return err
-	}
-
 	userSubscription, err := s.userSubscriptionPersistance.GetUserSubscriptionsByMethodID(ctx,
 		paymentIntent.UserSubscriptionMethodID)
 	if err != nil {
