@@ -10,19 +10,30 @@ import (
 )
 
 type UpdateMerchantParams struct {
-	ID              string          `json:"id,omitempty"`
-	Name            string          `json:"name,omitempty"`
-	Status          constant.Status `json:"status,omitempty"`
-	Email           string          `json:"email,omitempty"`
-	PhoneNumber     string          `json:"phone_number,omitempty"`
-	Address         string          `json:"address,omitempty"`
-	MerchantName    string          `json:"merchant_name,omitempty"`
-	LicenseDocument string          `json:"license_document,omitempty"`
-	Logo            string          `json:"logo,omitempty"`
-	Recurring       string          `json:"recurring,omitempty"`
-	Detail          string          `json:"detail,omitempty"`
-	ReturnURL       string          `json:"return_url,omitempty"`
-	CallbackURL     string          `json:"callback_url,omitempty"`
+	// Name of the merchant
+	Name string `json:"name,omitempty" example:"Updated Merchant"`
+	// Status of the merchant
+	Status constant.Status `json:"status,omitempty" example:"active"`
+	// Email address of the merchant
+	Email string `json:"email,omitempty" example:"updated@example.com"`
+	// Phone number of the merchant
+	PhoneNumber string `json:"phone_number,omitempty" example:"+1234567890"`
+	// Address of the merchant
+	Address string `json:"address,omitempty" example:"1234 Updated St"`
+	// Merchant name
+	MerchantName string `json:"merchant_name,omitempty" example:"Updated Merchant Name"`
+	// License document for the merchant
+	LicenseDocument string `json:"license_document,omitempty" example:"updated_license.pdf"`
+	// Logo of the merchant
+	Logo string `json:"logo,omitempty" example:"updated_logo.png"`
+	// Recurring status for the merchant
+	Recurring string `json:"recurring,omitempty" example:"true"`
+	// Additional details about the merchant
+	Detail string `json:"detail,omitempty" example:"Updated details about the merchant"`
+	// Return URL for the merchant
+	ReturnURL string `json:"return_url,omitempty" example:"https://updated-merchant.com/return"`
+	// Callback URL for the merchant
+	CallbackURL string `json:"callback_url,omitempty" example:"https://updated-merchant.com/callback"`
 }
 
 func (c UpdateMerchantParams) Validate() error {
@@ -37,26 +48,46 @@ func (c UpdateMerchantParams) Validate() error {
 }
 
 type Merchant struct {
-	ID              uuid.UUID           `json:"id,omitempty"`
-	Name            string              `json:"name,omitempty"`
-	Email           string              `json:"email,omitempty"`
-	PhoneNumber     string              `json:"phone_number,omitempty"`
-	Address         string              `json:"address,omitempty"`
-	MerchantName    string              `json:"merchant_name,omitempty"`
-	LicenseDocument string              `json:"license_document,omitempty"`
-	LicenseNumber   string              `json:"license_number,omitempty"`
-	TINNumber       string              `json:"tin_number,omitempty"`
-	Secret          string              `json:"secret,omitempty"`
-	Logo            string              `json:"logo,omitempty"`
-	Recurring       constant.StatusBool `json:"recurring,omitempty"`
-	Detail          string              `json:"detail,omitempty"`
-	ReturnURL       string              `json:"return_url,omitempty"`
-	CallbackURL     string              `json:"callback_url,omitempty"`
-	Status          constant.Status     `json:"status,omitempty"`
-	WalletID        string              `json:"wallet_id,omitempty"`
-	CreatedAt       time.Time           `json:"created_at,omitempty"`
-	UpdatedAt       time.Time           `json:"updated_at,omitempty"`
-	SecretToken     string              `json:"secret_token,omitempty"`
+	// Unique identifier for the merchant
+	ID uuid.UUID `json:"id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001"`
+	// Name of the merchant
+	Name string `json:"name,omitempty" example:"Example Merchant"`
+	// Email address of the merchant
+	Email string `json:"email,omitempty" example:"merchant@example.com"`
+	// Phone number of the merchant
+	PhoneNumber string `json:"phone_number,omitempty" example:"+1234567890"`
+	// Address of the merchant
+	Address string `json:"address,omitempty" example:"1234 Merchant St, City, Country"`
+	// Merchant name
+	MerchantName string `json:"merchant_name,omitempty" example:"Merchant Name"`
+	// License document for the merchant
+	LicenseDocument string `json:"license_document,omitempty" example:"license.pdf" swaggerignore:"true"`
+	// License number for the merchant
+	LicenseNumber string `json:"license_number,omitempty" example:"123456" swaggerignore:"true"`
+	// TIN (Taxpayer Identification Number) for the merchant
+	TINNumber string `json:"tin_number,omitempty" example:"123-456-789" swaggerignore:"true"`
+	// Secret information (omitted in Swagger)
+	Secret string `json:"secret,omitempty" swaggerignore:"true"`
+	// Logo of the merchant
+	Logo string `json:"logo,omitempty" example:"logo.png"`
+	// Indicates if the merchant supports recurring transactions
+	Recurring constant.StatusBool `json:"recurring,omitempty" example:"true"`
+	// Additional details about the merchant
+	Detail string `json:"detail,omitempty" example:"Additional details about the merchant"`
+	// Return URL for the merchant
+	ReturnURL string `json:"return_url,omitempty" example:"https://merchant.com/return"`
+	// Callback URL for the merchant
+	CallbackURL string `json:"callback_url,omitempty" example:"https://merchant.com/callback"`
+	// Status of the merchant
+	Status constant.Status `json:"status,omitempty" example:"active"`
+	// Wallet ID for the merchant
+	WalletID string `json:"wallet_id,omitempty" example:"wallet_123"`
+	// Timestamp when the merchant was created
+	CreatedAt time.Time `json:"created_at,omitempty" example:"2023-09-11T14:30:00Z"`
+	// Timestamp when the merchant was last updated
+	UpdatedAt time.Time `json:"updated_at,omitempty" example:"2023-09-11T15:45:00Z"`
+	// Secret token (omitted in Swagger)
+	SecretToken string `json:"secret_token,omitempty" swaggerignore:"true"`
 }
 
 func (m Merchant) Validate() error {

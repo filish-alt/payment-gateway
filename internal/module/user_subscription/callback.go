@@ -30,6 +30,26 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 			"Invalid Input", zap.Error(err))
 		return nil, err
 	}
+
+	method, err := s.userSubscriptionPersistance.GetUserSubscriptionPaymentMethodByID(ctx, subscriptionMethodID)
+	if err != nil {
+		return nil, err
+	}
+
+	//check if transaction already exist
+	exist, err := s.paymentIntent.CheckTransactionExists(ctx, dto.CreateTransaction{
+		ProviderTransID: param.BillRefNo,
+		PaymentID:       method.PaymentMethodID,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if exist {
+		err := errors.ErrBadRequest.New("transaction already exist by the given bill reference number")
+		s.logger.Error(ctx, "transaction already exist", zap.Error(err), zap.Any("Bil Reference Number:", param.BillRefNo))
+		return nil, err
+	}
+
 	//get user subscription payment methods
 	subscription, err := s.userSubscriptionPersistance.GetUserSubscriptionsByMethodID(ctx, subscriptionMethodID)
 	if err != nil {
@@ -102,6 +122,7 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
+
 	updateSubscriptionParam := dto.UserSubscription{
 		ID:                 updatedMethod.UserSubscriptionID,
 		Status:             constant.StatusActive,
@@ -198,7 +219,7 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 
 	//make local the transaction
 	_, err = s.paymentIntent.CreateTransaction(ctx, dto.CreateTransaction{
-		ProviderTransID: subscription.ThirdPartyID,
+		ProviderTransID: param.BillRefNo,
 		Amount:          updatedPaymentIntent.Amount,
 		CustomerID:      subscription.Customer.ID,
 		PaymentID:       updatedPaymentIntent.ID,

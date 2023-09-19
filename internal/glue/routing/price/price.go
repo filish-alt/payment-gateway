@@ -18,7 +18,7 @@ func InitRoute(grp *gin.RouterGroup,
 	priceRoute := []routing.Router{
 		{
 			Method:  http.MethodPost,
-			Path:    "prices",
+			Path:    "products/:product_id/prices",
 			Handler: handler.CreatePriceConfig,
 			Domain:  []state.Domain{authDomains.Merchant},
 		},

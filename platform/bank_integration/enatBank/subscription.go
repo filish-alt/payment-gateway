@@ -118,7 +118,7 @@ func (e *enatBank) CancelSubscriptionEnatBank(ctx context.Context, stopRequest e
 		e.log.Error(ctx, "error during sending stop subscriptions to enat bank", zap.Error(err))
 		return nil, err
 	}
-	if !(resp.ErrorCode == 0) {
+	if resp.ErrorCode != 0 {
 		err := errors.ErrEnatBankConn.New(resp.ErrorDesc)
 		e.log.Error(ctx, resp.ErrorDesc, zap.Error(err))
 		return nil, err

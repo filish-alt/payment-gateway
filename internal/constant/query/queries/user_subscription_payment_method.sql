@@ -18,3 +18,7 @@ RETURNING "id","user_subscription_id","payment_method_id","status","created_at",
 select "id","user_subscription_id","payment_method_id","status","created_at","updated_at"
 from user_subscription_payment_methods where user_subscription_id=$1 and status=$2 and deleted_at is NULL;
 
+-- name: GetUserSubscriptionPaymentMethodByID :one
+select "id","user_subscription_id","payment_method_id","status","created_at","updated_at"
+from user_subscription_payment_methods where id=$1 and deleted_at is NULL;
+

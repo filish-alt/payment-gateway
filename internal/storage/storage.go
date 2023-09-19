@@ -34,11 +34,13 @@ type UserSubscription interface {
 	GetListOfUserSubscriptions(
 		ctx context.Context,
 		param pagewave.FilterParams) ([]dto.UserSubscriptionDetail, *response.MetaData, error)
+	GetUserSubscriptionPaymentMethodByID(ctx context.Context,
+		id uuid.UUID) (*dto.UserSubscriptionPaymentMethod, error)
 }
 
 type Price interface {
 	GetPriceByID(ctx context.Context, id uuid.UUID) (*dto.Price, error)
-	CreatePriceConfig(ctx context.Context, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)
+	CreatePriceConfig(ctx context.Context, productID uuid.UUID, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)
 }
 
 type Customer interface {
@@ -74,6 +76,7 @@ type PaymentIntent interface {
 	UpdateTransaction(ctx context.Context, param dto.CreateTransaction) (*dto.CreateTransaction, error)
 	GetTransactionByID(ctx context.Context, id uuid.UUID) (*dto.Transaction, error)
 	GetPaymentIntentDetail(ctx context.Context, id uuid.UUID) (*dto.PaymentIntentDetail, error)
+	CheckTransactionExists(ctx context.Context, param dto.CreateTransaction) (bool, error)
 }
 
 type Product interface {
@@ -83,8 +86,8 @@ type Product interface {
 	GetAllProducts(ctx context.Context,
 		param pagewave.FilterParams) ([]dto.Product, *response.MetaData, error)
 	GetProductPriceslist(ctx context.Context, param pagewave.FilterParams,
-		productID uuid.UUID) ([]dto.Price, *response.MetaData, error)
-	UpdateProduct(ctx context.Context, param dto.UpdateProduct) (*dto.Product, error)
+		productID, merchanID uuid.UUID) ([]dto.Price, *response.MetaData, error)
+	UpdateProduct(ctx context.Context, productID, merchantID uuid.UUID, param dto.UpdateProduct) (*dto.Product, error)
 }
 
 type Currency interface {

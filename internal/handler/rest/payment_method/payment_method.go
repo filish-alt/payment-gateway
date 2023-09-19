@@ -31,13 +31,25 @@ func Init(logger logit.Logger,
 	}
 }
 
+// GetAllPaymentMethods
+//
+//	@Summary		Get List of payment methods
+//	@Description	Retrieve a list of payment methods.
+//	@Tags			payment-methods
+//	@Accept			json
+//	@Produce		json
+//	@param			filter_param	query		doc.PgnFltQueryParams													false	"filters"
+//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.PaymentMethod,meta_data=doc.MetaData}	//nolint:lll
+//	@Failure		400,401,500		{object}	doc.ErrorResponse														"bad request"
+//	@Router			/payment-methods [get]
+//	@security		BearerAuth
 func (p *paymentMethod) GetAllPaymentMethods(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
 
 	param := pagewave.PgnFltQueryParams{}
 
-	err := c.BindQuery(&param)
+	err := c.ShouldBindQuery(&param)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
 		p.logger.Info(c, "unable to bind filter params", zap.Error(err))
