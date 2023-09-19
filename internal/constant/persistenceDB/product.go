@@ -174,8 +174,10 @@ type Prices struct {
 
 func (q *PersistenceDB) GetAllProductPrices(ctx context.Context,
 	param pagewave.FilterParams, productID, merchanID uuid.UUID) ([]Prices, *response.MetaData, error) {
-	filter := pagewave.GetFilterSQLWithCustomWhere(fmt.Sprintf("p.deleted_at IS NULL and pr.product_id='%v' and p.merchant_id='%v'",
-		productID, merchanID), param)
+	filter := pagewave.GetFilterSQLWithCustomWhere(fmt.Sprintf(
+		"p.deleted_at IS NULL and pr.product_id='%v' and p.merchant_id='%v'",
+		productID, merchanID,
+	), param)
 	q.log.Info(ctx, fmt.Sprintf("filter query:%v", filter))
 	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{
 		"pr.id",
