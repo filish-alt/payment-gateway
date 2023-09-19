@@ -60,6 +60,7 @@ type PriceConfig interface {
 		ctx context.Context,
 		merchanID,
 		productID string, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)
+	DeletePriceConfig(ctx context.Context, merchantID, ID string) error
 }
 type Merchant interface {
 	CreateMerchant(ctx context.Context,

@@ -86,3 +86,20 @@ func (p *prices) CreatePriceConfig(ctx context.Context, merchanID, productID str
 	}
 	return p.price.CreatePriceConfig(ctx, pID, req)
 }
+
+func (p *prices) DeletePriceConfig(ctx context.Context, merchantID, ID string) error {
+
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+		p.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+		return err
+	}
+	pID, err := uuid.Parse(ID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+		p.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+		return err
+	}
+	return p.price.DeletePriceConfig(ctx, mID, pID)
+}

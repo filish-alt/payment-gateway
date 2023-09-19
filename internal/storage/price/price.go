@@ -132,3 +132,49 @@ func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
 		FrequencyInterval:      price.FrequencyInterval.Int64,
 	}, nil
 }
+
+func (p *pricePersistance) DeletePriceConfig(ctx context.Context,
+	merchantID, id uuid.UUID) error {
+
+	price, err := p.persistenceQueries.GetPriceByID(ctx, id)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "price is not found")
+			p.logger.Warn(ctx,
+				"price is not found",
+				zap.Error(err),
+				zap.String("price-id", id.String()),
+			)
+			return err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get product price")
+		p.logger.Error(ctx,
+			"unable to get product price",
+			zap.String("price-id", id.String()),
+			zap.Error(err))
+		return err
+	}
+
+	//bind product data to dto
+	product := dto.Product{}
+	err = json.Unmarshal(price.Product.Bytes, &product)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err,
+			"unable to bind product json to products dto")
+		p.logger.Error(ctx,
+			"unable to bind product json to products dto", zap.Error(err))
+		return err
+	}
+	if product.MerchantID != merchantID {
+		err := errors.ErrNoRecordFound.Wrap(err, "price is not found")
+		p.logger.Warn(ctx,
+			"merchant is not the owner of the price plan",
+			zap.Error(err),
+			zap.String("price-id", id.String()),
+		)
+		return err
+	}
+	_, err = p.persistenceQueries.DeletePriceConfig(ctx, id)
+	return err
+
+}
