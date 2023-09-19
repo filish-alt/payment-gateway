@@ -103,6 +103,7 @@ func (t *UpgradeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *go
 		ReturnURL:       "https://twofcapital.com",
 		CallbackURL:     "https://twofcapital.com",
 		Status:          constant.StatusActive,
+		WalletID:        "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
 	}
 
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
@@ -258,7 +259,7 @@ func (t *UpgradeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *go
 	}
 	return nil
 }
-func (t *UpgradeSubscription) aUserSubscribesForPlan(arg1 int) error {
+func (t *UpgradeSubscription) aUserSubscribesForFirstPlan() error {
 	t.userSubscription = append(t.userSubscription, dto.UserSubscription{
 		ID:           uuid.New(),
 		ThirdPartyID: uuid.NewString(),
@@ -370,7 +371,7 @@ func (t *UpgradeSubscription) aUserSubscribesForPlan(arg1 int) error {
 	return nil
 }
 
-func (t *UpgradeSubscription) theSystemShouldCancelTheUser_subscriptionForPlan(arg1 int) error {
+func (t *UpgradeSubscription) theSystemShouldCancelTheUsersubscriptionForFirstPlan() error {
 	InitTransaction := usersubscription.BindInitTransactDDMCallBack(t.paymentIntent.ID.String(), "telebirr.InitResult",
 		"0", "Test successful")
 	t.apiTest.Body = InitTransaction
@@ -384,7 +385,7 @@ func (t *UpgradeSubscription) theSystemShouldCancelTheUser_subscriptionForPlan(a
 	return nil
 }
 
-func (t *UpgradeSubscription) theUser_subscriptionForPlanShouldBeACTIVE(arg1 int) error {
+func (t *UpgradeSubscription) theUsersubscriptionForThirdPlanShouldBeACTIVE() error {
 	if err := t.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
@@ -394,7 +395,9 @@ func (t *UpgradeSubscription) theUser_subscriptionForPlanShouldBeACTIVE(arg1 int
 	if err != nil {
 		return err
 	}
-	if usersubold.Status != db.SubscriptionStatus(constant.StatusCancelled) && db.SubscriptionStatus(usersubold.CancelAtPeriodEnd.StatusBool) != db.SubscriptionStatus(constant.StatusBoolYes) {
+	if usersubold.Status != db.SubscriptionStatus(constant.StatusCancelled) &&
+		db.SubscriptionStatus(usersubold.CancelAtPeriodEnd.StatusBool) !=
+			db.SubscriptionStatus(constant.StatusBoolYes) {
 		return fmt.Errorf("the first subscription should be cancelled")
 	}
 	userSubNEw, err := t.Instance.PersistDB.Queries.GetUserSubscriptionByID(context.Background(),
@@ -431,7 +434,7 @@ func (t *UpgradeSubscription) theUser_subscriptionForPlanShouldBeACTIVE(arg1 int
 	return nil
 }
 
-func (t *UpgradeSubscription) userNeedsToUpgradeToPlan(arg1 int) error {
+func (t *UpgradeSubscription) userNeedsToUpgradeToThirdPlan() error {
 	t.userSubscription = append(t.userSubscription, dto.UserSubscription{
 		ID:           uuid.New(),
 		ThirdPartyID: uuid.NewString(),
@@ -543,14 +546,18 @@ func (t *UpgradeSubscription) userNeedsToUpgradeToPlan(arg1 int) error {
 	return nil
 }
 func (t *UpgradeSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.Step(`^a company has the following subscription plans:$`, t.aCompanyHasTheFollowingSubscriptionPlans)
-	ctx.Step(`^a user subscribes for plan (\d+)$`, t.aUserSubscribesForPlan)
-	ctx.Step(`^the System should cancel the user_subscription for plan (\d+)$`, t.theSystemShouldCancelTheUser_subscriptionForPlan)
-	ctx.Step(`^the user_subscription for plan (\d+) should be ACTIVE$`, t.theUser_subscriptionForPlanShouldBeACTIVE)
-	ctx.Step(`^user needs to upgrade to plan (\d+)$`, t.userNeedsToUpgradeToPlan)
+	ctx.Step(`^a company has the following subscription plans:$`,
+		t.aCompanyHasTheFollowingSubscriptionPlans)
+	ctx.Step(`^a user subscribes for first plan$`, t.aUserSubscribesForFirstPlan)
+	ctx.Step(`^the System should cancel the user-subscription for first plan$`,
+		t.theSystemShouldCancelTheUsersubscriptionForFirstPlan)
+	ctx.Step(`^the user_subscription for third plan should be ACTIVE$`,
+		t.theUsersubscriptionForThirdPlanShouldBeACTIVE)
+	ctx.Step(`^user needs to upgrade to third plan$`, t.userNeedsToUpgradeToThirdPlan)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
-			[]string{"user_mandate", "payment_intents", "user_subscription_payment_methods", "user_subscriptions", "prices",
+			[]string{"user_mandate", "transactions", "payment_intents",
+				"user_subscription_payment_methods", "user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
 			t.Instance.Logger.Warn(ctx, "error while truncating tables")

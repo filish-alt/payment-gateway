@@ -490,12 +490,14 @@ func (u *userSubscriptionPersistance) GetListOfUserSubscriptions(
 
 	return userSubscriptionList, metadata, nil
 }
-func (u *userSubscriptionPersistance) CheckIfCustomerHaveActiveSubscription(ctx context.Context, param dto.GetUserSubscriptionByCustomerIDandProductIDParams) (*dto.UserSubscription, bool, error) {
-	userSubscription, err := u.persistenceQueries.Queries.GetUserSubscriptionByCustomerIDandProductID(ctx, db.GetUserSubscriptionByCustomerIDandProductIDParams{
-		CustomerID: param.CustomerID,
-		ProductID:  param.ProductID,
-		ID:         param.PriceID,
-	})
+func (u *userSubscriptionPersistance) CheckIfCustomerHaveActiveSubscription(ctx context.Context,
+	param dto.GetUserSubscriptionByCustomerIDandProductIDParams) (*dto.UserSubscription, bool, error) {
+	userSubscription, err := u.persistenceQueries.Queries.GetUserSubscriptionByCustomerIDandProductID(ctx,
+		db.GetUserSubscriptionByCustomerIDandProductIDParams{
+			CustomerID: param.CustomerID,
+			ProductID:  param.ProductID,
+			ID:         param.PriceID,
+		})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "user subscription is not found")

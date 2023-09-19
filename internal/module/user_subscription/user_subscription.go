@@ -237,11 +237,12 @@ func (s *userSubscription) enatBankCheckout(
 		NumberOfCycles:    int(subscription.Price.RecurringCycle),
 		FrequencyInterval: subscription.Price.FrequencyInterval,
 	}
-	subscriptionOld, OK, err := s.userSubscriptionPersistance.CheckIfCustomerHaveActiveSubscription(ctx, dto.GetUserSubscriptionByCustomerIDandProductIDParams{
-		CustomerID: subscription.Customer.ID,
-		ProductID:  subscription.Price.ProductID,
-		PriceID:    subscription.Price.ID,
-	})
+	subscriptionOld, OK, err := s.userSubscriptionPersistance.CheckIfCustomerHaveActiveSubscription(ctx,
+		dto.GetUserSubscriptionByCustomerIDandProductIDParams{
+			CustomerID: subscription.Customer.ID,
+			ProductID:  subscription.Price.ProductID,
+			PriceID:    subscription.Price.ID,
+		})
 	if err != nil {
 		return nil, err
 	}

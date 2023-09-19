@@ -9,7 +9,7 @@ Feature: Upgrade Subscription
             | Plan 2 | Standard Plan with more features | 20     | 2022-11-25T12:02:02.898098Z | YEAR      | 3               | YES                      |
             | Plan 3 | Premium Plan with all features   | 30     | 2022-11-25T12:02:02.898098Z | WEEK      | 6               | YES                      |
     Scenario: cancel user_subscription
-        And a user subscribes for plan 1
-        When user needs to upgrade to plan 3
-        Then the System should cancel the user_subscription for plan 1
-        And the user_subscription for plan 3 should be ACTIVE
+        And a user subscribes for first plan
+        When user needs to upgrade to third plan
+        Then the System should cancel the user-subscription for first plan
+        And the user_subscription for third plan should be ACTIVE
