@@ -261,9 +261,9 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	}
 	if product.UpgradePolicy == constant.UpgradePolicyAdded && Ok {
 		updateSubscriptionParam.CurrentPeriodEnd = time.Now().Add(CalculateDurationInHour(
-			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval) + time.Since(subscriptionOld.CurrentPeriodEnd))
+			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval) + time.Duration(time.Since(subscriptionOld.CurrentPeriodEnd).Hours()))
 		updateSubscriptionParam.NextPaymentExpected = time.Now().Add(CalculateDurationInHour(
-			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval) + time.Since(subscriptionOld.CurrentPeriodEnd))
+			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval) + time.Duration(time.Since(subscriptionOld.CurrentPeriodEnd).Hours()))
 	}
 	//Update User subscription status to Active
 	_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, updateSubscriptionParam)

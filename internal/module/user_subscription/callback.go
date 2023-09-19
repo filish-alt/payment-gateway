@@ -101,9 +101,9 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	}
 	if product.UpgradePolicy == constant.UpgradePolicyAdded && Ok {
 		updateSubscriptionParam.CurrentPeriodEnd = time.Now().Add(CalculateDurationInHour(
-			subscription.Price.Frequency, subscription.Price.FrequencyInterval) + time.Since(subscriptionOld.CurrentPeriodEnd))
+			subscription.Price.Frequency, subscription.Price.FrequencyInterval) + time.Duration(time.Since(subscriptionOld.CurrentPeriodEnd).Hours()))
 		updateSubscriptionParam.NextPaymentExpected = time.Now().Add(CalculateDurationInHour(
-			subscription.Price.Frequency, subscription.Price.FrequencyInterval) + time.Since(subscriptionOld.CurrentPeriodEnd))
+			subscription.Price.Frequency, subscription.Price.FrequencyInterval) + time.Duration(time.Since(subscriptionOld.CurrentPeriodEnd).Hours()))
 	}
 	// update subscription
 	updatedUserSubscription, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, updateSubscriptionParam)

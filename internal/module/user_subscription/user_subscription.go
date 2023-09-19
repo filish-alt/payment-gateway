@@ -246,7 +246,7 @@ func (s *userSubscription) enatBankCheckout(
 		return nil, err
 	}
 	if OK {
-		param.EffectiveDate = time.Now().Add(time.Since(subscriptionOld.CurrentPeriodEnd))
+		param.EffectiveDate = subscriptionOld.CurrentPeriodEnd
 	}
 	result, err := s.enatBankPlatform.CreateMandate(ctx, param)
 	if err != nil {
