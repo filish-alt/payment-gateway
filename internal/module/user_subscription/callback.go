@@ -64,8 +64,15 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		return nil, err
 	}
 	if Ok {
-		s.CancelUserSubscriptionByID(ctx, *ExistingSubscription)
+		s.CancelUserSubscriptionByID(ctx, *ExistingSubscription, dto.CancellationDetailsFromUser{
+			Feedback: "Good Job",
+			Reason:   "Upgrade or Downgrade user subscription",
+		})
 		//cancell the subscription
+	}
+	product, err := s.productPersistance.GetProductByID(ctx, subscription.Price.ProductID)
+	if err != nil {
+		return nil, err
 	}
 	// just incase if the error code is not 0 then send error message to the banks
 	if param.ErrorCode != "0" { //nolint:nestif
@@ -145,10 +152,6 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	if subscription.TotalCyclesPaid != 0 && time.Since(subscription.NextPaymentExpected).Hours() < 24 {
 		updateSubscriptionParam.NextPaymentExpected = subscription.NextPaymentExpected.Add(CalculateDurationInHour(
 			subscription.Price.Frequency, subscription.Price.FrequencyInterval))
-	}
-	product, err := s.productPersistance.GetProductByID(ctx, subscription.Price.ProductID)
-	if err != nil {
-		return nil, err
 	}
 	if product.UpgradePolicy == constant.UpgradePolicyAdded && Ok {
 		updateSubscriptionParam.CurrentPeriodEnd = time.Now().Add(CalculateDurationInHour(

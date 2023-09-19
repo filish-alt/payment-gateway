@@ -243,7 +243,10 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	}
 
 	if Ok {
-		s.CancelUserSubscriptionByID(ctx, *ExistingSubscription)
+		s.CancelUserSubscriptionByID(ctx, *ExistingSubscription, dto.CancellationDetailsFromUser{
+			Feedback: "Good Job",
+			Reason:   "Upgrade or Downgrade user subscription",
+		})
 		//cancell the subscription
 	}
 	if userSubscription.TotalCyclesPaid != 0 {
