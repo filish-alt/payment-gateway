@@ -51,6 +51,7 @@ SET
 "current_period_start" = COALESCE(sqlc.narg('current_period_start'), current_period_start),
 "current_period_end" = COALESCE(sqlc.narg('current_period_end'), current_period_end),
 "cancel_at_period_end" = COALESCE(sqlc.narg('cancel_at_period_end'), cancel_at_period_end),
+"cancellation_detail" = COALESCE(sqlc.narg('cancellation_detail'), cancellation_detail),
 "updated_at"=now()
 WHERE id = $1
 RETURNING 
@@ -70,6 +71,7 @@ updated_at,
 created_at,
 return_url,
 call_back_url,
+cancellation_detail,
 extra;
 
 
@@ -188,6 +190,7 @@ SELECT
    us.call_back_url,
    us.return_url,
    us.extra,
+   us.cancellation_detail,
  json_build_object(
  'id', pr.id,
     'name',pr.name,

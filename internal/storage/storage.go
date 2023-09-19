@@ -35,6 +35,8 @@ type UserSubscription interface {
 		ctx context.Context,
 		param pagewave.FilterParams) ([]dto.UserSubscriptionDetail, *response.MetaData, error)
 	CheckIfCustomerHaveActiveSubscription(ctx context.Context, param dto.GetUserSubscriptionByCustomerIDandProductIDParams) (*dto.UserSubscription, bool, error)
+	GetUserSubscriptionPaymentMethodByID(ctx context.Context,
+		id uuid.UUID) (*dto.UserSubscriptionPaymentMethod, error)
 }
 
 type Price interface {
@@ -75,6 +77,7 @@ type PaymentIntent interface {
 	UpdateTransaction(ctx context.Context, param dto.CreateTransaction) (*dto.CreateTransaction, error)
 	GetTransactionByID(ctx context.Context, id uuid.UUID) (*dto.Transaction, error)
 	GetPaymentIntentDetail(ctx context.Context, id uuid.UUID) (*dto.PaymentIntentDetail, error)
+	CheckTransactionExists(ctx context.Context, param dto.CreateTransaction) (bool, error)
 }
 
 type Product interface {

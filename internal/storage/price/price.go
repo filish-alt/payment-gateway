@@ -128,5 +128,6 @@ func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
 		GracePeriod:            price.GracePeriod,
 		ImmediateCancelRequire: constant.StatusBool(price.ImmediateCancellRequire),
 		CreatedAt:              price.CreatedAt,
+		FrequencyInterval:      price.FrequencyInterval.Int64,
 	}, nil
 }
