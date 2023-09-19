@@ -443,7 +443,7 @@ func (u *userSubscriptionPersistance) GetListOfUserSubscriptions(
 
 	return userSubscriptionList, metadata, nil
 }
-func (u *userSubscriptionPersistance) CheckIFCustomerhaveActiveSubscriptions(ctx context.Context, param dto.GetUserSubscriptionByCustomerIDandProductIDParams) (*dto.UserSubscription, bool, error) {
+func (u *userSubscriptionPersistance) CheckIfCustomerHaveActiveSubscription(ctx context.Context, param dto.GetUserSubscriptionByCustomerIDandProductIDParams) (*dto.UserSubscription, bool, error) {
 	userSubscription, err := u.persistenceQueries.Queries.GetUserSubscriptionByCustomerIDandProductID(ctx, db.GetUserSubscriptionByCustomerIDandProductIDParams{
 		CustomerID: param.CustomerID,
 		ProductID:  param.ProductID,

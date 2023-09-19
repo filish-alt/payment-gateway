@@ -50,7 +50,7 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-	subscriptionOld, Ok, err := s.userSubscriptionPersistance.CheckIFCustomerhaveActiveSubscriptions(ctx, dto.GetUserSubscriptionByCustomerIDandProductIDParams{
+	ExistingSubscription, Ok, err := s.userSubscriptionPersistance.CheckIfCustomerHaveActiveSubscription(ctx, dto.GetUserSubscriptionByCustomerIDandProductIDParams{
 		CustomerID: subscription.Customer.ID,
 		ProductID:  subscription.Price.ProductID,
 		PriceID:    subscription.Price.ID,
@@ -58,12 +58,8 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-	product, err := s.productPersistance.GetProductByID(ctx, subscriptionOld.Price.ProductID)
-	if err != nil {
-		return nil, err
-	}
 	if Ok {
-		s.CancelUserSubscriptionByID(ctx, *subscriptionOld)
+		s.CancelUserSubscriptionByID(ctx, *ExistingSubscription)
 		//cancell the subscription
 
 	}
@@ -99,11 +95,15 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		updateSubscriptionParam.NextPaymentExpected = subscription.NextPaymentExpected.Add(CalculateDurationInHour(
 			subscription.Price.Frequency, subscription.Price.FrequencyInterval))
 	}
+	product, err := s.productPersistance.GetProductByID(ctx, subscription.Price.ProductID)
+	if err != nil {
+		return nil, err
+	}
 	if product.UpgradePolicy == constant.UpgradePolicyAdded && Ok {
 		updateSubscriptionParam.CurrentPeriodEnd = time.Now().Add(CalculateDurationInHour(
-			subscription.Price.Frequency, subscription.Price.FrequencyInterval) + time.Duration(time.Since(subscriptionOld.CurrentPeriodEnd).Hours()))
+			subscription.Price.Frequency, subscription.Price.FrequencyInterval) + time.Duration(time.Since(ExistingSubscription.CurrentPeriodEnd).Hours()))
 		updateSubscriptionParam.NextPaymentExpected = time.Now().Add(CalculateDurationInHour(
-			subscription.Price.Frequency, subscription.Price.FrequencyInterval) + time.Duration(time.Since(subscriptionOld.CurrentPeriodEnd).Hours()))
+			subscription.Price.Frequency, subscription.Price.FrequencyInterval) + time.Duration(time.Since(ExistingSubscription.CurrentPeriodEnd).Hours()))
 	}
 	// update subscription
 	updatedUserSubscription, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, updateSubscriptionParam)

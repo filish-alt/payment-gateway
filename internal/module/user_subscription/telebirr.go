@@ -226,7 +226,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		return err
 	}
 	// check if the customer have active subscription with the same productID
-	subscriptionOld, Ok, err := s.userSubscriptionPersistance.CheckIFCustomerhaveActiveSubscriptions(ctx, dto.GetUserSubscriptionByCustomerIDandProductIDParams{
+	ExistingSubscription, Ok, err := s.userSubscriptionPersistance.CheckIfCustomerHaveActiveSubscription(ctx, dto.GetUserSubscriptionByCustomerIDandProductIDParams{
 		CustomerID: userSubscription.Customer.ID,
 		ProductID:  userSubscription.Price.ProductID,
 		PriceID:    userSubscription.Price.ID,
@@ -234,12 +234,9 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	if err != nil {
 		return err
 	}
-	product, err := s.productPersistance.GetProductByID(ctx, userSubscription.Price.ProductID)
-	if err != nil {
-		return err
-	}
+
 	if Ok {
-		s.CancelUserSubscriptionByID(ctx, *subscriptionOld)
+		s.CancelUserSubscriptionByID(ctx, *ExistingSubscription)
 		//cancell the subscription
 	}
 	updateSubscriptionParam := dto.UserSubscription{
@@ -259,11 +256,15 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		updateSubscriptionParam.NextPaymentExpected = userSubscription.NextPaymentExpected.Add(CalculateDurationInHour(
 			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval))
 	}
+	product, err := s.productPersistance.GetProductByID(ctx, userSubscription.Price.ProductID)
+	if err != nil {
+		return err
+	}
 	if product.UpgradePolicy == constant.UpgradePolicyAdded && Ok {
 		updateSubscriptionParam.CurrentPeriodEnd = time.Now().Add(CalculateDurationInHour(
-			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval) + time.Duration(time.Since(subscriptionOld.CurrentPeriodEnd).Hours()))
+			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval) + time.Duration(time.Since(ExistingSubscription.CurrentPeriodEnd).Hours()))
 		updateSubscriptionParam.NextPaymentExpected = time.Now().Add(CalculateDurationInHour(
-			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval) + time.Duration(time.Since(subscriptionOld.CurrentPeriodEnd).Hours()))
+			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval) + time.Duration(time.Since(ExistingSubscription.CurrentPeriodEnd).Hours()))
 	}
 	//Update User subscription status to Active
 	_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, updateSubscriptionParam)
