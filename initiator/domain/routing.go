@@ -13,12 +13,13 @@ import (
 	"paymentgateway/internal/handler/middleware"
 	"paymentgateway/platform/token"
 
+	"paymentgateway/docs"
+
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
 	swaggerFiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
-	"github.com/swaggo/swag/example/basic/docs"
 )
 
 func InitRouter(

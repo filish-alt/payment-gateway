@@ -84,7 +84,10 @@ type CancellationDetails struct {
 	CancellationDetails CancellationDetailsFromUser `json:"cancellation_details"`
 }
 
+// CancellationDetailsFromUser represents the cancellation details provided by the user.
 type CancellationDetailsFromUser struct {
-	Feedback string `json:"feedback"`
-	Reason   string `json:"reason"`
+	// Feedback regarding the cancellation.
+	Feedback string `json:"feedback" example:"Cancellation feedback from the user"`
+	// Reason for the cancellation.
+	Reason string `json:"reason" example:"Product no longer needed"`
 }

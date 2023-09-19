@@ -188,13 +188,13 @@ func (p *product) GetAllProducts(ctx context.Context,
 }
 func (p *product) GetProductByID(ctx context.Context,
 	id string) (*dto.Product, error) {
-	parsedID, err := uuid.Parse(id)
+	productID, err := uuid.Parse(id)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "unable to parse product id to uuid")
-		p.log.Info(ctx, "unable to parse product id to uuid", zap.Error(err))
+		p.log.Info(ctx, "unable to parse product id to uuid", zap.Error(err), zap.String("product-id", id))
 		return nil, err
 	}
-	return p.productStorage.GetProductByID(ctx, parsedID)
+	return p.productStorage.GetProductByID(ctx, productID)
 }
 
 func (p *product) GetProductPriceslist(ctx context.Context, param pagewave.PgnFltQueryParams,
@@ -333,7 +333,6 @@ func (p *product) UpdateProduct(ctx context.Context,
 		p.log.Error(ctx, "invalid product id", zap.String("product-id", productID))
 		return nil, err
 	}
-	param.ID = pID
 
 	//parse merchant id
 	mID, err := uuid.Parse(merchantID)
@@ -342,7 +341,6 @@ func (p *product) UpdateProduct(ctx context.Context,
 		p.log.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
 		return nil, err
 	}
-	param.MerchantID = mID
 
-	return p.productStorage.UpdateProduct(ctx, param)
+	return p.productStorage.UpdateProduct(ctx, pID, mID, param)
 }
