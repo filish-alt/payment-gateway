@@ -75,9 +75,9 @@ func (p *prices) CreatePriceConfig(ctx context.Context, merchanID, productID str
 	}
 
 	if merchanID != product.MerchantID.String() {
-		err = errors.ErrAuthError.New("unathorized to add the price to the product")
+		err = errors.ErrAuthError.New("not permitted to add the price plan for this product")
 		p.logger.Error(ctx,
-			"unathorized to add the price to the product",
+			"not permitted to add the price plan for this product",
 			zap.String("product-id", product.ID.String()),
 			zap.String("merchant-id", merchanID),
 			zap.Error(err),

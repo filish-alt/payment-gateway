@@ -198,31 +198,9 @@ func (p *product) GetProductByID(ctx context.Context,
 }
 
 func (p *product) GetProductPriceslist(ctx context.Context, param pagewave.PgnFltQueryParams,
-	merchantID string, productID string) (
+	productID string) (
 	[]dto.Price, *response.MetaData, error) {
-	merchantIDuuid, err := uuid.Parse(merchantID)
-	if err != nil {
-		err = errors.ErrParsingError.Wrap(err, "merchant_id must be valid uuid")
-		p.log.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
-		return nil, nil, err
-	}
-	productIDuuid, err := uuid.Parse(productID)
-	if err != nil {
-		err = errors.ErrParsingError.Wrap(err, "product_id must be valid uuid")
-		p.log.Error(ctx, "invalid product id", zap.String("product-id", productID), zap.Error(err))
-		return nil, nil, err
 
-	}
-
-	product, err := p.productStorage.GetProductByID(ctx, productIDuuid)
-	if err != nil {
-		return nil, nil, err
-	}
-	if product.MerchantID != merchantIDuuid {
-		err := errors.ErrAuthError.New("this product is not created by the this merchant")
-		p.log.Error(ctx, "you are not allowed to see this product", zap.Error(err))
-		return nil, nil, err
-	}
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
 			Name: "status",
@@ -314,7 +292,21 @@ func (p *product) GetProductPriceslist(ctx context.Context, param pagewave.PgnFl
 		p.log.Info(ctx, "invalid filed provided for filter param", zap.Error(err))
 		return nil, nil, err
 	}
-	return p.productStorage.GetProductPriceslist(ctx, filter, productIDuuid)
+	merchant, ok := ctx.Value("x-merchant").(dto.Merchant)
+	if !ok {
+		err := errors.ErrInternalServerError.New("unable to parse merchant")
+		p.log.Error(ctx, "unable to parse merchant")
+		return nil, nil, err
+	}
+
+	pID, err := uuid.Parse(productID)
+	if err != nil {
+		err = errors.ErrParsingError.Wrap(err, "product_id must be valid uuid")
+		p.log.Error(ctx, "invalid product id", zap.String("product-id", productID), zap.Error(err))
+		return nil, nil, err
+
+	}
+	return p.productStorage.GetProductPriceslist(ctx, filter, pID, merchant.ID)
 }
 func (p *product) UpdateProduct(ctx context.Context,
 	merchantID, productID string, param dto.UpdateProduct) (*dto.Product, error) {

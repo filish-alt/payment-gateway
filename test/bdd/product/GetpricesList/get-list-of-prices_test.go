@@ -19,13 +19,15 @@ import (
 
 type GetPricesList struct {
 	test.Instance
-	apiTest   src.ApiTest
-	pgxSeeder seed.DB
-	merchant  dto.Merchant
-	branch    dto.Branch
-	product   dto.Product
-	price     []dto.Price
-	currency  dto.Currency
+	apiTest     src.ApiTest
+	pgxSeeder   seed.DB
+	merchant    dto.Merchant
+	branch      dto.Branch
+	product     dto.Product
+	price       []dto.Price
+	currency    dto.Currency
+	merchantKey map[string]any
+	token       string
 }
 
 func TestGetProductPricesList(t *testing.T) {
@@ -78,6 +80,7 @@ func (p *GetPricesList) aCompanyHaveTheFollowingSubscriptions(plans *godog.Table
 	if err != nil {
 		return err
 	}
+
 	p.merchant = dto.Merchant{
 		ID:              uuid.New(),
 		Name:            "Twof Capital",
@@ -107,6 +110,31 @@ func (p *GetPricesList) aCompanyHaveTheFollowingSubscriptions(plans *godog.Table
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
+	token, tokenID, err := p.Platform.Token.CreatePasetoToken(p.merchant.ID)
+	if err != nil {
+		return err
+	}
+	webHookSecret := p.Platform.Token.GenerateRandomKey()
+
+	p.merchantKey = map[string]any{
+		"id":             uuid.New(),
+		"token_id":       tokenID,
+		"webhook_secret": webHookSecret,
+		"merchant_id":    p.merchant.ID,
+		"status":         constant.StatusActive,
+	}
+	err = p.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "merchant_keys",
+		PrimaryKeyName: "id",
+		Data:           p.merchantKey,
+	})
+	if err != nil {
+		p.Instance.Logger.Error(context.Background(),
+			"error unable to seed test merchant", zap.Error(err))
+		return err
+	}
+	p.token = token
 
 	//seed test branch data
 	p.branch = dto.Branch{
@@ -205,15 +233,17 @@ func (p *GetPricesList) aCompanyHaveTheFollowingSubscriptions(plans *godog.Table
 }
 
 func (p *GetPricesList) merchantNeedsToGetThePriceList() error {
-	p.apiTest.URL = "/v2/merchants/" + p.product.MerchantID.String() + "/products/" + p.product.ID.String() + "/prices"
+	p.apiTest.URL = "/v2/products/" + p.product.ID.String() + "/prices"
 	p.apiTest.Method = http.MethodGet
+	p.apiTest.SetHeader("Content-Type", "application/json")
+	p.apiTest.SetHeader("Authorization", "Bearer "+p.token)
 	p.apiTest.SendRequest()
 	return nil
 }
 
 func (p *GetPricesList) theSystemShouldRespondAllPriceLists() error {
 	var err error
-	if err = p.apiTest.AssertStatusCode(http.StatusCreated); err != nil {
+	if err = p.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
 	pricesList := &[]dto.Price{}
