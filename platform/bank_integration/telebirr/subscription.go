@@ -31,12 +31,18 @@ func (t *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRe
 		payload,
 		&createDDMRes,
 	)
-	if err != nil || createDDMRes.Body.Response.Body.ResponseCode != "0" {
+
+	if err != nil {
 		err := errors.ErrTelebirrConn.Wrap(err, "unable to send create DDM request")
 		t.log.Error(ctx, "unable to send create DDM request", zap.Error(err))
 		return nil, err
 	}
 
+	if createDDMRes.Body.Response.Body.ResponseCode != "0" {
+		err := errors.ErrTelebirrConn.New(createDDMRes.Body.Response.Body.ResponseDesc)
+		t.log.Error(ctx, createDDMRes.Body.Response.Body.ResponseDesc, zap.Error(err))
+		return nil, err
+	}
 	return createDDMRes.Body.Response, nil
 }
 
@@ -61,12 +67,17 @@ func (t *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans telebirr.D
 		payload,
 		&initTransRes,
 	)
-	if err != nil || initTransRes.Body.Response.Body.ResponseCode != "0" {
+	if err != nil {
 		err := errors.ErrTelebirrConn.Wrap(err, "unable to send InitTrans request")
 		t.log.Error(ctx, "unable to send InitTrans request", zap.Error(err))
 		return nil, err
 	}
 
+	if initTransRes.Body.Response.Body.ResponseCode != "0" {
+		err := errors.ErrTelebirrConn.New(initTransRes.Body.Response.Body.ResponseDesc)
+		t.log.Error(ctx, initTransRes.Body.Response.Body.ResponseDesc, zap.Error(err))
+		return nil, err
+	}
 	return initTransRes.Body.Response, nil
 }
 
@@ -90,12 +101,16 @@ func (t *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq telebirr
 		payload,
 		&res,
 	)
-	if err != nil || res.Body.Response.Body.ResponseCode != "0" {
+	if err != nil {
 		err := errors.ErrTelebirrConn.Wrap(err, "unable to send cancel ddm request")
 		t.log.Error(ctx, "unable to send cancel ddm request", zap.Error(err))
 		return nil, err
 	}
-
+	if res.Body.Response.Body.ResponseCode != "0" {
+		err := errors.ErrTelebirrConn.New(res.Body.Response.Body.ResponseDesc)
+		t.log.Error(ctx, res.Body.Response.Body.ResponseDesc, zap.Error(err))
+		return nil, err
+	}
 	return res.Body.Response, nil
 }
 
@@ -119,12 +134,16 @@ func (t *TeleBirr) QueryDDMSubscription(ctx context.Context, query telebirr.Quer
 		payload,
 		&res,
 	)
-	if err != nil || res.Body.Response.Body.ResponseCode != "0" {
+	if err != nil {
 		err := errors.ErrTelebirrConn.Wrap(err, "unable to query ddm request")
 		t.log.Error(ctx, "unable to query ddm request", zap.Error(err))
 		return nil, err
 	}
-
+	if res.Body.Response.Body.ResponseCode != "0" {
+		err := errors.ErrTelebirrConn.New(res.Body.Response.Body.ResponseDesc)
+		t.log.Error(ctx, res.Body.Response.Body.ResponseDesc, zap.Error(err))
+		return nil, err
+	}
 	return res.Body.Response, nil
 }
 
