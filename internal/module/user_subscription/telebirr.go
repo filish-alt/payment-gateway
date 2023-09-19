@@ -192,13 +192,14 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		if err != nil {
 			return err
 		}
+
 		userSubscription, err := s.userSubscriptionPersistance.GetUserSubscriptionsByMethodID(ctx,
 			paymentIntent.UserSubscriptionMethodID)
 		if err != nil {
 			return err
 		}
-		if userSubscription.TotalCyclesPaid == 0 {
 
+		if userSubscription.TotalCyclesPaid == 0 {
 			updateUserSubPaymentMethod, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 				dto.UpdateUserSubscriptionMethodsParams{
 					ID:           paymentIntent.UserSubscriptionMethodID,
@@ -208,6 +209,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 			if err != nil {
 				return err
 			}
+
 			if _, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
 				ID:     updateUserSubPaymentMethod.UserSubscriptionID,
 				Status: constant.StatusPending,
@@ -215,6 +217,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 				return err
 			}
 		}
+
 		err = errors.ErrrTelebirrError.New(res.Body.ResultDesc)
 		s.logger.Error(ctx, res.Body.ResultDesc,
 			zap.Error(err),
@@ -226,7 +229,6 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	When payment completed successfully
 	******************************************************************
 	*/
-	//Update Payment intent status to succeeded
 	paymentIntent, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ID:         paymentIntentID,
 		StatusCode: string(constant.StatusAccountingTransactionPending),
@@ -234,13 +236,15 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	if err != nil {
 		return err
 	}
+
 	userSubscription, err := s.userSubscriptionPersistance.GetUserSubscriptionsByMethodID(ctx,
 		paymentIntent.UserSubscriptionMethodID)
 	if err != nil {
 		return err
 	}
+
 	// check if the customer have active subscription with the same productID
-	existingSubscription, Ok, err := s.userSubscriptionPersistance.CheckIfCustomerHaveActiveSubscription(ctx,
+	existingSubscription, ok, err := s.userSubscriptionPersistance.CheckIfCustomerHaveActiveSubscription(ctx,
 		dto.GetUserSubscriptionByCustomerIDandProductIDParams{
 			CustomerID: userSubscription.Customer.ID,
 			ProductID:  userSubscription.Price.ProductID,
@@ -250,19 +254,23 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		return err
 	}
 
-	if Ok {
+	if ok {
 		_, err := s.CancelUserSubscriptionByID(ctx, *existingSubscription, dto.CancellationDetailsFromUser{
-			Feedback: "Good Job",
-			Reason:   "Upgrade or Downgrade user subscription",
+			Feedback: "request a subscription modification",
+			Reason:   "upgrade or downgrade user subscription",
 		})
 		if err != nil {
-			s.logger.Error(ctx, "cancel user subscription for upgrade failed")
+			s.logger.Error(ctx,
+				"cancel user subscription for upgrade or downgrade failed",
+				zap.String("existing-subscription", existingSubscription.ID.String()),
+			)
 		}
-		//cancell the subscription
 	}
+
 	if userSubscription.TotalCyclesPaid != 0 {
 		s.cancelDuplicatedSubscriptions(ctx, *userSubscription, constant.Telebirr)
 	}
+
 	// Update user SubscriptionMethod to Active After first payment
 	updateUserSubPaymentMethod, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 		dto.UpdateUserSubscriptionMethodsParams{
@@ -289,30 +297,31 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		updateSubscriptionParam.NextPaymentExpected = userSubscription.NextPaymentExpected.Add(CalculateDurationInHour(
 			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval))
 	}
+
 	product, err := s.productPersistance.GetProductByID(ctx, userSubscription.Price.ProductID)
 	if err != nil {
 		return err
 	}
-	if product.UpgradePolicy == constant.UpgradePolicyAdded && Ok {
+
+	if product.UpgradePolicy == constant.UpgradePolicyAdded && ok {
 		updateSubscriptionParam.CurrentPeriodEnd = time.Now().Add(CalculateDurationInHour(
-			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval) +
-			time.Duration(time.Since(existingSubscription.CurrentPeriodEnd).Hours()))
+			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval)).
+			Add(time.Until(existingSubscription.CurrentPeriodEnd))
 		updateSubscriptionParam.NextPaymentExpected = time.Now().Add(CalculateDurationInHour(
-			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval) +
-			time.Duration(time.Since(existingSubscription.CurrentPeriodEnd).Hours()))
+			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval)).
+			Add(time.Until(existingSubscription.NextPaymentExpected))
 	}
+
 	//Update User subscription status to Active
-	_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, updateSubscriptionParam)
-	if err != nil {
+	if _, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, updateSubscriptionParam); err != nil {
 		return err
 	}
-	if err != nil {
-		return err
-	}
+
 	merchant, err := s.merchantPersistance.GetMerchantByID(ctx, product.MerchantID)
 	if err != nil {
 		return err
 	}
+
 	// make transaction
 	accTransaction, err := s.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 		Transaction: accounting_client.Transaction{
@@ -347,15 +356,16 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		s.logger.Error(ctx, err.Error(), zap.Error(err))
 		return err
 	}
+
 	//update local the transaction
-	_, err = s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+	if _, err = s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ID:                      paymentIntent.ID,
 		StatusCode:              string(constant.StatusSucceeded),
 		AccountingTransactionID: accTransaction.Data.Transaction.ID,
-	})
-	if err != nil {
+	}); err != nil {
 		return err
 	}
+
 	//make local the transaction
 	_, err = s.paymentIntent.CreateTransaction(ctx, dto.CreateTransaction{
 		ProviderTransID: userSubscription.ThirdPartyID,
@@ -369,6 +379,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	if err != nil {
 		return err
 	}
+
 	return nil
 }
 
