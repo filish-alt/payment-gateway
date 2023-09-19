@@ -149,7 +149,7 @@ func (p *product) GetProductByID(c *gin.Context) {
 //	@param			filter_param	query		doc.PgnFltQueryParams											false	"filters"
 //	@Success		200				{object}	doc.SuccessResponse{data=[]dto.Price,meta_data=doc.MetaData}	//nolint:lll
 //	@Failure		400,401,500		{object}	doc.ErrorResponse												"bad request"
-//	@Router			/merchants/{merchant_id}/products/{id}/prices [get]
+//	@Router			/products/{id}/prices [get]
 //	@security		BearerAuth
 func (p *product) GetProductPriceslist(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
@@ -163,12 +163,12 @@ func (p *product) GetProductPriceslist(c *gin.Context) {
 		return
 	}
 	// ToDo: refactor the module to accept the param
-	data, metadata, err := p.productModule.GetProductPriceslist(ctx, param, c.Param("merchant_id"), c.Param("id"))
+	data, metadata, err := p.productModule.GetProductPriceslist(ctx, param, c.Param("id"))
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-	response.SendSuccessResponse(c, http.StatusCreated, data, metadata)
+	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
 }
 
 // UpdateProduct
