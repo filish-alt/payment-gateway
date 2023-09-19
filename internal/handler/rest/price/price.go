@@ -64,3 +64,28 @@ func (p *prices) CreatePriceConfig(c *gin.Context) {
 	}
 	response.SendSuccessResponse(c, http.StatusCreated, data, nil)
 }
+
+// DeletePriceConfig
+//
+// @Summary     delete Price Configuration
+// @Description delete a pricing plan from.
+// @Tags        pricing
+// @Accept      json
+// @Produce     json
+// @Param       id          path string true "ID"
+// @param       merchant_id path string true "merchant id"
+// @Success     204
+// @Failure     400,401,500,404 {object} doc.ErrorResponse "bad request"
+// @Router      /merchants/{merchant_id}/prices/{id{} [delete]
+// @security    BearerAuth
+func (p *prices) DeletePriceConfig(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
+	defer cancel()
+
+	err := p.module.DeletePriceConfig(ctx, c.Param("merchant_id"), c.Param("id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusNoContent, nil, nil)
+}

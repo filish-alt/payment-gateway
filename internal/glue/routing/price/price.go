@@ -22,6 +22,12 @@ func InitRoute(grp *gin.RouterGroup,
 			Handler: handler.CreatePriceConfig,
 			Domain:  []state.Domain{authDomains.Merchant},
 		},
+		{
+			Method:  http.MethodDelete,
+			Path:    "prices/:id",
+			Handler: handler.DeletePriceConfig,
+			Domain:  []state.Domain{authDomains.Merchant},
+		},
 	}
 	routing.RegisterRoute(grp, priceRoute, zapLogger, authDomains)
 
