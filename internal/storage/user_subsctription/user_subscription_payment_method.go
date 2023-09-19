@@ -136,18 +136,19 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionsByMethodID(ctx context
 			UpdatedAt:   userSubscription.CustomerUpdatedAt,
 		},
 		Price: &dto.Price{
-			ID:             userSubscription.PriceID,
-			Name:           userSubscription.PriceName,
-			Amount:         userSubscription.PriceAmount.Decimal,
-			Description:    userSubscription.PriceDescription.String,
-			ProductID:      userSubscription.PriceProductID,
-			CurrencyID:     userSubscription.PriceCurrencyID,
-			Expiration:     userSubscription.PriceExpiration.Time,
-			Status:         constant.Status(userSubscription.PriceStatus),
-			Frequency:      constant.Frequency(userSubscription.PriceFrequency),
-			RecurringCycle: userSubscription.PriceRecurringCycle.Int64,
-			CreatedAt:      userSubscription.PriceCreatedAt,
-			UpdatedAt:      userSubscription.PriceUpdatedAt,
+			ID:                userSubscription.PriceID,
+			Name:              userSubscription.PriceName,
+			Amount:            userSubscription.PriceAmount.Decimal,
+			Description:       userSubscription.PriceDescription.String,
+			ProductID:         userSubscription.PriceProductID,
+			CurrencyID:        userSubscription.PriceCurrencyID,
+			Expiration:        userSubscription.PriceExpiration.Time,
+			Status:            constant.Status(userSubscription.PriceStatus),
+			Frequency:         constant.Frequency(userSubscription.PriceFrequency),
+			RecurringCycle:    userSubscription.PriceRecurringCycle.Int64,
+			CreatedAt:         userSubscription.PriceCreatedAt,
+			UpdatedAt:         userSubscription.PriceUpdatedAt,
+			FrequencyInterval: userSubscription.PriceFrequencyInterval.Int64,
 		},
 		ThirdPartyID:        userSubscription.ThirdPartyID,
 		Status:              constant.Status(userSubscription.Status),
@@ -167,5 +168,33 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionsByMethodID(ctx context
 		Extra:               extraMap,
 		CallBackURL:         userSubscription.CallBackUrl,
 		ReturnURL:           userSubscription.ReturnUrl,
+	}, nil
+}
+
+func (s *userSubscriptionPersistance) GetUserSubscriptionPaymentMethodByID(ctx context.Context,
+	id uuid.UUID) (*dto.UserSubscriptionPaymentMethod, error) {
+
+	usermethod, err := s.persistenceQueries.GetUserSubscriptionPaymentMethodByID(ctx, id)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "user subscription method is not found")
+			s.logger.Warn(ctx,
+				"user subscription method is not found",
+				zap.Error(err),
+				zap.Any("user_subscription_payment_method_id", id),
+			)
+			return nil, err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "Unable to get user subscription method")
+		s.logger.Error(ctx, "Unable to get user subscription method", zap.Any("userSubscriptionMethodID",
+			id), zap.Error(err))
+	}
+	return &dto.UserSubscriptionPaymentMethod{
+		ID:                 usermethod.ID,
+		UserSubscriptionID: usermethod.UserSubscriptionID,
+		PaymentMethodID:    usermethod.PaymentMethodID,
+		Status:             constant.Status(usermethod.Status),
+		CreatedAt:          usermethod.CreatedAt,
+		UpdatedAt:          usermethod.UpdatedAt,
 	}, nil
 }

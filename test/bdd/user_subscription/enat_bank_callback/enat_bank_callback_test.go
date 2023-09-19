@@ -341,7 +341,7 @@ func (s *enatbankCallbackTest) thePaymentShouldBe(PaymentStatus string) error {
 		return err
 	}
 
-	payment, err := s.PersistDB.GetPaymentIntentByID(context.Background(), response.AcknowledgementID)
+	payment, err := s.PersistDB.GetPaymentIntentDetail(context.Background(), response.AcknowledgementID)
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to get payment intent by id")

@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
@@ -433,6 +434,7 @@ func (r *RecurringSubscription) firstUserCancelsSubscriptionAndTheSubscriptionIg
 			StatusBool: db.StatusBool(constant.StatusBoolYes),
 			Valid:      true,
 		},
+		CancellationDetail: sql.MapJSONOrNull(nil),
 	})
 	if err != nil {
 		return err
