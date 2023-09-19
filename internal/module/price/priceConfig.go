@@ -9,6 +9,7 @@ import (
 	"paymentgateway/internal/storage"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -30,7 +31,7 @@ func InitPrice(price storage.Price,
 		logger:   logger,
 	}
 }
-func (p *prices) CreatePriceConfig(ctx context.Context, req dto.CreatePriceConfigParams) (
+func (p *prices) CreatePriceConfig(ctx context.Context, merchanID, productID string, req dto.CreatePriceConfigParams) (
 	*dto.PriceConfig, error) {
 	if err := req.Validate(); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input for create price config")
@@ -52,7 +53,14 @@ func (p *prices) CreatePriceConfig(ctx context.Context, req dto.CreatePriceConfi
 		)
 		return nil, err
 	}
-	product, err := p.product.GetProductByID(ctx, req.ProductID)
+	pID, err := uuid.Parse(productID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid product id")
+		p.logger.Error(ctx, "invalid product id", zap.String("product-id", productID))
+		return nil, err
+	}
+
+	product, err := p.product.GetProductByID(ctx, pID)
 	if err != nil {
 		return nil, err
 	}
@@ -63,7 +71,18 @@ func (p *prices) CreatePriceConfig(ctx context.Context, req dto.CreatePriceConfi
 			zap.String("product-id", product.ID.String()),
 			zap.Error(err),
 		)
+		return nil, err
 	}
 
-	return p.price.CreatePriceConfig(ctx, req)
+	if merchanID != product.MerchantID.String() {
+		err = errors.ErrAuthError.New("unathorized to add the price to the product")
+		p.logger.Error(ctx,
+			"unathorized to add the price to the product",
+			zap.String("product-id", product.ID.String()),
+			zap.String("merchant-id", merchanID),
+			zap.Error(err),
+		)
+		return nil, err
+	}
+	return p.price.CreatePriceConfig(ctx, pID, req)
 }

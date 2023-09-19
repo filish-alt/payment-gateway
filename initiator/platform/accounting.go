@@ -352,7 +352,7 @@ func InitMockAccounting() accounting_client.AccountingClient {
 				NormalBalance:  string(accounting_client.BalanceTypeCredit),
 				Status:         accounting_client.AccountStatusActive,
 				Balance:        decimal.NewFromInt(1000),
-				Type:           accounting_client.AccountTypeHead,
+				Type:           accounting_client.AccountTypeLeaf,
 				OpeningBalance: decimal.NewFromInt(10000),
 				CanGoNegative:  false,
 				IsInternal:     false,

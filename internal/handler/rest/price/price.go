@@ -28,6 +28,21 @@ func InitPriceConfig(module module.PriceConfig, logger logit.Logger, contextTime
 		contextTimeout: contextTimeout,
 	}
 }
+
+// CreatePriceConfig
+//
+//	@Summary		Create Price Configuration
+//	@Description	Create a pricing plan for a product or subscription.
+//	@Tags			pricing
+//	@Accept			json
+//	@Produce		json
+//	@Param			product_id		path		string						true	"Product ID"
+//	@param			merchant_id		path		string						true	"merchant id"
+//	@param			price			body		dto.CreatePriceConfigParams	true	"price config detail"
+//	@Success		201				{object}	doc.SuccessResponse{data=dto.PriceConfig,meta_data=string}
+//	@Failure		400,401,500,404	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants/{merchant_id}/products/{product_id}/prices [post]
+//	@security		BearerAuth
 func (p *prices) CreatePriceConfig(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
@@ -42,7 +57,7 @@ func (p *prices) CreatePriceConfig(c *gin.Context) {
 		return
 	}
 
-	data, err := p.module.CreatePriceConfig(ctx, priceConfig)
+	data, err := p.module.CreatePriceConfig(ctx, c.Param("merchant_id"), c.Param("product_id"), priceConfig)
 	if err != nil {
 		_ = c.Error(err)
 		return

@@ -212,11 +212,15 @@ func (p *product) GetProductPriceslist(ctx context.Context, param pagewave.Filte
 	}
 	return PricesList, metadata, nil
 }
-func (p *product) UpdateProduct(ctx context.Context, param dto.UpdateProduct) (*dto.Product, error) {
+func (p *product) UpdateProduct(
+	ctx context.Context,
+	productID,
+	merchantID uuid.UUID,
+	param dto.UpdateProduct) (*dto.Product, error) {
 
 	product, err := p.db.UpdateProduct(ctx, db.UpdateProductParams{
-		ID:          param.ID,
-		MerchantID:  param.MerchantID,
+		ID:          productID,
+		MerchantID:  merchantID,
 		Name:        sql.StringOrNull(param.Name),
 		Description: sql.StringOrNull(param.Description),
 		Status:      db.NullStatus{Status: db.Status(param.Status), Valid: param.Status != ""},
@@ -229,7 +233,7 @@ func (p *product) UpdateProduct(ctx context.Context, param dto.UpdateProduct) (*
 			p.log.Warn(ctx,
 				"product is not found",
 				zap.Error(err),
-				zap.String("product-id", param.ID.String()),
+				zap.String("product-id", productID.String()),
 			)
 			return nil, err
 		}

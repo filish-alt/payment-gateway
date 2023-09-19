@@ -179,7 +179,6 @@ func (c *createSubscriptionPriceConfig) aMerchantNeedsToCreateProductPriceConfig
 		return err
 	}
 	c.price.CurrencyID = c.currency.ID
-	c.price.ProductID = c.product.ID
 	c.price.GracePeriod = "2h"
 	c.Logger.Info(context.Background(), "body sending price", zap.Any("price", c.price))
 	body, err := json.Marshal(c.price)
@@ -190,7 +189,7 @@ func (c *createSubscriptionPriceConfig) aMerchantNeedsToCreateProductPriceConfig
 	return nil
 }
 func (c *createSubscriptionPriceConfig) userFillsInTheDataAndHitsSubmit() error {
-	c.apiTest.URL = "/v2/merchants/" + c.merchant.ID.String() + "/prices"
+	c.apiTest.URL = "/v2/merchants/" + c.merchant.ID.String() + "/products/" + c.product.ID.String() + "/prices"
 	c.apiTest.Method = http.MethodPost
 	c.apiTest.SendRequest()
 	return nil
@@ -212,51 +211,12 @@ func (c *createSubscriptionPriceConfig) priceconfigShouldNotBeCreated() error {
 
 }
 
-func (c *createSubscriptionPriceConfig) theMerchantUsesTheFollowingWrongDetailsToCreateAPriceConfiguration(
-	plans *godog.Table) error {
-	priceconfg, err := c.apiTest.ReadRow(plans, []src.Type{
-		{
-			Column: "amount",
-			Kind:   src.Number,
-		},
-		{
-			Column: "expiration",
-			Kind:   src.Any,
-		},
-		{
-			Column: "recurring_cycle",
-			Kind:   src.Number,
-		},
-		{
-			Column: "frequency_interval",
-			Kind:   src.Number,
-		},
-	}, true)
-	if err != nil {
-		return err
-	}
-	err = json.Unmarshal([]byte(priceconfg), &c.price)
-	if err != nil {
-		return err
-	}
-	c.price.CurrencyID = c.currency.ID
-	c.price.ProductID = c.product.ID
-	c.price.GracePeriod = "2h"
-	body, err := json.Marshal(c.price)
-	if err != nil {
-		return err
-	}
-	c.apiTest.Body = string(body)
-	return nil
-}
-
 func (c *createSubscriptionPriceConfig) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.Step(`^A Merchant needs to create Product price config with the following details::$`,
+	ctx.Step(`^A Merchant needs to create Product price config with the following details:$`,
 		c.aMerchantNeedsToCreateProductPriceConfigWithTheFollowingDetails)
 	ctx.Step(`^priceconfig should be created with status Active$`, c.priceconfigShouldBeCreatedWithStatusActive)
 	ctx.Step(`^priceconfig should not be created$`, c.priceconfigShouldNotBeCreated)
-	ctx.Step(`^the Merchant uses the following Wrong details to create a price configuration:$`,
-		c.theMerchantUsesTheFollowingWrongDetailsToCreateAPriceConfiguration)
+
 	ctx.Step(`^there is a merchant in the system$`, c.thereIsAMerchantInTheSystem)
 	ctx.Step(`^user fills in the data and hits submit$`, c.userFillsInTheDataAndHitsSubmit)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
