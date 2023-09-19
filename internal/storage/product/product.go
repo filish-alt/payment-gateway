@@ -164,18 +164,18 @@ func (p *product) GetAllProducts(ctx context.Context,
 	return productsResp, metadata, nil
 }
 func (p *product) GetProductPriceslist(ctx context.Context, param pagewave.FilterParams,
-	productID uuid.UUID) (
+	productID, merchanID uuid.UUID) (
 	[]dto.Price, *response.MetaData, error) {
-	prices, metadata, err := p.db.GetAllProductPrices(ctx, param, productID)
+	result, metadata, err := p.db.GetAllProductPrices(ctx, param, productID, merchanID)
 	if err != nil {
 		err := errors.ErrUnableToGet.Wrap(err, "unable to get prices")
 		p.log.Error(ctx, "unable to get prices", zap.Error(err))
 		return nil, nil, err
 	}
-	PricesList := []dto.Price{}
-	for _, price := range prices {
+	prices := []dto.Price{}
+	for _, price := range result {
 		//bind product data to dto
-		PricesList = append(PricesList, dto.Price{
+		prices = append(prices, dto.Price{
 			ID:                     price.ID,
 			Name:                   price.Name,
 			ProductID:              price.ProductID,
@@ -210,7 +210,7 @@ func (p *product) GetProductPriceslist(ctx context.Context, param pagewave.Filte
 			},
 		})
 	}
-	return PricesList, metadata, nil
+	return prices, metadata, nil
 }
 func (p *product) UpdateProduct(
 	ctx context.Context,
