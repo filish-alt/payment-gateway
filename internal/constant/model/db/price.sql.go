@@ -97,6 +97,23 @@ func (q *Queries) CreatePriceConfig(ctx context.Context, arg CreatePriceConfigPa
 	return i, err
 }
 
+const deletePriceConfig = `-- name: DeletePriceConfig :one
+UPDATE prices set deleted_at = now() where id =$1
+RETURNING id,deleted_at
+`
+
+type DeletePriceConfigRow struct {
+	ID        uuid.UUID
+	DeletedAt sql.NullTime
+}
+
+func (q *Queries) DeletePriceConfig(ctx context.Context, id uuid.UUID) (DeletePriceConfigRow, error) {
+	row := q.db.QueryRow(ctx, deletePriceConfig, id)
+	var i DeletePriceConfigRow
+	err := row.Scan(&i.ID, &i.DeletedAt)
+	return i, err
+}
+
 const getPriceByID = `-- name: GetPriceByID :one
 SELECT
     pr.id,
