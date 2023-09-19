@@ -55,7 +55,7 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-	ExistingSubscription, Ok, err := s.userSubscriptionPersistance.CheckIfCustomerHaveActiveSubscription(ctx, dto.GetUserSubscriptionByCustomerIDandProductIDParams{
+	existingSubscription, Ok, err := s.userSubscriptionPersistance.CheckIfCustomerHaveActiveSubscription(ctx, dto.GetUserSubscriptionByCustomerIDandProductIDParams{
 		CustomerID: subscription.Customer.ID,
 		ProductID:  subscription.Price.ProductID,
 		PriceID:    subscription.Price.ID,
@@ -64,7 +64,7 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		return nil, err
 	}
 	if Ok {
-		s.CancelUserSubscriptionByID(ctx, *ExistingSubscription, dto.CancellationDetailsFromUser{
+		s.CancelUserSubscriptionByID(ctx, *existingSubscription, dto.CancellationDetailsFromUser{
 			Feedback: "Good Job",
 			Reason:   "Upgrade or Downgrade user subscription",
 		})
@@ -155,9 +155,9 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	}
 	if product.UpgradePolicy == constant.UpgradePolicyAdded && Ok {
 		updateSubscriptionParam.CurrentPeriodEnd = time.Now().Add(CalculateDurationInHour(
-			subscription.Price.Frequency, subscription.Price.FrequencyInterval) + time.Duration(time.Since(ExistingSubscription.CurrentPeriodEnd).Hours()))
+			subscription.Price.Frequency, subscription.Price.FrequencyInterval) + time.Duration(time.Since(existingSubscription.CurrentPeriodEnd).Hours()))
 		updateSubscriptionParam.NextPaymentExpected = time.Now().Add(CalculateDurationInHour(
-			subscription.Price.Frequency, subscription.Price.FrequencyInterval) + time.Duration(time.Since(ExistingSubscription.CurrentPeriodEnd).Hours()))
+			subscription.Price.Frequency, subscription.Price.FrequencyInterval) + time.Duration(time.Since(existingSubscription.CurrentPeriodEnd).Hours()))
 	}
 	// update subscription
 	updatedUserSubscription, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, updateSubscriptionParam)

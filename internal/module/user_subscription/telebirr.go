@@ -233,7 +233,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		return err
 	}
 	// check if the customer have active subscription with the same productID
-	ExistingSubscription, Ok, err := s.userSubscriptionPersistance.CheckIfCustomerHaveActiveSubscription(ctx, dto.GetUserSubscriptionByCustomerIDandProductIDParams{
+	existingSubscription, Ok, err := s.userSubscriptionPersistance.CheckIfCustomerHaveActiveSubscription(ctx, dto.GetUserSubscriptionByCustomerIDandProductIDParams{
 		CustomerID: userSubscription.Customer.ID,
 		ProductID:  userSubscription.Price.ProductID,
 		PriceID:    userSubscription.Price.ID,
@@ -243,7 +243,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	}
 
 	if Ok {
-		s.CancelUserSubscriptionByID(ctx, *ExistingSubscription, dto.CancellationDetailsFromUser{
+		s.CancelUserSubscriptionByID(ctx, *existingSubscription, dto.CancellationDetailsFromUser{
 			Feedback: "Good Job",
 			Reason:   "Upgrade or Downgrade user subscription",
 		})
@@ -284,9 +284,9 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	}
 	if product.UpgradePolicy == constant.UpgradePolicyAdded && Ok {
 		updateSubscriptionParam.CurrentPeriodEnd = time.Now().Add(CalculateDurationInHour(
-			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval) + time.Duration(time.Since(ExistingSubscription.CurrentPeriodEnd).Hours()))
+			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval) + time.Duration(time.Since(existingSubscription.CurrentPeriodEnd).Hours()))
 		updateSubscriptionParam.NextPaymentExpected = time.Now().Add(CalculateDurationInHour(
-			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval) + time.Duration(time.Since(ExistingSubscription.CurrentPeriodEnd).Hours()))
+			userSubscription.Price.Frequency, userSubscription.Price.FrequencyInterval) + time.Duration(time.Since(existingSubscription.CurrentPeriodEnd).Hours()))
 	}
 	//Update User subscription status to Active
 	_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, updateSubscriptionParam)
