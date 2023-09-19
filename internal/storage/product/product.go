@@ -88,6 +88,7 @@ func (p *product) GetProductByID(ctx context.Context, id uuid.UUID) (*dto.Produc
 			"unable to get product", zap.Any("product-id", id), zap.Error(err))
 		return nil, err
 	}
+
 	prices := []dto.Price{}
 	if err := json.Unmarshal(product.Prices.Bytes, &prices); err != nil {
 		err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal product prices fields")
@@ -98,15 +99,16 @@ func (p *product) GetProductByID(ctx context.Context, id uuid.UUID) (*dto.Produc
 	}
 
 	return &dto.Product{
-		ID:          product.ID,
-		Name:        product.Name.String,
-		BranchID:    product.BranchID.UUID,
-		MerchantID:  product.MerchantID,
-		Description: product.Description.String,
-		Status:      constant.Status(product.Status),
-		CreatedAt:   product.CreatedAt,
-		UpdatedAt:   product.UpdatedAt,
-		Prices:      prices,
+		ID:            product.ID,
+		Name:          product.Name.String,
+		BranchID:      product.BranchID.UUID,
+		MerchantID:    product.MerchantID,
+		Description:   product.Description.String,
+		Status:        constant.Status(product.Status),
+		CreatedAt:     product.CreatedAt,
+		UpdatedAt:     product.UpdatedAt,
+		UpgradePolicy: constant.UpgradePolicy(product.UpgradePolicy),
+		Prices:        prices,
 	}, nil
 }
 

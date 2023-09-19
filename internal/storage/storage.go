@@ -34,6 +34,8 @@ type UserSubscription interface {
 	GetListOfUserSubscriptions(
 		ctx context.Context,
 		param pagewave.FilterParams) ([]dto.UserSubscriptionDetail, *response.MetaData, error)
+	CheckIfCustomerHaveActiveSubscription(ctx context.Context,
+		param dto.GetUserSubscriptionByCustomerIDandProductIDParams) (*dto.UserSubscription, bool, error)
 	GetUserSubscriptionPaymentMethodByID(ctx context.Context,
 		id uuid.UUID) (*dto.UserSubscriptionPaymentMethod, error)
 }

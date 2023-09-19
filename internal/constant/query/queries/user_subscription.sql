@@ -243,3 +243,34 @@ JOIN merchants m ON m.id = p.merchant_id
 WHERE
  us.id = $1 and pr.deleted_at is null and c.deleted_at is null 
  and us.deleted_at is null AND c.deleted_at IS NULL;                                                                                                                                                           
+
+
+-- name: GetUserSubscriptionByCustomerIDandProductID :one
+SELECT us.*,
+cu.id AS customer_id,
+cu.full_name AS customer_full_name,
+cu.merchant_id AS merchant_id,
+cu.phone_number AS customer_phone,
+cu.email AS customer_email,
+cu.status AS customer_status,
+cu.created_at AS customer_created_at,
+cu.updated_at AS customer_updated_at,
+pr.id AS price_id,
+pr.name AS price_name,
+pr.currency_id AS price_currency_id,
+pr.amount AS price_amount,
+pr.expiration AS price_expiration,
+pr.status AS price_status,
+pr.frequency AS price_frequency,
+pr.frequency_interval AS price_frequency_interval,
+pr.recurring_cycle AS price_recurring_cycle,
+pr.product_id AS price_product_id,
+pr.description AS price_description,
+pr.grace_period::string As price_grace_period,
+pr.created_at AS price_created_at,
+pr.immediate_cancell_require AS price_immediate_cancell_require,
+pr.updated_at AS price_updated_at
+from user_subscriptions us
+JOIN customers cu ON us.customer_id = cu.id
+JOIN prices pr ON us.price_id = pr.id
+WHERE us.customer_id = $1 AND pr.product_id = $2 and pr.id!=$3 and us.status='ACTIVE' and us.cancel_at_period_end = 'NO' and pr.deleted_at is null and cu.deleted_at is null and us.deleted_at is null;
