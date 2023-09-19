@@ -1,10 +1,8 @@
 package dto
 
 import (
-	"database/sql"
 	"fmt"
 	"paymentgateway/internal/constant"
-	"paymentgateway/platform/utils"
 	"time"
 
 	"github.com/go-ozzo/ozzo-validation/is"
@@ -13,24 +11,52 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+// Price represents a price configuration for a product.
 type Price struct {
-	ID                     uuid.UUID           `json:"id,omitempty"`
-	Name                   string              `json:"name,omitempty"`
-	ProductID              uuid.UUID           `json:"product_id,omitempty"`
-	Product                *Product            `json:"product,omitempty"`
-	Currency               *Currency           `json:"currency,omitempty"`
-	CurrencyID             uuid.UUID           `json:"currency_id,omitempty"`
-	Description            string              `json:"description,omitempty"`
-	Amount                 decimal.Decimal     `json:"amount,omitempty"`
-	Expiration             time.Time           `json:"expiration,omitempty"`
-	Status                 constant.Status     `json:"status,omitempty"`
-	Frequency              constant.Frequency  `json:"frequency,omitempty"`
-	RecurringCycle         int64               `json:"recurring_cycle,omitempty"`
-	GracePeriod            string              `json:"grace_period,omitempty"`
-	FrequencyInterval      int64               `json:"frequency_interval,omitempty"`
-	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancel_require,omitempty"`
-	CreatedAt              time.Time           `json:"created_at,omitempty"`
-	UpdatedAt              time.Time           `json:"updated_at,omitempty"`
+	// Unique identifier for the price configuration.
+	ID uuid.UUID `json:"id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
+	// Name of the price configuration.
+	Name string `json:"name,omitempty" example:"Standard Price"`
+	// Unique identifier for the product associated with the price configuration.
+	ProductID uuid.UUID `json:"product_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440002" format:"uuid"`
+	// Product details for the price configuration.
+	Product *Product `json:"product,omitempty"`
+	// Currency details for the price configuration.
+	Currency *Currency `json:"currency,omitempty"`
+	// Unique identifier for the currency associated with the price configuration.
+	CurrencyID uuid.UUID `json:"currency_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440003" format:"uuid"`
+	// Description of the price configuration.
+	Description string `json:"description,omitempty" example:"Standard pricing for the product"`
+	// Amount for the price configuration.
+	Amount decimal.Decimal `json:"amount,omitempty" example:"100.00"`
+	// Expiration date for the price configuration.
+	Expiration time.Time `json:"expiration,omitempty" example:"2023-09-30T23:59:59Z" format:"date-time"`
+	// Status of the price configuration (e.g., active, inactive).
+	Status constant.Status `json:"status,omitempty" example:"active"`
+	// Frequency of the price configuration.
+	// * MONTH - Frequency indicating a monthly cycle.
+	// * YEAR - Frequency indicating a yearly cycle.
+	// * DAY - Frequency indicating a daily cycle.
+	// * WEEK - Frequency indicating a weekly cycle.
+	Frequency constant.Frequency `json:"frequency,omitempty" example:"MONTH"`
+	// Recurring cycle for the price configuration.
+	RecurringCycle int64 `json:"recurring_cycle,omitempty" example:"1"`
+	// Grace period for the price configuration.
+	// Example: "7 days"
+	GracePeriod string `json:"grace_period,omitempty" example:"7 days"`
+	// Frequency interval for the price configuration.
+	// this is the interval the for the next payment
+	// Example: if the frequency is MONTH and the frequency_interval is
+	//  2 the next payment expected date is after TWO MONTH
+	FrequencyInterval int64 `json:"frequency_interval,omitempty" example:"1"`
+	// Indicates if immediate cancellation is required for the price configuration
+	// * YES - if yes the subscription is cancled right after the user cancels the subscription
+	// * NO - if no the subscription is cancled after using the next payment expected date
+	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancel_require,omitempty" example:"true"`
+	// Timestamp when the price configuration was created.
+	CreatedAt time.Time `json:"created_at,omitempty" example:"2023-09-11T14:30:00Z" format:"date-time"`
+	// Timestamp when the price configuration was last updated.
+	UpdatedAt time.Time `json:"updated_at,omitempty" example:"2023-09-12T10:15:00Z" format:"date-time"`
 }
 
 func ValidateAfterCurrentTime(timeval interface{}) error {
@@ -56,56 +82,97 @@ func ValidateDecimalMin(minValue decimal.Decimal) validation.RuleFunc {
 	}
 }
 func ValidateIntervaltime(timeval interface{}) error {
-	time, ok := timeval.(string)
+	t, ok := timeval.(string)
 	if !ok {
 		return fmt.Errorf("value must be an int64 type: %T", timeval)
 	}
-	duration, err := utils.ParseMixedDuration(utils.ConvertTimeFormatToInterval(time))
+	duration, err := time.ParseDuration(t)
 	if err != nil {
 		return validation.NewError("400", "invalid input time Interval")
 	}
-	if duration < 1 {
+	if duration.Hours() < 1 {
 		return validation.NewError("400", "value must be greater than or equal to 1 hour")
 	}
 	return nil
 }
 
+// CreatePriceConfigParams represents the parameters for creating a price configuration.
 type CreatePriceConfigParams struct {
-	Name                   string              `json:"name,omitempty"`
-	ProductID              uuid.UUID           `json:"product_id,omitempty"`
-	CurrencyID             uuid.UUID           `json:"currency_id,omitempty"`
-	Description            string              `json:"description,omitempty" omitempty:"true"`
-	Amount                 decimal.Decimal     `json:"amount,omitempty"`
-	Expiration             time.Time           `json:"expiration,omitempty"`
-	Frequency              constant.Frequency  `json:"frequency,omitempty"`
-	FrequencyInterval      int64               `json:"frequency_interval,omitempty"`
-	RecurringCycle         int64               `json:"recurring_cycle,omitempty"`
-	GracePeriod            string              `json:"grace_period"`
-	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancel_require"`
+	// Name of the price configuration.
+	Name string `json:"name,omitempty" example:"Standard Price"`
+	// Unique identifier for the currency associated with the price configuration.
+	CurrencyID uuid.UUID `json:"currency_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
+	// Description of the price configuration.
+	Description string `json:"description,omitempty" example:"Standard pricing for the product"`
+	// Amount for the price configuration.
+	Amount decimal.Decimal `json:"amount,omitempty" example:"100.00"`
+	// Expiration date for the price configuration.
+	Expiration time.Time `json:"expiration,omitempty" example:"2023-09-30T23:59:59Z" format:"date-time"`
+	// Frequency of the price configuration
+	// * MONTH - Frequency indicating a monthly cycle.
+	// * YEAR - Frequency indicating a yearly cycle.
+	// * DAY - Frequency indicating a daily cycle.
+	// * WEEK - Frequency indicating a weekly cycle.
+	Frequency constant.Frequency `json:"frequency,omitempty" example:"MONTH"`
+	// Frequency interval for the price configuration.
+	// this is the interval the for the next payment
+	// Example: if the frequency is MONTH and the frequency_interval is
+	//  2 the next payment expected date is after TWO MONTH
+	FrequencyInterval int64 `json:"frequency_interval,omitempty" example:"1"`
+	// Recurring cycle for the price configuration.
+	RecurringCycle int64 `json:"recurring_cycle,omitempty" example:"1"`
+	// Grace period for the price configuration.
+	GracePeriod string `json:"grace_period" example:"7 days"`
+	// Indicates if immediate cancellation is required for the price configuration
+	// * YES - if yes the subscription is cancled right after the user cancels the subscription
+	// * NO - if no the subscription is cancled after using the next payment expected date
+	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancel_require" example:"true"`
 }
+
 type PriceConfig struct {
-	ID                     uuid.UUID           `json:"id,omitempty"`
-	Name                   string              `json:"name,omitempty"`
-	ProductID              uuid.UUID           `json:"product_id,omitempty"`
-	CurrencyID             uuid.UUID           `json:"currency_id,omitempty"`
-	Description            sql.NullString      `json:"description,omitempty"`
-	Amount                 decimal.NullDecimal `json:"amount,omitempty"`
-	Expiration             sql.NullTime        `json:"expiration,omitempty"`
-	Frequency              constant.Frequency  `json:"frequency,omitempty"`
-	Status                 constant.Status     `json:"status,omitempty"`
-	RecurringCycle         sql.NullInt64       `json:"recurring_cycle,omitempty"`
-	GracePeriod            string              `json:"grace_period"`
-	FrequencyInterval      int64               `json:"frequency_interval,omitempty"`
-	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancel_require"`
-	CreatedAt              time.Time           `json:"created_at,omitempty"`
+	// Unique identifier for the price configuration
+	ID uuid.UUID `json:"id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001" `
+	// Name of the price configuration
+	Name string `json:"name,omitempty" example:"Standard Pricing" `
+	// Unique identifier for the associated product
+	ProductID uuid.UUID `json:"product_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440002" `
+	// Unique identifier for the currency associated with the price configuration
+	CurrencyID uuid.UUID `json:"currency_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440003" `
+	// Description of the price configuration
+	Description string `json:"description,omitempty" example:"Monthly subscription" `
+	// Amount of the price configuration
+	Amount decimal.Decimal `json:"amount,omitempty" example:"49.99"`
+	// Expiration date/time of the price configuration
+	Expiration time.Time `json:"expiration,omitempty" example:"2023-09-30T23:59:59Z"`
+	// Frequency of the price configuration
+	// * MONTH - Frequency indicating a monthly cycle.
+	// * YEAR - Frequency indicating a yearly cycle.
+	// * DAY - Frequency indicating a daily cycle.
+	// * WEEK - Frequency indicating a weekly cycle.
+	Frequency constant.Frequency `json:"frequency,omitempty" example:"MONTH"`
+	// Status of the price configuration (e.g., active, inactive)
+	Status constant.Status `json:"status,omitempty" example:"active" `
+	// Recurring cycle for the price configuration
+	RecurringCycle int64 `json:"recurring_cycle,omitempty" example:"1"`
+	// Grace period for the price configuration
+	GracePeriod string `json:"grace_period,omitempty" example:"15 days" `
+	// Frequency interval for the price configuration.
+	// this is the interval the for the next payment
+	// Example: if the frequency is MONTH and the frequency_interval is
+	//  2 the next payment expected date is after TWO MONTH
+	FrequencyInterval int64 `json:"frequency_interval,omitempty" example:"1" `
+	// Indicates if immediate cancellation is required for the price configuration
+	// * YES - if yes the subscription is cancled right after the user cancels the subscription
+	// * NO - if no the subscription is cancled after using the next payment expected date
+	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancel_require,omitempty" example:"false" `
+	// Timestamp when the price configuration was created
+	CreatedAt time.Time `json:"created_at,omitempty" example:"2023-09-11T14:30:00Z" `
 }
 
 func (c CreatePriceConfigParams) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.Amount, validation.Required.Error("Amount is required"),
 			validation.By(ValidateDecimalMin(decimal.NewFromFloat(1)))),
-		validation.Field(&c.ProductID, validation.Required.Error("productIdd is required"),
-			is.UUID.Error("productID value must be a valid uuid")),
 		validation.Field(&c.CurrencyID, validation.Required.Error("Currency is required"),
 			is.UUID.Error("currency value must be a valid uuid")),
 		validation.Field(&c.Frequency, validation.Required.Error("Frequency is required"),

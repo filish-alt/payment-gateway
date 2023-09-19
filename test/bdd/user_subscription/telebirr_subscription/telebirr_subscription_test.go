@@ -302,7 +302,7 @@ func (t *TelebirrSubscription) theUserChoosesToPayWithTelebirr() error {
 	}
 	t.apiTest.Body = string(body)
 
-	t.apiTest.URL = fmt.Sprintf("/v2/system/subscriptions/%v/checkout", t.userSubscription.ID)
+	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/%v/checkout", t.userSubscription.ID)
 	t.apiTest.Method = http.MethodPost
 	t.apiTest.SetHeader("Content-Type", "application/json")
 
@@ -697,8 +697,9 @@ func (t *TelebirrSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 		t.theUserMandatesPaymentProviderthirdpartyidStatusShouldNotBeNill)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
-			[]string{"user_mandate", "transactions", "payment_intents", "user_subscription_payment_methods",
-				"user_subscriptions", "prices", "currencies", "products", "branches", "customers", "merchants"})
+			[]string{"user_mandate", "transactions", "payment_intents",
+				"user_subscription_payment_methods", "user_subscriptions", "prices",
+				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
 			t.Instance.Logger.Warn(ctx, "error while truncating tables")
 			return ctx, err

@@ -150,12 +150,19 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		ReceiverParty: userSub.Customer.PhoneNumber, // customer phone Number
 	}
 	promise.PushJobWithLimitedCount[*telebirr.QueryResponse](ctx, s.logger, promise.RetryParams{
-		InitialInterval: 10 * time.Minute,
+		InitialInterval:     time.Second * 2,
+		RandomizationFactor: 0,
+		Multiplier:          5,
+		MaxInterval:         time.Hour * 1,
+		MaxElapsedTime:      time.Hour * 24,
 	},
 		promise.Job[*telebirr.QueryResponse]{
-			Name: fmt.Sprintf("send-DDM-query-qequest:%v", req.ID),
+			Name: fmt.Sprintf("send-DDM-query-request:%v", req.ID),
 			Operation: func(ctx context.Context) (*telebirr.QueryResponse, error) {
 				return s.telebirrPlatform.QueryDDMSubscription(ctx, req)
+			},
+			OnSuccess: func(ctx context.Context, result *telebirr.QueryResponse) error {
+				return nil
 			},
 		}, 3)
 
@@ -336,8 +343,8 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		},
 	})
 	if err != nil {
-		err = errors.ErrAccountingClientError.Wrap(err, "unable to get merchant account")
-		s.logger.Error(ctx, "unable to get merchant account", zap.Error(err))
+		err = errors.ErrAccountingClientError.Wrap(err, err.Error())
+		s.logger.Error(ctx, err.Error(), zap.Error(err))
 		return err
 	}
 	//update local the transaction

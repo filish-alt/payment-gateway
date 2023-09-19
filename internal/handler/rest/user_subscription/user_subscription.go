@@ -15,6 +15,18 @@ import (
 	"go.uber.org/zap"
 )
 
+// CreateUserSubscription
+//
+//	@Summary		Create User Subscription
+//	@Description	Create a new subscription for a user.
+//	@Tags			user-subscriptions
+//	@Accept			json
+//	@Produce		json
+//	@param			subscriptions	body		dto.CreateUserSubscription	true	"user subscrption detail"
+//	@Success		201				{object}	doc.SuccessResponse{data=dto.UserSubscription,meta_data=string}
+//	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
+//	@Router			/subscriptions [post]
+//	@security		BearerAuth
 func (s *userSubscription) CreateUserSubscription(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
 	defer cancel()
@@ -38,6 +50,19 @@ func (s *userSubscription) CreateUserSubscription(c *gin.Context) {
 	response.SendSuccessResponse(c, http.StatusCreated, data, nil)
 
 }
+
+// CheckoutSubscription
+//
+//	@Summary		Checkout Subscription
+//	@Description	Initiate the checkout process for a subscription using the specified payment method and platform.
+//	@Tags			user-subscriptions
+//	@Accept			json
+//	@Produce		json
+//	@param			subscriptions	body		dto.CheckoutSubscription	true	"user subscrption detail"
+//	@Success		200				{object}	doc.SuccessResponse{data=dto.UserSubscription,meta_data=string}
+//	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
+//	@Router			/subscriptions/{id}/checkout [post]
+//	@security		BearerAuth
 func (s *userSubscription) CheckoutSubscription(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
 	defer cancel()
@@ -80,6 +105,18 @@ func (s *userSubscription) EnatbankCallBackNotification(c *gin.Context) {
 	}
 	response.SendSuccessResponse(c, http.StatusOK, confirm, nil)
 }
+
+// GetUserSubscription
+//
+//	@Summary		Get User Subscription
+//	@Description	Retrieve details of a user's subscription.
+//	@Tags			user-subscriptions
+//	@Accept			json
+//	@Produce		json
+//	@Success		200			{object}	doc.SuccessResponse{data=dto.UserSubscriptionDetail,meta_data=string}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/subscriptions/{id} [get]
+//	@security		BearerAuth
 func (s *userSubscription) GetUserSubscription(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
 	defer cancel()
@@ -111,11 +148,25 @@ func (s *userSubscription) CancelUserSubscriptionByUser(c *gin.Context) {
 	response.SendSuccessResponse(c, http.StatusOK, userSubscriptiondetail, nil)
 }
 
+// GetListOfUserSubscriptions
+//
+//	@Summary		Get List of user subscriptions
+//	@Description	Retrieve a list of user subscriptions.
+//	@Tags			user-subscriptions
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id		path		string																			false	"merchant id"
+//	@param			filter_param	query		doc.PgnFltQueryParams															false	"filters"
+//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.UserSubscriptionDetail,meta_data=doc.MetaData}	//nolint:lll
+//	@Failure		400,401,500		{object}	doc.ErrorResponse																"bad request"
+//	@Router			/merchants/{merchant_id}/subscriptions [get]
+//	@Router			/system/subscriptions [get]
+//	@security		BearerAuth
 func (s *userSubscription) GetListOfUserSubscriptions(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
 	defer cancel()
 	param := pagewave.PgnFltQueryParams{}
-	err := c.ShouldBind(&param)
+	err := c.ShouldBindQuery(&param)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind filter param data")
 		s.logger.Info(c, "unable to bind filter param data", zap.Error(err))

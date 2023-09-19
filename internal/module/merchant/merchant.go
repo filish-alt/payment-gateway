@@ -117,16 +117,19 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 	return merchant, nil
 }
 
-func (m *merchant) UpdateMerchantDetails(ctx context.Context, param dto.UpdateMerchantParams) (*dto.Merchant, error) {
+func (m *merchant) UpdateMerchantDetails(
+	ctx context.Context,
+	merchantID string,
+	param dto.UpdateMerchantParams) (*dto.Merchant, error) {
 	if err := param.Validate(); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
 		m.logger.Error(ctx, "invalid user input", zap.Error(err))
 		return nil, err
 	}
-	ID, err := uuid.Parse(param.ID)
+	ID, err := uuid.Parse(merchantID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
-		m.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", param.ID))
+		m.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
 		return nil, err
 	}
 	return m.merchantPersistance.UpdateMerchant(ctx, dto.Merchant{

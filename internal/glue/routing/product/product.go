@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/glue/routing"
+	"paymentgateway/internal/handler/middleware"
 	"paymentgateway/internal/handler/rest"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -14,6 +15,7 @@ func InitRoute(grp *gin.RouterGroup,
 	handler rest.Product,
 	zapLogger logit.Logger,
 	authDomains state.AuthDomains,
+	authMiddleware middleware.AuthMiddleware,
 ) {
 	productRoutes := []routing.Router{
 		{
@@ -59,7 +61,10 @@ func InitRoute(grp *gin.RouterGroup,
 			Method:  http.MethodGet,
 			Path:    "/products/:id/prices",
 			Handler: handler.GetProductPriceslist,
-			Domain:  []state.Domain{authDomains.Merchant},
+			Domain:  []state.Domain{authDomains.User},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthenticateMerchant(),
+			},
 		},
 	}
 
