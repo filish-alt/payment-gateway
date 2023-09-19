@@ -307,8 +307,8 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		},
 	})
 	if err != nil {
-		err = errors.ErrAccountingClientError.Wrap(err, "unable to get merchant account")
-		s.logger.Error(ctx, "unable to get merchant account", zap.Error(err))
+		err = errors.ErrAccountingClientError.Wrap(err, err.Error())
+		s.logger.Error(ctx, err.Error(), zap.Error(err))
 		return err
 	}
 	//update local the transaction

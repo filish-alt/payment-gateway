@@ -9,22 +9,41 @@ import (
 )
 
 type Product struct {
-	ID            uuid.UUID              `json:"id,omitempty"`
-	Name          string                 `json:"name,omitempty"`
-	BranchID      uuid.UUID              `json:"branch_id,omitempty"`
-	MerchantID    uuid.UUID              `json:"merchant_id,omitempty"`
-	Prices        []Price                `json:"prices,omitempty"`
-	UpgradePolicy constant.UpgradePolicy `json:"upgrade_policy,omitempty"`
-	Description   string                 `json:"description,omitempty"`
-	Status        constant.Status        `json:"status,omitempty"`
-	CreatedAt     time.Time              `json:"created_at,omitempty"`
-	UpdatedAt     time.Time              `json:"updated_at,omitempty"`
+	// Unique identifier for the product
+	ID uuid.UUID `json:"id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
+	// Name of the product
+	Name string `json:"name,omitempty" example:"Product A"`
+	// Unique identifier for the branch associated with the product
+	BranchID uuid.UUID `json:"branch_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440002" format:"uuid"`
+	// Unique identifier for the merchant associated with the product
+	MerchantID uuid.UUID `json:"merchant_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440003" format:"uuid"`
+	// Prices associated with the product
+	Prices []Price `json:"prices,omitempty"`
+	// Upgrade policy for the product
+	// * OVERWRITE
+	// * ADDED
+	// * CANCELED
+	UpgradePolicy constant.UpgradePolicy `json:"upgrade_policy,omitempty" example:"ADDED"`
+	// Description of the product
+	Description string `json:"description,omitempty" example:"Product A Description"`
+	// Status of the product
+	// * PENDING
+	// * ACTIVE
+	// * INACTIVE
+	Status constant.Status `json:"status,omitempty" example:"active"`
+	// Timestamp when the product was created
+	CreatedAt time.Time `json:"created_at,omitempty" example:"2023-09-11T14:30:00Z" format:"date-time"`
+	// Timestamp when the product was last updated
+	UpdatedAt time.Time `json:"updated_at,omitempty" example:"2023-09-11T15:45:00Z" format:"date-time"`
 }
 
 type CreateProduct struct {
-	Name        string    `json:"name"`
-	BranchID    uuid.UUID `json:"branch_id"`
-	Description string    `json:"description"`
+	// Name of the product
+	Name string `json:"name" example:"Product A"`
+	// Unique identifier for the branch associated with the product
+	BranchID uuid.UUID `json:"branch_id" example:"550e8400-e29b-41d4-a716-446655440001"  format:"uuid"`
+	// Description of the product
+	Description string `json:"description" example:"This is Product A"`
 }
 
 func (c CreateProduct) Validate() error {
@@ -35,13 +54,22 @@ func (c CreateProduct) Validate() error {
 	)
 }
 
+// UpdateProduct represents the update parameters for a product.
 type UpdateProduct struct {
-	ID            uuid.UUID              `json:"-"`
-	MerchantID    uuid.UUID              `json:"-"`
-	Name          string                 `json:"name,omitempty"`
-	Description   string                 `json:"description,omitempty"`
-	UpgradePolicy constant.UpgradePolicy `json:"upgrade_policy,omitempty"`
-	Status        string                 `json:"status,omitempty"`
+	// Name of the product.
+	Name string `json:"name,omitempty" example:"Product A"`
+	// Description of the product.
+	Description string `json:"description,omitempty" example:"Updated description for Product A"`
+	// Upgrade policy for the product.
+	// * OVERWRITE
+	// * ADDED
+	// * CANCELED
+	UpgradePolicy constant.UpgradePolicy `json:"upgrade_policy,omitempty" example:"ADDED"`
+	// Status of the product
+	// * PENDING
+	// * ACTIVE
+	// * INACTIVE
+	Status string `json:"status,omitempty" example:"ACTIVE"`
 }
 
 func (c UpdateProduct) Validate() error {
