@@ -24,7 +24,6 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	}
 
 	if err := param.Validate(); err != nil {
-		// error_code Validation required error code is required
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		s.logger.Error(ctx,
 			"Invalid Input", zap.Error(err))
@@ -55,11 +54,12 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
+
 	product, err := s.productPersistance.GetProductByID(ctx, subscription.Price.ProductID)
 	if err != nil {
 		return nil, err
 	}
-	// just incase if the error code is not 0 then send error message to the banks
+
 	if param.ErrorCode != "0" { //nolint:nestif
 		// this if condition is nolint because it is complex to reduce nestif lint
 		paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
@@ -108,17 +108,37 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		}, nil
 	}
 
+	existingSubscription, ok, err := s.userSubscriptionPersistance.CheckIfCustomerHaveActiveSubscription(ctx,
+		dto.GetUserSubscriptionByCustomerIDandProductIDParams{
+			CustomerID: subscription.Customer.ID,
+			ProductID:  subscription.Price.ProductID,
+			PriceID:    subscription.Price.ID,
+		})
+	if err != nil {
+		return nil, err
+	}
+
+	if ok {
+		if _, err := s.CancelUserSubscriptionByID(ctx, *existingSubscription, dto.CancellationDetailsFromUser{
+			Feedback: "request a subscription modification",
+			Reason:   "upgrade or downgrade user subscription",
+		}); err != nil {
+			s.logger.Error(ctx,
+				"cancel user subscription for upgrade failed",
+				zap.String("existing-subscription", existingSubscription.ID.String()),
+			)
+		}
+	}
+
 	if subscription.TotalCyclesPaid != 0 {
 		s.cancelDuplicatedSubscriptions(ctx, *subscription, constant.EnatBank)
 	}
 
-	// update subscription method
 	updatedMethod, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 		dto.UpdateUserSubscriptionMethodsParams{
 			ID:     subscriptionMethodID,
 			Status: constant.StatusActive,
 		})
-
 	if err != nil {
 		return nil, err
 	}
@@ -132,6 +152,7 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		CurrentPeriodEnd: time.Now().Add(CalculateDurationInHour(
 			subscription.Price.Frequency, subscription.Price.FrequencyInterval)),
 	}
+
 	updateSubscriptionParam.NextPaymentExpected = time.Now().Add(CalculateDurationInHour(
 		subscription.Price.Frequency, subscription.Price.FrequencyInterval))
 
@@ -140,12 +161,20 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 			subscription.Price.Frequency, subscription.Price.FrequencyInterval))
 	}
 
-	// update subscription
-	updatedUserSubscription, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, updateSubscriptionParam)
+	if product.UpgradePolicy == constant.UpgradePolicyAdded && ok {
+		updateSubscriptionParam.CurrentPeriodEnd = time.Now().Add(CalculateDurationInHour(
+			subscription.Price.Frequency, subscription.Price.FrequencyInterval)).
+			Add(time.Until(existingSubscription.CurrentPeriodEnd))
+		updateSubscriptionParam.NextPaymentExpected = time.Now().Add(CalculateDurationInHour(
+			subscription.Price.Frequency, subscription.Price.FrequencyInterval)).
+			Add(time.Until(existingSubscription.NextPaymentExpected))
+	}
 
+	updatedUserSubscription, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, updateSubscriptionParam)
 	if err != nil {
 		return nil, err
 	}
+
 	merchant, err := s.merchantPersistance.GetMerchantByID(ctx, product.MerchantID)
 	if err != nil {
 		return nil, err
