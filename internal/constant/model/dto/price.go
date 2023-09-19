@@ -3,7 +3,6 @@ package dto
 import (
 	"fmt"
 	"paymentgateway/internal/constant"
-	"paymentgateway/platform/utils"
 	"time"
 
 	"github.com/go-ozzo/ozzo-validation/is"
@@ -83,15 +82,15 @@ func ValidateDecimalMin(minValue decimal.Decimal) validation.RuleFunc {
 	}
 }
 func ValidateIntervaltime(timeval interface{}) error {
-	time, ok := timeval.(string)
+	t, ok := timeval.(string)
 	if !ok {
 		return fmt.Errorf("value must be an int64 type: %T", timeval)
 	}
-	duration, err := utils.ParseMixedDuration(utils.ConvertTimeFormatToInterval(time))
+	duration, err := time.ParseDuration(t)
 	if err != nil {
 		return validation.NewError("400", "invalid input time Interval")
 	}
-	if duration < 1 {
+	if duration.Hours() < 1 {
 		return validation.NewError("400", "value must be greater than or equal to 1 hour")
 	}
 	return nil

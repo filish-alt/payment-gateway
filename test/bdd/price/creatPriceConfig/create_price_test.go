@@ -179,7 +179,7 @@ func (c *createSubscriptionPriceConfig) aMerchantNeedsToCreateProductPriceConfig
 		return err
 	}
 	c.price.CurrencyID = c.currency.ID
-	c.price.GracePeriod = "1 day 2 hour"
+	c.price.GracePeriod = "2h"
 	c.Logger.Info(context.Background(), "body sending price", zap.Any("price", c.price))
 	body, err := json.Marshal(c.price)
 	if err != nil {
