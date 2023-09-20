@@ -18,7 +18,7 @@ import (
 func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM telebirr.CreateDDMResult) error {
 	ddmID, err := uuid.Parse(cDDM.Header.OriginatorConversationID)
 	if err != nil {
-		err = errors.ErrParsingError.Wrap(err, "error parsing Originator ConversationID")
+		err = errors.ErrInvalidUserInput.Wrap(err, "error parsing Originator ConversationID")
 		s.logger.Error(ctx, "error parsing Originator ConversationID", zap.Any("OriginatorConversation_id",
 			cDDM.Header.OriginatorConversationID), zap.Error(err))
 		return err
@@ -84,7 +84,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 	paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ThirdPartyPaymentID:      userSub.ThirdPartyID,
 		UserSubscriptionMethodID: mandate.PaymentMethodID,
-		PaymentType:              string(dto.PaymentTypeRecurring),
+		PaymentType:              string(constant.PaymentTypeRecurring),
 		Amount:                   getprice.Amount,
 		CallBackURL:              userSub.CallBackURL,
 		ReturnURL:                userSub.ReturnURL,
@@ -171,7 +171,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res *telebirr.InitTransactionResult) error {
 	paymentIntentID, err := uuid.Parse(res.Header.OriginatorConversationID)
 	if err != nil {
-		err = errors.ErrParsingError.Wrap(err, "error parsing Originator ConversationID")
+		err = errors.ErrInvalidUserInput.Wrap(err, "error parsing Originator ConversationID")
 		s.logger.Error(ctx, "error parsing Originator ConversationID", zap.Any("OriginatorConversation_id",
 			res.Header.OriginatorConversationID), zap.Error(err))
 		return err
@@ -218,7 +218,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 			}
 		}
 
-		err = errors.ErrrTelebirrError.New(res.Body.ResultDesc)
+		err = errors.ErrTelebirrError.New(res.Body.ResultDesc)
 		s.logger.Error(ctx, res.Body.ResultDesc,
 			zap.Error(err),
 			zap.String("subscription-method-id", paymentIntent.UserSubscriptionMethodID.String()))
@@ -387,14 +387,14 @@ func (s *userSubscription) ConfirmCancelDDMCallback(ctx context.Context, req tel
 	interface{}, error) {
 	subscriptionPaymentMethodID, err := uuid.Parse(req.Header.OriginatorConversationID)
 	if err != nil {
-		err = errors.ErrParsingError.Wrap(err, "error parsing Originator ConversationID")
+		err = errors.ErrInvalidUserInput.Wrap(err, "error parsing Originator ConversationID")
 		s.logger.Error(ctx, "error parsing Originator ConversationID", zap.Any("OriginatorConversation_id",
 			req.Header.OriginatorConversationID), zap.Error(err))
 		return nil, err
 	}
 	// TODO: What We should do if cancel request is failed
 	if req.Body.ResultCode != "0" {
-		err := errors.ErrTelebirrConn.New("canceled subscription request failed")
+		err := errors.ErrTelebirrError.New("canceled subscription request failed")
 		s.logger.Error(ctx, "canceled subscription request failed", zap.Error(err))
 		return nil, err
 	}
@@ -424,7 +424,7 @@ func (s *userSubscription) ConfirmCancelDDMCallback(ctx context.Context, req tel
 func (s *userSubscription) ConfirmQueryDDMCallBack(ctx context.Context, req telebirr.DDMQueryResult) error {
 	mandateID, err := uuid.Parse(req.Header.OriginatorConversationID)
 	if err != nil {
-		err = errors.ErrParsingError.Wrap(err, "error parsing Originator ConversationID")
+		err = errors.ErrInvalidUserInput.Wrap(err, "error parsing Originator ConversationID")
 		s.logger.Error(ctx, "error parsing Originator ConversationID", zap.Any("OriginatorConversation_id",
 			req.Header.OriginatorConversationID), zap.Error(err))
 		return err

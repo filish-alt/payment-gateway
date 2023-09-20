@@ -289,7 +289,7 @@ func (p *product) GetProductPriceslist(ctx context.Context, param pagewave.PgnFl
 
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
-		p.log.Info(ctx, "invalid filed provided for filter param", zap.Error(err))
+		p.log.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
 		return nil, nil, err
 	}
 	merchant, ok := ctx.Value("x-merchant").(dto.Merchant)
@@ -301,7 +301,7 @@ func (p *product) GetProductPriceslist(ctx context.Context, param pagewave.PgnFl
 
 	pID, err := uuid.Parse(productID)
 	if err != nil {
-		err = errors.ErrParsingError.Wrap(err, "product_id must be valid uuid")
+		err = errors.ErrInvalidUserInput.Wrap(err, "product_id must be valid uuid")
 		p.log.Error(ctx, "invalid product id", zap.String("product-id", productID), zap.Error(err))
 		return nil, nil, err
 
