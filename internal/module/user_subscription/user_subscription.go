@@ -399,13 +399,22 @@ func (s *userSubscription) CancelUserSubscriptionByID(ctx context.Context,
 			})
 	}
 
-	return s.userSubscriptionPersistance.UpdateUserSubscription(ctx,
+	us, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx,
 		dto.UserSubscription{
 			ID:          userSubscriptionDetail.ID,
 			Status:      constant.StatusCancelled,
 			CancelledAt: time.Now(),
 		})
-	// TODO: send cancel webhook request for merchant
+	if err != nil {
+		return nil, err
+	}
+
+	err = s.AddCancelUserSubscriptionWebhook(ctx, userSubscriptionDetail.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	return us, nil
 }
 func (s *userSubscription) CancelByMerchant(ctx context.Context, req dto.CancelUserSubscriptions,
 	id string, merchantID string) (interface{}, error) {
@@ -566,7 +575,10 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 			if err != nil {
 				continue
 			}
-			// TODO: send WebHook notification to merchant
+			err = s.AddCancelUserSubscriptionWebhook(ctx, usersubscriptions[i].ID)
+			if err != nil {
+				s.logger.Warn(ctx, "error during generating cancel user subscription")
+			}
 		}
 		if usersubscriptions[i].CancelAtPeriodEnd == constant.StatusBoolYes {
 			_, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
@@ -576,8 +588,14 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 			if err != nil {
 				continue
 			}
+
+			err = s.AddCancelUserSubscriptionWebhook(ctx, usersubscriptions[i].ID)
+			if err != nil {
+				s.logger.Warn(ctx, "error adding cancel event for user subscription")
+				continue
+			}
+
 			continue
-			// TODO: send WebHook notification to merchant
 		}
 		userSubscriptionMethod, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
 			dto.GetusersubscriptionMethodsParams{
@@ -659,10 +677,10 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 					}
 				},
 			}, s.logger)
-
 		}
 	}
 }
+
 func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
 	param pagewave.PgnFltQueryParams) ([]dto.UserSubscriptionDetail, *response.MetaData, error) {
 	filter, err := param.ToFilterParams([]pagewave.FieldType{

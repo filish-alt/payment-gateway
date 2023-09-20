@@ -13,7 +13,8 @@ import (
 	"go.uber.org/zap"
 )
 
-func (s *userSubscription) ConfirmCallBack(ctx context.Context,
+func (s *userSubscription) ConfirmCallBack(
+	ctx context.Context,
 	param enatbank.SubscriptionConfirmationResponse) (*enatbank.EBSubscriptionConfirmationForSystem, error) {
 	// get user subscription
 	subscriptionMethodID, err := uuid.Parse(param.SubscriptionID)
@@ -30,26 +31,6 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		return nil, err
 	}
 
-	method, err := s.userSubscriptionPersistance.GetUserSubscriptionPaymentMethodByID(ctx, subscriptionMethodID)
-	if err != nil {
-		return nil, err
-	}
-
-	//check if transaction already exist
-	exist, err := s.paymentIntent.CheckTransactionExists(ctx, dto.CreateTransaction{
-		ProviderTransID: param.BillRefNo,
-		PaymentID:       method.PaymentMethodID,
-	})
-	if err != nil {
-		return nil, err
-	}
-	if exist {
-		err := errors.ErrBadRequest.New("transaction already exist by the given bill reference number")
-		s.logger.Error(ctx, "transaction already exist", zap.Error(err), zap.Any("Bil Reference Number:", param.BillRefNo))
-		return nil, err
-	}
-
-	//get user subscription payment methods
 	subscription, err := s.userSubscriptionPersistance.GetUserSubscriptionsByMethodID(ctx, subscriptionMethodID)
 	if err != nil {
 		return nil, err
@@ -60,131 +41,10 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		return nil, err
 	}
 
-	if param.ErrorCode != "0" { //nolint:nestif
-		// this if condition is nolint because it is complex to reduce nestif lint
-		paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
-			StatusCode:               string(constant.StatusFailed),
-			ThirdPartyPaymentID:      subscription.ThirdPartyID,
-			UserSubscriptionMethodID: subscriptionMethodID,
-			PaymentType:              string(dto.PaymentTypeRecurring),
-			Amount:                   subscription.Price.Amount,
-			CurrencyID:               subscription.Price.CurrencyID,
-			CallBackURL:              subscription.CallBackURL,
-			ReturnURL:                subscription.ReturnURL,
-			BranchID:                 product.BranchID,
-			Extra:                    subscription.Extra,
-			CustomerID:               subscription.Customer.ID,
-			SplitBill:                constant.StatusBoolNO,
-			ReasonFailed:             param.ErrorDescription,
-		})
-		if err != nil {
-			return nil, err
-		}
-		if subscription.TotalCyclesPaid == 0 {
-			updateUserSubPaymentMethod, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
-				dto.UpdateUserSubscriptionMethodsParams{
-					ID:           subscriptionMethodID,
-					Status:       constant.StatusFailed,
-					ReasonFailed: param.ErrorDescription,
-				})
-			if err != nil {
-				return nil, err
-			}
-			if _, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-				ID:     updateUserSubPaymentMethod.UserSubscriptionID,
-				Status: constant.StatusPending,
-			}); err != nil {
-				return nil, err
-			}
-
-		}
-
-		err = errors.ErrAccountingClientError.New(param.ErrorDescription)
-		s.logger.Error(ctx, param.ErrorDescription,
-			zap.Error(err),
-			zap.String("subscription-method-id", subscriptionMethodID.String()))
-		return &enatbank.EBSubscriptionConfirmationForSystem{
-			AcknowledgementID: paymentIntent.ID,
-		}, nil
-	}
-
-	existingSubscription, ok, err := s.userSubscriptionPersistance.CheckIfCustomerHaveActiveSubscription(ctx,
-		dto.GetUserSubscriptionByCustomerIDandProductIDParams{
-			CustomerID: subscription.Customer.ID,
-			ProductID:  subscription.Price.ProductID,
-			PriceID:    subscription.Price.ID,
-		})
-	if err != nil {
-		return nil, err
-	}
-
-	if ok {
-		if _, err := s.CancelUserSubscriptionByID(ctx, *existingSubscription, dto.CancellationDetailsFromUser{
-			Feedback: "request a subscription modification",
-			Reason:   "upgrade or downgrade user subscription",
-		}); err != nil {
-			s.logger.Error(ctx,
-				"cancel user subscription for upgrade failed",
-				zap.String("existing-subscription", existingSubscription.ID.String()),
-			)
-		}
-	}
-
-	if subscription.TotalCyclesPaid != 0 {
-		s.cancelDuplicatedSubscriptions(ctx, *subscription, constant.EnatBank)
-	}
-
-	updatedMethod, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
-		dto.UpdateUserSubscriptionMethodsParams{
-			ID:     subscriptionMethodID,
-			Status: constant.StatusActive,
-		})
-	if err != nil {
-		return nil, err
-	}
-
-	updateSubscriptionParam := dto.UserSubscription{
-		ID:                 updatedMethod.UserSubscriptionID,
-		Status:             constant.StatusActive,
-		TotalCyclesPaid:    subscription.TotalCyclesPaid + 1,
-		LastPaid:           time.Now(),
-		CurrentPeriodStart: time.Now(),
-		CurrentPeriodEnd: time.Now().Add(CalculateDurationInHour(
-			subscription.Price.Frequency, subscription.Price.FrequencyInterval)),
-	}
-
-	updateSubscriptionParam.NextPaymentExpected = time.Now().Add(CalculateDurationInHour(
-		subscription.Price.Frequency, subscription.Price.FrequencyInterval))
-
-	if subscription.TotalCyclesPaid != 0 && time.Since(subscription.NextPaymentExpected).Hours() < 24 {
-		updateSubscriptionParam.NextPaymentExpected = subscription.NextPaymentExpected.Add(CalculateDurationInHour(
-			subscription.Price.Frequency, subscription.Price.FrequencyInterval))
-	}
-
-	if product.UpgradePolicy == constant.UpgradePolicyAdded && ok {
-		updateSubscriptionParam.CurrentPeriodEnd = time.Now().Add(CalculateDurationInHour(
-			subscription.Price.Frequency, subscription.Price.FrequencyInterval)).
-			Add(time.Until(existingSubscription.CurrentPeriodEnd))
-		updateSubscriptionParam.NextPaymentExpected = time.Now().Add(CalculateDurationInHour(
-			subscription.Price.Frequency, subscription.Price.FrequencyInterval)).
-			Add(time.Until(existingSubscription.NextPaymentExpected))
-	}
-
-	updatedUserSubscription, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, updateSubscriptionParam)
-	if err != nil {
-		return nil, err
-	}
-
-	merchant, err := s.merchantPersistance.GetMerchantByID(ctx, product.MerchantID)
-	if err != nil {
-		return nil, err
-	}
-
-	// this payment is the first payment then get the payment intent
-	newPaymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		StatusCode:               string(constant.StatusAccountingTransactionPending),
-		ThirdPartyPaymentID:      updatedUserSubscription.ThirdPartyID,
-		UserSubscriptionMethodID: updatedMethod.ID,
+	paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		StatusCode:               string(constant.StatusProcessing),
+		ThirdPartyPaymentID:      subscription.ThirdPartyID,
+		UserSubscriptionMethodID: subscriptionMethodID,
 		PaymentType:              string(dto.PaymentTypeRecurring),
 		Amount:                   subscription.Price.Amount,
 		CurrencyID:               subscription.Price.CurrencyID,
@@ -194,74 +54,298 @@ func (s *userSubscription) ConfirmCallBack(ctx context.Context,
 		Extra:                    subscription.Extra,
 		CustomerID:               subscription.Customer.ID,
 		SplitBill:                constant.StatusBoolNO,
+		ReasonFailed:             param.ErrorDescription,
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	// get merchant account
+	sc := dto.SubscriptionPaymentConfirmation{
+		Payment:                *paymentIntent,
+		PaymentMethodName:      constant.EnatBank,
+		UniqueRefNo:            param.BillRefNo,
+		TransTime:              param.SubscriptionRequest.RequestDateTime,
+		PaymentProviderAccount: s.accountingParams.EnatBankCashInAccount,
+		PaymentSucceeded:       constant.StatusBoolNO,
+		ReasonFailed:           param.ErrorDescription,
+	}
+
+	if param.ErrorCode == "0" {
+		sc.PaymentSucceeded = constant.StatusBoolYes
+	}
+
+	p, err := s.ConfirmUserSubscriptionPaymentCallBack(ctx, sc)
+	if err != nil {
+		return nil, err
+	}
+
+	return &enatbank.EBSubscriptionConfirmationForSystem{
+		AcknowledgementID: p.ID,
+	}, nil
+}
+
+func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
+	ctx context.Context,
+	sc dto.SubscriptionPaymentConfirmation) (*dto.PaymentIntent, error) {
+
+	// Get user subscription
+	us, err := s.userSubscriptionPersistance.GetUserSubscriptionsByMethodID(ctx,
+		sc.Payment.UserSubscriptionMethodID)
+	if err != nil {
+		return nil, err
+	}
+
+	uspm, err := s.userSubscriptionPersistance.
+		GetUserSubscriptionPaymentMethodByID(ctx, sc.Payment.UserSubscriptionMethodID)
+	if err != nil {
+		return nil, err
+	}
+
+	// failure payment path
+	if sc.PaymentSucceeded != constant.StatusBoolYes {
+		s.logger.Warn(ctx,
+			"subscription payment failed",
+			zap.String("user_subscription_id", us.ID.String()),
+			zap.String("user_subscription_payment_method_id", sc.Payment.UserSubscriptionMethodID.String()))
+
+		p, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+			ID:           sc.Payment.ID,
+			StatusCode:   string(constant.StatusFailed),
+			ReasonFailed: sc.ReasonFailed,
+		})
+
+		if err != nil {
+			return nil, err
+		}
+
+		if us.TotalCyclesPaid == 0 {
+			err = s.RevertUserSubscriptionStatus(ctx, sc.Payment.UserSubscriptionMethodID, us.ID, sc.ReasonFailed)
+			if err != nil {
+				return nil, err
+			}
+		}
+
+		return p, nil
+	}
+
+	//check if transaction already exist
+	exist, err := s.paymentIntent.CheckTransactionExists(ctx, dto.CreateTransaction{
+		ProviderTransID: sc.UniqueRefNo,
+		PaymentID:       uspm.PaymentMethodID,
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	if exist {
+		err := errors.ErrBadRequest.New("transaction already exist by the given bill reference number")
+		s.logger.Error(ctx,
+			"transaction already exist",
+			zap.Error(err),
+			zap.String("user_subscription_id", us.ID.String()),
+			zap.String("user_subscription_payment_method_id", uspm.ID.String()),
+			zap.String("bill_ref_no", sc.UniqueRefNo),
+		)
+		return nil, err
+	}
+
+	// check if the customer have active subscription with the same productID
+	existingSubscription, ok, err := s.userSubscriptionPersistance.CheckIfCustomerHaveActiveSubscription(ctx,
+		dto.GetUserSubscriptionByCustomerIDandProductIDParams{
+			CustomerID: us.Customer.ID,
+			ProductID:  us.Price.ProductID,
+			PriceID:    us.Price.ID,
+		})
+	if err != nil {
+		return nil, err
+	}
+
+	if ok {
+		_, err := s.CancelUserSubscriptionByID(ctx, *existingSubscription, dto.CancellationDetailsFromUser{
+			Feedback: "request a subscription modification",
+			Reason:   "upgrade or downgrade user subscription",
+		})
+		if err != nil {
+			s.logger.Error(ctx,
+				"cancel user subscription for upgrade or downgrade failed",
+				zap.String("existing-subscription", existingSubscription.ID.String()),
+			)
+		}
+	}
+
+	paymentIntent, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		ID:         sc.Payment.ID,
+		StatusCode: string(constant.StatusAccountingTransactionPending),
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	if us.TotalCyclesPaid != 0 {
+		s.cancelDuplicatedSubscriptions(ctx, *us, string(sc.PaymentMethodName))
+	}
+
+	// Update user SubscriptionMethod to Active After first payment
+	if _, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+		dto.UpdateUserSubscriptionMethodsParams{
+			ID:     paymentIntent.UserSubscriptionMethodID,
+			Status: constant.StatusActive,
+		}); err != nil {
+		return nil, err
+	}
+
+	updateSubscriptionParam := dto.UserSubscription{
+		ID:                 us.ID,
+		TotalCyclesPaid:    us.TotalCyclesPaid + 1,
+		Status:             constant.StatusActive,
+		LastPaid:           time.Now(),
+		CurrentPeriodStart: time.Now(),
+		CurrentPeriodEnd: time.Now().Add(CalculateDurationInHour(
+			us.Price.Frequency, us.Price.FrequencyInterval)),
+	}
+
+	updateSubscriptionParam.NextPaymentExpected = time.Now().Add(CalculateDurationInHour(
+		us.Price.Frequency, us.Price.FrequencyInterval))
+
+	if us.TotalCyclesPaid != 0 && time.Since(us.NextPaymentExpected).Hours() < 24 {
+		updateSubscriptionParam.NextPaymentExpected = us.NextPaymentExpected.Add(CalculateDurationInHour(
+			us.Price.Frequency, us.Price.FrequencyInterval))
+	}
+
+	product, err := s.productPersistance.GetProductByID(ctx, us.Price.ProductID)
+	if err != nil {
+		return nil, err
+	}
+
+	if product.UpgradePolicy == constant.UpgradePolicyAdded && ok {
+		updateSubscriptionParam.CurrentPeriodEnd = time.Now().Add(CalculateDurationInHour(
+			us.Price.Frequency, us.Price.FrequencyInterval)).
+			Add(time.Until(existingSubscription.CurrentPeriodEnd))
+		updateSubscriptionParam.NextPaymentExpected = time.Now().Add(CalculateDurationInHour(
+			us.Price.Frequency, us.Price.FrequencyInterval)).
+			Add(time.Until(existingSubscription.NextPaymentExpected))
+	}
+
+	//Update User subscription status
+	_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, updateSubscriptionParam)
+	if err != nil {
+		return nil, err
+	}
+
+	merchant, err := s.merchantPersistance.GetMerchantByID(ctx, product.MerchantID)
+	if err != nil {
+		return nil, err
+	}
+
+	//make local the transaction
+	trx, err := s.paymentIntent.CreateTransaction(ctx, dto.CreateTransaction{
+		ProviderTransID: sc.UniqueRefNo,
+		Amount:          paymentIntent.Amount,
+		CustomerID:      us.Customer.ID,
+		PaymentID:       paymentIntent.ID,
+		PaymentMethod:   uspm.PaymentMethodID,
+		TransTime:       sc.TransTime,
+		Status:          constant.StatusAccountingTransactionPending,
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	// make transaction
 	accTransaction, err := s.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 		Transaction: accounting_client.Transaction{
 			Type:                   accounting_client.TransactionTypeTransfer,
-			ProductPaymentID:       newPaymentIntent.ID.String(),
-			Note:                   subscription.Price.Description,
-			PaymentReferenceNumber: param.BillRefNo,
+			ProductPaymentID:       paymentIntent.ID.String(),
+			Note:                   us.Price.Description,
+			PaymentReferenceNumber: trx.ID.String(),
 			Detail: map[string]interface{}{
-				"customer_id":          subscription.Customer.ID,
-				"customer_phone":       subscription.Customer.PhoneNumber,
-				"user_subscription_id": subscription.ID,
+				"customer_id":          us.Customer.ID,
+				"customer_phone":       us.Customer.PhoneNumber,
+				"user_subscription_id": us.ID,
 				"merchant_id":          merchant.ID,
-				"amount":               newPaymentIntent.Amount,
-				"payment_method":       subscriptionMethodID,
+				"amount":               paymentIntent.Amount,
+				"payment_method":       uspm.ID,
 			},
 		},
 		Ledgers: []accounting_client.Ledgers{
 			{
 				AccountID:            merchant.WalletID,
 				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
-				Amount:               param.Amount,
+				Amount:               paymentIntent.Amount,
 			},
 			{
-				AccountID:            s.accountingParams.EnatBankCashInAccount,
+				AccountID:            sc.PaymentProviderAccount,
 				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
-				Amount:               param.Amount,
+				Amount:               paymentIntent.Amount,
 			},
 		},
 	})
+
 	if err != nil {
-		err = errors.ErrAccountingClientError.Wrap(err, err.Error())
-		s.logger.Error(ctx, err.Error(), zap.Error(err))
-		return &enatbank.EBSubscriptionConfirmationForSystem{
-			AcknowledgementID: newPaymentIntent.ID,
-		}, nil
+		err = errors.ErrAccountingClientError.Wrap(err, "unable to make transaction on accounting system")
+		s.logger.Error(ctx, "unable to make transaction on accounting system", zap.Error(err))
+		return nil, err
 	}
 
-	//update local the transaction
-	updatedPaymentIntent, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		ID:                      newPaymentIntent.ID,
+	// update local the transaction
+	_, err = s.paymentIntent.UpdateTransaction(ctx, dto.CreateTransaction{
+		ID:              trx.ID,
+		ProviderTransID: sc.UniqueRefNo,
+		Amount:          paymentIntent.Amount,
+		CustomerID:      us.Customer.ID,
+		PaymentID:       paymentIntent.ID,
+		PaymentMethod:   uspm.PaymentMethodID,
+		TransTime:       sc.TransTime,
+		Status:          constant.StatusSucceeded,
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	paymentIntent, err = s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		ID:                      paymentIntent.ID,
 		StatusCode:              string(constant.StatusSucceeded),
 		AccountingTransactionID: accTransaction.Data.Transaction.ID,
 	})
+
 	if err != nil {
 		return nil, err
 	}
 
-	//make local the transaction
-	_, err = s.paymentIntent.CreateTransaction(ctx, dto.CreateTransaction{
-		ProviderTransID: param.BillRefNo,
-		Amount:          updatedPaymentIntent.Amount,
-		CustomerID:      subscription.Customer.ID,
-		PaymentID:       updatedPaymentIntent.ID,
-		PaymentMethod:   updatedMethod.PaymentMethodID,
-		TransTime:       param.SubscriptionRequest.RequestDateTime,
-		Status:          constant.StatusSucceeded,
+	err = s.AddUserSubscriptionPaymentEvent(ctx, paymentIntent.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	return paymentIntent, nil
+}
+
+func (s *userSubscription) RevertUserSubscriptionStatus(
+	ctx context.Context,
+	usmID, usID uuid.UUID, reasonFailed string) error {
+
+	_, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+		dto.UpdateUserSubscriptionMethodsParams{
+			ID:           usmID,
+			Status:       constant.StatusFailed,
+			ReasonFailed: reasonFailed,
+		})
+	if err != nil {
+		return err
+	}
+
+	_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+		ID:     usID,
+		Status: constant.StatusPending,
 	})
+
 	if err != nil {
-		return nil, err
+		return err
 	}
 
-	return &enatbank.EBSubscriptionConfirmationForSystem{
-		AcknowledgementID: newPaymentIntent.ID,
-	}, nil
-
+	return nil
 }
