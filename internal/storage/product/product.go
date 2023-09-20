@@ -255,3 +255,31 @@ func (p *product) UpdateProduct(
 		UpdatedAt:     product.UpdatedAt,
 	}, nil
 }
+func (p *product) DeleteProduct(ctx context.Context, productID uuid.UUID) (*dto.Product, error) {
+	product, err := p.db.DeleteProduct(ctx, productID)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "product is not found")
+			p.log.Warn(ctx,
+				"product is not found",
+				zap.Error(err),
+				zap.String("product-id", productID.String()),
+			)
+			return nil, err
+		}
+		err := errors.ErrUnableToUpdate.Wrap(err, "error deleting the product")
+		p.log.Error(ctx, "unable to deleting the product", zap.Error(err), zap.Any("product_id", productID))
+		return nil, err
+	}
+	return &dto.Product{
+		ID:            product.ID,
+		Name:          product.Name.String,
+		BranchID:      product.BranchID.UUID,
+		MerchantID:    product.MerchantID,
+		Description:   product.Description.String,
+		Status:        constant.Status(product.Status),
+		UpgradePolicy: constant.UpgradePolicy(product.UpgradePolicy),
+		CreatedAt:     product.CreatedAt,
+		UpdatedAt:     product.UpdatedAt,
+	}, nil
+}

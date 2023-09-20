@@ -66,6 +66,12 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.AuthenticateMerchant(),
 			},
 		},
+		{
+			Method:  http.MethodPatch,
+			Path:    "/products/:id/delete",
+			Handler: handler.DeleteProduct,
+			Domain:  []state.Domain{authDomains.Merchant},
+		},
 	}
 
 	routing.RegisterRoute(grp, productRoutes, zapLogger, authDomains)

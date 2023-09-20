@@ -79,6 +79,52 @@ func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (C
 	return i, err
 }
 
+const deleteProduct = `-- name: DeleteProduct :one
+UPDATE "products" as us
+SET
+"deleted_at"=now()
+WHERE id = $1
+RETURNING 
+id, 
+name,
+branch_id,
+merchant_id,
+description,
+status,
+upgrade_policy,
+updated_at,
+created_at
+`
+
+type DeleteProductRow struct {
+	ID            uuid.UUID
+	Name          sql.NullString
+	BranchID      uuid.NullUUID
+	MerchantID    uuid.UUID
+	Description   sql.NullString
+	Status        Status
+	UpgradePolicy UpgradePolicy
+	UpdatedAt     time.Time
+	CreatedAt     time.Time
+}
+
+func (q *Queries) DeleteProduct(ctx context.Context, id uuid.UUID) (DeleteProductRow, error) {
+	row := q.db.QueryRow(ctx, deleteProduct, id)
+	var i DeleteProductRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.BranchID,
+		&i.MerchantID,
+		&i.Description,
+		&i.Status,
+		&i.UpgradePolicy,
+		&i.UpdatedAt,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getProductByID = `-- name: GetProductByID :one
 SELECT
  p.id,

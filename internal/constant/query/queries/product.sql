@@ -67,3 +67,19 @@ status,
 upgrade_policy,
 updated_at,
 created_at;
+
+-- name: DeleteProduct :one
+UPDATE "products" as us
+SET
+"deleted_at"=now()
+WHERE id = $1
+RETURNING 
+id, 
+name,
+branch_id,
+merchant_id,
+description,
+status,
+upgrade_policy,
+updated_at,
+created_at;

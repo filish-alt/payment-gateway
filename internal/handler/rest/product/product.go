@@ -206,3 +206,14 @@ func (p *product) UpdateProduct(c *gin.Context) {
 
 	response.SendSuccessResponse(c, http.StatusOK, result, nil)
 }
+func (p *product) DeleteProduct(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
+	defer cancel()
+	result, err := p.productModule.DeleteProduct(ctx, c.Param("merchant_id"), c.Param("id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, result, nil)
+}

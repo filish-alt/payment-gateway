@@ -336,3 +336,43 @@ func (p *product) UpdateProduct(ctx context.Context,
 
 	return p.productStorage.UpdateProduct(ctx, pID, mID, param)
 }
+
+func (p *product) DeleteProduct(ctx context.Context, merchantID, productID string) (*dto.Product, error) {
+	pID, err := uuid.Parse(productID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid product id")
+		p.log.Error(ctx, "invalid product id", zap.String("product-id", productID))
+		return nil, err
+	}
+	//parse merchant id
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+		p.log.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
+		return nil, err
+	}
+	product, err := p.productStorage.GetProductByID(ctx, pID)
+	if err != nil {
+		return nil, err
+	}
+	if product.MerchantID != mID {
+		err = errors.ErrAuthError.New("not permitted to delete this product")
+		p.log.Error(ctx,
+			"not permitted to delete this product",
+			zap.String("product-id", product.ID.String()),
+			zap.String("merchant-id", merchantID),
+			zap.Error(err),
+		)
+		return nil, err
+	}
+	prices, _, err := p.productStorage.GetProductPriceslist(ctx, pagewave.FilterParams{}, pID, mID)
+	if err != nil {
+		return nil, err
+	}
+	if len(prices) != 0 {
+		// for _, p := range prices {
+		// 	// TODO: send prices to be cancelled
+		// }
+	}
+	return p.productStorage.DeleteProduct(ctx, pID)
+}

@@ -54,6 +54,7 @@ type Product interface {
 		productID string) ([]dto.Price, *response.MetaData, error)
 	UpdateProduct(ctx context.Context,
 		merchantID, productID string, param dto.UpdateProduct) (*dto.Product, error)
+	DeleteProduct(ctx context.Context, merchantID, productID string) (*dto.Product, error)
 }
 type PriceConfig interface {
 	CreatePriceConfig(

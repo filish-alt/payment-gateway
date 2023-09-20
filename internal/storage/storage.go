@@ -90,6 +90,7 @@ type Product interface {
 	GetProductPriceslist(ctx context.Context, param pagewave.FilterParams,
 		productID, merchanID uuid.UUID) ([]dto.Price, *response.MetaData, error)
 	UpdateProduct(ctx context.Context, productID, merchantID uuid.UUID, param dto.UpdateProduct) (*dto.Product, error)
+	DeleteProduct(ctx context.Context, productID uuid.UUID) (*dto.Product, error)
 }
 
 type Currency interface {
