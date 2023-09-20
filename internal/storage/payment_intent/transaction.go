@@ -135,6 +135,7 @@ func (p *paymentIntentPersistance) CheckTransactionExists(ctx context.Context,
 
 	transaction, err := p.persistenceQueries.CheckTransactionExists(ctx, db.CheckTransactionExistsParams{
 		ProviderTransID: sql.StringOrNull(param.ProviderTransID),
+		PaymentMethod:   param.PaymentMethod,
 	})
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "unable to check provider transaction status")
