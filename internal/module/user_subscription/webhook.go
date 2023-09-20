@@ -203,9 +203,12 @@ func (s *userSubscription) GenerateCancelUserSubscriptionEvent(
 				Extra:              us.Extra,
 			},
 			CancellationDetails: &dto.CancellationDetails{
-				CancelAt:            us.CancelledAt,
-				CancelAtPeriodEnd:   string(us.CancelAtPeriodEnd),
-				CancellationDetails: dto.CancellationDetailsFromUser{},
+				CancelAt:          us.CancelledAt,
+				CancelAtPeriodEnd: string(us.CancelAtPeriodEnd),
+				CancellationDetails: dto.CancellationDetailsFromUser{
+					Feedback: us.CancellationDetail.Feedback,
+					Reason:   us.CancellationDetail.Reason,
+				},
 			},
 		},
 		Livemode: false,
