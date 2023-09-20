@@ -332,7 +332,7 @@ func (q *Queries) GetActiveUserSubscriptions(ctx context.Context) ([]GetActiveUs
 }
 
 const getUserSubscriptionByCustomerIDandProductID = `-- name: GetUserSubscriptionByCustomerIDandProductID :one
-SELECT us.id, us.customer_id, us.price_id, us.status, us.last_paid, us.next_payment_expected, us.total_cycles_paid, us.remark, us.processor_initiated, us.trial_start, us.trial_end, us.current_period_start, us.current_period_end, us.cancelled_at, us.third_party_id, us.cancel_at_period_end, us.created_at, us.updated_at, us.deleted_at, us.call_back_url, us.return_url, us.extra,
+SELECT us.id, us.customer_id, us.price_id, us.status, us.last_paid, us.next_payment_expected, us.total_cycles_paid, us.remark, us.processor_initiated, us.trial_start, us.trial_end, us.current_period_start, us.current_period_end, us.cancelled_at, us.third_party_id, us.cancel_at_period_end, us.created_at, us.updated_at, us.deleted_at, us.call_back_url, us.return_url, us.extra, us.cancellation_detail,
 cu.id AS customer_id,
 cu.full_name AS customer_full_name,
 cu.merchant_id AS merchant_id,
@@ -391,6 +391,7 @@ type GetUserSubscriptionByCustomerIDandProductIDRow struct {
 	CallBackUrl                  string
 	ReturnUrl                    string
 	Extra                        pgtype.JSON
+	CancellationDetail           pgtype.JSON
 	CustomerID_2                 uuid.UUID
 	CustomerFullName             sql.NullString
 	MerchantID                   uuid.UUID
@@ -442,6 +443,7 @@ func (q *Queries) GetUserSubscriptionByCustomerIDandProductID(ctx context.Contex
 		&i.CallBackUrl,
 		&i.ReturnUrl,
 		&i.Extra,
+		&i.CancellationDetail,
 		&i.CustomerID_2,
 		&i.CustomerFullName,
 		&i.MerchantID,
