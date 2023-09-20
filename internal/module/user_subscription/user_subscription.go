@@ -224,8 +224,7 @@ func (s *userSubscription) enatBankCheckout(
 	}); err != nil {
 		return nil, err
 	}
-
-	result, err := s.enatBankPlatform.CreateMandate(ctx, enatbank.SubscriptionRequest{
+	param := enatbank.SubscriptionRequest{
 		PhoneNumber:       subscription.Customer.PhoneNumber,
 		SubscriptionID:    subscriptionMethod.ID.String(),
 		Frequency:         string(subscription.Price.Frequency),
@@ -237,7 +236,23 @@ func (s *userSubscription) enatBankCheckout(
 		EffectiveDate:     time.Now(),
 		NumberOfCycles:    int(subscription.Price.RecurringCycle),
 		FrequencyInterval: subscription.Price.FrequencyInterval,
-	})
+	}
+
+	existingSubscription, ok, err := s.userSubscriptionPersistance.CheckIfCustomerHaveActiveSubscription(ctx,
+		dto.GetUserSubscriptionByCustomerIDandProductIDParams{
+			CustomerID: subscription.Customer.ID,
+			ProductID:  subscription.Price.ProductID,
+			PriceID:    subscription.Price.ID,
+		})
+	if err != nil {
+		return nil, err
+	}
+
+	if ok {
+		param.EffectiveDate = existingSubscription.CurrentPeriodEnd
+	}
+
+	result, err := s.enatBankPlatform.CreateMandate(ctx, param)
 	if err != nil {
 		if _, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 			dto.UpdateUserSubscriptionMethodsParams{
