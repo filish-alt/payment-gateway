@@ -591,6 +591,8 @@ func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
 			return nil, err
 		}
 
+		s.paymentID = uuid.Nil
+
 		return ctx, nil
 	})
 
@@ -608,7 +610,7 @@ func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
 			[]string{"user_mandate", "transactions", "call_backs", "payment_intents",
 				"user_subscription_payment_methods", "user_subscriptions",
 				"prices", "currencies", "products", "branches",
-				"customers", "merchant_keys", "merchants", "call_backs"})
+				"customers", "merchant_keys", "merchants"})
 		if err != nil {
 			s.instance.Logger.Warn(ctx, "error while truncating tables")
 			return ctx, err
