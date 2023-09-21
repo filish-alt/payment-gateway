@@ -206,6 +206,20 @@ func (p *product) UpdateProduct(c *gin.Context) {
 
 	response.SendSuccessResponse(c, http.StatusOK, result, nil)
 }
+
+// DeleteProduct
+//
+//	@Summary		Delete Product
+//	@Description	Delete existing product .
+//	@Tags			products
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id		path		string				true	"merchant id"
+//	@param			product_id		path		string				true 	"product detail"
+//	@Success		201			{object}	doc.SuccessResponse{data=dto.Product,meta_data=interface{}}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants/{merchant_id}/products/{product_id}/delete [patch]
+//	@security		BearerAuth
 func (p *product) DeleteProduct(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()

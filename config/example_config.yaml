@@ -86,7 +86,7 @@ service:
       operational_cost_account: "5000-98bcbc64-5416-46a4-9b60-5536affca223"
 cron:
   spec:
-    reccurring_payment: "@daily"
+    recurring_payment: "@daily"
 cors:
   origin:
     - http://localhost:8000
