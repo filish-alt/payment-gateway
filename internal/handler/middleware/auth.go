@@ -13,7 +13,6 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -25,17 +24,20 @@ type authMiddleware struct {
 	logger   logit.Logger
 	merchant storage.Merchant
 	maker    token.PassetoMaker
+	biller   map[constant.PaymentProvider]state.Biller
 }
 
 func InitAuthMiddleware(
 	logger logit.Logger,
 	merchant storage.Merchant,
 	maker token.PassetoMaker,
+	biller map[constant.PaymentProvider]state.Biller,
 ) AuthMiddleware {
 	return &authMiddleware{
 		logger:   logger,
 		merchant: merchant,
 		maker:    maker,
+		biller:   biller,
 	}
 }
 func (a *authMiddleware) BasicAuth() gin.HandlerFunc {
@@ -48,35 +50,32 @@ func (a *authMiddleware) BasicAuth() gin.HandlerFunc {
 			ctx.Abort()
 			return
 		}
-		a.logger.Info(
-			ctx,
-			"successfully extracted service credentials",
-			zap.String("service-id", ID),
-		)
-		serviceID, err := uuid.Parse(ID)
-		if err != nil {
-			err := errors.ErrInvalidUserInput.Wrap(err, "invalid service id")
-			a.logger.Error(ctx, "parse error", zap.Error(err), zap.Any("service-id", ID))
+
+		ppbc := state.Biller{}
+		if strings.Contains(ctx.Request.URL.Path, strings.ToLower(constant.Zemen)) {
+			ppbc = a.biller[constant.PaymentProvider(strings.ToLower(constant.Zemen))]
+		}
+
+		if ID != ppbc.Username {
+			err := errors.ErrAuthError.New("not able to identify the third-party")
+			a.logger.Warn(ctx,
+				"not able to identify the third-party",
+				zap.Error(err),
+				zap.String("payment-provider-id", ID),
+			)
+
 			_ = ctx.Error(err)
 			ctx.Abort()
 			return
 		}
 
-		service, err := a.merchant.GetMerchantByID(ctx, serviceID)
-		if err != nil {
-			_ = ctx.Error(err)
-			ctx.Abort()
-			return
-		}
-
-		ok, err = argon.ComparePasswordAndHash(secret, "some secret")
-		//TODO: to be implemented t authenticate the payment providers
+		ok, err := argon.ComparePasswordAndHash(secret, ppbc.Password)
 		if err != nil {
 			err = errors.ErrAuthError.Wrap(err, "unable to identify third party")
 			a.logger.Warn(ctx,
 				"unable to identify third party",
 				zap.Error(err),
-				zap.String("service-id", service.ID.String()),
+				zap.String("payment-provider-id", ID),
 				zap.String("provided-password", secret),
 			)
 			_ = ctx.Error(err)
@@ -90,7 +89,7 @@ func (a *authMiddleware) BasicAuth() gin.HandlerFunc {
 			a.logger.Warn(ctx,
 				"unauthorized_service",
 				zap.Error(err),
-				zap.String("service-id", service.ID.String()),
+				zap.String("payment-provider-id", ID),
 				zap.String("provided-password", secret),
 			)
 			_ = ctx.Error(err)
@@ -99,31 +98,11 @@ func (a *authMiddleware) BasicAuth() gin.HandlerFunc {
 
 		}
 
-		switch service.Status {
-		case constant.StatusInactive:
-			Err := errors.ErrAuthError.New(
-				"Your service is not active, Please consult the system administrator to activate your service",
-			)
-			a.logger.Warn(ctx, "service status is not active", zap.String("service-id", service.ID.String()))
-			_ = ctx.Error(Err)
-			ctx.Abort()
-			return
-		case constant.StatusPending:
-			Err := errors.ErrAuthError.New(
-				"Your service is on pending state, Please consult the system administrator to activate your service",
-			)
-			a.logger.Warn(ctx, "service status is pending", zap.String("service-id", service.ID.String()))
-			_ = ctx.Error(Err)
-			ctx.Abort()
-			return
-		}
-		a.logger.Info(
-			ctx,
-			"service authentication completed",
-			zap.Any("service", serviceID),
+		ctx.Request = ctx.Request.WithContext(
+			context.WithValue(
+				ctx.Request.Context(), constant.ContextKey("x-payment-provider"), ppbc,
+			),
 		)
-
-		ctx.Set("x-service-id", serviceID.String())
 		ctx.Next()
 	}
 }
