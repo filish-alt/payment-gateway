@@ -134,7 +134,7 @@ func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
 }
 
 func (p *pricePersistance) DeletePriceConfig(ctx context.Context,
-	merchantID, id uuid.UUID) error {
+	id uuid.UUID) error {
 
 	_, err := p.persistenceQueries.GetPriceByID(ctx, id)
 	if err != nil {

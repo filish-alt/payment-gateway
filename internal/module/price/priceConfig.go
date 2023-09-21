@@ -14,12 +14,11 @@ import (
 )
 
 type prices struct {
-	price                  storage.Price
-	currency               storage.Currency
-	product                storage.Product
-	userSubscription       storage.UserSubscription
-	userSubscriptionModule module.UserSubscription
-	logger                 logit.Logger
+	price            storage.Price
+	currency         storage.Currency
+	product          storage.Product
+	userSubscription storage.UserSubscription
+	logger           logit.Logger
 }
 
 func InitPrice(price storage.Price,
@@ -110,5 +109,5 @@ func (p *prices) DeletePriceConfig(ctx context.Context, merchantID, ID string) e
 	if err != nil {
 		return err
 	}
-	return p.price.DeletePriceConfig(ctx, mID, pID)
+	return p.price.DeletePriceConfig(ctx, pID)
 }
