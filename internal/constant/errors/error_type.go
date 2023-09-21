@@ -34,13 +34,10 @@ var (
 	ErrBadRequest               = errorx.NewType(badRequest, "bad request error")
 	ErrSSOAuthenticationFailed  = errorx.NewType(Unauthenticated, "user authentication failed")
 	ErrSSOError                 = errorx.NewType(serverError, "sso communication failed")
-	ErrTelebirrConn             = errorx.NewType(serverError, "telebirr service failed")
-	ErrTelebirrParsingError     = errorx.NewType(badRequest, "parsing service failed")
 	ErrTelebirrInvalidRequest   = errorx.NewType(badRequest, "parsing service failed")
-	ErrEnatBankConn             = errorx.NewType(serverError, "enatbank service failed")
+	ErrEnatBankError            = errorx.NewType(serverError, "error from enat bank")
 	ErrEnatBankInvalidRequest   = errorx.NewType(badRequest, "parsing service failed")
-	ErrParsingError             = errorx.NewType(badRequest, "parsing service failed")
-	ErrrTelebirrError           = errorx.NewType(serverError, "error from telebirr platform")
+	ErrTelebirrError            = errorx.NewType(serverError, "error from telebirr")
 
 	ErrInvalidAccessToken = errorx.NewType(Unauthenticated, "invalid token").
 				ApplyModifiers(errorx.TypeModifierOmitStackTrace)
@@ -62,6 +59,26 @@ var Error = []ErrorType{
 	{
 		StatusCode: http.StatusBadRequest,
 		ErrorType:  ErrInvalidUserInput,
+	},
+	{
+		StatusCode: http.StatusBadRequest,
+		ErrorType:  ErrMpesaConn,
+	},
+	{
+		StatusCode: http.StatusBadRequest,
+		ErrorType:  ErrInvalidUserSubscriptionStatus,
+	},
+	{
+		StatusCode: http.StatusBadRequest,
+		ErrorType:  ErrWebHookSendError,
+	},
+	{
+		StatusCode: http.StatusBadRequest,
+		ErrorType:  ErrWebHookRejectedByMerchat,
+	},
+	{
+		StatusCode: http.StatusBadRequest,
+		ErrorType:  ErrHashError,
 	},
 	{
 		StatusCode: http.StatusInternalServerError,
@@ -114,25 +131,14 @@ var Error = []ErrorType{
 		StatusCode: http.StatusUnauthorized,
 		ErrorType:  ErrInvalidAccessToken,
 	},
-	{
-		StatusCode: http.StatusInternalServerError,
-		ErrorType:  ErrTelebirrConn,
-	},
-	{
-		StatusCode: http.StatusBadRequest,
-		ErrorType:  ErrTelebirrParsingError,
-	},
+
 	{
 		StatusCode: http.StatusBadRequest,
 		ErrorType:  ErrTelebirrInvalidRequest,
 	},
 	{
 		StatusCode: http.StatusInternalServerError,
-		ErrorType:  ErrEnatBankConn,
-	},
-	{
-		StatusCode: http.StatusBadRequest,
-		ErrorType:  ErrTelebirrInvalidRequest,
+		ErrorType:  ErrEnatBankError,
 	},
 	{
 		StatusCode: http.StatusUnauthorized,
@@ -140,9 +146,12 @@ var Error = []ErrorType{
 	},
 	{
 		StatusCode: http.StatusInternalServerError,
-		ErrorType:  ErrrTelebirrError,
+		ErrorType:  ErrTelebirrError,
 	},
-
+	{
+		StatusCode: http.StatusInternalServerError,
+		ErrorType:  ErrEnatBankInvalidRequest,
+	},
 	{
 		StatusCode: http.StatusInternalServerError,
 		ErrorType:  ErrAccountingClientError,

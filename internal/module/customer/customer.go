@@ -121,7 +121,7 @@ func (c *customer) GetAllCustomers(ctx context.Context,
 
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
-		c.log.Info(ctx, "invalid filed provided for filter param", zap.Error(err))
+		c.log.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
 		return nil, nil, err
 	}
 	return c.customerStorage.GetAllCustomers(ctx, filter)

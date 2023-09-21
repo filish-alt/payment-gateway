@@ -298,7 +298,7 @@ func (t *TelebirrSubscription) theUserChoosesToPayWithTelebirr() error {
 	body, err := json.Marshal(checkout)
 	if err != nil {
 		t.Instance.Logger.Error(context.Background(), "Error marshalling checkout")
-		return errors.ErrParsingError.Wrap(err, "Error marshalling checkout request")
+		return errors.ErrTelebirrError.Wrap(err, "Error marshalling checkout request")
 	}
 	t.apiTest.Body = string(body)
 

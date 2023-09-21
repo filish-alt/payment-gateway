@@ -40,7 +40,7 @@ func Init(productModule module.Product, log logit.Logger, timeout time.Duration)
 //	@Produce		json
 //	@param			merchant_id	path		string				true	"merchant id"
 //	@param			product		body		dto.CreateProduct	true	"product detail"
-//	@Success		201			{object}	doc.SuccessResponse{data=dto.Product,meta_data=string}
+//	@Success		201			{object}	doc.SuccessResponse{data=dto.Product,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
 //	@Router			/merchants/{merchant_id}/products [post]
 //	@security		BearerAuth
@@ -117,10 +117,10 @@ func (p *product) GetAllProducts(c *gin.Context) {
 //	@Tags			products
 //	@Accept			json
 //	@Produce		json
-//	@param			merchant_id		path		string													false	"merchant id"
-//	@param			id				path		string													true	"product id"
-//	@Success		200				{object}	doc.SuccessResponse{data=dto.Product,meta_data=string}	"Product detail"
-//	@Failure		400,401,500,404	{object}	doc.ErrorResponse										"bad request"
+//	@param			merchant_id		path		string														false	"merchant id"
+//	@param			id				path		string														true	"product id"
+//	@Success		200				{object}	doc.SuccessResponse{data=dto.Product,meta_data=interface{}}	"Product detail"
+//	@Failure		400,401,500,404	{object}	doc.ErrorResponse											"bad request"
 //	@Router			/merchants/{merchant_id}/products/{id} [get]
 //	@Router			/system/products/{id} [get]
 //	@security		BearerAuth
@@ -181,7 +181,7 @@ func (p *product) GetProductPriceslist(c *gin.Context) {
 //	@param			merchant_id		path		string				true	"merchant id"
 //	@param			id				path		string				true	"product id"
 //	@param			product			body		dto.UpdateProduct	true	"product detail"
-//	@Success		200				{object}	doc.SuccessResponse{data=dto.Product,meta_data=string}
+//	@Success		200				{object}	doc.SuccessResponse{data=dto.Product,meta_data=interface{}}
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse	"bad request"
 //	@Router			/merchants/{merchant_id}/products/{id} [patch]
 //	@security		BearerAuth

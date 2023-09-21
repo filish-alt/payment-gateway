@@ -39,7 +39,7 @@ func InitPriceConfig(module module.PriceConfig, logger logit.Logger, contextTime
 //	@Param			product_id		path		string						true	"Product ID"
 //	@param			merchant_id		path		string						true	"merchant id"
 //	@param			price			body		dto.CreatePriceConfigParams	true	"price config detail"
-//	@Success		201				{object}	doc.SuccessResponse{data=dto.PriceConfig,meta_data=string}
+//	@Success		201				{object}	doc.SuccessResponse{data=dto.PriceConfig,meta_data=interface{}}
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse	"bad request"
 //	@Router			/merchants/{merchant_id}/products/{product_id}/prices [post]
 //	@security		BearerAuth
