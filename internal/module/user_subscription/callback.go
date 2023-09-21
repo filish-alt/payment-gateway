@@ -45,7 +45,7 @@ func (s *userSubscription) ConfirmCallBack(
 		StatusCode:               string(constant.StatusProcessing),
 		ThirdPartyPaymentID:      subscription.ThirdPartyID,
 		UserSubscriptionMethodID: subscriptionMethodID,
-		PaymentType:              string(dto.PaymentTypeRecurring),
+		PaymentType:              string(constant.PaymentTypeRecurring),
 		Amount:                   subscription.Price.Amount,
 		CurrencyID:               subscription.Price.CurrencyID,
 		CallBackURL:              subscription.CallBackURL,
