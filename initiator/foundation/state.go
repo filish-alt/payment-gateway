@@ -70,6 +70,7 @@ func InitState(logger logit.Logger) State {
 	}
 
 	if err := MPesaConfig.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid mpesa configuration")
 		logger.Fatal(context.Background(), "missing configs", zap.Error(err))
 	}
 
@@ -104,10 +105,9 @@ func InitState(logger logit.Logger) State {
 			InitTransResultURL: viper.GetString("payments.telebirr.ddm.init_trans.result_url"),
 		},
 	}
-
 	if err := telebirr.ValidateTelebirrConfig(telebirrconfig); err != nil {
-		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
-		log.Fatal(context.Background(), "All fields are required", zap.Error(err))
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid telebirr configuration")
+		log.Fatal(context.Background(), "all fields are required", zap.Error(err))
 	}
 
 	httpconfig := state.HTTPTransport{
@@ -117,19 +117,21 @@ func InitState(logger logit.Logger) State {
 		Timeout:             viper.GetDuration("http.timeout"),
 	}
 	if err := httpconfig.Validate(); err != nil {
-		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All http fields are required")
-		log.Fatal(context.Background(), "All http fields are required", zap.Error(err))
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid http configuration")
+		log.Fatal(context.Background(), "all http fields are required", zap.Error(err))
 	}
-	TokenConfig := state.TokenKey{
+
+	tokenConfig := state.TokenKey{
 		SymmetricKey: viper.GetString("security_credential.symmetric_key"),
 		Issuer:       viper.GetString("security_credential.issuer"),
 		Footer:       viper.GetString("security_credential.footer"),
 		KeyLength:    viper.GetInt("security_credential.key_length"),
 	}
-	if err := httpconfig.Validate(); err != nil {
-		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All tokenKey fields are required")
-		log.Fatal(context.Background(), "All tokenKey fields are required", zap.Error(err))
+	if err := tokenConfig.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid token config configuration")
+		log.Fatal(context.Background(), "all tokenKey fields are required", zap.Error(err))
 	}
+
 	coa := state.AccountingParams{
 		TelebirrCashInAccount:  viper.GetString("service.accounting.chart_of_account.bank.telebirr_account.in"),
 		TelebirrCashOutAccount: viper.GetString("service.accounting.chart_of_account.bank.telebirr_account.out"),
@@ -161,8 +163,8 @@ func InitState(logger logit.Logger) State {
 	}
 
 	if err := coa.Validate(); err != nil {
-		err := errors.ErrInvalidUserInput.Wrap(err, "Missing some account values")
-		logger.Fatal(context.Background(), "Missing some account values",
+		err := errors.ErrInvalidUserInput.Wrap(err, "missing some account values")
+		logger.Fatal(context.Background(), "missing some account values",
 			zap.Error(err),
 		)
 	}
@@ -173,7 +175,7 @@ func InitState(logger logit.Logger) State {
 		HTTPConfig:       httpconfig,
 		TelebirrConfig:   telebirrconfig,
 		EnatbankConfig:   enatbankConfig,
-		TokenConfig:      TokenConfig,
+		TokenConfig:      tokenConfig,
 		AccountingParams: coa,
 	}
 }

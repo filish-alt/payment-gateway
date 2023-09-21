@@ -75,8 +75,7 @@ func (s *userSubscription) AddUserSubscriptionPaymentEvent(
 }
 func (s *userSubscription) AddCancelUserSubscriptionWebhook(ctx context.Context, userSubscriptionID uuid.UUID) error {
 	us, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
-		ThirdPartyID: "",
-		ID:           userSubscriptionID,
+		ID: userSubscriptionID,
 	})
 
 	if err != nil {
@@ -84,7 +83,9 @@ func (s *userSubscription) AddCancelUserSubscriptionWebhook(ctx context.Context,
 	}
 
 	if us.Status != constant.StatusCancelled {
-		return errors.ErrInvalidUserSubscriptionStatus.Wrap(err, "user subscription is not cancelled")
+		err := errors.ErrInvalidUserSubscriptionStatus.New("user subscription is not cancelled")
+		s.logger.Error(ctx, "user subscription is not cancelled", zap.Error(err))
+		return err
 	}
 
 	cb, err := s.callBack.AddCallBack(ctx, dto.CallBack{

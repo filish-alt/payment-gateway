@@ -318,14 +318,14 @@ func (s *listUserSubscriptionsTest) theSystemShouldReturnUserSubscriptionsList()
 			return err
 		}
 	}
-	return s.apiTest.AssertEqual(len(s.userSubscription), len(response))
+	return s.apiTest.AssertEqual(len(response), len(s.userSubscription))
 }
 func (s *listUserSubscriptionsTest) theResponseStatusCodeShouldBe(arg1 int) error {
 	return s.apiTest.AssertStatusCode(arg1)
 }
 
 func (s *listUserSubscriptionsTest) theUserSendGetListOfUserSubscriptionsRequest() error {
-	s.apiTest.URL = "/v2/system/subscriptions"
+	s.apiTest.URL = "/v2/merchants/" + s.merchant.ID.String() + "/subscriptions"
 	s.apiTest.Method = http.MethodGet
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	// send the request
