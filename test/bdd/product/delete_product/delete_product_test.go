@@ -140,7 +140,8 @@ func (d *deleteProduct) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Ta
 }
 
 func (d *deleteProduct,
-) iHaveAPermissionAndHaveExistingRegisteredProductWithTheFollowingSubscriptionPlan(arg1 *godog.Table) error {
+) iHaveAPermissionAndHaveExistingRegisteredProductWithTheFollowingSubscriptionPlan(
+	arg1 *godog.Table) error {
 	body, err := d.apiTest.ReadRows(arg1, []src.Type{
 		{
 			Column: "amount",
@@ -303,16 +304,17 @@ func (d *deleteProduct,
 
 		if err != nil {
 			er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
-			d.Instance.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
-				"unable to create user subscription", zap.Error(er))
+			d.Instance.Logger.Named("Create User Subscription Mandate Test").Error(
+				context.Background(), "unable to create user subscription", zap.Error(er))
 			return err
 		}
-		d.userSubscriptionPaymentMethod = append(d.userSubscriptionPaymentMethod, dto.UserSubscriptionPaymentMethod{
-			ID:                 uuid.New(),
-			UserSubscriptionID: d.userSubscription[i].ID,
-			PaymentMethodID:    d.paymentMethod.ID,
-			Status:             constant.StatusActive,
-		})
+		d.userSubscriptionPaymentMethod = append(d.userSubscriptionPaymentMethod,
+			dto.UserSubscriptionPaymentMethod{
+				ID:                 uuid.New(),
+				UserSubscriptionID: d.userSubscription[i].ID,
+				PaymentMethodID:    d.paymentMethod.ID,
+				Status:             constant.StatusActive,
+			})
 		err = d.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "user_subscription_payment_methods",
 			PrimaryKeyName: "id",
@@ -372,7 +374,7 @@ func (d *deleteProduct) productAndEvryDataRelattedToThisProductShouldBeDeletedSu
 		return err
 	}
 	for i := 0; i < 2; i++ {
-		subscription_query := `
+		subscriptionquery := `
     SELECT 1
     FROM user_subscriptions
     WHERE id = $1 AND status = $2
@@ -382,17 +384,19 @@ SELECT 1
 FROM user_subscription_payment_methods
 WHERE id = $1 AND status = $2
 `
-		if _, err := d.Conn.Exec(context.Background(), subscription_query, d.userSubscription[i].ID, "CANCELLING"); err != nil {
+		if _, err := d.Conn.Exec(context.Background(), subscriptionquery,
+			d.userSubscription[i].ID, "CANCELLING"); err != nil {
 			return err
 		}
-		if _, err := d.Conn.Exec(context.Background(), uspmquery, d.userSubscriptionPaymentMethod[i].ID, "CANCELLING"); err != nil {
+		if _, err := d.Conn.Exec(context.Background(), uspmquery,
+			d.userSubscriptionPaymentMethod[i].ID, "CANCELLING"); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (d *deleteProduct) productShouldNotBeDeletedWithFieldErrorMessage(arg1 string) error {
+func (d *deleteProduct) productShouldNotBeDeletedWithFieldErrorMessage(_ string) error {
 	return d.apiTest.AssertStatusCode(http.StatusUnauthorized)
 }
 
@@ -401,10 +405,12 @@ func (d *deleteProduct) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I have a permission and have existing registered product with the following subscription plan:$`,
 		d.iHaveAPermissionAndHaveExistingRegisteredProductWithTheFollowingSubscriptionPlan)
 	ctx.Step(`^I send a request to delete the product$`, d.iSendARequestToDeleteTheProduct)
-	ctx.Step(`^I send a request to delete the product of othere merchant$`, d.iSendARequestToDeleteTheProductOfOthereMerchant)
+	ctx.Step(`^I send a request to delete the product of othere merchant$`,
+		d.iSendARequestToDeleteTheProductOfOthereMerchant)
 	ctx.Step(`^product and evry data relatted to this product should be deleted successfully$`,
 		d.productAndEvryDataRelattedToThisProductShouldBeDeletedSuccessfully)
-	ctx.Step(`^product should not be deleted with field error message "([^"]*)"$`, d.productShouldNotBeDeletedWithFieldErrorMessage)
+	ctx.Step(`^product should not be deleted with field error message "([^"]*)"$`,
+		d.productShouldNotBeDeletedWithFieldErrorMessage)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := d.Instance.PersistDB.TruncateTable(context.Background(), d.Instance.Logger,
 			[]string{"user_mandate", "transactions", "payment_intents",

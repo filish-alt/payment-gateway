@@ -575,3 +575,11 @@ func (u *userSubscriptionPersistance) CheckIfCustomerHaveActiveSubscription(ctx 
 		Extra:               extraMap,
 	}, true, nil
 }
+func (u *userSubscriptionPersistance) UpdateUserSubscriptionsToCancelling(ctx context.Context,
+	merchantID, productID uuid.UUID) error {
+	return u.persistenceQueries.UpdateUserSubscriptionsToCancelling(ctx,
+		db.UpdateUserSubscriptionsToCancellingParams{
+			ID:         productID,
+			MerchantID: merchantID,
+		})
+}

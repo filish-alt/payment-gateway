@@ -16,14 +16,17 @@ import (
 )
 
 type product struct {
-	log            logit.Logger
-	productStorage storage.Product
+	log                     logit.Logger
+	productStorage          storage.Product
+	SubscriptionPersistance storage.UserSubscription
 }
 
-func Init(log logit.Logger, productStorage storage.Product) module.Product {
+func Init(log logit.Logger, productStorage storage.Product,
+	SubscriptionPersistance storage.UserSubscription) module.Product {
 	return &product{
-		log:            log,
-		productStorage: productStorage,
+		log:                     log,
+		productStorage:          productStorage,
+		SubscriptionPersistance: SubscriptionPersistance,
 	}
 }
 
@@ -365,18 +368,9 @@ func (p *product) DeleteProduct(ctx context.Context, merchantID, productID strin
 		)
 		return nil, err
 	}
-	err = p.productStorage.UpdateUserSubscriptionsToCancelling(ctx, mID, pID)
+	err = p.SubscriptionPersistance.UpdateUserSubscriptionsToCancelling(ctx, mID, pID)
 	if err != nil {
 		return nil, err
 	}
-	// prices, _, err := p.productStorage.GetProductPriceslist(ctx, pagewave.FilterParams{}, pID, mID)
-	// if err != nil {
-	// 	return nil, err
-	// }
-	// if len(prices) != 0 {
-	// 	// for _, p := range prices {
-	// 	// 	// TODO: send prices to be cancelled
-	// 	// }
-	// }
 	return p.productStorage.DeleteProduct(ctx, pID)
 }

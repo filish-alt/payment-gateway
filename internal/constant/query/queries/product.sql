@@ -83,26 +83,3 @@ status,
 upgrade_policy,
 updated_at,
 created_at;
--- name: UpdateUserSubscriptionsToCancelling :exec
-WITH prices_to_cancel AS (
-  UPDATE prices
-  SET deleted_at = now()
-  WHERE $2=(
-    SELECT p.merchant_id
-    FROM products p
-    WHERE p.id = $1  and p.deleted_at IS NULL
-  )
-  AND product_id =$1
-  AND deleted_at IS NULL
-  RETURNING id
-),
-subscriptions_to_cancel AS (
-  UPDATE user_subscriptions
-  SET "status" = 'CANCELLING'
-  WHERE price_id IN (SELECT id FROM prices_to_cancel)
-  AND status = 'ACTIVE'
-  RETURNING id
-)
-UPDATE user_subscription_payment_methods
-SET "status" = 'CANCELLING'
-WHERE user_subscription_id IN (SELECT id FROM subscriptions_to_cancel) and status ='ACTIVE';

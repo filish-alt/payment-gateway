@@ -274,3 +274,26 @@ from user_subscriptions us
 JOIN customers cu ON us.customer_id = cu.id
 JOIN prices pr ON us.price_id = pr.id
 WHERE us.customer_id = $1 AND pr.product_id = $2 and pr.id!=$3 and us.status='ACTIVE' and us.cancel_at_period_end = 'NO' and pr.deleted_at is null and cu.deleted_at is null and us.deleted_at is null;
+-- name: UpdateUserSubscriptionsToCancelling :exec
+WITH prices_to_cancel AS (
+  UPDATE prices
+  SET deleted_at = now()
+  WHERE $2=(
+    SELECT p.merchant_id
+    FROM products p
+    WHERE p.id = $1  and p.deleted_at IS NULL
+  )
+  AND product_id =$1
+  AND deleted_at IS NULL
+  RETURNING id
+),
+subscriptions_to_cancel AS (
+  UPDATE user_subscriptions
+  SET "status" = 'CANCELLING'
+  WHERE price_id IN (SELECT id FROM prices_to_cancel)
+  AND status = 'ACTIVE'
+  RETURNING id
+)
+UPDATE user_subscription_payment_methods
+SET "status" = 'CANCELLING'
+WHERE user_subscription_id IN (SELECT id FROM subscriptions_to_cancel) and status ='ACTIVE';

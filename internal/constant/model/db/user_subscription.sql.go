@@ -958,3 +958,38 @@ func (q *Queries) UpdateUserSubscription(ctx context.Context, arg UpdateUserSubs
 	)
 	return i, err
 }
+
+const updateUserSubscriptionsToCancelling = `-- name: UpdateUserSubscriptionsToCancelling :exec
+WITH prices_to_cancel AS (
+  UPDATE prices
+  SET deleted_at = now()
+  WHERE $2=(
+    SELECT p.merchant_id
+    FROM products p
+    WHERE p.id = $1  and p.deleted_at IS NULL
+  )
+  AND product_id =$1
+  AND deleted_at IS NULL
+  RETURNING id
+),
+subscriptions_to_cancel AS (
+  UPDATE user_subscriptions
+  SET "status" = 'CANCELLING'
+  WHERE price_id IN (SELECT id FROM prices_to_cancel)
+  AND status = 'ACTIVE'
+  RETURNING id
+)
+UPDATE user_subscription_payment_methods
+SET "status" = 'CANCELLING'
+WHERE user_subscription_id IN (SELECT id FROM subscriptions_to_cancel) and status ='ACTIVE'
+`
+
+type UpdateUserSubscriptionsToCancellingParams struct {
+	ID         uuid.UUID
+	MerchantID uuid.UUID
+}
+
+func (q *Queries) UpdateUserSubscriptionsToCancelling(ctx context.Context, arg UpdateUserSubscriptionsToCancellingParams) error {
+	_, err := q.db.Exec(ctx, updateUserSubscriptionsToCancelling, arg.ID, arg.MerchantID)
+	return err
+}
