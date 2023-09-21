@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform/argon"
 	"paymentgateway/platform/token"
@@ -217,5 +218,29 @@ func (a *authMiddleware) AuthenticateMerchant() gin.HandlerFunc {
 		)
 
 		ctx.Next()
+	}
+}
+
+func AddDomainAndTenantInfo(domain state.Domain) gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+
+		var tenant string
+		if domain.Name == string(constant.Merchant) {
+			tenant = ctx.Param("merchant_id")
+		} else {
+			tenant = domain.Name
+		}
+
+		ctx.Request = ctx.Request.WithContext(
+			context.WithValue(
+				ctx.Request.Context(), constant.ContextKey("x-tenant"), tenant,
+			),
+		)
+
+		ctx.Request = ctx.Request.WithContext(
+			context.WithValue(
+				ctx.Request.Context(), constant.ContextKey("x-domain"), domain.Name,
+			),
+		)
 	}
 }

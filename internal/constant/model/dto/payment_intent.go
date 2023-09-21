@@ -9,13 +9,6 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-//type PaymentType string
-
-const (
-	PaymentTypeRecurring PaymentType = "RECURRING"
-	PaymentTypeOneTime   PaymentType = "ONETIME"
-)
-
 type PaymentIntent struct {
 	ID                       uuid.UUID              `json:"id,omitempty"`
 	ThirdPartyPaymentID      string                 `json:"third_party_payment_id,omitempty"`

@@ -83,7 +83,7 @@ func (e *enatBank) CancelSubscriptionEnatBank(ctx context.Context, stopRequest e
 		TerminationMethod: "stop",
 	}
 	if resp.ErrorCode != 0 {
-		err := errors.ErrEnatBankConn.New(resp.ErrorDesc)
+		err := errors.ErrEnatBankError.New(resp.ErrorDesc)
 		e.log.Error(ctx, resp.ErrorDesc, zap.Error(err))
 		return nil, err
 	}
