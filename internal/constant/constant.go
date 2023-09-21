@@ -103,6 +103,7 @@ type PaymentProvider string
 const (
 	Telebirr = "TELEBIRR"
 	EnatBank = "ENAT_BANK"
+	Zemen    = "ZEMEN"
 )
 
 type IDType string
