@@ -11,10 +11,12 @@ import (
 	"io"
 	"mime/multipart"
 	"os"
+	"paymentgateway/internal/constant"
 	"strconv"
 	"strings"
 	"time"
 
+	"dev.azure.com/2f-capital/go-packages/utils.git"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
@@ -196,4 +198,11 @@ func ParseMixedDuration(input string) (time.Duration, error) {
 		time.Duration(seconds)*time.Second
 	return duration, nil
 
+}
+
+func GenerateConversationID() string {
+	timestamp := time.Now().Format(constant.ENATBANKCONVERSATIONIDFORMAT)
+	conversationID := fmt.Sprintf("%v%v%v", "RIDE", timestamp, utils.GenerateRandomDigits(2))
+
+	return conversationID
 }
