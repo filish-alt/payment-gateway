@@ -149,7 +149,11 @@ func (s *sendWebHookTest) theCallBackStatusShouldBeFailed() error {
 	}
 
 	if string(cb.Status) != string(constant.StatusFailed) {
-		return fmt.Errorf("call back status need to be %v but got %v", constant.StatusFailed, cb.Status)
+		return fmt.Errorf(
+			"call back status need to be %v but got %v for payment intent id %v",
+			constant.StatusFailed,
+			cb.Status,
+			s.paymentID.String())
 	}
 
 	return nil
