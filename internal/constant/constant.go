@@ -104,3 +104,17 @@ const (
 	Telebirr = "TELEBIRR"
 	EnatBank = "ENAT_BANK"
 )
+
+type IDType string
+
+const (
+	IDTypeSubscriptionID IDType = "subscription_id"
+	IDTypeThirdPartyID   IDType = "third_party_id"
+)
+
+type PaymentType string
+
+const (
+	PaymentTypeRecurring PaymentType = "RECURRING"
+	PaymentTypeOneTime   PaymentType = "ONETIME"
+)

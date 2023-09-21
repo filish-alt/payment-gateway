@@ -58,7 +58,7 @@ func PasetoInit(tokenconfig state.TokenKey, logger logit.Logger) PassetoMaker {
 func (maker *pasetoMaker) CreatePasetoToken(MerchantID uuid.UUID) (string, uuid.UUID, error) {
 	tokenID, err := uuid.NewRandom()
 	if err != nil {
-		return "", uuid.Nil, errors.ErrParsingError.Wrap(err, "error generating random token-id")
+		return "", uuid.Nil, errors.ErrInvalidUserInput.Wrap(err, "error generating random token-id")
 	}
 	payload := Payload{
 		Audience:   "2f-pg-test",

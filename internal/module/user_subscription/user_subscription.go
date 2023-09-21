@@ -326,9 +326,10 @@ func (s *userSubscription) telebirrCheckout(
 
 	return cm.Body, nil
 }
+
 func (s *userSubscription) CancelUserSubscriptionByID(ctx context.Context,
 	userSubscriptionDetail dto.UserSubscription, cancellationDetail dto.CancellationDetailsFromUser) (
-	interface{}, error) {
+	*dto.UserSubscription, error) {
 	if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx,
 		dto.UserSubscription{
 			ID:                 userSubscriptionDetail.ID,
@@ -407,26 +408,38 @@ func (s *userSubscription) CancelUserSubscriptionByID(ctx context.Context,
 		})
 	// TODO: send cancel webhook request for merchant
 }
-func (s *userSubscription) CancelByMerchant(ctx context.Context, req dto.CancelUserSubscriptions,
-	id string, merchantID string) (interface{}, error) {
-	merchantIDuuid, err := uuid.Parse(merchantID)
-	if err != nil {
-		err = errors.ErrParsingError.Wrap(err, "merchantID must be a valid uuid")
-		s.logger.Info(ctx, "merchantID must be a valid uuid", zap.Any("merchant-id",
-			merchantID), zap.Error(err))
-		return nil, err
-	}
+
+func (s *userSubscription) CancelSubscription(ctx context.Context, req dto.CancelUserSubscriptions,
+	id string) (interface{}, error) {
+	var err error
 	if err := req.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid Cancel subscription request data")
 		s.logger.Info(ctx, "invalid Cancel subscription request data", zap.Any("cancel-subscription-Request-Body",
 			req), zap.Error(err))
 		return nil, err
 	}
+
+	merchantID := uuid.Nil
+	if domain, ok := ctx.Value("x-domain").(string); ok {
+		switch domain {
+		case string(constant.Merchant):
+			if merchantID, err = uuid.Parse(ctx.Value("x-tenant").(string)); err != nil {
+				err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
+				s.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
+				return nil, err
+			}
+		case string(constant.User):
+			if merchant, ok := ctx.Value("x-merchant").(dto.Merchant); ok {
+				merchantID = merchant.ID
+			}
+		}
+	}
+
 	param := dto.GetUserSubscriptionByIDParams{}
-	if req.PaymentType == dto.PaymentTypeSubscriptionID {
+	if req.IDType == constant.IDTypeSubscriptionID {
 		param.ID, err = uuid.Parse(id)
 		if err != nil {
-			err = errors.ErrParsingError.Wrap(err, "invalid user subscription-id")
+			err = errors.ErrInvalidUserInput.Wrap(err, "invalid user subscription-id")
 			s.logger.Error(ctx, "invalid user subscription_id", zap.Error(err))
 			return nil, err
 		}
@@ -439,11 +452,13 @@ func (s *userSubscription) CancelByMerchant(ctx context.Context, req dto.CancelU
 	if err != nil {
 		return nil, err
 	}
-	if merchantIDuuid != uuid.Nil && userSubscriptionDetail.Customer.MerchantID != merchantIDuuid {
-		err = errors.ErrAuthError.New("this merchant can not Cancel this subscription")
-		s.logger.Error(ctx, "this merchant can not Cancel this subscription", zap.Error(err))
+
+	if userSubscriptionDetail.Customer.MerchantID != merchantID {
+		err = errors.ErrAuthError.New("the merchant is not authorized to cancel this subscription")
+		s.logger.Error(ctx, "the merchant is not authorized to cancel this subscription", zap.Error(err))
 		return nil, err
 	}
+
 	return s.CancelUserSubscriptionByID(ctx, *userSubscriptionDetail, dto.CancellationDetailsFromUser{
 		Feedback: req.FeedBack,
 		Reason:   req.CancellationReason,
@@ -538,7 +553,7 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscriptionDetail, error) {
 	userSubsID, err := uuid.Parse(id)
 	if err != nil {
-		err = errors.ErrParsingError.Wrap(err, "invalid user-subscription-id")
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user-subscription-id")
 		s.logger.Error(ctx, "invalid user-subscription-id", zap.Error(err))
 		return nil, err
 	}
@@ -606,7 +621,7 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 		paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ThirdPartyPaymentID:      usersubscriptions[i].ThirdPartyID,
 			UserSubscriptionMethodID: userSubscriptionMethod.ID,
-			PaymentType:              string(dto.PaymentTypeRecurring),
+			PaymentType:              string(constant.PaymentTypeRecurring),
 			Amount:                   usersubscriptions[i].Price.Amount,
 			CurrencyID:               usersubscriptions[i].Price.CurrencyID,
 			CallBackURL:              usersubscriptions[i].CallBackURL,
@@ -663,9 +678,11 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 		}
 	}
 }
+
 func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
 	param pagewave.PgnFltQueryParams) ([]dto.UserSubscriptionDetail, *response.MetaData, error) {
-	filter, err := param.ToFilterParams([]pagewave.FieldType{
+
+	params := []pagewave.FieldType{
 		{
 			Name: "status",
 			Type: pagewave.Enum,
@@ -772,11 +789,7 @@ func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
 			Type:   pagewave.Date,
 			DBName: "pr.updated_at",
 		},
-		{
-			Name:   "merchant_id",
-			Type:   pagewave.Date,
-			DBName: "m.id",
-		},
+
 		{
 			Name:   "merchant_name",
 			Type:   pagewave.String,
@@ -835,7 +848,32 @@ func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
 			},
 			DBName: "c.status",
 		},
-	}, pagewave.Defaults{
+	}
+
+	merchantID := uuid.Nil
+	var err error
+	if domain, ok := ctx.Value("x-domain").(string); ok {
+		switch domain {
+		case string(constant.System):
+			params = append(params, pagewave.FieldType{
+				Name:   "merchant_id",
+				Type:   pagewave.String,
+				DBName: "m.id",
+			})
+		case string(constant.Merchant):
+			if merchantID, err = uuid.Parse(ctx.Value("x-tenant").(string)); err != nil {
+				err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
+				s.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
+				return nil, nil, err
+			}
+		case string(constant.User):
+			if merchant, ok := ctx.Value("x-merchant").(dto.Merchant); ok {
+				merchantID = merchant.ID
+			}
+		}
+	}
+
+	filter, err := param.ToFilterParams(params, pagewave.Defaults{
 		Sort: []pagewave.Sort{
 			{
 				Field: "created_at",
@@ -847,10 +885,11 @@ func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
 
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
-		s.logger.Info(ctx, "invalid filed provided for filter param", zap.Error(err))
+		s.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
 		return nil, nil, err
 	}
-	return s.userSubscriptionPersistance.GetListOfUserSubscriptions(ctx, filter)
+
+	return s.userSubscriptionPersistance.GetListOfUserSubscriptions(ctx, filter, merchantID)
 }
 func (s *userSubscription) UpdateUserSubscriptionsToCancelling(ctx context.Context,
 	priceID, merchantID string) error {
