@@ -184,7 +184,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	}
 
 	if us.TotalCyclesPaid != 0 {
-		s.cancelDuplicatedSubscriptions(ctx, *us, string(sc.PaymentMethodName))
+		s.cancelDuplicatedSubscriptions(ctx, *us, *uspm)
 	}
 
 	// Update user SubscriptionMethod to Active After first payment
