@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"path"
 	"paymentgateway/internal/constant/state"
+	"paymentgateway/internal/handler/middleware"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/gin-gonic/gin"
@@ -42,6 +43,7 @@ func RegisterRoute(
 				zapLogger.Fatal(context.Background(), fmt.Sprintf("Invalid Domain %s Registered on Route", domain))
 			}
 
+			handler = append(handler, middleware.AddDomainAndTenantInfo(domain))
 			handler = append(handler, route.Middlewares...)
 			handler = append(handler, route.Handler)
 			grp.Handle(route.Method, endpoint, handler...)

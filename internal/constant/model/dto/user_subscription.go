@@ -16,12 +16,6 @@ type GetUserSubscriptionByCustomerIDandProductIDParams struct {
 	ProductID  uuid.UUID
 	PriceID    uuid.UUID
 }
-type PaymentType string
-
-const (
-	PaymentTypeSubscriptionID PaymentType = "subscription_id"
-	PaymentTypeThirdPartyID   PaymentType = "third_party_id"
-)
 
 type UserSubscriptionDetail struct {
 	// Unique identifier for the user subscription detail.
@@ -127,18 +121,21 @@ type GetUserSubscriptionByIDParams struct {
 	ID           uuid.UUID
 }
 type CancelUserSubscriptions struct {
-	Remark             string      `json:"remark"`
-	PaymentType        PaymentType `json:"payment_type"`
-	FeedBack           string      `json:"feed_back"`
-	CancellationReason string      `json:"cancellation_reason"`
+	Remark             string          `json:"remark,omitempty"`
+	IDType             constant.IDType `json:"id_type,omitempty"`
+	FeedBack           string          `json:"feed_back,omitempty"`
+	CancellationReason string          `json:"cancellation_reason,omitempty"`
 }
 
 func (c CancelUserSubscriptions) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.Remark, validation.Required.Error("ID is required")),
-		validation.Field(&c.PaymentType, validation.Required.Error("PaymentType is required"),
-			validation.In(PaymentTypeSubscriptionID, PaymentTypeThirdPartyID).Error(
-				"PaymentType sholud be either third_party_id or subscription_id")),
+		validation.Field(&c.IDType, validation.Required.Error("IDType is required"),
+			validation.In(constant.IDTypeSubscriptionID, constant.IDTypeThirdPartyID).Error(
+				fmt.Sprintf(
+					"IDType sholud be either %v or %v",
+					constant.IDTypeSubscriptionID, constant.IDTypeThirdPartyID,
+				))),
 	)
 }
 

@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/http"
 
-	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
@@ -23,7 +22,7 @@ import (
 //	@Accept			json
 //	@Produce		json
 //	@param			subscriptions	body		dto.CreateUserSubscription	true	"user subscrption detail"
-//	@Success		201				{object}	doc.SuccessResponse{data=dto.UserSubscription,meta_data=string}
+//	@Success		201				{object}	doc.SuccessResponse{data=dto.UserSubscription,meta_data=interface{}}
 //	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
 //	@Router			/subscriptions [post]
 //	@security		BearerAuth
@@ -59,7 +58,7 @@ func (s *userSubscription) CreateUserSubscription(c *gin.Context) {
 //	@Accept			json
 //	@Produce		json
 //	@param			subscriptions	body		dto.CheckoutSubscription	true	"user subscrption detail"
-//	@Success		200				{object}	doc.SuccessResponse{data=dto.UserSubscription,meta_data=string}
+//	@Success		200				{object}	doc.SuccessResponse{data=dto.UserSubscription,meta_data=interface{}}
 //	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
 //	@Router			/subscriptions/{id}/checkout [post]
 //	@security		BearerAuth
@@ -113,7 +112,7 @@ func (s *userSubscription) EnatbankCallBackNotification(c *gin.Context) {
 //	@Tags			user-subscriptions
 //	@Accept			json
 //	@Produce		json
-//	@Success		200			{object}	doc.SuccessResponse{data=dto.UserSubscriptionDetail,meta_data=string}
+//	@Success		200			{object}	doc.SuccessResponse{data=dto.UserSubscriptionDetail,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
 //	@Router			/subscriptions/{id} [get]
 //	@security		BearerAuth
@@ -127,7 +126,22 @@ func (s *userSubscription) GetUserSubscription(c *gin.Context) {
 	}
 	response.SendSuccessResponse(c, http.StatusOK, userSubscription, nil)
 }
-func (s *userSubscription) CancelUserSubscriptionByUser(c *gin.Context) {
+
+// CancelUserSubscription
+//
+//	@Summary		Cancel Subscription
+//	@Description	Cancel an active subscription.
+//	@Tags			user-subscriptions
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id		path		string					false	"merchant id"
+//	@param			subscription	body		dto.CancelUserSubscriptions	true	"cancel user subscrption detail"
+//	@Success		200				{object}	doc.SuccessResponse{data=dto.UserSubscriptionDetail,meta_data=interface{}}
+//	@Failure		400,401,500,404	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/subscriptions/{id}/cancel [patch]
+//	@Router			/merchants/{merchant_id}/subscriptions/{id}/cancel [patch]
+//	@security		BearerAuth
+func (s *userSubscription) CancelUserSubscription(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
 	defer cancel()
 	req := &dto.CancelUserSubscriptions{}
@@ -138,8 +152,8 @@ func (s *userSubscription) CancelUserSubscriptionByUser(c *gin.Context) {
 		_ = c.Error(er)
 		return
 	}
-	userSubscriptiondetail, err := s.module.CancelByMerchant(ctx, *req, c.Param("id"), c.Param("merchant_id"))
-	// Check for errors
+
+	userSubscriptiondetail, err := s.module.CancelSubscription(ctx, *req, c.Param("id"))
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -155,16 +169,18 @@ func (s *userSubscription) CancelUserSubscriptionByUser(c *gin.Context) {
 //	@Tags			user-subscriptions
 //	@Accept			json
 //	@Produce		json
-//	@param			merchant_id		path		string																			false	"merchant id"
-//	@param			filter_param	query		doc.PgnFltQueryParams															false	"filters"
-//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.UserSubscriptionDetail,meta_data=doc.MetaData}	//nolint:lll
-//	@Failure		400,401,500		{object}	doc.ErrorResponse																"bad request"
+//	@param			merchant_id		path		string					false	"merchant id"
+//	@param			filter_param	query		doc.PgnFltQueryParams	false	"filters"
+//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.UserSubscriptionDetail,meta_data=doc.MetaData}
+//	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
 //	@Router			/merchants/{merchant_id}/subscriptions [get]
+//	@Router			/subscriptions [get]
 //	@Router			/system/subscriptions [get]
 //	@security		BearerAuth
 func (s *userSubscription) GetListOfUserSubscriptions(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
 	defer cancel()
+
 	param := pagewave.PgnFltQueryParams{}
 	err := c.ShouldBindQuery(&param)
 	if err != nil {
@@ -174,14 +190,6 @@ func (s *userSubscription) GetListOfUserSubscriptions(c *gin.Context) {
 		return
 	}
 
-	if c.GetString("x-domain") == string(constant.Merchant) {
-		id := c.Param("merchant_id")
-		if param.Filter != "" {
-			param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+id+`"`)
-		} else {
-			param.Filter = pagewave.CreateFilter("merchant_id", "=", id)
-		}
-	}
 	result, metadata, err := s.module.GetListOfUserSubscriptions(ctx, param)
 	if err != nil {
 		_ = c.Error(err)
