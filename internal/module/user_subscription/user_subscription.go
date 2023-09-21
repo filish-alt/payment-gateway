@@ -852,3 +852,20 @@ func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
 	}
 	return s.userSubscriptionPersistance.GetListOfUserSubscriptions(ctx, filter)
 }
+func (s *userSubscription) UpdateUserSubscriptionsToCancelling(ctx context.Context,
+	priceID, merchantID string) error {
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+		s.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+		return err
+	}
+	pID, err := uuid.Parse(priceID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+		s.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+		return err
+	}
+
+	return s.userSubscriptionPersistance.UpdateUserSubscriptionsToCancelling(ctx, pID, mID)
+}

@@ -30,7 +30,8 @@ func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler
 	return Handler{
 		userSubscription: usersubscription.NewUserSubscription(log.Named("user-subscription-handler"),
 			module.UserSubscription, timeout),
-		priceconfig: price.InitPriceConfig(module.priceConfig, log.Named("price-config-handler"), timeout),
+		priceconfig: price.InitPriceConfig(module.priceConfig,
+			module.UserSubscription, log.Named("price-config-handler"), timeout),
 
 		mpesa:         mpesa.Init(module.mpesa, log.Named("mpesa-handler"), timeout),
 		merchant:      merchant.NewMerchant(log.Named("merchant-handler"), module.merchant, timeout),

@@ -52,6 +52,5 @@ INSERT INTO prices (
     )  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) 
 RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency,status,recurring_cycle,grace_period::string,created_at,immediate_cancell_require,frequency_interval;
 
--- name: DeletePriceConfig :one
-UPDATE prices set deleted_at = now() where id =$1
-RETURNING id,deleted_at;
+-- name: DeletePriceConfig :exec
+UPDATE prices set deleted_at = now() where id =$1 and deleted_at is NULL;

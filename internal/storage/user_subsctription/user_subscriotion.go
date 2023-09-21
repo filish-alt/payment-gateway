@@ -575,3 +575,18 @@ func (u *userSubscriptionPersistance) CheckIfCustomerHaveActiveSubscription(ctx 
 		Extra:               extraMap,
 	}, true, nil
 }
+
+func (u *userSubscriptionPersistance) UpdateUserSubscriptionsToCancelling(ctx context.Context,
+	priceID, merchantID uuid.UUID) error {
+	err := u.persistenceQueries.UpdateUserSubscriptionsToCancelling(ctx, db.UpdateUserSubscriptionsToCancellingParams{
+		ID:         priceID,
+		MerchantID: merchantID,
+	})
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to delete user subscriptions by price id")
+		u.logger.Error(ctx,
+			"unable to delete user subscriptions by price id", zap.Error(err))
+		return err
+	}
+	return nil
+}

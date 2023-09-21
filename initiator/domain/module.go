@@ -31,7 +31,6 @@ type Module struct {
 
 func InitModule(persistence PersistenceLayer, log logit.Logger, platform platform.Layer,
 	state foundation.State) Module {
-
 	return Module{
 		UserSubscription: usersubscription.InitUserSubscription(
 			state.TelebirrConfig,
@@ -52,6 +51,7 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 		),
 		priceConfig: price.InitPrice(persistence.price, persistence.currency,
 			persistence.product,
+			persistence.userSubscription,
 			log.Named("price-config-module")),
 		merchant: merchant.InitMerchant(
 			persistence.merchant,

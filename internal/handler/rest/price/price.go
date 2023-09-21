@@ -16,16 +16,20 @@ import (
 )
 
 type prices struct {
-	module         module.PriceConfig
-	logger         logit.Logger
-	contextTimeout time.Duration
+	module           module.PriceConfig
+	userSubscription module.UserSubscription
+	logger           logit.Logger
+	contextTimeout   time.Duration
 }
 
-func InitPriceConfig(module module.PriceConfig, logger logit.Logger, contextTimeout time.Duration) rest.PriceConfig {
+func InitPriceConfig(module module.PriceConfig,
+	userSubscription module.UserSubscription,
+	logger logit.Logger, contextTimeout time.Duration) rest.PriceConfig {
 	return &prices{
-		module:         module,
-		logger:         logger,
-		contextTimeout: contextTimeout,
+		module:           module,
+		userSubscription: userSubscription,
+		logger:           logger,
+		contextTimeout:   contextTimeout,
 	}
 }
 
@@ -82,7 +86,12 @@ func (p *prices) DeletePriceConfig(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
 
-	err := p.module.DeletePriceConfig(ctx, c.Param("merchant_id"), c.Param("id"))
+	err := p.userSubscription.UpdateUserSubscriptionsToCancelling(ctx, c.Param("id"), c.Param("merchant_id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	err = p.module.DeletePriceConfig(ctx, c.Param("merchant_id"), c.Param("id"))
 	if err != nil {
 		_ = c.Error(err)
 		return

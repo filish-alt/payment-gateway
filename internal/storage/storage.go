@@ -38,6 +38,8 @@ type UserSubscription interface {
 		param dto.GetUserSubscriptionByCustomerIDandProductIDParams) (*dto.UserSubscription, bool, error)
 	GetUserSubscriptionPaymentMethodByID(ctx context.Context,
 		id uuid.UUID) (*dto.UserSubscriptionPaymentMethod, error)
+	UpdateUserSubscriptionsToCancelling(ctx context.Context,
+		priceID, merchantID uuid.UUID) error
 }
 
 type Price interface {

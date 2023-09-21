@@ -14,21 +14,25 @@ import (
 )
 
 type prices struct {
-	price    storage.Price
-	currency storage.Currency
-	product  storage.Product
-	logger   logit.Logger
+	price                  storage.Price
+	currency               storage.Currency
+	product                storage.Product
+	userSubscription       storage.UserSubscription
+	userSubscriptionModule module.UserSubscription
+	logger                 logit.Logger
 }
 
 func InitPrice(price storage.Price,
 	currency storage.Currency,
 	product storage.Product,
+	userSubscription storage.UserSubscription,
 	logger logit.Logger,
 ) module.PriceConfig {
 	return &prices{price: price,
-		currency: currency,
-		product:  product,
-		logger:   logger,
+		currency:         currency,
+		product:          product,
+		userSubscription: userSubscription,
+		logger:           logger,
 	}
 }
 func (p *prices) CreatePriceConfig(ctx context.Context, merchanID, productID string, req dto.CreatePriceConfigParams) (
@@ -99,6 +103,11 @@ func (p *prices) DeletePriceConfig(ctx context.Context, merchantID, ID string) e
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
 		p.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+		return err
+	}
+
+	err = p.userSubscription.UpdateUserSubscriptionsToCancelling(ctx, pID, mID)
+	if err != nil {
 		return err
 	}
 	return p.price.DeletePriceConfig(ctx, mID, pID)

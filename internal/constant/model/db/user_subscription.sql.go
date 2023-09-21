@@ -332,7 +332,7 @@ func (q *Queries) GetActiveUserSubscriptions(ctx context.Context) ([]GetActiveUs
 }
 
 const getUserSubscriptionByCustomerIDandProductID = `-- name: GetUserSubscriptionByCustomerIDandProductID :one
-SELECT us.id, us.customer_id, us.price_id, us.status, us.last_paid, us.next_payment_expected, us.total_cycles_paid, us.remark, us.processor_initiated, us.trial_start, us.trial_end, us.current_period_start, us.current_period_end, us.cancelled_at, us.third_party_id, us.cancel_at_period_end, us.created_at, us.updated_at, us.deleted_at, us.call_back_url, us.return_url, us.extra,
+SELECT us.id, us.customer_id, us.price_id, us.status, us.last_paid, us.next_payment_expected, us.total_cycles_paid, us.remark, us.processor_initiated, us.trial_start, us.trial_end, us.current_period_start, us.current_period_end, us.cancelled_at, us.third_party_id, us.cancel_at_period_end, us.created_at, us.updated_at, us.deleted_at, us.call_back_url, us.return_url, us.extra, us.cancellation_detail,
 cu.id AS customer_id,
 cu.full_name AS customer_full_name,
 cu.merchant_id AS merchant_id,
@@ -391,6 +391,7 @@ type GetUserSubscriptionByCustomerIDandProductIDRow struct {
 	CallBackUrl                  string
 	ReturnUrl                    string
 	Extra                        pgtype.JSON
+	CancellationDetail           pgtype.JSON
 	CustomerID_2                 uuid.UUID
 	CustomerFullName             sql.NullString
 	MerchantID                   uuid.UUID
@@ -442,6 +443,7 @@ func (q *Queries) GetUserSubscriptionByCustomerIDandProductID(ctx context.Contex
 		&i.CallBackUrl,
 		&i.ReturnUrl,
 		&i.Extra,
+		&i.CancellationDetail,
 		&i.CustomerID_2,
 		&i.CustomerFullName,
 		&i.MerchantID,
@@ -606,6 +608,72 @@ func (q *Queries) GetUserSubscriptionByID(ctx context.Context, arg GetUserSubscr
 		&i.PriceUpdatedAt,
 	)
 	return i, err
+}
+
+const getUserSubscriptionByPriceID = `-- name: GetUserSubscriptionByPriceID :many
+SELECT 
+   us.id,
+   us.status,
+   us.created_at,
+   us.remark,
+   us.third_party_id,
+   us.call_back_url,
+   us.return_url,
+   us.extra,
+   us.created_at,
+   us.updated_at
+   FROM user_subscriptions us
+   JOIN products p on p.id=$1
+   WHERE us.price_id = $1 and p.merchant_id= $2 and deleted_at is null
+`
+
+type GetUserSubscriptionByPriceIDParams struct {
+	ID         uuid.UUID
+	MerchantID uuid.UUID
+}
+
+type GetUserSubscriptionByPriceIDRow struct {
+	ID           uuid.UUID
+	Status       SubscriptionStatus
+	CreatedAt    time.Time
+	Remark       sql.NullString
+	ThirdPartyID string
+	CallBackUrl  string
+	ReturnUrl    string
+	Extra        pgtype.JSON
+	CreatedAt_2  time.Time
+	UpdatedAt    time.Time
+}
+
+func (q *Queries) GetUserSubscriptionByPriceID(ctx context.Context, arg GetUserSubscriptionByPriceIDParams) ([]GetUserSubscriptionByPriceIDRow, error) {
+	rows, err := q.db.Query(ctx, getUserSubscriptionByPriceID, arg.ID, arg.MerchantID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetUserSubscriptionByPriceIDRow
+	for rows.Next() {
+		var i GetUserSubscriptionByPriceIDRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Status,
+			&i.CreatedAt,
+			&i.Remark,
+			&i.ThirdPartyID,
+			&i.CallBackUrl,
+			&i.ReturnUrl,
+			&i.Extra,
+			&i.CreatedAt_2,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const getUserSubscriptionDetail = `-- name: GetUserSubscriptionDetail :one
@@ -955,4 +1023,33 @@ func (q *Queries) UpdateUserSubscription(ctx context.Context, arg UpdateUserSubs
 		&i.Extra,
 	)
 	return i, err
+}
+
+const updateUserSubscriptionsToCancelling = `-- name: UpdateUserSubscriptionsToCancelling :exec
+WITH subscriptions_to_cancel AS (
+  UPDATE user_subscriptions
+  SET "status" = 'CANCELLING'
+  WHERE id IN (
+    SELECT us.id
+    FROM user_subscriptions us
+    JOIN prices pr ON pr.id = $1
+    JOIN products p ON p.id = pr.product_id
+    WHERE us.price_id = $1 AND us.status='ACTIVE' AND p.merchant_id = $2 AND us.deleted_at IS NULL
+  )
+  AND deleted_at IS NULL
+  RETURNING id
+)
+UPDATE user_subscription_payment_methods
+SET "status" = 'CANCELLING'
+WHERE user_subscription_id IN (SELECT id FROM subscriptions_to_cancel) and status ='ACTIVE'
+`
+
+type UpdateUserSubscriptionsToCancellingParams struct {
+	ID         uuid.UUID
+	MerchantID uuid.UUID
+}
+
+func (q *Queries) UpdateUserSubscriptionsToCancelling(ctx context.Context, arg UpdateUserSubscriptionsToCancellingParams) error {
+	_, err := q.db.Exec(ctx, updateUserSubscriptionsToCancelling, arg.ID, arg.MerchantID)
+	return err
 }
