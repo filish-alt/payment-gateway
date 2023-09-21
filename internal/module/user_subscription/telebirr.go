@@ -52,8 +52,9 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 			return err
 		}
 
-		err = errors.ErrTelebirrError.Wrap(err, cDDM.Body.ResultDesc)
-		s.logger.Error(ctx, cDDM.Body.ResultDesc,
+		err = errors.ErrTelebirrError.New(cDDM.Body.ResultDesc)
+		s.logger.Error(ctx,
+			cDDM.Body.ResultDesc,
 			zap.Error(err),
 			zap.String("subscription-method-id", updateUserSubPaymentMethod.ID.String()))
 		return nil
