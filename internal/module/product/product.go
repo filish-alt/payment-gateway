@@ -365,14 +365,18 @@ func (p *product) DeleteProduct(ctx context.Context, merchantID, productID strin
 		)
 		return nil, err
 	}
-	prices, _, err := p.productStorage.GetProductPriceslist(ctx, pagewave.FilterParams{}, pID, mID)
+	err = p.productStorage.UpdateUserSubscriptionsToCancelling(ctx, mID, pID)
 	if err != nil {
 		return nil, err
 	}
-	if len(prices) != 0 {
-		// for _, p := range prices {
-		// 	// TODO: send prices to be cancelled
-		// }
-	}
+	// prices, _, err := p.productStorage.GetProductPriceslist(ctx, pagewave.FilterParams{}, pID, mID)
+	// if err != nil {
+	// 	return nil, err
+	// }
+	// if len(prices) != 0 {
+	// 	// for _, p := range prices {
+	// 	// 	// TODO: send prices to be cancelled
+	// 	// }
+	// }
 	return p.productStorage.DeleteProduct(ctx, pID)
 }

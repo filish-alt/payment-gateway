@@ -283,3 +283,9 @@ func (p *product) DeleteProduct(ctx context.Context, productID uuid.UUID) (*dto.
 		UpdatedAt:     product.UpdatedAt,
 	}, nil
 }
+func (p *product) UpdateUserSubscriptionsToCancelling(ctx context.Context, merchantID, productID uuid.UUID) error {
+	return p.db.UpdateUserSubscriptionsToCancelling(ctx, db.UpdateUserSubscriptionsToCancellingParams{
+		ID:         productID,
+		MerchantID: merchantID,
+	})
+}

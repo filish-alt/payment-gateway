@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/test"
 	"testing"
@@ -20,12 +21,19 @@ import (
 
 type deleteProduct struct {
 	test.Instance
-	apiTest   src.ApiTest
-	product   []dto.Product
-	dropDb    func() error
-	pgxSeeder seed.DB
-	merchant  []dto.Merchant
-	branch    []dto.Branch
+	apiTest                       src.ApiTest
+	product                       []dto.Product
+	dropDb                        func() error
+	pgxSeeder                     seed.DB
+	merchant                      []dto.Merchant
+	branch                        []dto.Branch
+	price                         []dto.Price
+	customer                      dto.Customer
+	currency                      dto.Currency
+	paymentMethod                 dto.PaymentMethod
+	userSubscription              []dto.UserSubscription
+	usermandate                   []dto.Mandate
+	userSubscriptionPaymentMethod []dto.UserSubscriptionPaymentMethod
 }
 
 func TestDeleteProduct(t *testing.T) {
@@ -131,7 +139,30 @@ func (d *deleteProduct) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Ta
 
 }
 
-func (d *deleteProduct) iAmLoggedInAndHaveAPermissionAndHaveExistingRegisteredProduct() error {
+func (d *deleteProduct,
+) iHaveAPermissionAndHaveExistingRegisteredProductWithTheFollowingSubscriptionPlan(arg1 *godog.Table) error {
+	body, err := d.apiTest.ReadRows(arg1, []src.Type{
+		{
+			Column: "amount",
+			Kind:   src.Number,
+		},
+		{
+			Column: "expiration",
+			Kind:   src.Any,
+		},
+		{
+			Column: "recurring_cycle",
+			Kind:   src.Number,
+		},
+	}, true)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal([]byte(body), &d.price)
+	if err != nil {
+		return err
+	}
 	//seed test product data
 	for i := 0; i < 2; i++ {
 		d.product = append(d.product, dto.Product{
@@ -156,6 +187,167 @@ func (d *deleteProduct) iAmLoggedInAndHaveAPermissionAndHaveExistingRegisteredPr
 			return err
 		}
 	}
+	//seed test currency data
+	d.customer = dto.Customer{
+		ID:          uuid.New(),
+		MerchantID:  d.merchant[0].ID,
+		FullName:    "abebe kebede",
+		PhoneNumber: "0999999999",
+		Email:       "abebe@gmail.com",
+		Status:      constant.StatusActive,
+	}
+	err = d.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "customers",
+		PrimaryKeyName: "id",
+		Data:           &d.customer,
+	})
+
+	if err != nil {
+		d.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
+			"error unable to seed test customer", zap.Error(err))
+		return err
+	}
+
+	//test currency data
+	d.currency = dto.Currency{
+		ID:     uuid.New(),
+		Name:   "ETB",
+		Code:   "ETB",
+		Status: constant.StatusActive,
+	}
+	err = d.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "currencies",
+		PrimaryKeyName: "id",
+		Data:           d.currency,
+	})
+	if err != nil {
+		d.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
+			"error unable to seed test merchant", zap.Error(err))
+		return err
+	}
+
+	//add test  prices
+	for i := range d.price {
+		d.price[i].CurrencyID = d.currency.ID
+		d.price[i].ProductID = d.product[0].ID
+		d.price[i].ID = uuid.New()
+		d.price[i].GracePeriod = "1 day 2 hour"
+
+		err = d.pgxSeeder.Feed(test.PgxSeederTable{
+			TableName:      "prices",
+			PrimaryKeyName: "id",
+			Data: map[string]interface{}{
+				"id":                        d.price[i].ID,
+				"name":                      d.price[i].Name,
+				"product_id":                d.price[i].ProductID,
+				"currency_id":               d.price[i].CurrencyID,
+				"description":               d.price[i].Description,
+				"amount":                    d.price[i].Amount,
+				"expiration":                d.price[i].Expiration,
+				"frequency":                 d.price[i].Frequency,
+				"recurring_cycle":           d.price[i].RecurringCycle,
+				"grace_period":              d.price[i].GracePeriod,
+				"immediate_cancell_require": d.price[i].ImmediateCancelRequire,
+			},
+		})
+		if err != nil {
+			d.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
+				"error unable to seed test prices", zap.Error(err))
+			return err
+		}
+	}
+	//test currency data
+	d.paymentMethod = dto.PaymentMethod{
+		ID:    uuid.New(),
+		Label: "telebirrWallet",
+		Name:  constant.Telebirr,
+		Logo:  "tele",
+		// Status: dto.StatusBoolYES,
+	}
+	err = d.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "payment_methods",
+		PrimaryKeyName: "id",
+		Data: map[string]interface{}{
+			"id":    d.paymentMethod.ID,
+			"label": d.paymentMethod.Label,
+			"name":  d.paymentMethod.Name,
+			"logo":  d.paymentMethod.Logo,
+		},
+	})
+	if err != nil {
+		d.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
+			"error unable to seed test paymentMethod", zap.Error(err))
+		return err
+	}
+	for i := 0; i < 2; i++ {
+		d.userSubscription = append(d.userSubscription, dto.UserSubscription{
+			ID:           uuid.New(),
+			Price:        &dto.Price{ID: d.price[i].ID},
+			Customer:     &dto.Customer{ID: d.customer.ID},
+			Status:       constant.StatusActive,
+			ThirdPartyID: uuid.NewString(),
+		})
+		err = d.pgxSeeder.Feed(test.PgxSeederTable{
+			TableName:      "user_subscriptions",
+			PrimaryKeyName: "id",
+			Data: map[string]interface{}{
+				"id":             d.userSubscription[i].ID,
+				"customer_id":    d.userSubscription[i].Customer.ID,
+				"price_id":       d.userSubscription[i].Price.ID,
+				"status":         d.userSubscription[i].Status,
+				"third_party_id": d.userSubscription[i].ThirdPartyID,
+				"call_back_url":  d.merchant[i].CallbackURL,
+				"return_url":     d.merchant[i].ReturnURL,
+			},
+		})
+
+		if err != nil {
+			er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
+			d.Instance.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
+				"unable to create user subscription", zap.Error(er))
+			return err
+		}
+		d.userSubscriptionPaymentMethod = append(d.userSubscriptionPaymentMethod, dto.UserSubscriptionPaymentMethod{
+			ID:                 uuid.New(),
+			UserSubscriptionID: d.userSubscription[i].ID,
+			PaymentMethodID:    d.paymentMethod.ID,
+			Status:             constant.StatusActive,
+		})
+		err = d.pgxSeeder.Feed(test.PgxSeederTable{
+			TableName:      "user_subscription_payment_methods",
+			PrimaryKeyName: "id",
+			Data: map[string]interface{}{
+				"id":                   d.userSubscriptionPaymentMethod[i].ID,
+				"user_subscription_id": d.userSubscriptionPaymentMethod[i].UserSubscriptionID,
+				"payment_method_id":    d.userSubscriptionPaymentMethod[i].PaymentMethodID,
+				"status":               d.userSubscriptionPaymentMethod[i].Status,
+			},
+		})
+		if err != nil {
+			d.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
+				"error unable to seed test paymentMethod", zap.Error(err))
+			return err
+		}
+		d.usermandate = append(d.usermandate, dto.Mandate{
+			ID:              uuid.New(),
+			PaymentMethodID: d.userSubscriptionPaymentMethod[i].ID,
+			Status:          constant.StatusActive,
+		})
+		err = d.pgxSeeder.Feed(test.PgxSeederTable{
+			TableName:      "user_mandate",
+			PrimaryKeyName: "id",
+			Data: map[string]interface{}{
+				"id":                d.usermandate[i].ID,
+				"payment_method_id": d.usermandate[i].PaymentMethodID,
+				"status":            d.usermandate[i].Status,
+			},
+		})
+		if err != nil {
+			d.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
+				"error unable to seed test paymentMethod", zap.Error(err))
+			return err
+		}
+	}
 	return nil
 }
 
@@ -176,7 +368,28 @@ func (d *deleteProduct) iSendARequestToDeleteTheProductOfOthereMerchant() error 
 }
 
 func (d *deleteProduct) productAndEvryDataRelattedToThisProductShouldBeDeletedSuccessfully() error {
-	return d.apiTest.AssertStatusCode(http.StatusOK)
+	if err := d.apiTest.AssertStatusCode(http.StatusOK); err != nil {
+		return err
+	}
+	for i := 0; i < 2; i++ {
+		subscription_query := `
+    SELECT 1
+    FROM user_subscriptions
+    WHERE id = $1 AND status = $2
+`
+		uspmquery := `
+SELECT 1
+FROM user_subscription_payment_methods
+WHERE id = $1 AND status = $2
+`
+		if _, err := d.Conn.Exec(context.Background(), subscription_query, d.userSubscription[i].ID, "CANCELLING"); err != nil {
+			return err
+		}
+		if _, err := d.Conn.Exec(context.Background(), uspmquery, d.userSubscriptionPaymentMethod[i].ID, "CANCELLING"); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (d *deleteProduct) productShouldNotBeDeletedWithFieldErrorMessage(arg1 string) error {
@@ -185,21 +398,29 @@ func (d *deleteProduct) productShouldNotBeDeletedWithFieldErrorMessage(arg1 stri
 
 func (d *deleteProduct) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^a merchant has been registered in the system$`, d.aMerchantHasBeenRegisteredInTheSystem)
-	ctx.Step(`^I am logged in and have a permission and have existing registered product$`, d.iAmLoggedInAndHaveAPermissionAndHaveExistingRegisteredProduct)
+	ctx.Step(`^I have a permission and have existing registered product with the following subscription plan:$`,
+		d.iHaveAPermissionAndHaveExistingRegisteredProductWithTheFollowingSubscriptionPlan)
 	ctx.Step(`^I send a request to delete the product$`, d.iSendARequestToDeleteTheProduct)
 	ctx.Step(`^I send a request to delete the product of othere merchant$`, d.iSendARequestToDeleteTheProductOfOthereMerchant)
-	ctx.Step(`^product and evry data relatted to this product should be deleted successfully$`, d.productAndEvryDataRelattedToThisProductShouldBeDeletedSuccessfully)
+	ctx.Step(`^product and evry data relatted to this product should be deleted successfully$`,
+		d.productAndEvryDataRelattedToThisProductShouldBeDeletedSuccessfully)
 	ctx.Step(`^product should not be deleted with field error message "([^"]*)"$`, d.productShouldNotBeDeletedWithFieldErrorMessage)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
-		err := d.PersistDB.TruncateTable(ctx, d.Logger.Named("create product test"), []string{
-			"products", "branches", "merchants",
-		})
+		err := d.Instance.PersistDB.TruncateTable(context.Background(), d.Instance.Logger,
+			[]string{"user_mandate", "transactions", "payment_intents",
+				"user_subscription_payment_methods", "user_subscriptions", "prices",
+				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
-			return nil, err
+			d.Instance.Logger.Warn(ctx, "error while truncating tables")
+			return ctx, err
 		}
 		d.merchant = nil
 		d.branch = nil
 		d.product = nil
+		d.price = nil
+		d.userSubscription = nil
+		d.usermandate = nil
+		d.userSubscriptionPaymentMethod = nil
 		return ctx, nil
 	})
 
