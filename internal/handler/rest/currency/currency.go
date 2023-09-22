@@ -27,6 +27,19 @@ func InitCurrency(logger logit.Logger,
 		contextTimeout: contextTimeout,
 	}
 }
+
+// GetAllCurrencies
+//
+//	@Summary		Get Currencies List
+//	@Description	Retrieve a list of Currencies.
+//	@Tags			Currencies
+//	@Accept			json
+//	@Produce		json
+//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.Currency,meta_data=doc.MetaData}
+//	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
+//	@Router			/currencies [get]
+//	@Router			/system/currencies [get]
+//	@Router			/merchants/{merchant_id}/currencies [get]
 func (cr *currency) GetAllCurrencies(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), cr.contextTimeout)
 	defer cancel()
@@ -35,5 +48,5 @@ func (cr *currency) GetAllCurrencies(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	response.SendSuccessResponse(c, http.StatusCreated, currencies, nil)
+	response.SendSuccessResponse(c, http.StatusOK, currencies, nil)
 }
