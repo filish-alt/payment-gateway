@@ -376,7 +376,7 @@ func (s *userSubscription) CancelUserSubscriptionByID(ctx context.Context,
 			PhoneNumber:       userSubscriptionDetail.Customer.PhoneNumber,
 			SubscriptionID:    userPaymentMethod.ID.String(),
 			ConversationID:    userPaymentMethod.ID.String(),
-			TerminationRemark: userSubscriptionDetail.Remark,
+			TerminationRemark: cancellationDetail.Reason,
 			TerminationDate:   time.Now(),
 		})
 		if err != nil {
