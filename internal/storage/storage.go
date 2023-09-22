@@ -81,6 +81,7 @@ type PaymentIntent interface {
 	GetTransactionByID(ctx context.Context, id uuid.UUID) (*dto.Transaction, error)
 	GetPaymentIntentDetail(ctx context.Context, id uuid.UUID) (*dto.PaymentIntentDetail, error)
 	CheckTransactionExists(ctx context.Context, param dto.CreateTransaction) (bool, error)
+	GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID uuid.UUID) (*dto.PaymentIntent, error)
 }
 
 type Product interface {

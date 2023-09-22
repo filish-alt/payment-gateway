@@ -57,8 +57,8 @@ func (c *callbacks) AddCallBack(ctx context.Context, param dto.CallBack) (dto.Ca
 		URL:             cbdb.Url.String,
 		CallBackAction:  cbdb.CallBackAction.String,
 		PaymentIntentID: cbdb.PaymentIntentID.UUID,
-
-		CreatedAt: cbdb.CreatedAt,
+		Source:          cbdb.Source.String,
+		CreatedAt:       cbdb.CreatedAt,
 	}, nil
 }
 
@@ -83,6 +83,7 @@ func (c *callbacks) UpdateCallBackStatus(ctx context.Context, param dto.CallBack
 		Status:             string(cbdb.Status),
 		URL:                cbdb.Url.String,
 		CallBackAction:     cbdb.CallBackAction.String,
+		Source:             cbdb.Source.String,
 		PaymentIntentID:    cbdb.PaymentIntentID.UUID,
 		UserSubscriptionID: cbdb.UserSubscriptionID.UUID,
 		CreatedAt:          cbdb.CreatedAt,

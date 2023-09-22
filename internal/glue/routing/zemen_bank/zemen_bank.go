@@ -29,7 +29,7 @@ func InitRoute(grp *gin.RouterGroup,
 		},
 		{
 			Method:  http.MethodPost,
-			Path:    "confirm/:bill_ref_id",
+			Path:    "confirm",
 			Handler: handler.Confirm,
 			Domain:  []state.Domain{authDomains.User},
 			Middlewares: []gin.HandlerFunc{

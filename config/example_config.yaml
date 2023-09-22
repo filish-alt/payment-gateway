@@ -151,6 +151,11 @@ platforms:
       base_url: http://enatbank.com
       return_url: http://enatbank.com
       transaction_authorization: 0021
+    zemen:
+      biller:
+        username: 07947fa3-ce94-4c13-882e-0a79ec6ada69
+        password: "$argon2id$v=19$m=65536,t=4,p=8$0iecG2UIh5CfMQ$lnN7Ra9sMsg6eghee8AITyGBa1g0sEB562uLHY8LF4w"
+        secret: FYQwDD4YuE9JA74
 security_credential:
   symmetric_key: "abcdefghijklmnopqrstuvwxwz123456"
   issuer: "2fCapital-payment-gatewey"

@@ -157,6 +157,7 @@ RETURNING "id",
     "status",
     "url",
     "call_back_action",
+    "source",
     "payment_intent_id",
     "user_subscription_id",
     "created_at",
@@ -176,6 +177,7 @@ type UpdateCallBackRow struct {
 	Status             CallBackStatuses
 	Url                sql.NullString
 	CallBackAction     sql.NullString
+	Source             sql.NullString
 	PaymentIntentID    uuid.NullUUID
 	UserSubscriptionID uuid.NullUUID
 	CreatedAt          time.Time
@@ -196,6 +198,7 @@ func (q *Queries) UpdateCallBack(ctx context.Context, arg UpdateCallBackParams) 
 		&i.Status,
 		&i.Url,
 		&i.CallBackAction,
+		&i.Source,
 		&i.PaymentIntentID,
 		&i.UserSubscriptionID,
 		&i.CreatedAt,

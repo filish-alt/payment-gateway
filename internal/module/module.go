@@ -36,6 +36,9 @@ type UserSubscription interface {
 	AddCancelUserSubscriptionWebhook(ctx context.Context, userSubscriptionID uuid.UUID) error
 	GetListOfUserSubscriptions(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.UserSubscriptionDetail, *response.MetaData, error)
+	ConfirmUserSubscriptionPaymentCallBack(
+		ctx context.Context,
+		sc dto.SubscriptionPaymentConfirmation) (*dto.PaymentIntent, error)
 }
 
 type MPesa interface {
@@ -79,7 +82,7 @@ type Cron interface {
 }
 type ZemenBank interface {
 	Query(ctx context.Context, id string) (*zemenbankDto.Payment, error)
-	Confirm(ctx context.Context, id string, param zemenbankDto.PaymentConfirmation) (*zemenbankDto.Payment, error)
+	Confirm(ctx context.Context, param zemenbankDto.PaymentConfirmation) (*zemenbankDto.Payment, error)
 }
 type Customer interface {
 	GetAllCustomers(ctx context.Context,

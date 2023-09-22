@@ -1,7 +1,9 @@
 package domain
 
 import (
-	"paymentgateway/internal/constant/state"
+	"paymentgateway/initiator/foundation"
+	"paymentgateway/internal/constant"
+	stateDto "paymentgateway/internal/constant/state"
 	"paymentgateway/internal/glue/routing/customer"
 	"paymentgateway/internal/glue/routing/merchant"
 	"paymentgateway/internal/glue/routing/mpesa"
@@ -27,10 +29,18 @@ func InitRouter(
 	handler Handler,
 	storage PersistenceLayer,
 	log logit.Logger,
-	authDomains state.AuthDomains,
+	state foundation.State,
 	tokenmaker token.PassetoMaker,
 ) {
-	authMiddleware := middleware.InitAuthMiddleware(log.Named("auth-middleware"), storage.merchant, tokenmaker)
+	authMiddleware := middleware.InitAuthMiddleware(
+		log.Named("auth-middleware"),
+		storage.merchant,
+		tokenmaker,
+		map[constant.PaymentProvider]stateDto.Biller{
+			constant.Zemen: state.Zemen.Biller,
+		},
+	)
+
 	docs.SwaggerInfo.Schemes = viper.GetStringSlice("swagger.schemes")
 	docs.SwaggerInfo.Host = viper.GetString("swagger.host")
 	docs.SwaggerInfo.BasePath = "/v2"
@@ -40,26 +50,26 @@ func InitRouter(
 		group,
 		handler.userSubscription,
 		log.Named("user-subscription-route"),
-		authDomains,
+		state.AuthDomains,
 		authMiddleware,
 	)
 	price.InitRoute(
 		group,
 		handler.priceconfig,
 		log.Named("price-config-route"),
-		authDomains,
+		state.AuthDomains,
 	)
-	mpesa.InitRoute(group, handler.mpesa, log.Named("mpesa-route"), authDomains)
-	product.InitRoute(group, handler.product, log.Named("product-router"), authDomains, authMiddleware)
-	merchant.InitRoute(group, handler.merchant, log.Named("merchant-router"), authDomains)
-	paymentmethod.InitRoute(group, handler.paymentMethod, log.Named("payment-method-router"), authDomains)
-	customer.InitRoute(group, handler.customer, log.Named("customer-router"), authDomains)
+	mpesa.InitRoute(group, handler.mpesa, log.Named("mpesa-route"), state.AuthDomains)
+	product.InitRoute(group, handler.product, log.Named("product-router"), state.AuthDomains, authMiddleware)
+	merchant.InitRoute(group, handler.merchant, log.Named("merchant-router"), state.AuthDomains)
+	paymentmethod.InitRoute(group, handler.paymentMethod, log.Named("payment-method-router"), state.AuthDomains)
+	customer.InitRoute(group, handler.customer, log.Named("customer-router"), state.AuthDomains)
 
 	zemenbank.InitRoute(
 		group,
 		handler.zemenbank,
 		log.Named("zemen-bank-route"),
-		authDomains,
+		state.AuthDomains,
 		authMiddleware,
 	)
 }

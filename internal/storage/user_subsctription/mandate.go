@@ -116,6 +116,7 @@ func (p *userSubscriptionPersistance) GetUserMandateBySubscriptionPaymnetMethodI
 		err = errors.ErrUnableToGet.Wrap(err, "Unable to get User Mandate")
 		p.logger.Error(ctx, "Unable to get User Mandate", zap.Any("user-subscription-method-id",
 			subscriptionPaymentMethodID), zap.Error(err))
+		return nil, err
 	}
 	return &dto.Mandate{
 		ID:                       mandate.ID,

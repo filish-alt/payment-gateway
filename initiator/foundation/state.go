@@ -23,6 +23,7 @@ type State struct {
 	PaymentProviders map[string]interface{}
 	TokenConfig      state.TokenKey
 	AccountingParams state.AccountingParams
+	Zemen            state.Zemen
 }
 
 func InitState(logger logit.Logger) State {
@@ -110,6 +111,19 @@ func InitState(logger logit.Logger) State {
 		log.Fatal(context.Background(), "all fields are required", zap.Error(err))
 	}
 
+	zemen := state.Zemen{
+		Biller: state.Biller{
+			Username: viper.GetString("platforms.banks.zemen.biller.username"),
+			Password: viper.GetString("platforms.banks.zemen.biller.password"),
+			Secret:   viper.GetString("platforms.banks.zemen.biller.secret"),
+		},
+	}
+
+	if err := zemen.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid zemen configuration")
+		log.Fatal(context.Background(), "all zemenconfigs are required", zap.Error(err))
+	}
+
 	httpconfig := state.HTTPTransport{
 		MaxIdleConnsPerHost: viper.GetInt("http.max_idle_conns_per_host"),
 		MaxIdleConns:        viper.GetInt("http.max_idle_conns"),
@@ -177,5 +191,6 @@ func InitState(logger logit.Logger) State {
 		EnatbankConfig:   enatbankConfig,
 		TokenConfig:      tokenConfig,
 		AccountingParams: coa,
+		Zemen:            zemen,
 	}
 }

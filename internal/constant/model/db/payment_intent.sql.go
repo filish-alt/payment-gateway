@@ -117,6 +117,79 @@ func (q *Queries) CreatePaymentIntent(ctx context.Context, arg CreatePaymentInte
 	return i, err
 }
 
+const getPaymentIntentByID = `-- name: GetPaymentIntentByID :one
+SELECT "id",
+  "third_party_payment_id",
+  "user_subscription_method_id",
+  "payment_type",
+  "amount",
+  "status_code",
+  "reason_failed",
+  "currency_id",
+  "callback_url",
+  "return_url",
+  "branch_id",
+  "description",
+  "extra",
+  "customer_id",
+  "split_bill",
+  "bill_ref_no",
+  "created_at",
+  "updated_at",
+  "accounting_transaction_id"
+FROM payment_intents
+where id = $1
+`
+
+type GetPaymentIntentByIDRow struct {
+	ID                       uuid.UUID
+	ThirdPartyPaymentID      sql.NullString
+	UserSubscriptionMethodID uuid.NullUUID
+	PaymentType              string
+	Amount                   decimal.Decimal
+	StatusCode               sql.NullString
+	ReasonFailed             sql.NullString
+	CurrencyID               uuid.UUID
+	CallbackUrl              sql.NullString
+	ReturnUrl                sql.NullString
+	BranchID                 uuid.NullUUID
+	Description              sql.NullString
+	Extra                    pgtype.JSON
+	CustomerID               uuid.UUID
+	SplitBill                StatusBool
+	BillRefNo                sql.NullString
+	CreatedAt                time.Time
+	UpdatedAt                time.Time
+	AccountingTransactionID  uuid.NullUUID
+}
+
+func (q *Queries) GetPaymentIntentByID(ctx context.Context, id uuid.UUID) (GetPaymentIntentByIDRow, error) {
+	row := q.db.QueryRow(ctx, getPaymentIntentByID, id)
+	var i GetPaymentIntentByIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.ThirdPartyPaymentID,
+		&i.UserSubscriptionMethodID,
+		&i.PaymentType,
+		&i.Amount,
+		&i.StatusCode,
+		&i.ReasonFailed,
+		&i.CurrencyID,
+		&i.CallbackUrl,
+		&i.ReturnUrl,
+		&i.BranchID,
+		&i.Description,
+		&i.Extra,
+		&i.CustomerID,
+		&i.SplitBill,
+		&i.BillRefNo,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.AccountingTransactionID,
+	)
+	return i, err
+}
+
 const getPaymentIntentDetail = `-- name: GetPaymentIntentDetail :one
 SELECT "p"."id",
   "p"."third_party_payment_id",
