@@ -697,7 +697,7 @@ func (t *TelebirrSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 		t.theUserMandatesPaymentProviderthirdpartyidStatusShouldNotBeNill)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
-			[]string{"user_mandate", "transactions", "payment_intents",
+			[]string{"user_mandate", "transactions", "call_backs", "payment_intents",
 				"user_subscription_payment_methods", "user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {

@@ -9,8 +9,8 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"paymentgateway/platform/utils"
 
-	"dev.azure.com/2f-capital/go-packages/utils.git"
 	"go.uber.org/zap"
 )
 
@@ -20,7 +20,7 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 	payload := enatbank.SubscriptionRequestPayload{
 		PhoneNumber:      param.PhoneNumber,
 		SubscriptionID:   param.SubscriptionID,
-		ConversationID:   GenerateConversationID(),
+		ConversationID:   utils.GenerateConversationID(),
 		Frequency:        "daily",
 		Amount:           param.Amount,
 		Currency:         param.Currency,
@@ -125,11 +125,4 @@ func (e *enatBank) CancelSubscriptionEnatBank(ctx context.Context, stopRequest e
 	}
 
 	return resp, nil
-}
-
-func GenerateConversationID() string {
-	timestamp := time.Now().Format(constant.ENATBANKCONVERSATIONIDFORMAT)
-	conversationID := fmt.Sprintf("%v%v%v", "RIDE", timestamp, utils.GenerateRandomDigits(2))
-
-	return conversationID
 }

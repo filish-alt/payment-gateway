@@ -53,7 +53,7 @@ func (a *authMiddleware) BasicAuth() gin.HandlerFunc {
 
 		ppbc := state.Biller{}
 		if strings.Contains(ctx.Request.URL.Path, strings.ToLower(constant.Zemen)) {
-			ppbc = a.biller[constant.PaymentProvider(strings.ToLower(constant.Zemen))]
+			ppbc = a.biller[constant.PaymentProvider(constant.Zemen)]
 		}
 
 		if ID != ppbc.Username {

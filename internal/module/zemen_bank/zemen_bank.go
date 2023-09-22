@@ -33,7 +33,6 @@ func (z *zemenbank) Query(ctx context.Context, id string) (*zemenbankDto.Payment
 	return z.mpesaModule.Query(ctx, id)
 }
 func (z *zemenbank) Confirm(ctx context.Context,
-	id string,
 	param zemenbankDto.PaymentConfirmation,
 ) (*zemenbankDto.Payment, error) {
 	ppbc, ok := ctx.Value("x-payment-provider").(state.Biller)
@@ -43,7 +42,7 @@ func (z *zemenbank) Confirm(ctx context.Context,
 		return nil, err
 	}
 
-	biller, err := z.mpesaModule.Query(ctx, id)
+	biller, err := z.mpesaModule.Query(ctx, param.ID)
 	if err != nil {
 		return nil, err
 	}

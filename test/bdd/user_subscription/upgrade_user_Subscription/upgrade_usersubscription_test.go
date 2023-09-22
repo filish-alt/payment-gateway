@@ -117,6 +117,28 @@ func (t *UpgradeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *go
 		return err
 	}
 
+	merchantKey := t.Platform.Token.GenerateRandomKey()
+
+	mK := map[string]any{
+		"id":             uuid.New(),
+		"token_id":       uuid.New(),
+		"webhook_secret": merchantKey,
+		"merchant_id":    t.merchant.ID,
+		"status":         constant.StatusActive,
+	}
+
+	err = t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "merchant_keys",
+		PrimaryKeyName: "id",
+		Data:           mK,
+	})
+
+	if err != nil {
+		t.Logger.Error(context.Background(),
+			"error unable to seed test merchant", zap.Error(err))
+		return err
+	}
+
 	//seed test branch data
 	t.branch = dto.Branch{
 		ID:                 uuid.New(),
@@ -556,9 +578,9 @@ func (t *UpgradeSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^user needs to upgrade to third plan$`, t.userNeedsToUpgradeToThirdPlan)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
-			[]string{"user_mandate", "transactions", "payment_intents",
+			[]string{"user_mandate", "transactions", "call_backs", "payment_intents",
 				"user_subscription_payment_methods", "user_subscriptions", "prices",
-				"currencies", "products", "branches", "customers", "merchants"})
+				"currencies", "products", "branches", "customers", "merchant_keys", "merchants"})
 		if err != nil {
 			t.Instance.Logger.Warn(ctx, "error while truncating tables")
 			return ctx, err
