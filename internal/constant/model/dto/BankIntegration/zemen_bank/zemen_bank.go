@@ -3,6 +3,7 @@ package zemenbank
 import "github.com/shopspring/decimal"
 
 type PaymentConfirmation struct {
+	ID            string `json:"id"`
 	Amount        int    `json:"amount"`
 	TransactionID string `json:"transaction_id"`
 	Timestamp     int64  `json:"timestamp"`

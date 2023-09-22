@@ -54,7 +54,7 @@ func (z *zemenbank) Confirm(c *gin.Context) {
 		return
 	}
 
-	pay, err := z.mpesaModule.Confirm(ctx, c.Param("bill_ref_id"), payment)
+	pay, err := z.mpesaModule.Confirm(ctx, payment)
 	if err != nil {
 		_ = c.Error(err)
 		return

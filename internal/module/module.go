@@ -78,7 +78,7 @@ type Cron interface {
 }
 type ZemenBank interface {
 	Query(ctx context.Context, id string) (*zemenbankDto.Payment, error)
-	Confirm(ctx context.Context, id string, param zemenbankDto.PaymentConfirmation) (*zemenbankDto.Payment, error)
+	Confirm(ctx context.Context, param zemenbankDto.PaymentConfirmation) (*zemenbankDto.Payment, error)
 }
 type Customer interface {
 	GetAllCustomers(ctx context.Context,
