@@ -54,3 +54,23 @@ func (c *currenciesPersistance) GetCurrenciesByID(ctx context.Context, id uuid.U
 		UpdatedAt: currecy.UpdatedAt,
 	}, nil
 }
+func (c *currenciesPersistance) GetAllCurrencies(ctx context.Context) (*[]dto.Currency, error) {
+	cr, err := c.persistenceQueries.GetAllcurrencies(ctx)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get currency list")
+		c.logger.Error(ctx,
+			"unable to get list of currency", zap.Error(err))
+	}
+	res := []dto.Currency{}
+	for _, c := range cr {
+		res = append(res, dto.Currency{
+			ID:        c.ID,
+			Name:      c.Name,
+			Code:      c.Code,
+			Status:    constant.Status(c.Status),
+			CreatedAt: c.CreatedAt,
+			UpdatedAt: c.UpdatedAt,
+		})
+	}
+	return &res, nil
+}

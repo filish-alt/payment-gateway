@@ -96,6 +96,7 @@ type Product interface {
 
 type Currency interface {
 	GetCurrenciesByID(ctx context.Context, id uuid.UUID) (*dto.Currency, error)
+	GetAllCurrencies(ctx context.Context) (*[]dto.Currency, error)
 }
 type Cron interface {
 	AddCron(ctx context.Context, name string) error
