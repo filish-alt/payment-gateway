@@ -94,16 +94,6 @@ func (m *merchantPersistance) CheckIFExist(ctx context.Context,
 }
 
 func (m *merchantPersistance) GetMerchantByID(ctx context.Context, merchantID uuid.UUID) (*dto.Merchant, error) {
-
-	// if merchanID != uuid.MustParse("07947fa3-ce94-4c13-882e-0a79ec6ada69") {
-	// 	return nil, errors.ErrResourceNotFound.New("service not found")
-	// }
-	// return &dto.Merchant{
-	// 	Status: constant.StatusActive,
-	// 	ID:     uuid.MustParse("07947fa3-ce94-4c13-882e-0a79ec6ada69"),
-	// 	Secret: "$argon2id$v=19$m=65536,t=4,p=8$0iecG2UIh5CfMQ$lnN7Ra9sMsg6eghee8AITyGBa1g0sEB562uLHY8LF4w",
-	// }, nil
-
 	merchant, err := m.persistenceQueries.GetMerchantByID(ctx, merchantID)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
