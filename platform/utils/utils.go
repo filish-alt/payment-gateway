@@ -12,6 +12,7 @@ import (
 	"mime/multipart"
 	"os"
 	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/model/db"
 	"strconv"
 	"strings"
 	"time"
@@ -205,4 +206,18 @@ func GenerateConversationID() string {
 	conversationID := fmt.Sprintf("%v%v%v", "RIDE", timestamp, utils.GenerateRandomDigits(2))
 
 	return conversationID
+}
+
+// PaymentStatusOrNull returns properly configured sql.NullInt64
+func PaymentStatusOrNull(status string) db.NullPaymentStatus {
+	ps := db.NullPaymentStatus{
+		PaymentStatus: db.PaymentStatus(status),
+		Valid:         false,
+	}
+
+	if status != "" {
+		ps.Valid = true
+	}
+
+	return ps
 }

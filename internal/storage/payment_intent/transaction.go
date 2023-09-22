@@ -7,6 +7,7 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/platform/utils"
 
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"github.com/google/uuid"
@@ -105,9 +106,7 @@ func (p *paymentIntentPersistance) UpdateTransaction(ctx context.Context,
 		PaymentID:       sql.UUIDOrNull(param.PaymentID),
 		CustomerID:      sql.UUIDOrNull(param.CustomerID),
 		PaymentMethod:   sql.UUIDOrNull(param.PaymentMethod),
-		Status: db.NullPaymentStatus{
-			PaymentStatus: db.PaymentStatus(param.Status),
-		},
+		Status:          utils.PaymentStatusOrNull(string(param.Status)),
 	})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create transaction")
