@@ -149,7 +149,11 @@ func (s *sendWebHookTest) theCallBackStatusShouldBeFailed() error {
 	}
 
 	if string(cb.Status) != string(constant.StatusFailed) {
-		return fmt.Errorf("call back status need to be %v but got %v", constant.StatusFailed, cb.Status)
+		return fmt.Errorf(
+			"call back status need to be %v but got %v for payment intent id %v",
+			constant.StatusFailed,
+			cb.Status,
+			s.paymentID.String())
 	}
 
 	return nil
@@ -171,10 +175,6 @@ func (s *sendWebHookTest) theWebHookEndpointShouldBeNotified() error {
 	}
 
 	return nil
-}
-
-func (s *sendWebHookTest) theWebHookEventProcessingStarts() error {
-	return s.instance.Module.UserSubscription.AddUserSubscriptionPaymentEvent(context.Background(), s.paymentID)
 }
 
 func (s *sendWebHookTest) theCancellationWebHookEventProcessingStarts() error {
@@ -257,46 +257,124 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEvent() error {
 	return nil
 }
 
-func (s *sendWebHookTest) thereIsASuccessfulOneTimeEvent() error {
-	p, err := s.instance.PersistDB.Queries.CreatePaymentIntent(
-		context.Background(),
-		db.CreatePaymentIntentParams{
-			ThirdPartyPaymentID:      sql.StringOrNull(uuid.NewString()),
-			UserSubscriptionMethodID: uuid.NullUUID{},
-			PaymentType:              "test",
-			Amount:                   decimal.NewFromInt(30),
-			StatusCode:               sql.StringOrNull(string(constant.StatusSucceeded)),
-			ReasonFailed:             sql.StringOrNull(""),
-			CurrencyID:               s.currencyID,
-			CallbackUrl:              sql.StringOrNull(s.merchant.CallbackURL),
-			ReturnUrl:                sql.StringOrNull("http://test.com"),
-			BranchID:                 sql.UUIDOrNull(s.branchID),
-			Description:              sql.StringOrNull(""),
-			Extra:                    sql.MapJSONOrNull(nil),
-			CustomerID:               s.customer.ID,
-			SplitBill:                db.StatusBoolNO,
-			BillRefNo:                sql.StringOrNull(uuid.NewString()),
-		})
-	if err != nil {
-		return err
-	}
+// func (s *sendWebHookTest) thereIsASuccessfulOneTimeEvent() error {
+// 	p, err := s.instance.PersistDB.Queries.CreatePaymentIntent(
+// 		context.Background(),
+// 		db.CreatePaymentIntentParams{
+// 			ThirdPartyPaymentID:      sql.StringOrNull(uuid.NewString()),
+// 			UserSubscriptionMethodID: uuid.NullUUID{},
+// 			PaymentType:              "test",
+// 			Amount:                   decimal.NewFromInt(30),
+// 			StatusCode:               sql.StringOrNull(string(constant.StatusSucceeded)),
+// 			ReasonFailed:             sql.StringOrNull(""),
+// 			CurrencyID:               s.currencyID,
+// 			CallbackUrl:              sql.StringOrNull(s.merchant.CallbackURL),
+// 			ReturnUrl:                sql.StringOrNull("http://test.com"),
+// 			BranchID:                 sql.UUIDOrNull(s.branchID),
+// 			Description:              sql.StringOrNull(""),
+// 			Extra:                    sql.MapJSONOrNull(nil),
+// 			CustomerID:               s.customer.ID,
+// 			SplitBill:                db.StatusBoolNO,
+// 			BillRefNo:                sql.StringOrNull(uuid.NewString()),
+// 		})
+// 	if err != nil {
+// 		return err
+// 	}
 
-	s.paymentID = p.ID
+// 	s.paymentID = p.ID
 
-	s.sleep, err = time.ParseDuration("0.5s")
-	if err != nil {
-		return err
-	}
+// 	s.sleep, err = time.ParseDuration("0.5s")
+// 	if err != nil {
+// 		return err
+// 	}
 
-	_, err = s.instance.PersistDB.CreateTransaction(context.Background(), db.CreateTransactionParams{
-		ProviderTransID: sql.StringOrNull(uuid.NewString()),
-		Amount:          sql.DecimalOrNull(p.Amount),
-		PaymentID:       p.ID,
-		CustomerID:      p.CustomerID,
-		PaymentMethod:   s.method.ID,
-		TransTime:       time.Now().String(),
-		Status:          db.PaymentStatus(constant.StatusSucceeded),
+// 	_, err = s.instance.PersistDB.CreateTransaction(context.Background(), db.CreateTransactionParams{
+// 		ProviderTransID: sql.StringOrNull(uuid.NewString()),
+// 		Amount:          sql.DecimalOrNull(p.Amount),
+// 		PaymentID:       p.ID,
+// 		CustomerID:      p.CustomerID,
+// 		PaymentMethod:   s.method.ID,
+// 		TransTime:       time.Now().String(),
+// 		Status:          db.PaymentStatus(constant.StatusSucceeded),
+// 	})
+// 	if err != nil {
+// 		return err
+// 	}
+
+// 	return nil
+// }
+
+func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEventWithInvalidCallBackURL() error {
+
+	subscription := dto.UserSubscription{}
+
+	//add user subscription
+	subscription.Customer = s.customer
+	subscription.Price = s.price
+	subscription.ID = uuid.New()
+	subscription.ThirdPartyID = uuid.NewString()
+
+	c := strings.TrimSuffix(s.callBackURL, "/callbacks")
+
+	err := s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "user_subscriptions",
+		PrimaryKeyName: "id",
+		Data: map[string]any{
+			"id":             subscription.ID,
+			"customer_id":    s.customer.ID,
+			"price_id":       s.price.ID,
+			"third_party_id": subscription.ThirdPartyID,
+			"call_back_url":  c,
+			"return_url":     s.merchant.ReturnURL,
+		},
 	})
+
+	if err != nil {
+		s.log.Error(context.Background(),
+			"unable to seed user subscription data", zap.Error(err))
+		return err
+	}
+
+	userSubscriptionPaymentMethods := dto.UserSubscriptionPaymentMethod{}
+
+	userSubscriptionPaymentMethods.ID = uuid.New()
+	err = s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "user_subscription_payment_methods",
+		PrimaryKeyName: "id",
+		Data: map[string]any{
+			"id":                   userSubscriptionPaymentMethods.ID,
+			"user_subscription_id": subscription.ID,
+			"payment_method_id":    s.method.ID,
+			"status":               constant.StatusProcessing,
+		},
+	})
+
+	if err != nil {
+		s.log.Error(context.Background(),
+			"unable to seed user subscription data", zap.Error(err))
+		return err
+	}
+
+	res, err := s.instance.Module.UserSubscription.ConfirmCallBack(
+		context.Background(),
+		enatbank.SubscriptionConfirmationResponse{
+			SubscriptionRequest: enatbank.SubscriptionRequest{
+				PhoneNumber:    s.customer.PhoneNumber,
+				SubscriptionID: userSubscriptionPaymentMethods.ID.String(),
+			},
+			BillRefNo:        uuid.NewString(),
+			VRefNo:           uuid.NewString(),
+			ErrorCode:        "0",
+			ErrorDescription: "success",
+		})
+
+	if err != nil {
+		return err
+	}
+
+	s.paymentID = res.AcknowledgementID
+
+	s.sleep, err = time.ParseDuration("2s")
 	if err != nil {
 		return err
 	}
@@ -587,24 +665,26 @@ func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
 			return nil, err
 		}
 
+		s.paymentID = uuid.Nil
+
 		return ctx, nil
 	})
 
 	ctx.Step(`^the call back status should be failed$`, s.theCallBackStatusShouldBeFailed)
-	ctx.Step(`^the web hook endpoint should be notified$`, s.theWebHookEndpointShouldBeNotified)
-	ctx.Step(`^the web hook event processing starts$`, s.theWebHookEventProcessingStarts)
-	ctx.Step(`^there is a successful one time event$`, s.thereIsASuccessfulOneTimeEvent)
-	ctx.Step(`^there is a successful user subscription event$`, s.thereIsASuccessfulUserSubscriptionEvent)
-	ctx.Step(`^the merchant service is down$`, s.theMerchantServiceIsDown)
-	ctx.Step(`^there is a cancelled user subscription event$`, s.thereIsACancelledUserSubscriptionEvent)
 	ctx.Step(`^the cancellation web hook event processing starts$`, s.theCancellationWebHookEventProcessingStarts)
+	ctx.Step(`^the merchant service is down$`, s.theMerchantServiceIsDown)
+	ctx.Step(`^the web hook endpoint should be notified$`, s.theWebHookEndpointShouldBeNotified)
+	ctx.Step(`^there is a cancelled user subscription event$`, s.thereIsACancelledUserSubscriptionEvent)
+	ctx.Step(`^there is a successful user subscription event$`, s.thereIsASuccessfulUserSubscriptionEvent)
+	ctx.Step(`^there is a successful user subscription event with invalid call back URL$`,
+		s.thereIsASuccessfulUserSubscriptionEventWithInvalidCallBackURL)
 
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := s.instance.PersistDB.TruncateTable(context.Background(), s.instance.Logger,
 			[]string{"user_mandate", "transactions", "call_backs", "payment_intents",
 				"user_subscription_payment_methods", "user_subscriptions",
 				"prices", "currencies", "products", "branches",
-				"customers", "merchant_keys", "merchants", "call_backs"})
+				"customers", "merchant_keys", "merchants"})
 		if err != nil {
 			s.instance.Logger.Warn(ctx, "error while truncating tables")
 			return ctx, err

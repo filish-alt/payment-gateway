@@ -15,25 +15,40 @@ import (
 
 const createMerchant = `-- name: CreateMerchant :one
 INSERT INTO "merchants" (
-    "name",
-    "email",
-    "phone_number",
-    "address",
-    "merchant_name",
-    "license_document",
-    "license_number",
-    "tin_number",
-    "secret",
-    "logo",
-    "recurring",
-    "detail",
-    "return_url",
-    "callback_url",
-    "wallet_id"
+        "name",
+        "email",
+        "phone_number",
+        "address",
+        "merchant_name",
+        "license_document",
+        "license_number",
+        "tin_number",
+        "secret",
+        "logo",
+        "recurring",
+        "detail",
+        "return_url",
+        "callback_url",
+        "wallet_id"
     )
-VALUES ($1, $2, $3, $4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) 
-RETURNING 
-    "id",
+VALUES (
+        $1,
+        $2,
+        $3,
+        $4,
+        $5,
+        $6,
+        $7,
+        $8,
+        $9,
+        $10,
+        $11,
+        $12,
+        $13,
+        $14,
+        $15
+    )
+RETURNING "id",
     "name",
     "status",
     "email",
@@ -151,8 +166,7 @@ func (q *Queries) GetMerchantBYLicense(ctx context.Context, licenseNumber sql.Nu
 }
 
 const getMerchantByID = `-- name: GetMerchantByID :one
-select   
-    "id",
+select "id",
     "name",
     "status",
     "email",
@@ -171,7 +185,9 @@ select
     "created_at",
     "updated_at",
     "wallet_id"
- from merchants where id=$1 and deleted_at is null
+from merchants
+where id = $1
+    and deleted_at is null
 `
 
 type GetMerchantByIDRow struct {
@@ -223,42 +239,118 @@ func (q *Queries) GetMerchantByID(ctx context.Context, id uuid.UUID) (GetMerchan
 	return i, err
 }
 
+const getMerchantByPriceID = `-- name: GetMerchantByPriceID :one
+select "m"."id",
+    "m"."name",
+    "m"."status",
+    "m"."email",
+    "m"."phone_number",
+    "m"."address",
+    "m"."merchant_name",
+    "m"."license_document",
+    "m"."license_number",
+    "m"."tin_number",
+    "m"."secret",
+    "m"."logo",
+    "m"."recurring",
+    "m"."detail",
+    "m"."return_url",
+    "m"."callback_url",
+    "m"."created_at",
+    "m"."updated_at",
+    "m"."wallet_id"
+from merchants m
+    JOIN products p on p.merchant_id = m.id
+    JOIN prices pr on pr.product_id = p.id
+where pr.id = $1
+    and m.deleted_at is null
+`
+
+type GetMerchantByPriceIDRow struct {
+	ID              uuid.UUID
+	Name            string
+	Status          Status
+	Email           string
+	PhoneNumber     string
+	Address         string
+	MerchantName    sql.NullString
+	LicenseDocument sql.NullString
+	LicenseNumber   sql.NullString
+	TinNumber       sql.NullString
+	Secret          sql.NullString
+	Logo            sql.NullString
+	Recurring       sql.NullString
+	Detail          sql.NullString
+	ReturnUrl       sql.NullString
+	CallbackUrl     sql.NullString
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	WalletID        sql.NullString
+}
+
+func (q *Queries) GetMerchantByPriceID(ctx context.Context, id uuid.UUID) (GetMerchantByPriceIDRow, error) {
+	row := q.db.QueryRow(ctx, getMerchantByPriceID, id)
+	var i GetMerchantByPriceIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Status,
+		&i.Email,
+		&i.PhoneNumber,
+		&i.Address,
+		&i.MerchantName,
+		&i.LicenseDocument,
+		&i.LicenseNumber,
+		&i.TinNumber,
+		&i.Secret,
+		&i.Logo,
+		&i.Recurring,
+		&i.Detail,
+		&i.ReturnUrl,
+		&i.CallbackUrl,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.WalletID,
+	)
+	return i, err
+}
+
 const updateMerchant = `-- name: UpdateMerchant :one
- update merchants set
-    "name" = COALESCE($2, name),
-    "status"=COALESCE($3,status),
-    "email"=COALESCE($4,email),
-    "phone_number"=COALESCE($5,phone_number),
-    "address"=COALESCE($6,address),
-    "merchant_name"=COALESCE($7,merchant_name),
-    "license_document"=COALESCE($8,license_document),
-    "logo"=COALESCE($9,logo),
-    "recurring"=COALESCE($10,recurring),
-    "detail"=COALESCE($11,detail),
-    "wallet_id"=COALESCE($12,wallet_id),
-    "return_url"=COALESCE($13,return_url),
-    "callback_url"=COALESCE($14,callback_url),
-    "updated_at"=now()
-where id=$1 and deleted_at is null
-RETURNING
-"id",
-"name",
-"status",
-"email",
-"phone_number",
-"address",
-"merchant_name",
-"license_document",
-"license_number",
-"tin_number",
-"logo",
-"recurring",
-"detail",
-"return_url",
-"callback_url",
-"created_at",
-"updated_at",
-"wallet_id"
+update merchants
+set "name" = COALESCE($2, name),
+    "status" = COALESCE($3, status),
+    "email" = COALESCE($4, email),
+    "phone_number" = COALESCE($5, phone_number),
+    "address" = COALESCE($6, address),
+    "merchant_name" = COALESCE($7, merchant_name),
+    "license_document" = COALESCE($8, license_document),
+    "logo" = COALESCE($9, logo),
+    "recurring" = COALESCE($10, recurring),
+    "detail" = COALESCE($11, detail),
+    "wallet_id" = COALESCE($12, wallet_id),
+    "return_url" = COALESCE($13, return_url),
+    "callback_url" = COALESCE($14, callback_url),
+    "updated_at" = now()
+where id = $1
+    and deleted_at is null
+RETURNING "id",
+    "name",
+    "status",
+    "email",
+    "phone_number",
+    "address",
+    "merchant_name",
+    "license_document",
+    "license_number",
+    "tin_number",
+    "logo",
+    "recurring",
+    "detail",
+    "return_url",
+    "callback_url",
+    "created_at",
+    "updated_at",
+    "wallet_id"
 `
 
 type UpdateMerchantParams struct {

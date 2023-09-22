@@ -106,11 +106,10 @@ type EBcancelSubscriptionRequest struct {
 	TerminationDate   time.Time `json:"termination_date"`
 }
 
-func (c *EBcancelSubscriptionRequest) Validate() error {
+func (c EBcancelSubscriptionRequest) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.MerchantCode, validation.Required.Error("merchantCode is required")),
 		validation.Field(&c.ConversationID, validation.Required.Error("ConversationID is required")),
-		validation.Field(&c.TerminationRemark, validation.Required.Error("TerminationRemark is required")),
 		validation.Field(&c.TerminationDate, validation.Required.Error("TerminationDate is required")),
 		validation.Field(&c.PhoneNumber, validation.Required.Error("phoneNumber is required"),
 			validation.By(dto.ValidatePhone)),
