@@ -1,7 +1,6 @@
 package telebirr
 
 import (
-	"bytes"
 	"context"
 	"net/http"
 	"paymentgateway/internal/constant/errors"
@@ -53,7 +52,7 @@ func (t *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans telebirr.D
 		t.log.Error(ctx, "All fields are required", zap.Error(err))
 		return nil, err
 	}
-	payload := bytes.NewBuffer([]byte(initTrans.String(t.paymentConfig)))
+	payload := []byte(initTrans.String(t.paymentConfig))
 	initTransRes := telebirr.DDMInitTransactionResponse{}
 
 	_, err := t.httpClient.DoRequest(
@@ -88,7 +87,7 @@ func (t *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq telebirr
 		t.log.Error(ctx, "All fields are required", zap.Error(err))
 		return nil, err
 	}
-	payload := bytes.NewBuffer([]byte(cancelReq.String(t.paymentConfig)))
+	payload := []byte(cancelReq.String(t.paymentConfig))
 	res := telebirr.DDMCancelResponse{}
 	_, err := t.httpClient.DoRequest(
 		ctx,
@@ -121,7 +120,7 @@ func (t *TeleBirr) QueryDDMSubscription(ctx context.Context, query telebirr.Quer
 		t.log.Error(ctx, "All fields are required", zap.Error(err))
 		return nil, err
 	}
-	payload := bytes.NewBuffer([]byte(query.String(t.paymentConfig)))
+	payload := []byte(query.String(t.paymentConfig))
 	res := telebirr.DDMQueryResponse{}
 	_, err := t.httpClient.DoRequest(
 		ctx,
