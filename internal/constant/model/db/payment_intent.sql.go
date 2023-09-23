@@ -31,7 +31,8 @@ INSERT INTO "payment_intents" (
     "extra",
     "customer_id",
     "split_bill",
-    "bill_ref_no"
+    "bill_ref_no",
+    "merchant_id"
   )
 VALUES (
     $1,
@@ -48,9 +49,10 @@ VALUES (
     $12,
     $13,
     $14,
-    $15
+    $15,
+    $16
   )
-RETURNING id, third_party_payment_id, payment_type, amount, status_code, reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, status, split_bill, bill_ref_no, created_at, updated_at, deleted_at, expire_at, user_subscription_method_id, customer_id, accounting_transaction_id
+RETURNING id, third_party_payment_id, payment_type, amount, status_code, reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, status, split_bill, bill_ref_no, created_at, updated_at, deleted_at, expire_at, user_subscription_method_id, customer_id, accounting_transaction_id, merchant_id
 `
 
 type CreatePaymentIntentParams struct {
@@ -69,6 +71,7 @@ type CreatePaymentIntentParams struct {
 	CustomerID               uuid.UUID
 	SplitBill                StatusBool
 	BillRefNo                sql.NullString
+	MerchantID               uuid.UUID
 }
 
 func (q *Queries) CreatePaymentIntent(ctx context.Context, arg CreatePaymentIntentParams) (PaymentIntent, error) {
@@ -88,6 +91,7 @@ func (q *Queries) CreatePaymentIntent(ctx context.Context, arg CreatePaymentInte
 		arg.CustomerID,
 		arg.SplitBill,
 		arg.BillRefNo,
+		arg.MerchantID,
 	)
 	var i PaymentIntent
 	err := row.Scan(
@@ -113,6 +117,7 @@ func (q *Queries) CreatePaymentIntent(ctx context.Context, arg CreatePaymentInte
 		&i.UserSubscriptionMethodID,
 		&i.CustomerID,
 		&i.AccountingTransactionID,
+		&i.MerchantID,
 	)
 	return i, err
 }
@@ -135,6 +140,7 @@ SELECT "id",
   "split_bill",
   "bill_ref_no",
   "created_at",
+  "merchant_id",
   "updated_at",
   "accounting_transaction_id"
 FROM payment_intents
@@ -159,6 +165,7 @@ type GetPaymentIntentByIDRow struct {
 	SplitBill                StatusBool
 	BillRefNo                sql.NullString
 	CreatedAt                time.Time
+	MerchantID               uuid.UUID
 	UpdatedAt                time.Time
 	AccountingTransactionID  uuid.NullUUID
 }
@@ -184,6 +191,7 @@ func (q *Queries) GetPaymentIntentByID(ctx context.Context, id uuid.UUID) (GetPa
 		&i.SplitBill,
 		&i.BillRefNo,
 		&i.CreatedAt,
+		&i.MerchantID,
 		&i.UpdatedAt,
 		&i.AccountingTransactionID,
 	)
@@ -208,13 +216,12 @@ SELECT "p"."id",
   "p"."split_bill",
   "p"."bill_ref_no",
   "p"."created_at",
+  "p"."merchant_id",
   "p"."updated_at",
   "p"."accounting_transaction_id",
-  "b"."merchant_id",
   array_agg("t"."id")::text [] AS transaction_ids
 FROM payment_intents p
   JOIN transactions t ON t.payment_id = p.id
-  JOIN branches b on b.id = p.branch_id
 WHERE p.id = $1
 GROUP BY "p"."id",
   "p"."third_party_payment_id",
@@ -228,14 +235,14 @@ GROUP BY "p"."id",
   "p"."return_url",
   "p"."branch_id",
   "p"."description",
+  "p"."merchant_id",
   "p"."extra",
   "p"."customer_id",
   "p"."split_bill",
   "p"."bill_ref_no",
   "p"."created_at",
   "p"."updated_at",
-  "p"."accounting_transaction_id",
-  "b"."merchant_id"
+  "p"."accounting_transaction_id"
 `
 
 type GetPaymentIntentDetailRow struct {
@@ -256,9 +263,9 @@ type GetPaymentIntentDetailRow struct {
 	SplitBill                StatusBool
 	BillRefNo                sql.NullString
 	CreatedAt                time.Time
+	MerchantID               uuid.UUID
 	UpdatedAt                time.Time
 	AccountingTransactionID  uuid.NullUUID
-	MerchantID               uuid.UUID
 	TransactionIds           []string
 }
 
@@ -283,9 +290,9 @@ func (q *Queries) GetPaymentIntentDetail(ctx context.Context, id uuid.UUID) (Get
 		&i.SplitBill,
 		&i.BillRefNo,
 		&i.CreatedAt,
+		&i.MerchantID,
 		&i.UpdatedAt,
 		&i.AccountingTransactionID,
-		&i.MerchantID,
 		&i.TransactionIds,
 	)
 	return i, err
@@ -321,7 +328,7 @@ SET "third_party_payment_id" = COALESCE(
   "updated_at" = now()
 WHERE id = $1
   and deleted_at is null
-RETURNING id, third_party_payment_id, payment_type, amount, status_code, reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, status, split_bill, bill_ref_no, created_at, updated_at, deleted_at, expire_at, user_subscription_method_id, customer_id, accounting_transaction_id
+RETURNING id, third_party_payment_id, payment_type, amount, status_code, reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, status, split_bill, bill_ref_no, created_at, updated_at, deleted_at, expire_at, user_subscription_method_id, customer_id, accounting_transaction_id, merchant_id
 `
 
 type UpdatePaymentIntentParams struct {
@@ -388,6 +395,7 @@ func (q *Queries) UpdatePaymentIntent(ctx context.Context, arg UpdatePaymentInte
 		&i.UserSubscriptionMethodID,
 		&i.CustomerID,
 		&i.AccountingTransactionID,
+		&i.MerchantID,
 	)
 	return i, err
 }

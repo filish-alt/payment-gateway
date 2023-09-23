@@ -108,6 +108,7 @@ func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
 		RecurringCycle:          sql.Int64OrNull(req.RecurringCycle),
 		GracePeriod:             req.GracePeriod,
 		ImmediateCancellRequire: db.StatusBool(req.ImmediateCancelRequire),
+		FrequencyInterval:       sql.Int64OrNull(req.FrequencyInterval),
 	})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")

@@ -52,6 +52,7 @@ func (s *userSubscription) ConfirmCallBack(
 		Extra:                    subscription.Extra,
 		CustomerID:               subscription.Customer.ID,
 		SplitBill:                constant.StatusBoolNO,
+		MerchantID:               product.MerchantID,
 		ReasonFailed:             param.ErrorDescription,
 	})
 	if err != nil {

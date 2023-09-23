@@ -14,7 +14,8 @@ INSERT INTO "payment_intents" (
     "extra",
     "customer_id",
     "split_bill",
-    "bill_ref_no"
+    "bill_ref_no",
+    "merchant_id"
   )
 VALUES (
     $1,
@@ -31,7 +32,8 @@ VALUES (
     $12,
     $13,
     $14,
-    $15
+    $15,
+    $16
   )
 RETURNING *;
 -- name: UpdatePaymentIntent :one
@@ -65,6 +67,7 @@ SET "third_party_payment_id" = COALESCE(
 WHERE id = $1
   and deleted_at is null
 RETURNING *;
+
 -- name: GetPaymentIntentDetail :one
 SELECT "p"."id",
   "p"."third_party_payment_id",
@@ -83,13 +86,12 @@ SELECT "p"."id",
   "p"."split_bill",
   "p"."bill_ref_no",
   "p"."created_at",
+  "p"."merchant_id",
   "p"."updated_at",
   "p"."accounting_transaction_id",
-  "b"."merchant_id",
   array_agg("t"."id")::text [] AS transaction_ids
 FROM payment_intents p
   JOIN transactions t ON t.payment_id = p.id
-  JOIN branches b on b.id = p.branch_id
 WHERE p.id = $1
 GROUP BY "p"."id",
   "p"."third_party_payment_id",
@@ -103,14 +105,15 @@ GROUP BY "p"."id",
   "p"."return_url",
   "p"."branch_id",
   "p"."description",
+  "p"."merchant_id",
   "p"."extra",
   "p"."customer_id",
   "p"."split_bill",
   "p"."bill_ref_no",
   "p"."created_at",
   "p"."updated_at",
-  "p"."accounting_transaction_id",
-  "b"."merchant_id";
+  "p"."accounting_transaction_id";
+
 -- name: GetPaymentIntentByID :one
 SELECT "id",
   "third_party_payment_id",
@@ -129,6 +132,7 @@ SELECT "id",
   "split_bill",
   "bill_ref_no",
   "created_at",
+  "merchant_id",
   "updated_at",
   "accounting_transaction_id"
 FROM payment_intents

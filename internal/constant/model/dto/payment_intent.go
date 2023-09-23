@@ -22,6 +22,7 @@ type PaymentIntent struct {
 	ReturnURL                string                 `json:"return_url,omitempty"`
 	RecurringCycle           int                    `json:"recurring_cycle,omitempty"`
 	BranchID                 uuid.UUID              `json:"branch_id,omitempty"`
+	MerchantID               uuid.UUID              `json:"merchant_id,omitempty"`
 	Description              string                 `json:"description,omitempty"`
 	Extra                    map[string]interface{} `json:"extra,omitempty"`
 	Customer                 *Customer              `json:"customer,omitempty"`
@@ -44,6 +45,7 @@ type CreatePaymentIntent struct {
 	CallBackURL              string                 `json:"call_back_url,omitempty"`
 	ReturnURL                string                 `json:"return_url,omitempty"`
 	BranchID                 uuid.UUID              `json:"branch_id,omitempty"`
+	MerchantID               uuid.UUID              `json:"merchant_id,omitempty"`
 	Description              string                 `json:"description,omitempty"`
 	Extra                    map[string]interface{} `json:"extra,omitempty"`
 	CustomerID               uuid.UUID              `json:"customer_id,omitempty"`
@@ -54,6 +56,5 @@ type CreatePaymentIntent struct {
 
 type PaymentIntentDetail struct {
 	PaymentIntent
-	TransactionIDS []string  `json:"transaction_ids"`
-	MerchantID     uuid.UUID `json:"merchant_id"`
+	TransactionIDS []string `json:"transaction_ids"`
 }
