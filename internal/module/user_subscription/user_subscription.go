@@ -338,7 +338,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	//check if transaction already exist
 	exist, err := s.paymentIntent.CheckTransactionExists(ctx, dto.CreateTransaction{
 		ProviderTransID: sc.UniqueRefNo,
-		PaymentID:       uspm.PaymentMethodID,
+		PaymentMethodID: uspm.PaymentMethodID,
 	})
 
 	if err != nil {
@@ -452,7 +452,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		Amount:          paymentIntent.Amount,
 		CustomerID:      us.Customer.ID,
 		PaymentID:       paymentIntent.ID,
-		PaymentMethod:   uspm.PaymentMethodID,
+		PaymentMethodID: uspm.PaymentMethodID,
 		TransTime:       sc.TransTime,
 		Status:          constant.StatusAccountingTransactionPending,
 	})
@@ -504,7 +504,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		Amount:          paymentIntent.Amount,
 		CustomerID:      us.Customer.ID,
 		PaymentID:       paymentIntent.ID,
-		PaymentMethod:   uspm.PaymentMethodID,
+		PaymentMethodID: uspm.PaymentMethodID,
 		TransTime:       sc.TransTime,
 		Status:          constant.StatusSucceeded,
 	})

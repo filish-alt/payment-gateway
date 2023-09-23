@@ -789,6 +789,12 @@ const docTemplate = `{
                 "summary": "Cancel Subscription",
                 "parameters": [
                     {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path"
+                    },
+                    {
                         "description": "cancel user subscrption detail",
                         "name": "subscription",
                         "in": "body",
