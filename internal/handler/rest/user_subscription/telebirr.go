@@ -43,7 +43,7 @@ func (s *userSubscription) TeleDDMInitTransCallback(c *gin.Context) {
 	}
 	err := s.module.ConfirmInitTransDDMCallback(ctx, trans.Body.Result)
 	if err != nil {
-		c.XML(http.StatusBadRequest, nil)
+		s.logger.Error(context.Background(), "Error in inittrans callback module")
 		return
 	}
 
