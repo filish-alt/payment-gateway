@@ -149,6 +149,7 @@ func (r *RecurringSubscription) subscribersSubscribeFromTheAboveGivenPlansAtDiff
 			BillRefNO:                uuid.NewString(),
 			CustomerID:               r.customer.ID,
 			SplitBill:                constant.StatusBoolNO,
+			MerchantID:               r.merchant.ID,
 		})
 		err = r.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "payment_intents",
@@ -165,6 +166,7 @@ func (r *RecurringSubscription) subscribersSubscribeFromTheAboveGivenPlansAtDiff
 				"branch_id":                   r.paymentIntent[i].BranchID,
 				"bill_ref_no":                 r.paymentIntent[i].BillRefNO,
 				"customer_id":                 r.paymentIntent[i].CustomerID,
+				"merchant_id":                 r.paymentIntent[i].MerchantID,
 				"split_bill":                  r.paymentIntent[i].SplitBill,
 			},
 		})

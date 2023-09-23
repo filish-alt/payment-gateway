@@ -15,6 +15,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/promise.git"
+	"github.com/dongri/phonenumber"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
@@ -69,6 +70,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 		return nil, err
 	}
 
+	param.PhoneNumber = phonenumber.Parse(param.PhoneNumber, "ET")
 	merchant, err := m.merchantPersistance.CreateMerchant(ctx, param)
 	if err != nil {
 		return nil, err

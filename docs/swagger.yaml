@@ -1483,6 +1483,10 @@ paths:
       - application/json
       description: Cancel an active subscription.
       parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        type: string
       - description: cancel user subscrption detail
         in: body
         name: subscription

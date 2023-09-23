@@ -132,7 +132,7 @@ func (p *paymentIntentPersistance) UpdateTransaction(ctx context.Context,
 func (p *paymentIntentPersistance) CheckTransactionExists(ctx context.Context,
 	param dto.CreateTransaction) (bool, error) {
 
-	transaction, err := p.persistenceQueries.CheckTransactionExists(ctx, db.CheckTransactionExistsParams{
+	exists, err := p.persistenceQueries.CheckTransactionExists(ctx, db.CheckTransactionExistsParams{
 		ProviderTransID: sql.StringOrNull(param.ProviderTransID),
 		PaymentMethod:   param.PaymentMethod,
 	})
@@ -143,5 +143,5 @@ func (p *paymentIntentPersistance) CheckTransactionExists(ctx context.Context,
 		return false, err
 	}
 
-	return transaction, nil
+	return exists, nil
 }

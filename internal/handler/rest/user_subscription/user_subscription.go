@@ -134,7 +134,7 @@ func (s *userSubscription) GetUserSubscription(c *gin.Context) {
 //	@Tags			user-subscriptions
 //	@Accept			json
 //	@Produce		json
-//	@param			merchant_id		path		string					false	"merchant id"
+//	@param			merchant_id		path		string						false	"merchant id"
 //	@param			subscription	body		dto.CancelUserSubscriptions	true	"cancel user subscrption detail"
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.UserSubscriptionDetail,meta_data=interface{}}
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse	"bad request"
