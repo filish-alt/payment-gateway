@@ -405,7 +405,8 @@ SELECT "id",
   "bill_ref_no",
   "created_at",
   "accounting_transaction_id",
-  "updated_at"
+  "updated_at",
+  "merchant_id"
 FROM payment_intents
 where id = $1
   or (
@@ -529,6 +530,7 @@ func (r *RecurringSubscription) subscribersSubscribeFromTheAboveGivenPlansAndThe
 			BillRefNO:                uuid.NewString(),
 			CustomerID:               r.customer.ID,
 			SplitBill:                constant.StatusBoolNO,
+			MerchantID:               r.branch.MerchantID,
 		})
 		err = r.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "payment_intents",
@@ -546,6 +548,7 @@ func (r *RecurringSubscription) subscribersSubscribeFromTheAboveGivenPlansAndThe
 				"bill_ref_no":                 r.paymentIntent[i].BillRefNO,
 				"customer_id":                 r.paymentIntent[i].CustomerID,
 				"split_bill":                  r.paymentIntent[i].SplitBill,
+				"merchant_id":                 r.paymentIntent[i].MerchantID,
 			},
 		})
 		if err != nil {
