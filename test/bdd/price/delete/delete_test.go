@@ -239,11 +239,26 @@ func (c *deletePriceConfig) PriceConfigShouldBeDeleted() error {
 	return c.apiTest.AssertEqual(i.DeletedAt.Valid, true)
 }
 
+func (c *deletePriceConfig) deletePriceConfigShouldBeFailed() error {
+	var err error
+	if err = c.apiTest.AssertStatusCode(http.StatusNotFound); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (c *deletePriceConfig) thePriceIsNotRegisteredInTheSystem() error {
+	c.price.ID = uuid.New()
+	return nil
+}
+
 func (c *deletePriceConfig) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^There is registered price configuration:$`,
 		c.thereIsRegisteredPriceConfiguration)
 	ctx.Step(`^when the user send delete price config request$`, c.whenTheUserSendsDeletePriceConfigRequest)
 	ctx.Step(`^price config should be deleted$`, c.PriceConfigShouldBeDeleted)
+	ctx.Step(`^delete price config should be failed$`, c.deletePriceConfigShouldBeFailed)
+	ctx.Step(`^The price is not registered in the system$`, c.thePriceIsNotRegisteredInTheSystem)
 
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := c.Instance.PersistDB.TruncateTable(context.Background(), c.Instance.Logger,

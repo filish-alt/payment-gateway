@@ -100,8 +100,8 @@ func (p *prices) DeletePriceConfig(ctx context.Context, merchantID, ID string) e
 	}
 	pID, err := uuid.Parse(ID)
 	if err != nil {
-		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
-		p.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+		err := errors.ErrBadRequest.Wrap(err, "invalid price id")
+		p.logger.Error(ctx, "invalid price id", zap.String("price-id", merchantID))
 		return err
 	}
 
