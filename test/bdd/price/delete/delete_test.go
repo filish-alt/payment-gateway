@@ -240,11 +240,7 @@ func (c *deletePriceConfig) PriceConfigShouldBeDeleted() error {
 }
 
 func (c *deletePriceConfig) deletePriceConfigShouldBeFailed() error {
-	var err error
-	if err = c.apiTest.AssertStatusCode(http.StatusNotFound); err != nil {
-		return err
-	}
-	return nil
+	return c.apiTest.AssertStatusCode(http.StatusNotFound)
 }
 
 func (c *deletePriceConfig) thePriceIsNotRegisteredInTheSystem() error {
