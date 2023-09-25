@@ -36,8 +36,6 @@ type UserSubscription interface {
 	AddCancelUserSubscriptionWebhook(ctx context.Context, userSubscriptionID uuid.UUID) error
 	GetListOfUserSubscriptions(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.UserSubscriptionDetail, *response.MetaData, error)
-	UpdateUserSubscriptionsToCancelling(ctx context.Context,
-		priceID, merchantID string) error
 	ConfirmUserSubscriptionPaymentCallBack(
 		ctx context.Context,
 		sc dto.SubscriptionPaymentConfirmation) (*dto.PaymentIntent, error)
