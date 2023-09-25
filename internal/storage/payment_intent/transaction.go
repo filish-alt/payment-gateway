@@ -22,7 +22,7 @@ func (p *paymentIntentPersistance) CreateTransaction(ctx context.Context,
 		Amount:          sql.DecimalOrNull(param.Amount),
 		PaymentID:       param.PaymentID,
 		CustomerID:      param.CustomerID,
-		PaymentMethod:   param.PaymentMethod,
+		PaymentMethod:   param.PaymentMethodID,
 		TransTime:       param.TransTime,
 		Status:          db.PaymentStatus(param.Status),
 	})
@@ -39,7 +39,7 @@ func (p *paymentIntentPersistance) CreateTransaction(ctx context.Context,
 		Amount:          transaction.Amount.Decimal,
 		PaymentID:       transaction.PaymentID,
 		CustomerID:      transaction.CustomerID,
-		PaymentMethod:   transaction.PaymentMethod,
+		PaymentMethodID: transaction.PaymentMethod,
 		TransTime:       transaction.TransTime,
 		Status:          constant.Status(transaction.Status),
 		CreatedAt:       transaction.CreatedAt,
@@ -105,7 +105,7 @@ func (p *paymentIntentPersistance) UpdateTransaction(ctx context.Context,
 		Amount:          sql.DecimalOrNull(param.Amount),
 		PaymentID:       sql.UUIDOrNull(param.PaymentID),
 		CustomerID:      sql.UUIDOrNull(param.CustomerID),
-		PaymentMethod:   sql.UUIDOrNull(param.PaymentMethod),
+		PaymentMethod:   sql.UUIDOrNull(param.PaymentMethodID),
 		Status:          utils.PaymentStatusOrNull(string(param.Status)),
 	})
 	if err != nil {
@@ -121,7 +121,7 @@ func (p *paymentIntentPersistance) UpdateTransaction(ctx context.Context,
 		Amount:          transaction.Amount.Decimal,
 		PaymentID:       transaction.PaymentID,
 		CustomerID:      transaction.CustomerID,
-		PaymentMethod:   transaction.PaymentMethod,
+		PaymentMethodID: transaction.PaymentMethod,
 		TransTime:       transaction.TransTime,
 		Status:          constant.Status(transaction.Status),
 		CreatedAt:       transaction.CreatedAt,
@@ -132,9 +132,9 @@ func (p *paymentIntentPersistance) UpdateTransaction(ctx context.Context,
 func (p *paymentIntentPersistance) CheckTransactionExists(ctx context.Context,
 	param dto.CreateTransaction) (bool, error) {
 
-	transaction, err := p.persistenceQueries.CheckTransactionExists(ctx, db.CheckTransactionExistsParams{
+	exists, err := p.persistenceQueries.CheckTransactionExists(ctx, db.CheckTransactionExistsParams{
 		ProviderTransID: sql.StringOrNull(param.ProviderTransID),
-		PaymentMethod:   param.PaymentMethod,
+		PaymentMethod:   param.PaymentMethodID,
 	})
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "unable to check provider transaction status")
@@ -143,5 +143,5 @@ func (p *paymentIntentPersistance) CheckTransactionExists(ctx context.Context,
 		return false, err
 	}
 
-	return transaction, nil
+	return exists, nil
 }

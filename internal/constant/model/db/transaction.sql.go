@@ -16,15 +16,11 @@ import (
 )
 
 const checkTransactionExists = `-- name: CheckTransactionExists :one
-SELECT CASE
-    WHEN EXISTS (
+SELECT EXISTS (
         SELECT 1
         FROM transactions
         WHERE provider_trans_id = $1 AND payment_method = $2
-    )
-    THEN true
-    ELSE false
-END AS transaction_exists
+    ) AS transaction_exists
 `
 
 type CheckTransactionExistsParams struct {

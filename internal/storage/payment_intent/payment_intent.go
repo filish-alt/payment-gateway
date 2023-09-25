@@ -57,6 +57,7 @@ func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
 		CustomerID:               param.CustomerID,
 		SplitBill:                db.StatusBool(param.SplitBill),
 		BillRefNo:                sql.StringOrNull(param.BillRefNO),
+		MerchantID:               param.MerchantID,
 	})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create payment intent")
@@ -95,6 +96,7 @@ func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
 		SplitBill:                constant.StatusBool(paymentIntent.SplitBill),
 		CreatedAt:                paymentIntent.CreatedAt,
 		UpdatedAt:                paymentIntent.UpdatedAt,
+		MerchantID:               paymentIntent.MerchantID,
 	}, nil
 }
 
@@ -153,6 +155,7 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 		CreatedAt:                paymentIntent.CreatedAt,
 		UpdatedAt:                paymentIntent.UpdatedAt,
 		AccountingTransactionID:  paymentIntent.AccountingTransactionID.UUID,
+		MerchantID:               paymentIntent.MerchantID,
 	}, nil
 }
 
@@ -208,10 +211,10 @@ func (p *paymentIntentPersistance) GetPaymentIntentDetail(ctx context.Context,
 			CreatedAt:               paymentIntent.CreatedAt,
 			UpdatedAt:               paymentIntent.UpdatedAt,
 			AccountingTransactionID: paymentIntent.AccountingTransactionID.UUID,
+			MerchantID:              paymentIntent.MerchantID,
 		},
 
 		TransactionIDS: paymentIntent.TransactionIds,
-		MerchantID:     paymentIntent.MerchantID,
 	}, nil
 }
 
@@ -265,6 +268,7 @@ func (p *paymentIntentPersistance) GetPaymentIntentDetailByID(
 		SplitBill:                constant.StatusBool(paymentIntent.SplitBill),
 		CreatedAt:                paymentIntent.CreatedAt,
 		UpdatedAt:                paymentIntent.UpdatedAt,
+		MerchantID:               paymentIntent.MerchantID,
 		AccountingTransactionID:  paymentIntent.AccountingTransactionID.UUID,
 	}, nil
 }

@@ -94,6 +94,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		CustomerID:               userSub.Customer.ID,
 		SplitBill:                constant.StatusBoolNO,
 		Extra:                    userSub.Extra,
+		MerchantID:               getprice.Product.MerchantID,
 	})
 	if err != nil {
 		return err

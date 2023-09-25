@@ -366,6 +366,7 @@ func (t *UpgradeSubscription) aUserSubscribesForFirstPlan() error {
 		BillRefNO:                uuid.NewString(),
 		CustomerID:               t.customer.ID,
 		SplitBill:                constant.StatusBoolNO,
+		MerchantID:               t.branch.MerchantID,
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
@@ -382,6 +383,7 @@ func (t *UpgradeSubscription) aUserSubscribesForFirstPlan() error {
 			"branch_id":                   t.paymentIntent.BranchID,
 			"bill_ref_no":                 t.paymentIntent.BillRefNO,
 			"customer_id":                 t.paymentIntent.CustomerID,
+			"merchant_id":                 t.paymentIntent.MerchantID,
 			"split_bill":                  t.paymentIntent.SplitBill,
 		},
 	})
@@ -541,6 +543,7 @@ func (t *UpgradeSubscription) userNeedsToUpgradeToThirdPlan() error {
 		BillRefNO:                uuid.NewString(),
 		CustomerID:               t.customer.ID,
 		SplitBill:                constant.StatusBoolNO,
+		MerchantID:               t.branch.MerchantID,
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
@@ -558,6 +561,7 @@ func (t *UpgradeSubscription) userNeedsToUpgradeToThirdPlan() error {
 			"bill_ref_no":                 t.paymentIntent.BillRefNO,
 			"customer_id":                 t.paymentIntent.CustomerID,
 			"split_bill":                  t.paymentIntent.SplitBill,
+			"merchant_id":                 t.paymentIntent.MerchantID,
 		},
 	})
 	if err != nil {
