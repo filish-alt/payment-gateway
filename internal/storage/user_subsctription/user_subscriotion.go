@@ -578,9 +578,15 @@ func (u *userSubscriptionPersistance) CheckIfCustomerHaveActiveSubscription(ctx 
 }
 func (u *userSubscriptionPersistance) UpdateUserSubscriptionsToCancelling(ctx context.Context,
 	merchantID, productID uuid.UUID) error {
-	return u.persistenceQueries.UpdateUserSubscriptionsToCancelling(ctx,
+	err := u.persistenceQueries.UpdateUserSubscriptionsToCancelling(ctx,
 		db.UpdateUserSubscriptionsToCancellingParams{
-			ID:         productID,
+			ProductID:  productID,
 			MerchantID: merchantID,
 		})
+	if err != nil {
+		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update user subscription to cancelling")
+		u.logger.Error(ctx,
+			"unable to update user subscription to cancelling", zap.Error(err))
+	}
+	return err
 }

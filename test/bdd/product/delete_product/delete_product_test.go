@@ -26,7 +26,6 @@ type deleteProduct struct {
 	dropDb                        func() error
 	pgxSeeder                     seed.DB
 	merchant                      []dto.Merchant
-	branch                        []dto.Branch
 	price                         []dto.Price
 	customer                      dto.Customer
 	currency                      dto.Currency
@@ -112,33 +111,40 @@ func (d *deleteProduct) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Ta
 		return err
 	}
 	d.merchant = append(d.merchant, merchantDetail, merchantDetail1)
+	return nil
+
+}
+func (d *deleteProduct) iHaveProductsWithTheFollowingDetails(products *godog.Table) error {
+	//seed test product data
+	body, err := d.apiTest.ReadRows(products, nil, true)
+	if err != nil {
+		return err
+	}
+	err = json.Unmarshal([]byte(body), &d.product)
+	if err != nil {
+		return err
+	}
 	for i := 0; i < 2; i++ {
-		//seed test branch data
-		d.branch = append(d.branch, dto.Branch{
-			ID:                 uuid.New(),
-			MerchantID:         d.merchant[i].ID,
-			MerchantBranchCode: "HQ0123",
-			Name:               "HQ",
-			Email:              "hq@twofcapital.com",
-			Phone:              "0988888888",
-			Address:            "Bole, Addis Ababa, Ethiopia",
-			Website:            "www.twofcapital.com",
-			IsDefault:          constant.StatusBoolYes,
-			Status:             constant.StatusActive,
-		})
+		d.product[i].MerchantID = d.merchant[i].ID
+		d.product[i].ID = uuid.New()
 		err := d.pgxSeeder.Feed(test.PgxSeederTable{
-			TableName:      "branches",
+			TableName:      "products",
 			PrimaryKeyName: "id",
-			Data:           d.branch[i],
+			Data: map[string]any{
+				"id":             d.product[i].ID,
+				"name":           d.product[i].Name,
+				"merchant_id":    d.product[i].MerchantID,
+				"description":    d.product[i].Description,
+				"status":         d.product[i].Status,
+				"upgrade_policy": d.product[i].UpgradePolicy,
+			},
 		})
 		if err != nil {
 			return err
 		}
 	}
 	return nil
-
 }
-
 func (d *deleteProduct,
 ) iHaveAPermissionAndHaveExistingRegisteredProductWithTheFollowingSubscriptionPlan(
 	arg1 *godog.Table) error {
@@ -163,30 +169,6 @@ func (d *deleteProduct,
 	err = json.Unmarshal([]byte(body), &d.price)
 	if err != nil {
 		return err
-	}
-	//seed test product data
-	for i := 0; i < 2; i++ {
-		d.product = append(d.product, dto.Product{
-			ID:          uuid.New(),
-			Name:        "sewasew multi midea",
-			BranchID:    d.branch[i].ID,
-			Description: "Sewasew music stream",
-			MerchantID:  d.merchant[i].ID,
-		})
-		err := d.pgxSeeder.Feed(test.PgxSeederTable{
-			TableName:      "products",
-			PrimaryKeyName: "id",
-			Data: map[string]any{
-				"id":          d.product[i].ID,
-				"name":        d.product[i].Name,
-				"branch_id":   d.branch[i].ID,
-				"merchant_id": d.product[i].MerchantID,
-				"description": "Sewasew music stream",
-			},
-		})
-		if err != nil {
-			return err
-		}
 	}
 	//seed test currency data
 	d.customer = dto.Customer{
@@ -352,18 +334,17 @@ func (d *deleteProduct,
 	}
 	return nil
 }
-
 func (d *deleteProduct) iSendARequestToDeleteTheProduct() error {
 	d.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/products/%v/delete", d.merchant[0].ID, d.product[0].ID)
-	d.apiTest.Method = http.MethodPatch
+	d.apiTest.Method = http.MethodDelete
 	d.apiTest.SetHeader("Content-Type", "application/json")
 	d.apiTest.SendRequest()
 	return nil
 }
 
-func (d *deleteProduct) iSendARequestToDeleteTheProductOfOthereMerchant() error {
+func (d *deleteProduct) iSendARequestToDeleteTheProductOfOtherMerchant() error {
 	d.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/products/%v/delete", d.merchant[0].ID, d.product[1].ID)
-	d.apiTest.Method = http.MethodPatch
+	d.apiTest.Method = http.MethodDelete
 	d.apiTest.SetHeader("Content-Type", "application/json")
 	d.apiTest.SendRequest()
 	return nil
@@ -405,12 +386,12 @@ func (d *deleteProduct) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I have a permission and have existing registered product with the following subscription plan:$`,
 		d.iHaveAPermissionAndHaveExistingRegisteredProductWithTheFollowingSubscriptionPlan)
 	ctx.Step(`^I send a request to delete the product$`, d.iSendARequestToDeleteTheProduct)
-	ctx.Step(`^I send a request to delete the product of othere merchant$`,
-		d.iSendARequestToDeleteTheProductOfOthereMerchant)
+	ctx.Step(`^I send a request to delete the product of other merchant$`, d.iSendARequestToDeleteTheProductOfOtherMerchant)
 	ctx.Step(`^product and evry data relatted to this product should be deleted successfully$`,
 		d.productAndEvryDataRelattedToThisProductShouldBeDeletedSuccessfully)
 	ctx.Step(`^product should not be deleted with field error message "([^"]*)"$`,
 		d.productShouldNotBeDeletedWithFieldErrorMessage)
+	ctx.Step(`^I have products with the following details:$`, d.iHaveProductsWithTheFollowingDetails)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := d.Instance.PersistDB.TruncateTable(context.Background(), d.Instance.Logger,
 			[]string{"user_mandate", "transactions", "payment_intents",
@@ -421,7 +402,6 @@ func (d *deleteProduct) InitializeScenario(ctx *godog.ScenarioContext) {
 			return ctx, err
 		}
 		d.merchant = nil
-		d.branch = nil
 		d.product = nil
 		d.price = nil
 		d.userSubscription = nil

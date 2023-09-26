@@ -268,7 +268,7 @@ func (p *product) DeleteProduct(ctx context.Context, productID uuid.UUID) (*dto.
 			return nil, err
 		}
 		err := errors.ErrUnableToUpdate.Wrap(err, "error deleting the product")
-		p.log.Error(ctx, "unable to deleting the product", zap.Error(err), zap.Any("product_id", productID))
+		p.log.Error(ctx, "unable to deleting the product", zap.Error(err), zap.Any("product-id", productID))
 		return nil, err
 	}
 	return &dto.Product{
