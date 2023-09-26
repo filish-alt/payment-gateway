@@ -386,7 +386,8 @@ func (d *deleteProduct) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I have a permission and have existing registered product with the following subscription plan:$`,
 		d.iHaveAPermissionAndHaveExistingRegisteredProductWithTheFollowingSubscriptionPlan)
 	ctx.Step(`^I send a request to delete the product$`, d.iSendARequestToDeleteTheProduct)
-	ctx.Step(`^I send a request to delete the product of other merchant$`, d.iSendARequestToDeleteTheProductOfOtherMerchant)
+	ctx.Step(`^I send a request to delete the product of other merchant$`,
+		d.iSendARequestToDeleteTheProductOfOtherMerchant)
 	ctx.Step(`^product and evry data relatted to this product should be deleted successfully$`,
 		d.productAndEvryDataRelattedToThisProductShouldBeDeletedSuccessfully)
 	ctx.Step(`^product should not be deleted with field error message "([^"]*)"$`,
