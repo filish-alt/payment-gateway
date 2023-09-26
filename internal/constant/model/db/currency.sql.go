@@ -12,49 +12,6 @@ import (
 	"github.com/google/uuid"
 )
 
-const getAllcurrencies = `-- name: GetAllcurrencies :many
-select "id","name","code","status","created_at","updated_at" 
-from currencies 
-where "status"='ACTIVE' 
-and deleted_at IS NULL
-`
-
-type GetAllcurrenciesRow struct {
-	ID        uuid.UUID
-	Name      string
-	Code      string
-	Status    Status
-	CreatedAt time.Time
-	UpdatedAt time.Time
-}
-
-func (q *Queries) GetAllcurrencies(ctx context.Context) ([]GetAllcurrenciesRow, error) {
-	rows, err := q.db.Query(ctx, getAllcurrencies)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []GetAllcurrenciesRow
-	for rows.Next() {
-		var i GetAllcurrenciesRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.Name,
-			&i.Code,
-			&i.Status,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const getcurrenciesByID = `-- name: GetcurrenciesByID :one
 SELECT "id","name","code","status","created_at","updated_at"
 from currencies where "id"=$1 and deleted_at IS NULL

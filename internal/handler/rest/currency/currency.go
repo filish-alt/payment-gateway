@@ -3,13 +3,16 @@ package currency
 import (
 	"context"
 	"net/http"
+	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/module"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 )
 
 type currency struct {
@@ -43,10 +46,18 @@ func InitCurrency(logger logit.Logger,
 func (cr *currency) GetAllCurrencies(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), cr.contextTimeout)
 	defer cancel()
-	currencies, err := cr.module.GetAllCurrencies(ctx)
+	param := pagewave.PgnFltQueryParams{}
+	err := c.ShouldBindQuery(&param)
+	if err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind currency filter param data")
+		cr.logger.Info(c, "unable to bind currency filter param data", zap.Error(err))
+		_ = c.Error(er)
+		return
+	}
+	currencies, metadata, err := cr.module.GetAllCurrencies(ctx, param)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-	response.SendSuccessResponse(c, http.StatusOK, currencies, nil)
+	response.SendSuccessResponse(c, http.StatusOK, currencies, metadata)
 }
