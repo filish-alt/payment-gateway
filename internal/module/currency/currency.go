@@ -52,7 +52,7 @@ func (c *currency) GetAllCurrencies(ctx context.Context, param pagewave.PgnFltQu
 		{
 			Name:   "created_at",
 			Type:   pagewave.Date,
-			DBName: "cu.created_at",
+			DBName: "created_at",
 		},
 		{
 			Name:   "updated_at",

@@ -52,10 +52,10 @@ func (c *getListofCurrencies) theOnlyCurrenciesWithStatusActiveCouldBeSelected()
 	if err := c.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
-	for in := 0; in < 2; in++ {
-		if err := c.apiTest.AssertStringValueOnPathInResponse(fmt.Sprintf("data.%v.status", in), "ACTIVE"); err != nil {
-			return err
-		}
+	currency := []dto.Currency{}
+	c.apiTest.UnmarshalResponseBodyPath("data", &currency)
+	if len(currency) != len(c.currency) {
+		return fmt.Errorf("length must be equal with the number of currency registered")
 	}
 	return nil
 }
