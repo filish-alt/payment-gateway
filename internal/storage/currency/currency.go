@@ -56,7 +56,8 @@ func (c *currenciesPersistance) GetCurrenciesByID(ctx context.Context, id uuid.U
 		UpdatedAt: currecy.UpdatedAt,
 	}, nil
 }
-func (c *currenciesPersistance) GetAllCurrencies(ctx context.Context, param pagewave.FilterParams) (*[]dto.Currency, *response.MetaData, error) {
+func (c *currenciesPersistance) GetAllCurrencies(ctx context.Context, param pagewave.FilterParams) (
+	*[]dto.Currency, *response.MetaData, error) {
 	cr, metadata, err := c.persistenceQueries.GetAllCurrencies(ctx, param)
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get currency list")

@@ -28,7 +28,8 @@ func InitCurrency(
 		logger:              logger,
 	}
 }
-func (c *currency) GetAllCurrencies(ctx context.Context, param pagewave.PgnFltQueryParams) (*[]dto.Currency, *response.MetaData, error) {
+func (c *currency) GetAllCurrencies(ctx context.Context, param pagewave.PgnFltQueryParams) (
+	*[]dto.Currency, *response.MetaData, error) {
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
 			Name:   "name",

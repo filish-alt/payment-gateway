@@ -53,7 +53,9 @@ func (c *getListofCurrencies) theOnlyCurrenciesWithStatusActiveCouldBeSelected()
 		return err
 	}
 	currency := []dto.Currency{}
-	c.apiTest.UnmarshalResponseBodyPath("data", &currency)
+	if err := c.apiTest.UnmarshalResponseBodyPath("data", &currency); err != nil {
+		return err
+	}
 	if len(currency) != len(c.currency) {
 		return fmt.Errorf("length must be equal with the number of currency registered")
 	}
@@ -93,8 +95,10 @@ func (c *getListofCurrencies) theUserOrMerchantSendRequestToGetAllCurrencies() e
 	return nil
 }
 func (c *getListofCurrencies) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.Step(`^the only currencies with status Active could be selected$`, c.theOnlyCurrenciesWithStatusActiveCouldBeSelected)
-	ctx.Step(`^the user or merchant send request to get all currencies$`, c.theUserOrMerchantSendRequestToGetAllCurrencies)
+	ctx.Step(`^the only currencies with status Active could be selected$`,
+		c.theOnlyCurrenciesWithStatusActiveCouldBeSelected)
+	ctx.Step(`^the user or merchant send request to get all currencies$`,
+		c.theUserOrMerchantSendRequestToGetAllCurrencies)
 	ctx.Step(`^there are currency with the following details:$`, c.thereAreCurrencyWithTheFollowingDetails)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := c.Instance.PersistDB.TruncateTable(context.Background(), c.Instance.Logger,

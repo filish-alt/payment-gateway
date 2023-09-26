@@ -11,7 +11,7 @@ import (
 	"github.com/google/uuid"
 )
 
-type currencies struct {
+type Currencies struct {
 	ID        uuid.UUID
 	Name      string
 	Code      string
@@ -21,7 +21,7 @@ type currencies struct {
 }
 
 func (q *PersistenceDB) GetAllCurrencies(ctx context.Context,
-	param pagewave.FilterParams) ([]currencies, *response.MetaData, error) {
+	param pagewave.FilterParams) ([]Currencies, *response.MetaData, error) {
 	filter := pagewave.GetFilterSQLWithCustomWhere("deleted_at IS NULL", param)
 	q.log.Info(ctx, fmt.Sprintf("filter query:%v", filter))
 	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{
@@ -41,10 +41,10 @@ func (q *PersistenceDB) GetAllCurrencies(ctx context.Context,
 		return nil, nil, err
 	}
 	defer rows.Close()
-	var items []currencies
+	var items []Currencies
 	var count int
 	for rows.Next() {
-		var i currencies
+		var i Currencies
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
