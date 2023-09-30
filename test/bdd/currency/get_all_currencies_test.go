@@ -48,7 +48,7 @@ func TestGetAllCurrencies(t *testing.T) {
 		})
 
 }
-func (c *getListofCurrencies) theOnlyCurrenciesWithStatusActiveCouldBeSelected() error {
+func (c *getListofCurrencies) allCurrenciesCouldBeSelected() error {
 	if err := c.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
@@ -95,8 +95,7 @@ func (c *getListofCurrencies) theUserOrMerchantSendRequestToGetAllCurrencies() e
 	return nil
 }
 func (c *getListofCurrencies) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.Step(`^the only currencies with status Active could be selected$`,
-		c.theOnlyCurrenciesWithStatusActiveCouldBeSelected)
+	ctx.Step(`^All currencies could be selected$`, c.allCurrenciesCouldBeSelected)
 	ctx.Step(`^the user or merchant send request to get all currencies$`,
 		c.theUserOrMerchantSendRequestToGetAllCurrencies)
 	ctx.Step(`^there are currency with the following details:$`, c.thereAreCurrencyWithTheFollowingDetails)

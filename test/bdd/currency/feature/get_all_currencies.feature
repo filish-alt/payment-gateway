@@ -9,4 +9,4 @@ Feature: Get All Available Currencies
       | United States Dollar | USD  | ACTIVE   |
       | Europian money       | EUR  | INACTIVE |
     When the user or merchant send request to get all currencies
-    Then the only currencies with status Active could be selected
+    Then All currencies could be selected
