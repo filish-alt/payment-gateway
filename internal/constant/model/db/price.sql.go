@@ -97,6 +97,16 @@ func (q *Queries) CreatePriceConfig(ctx context.Context, arg CreatePriceConfigPa
 	return i, err
 }
 
+const deletePriceConfig = `-- name: DeletePriceConfig :exec
+UPDATE prices set deleted_at = now() 
+where deleted_at IS NULL AND id = $1
+`
+
+func (q *Queries) DeletePriceConfig(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deletePriceConfig, id)
+	return err
+}
+
 const getPriceByID = `-- name: GetPriceByID :one
 SELECT
     pr.id,
@@ -133,8 +143,13 @@ SELECT
 FROM prices pr
 JOIN products p ON pr.product_id = p.id
 JOIN currencies c ON pr.currency_id = c.id
-WHERE pr.id = $1 and pr.deleted_at is null
+WHERE pr.id = $1 and p.merchant_id=$2 and pr.deleted_at is null
 `
+
+type GetPriceByIDParams struct {
+	ID         uuid.UUID
+	MerchantID uuid.UUID
+}
 
 type GetPriceByIDRow struct {
 	ID                      uuid.UUID
@@ -155,8 +170,8 @@ type GetPriceByIDRow struct {
 	Currency                pgtype.JSON
 }
 
-func (q *Queries) GetPriceByID(ctx context.Context, id uuid.UUID) (GetPriceByIDRow, error) {
-	row := q.db.QueryRow(ctx, getPriceByID, id)
+func (q *Queries) GetPriceByID(ctx context.Context, arg GetPriceByIDParams) (GetPriceByIDRow, error) {
+	row := q.db.QueryRow(ctx, getPriceByID, arg.ID, arg.MerchantID)
 	var i GetPriceByIDRow
 	err := row.Scan(
 		&i.ID,

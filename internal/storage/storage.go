@@ -39,11 +39,14 @@ type UserSubscription interface {
 		param dto.GetUserSubscriptionByCustomerIDandProductIDParams) (*dto.UserSubscription, bool, error)
 	GetUserSubscriptionPaymentMethodByID(ctx context.Context,
 		id uuid.UUID) (*dto.UserSubscriptionPaymentMethod, error)
+	CancelSubscriptionsOnPlanDeletion(ctx context.Context,
+		priceID uuid.UUID) error
 }
 
 type Price interface {
-	GetPriceByID(ctx context.Context, id uuid.UUID) (*dto.Price, error)
+	GetPriceByID(ctx context.Context, id, merchantID uuid.UUID) (*dto.Price, error)
 	CreatePriceConfig(ctx context.Context, productID uuid.UUID, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)
+	DeletePriceConfig(ctx context.Context, priceID uuid.UUID) error
 }
 
 type Customer interface {

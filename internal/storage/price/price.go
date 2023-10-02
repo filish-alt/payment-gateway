@@ -33,9 +33,12 @@ func InitPrice(persistenceQueries persistencedb.PersistenceDB,
 }
 
 func (p *pricePersistance) GetPriceByID(ctx context.Context,
-	id uuid.UUID) (*dto.Price, error) {
+	id, merchantID uuid.UUID) (*dto.Price, error) {
 
-	price, err := p.persistenceQueries.GetPriceByID(ctx, id)
+	price, err := p.persistenceQueries.GetPriceByID(ctx, db.GetPriceByIDParams{
+		ID:         id,
+		MerchantID: merchantID,
+	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "price is not found")
@@ -132,4 +135,30 @@ func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
 		CreatedAt:              price.CreatedAt,
 		FrequencyInterval:      price.FrequencyInterval.Int64,
 	}, nil
+}
+
+func (p *pricePersistance) DeletePriceConfig(ctx context.Context,
+	priceID uuid.UUID) error {
+	err := p.persistenceQueries.DeletePriceConfig(ctx,
+		priceID,
+	)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "price is not found")
+			p.logger.Warn(ctx,
+				"price is not found",
+				zap.Error(err),
+				zap.String("price-id", priceID.String()),
+			)
+			return err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get product price")
+		p.logger.Error(ctx,
+			"unable to get product price",
+			zap.String("price-id", priceID.String()),
+			zap.Error(err))
+		return err
+	}
+
+	return nil
 }

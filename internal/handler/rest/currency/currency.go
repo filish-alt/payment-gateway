@@ -38,8 +38,8 @@ func InitCurrency(logger logit.Logger,
 //	@Tags			Currencies
 //	@Accept			json
 //	@Produce		json
-//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.Currency,meta_data=doc.MetaData}
-//	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
+//	@Success		200			{object}	doc.SuccessResponse{data=[]dto.Currency,meta_data=doc.MetaData}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
 //
 // param := pagewave.PgnFltQueryParams{}
 //

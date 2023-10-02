@@ -34,7 +34,7 @@ SELECT
 FROM prices pr
 JOIN products p ON pr.product_id = p.id
 JOIN currencies c ON pr.currency_id = c.id
-WHERE pr.id = $1 and pr.deleted_at is null;
+WHERE pr.id = $1 and p.merchant_id=$2 and pr.deleted_at is null;
 
 -- name: CreatePriceConfig :one
 INSERT INTO prices (
@@ -51,3 +51,7 @@ INSERT INTO prices (
     frequency_interval
     )  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) 
 RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency,status,recurring_cycle,grace_period::string,created_at,immediate_cancell_require,frequency_interval;
+
+-- name: DeletePriceConfig :exec
+UPDATE prices set deleted_at = now() 
+where deleted_at IS NULL AND id = $1;

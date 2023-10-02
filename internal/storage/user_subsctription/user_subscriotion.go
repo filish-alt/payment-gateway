@@ -576,3 +576,17 @@ func (u *userSubscriptionPersistance) CheckIfCustomerHaveActiveSubscription(ctx 
 		Extra:               extraMap,
 	}, true, nil
 }
+
+func (u *userSubscriptionPersistance) CancelSubscriptionsOnPlanDeletion(ctx context.Context,
+	priceID uuid.UUID) error {
+	err := u.persistenceQueries.CancelSubscriptionsOnPlanDeletion(ctx,
+		priceID,
+	)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to cancel user subscriptions by price id")
+		u.logger.Error(ctx,
+			"unable to cancel user subscriptions by price id", zap.Error(err))
+		return err
+	}
+	return nil
+}

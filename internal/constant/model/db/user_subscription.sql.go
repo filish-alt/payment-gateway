@@ -15,6 +15,25 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+const cancelSubscriptionsOnPlanDeletion = `-- name: CancelSubscriptionsOnPlanDeletion :exec
+WITH subscriptions_to_cancel AS (
+UPDATE user_subscriptions us
+SET status = 'CANCELLING'
+WHERE price_id = $1
+  AND status IN ('ACTIVE', 'PASSDUE')
+  AND deleted_at IS NULL
+  returning us.id
+)
+UPDATE user_subscription_payment_methods
+SET "status" = 'CANCELLING'
+WHERE user_subscription_id IN (SELECT id FROM subscriptions_to_cancel) and status ='ACTIVE'
+`
+
+func (q *Queries) CancelSubscriptionsOnPlanDeletion(ctx context.Context, priceID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, cancelSubscriptionsOnPlanDeletion, priceID)
+	return err
+}
+
 const createUserSubscription = `-- name: CreateUserSubscription :one
 WITH inserted AS (
   INSERT INTO
@@ -608,6 +627,72 @@ func (q *Queries) GetUserSubscriptionByID(ctx context.Context, arg GetUserSubscr
 		&i.PriceUpdatedAt,
 	)
 	return i, err
+}
+
+const getUserSubscriptionByPriceID = `-- name: GetUserSubscriptionByPriceID :many
+SELECT 
+   us.id,
+   us.status,
+   us.created_at,
+   us.remark,
+   us.third_party_id,
+   us.call_back_url,
+   us.return_url,
+   us.extra,
+   us.created_at,
+   us.updated_at
+   FROM user_subscriptions us
+   JOIN products p on p.id=$1
+   WHERE us.price_id = $1 and p.merchant_id= $2 and deleted_at is null
+`
+
+type GetUserSubscriptionByPriceIDParams struct {
+	ID         uuid.UUID
+	MerchantID uuid.UUID
+}
+
+type GetUserSubscriptionByPriceIDRow struct {
+	ID           uuid.UUID
+	Status       SubscriptionStatus
+	CreatedAt    time.Time
+	Remark       sql.NullString
+	ThirdPartyID string
+	CallBackUrl  string
+	ReturnUrl    string
+	Extra        pgtype.JSON
+	CreatedAt_2  time.Time
+	UpdatedAt    time.Time
+}
+
+func (q *Queries) GetUserSubscriptionByPriceID(ctx context.Context, arg GetUserSubscriptionByPriceIDParams) ([]GetUserSubscriptionByPriceIDRow, error) {
+	rows, err := q.db.Query(ctx, getUserSubscriptionByPriceID, arg.ID, arg.MerchantID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetUserSubscriptionByPriceIDRow
+	for rows.Next() {
+		var i GetUserSubscriptionByPriceIDRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Status,
+			&i.CreatedAt,
+			&i.Remark,
+			&i.ThirdPartyID,
+			&i.CallBackUrl,
+			&i.ReturnUrl,
+			&i.Extra,
+			&i.CreatedAt_2,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const getUserSubscriptionDetail = `-- name: GetUserSubscriptionDetail :one
