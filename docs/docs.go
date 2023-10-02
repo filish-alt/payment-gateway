@@ -2522,6 +2522,11 @@ const docTemplate = `{
                     "format": "date-time",
                     "example": "2023-09-30T23:59:59Z"
                 },
+                "extra": {
+                    "description": "Additional extra information associated with the price.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "frequency": {
                     "description": "Frequency of the price configuration\n* MONTH - Frequency indicating a monthly cycle.\n* YEAR - Frequency indicating a yearly cycle.\n* DAY - Frequency indicating a daily cycle.\n* WEEK - Frequency indicating a weekly cycle.",
                     "allOf": [
@@ -2915,6 +2920,11 @@ const docTemplate = `{
                     "format": "date-time",
                     "example": "2023-09-30T23:59:59Z"
                 },
+                "extra": {
+                    "description": "Additional extra information associated with the price.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "frequency": {
                     "description": "Frequency of the price configuration.\n* MONTH - Frequency indicating a monthly cycle.\n* YEAR - Frequency indicating a yearly cycle.\n* DAY - Frequency indicating a daily cycle.\n* WEEK - Frequency indicating a weekly cycle.",
                     "allOf": [
@@ -3017,6 +3027,11 @@ const docTemplate = `{
                     "description": "Expiration date/time of the price configuration",
                     "type": "string",
                     "example": "2023-09-30T23:59:59Z"
+                },
+                "extra": {
+                    "description": "Additional extra information associated with the price.",
+                    "type": "object",
+                    "additionalProperties": true
                 },
                 "frequency": {
                     "description": "Frequency of the price configuration\n* MONTH - Frequency indicating a monthly cycle.\n* YEAR - Frequency indicating a yearly cycle.\n* DAY - Frequency indicating a daily cycle.\n* WEEK - Frequency indicating a weekly cycle.",

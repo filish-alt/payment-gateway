@@ -227,6 +227,10 @@ definitions:
         example: "2023-09-30T23:59:59Z"
         format: date-time
         type: string
+      extra:
+        additionalProperties: true
+        description: Additional extra information associated with the price.
+        type: object
       frequency:
         allOf:
         - $ref: '#/definitions/constant.Frequency'
@@ -530,6 +534,10 @@ definitions:
         example: "2023-09-30T23:59:59Z"
         format: date-time
         type: string
+      extra:
+        additionalProperties: true
+        description: Additional extra information associated with the price.
+        type: object
       frequency:
         allOf:
         - $ref: '#/definitions/constant.Frequency'
@@ -618,6 +626,10 @@ definitions:
         description: Expiration date/time of the price configuration
         example: "2023-09-30T23:59:59Z"
         type: string
+      extra:
+        additionalProperties: true
+        description: Additional extra information associated with the price.
+        type: object
       frequency:
         allOf:
         - $ref: '#/definitions/constant.Frequency'
