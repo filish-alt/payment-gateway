@@ -166,7 +166,6 @@ FROM user_subscriptions us
 JOIN customers cu ON us.customer_id = cu.id
 JOIN prices pr ON us.price_id = pr.id
 JOIN user_subscription_payment_methods uspm ON uspm.user_subscription_id = us.id
-JOIN payment_intents pi ON pi.user_subscription_method_id = uspm.id
 WHERE pr.deleted_at IS NULL
   AND cu.deleted_at IS NULL
   AND us.deleted_at IS NULL
