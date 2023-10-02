@@ -66,7 +66,9 @@ SELECT
   prices.description AS price_description,
   prices.grace_period::string As price_grace_period,
   prices.created_at AS price_created_at,
-  prices.updated_at AS price_updated_at
+  prices.updated_at AS price_updated_at,
+  prices.extra as price_extra,
+  prices.immediate_cancell_require as price_immediate_cancell_require
 FROM
   inserted
   JOIN customers ON inserted.customer_id = customers.id
@@ -83,51 +85,53 @@ type CreateUserSubscriptionParams struct {
 }
 
 type CreateUserSubscriptionRow struct {
-	ID                     uuid.UUID
-	CustomerID             uuid.UUID
-	PriceID                uuid.UUID
-	Status                 SubscriptionStatus
-	LastPaid               sql.NullTime
-	NextPaymentExpected    sql.NullTime
-	TotalCyclesPaid        sql.NullInt64
-	Remark                 sql.NullString
-	ProcessorInitiated     NullStatusBool
-	TrialStart             sql.NullTime
-	TrialEnd               sql.NullTime
-	CurrentPeriodStart     sql.NullTime
-	CurrentPeriodEnd       sql.NullTime
-	CancelledAt            sql.NullTime
-	ThirdPartyID           string
-	CancelAtPeriodEnd      NullStatusBool
-	CreatedAt              time.Time
-	UpdatedAt              time.Time
-	DeletedAt              sql.NullTime
-	CallBackUrl            string
-	ReturnUrl              string
-	Extra                  pgtype.JSON
-	CancellationDetail     pgtype.JSON
-	CustomerID_2           uuid.UUID
-	CustomerFullName       sql.NullString
-	MerchantID             uuid.UUID
-	CustomerPhone          string
-	CustomerEmail          sql.NullString
-	CustomerStatus         Status
-	CustomerCreatedAt      time.Time
-	CustomerUpdatedAt      time.Time
-	PriceID_2              uuid.UUID
-	PriceName              string
-	PriceCurrencyID        uuid.UUID
-	PriceAmount            decimal.NullDecimal
-	PriceExpiration        sql.NullTime
-	PriceStatus            Status
-	PriceFrequency         Frequency
-	PriceFrequencyInterval sql.NullInt64
-	PriceRecurringCycle    sql.NullInt64
-	PriceProductID         uuid.UUID
-	PriceDescription       sql.NullString
-	PriceGracePeriod       string
-	PriceCreatedAt         time.Time
-	PriceUpdatedAt         time.Time
+	ID                           uuid.UUID
+	CustomerID                   uuid.UUID
+	PriceID                      uuid.UUID
+	Status                       SubscriptionStatus
+	LastPaid                     sql.NullTime
+	NextPaymentExpected          sql.NullTime
+	TotalCyclesPaid              sql.NullInt64
+	Remark                       sql.NullString
+	ProcessorInitiated           NullStatusBool
+	TrialStart                   sql.NullTime
+	TrialEnd                     sql.NullTime
+	CurrentPeriodStart           sql.NullTime
+	CurrentPeriodEnd             sql.NullTime
+	CancelledAt                  sql.NullTime
+	ThirdPartyID                 string
+	CancelAtPeriodEnd            NullStatusBool
+	CreatedAt                    time.Time
+	UpdatedAt                    time.Time
+	DeletedAt                    sql.NullTime
+	CallBackUrl                  string
+	ReturnUrl                    string
+	Extra                        pgtype.JSON
+	CancellationDetail           pgtype.JSON
+	CustomerID_2                 uuid.UUID
+	CustomerFullName             sql.NullString
+	MerchantID                   uuid.UUID
+	CustomerPhone                string
+	CustomerEmail                sql.NullString
+	CustomerStatus               Status
+	CustomerCreatedAt            time.Time
+	CustomerUpdatedAt            time.Time
+	PriceID_2                    uuid.UUID
+	PriceName                    string
+	PriceCurrencyID              uuid.UUID
+	PriceAmount                  decimal.NullDecimal
+	PriceExpiration              sql.NullTime
+	PriceStatus                  Status
+	PriceFrequency               Frequency
+	PriceFrequencyInterval       sql.NullInt64
+	PriceRecurringCycle          sql.NullInt64
+	PriceProductID               uuid.UUID
+	PriceDescription             sql.NullString
+	PriceGracePeriod             string
+	PriceCreatedAt               time.Time
+	PriceUpdatedAt               time.Time
+	PriceExtra                   pgtype.JSON
+	PriceImmediateCancellRequire StatusBool
 }
 
 func (q *Queries) CreateUserSubscription(ctx context.Context, arg CreateUserSubscriptionParams) (CreateUserSubscriptionRow, error) {
@@ -186,6 +190,8 @@ func (q *Queries) CreateUserSubscription(ctx context.Context, arg CreateUserSubs
 		&i.PriceGracePeriod,
 		&i.PriceCreatedAt,
 		&i.PriceUpdatedAt,
+		&i.PriceExtra,
+		&i.PriceImmediateCancellRequire,
 	)
 	return i, err
 }
@@ -213,6 +219,7 @@ pr.product_id AS price_product_id,
 pr.description AS price_description,
 pr.grace_period::string AS price_grace_period,
 pr.created_at AS price_created_at,
+pr.extra as price_extra,
 pr.immediate_cancell_require AS price_immediate_cancell_require,
 pr.updated_at AS price_updated_at
 FROM user_subscriptions us
@@ -279,6 +286,7 @@ type GetActiveUserSubscriptionsRow struct {
 	PriceDescription             sql.NullString
 	PriceGracePeriod             string
 	PriceCreatedAt               time.Time
+	PriceExtra                   pgtype.JSON
 	PriceImmediateCancellRequire StatusBool
 	PriceUpdatedAt               time.Time
 }
@@ -337,6 +345,7 @@ func (q *Queries) GetActiveUserSubscriptions(ctx context.Context) ([]GetActiveUs
 			&i.PriceDescription,
 			&i.PriceGracePeriod,
 			&i.PriceCreatedAt,
+			&i.PriceExtra,
 			&i.PriceImmediateCancellRequire,
 			&i.PriceUpdatedAt,
 		); err != nil {
@@ -374,7 +383,8 @@ pr.description AS price_description,
 pr.grace_period::string As price_grace_period,
 pr.created_at AS price_created_at,
 pr.immediate_cancell_require AS price_immediate_cancell_require,
-pr.updated_at AS price_updated_at
+pr.updated_at AS price_updated_at,
+pr.extra as price_extra
 from user_subscriptions us
 JOIN customers cu ON us.customer_id = cu.id
 JOIN prices pr ON us.price_id = pr.id
@@ -434,6 +444,7 @@ type GetUserSubscriptionByCustomerIDandProductIDRow struct {
 	PriceCreatedAt               time.Time
 	PriceImmediateCancellRequire StatusBool
 	PriceUpdatedAt               time.Time
+	PriceExtra                   pgtype.JSON
 }
 
 func (q *Queries) GetUserSubscriptionByCustomerIDandProductID(ctx context.Context, arg GetUserSubscriptionByCustomerIDandProductIDParams) (GetUserSubscriptionByCustomerIDandProductIDRow, error) {
@@ -486,6 +497,7 @@ func (q *Queries) GetUserSubscriptionByCustomerIDandProductID(ctx context.Contex
 		&i.PriceCreatedAt,
 		&i.PriceImmediateCancellRequire,
 		&i.PriceUpdatedAt,
+		&i.PriceExtra,
 	)
 	return i, err
 }
@@ -506,6 +518,7 @@ pr.currency_id AS price_currency_id,
 pr.amount AS price_amount,
 pr.expiration AS price_expiration,
 pr.status AS price_status,
+pr.extra as price_extra,
 pr.frequency AS price_frequency,
 pr.frequency_interval AS price_frequency_interval,
 pr.recurring_cycle AS price_recurring_cycle,
@@ -564,6 +577,7 @@ type GetUserSubscriptionByIDRow struct {
 	PriceAmount                  decimal.NullDecimal
 	PriceExpiration              sql.NullTime
 	PriceStatus                  Status
+	PriceExtra                   pgtype.JSON
 	PriceFrequency               Frequency
 	PriceFrequencyInterval       sql.NullInt64
 	PriceRecurringCycle          sql.NullInt64
@@ -616,6 +630,7 @@ func (q *Queries) GetUserSubscriptionByID(ctx context.Context, arg GetUserSubscr
 		&i.PriceAmount,
 		&i.PriceExpiration,
 		&i.PriceStatus,
+		&i.PriceExtra,
 		&i.PriceFrequency,
 		&i.PriceFrequencyInterval,
 		&i.PriceRecurringCycle,
@@ -720,7 +735,8 @@ SELECT
     'recurring_cycle',pr.recurring_cycle,
     'grace_period',pr.grace_period::string,
     'immediate_cancell_require',pr.immediate_cancell_require,
-    'created_at',pr.created_at
+    'created_at',pr.created_at,
+    'extra',pr.extra
     ) as price,
   json_build_object(
         'id', p.id,
@@ -820,7 +836,9 @@ SELECT us.id, us.customer_id, us.price_id, us.status, us.last_paid, us.next_paym
   pr.product_id AS price_product_id,
   pr.description AS price_description,
   pr.created_at AS price_created_at,
-  pr.updated_at AS price_updated_at
+  pr.updated_at AS price_updated_at,
+  pr.extra as price_extra,
+  pr.immediate_cancell_require as price_immediate_cancell_require
 FROM user_subscriptions us
 JOIN user_subscription_payment_methods uspm ON uspm.user_subscription_id = us.id
 JOIN customers cu ON us.customer_id = cu.id
@@ -829,51 +847,53 @@ JOIN prices pr ON us.price_id = pr.id WHERE
 `
 
 type GetUserSubscriptionsByMethodIDRow struct {
-	ID                     uuid.UUID
-	CustomerID             uuid.UUID
-	PriceID                uuid.UUID
-	Status                 SubscriptionStatus
-	LastPaid               sql.NullTime
-	NextPaymentExpected    sql.NullTime
-	TotalCyclesPaid        sql.NullInt64
-	Remark                 sql.NullString
-	ProcessorInitiated     NullStatusBool
-	TrialStart             sql.NullTime
-	TrialEnd               sql.NullTime
-	CurrentPeriodStart     sql.NullTime
-	CurrentPeriodEnd       sql.NullTime
-	CancelledAt            sql.NullTime
-	ThirdPartyID           string
-	CancelAtPeriodEnd      NullStatusBool
-	CreatedAt              time.Time
-	UpdatedAt              time.Time
-	DeletedAt              sql.NullTime
-	CallBackUrl            string
-	ReturnUrl              string
-	Extra                  pgtype.JSON
-	CancellationDetail     pgtype.JSON
-	CustomerID_2           uuid.UUID
-	CustomerFullName       sql.NullString
-	MerchantID             uuid.UUID
-	CustomerPhone          string
-	CustomerEmail          sql.NullString
-	CustomerStatus         Status
-	CustomerCreatedAt      time.Time
-	CustomerUpdatedAt      time.Time
-	PriceID_2              uuid.UUID
-	PriceName              string
-	PriceCurrencyID        uuid.UUID
-	PriceAmount            decimal.NullDecimal
-	PriceExpiration        sql.NullTime
-	PriceStatus            Status
-	PriceFrequency         Frequency
-	PriceFrequencyInterval sql.NullInt64
-	PriceRecurringCycle    sql.NullInt64
-	PriceGracePeriod       string
-	PriceProductID         uuid.UUID
-	PriceDescription       sql.NullString
-	PriceCreatedAt         time.Time
-	PriceUpdatedAt         time.Time
+	ID                           uuid.UUID
+	CustomerID                   uuid.UUID
+	PriceID                      uuid.UUID
+	Status                       SubscriptionStatus
+	LastPaid                     sql.NullTime
+	NextPaymentExpected          sql.NullTime
+	TotalCyclesPaid              sql.NullInt64
+	Remark                       sql.NullString
+	ProcessorInitiated           NullStatusBool
+	TrialStart                   sql.NullTime
+	TrialEnd                     sql.NullTime
+	CurrentPeriodStart           sql.NullTime
+	CurrentPeriodEnd             sql.NullTime
+	CancelledAt                  sql.NullTime
+	ThirdPartyID                 string
+	CancelAtPeriodEnd            NullStatusBool
+	CreatedAt                    time.Time
+	UpdatedAt                    time.Time
+	DeletedAt                    sql.NullTime
+	CallBackUrl                  string
+	ReturnUrl                    string
+	Extra                        pgtype.JSON
+	CancellationDetail           pgtype.JSON
+	CustomerID_2                 uuid.UUID
+	CustomerFullName             sql.NullString
+	MerchantID                   uuid.UUID
+	CustomerPhone                string
+	CustomerEmail                sql.NullString
+	CustomerStatus               Status
+	CustomerCreatedAt            time.Time
+	CustomerUpdatedAt            time.Time
+	PriceID_2                    uuid.UUID
+	PriceName                    string
+	PriceCurrencyID              uuid.UUID
+	PriceAmount                  decimal.NullDecimal
+	PriceExpiration              sql.NullTime
+	PriceStatus                  Status
+	PriceFrequency               Frequency
+	PriceFrequencyInterval       sql.NullInt64
+	PriceRecurringCycle          sql.NullInt64
+	PriceGracePeriod             string
+	PriceProductID               uuid.UUID
+	PriceDescription             sql.NullString
+	PriceCreatedAt               time.Time
+	PriceUpdatedAt               time.Time
+	PriceExtra                   pgtype.JSON
+	PriceImmediateCancellRequire StatusBool
 }
 
 func (q *Queries) GetUserSubscriptionsByMethodID(ctx context.Context, id uuid.UUID) (GetUserSubscriptionsByMethodIDRow, error) {
@@ -925,6 +945,8 @@ func (q *Queries) GetUserSubscriptionsByMethodID(ctx context.Context, id uuid.UU
 		&i.PriceDescription,
 		&i.PriceCreatedAt,
 		&i.PriceUpdatedAt,
+		&i.PriceExtra,
+		&i.PriceImmediateCancellRequire,
 	)
 	return i, err
 }

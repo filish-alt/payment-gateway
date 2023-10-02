@@ -24,12 +24,13 @@ INSERT INTO prices (
     amount,
     expiration,
     frequency,
+    extra,
     recurring_cycle,
     grace_period,
     immediate_cancell_require,
     frequency_interval
-    )  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) 
-RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency,status,recurring_cycle,grace_period::string,created_at,immediate_cancell_require,frequency_interval
+    )  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) 
+RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency,status,recurring_cycle,grace_period::string,created_at,immediate_cancell_require,frequency_interval,extra
 `
 
 type CreatePriceConfigParams struct {
@@ -40,6 +41,7 @@ type CreatePriceConfigParams struct {
 	Amount                  decimal.NullDecimal
 	Expiration              sql.NullTime
 	Frequency               Frequency
+	Extra                   pgtype.JSON
 	RecurringCycle          sql.NullInt64
 	GracePeriod             string
 	ImmediateCancellRequire StatusBool
@@ -61,6 +63,7 @@ type CreatePriceConfigRow struct {
 	CreatedAt               time.Time
 	ImmediateCancellRequire StatusBool
 	FrequencyInterval       sql.NullInt64
+	Extra                   pgtype.JSON
 }
 
 func (q *Queries) CreatePriceConfig(ctx context.Context, arg CreatePriceConfigParams) (CreatePriceConfigRow, error) {
@@ -72,6 +75,7 @@ func (q *Queries) CreatePriceConfig(ctx context.Context, arg CreatePriceConfigPa
 		arg.Amount,
 		arg.Expiration,
 		arg.Frequency,
+		arg.Extra,
 		arg.RecurringCycle,
 		arg.GracePeriod,
 		arg.ImmediateCancellRequire,
@@ -93,6 +97,7 @@ func (q *Queries) CreatePriceConfig(ctx context.Context, arg CreatePriceConfigPa
 		&i.CreatedAt,
 		&i.ImmediateCancellRequire,
 		&i.FrequencyInterval,
+		&i.Extra,
 	)
 	return i, err
 }
@@ -114,6 +119,7 @@ SELECT
     pr.product_id,
     pr.currency_id,
     pr.description,
+    pr.extra,
     pr.amount,
     pr.expiration,
     pr.frequency,
@@ -157,6 +163,7 @@ type GetPriceByIDRow struct {
 	ProductID               uuid.UUID
 	CurrencyID              uuid.UUID
 	Description             sql.NullString
+	Extra                   pgtype.JSON
 	Amount                  decimal.NullDecimal
 	Expiration              sql.NullTime
 	Frequency               Frequency
@@ -179,6 +186,7 @@ func (q *Queries) GetPriceByID(ctx context.Context, arg GetPriceByIDParams) (Get
 		&i.ProductID,
 		&i.CurrencyID,
 		&i.Description,
+		&i.Extra,
 		&i.Amount,
 		&i.Expiration,
 		&i.Frequency,

@@ -55,12 +55,7 @@ func (s *userSubscription) AddUserSubscriptionPaymentEvent(
 		return err
 	}
 
-	pr, err := s.pricePersistance.GetPriceByID(ctx, us.Price.ID, m.Merchant.ID)
-	if err != nil {
-		return err
-	}
-
-	e := s.GenerateUserSubscriptionEvent(cb, pd, us, pr, c)
+	e := s.GenerateUserSubscriptionEvent(cb, pd, us, c)
 
 	payload, err := json.Marshal(&e)
 	if err != nil {
@@ -149,7 +144,6 @@ func (s *userSubscription) GenerateUserSubscriptionEvent(
 	cb dto.CallBack,
 	pi *dto.PaymentIntentDetail,
 	us *dto.UserSubscription,
-	p *dto.Price,
 	c *dto.Customer) *dto.Event {
 
 	return &dto.Event{
@@ -159,7 +153,7 @@ func (s *userSubscription) GenerateUserSubscriptionEvent(
 		CreatedAt: cb.CreatedAt,
 		Data: dto.EventPayload{
 			Metadata: dto.Metadata{},
-			Price:    p,
+			Price:    us.Price,
 			Customer: c,
 			Confirmation: &dto.Confirmation{
 				ThirdPartyRefID:    pi.ThirdPartyPaymentID,

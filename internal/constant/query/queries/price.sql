@@ -5,6 +5,7 @@ SELECT
     pr.product_id,
     pr.currency_id,
     pr.description,
+    pr.extra,
     pr.amount,
     pr.expiration,
     pr.frequency,
@@ -45,12 +46,13 @@ INSERT INTO prices (
     amount,
     expiration,
     frequency,
+    extra,
     recurring_cycle,
     grace_period,
     immediate_cancell_require,
     frequency_interval
-    )  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) 
-RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency,status,recurring_cycle,grace_period::string,created_at,immediate_cancell_require,frequency_interval;
+    )  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) 
+RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency,status,recurring_cycle,grace_period::string,created_at,immediate_cancell_require,frequency_interval,extra;
 
 -- name: DeletePriceConfig :exec
 UPDATE prices set deleted_at = now() 
