@@ -20,15 +20,8 @@ WITH subscriptions_to_cancel AS (
 UPDATE user_subscriptions us
 SET status = 'CANCELLING'
 WHERE price_id = $1
-  AND (status = 'ACTIVE' OR status='PASSDUE')
+  AND status IN ('ACTIVE', 'PASSDUE')
   AND deleted_at IS NULL
-   AND EXISTS (
-        SELECT 1
-        FROM prices pr
-        JOIN products p ON p.id = pr.product_id
-        WHERE pr.id = us.price_id
-          AND p.merchant_id = $2
-)
   returning us.id
 )
 UPDATE user_subscription_payment_methods
@@ -36,13 +29,8 @@ SET "status" = 'CANCELLING'
 WHERE user_subscription_id IN (SELECT id FROM subscriptions_to_cancel) and status ='ACTIVE'
 `
 
-type CancelSubscriptionsOnPlanDeletionParams struct {
-	PriceID    uuid.UUID
-	MerchantID uuid.UUID
-}
-
-func (q *Queries) CancelSubscriptionsOnPlanDeletion(ctx context.Context, arg CancelSubscriptionsOnPlanDeletionParams) error {
-	_, err := q.db.Exec(ctx, cancelSubscriptionsOnPlanDeletion, arg.PriceID, arg.MerchantID)
+func (q *Queries) CancelSubscriptionsOnPlanDeletion(ctx context.Context, priceID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, cancelSubscriptionsOnPlanDeletion, priceID)
 	return err
 }
 

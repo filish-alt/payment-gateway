@@ -298,15 +298,8 @@ WITH subscriptions_to_cancel AS (
 UPDATE user_subscriptions us
 SET status = 'CANCELLING'
 WHERE price_id = $1
-  AND (status = 'ACTIVE' OR status='PASSDUE')
+  AND status IN ('ACTIVE', 'PASSDUE')
   AND deleted_at IS NULL
-   AND EXISTS (
-        SELECT 1
-        FROM prices pr
-        JOIN products p ON p.id = pr.product_id
-        WHERE pr.id = us.price_id
-          AND p.merchant_id = $2
-)
   returning us.id
 )
 UPDATE user_subscription_payment_methods

@@ -55,7 +55,7 @@ func (s *userSubscription) AddUserSubscriptionPaymentEvent(
 		return err
 	}
 
-	pr, err := s.pricePersistance.GetPriceByID(ctx, us.Price.ID)
+	pr, err := s.pricePersistance.GetPriceByID(ctx, us.Price.ID, m.Merchant.ID)
 	if err != nil {
 		return err
 	}

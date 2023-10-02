@@ -578,11 +578,10 @@ func (u *userSubscriptionPersistance) CheckIfCustomerHaveActiveSubscription(ctx 
 }
 
 func (u *userSubscriptionPersistance) CancelSubscriptionsOnPlanDeletion(ctx context.Context,
-	priceID, merchantID uuid.UUID) error {
-	err := u.persistenceQueries.CancelSubscriptionsOnPlanDeletion(ctx, db.CancelSubscriptionsOnPlanDeletionParams{
-		PriceID:    priceID,
-		MerchantID: merchantID,
-	})
+	priceID uuid.UUID) error {
+	err := u.persistenceQueries.CancelSubscriptionsOnPlanDeletion(ctx,
+		priceID,
+	)
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "unable to cancel user subscriptions by price id")
 		u.logger.Error(ctx,
