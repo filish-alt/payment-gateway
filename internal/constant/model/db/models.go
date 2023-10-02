@@ -497,6 +497,7 @@ type Price struct {
 	DeletedAt               sql.NullTime
 	ImmediateCancellRequire StatusBool
 	GracePeriod             string
+	Extra                   pgtype.JSON
 }
 
 type Product struct {

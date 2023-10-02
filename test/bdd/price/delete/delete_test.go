@@ -211,7 +211,6 @@ func (d *deletePriceConfig) PriceConfigShouldBeDeleted() error {
 	row := d.Conn.QueryRow(context.Background(), "SELECT * FROM prices where id = $1", d.price.ID.String())
 	var i db.Price
 	GracePeriod := pgtype.Interval{}
-
 	err = row.Scan(
 		&i.ID,
 		&i.Name,
@@ -229,6 +228,7 @@ func (d *deletePriceConfig) PriceConfigShouldBeDeleted() error {
 		&i.DeletedAt,
 		&i.ImmediateCancellRequire,
 		&GracePeriod,
+		&i.Extra,
 	)
 	if err != nil {
 		d.Instance.Logger.Error(context.Background(),
