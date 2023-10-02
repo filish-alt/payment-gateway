@@ -15,6 +15,37 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+const cancelSubscriptionsOnPlanDeletion = `-- name: CancelSubscriptionsOnPlanDeletion :exec
+WITH subscriptions_to_cancel AS (
+UPDATE user_subscriptions us
+SET status = 'CANCELLING'
+WHERE price_id = $1
+  AND (status = 'ACTIVE' OR status='PASSDUE')
+  AND deleted_at IS NULL
+   AND EXISTS (
+        SELECT 1
+        FROM prices pr
+        JOIN products p ON p.id = pr.product_id
+        WHERE pr.id = us.price_id
+          AND p.merchant_id = $2
+)
+  returning us.id
+)
+UPDATE user_subscription_payment_methods
+SET "status" = 'CANCELLING'
+WHERE user_subscription_id IN (SELECT id FROM subscriptions_to_cancel) and status ='ACTIVE'
+`
+
+type CancelSubscriptionsOnPlanDeletionParams struct {
+	PriceID    uuid.UUID
+	MerchantID uuid.UUID
+}
+
+func (q *Queries) CancelSubscriptionsOnPlanDeletion(ctx context.Context, arg CancelSubscriptionsOnPlanDeletionParams) error {
+	_, err := q.db.Exec(ctx, cancelSubscriptionsOnPlanDeletion, arg.PriceID, arg.MerchantID)
+	return err
+}
+
 const createUserSubscription = `-- name: CreateUserSubscription :one
 WITH inserted AS (
   INSERT INTO
@@ -1023,33 +1054,4 @@ func (q *Queries) UpdateUserSubscription(ctx context.Context, arg UpdateUserSubs
 		&i.Extra,
 	)
 	return i, err
-}
-
-const updateUserSubscriptionsToCancelling = `-- name: UpdateUserSubscriptionsToCancelling :exec
-WITH subscriptions_to_cancel AS (
-  UPDATE user_subscriptions
-  SET "status" = 'CANCELLING'
-  WHERE id IN (
-    SELECT us.id
-    FROM user_subscriptions us
-    JOIN prices pr ON pr.id = $1
-    JOIN products p ON p.id = pr.product_id
-    WHERE us.price_id = $1 AND us.status='ACTIVE' AND p.merchant_id = $2 AND us.deleted_at IS NULL
-  )
-  AND deleted_at IS NULL
-  RETURNING id
-)
-UPDATE user_subscription_payment_methods
-SET "status" = 'CANCELLING'
-WHERE user_subscription_id IN (SELECT id FROM subscriptions_to_cancel) and status ='ACTIVE'
-`
-
-type UpdateUserSubscriptionsToCancellingParams struct {
-	ID         uuid.UUID
-	MerchantID uuid.UUID
-}
-
-func (q *Queries) UpdateUserSubscriptionsToCancelling(ctx context.Context, arg UpdateUserSubscriptionsToCancellingParams) error {
-	_, err := q.db.Exec(ctx, updateUserSubscriptionsToCancelling, arg.ID, arg.MerchantID)
-	return err
 }

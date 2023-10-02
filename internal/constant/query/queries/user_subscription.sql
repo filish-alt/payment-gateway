@@ -293,21 +293,22 @@ SELECT
    JOIN products p on p.id=$1
    WHERE us.price_id = $1 and p.merchant_id= $2 and deleted_at is null;        
 
--- name: UpdateUserSubscriptionsToCancelling :exec
+-- name: CancelSubscriptionsOnPlanDeletion :exec
 WITH subscriptions_to_cancel AS (
-  UPDATE user_subscriptions
-  SET "status" = 'CANCELLING'
-  WHERE id IN (
-    SELECT us.id
-    FROM user_subscriptions us
-    JOIN prices pr ON pr.id = $1
-    JOIN products p ON p.id = pr.product_id
-    WHERE us.price_id = $1 AND us.status='ACTIVE' AND p.merchant_id = $2 AND us.deleted_at IS NULL
-  )
+UPDATE user_subscriptions us
+SET status = 'CANCELLING'
+WHERE price_id = $1
+  AND (status = 'ACTIVE' OR status='PASSDUE')
   AND deleted_at IS NULL
-  RETURNING id
+   AND EXISTS (
+        SELECT 1
+        FROM prices pr
+        JOIN products p ON p.id = pr.product_id
+        WHERE pr.id = us.price_id
+          AND p.merchant_id = $2
+)
+  returning us.id
 )
 UPDATE user_subscription_payment_methods
 SET "status" = 'CANCELLING'
 WHERE user_subscription_id IN (SELECT id FROM subscriptions_to_cancel) and status ='ACTIVE';
-                                                                                                                                             

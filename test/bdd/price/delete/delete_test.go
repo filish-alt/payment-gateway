@@ -30,21 +30,21 @@ type deletePriceConfig struct {
 }
 
 func TestDeletePriceConfig(t *testing.T) {
-	p := &deletePriceConfig{}
+	d := &deletePriceConfig{}
 	instance, cleanDB := test.Initiate("../../../../")
-	p.Instance = instance
-	p.Instance.Logger.Named("delete-price-config-test")
-	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+	d.Instance = instance
+	d.Instance.Logger.Named("delete-price-config-test")
+	d.pgxSeeder = &test.PgxSeeder{
+		DB: d.Instance.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
-	p.apiTest.RunTest(t, "delete price config test",
+	d.apiTest.InitializeServer(d.Instance.Server)
+	d.apiTest.RunTest(t, "delete price config test",
 		&src.TestOptions{
 			Paths: []string{
 				"feature/delete.feature",
 			},
 		},
-		p.InitializeScenario,
+		d.InitializeScenario,
 		func(ctx *godog.TestSuiteContext) {
 			ctx.AfterSuite(func() {
 				if err := cleanDB(); err != nil {
@@ -54,10 +54,10 @@ func TestDeletePriceConfig(t *testing.T) {
 		})
 
 }
-func (c *deletePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Table) error {
+func (d *deletePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Table) error {
 	var err error
 	// seed test merchant data
-	c.merchant = dto.Merchant{
+	d.merchant = dto.Merchant{
 		ID:              uuid.New(),
 		Name:            "Twof Capital",
 		Email:           "test@twofcapital.com",
@@ -75,20 +75,20 @@ func (c *deletePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 		CallbackURL:     "https://twofcapital.com",
 		Status:          constant.StatusActive,
 	}
-	err = c.pgxSeeder.Feed(test.PgxSeederTable{
+	err = d.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
-		Data:           c.merchant,
+		Data:           d.merchant,
 	})
 	if err != nil {
-		c.Instance.Logger.Error(context.Background(),
+		d.Instance.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
 	//seed test branch data
-	c.branch = dto.Branch{
+	d.branch = dto.Branch{
 		ID:                 uuid.New(),
-		MerchantID:         c.merchant.ID,
+		MerchantID:         d.merchant.ID,
 		MerchantBranchCode: "HQ0123",
 		Name:               "HQ",
 		Email:              "hq@twofcapital.com",
@@ -98,43 +98,43 @@ func (c *deletePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 		IsDefault:          constant.StatusBoolYes,
 		Status:             constant.StatusActive,
 	}
-	err = c.pgxSeeder.Feed(test.PgxSeederTable{
+	err = d.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
 		PrimaryKeyName: "id",
-		Data:           c.branch,
+		Data:           d.branch,
 	})
 	if err != nil {
-		c.Instance.Logger.Error(context.Background(),
+		d.Instance.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
 		return err
 	}
 
 	//seed test product data
-	c.product = dto.Product{
+	d.product = dto.Product{
 		ID:          uuid.New(),
 		Name:        "sewasew multi midea",
-		BranchID:    c.branch.ID,
+		BranchID:    d.branch.ID,
 		Description: "Sewasew music stream",
-		MerchantID:  c.merchant.ID,
+		MerchantID:  d.merchant.ID,
 	}
-	err = c.pgxSeeder.Feed(test.PgxSeederTable{
+	err = d.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
 		PrimaryKeyName: "id",
 		Data: map[string]any{
-			"id":          c.product.ID,
-			"name":        c.product.Name,
-			"branch_id":   c.branch.ID,
-			"merchant_id": c.product.MerchantID,
-			"description": c.product.Description,
+			"id":          d.product.ID,
+			"name":        d.product.Name,
+			"branch_id":   d.branch.ID,
+			"merchant_id": d.product.MerchantID,
+			"description": d.product.Description,
 		},
 	})
 	if err != nil {
-		c.Instance.Logger.Error(context.Background(),
+		d.Instance.Logger.Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
 		return err
 	}
 	//seed test merchant data
-	priceconfg, err := c.apiTest.ReadRow(plan, []src.Type{
+	priceconfg, err := d.apiTest.ReadRow(plan, []src.Type{
 		{
 			Column: "amount",
 			Kind:   src.Number,
@@ -155,60 +155,60 @@ func (c *deletePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 	if err != nil {
 		return err
 	}
-	err = json.Unmarshal([]byte(priceconfg), &c.price)
+	err = json.Unmarshal([]byte(priceconfg), &d.price)
 	if err != nil {
 		return err
 	}
 	//test currency data
-	c.currency = dto.Currency{
+	d.currency = dto.Currency{
 		ID:     uuid.New(),
 		Name:   "ETB",
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
-	err = c.pgxSeeder.Feed(test.PgxSeederTable{
+	err = d.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
-		Data:           c.currency,
+		Data:           d.currency,
 	})
 	if err != nil {
-		c.Instance.Logger.Error(context.Background(),
+		d.Instance.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
 
-	c.price.ID = uuid.New()
-	return c.pgxSeeder.Feed(test.PgxSeederTable{
+	d.price.ID = uuid.New()
+	return d.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "prices",
 		PrimaryKeyName: "id",
 		Data: map[string]any{
-			"id":                 c.price.ID,
-			"name":               c.price.Name,
-			"product_id":         c.product.ID,
-			"currency_id":        c.currency.ID,
-			"description":        c.price.Description,
-			"expiration":         c.price.Expiration,
-			"frequency":          c.price.Frequency,
-			"recurring_cycle":    c.price.RecurringCycle,
-			"frequency_interval": c.price.FrequencyInterval,
+			"id":                 d.price.ID,
+			"name":               d.price.Name,
+			"product_id":         d.product.ID,
+			"currency_id":        d.currency.ID,
+			"description":        d.price.Description,
+			"expiration":         d.price.Expiration,
+			"frequency":          d.price.Frequency,
+			"recurring_cycle":    d.price.RecurringCycle,
+			"frequency_interval": d.price.FrequencyInterval,
 		},
 	})
 }
-func (c *deletePriceConfig) whenTheUserSendsDeletePriceConfigRequest() error {
-	c.apiTest.URL = "/v2/merchants/" + c.merchant.ID.String() + "/prices/" + c.price.ID.String()
-	c.apiTest.Method = http.MethodDelete
-	c.apiTest.SendRequest()
+func (d *deletePriceConfig) whenTheUserSendsDeletePriceConfigRequest() error {
+	d.apiTest.URL = "/v2/merchants/" + d.merchant.ID.String() + "/prices/" + d.price.ID.String()
+	d.apiTest.Method = http.MethodDelete
+	d.apiTest.SendRequest()
 	return nil
 }
-func (c *deletePriceConfig) PriceConfigShouldBeDeleted() error {
+func (d *deletePriceConfig) PriceConfigShouldBeDeleted() error {
 	var err error
-	if err = c.apiTest.AssertStatusCode(http.StatusNoContent); err != nil {
+	if err = d.apiTest.AssertStatusCode(http.StatusNoContent); err != nil {
 		return err
 	}
 
 	//check if the price is deleted successful
 
-	row := c.Conn.QueryRow(context.Background(), "SELECT * FROM prices where id = $1", c.price.ID.String())
+	row := d.Conn.QueryRow(context.Background(), "SELECT * FROM prices where id = $1", d.price.ID.String())
 	var i db.Price
 	GracePeriod := pgtype.Interval{}
 
@@ -231,36 +231,36 @@ func (c *deletePriceConfig) PriceConfigShouldBeDeleted() error {
 		&GracePeriod,
 	)
 	if err != nil {
-		c.Instance.Logger.Error(context.Background(),
-			"error unable to get deleted price", zap.Error(err), zap.Any("PriceID", c.price.ID))
+		d.Instance.Logger.Error(context.Background(),
+			"error unable to get deleted price", zap.Error(err), zap.Any("PriceID", d.price.ID))
 		return err
 	}
 
-	return c.apiTest.AssertEqual(i.DeletedAt.Valid, true)
+	return d.apiTest.AssertEqual(i.DeletedAt.Valid, true)
 }
 
-func (c *deletePriceConfig) deletePriceConfigShouldBeFailed() error {
-	return c.apiTest.AssertStatusCode(http.StatusNotFound)
+func (d *deletePriceConfig) theRequestForDeletePriceConfigShouldBeFailed() error {
+	return d.apiTest.AssertStatusCode(http.StatusNotFound)
 }
 
-func (c *deletePriceConfig) thePriceIsNotRegisteredInTheSystem() error {
-	c.price.ID = uuid.New()
+func (d *deletePriceConfig) thePriceIsNotRegisteredInTheSystem() error {
+	d.price.ID = uuid.New()
 	return nil
 }
 
-func (c *deletePriceConfig) InitializeScenario(ctx *godog.ScenarioContext) {
+func (d *deletePriceConfig) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^There is registered price configuration:$`,
-		c.thereIsRegisteredPriceConfiguration)
-	ctx.Step(`^when the user send delete price config request$`, c.whenTheUserSendsDeletePriceConfigRequest)
-	ctx.Step(`^price config should be deleted$`, c.PriceConfigShouldBeDeleted)
-	ctx.Step(`^delete price config should be failed$`, c.deletePriceConfigShouldBeFailed)
-	ctx.Step(`^The price is not registered in the system$`, c.thePriceIsNotRegisteredInTheSystem)
+		d.thereIsRegisteredPriceConfiguration)
+	ctx.Step(`^when the user send delete price config request$`, d.whenTheUserSendsDeletePriceConfigRequest)
+	ctx.Step(`^price config should be deleted$`, d.PriceConfigShouldBeDeleted)
+	ctx.Step(`^the request for delete price config should be failed$`, d.theRequestForDeletePriceConfigShouldBeFailed)
+	ctx.Step(`^The price is not registered in the system$`, d.thePriceIsNotRegisteredInTheSystem)
 
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
-		err := c.Instance.PersistDB.TruncateTable(context.Background(), c.Instance.Logger,
+		err := d.Instance.PersistDB.TruncateTable(context.Background(), d.Instance.Logger,
 			[]string{"prices", "currencies", "products", "branches", "merchants"})
 		if err != nil {
-			c.Instance.Logger.Warn(ctx, "error while truncating tables")
+			d.Instance.Logger.Warn(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

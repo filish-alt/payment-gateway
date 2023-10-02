@@ -105,7 +105,7 @@ func (p *prices) DeletePriceConfig(ctx context.Context, merchantID, ID string) e
 		return err
 	}
 
-	err = p.userSubscription.UpdateUserSubscriptionsToCancelling(ctx, pID, mID)
+	err = p.userSubscription.CancelSubscriptionsOnPlanDeletion(ctx, pID, mID)
 	if err != nil {
 		return err
 	}

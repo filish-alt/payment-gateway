@@ -15,4 +15,4 @@ Feature: Delete Price Config
   Scenario: Delete price configuration should failed
     Given The price is not registered in the system
     When when the user send delete price config request
-    Then delete price config should be failed
+    Then the request for delete price config should be failed
