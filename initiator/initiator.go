@@ -23,17 +23,17 @@ import (
 )
 
 // Initiate
-// @title                      PaymentGateway API
-// @version                    2.0
-// @description                This is the PaymentGateway api.
+//	@title						PaymentGateway API
+//	@version					2.0
+//	@description				This is the PaymentGateway api.
 //
-// @contact.name               2F Capital Support Email
-// @contact.url                http://www.2fcapital.com
-// @contact.email              info@2f-capital.com
-// @securityDefinitions.apikey BearerAuth
-// @in                         header
-// @name                       Authorization
-// @securityDefinitions.basic  BasicAuth
+//	@contact.name				2F Capital Support Email
+//	@contact.url				http://www.2fcapital.com
+//	@contact.email				info@2f-capital.com
+//	@securityDefinitions.apikey	BearerAuth
+//	@in							header
+//	@name						Authorization
+//	@securityDefinitions.basic	BasicAuth
 
 func Initiate() {
 	// Initiate Sample Logger its scope is the current package

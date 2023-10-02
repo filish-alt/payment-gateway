@@ -1133,6 +1133,48 @@ paths:
       summary: Get Customers List
       tags:
       - Customers
+  /merchants/{merchant_id}/prices/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: delete a pricing plan from.
+      parameters:
+      - description: ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: delete Price Configuration
+      tags:
+      - pricing
   /merchants/{merchant_id}/products:
     get:
       consumes:
