@@ -4,6 +4,7 @@ import (
 	"paymentgateway/initiator/foundation"
 	"paymentgateway/internal/constant"
 	stateDto "paymentgateway/internal/constant/state"
+	"paymentgateway/internal/glue/routing/currency"
 	"paymentgateway/internal/glue/routing/customer"
 	"paymentgateway/internal/glue/routing/merchant"
 	"paymentgateway/internal/glue/routing/mpesa"
@@ -72,4 +73,5 @@ func InitRouter(
 		state.AuthDomains,
 		authMiddleware,
 	)
+	currency.InitRoute(group, handler.currency, log.Named("currency-route"), state.AuthDomains)
 }
