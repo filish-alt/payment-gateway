@@ -1014,6 +1014,42 @@ info:
   title: PaymentGateway API
   version: "2.0"
 paths:
+  /currencies:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of Currencies.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.Currency'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      summary: Get Currencies List
+      tags:
+      - Currencies
   /merchants/{merchant_id}:
     patch:
       consumes:
@@ -1066,6 +1102,42 @@ paths:
       summary: Update Merchant
       tags:
       - merchants
+  /merchants/{merchant_id}/currencies:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of Currencies.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.Currency'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      summary: Get Currencies List
+      tags:
+      - Currencies
   /merchants/{merchant_id}/customers:
     get:
       consumes:
@@ -1938,6 +2010,42 @@ paths:
       summary: Checkout Subscription
       tags:
       - user-subscriptions
+  /system/currencies:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of Currencies.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.Currency'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      summary: Get Currencies List
+      tags:
+      - Currencies
   /system/customers:
     get:
       consumes:
