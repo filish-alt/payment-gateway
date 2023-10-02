@@ -57,6 +57,8 @@ type Price struct {
 	CreatedAt time.Time `json:"created_at,omitempty" example:"2023-09-11T14:30:00Z" format:"date-time"`
 	// Timestamp when the price configuration was last updated.
 	UpdatedAt time.Time `json:"updated_at,omitempty" example:"2023-09-12T10:15:00Z" format:"date-time"`
+	// Additional extra information associated with the price.
+	Extra map[string]interface{} `json:"extra,omitempty"`
 }
 
 func ValidateAfterCurrentTime(timeval interface{}) error {
@@ -127,6 +129,8 @@ type CreatePriceConfigParams struct {
 	// * YES - if yes the subscription is cancled right after the user cancels the subscription
 	// * NO - if no the subscription is cancled after using the next payment expected date
 	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancel_require" example:"true"`
+	// Additional extra information associated with the price.
+	Extra map[string]interface{} `json:"extra,omitempty"`
 }
 
 type PriceConfig struct {
@@ -167,6 +171,8 @@ type PriceConfig struct {
 	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancel_require,omitempty" example:"false" `
 	// Timestamp when the price configuration was created
 	CreatedAt time.Time `json:"created_at,omitempty" example:"2023-09-11T14:30:00Z" `
+	// Additional extra information associated with the price.
+	Extra map[string]interface{} `json:"extra,omitempty"`
 }
 
 func (c CreatePriceConfigParams) Validate() error {

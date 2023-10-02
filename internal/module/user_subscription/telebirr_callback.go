@@ -75,7 +75,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		return err
 	}
 
-	getprice, err := s.pricePersistance.GetPriceByID(ctx, userSub.Price.ID)
+	getprice, err := s.pricePersistance.GetPriceByID(ctx, userSub.Price.ID, userSub.Customer.MerchantID)
 	if err != nil {
 		return err
 	}

@@ -60,6 +60,17 @@ func (u *userSubscriptionPersistance) CreateUserSubscription(ctx context.Context
 		return nil, err
 	}
 
+	priceExtraMap := make(map[string]any)
+	if createdUserSubscription.PriceExtra.Bytes != nil {
+		if err := json.Unmarshal(createdUserSubscription.PriceExtra.Bytes, &priceExtraMap); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal price extra fields")
+			u.logger.Error(ctx,
+				"unable to unmarshal price extra fields", zap.Error(err),
+				zap.String("extra", string(createdUserSubscription.PriceExtra.Bytes)))
+			return nil, err
+		}
+	}
+
 	//map created user subscription value to user subscription dto
 	return &dto.UserSubscription{
 		ID: createdUserSubscription.ID,
@@ -74,20 +85,22 @@ func (u *userSubscriptionPersistance) CreateUserSubscription(ctx context.Context
 			UpdatedAt:   createdUserSubscription.CustomerUpdatedAt,
 		},
 		Price: &dto.Price{
-			ID:                createdUserSubscription.PriceID,
-			Name:              createdUserSubscription.PriceName,
-			Amount:            createdUserSubscription.PriceAmount.Decimal,
-			Description:       createdUserSubscription.PriceDescription.String,
-			ProductID:         createdUserSubscription.PriceProductID,
-			CurrencyID:        createdUserSubscription.PriceCurrencyID,
-			Expiration:        createdUserSubscription.PriceExpiration.Time,
-			Status:            constant.Status(createdUserSubscription.PriceStatus),
-			Frequency:         constant.Frequency(createdUserSubscription.PriceFrequency),
-			RecurringCycle:    createdUserSubscription.PriceRecurringCycle.Int64,
-			GracePeriod:       createdUserSubscription.PriceGracePeriod,
-			CreatedAt:         createdUserSubscription.PriceCreatedAt,
-			UpdatedAt:         createdUserSubscription.PriceUpdatedAt,
-			FrequencyInterval: createdUserSubscription.PriceFrequencyInterval.Int64,
+			ID:                     createdUserSubscription.PriceID,
+			Name:                   createdUserSubscription.PriceName,
+			Amount:                 createdUserSubscription.PriceAmount.Decimal,
+			Description:            createdUserSubscription.PriceDescription.String,
+			ProductID:              createdUserSubscription.PriceProductID,
+			CurrencyID:             createdUserSubscription.PriceCurrencyID,
+			Expiration:             createdUserSubscription.PriceExpiration.Time,
+			Status:                 constant.Status(createdUserSubscription.PriceStatus),
+			Frequency:              constant.Frequency(createdUserSubscription.PriceFrequency),
+			RecurringCycle:         createdUserSubscription.PriceRecurringCycle.Int64,
+			GracePeriod:            createdUserSubscription.PriceGracePeriod,
+			CreatedAt:              createdUserSubscription.PriceCreatedAt,
+			UpdatedAt:              createdUserSubscription.PriceUpdatedAt,
+			FrequencyInterval:      createdUserSubscription.PriceFrequencyInterval.Int64,
+			Extra:                  priceExtraMap,
+			ImmediateCancelRequire: constant.StatusBool(createdUserSubscription.PriceImmediateCancellRequire),
 		},
 		ThirdPartyID: createdUserSubscription.ThirdPartyID,
 		Status:       constant.Status(createdUserSubscription.Status),
@@ -119,7 +132,6 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionByID(ctx context.Contex
 	}
 
 	extraMap := make(map[string]any)
-
 	if userSubscription.Extra.Bytes != nil {
 		if err := json.Unmarshal(userSubscription.Extra.Bytes, &extraMap); err != nil {
 			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
@@ -139,6 +151,18 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionByID(ctx context.Contex
 			return nil, err
 		}
 	}
+
+	priceExtraMap := make(map[string]any)
+	if userSubscription.PriceExtra.Bytes != nil {
+		if err := json.Unmarshal(userSubscription.PriceExtra.Bytes, &priceExtraMap); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal price extra fields")
+			u.logger.Error(ctx,
+				"unable to unmarshal price extra fields", zap.Error(err),
+				zap.String("extra", string(userSubscription.PriceExtra.Bytes)))
+			return nil, err
+		}
+	}
+
 	//map created user subscription value to user subscription dto
 	return &dto.UserSubscription{
 		ID: userSubscription.ID,
@@ -168,6 +192,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionByID(ctx context.Contex
 			CreatedAt:              userSubscription.PriceCreatedAt,
 			UpdatedAt:              userSubscription.PriceUpdatedAt,
 			FrequencyInterval:      userSubscription.PriceFrequencyInterval.Int64,
+			Extra:                  priceExtraMap,
 		},
 		ThirdPartyID:        userSubscription.ThirdPartyID,
 		Status:              constant.Status(userSubscription.Status),
@@ -290,6 +315,18 @@ func (u *userSubscriptionPersistance) GetActiveUserSubscriptions(ctx context.Con
 				return nil, err
 			}
 		}
+
+		priceExtraMap := make(map[string]any)
+		if userSubscription.PriceExtra.Bytes != nil {
+			if err := json.Unmarshal(userSubscription.PriceExtra.Bytes, &priceExtraMap); err != nil {
+				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal price extra fields")
+				u.logger.Error(ctx,
+					"unable to unmarshal price extra fields", zap.Error(err),
+					zap.String("extra", string(userSubscription.PriceExtra.Bytes)))
+				return nil, err
+			}
+		}
+
 		cancellationDetailMap := dto.CancellationDetailsFromUser{}
 		if userSubscription.CancellationDetail.Bytes != nil {
 			if err := json.Unmarshal(userSubscription.CancellationDetail.Bytes, &cancellationDetailMap); err != nil {
@@ -328,6 +365,7 @@ func (u *userSubscriptionPersistance) GetActiveUserSubscriptions(ctx context.Con
 				CreatedAt:              userSubscription.PriceCreatedAt,
 				UpdatedAt:              userSubscription.PriceUpdatedAt,
 				FrequencyInterval:      userSubscription.PriceFrequencyInterval.Int64,
+				Extra:                  priceExtraMap,
 			},
 			ThirdPartyID:        userSubscription.ThirdPartyID,
 			Status:              constant.Status(userSubscription.Status),
@@ -526,6 +564,17 @@ func (u *userSubscriptionPersistance) CheckIfCustomerHaveActiveSubscription(ctx 
 		}
 	}
 
+	priceExtraMap := make(map[string]any)
+	if userSubscription.PriceExtra.Bytes != nil {
+		if err := json.Unmarshal(userSubscription.PriceExtra.Bytes, &priceExtraMap); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal price extra fields")
+			u.logger.Error(ctx,
+				"unable to unmarshal price extra fields", zap.Error(err),
+				zap.String("extra", string(userSubscription.PriceExtra.Bytes)))
+			return nil, false, err
+		}
+	}
+
 	//map created user subscription value to user subscription dto
 	return &dto.UserSubscription{
 		ID: userSubscription.ID,
@@ -555,6 +604,7 @@ func (u *userSubscriptionPersistance) CheckIfCustomerHaveActiveSubscription(ctx 
 			CreatedAt:              userSubscription.PriceCreatedAt,
 			UpdatedAt:              userSubscription.PriceUpdatedAt,
 			FrequencyInterval:      userSubscription.PriceFrequencyInterval.Int64,
+			Extra:                  priceExtraMap,
 		},
 		ThirdPartyID:        userSubscription.ThirdPartyID,
 		Status:              constant.Status(userSubscription.Status),
@@ -575,4 +625,18 @@ func (u *userSubscriptionPersistance) CheckIfCustomerHaveActiveSubscription(ctx 
 		ReturnURL:           userSubscription.ReturnUrl,
 		Extra:               extraMap,
 	}, true, nil
+}
+
+func (u *userSubscriptionPersistance) CancelSubscriptionsOnPlanDeletion(ctx context.Context,
+	priceID uuid.UUID) error {
+	err := u.persistenceQueries.CancelSubscriptionsOnPlanDeletion(ctx,
+		priceID,
+	)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to cancel user subscriptions by price id")
+		u.logger.Error(ctx,
+			"unable to cancel user subscriptions by price id", zap.Error(err))
+		return err
+	}
+	return nil
 }

@@ -30,7 +30,9 @@ SELECT
   prices.description AS price_description,
   prices.grace_period::string As price_grace_period,
   prices.created_at AS price_created_at,
-  prices.updated_at AS price_updated_at
+  prices.updated_at AS price_updated_at,
+  prices.extra as price_extra,
+  prices.immediate_cancell_require as price_immediate_cancell_require
 FROM
   inserted
   JOIN customers ON inserted.customer_id = customers.id
@@ -91,6 +93,7 @@ pr.currency_id AS price_currency_id,
 pr.amount AS price_amount,
 pr.expiration AS price_expiration,
 pr.status AS price_status,
+pr.extra as price_extra,
 pr.frequency AS price_frequency,
 pr.frequency_interval AS price_frequency_interval,
 pr.recurring_cycle AS price_recurring_cycle,
@@ -128,7 +131,9 @@ SELECT us.*,
   pr.product_id AS price_product_id,
   pr.description AS price_description,
   pr.created_at AS price_created_at,
-  pr.updated_at AS price_updated_at
+  pr.updated_at AS price_updated_at,
+  pr.extra as price_extra,
+  pr.immediate_cancell_require as price_immediate_cancell_require
 FROM user_subscriptions us
 JOIN user_subscription_payment_methods uspm ON uspm.user_subscription_id = us.id
 JOIN customers cu ON us.customer_id = cu.id
@@ -160,6 +165,7 @@ pr.product_id AS price_product_id,
 pr.description AS price_description,
 pr.grace_period::string AS price_grace_period,
 pr.created_at AS price_created_at,
+pr.extra as price_extra,
 pr.immediate_cancell_require AS price_immediate_cancell_require,
 pr.updated_at AS price_updated_at
 FROM user_subscriptions us
@@ -205,7 +211,8 @@ SELECT
     'recurring_cycle',pr.recurring_cycle,
     'grace_period',pr.grace_period::string,
     'immediate_cancell_require',pr.immediate_cancell_require,
-    'created_at',pr.created_at
+    'created_at',pr.created_at,
+    'extra',pr.extra
     ) as price,
   json_build_object(
         'id', p.id,
@@ -269,8 +276,40 @@ pr.description AS price_description,
 pr.grace_period::string As price_grace_period,
 pr.created_at AS price_created_at,
 pr.immediate_cancell_require AS price_immediate_cancell_require,
-pr.updated_at AS price_updated_at
+pr.updated_at AS price_updated_at,
+pr.extra as price_extra
 from user_subscriptions us
 JOIN customers cu ON us.customer_id = cu.id
 JOIN prices pr ON us.price_id = pr.id
 WHERE us.customer_id = $1 AND pr.product_id = $2 and pr.id!=$3 and us.status='ACTIVE' and us.cancel_at_period_end = 'NO' and pr.deleted_at is null and cu.deleted_at is null and us.deleted_at is null;
+
+
+
+-- name: GetUserSubscriptionByPriceID :many
+SELECT 
+   us.id,
+   us.status,
+   us.created_at,
+   us.remark,
+   us.third_party_id,
+   us.call_back_url,
+   us.return_url,
+   us.extra,
+   us.created_at,
+   us.updated_at
+   FROM user_subscriptions us
+   JOIN products p on p.id=$1
+   WHERE us.price_id = $1 and p.merchant_id= $2 and deleted_at is null;        
+
+-- name: CancelSubscriptionsOnPlanDeletion :exec
+WITH subscriptions_to_cancel AS (
+UPDATE user_subscriptions us
+SET status = 'CANCELLING'
+WHERE price_id = $1
+  AND status IN ('ACTIVE', 'PASSDUE')
+  AND deleted_at IS NULL
+  returning us.id
+)
+UPDATE user_subscription_payment_methods
+SET "status" = 'CANCELLING'
+WHERE user_subscription_id IN (SELECT id FROM subscriptions_to_cancel) and status ='ACTIVE';

@@ -123,6 +123,17 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionsByMethodID(ctx context
 		}
 	}
 
+	priceExtraMap := make(map[string]any)
+	if userSubscription.PriceExtra.Bytes != nil {
+		if err := json.Unmarshal(userSubscription.PriceExtra.Bytes, &priceExtraMap); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal price extra fields")
+			s.logger.Error(ctx,
+				"unable to unmarshal price extra fields", zap.Error(err),
+				zap.String("extra", string(userSubscription.PriceExtra.Bytes)))
+			return nil, err
+		}
+	}
+
 	return &dto.UserSubscription{
 		ID: userSubscription.ID,
 		Customer: &dto.Customer{
@@ -136,19 +147,22 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionsByMethodID(ctx context
 			UpdatedAt:   userSubscription.CustomerUpdatedAt,
 		},
 		Price: &dto.Price{
-			ID:                userSubscription.PriceID,
-			Name:              userSubscription.PriceName,
-			Amount:            userSubscription.PriceAmount.Decimal,
-			Description:       userSubscription.PriceDescription.String,
-			ProductID:         userSubscription.PriceProductID,
-			CurrencyID:        userSubscription.PriceCurrencyID,
-			Expiration:        userSubscription.PriceExpiration.Time,
-			Status:            constant.Status(userSubscription.PriceStatus),
-			Frequency:         constant.Frequency(userSubscription.PriceFrequency),
-			RecurringCycle:    userSubscription.PriceRecurringCycle.Int64,
-			CreatedAt:         userSubscription.PriceCreatedAt,
-			UpdatedAt:         userSubscription.PriceUpdatedAt,
-			FrequencyInterval: userSubscription.PriceFrequencyInterval.Int64,
+			ID:                     userSubscription.PriceID,
+			Name:                   userSubscription.PriceName,
+			Amount:                 userSubscription.PriceAmount.Decimal,
+			Description:            userSubscription.PriceDescription.String,
+			ProductID:              userSubscription.PriceProductID,
+			CurrencyID:             userSubscription.PriceCurrencyID,
+			Expiration:             userSubscription.PriceExpiration.Time,
+			Status:                 constant.Status(userSubscription.PriceStatus),
+			Frequency:              constant.Frequency(userSubscription.PriceFrequency),
+			RecurringCycle:         userSubscription.PriceRecurringCycle.Int64,
+			CreatedAt:              userSubscription.PriceCreatedAt,
+			UpdatedAt:              userSubscription.PriceUpdatedAt,
+			FrequencyInterval:      userSubscription.PriceFrequencyInterval.Int64,
+			Extra:                  priceExtraMap,
+			GracePeriod:            userSubscription.PriceGracePeriod,
+			ImmediateCancelRequire: constant.StatusBool(userSubscription.PriceImmediateCancellRequire),
 		},
 		ThirdPartyID:        userSubscription.ThirdPartyID,
 		Status:              constant.Status(userSubscription.Status),
