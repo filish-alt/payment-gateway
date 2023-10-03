@@ -287,6 +287,32 @@ definitions:
         type: string
     type: object
   dto.CreateUserSubscription:
+    properties:
+      call_back_url:
+        description: Callback URL for the subscription.
+        example: http://example.com/callback
+        type: string
+      customer:
+        allOf:
+        - $ref: '#/definitions/dto.Customer'
+        description: Customer details for the subscription.
+      extra:
+        additionalProperties: true
+        description: Additional extra information associated with the subscription.
+        type: object
+      price_id:
+        description: Unique identifier for the price associated with the subscription.
+        example: 550e8400-e29b-41d4-a716-446655440001
+        format: uuid
+        type: string
+      return_url:
+        description: Return URL for the subscription.
+        example: http://example.com/return
+        type: string
+      third_party_id:
+        description: Third-party identifier for the subscription.
+        example: "123456789"
+        type: string
     type: object
   dto.Currency:
     properties:
@@ -1031,6 +1057,31 @@ paths:
       consumes:
       - application/json
       description: Retrieve a list of Currencies.
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
       produces:
       - application/json
       responses:
@@ -1119,6 +1170,31 @@ paths:
       consumes:
       - application/json
       description: Retrieve a list of Currencies.
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
       produces:
       - application/json
       responses:
@@ -1477,6 +1553,53 @@ paths:
       security:
       - BearerAuth: []
       summary: Update Product
+      tags:
+      - products
+  /merchants/{merchant_id}/products/{product_id}:
+    delete:
+      consumes:
+      - application/json
+      description: Delete existing product .
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: product detail
+        in: path
+        name: product_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Product'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete Product
       tags:
       - products
   /merchants/{merchant_id}/products/{product_id}/prices:
@@ -2027,6 +2150,31 @@ paths:
       consumes:
       - application/json
       description: Retrieve a list of Currencies.
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
       produces:
       - application/json
       responses:

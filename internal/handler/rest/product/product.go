@@ -214,8 +214,8 @@ func (p *product) UpdateProduct(c *gin.Context) {
 //	@Tags			products
 //	@Accept			json
 //	@Produce		json
-//	@param			merchant_id		path		string				true	"merchant id"
-//	@param			product_id		path		string				true 	"product detail"
+//	@param			merchant_id	path		string	true	"merchant id"
+//	@param			product_id	path		string	true	"product detail"
 //	@Success		200			{object}	doc.SuccessResponse{data=dto.Product,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
 //	@Router			/merchants/{merchant_id}/products/{product_id} [delete]
