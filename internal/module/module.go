@@ -24,10 +24,10 @@ type UserSubscription interface {
 	CheckoutSubscription(ctx context.Context,
 		id string, param dto.CheckoutSubscription) (interface{}, error)
 	GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscriptionDetail, error)
-	ConfirmCreateDDMCallback(ctx context.Context, cDDM telebirr.CreateDDMResult) error
+	ConfirmCreateDDMCallback(ctx context.Context, cDDM telebirr.Result) error
 	ConfirmInitTransDDMCallback(ctx context.Context, res *telebirr.InitTransactionResult) error
 	InitiateRecurringPayment(ctx context.Context)
-	ConfirmCancelDDMCallback(ctx context.Context, req telebirr.DDMCancelResult) (interface{}, error)
+	ConfirmCancelDDMCallback(ctx context.Context, req telebirr.Result) (interface{}, error)
 	ConfirmQueryDDMCallBack(ctx context.Context, req telebirr.DDMQueryResult) error
 	CancelSubscription(ctx context.Context, req dto.CancelUserSubscriptions,
 		id string) (interface{}, error)
@@ -90,4 +90,9 @@ type Customer interface {
 }
 type Currency interface {
 	GetAllCurrencies(ctx context.Context, param pagewave.PgnFltQueryParams) (*[]dto.Currency, *response.MetaData, error)
+}
+
+type PayOut interface {
+	Payout(ctx context.Context)
+	PayOutCallBack(ctx context.Context, req telebirr.InitTransactionResult) (*dto.PayOut, error)
 }
