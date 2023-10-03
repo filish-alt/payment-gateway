@@ -1450,6 +1450,52 @@ paths:
       tags:
       - products
   /merchants/{merchant_id}/products/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Delete existing product .
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: product detail
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Product'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete Product
+      tags:
+      - products
     get:
       consumes:
       - application/json
@@ -1553,53 +1599,6 @@ paths:
       security:
       - BearerAuth: []
       summary: Update Product
-      tags:
-      - products
-  /merchants/{merchant_id}/products/{product_id}:
-    delete:
-      consumes:
-      - application/json
-      description: Delete existing product .
-      parameters:
-      - description: merchant id
-        in: path
-        name: merchant_id
-        required: true
-        type: string
-      - description: product detail
-        in: path
-        name: product_id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.Product'
-                meta_data:
-                  type: object
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Delete Product
       tags:
       - products
   /merchants/{merchant_id}/products/{product_id}/prices:
