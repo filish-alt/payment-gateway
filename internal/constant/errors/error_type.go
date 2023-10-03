@@ -48,6 +48,7 @@ var (
 	ErrWebHookSendError              = errorx.NewType(httpError, "can't send webhook")
 	ErrWebHookRejectedByMerchat      = errorx.NewType(httpError, "merchant rejected the webhook request")
 	ErrInvalidUserSubscriptionStatus = errorx.NewType(badRequest, "invalid user subscription status")
+	ErrInsufficientBalance           = errorx.NewType(badRequest, "account insufficient balance error")
 )
 
 type ErrorType struct {
