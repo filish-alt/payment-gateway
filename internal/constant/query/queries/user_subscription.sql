@@ -313,7 +313,7 @@ WHERE price_id = $1
 UPDATE user_subscription_payment_methods
 SET "status" = 'CANCELLING'
 WHERE user_subscription_id IN (SELECT id FROM subscriptions_to_cancel) and status ='ACTIVE';
--- name: CancelUserSubscriptionOnProductDelete :exec
+-- name: CancelUserSubscriptionOnProductDeletion :exec
 WITH prices_to_cancel AS (
 UPDATE prices
 SET deleted_at = NOW()
