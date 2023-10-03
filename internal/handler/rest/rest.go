@@ -53,3 +53,7 @@ type Customer interface {
 type Currency interface {
 	GetAllCurrencies(ctx *gin.Context)
 }
+
+type PayOut interface {
+	PayoutCallBack(c *gin.Context)
+}
