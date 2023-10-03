@@ -45,7 +45,7 @@ SELECT
 from products p
 LEFT JOIN prices pr on p.id=pr.product_id 
 LEFT JOIN currencies cu on pr.currency_id=cu.id 
-where p.id =$1 and p.deleted_at IS NULL
+where p.id =$1 and p.merchant_id=$2 and p.deleted_at IS NULL
 GROUP BY p.id;
 
 -- name: UpdateProduct :one

@@ -161,9 +161,14 @@ SELECT
 from products p
 LEFT JOIN prices pr on p.id=pr.product_id 
 LEFT JOIN currencies cu on pr.currency_id=cu.id 
-where p.id =$1 and p.deleted_at IS NULL
+where p.id =$1 and p.merchant_id=$2 and p.deleted_at IS NULL
 GROUP BY p.id
 `
+
+type GetProductByIDParams struct {
+	ID         uuid.UUID
+	MerchantID uuid.UUID
+}
 
 type GetProductByIDRow struct {
 	ID            uuid.UUID
@@ -178,8 +183,8 @@ type GetProductByIDRow struct {
 	Prices        pgtype.JSON
 }
 
-func (q *Queries) GetProductByID(ctx context.Context, id uuid.UUID) (GetProductByIDRow, error) {
-	row := q.db.QueryRow(ctx, getProductByID, id)
+func (q *Queries) GetProductByID(ctx context.Context, arg GetProductByIDParams) (GetProductByIDRow, error) {
+	row := q.db.QueryRow(ctx, getProductByID, arg.ID, arg.MerchantID)
 	var i GetProductByIDRow
 	err := row.Scan(
 		&i.ID,

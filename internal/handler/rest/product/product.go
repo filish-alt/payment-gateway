@@ -128,7 +128,7 @@ func (p *product) GetProductByID(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
 
-	result, err := p.productModule.GetProductByID(ctx, c.Param("id"))
+	result, err := p.productModule.GetProductByID(ctx, c.Param("id"), c.Param("merchant_id"))
 	if err != nil {
 		_ = c.Error(err)
 		return
