@@ -79,6 +79,52 @@ func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (C
 	return i, err
 }
 
+const deleteProduct = `-- name: DeleteProduct :one
+UPDATE "products" as us
+SET
+"deleted_at"=now()
+WHERE id = $1
+RETURNING 
+id, 
+name,
+branch_id,
+merchant_id,
+description,
+status,
+upgrade_policy,
+updated_at,
+created_at
+`
+
+type DeleteProductRow struct {
+	ID            uuid.UUID
+	Name          sql.NullString
+	BranchID      uuid.NullUUID
+	MerchantID    uuid.UUID
+	Description   sql.NullString
+	Status        Status
+	UpgradePolicy UpgradePolicy
+	UpdatedAt     time.Time
+	CreatedAt     time.Time
+}
+
+func (q *Queries) DeleteProduct(ctx context.Context, id uuid.UUID) (DeleteProductRow, error) {
+	row := q.db.QueryRow(ctx, deleteProduct, id)
+	var i DeleteProductRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.BranchID,
+		&i.MerchantID,
+		&i.Description,
+		&i.Status,
+		&i.UpgradePolicy,
+		&i.UpdatedAt,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getProductByID = `-- name: GetProductByID :one
 SELECT
  p.id,
@@ -115,9 +161,14 @@ SELECT
 from products p
 LEFT JOIN prices pr on p.id=pr.product_id 
 LEFT JOIN currencies cu on pr.currency_id=cu.id 
-where p.id =$1 and p.deleted_at IS NULL
+where p.id =$1 and p.merchant_id=$2 and p.deleted_at IS NULL
 GROUP BY p.id
 `
+
+type GetProductByIDParams struct {
+	ID         uuid.UUID
+	MerchantID uuid.UUID
+}
 
 type GetProductByIDRow struct {
 	ID            uuid.UUID
@@ -132,8 +183,8 @@ type GetProductByIDRow struct {
 	Prices        pgtype.JSON
 }
 
-func (q *Queries) GetProductByID(ctx context.Context, id uuid.UUID) (GetProductByIDRow, error) {
-	row := q.db.QueryRow(ctx, getProductByID, id)
+func (q *Queries) GetProductByID(ctx context.Context, arg GetProductByIDParams) (GetProductByIDRow, error) {
+	row := q.db.QueryRow(ctx, getProductByID, arg.ID, arg.MerchantID)
 	var i GetProductByIDRow
 	err := row.Scan(
 		&i.ID,

@@ -169,16 +169,12 @@ pr.extra as price_extra,
 pr.immediate_cancell_require AS price_immediate_cancell_require,
 pr.updated_at AS price_updated_at
 FROM user_subscriptions us
-JOIN customers cu ON us.customer_id = cu.id
-JOIN prices pr ON us.price_id = pr.id
-JOIN user_subscription_payment_methods uspm ON uspm.user_subscription_id = us.id
-JOIN payment_intents pi ON pi.user_subscription_method_id = uspm.id
-WHERE pr.deleted_at IS NULL
-  AND cu.deleted_at IS NULL
-  AND us.deleted_at IS NULL
-  AND (us.status = 'ACTIVE' or us.status = 'PASSDUE')
+JOIN customers cu ON us.customer_id = cu.id AND cu.deleted_at IS NULL
+JOIN prices pr ON us.price_id = pr.id and pr.deleted_at IS NULL
+JOIN user_subscription_payment_methods uspm ON uspm.user_subscription_id = us.id AND uspm.status = 'ACTIVE'
+WHERE us.deleted_at IS NULL
+  AND us.status in ( 'ACTIVE' ,'PASSDUE')
   AND us.next_payment_expected < NOW()
-  AND (uspm.status = 'ACTIVE')
   AND NOT EXISTS (
     SELECT 1
     FROM payment_intents pi_processing
@@ -309,6 +305,24 @@ WHERE price_id = $1
   AND status IN ('ACTIVE', 'PASSDUE')
   AND deleted_at IS NULL
   returning us.id
+)
+UPDATE user_subscription_payment_methods
+SET "status" = 'CANCELLING'
+WHERE user_subscription_id IN (SELECT id FROM subscriptions_to_cancel) and status ='ACTIVE';
+-- name: CancelUserSubscriptionOnProductDeletion :exec
+WITH prices_to_cancel AS (
+UPDATE prices
+SET deleted_at = NOW()
+WHERE product_id = $1
+  AND deleted_at IS NULL
+    RETURNING id
+),
+subscriptions_to_cancel AS (
+  UPDATE user_subscriptions
+  SET "status" = 'CANCELLING'
+  WHERE price_id IN (SELECT id FROM prices_to_cancel)
+  AND status IN ('ACTIVE', 'PASSDUE')
+  RETURNING id
 )
 UPDATE user_subscription_payment_methods
 SET "status" = 'CANCELLING'

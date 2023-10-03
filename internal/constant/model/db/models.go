@@ -417,14 +417,15 @@ type Merchant struct {
 }
 
 type MerchantBankAccount struct {
-	ID            uuid.UUID
-	MerchantID    uuid.UUID
-	AccountNumber string
-	Status        Status
-	BankID        uuid.UUID
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
-	DeletedAt     sql.NullTime
+	ID             uuid.UUID
+	MerchantID     uuid.UUID
+	AccountNumber  string
+	Status         Status
+	DefaultAccount StatusBool
+	BankID         uuid.UUID
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+	DeletedAt      sql.NullTime
 }
 
 type MerchantKey struct {
@@ -478,6 +479,21 @@ type PaymentMethod struct {
 	CreatedAt                time.Time
 	DeletedAt                sql.NullTime
 	RequirePaymentInitiation StatusBool
+}
+
+type Payout struct {
+	ID              uuid.UUID
+	PaidTo          uuid.UUID
+	Amount          decimal.Decimal
+	Status          PaymentStatus
+	TransactionID   uuid.NullUUID
+	ProviderTransID sql.NullString
+	Remark          sql.NullString
+	ReasonFailed    sql.NullString
+	CallBackUrl     string
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	DeletedAt       sql.NullTime
 }
 
 type Price struct {

@@ -1,0 +1,301 @@
+package payout
+
+import (
+	"context"
+	"fmt"
+	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/dto"
+	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"paymentgateway/internal/constant/state"
+	"paymentgateway/internal/module"
+	"paymentgateway/internal/storage"
+	"paymentgateway/platform"
+	"strings"
+	"time"
+
+	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
+	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+	"github.com/dongri/phonenumber"
+	"github.com/google/uuid"
+
+	"go.uber.org/zap"
+)
+
+type payOut struct {
+	payOutPersistance        storage.PayOut
+	paymentMethodPersistance storage.PaymentMethod
+	log                      logit.Logger
+	acc                      accounting_client.AccountingClient
+	accountingParams         state.AccountingParams
+	merchant                 storage.Merchant
+	telebirrPlatform         platform.Telebirr
+	enatBankPlatform         platform.EnatBank
+}
+
+func Init(
+	payOutPersistance storage.PayOut,
+	log logit.Logger,
+	acc accounting_client.AccountingClient,
+	accountingParams state.AccountingParams,
+	merchant storage.Merchant,
+	telebirrPlatform platform.Telebirr,
+	enatBankPlatform platform.EnatBank,
+	paymentMethodPersistance storage.PaymentMethod,
+) module.PayOut {
+	return &payOut{
+		payOutPersistance:        payOutPersistance,
+		log:                      log,
+		acc:                      acc,
+		accountingParams:         accountingParams,
+		merchant:                 merchant,
+		telebirrPlatform:         telebirrPlatform,
+		enatBankPlatform:         enatBankPlatform,
+		paymentMethodPersistance: paymentMethodPersistance,
+	}
+}
+
+func (p *payOut) Payout(ctx context.Context) {
+	p.log.Info(ctx, "payout cron started", zap.Any("started_at", time.Now()))
+
+	param := pagewave.PgnFltQueryParams{
+		LinkOperator: "AND",
+	}
+
+	param.Filter = pagewave.CreateFilter("balance", ">", "0")
+
+	param.Filter = pagewave.AddFilter(
+		param.Filter, "status", "=", `"ACTIVE"`)
+
+	param.Filter = pagewave.AddFilter(
+		param.Filter, "parent_id", "=", `"`+p.accountingParams.MerchantsAccountParentID+`"`)
+
+	mc, err := p.acc.GetAccounts(ctx, param)
+	if err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, err.Error())
+		p.log.Warn(ctx,
+			"error occurred getting user personal account",
+			zap.Error(err),
+		)
+		return
+	}
+
+	for a := range mc.Data {
+		merchantID, err := uuid.Parse(mc.Data[a].AccountHolder)
+		if err != nil {
+			err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+			p.log.Error(ctx,
+				"invalid merchant id",
+				zap.String("merchant-id", mc.Data[a].AccountHolder),
+				zap.Error(err),
+			)
+			continue
+		}
+
+		acc, err := p.merchant.GetActiveMerchantBankAccount(ctx, merchantID)
+		if err != nil {
+			continue
+		}
+
+		payout, err := p.payOutPersistance.CreatePayOut(ctx, dto.PayOut{
+			CallBackURL: acc.Merchant.CallbackURL,
+			PaidTo:      acc.ID,
+			Amount:      mc.Data[a].Balance,
+		})
+		if err != nil {
+			continue
+		}
+
+		pm, err := p.paymentMethodPersistance.GetPaymentMethodByID(ctx, acc.BankID)
+		if err != nil {
+			continue
+		}
+
+		account := ""
+		switch pm.Name {
+		case constant.Telebirr:
+			account = p.accountingParams.TelebirrCashOutAccount
+		case constant.EnatBank:
+			account = p.accountingParams.EnatBankCashOutAccount
+		}
+
+		tx, err := p.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
+			Ledgers: []accounting_client.Ledgers{
+				{
+					AccountID:            acc.Merchant.WalletID,
+					CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+					Amount:               payout.Amount,
+				},
+				{
+					AccountID:            account,
+					CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+					Amount:               payout.Amount,
+				},
+			},
+			Transaction: accounting_client.Transaction{
+				ProductPaymentID: payout.ID.String(),
+				Note:             "PAYOUT",
+				Type:             accounting_client.TransactionTypeWithdraw,
+				Detail: map[string]interface{}{
+					"payment_method": pm.Name,
+					"merchant_id":    acc.Merchant.ID,
+					"merchant_name":  acc.Merchant.Name,
+					"merchant_phone": phonenumber.Parse(acc.Merchant.PhoneNumber, "ET"),
+					"merchant_email": acc.Merchant.Email,
+					"merchant_logo":  acc.Merchant.Logo,
+					"type":           constant.Payout,
+				},
+			},
+		})
+		if err != nil {
+			if _, err := p.payOutPersistance.UpdatePayOut(ctx, dto.PayOut{
+				ID:           payout.ID,
+				Status:       string(constant.StatusFailed),
+				ReasonFailed: err.Error(),
+			}); err != nil {
+				continue
+			}
+
+			if strings.Contains(err.Error(), "insufficient balance") {
+				err = errors.ErrInsufficientBalance.Wrap(err, err.Error())
+				p.log.Warn(
+					ctx,
+					"insufficient balance",
+					zap.Error(err),
+					zap.String("payout-id", payout.ID.String()),
+				)
+				continue
+			}
+
+			err := errors.ErrAccountingClientError.Wrap(err, err.Error())
+			p.log.Warn(ctx, "error occurred processing payout in accounting", zap.Error(err))
+			continue
+		}
+
+		if _, err := p.payOutPersistance.UpdatePayOut(ctx, dto.PayOut{
+			ID:            payout.ID,
+			TransactionID: tx.Data.Transaction.ID,
+		}); err != nil {
+			continue
+		}
+
+		switch pm.Name {
+		case constant.Telebirr:
+			p.processTelebirrPayout(ctx, *acc, *payout)
+		case constant.EnatBank:
+			p.processEnatBankPayout(ctx, *acc, *payout, tx.Data.Transaction.ID)
+		}
+	}
+}
+
+func (p *payOut) processTelebirrPayout(ctx context.Context, acc dto.MerchantBankAccount, payout dto.PayOut) {
+	if _, err := p.telebirrPlatform.PayOut(ctx, telebirr.PayOut{
+		ID:              payout.ID,
+		ReceiverParty:   acc.Merchant.PhoneNumber,
+		Amount:          payout.Amount,
+		TransactionName: string(constant.Payout),
+	}); err != nil {
+
+		p.reverseTransaction(ctx, payout, err)
+	}
+}
+
+func (p *payOut) processEnatBankPayout(
+	ctx context.Context,
+	acc dto.MerchantBankAccount,
+	payout dto.PayOut,
+	transID uuid.UUID) {
+
+	resp, err := p.enatBankPlatform.Payout(ctx, enatbank.PayOut{
+		ID:            payout.ID,
+		ReceiverParty: acc.AccountNumber,
+		TransactionID: transID,
+		Amount:        payout.Amount,
+		Narration:     fmt.Sprintf("B2C payment with ID %s", payout.ID.String()),
+	})
+	if err != nil {
+		p.reverseTransaction(ctx, payout, err)
+		return
+	}
+
+	if _, err := p.payOutPersistance.UpdatePayOut(ctx, dto.PayOut{
+		ID:              payout.ID,
+		Status:          string(constant.StatusSucceeded),
+		ProviderTransID: resp.CBSID,
+	}); err != nil {
+		return
+	}
+}
+
+func (p *payOut) reverseTransaction(ctx context.Context, payout dto.PayOut, err error) {
+
+	// reverting transaction
+	tx, er := p.acc.Reverse(ctx, payout.TransactionID)
+	if er != nil {
+		err := errors.ErrAccountingClientError.Wrap(er, er.Error())
+		p.log.Warn(ctx, "error occurred reverting cash out in accounting", zap.Error(err))
+		return
+	}
+
+	p.log.Info(ctx,
+		"reversed transaction",
+		zap.String("transaction_id", payout.TransactionID.String()),
+		zap.String("reverse_transaction_id", tx.Data.Transaction.ID.String()),
+	)
+
+	if _, err := p.payOutPersistance.UpdatePayOut(ctx, dto.PayOut{
+		ID:           payout.ID,
+		Status:       string(constant.StatusFailed),
+		ReasonFailed: err.Error(),
+		Remark:       tx.Data.Transaction.ID.String(),
+	}); err != nil {
+		return
+	}
+}
+
+func (p *payOut) PayOutCallBack(ctx context.Context, req telebirr.InitTransactionResult) (*dto.PayOut, error) {
+	ID, err := uuid.Parse(req.Header.OriginatorConversationID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "error parsing Originator ConversationID")
+		p.log.Error(ctx, "error parsing Originator ConversationID", zap.Any("OriginatorConversation_id",
+			req.Header.OriginatorConversationID), zap.Error(err))
+		return &dto.PayOut{ID: uuid.Nil, TransactionID: uuid.Nil}, err
+	}
+
+	payout, err := p.payOutPersistance.GetPayOut(ctx, ID)
+	if err != nil {
+		return &dto.PayOut{ID: uuid.Nil, TransactionID: uuid.Nil}, err
+	}
+
+	if payout.ProviderTransID != "" && payout.ProviderTransID == req.Body.TransactionResult.TransactionID {
+		err := errors.ErrTelebirrError.New("provider transaction id already exist")
+		p.log.Warn(ctx, "provider exists", zap.Error(err))
+		return payout, nil
+	}
+
+	if payout.Status == string(constant.StatusSucceeded) {
+		return payout, nil
+	}
+
+	if req.Body.ResultCode != "0" {
+		p.reverseTransaction(ctx, *payout, fmt.Errorf(req.Body.ResultDesc))
+
+		err = errors.ErrBadRequest.New(req.Body.ResultDesc)
+		p.log.Warn(ctx, req.Body.ResultDesc, zap.Error(err))
+		return payout, nil
+	}
+
+	payout, err = p.payOutPersistance.UpdatePayOut(ctx, dto.PayOut{
+		ID:              payout.ID,
+		Status:          string(constant.StatusSucceeded),
+		ProviderTransID: req.Body.TransactionResult.TransactionID,
+	})
+	if err != nil {
+		p.reverseTransaction(ctx, *payout, err)
+		return payout, err
+	}
+
+	return payout, nil
+}

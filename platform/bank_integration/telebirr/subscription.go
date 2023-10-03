@@ -11,7 +11,7 @@ import (
 )
 
 func (t *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRequest) (
-	*telebirr.CreateDDMResponse, error) {
+	*telebirr.Response, error) {
 	if err := createReq.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
 		t.log.Error(ctx, "All fields are required", zap.Error(err))
@@ -19,7 +19,7 @@ func (t *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRe
 	}
 	createReq.Frequency = DDMFrequency(createReq.Frequency)
 	payload := []byte(createReq.String(t.paymentConfig))
-	createDDMRes := telebirr.DDMCreateResponse{}
+	createDDMRes := telebirr.ResponseBody{}
 	_, err := t.httpClient.DoRequest(
 		ctx, http.MethodPost,
 		t.paymentConfig.DDMUrl.DDMURL,
@@ -46,7 +46,7 @@ func (t *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRe
 }
 
 func (t *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans telebirr.DDMInitTransDDMRequest) (
-	*telebirr.InitTransactionResponse, error) {
+	*telebirr.Response, error) {
 	if err := initTrans.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
 		t.log.Error(ctx, "All fields are required", zap.Error(err))
@@ -81,14 +81,14 @@ func (t *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans telebirr.D
 }
 
 func (t *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq telebirr.CancelDDMRequest) (
-	*telebirr.CancelResponse, error) {
+	*telebirr.Response, error) {
 	if err := cancelReq.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
 		t.log.Error(ctx, "All fields are required", zap.Error(err))
 		return nil, err
 	}
 	payload := []byte(cancelReq.String(t.paymentConfig))
-	res := telebirr.DDMCancelResponse{}
+	res := telebirr.ResponseBody{}
 	_, err := t.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
@@ -114,7 +114,7 @@ func (t *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq telebirr
 }
 
 func (t *TeleBirr) QueryDDMSubscription(ctx context.Context, query telebirr.QueryDDMRequest) (
-	*telebirr.QueryResponse, error) {
+	*telebirr.Response, error) {
 	if err := query.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
 		t.log.Error(ctx, "All fields are required", zap.Error(err))

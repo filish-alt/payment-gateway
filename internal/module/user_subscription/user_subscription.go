@@ -421,7 +421,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			us.Price.Frequency, us.Price.FrequencyInterval))
 	}
 
-	product, err := s.productPersistance.GetProductByID(ctx, us.Price.ProductID)
+	product, err := s.productPersistance.GetProductByID(ctx, us.Price.ProductID, us.Customer.MerchantID)
 	if err != nil {
 		return nil, err
 	}

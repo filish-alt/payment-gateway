@@ -56,6 +56,7 @@ func (p *prices) CreatePriceConfig(ctx context.Context, merchanID, productID str
 		)
 		return nil, err
 	}
+
 	pID, err := uuid.Parse(productID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid product id")
@@ -63,10 +64,18 @@ func (p *prices) CreatePriceConfig(ctx context.Context, merchanID, productID str
 		return nil, err
 	}
 
-	product, err := p.product.GetProductByID(ctx, pID)
+	mID, err := uuid.Parse(merchanID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "unable to parse merchant id to uuid")
+		p.logger.Info(ctx, "unable to parse merchant id to uuid", zap.Error(err), zap.String("merchant-id", merchanID))
+		return nil, err
+	}
+
+	product, err := p.product.GetProductByID(ctx, pID, mID)
 	if err != nil {
 		return nil, err
 	}
+
 	if product.Status != constant.StatusActive {
 		err = errors.ErrBadRequest.Wrap(err, "the chosen product is currently "+string(product.Status))
 		p.logger.Error(ctx,
@@ -77,16 +86,6 @@ func (p *prices) CreatePriceConfig(ctx context.Context, merchanID, productID str
 		return nil, err
 	}
 
-	if merchanID != product.MerchantID.String() {
-		err = errors.ErrAuthError.New("not permitted to add the price plan for this product")
-		p.logger.Error(ctx,
-			"not permitted to add the price plan for this product",
-			zap.String("product-id", product.ID.String()),
-			zap.String("merchant-id", merchanID),
-			zap.Error(err),
-		)
-		return nil, err
-	}
 	return p.price.CreatePriceConfig(ctx, pID, req)
 }
 
