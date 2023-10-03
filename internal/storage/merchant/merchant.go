@@ -2,6 +2,7 @@ package merchant
 
 import (
 	"context"
+	"encoding/json"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/errors/sqlcerr"
@@ -248,5 +249,46 @@ func (m *merchantPersistance) GetMerchantKeyByMerchantID(ctx context.Context, me
 			CallbackURL:  merchantkey.MerchantCallbackUrl.String,
 			UpdatedAt:    merchantkey.MerchantUpdatedAt,
 		},
+	}, nil
+}
+
+func (m *merchantPersistance) GetActiveMerchantBankAccount(
+	ctx context.Context,
+	merchantID uuid.UUID,
+) (*dto.MerchantBankAccount, error) {
+	account, err := m.persistenceQueries.GetDefaultMerchantBankAccount(ctx, merchantID)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "merchant account is not found")
+			m.logger.Warn(ctx,
+				"merchant account is not found",
+				zap.Error(err),
+				zap.String("merchant-id", merchantID.String()),
+			)
+			return nil, err
+		}
+
+		err = errors.ErrUnableToGet.Wrap(err, "Unable to get merchant account")
+		m.logger.Error(ctx, "Error get merchant account", zap.Error(err))
+		return nil, err
+	}
+
+	merchant := dto.Merchant{}
+	err = json.Unmarshal(account.Merchant.Bytes, &merchant)
+	if err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err, "unable to bind merchant json to merchant dto")
+		m.logger.Error(ctx,
+			"unable to bind merchant json to merchant dto", zap.Error(err))
+		return nil, err
+	}
+
+	return &dto.MerchantBankAccount{
+		Merchant:      merchant,
+		ID:            account.ID,
+		AccountNumber: account.AccountNumber,
+		Status:        constant.Status(account.Status),
+		BankID:        account.BankID,
+		CreatedAt:     account.CreatedAt,
+		UpdatedAt:     account.UpdatedAt,
 	}, nil
 }

@@ -102,6 +102,7 @@ type Instance struct {
 	Conn      *pgxpool.Pool
 	PersistDB persistencedb.PersistenceDB
 	Platform  platform.Layer
+	State     foundation.State
 }
 
 func Initiate(path string) (Instance, func() error) {
@@ -191,6 +192,7 @@ func Initiate(path string) (Instance, func() error) {
 			Logger:    log,
 			Conn:      testConn,
 			PersistDB: persistDB,
+			State:     state,
 			Platform:  platform,
 		}, func() error {
 			_, err = pgxConn.Exec(context.Background(), fmt.Sprintf("DROP DATABASE %s cascade", dbName))

@@ -14,7 +14,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM telebirr.CreateDDMResult) error {
+func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM telebirr.Result) error {
 	ddmID, err := uuid.Parse(cDDM.Header.OriginatorConversationID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "error parsing Originator ConversationID")
@@ -150,19 +150,19 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		ID:            ddmID,                        // make this payment intent ID
 		ReceiverParty: userSub.Customer.PhoneNumber, // customer phone Number
 	}
-	promise.PushJobWithLimitedCount[*telebirr.QueryResponse](ctx, s.logger, promise.RetryParams{
+	promise.PushJobWithLimitedCount[*telebirr.Response](ctx, s.logger, promise.RetryParams{
 		InitialInterval:     time.Second * 2,
 		RandomizationFactor: 0,
 		Multiplier:          5,
 		MaxInterval:         time.Hour * 1,
 		MaxElapsedTime:      time.Hour * 24,
 	},
-		promise.Job[*telebirr.QueryResponse]{
+		promise.Job[*telebirr.Response]{
 			Name: fmt.Sprintf("send-DDM-query-request:%v", req.ID),
-			Operation: func(ctx context.Context) (*telebirr.QueryResponse, error) {
+			Operation: func(ctx context.Context) (*telebirr.Response, error) {
 				return s.telebirrPlatform.QueryDDMSubscription(ctx, req)
 			},
-			OnSuccess: func(ctx context.Context, result *telebirr.QueryResponse) error {
+			OnSuccess: func(ctx context.Context, result *telebirr.Response) error {
 				return nil
 			},
 		}, 3)
@@ -207,7 +207,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	return nil
 }
 
-func (s *userSubscription) ConfirmCancelDDMCallback(ctx context.Context, req telebirr.DDMCancelResult) (
+func (s *userSubscription) ConfirmCancelDDMCallback(ctx context.Context, req telebirr.Result) (
 	interface{}, error) {
 	subscriptionPaymentMethodID, err := uuid.Parse(req.Header.OriginatorConversationID)
 	if err != nil {
