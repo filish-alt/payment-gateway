@@ -62,6 +62,7 @@ type PriceConfig interface {
 		ctx context.Context,
 		merchanID,
 		productID string, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)
+	DeletePriceConfig(ctx context.Context, merchantID, ID string) error
 }
 type Merchant interface {
 	CreateMerchant(ctx context.Context,
@@ -87,4 +88,7 @@ type ZemenBank interface {
 type Customer interface {
 	GetAllCustomers(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.CustomerList, *response.MetaData, error)
+}
+type Currency interface {
+	GetAllCurrencies(ctx context.Context, param pagewave.PgnFltQueryParams) (*[]dto.Currency, *response.MetaData, error)
 }

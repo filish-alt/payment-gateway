@@ -33,9 +33,12 @@ func InitPrice(persistenceQueries persistencedb.PersistenceDB,
 }
 
 func (p *pricePersistance) GetPriceByID(ctx context.Context,
-	id uuid.UUID) (*dto.Price, error) {
+	id, merchantID uuid.UUID) (*dto.Price, error) {
 
-	price, err := p.persistenceQueries.GetPriceByID(ctx, id)
+	price, err := p.persistenceQueries.GetPriceByID(ctx, db.GetPriceByIDParams{
+		ID:         id,
+		MerchantID: merchantID,
+	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "price is not found")
@@ -52,6 +55,17 @@ func (p *pricePersistance) GetPriceByID(ctx context.Context,
 			zap.String("price-id", id.String()),
 			zap.Error(err))
 		return nil, err
+	}
+
+	extraMap := make(map[string]any)
+	if price.Extra.Bytes != nil {
+		if err := json.Unmarshal(price.Extra.Bytes, &extraMap); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+			p.logger.Error(ctx,
+				"unable to unmarshal extra fields", zap.Error(err),
+				zap.String("extra", string(price.Extra.Bytes)))
+			return nil, err
+		}
 	}
 
 	//bind product data to dto
@@ -88,6 +102,7 @@ func (p *pricePersistance) GetPriceByID(ctx context.Context,
 		GracePeriod:            price.PrGracePeriod,
 		ImmediateCancelRequire: constant.StatusBool(price.ImmediateCancellRequire),
 		CreatedAt:              price.CreatedAt,
+		Extra:                  extraMap,
 		Product:                &product,
 		Currency:               &currency,
 	}, nil
@@ -97,6 +112,13 @@ func (p *pricePersistance) GetPriceByID(ctx context.Context,
 func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
 	productID uuid.UUID,
 	req dto.CreatePriceConfigParams) (*dto.PriceConfig, error) {
+	extra, err := json.Marshal(req.Extra)
+	if err != nil {
+		err := errors.ErrInternalServerError.Wrap(err, "error marshalling column extra")
+		p.logger.Error(ctx, "error marshalling column extra", zap.Error(err))
+		return nil, err
+	}
+
 	price, err := p.persistenceQueries.Queries.CreatePriceConfig(ctx, db.CreatePriceConfigParams{
 		Name:                    req.Name,
 		ProductID:               productID,
@@ -108,6 +130,8 @@ func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
 		RecurringCycle:          sql.Int64OrNull(req.RecurringCycle),
 		GracePeriod:             req.GracePeriod,
 		ImmediateCancellRequire: db.StatusBool(req.ImmediateCancelRequire),
+		FrequencyInterval:       sql.Int64OrNull(req.FrequencyInterval),
+		Extra:                   sql.MapJSONOrNull(extra),
 	})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
@@ -129,6 +153,33 @@ func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
 		GracePeriod:            price.GracePeriod,
 		ImmediateCancelRequire: constant.StatusBool(price.ImmediateCancellRequire),
 		CreatedAt:              price.CreatedAt,
+		Extra:                  req.Extra,
 		FrequencyInterval:      price.FrequencyInterval.Int64,
 	}, nil
+}
+
+func (p *pricePersistance) DeletePriceConfig(ctx context.Context,
+	priceID uuid.UUID) error {
+	err := p.persistenceQueries.DeletePriceConfig(ctx,
+		priceID,
+	)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "price is not found")
+			p.logger.Warn(ctx,
+				"price is not found",
+				zap.Error(err),
+				zap.String("price-id", priceID.String()),
+			)
+			return err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get product price")
+		p.logger.Error(ctx,
+			"unable to get product price",
+			zap.String("price-id", priceID.String()),
+			zap.Error(err))
+		return err
+	}
+
+	return nil
 }

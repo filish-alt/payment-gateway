@@ -94,6 +94,7 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 			SplitBill:                constant.StatusBoolNO,
 			StatusCode:               string(constant.StatusProcessing),
 			Extra:                    usersubscriptions[i].Extra,
+			MerchantID:               product.MerchantID,
 		})
 		if err != nil {
 			continue

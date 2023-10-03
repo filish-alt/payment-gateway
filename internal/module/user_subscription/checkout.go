@@ -153,7 +153,7 @@ func (s *userSubscription) enatBankCheckout(
 	s.logger.Info(ctx, "Checkout subscription with enat bank",
 		zap.Any("Subscription Data:", subscription))
 	// get price config
-	price, err := s.pricePersistance.GetPriceByID(ctx, subscription.Price.ID)
+	price, err := s.pricePersistance.GetPriceByID(ctx, subscription.Price.ID, subscription.Customer.MerchantID)
 	if err != nil {
 		return nil, err
 	}

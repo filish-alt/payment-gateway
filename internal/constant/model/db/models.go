@@ -461,6 +461,7 @@ type PaymentIntent struct {
 	UserSubscriptionMethodID uuid.NullUUID
 	CustomerID               uuid.UUID
 	AccountingTransactionID  uuid.NullUUID
+	MerchantID               uuid.UUID
 }
 
 type PaymentMethod struct {
@@ -496,6 +497,7 @@ type Price struct {
 	DeletedAt               sql.NullTime
 	ImmediateCancellRequire StatusBool
 	GracePeriod             string
+	Extra                   pgtype.JSON
 }
 
 type Product struct {

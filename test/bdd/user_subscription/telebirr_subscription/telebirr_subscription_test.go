@@ -617,6 +617,7 @@ func (t *TelebirrSubscription,
 		BillRefNO:                uuid.NewString(),
 		CustomerID:               t.customer.ID,
 		SplitBill:                constant.StatusBoolNO,
+		MerchantID:               t.branch.MerchantID,
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
@@ -633,6 +634,7 @@ func (t *TelebirrSubscription,
 			"branch_id":                   t.paymentIntent.BranchID,
 			"bill_ref_no":                 t.paymentIntent.BillRefNO,
 			"customer_id":                 t.paymentIntent.CustomerID,
+			"merchant_id":                 t.paymentIntent.MerchantID,
 			"split_bill":                  t.paymentIntent.SplitBill,
 		},
 	})

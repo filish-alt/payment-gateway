@@ -33,7 +33,7 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 	}
 
 	//check it the price exist and its status
-	price, err := s.pricePersistance.GetPriceByID(ctx, param.PriceID)
+	price, err := s.pricePersistance.GetPriceByID(ctx, param.PriceID, merchant.ID)
 	if err != nil {
 		err = errors.ErrBadRequest.Wrap(err, "unable to get price")
 		s.logger.Error(ctx, "unable to get price", zap.Error(err))
@@ -338,7 +338,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	//check if transaction already exist
 	exist, err := s.paymentIntent.CheckTransactionExists(ctx, dto.CreateTransaction{
 		ProviderTransID: sc.UniqueRefNo,
-		PaymentID:       uspm.PaymentMethodID,
+		PaymentMethodID: uspm.PaymentMethodID,
 	})
 
 	if err != nil {
@@ -452,7 +452,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		Amount:          paymentIntent.Amount,
 		CustomerID:      us.Customer.ID,
 		PaymentID:       paymentIntent.ID,
-		PaymentMethod:   uspm.PaymentMethodID,
+		PaymentMethodID: uspm.PaymentMethodID,
 		TransTime:       sc.TransTime,
 		Status:          constant.StatusAccountingTransactionPending,
 	})
@@ -504,7 +504,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		Amount:          paymentIntent.Amount,
 		CustomerID:      us.Customer.ID,
 		PaymentID:       paymentIntent.ID,
-		PaymentMethod:   uspm.PaymentMethodID,
+		PaymentMethodID: uspm.PaymentMethodID,
 		TransTime:       sc.TransTime,
 		Status:          constant.StatusSucceeded,
 	})

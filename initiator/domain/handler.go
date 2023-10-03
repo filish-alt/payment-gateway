@@ -2,6 +2,7 @@ package domain
 
 import (
 	"paymentgateway/internal/handler/rest"
+	"paymentgateway/internal/handler/rest/currency"
 	"paymentgateway/internal/handler/rest/customer"
 	"paymentgateway/internal/handler/rest/merchant"
 	"paymentgateway/internal/handler/rest/mpesa"
@@ -24,13 +25,15 @@ type Handler struct {
 	paymentMethod    rest.PaymentMethod
 	zemenbank        rest.ZemenBank
 	customer         rest.Customer
+	currency         rest.Currency
 }
 
 func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler {
 	return Handler{
 		userSubscription: usersubscription.NewUserSubscription(log.Named("user-subscription-handler"),
 			module.UserSubscription, timeout),
-		priceconfig: price.InitPriceConfig(module.priceConfig, log.Named("price-config-handler"), timeout),
+		priceconfig: price.InitPriceConfig(module.priceConfig,
+			log.Named("price-config-handler"), timeout),
 
 		mpesa:         mpesa.Init(module.mpesa, log.Named("mpesa-handler"), timeout),
 		merchant:      merchant.NewMerchant(log.Named("merchant-handler"), module.merchant, timeout),
@@ -38,5 +41,6 @@ func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler
 		paymentMethod: paymentmethod.Init(log.Named("payment-method-handler"), module.paymentMethod, timeout),
 		zemenbank:     zemenbank.Init(module.zemenbank, log.Named("zemen-bank-handler"), timeout),
 		customer:      customer.Init(module.customer, log.Named("customer-handler"), timeout),
+		currency:      currency.InitCurrency(log.Named("currency-handler"), module.currency, timeout),
 	}
 }

@@ -25,6 +25,7 @@ type MPesa interface {
 
 type PriceConfig interface {
 	CreatePriceConfig(ctx *gin.Context)
+	DeletePriceConfig(c *gin.Context)
 }
 type Merchant interface {
 	CreateMerchant(ctx *gin.Context)
@@ -49,4 +50,7 @@ type ZemenBank interface {
 }
 type Customer interface {
 	GetAllCustomers(ctx *gin.Context)
+}
+type Currency interface {
+	GetAllCurrencies(ctx *gin.Context)
 }
