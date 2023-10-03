@@ -69,6 +69,11 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 	if err != nil {
 		return err
 	}
+	if mandate.Status == constant.StatusActive {
+		s.logger.Warn(ctx, "received create DDM notification for active user mandate",
+			zap.String("mandate_id", mandate.ID.String()))
+		return nil
+	}
 	// Get Subscription By subscriptionMethodID
 	userSub, err := s.userSubscriptionPersistance.GetUserSubscriptionsByMethodID(ctx, mandate.PaymentMethodID)
 	if err != nil {
