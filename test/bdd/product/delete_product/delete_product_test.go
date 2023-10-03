@@ -335,7 +335,7 @@ func (d *deleteProduct,
 	return nil
 }
 func (d *deleteProduct) iSendARequestToDeleteTheProduct() error {
-	d.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/products/%v/delete", d.merchant[0].ID, d.product[0].ID)
+	d.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/products/%v", d.merchant[0].ID, d.product[0].ID)
 	d.apiTest.Method = http.MethodDelete
 	d.apiTest.SetHeader("Content-Type", "application/json")
 	d.apiTest.SendRequest()
@@ -343,7 +343,7 @@ func (d *deleteProduct) iSendARequestToDeleteTheProduct() error {
 }
 
 func (d *deleteProduct) iSendARequestToDeleteTheProductOfOtherMerchant() error {
-	d.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/products/%v/delete", d.merchant[0].ID, d.product[1].ID)
+	d.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/products/%v", d.merchant[0].ID, d.product[1].ID)
 	d.apiTest.Method = http.MethodDelete
 	d.apiTest.SetHeader("Content-Type", "application/json")
 	d.apiTest.SendRequest()
@@ -378,7 +378,7 @@ WHERE id = $1 AND status = $2
 }
 
 func (d *deleteProduct) productShouldNotBeDeletedWithFieldErrorMessage(_ string) error {
-	return d.apiTest.AssertStatusCode(http.StatusUnauthorized)
+	return d.apiTest.AssertStatusCode(http.StatusNotFound)
 }
 
 func (d *deleteProduct) InitializeScenario(ctx *godog.ScenarioContext) {

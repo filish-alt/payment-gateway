@@ -218,7 +218,7 @@ func (p *product) UpdateProduct(c *gin.Context) {
 //	@param			product_id		path		string				true 	"product detail"
 //	@Success		200			{object}	doc.SuccessResponse{data=dto.Product,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
-//	@Router			/merchants/{merchant_id}/products/{product_id}/delete [delete]
+//	@Router			/merchants/{merchant_id}/products/{product_id} [delete]
 //	@security		BearerAuth
 func (p *product) DeleteProduct(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
