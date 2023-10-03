@@ -23,12 +23,15 @@ func (a AuthDomains) Validate() error {
 }
 
 type EnatBankConfig struct {
-	MerchantCode             string `json:"merchant_code,omitempty"`
-	SubscriptionPath         string `json:"subscription_path,omitempty"`
-	BaseURL                  string `json:"base_url,omitempty"`
-	ReturnURL                string `json:"return_url,omitempty"`
-	ServiceCode              string `json:"service_code,omitempty"`
-	TransactionAuthorization string `json:"transaction_authorization,omitempty"`
+	MerchantCode               string `json:"merchant_code,omitempty"`
+	SubscriptionPath           string `json:"subscription_path,omitempty"`
+	BaseURL                    string `json:"base_url,omitempty"`
+	ReturnURL                  string `json:"return_url,omitempty"`
+	ServiceCode                string `json:"service_code,omitempty"`
+	TransactionAuthorization   string `json:"transaction_authorization,omitempty"`
+	CallBackNotificationHour   int    `json:"callback_notification_hour"`
+	CallBackNotificationMinute int    `json:"callback_notification_minute"`
+	CancellationPath           string `json:"cancellation_path"`
 }
 
 func (c EnatBankConfig) Validate() error {

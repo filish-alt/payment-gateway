@@ -48,6 +48,7 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			log.Named("user-subscription-module"),
 			platform.Acc,
 			state.AccountingParams,
+			state.EnatbankConfig,
 			persistence.callback,
 			platform.HTTPClient,
 		),

@@ -151,6 +151,7 @@ platforms:
       base_url: http://enatbank.com
       return_url: http://enatbank.com
       transaction_authorization: 0021
+      cancellation_path: enatbillapi/pgsubscriptionstop.aspx
     zemen:
       biller:
         username: 07947fa3-ce94-4c13-882e-0a79ec6ada69

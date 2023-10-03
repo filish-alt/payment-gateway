@@ -103,7 +103,7 @@ func (e *enatBank) CancelSubscriptionEnatBank(ctx context.Context, stopRequest e
 	_, err := e.httpclient.DoRequest(
 		ctx,
 		http.MethodPost,
-		fmt.Sprintf("%s/%s", e.paymentConfig.BaseURL, e.paymentConfig.SubscriptionPath),
+		fmt.Sprintf("%s/%s", e.paymentConfig.BaseURL, e.paymentConfig.CancellationPath),
 		"",
 		func(r *http.Request) {
 			r.Header.Add("Authorization", e.paymentConfig.TransactionAuthorization)

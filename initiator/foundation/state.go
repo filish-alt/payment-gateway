@@ -48,12 +48,15 @@ func InitState(logger logit.Logger) State {
 		)
 	}
 	enatbankConfig := state.EnatBankConfig{
-		MerchantCode:             viper.GetString("platforms.banks.enatbank.merchant_code"),
-		ServiceCode:              viper.GetString("platforms.banks.enatbank.service_code"),
-		SubscriptionPath:         viper.GetString("platforms.banks.enatbank.subscription_path"),
-		BaseURL:                  viper.GetString("platforms.banks.enatbank.base_url"),
-		ReturnURL:                viper.GetString("platforms.banks.enatbank.return_url"),
-		TransactionAuthorization: viper.GetString("platforms.banks.enatbank.transaction_authorization"),
+		MerchantCode:               viper.GetString("platforms.banks.enatbank.merchant_code"),
+		ServiceCode:                viper.GetString("platforms.banks.enatbank.service_code"),
+		SubscriptionPath:           viper.GetString("platforms.banks.enatbank.subscription_path"),
+		BaseURL:                    viper.GetString("platforms.banks.enatbank.base_url"),
+		ReturnURL:                  viper.GetString("platforms.banks.enatbank.return_url"),
+		TransactionAuthorization:   viper.GetString("platforms.banks.enatbank.transaction_authorization"),
+		CallBackNotificationHour:   viper.GetInt("platforms.banks.enatbank.callback_notification_hour"),
+		CallBackNotificationMinute: viper.GetInt("platforms.banks.enatbank.callback_notification_minute"),
+		CancellationPath:           viper.GetString("platforms.banks.enatbank.cancellation_path"),
 	}
 	if err := enatbankConfig.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid enat bank configuration")
