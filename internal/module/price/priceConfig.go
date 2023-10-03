@@ -59,8 +59,14 @@ func (p *prices) CreatePriceConfig(ctx context.Context, merchanID, productID str
 		p.logger.Error(ctx, "invalid product id", zap.String("product-id", productID))
 		return nil, err
 	}
+	merchantIDuuid, err := uuid.Parse(merchanID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "unable to parse merchant_id to uuid")
+		p.logger.Info(ctx, "unable to parse merchant_id to uuid", zap.Error(err), zap.String("merchant-id", merchanID))
+		return nil, err
+	}
 
-	product, err := p.product.GetProductByID(ctx, pID)
+	product, err := p.product.GetProductByID(ctx, pID, merchantIDuuid)
 	if err != nil {
 		return nil, err
 	}

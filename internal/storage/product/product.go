@@ -71,8 +71,11 @@ func (p *product) CheckIfProductExists(ctx context.Context, name string, merchan
 	return count, nil
 }
 
-func (p *product) GetProductByID(ctx context.Context, id uuid.UUID) (*dto.Product, error) {
-	product, err := p.db.GetProductByID(ctx, id)
+func (p *product) GetProductByID(ctx context.Context, id, merchantID uuid.UUID) (*dto.Product, error) {
+	product, err := p.db.GetProductByID(ctx, db.GetProductByIDParams{
+		ID:         id,
+		MerchantID: merchantID,
+	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "product is not found")

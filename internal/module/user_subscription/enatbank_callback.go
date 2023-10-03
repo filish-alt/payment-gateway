@@ -34,7 +34,8 @@ func (s *userSubscription) ConfirmCallBack(
 		return nil, err
 	}
 
-	product, err := s.productPersistance.GetProductByID(ctx, subscription.Price.ProductID)
+	product, err := s.productPersistance.GetProductByID(ctx, subscription.Price.ProductID,
+		subscription.Customer.MerchantID)
 	if err != nil {
 		return nil, err
 	}
