@@ -24,6 +24,44 @@
                     "Currencies"
                 ],
                 "summary": "Get Currencies List",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filter holds an array of object of type Filter",
+                        "name": "filter",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "LinkOperator is the operator used to link multiple filters",
+                        "name": "link_operator",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page is the page number to return",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "PerPage is the number of values per page",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search holds a search string",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sort holds an object string of type Sort",
+                        "name": "sort",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -168,6 +206,44 @@
                     "Currencies"
                 ],
                 "summary": "Get Currencies List",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filter holds an array of object of type Filter",
+                        "name": "filter",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "LinkOperator is the operator used to link multiple filters",
+                        "name": "link_operator",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page is the page number to return",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "PerPage is the number of values per page",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search holds a search string",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sort holds an object string of type Sort",
+                        "name": "sort",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -640,6 +716,81 @@
                         }
                     },
                     "404": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Delete existing product .",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "products"
+                ],
+                "summary": "Delete Product",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "product detail",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.Product"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
                         "description": "bad request",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
@@ -1642,6 +1793,44 @@
                     "Currencies"
                 ],
                 "summary": "Get Currencies List",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filter holds an array of object of type Filter",
+                        "name": "filter",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "LinkOperator is the operator used to link multiple filters",
+                        "name": "link_operator",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page is the page number to return",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "PerPage is the number of values per page",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search holds a search string",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sort holds an object string of type Sort",
+                        "name": "sort",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -2581,7 +2770,43 @@
             }
         },
         "dto.CreateUserSubscription": {
-            "type": "object"
+            "type": "object",
+            "properties": {
+                "call_back_url": {
+                    "description": "Callback URL for the subscription.",
+                    "type": "string",
+                    "example": "http://example.com/callback"
+                },
+                "customer": {
+                    "description": "Customer details for the subscription.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.Customer"
+                        }
+                    ]
+                },
+                "extra": {
+                    "description": "Additional extra information associated with the subscription.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "price_id": {
+                    "description": "Unique identifier for the price associated with the subscription.",
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "550e8400-e29b-41d4-a716-446655440001"
+                },
+                "return_url": {
+                    "description": "Return URL for the subscription.",
+                    "type": "string",
+                    "example": "http://example.com/return"
+                },
+                "third_party_id": {
+                    "description": "Third-party identifier for the subscription.",
+                    "type": "string",
+                    "example": "123456789"
+                }
+            }
         },
         "dto.Currency": {
             "type": "object",

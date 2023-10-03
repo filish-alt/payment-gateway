@@ -142,7 +142,7 @@ func (c CancelUserSubscriptions) Validate() error {
 // CreateUserSubscription represents the parameters for creating a user subscription.
 type CreateUserSubscription struct {
 	// Customer details for the subscription.
-	Customer Customer `json:"customer,omitempty" example:"{customer_details}"`
+	Customer Customer `json:"customer,omitempty"`
 	// Unique identifier for the price associated with the subscription.
 	PriceID uuid.UUID `json:"price_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
 	// Third-party identifier for the subscription.

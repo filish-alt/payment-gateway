@@ -105,6 +105,17 @@ func (m Merchant) Validate() error {
 	)
 }
 
+type MerchantBankAccount struct {
+	Merchant       Merchant            `json:"merchant,omitempty"`
+	ID             uuid.UUID           `json:"id,omitempty"`
+	AccountNumber  string              `json:"account_number,omitempty"`
+	Status         constant.Status     `json:"status,omitempty"`
+	BankID         uuid.UUID           `json:"bank_id,omitempty"`
+	DefaultAccount constant.StatusBool `json:"default_account,omitempty"`
+	CreatedAt      time.Time           `json:"created_at,omitempty"`
+	UpdatedAt      time.Time           `json:"updated_at,omitempty"`
+}
+
 type MerchantKey struct {
 	ID            uuid.UUID
 	TokenID       uuid.UUID

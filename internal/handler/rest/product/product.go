@@ -128,7 +128,7 @@ func (p *product) GetProductByID(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
 
-	result, err := p.productModule.GetProductByID(ctx, c.Param("id"))
+	result, err := p.productModule.GetProductByID(ctx, c.Param("id"), c.Param("merchant_id"))
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -199,6 +199,31 @@ func (p *product) UpdateProduct(c *gin.Context) {
 	}
 
 	result, err := p.productModule.UpdateProduct(ctx, c.Param("merchant_id"), c.Param("id"), product)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, result, nil)
+}
+
+// DeleteProduct
+//
+//	@Summary		Delete Product
+//	@Description	Delete existing product .
+//	@Tags			products
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id	path		string	true	"merchant id"
+//	@param			id			path		string	true	"product detail"
+//	@Success		200			{object}	doc.SuccessResponse{data=dto.Product,meta_data=interface{}}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants/{merchant_id}/products/{id} [delete]
+//	@security		BearerAuth
+func (p *product) DeleteProduct(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
+	defer cancel()
+	result, err := p.productModule.DeleteProduct(ctx, c.Param("merchant_id"), c.Param("id"))
 	if err != nil {
 		_ = c.Error(err)
 		return

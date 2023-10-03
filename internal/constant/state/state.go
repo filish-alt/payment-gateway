@@ -23,6 +23,9 @@ func (a AuthDomains) Validate() error {
 }
 
 type EnatBankConfig struct {
+	CashoutAuthorization       string `json:"cashout_authorization,omitempty"`
+	PaymentRequestURL          string `json:"payment_request_url,omitempty"`
+	SignKey                    string `json:"sign_key,omitempty"`
 	MerchantCode               string `json:"merchant_code,omitempty"`
 	SubscriptionPath           string `json:"subscription_path,omitempty"`
 	BaseURL                    string `json:"base_url,omitempty"`
@@ -42,6 +45,7 @@ func (c EnatBankConfig) Validate() error {
 		validation.Field(&c.MerchantCode, validation.Required),
 		validation.Field(&c.TransactionAuthorization, validation.Required),
 		validation.Field(&c.SubscriptionPath, validation.Required),
+		validation.Field(&c.PaymentRequestURL, validation.Required),
 	)
 }
 

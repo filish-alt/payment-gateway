@@ -10,6 +10,7 @@ import (
 	"paymentgateway/internal/module/merchant"
 	"paymentgateway/internal/module/mpesa"
 	paymentmethods "paymentgateway/internal/module/payment_methods"
+	"paymentgateway/internal/module/payout"
 	"paymentgateway/internal/module/price"
 	"paymentgateway/internal/module/product"
 	usersubscription "paymentgateway/internal/module/user_subscription"
@@ -29,6 +30,7 @@ type Module struct {
 	zemenbank        module.ZemenBank
 	customer         module.Customer
 	currency         module.Currency
+	PayOut           module.PayOut
 }
 
 func InitModule(persistence PersistenceLayer, log logit.Logger, platform platform.Layer,
@@ -64,12 +66,23 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			platform.Token,
 			state.AccountingParams,
 		),
-		mpesa:         mpesa.Init(log.Named("mpesa-module"), persistence.mpesa, platform.MPesa),
-		product:       product.Init(log.Named("product-module"), persistence.product),
+		mpesa: mpesa.Init(log.Named("mpesa-module"), persistence.mpesa, platform.MPesa),
+		product: product.Init(log.Named("product-module"), persistence.product,
+			persistence.userSubscription),
 		paymentMethod: paymentmethods.Init(persistence.paymentMethod, log.Named("payment-method-module")),
 		cron:          cron.Init(log.Named("cron-module"), persistence.cron),
 		zemenbank:     zemenbank.Init(persistence.zemenbank, log.Named("zemen-bank-module")),
 		customer:      customer.Init(log.Named("customer-module"), persistence.customer),
 		currency:      currency.InitCurrency(log.Named("currency-module"), persistence.currency),
+		PayOut: payout.Init(
+			persistence.payOut,
+			log.Named("payout-module"),
+			platform.Acc,
+			state.AccountingParams,
+			persistence.merchant,
+			platform.Telebirr,
+			platform.Enatbank,
+			persistence.paymentMethod,
+		),
 	}
 }

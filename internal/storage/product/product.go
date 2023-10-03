@@ -71,8 +71,11 @@ func (p *product) CheckIfProductExists(ctx context.Context, name string, merchan
 	return count, nil
 }
 
-func (p *product) GetProductByID(ctx context.Context, id uuid.UUID) (*dto.Product, error) {
-	product, err := p.db.GetProductByID(ctx, id)
+func (p *product) GetProductByID(ctx context.Context, id, merchantID uuid.UUID) (*dto.Product, error) {
+	product, err := p.db.GetProductByID(ctx, db.GetProductByIDParams{
+		ID:         id,
+		MerchantID: merchantID,
+	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "product is not found")
@@ -241,6 +244,34 @@ func (p *product) UpdateProduct(
 		}
 		err := errors.ErrUnableToUpdate.Wrap(err, "error updating the product")
 		p.log.Error(ctx, "unable to update the product", zap.Error(err), zap.Any("product", param))
+		return nil, err
+	}
+	return &dto.Product{
+		ID:            product.ID,
+		Name:          product.Name.String,
+		BranchID:      product.BranchID.UUID,
+		MerchantID:    product.MerchantID,
+		Description:   product.Description.String,
+		Status:        constant.Status(product.Status),
+		UpgradePolicy: constant.UpgradePolicy(product.UpgradePolicy),
+		CreatedAt:     product.CreatedAt,
+		UpdatedAt:     product.UpdatedAt,
+	}, nil
+}
+func (p *product) DeleteProduct(ctx context.Context, productID uuid.UUID) (*dto.Product, error) {
+	product, err := p.db.DeleteProduct(ctx, productID)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "product is not found")
+			p.log.Warn(ctx,
+				"product is not found",
+				zap.Error(err),
+				zap.String("product-id", productID.String()),
+			)
+			return nil, err
+		}
+		err := errors.ErrUnableToUpdate.Wrap(err, "error deleting the product")
+		p.log.Error(ctx, "unable to deleting the product", zap.Error(err), zap.Any("product-id", productID))
 		return nil, err
 	}
 	return &dto.Product{

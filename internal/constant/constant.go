@@ -119,3 +119,9 @@ const (
 	PaymentTypeRecurring PaymentType = "RECURRING"
 	PaymentTypeOneTime   PaymentType = "ONETIME"
 )
+
+type TransactionType string
+
+const (
+	Payout TransactionType = "PAYOUT"
+)

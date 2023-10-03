@@ -38,6 +38,7 @@ type Product interface {
 	GetProductByID(c *gin.Context)
 	GetProductPriceslist(c *gin.Context)
 	UpdateProduct(c *gin.Context)
+	DeleteProduct(ctx *gin.Context)
 }
 type PaymentMethod interface {
 	GetAllPaymentMethods(ctx *gin.Context)
@@ -52,4 +53,8 @@ type Customer interface {
 }
 type Currency interface {
 	GetAllCurrencies(ctx *gin.Context)
+}
+
+type PayOut interface {
+	PayoutCallBack(c *gin.Context)
 }

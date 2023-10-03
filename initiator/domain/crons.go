@@ -103,12 +103,24 @@ func (j *Job) RegisterJobs(options []jobsOption) error {
 func (j *Job) InitiateCronJobsFromModule() error {
 	// add spec from config or according to the rule of cronV3
 	var recurringPaymentSchedule = viper.GetString("cron.spec.recurring_payment")
+
+	var payOutSchedule = viper.GetString("cron.spec.payout")
+	if payOutSchedule == "" {
+		payOutSchedule = "@every 10s"
+	}
+
 	err := j.RegisterJobs([]jobsOption{
 		// initiate jobs
 		{
 			name:          "recurring-payment-initiator",
 			spec:          recurringPaymentSchedule,
 			scheduledFunc: j.Module.UserSubscription.InitiateRecurringPayment,
+			delay:         5 * time.Millisecond,
+		},
+		{
+			name:          "payout-cron",
+			spec:          payOutSchedule,
+			scheduledFunc: j.Module.PayOut.Payout,
 			delay:         5 * time.Millisecond,
 		},
 	})

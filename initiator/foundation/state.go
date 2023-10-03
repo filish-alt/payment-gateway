@@ -48,6 +48,9 @@ func InitState(logger logit.Logger) State {
 		)
 	}
 	enatbankConfig := state.EnatBankConfig{
+		PaymentRequestURL:          viper.GetString("platforms.banks.enatbank.payment_request_url"),
+		CashoutAuthorization:       viper.GetString("platforms.banks.enatbank.cash_out_authorization"),
+		SignKey:                    viper.GetString("platforms.banks.enatbank.sign_key"),
 		MerchantCode:               viper.GetString("platforms.banks.enatbank.merchant_code"),
 		ServiceCode:                viper.GetString("platforms.banks.enatbank.service_code"),
 		SubscriptionPath:           viper.GetString("platforms.banks.enatbank.subscription_path"),
@@ -107,6 +110,14 @@ func InitState(logger logit.Logger) State {
 			CancelResultURL:    viper.GetString("payments.telebirr.ddm.cancel.result_url"),
 			QueryResultURL:     viper.GetString("payments.telebirr.ddm.query.result_url"),
 			InitTransResultURL: viper.GetString("payments.telebirr.ddm.init_trans.result_url"),
+			B2CResultURL:       viper.GetString("payments.telebirr.ddm.b2cRequest.result_url"),
+		},
+		B2CRequestTemplate: telebirr.B2CRequestTemplate{
+			Password:          viper.GetString("payments.telebirr.ddm.b2cRequest.password"),
+			ShortCode:         viper.GetString("payments.telebirr.ddm.b2cRequest.short_code"),
+			IdentifierType:    viper.GetInt("payments.telebirr.ddm.b2cRequest.identifier_type"),
+			Identifier:        viper.GetString("payments.telebirr.ddm.b2cRequest.identifier"),
+			SecurityCredentia: viper.GetString("payments.telebirr.ddm.b2cRequest.security_credential"), // Corrected field name
 		},
 	}
 	if err := telebirr.ValidateTelebirrConfig(telebirrconfig); err != nil {
