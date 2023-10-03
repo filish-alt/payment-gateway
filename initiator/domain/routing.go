@@ -9,6 +9,7 @@ import (
 	"paymentgateway/internal/glue/routing/merchant"
 	"paymentgateway/internal/glue/routing/mpesa"
 	paymentmethod "paymentgateway/internal/glue/routing/payment_method"
+	"paymentgateway/internal/glue/routing/payout"
 	"paymentgateway/internal/glue/routing/price"
 	"paymentgateway/internal/glue/routing/product"
 	usersubscription "paymentgateway/internal/glue/routing/user_subscription"
@@ -74,4 +75,10 @@ func InitRouter(
 		authMiddleware,
 	)
 	currency.InitRoute(group, handler.currency, log.Named("currency-route"), state.AuthDomains)
+	payout.InitRoute(
+		group,
+		handler.payout,
+		log.Named("payout-route"),
+		state.AuthDomains,
+	)
 }
