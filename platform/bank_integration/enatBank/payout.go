@@ -2,7 +2,7 @@ package enatbank
 
 import (
 	"context"
-	"crypto/md5"
+	"crypto/md5" //nolint:gosec
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -35,7 +35,7 @@ func (e *enatBank) Payout(ctx context.Context, param enatbank.PayOut) (*enatbank
 		return nil, err
 	}
 
-	h := strings.ToUpper(fmt.Sprintf("%x", md5.Sum([]byte(string(hash)+e.paymentConfig.SignKey))))
+	h := strings.ToUpper(fmt.Sprintf("%x", md5.Sum([]byte(string(hash)+e.paymentConfig.SignKey)))) //nolint:gosec
 
 	resp := enatbank.CashoutRequestResponse{}
 	_, err = e.httpclient.DoRequest(
