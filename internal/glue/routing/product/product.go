@@ -44,7 +44,6 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "products/:id",
 			Domain: []state.Domain{
 				authDomains.Merchant,
-				authDomains.System,
 			},
 			Middlewares: []gin.HandlerFunc{},
 		},
@@ -65,6 +64,12 @@ func InitRoute(grp *gin.RouterGroup,
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
 			},
+		},
+		{
+			Method:  http.MethodDelete,
+			Path:    "/products/:id",
+			Handler: handler.DeleteProduct,
+			Domain:  []state.Domain{authDomains.Merchant},
 		},
 	}
 

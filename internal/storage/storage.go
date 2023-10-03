@@ -39,6 +39,7 @@ type UserSubscription interface {
 		param dto.GetUserSubscriptionByCustomerIDandProductIDParams) (*dto.UserSubscription, bool, error)
 	GetUserSubscriptionPaymentMethodByID(ctx context.Context,
 		id uuid.UUID) (*dto.UserSubscriptionPaymentMethod, error)
+	CancelUserSubscriptionOnProductDelete(ctx context.Context, productID uuid.UUID) error
 	CancelSubscriptionsOnPlanDeletion(ctx context.Context,
 		priceID uuid.UUID) error
 }
@@ -89,12 +90,13 @@ type PaymentIntent interface {
 type Product interface {
 	CreateProduct(ctx context.Context, param dto.Product) (*dto.Product, error)
 	CheckIfProductExists(ctx context.Context, name string, merchantID, branchID uuid.UUID) (bool, error)
-	GetProductByID(ctx context.Context, id uuid.UUID) (*dto.Product, error)
+	GetProductByID(ctx context.Context, productID, merchantID uuid.UUID) (*dto.Product, error)
 	GetAllProducts(ctx context.Context,
 		param pagewave.FilterParams) ([]dto.Product, *response.MetaData, error)
 	GetProductPriceslist(ctx context.Context, param pagewave.FilterParams,
 		productID, merchanID uuid.UUID) ([]dto.Price, *response.MetaData, error)
 	UpdateProduct(ctx context.Context, productID, merchantID uuid.UUID, param dto.UpdateProduct) (*dto.Product, error)
+	DeleteProduct(ctx context.Context, productID uuid.UUID) (*dto.Product, error)
 }
 
 type Currency interface {

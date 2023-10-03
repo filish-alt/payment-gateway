@@ -75,7 +75,8 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 			continue
 		}
 
-		product, err := s.productPersistance.GetProductByID(ctx, usersubscriptions[i].Price.ProductID)
+		product, err := s.productPersistance.GetProductByID(ctx, usersubscriptions[i].Price.ProductID,
+			usersubscriptions[i].Customer.MerchantID)
 		if err != nil {
 			continue
 		}

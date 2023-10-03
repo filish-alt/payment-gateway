@@ -34,6 +34,31 @@ func (q *Queries) CancelSubscriptionsOnPlanDeletion(ctx context.Context, priceID
 	return err
 }
 
+const cancelUserSubscriptionOnProductDeletion = `-- name: CancelUserSubscriptionOnProductDeletion :exec
+WITH prices_to_cancel AS (
+UPDATE prices
+SET deleted_at = NOW()
+WHERE product_id = $1
+  AND deleted_at IS NULL
+    RETURNING id
+),
+subscriptions_to_cancel AS (
+  UPDATE user_subscriptions
+  SET "status" = 'CANCELLING'
+  WHERE price_id IN (SELECT id FROM prices_to_cancel)
+  AND status IN ('ACTIVE', 'PASSDUE')
+  RETURNING id
+)
+UPDATE user_subscription_payment_methods
+SET "status" = 'CANCELLING'
+WHERE user_subscription_id IN (SELECT id FROM subscriptions_to_cancel) and status ='ACTIVE'
+`
+
+func (q *Queries) CancelUserSubscriptionOnProductDeletion(ctx context.Context, productID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, cancelUserSubscriptionOnProductDeletion, productID)
+	return err
+}
+
 const createUserSubscription = `-- name: CreateUserSubscription :one
 WITH inserted AS (
   INSERT INTO

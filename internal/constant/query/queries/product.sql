@@ -45,7 +45,7 @@ SELECT
 from products p
 LEFT JOIN prices pr on p.id=pr.product_id 
 LEFT JOIN currencies cu on pr.currency_id=cu.id 
-where p.id =$1 and p.deleted_at IS NULL
+where p.id =$1 and p.merchant_id=$2 and p.deleted_at IS NULL
 GROUP BY p.id;
 
 -- name: UpdateProduct :one
@@ -57,6 +57,22 @@ SET
 "upgrade_policy" = COALESCE(sqlc.narg('upgrade_policy'), upgrade_policy),
 "updated_at"=now()
 WHERE id = $1 AND merchant_id = $2 AND deleted_at IS NULL
+RETURNING 
+id, 
+name,
+branch_id,
+merchant_id,
+description,
+status,
+upgrade_policy,
+updated_at,
+created_at;
+
+-- name: DeleteProduct :one
+UPDATE "products" as us
+SET
+"deleted_at"=now()
+WHERE id = $1
 RETURNING 
 id, 
 name,
