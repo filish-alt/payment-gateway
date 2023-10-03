@@ -325,7 +325,7 @@ subscriptions_to_cancel AS (
   UPDATE user_subscriptions
   SET "status" = 'CANCELLING'
   WHERE price_id IN (SELECT id FROM prices_to_cancel)
-  AND status = 'ACTIVE'
+  AND status IN ('ACTIVE', 'PASSDUE')
   RETURNING id
 )
 UPDATE user_subscription_payment_methods
