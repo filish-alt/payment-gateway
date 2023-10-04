@@ -197,13 +197,15 @@ func (p *product) GetProductByID(ctx context.Context,
 		p.log.Info(ctx, "unable to parse product id to uuid", zap.Error(err), zap.String("product-id", id))
 		return nil, err
 	}
-	merchantIDuuid, err := uuid.Parse(merchantID)
+
+	mID, err := uuid.Parse(merchantID)
 	if err != nil {
-		err = errors.ErrInvalidUserInput.Wrap(err, "unable to parse merchant_id to uuid")
-		p.log.Info(ctx, "unable to parse merchant_id to uuid", zap.Error(err), zap.String("merchant-id", merchantID))
+		err = errors.ErrInvalidUserInput.Wrap(err, "unable to parse merchant id to uuid")
+		p.log.Info(ctx, "unable to parse merchant id to uuid", zap.Error(err), zap.String("merchant-id", merchantID))
 		return nil, err
 	}
-	return p.productStorage.GetProductByID(ctx, productID, merchantIDuuid)
+
+	return p.productStorage.GetProductByID(ctx, productID, mID)
 }
 
 func (p *product) GetProductPriceslist(ctx context.Context, param pagewave.PgnFltQueryParams,
@@ -360,13 +362,15 @@ func (p *product) DeleteProduct(ctx context.Context, merchantID, productID strin
 		p.log.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
 		return nil, err
 	}
-	_, err = p.productStorage.GetProductByID(ctx, pID, mID)
-	if err != nil {
+
+	if _, err = p.productStorage.GetProductByID(ctx, pID, mID); err != nil {
 		return nil, err
 	}
+
 	err = p.SubscriptionPersistance.CancelUserSubscriptionOnProductDelete(ctx, pID)
 	if err != nil {
 		return nil, err
 	}
+
 	return p.productStorage.DeleteProduct(ctx, pID)
 }

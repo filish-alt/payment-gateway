@@ -125,6 +125,13 @@ payments:
           payee_name: "sewasew_multimedia"
           identifier_type: 4
           identifier_value: 4444
+      b2cRequest:
+        identifier_type: 12
+        identifier: 829401
+        password: j0AgsHzFKiFnjL5s+J+96jn2yttQ3fc6rVUkUNZDus=
+        result_url: /v2/payout/callbacks/%v 
+        security_credential: Bu72VyryUNb7U8xNZ8ashpWl2QEozACyVvkwW1xPoJQ=
+        short_code: 8294
       init_trans:
         result_url: /v2/subscriptions/telebirrddm/callbacks/%v/init
       query:
@@ -152,6 +159,9 @@ platforms:
       base_url: http://enatbank.com
       return_url: http://enatbank.com
       transaction_authorization: 0021
+      payment_request_url: enatbillapi/ridepaymentrequest.aspx
+      cash_out_authorization: 9812
+      sign_key: 8472987
     zemen:
       biller:
         username: 07947fa3-ce94-4c13-882e-0a79ec6ada69

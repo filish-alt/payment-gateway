@@ -103,7 +103,18 @@ func (j *Job) RegisterJobs(options []jobsOption) error {
 func (j *Job) InitiateCronJobsFromModule() error {
 	// add spec from config or according to the rule of cronV3
 	var recurringPaymentSchedule = viper.GetString("cron.spec.recurring_payment")
+	if recurringPaymentSchedule == "" {
+		recurringPaymentSchedule = "@ 30m"
+	}
 	var cancelusersubscription = viper.GetString("cron.spec.cancelusersubscription")
+	if cancelusersubscription == "" {
+		cancelusersubscription = "@ 5m"
+	}
+	var payOutSchedule = viper.GetString("cron.spec.payout")
+	if payOutSchedule == "" {
+		payOutSchedule = "@every 10s"
+	}
+
 	err := j.RegisterJobs([]jobsOption{
 		// initiate jobs
 		{
@@ -116,6 +127,11 @@ func (j *Job) InitiateCronJobsFromModule() error {
 			name:          "cancel-user-subscriptions-with-status-cancelling",
 			spec:          cancelusersubscription,
 			scheduledFunc: j.Module.UserSubscription.CancelUserSubscriptionWithStatusCancelling,
+		},
+		{
+			name:          "payout-cron",
+			spec:          payOutSchedule,
+			scheduledFunc: j.Module.PayOut.Payout,
 			delay:         5 * time.Millisecond,
 		},
 	})

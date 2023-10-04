@@ -140,3 +140,58 @@ from merchants m
     JOIN prices pr on pr.product_id = p.id
 where pr.id = $1
     and m.deleted_at is null;
+
+-- name: GetDefaultMerchantBankAccount :one
+select 
+    mbc.id,
+    mbc.merchant_id,
+    mbc.account_number,
+    mbc.status,
+    mbc.default_account,
+    mbc.bank_id,
+    mbc.created_at,
+    mbc.updated_at,
+   json_build_object( 
+    'id',m.id,
+    'name',m.name,
+    'status',m.status,
+    'email',m.email,
+    'phone_number',m.phone_number,
+    'address',m.address,
+    'merchant_name',m.merchant_name,
+    'license_document',m.license_document,
+    'license_number',m.license_number,
+    'tin_number',m.tin_number,
+    'secret',m.secret,
+    'logo',m.logo,
+    'recurring',m.recurring,
+    'detail',m.detail,
+    'return_url',m.return_url,
+    'callback_url',m.callback_url,
+    'created_at',m.created_at,
+    'updated_at',m.updated_at,
+    'wallet_id',m.wallet_id) as merchant
+from merchant_bank_accounts mbc
+JOIN merchants m on m.id=mbc.merchant_id
+where 
+    m.id = $1 and
+    mbc.default_account='YES' and
+    mbc.status='ACTIVE' and
+    m.status='ACTIVE' and
+    mbc.deleted_at is null and 
+    m.deleted_at is null;
+
+-- name: CreateMerchantBankAccount :one
+INSERT INTO merchant_bank_accounts(account_number,merchant_id,bank_id)
+VALUES ($1,$2,$3) 
+RETURNING 
+id,
+merchant_id,
+account_number,
+status,
+default_account,
+bank_id,
+created_at,
+updated_at;
+
+  

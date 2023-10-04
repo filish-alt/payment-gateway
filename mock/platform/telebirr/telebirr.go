@@ -34,15 +34,15 @@ func InitTelebirrTest(
 }
 
 func (t *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRequest) (
-	*telebirr.CreateDDMResponse, error) {
+	*telebirr.Response, error) {
 	if err := createReq.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
 		t.log.Error(ctx, "All fields are required", zap.Error(err))
 		return nil, err
 	}
-	createDDMRes := &telebirr.DDMCreateResponse{
-		Body: &telebirr.CreateDDM{
-			Response: &telebirr.CreateDDMResponse{
+	createDDMRes := &telebirr.ResponseBody{
+		Body: &telebirr.Body{
+			Response: &telebirr.Response{
 				Text:   "Create",
 				Api:    "telebirr",
 				Res:    "",
@@ -61,7 +61,7 @@ func (t *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRe
 }
 
 func (t *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans telebirr.DDMInitTransDDMRequest) (
-	*telebirr.InitTransactionResponse, error) {
+	*telebirr.Response, error) {
 	if err := initTrans.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
 		t.log.Error(ctx, "All fields are required", zap.Error(err))
@@ -69,7 +69,7 @@ func (t *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans telebirr.D
 	}
 	InitDDMRes := &telebirr.DDMInitTransactionResponse{
 		Body: &telebirr.InitTransaction{
-			Response: &telebirr.InitTransactionResponse{
+			Response: &telebirr.Response{
 				Text:   "Init transaction",
 				Api:    "telebirr",
 				Res:    "",
@@ -87,15 +87,15 @@ func (t *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans telebirr.D
 }
 
 func (t *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq telebirr.CancelDDMRequest) (
-	*telebirr.CancelResponse, error) {
+	*telebirr.Response, error) {
 	if err := cancelReq.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
 		t.log.Error(ctx, "All fields are required", zap.Error(err))
 		return nil, err
 	}
-	res := &telebirr.DDMCancelResponse{
-		Body: &telebirr.DDMCancelBody{
-			Response: &telebirr.CancelResponse{
+	res := &telebirr.ResponseBody{
+		Body: &telebirr.Body{
+			Response: &telebirr.Response{
 				Text:   "cancel Subscription",
 				Api:    "telebirr",
 				Res:    "",
@@ -114,7 +114,7 @@ func (t *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq telebirr
 }
 
 func (t *TeleBirr) QueryDDMSubscription(ctx context.Context, query telebirr.QueryDDMRequest) (
-	*telebirr.QueryResponse, error) {
+	*telebirr.Response, error) {
 	if err := query.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
 		t.log.Error(ctx, "All fields are required", zap.Error(err))
@@ -122,7 +122,7 @@ func (t *TeleBirr) QueryDDMSubscription(ctx context.Context, query telebirr.Quer
 	}
 	res := &telebirr.DDMQueryResponse{
 		Body: &telebirr.DDMQuery{
-			Response: &telebirr.QueryResponse{
+			Response: &telebirr.Response{
 				Text:   "",
 				Api:    "telebirr",
 				Res:    "",
@@ -140,16 +140,16 @@ func (t *TeleBirr) QueryDDMSubscription(ctx context.Context, query telebirr.Quer
 }
 
 func (t *TeleBirr) CreateMandateCallBackConfirmation(_ context.Context, mandateID string) {
-	createDDMRes := &telebirr.DDMCreateResponse{
-		Body: &telebirr.CreateDDM{
-			Result: &telebirr.CreateDDMResult{
+	createDDMRes := &telebirr.ResponseBody{
+		Body: &telebirr.Body{
+			Result: &telebirr.Result{
 				Text: "Create",
 				Api:  "telebirr",
 				Res:  "",
 				Header: &telebirr.DDMResponseHeader{
 					OriginatorConversationID: mandateID,
 				},
-				Body: &telebirr.CreateDDMResultBody{
+				Body: &telebirr.ResultBody{
 					Text:       "Success",
 					ResultType: "telebirr.DDMResult",
 					ResultCode: "0",
@@ -201,4 +201,18 @@ func (t *TeleBirr) InitTransCallBackConfirmation(_ context.Context, paymentInten
 		fmt.Sprintf("/subscriptions/telebirrddm/callbacks/%v/init", paymentIntentID), reader)
 	Response := httptest.NewRecorder()
 	router.ServeHTTP(Response, req)
+}
+
+func (t *TeleBirr) PayOut(_ context.Context, req telebirr.PayOut) (*telebirr.Response, error) {
+	return &telebirr.Response{
+		Header: &telebirr.DDMResponseHeader{
+			OriginatorConversationID: req.ID.String(),
+		},
+		Body: &telebirr.DDMResponseBody{
+			Text:          "text",
+			ResponseCode:  "0",
+			ResponseDesc:  "telebirr.success",
+			ServiceStatus: "0",
+		},
+	}, nil
 }

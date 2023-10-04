@@ -11,6 +11,7 @@ import (
 	"paymentgateway/internal/storage/mpesa"
 	paymentintent "paymentgateway/internal/storage/payment_intent"
 	paymentmethod "paymentgateway/internal/storage/payment_method"
+	"paymentgateway/internal/storage/payout"
 	price "paymentgateway/internal/storage/price"
 	"paymentgateway/internal/storage/product"
 	usersubsctription "paymentgateway/internal/storage/user_subsctription"
@@ -32,6 +33,7 @@ type PersistenceLayer struct {
 	cron             storage.Cron
 	zemenbank        storage.ZemenBank
 	callback         storage.CallBack
+	payOut           storage.PayOut
 }
 
 func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) PersistenceLayer {
@@ -52,5 +54,6 @@ func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) Persisten
 		cron:      cron.Init(log.Named("cron-persistence"), db),
 		zemenbank: zemenbank.Init(log.Named("zemen-bank-persistence"), db),
 		callback:  callbacks.Init(db, log.Named("call-back-persistence")),
+		payOut:    payout.Init(db, log.Named("payout-persistence")),
 	}
 }

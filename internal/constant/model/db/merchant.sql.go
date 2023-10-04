@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgtype"
 )
 
 const createMerchant = `-- name: CreateMerchant :one
@@ -148,6 +149,123 @@ func (q *Queries) CreateMerchant(ctx context.Context, arg CreateMerchantParams) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.WalletID,
+	)
+	return i, err
+}
+
+const createMerchantBankAccount = `-- name: CreateMerchantBankAccount :one
+INSERT INTO merchant_bank_accounts(account_number,merchant_id,bank_id)
+VALUES ($1,$2,$3) 
+RETURNING 
+id,
+merchant_id,
+account_number,
+status,
+default_account,
+bank_id,
+created_at,
+updated_at
+`
+
+type CreateMerchantBankAccountParams struct {
+	AccountNumber string
+	MerchantID    uuid.UUID
+	BankID        uuid.UUID
+}
+
+type CreateMerchantBankAccountRow struct {
+	ID             uuid.UUID
+	MerchantID     uuid.UUID
+	AccountNumber  string
+	Status         Status
+	DefaultAccount StatusBool
+	BankID         uuid.UUID
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
+func (q *Queries) CreateMerchantBankAccount(ctx context.Context, arg CreateMerchantBankAccountParams) (CreateMerchantBankAccountRow, error) {
+	row := q.db.QueryRow(ctx, createMerchantBankAccount, arg.AccountNumber, arg.MerchantID, arg.BankID)
+	var i CreateMerchantBankAccountRow
+	err := row.Scan(
+		&i.ID,
+		&i.MerchantID,
+		&i.AccountNumber,
+		&i.Status,
+		&i.DefaultAccount,
+		&i.BankID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getDefaultMerchantBankAccount = `-- name: GetDefaultMerchantBankAccount :one
+select 
+    mbc.id,
+    mbc.merchant_id,
+    mbc.account_number,
+    mbc.status,
+    mbc.default_account,
+    mbc.bank_id,
+    mbc.created_at,
+    mbc.updated_at,
+   json_build_object( 
+    'id',m.id,
+    'name',m.name,
+    'status',m.status,
+    'email',m.email,
+    'phone_number',m.phone_number,
+    'address',m.address,
+    'merchant_name',m.merchant_name,
+    'license_document',m.license_document,
+    'license_number',m.license_number,
+    'tin_number',m.tin_number,
+    'secret',m.secret,
+    'logo',m.logo,
+    'recurring',m.recurring,
+    'detail',m.detail,
+    'return_url',m.return_url,
+    'callback_url',m.callback_url,
+    'created_at',m.created_at,
+    'updated_at',m.updated_at,
+    'wallet_id',m.wallet_id) as merchant
+from merchant_bank_accounts mbc
+JOIN merchants m on m.id=mbc.merchant_id
+where 
+    m.id = $1 and
+    mbc.default_account='YES' and
+    mbc.status='ACTIVE' and
+    m.status='ACTIVE' and
+    mbc.deleted_at is null and 
+    m.deleted_at is null
+`
+
+type GetDefaultMerchantBankAccountRow struct {
+	ID             uuid.UUID
+	MerchantID     uuid.UUID
+	AccountNumber  string
+	Status         Status
+	DefaultAccount StatusBool
+	BankID         uuid.UUID
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+	Merchant       pgtype.JSON
+}
+
+func (q *Queries) GetDefaultMerchantBankAccount(ctx context.Context, id uuid.UUID) (GetDefaultMerchantBankAccountRow, error) {
+	row := q.db.QueryRow(ctx, getDefaultMerchantBankAccount, id)
+	var i GetDefaultMerchantBankAccountRow
+	err := row.Scan(
+		&i.ID,
+		&i.MerchantID,
+		&i.AccountNumber,
+		&i.Status,
+		&i.DefaultAccount,
+		&i.BankID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Merchant,
 	)
 	return i, err
 }

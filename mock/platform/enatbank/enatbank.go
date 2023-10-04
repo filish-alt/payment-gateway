@@ -10,6 +10,7 @@ import (
 	enatbankPlatform "paymentgateway/platform/bank_integration/enatBank"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -89,4 +90,16 @@ func (e *enatBank) CancelSubscriptionEnatBank(ctx context.Context, stopRequest e
 	}
 
 	return resp, nil
+}
+
+func (e *enatBank) Payout(
+	_ context.Context,
+	param enatbank.PayOut,
+) (*enatbank.CashoutRequestResponse, error) {
+	return &enatbank.CashoutRequestResponse{
+		RequestID: param.ID.String(),
+		RespCode:  "0",
+		RespDesc:  "successful payout",
+		CBSID:     uuid.NewString(),
+	}, nil
 }

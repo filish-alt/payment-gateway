@@ -65,6 +65,7 @@ type Merchant interface {
 	GetMerchantByID(ctx context.Context, merchanID uuid.UUID) (*dto.Merchant, error)
 	CreateMerchantKey(ctx context.Context, req dto.CreateMerchantKeyParams) (*dto.MerchantKey, error)
 	GetMerchantKeyByMerchantID(ctx context.Context, merchantID uuid.UUID) (*dto.MerchantKey, error)
+	GetActiveMerchantBankAccount(ctx context.Context, merchantID uuid.UUID) (*dto.MerchantBankAccount, error)
 }
 type MPesa interface {
 }
@@ -119,4 +120,10 @@ type CallBack interface {
 	AddCallBack(ctx context.Context, c dto.CallBack) (dto.CallBack, error)
 	UpdateCallBackStatus(ctx context.Context, c dto.CallBack) (dto.CallBack, error)
 	GetCallBack(ctx context.Context, c dto.CallBack) (dto.CallBack, error)
+}
+
+type PayOut interface {
+	GetPayOut(ctx context.Context, payoutID uuid.UUID) (*dto.PayOut, error)
+	CreatePayOut(ctx context.Context, param dto.PayOut) (*dto.PayOut, error)
+	UpdatePayOut(ctx context.Context, param dto.PayOut) (*dto.PayOut, error)
 }
