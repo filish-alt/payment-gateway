@@ -649,3 +649,99 @@ func (u *userSubscriptionPersistance) CancelSubscriptionsOnPlanDeletion(ctx cont
 	}
 	return nil
 }
+func (u *userSubscriptionPersistance) GetUserSubscriptionsWithStatusCancelling(ctx context.Context) ([]dto.UserSubscription, error) {
+	usersub, err := u.persistenceQueries.GetUserSubscriptionsWithStatusCancelling(ctx)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get user subscription")
+		u.logger.Error(ctx,
+			"unable to get user subscription", zap.Error(err))
+		return nil, err
+	}
+	result := []dto.UserSubscription{}
+	for _, userSubscription := range usersub {
+		extraMap := make(map[string]any)
+		if userSubscription.Extra.Bytes != nil {
+
+			if err := json.Unmarshal(userSubscription.Extra.Bytes, &extraMap); err != nil {
+				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+				u.logger.Error(ctx,
+					"unable to unmarshal extra fields", zap.Error(err),
+					zap.String("extra", string(userSubscription.Extra.Bytes)))
+				return nil, err
+			}
+		}
+
+		priceExtraMap := make(map[string]any)
+		if userSubscription.PriceExtra.Bytes != nil {
+			if err := json.Unmarshal(userSubscription.PriceExtra.Bytes, &priceExtraMap); err != nil {
+				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal price extra fields")
+				u.logger.Error(ctx,
+					"unable to unmarshal price extra fields", zap.Error(err),
+					zap.String("extra", string(userSubscription.PriceExtra.Bytes)))
+				return nil, err
+			}
+		}
+
+		cancellationDetailMap := dto.CancellationDetailsFromUser{}
+		if userSubscription.CancellationDetail.Bytes != nil {
+			if err := json.Unmarshal(userSubscription.CancellationDetail.Bytes, &cancellationDetailMap); err != nil {
+				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+				u.logger.Error(ctx,
+					"unable to unmarshal extra fields", zap.Error(err),
+					zap.String("extra", string(userSubscription.CancellationDetail.Bytes)))
+				return nil, err
+			}
+		}
+		result = append(result, dto.UserSubscription{
+			ID: userSubscription.ID,
+			Customer: &dto.Customer{
+				ID:          userSubscription.CustomerID,
+				FullName:    userSubscription.CustomerFullName.String,
+				PhoneNumber: userSubscription.CustomerPhone,
+				Email:       userSubscription.CustomerEmail.String,
+				MerchantID:  userSubscription.MerchantID,
+				Status:      constant.Status(userSubscription.CustomerStatus),
+				CreatedAt:   userSubscription.CustomerCreatedAt,
+				UpdatedAt:   userSubscription.CustomerUpdatedAt,
+			},
+			Price: &dto.Price{
+				ID:                     userSubscription.PriceID,
+				Name:                   userSubscription.PriceName,
+				Amount:                 userSubscription.PriceAmount.Decimal,
+				Description:            userSubscription.PriceDescription.String,
+				ProductID:              userSubscription.PriceProductID,
+				CurrencyID:             userSubscription.PriceCurrencyID,
+				Expiration:             userSubscription.PriceExpiration.Time,
+				Status:                 constant.Status(userSubscription.PriceStatus),
+				Frequency:              constant.Frequency(userSubscription.PriceFrequency),
+				RecurringCycle:         userSubscription.PriceRecurringCycle.Int64,
+				GracePeriod:            userSubscription.PriceGracePeriod,
+				ImmediateCancelRequire: constant.StatusBool(userSubscription.PriceImmediateCancellRequire),
+				CreatedAt:              userSubscription.PriceCreatedAt,
+				UpdatedAt:              userSubscription.PriceUpdatedAt,
+				FrequencyInterval:      userSubscription.PriceFrequencyInterval.Int64,
+				Extra:                  priceExtraMap,
+			},
+			ThirdPartyID:        userSubscription.ThirdPartyID,
+			Status:              constant.Status(userSubscription.Status),
+			CreatedAt:           userSubscription.CreatedAt,
+			UpdatedAt:           userSubscription.UpdatedAt,
+			LastPaid:            userSubscription.LastPaid.Time,
+			NextPaymentExpected: userSubscription.NextPaymentExpected.Time,
+			TotalCyclesPaid:     userSubscription.TotalCyclesPaid.Int64,
+			Remark:              userSubscription.Remark.String,
+			ProcessorInitiated:  constant.StatusBool(userSubscription.ProcessorInitiated.StatusBool),
+			TrialStart:          userSubscription.TrialStart.Time,
+			TrialEnd:            userSubscription.TrialEnd.Time,
+			CurrentPeriodStart:  userSubscription.CurrentPeriodStart.Time,
+			CurrentPeriodEnd:    userSubscription.CurrentPeriodEnd.Time,
+			CancelledAt:         userSubscription.CancelledAt.Time,
+			CancelAtPeriodEnd:   constant.StatusBool(userSubscription.CancelAtPeriodEnd.StatusBool),
+			CallBackURL:         userSubscription.CallBackUrl,
+			ReturnURL:           userSubscription.ReturnUrl,
+			Extra:               extraMap,
+			CancellationDetail:  cancellationDetailMap,
+		})
+	}
+	return result, nil
+}

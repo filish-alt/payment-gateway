@@ -302,32 +302,67 @@ SELECT
    WHERE us.price_id = $1 and p.merchant_id= $2 and deleted_at is null;        
 
 -- name: CancelSubscriptionsOnPlanDeletion :exec
-WITH subscriptions_to_cancel AS (
-UPDATE user_subscriptions us
+UPDATE user_subscriptions AS us
 SET status = 'CANCELLING'
 WHERE price_id = $1
   AND status IN ('ACTIVE', 'PASSDUE')
-  AND deleted_at IS NULL
-  returning us.id
-)
-UPDATE user_subscription_payment_methods
-SET "status" = 'CANCELLING'
-WHERE user_subscription_id IN (SELECT id FROM subscriptions_to_cancel) and status ='ACTIVE';
+  AND deleted_at IS NULL;
+
 -- name: CancelUserSubscriptionOnProductDeletion :exec
 WITH prices_to_cancel AS (
-UPDATE prices
-SET deleted_at = NOW()
-WHERE product_id = $1
-  AND deleted_at IS NULL
-    RETURNING id
-),
-subscriptions_to_cancel AS (
-  UPDATE user_subscriptions
-  SET "status" = 'CANCELLING'
-  WHERE price_id IN (SELECT id FROM prices_to_cancel)
-  AND status IN ('ACTIVE', 'PASSDUE')
+  UPDATE prices
+  SET deleted_at = NOW()
+  WHERE product_id = $1
+    AND deleted_at IS NULL
   RETURNING id
 )
-UPDATE user_subscription_payment_methods
-SET "status" = 'CANCELLING'
-WHERE user_subscription_id IN (SELECT id FROM subscriptions_to_cancel) and status ='ACTIVE';
+UPDATE user_subscriptions AS us
+SET status = 'CANCELLING'
+WHERE price_id IN (SELECT id FROM prices_to_cancel)
+  AND status IN ('ACTIVE', 'PASSDUE');
+
+
+-- name: GetUserSubscriptionsWithStatusCancelling :many
+SELECT
+    us.*,
+    cu.id AS customer_id,
+    cu.full_name AS customer_full_name,
+    cu.merchant_id AS merchant_id,
+    cu.phone_number AS customer_phone,
+    cu.email AS customer_email,
+    cu.status AS customer_status,
+    cu.created_at AS customer_created_at,
+    cu.updated_at AS customer_updated_at,
+    pr.id AS price_id,
+    pr.name AS price_name,
+    pr.currency_id AS price_currency_id,
+    pr.amount AS price_amount,
+    pr.expiration AS price_expiration,
+    pr.status AS price_status,
+    pr.frequency AS price_frequency,  
+    pr.frequency_interval AS price_frequency_interval,
+    pr.recurring_cycle AS price_recurring_cycle,
+    pr.product_id AS price_product_id,
+    pr.description AS price_description,
+    pr.grace_period::string AS price_grace_period,
+    pr.created_at AS price_created_at,
+    pr.extra as price_extra,
+    pr.immediate_cancell_require AS price_immediate_cancell_require,
+    pr.updated_at AS price_updated_at
+FROM
+    user_subscriptions us
+JOIN
+    customers cu ON us.customer_id = cu.id
+JOIN
+    prices pr ON us.price_id = pr.id
+JOIN
+    user_subscription_payment_methods uspm ON uspm.user_subscription_id = us.id
+WHERE
+    pr.deleted_at IS NULL
+    AND cu.deleted_at IS NULL
+    AND us.deleted_at IS NULL
+    AND us.status = 'CANCELLING'
+    AND uspm.status = 'ACTIVE'
+ORDER BY
+    us.next_payment_expected,
+    pr.frequency;
