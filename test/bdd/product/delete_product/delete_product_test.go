@@ -370,7 +370,7 @@ WHERE id = $1 AND status = $2
 			return err
 		}
 		if _, err := d.Conn.Exec(context.Background(), uspmquery,
-			d.userSubscriptionPaymentMethod[i].ID, "CANCELLING"); err != nil {
+			d.userSubscriptionPaymentMethod[i].ID, "ACTIVE"); err != nil {
 			return err
 		}
 	}

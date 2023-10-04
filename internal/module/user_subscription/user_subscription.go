@@ -374,6 +374,11 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			Reason:   "upgrade or downgrade user subscription",
 		})
 		if err != nil {
+			s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+				ID:          existingSubscription.ID,
+				Status:      constant.StatusCancelling,
+				CancelledAt: time.Now(),
+			})
 			s.logger.Error(ctx,
 				"cancel user subscription for upgrade or downgrade failed",
 				zap.String("existing-subscription", existingSubscription.ID.String()),
