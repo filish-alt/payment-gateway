@@ -32,8 +32,8 @@ type EnatBankConfig struct {
 	ReturnURL                  string `json:"return_url,omitempty"`
 	ServiceCode                string `json:"service_code,omitempty"`
 	TransactionAuthorization   string `json:"transaction_authorization,omitempty"`
-	CallBackNotificationHour   int    `json:"callback_notification_hour"`
-	CallBackNotificationMinute int    `json:"callback_notification_minute"`
+	CallBackNotificationHour   int    `json:"call_back_notification_hour"`
+	CallBackNotificationMinute int    `json:"call_back_notification_minute"`
 	CancellationPath           string `json:"cancellation_path"`
 }
 

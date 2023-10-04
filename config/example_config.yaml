@@ -162,8 +162,8 @@ platforms:
       payment_request_url: enatbillapi/ridepaymentrequest.aspx
       cash_out_authorization: 9812
       sign_key: 8472987
-      callback_notification_hour: "06"
-      callback_notification_minute: "30"
+      call_back_notification_hour: "06"
+      call_back_notification_minute: "30"
     zemen:
       biller:
         username: 07947fa3-ce94-4c13-882e-0a79ec6ada69
