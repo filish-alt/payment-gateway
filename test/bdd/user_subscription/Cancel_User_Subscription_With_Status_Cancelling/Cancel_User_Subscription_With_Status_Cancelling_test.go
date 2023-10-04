@@ -299,7 +299,8 @@ func (c *CancelSubscription) subscriptonsUnderTheFirstPlanCouldBeCancelledSucces
 	return nil
 }
 
-func (c *CancelSubscription) whileCustomersSubscribeForTheFirstplanTheMerchantNeedsToDeleteTheFirstPlan() error {
+func (c *CancelSubscription,
+) whileCustomersSubscribeForTheFirstplanTheMerchantNeedsToDeleteTheFirstPlan() error {
 	c.userSubscription = dto.UserSubscription{
 		ID:           uuid.New(),
 		Price:        &dto.Price{ID: c.price[0].ID},
@@ -372,10 +373,14 @@ func (c *CancelSubscription) whileCustomersSubscribeForTheFirstplanTheMerchantNe
 }
 
 func (c *CancelSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.Step(`^a company has the following subscription plans:$`, c.aCompanyHasTheFollowingSubscriptionPlans)
-	ctx.Step(`^cron starts to cancel subscription with status cancelling$`, c.cronStartsToCancelSubscriptionWithStatusCancelling)
-	ctx.Step(`^subscriptons under the first plan could be cancelled successfully$`, c.subscriptonsUnderTheFirstPlanCouldBeCancelledSuccessfully)
-	ctx.Step(`^While customers subscribe for the firstplan the merchant needs to delete the first plan$`, c.whileCustomersSubscribeForTheFirstplanTheMerchantNeedsToDeleteTheFirstPlan)
+	ctx.Step(`^a company has the following subscription plans:$`,
+		c.aCompanyHasTheFollowingSubscriptionPlans)
+	ctx.Step(`^cron starts to cancel subscription with status cancelling$`,
+		c.cronStartsToCancelSubscriptionWithStatusCancelling)
+	ctx.Step(`^subscriptions under the first plan could be cancelled successfully$`,
+		c.subscriptonsUnderTheFirstPlanCouldBeCancelledSuccessfully)
+	ctx.Step(`^While customers subscribe for the firstplan the merchant needs to delete the first plan$`,
+		c.whileCustomersSubscribeForTheFirstplanTheMerchantNeedsToDeleteTheFirstPlan)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := c.Instance.PersistDB.TruncateTable(context.Background(), c.Instance.Logger,
 			[]string{"user_mandate", "transactions", "payment_intents", "user_subscription_payment_methods",

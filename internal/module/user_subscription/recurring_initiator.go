@@ -152,10 +152,15 @@ func (s *userSubscription) CancelUserSubscriptionWithStatusCancelling(ctx contex
 		promise.ExecuteRoutine(ctx, promise.Routine{
 			Name: subscriptionTodelet.ID.String(),
 			Operation: func(ctx context.Context, log logit.Logger) {
-				s.CancelUserSubscriptionByID(ctx, subscriptionTodelet, dto.CancellationDetailsFromUser{
+				_, err := s.CancelUserSubscriptionByID(ctx, subscriptionTodelet, dto.CancellationDetailsFromUser{
 					Feedback: "subscription cancellation for user subscriptions with status cancelling",
 					Reason:   "cancelled user subscription on product,price and merchant deletion",
 				})
+				if err != nil {
+					log.Error(ctx, "error cancelling user subscription",
+						zap.Error(err), zap.String("user-subscription-id",
+							subscriptionTodelet.ID.String()))
+				}
 			},
 			OnCancelled: func(ctx context.Context, log logit.Logger) {
 				s.logger.Warn(ctx, "cancel operation failed", zap.String("subscription-id", subscriptionTodelet.ID.String()))

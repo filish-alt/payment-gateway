@@ -10,4 +10,4 @@ Feature: Cancel user Subscription
             | Plan 3 | Premium Plan with all features   | 30     | 2022-11-25T12:02:02.898098Z | WEEK      | 6               | YES                       |
         And While customers subscribe for the firstplan the merchant needs to delete the first plan        
         When cron starts to cancel subscription with status cancelling
-        Then subscriptons under the first plan could be cancelled successfully
+        Then subscriptions under the first plan could be cancelled successfully
