@@ -8,13 +8,8 @@ import (
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 
-	"github.com/golang-jwt/jwt/v4"
 	"github.com/google/uuid"
 )
-
-type Token interface {
-	VerifyToken(signingMethod jwt.SigningMethod, token string) (bool, *jwt.RegisteredClaims)
-}
 
 type SSO interface {
 	Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*dto.SSOTokenResponse, error)

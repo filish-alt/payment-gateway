@@ -2,15 +2,18 @@ package token
 
 import (
 	"context"
+	"crypto/rsa"
 	"crypto/sha256"
 	"encoding/base64"
 	"fmt"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/state"
+	"strings"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/aead/chacha20poly1305"
+	"github.com/golang-jwt/jwt/v4"
 	"github.com/google/uuid"
 	"github.com/o1egl/paseto"
 	"go.uber.org/zap"
@@ -20,8 +23,8 @@ type PassetoMaker interface {
 	CreatePasetoToken(MerchantID uuid.UUID) (string, uuid.UUID, error)
 	VerifyPasetoToken(token string) (*Payload, error)
 	GenerateRandomKey() string
+	VerifyJwtToken(signingMethod jwt.SigningMethod, token string) (bool, *jwt.RegisteredClaims)
 }
-
 type pasetoMaker struct {
 	Logger       logit.Logger
 	paseto       *paseto.V2
@@ -29,6 +32,7 @@ type pasetoMaker struct {
 	Issuer       string
 	Footer       string
 	KeyLength    int
+	publicKey    *rsa.PublicKey
 }
 type Payload struct {
 	Issuer     string
@@ -38,7 +42,9 @@ type Payload struct {
 	IssuedAt   time.Time `json:"issued_at"`
 }
 
-func PasetoInit(tokenconfig state.TokenKey, logger logit.Logger) PassetoMaker {
+func PasetoInit(tokenconfig state.TokenKey,
+	logger logit.Logger,
+	publicKey *rsa.PublicKey) PassetoMaker {
 	if len(tokenconfig.SymmetricKey) != chacha20poly1305.KeySize {
 		err := errors.ErrInvalidUserInput.New(fmt.Sprintf("invalid key size: must be exactly %d characters",
 			chacha20poly1305.KeySize))
@@ -51,6 +57,7 @@ func PasetoInit(tokenconfig state.TokenKey, logger logit.Logger) PassetoMaker {
 		Issuer:       tokenconfig.Issuer,
 		Footer:       tokenconfig.Footer,
 		KeyLength:    tokenconfig.KeyLength,
+		publicKey:    publicKey,
 	}
 
 	return maker
@@ -94,4 +101,26 @@ func (maker *pasetoMaker) GenerateRandomKey() string {
 	truncatedHash := hash[:maker.KeyLength]
 
 	return base64.URLEncoding.EncodeToString(truncatedHash)
+}
+func (maker *pasetoMaker) VerifyJwtToken(signingMethod jwt.SigningMethod, token string) (bool, *jwt.RegisteredClaims) {
+	claims := &jwt.RegisteredClaims{}
+	segments := strings.Split(token, ".")
+	if len(segments) < 3 {
+		return false, claims
+	}
+	err := signingMethod.Verify(strings.Join(segments[:2], "."), segments[2], maker.publicKey)
+	if err != nil {
+		return false, claims
+	}
+
+	if _, err = jwt.ParseWithClaims(token, claims, func(t *jwt.Token) (interface{}, error) {
+		if _, ok := t.Method.(*jwt.SigningMethodRSAPSS); !ok {
+			return nil, fmt.Errorf("unexpected signing method %v", t.Header["alg"])
+		}
+		return maker.publicKey, nil
+	}); err != nil {
+		return false, claims
+	}
+
+	return true, claims
 }
