@@ -104,11 +104,11 @@ func (j *Job) InitiateCronJobsFromModule() error {
 	// add spec from config or according to the rule of cronV3
 	var recurringPaymentSchedule = viper.GetString("cron.spec.recurring_payment")
 	if recurringPaymentSchedule == "" {
-		recurringPaymentSchedule = "@ 30m"
+		recurringPaymentSchedule = "@every 30m"
 	}
 	var cancelusersubscription = viper.GetString("cron.spec.cancelusersubscription")
 	if cancelusersubscription == "" {
-		cancelusersubscription = "@ 5m"
+		cancelusersubscription = "@every 5m"
 	}
 	var payOutSchedule = viper.GetString("cron.spec.payout")
 	if payOutSchedule == "" {
