@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/glue/routing"
+	"paymentgateway/internal/handler/middleware"
 	"paymentgateway/internal/handler/rest"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -14,6 +15,7 @@ func InitRoute(grp *gin.RouterGroup,
 	handler rest.Product,
 	zapLogger logit.Logger,
 	authDomains state.AuthDomains,
+	authMiddleware middleware.AuthMiddleware,
 ) {
 	productRoutes := []routing.Router{
 		{
@@ -34,6 +36,40 @@ func InitRoute(grp *gin.RouterGroup,
 				authDomains.System,
 			},
 			Middlewares: []gin.HandlerFunc{},
+		},
+
+		{
+			Method:  http.MethodGet,
+			Handler: handler.GetProductByID,
+			Path:    "products/:id",
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+			Middlewares: []gin.HandlerFunc{},
+		},
+		{
+			Method:  http.MethodPatch,
+			Handler: handler.UpdateProduct,
+			Path:    "products/:id",
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+			Middlewares: []gin.HandlerFunc{},
+		},
+		{
+			Method:  http.MethodGet,
+			Path:    "/products/:id/prices",
+			Handler: handler.GetProductPriceslist,
+			Domain:  []state.Domain{authDomains.User},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthenticateMerchant(),
+			},
+		},
+		{
+			Method:  http.MethodDelete,
+			Path:    "/products/:id",
+			Handler: handler.DeleteProduct,
+			Domain:  []state.Domain{authDomains.Merchant},
 		},
 	}
 

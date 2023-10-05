@@ -10,6 +10,7 @@ import (
 	enatbankPlatform "paymentgateway/platform/bank_integration/enatBank"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -34,7 +35,7 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 	payload := enatbank.SubscriptionRequestPayload{
 		PhoneNumber:      param.PhoneNumber,
 		SubscriptionID:   param.SubscriptionID,
-		ConversationID:   param.ConversationID,
+		ConversationID:   param.SubscriptionID,
 		Frequency:        param.Frequency,
 		Amount:           param.Amount,
 		Currency:         param.Currency,
@@ -83,10 +84,22 @@ func (e *enatBank) CancelSubscriptionEnatBank(ctx context.Context, stopRequest e
 		TerminationMethod: "stop",
 	}
 	if resp.ErrorCode != 0 {
-		err := errors.ErrEnatBankConn.New(resp.ErrorDesc)
+		err := errors.ErrEnatBankError.New(resp.ErrorDesc)
 		e.log.Error(ctx, resp.ErrorDesc, zap.Error(err))
 		return nil, err
 	}
 
 	return resp, nil
+}
+
+func (e *enatBank) Payout(
+	_ context.Context,
+	param enatbank.PayOut,
+) (*enatbank.CashoutRequestResponse, error) {
+	return &enatbank.CashoutRequestResponse{
+		RequestID: param.ID.String(),
+		RespCode:  "0",
+		RespDesc:  "successful payout",
+		CBSID:     uuid.NewString(),
+	}, nil
 }

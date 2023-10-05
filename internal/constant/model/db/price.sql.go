@@ -24,11 +24,13 @@ INSERT INTO prices (
     amount,
     expiration,
     frequency,
+    extra,
     recurring_cycle,
+    grace_period,
     immediate_cancell_require,
     frequency_interval
-    )  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) 
-RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency,status,recurring_cycle,immediate_cancell_require,created_at
+    )  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) 
+RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency,status,recurring_cycle,grace_period::string,created_at,immediate_cancell_require,frequency_interval,extra
 `
 
 type CreatePriceConfigParams struct {
@@ -39,7 +41,9 @@ type CreatePriceConfigParams struct {
 	Amount                  decimal.NullDecimal
 	Expiration              sql.NullTime
 	Frequency               Frequency
+	Extra                   pgtype.JSON
 	RecurringCycle          sql.NullInt64
+	GracePeriod             string
 	ImmediateCancellRequire StatusBool
 	FrequencyInterval       sql.NullInt64
 }
@@ -55,8 +59,11 @@ type CreatePriceConfigRow struct {
 	Frequency               Frequency
 	Status                  Status
 	RecurringCycle          sql.NullInt64
-	ImmediateCancellRequire StatusBool
+	GracePeriod             string
 	CreatedAt               time.Time
+	ImmediateCancellRequire StatusBool
+	FrequencyInterval       sql.NullInt64
+	Extra                   pgtype.JSON
 }
 
 func (q *Queries) CreatePriceConfig(ctx context.Context, arg CreatePriceConfigParams) (CreatePriceConfigRow, error) {
@@ -68,7 +75,9 @@ func (q *Queries) CreatePriceConfig(ctx context.Context, arg CreatePriceConfigPa
 		arg.Amount,
 		arg.Expiration,
 		arg.Frequency,
+		arg.Extra,
 		arg.RecurringCycle,
+		arg.GracePeriod,
 		arg.ImmediateCancellRequire,
 		arg.FrequencyInterval,
 	)
@@ -84,10 +93,23 @@ func (q *Queries) CreatePriceConfig(ctx context.Context, arg CreatePriceConfigPa
 		&i.Frequency,
 		&i.Status,
 		&i.RecurringCycle,
-		&i.ImmediateCancellRequire,
+		&i.GracePeriod,
 		&i.CreatedAt,
+		&i.ImmediateCancellRequire,
+		&i.FrequencyInterval,
+		&i.Extra,
 	)
 	return i, err
+}
+
+const deletePriceConfig = `-- name: DeletePriceConfig :exec
+UPDATE prices set deleted_at = now() 
+where deleted_at IS NULL AND id = $1
+`
+
+func (q *Queries) DeletePriceConfig(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deletePriceConfig, id)
+	return err
 }
 
 const getPriceByID = `-- name: GetPriceByID :one
@@ -97,12 +119,14 @@ SELECT
     pr.product_id,
     pr.currency_id,
     pr.description,
+    pr.extra,
     pr.amount,
     pr.expiration,
     pr.frequency,
     pr.frequency_interval,
     pr.status,
     pr.recurring_cycle,
+    pr.grace_period::string,
     pr.immediate_cancell_require,
     pr.created_at,
     json_build_object(
@@ -125,8 +149,13 @@ SELECT
 FROM prices pr
 JOIN products p ON pr.product_id = p.id
 JOIN currencies c ON pr.currency_id = c.id
-WHERE pr.id = $1 and pr.deleted_at is null
+WHERE pr.id = $1 and p.merchant_id=$2 and pr.deleted_at is null
 `
+
+type GetPriceByIDParams struct {
+	ID         uuid.UUID
+	MerchantID uuid.UUID
+}
 
 type GetPriceByIDRow struct {
 	ID                      uuid.UUID
@@ -134,20 +163,22 @@ type GetPriceByIDRow struct {
 	ProductID               uuid.UUID
 	CurrencyID              uuid.UUID
 	Description             sql.NullString
+	Extra                   pgtype.JSON
 	Amount                  decimal.NullDecimal
 	Expiration              sql.NullTime
 	Frequency               Frequency
 	FrequencyInterval       sql.NullInt64
 	Status                  Status
 	RecurringCycle          sql.NullInt64
+	PrGracePeriod           string
 	ImmediateCancellRequire StatusBool
 	CreatedAt               time.Time
 	Product                 pgtype.JSON
 	Currency                pgtype.JSON
 }
 
-func (q *Queries) GetPriceByID(ctx context.Context, id uuid.UUID) (GetPriceByIDRow, error) {
-	row := q.db.QueryRow(ctx, getPriceByID, id)
+func (q *Queries) GetPriceByID(ctx context.Context, arg GetPriceByIDParams) (GetPriceByIDRow, error) {
+	row := q.db.QueryRow(ctx, getPriceByID, arg.ID, arg.MerchantID)
 	var i GetPriceByIDRow
 	err := row.Scan(
 		&i.ID,
@@ -155,12 +186,14 @@ func (q *Queries) GetPriceByID(ctx context.Context, id uuid.UUID) (GetPriceByIDR
 		&i.ProductID,
 		&i.CurrencyID,
 		&i.Description,
+		&i.Extra,
 		&i.Amount,
 		&i.Expiration,
 		&i.Frequency,
 		&i.FrequencyInterval,
 		&i.Status,
 		&i.RecurringCycle,
+		&i.PrGracePeriod,
 		&i.ImmediateCancellRequire,
 		&i.CreatedAt,
 		&i.Product,

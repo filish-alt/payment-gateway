@@ -28,6 +28,7 @@ type enatbankCallbackTest struct {
 	apiTest                        src.ApiTest
 	pgxSeeder                      seed.DB
 	merchant                       dto.Merchant
+	merchantKey                    string
 	branch                         dto.Branch
 	product                        dto.Product
 	price                          dto.Price
@@ -68,8 +69,13 @@ func TestEnatbankCallback(t *testing.T) {
 func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 
 	//seed test merchant data
+
+	mID, err := uuid.Parse("40623a89-8f64-4312-95a9-5d67c120d123")
+	if err != nil {
+		return err
+	}
 	s.merchant = dto.Merchant{
-		ID:              uuid.New(),
+		ID:              mID,
 		Name:            "Twof Capital",
 		Email:           "test@twofcapital.com",
 		PhoneNumber:     "0988888888",
@@ -84,8 +90,9 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		Detail:          "this is test merchant info",
 		ReturnURL:       "https://twofcapital.com",
 		Status:          constant.StatusActive,
+		WalletID:        "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
 	}
-	err := s.pgxSeeder.Feed(test.PgxSeederTable{
+	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
 		Data:           s.merchant,
@@ -95,6 +102,29 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
+	s.merchantKey = s.Platform.Token.GenerateRandomKey()
+
+	merchantKey := map[string]any{
+		"id":             uuid.New(),
+		"token_id":       uuid.New(),
+		"webhook_secret": s.merchantKey,
+		"merchant_id":    s.merchant.ID,
+		"status":         constant.StatusActive,
+	}
+
+	err = s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "merchant_keys",
+		PrimaryKeyName: "id",
+		Data:           merchantKey,
+	})
+
+	if err != nil {
+		s.Instance.Logger.Error(context.Background(),
+			"error unable to seed test merchant", zap.Error(err))
+		return err
+	}
+
 	//seed test branch data
 	s.branch = dto.Branch{
 		ID:                 uuid.New(),
@@ -164,14 +194,15 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 	}
 	//seed test payment method data
 	s.method = dto.PaymentMethod{
-		ID:               uuid.New(),
-		Label:            "ENAT_BANK",
-		Name:             "ENAT_BANK",
-		Status:           constant.StatusActive,
-		WebSupport:       constant.StatusBoolYes,
-		BillSupport:      constant.StatusBoolYes,
-		RecurringSupport: constant.StatusBoolYes,
-		PayoutSupport:    constant.StatusBoolYes,
+		ID:                       uuid.New(),
+		Label:                    "ENAT_BANK",
+		Name:                     "ENAT_BANK",
+		Status:                   constant.StatusActive,
+		WebSupport:               constant.StatusBoolYes,
+		BillSupport:              constant.StatusBoolYes,
+		RecurringSupport:         constant.StatusBoolYes,
+		RequirePaymentInitiation: constant.StatusBoolNO,
+		PayoutSupport:            constant.StatusBoolYes,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
@@ -255,6 +286,8 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 			"customer_id":    s.customer.ID,
 			"price_id":       s.price.ID,
 			"third_party_id": s.subscription.ThirdPartyID,
+			"call_back_url":  s.merchant.CallbackURL,
+			"return_url":     s.merchant.ReturnURL,
 		},
 	})
 	if err != nil {
@@ -332,7 +365,7 @@ func (s *enatbankCallbackTest) thePaymentShouldBe(PaymentStatus string) error {
 		return err
 	}
 
-	payment, err := s.PersistDB.GetPaymentIntentByID(context.Background(), response.AcknowledgementID)
+	payment, err := s.PersistDB.GetPaymentIntentDetail(context.Background(), response.AcknowledgementID)
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to get payment intent by id")
@@ -380,8 +413,10 @@ func (s *enatbankCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the error message should be "([^"]*)"$`, s.theErrorMessageShouldBe)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Instance.Logger,
-			[]string{"transactions", "payment_intents", "user_subscription_payment_methods", "user_subscriptions", "prices",
-				"currencies", "products", "branches", "customers", "merchants"})
+			[]string{"call_backs", "transactions", "payment_intents",
+				"user_subscription_payment_methods",
+				"user_subscriptions", "prices", "currencies",
+				"products", "branches", "customers", "merchant_keys", "merchants"})
 		if err != nil {
 			s.Instance.Logger.Warn(ctx, "error while truncating tables")
 			return ctx, err

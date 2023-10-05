@@ -41,6 +41,52 @@ sso:
       user_by_id_url: https://sso.automatrix.et/v1/internal/user
       users_by_phone_url: https://sso.automatrix.et/v1/internal/users
       users_by_id_url: https://sso.automatrix.et/v1/internal/users
+      
+service:
+  authorization:
+    db_name: "authz"
+    domain:
+      system: 3eeca3ef-5db9-4d9c-bc45-858633edbcf8
+      merchant: b2cbecb9-2abd-4cc0-8622-3ea5e57a29d0
+      user: f7f82b57-2cbf-4e29-b98d-779a3150aebc
+      payment_provider: f7f82b57-2cbf-4e29-b98d-779a3150baec
+  accounting:
+    db_name: "accounting"
+    url: "http://206.189.21.34"
+    product_id: "b7a45a93-7efe-460c-8cbf-730cbe3bfbf0"
+    secret: "12345"
+    client:
+      retry: 1
+    chart_of_account:
+      #Liability Accounts
+      merchant_account: "2000-121c6671-fb0b-418b-8a8b-22972c535d9e"
+      vat_account: "2000-67d3f3d0-5cf2-4852-a2ca-7437d84909cc"
+      tax_account: "1000-feab249f-35b7-47d0-8637-363add8c6768"
+      bank:
+        in: "1000-770f5b7d-ecf0-4c71-a876-6fb9a836e058"
+        out: "1000-143049da-27d6-469b-84bd-19e57b601e1e"
+        bank_accounts: "1000-fabcc3fe-2531-45af-a97a-e69bbee8602a"
+        telebirr_account:
+          in: "1000-988ffb66-c2b5-481e-b10f-7a3560761093"
+          out: "1000-c78d5359-a57c-48ab-8896-4db720a821f7"
+        enat_bank_account:
+          in: "1000-61900526-bdfc-4ed1-a059-5a86aa259f67"
+          out: "1000-dd63fb93-77dc-4381-89df-aced09d44ff3"
+        cbe_account:
+          cbe_birr_cash_in: "1000-4ab9ea3a-9139-4a24-982a-fcff429e877f"
+          cbe_mobile_cash_in: "1000-0096bdf4-bb3c-4748-898b-52c4e31cb8fd"
+
+      # Equity Accounts
+      retained_earnings_account: "3000-0a77e575-d083-4e99-9bfd-5d554f8b5332"
+
+      # Expense Accounts
+      service_charge_account: "4000-5e41ba89-16e7-4015-9785-8c42563a46b4"
+      reimbursement_account: "5000-e2cc0a83-fde9-4711-8f7a-49a903c72804"
+      gift_account: "5000-ca100ec1-3ff9-433a-84de-8b26540cebc1"
+      operational_cost_account: "5000-98bcbc64-5416-46a4-9b60-5536affca223"
+cron:
+  spec:
+    recurring_payment: "@daily"
 cors:
   origin:
     - http://localhost:8000
@@ -51,13 +97,14 @@ cors:
     - Options
     - Authorization
     - X-Requested-With
-    - Access-Control-Allow-
+    - Access-Control-Allow-Headers
+
 payments:
   checkout_page: "https://api.a2p.et:3331/checkout/%s"
   telebirr:
     ddm:
       url: "http://10.180.79.13:30001/payment/services/APIRequestMgrService"
-      host: http://172.16.3.8:8090
+      host: "http://10.180.79.13:30001/payment/services/APIRequestMgrService"
       caller:
         caller_type: 2
         third_party_id: Ride
@@ -72,29 +119,29 @@ payments:
         security_credential: ALAw1fPdp7iZkGK4qvhY6lzsDyxj4qGRFxeT9ZOstec=
         short_code: 44444
       create:
-        result_url: /api/v1/ddm/callbacks/%s/create
+        result_url: /v2/subscriptions/telebirrddm/callbacks/%v/create
         payee:
           payee_name: "sewasew_multimedia"
           identifier_type: 4
           identifier_value: 4444
+      b2cRequest:
+        identifier_type: 12
+        identifier: 829401
+        password: j0AgsHzFKiFnjL5s+J+96jn2yttQ3fc6rVUkUNZDus=
+        result_url: /v2/payout/callbacks/%v 
+        security_credential: Bu72VyryUNb7U8xNZ8ashpWl2QEozACyVvkwW1xPoJQ=
+        short_code: 8294
       init_trans:
-        result_url: /api/v1/ddm/callbacks/%s/init
+        result_url: /v2/subscriptions/telebirrddm/callbacks/%v/init
       query:
-        result_url: /api/v1/ddm/callbacks/%s/query
+        result_url: /v2/subscriptions/telebirrddm/callbacks/%v/query
       cancel:
-        result_url: /api/v1/ddm/callbacks/%s/cancel
-service:
-  authorization:
-    db_name: "authz"
-    domain:
-      system: 3eeca3ef-5db9-4d9c-bc45-858633edbcf8
-      merchant: b2cbecb9-2abd-4cc0-8622-3ea5e57a29d0
-      user: f7f82b57-2cbf-4e29-b98d-779a3150aebc
-
+        result_url: /v2/subscriptions/telebirrddm/callbacks/%v/cancel
 http:
   max_idle_conns_per_host: 100
   max_idle_conns: 100
   max_conns_per_host: 100
+  timeout: 10s
 platforms:
   banks:
     mpesa:
@@ -111,6 +158,14 @@ platforms:
       base_url: http://enatbank.com
       return_url: http://enatbank.com
       transaction_authorization: 0021
+      payment_request_url: enatbillapi/ridepaymentrequest.aspx
+      cash_out_authorization: 9812
+      sign_key: 8472987
+    zemen:
+      biller:
+        username: 07947fa3-ce94-4c13-882e-0a79ec6ada69
+        password: "$argon2id$v=19$m=65536,t=4,p=8$0iecG2UIh5CfMQ$lnN7Ra9sMsg6eghee8AITyGBa1g0sEB562uLHY8LF4w"
+        secret: FYQwDD4YuE9JA74  
     amhara_bank:
       baseurl: amharabank.com
       authentication_path: amharabank.com/auth
@@ -118,4 +173,8 @@ platforms:
       validate_transaction_path: https://amharabank.com/transaction/validate
       username: test
       password: test
-    
+security_credential:
+  symmetric_key: "abcdefghijklmnopqrstuvwxwz123456"
+  issuer: "2fCapital-payment-gatewey"
+  footer: "2fCapital-payment-gatewey-merchant-authentication-token"
+  key_length: 12

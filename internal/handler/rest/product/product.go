@@ -31,6 +31,19 @@ func Init(productModule module.Product, log logit.Logger, timeout time.Duration)
 	}
 }
 
+// CreateProduct
+//
+//	@Summary		Create Product
+//	@Description	Create a new product.
+//	@Tags			products
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id	path		string				true	"merchant id"
+//	@param			product		body		dto.CreateProduct	true	"product detail"
+//	@Success		201			{object}	doc.SuccessResponse{data=dto.Product,meta_data=interface{}}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants/{merchant_id}/products [post]
+//	@security		BearerAuth
 func (p *product) CreateProduct(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
@@ -38,8 +51,8 @@ func (p *product) CreateProduct(c *gin.Context) {
 	product := dto.CreateProduct{}
 	err := c.ShouldBind(&product)
 	if err != nil {
-		er := errors.ErrBadRequest.Wrap(err, "unable to bind product data")
-		p.log.Info(c, "unable to bind product data", zap.Error(err))
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind create product data")
+		p.log.Info(c, "unable to bind create product data", zap.Error(err))
 		_ = c.Error(er)
 		return
 	}
@@ -53,12 +66,26 @@ func (p *product) CreateProduct(c *gin.Context) {
 	response.SendSuccessResponse(c, http.StatusCreated, result, nil)
 }
 
+// GetAllProducts
+//
+//	@Summary		Get List of Products
+//	@Description	Retrieve a list of products.
+//	@Tags			products
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id		path		string															false	"merchant id"
+//	@param			filter_param	query		doc.PgnFltQueryParams											false	"filters"
+//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.Product,meta_data=doc.MetaData}	//nolint:lll
+//	@Failure		400,401,500		{object}	doc.ErrorResponse												"bad request"
+//	@Router			/merchants/{merchant_id}/products [get]
+//	@Router			/system/products [get]
+//	@security		BearerAuth
 func (p *product) GetAllProducts(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
 
 	param := pagewave.PgnFltQueryParams{}
-	err := c.ShouldBind(&param)
+	err := c.ShouldBindQuery(&param)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind filter param data")
 		p.log.Info(c, "unable to bind filter param data", zap.Error(err))
@@ -81,4 +108,126 @@ func (p *product) GetAllProducts(c *gin.Context) {
 	}
 
 	response.SendSuccessResponse(c, http.StatusOK, result, metadata)
+}
+
+// GetProductByID
+//
+//	@Summary		Get Product Details
+//	@Description	Retrieve details of a specific product.
+//	@Tags			products
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id		path		string														false	"merchant id"
+//	@param			id				path		string														true	"product id"
+//	@Success		200				{object}	doc.SuccessResponse{data=dto.Product,meta_data=interface{}}	"Product detail"
+//	@Failure		400,401,500,404	{object}	doc.ErrorResponse											"bad request"
+//	@Router			/merchants/{merchant_id}/products/{id} [get]
+//	@Router			/system/products/{id} [get]
+//	@security		BearerAuth
+func (p *product) GetProductByID(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
+	defer cancel()
+
+	result, err := p.productModule.GetProductByID(ctx, c.Param("id"), c.Param("merchant_id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, result, nil)
+}
+
+// GetProductPriceslist
+//
+//	@Summary		Get List of prices
+//	@Description	Retrieve a list of prices.
+//	@Tags			pricing
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id		path		string															true	"merchant id"
+//	@param			id				path		string															true	"product id"
+//	@param			filter_param	query		doc.PgnFltQueryParams											false	"filters"
+//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.Price,meta_data=doc.MetaData}	//nolint:lll
+//	@Failure		400,401,500		{object}	doc.ErrorResponse												"bad request"
+//	@Router			/products/{id}/prices [get]
+//	@security		BearerAuth
+func (p *product) GetProductPriceslist(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
+	defer cancel()
+	param := pagewave.PgnFltQueryParams{}
+	err := c.ShouldBindQuery(&param)
+	if err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind price filter param data")
+		p.log.Info(c, "unable to bind price filter param data", zap.Error(err))
+		_ = c.Error(er)
+		return
+	}
+	// ToDo: refactor the module to accept the param
+	data, metadata, err := p.productModule.GetProductPriceslist(ctx, param, c.Param("id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
+}
+
+// UpdateProduct
+//
+//	@Summary		Update Product
+//	@Description	Update an existing product with the provided parameters.
+//	@Tags			products
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id		path		string				true	"merchant id"
+//	@param			id				path		string				true	"product id"
+//	@param			product			body		dto.UpdateProduct	true	"product detail"
+//	@Success		200				{object}	doc.SuccessResponse{data=dto.Product,meta_data=interface{}}
+//	@Failure		400,401,500,404	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants/{merchant_id}/products/{id} [patch]
+//	@security		BearerAuth
+func (p *product) UpdateProduct(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
+	defer cancel()
+
+	product := dto.UpdateProduct{}
+	err := c.ShouldBind(&product)
+	if err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind product data")
+		p.log.Info(c, "unable to bind product data", zap.Error(err))
+		_ = c.Error(er)
+		return
+	}
+
+	result, err := p.productModule.UpdateProduct(ctx, c.Param("merchant_id"), c.Param("id"), product)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, result, nil)
+}
+
+// DeleteProduct
+//
+//	@Summary		Delete Product
+//	@Description	Delete existing product .
+//	@Tags			products
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id	path		string	true	"merchant id"
+//	@param			id			path		string	true	"product detail"
+//	@Success		200			{object}	doc.SuccessResponse{data=dto.Product,meta_data=interface{}}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants/{merchant_id}/products/{id} [delete]
+//	@security		BearerAuth
+func (p *product) DeleteProduct(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
+	defer cancel()
+	result, err := p.productModule.DeleteProduct(ctx, c.Param("merchant_id"), c.Param("id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, result, nil)
 }

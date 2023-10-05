@@ -26,7 +26,7 @@ type CreateTransaction struct {
 	Amount          decimal.Decimal `json:"amount"`
 	PaymentID       uuid.UUID       `json:"payment_id"`
 	CustomerID      uuid.UUID       `json:"customer_id"`
-	PaymentMethod   uuid.UUID       `json:"payment_method"`
+	PaymentMethodID uuid.UUID       `json:"payment_method_id"`
 	TransTime       string          `json:"trans_time"`
 	Status          constant.Status `json:"status"`
 	CreatedAt       time.Time       `json:"created_at"`

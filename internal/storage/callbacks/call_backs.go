@@ -1,0 +1,134 @@
+package callbacks
+
+import (
+	"context"
+	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/errors/sqlcerr"
+	"paymentgateway/internal/constant/model/db"
+	"paymentgateway/internal/constant/model/dto"
+	persistencedb "paymentgateway/internal/constant/persistenceDB"
+	"paymentgateway/internal/storage"
+	"time"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
+	"go.uber.org/zap"
+)
+
+type callbacks struct {
+	persistenceQueries persistencedb.PersistenceDB
+	logger             logit.Logger
+}
+
+func Init(
+	persistenceQueries persistencedb.PersistenceDB,
+	logger logit.Logger) storage.CallBack {
+	return &callbacks{
+		persistenceQueries: persistenceQueries,
+		logger:             logger,
+	}
+}
+
+func (c *callbacks) AddCallBack(ctx context.Context, param dto.CallBack) (dto.CallBack, error) {
+
+	cbdb, err := c.persistenceQueries.Queries.CreateCallback(ctx, db.CreateCallbackParams{
+		Trials:             0,
+		Status:             db.CallBackStatuses(param.Status),
+		Url:                sql.StringOrNull(param.URL),
+		Source:             sql.StringOrNull(param.Source),
+		CallBackAction:     sql.StringOrNull(param.CallBackAction),
+		PaymentIntentID:    sql.UUIDOrNull(param.PaymentIntentID),
+		UserSubscriptionID: sql.UUIDOrNull(param.UserSubscriptionID),
+		CreatedAt:          time.Now(),
+		Locked:             param.Locked,
+	})
+
+	if err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err, "unable to create call back")
+		c.logger.Error(ctx,
+			"unable to create call back", zap.Error(err))
+		return dto.CallBack{}, err
+	}
+
+	return dto.CallBack{
+		ID:              cbdb.ID,
+		Trials:          cbdb.Trials,
+		Status:          string(cbdb.Status),
+		URL:             cbdb.Url.String,
+		CallBackAction:  cbdb.CallBackAction.String,
+		PaymentIntentID: cbdb.PaymentIntentID.UUID,
+		Source:          cbdb.Source.String,
+		CreatedAt:       cbdb.CreatedAt,
+	}, nil
+}
+
+func (c *callbacks) UpdateCallBackStatus(ctx context.Context, param dto.CallBack) (dto.CallBack, error) {
+	cbdb, err := c.persistenceQueries.Queries.UpdateCallBack(ctx, db.UpdateCallBackParams{
+		Status: db.CallBackStatuses(param.Status),
+		Trials: param.Trials,
+		ID:     param.ID,
+		Locked: param.Locked,
+	})
+
+	if err != nil {
+		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update call back")
+		c.logger.Error(ctx,
+			"unable to update call back", zap.Error(err))
+		return dto.CallBack{}, err
+	}
+
+	return dto.CallBack{
+		ID:                 cbdb.ID,
+		Trials:             cbdb.Trials,
+		Status:             string(cbdb.Status),
+		URL:                cbdb.Url.String,
+		CallBackAction:     cbdb.CallBackAction.String,
+		Source:             cbdb.Source.String,
+		PaymentIntentID:    cbdb.PaymentIntentID.UUID,
+		UserSubscriptionID: cbdb.UserSubscriptionID.UUID,
+		CreatedAt:          cbdb.CreatedAt,
+		UpdatedAt:          cbdb.UpdatedAt,
+	}, nil
+}
+
+func (c *callbacks) GetCallBack(ctx context.Context, cb dto.CallBack) (dto.CallBack, error) {
+	cbdb, err := c.persistenceQueries.Queries.GetCallBackByID(ctx, db.GetCallBackByIDParams{
+		ID:                 cb.ID,
+		PaymentIntentID:    sql.UUIDOrNull(cb.PaymentIntentID),
+		UserSubscriptionID: sql.UUIDOrNull(cb.UserSubscriptionID),
+	})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "call back is not found")
+			c.logger.Warn(ctx,
+				"call back is not found",
+				zap.Error(err),
+				zap.String("call_back_id", cb.ID.String()),
+			)
+			return dto.CallBack{}, err
+		}
+
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get call back")
+		c.logger.Error(
+			ctx,
+			"unable to get call back",
+			zap.String("call_back_id", cb.ID.String()),
+			zap.Error(err))
+
+		return dto.CallBack{}, err
+	}
+
+	return dto.CallBack{
+		ID:                 cbdb.ID,
+		Trials:             cbdb.Trials,
+		Status:             string(cbdb.Status),
+		URL:                cbdb.Url.String,
+		CallBackAction:     cbdb.CallBackAction.String,
+		Source:             cbdb.Source.String,
+		PaymentIntentID:    cbdb.PaymentIntentID.UUID,
+		UserSubscriptionID: cbdb.UserSubscriptionID.UUID,
+		Locked:             cbdb.Locked,
+		CreatedAt:          cbdb.CreatedAt,
+		UpdatedAt:          cbdb.UpdatedAt,
+	}, nil
+}

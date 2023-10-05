@@ -11,28 +11,45 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgtype"
 )
 
 const createMerchant = `-- name: CreateMerchant :one
 INSERT INTO "merchants" (
-    "name",
-    "email",
-    "phone_number",
-    "address",
-    "merchant_name",
-    "license_document",
-    "license_number",
-    "tin_number",
-    "secret",
-    "logo",
-    "recurring",
-    "detail",
-    "return_url",
-    "callback_url"
+        "name",
+        "email",
+        "phone_number",
+        "address",
+        "merchant_name",
+        "license_document",
+        "license_number",
+        "tin_number",
+        "secret",
+        "logo",
+        "recurring",
+        "detail",
+        "return_url",
+        "callback_url",
+        "wallet_id"
     )
-VALUES ($1, $2, $3, $4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) 
-RETURNING 
-    "id",
+VALUES (
+        $1,
+        $2,
+        $3,
+        $4,
+        $5,
+        $6,
+        $7,
+        $8,
+        $9,
+        $10,
+        $11,
+        $12,
+        $13,
+        $14,
+        $15
+    )
+RETURNING "id",
     "name",
     "status",
     "email",
@@ -49,7 +66,8 @@ RETURNING
     "return_url",
     "callback_url",
     "created_at",
-    "updated_at"
+    "updated_at",
+    "wallet_id"
 `
 
 type CreateMerchantParams struct {
@@ -67,6 +85,7 @@ type CreateMerchantParams struct {
 	Detail          sql.NullString
 	ReturnUrl       sql.NullString
 	CallbackUrl     sql.NullString
+	WalletID        sql.NullString
 }
 
 type CreateMerchantRow struct {
@@ -88,6 +107,7 @@ type CreateMerchantRow struct {
 	CallbackUrl     sql.NullString
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	WalletID        sql.NullString
 }
 
 func (q *Queries) CreateMerchant(ctx context.Context, arg CreateMerchantParams) (CreateMerchantRow, error) {
@@ -106,6 +126,7 @@ func (q *Queries) CreateMerchant(ctx context.Context, arg CreateMerchantParams) 
 		arg.Detail,
 		arg.ReturnUrl,
 		arg.CallbackUrl,
+		arg.WalletID,
 	)
 	var i CreateMerchantRow
 	err := row.Scan(
@@ -127,6 +148,124 @@ func (q *Queries) CreateMerchant(ctx context.Context, arg CreateMerchantParams) 
 		&i.CallbackUrl,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.WalletID,
+	)
+	return i, err
+}
+
+const createMerchantBankAccount = `-- name: CreateMerchantBankAccount :one
+INSERT INTO merchant_bank_accounts(account_number,merchant_id,bank_id)
+VALUES ($1,$2,$3) 
+RETURNING 
+id,
+merchant_id,
+account_number,
+status,
+default_account,
+bank_id,
+created_at,
+updated_at
+`
+
+type CreateMerchantBankAccountParams struct {
+	AccountNumber string
+	MerchantID    uuid.UUID
+	BankID        uuid.UUID
+}
+
+type CreateMerchantBankAccountRow struct {
+	ID             uuid.UUID
+	MerchantID     uuid.UUID
+	AccountNumber  string
+	Status         Status
+	DefaultAccount StatusBool
+	BankID         uuid.UUID
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
+func (q *Queries) CreateMerchantBankAccount(ctx context.Context, arg CreateMerchantBankAccountParams) (CreateMerchantBankAccountRow, error) {
+	row := q.db.QueryRow(ctx, createMerchantBankAccount, arg.AccountNumber, arg.MerchantID, arg.BankID)
+	var i CreateMerchantBankAccountRow
+	err := row.Scan(
+		&i.ID,
+		&i.MerchantID,
+		&i.AccountNumber,
+		&i.Status,
+		&i.DefaultAccount,
+		&i.BankID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getDefaultMerchantBankAccount = `-- name: GetDefaultMerchantBankAccount :one
+select 
+    mbc.id,
+    mbc.merchant_id,
+    mbc.account_number,
+    mbc.status,
+    mbc.default_account,
+    mbc.bank_id,
+    mbc.created_at,
+    mbc.updated_at,
+   json_build_object( 
+    'id',m.id,
+    'name',m.name,
+    'status',m.status,
+    'email',m.email,
+    'phone_number',m.phone_number,
+    'address',m.address,
+    'merchant_name',m.merchant_name,
+    'license_document',m.license_document,
+    'license_number',m.license_number,
+    'tin_number',m.tin_number,
+    'secret',m.secret,
+    'logo',m.logo,
+    'recurring',m.recurring,
+    'detail',m.detail,
+    'return_url',m.return_url,
+    'callback_url',m.callback_url,
+    'created_at',m.created_at,
+    'updated_at',m.updated_at,
+    'wallet_id',m.wallet_id) as merchant
+from merchant_bank_accounts mbc
+JOIN merchants m on m.id=mbc.merchant_id
+where 
+    m.id = $1 and
+    mbc.default_account='YES' and
+    mbc.status='ACTIVE' and
+    m.status='ACTIVE' and
+    mbc.deleted_at is null and 
+    m.deleted_at is null
+`
+
+type GetDefaultMerchantBankAccountRow struct {
+	ID             uuid.UUID
+	MerchantID     uuid.UUID
+	AccountNumber  string
+	Status         Status
+	DefaultAccount StatusBool
+	BankID         uuid.UUID
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+	Merchant       pgtype.JSON
+}
+
+func (q *Queries) GetDefaultMerchantBankAccount(ctx context.Context, id uuid.UUID) (GetDefaultMerchantBankAccountRow, error) {
+	row := q.db.QueryRow(ctx, getDefaultMerchantBankAccount, id)
+	var i GetDefaultMerchantBankAccountRow
+	err := row.Scan(
+		&i.ID,
+		&i.MerchantID,
+		&i.AccountNumber,
+		&i.Status,
+		&i.DefaultAccount,
+		&i.BankID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Merchant,
 	)
 	return i, err
 }
@@ -145,7 +284,7 @@ func (q *Queries) GetMerchantBYLicense(ctx context.Context, licenseNumber sql.Nu
 }
 
 const getMerchantByID = `-- name: GetMerchantByID :one
-select   "id",
+select "id",
     "name",
     "status",
     "email",
@@ -162,8 +301,11 @@ select   "id",
     "return_url",
     "callback_url",
     "created_at",
-    "updated_at"
- from merchants where id=$1 and deleted_at is null
+    "updated_at",
+    "wallet_id"
+from merchants
+where id = $1
+    and deleted_at is null
 `
 
 type GetMerchantByIDRow struct {
@@ -185,6 +327,7 @@ type GetMerchantByIDRow struct {
 	CallbackUrl     sql.NullString
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	WalletID        sql.NullString
 }
 
 func (q *Queries) GetMerchantByID(ctx context.Context, id uuid.UUID) (GetMerchantByIDRow, error) {
@@ -209,6 +352,200 @@ func (q *Queries) GetMerchantByID(ctx context.Context, id uuid.UUID) (GetMerchan
 		&i.CallbackUrl,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.WalletID,
+	)
+	return i, err
+}
+
+const getMerchantByPriceID = `-- name: GetMerchantByPriceID :one
+select "m"."id",
+    "m"."name",
+    "m"."status",
+    "m"."email",
+    "m"."phone_number",
+    "m"."address",
+    "m"."merchant_name",
+    "m"."license_document",
+    "m"."license_number",
+    "m"."tin_number",
+    "m"."secret",
+    "m"."logo",
+    "m"."recurring",
+    "m"."detail",
+    "m"."return_url",
+    "m"."callback_url",
+    "m"."created_at",
+    "m"."updated_at",
+    "m"."wallet_id"
+from merchants m
+    JOIN products p on p.merchant_id = m.id
+    JOIN prices pr on pr.product_id = p.id
+where pr.id = $1
+    and m.deleted_at is null
+`
+
+type GetMerchantByPriceIDRow struct {
+	ID              uuid.UUID
+	Name            string
+	Status          Status
+	Email           string
+	PhoneNumber     string
+	Address         string
+	MerchantName    sql.NullString
+	LicenseDocument sql.NullString
+	LicenseNumber   sql.NullString
+	TinNumber       sql.NullString
+	Secret          sql.NullString
+	Logo            sql.NullString
+	Recurring       sql.NullString
+	Detail          sql.NullString
+	ReturnUrl       sql.NullString
+	CallbackUrl     sql.NullString
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	WalletID        sql.NullString
+}
+
+func (q *Queries) GetMerchantByPriceID(ctx context.Context, id uuid.UUID) (GetMerchantByPriceIDRow, error) {
+	row := q.db.QueryRow(ctx, getMerchantByPriceID, id)
+	var i GetMerchantByPriceIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Status,
+		&i.Email,
+		&i.PhoneNumber,
+		&i.Address,
+		&i.MerchantName,
+		&i.LicenseDocument,
+		&i.LicenseNumber,
+		&i.TinNumber,
+		&i.Secret,
+		&i.Logo,
+		&i.Recurring,
+		&i.Detail,
+		&i.ReturnUrl,
+		&i.CallbackUrl,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.WalletID,
+	)
+	return i, err
+}
+
+const updateMerchant = `-- name: UpdateMerchant :one
+update merchants
+set "name" = COALESCE($2, name),
+    "status" = COALESCE($3, status),
+    "email" = COALESCE($4, email),
+    "phone_number" = COALESCE($5, phone_number),
+    "address" = COALESCE($6, address),
+    "merchant_name" = COALESCE($7, merchant_name),
+    "license_document" = COALESCE($8, license_document),
+    "logo" = COALESCE($9, logo),
+    "recurring" = COALESCE($10, recurring),
+    "detail" = COALESCE($11, detail),
+    "wallet_id" = COALESCE($12, wallet_id),
+    "return_url" = COALESCE($13, return_url),
+    "callback_url" = COALESCE($14, callback_url),
+    "updated_at" = now()
+where id = $1
+    and deleted_at is null
+RETURNING "id",
+    "name",
+    "status",
+    "email",
+    "phone_number",
+    "address",
+    "merchant_name",
+    "license_document",
+    "license_number",
+    "tin_number",
+    "logo",
+    "recurring",
+    "detail",
+    "return_url",
+    "callback_url",
+    "created_at",
+    "updated_at",
+    "wallet_id"
+`
+
+type UpdateMerchantParams struct {
+	ID              uuid.UUID
+	Name            sql.NullString
+	Status          NullStatus
+	Email           sql.NullString
+	PhoneNumber     sql.NullString
+	Address         sql.NullString
+	MerchantName    sql.NullString
+	LicenseDocument sql.NullString
+	Logo            sql.NullString
+	Recurring       sql.NullString
+	Detail          sql.NullString
+	WalletID        sql.NullString
+	ReturnUrl       sql.NullString
+	CallbackUrl     sql.NullString
+}
+
+type UpdateMerchantRow struct {
+	ID              uuid.UUID
+	Name            string
+	Status          Status
+	Email           string
+	PhoneNumber     string
+	Address         string
+	MerchantName    sql.NullString
+	LicenseDocument sql.NullString
+	LicenseNumber   sql.NullString
+	TinNumber       sql.NullString
+	Logo            sql.NullString
+	Recurring       sql.NullString
+	Detail          sql.NullString
+	ReturnUrl       sql.NullString
+	CallbackUrl     sql.NullString
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	WalletID        sql.NullString
+}
+
+func (q *Queries) UpdateMerchant(ctx context.Context, arg UpdateMerchantParams) (UpdateMerchantRow, error) {
+	row := q.db.QueryRow(ctx, updateMerchant,
+		arg.ID,
+		arg.Name,
+		arg.Status,
+		arg.Email,
+		arg.PhoneNumber,
+		arg.Address,
+		arg.MerchantName,
+		arg.LicenseDocument,
+		arg.Logo,
+		arg.Recurring,
+		arg.Detail,
+		arg.WalletID,
+		arg.ReturnUrl,
+		arg.CallbackUrl,
+	)
+	var i UpdateMerchantRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Status,
+		&i.Email,
+		&i.PhoneNumber,
+		&i.Address,
+		&i.MerchantName,
+		&i.LicenseDocument,
+		&i.LicenseNumber,
+		&i.TinNumber,
+		&i.Logo,
+		&i.Recurring,
+		&i.Detail,
+		&i.ReturnUrl,
+		&i.CallbackUrl,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.WalletID,
 	)
 	return i, err
 }

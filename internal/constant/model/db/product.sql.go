@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgtype"
 )
 
 const checkIfProductExist = `-- name: CheckIfProductExist :one
@@ -78,10 +79,96 @@ func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (C
 	return i, err
 }
 
-const getProductByID = `-- name: GetProductByID :one
-SELECT "id","name","branch_id","merchant_id","description","status","upgrade_policy","created_at","updated_at"
-from products where "id"=$1 and deleted_at IS NULL
+const deleteProduct = `-- name: DeleteProduct :one
+UPDATE "products" as us
+SET
+"deleted_at"=now()
+WHERE id = $1
+RETURNING 
+id, 
+name,
+branch_id,
+merchant_id,
+description,
+status,
+upgrade_policy,
+updated_at,
+created_at
 `
+
+type DeleteProductRow struct {
+	ID            uuid.UUID
+	Name          sql.NullString
+	BranchID      uuid.NullUUID
+	MerchantID    uuid.UUID
+	Description   sql.NullString
+	Status        Status
+	UpgradePolicy UpgradePolicy
+	UpdatedAt     time.Time
+	CreatedAt     time.Time
+}
+
+func (q *Queries) DeleteProduct(ctx context.Context, id uuid.UUID) (DeleteProductRow, error) {
+	row := q.db.QueryRow(ctx, deleteProduct, id)
+	var i DeleteProductRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.BranchID,
+		&i.MerchantID,
+		&i.Description,
+		&i.Status,
+		&i.UpgradePolicy,
+		&i.UpdatedAt,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getProductByID = `-- name: GetProductByID :one
+SELECT
+ p.id,
+ p.name,
+ p.branch_id,
+ p.merchant_id,
+ p.description,
+ p.status,
+ p.upgrade_policy,
+ p.created_at,
+ p.updated_at,
+ json_agg(json_build_object(
+					'id', pr.id, 
+					'name',pr.name,
+					'product_id',pr.product_id,
+					'currency_id',pr.currency_id,
+					'description',pr.description,
+					'amount',pr.amount,
+					'expiration',pr.expiration,
+					'frequency',pr.frequency,
+					'frequency_interval',pr.frequency_interval,
+					'status',pr.status,
+					'recurring_cycle',pr.recurring_cycle,
+					'created_at',pr.created_at,
+					'updated_at',pr.updated_at,
+					'currency',json_build_object(
+						'id', cu.id, 
+						'name', cu.name, 
+						'code', cu.code, 
+						'status', cu.status, 
+						'created_at',cu.created_at,
+						'updated_at',cu.updated_at)	
+					)) AS prices
+from products p
+LEFT JOIN prices pr on p.id=pr.product_id 
+LEFT JOIN currencies cu on pr.currency_id=cu.id 
+where p.id =$1 and p.merchant_id=$2 and p.deleted_at IS NULL
+GROUP BY p.id
+`
+
+type GetProductByIDParams struct {
+	ID         uuid.UUID
+	MerchantID uuid.UUID
+}
 
 type GetProductByIDRow struct {
 	ID            uuid.UUID
@@ -93,10 +180,11 @@ type GetProductByIDRow struct {
 	UpgradePolicy UpgradePolicy
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
+	Prices        pgtype.JSON
 }
 
-func (q *Queries) GetProductByID(ctx context.Context, id uuid.UUID) (GetProductByIDRow, error) {
-	row := q.db.QueryRow(ctx, getProductByID, id)
+func (q *Queries) GetProductByID(ctx context.Context, arg GetProductByIDParams) (GetProductByIDRow, error) {
+	row := q.db.QueryRow(ctx, getProductByID, arg.ID, arg.MerchantID)
 	var i GetProductByIDRow
 	err := row.Scan(
 		&i.ID,
@@ -108,6 +196,73 @@ func (q *Queries) GetProductByID(ctx context.Context, id uuid.UUID) (GetProductB
 		&i.UpgradePolicy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Prices,
+	)
+	return i, err
+}
+
+const updateProduct = `-- name: UpdateProduct :one
+UPDATE "products" as us
+SET
+"name" = COALESCE($3, name),
+"status" = COALESCE($4, status),
+"description" = COALESCE($5, description),
+"upgrade_policy" = COALESCE($6, upgrade_policy),
+"updated_at"=now()
+WHERE id = $1 AND merchant_id = $2 AND deleted_at IS NULL
+RETURNING 
+id, 
+name,
+branch_id,
+merchant_id,
+description,
+status,
+upgrade_policy,
+updated_at,
+created_at
+`
+
+type UpdateProductParams struct {
+	ID            uuid.UUID
+	MerchantID    uuid.UUID
+	Name          sql.NullString
+	Status        NullStatus
+	Description   sql.NullString
+	UpgradePolicy NullUpgradePolicy
+}
+
+type UpdateProductRow struct {
+	ID            uuid.UUID
+	Name          sql.NullString
+	BranchID      uuid.NullUUID
+	MerchantID    uuid.UUID
+	Description   sql.NullString
+	Status        Status
+	UpgradePolicy UpgradePolicy
+	UpdatedAt     time.Time
+	CreatedAt     time.Time
+}
+
+func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (UpdateProductRow, error) {
+	row := q.db.QueryRow(ctx, updateProduct,
+		arg.ID,
+		arg.MerchantID,
+		arg.Name,
+		arg.Status,
+		arg.Description,
+		arg.UpgradePolicy,
+	)
+	var i UpdateProductRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.BranchID,
+		&i.MerchantID,
+		&i.Description,
+		&i.Status,
+		&i.UpgradePolicy,
+		&i.UpdatedAt,
+		&i.CreatedAt,
 	)
 	return i, err
 }

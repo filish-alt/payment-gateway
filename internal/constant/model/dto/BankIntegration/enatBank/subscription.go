@@ -1,12 +1,10 @@
 package enatbank
 
 import (
-	"fmt"
+	"paymentgateway/internal/constant/model/dto"
 	"time"
 
-	"github.com/dongri/phonenumber"
-	validation "github.com/go-ozzo/ozzo-validation"
-	validation2 "github.com/go-ozzo/ozzo-validation/v4"
+	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 )
@@ -18,12 +16,13 @@ type SubscriptionRequest struct {
 	Frequency         string          `json:"frequency"`
 	Amount            decimal.Decimal `json:"amount"`
 	Currency          string          `json:"currency"`
-	RequestDateTime   string          `json:"request_date_time"`
+	RequestDateTime   string          `json:"requestdatetime"` //nolint:tagliatelle // amhara bank needs camelCase
 	Remark            string          `json:"remark"`
 	SubscriptionType  string          `json:"subscription_type"`
 	EffectiveDate     time.Time       `json:"effective_date"`
 	FrequencyInterval int64           `json:"frequency_interval"`
-	NumberOfCycles    int             `json:"number_of_cycles"`
+	NumberOfCycles    int             `json:"numberofcycles"` //nolint:tagliatelle // amhara bank needs camelCase
+	Discount          decimal.Decimal `json:"discount"`
 }
 
 func (m SubscriptionRequest) Validate() error {
@@ -42,30 +41,17 @@ type SubscriptionRequestPayload struct {
 	Frequency        string          `json:"frequency"`
 	Amount           decimal.Decimal `json:"amount"`
 	Currency         string          `json:"currency"`
-	RequestDateTime  string          `json:"request_date_time"`
+	RequestDateTime  string          `json:"requestdatetime"` //nolint:tagliatelle // amhara bank needs camelCase
 	Remark           string          `json:"remark"`
 	ReturnURL        string          `json:"return_url"`
 	ServiceCode      string          `json:"service_code"`
-	NumberOfDays     string          `json:"number_of_days"`
+	NumberOfDays     string          `json:"noofdays"` //nolint:tagliatelle // amhara bank needs camelCase
 	SubscriptionType string          `json:"subscription_type"`
+	Discount         decimal.Decimal `json:"discount"`
 	EffectiveDate    time.Time       `json:"effective_date"`
-	NumberOfCycles   int             `json:"number_of_cycles"`
+	NumberOfCycles   int             `json:"numberofcycles"` //nolint:tagliatelle // amhara bank needs camelCase
 }
 
-func isvalidPhoneNumber(number string, countrycode string) bool {
-	phoneNum := phonenumber.Parse(number, countrycode)
-	return phoneNum != ""
-}
-func ValidatePhoneNumber(value interface{}) error {
-	phoneNumberStr, ok := value.(string)
-	if !ok {
-		return fmt.Errorf("value must be string format:%v", "Invalid phone number")
-	}
-	if !isvalidPhoneNumber(phoneNumberStr, "ET") {
-		return validation2.NewError("401", "Invalid phone number")
-	}
-	return nil
-}
 func (c SubscriptionRequestPayload) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.Amount, validation.Required.Error("Amount is required")),
@@ -76,7 +62,7 @@ func (c SubscriptionRequestPayload) Validate() error {
 		validation.Field(&c.NumberOfCycles, validation.Required.Error("NumberOfCycles is required")),
 		validation.Field(&c.NumberOfDays, validation.Required.Error("Number of Days is required")),
 		validation.Field(&c.PhoneNumber, validation.Required.Error("phoneNumber is required"),
-			validation.By(ValidatePhoneNumber)),
+			validation.By(dto.ValidatePhone)),
 		validation.Field(&c.RequestDateTime, validation.Required.Error("requestDateTime is required")),
 		validation.Field(&c.ReturnURL, validation.Required.Error("ReturnUrl is required")),
 		validation.Field(&c.ServiceCode, validation.Required.Error("ServiceCode is required")),
@@ -120,14 +106,13 @@ type EBcancelSubscriptionRequest struct {
 	TerminationDate   time.Time `json:"termination_date"`
 }
 
-func (c *EBcancelSubscriptionRequest) Validate() error {
+func (c EBcancelSubscriptionRequest) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.MerchantCode, validation.Required.Error("merchantCode is required")),
 		validation.Field(&c.ConversationID, validation.Required.Error("ConversationID is required")),
-		validation.Field(&c.TerminationRemark, validation.Required.Error("TerminationRemark is required")),
 		validation.Field(&c.TerminationDate, validation.Required.Error("TerminationDate is required")),
 		validation.Field(&c.PhoneNumber, validation.Required.Error("phoneNumber is required"),
-			validation.By(ValidatePhoneNumber)),
+			validation.By(dto.ValidatePhone)),
 		validation.Field(&c.SubscriptionID, validation.Required.Error("SubscriptionID is Required")),
 	)
 }

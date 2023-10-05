@@ -2,64 +2,157 @@ package dto
 
 import (
 	"errors"
+	"fmt"
 	"paymentgateway/internal/constant"
 	"time"
 
-	validation "github.com/go-ozzo/ozzo-validation"
 	"github.com/go-ozzo/ozzo-validation/is"
+	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/google/uuid"
 )
 
-type PaymentType string
-
-const (
-	PaymentTypeSubscriptionID PaymentType = "subscription_id"
-	PaymentTypeThirdPartyID   PaymentType = "third_party_id"
-)
-
-type UserSubscription struct {
-	ID                       uuid.UUID           `json:"id,omitempty"`
-	Customer                 *Customer           `json:"customer"`
-	Price                    *Price              `json:"price"`
-	ThirdPartyID             string              `json:"third_party_id,omitempty"`
-	Status                   constant.Status     `json:"status"`
-	LastPaid                 time.Time           `json:"last_paid"`
-	NextPaymentExpected      time.Time           `json:"next_payment_expected"`
-	TotalCyclesPaid          int64               `json:"total_cycles_paid"`
-	Remark                   string              `json:"remark"`
-	ProcessorInitiated       constant.StatusBool `json:"processor_initiated"`
-	TrialStart               time.Time           `json:"trial_start"`
-	TrialEnd                 time.Time           `json:"trial_end"`
-	CurrentPeriodStart       time.Time           `json:"current_period_start"`
-	CurrentPeriodEnd         time.Time           `json:"current_period_end"`
-	CancelledAt              time.Time           `json:"cancelled_at"`
-	CancelAtPeriodEnd        constant.StatusBool `json:"cancel_at_period_end"`
-	RequirePaymentInitiation constant.StatusBool `json:"require_payment_initiation"`
-	CreatedAt                time.Time           `json:"created_at"`
-	UpdatedAt                time.Time           `json:"updated_at"`
+type GetUserSubscriptionByCustomerIDandProductIDParams struct {
+	CustomerID uuid.UUID
+	ProductID  uuid.UUID
+	PriceID    uuid.UUID
 }
+
+type UserSubscriptionDetail struct {
+	// Unique identifier for the user subscription detail.
+	ID uuid.UUID `json:"id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
+	// Merchant associated with the subscription.
+	Merchant *Merchant `json:"merchant,omitempty"`
+	// Price details for the subscription.
+	Price *Price `json:"price,omitempty"`
+	// Customer details for the subscription.
+	Customer *Customer `json:"customer,omitempty"`
+	// Product details for the subscription.
+	Product *Product `json:"product,omitempty"`
+	// Currency associated with the subscription.
+	Currency *Currency `json:"currency,omitempty"`
+	// Third-party identifier for the subscription.
+	ThirdPartyID string `json:"third_party_id,omitempty" example:"123456789"`
+	// Status of the subscription
+	// * PENDING
+	// * SUCCEEDED
+	// * PASSDUE
+	// * FAILED
+	// * EXPIRED
+	// * CANCELLING
+	Status constant.Status `json:"status,omitempty" example:"SUCCEEDED"`
+	// Additional remarks or notes about the subscription.
+	Remark string `json:"remark,omitempty" example:"Additional remarks"`
+	// Timestamp when the subscription was created.
+	CreatedAt time.Time `json:"created_at,omitempty" example:"2023-09-11T14:30:00Z" format:"date-time"`
+	// Timestamp when the subscription was last updated.
+	UpdatedAt time.Time `json:"updated_at,omitempty" example:"2023-09-12T10:15:00Z" format:"date-time"`
+	// Timestamp when the subscription was cancelled.
+	CancelledAt time.Time `json:"cancelled_at,omitempty" example:"2023-09-15T12:00:00Z" format:"date-time"`
+	// Callback URL for the subscription.
+	CallBackURL string `json:"call_back_url,omitempty" example:"http://example.com/callback"`
+	// Return URL for the subscription.
+	ReturnURL string `json:"return_url,omitempty" example:"http://example.com/return"`
+	// Additional extra information associated with the subscription.
+	Extra map[string]interface{} `json:"extra,omitempty"`
+	// Cancellation details provided by the user.
+	CancellationDetail CancellationDetailsFromUser `json:"cancellation_detail,omitempty"`
+}
+
+// UserSubscription represents a user's subscription details.
+type UserSubscription struct {
+	// Unique identifier for the subscription.
+	ID uuid.UUID `json:"id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
+	// Customer details for the subscription.
+	Customer *Customer `json:"customer"`
+	// Price details for the subscription.
+	Price *Price `json:"price"`
+	// Third-party identifier for the subscription.
+	ThirdPartyID string `json:"third_party_id,omitempty" example:"123456789"`
+	// Status of the subscription
+	// * PENDING
+	// * SUCCEEDED
+	// * PASSDUE
+	// * FAILED
+	// * EXPIRED
+	// * CANCELLING
+	Status constant.Status `json:"status" example:"SUCCEEDED"`
+	// Timestamp of the last payment.
+	LastPaid time.Time `json:"last_paid" example:"2023-09-11T14:30:00Z" format:"date-time"`
+	// Timestamp of the expected next payment.
+	NextPaymentExpected time.Time `json:"next_payment_expected" example:"2023-10-11T14:30:00Z" format:"date-time"`
+	// Total cycles paid for the subscription.
+	TotalCyclesPaid int64 `json:"total_cycles_paid" example:"5"`
+	// Remark or notes for the subscription.
+	Remark string `json:"remark" example:"Subscription remarks"`
+	// Whether the subscription was initiated by the processor.
+	// * YES
+	// * NO
+	ProcessorInitiated constant.StatusBool `json:"processor_initiated" example:"false"`
+	// Start date of the trial period.
+	TrialStart time.Time `json:"trial_start" example:"2023-09-01T00:00:00Z" format:"date-time"`
+	// End date of the trial period.
+	TrialEnd time.Time `json:"trial_end" example:"2023-09-15T00:00:00Z" format:"date-time"`
+	// Start date of the current subscription period.
+	CurrentPeriodStart time.Time `json:"current_period_start" example:"2023-09-15T00:00:00Z" format:"date-time"`
+	// End date of the current subscription period.
+	CurrentPeriodEnd time.Time `json:"current_period_end" example:"2023-10-15T00:00:00Z" format:"date-time"`
+	// Timestamp when the subscription was cancelled.
+	CancelledAt time.Time `json:"cancelled_at" example:"2023-09-20T14:30:00Z" format:"date-time"`
+	// Whether to cancel the subscription at the end of the current period.
+	// * YES - if yes the subscription is cancled right after the user cancels the subscription
+	// * NO - if no the subscription is cancled after using the next payment expected date
+	CancelAtPeriodEnd constant.StatusBool `json:"cancel_at_period_end" example:"true"`
+	// Timestamp when the subscription was created.
+	CreatedAt time.Time `json:"created_at" example:"2023-09-11T14:30:00Z" format:"date-time"`
+	// Return URL for the subscription.
+	ReturnURL string `json:"return_url,omitempty" example:"http://example.com/return"`
+	// Callback URL for the subscription.
+	CallBackURL string `json:"call_back_url,omitempty" example:"http://example.com/callback"`
+	// Additional extra information associated with the subscription.
+	Extra map[string]interface{} `json:"extra,omitempty"`
+	// Timestamp when the subscription was last updated.
+	UpdatedAt time.Time `json:"updated_at" example:"2023-09-25T10:00:00Z" format:"date-time"`
+	// Cancellation details from the user.
+	CancellationDetail CancellationDetailsFromUser `json:"cancellation_detail,omitempty"`
+}
+
 type GetUserSubscriptionByIDParams struct {
 	ThirdPartyID string
 	ID           uuid.UUID
 }
-type GetUserSubscriptionsByID struct {
-	Remark      string      `json:"remark"`
-	PaymentType PaymentType `json:"payment_type"`
+type CancelUserSubscriptions struct {
+	Remark             string          `json:"remark,omitempty"`
+	IDType             constant.IDType `json:"id_type,omitempty"`
+	FeedBack           string          `json:"feed_back,omitempty"`
+	CancellationReason string          `json:"cancellation_reason,omitempty"`
 }
 
-func (c GetUserSubscriptionsByID) Validate() error {
+func (c CancelUserSubscriptions) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.Remark, validation.Required.Error("ID is required")),
-		validation.Field(&c.PaymentType, validation.Required.Error("PaymentType is required"),
-			validation.In(PaymentTypeSubscriptionID, PaymentTypeThirdPartyID).Error(
-				"PaymentType sholud be either third_party_id or subscription_id")),
+		validation.Field(&c.IDType, validation.Required.Error("IDType is required"),
+			validation.In(constant.IDTypeSubscriptionID, constant.IDTypeThirdPartyID).Error(
+				fmt.Sprintf(
+					"IDType sholud be either %v or %v",
+					constant.IDTypeSubscriptionID, constant.IDTypeThirdPartyID,
+				))),
 	)
 }
 
+// CreateUserSubscription represents the parameters for creating a user subscription.
 type CreateUserSubscription struct {
-	Customer
-	PriceID      uuid.UUID `json:"price_id,omitempty"`
-	ThirdPartyID string    `json:"third_party_id,omitempty"`
+	// Customer details for the subscription.
+	Customer Customer `json:"customer,omitempty"`
+	// Unique identifier for the price associated with the subscription.
+	PriceID uuid.UUID `json:"price_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
+	// Third-party identifier for the subscription.
+	ThirdPartyID string `json:"third_party_id,omitempty" example:"123456789"`
+	// Return URL for the subscription.
+	ReturnURL string `json:"return_url,omitempty" example:"http://example.com/return"`
+	// Callback URL for the subscription.
+	CallBackURL string `json:"call_back_url,omitempty" example:"http://example.com/callback"`
+	// Additional extra information associated with the subscription.
+	Extra map[string]interface{} `json:"extra,omitempty"`
 }
 
 func (c CreateUserSubscription) Validate() error {
@@ -76,13 +169,17 @@ func (c CreateUserSubscription) Validate() error {
 		),
 		validation.Field(&c.Customer,
 			validation.Required.Error("customer is required"),
+			validation.By(func(value interface{}) error {
+				customer, ok := value.(Customer)
+				if !ok {
+					return fmt.Errorf("invalid customer detail")
+				}
+
+				return ValidatePhone(customer.PhoneNumber)
+			}),
 		),
 		validation.Field(&c.ThirdPartyID,
 			validation.Required.Error("third party is required"),
-		),
-		validation.Field(&c.PhoneNumber,
-			validation.Required.Error("third party is required"),
-			validation.By(ValidatePhone),
 		),
 	)
 }
@@ -94,9 +191,14 @@ const (
 	PaymentPlatformWEB PaymentPlatform = "WEB"
 )
 
+// CheckoutSubscription represents the parameters for checking out a subscription.
 type CheckoutSubscription struct {
-	PaymentMethod   uuid.UUID       `json:"payment_method"`
-	PaymentPlatform PaymentPlatform `json:"payment_platform"`
+	// Unique identifier for the selected payment method.
+	PaymentMethod uuid.UUID `json:"payment_method" example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
+	// Payment platform for the subscription checkout.
+	// * SDK
+	// * WEB
+	PaymentPlatform PaymentPlatform `json:"payment_platform" example:"WEB"`
 }
 
 func (c CheckoutSubscription) Validate() error {
@@ -160,24 +262,9 @@ type CreateUserSubscriptionMethodsParams struct {
 	PaymentMethodID    uuid.UUID
 }
 type UpdateUserSubscriptionMethodsParams struct {
-	Status constant.Status
-	ID     uuid.UUID
-}
-
-func (c CreateUserSubscriptionMethodsParams) Validate() error {
-	return validation.ValidateStruct(&c,
-		validation.Field(&c.PaymentMethodID, validation.Required.Error("paymentMethodID is required"),
-			is.UUID.Error("Should be valid UUID")),
-		validation.Field(&c.UserSubscriptionID, validation.Required.Error("UserSubscriptionID is required"),
-			is.UUID.Error("Should be valid UUID")),
-	)
-}
-func (c UpdateUserSubscriptionMethodsParams) Validate() error {
-	return validation.ValidateStruct(&c,
-		validation.Field(&c.ID, validation.Required.Error("paymentMethodID is required"),
-			is.UUID.Error("Should be valid UUID")),
-		validation.Field(&c.Status, validation.Required.Error("Status is required")),
-	)
+	Status       constant.Status
+	ReasonFailed string
+	ID           uuid.UUID
 }
 
 type UserSubscriptionPaymentMethod struct {

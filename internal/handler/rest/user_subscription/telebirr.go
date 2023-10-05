@@ -12,7 +12,7 @@ import (
 func (s *userSubscription) TeleDDMCreateCallback(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
 	defer cancel()
-	create := &telebirr.DDMCreateResponse{}
+	create := &telebirr.ResponseBody{}
 	if err := c.ShouldBindXML(&create); err != nil {
 		c.XML(http.StatusBadRequest, nil)
 		return
@@ -43,7 +43,7 @@ func (s *userSubscription) TeleDDMInitTransCallback(c *gin.Context) {
 	}
 	err := s.module.ConfirmInitTransDDMCallback(ctx, trans.Body.Result)
 	if err != nil {
-		c.XML(http.StatusBadRequest, nil)
+		s.logger.Error(context.Background(), "Error in inittrans callback module")
 		return
 	}
 
@@ -60,7 +60,7 @@ func (s *userSubscription) TeleDDMInitTransCallback(c *gin.Context) {
 func (s *userSubscription) TeleDDMCancelSubscriptionCallback(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
 	defer cancel()
-	req := &telebirr.DDMCancelResponse{}
+	req := &telebirr.ResponseBody{}
 	if err := c.ShouldBindXML(req); err != nil {
 		c.XML(http.StatusBadRequest, nil)
 		return

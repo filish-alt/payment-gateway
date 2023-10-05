@@ -1,0 +1,55 @@
+-- name: CreateCallback :one
+INSERT INTO call_backs (
+        trials,
+        status,
+        url,
+        call_back_action,
+        source,
+        payment_intent_id,
+        user_subscription_id,
+        created_at,
+        locked
+    )
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+RETURNING "id",
+    "trials",
+    "status",
+    "url",
+    "call_back_action",
+    "source",
+    "payment_intent_id",
+    "user_subscription_id",
+    "created_at";
+-- name: UpdateCallBack :one
+UPDATE call_backs
+set status = COALESCE($1, status),
+    trials = $2,
+    updated_at = now(),
+    locked = $3
+where id = $4
+RETURNING "id",
+    "trials",
+    "status",
+    "url",
+    "call_back_action",
+    "source",
+    "payment_intent_id",
+    "user_subscription_id",
+    "created_at",
+    "updated_at";
+-- name: GetCallBackByID :one 
+select id,
+    trials,
+    status,
+    url,
+    call_back_action,
+    payment_intent_id,
+    user_subscription_id,
+    created_at,
+    updated_at,
+    source,
+    locked
+from call_backs
+where id = $1
+    or payment_intent_id = $2
+    or user_subscription_id = $3;

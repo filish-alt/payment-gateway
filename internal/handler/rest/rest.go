@@ -11,9 +11,10 @@ type UserSubscription interface {
 	GetUserSubscription(ctx *gin.Context)
 	TeleDDMCreateCallback(c *gin.Context)
 	TeleDDMInitTransCallback(c *gin.Context)
-	CancelUserSubscriptionByUser(c *gin.Context)
+	CancelUserSubscription(c *gin.Context)
 	TeleDDMCancelSubscriptionCallback(ctx *gin.Context)
 	TeleDDMQueryCallback(ctx *gin.Context)
+	GetListOfUserSubscriptions(c *gin.Context)
 }
 
 type MPesa interface {
@@ -24,13 +25,20 @@ type MPesa interface {
 
 type PriceConfig interface {
 	CreatePriceConfig(ctx *gin.Context)
+	DeletePriceConfig(c *gin.Context)
 }
 type Merchant interface {
 	CreateMerchant(ctx *gin.Context)
+	UpdateMerchantDetails(ctx *gin.Context)
+	GetMerchant(c *gin.Context)
 }
 type Product interface {
 	CreateProduct(ctx *gin.Context)
 	GetAllProducts(ctx *gin.Context)
+	GetProductByID(c *gin.Context)
+	GetProductPriceslist(c *gin.Context)
+	UpdateProduct(c *gin.Context)
+	DeleteProduct(ctx *gin.Context)
 }
 type PaymentMethod interface {
 	GetAllPaymentMethods(ctx *gin.Context)
@@ -39,4 +47,14 @@ type PaymentMethod interface {
 type ZemenBank interface {
 	Query(ctx *gin.Context)
 	Confirm(ctx *gin.Context)
+}
+type Customer interface {
+	GetAllCustomers(ctx *gin.Context)
+}
+type Currency interface {
+	GetAllCurrencies(ctx *gin.Context)
+}
+
+type PayOut interface {
+	PayoutCallBack(c *gin.Context)
 }

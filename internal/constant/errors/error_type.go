@@ -34,19 +34,22 @@ var (
 	ErrBadRequest               = errorx.NewType(badRequest, "bad request error")
 	ErrSSOAuthenticationFailed  = errorx.NewType(Unauthenticated, "user authentication failed")
 	ErrSSOError                 = errorx.NewType(serverError, "sso communication failed")
-	ErrTelebirrConn             = errorx.NewType(serverError, "telebirr service failed")
-	ErrTelebirrParsingError     = errorx.NewType(badRequest, "parsing service failed")
 	ErrTelebirrInvalidRequest   = errorx.NewType(badRequest, "parsing service failed")
-	ErrEnatBankConn             = errorx.NewType(serverError, "telebirr service failed")
+	ErrEnatBankError            = errorx.NewType(serverError, "error from enat bank")
 	ErrEnatBankInvalidRequest   = errorx.NewType(badRequest, "parsing service failed")
-	ErrParsingError             = errorx.NewType(badRequest, "parsing service failed")
-	ErrrTelebirrError           = errorx.NewType(serverError, "error from telebirr platform")
+	ErrTelebirrError            = errorx.NewType(serverError, "error from telebirr")
 
 	ErrInvalidAccessToken = errorx.NewType(Unauthenticated, "invalid token").
 				ApplyModifiers(errorx.TypeModifierOmitStackTrace)
-	ErrMpesaConn             = errorx.NewType(mpesaServiceError, "mpesa service failed")
-	ErrAuthError             = errorx.NewType(unauthorized, "you are not authorized.")
-	ErrAmharaBankClientError = errorx.NewType(serverError, "amhara bank client error")
+	ErrAccountingClientError         = errorx.NewType(serverError, "accounting client error")
+	ErrMpesaConn                     = errorx.NewType(mpesaServiceError, "mpesa service failed")
+	ErrAuthError                     = errorx.NewType(unauthorized, "you are not authorized.")
+	ErrHashError                     = errorx.NewType(serverError, "error generating hash")
+	ErrWebHookSendError              = errorx.NewType(httpError, "can't send webhook")
+	ErrWebHookRejectedByMerchat      = errorx.NewType(httpError, "merchant rejected the webhook request")
+	ErrInvalidUserSubscriptionStatus = errorx.NewType(badRequest, "invalid user subscription status")
+	ErrInsufficientBalance           = errorx.NewType(badRequest, "account insufficient balance error")
+	ErrAmharaBankClientError         = errorx.NewType(serverError, "amhara bank client error")
 )
 
 type ErrorType struct {
@@ -58,6 +61,26 @@ var Error = []ErrorType{
 	{
 		StatusCode: http.StatusBadRequest,
 		ErrorType:  ErrInvalidUserInput,
+	},
+	{
+		StatusCode: http.StatusBadRequest,
+		ErrorType:  ErrMpesaConn,
+	},
+	{
+		StatusCode: http.StatusBadRequest,
+		ErrorType:  ErrInvalidUserSubscriptionStatus,
+	},
+	{
+		StatusCode: http.StatusBadRequest,
+		ErrorType:  ErrWebHookSendError,
+	},
+	{
+		StatusCode: http.StatusBadRequest,
+		ErrorType:  ErrWebHookRejectedByMerchat,
+	},
+	{
+		StatusCode: http.StatusBadRequest,
+		ErrorType:  ErrHashError,
 	},
 	{
 		StatusCode: http.StatusInternalServerError,
@@ -110,25 +133,14 @@ var Error = []ErrorType{
 		StatusCode: http.StatusUnauthorized,
 		ErrorType:  ErrInvalidAccessToken,
 	},
-	{
-		StatusCode: http.StatusInternalServerError,
-		ErrorType:  ErrTelebirrConn,
-	},
-	{
-		StatusCode: http.StatusBadRequest,
-		ErrorType:  ErrTelebirrParsingError,
-	},
+
 	{
 		StatusCode: http.StatusBadRequest,
 		ErrorType:  ErrTelebirrInvalidRequest,
 	},
 	{
 		StatusCode: http.StatusInternalServerError,
-		ErrorType:  ErrEnatBankConn,
-	},
-	{
-		StatusCode: http.StatusBadRequest,
-		ErrorType:  ErrTelebirrInvalidRequest,
+		ErrorType:  ErrEnatBankError,
 	},
 	{
 		StatusCode: http.StatusUnauthorized,
@@ -136,7 +148,19 @@ var Error = []ErrorType{
 	},
 	{
 		StatusCode: http.StatusInternalServerError,
-		ErrorType:  ErrrTelebirrError,
+		ErrorType:  ErrTelebirrError,
+	},
+	{
+		StatusCode: http.StatusInternalServerError,
+		ErrorType:  ErrEnatBankInvalidRequest,
+	},
+	{
+		StatusCode: http.StatusInternalServerError,
+		ErrorType:  ErrAccountingClientError,
+	},
+	{
+		StatusCode: http.StatusBadRequest,
+		ErrorType:  ErrAmharaBankClientError,
 	},
 	{
 		StatusCode: http.StatusBadRequest,

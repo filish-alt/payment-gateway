@@ -4,10 +4,12 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"time"
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"paymentgateway/platform/utils"
 
 	"go.uber.org/zap"
 )
@@ -18,11 +20,11 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 	payload := enatbank.SubscriptionRequestPayload{
 		PhoneNumber:      param.PhoneNumber,
 		SubscriptionID:   param.SubscriptionID,
-		ConversationID:   param.ConversationID,
-		Frequency:        param.Frequency,
+		ConversationID:   utils.GenerateConversationID(),
+		Frequency:        "daily",
 		Amount:           param.Amount,
 		Currency:         param.Currency,
-		RequestDateTime:  param.RequestDateTime,
+		RequestDateTime:  time.Now().Format(constant.REQUESTTIME),
 		Remark:           param.Remark,
 		SubscriptionType: param.SubscriptionType,
 		EffectiveDate:    param.EffectiveDate,
@@ -51,21 +53,21 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 		fmt.Sprintf("%s/%s", e.paymentConfig.BaseURL, e.paymentConfig.SubscriptionPath),
 		"",
 		func(r *http.Request) {
-			r.Header.Add("Authorization", e.paymentConfig.TransactionAuthorization)
+			r.Header.Set("Authorization", e.paymentConfig.TransactionAuthorization)
 			r.Header.Set("Content-Type", "application/json")
 			r.Header["MCODE"] = []string{e.paymentConfig.MerchantCode}
 		},
-		param,
+		payload,
 		&createMandateRes,
 	)
 	if err != nil {
-		err := errors.ErrEnatBankConn.Wrap(err, "unable to send create DDM request to Enat Bank")
-		e.log.Error(ctx, "unable to send create DDM request to Enat Bank", zap.Error(err))
+		err := errors.ErrEnatBankError.Wrap(err, "unable to send create subscription request to Enat Bank")
+		e.log.Error(ctx, "unable to send create subscription request to Enat Bank", zap.Error(err))
 		return nil, err
 	}
 
 	if createMandateRes.ErrorCode != 0 {
-		err := errors.ErrEnatBankConn.New(createMandateRes.ErrorDescription)
+		err := errors.ErrEnatBankError.New(createMandateRes.ErrorDescription)
 		e.log.Error(ctx, createMandateRes.ErrorDescription, zap.Error(err))
 		return nil, err
 	}
@@ -112,12 +114,12 @@ func (e *enatBank) CancelSubscriptionEnatBank(ctx context.Context, stopRequest e
 		resp,
 	)
 	if err != nil {
-		err := errors.ErrEnatBankConn.Wrap(err, "error during sending stop subscriptions to enat bank")
+		err := errors.ErrEnatBankError.Wrap(err, "error during sending stop subscriptions to enat bank")
 		e.log.Error(ctx, "error during sending stop subscriptions to enat bank", zap.Error(err))
 		return nil, err
 	}
-	if !(resp.ErrorCode == 0) {
-		err := errors.ErrEnatBankConn.New(resp.ErrorDesc)
+	if resp.ErrorCode != 0 {
+		err := errors.ErrEnatBankError.New(resp.ErrorDesc)
 		e.log.Error(ctx, resp.ErrorDesc, zap.Error(err))
 		return nil, err
 	}

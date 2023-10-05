@@ -1,0 +1,2 @@
+ALTER TABLE user_subscription_payment_methods
+DROP COLUMN reason_failed;

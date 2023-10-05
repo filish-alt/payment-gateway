@@ -26,23 +26,25 @@ type SSO interface {
 }
 type Telebirr interface {
 	// this create Direct Debit Mandate among Telebir and Customer
-	CreateDDM(ctx context.Context, req telebirr.CreateDDMRequest) (*telebirr.CreateDDMResponse, error)
+	CreateDDM(ctx context.Context, req telebirr.CreateDDMRequest) (*telebirr.Response, error)
 	// this method facilitates call back  and respond the data incoming as a handler for CreateDDM call back request
 	//CreateDDM CallBack(ctx context.Context) (DDMCreateResponse, error)
 	// this method called when DDM is successful to initialize the first payment for the subscription
 	InitTransDDMRequest(ctx context.Context, req telebirr.DDMInitTransDDMRequest) (
-		*telebirr.InitTransactionResponse, error)
+		*telebirr.Response, error)
 	// this method facilitates call back and respond the data incoming as a handler for
 	//InitTransDDMRequest call back request
 	//InitDDMCallBack(ctx context.Context) (DDMInitTransactionResponse, error)
 	// method to cancel user subscriptions
 	CancelDDMSubscription(ctx context.Context, req telebirr.CancelDDMRequest) (
-		*telebirr.CancelResponse, error)
+		*telebirr.Response, error)
 	// this method facilitates call back and respond the data incoming as a
 	//handler for CancelSubscription call back request
 	//cancelDDMCallBack(ctx context.Context) (DDMCancelResponse, error)
 	// method to Quey up subscription
-	QueryDDMSubscription(ctx context.Context, req telebirr.QueryDDMRequest) (*telebirr.QueryResponse, error)
+	QueryDDMSubscription(ctx context.Context, req telebirr.QueryDDMRequest) (*telebirr.Response, error)
+
+	PayOut(ctx context.Context, req telebirr.PayOut) (*telebirr.Response, error)
 }
 type HTTPClient interface {
 	DoRequest(ctx context.Context, method, url string, contentTypeAccept string, modifyRequest func(*http.Request),
@@ -56,4 +58,5 @@ type EnatBank interface {
 	CreateMandate(ctx context.Context, param enatbank.SubscriptionRequest) (*enatbank.EBSubscriptionRespone, error)
 	CancelSubscriptionEnatBank(ctx context.Context, stopRequest enatbank.EBcancelSubscriptionRequest) (
 		*enatbank.SubscriptionStopResponse, error)
+	Payout(ctx context.Context, param enatbank.PayOut) (*enatbank.CashoutRequestResponse, error)
 }

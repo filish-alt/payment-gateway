@@ -103,6 +103,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		ReturnURL:       "https://twofcapital.com",
 		CallbackURL:     "https://twofcapital.com",
 		Status:          constant.StatusActive,
+		WalletID:        "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
 	}
 
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
@@ -208,6 +209,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		t.price[i].CurrencyID = t.currency.ID
 		t.price[i].ProductID = t.product.ID
 		t.price[i].ID = uuid.New()
+		t.price[i].GracePeriod = "1 day 2 hour"
 
 		err = t.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "prices",
@@ -222,6 +224,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 				"expiration":                t.price[i].Expiration,
 				"frequency":                 t.price[i].Frequency,
 				"recurring_cycle":           t.price[i].RecurringCycle,
+				"grace_period":              t.price[i].GracePeriod,
 				"immediate_cancell_require": t.price[i].ImmediateCancelRequire,
 			},
 		})
@@ -235,7 +238,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 	t.paymentMethod = dto.PaymentMethod{
 		ID:    uuid.New(),
 		Label: "telebirrWallet",
-		Name:  "TELEBIRR",
+		Name:  constant.Telebirr,
 		Logo:  "tele",
 		// Status: dto.StatusBoolYES,
 	}
@@ -274,6 +277,8 @@ func (t *TelebirrSubscription) userinitiateSubscriptionSuccessfully() error {
 			"price_id":       t.userSubscription.Price.ID,
 			"status":         t.userSubscription.Status,
 			"third_party_id": t.userSubscription.ThirdPartyID,
+			"call_back_url":  t.merchant.CallbackURL,
+			"return_url":     t.merchant.ReturnURL,
 		},
 	})
 
@@ -293,11 +298,11 @@ func (t *TelebirrSubscription) theUserChoosesToPayWithTelebirr() error {
 	body, err := json.Marshal(checkout)
 	if err != nil {
 		t.Instance.Logger.Error(context.Background(), "Error marshalling checkout")
-		return errors.ErrTelebirrParsingError.Wrap(err, "Error marshalling checkout request")
+		return errors.ErrTelebirrError.Wrap(err, "Error marshalling checkout request")
 	}
 	t.apiTest.Body = string(body)
 
-	t.apiTest.URL = fmt.Sprintf("/v2/system/subscriptions/%v/checkout", t.userSubscription.ID)
+	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/%v/checkout", t.userSubscription.ID)
 	t.apiTest.Method = http.MethodPost
 	t.apiTest.SetHeader("Content-Type", "application/json")
 
@@ -432,6 +437,8 @@ func (t *TelebirrSubscription) theUserCreatesMandateWithTelebirrSuccessfully() e
 			"price_id":       t.userSubscription.Price.ID,
 			"status":         t.userSubscription.Status,
 			"third_party_id": t.userSubscription.ThirdPartyID,
+			"call_back_url":  t.merchant.CallbackURL,
+			"return_url":     t.merchant.ReturnURL,
 		},
 	})
 
@@ -544,6 +551,8 @@ func (t *TelebirrSubscription,
 			"price_id":       t.userSubscription.Price.ID,
 			"status":         t.userSubscription.Status,
 			"third_party_id": t.userSubscription.ThirdPartyID,
+			"call_back_url":  t.merchant.CallbackURL,
+			"return_url":     t.merchant.ReturnURL,
 		},
 	})
 
@@ -608,6 +617,7 @@ func (t *TelebirrSubscription,
 		BillRefNO:                uuid.NewString(),
 		CustomerID:               t.customer.ID,
 		SplitBill:                constant.StatusBoolNO,
+		MerchantID:               t.branch.MerchantID,
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
@@ -624,6 +634,7 @@ func (t *TelebirrSubscription,
 			"branch_id":                   t.paymentIntent.BranchID,
 			"bill_ref_no":                 t.paymentIntent.BillRefNO,
 			"customer_id":                 t.paymentIntent.CustomerID,
+			"merchant_id":                 t.paymentIntent.MerchantID,
 			"split_bill":                  t.paymentIntent.SplitBill,
 		},
 	})
@@ -688,7 +699,8 @@ func (t *TelebirrSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 		t.theUserMandatesPaymentProviderthirdpartyidStatusShouldNotBeNill)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
-			[]string{"user_mandate", "payment_intents", "user_subscription_payment_methods", "user_subscriptions", "prices",
+			[]string{"user_mandate", "transactions", "call_backs", "payment_intents",
+				"user_subscription_payment_methods", "user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
 			t.Instance.Logger.Warn(ctx, "error while truncating tables")

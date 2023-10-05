@@ -11,8 +11,13 @@ import (
 	"io"
 	"mime/multipart"
 	"os"
+	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/model/db"
+	"strconv"
+	"strings"
 	"time"
 
+	"dev.azure.com/2f-capital/go-packages/utils.git"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
@@ -154,4 +159,80 @@ func GenerateHash(input string, length int) (string, error) {
 	}
 
 	return hashString, nil
+}
+func ParseMixedDuration(input string) (time.Duration, error) {
+	parts := strings.Fields(input)
+	var days, hours, minutes, seconds int
+
+	for i := 0; i < len(parts); i++ {
+		part := parts[i]
+		if strings.Contains(part, "day") {
+			value, err := strconv.Atoi(parts[i-1])
+			if err != nil {
+				return 0, err
+			}
+			days = value
+		} else if strings.Contains(part, ":") {
+			timeParts := strings.Split(part, ":")
+			var timeValues []int
+			for _, tp := range timeParts {
+				value, err := strconv.Atoi(tp)
+				if err != nil {
+					return 0, err
+				}
+				timeValues = append(timeValues, value)
+			}
+
+			switch len(timeValues) {
+			case 2: // Hours and Minutes
+				hours = timeValues[0]
+				minutes = timeValues[1]
+			case 3: // Hours, Minutes, and Seconds
+				hours = timeValues[0]
+				minutes = timeValues[1]
+				seconds = timeValues[2]
+			}
+		}
+	}
+
+	duration := time.Duration(days*24+hours)*time.Hour + time.Duration(minutes)*time.Minute +
+		time.Duration(seconds)*time.Second
+	return duration, nil
+
+}
+
+func GenerateConversationID() string {
+	timestamp := time.Now().Format(constant.ENATBANKCONVERSATIONIDFORMAT)
+	conversationID := fmt.Sprintf("%v%v%v", "RIDE", timestamp, utils.GenerateRandomDigits(2))
+
+	return conversationID
+}
+
+// PaymentStatusOrNull returns properly configured sql.NullInt64
+func PaymentStatusOrNull(status string) db.NullPaymentStatus {
+	ps := db.NullPaymentStatus{
+		PaymentStatus: db.PaymentStatus(status),
+		Valid:         false,
+	}
+
+	if status != "" {
+		ps.Valid = true
+	}
+
+	return ps
+}
+func CalculateDurationInHour(frequency constant.Frequency, frequencyinterval int64) time.Duration {
+	switch frequency {
+	case constant.FrequencyDaily:
+		return 1 * time.Duration(frequencyinterval) * 24 * time.Hour
+	case constant.FrequencyWeekly:
+		return 7 * time.Duration(frequencyinterval) * 24 * time.Hour
+	case constant.FrequencyMonthly:
+		return 30 * time.Duration(frequencyinterval) * 24 * time.Hour
+	case constant.FrequencyYearly:
+		return 365 * time.Duration(frequencyinterval) * 24 * time.Hour
+	default:
+		return 0 * time.Duration(frequencyinterval) * time.Hour
+	}
+
 }

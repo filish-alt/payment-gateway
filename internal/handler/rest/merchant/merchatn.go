@@ -31,6 +31,18 @@ func NewMerchant(logger logit.Logger,
 	}
 }
 
+// CreateMerchant
+//
+//	@Summary		Create Merchant
+//	@Description	Create a new merchant with the provided details.
+//	@Tags			merchants
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant	body		dto.Merchant	true	"merchant detail"
+//	@Success		201			{object}	doc.SuccessResponse{data=dto.Merchant,meta_data=interface{}}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/system/merchants [post]
+//	@security		BearerAuth
 func (m merchant) CreateMerchant(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
@@ -53,4 +65,62 @@ func (m merchant) CreateMerchant(c *gin.Context) {
 	}
 	response.SendSuccessResponse(c, http.StatusCreated, data, nil)
 
+}
+
+// UpdateMerchantDetails
+//
+//	@Summary		Update Merchant
+//	@Description	Update an existing merchant with the provided parameters.
+//	@Tags			merchants
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id		path		string						true	"merchant id"
+//	@param			merchant		body		dto.UpdateMerchantParams	true	"merchant detail"
+//	@Success		200				{object}	doc.SuccessResponse{data=dto.Merchant,meta_data=interface{}}
+//	@Failure		400,401,500,404	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants/{merchant_id} [patch]
+//	@security		BearerAuth
+func (m *merchant) UpdateMerchantDetails(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
+	defer cancel()
+	merchant := dto.UpdateMerchantParams{}
+	err := c.ShouldBind(&merchant)
+	if err != nil {
+		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
+		m.logger.Info(c,
+			"unable to bind Update merchant params", zap.Error(err))
+
+		_ = c.Error(er)
+		return
+	}
+	data, err := m.module.UpdateMerchantDetails(ctx, c.Param("merchant_id"), merchant)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusOK, data, nil)
+}
+
+// GetMerchant
+//
+//	@Summary		Get Merchant Details
+//	@Description	Retrieve details of a specific merchant.
+//	@Tags			merchants
+//	@Accept			json
+//	@Produce		json
+//	@param			id				path		string															true	"merchant id"
+//	@Success		200				{object}	doc.SuccessResponse{data=dto.Merchant,meta_data=interface{}}	"Merchant detail"
+//	@Failure		400,401,500,404	{object}	doc.ErrorResponse												"bad request"
+//	@Router			/system/merchants/{id} [get]
+//	@security		BearerAuth
+func (m merchant) GetMerchant(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
+	defer cancel()
+
+	data, err := m.module.GetMerchantByID(ctx, c.Param("id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusOK, data, nil)
 }

@@ -4,11 +4,12 @@ import (
 	"encoding/xml"
 	"fmt"
 	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/model/dto"
 	"strconv"
 	"time"
 
-	validation "github.com/go-ozzo/ozzo-validation"
 	"github.com/go-ozzo/ozzo-validation/is"
+	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 )
@@ -19,11 +20,12 @@ config models for telebirr Subscription Management
 *************************************************
 */
 type TLConfig struct {
-	Caller      Caller      `json:"caller"`
-	SPInitiator SPInitiator `json:"sp_initiator"`
-	OpInitiator OpInitiator `json:"op_initiator"`
-	Payee       Payee       `json:"payee"`
-	DDMUrl      DDMUrl      `json:"ddm_url"`
+	Caller             Caller      `json:"caller,omitempty"`
+	SPInitiator        SPInitiator `json:"sp_initiator,omitempty"`
+	OpInitiator        OpInitiator `json:"op_initiator,omitempty"`
+	Payee              Payee       `json:"payee,omitempty"`
+	DDMUrl             DDMUrl      `json:"ddm_url,omitempty"`
+	B2CRequestTemplate B2CRequestTemplate
 }
 
 // Telebirr Config Validator
@@ -64,15 +66,27 @@ func ValidateTelebirrConfig(config TLConfig) error {
 		validation.Field(&config.DDMUrl.InitTransResultURL,
 			validation.Required.Error("telebirr DDM inittransresultURL is required")),
 		validation.Field(&config.DDMUrl.QueryResultURL, validation.Required.Error("telebirr DDM queryresultURL is required")),
+		validation.Field(&config.DDMUrl.B2CResultURL, validation.Required.Error("b2cResultURL is required")),
+	)
+
+	b2cRequestTemplate := validation.ValidateStruct(&config.B2CRequestTemplate,
+		validation.Field(&config.B2CRequestTemplate.Password, validation.Required.Error("b2c password is required")),
+		validation.Field(&config.B2CRequestTemplate.Identifier, validation.Required.Error("b2c identifier is required")),
+		validation.Field(&config.B2CRequestTemplate.IdentifierType,
+			validation.Required.Error("b2c identifier type is required")),
+		validation.Field(&config.B2CRequestTemplate.SecurityCredentia,
+			validation.Required.Error("b2c security credential is required")),
+		validation.Field(&config.B2CRequestTemplate.ShortCode, validation.Required.Error("b2c shortcode is required")),
 	)
 
 	// Combine all validation errors into one
 	return validation.Errors{
-		"caller":      errCaller,
-		"spinitiator": errSPInitiator,
-		"opinitiator": errOpInitiator,
-		"payee":       errPayee,
-		"ddmUrl":      errDDMUrl,
+		"caller":             errCaller,
+		"spinitiator":        errSPInitiator,
+		"opinitiator":        errOpInitiator,
+		"payee":              errPayee,
+		"ddmUrl":             errDDMUrl,
+		"b2cRequestTemplate": b2cRequestTemplate,
 	}.Filter()
 }
 
@@ -103,8 +117,16 @@ type DDMUrl struct {
 	QueryResultURL     string `mapstructure:"result_url"`
 	CancelResultURL    string `mapstructure:"result_url"`
 	CreateResultURL    string `mapstructure:"result_url"`
+	B2CResultURL       string
 	DDMURL             string `mapstructure:"url"`
 	DDMHost            string `mapstructure:"host"`
+}
+type B2CRequestTemplate struct {
+	Password          string
+	IdentifierType    int
+	Identifier        string
+	SecurityCredentia string
+	ShortCode         string
 }
 
 /*
@@ -233,40 +255,12 @@ func tostr(n int) string {
 	return strconv.Itoa(n)
 }
 
-type DDMCreateResponse struct {
-	XMLName xml.Name   `xml:"Envelope"`
-	Text    string     `xml:",chardata"`
-	Soapenv string     `xml:"soapenv,attr"`
-	Body    *CreateDDM `xml:"Body"`
+type Body struct {
+	Text     string    `xml:",chardata"`
+	Response *Response `xml:"Response"`
+	Result   *Result   `xml:"Result"`
 }
 
-type CreateDDM struct {
-	Text     string             `xml:",chardata"`
-	Response *CreateDDMResponse `xml:"Response"`
-	Result   *CreateDDMResult   `xml:"Result"`
-}
-
-type CreateDDMResponse struct {
-	Text   string             `xml:",chardata"`
-	Api    string             `xml:"api,attr"` //nolint:all
-	Res    string             `xml:"res,attr"`
-	Header *DDMResponseHeader `xml:"Header"`
-	Body   *DDMResponseBody   `xml:"Body"`
-}
-
-type CreateDDMResult struct {
-	Text   string               `xml:",chardata"`
-	Api    string               `xml:"api,attr"` //nolint:all
-	Res    string               `xml:"res,attr"`
-	Header *DDMResponseHeader   `xml:"Header"`
-	Body   *CreateDDMResultBody `xml:"Body"`
-}
-type CreateDDMResultBody struct {
-	Text       string `xml:",chardata"`
-	ResultType string `xml:"ResultType"`
-	ResultCode string `xml:"ResultCode"`
-	ResultDesc string `xml:"ResultDesc"`
-}
 type DDMResponseHeader struct {
 	Text                     string `xml:",chardata"`
 	Version                  string `xml:"Version"`
@@ -380,17 +374,9 @@ type DDMInitTransactionResponse struct {
 	Body    *InitTransaction `xml:"Body"`
 }
 type InitTransaction struct {
-	Text     string                   `xml:",chardata"`
-	Response *InitTransactionResponse `xml:"Response"`
-	Result   *InitTransactionResult   `xml:"Result"`
-}
-
-type InitTransactionResponse struct {
-	Text   string             `xml:",chardata"`
-	Api    string             `xml:"api,attr"` //nolint:all
-	Res    string             `xml:"res,attr"`
-	Header *DDMResponseHeader `xml:"Header"`
-	Body   *DDMResponseBody   `xml:"Body"`
+	Text     string                 `xml:",chardata"`
+	Response *Response              `xml:"Response"`
+	Result   *InitTransactionResult `xml:"Result"`
 }
 
 type InitTransactionResult struct {
@@ -401,6 +387,7 @@ type InitTransactionResult struct {
 	Header *DDMResponseHeader         `xml:"Header"`
 	Body   *InitTransactionResultBody `xml:"Body"`
 }
+
 type InitTransactionResultBody struct {
 	Text              string                   `xml:",chardata"`
 	ResultType        string                   `xml:"ResultType"`
@@ -500,36 +487,22 @@ func (c *CancelDDMRequest) String(t TLConfig) string {
 	)
 }
 
-type DDMCancelResponse struct {
-	XMLName xml.Name       `xml:"Envelope"`
-	Text    string         `xml:",chardata"`
-	Soapenv string         `xml:"soapenv,attr"`
-	Body    *DDMCancelBody `xml:"Body"`
+type ResponseBody struct {
+	XMLName xml.Name `xml:"Envelope"`
+	Text    string   `xml:",chardata"`
+	Soapenv string   `xml:"soapenv,attr"`
+	Body    *Body    `xml:"Body"`
 }
 
-type DDMCancelBody struct {
-	Text     string           `xml:",chardata"`
-	Response *CancelResponse  `xml:"Response"`
-	Result   *DDMCancelResult `xml:"Result"`
-}
-
-type CancelResponse struct {
+type Result struct {
 	Text   string             `xml:",chardata"`
 	Api    string             `xml:"api,attr"` //nolint:revive
 	Res    string             `xml:"res,attr"`
 	Header *DDMResponseHeader `xml:"Header"`
-	Body   *DDMResponseBody   `xml:"Body"`
+	Body   *ResultBody        `xml:"Body"`
 }
 
-type DDMCancelResult struct {
-	Text   string               `xml:",chardata"`
-	Api    string               `xml:"api,attr"` //nolint:revive
-	Res    string               `xml:"res,attr"`
-	Header *DDMResponseHeader   `xml:"Header"`
-	Body   *DDMCancelResultBody `xml:"Body"`
-}
-
-type DDMCancelResultBody struct {
+type ResultBody struct {
 	Text       string `xml:",chardata"`
 	ResultType string `xml:"ResultType"`
 	ResultCode string `xml:"ResultCode"`
@@ -624,11 +597,11 @@ type DDMQueryResponse struct {
 
 type DDMQuery struct {
 	Text     string          `xml:",chardata"`
-	Response *QueryResponse  `xml:"Response"`
+	Response *Response       `xml:"Response"`
 	Result   *DDMQueryResult `xml:"Result"`
 }
 
-type QueryResponse struct {
+type Response struct {
 	Text   string             `xml:",chardata"`
 	Api    string             `xml:"api,attr"` //nolint:revive
 	Res    string             `xml:"res,attr"`
@@ -690,3 +663,144 @@ var DDMCallbackResponse = `
     </soapenv:Body>
 </soapenv:Envelope>
 `
+
+/*
+*************************************************
+Telebirr PayOut Request
+*************************************************
+*/
+//nolint: all
+var TeleBirrB2CRequestTemplate = `<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:com="http://cps.huawei.com/cpsinterface/common" xmlns:api="http://cps.huawei.com/cpsinterface/api_requestmgr" xmlns:req="http://cps.huawei.com/cpsinterface/request">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <api:Request>
+         <req:Header>
+            <req:Version>1.0</req:Version>
+            <req:CommandID>InitTrans_2003</req:CommandID>
+            <req:OriginatorConversationID>%s</req:OriginatorConversationID>
+            <req:Caller>
+               <req:CallerType>%s</req:CallerType>
+               <req:ThirdPartyID>%s</req:ThirdPartyID>
+               <req:Password>%s</req:Password>
+               <req:ResultURL>%s</req:ResultURL>
+            </req:Caller>
+            <req:KeyOwner>1</req:KeyOwner>
+            <req:Timestamp>%s</req:Timestamp>
+         </req:Header>
+         <req:Body>
+            <req:Identity>
+               <req:Initiator>
+                  <req:IdentifierType>%s</req:IdentifierType>
+                  <req:Identifier>%s</req:Identifier>
+                  <req:SecurityCredential>%s</req:SecurityCredential>
+               <req:ShortCode>%s</req:ShortCode>
+               </req:Initiator>
+               <req:ReceiverParty>
+                  <req:IdentifierType>1</req:IdentifierType>
+                  <req:Identifier>%s</req:Identifier>
+               </req:ReceiverParty>
+            </req:Identity>
+            <req:TransactionRequest>
+               <req:Parameters>
+                  <req:Amount>%s</req:Amount>
+                  <req:Currency>ETB</req:Currency>
+               </req:Parameters>
+            </req:TransactionRequest>
+            <req:ReferenceData>
+               <req:ReferenceItem>
+                  <com:Key>Remarks</com:Key>
+                  <com:Value>%s</com:Value>
+               </req:ReferenceItem>
+            </req:ReferenceData>
+         </req:Body>
+      </api:Request>
+   </soapenv:Body>
+</soapenv:Envelope>`
+
+type PayOut struct {
+	ID              uuid.UUID
+	ReceiverParty   string
+	Amount          decimal.Decimal
+	TransactionName string
+}
+
+func (p PayOut) Validate() error {
+	return validation.ValidateStruct(&p,
+		validation.Field(&p.ID,
+			validation.Required.Error("ID is required"),
+			validation.By(func(value interface{}) error {
+				ID := uuid.MustParse(value.(string))
+				if ID == uuid.Nil {
+					return fmt.Errorf("payout id can not be nil")
+				}
+				return nil
+			})),
+		validation.Field(&p.Amount,
+			validation.Required.Error("Amount is required"),
+			validation.By(dto.ValidateDecimalMin(decimal.NewFromFloat(1)))),
+		validation.Field(&p.ReceiverParty,
+			validation.Required.Error("phone number is required"),
+			validation.By(dto.ValidatePhone),
+		))
+}
+func (p *PayOut) String(t TLConfig) string {
+	caller := t.Caller
+	opInitiator := t.OpInitiator
+	b2cRequestTemplate := t.B2CRequestTemplate
+	resultURL := fmt.Sprintf(t.DDMUrl.DDMHost+t.DDMUrl.B2CResultURL, p.ID.String())
+	return fmt.Sprintf(TeleBirrB2CRequestTemplate,
+		p.ID.String(),
+		tostr(caller.CallerType),
+		caller.ThirdPartyID,
+		b2cRequestTemplate.Password,
+		resultURL,
+		constant.DateString(time.Now()),
+		tostr(b2cRequestTemplate.IdentifierType),
+		b2cRequestTemplate.Identifier,
+		opInitiator.SecurityCredentia,
+		opInitiator.ShortCode,
+		p.ReceiverParty,
+		p.Amount,
+		p.TransactionName,
+	)
+}
+
+//nolint:lll
+var TeleBirrXMLSucessResultResponse = `<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/">  
+   <soapenv:Body>
+      <api:Result xmlns:api="http://cps.huawei.com/cpsinterface/api_resultmgr" xmlns:res="http://cps.huawei.com/cpsinterface/result">
+         <res:Header>
+            <res:Version>1.0</res:Version>
+            <res:ConversationID>AG_20210122_0000751e673f05b8a7d2</res:ConversationID>
+         </res:Header>
+         <res:Body>
+            <res:ResultType>0</res:ResultType>
+            <res:ResultCode>0</res:ResultCode>
+            <res:ResultDesc>Process service request successfully.</res:ResultDesc>
+            <res:TransactionResult>
+               <res:TransactionID>%s</res:TransactionID>
+            </res:TransactionResult>
+         </res:Body>
+      </api:Result>
+   </soapenv:Body>
+</soapenv:Envelope>`
+
+//nolint:lll
+var TeleBirrXMLErrorResultResponse = `<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/">
+   <soapenv:Body>
+      <api:Result xmlns:api="http://cps.huawei.com/cpsinterface/api_resultmgr" xmlns:res="http://cps.huawei.com/cpsinterface/result">
+         <res:Header>
+            <res:Version>1.0</res:Version>
+            <res:ConversationID>%s</res:ConversationID>
+         </res:Header>
+         <res:Body>
+            <res:ResultType>%s</res:ResultType>
+            <res:ResultCode>%s</res:ResultCode>
+            <res:ResultDesc>%s</res:ResultDesc>
+            <res:TransactionResult>
+               <res:TransactionID>%s</res:TransactionID>
+            </res:TransactionResult>
+         </res:Body>
+      </api:Result>
+   </soapenv:Body>
+</soapenv:Envelope>`

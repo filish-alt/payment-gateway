@@ -11,6 +11,8 @@ import (
 	"paymentgateway/internal/constant/model/response"
 
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+
+	"github.com/google/uuid"
 )
 
 type UserSubscription interface {
@@ -21,15 +23,22 @@ type UserSubscription interface {
 
 	CheckoutSubscription(ctx context.Context,
 		id string, param dto.CheckoutSubscription) (interface{}, error)
-	GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscription, error)
-	ConfirmCreateDDMCallback(ctx context.Context, cDDM telebirr.CreateDDMResult) error
+	GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscriptionDetail, error)
+	ConfirmCreateDDMCallback(ctx context.Context, cDDM telebirr.Result) error
 	ConfirmInitTransDDMCallback(ctx context.Context, res *telebirr.InitTransactionResult) error
-	CancelUserSubscriptionByThirdPartyID(ctx context.Context, req dto.GetUserSubscriptionsByID, id string) (
-		interface{}, error)
-	ConfirmCancelDDMCallback(ctx context.Context, req telebirr.DDMCancelResult) (interface{}, error)
+	InitiateRecurringPayment(ctx context.Context)
+	ConfirmCancelDDMCallback(ctx context.Context, req telebirr.Result) (interface{}, error)
 	ConfirmQueryDDMCallBack(ctx context.Context, req telebirr.DDMQueryResult) error
-	// CancelTelebirrDDM(ctx context.Context, userSubDetail dto.UserSubscriptionDetail) (interface{}, error)
-	// CancelEnatBank(ctx context.Context, userSubDetail dto.UserSubscriptionDetail) (interface{}, error)
+	CancelSubscription(ctx context.Context, req dto.CancelUserSubscriptions,
+		id string) (interface{}, error)
+
+	AddUserSubscriptionPaymentEvent(ctx context.Context, paymentIntentID uuid.UUID) error
+	AddCancelUserSubscriptionWebhook(ctx context.Context, userSubscriptionID uuid.UUID) error
+	GetListOfUserSubscriptions(ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.UserSubscriptionDetail, *response.MetaData, error)
+	ConfirmUserSubscriptionPaymentCallBack(
+		ctx context.Context,
+		sc dto.SubscriptionPaymentConfirmation) (*dto.PaymentIntent, error)
 }
 
 type MPesa interface {
@@ -40,21 +49,51 @@ type Product interface {
 	CreateProduct(ctx context.Context, id string, param dto.CreateProduct) (*dto.Product, error)
 	GetAllProducts(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.Product, *response.MetaData, error)
+	GetProductByID(ctx context.Context,
+		id, merchantID string) (*dto.Product, error)
+	GetProductPriceslist(ctx context.Context, param pagewave.PgnFltQueryParams,
+		productID string) ([]dto.Price, *response.MetaData, error)
+	UpdateProduct(ctx context.Context,
+		merchantID, productID string, param dto.UpdateProduct) (*dto.Product, error)
+	DeleteProduct(ctx context.Context, merchantID, productID string) (*dto.Product, error)
 }
 type PriceConfig interface {
-	CreatePriceConfig(ctx context.Context, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)
+	CreatePriceConfig(
+		ctx context.Context,
+		merchanID,
+		productID string, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)
+	DeletePriceConfig(ctx context.Context, merchantID, ID string) error
 }
 type Merchant interface {
 	CreateMerchant(ctx context.Context,
 		param dto.Merchant) (*dto.Merchant, error)
+	UpdateMerchantDetails(ctx context.Context, merchantID string, param dto.UpdateMerchantParams) (*dto.Merchant, error)
+	GetMerchantByID(ctx context.Context,
+		mID1 string) (*dto.Merchant, error)
 }
 
 type PaymentMethod interface {
 	GetAllPaymentMethods(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.PaymentMethod, *response.MetaData, error)
 }
-
+type Cron interface {
+	AddCron(ctx context.Context, name string) error
+	Lock(ctx context.Context, name string) (bool, error)
+	Unlock(ctx context.Context, name string) error
+}
 type ZemenBank interface {
 	Query(ctx context.Context, id string) (*zemenbankDto.Payment, error)
-	Confirm(ctx context.Context, id string, param zemenbankDto.PaymentConfirmation) (*zemenbankDto.Payment, error)
+	Confirm(ctx context.Context, param zemenbankDto.PaymentConfirmation) (*zemenbankDto.Payment, error)
+}
+type Customer interface {
+	GetAllCustomers(ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.CustomerList, *response.MetaData, error)
+}
+type Currency interface {
+	GetAllCurrencies(ctx context.Context, param pagewave.PgnFltQueryParams) (*[]dto.Currency, *response.MetaData, error)
+}
+
+type PayOut interface {
+	Payout(ctx context.Context)
+	PayOutCallBack(ctx context.Context, req telebirr.InitTransactionResult) (*dto.PayOut, error)
 }

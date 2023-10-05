@@ -22,6 +22,9 @@ type State struct {
 	EnatbankConfig   state.EnatBankConfig
 	PaymentProviders map[string]interface{}
 	AmharaBankConfig state.AmharaBankConfig
+	TokenConfig      state.TokenKey
+	AccountingParams state.AccountingParams
+	Zemen            state.Zemen
 }
 
 func InitState(logger logit.Logger) State {
@@ -52,6 +55,9 @@ func InitState(logger logit.Logger) State {
 		BaseURL:                  viper.GetString("platforms.banks.enatbank.base_url"),
 		ReturnURL:                viper.GetString("platforms.banks.enatbank.return_url"),
 		TransactionAuthorization: viper.GetString("platforms.banks.enatbank.transaction_authorization"),
+		PaymentRequestURL:        viper.GetString("platforms.banks.enatbank.payment_request_url"),
+		CashoutAuthorization:     viper.GetString("platforms.banks.enatbank.cash_out_authorization"),
+		SignKey:                  viper.GetString("platforms.banks.enatbank.sign_key"),
 	}
 	if err := enatbankConfig.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid enat bank configuration")
@@ -83,6 +89,7 @@ func InitState(logger logit.Logger) State {
 	}
 
 	if err := MPesaConfig.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid mpesa configuration")
 		logger.Fatal(context.Background(), "missing configs", zap.Error(err))
 	}
 
@@ -115,22 +122,91 @@ func InitState(logger logit.Logger) State {
 			CancelResultURL:    viper.GetString("payments.telebirr.ddm.cancel.result_url"),
 			QueryResultURL:     viper.GetString("payments.telebirr.ddm.query.result_url"),
 			InitTransResultURL: viper.GetString("payments.telebirr.ddm.init_trans.result_url"),
+			B2CResultURL:       viper.GetString("payments.telebirr.ddm.b2cRequest.result_url"),
+		},
+		B2CRequestTemplate: telebirr.B2CRequestTemplate{
+			Password:          viper.GetString("payments.telebirr.ddm.b2cRequest.password"),
+			ShortCode:         viper.GetString("payments.telebirr.ddm.b2cRequest.short_code"),
+			IdentifierType:    viper.GetInt("payments.telebirr.ddm.b2cRequest.identifier_type"),
+			Identifier:        viper.GetString("payments.telebirr.ddm.b2cRequest.identifier"),
+			SecurityCredentia: viper.GetString("payments.telebirr.ddm.b2cRequest.security_credential"), // Corrected field name
+		},
+	}
+	if err := telebirr.ValidateTelebirrConfig(telebirrconfig); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid telebirr configuration")
+		log.Fatal(context.Background(), "all fields are required", zap.Error(err))
+	}
+
+	zemen := state.Zemen{
+		Biller: state.Biller{
+			Username: viper.GetString("platforms.banks.zemen.biller.username"),
+			Password: viper.GetString("platforms.banks.zemen.biller.password"),
+			Secret:   viper.GetString("platforms.banks.zemen.biller.secret"),
 		},
 	}
 
-	if err := telebirr.ValidateTelebirrConfig(telebirrconfig); err != nil {
-		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
-		log.Fatal(context.Background(), "All fields are required", zap.Error(err))
+	if err := zemen.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid zemen configuration")
+		log.Fatal(context.Background(), "all zemenconfigs are required", zap.Error(err))
 	}
 
 	httpconfig := state.HTTPTransport{
 		MaxIdleConnsPerHost: viper.GetInt("http.max_idle_conns_per_host"),
 		MaxIdleConns:        viper.GetInt("http.max_idle_conns"),
 		MaxConnsPerHost:     viper.GetInt("http.max_conns_per_host"),
+		Timeout:             viper.GetDuration("http.timeout"),
 	}
 	if err := httpconfig.Validate(); err != nil {
-		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All http fields are required")
-		log.Fatal(context.Background(), "All http fields are required", zap.Error(err))
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid http configuration")
+		log.Fatal(context.Background(), "all http fields are required", zap.Error(err))
+	}
+
+	tokenConfig := state.TokenKey{
+		SymmetricKey: viper.GetString("security_credential.symmetric_key"),
+		Issuer:       viper.GetString("security_credential.issuer"),
+		Footer:       viper.GetString("security_credential.footer"),
+		KeyLength:    viper.GetInt("security_credential.key_length"),
+	}
+	if err := tokenConfig.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid token config configuration")
+		log.Fatal(context.Background(), "all tokenKey fields are required", zap.Error(err))
+	}
+
+	coa := state.AccountingParams{
+		TelebirrCashInAccount:  viper.GetString("service.accounting.chart_of_account.bank.telebirr_account.in"),
+		TelebirrCashOutAccount: viper.GetString("service.accounting.chart_of_account.bank.telebirr_account.out"),
+		EnatBankCashInAccount:  viper.GetString("service.accounting.chart_of_account.bank.enat_bank_account.in"),
+		EnatBankCashOutAccount: viper.GetString(
+			"service.accounting.chart_of_account.bank.enat_bank_account.out",
+		),
+		CBEBirrCashInAccount:   viper.GetString("service.accounting.chart_of_account.bank.cbe_account.cbe_birr_cash_in"),
+		CBEMobileCashInAccount: viper.GetString("service.accounting.chart_of_account.bank.cbe_account.cbe_mobile_cash_in"),
+		MerchantsAccountParentID: viper.GetString(
+			"service.accounting.chart_of_account.merchant_account",
+		),
+		RetainedBalance: viper.GetString(
+			"service.accounting.chart_of_account.retained_earnings_account",
+		),
+		OperationalCost: viper.GetString(
+			"service.accounting.chart_of_account.operational_cost_account",
+		),
+		Gift: viper.GetString(
+			"service.accounting.chart_of_account.gift_account",
+		),
+		Reimbursement: viper.GetString(
+			"service.accounting.chart_of_account.reimbursement_account",
+		),
+
+		ServiceCharge: viper.GetString(
+			"service.accounting.chart_of_account.service_charge_account",
+		),
+	}
+
+	if err := coa.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "missing some account values")
+		logger.Fatal(context.Background(), "missing some account values",
+			zap.Error(err),
+		)
 	}
 
 	return State{
@@ -139,6 +215,9 @@ func InitState(logger logit.Logger) State {
 		HTTPConfig:       httpconfig,
 		TelebirrConfig:   telebirrconfig,
 		EnatbankConfig:   enatbankConfig,
+		TokenConfig:      tokenConfig,
+		AccountingParams: coa,
+		Zemen:            zemen,
 		AmharaBankConfig: amharaBankConfig,
 	}
 }

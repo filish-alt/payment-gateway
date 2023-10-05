@@ -1,11 +1,11 @@
 -- name: CreateUserSubscription :one
 WITH inserted AS (
   INSERT INTO
-    "user_subscriptions" ("customer_id", "price_id","third_party_id")
+    "user_subscriptions" ("customer_id", "price_id","third_party_id","call_back_url","return_url","extra")
   VALUES
-    ($1, $2,$3) ON CONFLICT ("customer_id", "price_id") 
+    ($1, $2,$3,$4,$5,$6) ON CONFLICT ("customer_id", "price_id") where status='PENDING' or (status='ACTIVE'and cancel_at_period_end = 'NO')
   DO
-  UPDATE SET "customer_id" = excluded."customer_id" RETURNING *
+  UPDATE SET "updated_at" = now() RETURNING *
 )
 SELECT
   inserted.*,
@@ -24,11 +24,15 @@ SELECT
   prices.expiration AS price_expiration,
   prices.status AS price_status,
   prices.frequency AS price_frequency,
+  prices.frequency_interval AS price_frequency_interval,
   prices.recurring_cycle AS price_recurring_cycle,
   prices.product_id AS price_product_id,
   prices.description AS price_description,
+  prices.grace_period::string As price_grace_period,
   prices.created_at AS price_created_at,
-  prices.updated_at AS price_updated_at
+  prices.updated_at AS price_updated_at,
+  prices.extra as price_extra,
+  prices.immediate_cancell_require as price_immediate_cancell_require
 FROM
   inserted
   JOIN customers ON inserted.customer_id = customers.id
@@ -48,7 +52,8 @@ SET
 "trial_end" = COALESCE(sqlc.narg('trial_end'), trial_end),
 "current_period_start" = COALESCE(sqlc.narg('current_period_start'), current_period_start),
 "current_period_end" = COALESCE(sqlc.narg('current_period_end'), current_period_end),
-"require_payment_initiation" = COALESCE(sqlc.narg('require_payment_initiation'), require_payment_initiation),
+"cancel_at_period_end" = COALESCE(sqlc.narg('cancel_at_period_end'), cancel_at_period_end),
+"cancellation_detail" = COALESCE(sqlc.narg('cancellation_detail'), cancellation_detail),
 "updated_at"=now()
 WHERE id = $1
 RETURNING 
@@ -65,7 +70,11 @@ current_period_start,
 current_period_end,
 cancelled_at,
 updated_at,
-created_at;
+created_at,
+return_url,
+call_back_url,
+cancellation_detail,
+extra;
 
 
 -- name: GetUserSubscriptionByID :one
@@ -84,10 +93,13 @@ pr.currency_id AS price_currency_id,
 pr.amount AS price_amount,
 pr.expiration AS price_expiration,
 pr.status AS price_status,
+pr.extra as price_extra,
 pr.frequency AS price_frequency,
+pr.frequency_interval AS price_frequency_interval,
 pr.recurring_cycle AS price_recurring_cycle,
 pr.product_id AS price_product_id,
 pr.description AS price_description,
+pr.grace_period::string As price_grace_period,
 pr.created_at AS price_created_at,
 pr.immediate_cancell_require AS price_immediate_cancell_require,
 pr.updated_at AS price_updated_at
@@ -113,11 +125,15 @@ SELECT us.*,
   pr.expiration AS price_expiration,
   pr.status AS price_status,
   pr.frequency AS price_frequency,
+  pr.frequency_interval AS price_frequency_interval,
   pr.recurring_cycle AS price_recurring_cycle,
+  pr.grace_period::string As price_grace_period,
   pr.product_id AS price_product_id,
   pr.description AS price_description,
   pr.created_at AS price_created_at,
-  pr.updated_at AS price_updated_at
+  pr.updated_at AS price_updated_at,
+  pr.extra as price_extra,
+  pr.immediate_cancell_require as price_immediate_cancell_require
 FROM user_subscriptions us
 JOIN user_subscription_payment_methods uspm ON uspm.user_subscription_id = us.id
 JOIN customers cu ON us.customer_id = cu.id
@@ -126,3 +142,188 @@ JOIN prices pr ON us.price_id = pr.id WHERE
 
 
 
+-- name: GetActiveUserSubscriptions :many
+SELECT us.*,
+cu.id AS customer_id,
+cu.full_name AS customer_full_name,
+cu.merchant_id AS merchant_id,
+cu.phone_number AS customer_phone,
+cu.email AS customer_email,
+cu.status AS customer_status,
+cu.created_at AS customer_created_at,
+cu.updated_at AS customer_updated_at,
+pr.id AS price_id,
+pr.name AS price_name,
+pr.currency_id AS price_currency_id,
+pr.amount AS price_amount,
+pr.expiration AS price_expiration,
+pr.status AS price_status,
+pr.frequency AS price_frequency,  
+pr.frequency_interval AS price_frequency_interval,
+pr.recurring_cycle AS price_recurring_cycle,
+pr.product_id AS price_product_id,
+pr.description AS price_description,
+pr.grace_period::string AS price_grace_period,
+pr.created_at AS price_created_at,
+pr.extra as price_extra,
+pr.immediate_cancell_require AS price_immediate_cancell_require,
+pr.updated_at AS price_updated_at
+FROM user_subscriptions us
+JOIN customers cu ON us.customer_id = cu.id AND cu.deleted_at IS NULL
+JOIN prices pr ON us.price_id = pr.id and pr.deleted_at IS NULL
+JOIN user_subscription_payment_methods uspm ON uspm.user_subscription_id = us.id AND uspm.status = 'ACTIVE'
+WHERE us.deleted_at IS NULL
+  AND us.status in ( 'ACTIVE' ,'PASSDUE')
+  AND us.next_payment_expected < NOW()
+  AND NOT EXISTS (
+    SELECT 1
+    FROM payment_intents pi_processing
+    WHERE pi_processing.user_subscription_method_id = uspm.id
+      AND pi_processing.status = 'PROCESSING'
+  );
+
+-- name: GetUserSubscriptionDetail :one
+SELECT 
+  us.id,
+   us.status,
+   us.created_at,
+   us.remark,
+   us.third_party_id,
+   us.call_back_url,
+   us.return_url,
+   us.extra,
+   us.cancellation_detail,
+ json_build_object(
+ 'id', pr.id,
+    'name',pr.name,
+    'product_id',pr.product_id,
+    'currency_id',pr.currency_id,
+    'description',pr.description,
+    'amount',pr.amount,
+    'expiration',pr.expiration,
+    'frequency',pr.frequency,
+    'frequency_interval',pr.frequency_interval,
+    'status',pr.status,
+    'recurring_cycle',pr.recurring_cycle,
+    'grace_period',pr.grace_period::string,
+    'immediate_cancell_require',pr.immediate_cancell_require,
+    'created_at',pr.created_at,
+    'extra',pr.extra
+    ) as price,
+  json_build_object(
+        'id', p.id,
+        'name', p.name,
+        'branch_id', p.branch_id,
+        'merchant_id', p.merchant_id,
+        'description', p.description,
+        'status', p.status,
+        'upgrade_policy', p.upgrade_policy,
+        'created_at', p.created_at
+    ) AS product,
+     json_build_object(
+       'id', c.id,
+       'name', c.name,
+       'code', c.code,
+       'created_at',c.created_at,
+       'status',c.status
+    ) AS currency,
+    json_build_object(
+      'id',m.id,
+      'name',m.name,
+      'status',m.status,
+      'email',m.email,
+      'phone_number',m.phone_number,
+      'address',m.address,
+      'merchant_name',m.merchant_name,
+      'logo',m.logo,
+      'created_at',m.created_at
+    ) as merchant
+FROM user_subscriptions us
+JOIN prices pr ON us.price_id = pr.id 
+JOIN products p ON pr.product_id = p.id
+JOIN currencies c ON pr.currency_id = c.id
+JOIN merchants m ON m.id = p.merchant_id
+WHERE
+ us.id = $1 and pr.deleted_at is null and c.deleted_at is null 
+ and us.deleted_at is null AND c.deleted_at IS NULL;                                                                                                                                                           
+
+
+-- name: GetUserSubscriptionByCustomerIDandProductID :one
+SELECT us.*,
+cu.id AS customer_id,
+cu.full_name AS customer_full_name,
+cu.merchant_id AS merchant_id,
+cu.phone_number AS customer_phone,
+cu.email AS customer_email,
+cu.status AS customer_status,
+cu.created_at AS customer_created_at,
+cu.updated_at AS customer_updated_at,
+pr.id AS price_id,
+pr.name AS price_name,
+pr.currency_id AS price_currency_id,
+pr.amount AS price_amount,
+pr.expiration AS price_expiration,
+pr.status AS price_status,
+pr.frequency AS price_frequency,
+pr.frequency_interval AS price_frequency_interval,
+pr.recurring_cycle AS price_recurring_cycle,
+pr.product_id AS price_product_id,
+pr.description AS price_description,
+pr.grace_period::string As price_grace_period,
+pr.created_at AS price_created_at,
+pr.immediate_cancell_require AS price_immediate_cancell_require,
+pr.updated_at AS price_updated_at,
+pr.extra as price_extra
+from user_subscriptions us
+JOIN customers cu ON us.customer_id = cu.id
+JOIN prices pr ON us.price_id = pr.id
+WHERE us.customer_id = $1 AND pr.product_id = $2 and pr.id!=$3 and us.status='ACTIVE' and us.cancel_at_period_end = 'NO' and pr.deleted_at is null and cu.deleted_at is null and us.deleted_at is null;
+
+
+
+-- name: GetUserSubscriptionByPriceID :many
+SELECT 
+   us.id,
+   us.status,
+   us.created_at,
+   us.remark,
+   us.third_party_id,
+   us.call_back_url,
+   us.return_url,
+   us.extra,
+   us.created_at,
+   us.updated_at
+   FROM user_subscriptions us
+   JOIN products p on p.id=$1
+   WHERE us.price_id = $1 and p.merchant_id= $2 and deleted_at is null;        
+
+-- name: CancelSubscriptionsOnPlanDeletion :exec
+WITH subscriptions_to_cancel AS (
+UPDATE user_subscriptions us
+SET status = 'CANCELLING'
+WHERE price_id = $1
+  AND status IN ('ACTIVE', 'PASSDUE')
+  AND deleted_at IS NULL
+  returning us.id
+)
+UPDATE user_subscription_payment_methods
+SET "status" = 'CANCELLING'
+WHERE user_subscription_id IN (SELECT id FROM subscriptions_to_cancel) and status ='ACTIVE';
+-- name: CancelUserSubscriptionOnProductDeletion :exec
+WITH prices_to_cancel AS (
+UPDATE prices
+SET deleted_at = NOW()
+WHERE product_id = $1
+  AND deleted_at IS NULL
+    RETURNING id
+),
+subscriptions_to_cancel AS (
+  UPDATE user_subscriptions
+  SET "status" = 'CANCELLING'
+  WHERE price_id IN (SELECT id FROM prices_to_cancel)
+  AND status IN ('ACTIVE', 'PASSDUE')
+  RETURNING id
+)
+UPDATE user_subscription_payment_methods
+SET "status" = 'CANCELLING'
+WHERE user_subscription_id IN (SELECT id FROM subscriptions_to_cancel) and status ='ACTIVE';

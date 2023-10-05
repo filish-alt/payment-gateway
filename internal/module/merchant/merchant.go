@@ -2,50 +2,162 @@ package merchant
 
 import (
 	"context"
+	"fmt"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
+	"paymentgateway/platform/token"
+	"time"
 
+	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/promise.git"
+	"github.com/dongri/phonenumber"
+	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
 type merchant struct {
 	merchantPersistance storage.Merchant
 	logger              logit.Logger
+	acc                 accounting_client.AccountingClient
+	tokenKeyconfig      state.TokenKey
+	pasetoToken         token.PassetoMaker
+	accConfig           state.AccountingParams
 }
 
 func InitMerchant(
 	merchantPersistance storage.Merchant,
-	logger logit.Logger) module.Merchant {
+	logger logit.Logger,
+	tokenKeyconfig state.TokenKey,
+	acc accounting_client.AccountingClient,
+	pasetoToken token.PassetoMaker,
+	accConfig state.AccountingParams,
+) module.Merchant {
 	return &merchant{
 		merchantPersistance: merchantPersistance,
 		logger:              logger,
+		acc:                 acc,
+		tokenKeyconfig:      tokenKeyconfig,
+		pasetoToken:         pasetoToken,
+		accConfig:           accConfig,
 	}
 }
 
-func (s *merchant) CreateMerchant(ctx context.Context,
+func (m *merchant) CreateMerchant(ctx context.Context,
 	param dto.Merchant) (*dto.Merchant, error) {
 
 	if err := param.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
-		s.logger.Error(ctx,
+		m.logger.Error(ctx,
 			"Invalid Input", zap.Error(err))
 		return nil, err
 	}
 
 	// check if merchant exists by license number
-	check, err := s.merchantPersistance.CheckIFExist(ctx, param.LicenseNumber)
+	check, err := m.merchantPersistance.CheckIFExist(ctx, param.LicenseNumber)
 	if err != nil {
 		return nil, err
 	}
 	if check {
 		err := errors.ErrBadRequest.New("merchant already exist")
-		s.logger.Error(ctx,
+		m.logger.Error(ctx,
 			"merchant already exist", zap.Error(err))
 		return nil, err
 	}
 
-	return s.merchantPersistance.CreateMerchant(ctx, param)
+	param.PhoneNumber = phonenumber.Parse(param.PhoneNumber, "ET")
+	merchant, err := m.merchantPersistance.CreateMerchant(ctx, param)
+	if err != nil {
+		return nil, err
+	}
+	//tenant creation via opaClient
+	promise.PushJob(ctx, m.logger, promise.SetParams(promise.RetryParams{
+		InitialInterval: 1 * time.Minute,
+	}), promise.Job[*accounting_client.AccountResponse]{
+		Name: fmt.Sprintf("create-merchant-wallet-%v", merchant.ID),
+		Operation: func(ctx context.Context) (*accounting_client.AccountResponse, error) {
+
+			return m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
+				ParentID:      m.accConfig.MerchantsAccountParentID,
+				AccountHolder: merchant.ID.String(),
+				Name:          merchant.Name,
+				Balance:       decimal.Zero,
+			})
+		},
+		OnSuccess: func(ctx context.Context, account *accounting_client.AccountResponse) error {
+			if _, err := m.merchantPersistance.UpdateMerchant(ctx, dto.Merchant{
+				ID:       merchant.ID,
+				WalletID: account.Data.ID,
+			}); err != nil {
+				return err
+			}
+			return nil
+		},
+	})
+
+	// generate Merchant key
+
+	secretToken, tokenID, err := m.pasetoToken.CreatePasetoToken(merchant.ID)
+	if err != nil {
+		return nil, err
+	}
+	webHookSecret := m.pasetoToken.GenerateRandomKey()
+	_, err = m.merchantPersistance.CreateMerchantKey(ctx, dto.CreateMerchantKeyParams{
+		TokenID:       tokenID,
+		MerchantID:    merchant.ID,
+		WebhookSecret: webHookSecret,
+	})
+	if err != nil {
+		return nil, err
+	}
+	merchant.SecretToken = secretToken
+	return merchant, nil
+}
+
+func (m *merchant) UpdateMerchantDetails(
+	ctx context.Context,
+	merchantID string,
+	param dto.UpdateMerchantParams) (*dto.Merchant, error) {
+	if err := param.Validate(); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
+		m.logger.Error(ctx, "invalid user input", zap.Error(err))
+		return nil, err
+	}
+	ID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+		m.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+		return nil, err
+	}
+	return m.merchantPersistance.UpdateMerchant(ctx, dto.Merchant{
+		ID:              ID,
+		Name:            param.Name,
+		Email:           param.Email,
+		PhoneNumber:     param.PhoneNumber,
+		Address:         param.Address,
+		MerchantName:    param.MerchantName,
+		LicenseDocument: param.LicenseDocument,
+		Logo:            param.Logo,
+		Recurring:       constant.StatusBool(param.Recurring),
+		ReturnURL:       param.ReturnURL,
+		CallbackURL:     param.CallbackURL,
+		Detail:          param.Detail,
+	})
+}
+func (m *merchant) GetMerchantByID(ctx context.Context,
+	mID1 string) (*dto.Merchant, error) {
+
+	// parse merchant id on param
+	merchantID, err := uuid.Parse(mID1)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "unable to parse merchant id to uuid")
+		m.logger.Info(ctx, "unable to parse merchant id to uuid", zap.Error(err))
+		return nil, err
+	}
+	return m.merchantPersistance.GetMerchantByID(ctx, merchantID)
 }

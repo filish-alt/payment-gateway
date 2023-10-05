@@ -36,7 +36,7 @@ type TelebirrSubscription struct {
 	userSubscriptionPaymentMethod dto.UserSubscriptionPaymentMethod
 }
 
-func TestCreateSubscription(t *testing.T) {
+func TestCancelSubscription(t *testing.T) {
 	p := &TelebirrSubscription{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
@@ -89,7 +89,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		ID:              uuid.New(),
 		Name:            "Twof Capital",
 		Email:           "test@twofcapital.com",
-		PhoneNumber:     "0988888888",
+		PhoneNumber:     "251988888888",
 		Address:         "Bole, Addis Ababa, Ethiopia",
 		MerchantName:    "test one merchant",
 		LicenseDocument: "testmerchant.jpg",
@@ -102,6 +102,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		ReturnURL:       "https://twofcapital.com",
 		CallbackURL:     "https://twofcapital.com",
 		Status:          constant.StatusActive,
+		WalletID:        "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
 	}
 
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
@@ -122,7 +123,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		MerchantBranchCode: "HQ0123",
 		Name:               "HQ",
 		Email:              "hq@twofcapital.com",
-		Phone:              "0988888888",
+		Phone:              "251988888888",
 		Address:            "Bole, Addis Ababa, Ethiopia",
 		Website:            "www.twofcapital.com",
 		IsDefault:          constant.StatusBoolYes,
@@ -168,7 +169,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		ID:          uuid.New(),
 		MerchantID:  t.merchant.ID,
 		FullName:    "abebe kebede",
-		PhoneNumber: "0999999999",
+		PhoneNumber: "251999999999",
 		Email:       "abebe@gmail.com",
 		Status:      constant.StatusActive,
 	}
@@ -207,6 +208,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		t.price[i].CurrencyID = t.currency.ID
 		t.price[i].ProductID = t.product.ID
 		t.price[i].ID = uuid.New()
+		t.price[i].ImmediateCancelRequire = constant.StatusBoolNO
 
 		err = t.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "prices",
@@ -232,10 +234,11 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 	}
 	//test currency data
 	t.paymentMethod = dto.PaymentMethod{
-		ID:    uuid.New(),
-		Label: "telebirrWallet",
-		Name:  "TELEBIRR",
-		Logo:  "tele",
+		ID:                       uuid.New(),
+		Label:                    "telebirrWallet",
+		Name:                     constant.Telebirr,
+		Logo:                     "tele",
+		RequirePaymentInitiation: constant.StatusBoolNO,
 		// Status: constant.StatusBoolYES,
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
@@ -272,6 +275,8 @@ func (t *TelebirrSubscription) aUserSubscribesWithThirdpartyidOf(arg1 string) er
 			"price_id":       t.userSubscription.Price.ID,
 			"status":         t.userSubscription.Status,
 			"third_party_id": t.userSubscription.ThirdPartyID,
+			"call_back_url":  t.merchant.CallbackURL,
+			"return_url":     t.merchant.ReturnURL,
 		},
 	})
 
@@ -337,22 +342,25 @@ func (t *TelebirrSubscription) theUserSubscriptionAndSubscriptionMethodStatusSho
 	if err != nil {
 		return err
 	}
-	if userSub.Status != db.SubscriptionStatus(constant.StatusCancelled) {
+	if userSub.CancellationDetail.Bytes == nil {
+		return fmt.Errorf("feedback and reason cannot be empty")
+	}
+	if userSub.CancelAtPeriodEnd.StatusBool != db.StatusBool(constant.StatusBoolYes) {
 		return fmt.Errorf("user Subscription status mismatch: got %v, want %v",
 			userSub.Status, db.SubscriptionStatus(constant.StatusCancelled))
 	}
 	userSubMethod, err := t.Instance.PersistDB.GetusersubscriptionMethods(context.Background(),
 		db.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: t.userSubscription.ID,
-			Status:             db.SubscriptionStatusCANCELED,
+			Status:             db.SubscriptionStatusACTIVE,
 		},
 	)
 	if err != nil {
 		return err
 	}
-	if userSubMethod.Status != db.SubscriptionStatusCANCELED {
+	if userSubMethod.Status != db.SubscriptionStatusACTIVE {
 		return fmt.Errorf("user subscription status mismatch: got %v want:%v",
-			userSubMethod.Status, db.SubscriptionStatusCANCELED)
+			userSubMethod.Status, db.SubscriptionStatusACTIVE)
 	}
 	usermandate, err := t.Instance.PersistDB.Queries.GetuserMandateByID(context.Background(), t.usermandate.ID)
 	if err != nil {
@@ -364,9 +372,11 @@ func (t *TelebirrSubscription) theUserSubscriptionAndSubscriptionMethodStatusSho
 	return nil
 }
 func (t *TelebirrSubscription) userNeedsToCancelHisSubscription() error {
-	req := dto.GetUserSubscriptionsByID{
-		Remark:      "Cancel my subscription for telebirr",
-		PaymentType: dto.PaymentTypeThirdPartyID,
+	req := dto.CancelUserSubscriptions{
+		Remark:             "Cancel my subscription for telebirr",
+		IDType:             constant.IDTypeThirdPartyID,
+		FeedBack:           "your service is expensive",
+		CancellationReason: "I am tired",
 	}
 	body, err := json.Marshal(req)
 	if err != nil {
@@ -374,7 +384,7 @@ func (t *TelebirrSubscription) userNeedsToCancelHisSubscription() error {
 	}
 
 	t.apiTest.Body = string(body)
-	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/%v/cancel", t.userSubscription.ThirdPartyID)
+	t.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/subscriptions/%v/cancel", t.merchant.ID, t.userSubscription.ThirdPartyID)
 	t.apiTest.Method = http.MethodPatch
 	t.apiTest.SetHeader("Content-Type", "application/json")
 
@@ -399,6 +409,8 @@ func (t *TelebirrSubscription) aUserSendsCancelRequestToHisSubscriptionSuccessfu
 			"price_id":       t.userSubscription.Price.ID,
 			"status":         t.userSubscription.Status,
 			"third_party_id": t.userSubscription.ThirdPartyID,
+			"call_back_url":  t.merchant.CallbackURL,
+			"return_url":     t.merchant.ReturnURL,
 		},
 	})
 
@@ -528,8 +540,8 @@ func (t *TelebirrSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 		t.theUserSubscriptionAndSubscriptionPaymentMethodStatusShouldBeCanceledAndMandateStatusWouldBe)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
-			[]string{"user_mandate", "payment_intents", "user_subscription_payment_methods", "user_subscriptions", "prices",
-				"currencies", "products", "branches", "customers", "merchants"})
+			[]string{"user_mandate", "transactions", "payment_intents", "user_subscription_payment_methods",
+				"user_subscriptions", "prices", "currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
 			t.Instance.Logger.Warn(ctx, "error while truncating tables")
 			return ctx, err

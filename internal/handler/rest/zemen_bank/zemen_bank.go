@@ -32,12 +32,14 @@ func Init(mpesaModule module.ZemenBank, log logit.Logger, timeout time.Duration)
 func (z *zemenbank) Query(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), z.contextTimeout)
 	defer cancel()
+
 	payment, err := z.mpesaModule.Query(ctx, c.Param("bill_ref_id"))
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-	response.SendSuccessResponse(c, http.StatusCreated, payment, nil)
+
+	response.SendSuccessResponse(c, http.StatusOK, payment, nil)
 }
 func (z *zemenbank) Confirm(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), z.contextTimeout)
@@ -52,10 +54,11 @@ func (z *zemenbank) Confirm(c *gin.Context) {
 		return
 	}
 
-	pay, err := z.mpesaModule.Confirm(ctx, c.Param("bill_ref_id"), payment)
+	pay, err := z.mpesaModule.Confirm(ctx, payment)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-	response.SendSuccessResponse(c, http.StatusCreated, pay, nil)
+
+	response.SendSuccessResponse(c, http.StatusOK, pay, nil)
 }

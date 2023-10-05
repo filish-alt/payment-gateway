@@ -22,6 +22,19 @@ import (
 	"go.uber.org/zap"
 )
 
+// Initiate
+//	@title						PaymentGateway API
+//	@version					2.0
+//	@description				This is the PaymentGateway api.
+//
+//	@contact.name				2F Capital Support Email
+//	@contact.url				http://www.2fcapital.com
+//	@contact.email				info@2f-capital.com
+//	@securityDefinitions.apikey	BearerAuth
+//	@in							header
+//	@name						Authorization
+//	@securityDefinitions.basic	BasicAuth
+
 func Initiate() {
 	// Initiate Sample Logger its scope is the current package
 	sampleLogger, err := zap.NewProduction()
@@ -90,7 +103,22 @@ func Initiate() {
 	log.Info(context.Background(), "initializing handler")
 	handler := domain.InitHandler(module, log, viper.GetDuration("server.timeout"))
 	log.Info(context.Background(), "handler initialized")
-
+	// Initiate cron job
+	log.Info(context.Background(), "initializing cron jobs")
+	cronWorker := domain.InitCronWorker(module, log)
+	log.Info(context.Background(), "cron job initialized")
+	err = cronWorker.InitiateCronJobsFromModule()
+	if err != nil {
+		log.Fatal(context.Background(), fmt.Sprintf("failed to register all cron jobs: %v", err))
+	}
+	log.Info(context.Background(), "cron jobs registered")
+	promise.ExecuteRoutine(context.Background(), promise.Routine{
+		Name:   "cron",
+		NoWait: true,
+		Operation: func(ctx context.Context, log logit.Logger) {
+			cronWorker.Cron.Run()
+		},
+	}, log)
 	// Initiate Server
 	log.Info(context.Background(), "initializing server")
 	server := gin.New()
@@ -106,7 +134,7 @@ func Initiate() {
 	log.Info(context.Background(), "initializing router")
 
 	// Initiate Routing
-	domain.InitRouter(server.Group("/v2"), handler, persistence, log, state.AuthDomains)
+	domain.InitRouter(server.Group("/v2"), handler, persistence, log, state, platform.Token)
 	log.Info(context.Background(), "router initialized")
 
 	// http server configuration
