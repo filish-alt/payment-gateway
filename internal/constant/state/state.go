@@ -46,6 +46,9 @@ func (c EnatBankConfig) Validate() error {
 		validation.Field(&c.TransactionAuthorization, validation.Required),
 		validation.Field(&c.SubscriptionPath, validation.Required),
 		validation.Field(&c.PaymentRequestURL, validation.Required),
+		validation.Field(&c.CallBackNotificationHour, validation.Required),
+		validation.Field(&c.CallBackNotificationMinute, validation.Required),
+		validation.Field(&c.CancellationPath, validation.Required),
 	)
 }
 
