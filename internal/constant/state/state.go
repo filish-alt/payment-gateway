@@ -78,29 +78,11 @@ func (a AccountingParams) Validate() error {
 		a.CBEBirrCashInAccount,
 		a.CBEMobileCashInAccount,
 		a.MerchantsAccountParentID,
-
 		a.RetainedBalance,
-
 		a.ServiceCharge,
 		a.OperationalCost,
 		a.Reimbursement,
 		a.Gift,
-	}, validation.Each(validation.Required))
-}
-
-type AmharaBankConfig struct {
-	BaseURL                 string
-	AuthenticatePath        string
-	MakeTransactionPath     string
-	ValidateTransactionPath string
-	UserName                string
-	Password                string
-}
-
-func (a AmharaBankConfig) Validate() error {
-	return validation.Validate([]string{
-		a.BaseURL, a.AuthenticatePath, a.MakeTransactionPath,
-		a.ValidateTransactionPath, a.UserName, a.Password,
 	}, validation.Each(validation.Required))
 }
 
