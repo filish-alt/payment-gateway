@@ -4,6 +4,7 @@ import (
 	"paymentgateway/initiator/foundation"
 	"paymentgateway/initiator/platform"
 	"paymentgateway/internal/module"
+	"paymentgateway/internal/module/auth"
 	"paymentgateway/internal/module/cron"
 	"paymentgateway/internal/module/currency"
 	"paymentgateway/internal/module/customer"
@@ -31,6 +32,7 @@ type Module struct {
 	customer         module.Customer
 	currency         module.Currency
 	PayOut           module.PayOut
+	Auth             module.Auth
 }
 
 func InitModule(persistence PersistenceLayer, log logit.Logger, platform platform.Layer,
@@ -83,5 +85,6 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			platform.Enatbank,
 			persistence.paymentMethod,
 		),
+		Auth: auth.Init(log.Named("auth-module"), platform.SSO, persistence.Users),
 	}
 }

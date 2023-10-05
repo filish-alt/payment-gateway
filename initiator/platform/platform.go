@@ -30,6 +30,7 @@ func InitPlatform(log logit.Logger, state foundation.State) Layer {
 		Acc:        InitAccounting(),
 		Token:      InitToken(state.TokenConfig, log),
 		HTTPClient: httpclient.Init(state.HTTPConfig, log),
+		SSO:        InitSSO(log, state.SSOConfig),
 	}
 }
 func InitPlatformMock(log logit.Logger, state foundation.State) Layer {
@@ -41,5 +42,6 @@ func InitPlatformMock(log logit.Logger, state foundation.State) Layer {
 		Acc:        InitMockAccounting(),
 		Token:      InitToken(state.TokenConfig, log),
 		HTTPClient: httpClient,
+		//: sso.InitMockSSO(),
 	}
 }
