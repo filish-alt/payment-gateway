@@ -552,7 +552,7 @@ type Transaction struct {
 type User struct {
 	ID        uuid.UUID
 	Status    Status
-	SsoID     uuid.UUID
+	SsoID     string
 	CreatedAt time.Time
 	UpdatedAt time.Time
 	DeletedAt sql.NullTime

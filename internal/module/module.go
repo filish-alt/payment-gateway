@@ -40,7 +40,9 @@ type UserSubscription interface {
 		ctx context.Context,
 		sc dto.SubscriptionPaymentConfirmation) (*dto.PaymentIntent, error)
 }
-
+type Auth interface {
+	Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*dto.SSOTokenResponse, bool, error)
+}
 type MPesa interface {
 	Validate(ctx context.Context, param dto.ValidationTransaction) error
 }
