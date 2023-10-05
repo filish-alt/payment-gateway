@@ -138,7 +138,7 @@ func (s *sendWebHookTest) verifyCallbacks(w http.ResponseWriter, r *http.Request
 	w.WriteHeader(http.StatusOK)
 }
 
-func (s *sendWebHookTest) theCallBackStatusShouldBeFailed() error {
+func (s *sendWebHookTest) theCallBackWithActionStatusShouldBe(callBackDescription, status string) error {
 	time.Sleep(s.sleep)
 	cb, err := s.instance.PersistDB.GetCallBackByID(context.Background(), db.GetCallBackByIDParams{
 		PaymentIntentID: sql.UUIDOrNull(s.paymentID),
@@ -148,12 +148,20 @@ func (s *sendWebHookTest) theCallBackStatusShouldBeFailed() error {
 		return err
 	}
 
-	if string(cb.Status) != string(constant.StatusFailed) {
+	if string(cb.Status) != status {
 		return fmt.Errorf(
 			"call back status need to be %v but got %v for payment intent id %v",
 			constant.StatusFailed,
 			cb.Status,
 			s.paymentID.String())
+	}
+
+	if cb.CallBackAction.String != callBackDescription {
+		return fmt.Errorf(
+			"call back status need to be %v but got %v for user subscription %v",
+			constant.StatusFailed,
+			cb.Status,
+			s.userSubscriptionID.String())
 	}
 
 	return nil
@@ -624,7 +632,7 @@ func (s *sendWebHookTest) theMerchantServiceIsDown() error {
 	return nil
 }
 
-func (s *sendWebHookTest) thereIsACancelledUserSubscriptionEvent() error {
+func (s *sendWebHookTest) thereIsUserSubscriptionWith(userSubStatus string) error {
 	subscription := dto.UserSubscription{}
 
 	//add user subscription
@@ -643,7 +651,7 @@ func (s *sendWebHookTest) thereIsACancelledUserSubscriptionEvent() error {
 			"third_party_id": subscription.ThirdPartyID,
 			"call_back_url":  s.merchant.CallbackURL,
 			"return_url":     s.merchant.ReturnURL,
-			"status":         constant.StatusCancelled,
+			"status":         userSubStatus,
 		},
 	})
 
@@ -670,14 +678,16 @@ func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		return ctx, nil
 	})
 
-	ctx.Step(`^the call back status should be failed$`, s.theCallBackStatusShouldBeFailed)
-	ctx.Step(`^the cancellation web hook event processing starts$`, s.theCancellationWebHookEventProcessingStarts)
+	ctx.Step(`^the call back with action "([^"]*)" status should be "([^"]*)"$`,
+		s.theCallBackWithActionStatusShouldBe)
+	ctx.Step(`^the cancellation web hook event processing starts$`,
+		s.theCancellationWebHookEventProcessingStarts)
 	ctx.Step(`^the merchant service is down$`, s.theMerchantServiceIsDown)
 	ctx.Step(`^the web hook endpoint should be notified$`, s.theWebHookEndpointShouldBeNotified)
-	ctx.Step(`^there is a cancelled user subscription event$`, s.thereIsACancelledUserSubscriptionEvent)
 	ctx.Step(`^there is a successful user subscription event$`, s.thereIsASuccessfulUserSubscriptionEvent)
 	ctx.Step(`^there is a successful user subscription event with invalid call back URL$`,
 		s.thereIsASuccessfulUserSubscriptionEventWithInvalidCallBackURL)
+	ctx.Step(`^there is user subscription with "([^"]*)"$`, s.thereIsUserSubscriptionWith)
 
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := s.instance.PersistDB.TruncateTable(context.Background(), s.instance.Logger,
