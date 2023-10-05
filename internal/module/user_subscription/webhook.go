@@ -132,8 +132,6 @@ func (s *userSubscription) TranslateSubscriptionPaymentStatus(
 	switch {
 	case us.TotalCyclesPaid == 1 && constant.Status(p.StatusCode) == constant.StatusSucceeded:
 		sr.Type = string(constant.AddSubscriptionConfirmed)
-	case us.TotalCyclesPaid == 1 && constant.Status(p.StatusCode) == constant.StatusFailed:
-		sr.Type = string(constant.AddSubscriptionFailed)
 	case us.TotalCyclesPaid > 1 && constant.Status(p.StatusCode) == constant.StatusSucceeded:
 		sr.Type = string(constant.SubscriptionRenewed)
 	}
