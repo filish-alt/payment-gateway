@@ -15,14 +15,13 @@ func InitRoute(
 	group *gin.RouterGroup,
 	auth rest.Auth,
 	log logit.Logger,
-	_ middleware.AuthMiddleware, authDomains state.AuthDomains) {
+	middleware middleware.AuthMiddleware, authDomains state.AuthDomains) {
 	authGroup := group.Group("auth")
 	authRoutes := []routing.Router{
 		{
 			Method:  http.MethodPost,
 			Path:    "token",
 			Handler: auth.Token,
-			//Middlewares: ,
 			Domain: []state.Domain{
 				authDomains.User,
 			},

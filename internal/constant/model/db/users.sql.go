@@ -12,15 +12,6 @@ import (
 	"github.com/google/uuid"
 )
 
-const checkIfUserExists = `-- name: CheckIfUserExists :exec
-select 1 from users where sso_id =$1
-`
-
-func (q *Queries) CheckIfUserExists(ctx context.Context, ssoID string) error {
-	_, err := q.db.Exec(ctx, checkIfUserExists, ssoID)
-	return err
-}
-
 const createUsers = `-- name: CreateUsers :one
 INSERT INTO users (sso_id) VALUES($1) returning id,sso_id,status,created_at,updated_at
 `

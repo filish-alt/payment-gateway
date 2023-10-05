@@ -41,7 +41,8 @@ sso:
       user_by_id_url: https://sso.automatrix.et/v1/internal/user
       users_by_phone_url: https://sso.automatrix.et/v1/internal/users
       users_by_id_url: https://sso.automatrix.et/v1/internal/users
-      
+public_key: public.example.pem
+private_key: private.example.pem       
 service:
   authorization:
     db_name: "authz"

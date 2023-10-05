@@ -44,7 +44,7 @@ func (u *Users) CreateUsers(ctx context.Context, SSOID string) (*dto.Users, erro
 }
 
 func (u *Users) CheckIfUserExists(ctx context.Context, SSOID string) (bool, error) {
-	err := u.persistencedb.Queries.CheckIfUserExists(ctx, SSOID)
+	_, err := u.persistencedb.Queries.GetUsersBySSOID(ctx, SSOID)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			u.logger.Info(ctx,

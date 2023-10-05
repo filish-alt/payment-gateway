@@ -8,9 +8,9 @@ import (
 )
 
 type Users struct {
-	ID        uuid.UUID
-	SsoID     string
-	Status    constant.Status
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	ID        uuid.UUID       `json:"id"`
+	SsoID     string          `json:"sso_id"`
+	Status    constant.Status `json:"status"`
+	CreatedAt time.Time       `json:"created_at"`
+	UpdatedAt time.Time       `json:"updated_at"`
 }
