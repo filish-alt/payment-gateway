@@ -140,8 +140,10 @@ func (s *sendWebHookTest) verifyCallbacks(w http.ResponseWriter, r *http.Request
 
 func (s *sendWebHookTest) theCallBackWithActionStatusShouldBe(callBackDescription, status string) error {
 	time.Sleep(s.sleep)
+
 	cb, err := s.instance.PersistDB.GetCallBackByID(context.Background(), db.GetCallBackByIDParams{
-		PaymentIntentID: sql.UUIDOrNull(s.paymentID),
+		PaymentIntentID:    sql.UUIDOrNull(s.paymentID),
+		UserSubscriptionID: sql.UUIDOrNull(s.userSubscriptionID),
 	})
 
 	if err != nil {
