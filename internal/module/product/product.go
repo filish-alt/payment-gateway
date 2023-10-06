@@ -101,6 +101,12 @@ func (p *product) GetAllProducts(ctx context.Context,
 			},
 			DBName: "pr.status",
 		},
+
+		{
+			Name: "prices",
+			Type: pagewave.String,
+			DBName: "pr.name",
+		},
 		{
 			Name:   "amount",
 			Type:   pagewave.Number,
@@ -171,6 +177,11 @@ func (p *product) GetAllProducts(ctx context.Context,
 			Name:   "merchant_id",
 			Type:   pagewave.Date,
 			DBName: "p.merchant_id",
+		},
+		{
+			Name:   "description",
+			Type:   pagewave.String,
+			DBName: "p.description",
 		},
 	}, pagewave.Defaults{
 		Sort: []pagewave.Sort{
