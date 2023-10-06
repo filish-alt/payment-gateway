@@ -4,11 +4,15 @@ import (
 	"context"
 	"fmt"
 	"path"
+	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/handler/middleware"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
+	"gorm.io/gorm/utils"
 )
 
 type Router struct {
@@ -17,6 +21,8 @@ type Router struct {
 	Handler     gin.HandlerFunc
 	Middlewares []gin.HandlerFunc
 	Domain      []state.Domain
+	UnAuthorize bool
+	Permission  []opa.RegisterPermission
 }
 
 func RegisterRoute(
@@ -28,6 +34,7 @@ func RegisterRoute(
 	for _, route := range routes {
 		for _, domain := range route.Domain {
 			var handler []gin.HandlerFunc
+			exist := false
 
 			var endpoint string
 
@@ -43,6 +50,31 @@ func RegisterRoute(
 				zapLogger.Fatal(context.Background(), fmt.Sprintf("Invalid Domain %s Registered on Route", domain))
 			}
 
+			if !route.UnAuthorize {
+				for _, permission := range route.Permission {
+					if err := permission.Validate(); err != nil {
+						err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+						zapLogger.Fatal(context.Background(), "invalid input", zap.Error(err), zap.Any("permission",
+							permission))
+						return
+					}
+					if utils.Contains(permission.Domains, string(domain.ID)) {
+						exist = true
+
+						//set permission context
+						handler = append(handler, middleware.AddPermissionData(permission.Statement))
+					}
+				}
+			}
+
+			if !exist && !route.UnAuthorize {
+				zapLogger.Fatal(
+					context.Background(),
+					"permission is not set for path: "+
+						endpoint+
+						" method "+
+						route.Method)
+			}
 			handler = append(handler, middleware.AddDomainAndTenantInfo(domain))
 			handler = append(handler, route.Middlewares...)
 			handler = append(handler, route.Handler)
