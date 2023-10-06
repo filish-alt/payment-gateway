@@ -87,6 +87,7 @@ service:
 cron:
   spec:
     recurring_payment: "@daily"
+    cancelusersubscription: "@every 30m10s"
 cors:
   origin:
     - http://localhost:8000
