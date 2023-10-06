@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"context"
 	"paymentgateway/initiator/foundation"
 	"paymentgateway/initiator/platform"
 	"paymentgateway/internal/constant"
@@ -23,10 +24,12 @@ import (
 	"paymentgateway/docs"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
 	swaggerFiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
+	"go.uber.org/zap"
 )
 
 func InitRouter(
@@ -94,4 +97,13 @@ func InitRouter(
 		log.Named("payout-route"),
 		state.AuthDomains,
 	)
+
+	var x []opa.RegisterPermission
+	for _, v := range permissions {
+		x = append(x, v...)
+	}
+
+	if err := platformLayer.Opa.BulkCreatePermission(context.Background(), x); err != nil {
+		log.Fatal(context.Background(), "unable to register permissions", zap.Error(err))
+	}
 }
