@@ -435,6 +435,19 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			Add(time.Until(existingSubscription.NextPaymentExpected))
 	}
 
+	if sc.PaymentMethodName == constant.EnatBank {
+		updateSubscriptionParam.NextPaymentExpected = time.Date(
+			updateSubscriptionParam.NextPaymentExpected.Year(),
+			updateSubscriptionParam.NextPaymentExpected.Month(),
+			updateSubscriptionParam.NextPaymentExpected.Day(),
+			s.enatBankParams.CallBackNotificationHour,
+			s.enatBankParams.CallBackNotificationMinute,
+			updateSubscriptionParam.NextPaymentExpected.Second(),
+			updateSubscriptionParam.NextPaymentExpected.Nanosecond(),
+			updateSubscriptionParam.NextPaymentExpected.Location(),
+		)
+	}
+
 	//Update User subscription status
 	_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, updateSubscriptionParam)
 	if err != nil {

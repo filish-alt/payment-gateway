@@ -48,15 +48,18 @@ func InitState(logger logit.Logger) State {
 		)
 	}
 	enatbankConfig := state.EnatBankConfig{
-		MerchantCode:             viper.GetString("platforms.banks.enatbank.merchant_code"),
-		ServiceCode:              viper.GetString("platforms.banks.enatbank.service_code"),
-		SubscriptionPath:         viper.GetString("platforms.banks.enatbank.subscription_path"),
-		BaseURL:                  viper.GetString("platforms.banks.enatbank.base_url"),
-		ReturnURL:                viper.GetString("platforms.banks.enatbank.return_url"),
-		TransactionAuthorization: viper.GetString("platforms.banks.enatbank.transaction_authorization"),
-		PaymentRequestURL:        viper.GetString("platforms.banks.enatbank.payment_request_url"),
-		CashoutAuthorization:     viper.GetString("platforms.banks.enatbank.cash_out_authorization"),
-		SignKey:                  viper.GetString("platforms.banks.enatbank.sign_key"),
+		PaymentRequestURL:          viper.GetString("platforms.banks.enatbank.payment_request_url"),
+		CashoutAuthorization:       viper.GetString("platforms.banks.enatbank.cash_out_authorization"),
+		SignKey:                    viper.GetString("platforms.banks.enatbank.sign_key"),
+		MerchantCode:               viper.GetString("platforms.banks.enatbank.merchant_code"),
+		ServiceCode:                viper.GetString("platforms.banks.enatbank.service_code"),
+		SubscriptionPath:           viper.GetString("platforms.banks.enatbank.subscription_path"),
+		BaseURL:                    viper.GetString("platforms.banks.enatbank.base_url"),
+		ReturnURL:                  viper.GetString("platforms.banks.enatbank.return_url"),
+		TransactionAuthorization:   viper.GetString("platforms.banks.enatbank.transaction_authorization"),
+		CallBackNotificationHour:   viper.GetInt("platforms.banks.enatbank.call_back_notification_hour"),
+		CallBackNotificationMinute: viper.GetInt("platforms.banks.enatbank.call_back_notification_minute"),
+		CancellationPath:           viper.GetString("platforms.banks.enatbank.cancellation_path"),
 	}
 	if err := enatbankConfig.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid enat bank configuration")
