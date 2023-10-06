@@ -103,8 +103,8 @@ func (p *product) GetAllProducts(ctx context.Context,
 		},
 
 		{
-			Name: "prices",
-			Type: pagewave.String,
+			Name:   "prices",
+			Type:   pagewave.String,
 			DBName: "pr.name",
 		},
 		{
