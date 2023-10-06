@@ -130,7 +130,7 @@ func (a *authMiddleware) AuthenticateMerchant() gin.HandlerFunc {
 
 			return
 		}
-		fmt.Printf("authorization payload:%s", authorizationHeader)
+
 		fields := strings.Fields(authorizationHeader)
 		if len(fields) < 2 {
 			err := errors.ErrAuthError.New("invalid authorization header format")
@@ -273,7 +273,6 @@ func (a *authMiddleware) Authorize() gin.HandlerFunc {
 }
 
 func AddPermissionData(statement opa.Statement) gin.HandlerFunc {
-	fmt.Println(statement.Action, statement.Resource)
 	return func(ctx *gin.Context) {
 		ctx.Request = ctx.Request.WithContext(
 			context.WithValue(

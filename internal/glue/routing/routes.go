@@ -66,15 +66,15 @@ func RegisterRoute(
 					}
 				}
 			}
-			fmt.Println(exist)
-			// if !exist && !route.UnAuthorize {
-			// 	zapLogger.Fatal(
-			// 		context.Background(),
-			// 		"permission is not set for path: "+
-			// 			endpoint+
-			// 			" method "+
-			// 			route.Method)
-			// }
+
+			if !exist && !route.UnAuthorize {
+				zapLogger.Fatal(
+					context.Background(),
+					"permission is not set for path: "+
+						endpoint+
+						" method "+
+						route.Method)
+			}
 			handler = append(handler, middleware.AddDomainAndTenantInfo(domain))
 			handler = append(handler, route.Middlewares...)
 			handler = append(handler, route.Handler)

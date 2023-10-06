@@ -43,6 +43,6 @@ func GinLogger(log logit.Logger) gin.HandlerFunc {
 			zap.String("user-agent", ctx.Request.UserAgent()),
 			zap.Int64("request-latency", latency.Milliseconds()),
 		}
-		log.Info(ctx, "GIN", fields...)
+		log.Info(ctx.Request.Context(), "GIN", fields...)
 	}
 }

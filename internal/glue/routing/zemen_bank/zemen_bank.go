@@ -26,6 +26,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Middlewares: []gin.HandlerFunc{
 				authMidd.BasicAuth(),
 			},
+			UnAuthorize: true,
 		},
 		{
 			Method:  http.MethodPost,
@@ -35,6 +36,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Middlewares: []gin.HandlerFunc{
 				authMidd.BasicAuth(),
 			},
+			UnAuthorize: true,
 		},
 	}
 	routing.RegisterRoute(grp.Group("zemen"), userSubscriptionRoutes, zapLogger, authDomains)
