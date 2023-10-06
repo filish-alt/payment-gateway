@@ -66,10 +66,7 @@ func (u *userAuthenticationTest) iShouldSuccessfullyLoginWithANewAccount() error
 	if err != nil {
 		return err
 	}
-	if err := u.apiTest.AssertStringValueOnPathInResponse("data.id_token", idToken); err != nil {
-		return err
-	}
-	return nil
+	return u.apiTest.AssertStringValueOnPathInResponse("data.id_token", idToken)
 }
 
 func (u *userAuthenticationTest) iShouldSuccessfullyLoginWithMyExistingAccount() error {
@@ -91,10 +88,7 @@ func (u *userAuthenticationTest) iShouldSuccessfullyLoginWithMyExistingAccount()
 	if err != nil {
 		return err
 	}
-	if err := u.apiTest.AssertStringValueOnPathInResponse("data.id_token", idToken); err != nil {
-		return err
-	}
-	return nil
+	return u.apiTest.AssertStringValueOnPathInResponse("data.id_token", idToken)
 }
 
 func (u *userAuthenticationTest) iTryToLoginWithMySsoAccount() error {
@@ -115,7 +109,7 @@ func (u *userAuthenticationTest) myAccountDoesNotExistOnPaymentGateway() error {
 	return nil
 }
 
-func (u *userAuthenticationTest) myAccountExistsOnPaymentGatewayWithSsoID(arg1 string) error {
+func (u *userAuthenticationTest) myAccountExistsOnPaymentGateway() error {
 	u.user = dto.Users{
 		ID:        uuid.New(),
 		SsoID:     "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
@@ -123,14 +117,11 @@ func (u *userAuthenticationTest) myAccountExistsOnPaymentGatewayWithSsoID(arg1 s
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
 	}
-	if err := u.pgxSeeder.Feed(test.PgxSeederTable{
+	return u.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "users",
 		PrimaryKeyName: "id",
 		Data:           u.user,
-	}); err != nil {
-		return err
-	}
-	return nil
+	})
 }
 
 func (u *userAuthenticationTest) InitializeScenario(ctx *godog.ScenarioContext) {
@@ -138,7 +129,7 @@ func (u *userAuthenticationTest) InitializeScenario(ctx *godog.ScenarioContext) 
 	ctx.Step(`^I should successfully login with my existing account$`, u.iShouldSuccessfullyLoginWithMyExistingAccount)
 	ctx.Step(`^I try to login with my sso account$`, u.iTryToLoginWithMySsoAccount)
 	ctx.Step(`^my account does not exist on payment gateway$`, u.myAccountDoesNotExistOnPaymentGateway)
-	ctx.Step(`^My account exists on payment gateway with ssoID <"([^"]*)">$`, u.myAccountExistsOnPaymentGatewayWithSsoID)
+	ctx.Step(`^My account exists on payment gateway$`, u.myAccountExistsOnPaymentGateway)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := u.Instance.PersistDB.TruncateTable(context.Background(), u.Instance.Logger,
 			[]string{"users"})

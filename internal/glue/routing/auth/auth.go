@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/glue/routing"
-	"paymentgateway/internal/handler/middleware"
 	"paymentgateway/internal/handler/rest"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -14,8 +13,7 @@ import (
 func InitRoute(
 	group *gin.RouterGroup,
 	auth rest.Auth,
-	log logit.Logger,
-	middleware middleware.AuthMiddleware, authDomains state.AuthDomains) {
+	log logit.Logger, authDomains state.AuthDomains) {
 	authGroup := group.Group("auth")
 	authRoutes := []routing.Router{
 		{

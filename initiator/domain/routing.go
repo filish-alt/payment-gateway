@@ -82,5 +82,5 @@ func InitRouter(
 		log.Named("payout-route"),
 		state.AuthDomains,
 	)
-	auth.InitRoute(group, handler.Auth, log, authMiddleware, state.AuthDomains)
+	auth.InitRoute(group, handler.Auth, log, state.AuthDomains)
 }
