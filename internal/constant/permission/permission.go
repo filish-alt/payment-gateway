@@ -1,0 +1,230 @@
+package permission
+
+import (
+	"net/http"
+	"paymentgateway/internal/constant/state"
+
+	"dev.azure.com/2f-capital/go-packages/opa.git"
+)
+
+type Permissions string
+
+const (
+	ListCustomers          Permissions = "list-customers"
+	CreateMerchant         Permissions = "create-merchant-account"
+	GetMerchantDetail      Permissions = "get-merchant-detail"
+	UpdateMerchant         Permissions = "update-merchant-detail"
+	CreatePriceConfig      Permissions = "create-price-config"
+	DeletePriceConfig      Permissions = "delete-price-config"
+	CreateProduct          Permissions = "create-product"
+	ListPermissions        Permissions = "list-permissions"
+	GetProductDetail       Permissions = "get-product-detail"
+	UpdateProduct          Permissions = "update-product-detail"
+	DeleteProduct          Permissions = "delete-product"
+	CancelUserSubscription Permissions = "cancel-subscription"
+	ListSubscriptions      Permissions = "list-subscriptions"
+)
+
+func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
+
+	return map[Permissions][]opa.RegisterPermission{
+		ListCustomers: {
+			{
+				Name:        "List All Customers",
+				Description: "Allows listing all customers in the system",
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:customers:list",
+					Fields:   []string{},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+					authDomains.System.ID,
+				},
+			},
+		},
+		CreateMerchant: {
+			{
+				Name:        "Create Merchant Account",
+				Description: "Allows creating a new merchant account",
+				Statement: opa.Statement{
+					Action:   http.MethodPost,
+					Resource: "payment-gateway:merchants:create",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.System.ID,
+				},
+			},
+		},
+		GetMerchantDetail: {
+			{
+				Name:        "Get Merchant Details",
+				Description: "Allows retrieving details of a specific merchant",
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:merchants:details",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.System.ID,
+				},
+			},
+		},
+		UpdateMerchant: {
+			{
+				Name:        "Update Merchant Details",
+				Description: "Allows updating details of a specific merchant",
+				Statement: opa.Statement{
+					Action:   http.MethodPatch,
+					Resource: "payment-gateway:merchants:update",
+					Fields:   []string{"name", "email", "phone", "address"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		CreatePriceConfig: {
+			{
+				Name:        "Create Price List for Product",
+				Description: "Allows creating a price list for a specific product",
+				Statement: opa.Statement{
+					Action:   http.MethodPost,
+					Resource: "payment-gateway:price-configs:create",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		DeletePriceConfig: {
+			{
+				Name:        "Delete Price from Price List",
+				Description: "Allows deleting a price from the price list of a specific product",
+				Statement: opa.Statement{
+					Action:   http.MethodDelete,
+					Resource: "payment-gateway:price-configs:delete",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		CreateProduct: {
+			{
+				Name:        "Create Product",
+				Description: "Allows creating a new product",
+				Statement: opa.Statement{
+					Action:   http.MethodPost,
+					Resource: "payment-gateway:products:create",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		ListPermissions: {
+			{
+				Name:        "List All Products",
+				Description: "Allows listing all products",
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:products:list",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.System.ID,
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		GetProductDetail: {
+			{
+				Name:        "Get Product Details",
+				Description: "Allows retrieving details of a specific product",
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:products:get",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		UpdateProduct: {
+			{
+				Name:        "Update Product",
+				Description: "Allows updating details of a specific product",
+				Statement: opa.Statement{
+					Action:   http.MethodPatch,
+					Resource: "payment-gateway:products:update",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		DeleteProduct: {
+			{
+				Name:        "Delete Product",
+				Description: "Allows deleting a specific product",
+				Statement: opa.Statement{
+					Action:   http.MethodDelete,
+					Resource: "payment-gateway:products:delete",
+					Fields:   []string{},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		CancelUserSubscription: {
+			{
+				Name:        "Cancel Subscription",
+				Description: "Allows canceling a subscription",
+				Statement: opa.Statement{
+					Action:   http.MethodPatch,
+					Resource: "payment-gateway:subscriptions:cancel",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		ListSubscriptions: {
+			{
+				Name:        "List Subscriptions",
+				Description: "Allows listing subscriptions",
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:subscriptions:list",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+					authDomains.System.ID,
+				},
+			},
+		},
+	}
+}

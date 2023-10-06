@@ -1579,11 +1579,6 @@ const docTemplate = `{
         },
         "/subscriptions/{id}": {
             "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
                 "description": "Retrieve details of a user's subscription.",
                 "consumes": [
                     "application/json"

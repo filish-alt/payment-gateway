@@ -3,6 +3,7 @@ package usersubscription
 import (
 	"net/http"
 
+	prm "paymentgateway/internal/constant/permission"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/glue/routing"
 	"paymentgateway/internal/handler/middleware"
@@ -11,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/opa.git"
 )
 
 func InitRoute(grp *gin.RouterGroup,
@@ -18,6 +20,7 @@ func InitRoute(grp *gin.RouterGroup,
 	zapLogger logit.Logger,
 	authDomains state.AuthDomains,
 	authMiddleware middleware.AuthMiddleware,
+	permissions map[prm.Permissions][]opa.RegisterPermission,
 ) {
 	userSubscriptionRoutes := []routing.Router{
 		{
@@ -28,24 +31,28 @@ func InitRoute(grp *gin.RouterGroup,
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
 			},
+			UnAuthorize: true,
 		},
 		{
-			Method:  http.MethodPost,
-			Path:    "/subscriptions/:id/checkout",
-			Handler: handler.CheckoutSubscription,
-			Domain:  []state.Domain{authDomains.User},
+			Method:      http.MethodPost,
+			Path:        "/subscriptions/:id/checkout",
+			Handler:     handler.CheckoutSubscription,
+			Domain:      []state.Domain{authDomains.User},
+			UnAuthorize: true,
 		},
 		{
-			Method:  http.MethodPost,
-			Path:    "/subscriptions/telebirrddm/callbacks/:conversationID/create",
-			Handler: handler.TeleDDMCreateCallback,
-			Domain:  []state.Domain{authDomains.User},
+			Method:      http.MethodPost,
+			Path:        "/subscriptions/telebirrddm/callbacks/:conversationID/create",
+			Handler:     handler.TeleDDMCreateCallback,
+			Domain:      []state.Domain{authDomains.User},
+			UnAuthorize: true,
 		},
 		{
-			Method:  http.MethodPost,
-			Path:    "/subscriptions/telebirrddm/callbacks/:conversationID/init",
-			Handler: handler.TeleDDMInitTransCallback,
-			Domain:  []state.Domain{authDomains.User},
+			Method:      http.MethodPost,
+			Path:        "/subscriptions/telebirrddm/callbacks/:conversationID/init",
+			Handler:     handler.TeleDDMInitTransCallback,
+			Domain:      []state.Domain{authDomains.User},
+			UnAuthorize: true,
 		},
 		{
 			Method:  http.MethodPatch,
@@ -57,6 +64,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
 			},
+			UnAuthorize: true,
 		},
 		{
 			Method:  http.MethodPatch,
@@ -65,6 +73,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Domain: []state.Domain{
 				authDomains.Merchant,
 			},
+			Permission: permissions[prm.CancelUserSubscription],
 		},
 		{
 			Method:  http.MethodPost,
@@ -73,26 +82,28 @@ func InitRoute(grp *gin.RouterGroup,
 			Domain: []state.Domain{
 				authDomains.User,
 			},
+			UnAuthorize: true,
 		},
 		{
-			Method:  http.MethodPost,
-			Path:    "/subscriptions/telebirrddm/callbacks/:conversationID/query",
-			Handler: handler.TeleDDMQueryCallback,
-			Domain:  []state.Domain{authDomains.User},
+			Method:      http.MethodPost,
+			Path:        "/subscriptions/telebirrddm/callbacks/:conversationID/query",
+			Handler:     handler.TeleDDMQueryCallback,
+			Domain:      []state.Domain{authDomains.User},
+			UnAuthorize: true,
 		},
 		{
 			Method:      http.MethodGet,
 			Path:        "/subscriptions/:id",
 			Handler:     handler.GetUserSubscription,
 			Domain:      []state.Domain{authDomains.User},
-			Middlewares: []gin.HandlerFunc{},
+			UnAuthorize: true,
 		},
-
 		{
-			Method:  http.MethodPost,
-			Path:    "/subscriptions/enatbank/confirm",
-			Handler: handler.EnatbankCallBackNotification,
-			Domain:  []state.Domain{authDomains.User},
+			Method:      http.MethodPost,
+			Path:        "/subscriptions/enatbank/confirm",
+			Handler:     handler.EnatbankCallBackNotification,
+			Domain:      []state.Domain{authDomains.User},
+			UnAuthorize: true,
 		},
 		{
 			Method:  http.MethodGet,
@@ -102,6 +113,7 @@ func InitRoute(grp *gin.RouterGroup,
 				authDomains.System,
 				authDomains.Merchant,
 			},
+			Permission: permissions[prm.ListSubscriptions],
 		},
 		{
 			Method:  http.MethodGet,
@@ -113,6 +125,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
 			},
+			UnAuthorize: true,
 		},
 	}
 	routing.RegisterRoute(grp, userSubscriptionRoutes, zapLogger, authDomains)

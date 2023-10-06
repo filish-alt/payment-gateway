@@ -15,12 +15,13 @@ func InitRoute(grp *gin.RouterGroup, payout rest.PayOut, log logit.Logger, authD
 	payoutRoutes := []routing.Router{
 		{
 			Method:  http.MethodPost,
-			Path:    "callbacks/:id",
+			Path:    "/payout/callbacks/:id",
 			Handler: payout.PayoutCallBack,
 			Domain: []state.Domain{
 				authDomains.User,
 			},
+			UnAuthorize: true,
 		},
 	}
-	routing.RegisterRoute(grp.Group("payout"), payoutRoutes, log, authDomains)
+	routing.RegisterRoute(grp, payoutRoutes, log, authDomains)
 }

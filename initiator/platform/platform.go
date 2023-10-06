@@ -9,6 +9,8 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/opa.git"
+	"dev.azure.com/2f-capital/go-packages/opa.git/mock"
 )
 
 type Layer struct {
@@ -19,6 +21,7 @@ type Layer struct {
 	Acc        accounting_client.AccountingClient
 	Token      token.PassetoMaker
 	HTTPClient platform.HTTPClient
+	Opa        opa.Client
 }
 
 func InitPlatform(log logit.Logger, state foundation.State) Layer {
@@ -30,6 +33,7 @@ func InitPlatform(log logit.Logger, state foundation.State) Layer {
 		Acc:        InitAccounting(),
 		Token:      InitToken(state.TokenConfig, log),
 		HTTPClient: httpclient.Init(state.HTTPConfig, log),
+		Opa:        opa.Init(state.OpaConfig.ServiceID, state.OpaConfig.Password, state.OpaConfig.Host),
 	}
 }
 func InitPlatformMock(log logit.Logger, state foundation.State) Layer {
@@ -41,5 +45,6 @@ func InitPlatformMock(log logit.Logger, state foundation.State) Layer {
 		Acc:        InitMockAccounting(),
 		Token:      InitToken(state.TokenConfig, log),
 		HTTPClient: httpClient,
+		Opa:        mock.Init(state.OpaConfig.ServiceID, state.OpaConfig.Password, state.OpaConfig.Admin),
 	}
 }
