@@ -14,6 +14,7 @@ import (
 type userSubscription struct {
 	// States
 	accountingParams state.AccountingParams
+	enatBankParams   state.EnatBankConfig
 
 	teleBirrConfig telebirr.TLConfig
 
@@ -53,6 +54,7 @@ func InitUserSubscription(
 	logger logit.Logger,
 	acc accounting_client.AccountingClient,
 	aacountingParams state.AccountingParams,
+	enatBankParams state.EnatBankConfig,
 	cbs storage.CallBack,
 	hc platform.HTTPClient) module.UserSubscription {
 	return &userSubscription{
@@ -71,5 +73,6 @@ func InitUserSubscription(
 		accountingParams:            aacountingParams,
 		callBack:                    cbs,
 		httpClient:                  hc,
+		enatBankParams:              enatBankParams,
 	}
 }

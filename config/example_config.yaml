@@ -88,6 +88,7 @@ service:
 cron:
   spec:
     recurring_payment: "@daily"
+    cancelusersubscription: "@every 30m10s"
 cors:
   origin:
     - http://localhost:8000
@@ -159,9 +160,12 @@ platforms:
       base_url: http://enatbank.com
       return_url: http://enatbank.com
       transaction_authorization: 0021
+      cancellation_path: enatbillapi/pgsubscriptionstop.aspx
       payment_request_url: enatbillapi/ridepaymentrequest.aspx
       cash_out_authorization: 9812
       sign_key: 8472987
+      call_back_notification_hour: "06"
+      call_back_notification_minute: "30"
     zemen:
       biller:
         username: 07947fa3-ce94-4c13-882e-0a79ec6ada69
