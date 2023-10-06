@@ -5,6 +5,7 @@ go 1.19
 require (
 	dev.azure.com/2f-capital/go-packages/accounting_client.git v1.3.7
 	dev.azure.com/2f-capital/go-packages/logit.git v0.0.1
+	dev.azure.com/2f-capital/go-packages/opa.git v0.0.2
 	dev.azure.com/2f-capital/go-packages/pagewave.git v0.0.17
 	dev.azure.com/2f-capital/go-packages/promise.git v0.0.2
 	dev.azure.com/2f-capital/go-packages/utils.git v0.0.3

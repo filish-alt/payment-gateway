@@ -2048,8 +2048,6 @@ paths:
           description: bad request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
       summary: Get User Subscription
       tags:
       - user-subscriptions

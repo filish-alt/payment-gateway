@@ -2,11 +2,13 @@ package merchant
 
 import (
 	"net/http"
+	prm "paymentgateway/internal/constant/permission"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/glue/routing"
 	"paymentgateway/internal/handler/rest"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"github.com/gin-gonic/gin"
 )
 
@@ -14,6 +16,7 @@ func InitRoute(grp *gin.RouterGroup,
 	handler rest.Merchant,
 	zapLogger logit.Logger,
 	authDomains state.AuthDomains,
+	permissions map[prm.Permissions][]opa.RegisterPermission,
 ) {
 	merchantRoutes := []routing.Router{
 		{
@@ -22,6 +25,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Handler:     handler.CreateMerchant,
 			Domain:      []state.Domain{authDomains.System},
 			Middlewares: []gin.HandlerFunc{},
+			Permission:  permissions[prm.CreateMerchant],
 		},
 		{
 			Method:      http.MethodGet,
@@ -29,12 +33,14 @@ func InitRoute(grp *gin.RouterGroup,
 			Handler:     handler.GetMerchant,
 			Domain:      []state.Domain{authDomains.System},
 			Middlewares: []gin.HandlerFunc{},
+			Permission:  permissions[prm.GetMerchantDetail],
 		},
 		{
 			Method:      http.MethodPatch,
 			Handler:     handler.UpdateMerchantDetails,
 			Domain:      []state.Domain{authDomains.Merchant},
 			Middlewares: []gin.HandlerFunc{},
+			Permission:  permissions[prm.UpdateMerchant],
 		},
 	}
 	routing.RegisterRoute(grp, merchantRoutes, zapLogger, authDomains)

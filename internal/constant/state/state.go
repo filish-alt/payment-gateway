@@ -11,6 +11,28 @@ type AuthDomains struct {
 	User     Domain
 }
 
+// OpaConfigs represents the configuration structure for an Open Policy Agent (OPA) service.
+type OpaConfigs struct {
+	// ServiceID is the unique identifier for the OPA service.
+	ServiceID string
+	// Password is the authentication password for accessing the OPA service.
+	Password string
+	// Host is the host address where the OPA service is running.
+	Host string
+	// Admin is the username or identifier for the administrative account of the OPA service.
+	// This is only used for the mock
+	Admin string
+}
+
+func (o OpaConfigs) Validate() error {
+	return validation.ValidateStruct(&o,
+		validation.Field(&o.ServiceID, validation.Required),
+		validation.Field(&o.Password, validation.Required),
+		validation.Field(&o.Host, validation.Required),
+		validation.Field(&o.Admin, validation.Required),
+	)
+}
+
 type Domain struct {
 	Name string
 	ID   string
