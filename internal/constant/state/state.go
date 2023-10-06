@@ -45,15 +45,18 @@ func (a AuthDomains) Validate() error {
 }
 
 type EnatBankConfig struct {
-	MerchantCode             string `json:"merchant_code,omitempty"`
-	SubscriptionPath         string `json:"subscription_path,omitempty"`
-	BaseURL                  string `json:"base_url,omitempty"`
-	ReturnURL                string `json:"return_url,omitempty"`
-	ServiceCode              string `json:"service_code,omitempty"`
-	TransactionAuthorization string `json:"transaction_authorization,omitempty"`
-	CashoutAuthorization     string `json:"cashout_authorization,omitempty"`
-	PaymentRequestURL        string `json:"payment_request_url,omitempty"`
-	SignKey                  string `json:"sign_key,omitempty"`
+	CashoutAuthorization       string `json:"cashout_authorization,omitempty"`
+	PaymentRequestURL          string `json:"payment_request_url,omitempty"`
+	SignKey                    string `json:"sign_key,omitempty"`
+	MerchantCode               string `json:"merchant_code,omitempty"`
+	SubscriptionPath           string `json:"subscription_path,omitempty"`
+	BaseURL                    string `json:"base_url,omitempty"`
+	ReturnURL                  string `json:"return_url,omitempty"`
+	ServiceCode                string `json:"service_code,omitempty"`
+	TransactionAuthorization   string `json:"transaction_authorization,omitempty"`
+	CallBackNotificationHour   int    `json:"call_back_notification_hour"`
+	CallBackNotificationMinute int    `json:"call_back_notification_minute"`
+	CancellationPath           string `json:"cancellation_path"`
 }
 
 func (c EnatBankConfig) Validate() error {
@@ -65,6 +68,9 @@ func (c EnatBankConfig) Validate() error {
 		validation.Field(&c.TransactionAuthorization, validation.Required),
 		validation.Field(&c.SubscriptionPath, validation.Required),
 		validation.Field(&c.PaymentRequestURL, validation.Required),
+		validation.Field(&c.CallBackNotificationHour, validation.Required),
+		validation.Field(&c.CallBackNotificationMinute, validation.Required),
+		validation.Field(&c.CancellationPath, validation.Required),
 	)
 }
 
