@@ -3,17 +3,16 @@ package amharabank
 import (
 	"context"
 	"net/http"
-	"time"
 
 	"paymentgateway/internal/constant/errors"
 	amharabank "paymentgateway/internal/constant/model/dto/bank_models/amhara_bank"
 
-	"github.com/golang-jwt/jwt/v5"
 	"go.uber.org/zap"
 )
 
 func (a *amharaBank) Authenticate(ctx context.Context) error {
 	a.log.Info(ctx, "calling amhara bank authenticate")
+
 	lrq := amharabank.LoginRequest{
 		Username: a.config.UserName,
 		Password: a.config.Password,
@@ -35,15 +34,15 @@ func (a *amharaBank) Authenticate(ctx context.Context) error {
 	)
 	if err != nil {
 		err = errors.ErrAmharaBankClientError.Wrap(err,
-			"error occurred on amhara bank authentication request",
+			"unable to initiate payment process",
 		)
-		a.log.Error(ctx, "Amhara Bank Platform Error:", zap.Error(err))
+		a.log.Error(ctx, "unable to build auth request", zap.Error(err))
 
 		return err
 	}
 
 	if lres.ResponseCode != http.StatusOK {
-		err := errors.ErrAmharaBankClientError.New("Amhara Bank rejected authentication the credentials")
+		err := errors.ErrAmharaBankClientError.New("unable to initiate payment process")
 		a.log.Warn(ctx,
 			"Amhara Bank rejected the credentials",
 			zap.Any("response", lres),
@@ -55,37 +54,4 @@ func (a *amharaBank) Authenticate(ctx context.Context) error {
 	a.token = lres.Token
 
 	return nil
-}
-
-// return true if the token is valid for sending a request
-func (a *amharaBank) CheckToken(ctx context.Context) bool {
-	if a.token == "" {
-		return false
-	}
-
-	// Create a new parser.
-	parser := jwt.NewParser(jwt.WithoutClaimsValidation())
-
-	claims := &jwt.RegisteredClaims{}
-
-	_, _, err := parser.ParseUnverified(a.token, claims)
-	if err != nil {
-		err = errors.ErrAmharaBankClientError.Wrap(err,
-			"error occurred on parsing amhara bank jwt token")
-		a.log.Error(ctx, "Amhara Bank Platform Error:", zap.Error(err))
-		return false
-	}
-
-	tr, err := claims.GetExpirationTime()
-	if err != nil {
-		err = errors.ErrAmharaBankClientError.Wrap(err,
-			"error occurred on amhara bank getting token expiration time")
-		a.log.Error(ctx, "Amhara Bank Platform Error:", zap.Error(err))
-		return false
-	}
-
-	expT := int64(time.Since(tr.Time).Minutes())
-
-	return expT < 5
-
 }
