@@ -21,6 +21,7 @@ type State struct {
 	HTTPConfig       state.HTTPTransport
 	EnatbankConfig   state.EnatBankConfig
 	PaymentProviders map[string]interface{}
+	AmharaBankConfig state.AmharaBankConfig
 	TokenConfig      state.TokenKey
 	AccountingParams state.AccountingParams
 	Zemen            state.Zemen
@@ -66,6 +67,20 @@ func InitState(logger logit.Logger) State {
 	if err := enatbankConfig.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid enat bank configuration")
 		logger.Fatal(context.Background(), "invalid enat bank configuration",
+			zap.Error(err),
+		)
+	}
+	amharaBankConfig := state.AmharaBankConfig{
+		BaseURL:                 viper.GetString("platforms.banks.amhara_bank.baseurl"),
+		AuthenticatePath:        viper.GetString("platforms.banks.amhara_bank.authentication_path"),
+		MakeTransactionPath:     viper.GetString("platforms.banks.amhara_bank.make_transaction_path"),
+		ValidateTransactionPath: viper.GetString("platforms.banks.amhara_bank.validate_transaction_path"),
+		UserName:                viper.GetString("platforms.banks.amhara_bank.username"),
+		Password:                viper.GetString("platforms.banks.amhara_bank.password"),
+	}
+
+	if err := amharaBankConfig.Validate(); err != nil {
+		logger.Fatal(context.Background(), "invalid amhara bank configuration input",
 			zap.Error(err),
 		)
 	}
@@ -233,6 +248,7 @@ func InitState(logger logit.Logger) State {
 		AccountingParams: coa,
 		Zemen:            zemen,
 		SSOConfig:        SSOConfig,
+		AmharaBankConfig: amharaBankConfig,
 		OpaConfig:        opa,
 	}
 }

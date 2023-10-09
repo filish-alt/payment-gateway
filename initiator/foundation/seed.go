@@ -35,6 +35,13 @@ func CreateSeed(conn *pgxpool.Pool, name string) error {
 }
 
 func IsSeeded(conn *pgxpool.Pool, name string) bool {
-	err := conn.QueryRow(context.Background(), "SELECT name FROM seeds WHERE name = $1", name).Scan(&name)
-	return err == nil
+	var id int64
+	err := conn.QueryRow(context.Background(), "SELECT * FROM seeds WHERE name = $1", name).Scan(&name, &id)
+	if err != nil {
+		return false
+	}
+	if name == "" {
+		return false
+	}
+	return true
 }

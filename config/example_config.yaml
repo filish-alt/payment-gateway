@@ -170,11 +170,16 @@ platforms:
       biller:
         username: 07947fa3-ce94-4c13-882e-0a79ec6ada69
         password: "$argon2id$v=19$m=65536,t=4,p=8$0iecG2UIh5CfMQ$lnN7Ra9sMsg6eghee8AITyGBa1g0sEB562uLHY8LF4w"
-        secret: FYQwDD4YuE9JA74
+        secret: FYQwDD4YuE9JA74  
+    amhara_bank:
+      baseurl: amharabank.com
+      authentication_path: amharabank.com/auth
+      make_transaction_path: https://amharabank.com/transaction
+      validate_transaction_path: https://amharabank.com/transaction/validate
+      username: test
+      password: test
 security_credential:
   symmetric_key: "abcdefghijklmnopqrstuvwxwz123456"
   issuer: "2fCapital-payment-gatewey"
   footer: "2fCapital-payment-gatewey-merchant-authentication-token"
   key_length: 12
-  
-    

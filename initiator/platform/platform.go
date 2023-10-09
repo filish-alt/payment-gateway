@@ -8,6 +8,7 @@ import (
 	"paymentgateway/initiator/foundation"
 	"paymentgateway/mock/platform/telebirr"
 	"paymentgateway/platform"
+	"paymentgateway/platform/bank_integration/amharabank"
 	"paymentgateway/platform/httpclient"
 	"paymentgateway/platform/token"
 
@@ -27,6 +28,7 @@ type Layer struct {
 	Acc        accounting_client.AccountingClient
 	Token      token.PassetoMaker
 	HTTPClient platform.HTTPClient
+	AmharaBank amharabank.AmharaBank
 	Opa        opa.Client
 }
 
@@ -57,6 +59,7 @@ func InitPlatformMock(
 		Token:      InitToken(state.TokenConfig, log, publicKey(publicKeyPath)),
 		HTTPClient: httpClient,
 		SSO:        InitSSOMock(log, privateKeyPath),
+		AmharaBank: InitAmharaBank(httpClient, state.AmharaBankConfig, log.Named("amhara-bank-platform")),
 		Opa:        mock.Init(state.OpaConfig.ServiceID, state.OpaConfig.Password, state.OpaConfig.Admin),
 	}
 }
