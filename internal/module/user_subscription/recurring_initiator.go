@@ -25,20 +25,6 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 			s.logger.Warn(ctx, "failed to parse grace period")
 			continue
 		}
-		if currentGraceperiodInterval > expectedGracePeriodInterval.Hours() &&
-			usersubscriptions[i].Status == constant.StatusActive {
-			_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-				ID:     usersubscriptions[i].ID,
-				Status: constant.StatusPassDue,
-			})
-			if err != nil {
-				continue
-			}
-			err = s.AddCancelUserSubscriptionWebhook(ctx, usersubscriptions[i].ID)
-			if err != nil {
-				s.logger.Warn(ctx, "error during generating cancel user subscription")
-			}
-		}
 		if usersubscriptions[i].CancelAtPeriodEnd == constant.StatusBoolYes {
 			_, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
 				ID:     usersubscriptions[i].ID,
@@ -55,6 +41,20 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 			}
 
 			continue
+		}
+		if currentGraceperiodInterval > expectedGracePeriodInterval.Hours() &&
+			usersubscriptions[i].Status == constant.StatusActive {
+			_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+				ID:     usersubscriptions[i].ID,
+				Status: constant.StatusPassDue,
+			})
+			if err != nil {
+				continue
+			}
+			err = s.AddCancelUserSubscriptionWebhook(ctx, usersubscriptions[i].ID)
+			if err != nil {
+				s.logger.Warn(ctx, "error during generating cancel user subscription")
+			}
 		}
 		userSubscriptionMethod, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
 			dto.GetusersubscriptionMethodsParams{
