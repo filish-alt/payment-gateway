@@ -18,10 +18,8 @@ func (a *amharaBank) MakeTransaction(ctx context.Context,
 	cpm dto.CustomerPayment,
 	cc dto.CustomerConsent) (*amharabank.MakeTransactionResponseData, error) {
 
-	if !a.CheckToken(ctx) {
-		if err := a.Authenticate(ctx); err != nil {
-			return nil, err
-		}
+	if err := a.Authenticate(ctx); err != nil {
+		return nil, err
 	}
 
 	mrq := amharabank.MakeTransactionRequest{
@@ -40,8 +38,8 @@ func (a *amharaBank) MakeTransaction(ctx context.Context,
 	p, err := json.Marshal(&mrq)
 	if err != nil {
 		err = errors.ErrAmharaBankClientError.Wrap(err,
-			"error occurred on amhara bank make transaction payload marshalling")
-		a.log.Named("Amhara Bank Platform").Error(ctx, "Amhara Bank Platform Error:", zap.Error(err))
+			"unable to initiate payment process")
+		a.log.Error(ctx, "error during make transaction payload marshalling", zap.Error(err))
 		return nil, err
 	}
 	payload := bytes.NewBuffer([]byte(p))
@@ -56,16 +54,18 @@ func (a *amharaBank) MakeTransaction(ctx context.Context,
 		payload,
 		mres,
 	)
+
 	if err != nil {
 		err = errors.ErrAmharaBankClientError.Wrap(err,
-			"error occurred on amhara bank transaction validation request")
-		a.log.Named("Amhara Bank Platform").Error(ctx, "Amhara Bank Platform Error:", zap.Error(err))
+			"unable to initiate payment process")
+		a.log.Error(ctx, "unable to send make transaction request to amhara bank", zap.Error(err))
 		return nil, err
 	}
 
 	if mres.ResponseCode != http.StatusOK {
-		err := errors.ErrAmharaBankClientError.New("amhara bank rejected transaction request")
-		a.log.Named("Amhara Bank Platform").Error(ctx, "Amhara Bank Platform Error:",
+		err := errors.ErrAmharaBankClientError.New("unable to process payment")
+		a.log.Error(ctx,
+			"amhara bank reject make transaction request",
 			zap.Error(err),
 			zap.Any("response", mres),
 			zap.Any("request", mrq))
@@ -79,10 +79,9 @@ func (a *amharaBank) MakeTransaction(ctx context.Context,
 func (a *amharaBank) ValidateTransaction(ctx context.Context,
 	pi dto.PaymentIntent,
 	cpm dto.CustomerPayment) error {
-	if !a.CheckToken(ctx) {
-		if err := a.Authenticate(ctx); err != nil {
-			return err
-		}
+
+	if err := a.Authenticate(ctx); err != nil {
+		return err
 	}
 
 	vrq := amharabank.ValidateTransactionRequest{
@@ -99,16 +98,15 @@ func (a *amharaBank) ValidateTransaction(ctx context.Context,
 
 	p, err := json.Marshal(&vrq)
 	if err != nil {
-		err = errors.ErrAmharaBankClientError.Wrap(err,
-			"error occurred on amhara bank transaction validation payload marshalling")
-		a.log.Named("Amhara Bank Platform").Error(ctx, "Amhara Bank Platform Error:", zap.Error(err))
-
+		err = errors.ErrAmharaBankClientError.Wrap(err, "unable to process payment")
+		a.log.Error(ctx, "error during validate transaction payload marshalling", zap.Error(err))
 		return err
 	}
 
 	payload := bytes.NewBuffer([]byte(p))
 	_, err = a.httpClient.DoRequest(
-		ctx, http.MethodPost,
+		ctx,
+		http.MethodPost,
 		url,
 		"application/json",
 		func(r *http.Request) {
@@ -118,16 +116,17 @@ func (a *amharaBank) ValidateTransaction(ctx context.Context,
 		vres,
 	)
 	if err != nil {
-		err = errors.ErrAmharaBankClientError.Wrap(err,
-			"error occurred on amhara bank transaction validation request")
-		a.log.Named("Amhara Bank Platform").Error(ctx, "Amhara Bank Platform Error:", zap.Error(err))
+		err = errors.ErrAmharaBankClientError.Wrap(err, "unable to process payment")
+		a.log.Error(ctx, "unable to send validate transaction request to amhara bank", zap.Error(err))
 		return err
 	}
 
 	if vres.ResponseCode != http.StatusOK {
-		err = errors.ErrAmharaBankClientError.Wrap(err,
-			"error occurred on amhara bank transaction validation response decoding")
-		a.log.Named("Amhara Bank Platform").Error(ctx, "Amhara Bank Platform Error:", zap.Error(err))
+		err = errors.ErrAmharaBankClientError.Wrap(err, "unable to process payment")
+		a.log.Error(ctx,
+			"amhara bank reject validate transaction request",
+			zap.Any("response", vres),
+			zap.Any("request", vrq))
 
 		return err
 	}

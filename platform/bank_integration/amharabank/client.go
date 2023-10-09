@@ -29,7 +29,7 @@ func Init(httpClient platform.HTTPClient, log logit.Logger,
 
 	return &amharaBank{
 		config:     config,
-		log:        log,
+		log:        log.Named("amhara_bank"),
 		httpClient: httpClient,
 	}
 }
