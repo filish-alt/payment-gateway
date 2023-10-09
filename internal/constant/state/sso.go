@@ -15,17 +15,17 @@ type SSOConfig struct {
 	UsersByIDURL    string `json:"users_by_idurl"`
 }
 
-func (m SSOConfig) Validate() error {
-	return validation.ValidateStruct(&m,
-		validation.Field(&m.AccessToken, validation.Required.Error("access_token is required")),
-		validation.Field(&m.UserInfoURL, validation.Required.Error("user_info_url is required")),
-		validation.Field(&m.ClientID, validation.Required.Error("client_id is required")),
-		validation.Field(&m.ClientSecret, validation.Required.Error("client_secret is required")),
-		validation.Field(&m.RsID, validation.Required.Error("rs_id is required")),
-		validation.Field(&m.RsSecret, validation.Required.Error("rs_secret is required")),
-		validation.Field(&m.UserByPhoneURL, validation.Required.Error("user_by_phone_url is required")),
-		validation.Field(&m.UserByIDURL, validation.Required.Error("user_by_id_url is required")),
-		validation.Field(&m.UsersByPhoneURL, validation.Required.Error("users_by_phone_url is required")),
-		validation.Field(&m.UsersByIDURL, validation.Required.Error("users_by_id_url is required")),
+func (s SSOConfig) Validate() error {
+	return validation.ValidateStruct(&s,
+		validation.Field(&s.AccessToken, validation.Required.Error("access_token is required")),
+		validation.Field(&s.UserInfoURL, validation.Required.Error("user_info_url is required")),
+		validation.Field(&s.ClientID, validation.Required.Error("client_id is required")),
+		validation.Field(&s.ClientSecret, validation.Required.Error("client_secret is required")),
+		validation.Field(&s.RsID, validation.Required.Error("rs_id is required")),
+		validation.Field(&s.RsSecret, validation.Required.Error("rs_secret is required")),
+		validation.Field(&s.UserByPhoneURL, validation.Required.Error("user_by_phone_url is required")),
+		validation.Field(&s.UserByIDURL, validation.Required.Error("user_by_id_url is required")),
+		validation.Field(&s.UsersByPhoneURL, validation.Required.Error("users_by_phone_url is required")),
+		validation.Field(&s.UsersByIDURL, validation.Required.Error("users_by_id_url is required")),
 	)
 }

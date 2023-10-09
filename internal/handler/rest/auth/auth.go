@@ -27,16 +27,17 @@ func Init(logger logit.Logger, authModule module.Auth, contextTimeout time.Durat
 	}
 }
 
-// Token fetches a new access token for a user
-// @Summary      fetches a new access token for a user
-// @Description  fetches a new access token for a user logged on the sso
-// @Tags         auth
-// @Accept       json
-// @Produce      json
-// @param tokenRequest body dto.SSOTokenRequest true "auth"
-// @Success      201  {object}  dto.SSOTokenResponse
-// @Success      200  {object}  dto.SSOTokenResponse
-// @Router 		 /auth/token [post]
+//Token fetches a new access token for a user
+
+// @Summary		fetches a new access token for a user
+// @Description	fetches a new access token for a user logged on the sso
+// @Tags			auth
+// @Accept			json
+// @Produce		json
+// @param			tokenRequest	body		dto.SSOTokenRequest	true	"auth"
+// @Success		201				{object}	dto.SSOTokenResponse
+// @Success		200				{object}	dto.SSOTokenResponse
+// @Router			/auth/token [post]
 func (a *auth) Token(ctx *gin.Context) {
 	// validate request
 	var authRequest dto.SSOTokenRequest
@@ -56,9 +57,9 @@ func (a *auth) Token(ctx *gin.Context) {
 	}
 
 	// return access token
+	statusCode := http.StatusOK
 	if isNew {
-		response.SendSuccessResponse(ctx, http.StatusCreated, token, nil)
-	} else {
-		response.SendSuccessResponse(ctx, http.StatusOK, token, nil)
+		statusCode = http.StatusCreated
 	}
+	response.SendSuccessResponse(ctx, statusCode, token, nil)
 }

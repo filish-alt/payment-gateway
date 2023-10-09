@@ -38,7 +38,7 @@ func (a *auth) Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*d
 	if err != nil {
 		return nil, false, err
 	}
-	//TODO: check if usesr exists
+	//check if usesr exists
 	ok, err := a.userpersistance.CheckIfUserExists(ctx, userInfo.Sub)
 	if err != nil {
 		return nil, false, err
@@ -51,7 +51,6 @@ func (a *auth) Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*d
 		// TODO: Assign Role to user
 		return token, true, nil
 	}
-	// TODO: if user exists return tokenresonse
 
 	return token, false, nil
 }

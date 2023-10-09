@@ -198,16 +198,6 @@ func InitState(logger logit.Logger) State {
 			zap.Error(err),
 		)
 	}
-	// AccessToken	:viper.GetString("sso.access_token_url"),
-	// UserInfoUrl	:	viper.GetString("sso.user_info_url"),
-	// 	viper.GetString("sso.client_id"),
-	// 	viper.GetString("sso.client_secret"),
-	// 	viper.GetString("sso.rs_id"),
-	// 	viper.GetString("sso.rs_secret"),
-	// 	UserByPhoneURL:  viper.GetString("sso.data_urls.user_by_phone_url"),
-	// 	UserByIDURL:     viper.GetString("sso.data_urls.user_by_id_url"),
-	// 	UsersByPhoneURL: viper.GetString("sso.data_urls.users_by_phone_url"),
-	// 	UsersByIDURL:    viper.GetString("sso.data_urls.users_by_id_url"),
 	SSOConfig := state.SSOConfig{
 		AccessToken:     viper.GetString("sso.access_token_url"),
 		UserInfoURL:     viper.GetString("sso.user_info_url"),

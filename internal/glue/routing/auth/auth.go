@@ -17,9 +17,10 @@ func InitRoute(
 	authGroup := group.Group("auth")
 	authRoutes := []routing.Router{
 		{
-			Method:  http.MethodPost,
-			Path:    "token",
-			Handler: auth.Token,
+			Method:      http.MethodPost,
+			Path:        "token",
+			Handler:     auth.Token,
+			UnAuthorize: true,
 			Domain: []state.Domain{
 				authDomains.User,
 			},

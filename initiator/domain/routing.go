@@ -98,7 +98,7 @@ func InitRouter(
 		log.Named("payout-route"),
 		state.AuthDomains,
 	)
-	auth.InitRoute(group, handler.Auth, log, state.AuthDomains)
+	auth.InitRoute(group, handler.Auth, log.Named("auth-route"), state.AuthDomains)
 
 	var x []opa.RegisterPermission
 	for _, v := range permissions {
