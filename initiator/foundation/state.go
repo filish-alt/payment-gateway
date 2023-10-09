@@ -225,6 +225,7 @@ func InitState(logger logit.Logger) State {
 		logger.Fatal(context.Background(), "missing some sso values",
 			zap.Error(err),
 		)
+	}
 	opa := state.OpaConfigs{
 		ServiceID: viper.GetString("service.authorization.service_id"),
 		Password:  viper.GetString("service.authorization.password"),
