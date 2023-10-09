@@ -56,7 +56,7 @@ func InitPlatformMock(
 		Acc:        InitMockAccounting(),
 		Token:      InitToken(state.TokenConfig, log, publicKey(publicKeyPath)),
 		HTTPClient: httpClient,
-		SSO:        InitSSOMock(log, state.SSOConfig, privateKeyPath),
+		SSO:        InitSSOMock(log, privateKeyPath),
 		Opa:        mock.Init(state.OpaConfig.ServiceID, state.OpaConfig.Password, state.OpaConfig.Admin),
 	}
 }

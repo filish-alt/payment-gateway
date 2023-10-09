@@ -14,7 +14,7 @@ import (
 func InitSSO(log logit.Logger, ssoConfig state.SSOConfig) platform.SSO {
 	return pl.InitSSO(log.Named("token-platform"), ssoConfig)
 }
-func InitSSOMock(log logit.Logger, ssoConfig state.SSOConfig, privateKeyPath string) platform.SSO {
+func InitSSOMock(log logit.Logger, privateKeyPath string) platform.SSO {
 	return sso.InitMockSSO([]sso.MockTable{
 		{
 			UserInfo: dto.UserInfo{
