@@ -14,21 +14,18 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/google/uuid"
-	"gitlab.com/2ftimeplc/2fbackend/httpclient"
 	"go.uber.org/zap"
 )
 
 type sso struct {
 	log       logit.Logger
 	SSOConfig state.SSOConfig
-	httpclient.HttpClient
 }
 
 func InitSSO(log logit.Logger, SSOConfig state.SSOConfig) platform.SSO {
 	return &sso{
-		HttpClient: httpclient.InitHttpClient(),
-		log:        log,
-		SSOConfig:  SSOConfig,
+		log:       log,
+		SSOConfig: SSOConfig,
 	}
 }
 
