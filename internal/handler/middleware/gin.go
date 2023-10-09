@@ -1,6 +1,8 @@
 package middleware
 
 import (
+	"context"
+	"paymentgateway/internal/constant"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -16,8 +18,18 @@ func GinLogger(log logit.Logger) gin.HandlerFunc {
 		path := ctx.Request.URL.Path
 		query := ctx.Request.URL.RawQuery
 		id := uuid.New().String()
-		ctx.Set("x-request-id", id)
-		ctx.Set("request-start-time", start)
+		ctx.Request = ctx.Request.WithContext(
+			context.WithValue(
+				ctx.Request.Context(), constant.ContextKey("x-request-id"), id,
+			),
+		)
+
+		ctx.Request = ctx.Request.WithContext(
+			context.WithValue(
+				ctx.Request.Context(), constant.ContextKey("request-start-time"), start,
+			),
+		)
+
 		ctx.Next()
 
 		end := time.Now()
@@ -31,6 +43,6 @@ func GinLogger(log logit.Logger) gin.HandlerFunc {
 			zap.String("user-agent", ctx.Request.UserAgent()),
 			zap.Int64("request-latency", latency.Milliseconds()),
 		}
-		log.Info(ctx, "GIN", fields...)
+		log.Info(ctx.Request.Context(), "GIN", fields...)
 	}
 }

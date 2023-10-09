@@ -25,6 +25,7 @@ type State struct {
 	TokenConfig      state.TokenKey
 	AccountingParams state.AccountingParams
 	Zemen            state.Zemen
+	OpaConfig        state.OpaConfigs
 }
 
 func InitState(logger logit.Logger) State {
@@ -211,6 +212,12 @@ func InitState(logger logit.Logger) State {
 			zap.Error(err),
 		)
 	}
+	opa := state.OpaConfigs{
+		ServiceID: viper.GetString("service.authorization.service_id"),
+		Password:  viper.GetString("service.authorization.password"),
+		Host:      viper.GetString("service.authorization.host"),
+		Admin:     viper.GetString("service.authorization.admin"),
+	}
 
 	return State{
 		AuthDomains:      authDomains,
@@ -222,5 +229,6 @@ func InitState(logger logit.Logger) State {
 		AccountingParams: coa,
 		Zemen:            zemen,
 		AmharaBankConfig: amharaBankConfig,
+		OpaConfig:        opa,
 	}
 }

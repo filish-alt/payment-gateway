@@ -2,6 +2,7 @@ package utils
 
 import (
 	"bytes"
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
@@ -17,6 +18,7 @@ import (
 	"strings"
 	"time"
 
+	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/google/uuid"
@@ -235,4 +237,35 @@ func CalculateDurationInHour(frequency constant.Frequency, frequencyinterval int
 		return 0 * time.Duration(frequencyinterval) * time.Hour
 	}
 
+}
+
+func GetAuthParameters(c context.Context) opa.Request {
+
+	var req opa.Request
+
+	if user, ok := c.Value("x-user").(string); ok {
+		req.Subject = user
+	}
+
+	if tenant, ok := c.Value("x-tenant").(string); ok {
+		req.Tenant = tenant
+	}
+
+	if action, ok := c.Value("x-action").(string); ok {
+		req.Action = action
+	}
+
+	if resource, ok := c.Value("x-resource").(string); ok {
+		req.Resource = resource
+	}
+
+	if fields, ok := c.Value("fields").([]string); ok {
+		req.Fields = fields
+	}
+
+	if len(req.Fields) == 0 {
+		req.Fields = append(req.Fields, "*")
+	}
+
+	return req
 }

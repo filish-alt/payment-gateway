@@ -22,6 +22,7 @@ var (
 )
 
 var (
+	ErrAcessError               = errorx.NewType(unauthorized, "Unauthorized", AccessDenied)
 	ErrInvalidUserInput         = errorx.NewType(invalidInput, "invalid user input")
 	ErrUnableToGet              = errorx.NewType(databaseError, "unable to get")
 	ErrResourceNotFound         = errorx.NewType(resourceNotFound, "resource not found")
@@ -58,6 +59,10 @@ type ErrorType struct {
 }
 
 var Error = []ErrorType{
+	{
+		StatusCode: http.StatusForbidden,
+		ErrorType:  ErrAcessError,
+	},
 	{
 		StatusCode: http.StatusBadRequest,
 		ErrorType:  ErrInvalidUserInput,
