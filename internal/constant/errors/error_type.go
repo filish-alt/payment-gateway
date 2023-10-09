@@ -50,6 +50,7 @@ var (
 	ErrWebHookRejectedByMerchat      = errorx.NewType(httpError, "merchant rejected the webhook request")
 	ErrInvalidUserSubscriptionStatus = errorx.NewType(badRequest, "invalid user subscription status")
 	ErrInsufficientBalance           = errorx.NewType(badRequest, "account insufficient balance error")
+	ErrAmharaBankClientError         = errorx.NewType(serverError, "amhara bank client error")
 )
 
 type ErrorType struct {
@@ -161,5 +162,13 @@ var Error = []ErrorType{
 	{
 		StatusCode: http.StatusInternalServerError,
 		ErrorType:  ErrAccountingClientError,
+	},
+	{
+		StatusCode: http.StatusBadRequest,
+		ErrorType:  ErrAmharaBankClientError,
+	},
+	{
+		StatusCode: http.StatusBadRequest,
+		ErrorType:  ErrAmharaBankClientError,
 	},
 }
