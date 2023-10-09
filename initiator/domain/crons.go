@@ -112,7 +112,7 @@ func (j *Job) InitiateCronJobsFromModule() error {
 	}
 	var payOutSchedule = viper.GetString("cron.spec.payout")
 	if payOutSchedule == "" {
-		payOutSchedule = "@every 10s"
+		payOutSchedule = "0 0 * * *"
 	}
 
 	err := j.RegisterJobs([]jobsOption{

@@ -1,8 +1,12 @@
 package domain
 
 import (
+	"context"
 	"paymentgateway/initiator/foundation"
+	"paymentgateway/initiator/platform"
 	"paymentgateway/internal/constant"
+	perm "paymentgateway/internal/constant/permission"
+
 	stateDto "paymentgateway/internal/constant/state"
 	"paymentgateway/internal/glue/routing/auth"
 	"paymentgateway/internal/glue/routing/currency"
@@ -21,10 +25,12 @@ import (
 	"paymentgateway/docs"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
 	swaggerFiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
+	"go.uber.org/zap"
 )
 
 func InitRouter(
@@ -34,15 +40,18 @@ func InitRouter(
 	log logit.Logger,
 	state foundation.State,
 	tokenmaker token.PassetoMaker,
+	platformLayer platform.Layer,
 ) {
 	authMiddleware := middleware.InitAuthMiddleware(
 		log.Named("auth-middleware"),
 		storage.merchant,
 		tokenmaker,
+		platformLayer.Opa,
 		map[constant.PaymentProvider]stateDto.Biller{
 			constant.Zemen: state.Zemen.Biller,
 		},
 	)
+	permissions := perm.GetPermissions(state.AuthDomains)
 
 	docs.SwaggerInfo.Schemes = viper.GetStringSlice("swagger.schemes")
 	docs.SwaggerInfo.Host = viper.GetString("swagger.host")
@@ -55,18 +64,25 @@ func InitRouter(
 		log.Named("user-subscription-route"),
 		state.AuthDomains,
 		authMiddleware,
+		permissions,
 	)
 	price.InitRoute(
 		group,
 		handler.priceconfig,
 		log.Named("price-config-route"),
 		state.AuthDomains,
+		permissions,
 	)
 	mpesa.InitRoute(group, handler.mpesa, log.Named("mpesa-route"), state.AuthDomains)
-	product.InitRoute(group, handler.product, log.Named("product-router"), state.AuthDomains, authMiddleware)
-	merchant.InitRoute(group, handler.merchant, log.Named("merchant-router"), state.AuthDomains)
+	product.InitRoute(group, handler.product, log.Named("product-router"), state.AuthDomains, authMiddleware, permissions)
+	merchant.InitRoute(group, handler.merchant, log.Named("merchant-router"), state.AuthDomains, permissions)
 	paymentmethod.InitRoute(group, handler.paymentMethod, log.Named("payment-method-router"), state.AuthDomains)
-	customer.InitRoute(group, handler.customer, log.Named("customer-router"), state.AuthDomains)
+	customer.InitRoute(group,
+		handler.customer,
+		log.Named("customer-router"),
+		state.AuthDomains,
+		permissions,
+	)
 
 	zemenbank.InitRoute(
 		group,
@@ -83,4 +99,13 @@ func InitRouter(
 		state.AuthDomains,
 	)
 	auth.InitRoute(group, handler.Auth, log, state.AuthDomains)
+
+	var x []opa.RegisterPermission
+	for _, v := range permissions {
+		x = append(x, v...)
+	}
+
+	if err := platformLayer.Opa.BulkCreatePermission(context.Background(), x); err != nil {
+		log.Fatal(context.Background(), "unable to register permissions", zap.Error(err))
+	}
 }

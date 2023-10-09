@@ -25,6 +25,7 @@ type State struct {
 	AccountingParams state.AccountingParams
 	Zemen            state.Zemen
 	SSOConfig        state.SSOConfig
+	OpaConfig        state.OpaConfigs
 }
 
 func InitState(logger logit.Logger) State {
@@ -224,6 +225,11 @@ func InitState(logger logit.Logger) State {
 		logger.Fatal(context.Background(), "missing some sso values",
 			zap.Error(err),
 		)
+	opa := state.OpaConfigs{
+		ServiceID: viper.GetString("service.authorization.service_id"),
+		Password:  viper.GetString("service.authorization.password"),
+		Host:      viper.GetString("service.authorization.host"),
+		Admin:     viper.GetString("service.authorization.admin"),
 	}
 
 	return State{
@@ -236,5 +242,6 @@ func InitState(logger logit.Logger) State {
 		AccountingParams: coa,
 		Zemen:            zemen,
 		SSOConfig:        SSOConfig,
+		OpaConfig:        opa,
 	}
 }

@@ -15,6 +15,8 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/opa.git"
+	"dev.azure.com/2f-capital/go-packages/opa.git/mock"
 	"github.com/golang-jwt/jwt"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
@@ -28,6 +30,7 @@ type Layer struct {
 	Acc        accounting_client.AccountingClient
 	Token      token.PassetoMaker
 	HTTPClient platform.HTTPClient
+	Opa        opa.Client
 }
 
 func InitPlatform(log logit.Logger, state foundation.State, publicKeyPath string) Layer {
@@ -40,6 +43,7 @@ func InitPlatform(log logit.Logger, state foundation.State, publicKeyPath string
 		Token:      InitToken(state.TokenConfig, log, publicKey(publicKeyPath)),
 		HTTPClient: httpclient.Init(state.HTTPConfig, log),
 		SSO:        InitSSO(log, state.SSOConfig),
+		Opa:        opa.Init(state.OpaConfig.ServiceID, state.OpaConfig.Password, state.OpaConfig.Host),
 	}
 }
 func InitPlatformMock(
@@ -167,6 +171,7 @@ func InitPlatformMock(
 				RedirectURI:  "redirect-uri-for-user-1",
 			},
 		}, viper.GetString("service.sso.client_id"), privateKey(privateKeyPath), log),
+		Opa: mock.Init(state.OpaConfig.ServiceID, state.OpaConfig.Password, state.OpaConfig.Admin),
 	}
 }
 func publicKey(publicKeyPath string) *rsa.PublicKey {
