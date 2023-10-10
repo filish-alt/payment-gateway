@@ -10,6 +10,7 @@ import (
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/model/response"
 
+	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 
 	"github.com/google/uuid"
@@ -97,4 +98,8 @@ type Currency interface {
 type PayOut interface {
 	Payout(ctx context.Context)
 	PayOutCallBack(ctx context.Context, req telebirr.InitTransactionResult) (*dto.PayOut, error)
+}
+
+type Permission interface {
+	GetAllPermissions(ctx context.Context, authParam opa.Request) (*[]opa.Permission, error)
 }

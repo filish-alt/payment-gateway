@@ -58,3 +58,7 @@ type Currency interface {
 type PayOut interface {
 	PayoutCallBack(c *gin.Context)
 }
+
+type Permission interface {
+	GetAllPermissions(ctx *gin.Context)
+}
