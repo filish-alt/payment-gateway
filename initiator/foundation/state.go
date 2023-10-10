@@ -25,6 +25,7 @@ type State struct {
 	TokenConfig      state.TokenKey
 	AccountingParams state.AccountingParams
 	Zemen            state.Zemen
+	SSOConfig        state.SSOConfig
 	OpaConfig        state.OpaConfigs
 }
 
@@ -212,6 +213,24 @@ func InitState(logger logit.Logger) State {
 			zap.Error(err),
 		)
 	}
+	SSOConfig := state.SSOConfig{
+		AccessToken:     viper.GetString("sso.access_token_url"),
+		UserInfoURL:     viper.GetString("sso.user_info_url"),
+		ClientID:        viper.GetString("sso.client_id"),
+		ClientSecret:    viper.GetString("sso.client_secret"),
+		RsID:            viper.GetString("sso.rs_id"),
+		RsSecret:        viper.GetString("sso.rs_secret"),
+		UserByPhoneURL:  viper.GetString("sso.data_urls.user_by_phone_url"),
+		UserByIDURL:     viper.GetString("sso.data_urls.user_by_id_url"),
+		UsersByPhoneURL: viper.GetString("sso.data_urls.users_by_phone_url"),
+		UsersByIDURL:    viper.GetString("sso.data_urls.users_by_id_url"),
+	}
+	if err := SSOConfig.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "missing some sso values")
+		logger.Fatal(context.Background(), "missing some sso values",
+			zap.Error(err),
+		)
+	}
 	opa := state.OpaConfigs{
 		ServiceID: viper.GetString("service.authorization.service_id"),
 		Password:  viper.GetString("service.authorization.password"),
@@ -228,6 +247,7 @@ func InitState(logger logit.Logger) State {
 		TokenConfig:      tokenConfig,
 		AccountingParams: coa,
 		Zemen:            zemen,
+		SSOConfig:        SSOConfig,
 		AmharaBankConfig: amharaBankConfig,
 		OpaConfig:        opa,
 	}

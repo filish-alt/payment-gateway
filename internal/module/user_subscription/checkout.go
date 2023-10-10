@@ -58,6 +58,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 			zap.String("plan-id", userSubscription.Price.ID.String()),
 			zap.String("payment-method", param.PaymentMethod.String()),
 		)
+		return nil, err
 	}
 
 	if userSubscription.Status == constant.StatusFailed ||

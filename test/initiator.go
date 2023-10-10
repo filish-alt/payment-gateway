@@ -155,7 +155,8 @@ func Initiate(path string) (Instance, func() error) {
 
 	//initiate Platform
 	log.Info(context.Background(), "initializing platform")
-	platform := platform.InitPlatformMock(log, state)
+	platform := platform.InitPlatformMock(state, path+viper.GetString("public_key"),
+		path+viper.GetString("private_key"), log)
 	log.Info(context.Background(), "initialized platform")
 
 	log.Info(context.Background(), "initializing persistence layer")

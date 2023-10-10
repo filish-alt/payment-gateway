@@ -41,7 +41,9 @@ type UserSubscription interface {
 		sc dto.SubscriptionPaymentConfirmation) (*dto.PaymentIntent, error)
 	CancelUserSubscriptionWithStatusCancelling(ctx context.Context)
 }
-
+type Auth interface {
+	Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*dto.SSOTokenResponse, bool, error)
+}
 type MPesa interface {
 	Validate(ctx context.Context, param dto.ValidationTransaction) error
 }

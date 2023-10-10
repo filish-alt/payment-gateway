@@ -2,6 +2,7 @@ package domain
 
 import (
 	"paymentgateway/internal/handler/rest"
+	"paymentgateway/internal/handler/rest/auth"
 	"paymentgateway/internal/handler/rest/currency"
 	"paymentgateway/internal/handler/rest/customer"
 	"paymentgateway/internal/handler/rest/merchant"
@@ -28,6 +29,7 @@ type Handler struct {
 	customer         rest.Customer
 	currency         rest.Currency
 	payout           rest.PayOut
+	Auth             rest.Auth
 }
 
 func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler {
@@ -45,5 +47,6 @@ func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler
 		customer:      customer.Init(module.customer, log.Named("customer-handler"), timeout),
 		currency:      currency.InitCurrency(log.Named("currency-handler"), module.currency, timeout),
 		payout:        payout.Init(log.Named("payout-handler"), module.PayOut, timeout),
+		Auth:          auth.Init(log.Named("auth-handler"), module.Auth, timeout),
 	}
 }
