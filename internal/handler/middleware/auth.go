@@ -31,7 +31,7 @@ type AuthMiddleware interface {
 type authMiddleware struct {
 	logger   logit.Logger
 	merchant storage.Merchant
-	maker    token.PassetoMaker
+	maker    token.Maker
 	opa      opa.Client
 	biller   map[constant.PaymentProvider]state.Biller
 }
@@ -39,7 +39,7 @@ type authMiddleware struct {
 func InitAuthMiddleware(
 	logger logit.Logger,
 	merchant storage.Merchant,
-	maker token.PassetoMaker,
+	maker token.Maker,
 	opa opa.Client,
 	biller map[constant.PaymentProvider]state.Biller,
 ) AuthMiddleware {

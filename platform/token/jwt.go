@@ -7,7 +7,7 @@ import (
 	"github.com/golang-jwt/jwt/v4"
 )
 
-func (maker *pasetoMaker) VerifyJwtToken(signingMethod jwt.SigningMethod, token string) (bool, *jwt.RegisteredClaims) {
+func (maker *tokenMaker) VerifyJwtToken(signingMethod jwt.SigningMethod, token string) (bool, *jwt.RegisteredClaims) {
 	claims := &jwt.RegisteredClaims{}
 	segments := strings.Split(token, ".")
 	if len(segments) < 3 {

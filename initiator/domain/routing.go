@@ -39,7 +39,7 @@ func InitRouter(
 	storage PersistenceLayer,
 	log logit.Logger,
 	state foundation.State,
-	tokenmaker token.PassetoMaker,
+	tokenmaker token.Maker,
 	platformLayer platform.Layer,
 ) {
 	authMiddleware := middleware.InitAuthMiddleware(

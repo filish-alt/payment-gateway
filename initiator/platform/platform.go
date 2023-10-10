@@ -26,7 +26,7 @@ type Layer struct {
 	MPesa      platform.MPesa
 	Enatbank   platform.EnatBank
 	Acc        accounting_client.AccountingClient
-	Token      token.PassetoMaker
+	Token      token.Maker
 	HTTPClient platform.HTTPClient
 	AmharaBank amharabank.AmharaBank
 	Opa        opa.Client

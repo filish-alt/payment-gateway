@@ -18,13 +18,13 @@ import (
 	"go.uber.org/zap"
 )
 
-type PassetoMaker interface {
+type Maker interface {
 	CreatePasetoToken(MerchantID uuid.UUID) (string, uuid.UUID, error)
 	VerifyPasetoToken(token string) (*Payload, error)
 	GenerateRandomKey() string
 	VerifyJwtToken(signingMethod jwt.SigningMethod, token string) (bool, *jwt.RegisteredClaims)
 }
-type pasetoMaker struct {
+type tokenMaker struct {
 	Logger       logit.Logger
 	paseto       *paseto.V2
 	symmetricKey []byte
@@ -43,13 +43,13 @@ type Payload struct {
 
 func PasetoInit(tokenconfig state.TokenKey,
 	logger logit.Logger,
-	publicKey *rsa.PublicKey) PassetoMaker {
+	publicKey *rsa.PublicKey) Maker {
 	if len(tokenconfig.SymmetricKey) != chacha20poly1305.KeySize {
 		err := errors.ErrInvalidUserInput.New(fmt.Sprintf("invalid key size: must be exactly %d characters",
 			chacha20poly1305.KeySize))
 		logger.Fatal(context.Background(), "Invalid key size", zap.Error(err))
 	}
-	maker := &pasetoMaker{
+	maker := &tokenMaker{
 		Logger:       logger,
 		paseto:       paseto.NewV2(),
 		symmetricKey: []byte(tokenconfig.SymmetricKey),
@@ -61,7 +61,7 @@ func PasetoInit(tokenconfig state.TokenKey,
 
 	return maker
 }
-func (maker *pasetoMaker) CreatePasetoToken(MerchantID uuid.UUID) (string, uuid.UUID, error) {
+func (maker *tokenMaker) CreatePasetoToken(MerchantID uuid.UUID) (string, uuid.UUID, error) {
 	tokenID, err := uuid.NewRandom()
 	if err != nil {
 		return "", uuid.Nil, errors.ErrInvalidUserInput.Wrap(err, "error generating random token-id")
@@ -80,7 +80,7 @@ func (maker *pasetoMaker) CreatePasetoToken(MerchantID uuid.UUID) (string, uuid.
 	}
 	return pay, payload.TokenID, nil
 }
-func (maker *pasetoMaker) VerifyPasetoToken(token string) (*Payload, error) {
+func (maker *tokenMaker) VerifyPasetoToken(token string) (*Payload, error) {
 	payload := &Payload{}
 
 	err := maker.paseto.Decrypt(token, maker.symmetricKey, payload, nil)
@@ -89,7 +89,7 @@ func (maker *pasetoMaker) VerifyPasetoToken(token string) (*Payload, error) {
 	}
 	return payload, nil
 }
-func (maker *pasetoMaker) GenerateRandomKey() string {
+func (maker *tokenMaker) GenerateRandomKey() string {
 	uuidkey := uuid.New().String()
 	key := maker.Issuer + "-" + uuidkey + "-" + maker.Footer
 

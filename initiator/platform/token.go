@@ -8,6 +8,6 @@ import (
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
 
-func InitToken(tokenconfig state.TokenKey, log logit.Logger, publicKey *rsa.PublicKey) token.PassetoMaker {
+func InitToken(tokenconfig state.TokenKey, log logit.Logger, publicKey *rsa.PublicKey) token.Maker {
 	return token.PasetoInit(tokenconfig, log.Named("token-platform"), publicKey)
 }
