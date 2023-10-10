@@ -42,7 +42,7 @@ type UserSubscription interface {
 	CancelUserSubscriptionOnProductDelete(ctx context.Context, productID uuid.UUID) error
 	CancelSubscriptionsOnPlanDeletion(ctx context.Context,
 		priceID uuid.UUID) error
-	GetUserSubscriptionsWithStatusCancelling(ctx context.Context) ([]dto.UserSubscription, error)
+	GetCancellingUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error)
 }
 
 type Price interface {

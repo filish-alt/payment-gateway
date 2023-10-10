@@ -649,7 +649,8 @@ func (u *userSubscriptionPersistance) CancelSubscriptionsOnPlanDeletion(ctx cont
 	}
 	return nil
 }
-func (u *userSubscriptionPersistance) GetUserSubscriptionsWithStatusCancelling(
+
+func (u *userSubscriptionPersistance) GetCancellingUserSubscriptions(
 	ctx context.Context) ([]dto.UserSubscription, error) {
 	usersub, err := u.persistenceQueries.GetUserSubscriptionsWithStatusCancelling(ctx)
 	if err != nil {

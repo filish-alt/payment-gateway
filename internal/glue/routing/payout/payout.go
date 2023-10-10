@@ -20,7 +20,6 @@ func InitRoute(grp *gin.RouterGroup, payout rest.PayOut, log logit.Logger, authD
 			Domain: []state.Domain{
 				authDomains.User,
 			},
-			UnAuthorize: true,
 		},
 	}
 	routing.RegisterRoute(grp, payoutRoutes, log, authDomains)

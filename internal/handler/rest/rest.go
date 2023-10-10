@@ -60,3 +60,6 @@ type Currency interface {
 type PayOut interface {
 	PayoutCallBack(c *gin.Context)
 }
+type Role interface {
+	CreateRole(ctx *gin.Context)
+}
