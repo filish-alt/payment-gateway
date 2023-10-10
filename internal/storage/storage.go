@@ -127,3 +127,8 @@ type PayOut interface {
 	CreatePayOut(ctx context.Context, param dto.PayOut) (*dto.PayOut, error)
 	UpdatePayOut(ctx context.Context, param dto.PayOut) (*dto.PayOut, error)
 }
+type Users interface {
+	CreateUsers(ctx context.Context, SSOID string) (*dto.Users, error)
+	CheckIfUserExists(ctx context.Context, SSOID string) (bool, error)
+	GetUserByID(ctx context.Context, SSOID string) (*dto.Users, error)
+}

@@ -19,6 +19,46 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/auth/token": {
+            "post": {
+                "description": "fetches a new access token for a user logged on the sso",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "fetches a new access token for a user",
+                "parameters": [
+                    {
+                        "description": "auth",
+                        "name": "tokenRequest",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.SSOTokenRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SSOTokenResponse"
+                        }
+                    },
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SSOTokenResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/currencies": {
             "get": {
                 "description": "Retrieve a list of Currencies.",
@@ -3379,6 +3419,44 @@ const docTemplate = `{
                         }
                     ],
                     "example": "ADDED"
+                }
+            }
+        },
+        "dto.SSOTokenRequest": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "description": "Code is the code from the code grant flow to request an access token for.\nthis is for new logins.",
+                    "type": "string"
+                },
+                "grant_type": {
+                    "description": "GrantType is the type of grant to be used for getting an access token.\ncurrently it can only be one of the following\n\n- refresh_token\n\n- authorization_code",
+                    "type": "string"
+                },
+                "redirect_uri": {
+                    "description": "RedirectURL is the redirect url used for the authorization flow.\nit is required for security purposes.",
+                    "type": "string"
+                },
+                "refresh_token": {
+                    "description": "RefreshToken is the refresh token to be used for updating an expired access token.",
+                    "type": "string"
+                }
+            }
+        },
+        "dto.SSOTokenResponse": {
+            "type": "object",
+            "properties": {
+                "access_token": {
+                    "description": "AccessToken is the access token to use.",
+                    "type": "string"
+                },
+                "id_token": {
+                    "description": "IdToken is the identification token for the user.",
+                    "type": "string"
+                },
+                "refresh_token": {
+                    "description": "RefreshToken is the new refresh token.",
+                    "type": "string"
                 }
             }
         },

@@ -767,6 +767,44 @@ definitions:
           * CANCELED
         example: ADDED
     type: object
+  dto.SSOTokenRequest:
+    properties:
+      code:
+        description: |-
+          Code is the code from the code grant flow to request an access token for.
+          this is for new logins.
+        type: string
+      grant_type:
+        description: |-
+          GrantType is the type of grant to be used for getting an access token.
+          currently it can only be one of the following
+
+          - refresh_token
+
+          - authorization_code
+        type: string
+      redirect_uri:
+        description: |-
+          RedirectURL is the redirect url used for the authorization flow.
+          it is required for security purposes.
+        type: string
+      refresh_token:
+        description: RefreshToken is the refresh token to be used for updating an
+          expired access token.
+        type: string
+    type: object
+  dto.SSOTokenResponse:
+    properties:
+      access_token:
+        description: AccessToken is the access token to use.
+        type: string
+      id_token:
+        description: IdToken is the identification token for the user.
+        type: string
+      refresh_token:
+        description: RefreshToken is the new refresh token.
+        type: string
+    type: object
   dto.UpdateMerchantParams:
     properties:
       address:
@@ -1052,6 +1090,32 @@ info:
   title: PaymentGateway API
   version: "2.0"
 paths:
+  /auth/token:
+    post:
+      consumes:
+      - application/json
+      description: fetches a new access token for a user logged on the sso
+      parameters:
+      - description: auth
+        in: body
+        name: tokenRequest
+        required: true
+        schema:
+          $ref: '#/definitions/dto.SSOTokenRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SSOTokenResponse'
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/dto.SSOTokenResponse'
+      summary: fetches a new access token for a user
+      tags:
+      - auth
   /currencies:
     get:
       consumes:

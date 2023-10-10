@@ -16,7 +16,9 @@ type UserSubscription interface {
 	TeleDDMQueryCallback(ctx *gin.Context)
 	GetListOfUserSubscriptions(c *gin.Context)
 }
-
+type Auth interface {
+	Token(ctx *gin.Context)
+}
 type MPesa interface {
 	Validate(ctx *gin.Context)
 	Confirm(ctx *gin.Context)

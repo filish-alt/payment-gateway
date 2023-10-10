@@ -15,6 +15,7 @@ import (
 	price "paymentgateway/internal/storage/price"
 	"paymentgateway/internal/storage/product"
 	usersubsctription "paymentgateway/internal/storage/user_subsctription"
+	"paymentgateway/internal/storage/users"
 	zemenbank "paymentgateway/internal/storage/zemen_bank"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -34,6 +35,7 @@ type PersistenceLayer struct {
 	zemenbank        storage.ZemenBank
 	callback         storage.CallBack
 	payOut           storage.PayOut
+	Users            storage.Users
 }
 
 func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) PersistenceLayer {
@@ -55,5 +57,6 @@ func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) Persisten
 		zemenbank: zemenbank.Init(log.Named("zemen-bank-persistence"), db),
 		callback:  callbacks.Init(db, log.Named("call-back-persistence")),
 		payOut:    payout.Init(db, log.Named("payout-persistence")),
+		Users:     users.InitUsers(log.Named("users-persistence"), db),
 	}
 }

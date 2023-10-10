@@ -26,7 +26,7 @@ type merchant struct {
 	logger              logit.Logger
 	acc                 accounting_client.AccountingClient
 	tokenKeyconfig      state.TokenKey
-	pasetoToken         token.PassetoMaker
+	pasetoToken         token.Maker
 	accConfig           state.AccountingParams
 }
 
@@ -35,7 +35,7 @@ func InitMerchant(
 	logger logit.Logger,
 	tokenKeyconfig state.TokenKey,
 	acc accounting_client.AccountingClient,
-	pasetoToken token.PassetoMaker,
+	pasetoToken token.Maker,
 	accConfig state.AccountingParams,
 ) module.Merchant {
 	return &merchant{

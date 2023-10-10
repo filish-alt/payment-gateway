@@ -8,6 +8,7 @@ import (
 	perm "paymentgateway/internal/constant/permission"
 
 	stateDto "paymentgateway/internal/constant/state"
+	"paymentgateway/internal/glue/routing/auth"
 	"paymentgateway/internal/glue/routing/currency"
 	"paymentgateway/internal/glue/routing/customer"
 	"paymentgateway/internal/glue/routing/merchant"
@@ -38,7 +39,7 @@ func InitRouter(
 	storage PersistenceLayer,
 	log logit.Logger,
 	state foundation.State,
-	tokenmaker token.PassetoMaker,
+	tokenmaker token.Maker,
 	platformLayer platform.Layer,
 ) {
 	authMiddleware := middleware.InitAuthMiddleware(
@@ -97,6 +98,7 @@ func InitRouter(
 		log.Named("payout-route"),
 		state.AuthDomains,
 	)
+	auth.InitRoute(group, handler.Auth, log.Named("auth-route"), state.AuthDomains)
 
 	var x []opa.RegisterPermission
 	for _, v := range permissions {
