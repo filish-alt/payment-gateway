@@ -15,7 +15,7 @@ CREATE TABLE discount (
     percentage_off DECIMAL(5, 2),
     amount_off DECIMAL(10, 2),
     currency_id UUID,
-    status STRING NOT NULL DEFAULT 'ACTIVE',
+    status status NOT NULL DEFAULT 'PENDING',
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     deleted_at TIMESTAMPTZ,
@@ -30,3 +30,5 @@ CREATE TABLE discount (
         CHECK ((duration = 'repeating' AND number_of_cycles IS NOT NULL) OR 
                (duration <> 'repeating' AND number_of_cycles IS NULL))
 );
+-- Create a unique partial index
+CREATE UNIQUE INDEX "unique_active_discount" ON "discount" ("merchant_discount_id") WHERE ("status" = 'ACTIVE');

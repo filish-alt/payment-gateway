@@ -58,6 +58,49 @@ func (ns NullCallBackStatuses) Value() (driver.Value, error) {
 	return string(ns.CallBackStatuses), nil
 }
 
+type DurationEnum string
+
+const (
+	DurationEnumForever   DurationEnum = "forever"
+	DurationEnumOnce      DurationEnum = "once"
+	DurationEnumRepeating DurationEnum = "repeating"
+)
+
+func (e *DurationEnum) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = DurationEnum(s)
+	case string:
+		*e = DurationEnum(s)
+	default:
+		return fmt.Errorf("unsupported scan type for DurationEnum: %T", src)
+	}
+	return nil
+}
+
+type NullDurationEnum struct {
+	DurationEnum DurationEnum
+	Valid        bool // Valid is true if DurationEnum is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullDurationEnum) Scan(value interface{}) error {
+	if value == nil {
+		ns.DurationEnum, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.DurationEnum.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullDurationEnum) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.DurationEnum), nil
+}
+
 type Frequency string
 
 const (
@@ -393,6 +436,28 @@ type Customer struct {
 	DeletedAt   sql.NullTime
 }
 
+type Discount struct {
+	ID                   uuid.UUID
+	MerchantDiscountID   uuid.UUID
+	ProductIds           []uuid.UUID
+	PriceIds             []uuid.UUID
+	PaymentMethodIds     []uuid.UUID
+	MaxBudget            int32
+	MaxRedemption        int32
+	MaxRedemptionPerUser int32
+	EffectiveTo          time.Time
+	EffectiveFrom        time.Time
+	Duration             DurationEnum
+	NumberOfCycles       sql.NullInt32
+	PercentageOff        decimal.NullDecimal
+	AmountOff            decimal.NullDecimal
+	CurrencyID           uuid.NullUUID
+	Status               Status
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+	DeletedAt            sql.NullTime
+}
+
 type Merchant struct {
 	ID              uuid.UUID
 	Name            string
@@ -426,6 +491,16 @@ type MerchantBankAccount struct {
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 	DeletedAt      sql.NullTime
+}
+
+type MerchantDiscount struct {
+	ID           uuid.UUID
+	DiscountCode string
+	MerchantID   uuid.UUID
+	Status       Status
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+	DeletedAt    sql.NullTime
 }
 
 type MerchantKey struct {
