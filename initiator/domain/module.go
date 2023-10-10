@@ -14,6 +14,7 @@ import (
 	"paymentgateway/internal/module/payout"
 	"paymentgateway/internal/module/price"
 	"paymentgateway/internal/module/product"
+	"paymentgateway/internal/module/role"
 	usersubscription "paymentgateway/internal/module/user_subscription"
 	zemenbank "paymentgateway/internal/module/zemen_bank"
 
@@ -33,6 +34,7 @@ type Module struct {
 	currency         module.Currency
 	PayOut           module.PayOut
 	Auth             module.Auth
+	role             module.Role
 }
 
 func InitModule(persistence PersistenceLayer, log logit.Logger, platform platform.Layer,
@@ -87,5 +89,6 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			persistence.paymentMethod,
 		),
 		Auth: auth.Init(log.Named("auth-module"), platform.SSO, persistence.Users),
+		role: role.Init(log.Named("role-module"), platform.Opa),
 	}
 }

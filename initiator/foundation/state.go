@@ -41,7 +41,6 @@ func InitState(logger logit.Logger) State {
 			Name: string(constant.System),
 		},
 		User: state.Domain{
-			ID:   viper.GetString("service.authorization.domain.user"),
 			Name: string(constant.User),
 		},
 	}
@@ -214,16 +213,16 @@ func InitState(logger logit.Logger) State {
 		)
 	}
 	SSOConfig := state.SSOConfig{
-		AccessToken:     viper.GetString("sso.access_token_url"),
-		UserInfoURL:     viper.GetString("sso.user_info_url"),
-		ClientID:        viper.GetString("sso.client_id"),
-		ClientSecret:    viper.GetString("sso.client_secret"),
-		RsID:            viper.GetString("sso.rs_id"),
-		RsSecret:        viper.GetString("sso.rs_secret"),
-		UserByPhoneURL:  viper.GetString("sso.data_urls.user_by_phone_url"),
-		UserByIDURL:     viper.GetString("sso.data_urls.user_by_id_url"),
-		UsersByPhoneURL: viper.GetString("sso.data_urls.users_by_phone_url"),
-		UsersByIDURL:    viper.GetString("sso.data_urls.users_by_id_url"),
+		AccessToken:     viper.GetString("service.sso.access_token_url"),
+		UserInfoURL:     viper.GetString("service.sso.user_info_url"),
+		ClientID:        viper.GetString("service.sso.client_id"),
+		ClientSecret:    viper.GetString("service.sso.client_secret"),
+		RsID:            viper.GetString("service.sso.rs_id"),
+		RsSecret:        viper.GetString("service.sso.rs_secret"),
+		UserByPhoneURL:  viper.GetString("service.sso.data_urls.user_by_phone_url"),
+		UserByIDURL:     viper.GetString("service.sso.data_urls.user_by_id_url"),
+		UsersByPhoneURL: viper.GetString("service.sso.data_urls.users_by_phone_url"),
+		UsersByIDURL:    viper.GetString("service.sso.data_urls.users_by_id_url"),
 	}
 	if err := SSOConfig.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "missing some sso values")

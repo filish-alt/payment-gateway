@@ -8,20 +8,22 @@ import (
 
 // list of error namespaces
 var (
-	databaseError     = errorx.NewNamespace("database error").ApplyModifiers(errorx.TypeModifierOmitStackTrace)
-	invalidInput      = errorx.NewNamespace("validation error").ApplyModifiers(errorx.TypeModifierOmitStackTrace)
-	resourceNotFound  = errorx.NewNamespace("not found").ApplyModifiers(errorx.TypeModifierOmitStackTrace)
-	AccessDenied      = errorx.RegisterTrait("You are not authorized to perform the action")
-	Ineligible        = errorx.RegisterTrait("You are not eligible to perform the action")
-	serverError       = errorx.NewNamespace("server error")
-	httpError         = errorx.NewNamespace("http error")
-	badRequest        = errorx.NewNamespace("bad request error")
-	Unauthenticated   = errorx.NewNamespace("user authentication failed")
-	mpesaServiceError = errorx.NewNamespace("mpesa service error")
-	unauthorized      = errorx.NewNamespace("unauthorized").ApplyModifiers(errorx.TypeModifierOmitStackTrace)
+	databaseError           = errorx.NewNamespace("database error").ApplyModifiers(errorx.TypeModifierOmitStackTrace)
+	invalidInput            = errorx.NewNamespace("validation error").ApplyModifiers(errorx.TypeModifierOmitStackTrace)
+	resourceNotFound        = errorx.NewNamespace("not found").ApplyModifiers(errorx.TypeModifierOmitStackTrace)
+	AccessDenied            = errorx.RegisterTrait("You are not authorized to perform the action")
+	Ineligible              = errorx.RegisterTrait("You are not eligible to perform the action")
+	serverError             = errorx.NewNamespace("server error")
+	httpError               = errorx.NewNamespace("http error")
+	badRequest              = errorx.NewNamespace("bad request error")
+	Unauthenticated         = errorx.NewNamespace("user authentication failed")
+	mpesaServiceError       = errorx.NewNamespace("mpesa service error")
+	unauthorized            = errorx.NewNamespace("unauthorized").ApplyModifiers(errorx.TypeModifierOmitStackTrace)
+	authoriztionClientError = errorx.NewNamespace("authorization client error")
 )
 
 var (
+	ErrAuthClient               = errorx.NewType(authoriztionClientError, "authorization client error")
 	ErrAcessError               = errorx.NewType(unauthorized, "Unauthorized", AccessDenied)
 	ErrInvalidUserInput         = errorx.NewType(invalidInput, "invalid user input")
 	ErrUnableToGet              = errorx.NewType(databaseError, "unable to get")
@@ -59,6 +61,10 @@ type ErrorType struct {
 }
 
 var Error = []ErrorType{
+	{
+		StatusCode: http.StatusBadRequest,
+		ErrorType:  ErrAuthClient,
+	},
 	{
 		StatusCode: http.StatusForbidden,
 		ErrorType:  ErrAcessError,

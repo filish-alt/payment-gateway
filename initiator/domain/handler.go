@@ -11,6 +11,7 @@ import (
 	"paymentgateway/internal/handler/rest/payout"
 	"paymentgateway/internal/handler/rest/price"
 	"paymentgateway/internal/handler/rest/product"
+	"paymentgateway/internal/handler/rest/role"
 	usersubscription "paymentgateway/internal/handler/rest/user_subscription"
 	zemenbank "paymentgateway/internal/handler/rest/zemen_bank"
 	"time"
@@ -30,6 +31,7 @@ type Handler struct {
 	currency         rest.Currency
 	payout           rest.PayOut
 	Auth             rest.Auth
+	role             rest.Role
 }
 
 func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler {
@@ -48,5 +50,6 @@ func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler
 		currency:      currency.InitCurrency(log.Named("currency-handler"), module.currency, timeout),
 		payout:        payout.Init(log.Named("payout-handler"), module.PayOut, timeout),
 		Auth:          auth.Init(log.Named("auth-handler"), module.Auth, timeout),
+		role:          role.Init(log.Named("role-handler"), module.role, timeout),
 	}
 }

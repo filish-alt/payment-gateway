@@ -28,7 +28,10 @@ swagger: # swagger documentation endpoint configs
   schemes:
     - https
   host: rpapi.automatrix.et
-sso:
+public_key: public.example.pem
+private_key: private.example.pem       
+service:
+  sso:
     db_name: "sso"
     access_token_url: https://sso.automatrix.et/v1/oauth/token
     user_info_url: https://sso.automatrix.et/v1/oauth/userinfo
@@ -41,16 +44,11 @@ sso:
       user_by_id_url: https://sso.automatrix.et/v1/internal/user
       users_by_phone_url: https://sso.automatrix.et/v1/internal/users
       users_by_id_url: https://sso.automatrix.et/v1/internal/users
-public_key: public.example.pem
-private_key: private.example.pem       
-service:
   authorization:
     db_name: "authz"
     domain:
-      system: 3eeca3ef-5db9-4d9c-bc45-858633edbcf8
-      merchant: b2cbecb9-2abd-4cc0-8622-3ea5e57a29d0
-      user: f7f82b57-2cbf-4e29-b98d-779a3150aebc
-      payment_provider: f7f82b57-2cbf-4e29-b98d-779a3150baec
+      system: 107250ac-4ab3-4afc-9730-8a2f33a41930
+      merchant: 51ec08bd-88ab-4a53-a342-825445c7597a
   accounting:
     db_name: "accounting"
     url: "http://206.189.21.34"
