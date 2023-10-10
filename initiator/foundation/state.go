@@ -21,9 +21,12 @@ type State struct {
 	HTTPConfig       state.HTTPTransport
 	EnatbankConfig   state.EnatBankConfig
 	PaymentProviders map[string]interface{}
+	AmharaBankConfig state.AmharaBankConfig
 	TokenConfig      state.TokenKey
 	AccountingParams state.AccountingParams
 	Zemen            state.Zemen
+	SSOConfig        state.SSOConfig
+	OpaConfig        state.OpaConfigs
 }
 
 func InitState(logger logit.Logger) State {
@@ -48,19 +51,36 @@ func InitState(logger logit.Logger) State {
 		)
 	}
 	enatbankConfig := state.EnatBankConfig{
-		MerchantCode:             viper.GetString("platforms.banks.enatbank.merchant_code"),
-		ServiceCode:              viper.GetString("platforms.banks.enatbank.service_code"),
-		SubscriptionPath:         viper.GetString("platforms.banks.enatbank.subscription_path"),
-		BaseURL:                  viper.GetString("platforms.banks.enatbank.base_url"),
-		ReturnURL:                viper.GetString("platforms.banks.enatbank.return_url"),
-		TransactionAuthorization: viper.GetString("platforms.banks.enatbank.transaction_authorization"),
-		PaymentRequestURL:        viper.GetString("platforms.banks.enatbank.payment_request_url"),
-		CashoutAuthorization:     viper.GetString("platforms.banks.enatbank.cash_out_authorization"),
-		SignKey:                  viper.GetString("platforms.banks.enatbank.sign_key"),
+		PaymentRequestURL:          viper.GetString("platforms.banks.enatbank.payment_request_url"),
+		CashoutAuthorization:       viper.GetString("platforms.banks.enatbank.cash_out_authorization"),
+		SignKey:                    viper.GetString("platforms.banks.enatbank.sign_key"),
+		MerchantCode:               viper.GetString("platforms.banks.enatbank.merchant_code"),
+		ServiceCode:                viper.GetString("platforms.banks.enatbank.service_code"),
+		SubscriptionPath:           viper.GetString("platforms.banks.enatbank.subscription_path"),
+		BaseURL:                    viper.GetString("platforms.banks.enatbank.base_url"),
+		ReturnURL:                  viper.GetString("platforms.banks.enatbank.return_url"),
+		TransactionAuthorization:   viper.GetString("platforms.banks.enatbank.transaction_authorization"),
+		CallBackNotificationHour:   viper.GetInt("platforms.banks.enatbank.call_back_notification_hour"),
+		CallBackNotificationMinute: viper.GetInt("platforms.banks.enatbank.call_back_notification_minute"),
+		CancellationPath:           viper.GetString("platforms.banks.enatbank.cancellation_path"),
 	}
 	if err := enatbankConfig.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid enat bank configuration")
 		logger.Fatal(context.Background(), "invalid enat bank configuration",
+			zap.Error(err),
+		)
+	}
+	amharaBankConfig := state.AmharaBankConfig{
+		BaseURL:                 viper.GetString("platforms.banks.amhara_bank.baseurl"),
+		AuthenticatePath:        viper.GetString("platforms.banks.amhara_bank.authentication_path"),
+		MakeTransactionPath:     viper.GetString("platforms.banks.amhara_bank.make_transaction_path"),
+		ValidateTransactionPath: viper.GetString("platforms.banks.amhara_bank.validate_transaction_path"),
+		UserName:                viper.GetString("platforms.banks.amhara_bank.username"),
+		Password:                viper.GetString("platforms.banks.amhara_bank.password"),
+	}
+
+	if err := amharaBankConfig.Validate(); err != nil {
+		logger.Fatal(context.Background(), "invalid amhara bank configuration input",
 			zap.Error(err),
 		)
 	}
@@ -193,6 +213,30 @@ func InitState(logger logit.Logger) State {
 			zap.Error(err),
 		)
 	}
+	SSOConfig := state.SSOConfig{
+		AccessToken:     viper.GetString("sso.access_token_url"),
+		UserInfoURL:     viper.GetString("sso.user_info_url"),
+		ClientID:        viper.GetString("sso.client_id"),
+		ClientSecret:    viper.GetString("sso.client_secret"),
+		RsID:            viper.GetString("sso.rs_id"),
+		RsSecret:        viper.GetString("sso.rs_secret"),
+		UserByPhoneURL:  viper.GetString("sso.data_urls.user_by_phone_url"),
+		UserByIDURL:     viper.GetString("sso.data_urls.user_by_id_url"),
+		UsersByPhoneURL: viper.GetString("sso.data_urls.users_by_phone_url"),
+		UsersByIDURL:    viper.GetString("sso.data_urls.users_by_id_url"),
+	}
+	if err := SSOConfig.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "missing some sso values")
+		logger.Fatal(context.Background(), "missing some sso values",
+			zap.Error(err),
+		)
+	}
+	opa := state.OpaConfigs{
+		ServiceID: viper.GetString("service.authorization.service_id"),
+		Password:  viper.GetString("service.authorization.password"),
+		Host:      viper.GetString("service.authorization.host"),
+		Admin:     viper.GetString("service.authorization.admin"),
+	}
 
 	return State{
 		AuthDomains:      authDomains,
@@ -203,5 +247,8 @@ func InitState(logger logit.Logger) State {
 		TokenConfig:      tokenConfig,
 		AccountingParams: coa,
 		Zemen:            zemen,
+		SSOConfig:        SSOConfig,
+		AmharaBankConfig: amharaBankConfig,
+		OpaConfig:        opa,
 	}
 }

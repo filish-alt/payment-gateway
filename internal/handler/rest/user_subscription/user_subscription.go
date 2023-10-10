@@ -115,7 +115,6 @@ func (s *userSubscription) EnatbankCallBackNotification(c *gin.Context) {
 //	@Success		200			{object}	doc.SuccessResponse{data=dto.UserSubscriptionDetail,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
 //	@Router			/subscriptions/{id} [get]
-//	@security		BearerAuth
 func (s *userSubscription) GetUserSubscription(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
 	defer cancel()

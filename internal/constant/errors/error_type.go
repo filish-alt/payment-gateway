@@ -22,6 +22,7 @@ var (
 )
 
 var (
+	ErrAcessError               = errorx.NewType(unauthorized, "Unauthorized", AccessDenied)
 	ErrInvalidUserInput         = errorx.NewType(invalidInput, "invalid user input")
 	ErrUnableToGet              = errorx.NewType(databaseError, "unable to get")
 	ErrResourceNotFound         = errorx.NewType(resourceNotFound, "resource not found")
@@ -49,6 +50,7 @@ var (
 	ErrWebHookRejectedByMerchat      = errorx.NewType(httpError, "merchant rejected the webhook request")
 	ErrInvalidUserSubscriptionStatus = errorx.NewType(badRequest, "invalid user subscription status")
 	ErrInsufficientBalance           = errorx.NewType(badRequest, "account insufficient balance error")
+	ErrAmharaBankClientError         = errorx.NewType(serverError, "amhara bank client error")
 )
 
 type ErrorType struct {
@@ -57,6 +59,10 @@ type ErrorType struct {
 }
 
 var Error = []ErrorType{
+	{
+		StatusCode: http.StatusForbidden,
+		ErrorType:  ErrAcessError,
+	},
 	{
 		StatusCode: http.StatusBadRequest,
 		ErrorType:  ErrInvalidUserInput,
@@ -156,5 +162,13 @@ var Error = []ErrorType{
 	{
 		StatusCode: http.StatusInternalServerError,
 		ErrorType:  ErrAccountingClientError,
+	},
+	{
+		StatusCode: http.StatusBadRequest,
+		ErrorType:  ErrAmharaBankClientError,
+	},
+	{
+		StatusCode: http.StatusBadRequest,
+		ErrorType:  ErrAmharaBankClientError,
 	},
 }

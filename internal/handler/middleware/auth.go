@@ -9,28 +9,38 @@ import (
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform/argon"
 	"paymentgateway/platform/token"
+	"paymentgateway/platform/utils"
+	"reflect"
 	"strings"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
+	"github.com/gofrs/uuid"
 	"go.uber.org/zap"
 )
 
 type AuthMiddleware interface {
 	BasicAuth() gin.HandlerFunc
 	AuthenticateMerchant() gin.HandlerFunc
+	Authorize() gin.HandlerFunc
+	ExtractsResource(param, resource string) gin.HandlerFunc
+	ExtractFields() gin.HandlerFunc
 }
 type authMiddleware struct {
 	logger   logit.Logger
 	merchant storage.Merchant
-	maker    token.PassetoMaker
+	maker    token.Maker
+	opa      opa.Client
 	biller   map[constant.PaymentProvider]state.Biller
 }
 
 func InitAuthMiddleware(
 	logger logit.Logger,
 	merchant storage.Merchant,
-	maker token.PassetoMaker,
+	maker token.Maker,
+	opa opa.Client,
 	biller map[constant.PaymentProvider]state.Biller,
 ) AuthMiddleware {
 	return &authMiddleware{
@@ -38,6 +48,7 @@ func InitAuthMiddleware(
 		merchant: merchant,
 		maker:    maker,
 		biller:   biller,
+		opa:      opa,
 	}
 }
 func (a *authMiddleware) BasicAuth() gin.HandlerFunc {
@@ -119,7 +130,7 @@ func (a *authMiddleware) AuthenticateMerchant() gin.HandlerFunc {
 
 			return
 		}
-		fmt.Printf("authorization payload:%s", authorizationHeader)
+
 		fields := strings.Fields(authorizationHeader)
 		if len(fields) < 2 {
 			err := errors.ErrAuthError.New("invalid authorization header format")
@@ -212,14 +223,136 @@ func AddDomainAndTenantInfo(domain state.Domain) gin.HandlerFunc {
 
 		ctx.Request = ctx.Request.WithContext(
 			context.WithValue(
-				ctx.Request.Context(), constant.ContextKey("x-tenant"), tenant,
+				context.WithValue(
+					ctx.Request.Context(), constant.ContextKey("x-tenant"), tenant,
+				),
+				constant.ContextKey("x-domain"), domain.Name),
+		)
+
+	}
+}
+
+func (a *authMiddleware) Authorize() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		request := utils.GetAuthParameters(ctx.Request.Context())
+
+		if err := request.Validate(); err != nil {
+			err := errors.ErrInvalidUserInput.Wrap(err, "invalid permission parameter")
+			a.logger.Info(ctx, "invalid input", zap.Error(err))
+			_ = ctx.Error(err)
+			ctx.Abort()
+
+			return
+		}
+
+		allow, err := a.opa.Authorize(ctx, request)
+		if err != nil {
+			Err := errors.ErrAcessError.Wrap(err, "Access denied")
+			a.logger.Error(ctx, "error while authorizing the user",
+				zap.Error(err),
+				zap.String("user-id", ctx.GetString("x-user")))
+			_ = ctx.Error(Err)
+			ctx.Abort()
+
+			return
+		}
+
+		if !allow {
+			Err := errors.ErrAcessError.Wrap(err, "Access denied")
+			a.logger.Info(ctx, "access denied",
+				zap.Error(err),
+				zap.String("user-id", ctx.GetString("x-user")))
+			_ = ctx.Error(Err)
+			ctx.Abort()
+
+			return
+		}
+
+		ctx.Next()
+	}
+}
+
+func AddPermissionData(statement opa.Statement) gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		ctx.Request = ctx.Request.WithContext(
+			context.WithValue(
+				context.WithValue(
+					ctx.Request.Context(),
+					constant.ContextKey("x-action"),
+					statement.Action,
+				),
+				constant.ContextKey("x-resource"),
+				statement.Resource,
 			),
 		)
+	}
+}
+
+// ExtractsResource fetches required resource field specified by param and resource parameters.
+// It sets the fetched value to gin context with x-subject key
+//
+//nolint:revive //to be used in the future for resource authorization
+func (a *authMiddleware) ExtractsResource(param, resource string) gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+
+		var owner uuid.UUID
+		//resource to be searched for
+		switch resource {
+		case "payment":
+			// payment, err := a..Account.GetPayment(ctx, ctx.Param(param))
+			// if err != nil {
+			// 	_ = ctx.Error(err)
+			// 	ctx.Abort()
+			// 	return
+			// }
+			// owner = payment.UserID
+		}
 
 		ctx.Request = ctx.Request.WithContext(
 			context.WithValue(
-				ctx.Request.Context(), constant.ContextKey("x-domain"), domain.Name,
+				ctx.Request.Context(), constant.ContextKey("x-resource"), strings.Replace(
+					ctx.Request.Context().Value("x-resource").(string),
+					"${username}", owner.String(),
+					1,
+				),
 			),
 		)
+
+		ctx.Next()
+	}
+}
+
+func (a *authMiddleware) ExtractFields() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		var input map[string]interface{}
+
+		err := ctx.ShouldBindBodyWith(&input, binding.JSON)
+		if err != nil {
+			err := errors.ErrInvalidUserInput.Wrap(err, "unable to bind input")
+			a.logger.Info(ctx, "unable to bind input", zap.Error(err))
+			_ = ctx.Error(err)
+			ctx.Abort()
+			return
+		}
+		var keys []string
+		r := reflect.ValueOf(input)
+
+		iter := r.MapRange()
+		for iter.Next() {
+			keys = append(keys, fmt.Sprint(iter.Key()))
+		}
+		if len(keys) == 0 {
+			keys = append(keys, "*")
+		}
+
+		ctx.Request = ctx.Request.WithContext(
+			context.WithValue(
+				ctx.Request.Context(),
+				constant.ContextKey("fields"),
+				keys,
+			),
+		)
+
+		ctx.Next()
 	}
 }

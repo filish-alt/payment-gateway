@@ -86,7 +86,8 @@ func Initiate() {
 
 	//initiate Platform
 	log.Info(context.Background(), "initializing platform")
-	platform := platform.InitPlatform(log, state)
+	platform := platform.InitPlatform(log, state,
+		viper.GetString("public_key"))
 	log.Info(context.Background(), "initialized platform")
 
 	// Initiate Persistence layer
@@ -134,7 +135,7 @@ func Initiate() {
 	log.Info(context.Background(), "initializing router")
 
 	// Initiate Routing
-	domain.InitRouter(server.Group("/v2"), handler, persistence, log, state, platform.Token)
+	domain.InitRouter(server.Group("/v2"), handler, persistence, log, state, platform.Token, platform)
 	log.Info(context.Background(), "router initialized")
 
 	// http server configuration

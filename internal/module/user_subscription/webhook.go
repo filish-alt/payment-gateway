@@ -30,7 +30,7 @@ func (s *userSubscription) AddUserSubscriptionPaymentEvent(
 		return err
 	}
 
-	cbs := s.TranslateStatus(&pd.PaymentIntent, us)
+	cbs := s.TranslateSubscriptionPaymentStatus(&pd.PaymentIntent, us)
 
 	cb, err := s.callBack.AddCallBack(ctx, dto.CallBack{
 		Status:          string(constant.StatusProcessing),
@@ -68,6 +68,7 @@ func (s *userSubscription) AddUserSubscriptionPaymentEvent(
 
 	return nil
 }
+
 func (s *userSubscription) AddCancelUserSubscriptionWebhook(ctx context.Context, userSubscriptionID uuid.UUID) error {
 	us, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
 		ID: userSubscriptionID,
@@ -77,17 +78,19 @@ func (s *userSubscription) AddCancelUserSubscriptionWebhook(ctx context.Context,
 		return err
 	}
 
-	if us.Status != constant.StatusCancelled {
+	if !(us.Status == constant.StatusCancelled || us.Status == constant.StatusPassDue) {
 		err := errors.ErrInvalidUserSubscriptionStatus.New("user subscription is not cancelled")
 		s.logger.Error(ctx, "user subscription is not cancelled", zap.Error(err))
 		return err
 	}
 
+	sr := s.TranslateSubscriptionStatus(us)
+
 	cb, err := s.callBack.AddCallBack(ctx, dto.CallBack{
 		Status:             string(constant.StatusProcessing),
 		URL:                us.CallBackURL,
-		CallBackAction:     string(constant.UserSubscriptionCancelled),
-		Source:             string(constant.SubscriptionCancelled),
+		CallBackAction:     sr.Type,
+		Source:             sr.Source,
 		Locked:             true,
 		UserSubscriptionID: userSubscriptionID,
 	})
@@ -114,7 +117,7 @@ func (s *userSubscription) AddCancelUserSubscriptionWebhook(ctx context.Context,
 	return nil
 }
 
-func (s *userSubscription) TranslateStatus(
+func (s *userSubscription) TranslateSubscriptionPaymentStatus(
 	p *dto.PaymentIntent,
 	us *dto.UserSubscription) dto.StatusResult {
 
@@ -129,12 +132,25 @@ func (s *userSubscription) TranslateStatus(
 	switch {
 	case us.TotalCyclesPaid == 1 && constant.Status(p.StatusCode) == constant.StatusSucceeded:
 		sr.Type = string(constant.AddSubscriptionConfirmed)
-	case us.TotalCyclesPaid == 1 && constant.Status(p.StatusCode) == constant.StatusFailed:
-		sr.Type = string(constant.AddSubscriptionFailed)
 	case us.TotalCyclesPaid > 1 && constant.Status(p.StatusCode) == constant.StatusSucceeded:
 		sr.Type = string(constant.SubscriptionRenewed)
-	case us.TotalCyclesPaid > 1 && constant.Status(p.StatusCode) == constant.StatusFailed:
+	}
+
+	return sr
+}
+
+func (s *userSubscription) TranslateSubscriptionStatus(
+	us *dto.UserSubscription) dto.StatusResult {
+
+	sr := dto.StatusResult{}
+
+	switch {
+	case us.Status == constant.StatusPassDue:
 		sr.Type = string(constant.FailedToRenewSubscription)
+		sr.Source = string(constant.SubscriptionSuspended)
+	case us.Status == constant.StatusCancelled:
+		sr.Type = string(constant.UserSubscriptionCancelled)
+		sr.Source = string(constant.SubscriptionCancelled)
 	}
 
 	return sr

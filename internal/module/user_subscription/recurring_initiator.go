@@ -10,6 +10,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/promise.git"
+	"go.uber.org/zap"
 )
 
 func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
@@ -23,20 +24,6 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 		if err != nil {
 			s.logger.Warn(ctx, "failed to parse grace period")
 			continue
-		}
-		if currentGraceperiodInterval > expectedGracePeriodInterval.Hours() &&
-			usersubscriptions[i].Status == constant.StatusActive {
-			_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-				ID:     usersubscriptions[i].ID,
-				Status: constant.StatusPassDue,
-			})
-			if err != nil {
-				continue
-			}
-			err = s.AddCancelUserSubscriptionWebhook(ctx, usersubscriptions[i].ID)
-			if err != nil {
-				s.logger.Warn(ctx, "error during generating cancel user subscription")
-			}
 		}
 		if usersubscriptions[i].CancelAtPeriodEnd == constant.StatusBoolYes {
 			_, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
@@ -54,6 +41,20 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 			}
 
 			continue
+		}
+		if currentGraceperiodInterval > expectedGracePeriodInterval.Hours() &&
+			usersubscriptions[i].Status == constant.StatusActive {
+			_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+				ID:     usersubscriptions[i].ID,
+				Status: constant.StatusPassDue,
+			})
+			if err != nil {
+				continue
+			}
+			err = s.AddCancelUserSubscriptionWebhook(ctx, usersubscriptions[i].ID)
+			if err != nil {
+				s.logger.Warn(ctx, "error during generating cancel user subscription")
+			}
 		}
 		userSubscriptionMethod, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
 			dto.GetusersubscriptionMethodsParams{
@@ -139,5 +140,31 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 				},
 			}, s.logger)
 		}
+	}
+}
+func (s *userSubscription) CancelUserSubscriptionWithStatusCancelling(ctx context.Context) {
+	usersubscriptions, err := s.userSubscriptionPersistance.GetUserSubscriptionsWithStatusCancelling(ctx)
+	if err != nil {
+		s.logger.Warn(ctx, "Cancellation cron Not proceeding")
+	}
+	for i := 0; i < len(usersubscriptions); i++ {
+		subscriptionTodelet := usersubscriptions[i]
+		promise.ExecuteRoutine(ctx, promise.Routine{
+			Name: subscriptionTodelet.ID.String(),
+			Operation: func(ctx context.Context, log logit.Logger) {
+				_, err := s.CancelUserSubscriptionByID(ctx, subscriptionTodelet, dto.CancellationDetailsFromUser{
+					Feedback: "subscription cancellation for user subscriptions with status cancelling",
+					Reason:   "cancelled user subscription on product,price and merchant deletion",
+				})
+				if err != nil {
+					log.Error(ctx, "error cancelling user subscription",
+						zap.Error(err), zap.String("user-subscription-id",
+							subscriptionTodelet.ID.String()))
+				}
+			},
+			OnCancelled: func(ctx context.Context, log logit.Logger) {
+				s.logger.Warn(ctx, "cancel operation failed", zap.String("subscription-id", subscriptionTodelet.ID.String()))
+			},
+		}, s.logger)
 	}
 }

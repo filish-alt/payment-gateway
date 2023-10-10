@@ -374,6 +374,17 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			Reason:   "upgrade or downgrade user subscription",
 		})
 		if err != nil {
+			_, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+				ID:          existingSubscription.ID,
+				Status:      constant.StatusCancelling,
+				CancelledAt: time.Now(),
+			})
+			if err != nil {
+				s.logger.Error(ctx, "error updating user subscription",
+					zap.Error(err), zap.String("user-subscription-id",
+						existingSubscription.ID.String()))
+
+			}
 			s.logger.Error(ctx,
 				"cancel user subscription for upgrade or downgrade failed",
 				zap.String("existing-subscription", existingSubscription.ID.String()),
@@ -433,6 +444,19 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		updateSubscriptionParam.NextPaymentExpected = time.Now().Add(utils.CalculateDurationInHour(
 			us.Price.Frequency, us.Price.FrequencyInterval)).
 			Add(time.Until(existingSubscription.NextPaymentExpected))
+	}
+
+	if sc.PaymentMethodName == constant.EnatBank {
+		updateSubscriptionParam.NextPaymentExpected = time.Date(
+			updateSubscriptionParam.NextPaymentExpected.Year(),
+			updateSubscriptionParam.NextPaymentExpected.Month(),
+			updateSubscriptionParam.NextPaymentExpected.Day(),
+			s.enatBankParams.CallBackNotificationHour,
+			s.enatBankParams.CallBackNotificationMinute,
+			updateSubscriptionParam.NextPaymentExpected.Second(),
+			updateSubscriptionParam.NextPaymentExpected.Nanosecond(),
+			updateSubscriptionParam.NextPaymentExpected.Location(),
+		)
 	}
 
 	//Update User subscription status

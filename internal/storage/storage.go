@@ -42,6 +42,7 @@ type UserSubscription interface {
 	CancelUserSubscriptionOnProductDelete(ctx context.Context, productID uuid.UUID) error
 	CancelSubscriptionsOnPlanDeletion(ctx context.Context,
 		priceID uuid.UUID) error
+	GetUserSubscriptionsWithStatusCancelling(ctx context.Context) ([]dto.UserSubscription, error)
 }
 
 type Price interface {
@@ -125,4 +126,9 @@ type PayOut interface {
 	GetPayOut(ctx context.Context, payoutID uuid.UUID) (*dto.PayOut, error)
 	CreatePayOut(ctx context.Context, param dto.PayOut) (*dto.PayOut, error)
 	UpdatePayOut(ctx context.Context, param dto.PayOut) (*dto.PayOut, error)
+}
+type Users interface {
+	CreateUsers(ctx context.Context, SSOID string) (*dto.Users, error)
+	CheckIfUserExists(ctx context.Context, SSOID string) (bool, error)
+	GetUserByID(ctx context.Context, SSOID string) (*dto.Users, error)
 }

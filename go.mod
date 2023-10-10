@@ -5,6 +5,7 @@ go 1.19
 require (
 	dev.azure.com/2f-capital/go-packages/accounting_client.git v1.3.7
 	dev.azure.com/2f-capital/go-packages/logit.git v0.0.1
+	dev.azure.com/2f-capital/go-packages/opa.git v0.0.2
 	dev.azure.com/2f-capital/go-packages/pagewave.git v0.0.17
 	dev.azure.com/2f-capital/go-packages/promise.git v0.0.2
 	dev.azure.com/2f-capital/go-packages/utils.git v0.0.3
@@ -66,7 +67,8 @@ require (
 	github.com/go-playground/validator/v10 v10.14.0 // indirect
 	github.com/go-redis/redis/v8 v8.11.5 // indirect
 	github.com/goccy/go-json v0.10.2 // indirect
-	github.com/gofrs/uuid v4.4.0+incompatible // indirect
+	github.com/gofrs/uuid v4.4.0+incompatible
+	github.com/golang-jwt/jwt v3.2.2+incompatible
 	github.com/gorilla/websocket v1.5.0 // indirect
 	github.com/hashicorp/errwrap v1.1.0 // indirect
 	github.com/hashicorp/go-immutable-radix v1.3.1 // indirect
