@@ -102,6 +102,10 @@ type PayOut interface {
 	PayOutCallBack(ctx context.Context, req telebirr.InitTransactionResult) (*dto.PayOut, error)
 }
 
+type Role interface {
+	CreateRole(ctx context.Context, authParam opa.Request, role opa.CreateRole) (*opa.Role, error)
+}
+
 type Permission interface {
 	GetAllPermissions(ctx context.Context, authParam opa.Request) (*[]opa.Permission, error)
 }

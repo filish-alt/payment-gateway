@@ -15,9 +15,11 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/opa.git"
+	util "dev.azure.com/2f-capital/go-packages/utils.git"
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"github.com/gofrs/uuid"
+	"github.com/golang-jwt/jwt"
 	"go.uber.org/zap"
 )
 
@@ -27,21 +29,27 @@ type AuthMiddleware interface {
 	Authorize() gin.HandlerFunc
 	ExtractsResource(param, resource string) gin.HandlerFunc
 	ExtractFields() gin.HandlerFunc
+	Authenticate() gin.HandlerFunc
 }
+
 type authMiddleware struct {
 	logger   logit.Logger
 	merchant storage.Merchant
+	user     storage.Users
 	maker    token.Maker
 	opa      opa.Client
 	biller   map[constant.PaymentProvider]state.Biller
+	clientID string
 }
 
 func InitAuthMiddleware(
 	logger logit.Logger,
 	merchant storage.Merchant,
+	user storage.Users,
 	maker token.Maker,
 	opa opa.Client,
 	biller map[constant.PaymentProvider]state.Biller,
+	clientID string,
 ) AuthMiddleware {
 	return &authMiddleware{
 		logger:   logger,
@@ -49,8 +57,11 @@ func InitAuthMiddleware(
 		maker:    maker,
 		biller:   biller,
 		opa:      opa,
+		user:     user,
+		clientID: clientID,
 	}
 }
+
 func (a *authMiddleware) BasicAuth() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		ID, secret, ok := ctx.Request.BasicAuth()
@@ -353,6 +364,89 @@ func (a *authMiddleware) ExtractFields() gin.HandlerFunc {
 			),
 		)
 
+		ctx.Next()
+	}
+}
+
+func (a *authMiddleware) Authenticate() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		bearer := "Bearer "
+		authHeader := ctx.GetHeader("Authorization")
+
+		if !strings.HasPrefix(authHeader, bearer) {
+			err := errors.ErrInvalidAccessToken.New("Unauthorized")
+			a.logger.Warn(ctx, "invalid token was tried", zap.String("invalid-token", authHeader), zap.Error(err))
+
+			_ = ctx.Error(err)
+			ctx.Abort()
+
+			return
+		}
+
+		tokenString := authHeader[len(bearer):]
+		valid, claims := a.maker.VerifyJwtToken(jwt.SigningMethodPS512, tokenString)
+		if !valid {
+			err := errors.ErrInvalidAccessToken.New("Unauthorized")
+			a.logger.Warn(ctx, "invalid token was tried", zap.String("invalid-token", tokenString), zap.Error(err))
+
+			_ = ctx.Error(err)
+			ctx.Abort()
+
+			return
+		}
+
+		// check if token is from this client
+		if len(claims.Audience) != 0 {
+			if !util.Contains(a.clientID, claims.Audience) { // if this token is not for us
+				// TODO: check scope
+				err := errors.ErrInvalidAccessToken.New("Unauthorized")
+				a.logger.Warn(ctx, "token didn't have the required scope",
+					zap.Any("claims", claims),
+					zap.Error(err))
+
+				_ = ctx.Error(err)
+				ctx.Abort()
+
+				return
+			}
+		} else {
+			err := errors.ErrInvalidAccessToken.New("Unauthorized")
+			a.logger.Warn(ctx, "token without an audience was used!",
+				zap.Any("claims", claims),
+				zap.Error(err))
+
+			_ = ctx.Error(err)
+			ctx.Abort()
+
+			return
+		}
+
+		userStatus, err := a.user.GetUserByID(ctx.Request.Context(), claims.Subject)
+		if err != nil {
+			a.logger.Warn(ctx, "error while getting user status",
+				zap.Any("claims", claims),
+				zap.Error(err))
+			_ = ctx.Error(err)
+			ctx.Abort()
+
+			return
+		}
+
+		if userStatus.Status != constant.StatusActive {
+			err := errors.ErrInvalidAccessToken.New(
+				"Your account has been deactivated, Please activate your account.")
+			a.logger.Info(ctx, "user is deactivated!",
+				zap.Any("claims", claims),
+				zap.Error(err))
+			_ = ctx.Error(err)
+			ctx.Abort()
+
+			return
+		}
+
+		ctx.Request = ctx.Request.WithContext(
+			context.WithValue(ctx.Request.Context(), constant.ContextKey("x-user"), claims.Subject),
+		)
 		ctx.Next()
 	}
 }

@@ -1,0 +1,71 @@
+package role
+
+import (
+	"context"
+	"net/http"
+	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/response"
+	"paymentgateway/internal/handler/rest"
+	"paymentgateway/internal/module"
+	"paymentgateway/platform/utils"
+	"time"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/opa.git"
+	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
+)
+
+type role struct {
+	logger         logit.Logger
+	roleModule     module.Role
+	contextTimeout time.Duration
+}
+
+func Init(logger logit.Logger, roleModule module.Role, contextTimeout time.Duration) rest.Role {
+	return &role{
+		logger:         logger,
+		roleModule:     roleModule,
+		contextTimeout: contextTimeout,
+	}
+}
+
+// CreateRole is used to create new role.
+// @Summary      add new role.
+// @Description  This function creates new role if the role doesn't exist.
+// @Tags         roles
+// @Accept       json
+// @Produce      json
+// @param 		 createrole body opa.CreateRole true "create role request body"
+// @param 		company_id path string false "corporate id"
+// @Success      200  {object} opa.Role "successfully creates the role"
+// @Failure      400  {object}  response.ErrorResponse "required field error"
+// @Failure      401  {object}  response.ErrorResponse "unauthorized"
+// @Failure      403  {object}  response.ErrorResponse "access denied"
+// @Router       /system/roles [post]
+// @Router       /corporate/{company_id}/roles [post]
+// @security 	 BearerAuth
+func (r *role) CreateRole(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c, r.contextTimeout)
+	defer cancel()
+
+	role := opa.CreateRole{}
+
+	err := c.ShouldBindJSON(&role)
+	if err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid role input")
+		r.logger.Info(ctx, "unable to bind role data", zap.Error(err))
+		_ = c.Error(err)
+
+		return
+	}
+
+	result, err := r.roleModule.CreateRole(ctx, utils.GetAuthParameters(c.Request.Context()), role)
+	if err != nil {
+		_ = c.Error(err)
+
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusCreated, result, nil)
+}

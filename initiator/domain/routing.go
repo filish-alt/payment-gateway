@@ -18,6 +18,7 @@ import (
 	"paymentgateway/internal/glue/routing/permission"
 	"paymentgateway/internal/glue/routing/price"
 	"paymentgateway/internal/glue/routing/product"
+	"paymentgateway/internal/glue/routing/role"
 	usersubscription "paymentgateway/internal/glue/routing/user_subscription"
 	zemenbank "paymentgateway/internal/glue/routing/zemen_bank"
 	"paymentgateway/internal/handler/middleware"
@@ -46,12 +47,15 @@ func InitRouter(
 	authMiddleware := middleware.InitAuthMiddleware(
 		log.Named("auth-middleware"),
 		storage.merchant,
+		storage.Users,
 		tokenmaker,
 		platformLayer.Opa,
 		map[constant.PaymentProvider]stateDto.Biller{
 			constant.Zemen: state.Zemen.Biller,
 		},
+		state.SSOConfig.ClientID,
 	)
+
 	permissions := perm.GetPermissions(state.AuthDomains)
 
 	docs.SwaggerInfo.Schemes = viper.GetStringSlice("swagger.schemes")
@@ -101,6 +105,8 @@ func InitRouter(
 	)
 	auth.InitRoute(group, handler.Auth, log.Named("auth-route"), state.AuthDomains)
 	permission.InitRoute(group, handler.Permission, log.Named("auth-route"), authMiddleware, platformLayer.Opa, permissions, state.AuthDomains)
+
+	role.InitRoute(group, handler.role, log.Named("role-route"), authMiddleware, permissions, state.AuthDomains)
 
 	var x []opa.RegisterPermission
 	for _, v := range permissions {
