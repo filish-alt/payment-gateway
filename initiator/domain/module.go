@@ -12,6 +12,7 @@ import (
 	"paymentgateway/internal/module/mpesa"
 	paymentmethods "paymentgateway/internal/module/payment_methods"
 	"paymentgateway/internal/module/payout"
+	"paymentgateway/internal/module/permission"
 	"paymentgateway/internal/module/price"
 	"paymentgateway/internal/module/product"
 	usersubscription "paymentgateway/internal/module/user_subscription"
@@ -33,6 +34,7 @@ type Module struct {
 	currency         module.Currency
 	PayOut           module.PayOut
 	Auth             module.Auth
+	Permission       module.Permission
 }
 
 func InitModule(persistence PersistenceLayer, log logit.Logger, platform platform.Layer,
@@ -86,6 +88,7 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			platform.Enatbank,
 			persistence.paymentMethod,
 		),
-		Auth: auth.Init(log.Named("auth-module"), platform.SSO, persistence.Users),
+		Auth:       auth.Init(log.Named("auth-module"), platform.SSO, persistence.Users),
+		Permission: permission.Init(log.Named("permission-module"), platform.Opa),
 	}
 }
