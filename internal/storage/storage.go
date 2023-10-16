@@ -132,3 +132,6 @@ type Users interface {
 	CheckIfUserExists(ctx context.Context, SSOID string) (bool, error)
 	GetUserByID(ctx context.Context, SSOID string) (*dto.Users, error)
 }
+type Discount interface {
+	CreateDiscounts(ctx context.Context, req dto.CreateDiscountnewParams) (*dto.Discountnew, error)
+}

@@ -11,4 +11,7 @@ Feature: Creating Product Price Configuration
     @hapy
     Scenario: creating discounts successfully
         And the merchant needs to create discount with the following details:
-        |  |
+          | discount_code | max_redemption | max_redemption_per_user |  duration  | number_of_cycles | amount_off | currency |
+          | Seifuebs@2f   | 50             | 1                       |  repeating | 2                | 25         | ETB         |
+        When merchant send create discount request
+        Then the discount must be created successfully

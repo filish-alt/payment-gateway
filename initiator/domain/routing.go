@@ -11,6 +11,7 @@ import (
 	"paymentgateway/internal/glue/routing/auth"
 	"paymentgateway/internal/glue/routing/currency"
 	"paymentgateway/internal/glue/routing/customer"
+	"paymentgateway/internal/glue/routing/discount"
 	"paymentgateway/internal/glue/routing/merchant"
 	"paymentgateway/internal/glue/routing/mpesa"
 	paymentmethod "paymentgateway/internal/glue/routing/payment_method"
@@ -108,4 +109,5 @@ func InitRouter(
 	if err := platformLayer.Opa.BulkCreatePermission(context.Background(), x); err != nil {
 		log.Fatal(context.Background(), "unable to register permissions", zap.Error(err))
 	}
+	discount.InitRoute(group, handler.Discount, log.Named("discount-route"), state.AuthDomains, permissions)
 }

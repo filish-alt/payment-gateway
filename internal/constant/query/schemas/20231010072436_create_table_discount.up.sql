@@ -2,16 +2,16 @@
 CREATE TABLE discount (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     merchant_discount_id UUID NOT NULL,
-    product_ids UUID[] NOT NULL,
-    price_ids UUID[] NOT NULL,
-    payment_method_ids UUID[] NOT NULL,
-    max_budget INT NOT NULL,
-    max_redemption INT NOT NULL,
-    max_redemption_per_user INT NOT NULL,
+    product_ids UUID[],
+    price_ids UUID[],
+    payment_method_ids UUID[],
+    max_budget int,
+    max_redemption int,
+    max_redemption_per_user int NOT NULL,
     effective_to TIMESTAMPTZ NOT NULL,
     effective_from TIMESTAMPTZ NOT NULL,
     duration duration_enum NOT NULL,
-    number_of_cycles INT,
+    number_of_cycles int,
     percentage_off DECIMAL(5, 2),
     amount_off DECIMAL(10, 2),
     currency_id UUID,
@@ -20,15 +20,18 @@ CREATE TABLE discount (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     deleted_at TIMESTAMPTZ,
     CONSTRAINT fk_merchant_discount_id FOREIGN KEY (merchant_discount_id) REFERENCES merchant_discount (id),
-    CONSTRAINT fk_currency_id FOREIGN KEY (currency_id) REFERENCES currencies (id),
-    CONSTRAINT check_percentage_or_amount_off 
-        CHECK ((percentage_off IS NOT NULL AND amount_off IS NULL) OR 
-               (percentage_off IS NULL AND amount_off IS NOT NULL)),
-    CONSTRAINT check_currency_id_if_amount_off 
-        CHECK ((amount_off IS NULL) OR (amount_off IS NOT NULL AND currency_id IS NOT NULL)),
-    CONSTRAINT check_number_of_cycles_based_on_duration 
-        CHECK ((duration = 'repeating' AND number_of_cycles IS NOT NULL) OR 
-               (duration <> 'repeating' AND number_of_cycles IS NULL))
+    CONSTRAINT fk_currency_id FOREIGN KEY (currency_id) REFERENCES currencies (id)
+    -- CONSTRAINT check_max_budget_or_max_redemption 
+    --     CHECK ((max_budget IS NOT NULL AND max_redemption IS NULL) OR 
+    --            (max_redemption IS NULL AND max_budget IS NOT NULL)),
+    -- CONSTRAINT check_percentage_or_amount_off 
+    --     CHECK ((percentage_off IS NOT NULL AND amount_off IS NULL) OR 
+    --            (percentage_off IS NULL AND amount_off IS NOT NULL)),
+    -- CONSTRAINT check_currency_id_if_amount_off 
+    --     CHECK ((amount_off IS NULL AND currency_id IS NULL) OR (amount_off IS NOT NULL AND currency_id IS NOT NULL)),
+    -- CONSTRAINT check_number_of_cycles_based_on_duration 
+    --     CHECK ((duration = 'repeating' AND number_of_cycles IS NOT NULL) OR 
+    --            (duration <> 'repeating' AND number_of_cycles IS NULL))
 );
 -- Create a unique partial index
 CREATE UNIQUE INDEX "unique_active_discount" ON "discount" ("merchant_discount_id") WHERE ("status" = 'ACTIVE');

@@ -95,8 +95,10 @@ type Customer interface {
 type Currency interface {
 	GetAllCurrencies(ctx context.Context, param pagewave.PgnFltQueryParams) (*[]dto.Currency, *response.MetaData, error)
 }
-
 type PayOut interface {
 	Payout(ctx context.Context)
 	PayOutCallBack(ctx context.Context, req telebirr.InitTransactionResult) (*dto.PayOut, error)
+}
+type Discount interface {
+	CreateDiscounts(ctx context.Context, req dto.CreateDiscountnewParams) (*dto.Discountnew, error)
 }
