@@ -505,24 +505,40 @@ func (u *userSubscriptionPersistance) GetListOfUserSubscriptions(
 			"unable to get user subscription", zap.Error(err))
 		return nil, nil, err
 	}
-
 	userSubscriptionList := []dto.UserSubscriptionDetail{}
-
 	for _, v := range data {
+		cancellationDetailMap := dto.CancellationDetailsFromUser{}
+		if v.CancellationDetail.Bytes != nil {
+			if err := json.Unmarshal(v.CancellationDetail.Bytes, &cancellationDetailMap); err != nil {
+				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+				u.logger.Error(ctx,
+					"unable to unmarshal extra fields", zap.Error(err),
+					zap.String("extra", string(v.CancellationDetail.Bytes)))
+				return nil, nil, err
+			}
+		}
 		userSubscriptionList = append(userSubscriptionList, dto.UserSubscriptionDetail{
-			ID:           v.ID,
-			ThirdPartyID: v.ThirdPartyID,
-			Status:       constant.Status(v.Status),
-			CreatedAt:    v.CreatedAt,
-			UpdatedAt:    v.UpdatedAt,
-			CancelledAt:  v.CancelledAt.Time,
-			Remark:       v.Remark.String,
-			ReturnURL:    v.ReturnURL.String,
-			CallBackURL:  v.CallBackURL.String,
-			Merchant:     &v.Merchant,
-			Price:        &v.Price,
-			Customer:     &v.Customer,
-			Currency:     &v.Currency,
+			ID:                  v.ID,
+			ThirdPartyID:        v.ThirdPartyID,
+			Status:              constant.Status(v.Status),
+			LastPaid:            v.LastPaid.Time,
+			NextPaymentExpected: v.NextPaymentExpected.Time,
+			TotalCyclesPaid:     v.TotalCyclesPaid.Int64,
+			ProcessorInitiated:  constant.StatusBool(v.ProcessorInitiated.StatusBool),
+			CurrentPeriodStart:  v.CurrentPeriodStart.Time,
+			CurrentPeriodEnd:    v.CurrentPeriodEnd.Time,
+			CancellationDetail:  cancellationDetailMap,
+			CreatedAt:           v.CreatedAt,
+			UpdatedAt:           v.UpdatedAt,
+			CancelledAt:         v.CancelledAt.Time,
+			Remark:              v.Remark.String,
+			ReturnURL:           v.ReturnURL.String,
+			CallBackURL:         v.CallBackURL.String,
+			CancelAtPeriodEnd:   constant.StatusBool(v.CancelAtPeriodEnd.StatusBool),
+			Merchant:            &v.Merchant,
+			Price:               &v.Price,
+			Customer:            &v.Customer,
+			Currency:            &v.Currency,
 		},
 		)
 	}

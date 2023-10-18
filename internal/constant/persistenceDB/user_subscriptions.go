@@ -11,6 +11,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/google/uuid"
+	"github.com/jackc/pgtype"
 )
 
 type UserSubscription struct {
@@ -38,6 +39,7 @@ type UserSubscription struct {
 	CreatedAt           time.Time
 	UpdatedAt           time.Time
 	DeletedAt           sql.NullTime
+	CancellationDetail  pgtype.JSON
 }
 
 func (q *PersistenceDB) GetAllUserSubscriptions(ctx context.Context,
@@ -53,11 +55,19 @@ func (q *PersistenceDB) GetAllUserSubscriptions(ctx context.Context,
 	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{
 		"us.id",
 		"us.status",
-		"us.remark",
+		"us.last_paid",
+		"us.next_payment_expected",
+		"us.total_cycles_paid",
 		"us.cancelled_at",
+		"us.remark",
+		"us.processor_initiated",
+		"us.current_period_start",
+		"us.current_period_end",
 		"us.third_party_id",
 		"us.return_url",
 		"us.call_back_url",
+		"us.cancel_at_period_end",
+		"us.cancellation_detail",
 		"us.created_at",
 		"us.updated_at",
 		`json_build_object(
@@ -176,11 +186,19 @@ func (q *PersistenceDB) GetAllUserSubscriptions(ctx context.Context,
 		if err := rows.Scan(
 			&i.ID,
 			&i.Status,
-			&i.Remark,
+			&i.LastPaid,
+			&i.NextPaymentExpected,
+			&i.TotalCyclesPaid,
 			&i.CancelledAt,
+			&i.Remark,
+			&i.ProcessorInitiated,
+			&i.CurrentPeriodStart,
+			&i.CurrentPeriodEnd,
 			&i.ThirdPartyID,
 			&i.ReturnURL,
 			&i.CallBackURL,
+			&i.CancelAtPeriodEnd,
+			&i.CancellationDetail,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Price,
