@@ -24,6 +24,7 @@ const (
 	CancelUserSubscription Permissions = "cancel-subscription"
 	ListSubscriptions      Permissions = "list-subscriptions"
 	CreateDiscount         Permissions = "create-discount"
+	CreateRole             Permissions = "create-role"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -236,6 +237,16 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Resource: "payment-gateway:subscriptions:list",
 					Fields:   []string{"*"},
 					Effect:   opa.Allow,
+				}}},
+		CreateRole: {
+			{
+				Name:        "create role",
+				Description: "creates a new role",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodPost,
+					Resource: "payment-gateway:roles:create",
+					Fields:   []string{"*"},
 				},
 				Domains: []string{
 					authDomains.Merchant.ID,

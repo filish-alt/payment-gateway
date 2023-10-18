@@ -21,7 +21,6 @@ type Router struct {
 	Handler     gin.HandlerFunc
 	Middlewares []gin.HandlerFunc
 	Domain      []state.Domain
-	UnAuthorize bool
 	Permission  []opa.RegisterPermission
 }
 
@@ -50,7 +49,7 @@ func RegisterRoute(
 				zapLogger.Fatal(context.Background(), fmt.Sprintf("Invalid Domain %s Registered on Route", domain))
 			}
 
-			if !route.UnAuthorize {
+			if route.Permission != nil {
 				for _, permission := range route.Permission {
 					if err := permission.Validate(); err != nil {
 						err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
@@ -67,7 +66,7 @@ func RegisterRoute(
 				}
 			}
 
-			if !exist && !route.UnAuthorize {
+			if !exist && route.Permission != nil {
 				zapLogger.Fatal(
 					context.Background(),
 					"permission is not set for path: "+

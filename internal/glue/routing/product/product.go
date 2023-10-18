@@ -71,7 +71,6 @@ func InitRoute(grp *gin.RouterGroup,
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
 			},
-			UnAuthorize: true,
 		},
 		{
 			Method:     http.MethodDelete,

@@ -20,7 +20,6 @@ func InitRoute(grp *gin.RouterGroup, mpesa rest.MPesa, log logit.Logger, authDom
 			Domain: []state.Domain{
 				authDomains.User,
 			},
-			UnAuthorize: true,
 		},
 		{
 			Method:  http.MethodPost,
@@ -29,7 +28,6 @@ func InitRoute(grp *gin.RouterGroup, mpesa rest.MPesa, log logit.Logger, authDom
 			Domain: []state.Domain{
 				authDomains.User,
 			},
-			UnAuthorize: true,
 		},
 		{
 			Method:  http.MethodPost,
@@ -38,7 +36,6 @@ func InitRoute(grp *gin.RouterGroup, mpesa rest.MPesa, log logit.Logger, authDom
 			Domain: []state.Domain{
 				authDomains.User,
 			},
-			UnAuthorize: true,
 		},
 	}
 	routing.RegisterRoute(grp.Group("mpesa"), usersRoutes, log, authDomains)
