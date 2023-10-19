@@ -237,7 +237,13 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Resource: "payment-gateway:subscriptions:list",
 					Fields:   []string{"*"},
 					Effect:   opa.Allow,
-				}}},
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+					authDomains.System.ID,
+				},
+			},
+		},
 		CreateRole: {
 			{
 				Name:        "create role",

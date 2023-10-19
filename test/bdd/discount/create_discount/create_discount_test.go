@@ -308,6 +308,9 @@ func (c *CreateDiscount) theMerchantNeedsToCreateDiscountWithTheFollowingDetails
 	}
 	c.Discount.MerchantID = c.merchant.ID
 	c.Discount.CurrencyID = c.currency.ID
+	for _, v := range c.price {
+		c.Discount.PriceIds = append(c.Discount.PriceIds, v.ID)
+	}
 	reqbody, err := json.Marshal(c.Discount)
 	if err != nil {
 		return err
