@@ -29,7 +29,7 @@ inserted_discount AS (
   "max_budget","max_redemption","max_redemption_per_user","effective_to",
   "effective_from","duration","number_of_cycles","percentage_off","amount_off","currency_id")
   VALUES (
-    (SELECT id FROM inserted_merchant), -- Use the ID from the inserted_merchant CTE
+    (SELECT id FROM inserted_merchant),
     $3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15
   ) 
   RETURNING 
@@ -71,13 +71,13 @@ type CreateMerchantDiscountnewParams struct {
 	ProductIds           []uuid.UUID
 	PriceIds             []uuid.UUID
 	PaymentMethodIds     []uuid.UUID
-	MaxBudget            sql.NullInt32
-	MaxRedemption        sql.NullInt32
-	MaxRedemptionPerUser int32
+	MaxBudget            sql.NullInt64
+	MaxRedemption        sql.NullInt64
+	MaxRedemptionPerUser int64
 	EffectiveTo          time.Time
 	EffectiveFrom        time.Time
 	Duration             DurationEnum
-	NumberOfCycles       sql.NullInt32
+	NumberOfCycles       sql.NullInt64
 	PercentageOff        decimal.NullDecimal
 	AmountOff            decimal.NullDecimal
 	CurrencyID           uuid.NullUUID
@@ -93,13 +93,13 @@ type CreateMerchantDiscountnewRow struct {
 	ProductIds                []uuid.UUID
 	PriceIds                  []uuid.UUID
 	PaymentMethodIds          []uuid.UUID
-	MaxBudget                 sql.NullInt32
-	MaxRedemption             sql.NullInt32
-	MaxRedemptionPerUser      int32
+	MaxBudget                 sql.NullInt64
+	MaxRedemption             sql.NullInt64
+	MaxRedemptionPerUser      int64
 	EffectiveTo               time.Time
 	EffectiveFrom             time.Time
 	Duration                  DurationEnum
-	NumberOfCycles            sql.NullInt32
+	NumberOfCycles            sql.NullInt64
 	PercentageOff             decimal.NullDecimal
 	AmountOff                 decimal.NullDecimal
 	CurrencyID                uuid.NullUUID

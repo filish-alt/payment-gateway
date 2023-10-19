@@ -32,7 +32,7 @@ func Init(discountModule module.Discount, log logit.Logger, timeout time.Duratio
 func (d *discount) CreateDiscount(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
 	defer cancel()
-	req := dto.CreateDiscountnewParams{}
+	req := dto.CreateDiscountParams{}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input to create discount")
 		d.logger.Info(c,

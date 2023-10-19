@@ -44,3 +44,5 @@ SELECT
   d.updated_at
 FROM inserted_discount AS d
 INNER JOIN inserted_merchant AS md ON d.merchant_discount_id = md.id;
+
+-- name: CheckMechantPrices :one

@@ -27,7 +27,7 @@ func INIT(persistence persistencedb.PersistenceDB,
 		logger:             logger,
 	}
 }
-func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountnewParams) (*dto.Discountnew, error) {
+func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams) (*dto.Discount, error) {
 	Discount, err := d.persistenceQueries.Queries.CreateMerchantDiscountnew(ctx,
 		db.CreateMerchantDiscountnewParams{
 			DiscountCode:         req.DiscountCode,
@@ -35,13 +35,13 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountne
 			ProductIds:           req.ProductIds,
 			PriceIds:             req.PriceIds,
 			PaymentMethodIds:     req.PaymentMethodIds,
-			MaxBudget:            sql.Int32OrNull(int32(req.MaxBudget)),
-			MaxRedemption:        sql.Int32OrNull(int32(req.MaxRedemption)),
-			MaxRedemptionPerUser: int32(req.MaxRedemptionPerUser),
+			MaxBudget:            sql.Int64OrNull(req.MaxBudget),
+			MaxRedemption:        sql.Int64OrNull(req.MaxRedemption),
+			MaxRedemptionPerUser: req.MaxRedemptionPerUser,
 			EffectiveTo:          req.EffectiveTo,
 			EffectiveFrom:        req.EffectiveFrom,
 			Duration:             db.DurationEnum(req.Duration),
-			NumberOfCycles:       sql.Int32OrNull(int32(req.NumberOfCycles)),
+			NumberOfCycles:       sql.Int64OrNull(req.NumberOfCycles),
 			PercentageOff:        sql.DecimalOrNull(req.PercentageOff),
 			AmountOff:            decimal.NullDecimal{},
 			CurrencyID:           sql.UUIDOrNull(req.CurrencyID),
@@ -52,7 +52,7 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountne
 			zap.String("merchant_id", req.MerchantID.String()), zap.String("discount_code", req.DiscountCode))
 		return nil, err
 	}
-	return &dto.Discountnew{
+	return &dto.Discount{
 		MerchantDiscount: dto.MerchantDiscount{
 			ID:           Discount.MerchantDiscountID,
 			DiscountCode: Discount.MerchantDiscountCode,
@@ -70,7 +70,7 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountne
 		EffectiveTo:          Discount.EffectiveTo,
 		EffectiveFrom:        Discount.EffectiveFrom,
 		Duration:             constant.Duration(Discount.Duration),
-		NumberOfCycles:       int64(Discount.NumberOfCycles.Int32),
+		NumberOfCycles:       Discount.NumberOfCycles.Int64,
 		PercentageOff:        Discount.PercentageOff.Decimal,
 		AmountOff:            Discount.AmountOff.Decimal,
 		CurrencyID:           Discount.CurrencyID.UUID,

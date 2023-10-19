@@ -101,7 +101,7 @@ type PayOut interface {
 	PayOutCallBack(ctx context.Context, req telebirr.InitTransactionResult) (*dto.PayOut, error)
 }
 type Discount interface {
-	CreateDiscounts(ctx context.Context, req dto.CreateDiscountnewParams) (*dto.Discountnew, error)
+	CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams) (*dto.Discount, error)
 }
 type Role interface {
 	CreateRole(ctx context.Context, authParam opa.Request, role opa.CreateRole) (*opa.Role, error)

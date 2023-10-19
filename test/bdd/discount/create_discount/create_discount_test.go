@@ -9,11 +9,13 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/test"
 	"testing"
+	"time"
 
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
@@ -28,7 +30,7 @@ type CreateDiscount struct {
 	customer      dto.Customer
 	currency      dto.Currency
 	paymentMethod dto.PaymentMethod
-	Discount      dto.CreateDiscountnewParams
+	Discount      dto.CreateDiscountParams
 }
 
 func TestCreateSubscriptionPriceConfig(t *testing.T) {
@@ -308,6 +310,9 @@ func (c *CreateDiscount) theMerchantNeedsToCreateDiscountWithTheFollowingDetails
 	}
 	c.Discount.MerchantID = c.merchant.ID
 	c.Discount.CurrencyID = c.currency.ID
+	c.Discount.EffectiveFrom = time.Now()
+	c.Discount.EffectiveTo = time.Now().Add(time.Hour * 24)
+	c.Discount.PercentageOff = decimal.NewFromInt(0)
 	for _, v := range c.price {
 		c.Discount.PriceIds = append(c.Discount.PriceIds, v.ID)
 	}

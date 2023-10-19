@@ -442,13 +442,13 @@ type Discount struct {
 	ProductIds           []uuid.UUID
 	PriceIds             []uuid.UUID
 	PaymentMethodIds     []uuid.UUID
-	MaxBudget            sql.NullInt32
-	MaxRedemption        sql.NullInt32
-	MaxRedemptionPerUser int32
+	MaxBudget            sql.NullInt64
+	MaxRedemption        sql.NullInt64
+	MaxRedemptionPerUser int64
 	EffectiveTo          time.Time
 	EffectiveFrom        time.Time
 	Duration             DurationEnum
-	NumberOfCycles       sql.NullInt32
+	NumberOfCycles       sql.NullInt64
 	PercentageOff        decimal.NullDecimal
 	AmountOff            decimal.NullDecimal
 	CurrencyID           uuid.NullUUID
