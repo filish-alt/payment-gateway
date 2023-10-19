@@ -21,10 +21,7 @@ type getPermissionsList struct {
 	tenant    opa.CreateTenant
 	authParam opa.Request
 	domain    struct {
-		// ID is the unique identifier for the domain
-		// It is automatically generated when the domain is created.
-		ID string `json:"id"`
-		//Name is the name of the domain
+		ID   string `json:"id"`
 		Name string `json:"name"`
 	}
 	tenantPermission opa.RegisterTenantPermission
@@ -42,8 +39,8 @@ type getPermissionsList struct {
 func TestGetPermissionList(t *testing.T) {
 	p := &getPermissionsList{
 		user: map[string]any{
-			"id":     "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
-			"sso_id": "248d227f-27ce-446d-9407-2c94d0037f24",
+			"id":     "9c175888-d898-4761-b7eb-3bf3ab6a22ea",
+			"sso_id": "9c175888-d898-4761-b7eb-3bf3ab6a22ea",
 		},
 	}
 	instance, cleanDB := test.Initiate("../../../../")
@@ -70,7 +67,7 @@ func TestGetPermissionList(t *testing.T) {
 		})
 }
 
-func (p *getPermissionsList) aRegisteredPermissionUnderCorporate(corporate string, permission *godog.Table) error {
+func (p *getPermissionsList) aRegisteredPermissionUnderMerchant(merchant string, permission *godog.Table) error {
 	body, err := p.apiTest.ReadRow(permission, []src.Type{
 		{
 			Column: "name",
@@ -102,7 +99,7 @@ func (p *getPermissionsList) aRegisteredPermissionUnderCorporate(corporate strin
 	}
 
 	p.tenant = opa.CreateTenant{
-		TenantName: corporate,
+		TenantName: merchant,
 		DomainID:   p.domain.ID,
 	}
 
@@ -110,7 +107,7 @@ func (p *getPermissionsList) aRegisteredPermissionUnderCorporate(corporate strin
 		return err
 	}
 
-	p.authParam.Tenant = corporate
+	p.authParam.Tenant = merchant
 	if _, err := p.Platform.Opa.CreateTenantPermission(
 		context.Background(),
 		p.authParam, p.tenantPermission,
@@ -160,15 +157,15 @@ func (p *getPermissionsList) iHaveARegisteredPermissionUnderDomain(domain string
 	return nil
 }
 
-func (p *getPermissionsList) iRequestToGetAllPermissionsUnderMyCorporate() error {
-	p.apiTest.URL = "/v2/system/" + p.tenant.TenantName + "/permissions"
+func (p *getPermissionsList) iRequestToGetAllPermissionsUnderMyMerchant() error {
+	p.apiTest.URL = "/v2/system/permissions"
 	p.apiTest.Method = http.MethodGet
 	p.apiTest.SetHeader("Authorization", "Bearer "+p.acc)
 	p.apiTest.SendRequest()
 	return nil
 }
 
-func (p *getPermissionsList) iShouldGetAllPermissionsInMyCorporate(permission *godog.Table) error {
+func (p *getPermissionsList) iShouldGetAllPermissionsInMyMerchant(permission *godog.Table) error {
 	body, err := p.apiTest.ReadRows(permission, []src.Type{
 		{
 			Column: "name",
@@ -260,8 +257,8 @@ func (p *getPermissionsList) InitializeScenario(ctx *godog.ScenarioContext) {
 	})
 	ctx.Step(`^I am logged in$`, p.iAmLoggedIn)
 	ctx.Step(`^the request should be Successful$`, p.theRequestShouldBeSuccessful)
-	ctx.Step(`^a registered permission under corporate "([^"]*)"$`, p.aRegisteredPermissionUnderCorporate)
+	ctx.Step(`^a registered permission under merchant "([^"]*)"$`, p.aRegisteredPermissionUnderMerchant)
 	ctx.Step(`^I have a registered permission under domain "([^"]*)"$`, p.iHaveARegisteredPermissionUnderDomain)
-	ctx.Step(`^I request to get all permissions under my corporate$`, p.iRequestToGetAllPermissionsUnderMyCorporate)
-	ctx.Step(`^I should get all permissions in my corporate$`, p.iShouldGetAllPermissionsInMyCorporate)
+	ctx.Step(`^I request to get all permissions under my merchant$`, p.iRequestToGetAllPermissionsUnderMyMerchant)
+	ctx.Step(`^I should get all permissions in my merchant$`, p.iShouldGetAllPermissionsInMyMerchant)
 }

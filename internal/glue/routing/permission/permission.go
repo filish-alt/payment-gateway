@@ -21,11 +21,14 @@ func InitRoute(
 	permissions map[prm.Permissions][]opa.RegisterPermission, authDomains state.AuthDomains) {
 	permissionRoutes := []routing.Router{
 		{
-			Method:      http.MethodGet,
-			Path:        "permissions",
-			Handler:     permission.GetAllPermissions,
-			Permission:  permissions[prm.GetAllPermissions],
-			Middlewares: []gin.HandlerFunc{},
+			Method:     http.MethodGet,
+			Path:       "permissions",
+			Handler:    permission.GetAllPermissions,
+			Permission: permissions[prm.GetAllPermissions],
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
 			Domain: []state.Domain{
 				authDomains.System,
 				authDomains.Merchant,
