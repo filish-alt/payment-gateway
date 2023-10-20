@@ -74,6 +74,8 @@ type Merchant interface {
 	UpdateMerchantDetails(ctx context.Context, merchantID string, param dto.UpdateMerchantParams) (*dto.Merchant, error)
 	GetMerchantByID(ctx context.Context,
 		mID1 string) (*dto.Merchant, error)
+	GetListOfMerchants(ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.Merchant, *response.MetaData, error)
 }
 
 type PaymentMethod interface {
