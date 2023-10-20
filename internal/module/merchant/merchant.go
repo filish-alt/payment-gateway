@@ -184,6 +184,70 @@ func (m *merchant) GetListOfMerchants(ctx context.Context,
 			DBName: "status",
 		},
 		{
+			Name:   "email",
+			Type:   pagewave.String,
+			DBName: "email",
+		},
+		{
+			Name:   "phone_number",
+			Type:   pagewave.String,
+			DBName: "phone_number",
+		},
+		{
+			Name:   "address",
+			Type:   pagewave.String,
+			DBName: "address",
+		},
+		{
+			Name:   "merchant_name",
+			Type:   pagewave.String,
+			DBName: "merchant_name",
+		},
+		{
+			Name:   "license_number",
+			Type:   pagewave.String,
+			DBName: "license_number",
+		},
+		{
+			Name:   "tin_number",
+			Type:   pagewave.String,
+			DBName: "tin_number",
+		},
+		{
+			Name:   "secret",
+			Type:   pagewave.String,
+			DBName: "secret",
+		},
+		{
+			Name: "recurring",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.StatusBoolYes),
+				string(constant.StatusBoolNO),
+			},
+			DBName: "recurring",
+		},
+		{
+			Name:   "detail",
+			Type:   pagewave.String,
+			DBName: "detail",
+		},
+		{
+			Name:   "return_url",
+			Type:   pagewave.String,
+			DBName: "return_url",
+		},
+		{
+			Name:   "callback_url",
+			Type:   pagewave.String,
+			DBName: "callback_url",
+		},
+		{
+			Name:   "wallet_id",
+			Type:   pagewave.String,
+			DBName: "wallet_id",
+		},
+		{
 			Name:   "updated_at",
 			Type:   pagewave.Date,
 			DBName: "updated_at",
