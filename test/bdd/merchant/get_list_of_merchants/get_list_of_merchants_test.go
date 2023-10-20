@@ -83,7 +83,8 @@ func (s *getListOfMerchantsTest) theUserSendsARequestToRetrieveTheListOfMerchant
 	return nil
 }
 
-func (s *getListOfMerchantsTest) theUserShouldGetAListOfMerchantsContainingTheFollowingInformation(merchants *godog.Table) error {
+func (s *getListOfMerchantsTest,
+) theUserShouldGetAListOfMerchantsContainingTheFollowingInformation(merchants *godog.Table) error {
 	if err := s.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
@@ -140,9 +141,12 @@ func (s *getListOfMerchantsTest) InitializeScenario(ctx *godog.ScenarioContext) 
 		s.apiTest.SetHeader("Content-Type", "application/json")
 		return ctx, nil
 	})
-	ctx.Step(`^there are registered merchants in the system:$`, s.thereAreRegisteredMerchantsInTheSystem)
-	ctx.Step(`^the user sends a request to retrieve the list of merchants$`, s.theUserSendsARequestToRetrieveTheListOfMerchants)
-	ctx.Step(`^the user should get a list of merchants containing the following information:$`, s.theUserShouldGetAListOfMerchantsContainingTheFollowingInformation)
+	ctx.Step(`^there are registered merchants in the system:$`,
+		s.thereAreRegisteredMerchantsInTheSystem)
+	ctx.Step(`^the user sends a request to retrieve the list of merchants$`,
+		s.theUserSendsARequestToRetrieveTheListOfMerchants)
+	ctx.Step(`^the user should get a list of merchants containing the following information:$`,
+		s.theUserShouldGetAListOfMerchantsContainingTheFollowingInformation)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Instance.Logger,
 			[]string{"merchants"})
