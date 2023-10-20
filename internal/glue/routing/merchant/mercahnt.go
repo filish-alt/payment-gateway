@@ -22,23 +22,23 @@ func InitRoute(grp *gin.RouterGroup,
 ) {
 	merchantRoutes := []routing.Router{
 		{
-			Method:  http.MethodPost,
+			Method:      http.MethodPost,
+			Path:        "/merchants",
+			Handler:     handler.CreateMerchant,
+			Domain:      []state.Domain{authDomains.System},
+			Middlewares: []gin.HandlerFunc{},
+			Permission:  permissions[prm.CreateMerchant],
+		},
+		{
+			Method:  http.MethodGet,
 			Path:    "/merchants",
-			Handler: handler.CreateMerchant,
+			Handler: handler.GetListOfMerchants,
 			Domain:  []state.Domain{authDomains.System},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.Authenticate(),
-				authMiddleware.Authorize(),
+				// authMiddleware.Authorize(),
 			},
-			Permission: permissions[prm.CreateMerchant],
-		},
-		{
-			Method:      http.MethodGet,
-			Path:        "/merchants",
-			Handler:     handler.GetListOfMerchants,
-			Domain:      []state.Domain{authDomains.System},
-			Middlewares: []gin.HandlerFunc{},
-			Permission:  permissions[prm.GetMerchantDetail],
+			Permission: permissions[prm.GetMerchantDetail],
 		},
 		{
 			Method:      http.MethodGet,
