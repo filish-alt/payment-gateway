@@ -22,15 +22,15 @@ WITH inserted_merchant AS (
   UPDATE SET "updated_at" = now() RETURNING id, discount_code, merchant_id, status, created_at, updated_at, deleted_at
 ),
 inserted_discount AS (
-  INSERT INTO "discount" ("merchant_discount_id","product_ids","price_ids","payment_method_ids",
+  INSERT INTO "discount" ("merchant_discount_id","price_ids","payment_method_ids",
   "max_budget","max_redemption","max_redemption_per_user","effective_to",
   "effective_from","duration","number_of_cycles","percentage_off","amount_off","currency_id")
   VALUES (
     (SELECT id FROM inserted_merchant),
-    $3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15
+    $3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14
   ) 
   RETURNING 
-  "merchant_discount_id","product_ids","price_ids","payment_method_ids",
+  "merchant_discount_id","price_ids","payment_method_ids",
   "max_budget","max_redemption","max_redemption_per_user","effective_to",
   "effective_from","duration","number_of_cycles","percentage_off","amount_off",
   "currency_id","status","created_at","updated_at"
@@ -42,7 +42,6 @@ SELECT
   md.status AS merchant_discount_Status,
   md.created_at AS merchant_discount_created_at,
   md.updated_at AS merchant_discount_updated_at,
-  d.product_ids,
   d.price_ids,
   d.payment_method_ids,
   d.max_budget,
@@ -65,7 +64,6 @@ INNER JOIN inserted_merchant AS md ON d.merchant_discount_id = md.id
 type CreateMerchantDiscountnewParams struct {
 	DiscountCode         string
 	MerchantID           uuid.UUID
-	ProductIds           []uuid.UUID
 	PriceIds             []uuid.UUID
 	PaymentMethodIds     []uuid.UUID
 	MaxBudget            sql.NullInt64
@@ -87,7 +85,6 @@ type CreateMerchantDiscountnewRow struct {
 	MerchantDiscountStatus    Status
 	MerchantDiscountCreatedAt time.Time
 	MerchantDiscountUpdatedAt time.Time
-	ProductIds                []uuid.UUID
 	PriceIds                  []uuid.UUID
 	PaymentMethodIds          []uuid.UUID
 	MaxBudget                 sql.NullInt64
@@ -109,7 +106,6 @@ func (q *Queries) CreateMerchantDiscountnew(ctx context.Context, arg CreateMerch
 	row := q.db.QueryRow(ctx, createMerchantDiscountnew,
 		arg.DiscountCode,
 		arg.MerchantID,
-		arg.ProductIds,
 		arg.PriceIds,
 		arg.PaymentMethodIds,
 		arg.MaxBudget,
@@ -131,7 +127,6 @@ func (q *Queries) CreateMerchantDiscountnew(ctx context.Context, arg CreateMerch
 		&i.MerchantDiscountStatus,
 		&i.MerchantDiscountCreatedAt,
 		&i.MerchantDiscountUpdatedAt,
-		&i.ProductIds,
 		&i.PriceIds,
 		&i.PaymentMethodIds,
 		&i.MaxBudget,

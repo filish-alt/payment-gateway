@@ -6,15 +6,15 @@ WITH inserted_merchant AS (
   UPDATE SET "updated_at" = now() RETURNING *
 ),
 inserted_discount AS (
-  INSERT INTO "discount" ("merchant_discount_id","product_ids","price_ids","payment_method_ids",
+  INSERT INTO "discount" ("merchant_discount_id","price_ids","payment_method_ids",
   "max_budget","max_redemption","max_redemption_per_user","effective_to",
   "effective_from","duration","number_of_cycles","percentage_off","amount_off","currency_id")
   VALUES (
     (SELECT id FROM inserted_merchant),
-    $3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15
+    $3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14
   ) 
   RETURNING 
-  "merchant_discount_id","product_ids","price_ids","payment_method_ids",
+  "merchant_discount_id","price_ids","payment_method_ids",
   "max_budget","max_redemption","max_redemption_per_user","effective_to",
   "effective_from","duration","number_of_cycles","percentage_off","amount_off",
   "currency_id","status","created_at","updated_at"
@@ -26,7 +26,6 @@ SELECT
   md.status AS merchant_discount_Status,
   md.created_at AS merchant_discount_created_at,
   md.updated_at AS merchant_discount_updated_at,
-  d.product_ids,
   d.price_ids,
   d.payment_method_ids,
   d.max_budget,

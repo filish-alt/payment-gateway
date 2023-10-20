@@ -2,7 +2,6 @@
 CREATE TABLE discount (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     merchant_discount_id UUID NOT NULL,
-    product_ids UUID[],
     price_ids UUID[],
     payment_method_ids UUID[],
     max_budget INT8,

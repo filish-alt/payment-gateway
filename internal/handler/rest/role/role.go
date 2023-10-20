@@ -29,22 +29,6 @@ func Init(logger logit.Logger, roleModule module.Role, contextTimeout time.Durat
 		contextTimeout: contextTimeout,
 	}
 }
-
-// CreateRole is used to create new role.
-// @Summary      add new role.
-// @Description  This function creates new role if the role doesn't exist.
-// @Tags         roles
-// @Accept       json
-// @Produce      json
-// @param 		 createrole body opa.CreateRole true "create role request body"
-// @param 		company_id path string false "corporate id"
-// @Success      200  {object} opa.Role "successfully creates the role"
-// @Failure      400  {object}  response.ErrorResponse "required field error"
-// @Failure      401  {object}  response.ErrorResponse "unauthorized"
-// @Failure      403  {object}  response.ErrorResponse "access denied"
-// @Router       /system/roles [post]
-// @Router       /corporate/{company_id}/roles [post]
-// @security 	 BearerAuth
 func (r *role) CreateRole(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, r.contextTimeout)
 	defer cancel()

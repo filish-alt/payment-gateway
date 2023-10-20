@@ -31,7 +31,6 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 		db.CreateMerchantDiscountnewParams{
 			DiscountCode:         req.DiscountCode,
 			MerchantID:           req.MerchantID,
-			ProductIds:           req.ProductIds,
 			PriceIds:             req.PriceIds,
 			PaymentMethodIds:     req.PaymentMethodIds,
 			MaxBudget:            sql.Int64OrNull(req.MaxBudget),
@@ -60,7 +59,6 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 			CreatedAt:    Discount.MerchantDiscountCreatedAt,
 			UpdatedAt:    Discount.MerchantDiscountUpdatedAt,
 		},
-		ProductIds:           Discount.ProductIds,
 		PriceIds:             Discount.PriceIds,
 		PaymentMethodIds:     Discount.PaymentMethodIds,
 		MaxBudget:            req.MaxBudget,

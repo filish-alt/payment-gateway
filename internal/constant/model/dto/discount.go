@@ -12,49 +12,109 @@ import (
 )
 
 type MerchantDiscount struct {
-	ID           uuid.UUID       `json:"id"`
-	DiscountCode string          `json:"discount_code"`
-	MerchantID   uuid.UUID       `json:"merchant_id"`
-	Status       constant.Status `json:"status"`
-	CreatedAt    time.Time       `json:"created_at"`
-	UpdatedAt    time.Time       `json:"updated_at"`
+	// unique identifier for the merchant discount
+	ID uuid.UUID `json:"id"`
+	// Didcount code to be viewed by the end user
+	DiscountCode string `json:"discount_code"`
+	// merchant id who creates the discount
+	MerchantID uuid.UUID `json:"merchant_id"`
+	// sttus of the discount code can be
+	// * PENDING
+	// * SUCCEEDED
+	// * PASSDUE
+	// * FAILED
+	// * EXPIRED
+	// * CANCELLING
+	Status constant.Status `json:"status,omitempty"`
+	// Timestamp when the subscription was created.
+	CreatedAt time.Time `json:"created_at,omitempty" example:"2023-09-11T14:30:00Z" format:"date-time"`
+	// Timestamp when the subscription was last updated.
+	UpdatedAt time.Time `json:"updated_at,omitempty" example:"2023-09-12T10:15:00Z" format:"date-time"`
 }
 
 type CreateDiscountParams struct {
-	DiscountCode         string            `json:"discount_code,omitempty"`
-	MerchantID           uuid.UUID         `json:"merchant_id,omitempty"`
-	ProductIds           []uuid.UUID       `json:"product_ids,omitempty"`
-	PriceIds             []uuid.UUID       `json:"price_ids,omitempty"`
-	PaymentMethodIds     []uuid.UUID       `json:"payment_method_ids,omitempty"`
-	MaxBudget            int64             `json:"max_budget,omitempty"`
-	MaxRedemption        int64             `json:"max_redemption,omitempty"`
-	MaxRedemptionPerUser int64             `json:"max_redemption_per_user,omitempty"`
-	EffectiveTo          time.Time         `json:"effective_to,omitempty"`
-	EffectiveFrom        time.Time         `json:"effective_from,omitempty"`
-	Duration             constant.Duration `json:"duration,omitempty"`
-	NumberOfCycles       int64             `json:"number_of_cycles,omitempty"`
-	PercentageOff        decimal.Decimal   `json:"percentage_off,omitempty"`
-	AmountOff            decimal.Decimal   `json:"amount_off,omitempty"`
-	CurrencyID           uuid.UUID         `json:"currency_id,omitempty"`
+	// Didcount code to be viewed by the end user
+	DiscountCode string `json:"discount_code,omitempty"`
+	// merchant id who creates the discount
+	MerchantID uuid.UUID `json:"merchant_id,omitempty"`
+	// subscription plans selected to apply the discount
+	PriceIds []uuid.UUID `json:"price_ids,omitempty"`
+	// payment methods selected to apply the discount eg. CBE,TELEBIRR
+	PaymentMethodIds []uuid.UUID `json:"payment_method_ids,omitempty"`
+	// maximum budget to apply to the discount
+	MaxBudget int64 `json:"max_budget,omitempty"`
+	// maximum number of customers to reedem the discount
+	MaxRedemption int64 `json:"max_redemption,omitempty"`
+	// maximum number of times a single user can reedem the discount
+	MaxRedemptionPerUser int64 `json:"max_redemption_per_user,omitempty"`
+	// the time the discount ends to be applied
+	EffectiveTo time.Time `json:"effective_to,omitempty"`
+	// the time the discount starts to be applied
+	EffectiveFrom time.Time `json:"effective_from,omitempty"`
+	// for how long does the customer use the discount after reedem
+	Duration constant.Duration `json:"duration,omitempty"`
+	// if duration is repeating, the number of cycles to use the discount
+	// * forever
+	// * once
+	// * repeating
+	NumberOfCycles int64 `json:"number_of_cycles,omitempty"`
+	// discount amount in percent
+	PercentageOff decimal.Decimal `json:"percentage_off,omitempty"`
+	// flat discount amount
+	AmountOff decimal.Decimal `json:"amount_off,omitempty"`
+	// currency for flat discount amount
+	CurrencyID uuid.UUID `json:"currency_id,omitempty"`
 }
 type Discount struct {
+	// Merchant Discount refered above
 	MerchantDiscount
-	ProductIds           []uuid.UUID       `json:"product_ids"`
-	PriceIds             []uuid.UUID       `json:"price_ids"`
-	PaymentMethodIds     []uuid.UUID       `json:"payment_method_ids"`
-	MaxBudget            int64             `json:"max_budget"`
-	MaxRedemption        int64             `json:"max_redemption"`
-	MaxRedemptionPerUser int64             `json:"max_redemption_per_user"`
-	EffectiveTo          time.Time         `json:"effective_to"`
-	EffectiveFrom        time.Time         `json:"effective_from"`
-	Duration             constant.Duration `json:"duration"`
-	NumberOfCycles       int64             `json:"number_of_cycles"`
-	PercentageOff        decimal.Decimal   `json:"percentage_off"`
-	AmountOff            decimal.Decimal   `json:"amount_off"`
-	CurrencyID           uuid.UUID         `json:"currency_id"`
-	Status               constant.Status   `json:"status"`
-	CreatedAt            time.Time         `json:"created_at"`
-	UpdatedAt            time.Time         `json:"updated_at"`
+	// subscription plans selected to apply the discount
+	PriceIds []uuid.UUID `json:"price_ids"`
+	// payment methods selected to apply the discount eg. CBE,TELEBIRR
+
+	PaymentMethodIds []uuid.UUID `json:"payment_method_ids"`
+	// maximum budget to apply to the discount
+
+	MaxBudget int64 `json:"max_budget"`
+	// maximum number of customers to reedem the discount
+	MaxRedemption int64 `json:"max_redemption"`
+	// maximum number of times a single user can reedem the discount
+	MaxRedemptionPerUser int64 `json:"max_redemption_per_user"`
+	// the time the discount ends to be applied
+
+	EffectiveTo time.Time `json:"effective_to"`
+	// the time the discount starts to be applied
+
+	EffectiveFrom time.Time `json:"effective_from"`
+	// for how long does the customer use the discount after reedem
+
+	Duration constant.Duration `json:"duration"`
+	// if duration is repeating, the number of cycles to use the discount
+	// * forever
+	// * once
+	// * repeating
+	NumberOfCycles int64 `json:"number_of_cycles"`
+	// discount amount in percent
+
+	PercentageOff decimal.Decimal `json:"percentage_off"`
+	// flat discount amount
+
+	AmountOff decimal.Decimal `json:"amount_off"`
+	// currency for flat discount amount
+
+	CurrencyID uuid.UUID `json:"currency_id"`
+	// sttus of the discount code can be
+	// * PENDING
+	// * SUCCEEDED
+	// * PASSDUE
+	// * FAILED
+	// * EXPIRED
+	// * CANCELLING
+	Status constant.Status `json:"status,omitempty"`
+	// Timestamp when the subscription was created.
+	CreatedAt time.Time `json:"created_at,omitempty" example:"2023-09-11T14:30:00Z" format:"date-time"`
+	// Timestamp when the subscription was last updated.
+	UpdatedAt time.Time `json:"updated_at,omitempty" example:"2023-09-12T10:15:00Z" format:"date-time"`
 }
 
 func (c CreateDiscountParams) Validate() error {
@@ -95,6 +155,7 @@ func (c CreateDiscountParams) Validate() error {
 			validation.When(c.AmountOff.IsZero(), validation.Empty)),
 		validation.Field(&c.NumberOfCycles, validation.When(c.Duration == "repeating",
 			validation.Required.Error("number_of_cycles is required")),
-			validation.When(c.Duration != "repeating", validation.Empty.Error("number of cycles should be 0")), validation.Min(0)),
+			validation.When(c.Duration != "repeating",
+				validation.Empty.Error("number of cycles should be 0")), validation.Min(0)),
 	)
 }

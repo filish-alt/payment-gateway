@@ -299,7 +299,10 @@ func (c *CreateDiscount) theMerchantNeedsToCreateDiscountWithTheFollowingDetails
 	c.Discount.EffectiveFrom = time.Now()
 	c.Discount.EffectiveTo = time.Now().Add(time.Hour * 24)
 	c.Discount.PercentageOff = decimal.NewFromInt(0)
-	for _, v := range c.price {
+	for i, v := range c.price {
+		if i == 1 {
+			continue
+		}
 		c.Discount.PriceIds = append(c.Discount.PriceIds, v.ID)
 	}
 	reqbody, err := json.Marshal(c.Discount)
@@ -392,7 +395,9 @@ func (c *CreateDiscount) creatingDiscountMustBeFailedWithMessage(message string)
 	return nil
 }
 
-func (c *CreateDiscount) theMerchantNeedsToCreateDiscountWithTheFollowingDetailsAndPricesFromOtherMerchant(discount *godog.Table) error {
+func (c *CreateDiscount,
+) theMerchantNeedsToCreateDiscountWithTheFollowingDetailsAndPricesFromOtherMerchant(
+	discount *godog.Table) error {
 	body, err := c.apiTest.ReadRow(discount, []src.Type{
 		{
 			Column: "max_redemption",
@@ -445,12 +450,15 @@ func (c *CreateDiscount) theMerchantNeedsToCreateDiscountWithTheFollowingDetails
 func (c *CreateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^merchant send create discount request$`, c.merchantSendCreateDiscountRequest)
 	ctx.Step(`^creating discount must be failed with message "([^"]*)"$`, c.creatingDiscountMustBeFailedWithMessage)
-	ctx.Step(`^the merchant needs to create discount with the following details and prices from other merchant:$`, c.theMerchantNeedsToCreateDiscountWithTheFollowingDetailsAndPricesFromOtherMerchant)
+	ctx.Step(`^the merchant needs to create discount with the following details and prices from other merchant:$`,
+		c.theMerchantNeedsToCreateDiscountWithTheFollowingDetailsAndPricesFromOtherMerchant)
 	ctx.Step(`^the discount must be created successfully$`, c.theDiscountMustBeCreatedSuccessfully)
 	ctx.Step(`^the merchant has the following subscription plans:$`, c.theMerchantHasTheFollowingSubscriptionPlans)
-	ctx.Step(`^the merchant needs to create discount with the following details:$`, c.theMerchantNeedsToCreateDiscountWithTheFollowingDetails)
+	ctx.Step(`^the merchant needs to create discount with the following details:$`,
+		c.theMerchantNeedsToCreateDiscountWithTheFollowingDetails)
 	ctx.Step(`^creating discount fails with error message "([^"]*)"$`, c.creatingDiscountFailsWithErrorMessage)
-	ctx.Step(`^the merchant tries to create discount with the following details:$`, c.theMerchantTriesToCreateDiscountWithTheFollowingDetails)
+	ctx.Step(`^the merchant tries to create discount with the following details:$`,
+		c.theMerchantTriesToCreateDiscountWithTheFollowingDetails)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := c.Instance.PersistDB.TruncateTable(context.Background(), c.Instance.Logger,
 			[]string{"discount", "merchant_discount", "user_subscriptions", "prices",

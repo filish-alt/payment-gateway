@@ -64,16 +64,7 @@ FROM prices AS pr
 JOIN products AS p ON pr.product_id = p.id
 WHERE p.merchant_id = $1
 AND pr.id IN (SELECT unnest($2::uuid[]))
+And pr.currency_id=$3
 GROUP BY p.merchant_id
 HAVING COUNT(DISTINCT p.merchant_id) = 1;
-
-
-
--- SELECT 1
--- FROM prices
--- JOIN products p ON prices.product_id = p.id
--- WHERE p.merchant_id = $1
---   AND prices.id = ALL(
---     SELECT unnest($2::uuid[])
---   );
 
