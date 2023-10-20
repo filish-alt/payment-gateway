@@ -8,9 +8,11 @@ import (
 	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
 
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"github.com/google/uuid"
 
@@ -291,4 +293,43 @@ func (m *merchantPersistance) GetActiveMerchantBankAccount(
 		CreatedAt:     account.CreatedAt,
 		UpdatedAt:     account.UpdatedAt,
 	}, nil
+}
+
+func (m *merchantPersistance) GetListOfMerchants(ctx context.Context,
+	param pagewave.FilterParams) ([]dto.Merchant, *response.MetaData, error) {
+
+	result, metadata, err := m.persistenceQueries.GetListOfMerchants(ctx, param)
+
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "error unable to get the list of merchants")
+		m.logger.Error(ctx,
+			"error unable to get the list of merchants", zap.Error(err))
+		return nil, nil, err
+	}
+	merchants := []dto.Merchant{}
+	for _, v := range result {
+		merchants = append(merchants, dto.Merchant{
+			ID:              v.ID,
+			Name:            v.Name,
+			Email:           v.Email,
+			PhoneNumber:     v.PhoneNumber,
+			Address:         v.Address,
+			MerchantName:    v.MerchantName.String,
+			LicenseDocument: v.LicenseDocument.String,
+			LicenseNumber:   v.LicenseNumber.String,
+			TINNumber:       v.TinNumber.String,
+			Secret:          v.Secret.String,
+			Logo:            v.Logo.String,
+			Recurring:       constant.StatusBool(v.Recurring.String),
+			CallbackURL:     v.CallbackUrl.String,
+			Status:          constant.Status(v.Status),
+			WalletID:        v.WalletID.String,
+			CreatedAt:       v.CreatedAt,
+			UpdatedAt:       v.UpdatedAt,
+		})
+
+	}
+
+	return merchants, metadata, nil
+
 }
