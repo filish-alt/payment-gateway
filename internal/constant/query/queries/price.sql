@@ -57,3 +57,10 @@ RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency
 -- name: DeletePriceConfig :exec
 UPDATE prices set deleted_at = now() 
 where deleted_at IS NULL AND id = $1;
+
+-- name: CheckIfAllPricesArevalid :exec
+SELECT 1
+FROM prices
+JOIN products p ON prices.product_id = p.id
+WHERE p.merchant_id = $1
+  AND prices.id = ALL($2);

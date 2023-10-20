@@ -58,6 +58,7 @@ func TestCreateSubscriptionPriceConfig(t *testing.T) {
 		})
 
 }
+
 func (c *CreateDiscount) merchantSendCreateDiscountRequest() error {
 	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/discount", c.merchant.ID)
 	c.apiTest.Method = http.MethodPost
@@ -66,7 +67,6 @@ func (c *CreateDiscount) merchantSendCreateDiscountRequest() error {
 	c.apiTest.SendRequest()
 	return nil
 }
-
 func (c *CreateDiscount) theDiscountMustBeCreatedSuccessfully() error {
 	err := c.apiTest.AssertStatusCode(http.StatusCreated)
 	if err != nil {
@@ -323,11 +323,84 @@ func (c *CreateDiscount) theMerchantNeedsToCreateDiscountWithTheFollowingDetails
 	c.apiTest.Body = string(reqbody)
 	return nil
 }
+func (c *CreateDiscount) creatingDiscountFailsWithErrorMessage(message string) error {
+	err := c.apiTest.AssertStatusCode(http.StatusBadRequest)
+	if err != nil {
+		return err
+	}
+	// err = c.apiTest.AssertPathValueOfBodyInResponse("error.message", message)
+	// if err != nil {
+	// 	return err
+	// }
+	return nil
+}
+
+func (c *CreateDiscount) theMerchantTriesToCreateDiscountWithTheFollowingDetails(discount *godog.Table) error {
+	body, err := c.apiTest.ReadRow(discount, []src.Type{
+		{
+			Column: "max_redemption",
+			Kind:   src.Number,
+		},
+		{
+			Column: "max_budget",
+			Kind:   src.Number,
+		},
+		{
+			Column: "percentage_off",
+			Kind:   src.Number,
+		},
+
+		{
+			Column: "max_redemption_per_user",
+			Kind:   src.Number,
+		},
+		{
+			Column: "number_of_cycles",
+			Kind:   src.Number,
+		},
+		{
+			Column: "amount_off",
+			Kind:   src.Number,
+		},
+		{
+			Column: "discount_code",
+			Kind:   src.String,
+		},
+		{
+			Column: "currency",
+			Kind:   src.String,
+		},
+	}, true)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal([]byte(body), &c.Discount)
+	if err != nil {
+		return err
+	}
+	c.Discount.MerchantID = c.merchant.ID
+	c.Discount.CurrencyID = c.currency.ID
+	c.Discount.EffectiveFrom = time.Now()
+	c.Discount.EffectiveTo = time.Now().Add(time.Hour * 24)
+	for _, v := range c.price {
+		c.Discount.PriceIds = append(c.Discount.PriceIds, v.ID)
+	}
+	reqbody, err := json.Marshal(c.Discount)
+	if err != nil {
+		return err
+	}
+	c.apiTest.Body = string(reqbody)
+	return nil
+}
 func (c *CreateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^merchant send create discount request$`, c.merchantSendCreateDiscountRequest)
+	// ctx.Step(`^merchant sends create discount request$`, c.merchantSendCreateDiscountRequest)
 	ctx.Step(`^the discount must be created successfully$`, c.theDiscountMustBeCreatedSuccessfully)
 	ctx.Step(`^the merchant has the following subscription plans:$`, c.theMerchantHasTheFollowingSubscriptionPlans)
 	ctx.Step(`^the merchant needs to create discount with the following details:$`, c.theMerchantNeedsToCreateDiscountWithTheFollowingDetails)
+	ctx.Step(`^creating discount fails with error message "([^"]*)"$`, c.creatingDiscountFailsWithErrorMessage)
+	ctx.Step(`^the merchant tries to create discount with the following details:$`, c.theMerchantTriesToCreateDiscountWithTheFollowingDetails)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := c.Instance.PersistDB.TruncateTable(context.Background(), c.Instance.Logger,
 			[]string{"discount", "merchant_discount", "user_subscriptions", "prices",

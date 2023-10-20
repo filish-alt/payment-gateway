@@ -57,40 +57,44 @@ type Discount struct {
 	UpdatedAt            time.Time         `json:"updated_at"`
 }
 
-//	func (c CreateDiscountParams) Validate() error {
-//		return validation.ValidateStruct(&c,
-//			validation.Field(&c.EffectiveTo, validation.Required.Error("effective_to is required")),
-//			validation.Field(&c.EffectiveFrom, validation.Required.Error("effective_from is required")),
-//			validation.Field(&c.Duration, validation.Required.Error("duration is required")),
-//			validation.Field(&c.CurrencyID, validation.Required.Error("currency_id is required"),
-//				is.UUID.Error("currency_id should be a valid UUID")),
-//		)
-//	}
 func (c CreateDiscountParams) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.MerchantID, validation.Required.Error("merchant_id is required"),
 			is.UUID.Error("merchant_id should be a valid UUID")),
 		validation.Field(&c.EffectiveTo, validation.Required.Error("effective_to is required")),
 		validation.Field(&c.EffectiveFrom, validation.Required.Error("effective_from is required")),
-		validation.Field(&c.Duration, validation.Required.Error("duration is required")),
-		validation.Field(&c.MaxBudget, validation.When(c.MaxRedemption != 0, validation.Empty)),
-		validation.Field(&c.PercentageOff, validation.When(c.AmountOff != decimal.NewFromInt(0),
-			validation.By(func(valu interface{}) error {
-				value := c.PercentageOff
-				if Ok := value.IsZero(); Ok {
-					return nil
-				} else {
-					return fmt.Errorf("percentage_off should be zer0")
-				}
-			})),
-			validation.When(c.AmountOff == decimal.NewFromInt(0),
-				validation.Required.Error("percentage_off is required"))),
-		validation.Field(&c.CurrencyID, validation.When(c.AmountOff != decimal.NewFromInt(0),
+		validation.Field(&c.AmountOff, validation.By(func(val interface{}) error {
+			amountOff := c.AmountOff
+			if amountOff.IsNegative() {
+				return fmt.Errorf("amount_off should be non-negative")
+			}
+			return nil
+		})),
+		validation.Field(&c.Duration, validation.Required.Error("duration is required"),
+			validation.In(constant.DurationEnumRepeating, constant.DurationEnumOnce, constant.DurationEnumForever)),
+		validation.Field(&c.MaxBudget, validation.By(func(val interface{}) error {
+			if c.MaxRedemption != 0 {
+				return fmt.Errorf("max-budget should be empty")
+			}
+			return nil
+		}), validation.Min(0)),
+		validation.Field(&c.PercentageOff, validation.By(func(val interface{}) error {
+			amountOff := c.AmountOff
+			percentageOff := c.PercentageOff
+			if !amountOff.IsZero() && !percentageOff.IsZero() {
+				return fmt.Errorf("percentage_off should be zero when amount_off is not zero")
+			}
+			if amountOff.IsZero() && percentageOff.IsNegative() {
+				return fmt.Errorf("percentage_off should be non-negative when amount_off is zero")
+			}
+			return nil
+		})),
+		validation.Field(&c.CurrencyID, validation.When(!c.AmountOff.IsZero(),
 			validation.Required.Error("currency_id is required"),
 			is.UUID.Error("currency_id should be a valid UUID")),
-			validation.When(c.AmountOff == decimal.NewFromInt(0), validation.Empty)),
+			validation.When(c.AmountOff.IsZero(), validation.Empty)),
 		validation.Field(&c.NumberOfCycles, validation.When(c.Duration == "repeating",
 			validation.Required.Error("number_of_cycles is required")),
-			validation.When(c.Duration != "repeating", validation.Empty)),
+			validation.When(c.Duration != "repeating", validation.Empty.Error("number of cycles should be 0")), validation.Min(0)),
 	)
 }
