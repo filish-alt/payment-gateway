@@ -23,7 +23,7 @@ CREATE TABLE discount (
     CONSTRAINT fk_currency_id FOREIGN KEY (currency_id) REFERENCES currencies (id),
     CONSTRAINT check_max_budget_or_max_redemption 
         CHECK ((max_budget IS NOT NULL AND max_redemption IS NULL) OR 
-               (max_redemption IS NULL AND max_budget IS NOT NULL)),
+               (max_redemption IS NOT NULL AND max_budget IS NULL)),
     CONSTRAINT check_percentage_or_amount_off 
         CHECK ((percentage_off IS NOT NULL AND amount_off IS NULL) OR 
                (percentage_off IS NULL AND amount_off IS NOT NULL)),

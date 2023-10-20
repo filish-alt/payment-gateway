@@ -195,3 +195,11 @@ func (c CreatePriceConfigParams) Validate() error {
 		validation.Field(&c.ImmediateCancelRequire, validation.Required.Error("immediate-cancel-require time is required")),
 	)
 }
+
+// prameters needed to check the prices are under the give merchant
+type CheckIfAllPricesAreValidParams struct {
+	// Authorized merchant ID
+	MerchantID uuid.UUID
+	// prices to be checked
+	PricesID []uuid.UUID
+}

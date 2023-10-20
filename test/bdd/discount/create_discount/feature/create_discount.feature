@@ -27,3 +27,10 @@ Feature: Creating Product Price Configuration
         | seifu@2f      | 50             | 270        | 2                       | repeating | 2                | 25         | 0              | ETB      | max-budget should be empty                                |
         | seifu@2f      | 50             | 0          | 1                       | repeating | 2                | 25         | 3              | ETB      | percentage_off should be zero when amount_off is not zero |
         | seifu@2f      | 50             | 0          | 1                       | once      | 2                | 25         | 0              | ETB      | number of cycles should be 0                              |
+    # @failure
+    # Scenario: creating discounts with prices from other merchant
+    #     And the merchant needs to create discount with the following details and prices from other merchant:
+    #       | discount_code | max_redemption | max_redemption_per_user | duration  | number_of_cycles | amount_off | currency |
+    #       | Seifuebs@2f   | 50             | 1                       | repeating | 2                | 25         | ETB      |
+    #     When merchant send create discount request
+    #     Then creating discount must be failed with message "Invalid subscription plan selected"

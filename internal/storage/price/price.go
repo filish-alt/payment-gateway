@@ -183,3 +183,20 @@ func (p *pricePersistance) DeletePriceConfig(ctx context.Context,
 
 	return nil
 }
+func (p *pricePersistance) CheckIfAllPricesAreValid(ctx context.Context, req dto.CheckIfAllPricesAreValidParams) error {
+	count, err := p.persistenceQueries.CheckIfAllPricesAreValid(ctx, db.CheckIfAllPricesAreValidParams{
+		MerchantID: req.MerchantID,
+		Column2:    req.PricesID,
+	})
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to validate prices")
+		p.logger.Error(ctx, "unable to validate prices", zap.String("merchant-id", req.MerchantID.String()), zap.Error(err))
+		return err
+	}
+	if count != int64(len(req.PricesID)) {
+		err = errors.ErrInvalidUserInput.Wrap(err, "Invalid subscription plan selected")
+		p.logger.Error(ctx, "Invalid subscription plan selected", zap.String("merchant-id", req.MerchantID.String()), zap.Error(err))
+		return err
+	}
+	return nil
+}

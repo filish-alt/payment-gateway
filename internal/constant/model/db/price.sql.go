@@ -15,6 +15,28 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+const checkIfAllPricesAreValid = `-- name: CheckIfAllPricesAreValid :one
+SELECT COUNT(*) AS count
+FROM prices AS pr
+JOIN products AS p ON pr.product_id = p.id
+WHERE p.merchant_id = $1
+AND pr.id IN (SELECT unnest($2::uuid[]))
+GROUP BY p.merchant_id
+HAVING COUNT(DISTINCT p.merchant_id) = 1
+`
+
+type CheckIfAllPricesAreValidParams struct {
+	MerchantID uuid.UUID
+	Column2    []uuid.UUID
+}
+
+func (q *Queries) CheckIfAllPricesAreValid(ctx context.Context, arg CheckIfAllPricesAreValidParams) (int64, error) {
+	row := q.db.QueryRow(ctx, checkIfAllPricesAreValid, arg.MerchantID, arg.Column2)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createPriceConfig = `-- name: CreatePriceConfig :one
 INSERT INTO prices (
     name,

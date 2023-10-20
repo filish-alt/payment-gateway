@@ -23,11 +23,9 @@ type CreateDiscount struct {
 	test.Instance
 	apiTest       src.ApiTest
 	pgxSeeder     seed.DB
-	merchant      dto.Merchant
-	branch        dto.Branch
-	product       dto.Product
+	merchant      []dto.Merchant
+	product       []dto.Product
 	price         []dto.Price
-	customer      dto.Customer
 	currency      dto.Currency
 	paymentMethod dto.PaymentMethod
 	Discount      dto.CreateDiscountParams
@@ -56,11 +54,10 @@ func TestCreateSubscriptionPriceConfig(t *testing.T) {
 				}
 			})
 		})
-
 }
 
 func (c *CreateDiscount) merchantSendCreateDiscountRequest() error {
-	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/discount", c.merchant.ID)
+	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/discount", c.merchant[0].ID)
 	c.apiTest.Method = http.MethodPost
 	c.apiTest.SetHeader("Content-Type", "application/json")
 	// send the request
@@ -98,8 +95,26 @@ func (c *CreateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 	if err != nil {
 		return err
 	}
-	//seed test merchant data
-	c.merchant = dto.Merchant{
+	merchant2 := dto.Merchant{
+		ID:              uuid.New(),
+		Name:            "1Twof Capital",
+		Email:           "1test@twofcapital.com",
+		PhoneNumber:     "251983888888",
+		Address:         "1Bole, Addis Ababa, Ethiopia",
+		MerchantName:    "1test one merchant",
+		LicenseDocument: "1testmerchant.jpg",
+		LicenseNumber:   "1123456789",
+		TINNumber:       "123456789",
+		Secret:          "1test12",
+		Logo:            "1test.merchant.jpg",
+		Recurring:       "1twofcapital.com",
+		Detail:          "1this is test merchant info",
+		ReturnURL:       "https://google.com",
+		CallbackURL:     "https://google.com",
+		Status:          constant.StatusActive,
+		WalletID:        "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
+	}
+	c.merchant = append(c.merchant, dto.Merchant{
 		ID:              uuid.New(),
 		Name:            "Twof Capital",
 		Email:           "test@twofcapital.com",
@@ -117,88 +132,56 @@ func (c *CreateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 		CallbackURL:     "https://twofcapital.com",
 		Status:          constant.StatusActive,
 		WalletID:        "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
+	}, merchant2)
+	//seed test merchant data
+	for _, m := range c.merchant {
+		err = c.pgxSeeder.Feed(test.PgxSeederTable{
+			TableName:      "merchants",
+			PrimaryKeyName: "id",
+			Data:           m,
+		})
+		if err != nil {
+			c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
+				"error unable to seed test merchant", zap.Error(err))
+			return err
+		}
+		if err != nil {
+			c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
+				"error unable to seed test branch", zap.Error(err))
+			return err
+		}
 	}
 
-	err = c.pgxSeeder.Feed(test.PgxSeederTable{
-		TableName:      "merchants",
-		PrimaryKeyName: "id",
-		Data:           c.merchant,
-	})
-	if err != nil {
-		c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
-			"error unable to seed test merchant", zap.Error(err))
-		return err
-	}
-
-	//seed test branch data
-	c.branch = dto.Branch{
-		ID:                 uuid.New(),
-		MerchantID:         c.merchant.ID,
-		MerchantBranchCode: "HQ0123",
-		Name:               "HQ",
-		Email:              "hq@twofcapital.com",
-		Phone:              "251988888888",
-		Address:            "Bole, Addis Ababa, Ethiopia",
-		Website:            "www.twofcapital.com",
-		IsDefault:          constant.StatusBoolYes,
-		Status:             constant.StatusActive,
-	}
-	err = c.pgxSeeder.Feed(test.PgxSeederTable{
-		TableName:      "branches",
-		PrimaryKeyName: "id",
-		Data:           c.branch,
-	})
-	if err != nil {
-		c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
-			"error unable to seed test branch", zap.Error(err))
-		return err
-	}
-	//seed test product data
-	c.product = dto.Product{
+	product2 := dto.Product{
 		ID:          uuid.New(),
 		Name:        "sewasew multi midea",
-		BranchID:    c.branch.ID,
 		Description: "Sewasew music stream",
-		MerchantID:  c.merchant.ID,
+		MerchantID:  c.merchant[1].ID,
 	}
-	err = c.pgxSeeder.Feed(test.PgxSeederTable{
-		TableName:      "products",
-		PrimaryKeyName: "id",
-		Data: map[string]interface{}{
-			"id":          c.product.ID,
-			"name":        c.product.Name,
-			"branch_id":   c.branch.ID,
-			"description": "Sewasew music stream",
-			"merchant_id": c.product.MerchantID,
-		},
-	})
+	//seed test product data
+	c.product = append(c.product, dto.Product{
+		ID:          uuid.New(),
+		Name:        "1sewasew multi midea",
+		Description: "1Sewasew music stream",
+		MerchantID:  c.merchant[0].ID,
+	}, product2)
+	for _, v := range c.product {
+		err = c.pgxSeeder.Feed(test.PgxSeederTable{
+			TableName:      "products",
+			PrimaryKeyName: "id",
+			Data: map[string]interface{}{
+				"id":          v.ID,
+				"name":        v.Name,
+				"description": "Sewasew music stream" + v.Name,
+				"merchant_id": v.MerchantID,
+			},
+		})
+	}
 	if err != nil {
 		c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
 		return err
 	}
-
-	//seed test currency data
-	c.customer = dto.Customer{
-		ID:          uuid.New(),
-		MerchantID:  c.merchant.ID,
-		FullName:    "abebe kebede",
-		PhoneNumber: "251999999999",
-		Email:       "abebe@gmail.com",
-		Status:      constant.StatusActive,
-	}
-	err = c.pgxSeeder.Feed(test.PgxSeederTable{
-		TableName:      "customers",
-		PrimaryKeyName: "id",
-		Data:           &c.customer,
-	})
-
-	if err != nil {
-		c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
-			"error unable to seed test customer", zap.Error(err))
-		return err
-	}
-
 	//test currency data
 	c.currency = dto.Currency{
 		ID:     uuid.New(),
@@ -216,11 +199,14 @@ func (c *CreateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
-
 	//add test  prices
 	for i := range c.price {
+		n := i
+		if i >= 2 {
+			n = 0
+		}
 		c.price[i].CurrencyID = c.currency.ID
-		c.price[i].ProductID = c.product.ID
+		c.price[i].ProductID = c.product[n].ID
 		c.price[i].ID = uuid.New()
 		c.price[i].ImmediateCancelRequire = constant.StatusBoolNO
 
@@ -308,7 +294,7 @@ func (c *CreateDiscount) theMerchantNeedsToCreateDiscountWithTheFollowingDetails
 	if err != nil {
 		return err
 	}
-	c.Discount.MerchantID = c.merchant.ID
+	c.Discount.MerchantID = c.merchant[0].ID
 	c.Discount.CurrencyID = c.currency.ID
 	c.Discount.EffectiveFrom = time.Now()
 	c.Discount.EffectiveTo = time.Now().Add(time.Hour * 24)
@@ -328,10 +314,11 @@ func (c *CreateDiscount) creatingDiscountFailsWithErrorMessage(message string) e
 	if err != nil {
 		return err
 	}
-	// err = c.apiTest.AssertPathValueOfBodyInResponse("error.message", message)
-	// if err != nil {
-	// 	return err
-	// }
+	fmt.Println(string(c.apiTest.ResponseBody))
+	err = c.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", message)
+	if err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -379,7 +366,7 @@ func (c *CreateDiscount) theMerchantTriesToCreateDiscountWithTheFollowingDetails
 	if err != nil {
 		return err
 	}
-	c.Discount.MerchantID = c.merchant.ID
+	c.Discount.MerchantID = c.merchant[0].ID
 	c.Discount.CurrencyID = c.currency.ID
 	c.Discount.EffectiveFrom = time.Now()
 	c.Discount.EffectiveTo = time.Now().Add(time.Hour * 24)
@@ -393,9 +380,72 @@ func (c *CreateDiscount) theMerchantTriesToCreateDiscountWithTheFollowingDetails
 	c.apiTest.Body = string(reqbody)
 	return nil
 }
+func (c *CreateDiscount) creatingDiscountMustBeFailedWithMessage(message string) error {
+	err := c.apiTest.AssertStatusCode(http.StatusBadRequest)
+	if err != nil {
+		return err
+	}
+	err = c.apiTest.AssertStringValueOnPathInResponse("error.message", message)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func (c *CreateDiscount) theMerchantNeedsToCreateDiscountWithTheFollowingDetailsAndPricesFromOtherMerchant(discount *godog.Table) error {
+	body, err := c.apiTest.ReadRow(discount, []src.Type{
+		{
+			Column: "max_redemption",
+			Kind:   src.Number,
+		},
+		{
+			Column: "max_redemption_per_user",
+			Kind:   src.Number,
+		},
+		{
+			Column: "number_of_cycles",
+			Kind:   src.Number,
+		},
+		{
+			Column: "amount_off",
+			Kind:   src.Number,
+		},
+		{
+			Column: "discount_code",
+			Kind:   src.String,
+		},
+		{
+			Column: "currency",
+			Kind:   src.String,
+		},
+	}, true)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal([]byte(body), &c.Discount)
+	if err != nil {
+		return err
+	}
+	c.Discount.MerchantID = c.merchant[0].ID
+	c.Discount.CurrencyID = c.currency.ID
+	c.Discount.EffectiveFrom = time.Now()
+	c.Discount.EffectiveTo = time.Now().Add(time.Hour * 24)
+	c.Discount.PercentageOff = decimal.NewFromInt(0)
+	for _, v := range c.price {
+		c.Discount.PriceIds = append(c.Discount.PriceIds, v.ID)
+	}
+	reqbody, err := json.Marshal(c.Discount)
+	if err != nil {
+		return err
+	}
+	c.apiTest.Body = string(reqbody)
+	return nil
+}
 func (c *CreateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^merchant send create discount request$`, c.merchantSendCreateDiscountRequest)
-	// ctx.Step(`^merchant sends create discount request$`, c.merchantSendCreateDiscountRequest)
+	ctx.Step(`^creating discount must be failed with message "([^"]*)"$`, c.creatingDiscountMustBeFailedWithMessage)
+	ctx.Step(`^the merchant needs to create discount with the following details and prices from other merchant:$`, c.theMerchantNeedsToCreateDiscountWithTheFollowingDetailsAndPricesFromOtherMerchant)
 	ctx.Step(`^the discount must be created successfully$`, c.theDiscountMustBeCreatedSuccessfully)
 	ctx.Step(`^the merchant has the following subscription plans:$`, c.theMerchantHasTheFollowingSubscriptionPlans)
 	ctx.Step(`^the merchant needs to create discount with the following details:$`, c.theMerchantNeedsToCreateDiscountWithTheFollowingDetails)

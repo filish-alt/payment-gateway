@@ -11,7 +11,6 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
-	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
@@ -43,7 +42,7 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 			Duration:             db.DurationEnum(req.Duration),
 			NumberOfCycles:       sql.Int64OrNull(req.NumberOfCycles),
 			PercentageOff:        sql.DecimalOrNull(req.PercentageOff),
-			AmountOff:            decimal.NullDecimal{},
+			AmountOff:            sql.DecimalOrNull(req.AmountOff),
 			CurrencyID:           sql.UUIDOrNull(req.CurrencyID),
 		})
 	if err != nil {

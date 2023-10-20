@@ -8,27 +8,39 @@ import (
 	"paymentgateway/internal/storage"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"go.uber.org/zap"
 )
 
 type discount struct {
 	discountpersistance storage.Discount
+	pricePersistance    storage.Price
 	logger              logit.Logger
 }
 
 func INIT(persistence storage.Discount,
+	pricePersistance storage.Price,
 	logger logit.Logger) module.Discount {
 	return &discount{
 		discountpersistance: persistence,
 		logger:              logger,
+		pricePersistance:    pricePersistance,
 	}
 }
 func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams) (*dto.Discount, error) {
-	if err := req.Validate(); err != nil {
+	if err := validation.Validate(req); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		d.logger.Error(ctx,
 			"Invalid Input", zap.Error(err), zap.String("merchant-id", req.MerchantID.String()))
 		return nil, err
+	}
+	if req.PriceIds != nil {
+		if err := d.pricePersistance.CheckIfAllPricesAreValid(ctx, dto.CheckIfAllPricesAreValidParams{
+			MerchantID: req.MerchantID,
+			PricesID:   req.PriceIds,
+		}); err != nil {
+			return nil, err
+		}
 	}
 	return d.discountpersistance.CreateDiscounts(ctx, req)
 }

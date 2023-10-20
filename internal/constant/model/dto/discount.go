@@ -73,7 +73,7 @@ func (c CreateDiscountParams) Validate() error {
 		validation.Field(&c.Duration, validation.Required.Error("duration is required"),
 			validation.In(constant.DurationEnumRepeating, constant.DurationEnumOnce, constant.DurationEnumForever)),
 		validation.Field(&c.MaxBudget, validation.By(func(val interface{}) error {
-			if c.MaxRedemption != 0 {
+			if c.MaxRedemption != 0 && c.MaxBudget != 0 {
 				return fmt.Errorf("max-budget should be empty")
 			}
 			return nil
