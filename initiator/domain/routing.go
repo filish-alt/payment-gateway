@@ -78,8 +78,10 @@ func InitRouter(
 		permissions,
 	)
 	mpesa.InitRoute(group, handler.mpesa, log.Named("mpesa-route"), state.AuthDomains)
-	product.InitRoute(group, handler.product, log.Named("product-router"), state.AuthDomains, authMiddleware, permissions)
-	merchant.InitRoute(group, handler.merchant, log.Named("merchant-router"), state.AuthDomains, permissions)
+	product.InitRoute(group, handler.product, log.Named("product-router"),
+		state.AuthDomains, authMiddleware, permissions)
+	merchant.InitRoute(group, handler.merchant, log.Named("merchant-router"),
+		state.AuthDomains, authMiddleware, permissions)
 	paymentmethod.InitRoute(group, handler.paymentMethod, log.Named("payment-method-router"), state.AuthDomains)
 	customer.InitRoute(group,
 		handler.customer,

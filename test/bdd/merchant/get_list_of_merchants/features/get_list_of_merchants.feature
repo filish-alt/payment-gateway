@@ -3,6 +3,9 @@ Feature: Retrieve List of Merchants
   I want to Retrieve a List of Merchants
   So that I can access information about multiple merchants.
 
+  Background:
+    Given I am logged in
+
   Scenario: Retrieve List of Merchants
     Given there are registered merchants in the system:
       | name         | merchant_name       | status | email              | phone_number | address           | license_document | license_number | tin_number | secret           | logo     | recurring | detail             | return_url                 | callback_url                 |

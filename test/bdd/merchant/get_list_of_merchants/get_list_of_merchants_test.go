@@ -3,11 +3,13 @@ package createusersubscription
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"testing"
 
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/mock/platform/sso"
 	"paymentgateway/test"
 
 	"dev.azure.com/2f-capital/go-packages/utils.git"
@@ -23,10 +25,15 @@ type getListOfMerchantsTest struct {
 	apiTest   src.ApiTest
 	pgxSeeder seed.DB
 	merchants []dto.Merchant
+	user      map[string]any
+	acc       string
 }
 
 func TestGetListOfMerchants(t *testing.T) {
-	p := &getListOfMerchantsTest{}
+	p := &getListOfMerchantsTest{user: map[string]any{
+		"id":     "7a628b40-8a65-4f6d-9a45-46b825feb4cb",
+		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
+	}}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
 	p.Instance.Logger.Named("get-list-of-merchants-test")
@@ -50,6 +57,25 @@ func TestGetListOfMerchants(t *testing.T) {
 		})
 
 }
+
+func (s *getListOfMerchantsTest) iAmLoggedIn() error {
+	err := s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "users",
+		PrimaryKeyName: "id",
+		Data:           s.user,
+	})
+	if err != nil {
+		return err
+	}
+	user, ok := s.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
+
+	s.acc, err = sso.GetAccessTokenFor(user, &s.Platform.SSO)
+	return err
+}
+
 func (s *getListOfMerchantsTest) thereAreRegisteredMerchantsInTheSystem(merchants *godog.Table) error {
 	body, err := s.apiTest.ReadRows(merchants, nil, true)
 	if err != nil {
@@ -77,6 +103,7 @@ func (s *getListOfMerchantsTest) theUserSendsARequestToRetrieveTheListOfMerchant
 
 	s.apiTest.URL = "/v2/system/merchants"
 	s.apiTest.Method = http.MethodGet
+	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)
 
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SendRequest()
@@ -141,6 +168,7 @@ func (s *getListOfMerchantsTest) InitializeScenario(ctx *godog.ScenarioContext) 
 		s.apiTest.SetHeader("Content-Type", "application/json")
 		return ctx, nil
 	})
+	ctx.Step(`^I am logged in$`, s.iAmLoggedIn)
 	ctx.Step(`^there are registered merchants in the system:$`,
 		s.thereAreRegisteredMerchantsInTheSystem)
 	ctx.Step(`^the user sends a request to retrieve the list of merchants$`,
