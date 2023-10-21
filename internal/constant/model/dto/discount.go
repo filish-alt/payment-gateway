@@ -66,7 +66,7 @@ type CreateDiscountParams struct {
 	CurrencyID uuid.UUID `json:"currency_id,omitempty"`
 }
 type Discount struct {
-	// Merchant Discount refered above
+	// Merchant Discount referred above
 	MerchantDiscount
 	// subscription plans selected to apply the discount
 	PriceIds []uuid.UUID `json:"price_ids"`
