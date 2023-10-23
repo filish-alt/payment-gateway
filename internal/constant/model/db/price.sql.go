@@ -23,7 +23,6 @@ WHERE p.merchant_id = $1
 AND pr.id IN (SELECT unnest($2::uuid[]))
 And pr.currency_id=$3
 GROUP BY p.merchant_id
-HAVING COUNT(DISTINCT p.merchant_id) = 1
 `
 
 type CheckIfAllPricesAreValidParams struct {
