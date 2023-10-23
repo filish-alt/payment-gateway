@@ -68,41 +68,43 @@ type CreateDiscountParams struct {
 type Discount struct {
 	// Merchant Discount referred above
 	MerchantDiscount
+	// unique identifier for the Discount
+	ID uuid.UUID `json:"id"`
 	// subscription plans selected to apply the discount
-	PriceIds []uuid.UUID `json:"price_ids"`
+	PriceIds []uuid.UUID `json:"price_ids,omitempty"`
 	// payment methods selected to apply the discount eg. CBE,TELEBIRR
 
-	PaymentMethodIds []uuid.UUID `json:"payment_method_ids"`
+	PaymentMethodIds []uuid.UUID `json:"payment_method_ids,omitempty"`
 	// maximum budget to apply to the discount
 
-	MaxBudget int64 `json:"max_budget"`
+	MaxBudget int64 `json:"max_budget,omitempty"`
 	// maximum number of customers to reedem the discount
-	MaxRedemption int64 `json:"max_redemption"`
+	MaxRedemption int64 `json:"max_redemption,omitempty"`
 	// maximum number of times a single user can reedem the discount
-	MaxRedemptionPerUser int64 `json:"max_redemption_per_user"`
+	MaxRedemptionPerUser int64 `json:"max_redemption_per_user,omitempty"`
 	// the time the discount ends to be applied
 
-	EffectiveTo time.Time `json:"effective_to"`
+	EffectiveTo time.Time `json:"effective_to,omitempty"`
 	// the time the discount starts to be applied
 
-	EffectiveFrom time.Time `json:"effective_from"`
+	EffectiveFrom time.Time `json:"effective_from,omitempty"`
 	// for how long does the customer use the discount after reedem
 
-	Duration constant.Duration `json:"duration"`
+	Duration constant.Duration `json:"duration,omitempty"`
 	// if duration is repeating, the number of cycles to use the discount
 	// * forever
 	// * once
 	// * repeating
-	NumberOfCycles int64 `json:"number_of_cycles"`
+	NumberOfCycles int64 `json:"number_of_cycles,omitempty"`
 	// discount amount in percent
 
-	PercentageOff decimal.Decimal `json:"percentage_off"`
+	PercentageOff decimal.Decimal `json:"percentage_off,omitempty"`
 	// flat discount amount
 
-	AmountOff decimal.Decimal `json:"amount_off"`
+	AmountOff decimal.Decimal `json:"amount_off,omitempty"`
 	// currency for flat discount amount
 
-	CurrencyID uuid.UUID `json:"currency_id"`
+	CurrencyID uuid.UUID `json:"currency_id,omitempty"`
 	// sttus of the discount code can be
 	// * PENDING
 	// * SUCCEEDED
