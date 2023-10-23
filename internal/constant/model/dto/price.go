@@ -202,4 +202,6 @@ type CheckIfAllPricesAreValidParams struct {
 	MerchantID uuid.UUID
 	// prices to be checked
 	PricesID []uuid.UUID
+	// currency to be used
+	CurrencyID uuid.UUID
 }

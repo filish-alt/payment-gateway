@@ -187,6 +187,7 @@ func (p *pricePersistance) CheckIfAllPricesAreValid(ctx context.Context, req dto
 	count, err := p.persistenceQueries.CheckIfAllPricesAreValid(ctx, db.CheckIfAllPricesAreValidParams{
 		MerchantID: req.MerchantID,
 		Column2:    req.PricesID,
+		CurrencyID: req.CurrencyID,
 	})
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "unable to validate prices")

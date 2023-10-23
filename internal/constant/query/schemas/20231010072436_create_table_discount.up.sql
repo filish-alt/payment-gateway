@@ -26,8 +26,6 @@ CREATE TABLE discount (
     CONSTRAINT check_percentage_or_amount_off 
         CHECK ((percentage_off IS NOT NULL AND amount_off IS NULL) OR 
                (percentage_off IS NULL AND amount_off IS NOT NULL)),
-    CONSTRAINT check_currency_id_if_amount_off 
-        CHECK ((amount_off IS NULL AND currency_id IS NULL) OR (amount_off IS NOT NULL AND currency_id IS NOT NULL)),
     CONSTRAINT check_number_of_cycles_based_on_duration 
         CHECK ((duration = 'repeating' AND number_of_cycles IS NOT NULL) OR 
                (duration <> 'repeating' AND number_of_cycles IS NULL))

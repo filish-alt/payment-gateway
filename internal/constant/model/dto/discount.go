@@ -149,10 +149,9 @@ func (c CreateDiscountParams) Validate() error {
 			}
 			return nil
 		})),
-		validation.Field(&c.CurrencyID, validation.When(!c.AmountOff.IsZero(),
+		validation.Field(&c.CurrencyID,
 			validation.Required.Error("currency_id is required"),
 			is.UUID.Error("currency_id should be a valid UUID")),
-			validation.When(c.AmountOff.IsZero(), validation.Empty)),
 		validation.Field(&c.NumberOfCycles, validation.When(c.Duration == "repeating",
 			validation.Required.Error("number_of_cycles is required")),
 			validation.When(c.Duration != "repeating",
