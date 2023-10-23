@@ -1,4 +1,4 @@
-CREATE TABLE merchant_discount (
+CREATE TABLE merchant_discounts (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     discount_code VARCHAR(255) NOT NULL,
     merchant_id UUID NOT NULL,

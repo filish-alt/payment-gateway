@@ -1,5 +1,5 @@
 -- Create the table with the ENUM type and the CHECK constraint
-CREATE TABLE discount (
+CREATE TABLE discounts (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     merchant_discount_id UUID NOT NULL,
     price_ids UUID[],
