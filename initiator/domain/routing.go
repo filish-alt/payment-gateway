@@ -104,7 +104,7 @@ func InitRouter(
 		state.AuthDomains,
 	)
 	auth.InitRoute(group, handler.Auth, log.Named("auth-route"), state.AuthDomains)
-
+	discount.InitRoute(group, handler.Discount, log.Named("discount-route"), state.AuthDomains, permissions)
 	role.InitRoute(group, handler.role, log.Named("role-route"), authMiddleware, permissions, state.AuthDomains)
 
 	var x []opa.RegisterPermission
@@ -115,5 +115,4 @@ func InitRouter(
 	if err := platformLayer.Opa.BulkCreatePermission(context.Background(), x); err != nil {
 		log.Fatal(context.Background(), "unable to register permissions", zap.Error(err))
 	}
-	discount.InitRoute(group, handler.Discount, log.Named("discount-route"), state.AuthDomains, permissions)
 }

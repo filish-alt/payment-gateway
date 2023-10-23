@@ -15,29 +15,29 @@ import (
 )
 
 const createMerchantDiscountnew = `-- name: CreateMerchantDiscountnew :one
-WITH inserted_merchant AS (
-  INSERT INTO "merchant_discount" ("discount_code", "merchant_id")
-  VALUES ($1, $2) ON CONFLICT ("discount_code", "merchant_id")
+WITH inserted_discount_codes AS (
+  INSERT INTO "discount_codes" ("code", "merchant_id")
+  VALUES ($1, $2) ON CONFLICT ("code", "merchant_id") where (deleted_at is null)
   DO
-  UPDATE SET "updated_at" = now() RETURNING id, discount_code, merchant_id, status, created_at, updated_at, deleted_at
+  UPDATE SET "updated_at" = now() RETURNING id, code, merchant_id, status, created_at, updated_at, deleted_at
 ),
 inserted_discount AS (
-  INSERT INTO "discount" ("merchant_discount_id","price_ids","payment_method_ids",
+  INSERT INTO "discounts" ("discount_codes_id","price_ids","payment_method_ids",
   "max_budget","max_redemption","max_redemption_per_user","effective_to",
-  "effective_from","duration","number_of_cycles","percentage_off","amount_off","currency_id")
+  "effective_from","duration","number_of_cycles","discount_type","amount","currency_id")
   VALUES (
-    (SELECT id FROM inserted_merchant),
+    (SELECT id FROM inserted_discount_codes),
     $3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14
   ) 
   RETURNING 
-  "id","merchant_discount_id","price_ids","payment_method_ids",
+  "id","discount_codes_id","price_ids","payment_method_ids",
   "max_budget","max_redemption","max_redemption_per_user","effective_to",
-  "effective_from","duration","number_of_cycles","percentage_off","amount_off",
+  "effective_from","duration","number_of_cycles","discount_type","amount",
   "currency_id","status","created_at","updated_at"
 )
 SELECT
-  md.id AS merchant_discount_id,
-  md.discount_code AS merchant_discount_code,
+  md.id AS discount_codes_id,
+  md.code AS merchant_discount_code,
   md.merchant_id As merchant_id,
   md.status AS merchant_discount_Status,
   md.created_at AS merchant_discount_created_at,
@@ -52,18 +52,18 @@ SELECT
   d.effective_from,
   d.duration,
   d.number_of_cycles,
-  d.percentage_off,
-  d.amount_off,
+  d.discount_type,
+  d.amount,
   d.currency_id,
   d.status,
   d.created_at,
   d.updated_at
 FROM inserted_discount AS d
-INNER JOIN inserted_merchant AS md ON d.merchant_discount_id = md.id
+INNER JOIN inserted_discount_codes AS md ON d.discount_codes_id = md.id
 `
 
 type CreateMerchantDiscountnewParams struct {
-	DiscountCode         string
+	Code                 string
 	MerchantID           uuid.UUID
 	PriceIds             []uuid.UUID
 	PaymentMethodIds     []uuid.UUID
@@ -74,13 +74,13 @@ type CreateMerchantDiscountnewParams struct {
 	EffectiveFrom        time.Time
 	Duration             DurationEnum
 	NumberOfCycles       sql.NullInt64
-	PercentageOff        decimal.NullDecimal
-	AmountOff            decimal.NullDecimal
+	DiscountType         DiscountType
+	Amount               decimal.NullDecimal
 	CurrencyID           uuid.NullUUID
 }
 
 type CreateMerchantDiscountnewRow struct {
-	MerchantDiscountID        uuid.UUID
+	DiscountCodesID           uuid.UUID
 	MerchantDiscountCode      string
 	MerchantID                uuid.UUID
 	MerchantDiscountStatus    Status
@@ -96,8 +96,8 @@ type CreateMerchantDiscountnewRow struct {
 	EffectiveFrom             time.Time
 	Duration                  DurationEnum
 	NumberOfCycles            sql.NullInt64
-	PercentageOff             decimal.NullDecimal
-	AmountOff                 decimal.NullDecimal
+	DiscountType              DiscountType
+	Amount                    decimal.NullDecimal
 	CurrencyID                uuid.NullUUID
 	Status                    Status
 	CreatedAt                 time.Time
@@ -106,7 +106,7 @@ type CreateMerchantDiscountnewRow struct {
 
 func (q *Queries) CreateMerchantDiscountnew(ctx context.Context, arg CreateMerchantDiscountnewParams) (CreateMerchantDiscountnewRow, error) {
 	row := q.db.QueryRow(ctx, createMerchantDiscountnew,
-		arg.DiscountCode,
+		arg.Code,
 		arg.MerchantID,
 		arg.PriceIds,
 		arg.PaymentMethodIds,
@@ -117,13 +117,13 @@ func (q *Queries) CreateMerchantDiscountnew(ctx context.Context, arg CreateMerch
 		arg.EffectiveFrom,
 		arg.Duration,
 		arg.NumberOfCycles,
-		arg.PercentageOff,
-		arg.AmountOff,
+		arg.DiscountType,
+		arg.Amount,
 		arg.CurrencyID,
 	)
 	var i CreateMerchantDiscountnewRow
 	err := row.Scan(
-		&i.MerchantDiscountID,
+		&i.DiscountCodesID,
 		&i.MerchantDiscountCode,
 		&i.MerchantID,
 		&i.MerchantDiscountStatus,
@@ -139,8 +139,8 @@ func (q *Queries) CreateMerchantDiscountnew(ctx context.Context, arg CreateMerch
 		&i.EffectiveFrom,
 		&i.Duration,
 		&i.NumberOfCycles,
-		&i.PercentageOff,
-		&i.AmountOff,
+		&i.DiscountType,
+		&i.Amount,
 		&i.CurrencyID,
 		&i.Status,
 		&i.CreatedAt,

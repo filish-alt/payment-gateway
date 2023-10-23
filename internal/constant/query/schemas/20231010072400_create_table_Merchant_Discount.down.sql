@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS merchant_discount;
+DROP TABLE IF EXISTS discount_codes;

@@ -33,7 +33,7 @@ func Init(discountModule module.Discount, log logit.Logger, timeout time.Duratio
 //
 //	@Summary		Create Discount
 //	@Description	Create a new Discount with the provided details.
-//	@Tags			discount
+//	@Tags			discounts
 //	@Accept			json
 //	@Produce		json
 //	@param			discount	body		dto.CreateDiscountParams	true	"discount detail"

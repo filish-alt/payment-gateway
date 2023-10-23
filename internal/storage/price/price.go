@@ -195,7 +195,7 @@ func (p *pricePersistance) CheckIfAllPricesAreValid(ctx context.Context, req dto
 		return err
 	}
 	if count != int64(len(req.PricesID)) {
-		err = errors.ErrInvalidUserInput.Wrap(err, "Invalid subscription plan selected")
+		err = errors.ErrInvalidUserInput.New("Invalid subscription plan selected")
 		p.logger.Error(ctx, "Invalid subscription plan selected", zap.String("merchant-id",
 			req.MerchantID.String()), zap.Error(err))
 		return err

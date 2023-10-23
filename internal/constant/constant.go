@@ -129,7 +129,14 @@ const (
 type Duration string
 
 const (
-	DurationEnumForever   Duration = "forever"
-	DurationEnumOnce      Duration = "once"
-	DurationEnumRepeating Duration = "repeating"
+	DurationEnumForever   Duration = "FOREVER"
+	DurationEnumOnce      Duration = "ONCE"
+	DurationEnumRepeating Duration = "REPEATING"
+)
+
+type DiscountType string
+
+const (
+	DiscountTypePERCENT DiscountType = "PERCENT"
+	DiscountTypeFLAT    DiscountType = "FLAT"
 )

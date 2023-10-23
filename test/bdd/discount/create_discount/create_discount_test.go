@@ -15,7 +15,6 @@ import (
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
 	"github.com/google/uuid"
-	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
@@ -274,7 +273,7 @@ func (c *CreateDiscount) theMerchantNeedsToCreateDiscountWithTheFollowingDetails
 			Kind:   src.Number,
 		},
 		{
-			Column: "amount_off",
+			Column: "amount",
 			Kind:   src.Number,
 		},
 		{
@@ -294,11 +293,10 @@ func (c *CreateDiscount) theMerchantNeedsToCreateDiscountWithTheFollowingDetails
 	if err != nil {
 		return err
 	}
-	c.Discount.MerchantID = c.merchant[0].ID
 	c.Discount.CurrencyID = c.currency.ID
 	c.Discount.EffectiveFrom = time.Now()
 	c.Discount.EffectiveTo = time.Now().Add(time.Hour * 24)
-	c.Discount.PercentageOff = decimal.NewFromInt(0)
+	c.Discount.DiscountType = constant.DiscountTypeFLAT
 	for i, v := range c.price {
 		if i == 1 {
 			continue
@@ -335,10 +333,6 @@ func (c *CreateDiscount) theMerchantTriesToCreateDiscountWithTheFollowingDetails
 			Column: "max_budget",
 			Kind:   src.Number,
 		},
-		{
-			Column: "percentage_off",
-			Kind:   src.Number,
-		},
 
 		{
 			Column: "max_redemption_per_user",
@@ -349,7 +343,7 @@ func (c *CreateDiscount) theMerchantTriesToCreateDiscountWithTheFollowingDetails
 			Kind:   src.Number,
 		},
 		{
-			Column: "amount_off",
+			Column: "amount",
 			Kind:   src.Number,
 		},
 		{
@@ -369,7 +363,6 @@ func (c *CreateDiscount) theMerchantTriesToCreateDiscountWithTheFollowingDetails
 	if err != nil {
 		return err
 	}
-	c.Discount.MerchantID = c.merchant[0].ID
 	c.Discount.CurrencyID = c.currency.ID
 	c.Discount.EffectiveFrom = time.Now()
 	c.Discount.EffectiveTo = time.Now().Add(time.Hour * 24)
@@ -412,7 +405,7 @@ func (c *CreateDiscount,
 			Kind:   src.Number,
 		},
 		{
-			Column: "amount_off",
+			Column: "amount",
 			Kind:   src.Number,
 		},
 		{
@@ -432,11 +425,10 @@ func (c *CreateDiscount,
 	if err != nil {
 		return err
 	}
-	c.Discount.MerchantID = c.merchant[0].ID
 	c.Discount.CurrencyID = c.currency.ID
 	c.Discount.EffectiveFrom = time.Now()
 	c.Discount.EffectiveTo = time.Now().Add(time.Hour * 24)
-	c.Discount.PercentageOff = decimal.NewFromInt(0)
+	c.Discount.DiscountType = constant.DiscountTypeFLAT
 	for _, v := range c.price {
 		c.Discount.PriceIds = append(c.Discount.PriceIds, v.ID)
 	}
@@ -461,8 +453,8 @@ func (c *CreateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 		c.theMerchantTriesToCreateDiscountWithTheFollowingDetails)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := c.Instance.PersistDB.TruncateTable(context.Background(), c.Instance.Logger,
-			[]string{"discount", "merchant_discount", "user_subscriptions", "prices",
-				"currencies", "products", "branches", "customers", "merchants", "merchant_discount", "discount"})
+			[]string{"discounts", "discount_codes", "user_subscriptions", "prices",
+				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
 			c.Instance.Logger.Warn(ctx, "error while truncating tables")
 			return ctx, err

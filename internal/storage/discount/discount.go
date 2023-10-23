@@ -11,6 +11,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -26,12 +27,13 @@ func INIT(persistence persistencedb.PersistenceDB,
 		logger:             logger,
 	}
 }
-func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams) (*dto.Discount, error) {
+func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams,
+	merchantID uuid.UUID) (*dto.Discount, error) {
 	Discount, err := d.persistenceQueries.Queries.CreateMerchantDiscountnew(ctx,
 		db.CreateMerchantDiscountnewParams{
-			DiscountCode:         req.DiscountCode,
-			MerchantID:           req.MerchantID,
+			Code:                 req.DiscountCode,
 			PriceIds:             req.PriceIds,
+			MerchantID:           merchantID,
 			PaymentMethodIds:     req.PaymentMethodIds,
 			MaxBudget:            sql.Int64OrNull(req.MaxBudget),
 			MaxRedemption:        sql.Int64OrNull(req.MaxRedemption),
@@ -40,19 +42,19 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 			EffectiveFrom:        req.EffectiveFrom,
 			Duration:             db.DurationEnum(req.Duration),
 			NumberOfCycles:       sql.Int64OrNull(req.NumberOfCycles),
-			PercentageOff:        sql.DecimalOrNull(req.PercentageOff),
-			AmountOff:            sql.DecimalOrNull(req.AmountOff),
+			DiscountType:         db.DiscountType(req.DiscountType),
+			Amount:               sql.DecimalOrNull(req.Amount),
 			CurrencyID:           sql.UUIDOrNull(req.CurrencyID),
 		})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create merchant discount")
 		d.logger.Error(ctx, "unable to create merchant discount", zap.Error(err),
-			zap.String("merchant_id", req.MerchantID.String()), zap.String("discount_code", req.DiscountCode))
+			zap.String("merchant_id", merchantID.String()), zap.String("discount_code", req.DiscountCode))
 		return nil, err
 	}
 	return &dto.Discount{
 		MerchantDiscount: dto.MerchantDiscount{
-			ID:           Discount.MerchantDiscountID,
+			ID:           Discount.DiscountCodesID,
 			DiscountCode: Discount.MerchantDiscountCode,
 			MerchantID:   Discount.MerchantID,
 			Status:       constant.Status(Discount.MerchantDiscountStatus),
@@ -69,8 +71,8 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 		EffectiveFrom:        Discount.EffectiveFrom,
 		Duration:             constant.Duration(Discount.Duration),
 		NumberOfCycles:       Discount.NumberOfCycles.Int64,
-		PercentageOff:        Discount.PercentageOff.Decimal,
-		AmountOff:            Discount.AmountOff.Decimal,
+		DiscountType:         constant.DiscountType(Discount.DiscountType),
+		Amount:               Discount.Amount.Decimal,
 		CurrencyID:           Discount.CurrencyID.UUID,
 		Status:               constant.Status(Discount.Status),
 		CreatedAt:            Discount.CreatedAt,

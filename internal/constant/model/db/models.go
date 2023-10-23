@@ -58,12 +58,54 @@ func (ns NullCallBackStatuses) Value() (driver.Value, error) {
 	return string(ns.CallBackStatuses), nil
 }
 
+type DiscountType string
+
+const (
+	DiscountTypePERCENT DiscountType = "PERCENT"
+	DiscountTypeFLAT    DiscountType = "FLAT"
+)
+
+func (e *DiscountType) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = DiscountType(s)
+	case string:
+		*e = DiscountType(s)
+	default:
+		return fmt.Errorf("unsupported scan type for DiscountType: %T", src)
+	}
+	return nil
+}
+
+type NullDiscountType struct {
+	DiscountType DiscountType
+	Valid        bool // Valid is true if DiscountType is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullDiscountType) Scan(value interface{}) error {
+	if value == nil {
+		ns.DiscountType, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.DiscountType.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullDiscountType) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.DiscountType), nil
+}
+
 type DurationEnum string
 
 const (
-	DurationEnumForever   DurationEnum = "forever"
-	DurationEnumOnce      DurationEnum = "once"
-	DurationEnumRepeating DurationEnum = "repeating"
+	DurationEnumFOREVER   DurationEnum = "FOREVER"
+	DurationEnumONCE      DurationEnum = "ONCE"
+	DurationEnumREPEATING DurationEnum = "REPEATING"
 )
 
 func (e *DurationEnum) Scan(src interface{}) error {
@@ -438,7 +480,7 @@ type Customer struct {
 
 type Discount struct {
 	ID                   uuid.UUID
-	MerchantDiscountID   uuid.UUID
+	DiscountCodesID      uuid.UUID
 	PriceIds             []uuid.UUID
 	PaymentMethodIds     []uuid.UUID
 	MaxBudget            sql.NullInt64
@@ -448,13 +490,23 @@ type Discount struct {
 	EffectiveFrom        time.Time
 	Duration             DurationEnum
 	NumberOfCycles       sql.NullInt64
-	PercentageOff        decimal.NullDecimal
-	AmountOff            decimal.NullDecimal
+	DiscountType         DiscountType
+	Amount               decimal.NullDecimal
 	CurrencyID           uuid.NullUUID
 	Status               Status
 	CreatedAt            time.Time
 	UpdatedAt            time.Time
 	DeletedAt            sql.NullTime
+}
+
+type DiscountCode struct {
+	ID         uuid.UUID
+	Code       string
+	MerchantID uuid.UUID
+	Status     Status
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+	DeletedAt  sql.NullTime
 }
 
 type Merchant struct {
@@ -490,16 +542,6 @@ type MerchantBankAccount struct {
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 	DeletedAt      sql.NullTime
-}
-
-type MerchantDiscount struct {
-	ID           uuid.UUID
-	DiscountCode string
-	MerchantID   uuid.UUID
-	Status       Status
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
-	DeletedAt    sql.NullTime
 }
 
 type MerchantKey struct {
