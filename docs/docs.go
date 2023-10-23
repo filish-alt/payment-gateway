@@ -461,7 +461,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "discount"
+                    "discounts"
                 ],
                 "summary": "Create Discount",
                 "parameters": [
@@ -2524,12 +2524,23 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "constant.DiscountType": {
+            "type": "string",
+            "enum": [
+                "PERCENT",
+                "FLAT"
+            ],
+            "x-enum-varnames": [
+                "DiscountTypePERCENT",
+                "DiscountTypeFLAT"
+            ]
+        },
         "constant.Duration": {
             "type": "string",
             "enum": [
-                "forever",
-                "once",
-                "repeating"
+                "FOREVER",
+                "ONCE",
+                "REPEATING"
             ],
             "x-enum-varnames": [
                 "DurationEnumForever",
@@ -2809,20 +2820,28 @@ const docTemplate = `{
         "dto.CreateDiscountParams": {
             "type": "object",
             "properties": {
-                "amount_off": {
-                    "description": "flat discount amount",
+                "amount": {
+                    "description": "Amount is discount amount",
                     "type": "number"
                 },
                 "currency_id": {
-                    "description": "currency for flat discount amount",
+                    "description": "CurrencyID is currency of discount",
                     "type": "string"
                 },
                 "discount_code": {
-                    "description": "Didcount code to be viewed by the end user",
+                    "description": "DiscountCode code to be viewed by the end user",
                     "type": "string"
                 },
+                "discount_type": {
+                    "description": "DiscountType refers type of the discount\n* PERCENT\n* FLAT",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.DiscountType"
+                        }
+                    ]
+                },
                 "duration": {
-                    "description": "for how long does the customer use the discount after reedem",
+                    "description": "Duration refers for how long does the customer use the discount after reedem\n* forever\n* once\n* repeating",
                     "allOf": [
                         {
                             "$ref": "#/definitions/constant.Duration"
@@ -2830,46 +2849,38 @@ const docTemplate = `{
                     ]
                 },
                 "effective_from": {
-                    "description": "the time the discount starts to be applied",
+                    "description": "EffectiveFrom is the time the discount starts to be applied",
                     "type": "string"
                 },
                 "effective_to": {
-                    "description": "the time the discount ends to be applied",
+                    "description": "EffectiveTo is the time the discount ends to be applied",
                     "type": "string"
                 },
                 "max_budget": {
-                    "description": "maximum budget to apply to the discount",
+                    "description": "MaxBudget refers maximum_budget to apply to the discount",
                     "type": "integer"
                 },
                 "max_redemption": {
-                    "description": "maximum number of customers to reedem the discount",
+                    "description": "MaxRedemption refers maximum number of customers to reedem the discount",
                     "type": "integer"
                 },
                 "max_redemption_per_user": {
-                    "description": "maximum number of times a single user can reedem the discount",
+                    "description": "MaxRedemptionPerUser refers maximum number of times a single user can reedem the discount",
                     "type": "integer"
                 },
-                "merchant_id": {
-                    "description": "merchant id who creates the discount",
-                    "type": "string"
-                },
                 "number_of_cycles": {
-                    "description": "if duration is repeating, the number of cycles to use the discount\n* forever\n* once\n* repeating",
+                    "description": "NumberOfCycles if duration is repeating, the number of cycles to use the discount",
                     "type": "integer"
                 },
                 "payment_method_ids": {
-                    "description": "payment methods selected to apply the discount eg. CBE,TELEBIRR",
+                    "description": "PaymentMethodIds refer payment methods selected to apply the discount eg. CBE,TELEBIRR",
                     "type": "array",
                     "items": {
                         "type": "string"
                     }
                 },
-                "percentage_off": {
-                    "description": "discount amount in percent",
-                    "type": "number"
-                },
                 "price_ids": {
-                    "description": "subscription plans selected to apply the discount",
+                    "description": "PriceIds refer subscription plans selected to apply the discount",
                     "type": "array",
                     "items": {
                         "type": "string"
@@ -3160,65 +3171,81 @@ const docTemplate = `{
         "dto.Discount": {
             "type": "object",
             "properties": {
-                "amount_off": {
+                "amount": {
+                    "description": "Amount is discount amount",
                     "type": "number"
                 },
                 "created_at": {
-                    "description": "Timestamp when the subscription was created.",
+                    "description": "CreatedAt is Timestamp when the subscription was created.",
                     "type": "string",
                     "format": "date-time",
                     "example": "2023-09-11T14:30:00Z"
                 },
                 "currency_id": {
+                    "description": "CurrencyID is currency of discount",
                     "type": "string"
                 },
                 "discount_code": {
                     "description": "Didcount code to be viewed by the end user",
                     "type": "string"
                 },
+                "discount_type": {
+                    "description": "DiscountType refers type of the discount\n* PERCENT\n* FLAT",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.DiscountType"
+                        }
+                    ]
+                },
                 "duration": {
-                    "$ref": "#/definitions/constant.Duration"
+                    "description": "Duration refers for how long does the customer use the discount after reedem\n* forever\n* once\n* repeating",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Duration"
+                        }
+                    ]
                 },
                 "effective_from": {
+                    "description": "EffectiveFrom is the time the discount starts to be applied",
                     "type": "string"
                 },
                 "effective_to": {
+                    "description": "EffectiveTo is the time the discount ends to be applied",
                     "type": "string"
                 },
                 "id": {
-                    "description": "unique identifier for the merchant discount",
+                    "description": "ID is unique identifier for the Discount",
                     "type": "string"
                 },
                 "max_budget": {
+                    "description": "MaxBudget refers maximum_budget to apply to the discount",
                     "type": "integer"
                 },
                 "max_redemption": {
-                    "description": "maximum number of customers to reedem the discount",
+                    "description": "MaxRedemption refers maximum number of customers to reedem the discount",
                     "type": "integer"
                 },
                 "max_redemption_per_user": {
-                    "description": "maximum number of times a single user can reedem the discount",
+                    "description": "MaxRedemptionPerUser refers maximum number of times a single user can reedem the discount",
                     "type": "integer"
                 },
                 "merchant_id": {
-                    "description": "merchant id who creates the discount",
+                    "description": "merchant_id refers merchant owns the discount",
                     "type": "string"
                 },
                 "number_of_cycles": {
-                    "description": "if duration is repeating, the number of cycles to use the discount\n* forever\n* once\n* repeating",
+                    "description": "NumberOfCycles if duration is repeating, the number of cycles to use the discount",
                     "type": "integer"
                 },
                 "payment_method_ids": {
+                    "description": "PaymentMethodIds refer payment methods selected to apply the discount eg. CBE,TELEBIRR",
                     "type": "array",
                     "items": {
                         "type": "string"
                     }
                 },
-                "percentage_off": {
-                    "type": "number"
-                },
                 "price_ids": {
-                    "description": "subscription plans selected to apply the discount",
+                    "description": "PriceIds refer subscription plans selected to apply the discount",
                     "type": "array",
                     "items": {
                         "type": "string"
@@ -3233,7 +3260,7 @@ const docTemplate = `{
                     ]
                 },
                 "updated_at": {
-                    "description": "Timestamp when the subscription was last updated.",
+                    "description": "UpdatedAt is Timestamp when the subscription was last updated.",
                     "type": "string",
                     "format": "date-time",
                     "example": "2023-09-12T10:15:00Z"
