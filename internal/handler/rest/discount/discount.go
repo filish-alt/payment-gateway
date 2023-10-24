@@ -39,7 +39,7 @@ func Init(discountModule module.Discount, log logit.Logger, timeout time.Duratio
 //	@param			discount	body		dto.CreateDiscountParams	true	"discount detail"
 //	@Success		201			{object}	doc.SuccessResponse{data=dto.Discount,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
-//	@Router			/merchants/{merchant_id}/discount [post]
+//	@Router			/merchants/{merchant_id}/discounts [post]
 //	@security		BearerAuth
 func (d *discount) CreateDiscount(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)

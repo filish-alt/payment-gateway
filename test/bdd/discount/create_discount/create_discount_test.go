@@ -29,16 +29,16 @@ type CreateDiscount struct {
 	Discount      dto.CreateDiscountParams
 }
 
-func TestCreateSubscriptionPriceConfig(t *testing.T) {
+func TestCreateDiscount(t *testing.T) {
 	p := &CreateDiscount{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("create-user-subscription-test")
+	p.Instance.Logger.Named("create-discount-test")
 	p.pgxSeeder = &test.PgxSeeder{
 		DB: p.Instance.Conn,
 	}
 	p.apiTest.InitializeServer(p.Instance.Server)
-	p.apiTest.RunTest(t, "create user subscription test",
+	p.apiTest.RunTest(t, "create Discount test",
 		&src.TestOptions{
 			Paths: []string{
 				"feature/create_discount.feature",
