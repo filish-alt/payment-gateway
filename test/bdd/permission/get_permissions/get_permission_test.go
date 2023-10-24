@@ -39,8 +39,8 @@ type getPermissionsList struct {
 func TestGetPermissionList(t *testing.T) {
 	p := &getPermissionsList{
 		user: map[string]any{
-			"id":     "9c175888-d898-4761-b7eb-3bf3ab6a22ea",
-			"sso_id": "9c175888-d898-4761-b7eb-3bf3ab6a22ea",
+			"id":     "7a628b40-8a65-4f6d-9a45-46b825feb4cb",
+			"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
 		},
 	}
 	instance, cleanDB := test.Initiate("../../../../")
@@ -235,7 +235,7 @@ func (p *getPermissionsList) iAmLoggedIn() error {
 	if err != nil {
 		return err
 	}
-	user, ok := p.user["id"].(string)
+	user, ok := p.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}

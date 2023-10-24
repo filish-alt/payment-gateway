@@ -17,7 +17,6 @@ func InitRoute(
 	group *gin.RouterGroup, permission rest.Permission,
 	log logit.Logger,
 	authMiddleware middleware.AuthMiddleware,
-	opa opa.Client,
 	permissions map[prm.Permissions][]opa.RegisterPermission, authDomains state.AuthDomains) {
 	permissionRoutes := []routing.Router{
 		{
