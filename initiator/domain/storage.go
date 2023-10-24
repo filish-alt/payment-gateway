@@ -7,6 +7,7 @@ import (
 	"paymentgateway/internal/storage/cron"
 	"paymentgateway/internal/storage/currency"
 	"paymentgateway/internal/storage/customer"
+	"paymentgateway/internal/storage/discount"
 	"paymentgateway/internal/storage/merchant"
 	"paymentgateway/internal/storage/mpesa"
 	paymentintent "paymentgateway/internal/storage/payment_intent"
@@ -36,6 +37,7 @@ type PersistenceLayer struct {
 	callback         storage.CallBack
 	payOut           storage.PayOut
 	Users            storage.Users
+	Discount         storage.Discount
 }
 
 func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) PersistenceLayer {
@@ -58,5 +60,6 @@ func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) Persisten
 		callback:  callbacks.Init(db, log.Named("call-back-persistence")),
 		payOut:    payout.Init(db, log.Named("payout-persistence")),
 		Users:     users.InitUsers(log.Named("users-persistence"), db),
+		Discount:  discount.INIT(db, log.Named("discount-persistence")),
 	}
 }

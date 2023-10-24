@@ -1,4 +1,22 @@
 definitions:
+  constant.DiscountType:
+    enum:
+    - PERCENT
+    - FLAT
+    type: string
+    x-enum-varnames:
+    - DiscountTypePERCENT
+    - DiscountTypeFLAT
+  constant.Duration:
+    enum:
+    - FOREVER
+    - ONCE
+    - REPEATING
+    type: string
+    x-enum-varnames:
+    - DurationEnumForever
+    - DurationEnumOnce
+    - DurationEnumRepeating
   constant.Frequency:
     enum:
     - YEAR
@@ -205,6 +223,65 @@ definitions:
           * SDK
           * WEB
         example: WEB
+    type: object
+  dto.CreateDiscountParams:
+    properties:
+      amount:
+        description: Amount is discount amount
+        type: number
+      currency_id:
+        description: CurrencyID is currency of discount
+        type: string
+      discount_code:
+        description: DiscountCode code to be viewed by the end user
+        type: string
+      discount_type:
+        allOf:
+        - $ref: '#/definitions/constant.DiscountType'
+        description: |-
+          DiscountType refers type of the discount
+          * PERCENT
+          * FLAT
+      duration:
+        allOf:
+        - $ref: '#/definitions/constant.Duration'
+        description: |-
+          Duration refers for how long does the customer use the discount after reedem
+          * forever
+          * once
+          * repeating
+      effective_from:
+        description: EffectiveFrom is the time the discount starts to be applied
+        type: string
+      effective_to:
+        description: EffectiveTo is the time the discount ends to be applied
+        type: string
+      max_budget:
+        description: MaxBudget refers maximum_budget to apply to the discount
+        type: integer
+      max_redemption:
+        description: MaxRedemption refers maximum number of customers to reedem the
+          discount
+        type: integer
+      max_redemption_per_user:
+        description: MaxRedemptionPerUser refers maximum number of times a single
+          user can reedem the discount
+        type: integer
+      number_of_cycles:
+        description: NumberOfCycles if duration is repeating, the number of cycles
+          to use the discount
+        type: integer
+      payment_method_ids:
+        description: PaymentMethodIds refer payment methods selected to apply the
+          discount eg. CBE,TELEBIRR
+        items:
+          type: string
+        type: array
+      price_ids:
+        description: PriceIds refer subscription plans selected to apply the discount
+        items:
+          type: string
+        type: array
     type: object
   dto.CreatePriceConfigParams:
     properties:
@@ -427,6 +504,92 @@ definitions:
       updated_at:
         description: Timestamp when the customer was last updated
         example: "2023-09-11T15:45:00Z"
+        format: date-time
+        type: string
+    type: object
+  dto.Discount:
+    properties:
+      amount:
+        description: Amount is discount amount
+        type: number
+      created_at:
+        description: CreatedAt is Timestamp when the subscription was created.
+        example: "2023-09-11T14:30:00Z"
+        format: date-time
+        type: string
+      currency_id:
+        description: CurrencyID is currency of discount
+        type: string
+      discount_code:
+        description: Didcount code to be viewed by the end user
+        type: string
+      discount_type:
+        allOf:
+        - $ref: '#/definitions/constant.DiscountType'
+        description: |-
+          DiscountType refers type of the discount
+          * PERCENT
+          * FLAT
+      duration:
+        allOf:
+        - $ref: '#/definitions/constant.Duration'
+        description: |-
+          Duration refers for how long does the customer use the discount after reedem
+          * forever
+          * once
+          * repeating
+      effective_from:
+        description: EffectiveFrom is the time the discount starts to be applied
+        type: string
+      effective_to:
+        description: EffectiveTo is the time the discount ends to be applied
+        type: string
+      id:
+        description: ID is unique identifier for the Discount
+        type: string
+      max_budget:
+        description: MaxBudget refers maximum_budget to apply to the discount
+        type: integer
+      max_redemption:
+        description: MaxRedemption refers maximum number of customers to reedem the
+          discount
+        type: integer
+      max_redemption_per_user:
+        description: MaxRedemptionPerUser refers maximum number of times a single
+          user can reedem the discount
+        type: integer
+      merchant_id:
+        description: merchant_id refers merchant owns the discount
+        type: string
+      number_of_cycles:
+        description: NumberOfCycles if duration is repeating, the number of cycles
+          to use the discount
+        type: integer
+      payment_method_ids:
+        description: PaymentMethodIds refer payment methods selected to apply the
+          discount eg. CBE,TELEBIRR
+        items:
+          type: string
+        type: array
+      price_ids:
+        description: PriceIds refer subscription plans selected to apply the discount
+        items:
+          type: string
+        type: array
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: |-
+          sttus of the discount code can be
+          * PENDING
+          * SUCCEEDED
+          * PASSDUE
+          * FAILED
+          * EXPIRED
+          * CANCELLING
+      updated_at:
+        description: UpdatedAt is Timestamp when the subscription was last updated.
+        example: "2023-09-12T10:15:00Z"
         format: date-time
         type: string
     type: object
@@ -1357,6 +1520,49 @@ paths:
       summary: Get Customers List
       tags:
       - Customers
+  /merchants/{merchant_id}/discount:
+    post:
+      consumes:
+      - application/json
+      description: Create a new Discount with the provided details.
+      parameters:
+      - description: discount detail
+        in: body
+        name: discount
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateDiscountParams'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Discount'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create Discount
+      tags:
+      - discounts
   /merchants/{merchant_id}/prices/{id}:
     delete:
       consumes:

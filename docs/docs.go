@@ -446,6 +446,78 @@ const docTemplate = `{
                 }
             }
         },
+        "/merchants/{merchant_id}/discount": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Create a new Discount with the provided details.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "discounts"
+                ],
+                "summary": "Create Discount",
+                "parameters": [
+                    {
+                        "description": "discount detail",
+                        "name": "discount",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CreateDiscountParams"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.Discount"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/merchants/{merchant_id}/prices/{id}": {
             "delete": {
                 "security": [
@@ -2452,6 +2524,30 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "constant.DiscountType": {
+            "type": "string",
+            "enum": [
+                "PERCENT",
+                "FLAT"
+            ],
+            "x-enum-varnames": [
+                "DiscountTypePERCENT",
+                "DiscountTypeFLAT"
+            ]
+        },
+        "constant.Duration": {
+            "type": "string",
+            "enum": [
+                "FOREVER",
+                "ONCE",
+                "REPEATING"
+            ],
+            "x-enum-varnames": [
+                "DurationEnumForever",
+                "DurationEnumOnce",
+                "DurationEnumRepeating"
+            ]
+        },
         "constant.Frequency": {
             "type": "string",
             "enum": [
@@ -2718,6 +2814,77 @@ const docTemplate = `{
                         }
                     ],
                     "example": "WEB"
+                }
+            }
+        },
+        "dto.CreateDiscountParams": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "description": "Amount is discount amount",
+                    "type": "number"
+                },
+                "currency_id": {
+                    "description": "CurrencyID is currency of discount",
+                    "type": "string"
+                },
+                "discount_code": {
+                    "description": "DiscountCode code to be viewed by the end user",
+                    "type": "string"
+                },
+                "discount_type": {
+                    "description": "DiscountType refers type of the discount\n* PERCENT\n* FLAT",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.DiscountType"
+                        }
+                    ]
+                },
+                "duration": {
+                    "description": "Duration refers for how long does the customer use the discount after reedem\n* forever\n* once\n* repeating",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Duration"
+                        }
+                    ]
+                },
+                "effective_from": {
+                    "description": "EffectiveFrom is the time the discount starts to be applied",
+                    "type": "string"
+                },
+                "effective_to": {
+                    "description": "EffectiveTo is the time the discount ends to be applied",
+                    "type": "string"
+                },
+                "max_budget": {
+                    "description": "MaxBudget refers maximum_budget to apply to the discount",
+                    "type": "integer"
+                },
+                "max_redemption": {
+                    "description": "MaxRedemption refers maximum number of customers to reedem the discount",
+                    "type": "integer"
+                },
+                "max_redemption_per_user": {
+                    "description": "MaxRedemptionPerUser refers maximum number of times a single user can reedem the discount",
+                    "type": "integer"
+                },
+                "number_of_cycles": {
+                    "description": "NumberOfCycles if duration is repeating, the number of cycles to use the discount",
+                    "type": "integer"
+                },
+                "payment_method_ids": {
+                    "description": "PaymentMethodIds refer payment methods selected to apply the discount eg. CBE,TELEBIRR",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "price_ids": {
+                    "description": "PriceIds refer subscription plans selected to apply the discount",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
@@ -2998,6 +3165,105 @@ const docTemplate = `{
                     "type": "string",
                     "format": "date-time",
                     "example": "2023-09-11T15:45:00Z"
+                }
+            }
+        },
+        "dto.Discount": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "description": "Amount is discount amount",
+                    "type": "number"
+                },
+                "created_at": {
+                    "description": "CreatedAt is Timestamp when the subscription was created.",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-09-11T14:30:00Z"
+                },
+                "currency_id": {
+                    "description": "CurrencyID is currency of discount",
+                    "type": "string"
+                },
+                "discount_code": {
+                    "description": "Didcount code to be viewed by the end user",
+                    "type": "string"
+                },
+                "discount_type": {
+                    "description": "DiscountType refers type of the discount\n* PERCENT\n* FLAT",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.DiscountType"
+                        }
+                    ]
+                },
+                "duration": {
+                    "description": "Duration refers for how long does the customer use the discount after reedem\n* forever\n* once\n* repeating",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Duration"
+                        }
+                    ]
+                },
+                "effective_from": {
+                    "description": "EffectiveFrom is the time the discount starts to be applied",
+                    "type": "string"
+                },
+                "effective_to": {
+                    "description": "EffectiveTo is the time the discount ends to be applied",
+                    "type": "string"
+                },
+                "id": {
+                    "description": "ID is unique identifier for the Discount",
+                    "type": "string"
+                },
+                "max_budget": {
+                    "description": "MaxBudget refers maximum_budget to apply to the discount",
+                    "type": "integer"
+                },
+                "max_redemption": {
+                    "description": "MaxRedemption refers maximum number of customers to reedem the discount",
+                    "type": "integer"
+                },
+                "max_redemption_per_user": {
+                    "description": "MaxRedemptionPerUser refers maximum number of times a single user can reedem the discount",
+                    "type": "integer"
+                },
+                "merchant_id": {
+                    "description": "merchant_id refers merchant owns the discount",
+                    "type": "string"
+                },
+                "number_of_cycles": {
+                    "description": "NumberOfCycles if duration is repeating, the number of cycles to use the discount",
+                    "type": "integer"
+                },
+                "payment_method_ids": {
+                    "description": "PaymentMethodIds refer payment methods selected to apply the discount eg. CBE,TELEBIRR",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "price_ids": {
+                    "description": "PriceIds refer subscription plans selected to apply the discount",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "status": {
+                    "description": "sttus of the discount code can be\n* PENDING\n* SUCCEEDED\n* PASSDUE\n* FAILED\n* EXPIRED\n* CANCELLING",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Status"
+                        }
+                    ]
+                },
+                "updated_at": {
+                    "description": "UpdatedAt is Timestamp when the subscription was last updated.",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-09-12T10:15:00Z"
                 }
             }
         },

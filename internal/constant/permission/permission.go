@@ -23,6 +23,7 @@ const (
 	DeleteProduct          Permissions = "delete-product"
 	CancelUserSubscription Permissions = "cancel-subscription"
 	ListSubscriptions      Permissions = "list-subscriptions"
+	CreateDiscount         Permissions = "create-discount"
 	CreateRole             Permissions = "create-role"
 )
 
@@ -224,6 +225,21 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Domains: []string{
 					authDomains.Merchant.ID,
 					authDomains.System.ID,
+				},
+			},
+		},
+		CreateDiscount: {
+			{
+				Name:        "Create Discount",
+				Description: "Allows Creating Discount",
+				Statement: opa.Statement{
+					Action:   http.MethodPost,
+					Resource: "payment-gateway:subscriptions:list",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
 				},
 			},
 		},
