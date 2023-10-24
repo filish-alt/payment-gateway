@@ -6,7 +6,6 @@ import (
 	"time"
 
 	validation "github.com/go-ozzo/ozzo-validation/v4"
-	"github.com/go-ozzo/ozzo-validation/v4/is"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 )
@@ -115,11 +114,38 @@ type Discount struct {
 
 func (c CreateDiscountParams) Validate() error {
 	return validation.ValidateStruct(&c,
-		validation.Field(&c.EffectiveTo, validation.Required.Error("effective_to is required")),
-		validation.Field(&c.EffectiveFrom, validation.Required.Error("effective_from is required")),
+		validation.Field(&c.EffectiveTo,
+			validation.By(func(value interface{}) error {
+				time, ok := value.(time.Time)
+				if !ok {
+					return fmt.Errorf("effective_to could be time type")
+				}
+				fmt.Printf("Effective_to: %v\n", time)
+				if time.IsZero() {
+					return fmt.Errorf("effective_to is required")
+				}
+				return nil
+			},
+			)),
+		validation.Field(&c.EffectiveFrom,
+			validation.By(func(value interface{}) error {
+				time, ok := value.(time.Time)
+				if !ok {
+					return fmt.Errorf("effective_from could be Time type")
+				}
+				if time.IsZero() {
+					return fmt.Errorf("effective_from is required")
+				}
+				return nil
+			},
+			)),
 		validation.Field(&c.Amount, validation.Required.Error("amount is required"),
 			validation.By(func(value interface{}) error {
-				if c.Amount.LessThan(decimal.NewFromInt(0)) {
+				amount, ok := value.(decimal.Decimal)
+				if !ok {
+					return fmt.Errorf("amount could be decimal type")
+				}
+				if amount.LessThanOrEqual(decimal.NewFromInt(0)) {
 					return fmt.Errorf("minimum amount must be greater than zero")
 				}
 				return nil
@@ -127,18 +153,35 @@ func (c CreateDiscountParams) Validate() error {
 			)),
 		validation.Field(&c.DiscountType, validation.Required.Error("discount_type is required"),
 			validation.In(constant.DiscountTypePERCENT,
-				constant.DiscountTypeFLAT).Error("invalid discount_type value must either FLAT,PERCENT")),
+				constant.DiscountTypeFLAT).Error(
+				"invalid discount_type value must either FLAT,PERCENT")),
 		validation.Field(&c.Duration, validation.Required.Error("duration is required"),
-			validation.In(constant.DurationEnumRepeating, constant.DurationEnumOnce, constant.DurationEnumForever)),
-		validation.Field(&c.MaxBudget, validation.By(func(val interface{}) error {
-			if c.MaxRedemption != 0 && c.MaxBudget != 0 {
-				return fmt.Errorf("max-budget should be empty")
+			validation.In(constant.DurationEnumRepeating, constant.DurationEnumOnce,
+				constant.DurationEnumForever).Error(
+				"invalid duration value must be one of REPEATING,FOREVER,ONCE")),
+		validation.Field(&c.MaxBudget, validation.By(func(value interface{}) error {
+			maxbudget, ok := value.(int64)
+			if !ok {
+				return fmt.Errorf("muxbudget could be int64 type")
+			}
+			if maxbudget != 0 && c.MaxRedemption != 0 {
+				return fmt.Errorf("you should not set values for both maxbudget and maxredemption")
+			} else if maxbudget == 0 && c.MaxRedemption == 0 {
+				return fmt.Errorf("both muxbudget and muxredemption should not be empty")
 			}
 			return nil
-		}), validation.Min(0)),
+		})),
 		validation.Field(&c.CurrencyID,
-			validation.Required.Error("currency_id is required"),
-			is.UUID.Error("currency_id should be a valid UUID")),
+			validation.By(func(value interface{}) error {
+				currencyID, ok := value.(uuid.UUID)
+				if !ok {
+					return fmt.Errorf("currencyID could be UUID type")
+				}
+				if currencyID == uuid.Nil {
+					return fmt.Errorf("currencyID is required")
+				}
+				return nil
+			})),
 		validation.Field(&c.NumberOfCycles, validation.When(c.Duration == constant.DurationEnumRepeating,
 			validation.Required.Error("number_of_cycles is required")),
 			validation.When(c.Duration != constant.DurationEnumRepeating,

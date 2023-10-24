@@ -8,29 +8,40 @@ Feature: Creating Product Price Configuration
             | Plan 1 | Basic Plan with limited features | 10     | 2022-11-25T12:02:02.898098Z | MONTH     | 1               | YES                      |
             | Plan 2 | Standard Plan with more features | 20     | 2022-11-25T12:02:02.898098Z | YEAR      | 3               | YES                      |
             | Plan 3 | Premium Plan with all features   | 30     | 2022-11-25T12:02:02.898098Z | WEEK      | 6               | YES                      |
-    @hapy
+    @happy
     Scenario: creating discounts successfully
         And the merchant needs to create discount with the following details:
-          | discount_code | max_redemption | max_redemption_per_user | duration  | number_of_cycles | amount | currency |
-          | Seifuebs@2f   | 50             | 1                       | REPEATING | 2                | 25         | ETB      |
+          | discount_code | max_redemption | max_budget | max_redemption_per_user | effective_to         | effective_from       | duration  | number_of_cycles | amount | discount_type | currency |
+          | Seifuebs@2f   | 50             | 0          | 1                       | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | REPEATING | 2                | 25     | FLAT          | ETB      |
         When merchant send create discount request
         Then the discount must be created successfully
     @failure
     Scenario Outline: CreateDiscount with invalid input
-        And the merchant tries to create discount with the following details:
-          | discount_code   | max_redemption   | max_budget   | max_redemption_per_user   | duration   | number_of_cycles   | amount   | discount_type   | currency   |
-          | <discount_code> | <max_redemption> | <max_budget> | <max_redemption_per_user> | <duration> | <number_of_cycles> | <amount> | <discount_type> | <currency> |
+        And the merchant needs to create discount with the following details:
+          | discount_code   | max_redemption   | max_budget   | max_redemption_per_user   | effective_to   | effective_from   | duration   | number_of_cycles   | amount   | discount_type   | currency   |
+          | <discount_code> | <max_redemption> | <max_budget> | <max_redemption_per_user> | <effective_to> | <effective_from> | <duration> | <number_of_cycles> | <amount> | <discount_type> | <currency> |
         When merchant send create discount request
         Then creating discount fails with error message "<message>"
       Examples:
-        | discount_code | max_redemption | max_budget | max_redemption_per_user | duration  | number_of_cycles | amount | discount_type | currency | message                                              |
-        | seifu@2f      | 50             | 270        | 2                       | REPEATING | 2                | 25     | FLAT          | ETB      | max-budget should be empty                           |
-        | seifu@2f      | 50             | 0          | 1                       | REPEATING | 2                | 25     | PRT           | ETB      | invalid discount_type value must either FLAT,PERCENT |
-        | seifu@2f      | 50             | 0          | 1                       | ONCE      | 2                | 25     | FLAT          | ETB      | number of cycles should be 0                         |
+        | discount_code | max_redemption | max_budget | max_redemption_per_user | effective_to         | effective_from       | duration     | number_of_cycles | amount | discount_type | currency | message                                                        |
+        | seifu@2f      | 50             | 270        | 2                       | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | REPEATING    | 2                | 25     | FLAT          | ETB      | you should not set values for both maxbudget and maxredemption |
+        | seifu@2f      | 50             | 0          | 1                       | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | REPEATING    | 2                | 25     | PRT           | ETB      | invalid discount_type value must either FLAT,PERCENT           |
+        | seifu@2f      | 50             | 0          | 1                       | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | ONCE         | 2                | 25     | FLAT          | ETB      | number of cycles should be 0                                   |
+        | Seifuebs@2f   | 50             | 0          | 1                       | 0001-01-01T00:00:00Z | 2009-11-12T23:00:00Z | REPEATING    | 2                | 25     | FLAT          | ETB      | effective_to is required                                       |
+        | Seifuebs@2f   | 50             | 0          | 1                       | 2009-11-10T23:00:00Z | 0001-01-01T00:00:00Z | REPEATING    | 2                | 25     | FLAT          | ETB      | effective_from is required                                     |
+        | Seifuebs@2f   | 50             | 0          | 1                       | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | REPEATING    | 2                | 0      | FLAT          | ETB      | minimum amount must be greater than zero                       |
+        | Seifuebs@2f   | 50             | 0          | 1                       | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | REPEATING    | 2                | 25     |               | ETB      | discount_type is required                                      |
+        | Seifuebs@2f   | 50             | 0          | 1                       | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | REPEATING    | 2                | 25     | FLArAT        | ETB      | invalid discount_type value must either FLAT,PERCENT           |
+        | Seifuebs@2f   | 50             | 0          | 1                       | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z |              | 2                | 25     | FLAT          | ETB      | duration is required                                           |
+        | Seifuebs@2f   | 50             | 0          | 1                       | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | REvfzdEATING | 2                | 25     | FLAT          | ETB      | invalid duration value must be one of REPEATING,FOREVER,ONCE   |
+        | Seifuebs@2f   | 0              | 0          | 1                       | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | REPEATING    | 2                | 25     | FLAT          | ETB      | both muxbudget and muxredemption should not be empty           |
+        | Seifuebs@2f   | 50             | 0          | 1                       | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | REPEATING    | 2                | 25     | FLAT          |          | currencyID is required                                         |
+        | Seifuebs@2f   | 50             | 0          | 1                       | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | REPEATING    | 0                | 25     | FLAT          | ETB      | number_of_cycles is required                                   |
     @failure
     Scenario: creating discounts with prices from other merchant
-        And the merchant needs to create discount with the following details and prices from other merchant:
-          | discount_code | max_redemption | max_redemption_per_user | duration  | number_of_cycles | amount | discount_type | currency |
-          | Seifuebs@2f   | 50             | 1                       | REPEATING | 2                | 25     | FLAT          | ETB      |
+        And the merchant needs to create discount with the following details:
+          | discount_code | max_redemption | max_budget | max_redemption_per_user | effective_to         | effective_from       | duration  | number_of_cycles | amount | discount_type | currency |
+          | Seifuebs@2f   | 50             | 0          | 1                       | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | REPEATING | 2                | 25     | FLAT          | ETB      |
+        And the merchant adds subscription plans of other merchant
         When merchant send create discount request
         Then creating discount must be failed with message "Invalid subscription plan selected"

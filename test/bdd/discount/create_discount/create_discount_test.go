@@ -9,7 +9,6 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/test"
 	"testing"
-	"time"
 
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
@@ -68,7 +67,7 @@ func (c *CreateDiscount) theDiscountMustBeCreatedSuccessfully() error {
 	if err != nil {
 		return err
 	}
-	return nil
+	return c.apiTest.AssertBodyColumnsMatch()
 }
 
 func (c *CreateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godog.Table) error {
@@ -284,6 +283,18 @@ func (c *CreateDiscount) theMerchantNeedsToCreateDiscountWithTheFollowingDetails
 			Column: "currency",
 			Kind:   src.String,
 		},
+		{
+			Column: "effective_to",
+			Kind:   src.Any,
+		},
+		{
+			Column: "effective_from",
+			Kind:   src.Any,
+		},
+		{
+			Column: "max_budget",
+			Kind:   src.Number,
+		},
 	}, true)
 	if err != nil {
 		return err
@@ -293,10 +304,16 @@ func (c *CreateDiscount) theMerchantNeedsToCreateDiscountWithTheFollowingDetails
 	if err != nil {
 		return err
 	}
-	c.Discount.CurrencyID = c.currency.ID
-	c.Discount.EffectiveFrom = time.Now()
-	c.Discount.EffectiveTo = time.Now().Add(time.Hour * 24)
-	c.Discount.DiscountType = constant.DiscountTypeFLAT
+	currency, err := readCurrency(body)
+	if err != nil {
+		return err
+	}
+	if currency != "" {
+		c.Discount.CurrencyID = c.currency.ID
+	} else {
+		c.Discount.CurrencyID = uuid.Nil
+	}
+
 	for i, v := range c.price {
 		if i == 1 {
 			continue
@@ -322,60 +339,6 @@ func (c *CreateDiscount) creatingDiscountFailsWithErrorMessage(message string) e
 	}
 	return nil
 }
-
-func (c *CreateDiscount) theMerchantTriesToCreateDiscountWithTheFollowingDetails(discount *godog.Table) error {
-	body, err := c.apiTest.ReadRow(discount, []src.Type{
-		{
-			Column: "max_redemption",
-			Kind:   src.Number,
-		},
-		{
-			Column: "max_budget",
-			Kind:   src.Number,
-		},
-
-		{
-			Column: "max_redemption_per_user",
-			Kind:   src.Number,
-		},
-		{
-			Column: "number_of_cycles",
-			Kind:   src.Number,
-		},
-		{
-			Column: "amount",
-			Kind:   src.Number,
-		},
-		{
-			Column: "discount_code",
-			Kind:   src.String,
-		},
-		{
-			Column: "currency",
-			Kind:   src.String,
-		},
-	}, true)
-	if err != nil {
-		return err
-	}
-
-	err = json.Unmarshal([]byte(body), &c.Discount)
-	if err != nil {
-		return err
-	}
-	c.Discount.CurrencyID = c.currency.ID
-	c.Discount.EffectiveFrom = time.Now()
-	c.Discount.EffectiveTo = time.Now().Add(time.Hour * 24)
-	for _, v := range c.price {
-		c.Discount.PriceIds = append(c.Discount.PriceIds, v.ID)
-	}
-	reqbody, err := json.Marshal(c.Discount)
-	if err != nil {
-		return err
-	}
-	c.apiTest.Body = string(reqbody)
-	return nil
-}
 func (c *CreateDiscount) creatingDiscountMustBeFailedWithMessage(message string) error {
 	err := c.apiTest.AssertStatusCode(http.StatusBadRequest)
 	if err != nil {
@@ -387,48 +350,7 @@ func (c *CreateDiscount) creatingDiscountMustBeFailedWithMessage(message string)
 	}
 	return nil
 }
-
-func (c *CreateDiscount,
-) theMerchantNeedsToCreateDiscountWithTheFollowingDetailsAndPricesFromOtherMerchant(
-	discount *godog.Table) error {
-	body, err := c.apiTest.ReadRow(discount, []src.Type{
-		{
-			Column: "max_redemption",
-			Kind:   src.Number,
-		},
-		{
-			Column: "max_redemption_per_user",
-			Kind:   src.Number,
-		},
-		{
-			Column: "number_of_cycles",
-			Kind:   src.Number,
-		},
-		{
-			Column: "amount",
-			Kind:   src.Number,
-		},
-		{
-			Column: "discount_code",
-			Kind:   src.String,
-		},
-		{
-			Column: "currency",
-			Kind:   src.String,
-		},
-	}, true)
-	if err != nil {
-		return err
-	}
-
-	err = json.Unmarshal([]byte(body), &c.Discount)
-	if err != nil {
-		return err
-	}
-	c.Discount.CurrencyID = c.currency.ID
-	c.Discount.EffectiveFrom = time.Now()
-	c.Discount.EffectiveTo = time.Now().Add(time.Hour * 24)
-	c.Discount.DiscountType = constant.DiscountTypeFLAT
+func (c *CreateDiscount) theMerchantAddsSubscriptionPlansOfOtherMerchant() error {
 	for _, v := range c.price {
 		c.Discount.PriceIds = append(c.Discount.PriceIds, v.ID)
 	}
@@ -442,15 +364,12 @@ func (c *CreateDiscount,
 func (c *CreateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^merchant send create discount request$`, c.merchantSendCreateDiscountRequest)
 	ctx.Step(`^creating discount must be failed with message "([^"]*)"$`, c.creatingDiscountMustBeFailedWithMessage)
-	ctx.Step(`^the merchant needs to create discount with the following details and prices from other merchant:$`,
-		c.theMerchantNeedsToCreateDiscountWithTheFollowingDetailsAndPricesFromOtherMerchant)
 	ctx.Step(`^the discount must be created successfully$`, c.theDiscountMustBeCreatedSuccessfully)
 	ctx.Step(`^the merchant has the following subscription plans:$`, c.theMerchantHasTheFollowingSubscriptionPlans)
 	ctx.Step(`^the merchant needs to create discount with the following details:$`,
 		c.theMerchantNeedsToCreateDiscountWithTheFollowingDetails)
 	ctx.Step(`^creating discount fails with error message "([^"]*)"$`, c.creatingDiscountFailsWithErrorMessage)
-	ctx.Step(`^the merchant tries to create discount with the following details:$`,
-		c.theMerchantTriesToCreateDiscountWithTheFollowingDetails)
+	ctx.Step(`^the merchant adds subscription plans of other merchant$`, c.theMerchantAddsSubscriptionPlansOfOtherMerchant)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := c.Instance.PersistDB.TruncateTable(context.Background(), c.Instance.Logger,
 			[]string{"discounts", "discount_codes", "user_subscriptions", "prices",
@@ -461,4 +380,22 @@ func (c *CreateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 		}
 		return ctx, nil
 	})
+}
+
+func readCurrency(jsonString string) (string, error) {
+
+	var data map[string]interface{}
+
+	err := json.Unmarshal([]byte(jsonString), &data)
+	if err != nil {
+		fmt.Println("Error:", err)
+		return "", err
+	}
+
+	currency, ok := data["currency"].(string)
+	if !ok {
+		fmt.Println("Currency not found or not a string")
+		return "", fmt.Errorf("currency not found or not a string")
+	}
+	return currency, nil
 }
