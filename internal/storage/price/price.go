@@ -234,10 +234,12 @@ func (p *pricePersistance) UpdatePriceConfig(ctx context.Context,
 		Expiration:     sql.TimeOrNull(price.Expiration),
 		Frequency:      db.NullFrequency{Frequency: db.Frequency(price.Frequency), Valid: true},
 		RecurringCycle: sql.Int64OrNull(price.RecurringCycle),
-		ImmediateCancellRequire: db.NullStatusBool{StatusBool: db.StatusBool(price.ImmediateCancelRequire),
-			Valid: price.ImmediateCancelRequire == constant.StatusBoolYes || price.ImmediateCancelRequire == constant.StatusBoolNO},
+		ImmediateCancellRequire: db.NullStatusBool{
+			StatusBool: db.StatusBool(price.ImmediateCancelRequire),
+			Valid: price.ImmediateCancelRequire == constant.StatusBoolYes ||
+				price.ImmediateCancelRequire == constant.StatusBoolNO},
 		FrequencyInterval: sql.Int64OrNull(price.FrequencyInterval),
-		ID_2:              merchantID,
+		MerchantID:        merchantID,
 		GracePeriod:       gp,
 		Extra:             sql.MapJSONOrNull(extra),
 	})

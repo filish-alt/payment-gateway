@@ -53,7 +53,7 @@ type Price struct {
 	// Indicates if immediate cancellation is required for the price configuration
 	// * YES - if yes the subscription is cancled right after the user cancels the subscription
 	// * NO - if no the subscription is cancled after using the next payment expected date
-	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancell_require,omitempty" example:"true"`
+	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancel_require,omitempty" example:"true"`
 	// Timestamp when the price configuration was created.
 	CreatedAt time.Time `json:"created_at,omitempty" example:"2023-09-11T14:30:00Z" format:"date-time"`
 	// Timestamp when the price configuration was last updated.
@@ -236,7 +236,7 @@ type UpdatePriceConfigParams struct {
 	// Indicates if immediate cancellation is required for the price configuration
 	// * YES - if yes the subscription is cancled right after the user cancels the subscription
 	// * NO - if no the subscription is cancled after using the next payment expected date
-	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancell_require,omitempty" example:"true"`
+	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancel_require,omitempty" example:"true"`
 	// Additional extra information associated with the price.
 	Extra map[string]interface{} `json:"extra,omitempty"`
 }
@@ -287,7 +287,8 @@ func (c UpdatePriceConfigParams) Validate() error {
 			validation.By(func(value interface{}) error {
 				// Check if the value is a null UUID
 				if v, ok := value.(string); ok ||
-					(v != string(constant.StatusBoolYes) && v != string(constant.StatusBoolNO) && v != "") {
+					(v != string(constant.StatusBoolYes) &&
+						v != string(constant.StatusBoolNO) && v != "") {
 					return errors.New("immediate cancel require must be among YES,NO")
 				}
 				return nil

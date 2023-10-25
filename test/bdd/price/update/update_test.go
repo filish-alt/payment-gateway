@@ -181,7 +181,7 @@ func (d *updatePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 			Kind:   src.Number,
 		},
 		{
-			Column: "immediate_cancell_require",
+			Column: "immediate_cancel_require",
 			Kind:   src.Any,
 		},
 	}, true)
@@ -242,7 +242,7 @@ func (d *updatePriceConfig) iWantToUpdatePriceConfigurationWith(plan *godog.Tabl
 			Kind:   src.Any,
 		},
 		{
-			Column: "immediate_cancell_require",
+			Column: "immediate_cancel_require",
 			Kind:   src.Any,
 		},
 	}, true)
@@ -290,7 +290,7 @@ func (d *updatePriceConfig) theResponseShouldBe(updatedPlan *godog.Table) error 
 			Kind:   src.Number,
 		},
 		{
-			Column: "immediate_cancell_require",
+			Column: "immediate_cancel_require",
 			Kind:   src.Any,
 		},
 	}, true)
@@ -332,7 +332,6 @@ func (d *updatePriceConfig) theSystemShouldDisplayError(errMsg string) error {
 }
 
 func (d *updatePriceConfig) whenTheUserSendsUpdatePriceConfigRequest(arg1 string) error {
-	arg1 = uuid.NewString()
 	d.apiTest.URL = "/v2/merchants/" + d.merchant.ID.String() + "/prices/" + arg1
 	d.apiTest.Method = http.MethodPatch
 	d.apiTest.SetHeader("Content-Type", "application/json")

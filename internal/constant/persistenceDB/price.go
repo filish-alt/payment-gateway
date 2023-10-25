@@ -59,7 +59,7 @@ RETURNING
 
 type UpdatePriceConfigParams struct {
 	ID                      uuid.UUID
-	ID_2                    uuid.UUID
+	MerchantID              uuid.UUID
 	Name                    sql.NullString
 	CurrencyID              uuid.NullUUID
 	Description             sql.NullString
@@ -92,10 +92,11 @@ type UpdatePriceConfigRow struct {
 	Status                  db.Status
 }
 
-func (q *PersistenceDB) UpdatePriceConfig(ctx context.Context, arg UpdatePriceConfigParams) (*UpdatePriceConfigRow, error) {
+func (q *PersistenceDB) UpdatePriceConfig(ctx context.Context,
+	arg UpdatePriceConfigParams) (*UpdatePriceConfigRow, error) {
 	row := q.pool.QueryRow(ctx, updatePriceConfig,
 		arg.ID,
-		arg.ID_2,
+		arg.MerchantID,
 		arg.Name,
 		arg.CurrencyID,
 		arg.Description,
