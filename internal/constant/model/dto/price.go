@@ -6,8 +6,8 @@ import (
 	"paymentgateway/internal/constant"
 	"time"
 
-	"github.com/go-ozzo/ozzo-validation/is"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
+	"github.com/go-ozzo/ozzo-validation/v4/is"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 )
@@ -195,6 +195,16 @@ func (c CreatePriceConfigParams) Validate() error {
 			validation.By(ValidateIntervaltime)),
 		validation.Field(&c.ImmediateCancelRequire, validation.Required.Error("immediate-cancel-require time is required")),
 	)
+}
+
+// prameters needed to check the prices are under the give merchant
+type CheckIfAllPricesAreValidParams struct {
+	// Authorized merchant ID
+	MerchantID uuid.UUID
+	// prices to be checked
+	PricesID []uuid.UUID
+	// currency to be used
+	CurrencyID uuid.UUID
 }
 
 type UpdatePriceConfigParams struct {

@@ -58,6 +58,91 @@ func (ns NullCallBackStatuses) Value() (driver.Value, error) {
 	return string(ns.CallBackStatuses), nil
 }
 
+type DiscountType string
+
+const (
+	DiscountTypePERCENT DiscountType = "PERCENT"
+	DiscountTypeFLAT    DiscountType = "FLAT"
+)
+
+func (e *DiscountType) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = DiscountType(s)
+	case string:
+		*e = DiscountType(s)
+	default:
+		return fmt.Errorf("unsupported scan type for DiscountType: %T", src)
+	}
+	return nil
+}
+
+type NullDiscountType struct {
+	DiscountType DiscountType
+	Valid        bool // Valid is true if DiscountType is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullDiscountType) Scan(value interface{}) error {
+	if value == nil {
+		ns.DiscountType, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.DiscountType.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullDiscountType) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.DiscountType), nil
+}
+
+type DurationEnum string
+
+const (
+	DurationEnumFOREVER   DurationEnum = "FOREVER"
+	DurationEnumONCE      DurationEnum = "ONCE"
+	DurationEnumREPEATING DurationEnum = "REPEATING"
+)
+
+func (e *DurationEnum) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = DurationEnum(s)
+	case string:
+		*e = DurationEnum(s)
+	default:
+		return fmt.Errorf("unsupported scan type for DurationEnum: %T", src)
+	}
+	return nil
+}
+
+type NullDurationEnum struct {
+	DurationEnum DurationEnum
+	Valid        bool // Valid is true if DurationEnum is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullDurationEnum) Scan(value interface{}) error {
+	if value == nil {
+		ns.DurationEnum, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.DurationEnum.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullDurationEnum) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.DurationEnum), nil
+}
+
 type Frequency string
 
 const (
@@ -391,6 +476,37 @@ type Customer struct {
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 	DeletedAt   sql.NullTime
+}
+
+type Discount struct {
+	ID                   uuid.UUID
+	DiscountCodesID      uuid.UUID
+	PriceIds             []uuid.UUID
+	PaymentMethodIds     []uuid.UUID
+	MaxBudget            sql.NullInt64
+	MaxRedemption        sql.NullInt64
+	MaxRedemptionPerUser int64
+	EffectiveTo          time.Time
+	EffectiveFrom        time.Time
+	Duration             DurationEnum
+	NumberOfCycles       sql.NullInt64
+	DiscountType         DiscountType
+	Amount               decimal.NullDecimal
+	CurrencyID           uuid.NullUUID
+	Status               Status
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+	DeletedAt            sql.NullTime
+}
+
+type DiscountCode struct {
+	ID         uuid.UUID
+	Code       string
+	MerchantID uuid.UUID
+	Status     Status
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+	DeletedAt  sql.NullTime
 }
 
 type Merchant struct {
