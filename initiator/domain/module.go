@@ -58,6 +58,7 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			state.AccountingParams,
 			state.EnatbankConfig,
 			persistence.callback,
+			persistence.Discount,
 			platform.HTTPClient,
 		),
 		priceConfig: price.InitPrice(persistence.price, persistence.currency,

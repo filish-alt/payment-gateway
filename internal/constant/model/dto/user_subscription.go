@@ -16,7 +16,10 @@ type GetUserSubscriptionByCustomerIDandProductIDParams struct {
 	ProductID  uuid.UUID
 	PriceID    uuid.UUID
 }
-
+type GetNumberOfTimesCustomerUseDiscountParams struct {
+	DiscountID uuid.UUID `json:"discount_id"`
+	CustomerID uuid.UUID `json:"customer_id"`
+}
 type UserSubscriptionDetail struct {
 	// Unique identifier for the user subscription detail.
 	ID uuid.UUID `json:"id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
@@ -136,6 +139,8 @@ type UserSubscription struct {
 	UpdatedAt time.Time `json:"updated_at" example:"2023-09-25T10:00:00Z" format:"date-time"`
 	// Cancellation details from the user.
 	CancellationDetail CancellationDetailsFromUser `json:"cancellation_detail,omitempty"`
+	// DiscountID is unique identifier for discounts
+	DiscountID uuid.UUID
 }
 
 type GetUserSubscriptionByIDParams struct {
@@ -221,6 +226,8 @@ type CheckoutSubscription struct {
 	// * SDK
 	// * WEB
 	PaymentPlatform PaymentPlatform `json:"payment_platform" example:"WEB"`
+	// DiscountCode a code to apply discount
+	DiscountCode string `json:"discount_code,omitempty" example:"seifu@2fcapital"`
 }
 
 func (c CheckoutSubscription) Validate() error {

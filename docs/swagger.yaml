@@ -210,6 +210,10 @@ definitions:
     type: object
   dto.CheckoutSubscription:
     properties:
+      discount_code:
+        description: DiscountCode a code to apply discount
+        example: seifu@2fcapital
+        type: string
       payment_method:
         description: Unique identifier for the selected payment method.
         example: 550e8400-e29b-41d4-a716-446655440001
@@ -1188,6 +1192,9 @@ definitions:
         allOf:
         - $ref: '#/definitions/dto.Customer'
         description: Customer details for the subscription.
+      discountID:
+        description: DiscountID is unique identifier for discounts
+        type: string
       extra:
         additionalProperties: true
         description: Additional extra information associated with the subscription.

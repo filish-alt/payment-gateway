@@ -9,10 +9,12 @@ import (
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/test"
 
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
@@ -33,6 +35,7 @@ type enatbankSubscriptionTest struct {
 	method       dto.PaymentMethod
 	currency     dto.Currency
 	subscription dto.UserSubscription
+	Discount     dto.CreateDiscountParams
 	planName     string
 }
 
@@ -262,8 +265,6 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 	return nil
 }
 
-//     And the user already subscribe for "Plan 1"
-
 func (s *enatbankSubscriptionTest) theUserAlreadySubscribeFor(plan string) error {
 	for i, v := range s.price {
 		if v.Name == plan {
@@ -333,6 +334,116 @@ func (s *enatbankSubscriptionTest) theSystemShouldReturnTopayURLForTheUser() err
 	if err != nil {
 		return err
 	}
+	userSub, err := s.Instance.PersistDB.Queries.GetUserSubscriptionByID(context.Background(),
+		db.GetUserSubscriptionByIDParams{
+			ID: s.subscription.ID,
+		})
+	if err != nil {
+		return err
+	}
+	if s.Discount.DiscountCode != "" {
+		if userSub.DiscountID.UUID == uuid.Nil {
+			return fmt.Errorf("User Should have Discount")
+		}
+	} else {
+		if userSub.DiscountID.UUID != uuid.Nil {
+			return fmt.Errorf("User Should not have Discount")
+		}
+	}
+	return nil
+}
+func (s *enatbankSubscriptionTest) theMerchantHasDiscountsWithTheFollowingDetails(discount *godog.Table) error {
+	body, err := s.apiTest.ReadRow(discount, []src.Type{
+		{
+			Column: "max_redemption",
+			Kind:   src.Number,
+		},
+		{
+			Column: "max_redemption_per_user",
+			Kind:   src.Number,
+		},
+		{
+			Column: "number_of_cycles",
+			Kind:   src.Number,
+		},
+		{
+			Column: "amount",
+			Kind:   src.Number,
+		},
+		{
+			Column: "discount_code",
+			Kind:   src.String,
+		},
+		{
+			Column: "currency",
+			Kind:   src.String,
+		},
+		{
+			Column: "effective_to",
+			Kind:   src.Any,
+		},
+		{
+			Column: "effective_from",
+			Kind:   src.Any,
+		},
+		{
+			Column: "max_budget",
+			Kind:   src.Number,
+		},
+	}, true)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal([]byte(body), &s.Discount)
+	if err != nil {
+		return err
+	}
+	s.Discount.CurrencyID = s.currency.ID
+	for _, p := range s.price {
+		s.Discount.PriceIds = append(s.Discount.PriceIds, p.ID)
+	}
+	_, err = s.Conn.Exec(context.Background(), createMerchantDiscountnew,
+		s.Discount.DiscountCode,
+		s.merchant.ID,
+		s.Discount.PriceIds,
+		nil,
+		sql.Int64OrNull(s.Discount.MaxBudget),
+		sql.Int64OrNull(s.Discount.MaxRedemption),
+		s.Discount.MaxRedemptionPerUser,
+		s.Discount.EffectiveTo,
+		s.Discount.EffectiveFrom,
+		db.DurationEnum(s.Discount.Duration),
+		sql.Int64OrNull(s.Discount.NumberOfCycles),
+		db.DiscountType(s.Discount.DiscountType),
+		s.Discount.Amount,
+		s.Discount.CurrencyID,
+	)
+	if err != nil {
+		s.Instance.Logger.Error(context.Background(),
+			"error unable to seed discount_codes", zap.Error(err))
+		return err
+	}
+	return nil
+}
+
+func (s *enatbankSubscriptionTest) theUserSendsCheckoutSubscriptionRequestWithEnatbankIncludingDiscountCode() error {
+	request := dto.CheckoutSubscription{
+		PaymentMethod:   s.method.ID,
+		PaymentPlatform: dto.PaymentPlatformWEB,
+		DiscountCode:    s.Discount.DiscountCode,
+	}
+	body, err := json.Marshal(&request)
+	if err != nil {
+		er := errors.ErrInvalidUserInput.Wrap(err, "unable to marshal payment method data")
+		s.Instance.Logger.Error(context.Background(),
+			"unable to marshal payment method data", zap.Error(er))
+		return err
+	}
+	s.apiTest.Body = string(body)
+	s.apiTest.URL = fmt.Sprintf("%s/%s/%s", "/v2/subscriptions", s.subscription.ID.String(), "checkout")
+	s.apiTest.SetHeader("Content-Type", "application/json")
+	s.apiTest.SendRequest()
 	return nil
 }
 func (s *enatbankSubscriptionTest) InitializeScenario(ctx *godog.ScenarioContext) {
@@ -346,9 +457,14 @@ func (s *enatbankSubscriptionTest) InitializeScenario(ctx *godog.ScenarioContext
 	ctx.Step(`^the system should return topay url for the user$`, s.theSystemShouldReturnTopayURLForTheUser)
 	ctx.Step(`^the user sends checkout subscription request with enatbank$`,
 		s.theUserSendsCheckoutSubscriptionRequestWithEnatbank)
+	ctx.Step(`^the merchant has discounts with the following details:$`,
+		s.theMerchantHasDiscountsWithTheFollowingDetails)
+	ctx.Step(`^the user sends checkout subscription request with enatbank including discountCode$`,
+		s.theUserSendsCheckoutSubscriptionRequestWithEnatbankIncludingDiscountCode)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Instance.Logger,
-			[]string{"user_subscription_payment_methods", "payment_intents", "user_subscriptions", "prices",
+			[]string{"user_subscription_payment_methods", "payment_intents",
+				"user_subscriptions", "discounts", "discount_codes", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
 			s.Instance.Logger.Warn(ctx, "error while truncating tables")
@@ -357,3 +473,31 @@ func (s *enatbankSubscriptionTest) InitializeScenario(ctx *godog.ScenarioContext
 		return ctx, nil
 	})
 }
+
+const (
+	createMerchantDiscountnew = `-- name: CreateMerchantDiscountnew :one
+	WITH inserted_discount_codes AS (
+	  INSERT INTO "discount_codes" ("code", "merchant_id")
+	  VALUES ($1, $2) ON CONFLICT ("code", "merchant_id") where (deleted_at is null)
+	  DO
+	  UPDATE SET "updated_at" = now() RETURNING id, code, merchant_id, status, created_at, updated_at, deleted_at
+	),
+	inserted_discount AS (
+	  INSERT INTO "discounts" ("discount_codes_id","price_ids","payment_method_ids",
+	  "max_budget","max_redemption","max_redemption_per_user","effective_to",
+	  "effective_from","duration","number_of_cycles","discount_type","amount","currency_id")
+	  VALUES (
+		(SELECT id FROM inserted_discount_codes),
+		$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14
+	  ) 
+	  RETURNING 
+	  "id","discount_codes_id","price_ids","payment_method_ids",
+	  "max_budget","max_redemption","max_redemption_per_user","effective_to",
+	  "effective_from","duration","number_of_cycles","discount_type","amount",
+	  "currency_id","status","created_at","updated_at"
+	)
+	SELECT 1
+	FROM inserted_discount AS d
+	INNER JOIN inserted_discount_codes AS md ON d.discount_codes_id = md.id
+	`
+)

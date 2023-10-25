@@ -3125,6 +3125,11 @@ const docTemplate = `{
         "dto.CheckoutSubscription": {
             "type": "object",
             "properties": {
+                "discount_code": {
+                    "description": "DiscountCode a code to apply discount",
+                    "type": "string",
+                    "example": "seifu@2fcapital"
+                },
                 "payment_method": {
                     "description": "Unique identifier for the selected payment method.",
                     "type": "string",
@@ -4320,6 +4325,10 @@ const docTemplate = `{
                             "$ref": "#/definitions/dto.Customer"
                         }
                     ]
+                },
+                "discountID": {
+                    "description": "DiscountID is unique identifier for discounts",
+                    "type": "string"
                 },
                 "extra": {
                     "description": "Additional extra information associated with the subscription.",

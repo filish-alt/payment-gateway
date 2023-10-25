@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/joomcode/errorx"
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
@@ -18,7 +19,8 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 	id string, param dto.CheckoutSubscription) (interface{}, error) {
 	if err := param.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid checkout subscription data")
-		s.logger.Info(ctx, "invalid checkout subscription data", zap.Any("checkout subscription data", param), zap.Error(err))
+		s.logger.Info(ctx, "invalid checkout subscription data",
+			zap.Any("checkout subscription data", param), zap.Error(err))
 		return nil, err
 	}
 
@@ -31,9 +33,10 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 		return nil, err
 	}
 
-	userSubscription, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
-		ID: sID,
-	})
+	userSubscription, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx,
+		dto.GetUserSubscriptionByIDParams{
+			ID: sID,
+		})
 	if err != nil {
 		return nil, err
 	}
@@ -103,7 +106,8 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 	if paymentMethod.Status != constant.StatusActive {
 		err := errors.ErrBadRequest.New("the payment method is not active")
 		s.logger.Error(ctx,
-			"the payment method is not active", zap.String("method status", string(paymentMethod.Status)), zap.Error(err))
+			"the payment method is not active", zap.String("method status",
+				string(paymentMethod.Status)), zap.Error(err))
 		return nil, err
 	}
 
@@ -122,6 +126,8 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 		ctx context.Context,
 		param dto.UserSubscriptionPaymentMethod,
 		subscription dto.UserSubscription,
+		// flat discount value
+		discountValue decimal.Decimal,
 	) (interface{}, error){
 		constant.EnatBank: s.enatBankCheckout,
 		constant.Telebirr: s.telebirrCheckout,
@@ -141,14 +147,60 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 	}); err != nil {
 		return nil, err
 	}
+	discountvalue := decimal.NewFromInt(0)
+	discount := &dto.Discount{}
+	count := int64(0)
+	oK := false
+	if param.DiscountCode != "" {
+		// Validate Discount
+		discount, oK, err = s.Discount.FetchActiveDiscountByCode(ctx, dto.FetchActiveDiscountByCodeParams{
+			Code:            param.DiscountCode,
+			PriceID:         userSubscription.Price.ID,
+			PaymentMethodID: param.PaymentMethod,
+		})
+		if err != nil {
+			return nil, err
+		}
+		if !oK {
+			err := errors.ErrInvalidUserInput.New("At present, this discount code is inactive")
+			s.logger.Info(ctx, "At present, this discount code is inactive",
+				zap.Error(err), zap.String("discount_code", param.DiscountCode))
+			return nil, err
+		}
+		count, oK, err = s.userSubscriptionPersistance.CheckIfCustomerUseDiscount(ctx,
+			dto.GetNumberOfTimesCustomerUseDiscountParams{
+				DiscountID: discount.ID,
+				CustomerID: userSubscription.Customer.ID,
+			})
+		if err != nil {
+			return nil, err
+		}
+	}
+	if param.DiscountCode != "" && (!oK || (ok && count < discount.MaxRedemptionPerUser)) {
+		discountvalue = discount.Amount
+		if discount.DiscountType == constant.DiscountTypePERCENT {
 
-	return py(ctx, *userSubscriptionPaymentMethod, *userSubscription)
+			discountvalue = userSubscription.Price.Amount.Mul(
+				discount.Amount.Div(decimal.NewFromInt(100)))
+		}
+		// Add discount Code to UserSubscriptions
+		if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+			ID:         userSubscription.ID,
+			DiscountID: discount.ID,
+		}); err != nil {
+			return nil, err
+		}
+	}
+
+	return py(ctx, *userSubscriptionPaymentMethod, *userSubscription, discountvalue)
 }
 
 func (s *userSubscription) enatBankCheckout(
 	ctx context.Context,
 	subscriptionMethod dto.UserSubscriptionPaymentMethod,
 	subscription dto.UserSubscription,
+	// flat discount value
+	discountValue decimal.Decimal,
 ) (interface{}, error) {
 
 	s.logger.Info(ctx, "Checkout subscription with enat bank",
@@ -178,6 +230,7 @@ func (s *userSubscription) enatBankCheckout(
 		EffectiveDate:     time.Now(),
 		NumberOfCycles:    int(subscription.Price.RecurringCycle),
 		FrequencyInterval: subscription.Price.FrequencyInterval,
+		Discount:          discountValue,
 	}
 
 	existingSubscription, ok, err := s.userSubscriptionPersistance.CheckIfCustomerHaveActiveSubscription(ctx,
@@ -221,6 +274,8 @@ func (s *userSubscription) telebirrCheckout(
 	ctx context.Context,
 	subscriptionMethod dto.UserSubscriptionPaymentMethod,
 	subscription dto.UserSubscription,
+	// flat discount value
+	discountValue decimal.Decimal,
 ) (interface{}, error) {
 
 	//Create mandate
@@ -228,6 +283,7 @@ func (s *userSubscription) telebirrCheckout(
 	if err != nil {
 		return nil, err
 	}
+	s.logger.Info(ctx, "consider DiscountValue", zap.String("discount_value", discountValue.String()))
 	//Send CreateMandate Request
 	timestamp := constant.DateString(time.Now())
 	cm, err := s.telebirrPlatform.CreateDDM(ctx, telebirr.CreateDDMRequest{
