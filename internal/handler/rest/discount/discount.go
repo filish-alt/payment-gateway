@@ -60,3 +60,34 @@ func (d *discount) CreateDiscount(c *gin.Context) {
 	}
 	response.SendSuccessResponse(c, http.StatusCreated, discount, nil)
 }
+
+// CreateMerchant
+//
+//	@Summary		validate Discount
+//	@Description	validate Discount with the discount code.
+//	@Tags			validate
+//	@Accept			json
+//	@Produce		json
+//	@param			discount	body		dto.ValidateDiscountByCodeParams	true	"discount detail"
+//	@Success		200			{object}	doc.SuccessResponse{data=dto.DiscountedSubscriptionPaymentDetail,meta_data=interface{}}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/discounts/validate [post]
+func (d *discount) ValidateDiscount(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
+	defer cancel()
+	req := dto.ValidateDiscountByCodeParams{}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input to Validate discount")
+		d.logger.Info(c,
+			"invalid input to Validate discount", zap.Error(err))
+
+		_ = c.Error(err)
+		return
+	}
+	discount, err := d.discountModule.ValidateDiscount(ctx, req)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusOK, discount, nil)
+}

@@ -156,6 +156,73 @@ const docTemplate = `{
                 }
             }
         },
+        "/discounts/validate": {
+            "post": {
+                "description": "validate Discount with the discount code.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "validate"
+                ],
+                "summary": "validate Discount",
+                "parameters": [
+                    {
+                        "description": "discount detail",
+                        "name": "discount",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ValidateDiscountByCodeParams"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.DiscountedSubscriptionPaymentDetail"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/merchants/{merchant_id}": {
             "patch": {
                 "security": [
@@ -446,7 +513,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/merchants/{merchant_id}/discount": {
+        "/merchants/{merchant_id}/discounts": {
             "post": {
                 "security": [
                     {
@@ -3175,6 +3242,10 @@ const docTemplate = `{
                     "description": "Amount is discount amount",
                     "type": "number"
                 },
+                "code": {
+                    "description": "Didcount code to be viewed by the end user",
+                    "type": "string"
+                },
                 "created_at": {
                     "description": "CreatedAt is Timestamp when the subscription was created.",
                     "type": "string",
@@ -3183,10 +3254,6 @@ const docTemplate = `{
                 },
                 "currency_id": {
                     "description": "CurrencyID is currency of discount",
-                    "type": "string"
-                },
-                "discount_code": {
-                    "description": "Didcount code to be viewed by the end user",
                     "type": "string"
                 },
                 "discount_type": {
@@ -3228,6 +3295,117 @@ const docTemplate = `{
                 "max_redemption_per_user": {
                     "description": "MaxRedemptionPerUser refers maximum number of times a single user can reedem the discount",
                     "type": "integer"
+                },
+                "merchant_discount_id": {
+                    "description": "MerchantDiscountID refers unique identifier for discount_codes",
+                    "type": "string"
+                },
+                "merchant_id": {
+                    "description": "merchant_id refers merchant owns the discount",
+                    "type": "string"
+                },
+                "number_of_cycles": {
+                    "description": "NumberOfCycles if duration is repeating, the number of cycles to use the discount",
+                    "type": "integer"
+                },
+                "payment_method_ids": {
+                    "description": "PaymentMethodIds refer payment methods selected to apply the discount eg. CBE,TELEBIRR",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "price_ids": {
+                    "description": "PriceIds refer subscription plans selected to apply the discount",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "status": {
+                    "description": "sttus of the discount code can be\n* PENDING\n* SUCCEEDED\n* PASSDUE\n* FAILED\n* EXPIRED\n* CANCELLING",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Status"
+                        }
+                    ]
+                },
+                "updated_at": {
+                    "description": "UpdatedAt is Timestamp when the subscription was last updated.",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-09-12T10:15:00Z"
+                }
+            }
+        },
+        "dto.DiscountedSubscriptionPaymentDetail": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "description": "OldAmount is Amount before Discount applied",
+                    "type": "number"
+                },
+                "code": {
+                    "description": "Didcount code to be viewed by the end user",
+                    "type": "string"
+                },
+                "created_at": {
+                    "description": "CreatedAt is Timestamp when the subscription was created.",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-09-11T14:30:00Z"
+                },
+                "currency_id": {
+                    "description": "CurrencyID is currency of discount",
+                    "type": "string"
+                },
+                "discount_type": {
+                    "description": "DiscountType refers type of the discount\n* PERCENT\n* FLAT",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.DiscountType"
+                        }
+                    ]
+                },
+                "discounted_amount": {
+                    "description": "DiscountedAmount is Amount after Discount applied",
+                    "type": "number"
+                },
+                "duration": {
+                    "description": "Duration refers for how long does the customer use the discount after reedem\n* forever\n* once\n* repeating",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Duration"
+                        }
+                    ]
+                },
+                "effective_from": {
+                    "description": "EffectiveFrom is the time the discount starts to be applied",
+                    "type": "string"
+                },
+                "effective_to": {
+                    "description": "EffectiveTo is the time the discount ends to be applied",
+                    "type": "string"
+                },
+                "id": {
+                    "description": "ID is unique identifier for the Discount",
+                    "type": "string"
+                },
+                "max_budget": {
+                    "description": "MaxBudget refers maximum_budget to apply to the discount",
+                    "type": "integer"
+                },
+                "max_redemption": {
+                    "description": "MaxRedemption refers maximum number of customers to reedem the discount",
+                    "type": "integer"
+                },
+                "max_redemption_per_user": {
+                    "description": "MaxRedemptionPerUser refers maximum number of times a single user can reedem the discount",
+                    "type": "integer"
+                },
+                "merchant_discount_id": {
+                    "description": "MerchantDiscountID refers unique identifier for discount_codes",
+                    "type": "string"
                 },
                 "merchant_id": {
                     "description": "merchant_id refers merchant owns the discount",
@@ -3978,8 +4156,17 @@ const docTemplate = `{
                     "type": "string",
                     "example": "http://example.com/callback"
                 },
+                "cancel_at_period_end": {
+                    "description": "Whether to cancel the subscription at the end of the current period.\n* YES - if yes the subscription is cancled right after the user cancels the subscription\n* NO - if no the subscription is cancled after using the next payment expected date",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ],
+                    "example": "true"
+                },
                 "cancellation_detail": {
-                    "description": "Cancellation details provided by the user.",
+                    "description": "Cancellation details from the user.",
                     "allOf": [
                         {
                             "$ref": "#/definitions/dto.CancellationDetailsFromUser"
@@ -3990,7 +4177,7 @@ const docTemplate = `{
                     "description": "Timestamp when the subscription was cancelled.",
                     "type": "string",
                     "format": "date-time",
-                    "example": "2023-09-15T12:00:00Z"
+                    "example": "2023-09-20T14:30:00Z"
                 },
                 "created_at": {
                     "description": "Timestamp when the subscription was created.",
@@ -4005,6 +4192,18 @@ const docTemplate = `{
                             "$ref": "#/definitions/dto.Currency"
                         }
                     ]
+                },
+                "current_period_end": {
+                    "description": "End date of the current subscription period.",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-10-15T00:00:00Z"
+                },
+                "current_period_start": {
+                    "description": "Start date of the current subscription period.",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-09-15T00:00:00Z"
                 },
                 "customer": {
                     "description": "Customer details for the subscription.",
@@ -4025,6 +4224,12 @@ const docTemplate = `{
                     "format": "uuid",
                     "example": "550e8400-e29b-41d4-a716-446655440001"
                 },
+                "last_paid": {
+                    "description": "Timestamp of the last payment.",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-09-11T14:30:00Z"
+                },
                 "merchant": {
                     "description": "Merchant associated with the subscription.",
                     "allOf": [
@@ -4033,6 +4238,12 @@ const docTemplate = `{
                         }
                     ]
                 },
+                "next_payment_expected": {
+                    "description": "Timestamp of the expected next payment.",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-10-11T14:30:00Z"
+                },
                 "price": {
                     "description": "Price details for the subscription.",
                     "allOf": [
@@ -4040,6 +4251,15 @@ const docTemplate = `{
                             "$ref": "#/definitions/dto.Price"
                         }
                     ]
+                },
+                "processor_initiated": {
+                    "description": "Whether the subscription was initiated by the processor.\n* YES\n* NO",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ],
+                    "example": "false"
                 },
                 "product": {
                     "description": "Product details for the subscription.",
@@ -4050,9 +4270,9 @@ const docTemplate = `{
                     ]
                 },
                 "remark": {
-                    "description": "Additional remarks or notes about the subscription.",
+                    "description": "Remark or notes for the subscription.",
                     "type": "string",
-                    "example": "Additional remarks"
+                    "example": "Subscription remarks"
                 },
                 "return_url": {
                     "description": "Return URL for the subscription.",
@@ -4073,11 +4293,45 @@ const docTemplate = `{
                     "type": "string",
                     "example": "123456789"
                 },
+                "total_cycles_paid": {
+                    "description": "Total cycles paid for the subscription.",
+                    "type": "integer",
+                    "example": 5
+                },
+                "trial_end": {
+                    "description": "End date of the trial period.",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-09-15T00:00:00Z"
+                },
+                "trial_start": {
+                    "description": "Start date of the trial period.",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-09-01T00:00:00Z"
+                },
                 "updated_at": {
                     "description": "Timestamp when the subscription was last updated.",
                     "type": "string",
                     "format": "date-time",
-                    "example": "2023-09-12T10:15:00Z"
+                    "example": "2023-09-25T10:00:00Z"
+                }
+            }
+        },
+        "dto.ValidateDiscountByCodeParams": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "description": "Code is the discount code visible to end users",
+                    "type": "string"
+                },
+                "payment_method_id": {
+                    "description": "PaymentMethodID is unique identifier for paymentMethod",
+                    "type": "string"
+                },
+                "subscription_id": {
+                    "description": "SubscriptionID is unique identifier for user subscription",
+                    "type": "string"
                 }
             }
         }

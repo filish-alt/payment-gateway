@@ -55,7 +55,7 @@ func TestCreateDiscount(t *testing.T) {
 }
 
 func (c *CreateDiscount) merchantSendCreateDiscountRequest() error {
-	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/discount", c.merchant[0].ID)
+	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/discounts", c.merchant[0].ID)
 	c.apiTest.Method = http.MethodPost
 	c.apiTest.SetHeader("Content-Type", "application/json")
 	// send the request

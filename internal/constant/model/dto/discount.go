@@ -14,7 +14,7 @@ type MerchantDiscount struct {
 	// ID is unique identifier for the merchant discount
 	ID uuid.UUID `json:"id"`
 	// Didcount code to be viewed by the end user
-	DiscountCode string `json:"discount_code"`
+	Code string `json:"code"`
 	// merchant_id refers merchant owns the discount
 	MerchantID uuid.UUID `json:"merchant_id"`
 	// status refers discount status, canbe
@@ -29,6 +29,38 @@ type MerchantDiscount struct {
 	CreatedAt time.Time `json:"created_at,omitempty" example:"2023-09-11T14:30:00Z" format:"date-time"`
 	//Updated_at is Timestamp when the subscription was last updated.
 	UpdatedAt time.Time `json:"updated_at,omitempty" example:"2023-09-12T10:15:00Z" format:"date-time"`
+}
+type FetchActiveDiscountByCodeParams struct {
+	// Code is the discount code visible to end users
+	Code string `json:"code,omitempty"`
+	// PriceID is unique identifier for prices
+	PriceID uuid.UUID `json:"price_id,omitempty"`
+	// PaymentMethodID is unique identifier for paymentMethod
+	PaymentMethodID uuid.UUID `json:"payment_method_id,omitempty"`
+}
+type ValidateDiscountByCodeParams struct {
+	// Code is the discount code visible to end users
+	Code string `json:"code"`
+	// SubscriptionID is unique identifier for user subscription
+	SubscriptionID uuid.UUID `json:"subscription_id"`
+	// PaymentMethodID is unique identifier for paymentMethod
+	PaymentMethodID uuid.UUID `json:"payment_method_id,omitempty"`
+}
+
+func (v ValidateDiscountByCodeParams) Validate() error {
+	return validation.ValidateStruct(&v,
+		validation.Field(&v.Code, validation.Required.Error("discount code is required")),
+		validation.Field(&v.SubscriptionID, validation.By(func(value interface{}) error {
+			currencyID, ok := value.(uuid.UUID)
+			if !ok {
+				return fmt.Errorf("subscription_id could be UUID type")
+			}
+			if currencyID == uuid.Nil {
+				return fmt.Errorf("subscription_id is required")
+			}
+			return nil
+		})),
+	)
 }
 
 type CreateDiscountParams struct {
@@ -67,6 +99,8 @@ type CreateDiscountParams struct {
 type Discount struct {
 	// MerchantDiscount refers merchant discount detail information
 	MerchantDiscount
+	// MerchantDiscountID refers unique identifier for discount_codes
+	MerchantDiscountID uuid.UUID `json:"merchant_discount_id,omitempty"`
 	// ID is unique identifier for the Discount
 	ID uuid.UUID `json:"id"`
 	// PriceIds refer subscription plans selected to apply the discount
@@ -110,6 +144,14 @@ type Discount struct {
 	CreatedAt time.Time `json:"created_at,omitempty" example:"2023-09-11T14:30:00Z" format:"date-time"`
 	// UpdatedAt is Timestamp when the subscription was last updated.
 	UpdatedAt time.Time `json:"updated_at,omitempty" example:"2023-09-12T10:15:00Z" format:"date-time"`
+}
+type DiscountedSubscriptionPaymentDetail struct {
+	// Discount is Discount Detail information
+	Discount
+	// OldAmount is Amount before Discount applied
+	OldAmount decimal.Decimal `json:"old_amount,omitempty"`
+	// DiscountedAmount is Amount after Discount applied
+	DiscountedAmount decimal.Decimal `json:"discounted_amount,omitempty"`
 }
 
 func (c CreateDiscountParams) Validate() error {

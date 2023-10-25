@@ -134,5 +134,8 @@ type Users interface {
 	GetUserByID(ctx context.Context, SSOID string) (*dto.Users, error)
 }
 type Discount interface {
-	CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams, MerchantID uuid.UUID) (*dto.Discount, error)
+	CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams, MerchantID uuid.UUID) (
+		*dto.Discount, error)
+	FetchActiveDiscountByCode(ctx context.Context, req dto.FetchActiveDiscountByCodeParams) (
+		*dto.Discount, bool, error)
 }

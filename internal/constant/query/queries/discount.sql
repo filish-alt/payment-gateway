@@ -44,3 +44,40 @@ SELECT
   d.updated_at
 FROM inserted_discount AS d
 INNER JOIN inserted_discount_codes AS md ON d.discount_codes_id = md.id;
+
+-- name: FetchActiveDiscountByCode :one
+  SELECT
+  md.id AS discount_codes_id,
+  md.code AS merchant_discount_code,
+  md.merchant_id As merchant_id,
+  md.status AS merchant_discount_Status,
+  md.created_at AS merchant_discount_created_at,
+  md.updated_at AS merchant_discount_updated_at,
+  d.id,
+  d.price_ids,
+  d.payment_method_ids,
+  d.max_budget,
+  d.max_redemption,
+  d.max_redemption_per_user,
+  d.effective_to,
+  d.effective_from,
+  d.duration,
+  d.number_of_cycles,
+  d.discount_type,
+  d.amount,
+  d.currency_id,
+  d.status,
+  d.created_at,
+  d.updated_at
+FROM discount_codes md 
+JOIN discounts d ON md.id = d.discount_codes_id
+WHERE md.code = $1
+  AND d.status = 'ACTIVE'
+  AND (
+    ($2::uuid) = ANY(d.price_ids) OR
+    (d.price_ids IS NULL AND EXISTS (SELECT 1 FROM prices pr WHERE pr.id = $2 AND pr.currency_id = d.currency_id))
+  )
+  AND (
+    ($3::uuid IS NULL OR $3::uuid = ANY(d.payment_method_ids)) OR
+    (d.payment_method_ids IS NULL)
+  );
