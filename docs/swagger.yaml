@@ -1008,13 +1008,21 @@ definitions:
         description: Callback URL for the subscription.
         example: http://example.com/callback
         type: string
+      cancel_at_period_end:
+        allOf:
+        - $ref: '#/definitions/constant.StatusBool'
+        description: |-
+          Whether to cancel the subscription at the end of the current period.
+          * YES - if yes the subscription is cancled right after the user cancels the subscription
+          * NO - if no the subscription is cancled after using the next payment expected date
+        example: "true"
       cancellation_detail:
         allOf:
         - $ref: '#/definitions/dto.CancellationDetailsFromUser'
-        description: Cancellation details provided by the user.
+        description: Cancellation details from the user.
       cancelled_at:
         description: Timestamp when the subscription was cancelled.
-        example: "2023-09-15T12:00:00Z"
+        example: "2023-09-20T14:30:00Z"
         format: date-time
         type: string
       created_at:
@@ -1026,6 +1034,16 @@ definitions:
         allOf:
         - $ref: '#/definitions/dto.Currency'
         description: Currency associated with the subscription.
+      current_period_end:
+        description: End date of the current subscription period.
+        example: "2023-10-15T00:00:00Z"
+        format: date-time
+        type: string
+      current_period_start:
+        description: Start date of the current subscription period.
+        example: "2023-09-15T00:00:00Z"
+        format: date-time
+        type: string
       customer:
         allOf:
         - $ref: '#/definitions/dto.Customer'
@@ -1039,21 +1057,39 @@ definitions:
         example: 550e8400-e29b-41d4-a716-446655440001
         format: uuid
         type: string
+      last_paid:
+        description: Timestamp of the last payment.
+        example: "2023-09-11T14:30:00Z"
+        format: date-time
+        type: string
       merchant:
         allOf:
         - $ref: '#/definitions/dto.Merchant'
         description: Merchant associated with the subscription.
+      next_payment_expected:
+        description: Timestamp of the expected next payment.
+        example: "2023-10-11T14:30:00Z"
+        format: date-time
+        type: string
       price:
         allOf:
         - $ref: '#/definitions/dto.Price'
         description: Price details for the subscription.
+      processor_initiated:
+        allOf:
+        - $ref: '#/definitions/constant.StatusBool'
+        description: |-
+          Whether the subscription was initiated by the processor.
+          * YES
+          * NO
+        example: "false"
       product:
         allOf:
         - $ref: '#/definitions/dto.Product'
         description: Product details for the subscription.
       remark:
-        description: Additional remarks or notes about the subscription.
-        example: Additional remarks
+        description: Remark or notes for the subscription.
+        example: Subscription remarks
         type: string
       return_url:
         description: Return URL for the subscription.
@@ -1075,10 +1111,56 @@ definitions:
         description: Third-party identifier for the subscription.
         example: "123456789"
         type: string
+      total_cycles_paid:
+        description: Total cycles paid for the subscription.
+        example: 5
+        type: integer
+      trial_end:
+        description: End date of the trial period.
+        example: "2023-09-15T00:00:00Z"
+        format: date-time
+        type: string
+      trial_start:
+        description: Start date of the trial period.
+        example: "2023-09-01T00:00:00Z"
+        format: date-time
+        type: string
       updated_at:
         description: Timestamp when the subscription was last updated.
-        example: "2023-09-12T10:15:00Z"
+        example: "2023-09-25T10:00:00Z"
         format: date-time
+        type: string
+    type: object
+  response.ErrorResponse:
+    properties:
+      code:
+        description: Code is the error code. It is not status code
+        type: integer
+      description:
+        description: Description is the error description.
+        type: string
+      field_error:
+        description: FieldError is the error detail for each field, if available that
+          is.
+        items:
+          $ref: '#/definitions/response.FieldError'
+        type: array
+      message:
+        description: Message is the error message.
+        type: string
+      stack_trace:
+        description: |-
+          StackTrace is the stack trace of the error.
+          It is only returned for debugging
+        type: string
+    type: object
+  response.FieldError:
+    properties:
+      description:
+        description: Description is the error description for this field.
+        type: string
+      name:
+        description: Name is the name of the field that caused the error.
         type: string
     type: object
 info:
@@ -1722,6 +1804,93 @@ paths:
       summary: Create Price Configuration
       tags:
       - pricing
+  /merchants/{merchant_id}/roles:
+    get:
+      consumes:
+      - application/json
+      description: this function return a list of roles.
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      - description: merchant id
+        in: path
+        name: merchant_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: roles list
+        "400":
+          description: required field error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: returns a list of permission.
+      tags:
+      - roles
+    post:
+      consumes:
+      - application/json
+      description: This function creates new role if the role doesn't exist.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: successfully creates the role
+        "400":
+          description: required field error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: add new role.
+      tags:
+      - roles
   /merchants/{merchant_id}/subscriptions:
     get:
       consumes:
@@ -2528,6 +2697,84 @@ paths:
       summary: Get Product Details
       tags:
       - products
+  /system/roles:
+    get:
+      consumes:
+      - application/json
+      description: this function return a list of roles.
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: roles list
+        "400":
+          description: required field error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: returns a list of permission.
+      tags:
+      - roles
+    post:
+      consumes:
+      - application/json
+      description: This function creates new role if the role doesn't exist.
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: successfully creates the role
+        "400":
+          description: required field error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: add new role.
+      tags:
+      - roles
   /system/subscriptions:
     get:
       consumes:
