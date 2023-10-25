@@ -49,6 +49,8 @@ type Price interface {
 	GetPriceByID(ctx context.Context, id, merchantID uuid.UUID) (*dto.Price, error)
 	CreatePriceConfig(ctx context.Context, productID uuid.UUID, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)
 	DeletePriceConfig(ctx context.Context, priceID uuid.UUID) error
+	UpdatePriceConfig(ctx context.Context,
+		priceID, merchantID uuid.UUID, price dto.UpdatePriceConfigParams) (*dto.Price, error)
 }
 
 type Customer interface {

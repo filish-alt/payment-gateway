@@ -3,6 +3,7 @@ package price
 import (
 	"context"
 	"encoding/json"
+	"time"
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
@@ -182,4 +183,68 @@ func (p *pricePersistance) DeletePriceConfig(ctx context.Context,
 	}
 
 	return nil
+}
+
+func (p *pricePersistance) UpdatePriceConfig(ctx context.Context,
+	priceID, merchantID uuid.UUID, price dto.UpdatePriceConfigParams) (*dto.Price, error) {
+	extra, err := json.Marshal(price.Extra)
+	if err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "error marshalling column extra")
+		p.logger.Error(ctx, "error marshalling column extra", zap.Error(err))
+		return nil, err
+	}
+
+	//convert grace period from string to duration
+	if price.GracePeriod == "" {
+		price.GracePeriod = "0s"
+	}
+	gp, err := time.ParseDuration(price.GracePeriod)
+	if err != nil {
+		// Handle the error, e.g., log it or return an error
+		err := errors.ErrInvalidUserInput.Wrap(err, "unable to parse graceperiod")
+		p.logger.Error(ctx, "error unable to parse graceperiod", zap.Error(err))
+		return nil, err
+	}
+
+	// pass the price to the persistence layer
+	priceDB, err := p.persistenceQueries.UpdatePriceConfig(ctx, persistencedb.UpdatePriceConfigParams{
+		ID:             priceID,
+		Name:           sql.StringOrNull(price.Name),
+		Description:    sql.StringOrNull(price.Description),
+		Amount:         sql.DecimalOrNull(price.Amount),
+		Expiration:     sql.TimeOrNull(price.Expiration),
+		Frequency:      db.NullFrequency{Frequency: db.Frequency(price.Frequency), Valid: true},
+		RecurringCycle: sql.Int64OrNull(price.RecurringCycle),
+		ImmediateCancellRequire: db.NullStatusBool{StatusBool: db.StatusBool(price.ImmediateCancelRequire),
+			Valid: price.ImmediateCancelRequire == constant.StatusBoolYes || price.ImmediateCancelRequire == constant.StatusBoolNO},
+		FrequencyInterval: sql.Int64OrNull(price.FrequencyInterval),
+		ID_2:              merchantID,
+		GracePeriod:       gp,
+		Extra:             sql.MapJSONOrNull(extra),
+	})
+	if err != nil {
+		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update user subscription")
+		p.logger.Error(ctx,
+			"unable to update Price Config", zap.Error(err))
+		return nil, err
+	}
+
+	return &dto.Price{
+		ID:                     priceDB.ID,
+		Name:                   priceDB.Name,
+		ProductID:              priceDB.ProductID,
+		CurrencyID:             priceDB.CurrencyID,
+		Description:            priceDB.Description.String,
+		Amount:                 priceDB.Amount.Decimal,
+		Frequency:              constant.Frequency(priceDB.Frequency),
+		Expiration:             priceDB.Expiration.Time,
+		Status:                 constant.Status(priceDB.Status),
+		RecurringCycle:         priceDB.RecurringCycle.Int64,
+		ImmediateCancelRequire: constant.StatusBool(priceDB.ImmediateCancellRequire),
+		CreatedAt:              priceDB.CreatedAt,
+		Extra:                  price.Extra,
+		GracePeriod:            priceDB.GracePeriod.String,
+		FrequencyInterval:      priceDB.FrequencyInterval.Int64,
+	}, nil
+
 }
