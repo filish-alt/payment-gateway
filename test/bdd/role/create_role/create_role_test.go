@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/mock/platform/sso"
 	"paymentgateway/test"
@@ -20,11 +19,9 @@ import (
 
 type createRole struct {
 	test.Instance
-	apiTest     src.ApiTest
-	tenant      opa.CreateTenant
-	authParam   opa.Request
-	permissions []opa.Permission
-	result      struct {
+	apiTest    src.ApiTest
+	permission *opa.Permission
+	result     struct {
 		OK   bool     `json:"ok"`
 		Data opa.Role `json:"data"`
 	}
@@ -84,27 +81,17 @@ func (c *createRole) aRegisteredPermission(permission *godog.Table) error {
 		return err
 	}
 
-	p := opa.RegisterPermission{}
+	p := opa.RegisterTenantPermission{}
+
 	if err := c.apiTest.UnmarshalJSON([]byte(body), &p); err != nil {
 		return err
 	}
 
-	err = c.Platform.Opa.RegisterPermission(context.Background(), p)
-	if err != nil {
-		return err
-	}
+	c.permission, err = c.Platform.Opa.CreateTenantPermission(context.Background(), opa.Request{
+		Tenant: c.merchant.ID.String(),
+	}, p)
 
-	c.permissions, err = c.Platform.Opa.GetPermissions(context.Background(), c.authParam)
-	if err != nil {
-		return err
-	}
-
-	c.tenant = opa.CreateTenant{
-		TenantName: c.merchant.ID.String(),
-		DomainID:   string(constant.Merchant),
-	}
-
-	return c.Platform.Opa.CreateTenant(context.Background(), c.tenant)
+	return err
 }
 
 func (c *createRole) iWantToCreateARoleWithTheAbovePermissions(role *godog.Table) error {
@@ -116,7 +103,7 @@ func (c *createRole) iWantToCreateARoleWithTheAbovePermissions(role *godog.Table
 		return err
 	}
 
-	c.role.PermissionsID = []string{c.permissions[0].ID}
+	c.role.PermissionsID = []string{c.permission.ID}
 	req, err := json.Marshal(&c.role)
 	if err != nil {
 		return err
@@ -130,7 +117,7 @@ func (c *createRole) theRoleShouldSuccessfullyBeCreated() error {
 }
 
 func (c *createRole) iSendTheRequest() error {
-	c.apiTest.URL = "/v2/merchants/" + c.tenant.TenantName + "/roles"
+	c.apiTest.URL = "/v2/merchants/" + c.merchant.ID.String() + "/roles"
 	c.apiTest.Method = http.MethodPost
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
@@ -207,10 +194,16 @@ func (c *createRole) aRegisteredMerchant(merchant *godog.Table) error {
 	}
 
 	c.merchant.ID = uuid.New()
-	return c.pgxSeeder.Feed(test.PgxSeederTable{
+	if err := c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
 		Data:           c.merchant,
+	}); err != nil {
+		return err
+	}
+	return c.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
+		TenantName: c.merchant.ID.String(),
+		DomainID:   c.State.AuthDomains.Merchant.ID,
 	})
 }
 
