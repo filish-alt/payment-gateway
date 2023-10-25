@@ -93,7 +93,7 @@ func (p *product) GetAllProducts(c *gin.Context) {
 		return
 	}
 
-	if c.GetString("x-domain") == string(constant.Merchant) {
+	if c.Request.Context().Value("x-domain") == string(constant.Merchant) {
 		id := c.Param("merchant_id")
 		if param.Filter != "" {
 			param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+id+`"`)

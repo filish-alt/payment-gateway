@@ -73,6 +73,12 @@ func InitRoute(grp *gin.RouterGroup,
 			},
 		},
 		{
+			Method:  http.MethodGet,
+			Path:    "/products/:id/prices",
+			Handler: handler.GetProductPriceslist,
+			Domain:  []state.Domain{authDomains.Merchant},
+		},
+		{
 			Method:     http.MethodDelete,
 			Path:       "/products/:id",
 			Handler:    handler.DeleteProduct,
