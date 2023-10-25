@@ -60,9 +60,13 @@ func InitPlatformMock(
 		HTTPClient: httpClient,
 		SSO:        InitSSOMock(log, privateKeyPath),
 		AmharaBank: InitAmharaBank(httpClient, state.AmharaBankConfig, log.Named("amhara-bank-platform")),
-		Opa:        mock.Init(state.OpaConfig.ServiceID, state.OpaConfig.Password, state.OpaConfig.Admin),
+		Opa: mock.Init([]string{
+			state.AuthDomains.Merchant.ID,
+			state.AuthDomains.System.ID,
+		}, state.OpaConfig.Admin),
 	}
 }
+
 func publicKey(publicKeyPath string) *rsa.PublicKey {
 	certificate, err := os.ReadFile(publicKeyPath)
 	if err != nil {

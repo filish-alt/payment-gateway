@@ -105,4 +105,5 @@ type Discount interface {
 }
 type Role interface {
 	CreateRole(ctx context.Context, authParam opa.Request, role opa.CreateRole) (*opa.Role, error)
+	List(ctx context.Context, authPram opa.Request, filter string) (*opa.RoleList, error)
 }
