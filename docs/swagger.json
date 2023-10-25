@@ -3592,7 +3592,7 @@
             "type": "object",
             "properties": {
                 "amount": {
-                    "description": "OldAmount is Amount before Discount applied",
+                    "description": "Amount is discount amount",
                     "type": "number"
                 },
                 "code": {
@@ -3664,6 +3664,10 @@
                 "number_of_cycles": {
                     "description": "NumberOfCycles if duration is repeating, the number of cycles to use the discount",
                     "type": "integer"
+                },
+                "old_amount": {
+                    "description": "OldAmount is Amount before Discount applied",
+                    "type": "number"
                 },
                 "payment_method_ids": {
                     "description": "PaymentMethodIds refer payment methods selected to apply the discount eg. CBE,TELEBIRR",
@@ -4581,6 +4585,10 @@
                 },
                 "subscription_id": {
                     "description": "SubscriptionID is unique identifier for user subscription",
+                    "type": "string"
+                }
+            }
+        },
         "response.ErrorResponse": {
             "type": "object",
             "properties": {

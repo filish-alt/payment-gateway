@@ -599,7 +599,7 @@ definitions:
   dto.DiscountedSubscriptionPaymentDetail:
     properties:
       amount:
-        description: OldAmount is Amount before Discount applied
+        description: Amount is discount amount
         type: number
       code:
         description: Didcount code to be viewed by the end user
@@ -660,6 +660,9 @@ definitions:
         description: NumberOfCycles if duration is repeating, the number of cycles
           to use the discount
         type: integer
+      old_amount:
+        description: OldAmount is Amount before Discount applied
+        type: number
       payment_method_ids:
         description: PaymentMethodIds refer payment methods selected to apply the
           discount eg. CBE,TELEBIRR
@@ -1389,7 +1392,6 @@ definitions:
         format: date-time
         type: string
     type: object
-<<<<<<< HEAD
   dto.ValidateDiscountByCodeParams:
     properties:
       code:
@@ -1400,7 +1402,8 @@ definitions:
         type: string
       subscription_id:
         description: SubscriptionID is unique identifier for user subscription
-=======
+        type: string
+    type: object
   response.ErrorResponse:
     properties:
       code:
@@ -1431,7 +1434,6 @@ definitions:
         type: string
       name:
         description: Name is the name of the field that caused the error.
->>>>>>> main
         type: string
     type: object
 info:

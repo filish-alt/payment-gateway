@@ -3600,7 +3600,7 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "amount": {
-                    "description": "OldAmount is Amount before Discount applied",
+                    "description": "Amount is discount amount",
                     "type": "number"
                 },
                 "code": {
@@ -3672,6 +3672,10 @@ const docTemplate = `{
                 "number_of_cycles": {
                     "description": "NumberOfCycles if duration is repeating, the number of cycles to use the discount",
                     "type": "integer"
+                },
+                "old_amount": {
+                    "description": "OldAmount is Amount before Discount applied",
+                    "type": "number"
                 },
                 "payment_method_ids": {
                     "description": "PaymentMethodIds refer payment methods selected to apply the discount eg. CBE,TELEBIRR",
@@ -4573,6 +4577,64 @@ const docTemplate = `{
                     "type": "string",
                     "format": "date-time",
                     "example": "2023-09-25T10:00:00Z"
+                }
+            }
+        },
+        "dto.ValidateDiscountByCodeParams": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "description": "Code is the discount code visible to end users",
+                    "type": "string"
+                },
+                "payment_method_id": {
+                    "description": "PaymentMethodID is unique identifier for paymentMethod",
+                    "type": "string"
+                },
+                "subscription_id": {
+                    "description": "SubscriptionID is unique identifier for user subscription",
+                    "type": "string"
+                }
+            }
+        },
+        "response.ErrorResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "description": "Code is the error code. It is not status code",
+                    "type": "integer"
+                },
+                "description": {
+                    "description": "Description is the error description.",
+                    "type": "string"
+                },
+                "field_error": {
+                    "description": "FieldError is the error detail for each field, if available that is.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/response.FieldError"
+                    }
+                },
+                "message": {
+                    "description": "Message is the error message.",
+                    "type": "string"
+                },
+                "stack_trace": {
+                    "description": "StackTrace is the stack trace of the error.\nIt is only returned for debugging",
+                    "type": "string"
+                }
+            }
+        },
+        "response.FieldError": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "description": "Description is the error description for this field.",
+                    "type": "string"
+                },
+                "name": {
+                    "description": "Name is the name of the field that caused the error.",
+                    "type": "string"
                 }
             }
         }
