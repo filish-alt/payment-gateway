@@ -30,6 +30,22 @@ func Init(logger logit.Logger, userModule module.User, contextTimeout time.Durat
 	}
 }
 
+// AssignRole is used to assign a role to a user
+//
+//	@Summary		assign a role
+//	@Description	This function assigns a role to a user
+//	@Tags			roles
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id	path	string	false	"merchant id"
+//	@param			id			path	string	true	"user id"
+//	@Success		200			"successfully assigns the role"
+//	@Failure		400			{object}	response.ErrorResponse	"required field error"
+//	@Failure		401			{object}	response.ErrorResponse	"unauthorized"
+//	@Failure		403			{object}	response.ErrorResponse	"access denied"
+//	@Router			/system/users/:id/roles [post]
+//	@Router			/merchants/users/:id/{merchant_id}/roles [post]
+//	@security		BearerAuth
 func (u *user) AssignRole(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, u.contextTimeout)
 	defer cancel()

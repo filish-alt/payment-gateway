@@ -282,7 +282,7 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Name:        "assign role to user",
 				Description: "Allows assigning a role to a user",
 				Statement: opa.Statement{
-					Action:   http.MethodPatch,
+					Action:   http.MethodPost,
 					Resource: "payment-gateway:roles:assign",
 					Fields:   []string{"*"},
 					Effect:   opa.Allow,
