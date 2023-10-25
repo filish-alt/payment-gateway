@@ -8,7 +8,7 @@ require (
 	dev.azure.com/2f-capital/go-packages/opa.git v0.0.4
 	dev.azure.com/2f-capital/go-packages/pagewave.git v0.0.17
 	dev.azure.com/2f-capital/go-packages/promise.git v0.0.2
-	dev.azure.com/2f-capital/go-packages/utils.git v0.0.3
+	dev.azure.com/2f-capital/go-packages/utils.git v0.0.5
 	dev.azure.com/2f-capital/go-packages/wetest.git v0.1.11
 	github.com/aead/chacha20poly1305 v0.0.0-20201124145622-1a5aba2a8b29
 	github.com/avast/retry-go v3.0.0+incompatible
@@ -17,11 +17,10 @@ require (
 	github.com/fsnotify/fsnotify v1.6.0
 	github.com/gin-contrib/zap v0.1.0
 	github.com/gin-gonic/gin v1.9.1
-	github.com/go-ozzo/ozzo-validation v3.6.0+incompatible
 	github.com/go-ozzo/ozzo-validation/v4 v4.3.0
 	github.com/golang-jwt/jwt/v4 v4.5.0
 	github.com/golang-migrate/migrate/v4 v4.16.2
-	github.com/google/uuid v1.3.0
+	github.com/google/uuid v1.3.1
 	github.com/jackc/pgconn v1.14.0
 	github.com/jackc/pgtype v1.14.0
 	github.com/jackc/pgx/v4 v4.18.1
