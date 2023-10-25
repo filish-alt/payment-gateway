@@ -26,6 +26,7 @@ const (
 	CreateDiscount         Permissions = "create-discount"
 	CreateRole             Permissions = "create-role"
 	ListRoles              Permissions = "list-role"
+	DeleteRole             Permissions = "delete-role"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -273,6 +274,22 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Resource: "payment-gateway:roles:list",
 					Fields:   []string{"*"},
 					Effect:   opa.Allow,
+				},
+			},
+		},
+		DeleteRole: {
+			{
+				Name:        "delete role",
+				Description: "deletes a role",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodDelete,
+					Resource: "payment-gateway:roles:delete",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+					authDomains.System.ID,
 				},
 			},
 		},

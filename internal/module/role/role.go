@@ -67,3 +67,31 @@ func (r *role) List(ctx context.Context, authParam opa.Request, filter string) (
 
 	return list, nil
 }
+
+func (r *role) Delete(ctx context.Context, authParam opa.Request, roleID string) error {
+	err := authParam.Validate()
+	if err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid inputs for authorization")
+		r.log.Info(ctx, "invalid input", zap.Error(err))
+
+		return err
+	}
+
+	// check if the role exists
+	_, err = r.opa.GetRole(ctx, authParam, roleID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, err.Error())
+		r.log.Warn(ctx, "error getting the role", zap.Error(err))
+		return err
+	}
+
+	err = r.opa.DeleteRole(ctx, authParam, roleID)
+	if err != nil {
+		err := errors.ErrAuthClient.Wrap(err, err.Error())
+		r.log.Warn(ctx, "error deleting the role", zap.Error(err))
+
+		return err
+	}
+
+	return nil
+}
