@@ -756,7 +756,7 @@ definitions:
         example: 550e8400-e29b-41d4-a716-446655440001
         format: uuid
         type: string
-      immediate_cancel_require:
+      immediate_cancell_require:
         allOf:
         - $ref: '#/definitions/constant.StatusBool'
         description: |-
@@ -1019,6 +1019,70 @@ definitions:
         - $ref: '#/definitions/constant.Status'
         description: Status of the merchant
         example: active
+    type: object
+  dto.UpdatePriceConfigParams:
+    properties:
+      amount:
+        description: Amount for the price configuration.
+        example: 100
+        type: number
+      currency_id:
+        description: Unique identifier for the currency associated with the price
+          configuration.
+        example: 550e8400-e29b-41d4-a716-446655440001
+        format: uuid
+        type: string
+      description:
+        description: Description of the price configuration.
+        example: Standard pricing for the product
+        type: string
+      expiration:
+        description: Expiration date for the price configuration.
+        example: "2023-09-30T23:59:59Z"
+        format: date-time
+        type: string
+      extra:
+        additionalProperties: true
+        description: Additional extra information associated with the price.
+        type: object
+      frequency:
+        allOf:
+        - $ref: '#/definitions/constant.Frequency'
+        description: |-
+          Frequency of the price configuration
+          * MONTH - Frequency indicating a monthly cycle.
+          * YEAR - Frequency indicating a yearly cycle.
+          * DAY - Frequency indicating a daily cycle.
+          * WEEK - Frequency indicating a weekly cycle.
+        example: MONTH
+      frequency_interval:
+        description: |-
+          Frequency interval for the price configuration.
+          this is the interval the for the next payment
+          Example: if the frequency is MONTH and the frequency_interval is
+           2 the next payment expected date is after TWO MONTH
+        example: 1
+        type: integer
+      grace_period:
+        description: Grace period for the price configuration.
+        example: 7 days
+        type: string
+      immediate_cancell_require:
+        allOf:
+        - $ref: '#/definitions/constant.StatusBool'
+        description: |-
+          Indicates if immediate cancellation is required for the price configuration
+          * YES - if yes the subscription is cancled right after the user cancels the subscription
+          * NO - if no the subscription is cancled after using the next payment expected date
+        example: "true"
+      name:
+        description: Name of the price configuration.
+        example: Standard Price
+        type: string
+      recurring_cycle:
+        description: Recurring cycle for the price configuration.
+        example: 1
+        type: integer
     type: object
   dto.UpdateProduct:
     properties:
@@ -1685,6 +1749,55 @@ paths:
       security:
       - BearerAuth: []
       summary: delete Price Configuration
+      tags:
+      - pricing
+    patch:
+      consumes:
+      - application/json
+      description: Update a pricing plan for a product or subscription.
+      parameters:
+      - description: ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: price config detail
+        in: body
+        name: price
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdatePriceConfigParams'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/doc.SuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update Price Configuration
       tags:
       - pricing
   /merchants/{merchant_id}/products:

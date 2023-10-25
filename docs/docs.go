@@ -581,6 +581,81 @@ const docTemplate = `{
                         }
                     }
                 }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Update a pricing plan for a product or subscription.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "pricing"
+                ],
+                "summary": "Update Price Configuration",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "price config detail",
+                        "name": "price",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UpdatePriceConfigParams"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/doc.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
             }
         },
         "/merchants/{merchant_id}/products": {
@@ -3734,7 +3809,7 @@ const docTemplate = `{
                     "format": "uuid",
                     "example": "550e8400-e29b-41d4-a716-446655440001"
                 },
-                "immediate_cancel_require": {
+                "immediate_cancell_require": {
                     "description": "Indicates if immediate cancellation is required for the price configuration\n* YES - if yes the subscription is cancled right after the user cancels the subscription\n* NO - if no the subscription is cancled after using the next payment expected date",
                     "allOf": [
                         {
@@ -4050,6 +4125,76 @@ const docTemplate = `{
                         }
                     ],
                     "example": "active"
+                }
+            }
+        },
+        "dto.UpdatePriceConfigParams": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "description": "Amount for the price configuration.",
+                    "type": "number",
+                    "example": 100
+                },
+                "currency_id": {
+                    "description": "Unique identifier for the currency associated with the price configuration.",
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "550e8400-e29b-41d4-a716-446655440001"
+                },
+                "description": {
+                    "description": "Description of the price configuration.",
+                    "type": "string",
+                    "example": "Standard pricing for the product"
+                },
+                "expiration": {
+                    "description": "Expiration date for the price configuration.",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-09-30T23:59:59Z"
+                },
+                "extra": {
+                    "description": "Additional extra information associated with the price.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "frequency": {
+                    "description": "Frequency of the price configuration\n* MONTH - Frequency indicating a monthly cycle.\n* YEAR - Frequency indicating a yearly cycle.\n* DAY - Frequency indicating a daily cycle.\n* WEEK - Frequency indicating a weekly cycle.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Frequency"
+                        }
+                    ],
+                    "example": "MONTH"
+                },
+                "frequency_interval": {
+                    "description": "Frequency interval for the price configuration.\nthis is the interval the for the next payment\nExample: if the frequency is MONTH and the frequency_interval is\n 2 the next payment expected date is after TWO MONTH",
+                    "type": "integer",
+                    "example": 1
+                },
+                "grace_period": {
+                    "description": "Grace period for the price configuration.",
+                    "type": "string",
+                    "example": "7 days"
+                },
+                "immediate_cancell_require": {
+                    "description": "Indicates if immediate cancellation is required for the price configuration\n* YES - if yes the subscription is cancled right after the user cancels the subscription\n* NO - if no the subscription is cancled after using the next payment expected date",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ],
+                    "example": "true"
+                },
+                "name": {
+                    "description": "Name of the price configuration.",
+                    "type": "string",
+                    "example": "Standard Price"
+                },
+                "recurring_cycle": {
+                    "description": "Recurring cycle for the price configuration.",
+                    "type": "integer",
+                    "example": 1
                 }
             }
         },
