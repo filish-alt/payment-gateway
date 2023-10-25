@@ -32,6 +32,20 @@ func InitRoute(
 				authDomains.Merchant,
 			},
 		},
+		{
+			Method:  http.MethodGet,
+			Path:    "roles",
+			Handler: role.ListRoles,
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.ListRoles],
+			Domain: []state.Domain{
+				authDomains.System,
+				authDomains.Merchant,
+			},
+		},
 	}
 
 	routing.RegisterRoute(group, roleRoutes, log, authDomains)

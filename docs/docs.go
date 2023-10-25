@@ -446,6 +446,78 @@ const docTemplate = `{
                 }
             }
         },
+        "/merchants/{merchant_id}/discount": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Create a new Discount with the provided details.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "discounts"
+                ],
+                "summary": "Create Discount",
+                "parameters": [
+                    {
+                        "description": "discount detail",
+                        "name": "discount",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CreateDiscountParams"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.Discount"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/merchants/{merchant_id}/prices/{id}": {
             "delete": {
                 "security": [
@@ -1030,6 +1102,142 @@ const docTemplate = `{
                         "description": "bad request",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/merchants/{merchant_id}/roles": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "this function return a list of roles.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "roles"
+                ],
+                "summary": "returns a list of permission.",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filter holds an array of object of type Filter",
+                        "name": "filter",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "LinkOperator is the operator used to link multiple filters",
+                        "name": "link_operator",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page is the page number to return",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "PerPage is the number of values per page",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search holds a search string",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sort holds an object string of type Sort",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "roles list"
+                    },
+                    "400": {
+                        "description": "required field error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "access denied",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "This function creates new role if the role doesn't exist.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "roles"
+                ],
+                "summary": "add new role.",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path"
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "successfully creates the role"
+                    },
+                    "400": {
+                        "description": "required field error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "access denied",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
                         }
                     }
                 }
@@ -2348,6 +2556,128 @@ const docTemplate = `{
                 }
             }
         },
+        "/system/roles": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "this function return a list of roles.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "roles"
+                ],
+                "summary": "returns a list of permission.",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filter holds an array of object of type Filter",
+                        "name": "filter",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "LinkOperator is the operator used to link multiple filters",
+                        "name": "link_operator",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page is the page number to return",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "PerPage is the number of values per page",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search holds a search string",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sort holds an object string of type Sort",
+                        "name": "sort",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "roles list"
+                    },
+                    "400": {
+                        "description": "required field error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "access denied",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "This function creates new role if the role doesn't exist.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "roles"
+                ],
+                "summary": "add new role.",
+                "responses": {
+                    "201": {
+                        "description": "successfully creates the role"
+                    },
+                    "400": {
+                        "description": "required field error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "access denied",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/system/subscriptions": {
             "get": {
                 "security": [
@@ -2452,6 +2782,30 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "constant.DiscountType": {
+            "type": "string",
+            "enum": [
+                "PERCENT",
+                "FLAT"
+            ],
+            "x-enum-varnames": [
+                "DiscountTypePERCENT",
+                "DiscountTypeFLAT"
+            ]
+        },
+        "constant.Duration": {
+            "type": "string",
+            "enum": [
+                "FOREVER",
+                "ONCE",
+                "REPEATING"
+            ],
+            "x-enum-varnames": [
+                "DurationEnumForever",
+                "DurationEnumOnce",
+                "DurationEnumRepeating"
+            ]
+        },
         "constant.Frequency": {
             "type": "string",
             "enum": [
@@ -2718,6 +3072,77 @@ const docTemplate = `{
                         }
                     ],
                     "example": "WEB"
+                }
+            }
+        },
+        "dto.CreateDiscountParams": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "description": "Amount is discount amount",
+                    "type": "number"
+                },
+                "currency_id": {
+                    "description": "CurrencyID is currency of discount",
+                    "type": "string"
+                },
+                "discount_code": {
+                    "description": "DiscountCode code to be viewed by the end user",
+                    "type": "string"
+                },
+                "discount_type": {
+                    "description": "DiscountType refers type of the discount\n* PERCENT\n* FLAT",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.DiscountType"
+                        }
+                    ]
+                },
+                "duration": {
+                    "description": "Duration refers for how long does the customer use the discount after reedem\n* forever\n* once\n* repeating",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Duration"
+                        }
+                    ]
+                },
+                "effective_from": {
+                    "description": "EffectiveFrom is the time the discount starts to be applied",
+                    "type": "string"
+                },
+                "effective_to": {
+                    "description": "EffectiveTo is the time the discount ends to be applied",
+                    "type": "string"
+                },
+                "max_budget": {
+                    "description": "MaxBudget refers maximum_budget to apply to the discount",
+                    "type": "integer"
+                },
+                "max_redemption": {
+                    "description": "MaxRedemption refers maximum number of customers to reedem the discount",
+                    "type": "integer"
+                },
+                "max_redemption_per_user": {
+                    "description": "MaxRedemptionPerUser refers maximum number of times a single user can reedem the discount",
+                    "type": "integer"
+                },
+                "number_of_cycles": {
+                    "description": "NumberOfCycles if duration is repeating, the number of cycles to use the discount",
+                    "type": "integer"
+                },
+                "payment_method_ids": {
+                    "description": "PaymentMethodIds refer payment methods selected to apply the discount eg. CBE,TELEBIRR",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "price_ids": {
+                    "description": "PriceIds refer subscription plans selected to apply the discount",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
@@ -2998,6 +3423,105 @@ const docTemplate = `{
                     "type": "string",
                     "format": "date-time",
                     "example": "2023-09-11T15:45:00Z"
+                }
+            }
+        },
+        "dto.Discount": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "description": "Amount is discount amount",
+                    "type": "number"
+                },
+                "created_at": {
+                    "description": "CreatedAt is Timestamp when the subscription was created.",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-09-11T14:30:00Z"
+                },
+                "currency_id": {
+                    "description": "CurrencyID is currency of discount",
+                    "type": "string"
+                },
+                "discount_code": {
+                    "description": "Didcount code to be viewed by the end user",
+                    "type": "string"
+                },
+                "discount_type": {
+                    "description": "DiscountType refers type of the discount\n* PERCENT\n* FLAT",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.DiscountType"
+                        }
+                    ]
+                },
+                "duration": {
+                    "description": "Duration refers for how long does the customer use the discount after reedem\n* forever\n* once\n* repeating",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Duration"
+                        }
+                    ]
+                },
+                "effective_from": {
+                    "description": "EffectiveFrom is the time the discount starts to be applied",
+                    "type": "string"
+                },
+                "effective_to": {
+                    "description": "EffectiveTo is the time the discount ends to be applied",
+                    "type": "string"
+                },
+                "id": {
+                    "description": "ID is unique identifier for the Discount",
+                    "type": "string"
+                },
+                "max_budget": {
+                    "description": "MaxBudget refers maximum_budget to apply to the discount",
+                    "type": "integer"
+                },
+                "max_redemption": {
+                    "description": "MaxRedemption refers maximum number of customers to reedem the discount",
+                    "type": "integer"
+                },
+                "max_redemption_per_user": {
+                    "description": "MaxRedemptionPerUser refers maximum number of times a single user can reedem the discount",
+                    "type": "integer"
+                },
+                "merchant_id": {
+                    "description": "merchant_id refers merchant owns the discount",
+                    "type": "string"
+                },
+                "number_of_cycles": {
+                    "description": "NumberOfCycles if duration is repeating, the number of cycles to use the discount",
+                    "type": "integer"
+                },
+                "payment_method_ids": {
+                    "description": "PaymentMethodIds refer payment methods selected to apply the discount eg. CBE,TELEBIRR",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "price_ids": {
+                    "description": "PriceIds refer subscription plans selected to apply the discount",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "status": {
+                    "description": "sttus of the discount code can be\n* PENDING\n* SUCCEEDED\n* PASSDUE\n* FAILED\n* EXPIRED\n* CANCELLING",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Status"
+                        }
+                    ]
+                },
+                "updated_at": {
+                    "description": "UpdatedAt is Timestamp when the subscription was last updated.",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-09-12T10:15:00Z"
                 }
             }
         },
@@ -3712,8 +4236,17 @@ const docTemplate = `{
                     "type": "string",
                     "example": "http://example.com/callback"
                 },
+                "cancel_at_period_end": {
+                    "description": "Whether to cancel the subscription at the end of the current period.\n* YES - if yes the subscription is cancled right after the user cancels the subscription\n* NO - if no the subscription is cancled after using the next payment expected date",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ],
+                    "example": "true"
+                },
                 "cancellation_detail": {
-                    "description": "Cancellation details provided by the user.",
+                    "description": "Cancellation details from the user.",
                     "allOf": [
                         {
                             "$ref": "#/definitions/dto.CancellationDetailsFromUser"
@@ -3724,7 +4257,7 @@ const docTemplate = `{
                     "description": "Timestamp when the subscription was cancelled.",
                     "type": "string",
                     "format": "date-time",
-                    "example": "2023-09-15T12:00:00Z"
+                    "example": "2023-09-20T14:30:00Z"
                 },
                 "created_at": {
                     "description": "Timestamp when the subscription was created.",
@@ -3739,6 +4272,18 @@ const docTemplate = `{
                             "$ref": "#/definitions/dto.Currency"
                         }
                     ]
+                },
+                "current_period_end": {
+                    "description": "End date of the current subscription period.",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-10-15T00:00:00Z"
+                },
+                "current_period_start": {
+                    "description": "Start date of the current subscription period.",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-09-15T00:00:00Z"
                 },
                 "customer": {
                     "description": "Customer details for the subscription.",
@@ -3759,6 +4304,12 @@ const docTemplate = `{
                     "format": "uuid",
                     "example": "550e8400-e29b-41d4-a716-446655440001"
                 },
+                "last_paid": {
+                    "description": "Timestamp of the last payment.",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-09-11T14:30:00Z"
+                },
                 "merchant": {
                     "description": "Merchant associated with the subscription.",
                     "allOf": [
@@ -3767,6 +4318,12 @@ const docTemplate = `{
                         }
                     ]
                 },
+                "next_payment_expected": {
+                    "description": "Timestamp of the expected next payment.",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-10-11T14:30:00Z"
+                },
                 "price": {
                     "description": "Price details for the subscription.",
                     "allOf": [
@@ -3774,6 +4331,15 @@ const docTemplate = `{
                             "$ref": "#/definitions/dto.Price"
                         }
                     ]
+                },
+                "processor_initiated": {
+                    "description": "Whether the subscription was initiated by the processor.\n* YES\n* NO",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ],
+                    "example": "false"
                 },
                 "product": {
                     "description": "Product details for the subscription.",
@@ -3784,9 +4350,9 @@ const docTemplate = `{
                     ]
                 },
                 "remark": {
-                    "description": "Additional remarks or notes about the subscription.",
+                    "description": "Remark or notes for the subscription.",
                     "type": "string",
-                    "example": "Additional remarks"
+                    "example": "Subscription remarks"
                 },
                 "return_url": {
                     "description": "Return URL for the subscription.",
@@ -3807,11 +4373,69 @@ const docTemplate = `{
                     "type": "string",
                     "example": "123456789"
                 },
+                "total_cycles_paid": {
+                    "description": "Total cycles paid for the subscription.",
+                    "type": "integer",
+                    "example": 5
+                },
+                "trial_end": {
+                    "description": "End date of the trial period.",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-09-15T00:00:00Z"
+                },
+                "trial_start": {
+                    "description": "Start date of the trial period.",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-09-01T00:00:00Z"
+                },
                 "updated_at": {
                     "description": "Timestamp when the subscription was last updated.",
                     "type": "string",
                     "format": "date-time",
-                    "example": "2023-09-12T10:15:00Z"
+                    "example": "2023-09-25T10:00:00Z"
+                }
+            }
+        },
+        "response.ErrorResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "description": "Code is the error code. It is not status code",
+                    "type": "integer"
+                },
+                "description": {
+                    "description": "Description is the error description.",
+                    "type": "string"
+                },
+                "field_error": {
+                    "description": "FieldError is the error detail for each field, if available that is.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/response.FieldError"
+                    }
+                },
+                "message": {
+                    "description": "Message is the error message.",
+                    "type": "string"
+                },
+                "stack_trace": {
+                    "description": "StackTrace is the stack trace of the error.\nIt is only returned for debugging",
+                    "type": "string"
+                }
+            }
+        },
+        "response.FieldError": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "description": "Description is the error description for this field.",
+                    "type": "string"
+                },
+                "name": {
+                    "description": "Name is the name of the field that caused the error.",
+                    "type": "string"
                 }
             }
         }

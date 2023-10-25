@@ -9,6 +9,7 @@ import (
 	"paymentgateway/initiator/domain"
 	"paymentgateway/initiator/foundation"
 	"paymentgateway/initiator/platform"
+	"paymentgateway/internal/constant/permission"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/handler/middleware"
 
@@ -20,6 +21,7 @@ import (
 	"strings"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git"
 )
 
@@ -205,4 +207,50 @@ func Initiate(path string) (Instance, func() error) {
 			log.Info(context.Background(), fmt.Sprintf("dropped test database %s", dbName))
 			return nil
 		}
+}
+
+func (i *Instance) AssignRole(user, tenant, role string, permissionList []permission.Permissions) (*opa.Role, error) {
+	perms := []string{}
+	permissions, err := i.Platform.Opa.GetPermissions(context.Background(), opa.Request{
+		Tenant: tenant,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	perm := permission.GetPermissions(i.State.AuthDomains)
+	for _, p := range permissions {
+		for _, permission := range permissionList {
+			pr, ok := perm[permission]
+			if !ok {
+				continue
+			}
+
+			if p.Name == string(pr[0].Name) {
+				perms = append(perms, p.ID)
+			}
+		}
+	}
+
+	r, err := i.Platform.Opa.CreateRole(context.Background(), opa.Request{
+		Tenant: tenant,
+	}, opa.CreateRole{
+		Name:          role,
+		PermissionsID: perms,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	if err := i.Platform.Opa.AssignRole(context.Background(), opa.Request{
+		Tenant: tenant,
+	},
+		opa.AssignRole{
+			UserID: user,
+			RoleID: r.ID,
+		}); err != nil {
+		return nil, err
+	}
+
+	return r, nil
 }

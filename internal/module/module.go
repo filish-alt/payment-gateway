@@ -98,12 +98,14 @@ type Customer interface {
 type Currency interface {
 	GetAllCurrencies(ctx context.Context, param pagewave.PgnFltQueryParams) (*[]dto.Currency, *response.MetaData, error)
 }
-
 type PayOut interface {
 	Payout(ctx context.Context)
 	PayOutCallBack(ctx context.Context, req telebirr.InitTransactionResult) (*dto.PayOut, error)
 }
-
+type Discount interface {
+	CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams) (*dto.Discount, error)
+}
 type Role interface {
 	CreateRole(ctx context.Context, authParam opa.Request, role opa.CreateRole) (*opa.Role, error)
+	List(ctx context.Context, authPram opa.Request, filter string) (*opa.RoleList, error)
 }
