@@ -1,6 +1,7 @@
 package dto
 
 import (
+	"errors"
 	"fmt"
 	"paymentgateway/internal/constant"
 	"time"
@@ -52,7 +53,7 @@ type Price struct {
 	// Indicates if immediate cancellation is required for the price configuration
 	// * YES - if yes the subscription is cancled right after the user cancels the subscription
 	// * NO - if no the subscription is cancled after using the next payment expected date
-	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancel_require,omitempty" example:"true"`
+	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancell_require,omitempty" example:"true"`
 	// Timestamp when the price configuration was created.
 	CreatedAt time.Time `json:"created_at,omitempty" example:"2023-09-11T14:30:00Z" format:"date-time"`
 	// Timestamp when the price configuration was last updated.
@@ -193,5 +194,93 @@ func (c CreatePriceConfigParams) Validate() error {
 		validation.Field(&c.GracePeriod, validation.Required.Error("grace-period is required"),
 			validation.By(ValidateIntervaltime)),
 		validation.Field(&c.ImmediateCancelRequire, validation.Required.Error("immediate-cancel-require time is required")),
+	)
+}
+
+type UpdatePriceConfigParams struct {
+	// Name of the price configuration.
+	Name string `json:"name,omitempty" example:"Standard Price"`
+	// Unique identifier for the currency associated with the price configuration.
+	CurrencyID uuid.UUID `json:"currency_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
+	// Description of the price configuration.
+	Description string `json:"description,omitempty" example:"Standard pricing for the product"`
+	// Amount for the price configuration.
+	Amount decimal.Decimal `json:"amount,omitempty" example:"100.00"`
+	// Expiration date for the price configuration.
+	Expiration time.Time `json:"expiration,omitempty" example:"2023-09-30T23:59:59Z" format:"date-time"`
+	// Frequency of the price configuration
+	// * MONTH - Frequency indicating a monthly cycle.
+	// * YEAR - Frequency indicating a yearly cycle.
+	// * DAY - Frequency indicating a daily cycle.
+	// * WEEK - Frequency indicating a weekly cycle.
+	Frequency constant.Frequency `json:"frequency,omitempty" example:"MONTH"`
+	// Frequency interval for the price configuration.
+	// this is the interval the for the next payment
+	// Example: if the frequency is MONTH and the frequency_interval is
+	//  2 the next payment expected date is after TWO MONTH
+	FrequencyInterval int64 `json:"frequency_interval,omitempty" example:"1"`
+	// Recurring cycle for the price configuration.
+	RecurringCycle int64 `json:"recurring_cycle,omitempty" example:"1"`
+	// Grace period for the price configuration.
+	GracePeriod string `json:"grace_period" example:"7 days"`
+	// Indicates if immediate cancellation is required for the price configuration
+	// * YES - if yes the subscription is cancled right after the user cancels the subscription
+	// * NO - if no the subscription is cancled after using the next payment expected date
+	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancell_require,omitempty" example:"true"`
+	// Additional extra information associated with the price.
+	Extra map[string]interface{} `json:"extra,omitempty"`
+}
+
+func (c UpdatePriceConfigParams) Validate() error {
+	return validation.ValidateStruct(&c,
+		// add optional validation here
+		validation.Field(&c.Amount, validation.By(
+			// check if null or grater than 1
+			func(value interface{}) error {
+				// Check if the value is a null UUID
+				if value == 0 {
+					return nil
+				}
+				if v, ok := value.(decimal.Decimal); !ok || v.LessThan(decimal.NewFromInt(1)) {
+					return errors.New("amount should be grater than 0")
+				}
+				return nil
+			})),
+		validation.Field(&c.Frequency,
+			validation.By(func(value interface{}) error {
+				// Check if the value is a null UUID
+				if v, ok := value.(constant.Frequency); !ok ||
+					(v != constant.FrequencyDaily && v != constant.FrequencyWeekly &&
+						v != constant.FrequencyMonthly && v != constant.FrequencyYearly) {
+					return errors.New("frequency must be among DAY,WEEK,MONTH and YEAR")
+				}
+				return nil
+			})),
+		validation.Field(&c.RecurringCycle, validation.By(
+			// check if null or grater than 1
+			func(value interface{}) error {
+				if v, ok := value.(int); ok || v < 0 {
+					return errors.New("recurring cycle should be grater than 0")
+				}
+				return nil
+			})),
+		validation.Field(&c.FrequencyInterval, validation.By(
+			// check if null or grater than 1
+			func(value interface{}) error {
+				// Check if the value is a null UUID
+				if v, ok := value.(int); ok || v < 0 {
+					return errors.New("frequency interval should be grater than 0")
+				}
+				return nil
+			})),
+		validation.Field(&c.ImmediateCancelRequire,
+			validation.By(func(value interface{}) error {
+				// Check if the value is a null UUID
+				if v, ok := value.(string); ok ||
+					(v != string(constant.StatusBoolYes) && v != string(constant.StatusBoolNO) && v != "") {
+					return errors.New("immediate cancel require must be among YES,NO")
+				}
+				return nil
+			})),
 	)
 }
