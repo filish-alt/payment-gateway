@@ -163,10 +163,7 @@ func (d *deleteRoleTest) iWantToDeleteRole(_ string) error {
 }
 
 func (d *deleteRoleTest) theRoleShouldBeDeleted() error {
-	if err := d.apiTest.AssertStatusCode(http.StatusNoContent); err != nil {
-		return err
-	}
-	return nil
+	return d.apiTest.AssertStatusCode(http.StatusNoContent)
 }
 
 func (d *deleteRoleTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) error {
