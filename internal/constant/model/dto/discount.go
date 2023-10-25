@@ -1,0 +1,190 @@
+package dto
+
+import (
+	"fmt"
+	"paymentgateway/internal/constant"
+	"time"
+
+	validation "github.com/go-ozzo/ozzo-validation/v4"
+	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
+)
+
+type MerchantDiscount struct {
+	// ID is unique identifier for the merchant discount
+	ID uuid.UUID `json:"id"`
+	// Didcount code to be viewed by the end user
+	DiscountCode string `json:"discount_code"`
+	// merchant_id refers merchant owns the discount
+	MerchantID uuid.UUID `json:"merchant_id"`
+	// status refers discount status, canbe
+	// * PENDING
+	// * SUCCEEDED
+	// * PASSDUE
+	// * FAILED
+	// * EXPIRED
+	// * CANCELLING
+	Status constant.Status `json:"status,omitempty"`
+	// Created_at is Timestamp when the subscription was created.
+	CreatedAt time.Time `json:"created_at,omitempty" example:"2023-09-11T14:30:00Z" format:"date-time"`
+	//Updated_at is Timestamp when the subscription was last updated.
+	UpdatedAt time.Time `json:"updated_at,omitempty" example:"2023-09-12T10:15:00Z" format:"date-time"`
+}
+
+type CreateDiscountParams struct {
+	// DiscountCode code to be viewed by the end user
+	DiscountCode string `json:"discount_code,omitempty"`
+	// PriceIds refer subscription plans selected to apply the discount
+	PriceIds []uuid.UUID `json:"price_ids,omitempty"`
+	//PaymentMethodIds refer payment methods selected to apply the discount eg. CBE,TELEBIRR
+	PaymentMethodIds []uuid.UUID `json:"payment_method_ids,omitempty"`
+	//MaxBudget refers maximum_budget to apply to the discount
+	MaxBudget int64 `json:"max_budget,omitempty"`
+	// MaxRedemption refers maximum number of customers to reedem the discount
+	MaxRedemption int64 `json:"max_redemption,omitempty"`
+	// MaxRedemptionPerUser refers maximum number of times a single user can reedem the discount
+	MaxRedemptionPerUser int64 `json:"max_redemption_per_user,omitempty"`
+	// EffectiveTo is the time the discount ends to be applied
+	EffectiveTo time.Time `json:"effective_to,omitempty"`
+	// EffectiveFrom is the time the discount starts to be applied
+	EffectiveFrom time.Time `json:"effective_from,omitempty"`
+	// Duration refers for how long does the customer use the discount after reedem
+	// * forever
+	// * once
+	// * repeating
+	Duration constant.Duration `json:"duration,omitempty"`
+	// NumberOfCycles if duration is repeating, the number of cycles to use the discount
+	NumberOfCycles int64 `json:"number_of_cycles,omitempty"`
+	// DiscountType refers type of the discount
+	// * PERCENT
+	// * FLAT
+	DiscountType constant.DiscountType `json:"discount_type,omitempty"`
+	// Amount is discount amount
+	Amount decimal.Decimal `json:"amount,omitempty"`
+	// CurrencyID is currency of discount
+	CurrencyID uuid.UUID `json:"currency_id,omitempty"`
+}
+type Discount struct {
+	// MerchantDiscount refers merchant discount detail information
+	MerchantDiscount
+	// ID is unique identifier for the Discount
+	ID uuid.UUID `json:"id"`
+	// PriceIds refer subscription plans selected to apply the discount
+	PriceIds []uuid.UUID `json:"price_ids,omitempty"`
+	//PaymentMethodIds refer payment methods selected to apply the discount eg. CBE,TELEBIRR
+	PaymentMethodIds []uuid.UUID `json:"payment_method_ids,omitempty"`
+	//MaxBudget refers maximum_budget to apply to the discount
+	MaxBudget int64 `json:"max_budget,omitempty"`
+	// MaxRedemption refers maximum number of customers to reedem the discount
+	MaxRedemption int64 `json:"max_redemption,omitempty"`
+	// MaxRedemptionPerUser refers maximum number of times a single user can reedem the discount
+	MaxRedemptionPerUser int64 `json:"max_redemption_per_user,omitempty"`
+	// EffectiveTo is the time the discount ends to be applied
+	EffectiveTo time.Time `json:"effective_to,omitempty"`
+	// EffectiveFrom is the time the discount starts to be applied
+	EffectiveFrom time.Time `json:"effective_from,omitempty"`
+	// Duration refers for how long does the customer use the discount after reedem
+	// * forever
+	// * once
+	// * repeating
+	Duration constant.Duration `json:"duration,omitempty"`
+	// NumberOfCycles if duration is repeating, the number of cycles to use the discount
+	NumberOfCycles int64 `json:"number_of_cycles,omitempty"`
+	// DiscountType refers type of the discount
+	// * PERCENT
+	// * FLAT
+	DiscountType constant.DiscountType `json:"discount_type,omitempty"`
+	// Amount is discount amount
+	Amount decimal.Decimal `json:"amount,omitempty"`
+	// CurrencyID is currency of discount
+	CurrencyID uuid.UUID `json:"currency_id,omitempty"`
+	// sttus of the discount code can be
+	// * PENDING
+	// * SUCCEEDED
+	// * PASSDUE
+	// * FAILED
+	// * EXPIRED
+	// * CANCELLING
+	Status constant.Status `json:"status,omitempty"`
+	// CreatedAt is Timestamp when the subscription was created.
+	CreatedAt time.Time `json:"created_at,omitempty" example:"2023-09-11T14:30:00Z" format:"date-time"`
+	// UpdatedAt is Timestamp when the subscription was last updated.
+	UpdatedAt time.Time `json:"updated_at,omitempty" example:"2023-09-12T10:15:00Z" format:"date-time"`
+}
+
+func (c CreateDiscountParams) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.EffectiveTo,
+			validation.By(func(value interface{}) error {
+				time, ok := value.(time.Time)
+				if !ok {
+					return fmt.Errorf("effective_to could be time type")
+				}
+				fmt.Printf("Effective_to: %v\n", time)
+				if time.IsZero() {
+					return fmt.Errorf("effective_to is required")
+				}
+				return nil
+			},
+			)),
+		validation.Field(&c.EffectiveFrom,
+			validation.By(func(value interface{}) error {
+				time, ok := value.(time.Time)
+				if !ok {
+					return fmt.Errorf("effective_from could be Time type")
+				}
+				if time.IsZero() {
+					return fmt.Errorf("effective_from is required")
+				}
+				return nil
+			},
+			)),
+		validation.Field(&c.Amount, validation.Required.Error("amount is required"),
+			validation.By(func(value interface{}) error {
+				amount, ok := value.(decimal.Decimal)
+				if !ok {
+					return fmt.Errorf("amount could be decimal type")
+				}
+				if amount.LessThanOrEqual(decimal.NewFromInt(0)) {
+					return fmt.Errorf("minimum amount must be greater than zero")
+				}
+				return nil
+			},
+			)),
+		validation.Field(&c.DiscountType, validation.Required.Error("discount_type is required"),
+			validation.In(constant.DiscountTypePERCENT,
+				constant.DiscountTypeFLAT).Error(
+				"invalid discount_type value must either FLAT,PERCENT")),
+		validation.Field(&c.Duration, validation.Required.Error("duration is required"),
+			validation.In(constant.DurationEnumRepeating, constant.DurationEnumOnce,
+				constant.DurationEnumForever).Error(
+				"invalid duration value must be one of REPEATING,FOREVER,ONCE")),
+		validation.Field(&c.MaxBudget, validation.By(func(value interface{}) error {
+			maxbudget, ok := value.(int64)
+			if !ok {
+				return fmt.Errorf("muxbudget could be int64 type")
+			}
+			if maxbudget != 0 && c.MaxRedemption != 0 {
+				return fmt.Errorf("you should not set values for both maxbudget and maxredemption")
+			} else if maxbudget == 0 && c.MaxRedemption == 0 {
+				return fmt.Errorf("both muxbudget and muxredemption should not be empty")
+			}
+			return nil
+		})),
+		validation.Field(&c.CurrencyID,
+			validation.By(func(value interface{}) error {
+				currencyID, ok := value.(uuid.UUID)
+				if !ok {
+					return fmt.Errorf("currencyID could be UUID type")
+				}
+				if currencyID == uuid.Nil {
+					return fmt.Errorf("currencyID is required")
+				}
+				return nil
+			})),
+		validation.Field(&c.NumberOfCycles, validation.When(c.Duration == constant.DurationEnumRepeating,
+			validation.Required.Error("number_of_cycles is required")),
+			validation.When(c.Duration != constant.DurationEnumRepeating,
+				validation.Empty.Error("number of cycles should be 0")), validation.Min(0)),
+	)
+}

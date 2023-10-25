@@ -57,3 +57,13 @@ RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency
 -- name: DeletePriceConfig :exec
 UPDATE prices set deleted_at = now() 
 where deleted_at IS NULL AND id = $1;
+
+-- name: CheckIfAllPricesAreValid :one
+SELECT COUNT(*) AS count
+FROM prices AS pr
+JOIN products AS p ON pr.product_id = p.id
+WHERE p.merchant_id = $1
+AND pr.id IN (SELECT unnest($2::uuid[]))
+And pr.currency_id=$3
+GROUP BY p.merchant_id;
+
