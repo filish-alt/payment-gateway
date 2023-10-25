@@ -331,8 +331,8 @@ func (d *updatePriceConfig) theSystemShouldDisplayError(errMsg string) error {
 	return d.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", errMsg)
 }
 
-func (d *updatePriceConfig) whenTheUserSendsUpdatePriceConfigRequest(arg1 string) error {
-	d.apiTest.URL = "/v2/merchants/" + d.merchant.ID.String() + "/prices/" + arg1
+func (d *updatePriceConfig) whenTheUserSendsUpdatePriceConfigRequest(_ string) error {
+	d.apiTest.URL = "/v2/merchants/" + d.merchant.ID.String() + "/prices/" + uuid.NewString()
 	d.apiTest.Method = http.MethodPatch
 	d.apiTest.SetHeader("Content-Type", "application/json")
 	d.apiTest.SetHeader("Authorization", "Bearer "+d.token)
