@@ -20,7 +20,6 @@ import (
 type createRole struct {
 	test.Instance
 	apiTest    src.ApiTest
-	authParam  opa.Request
 	permission *opa.Permission
 	result     struct {
 		OK   bool     `json:"ok"`
