@@ -75,6 +75,7 @@ func InitRouter(
 		handler.priceconfig,
 		log.Named("price-config-route"),
 		state.AuthDomains,
+		authMiddleware,
 		permissions,
 	)
 	mpesa.InitRoute(group, handler.mpesa, log.Named("mpesa-route"), state.AuthDomains)

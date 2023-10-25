@@ -16,6 +16,7 @@ const (
 	UpdateMerchant         Permissions = "update-merchant-detail"
 	CreatePriceConfig      Permissions = "create-price-config"
 	DeletePriceConfig      Permissions = "delete-price-config"
+	UpdatePriceConfig      Permissions = "update-price-config"
 	CreateProduct          Permissions = "create-product"
 	ListPermissions        Permissions = "list-permissions"
 	GetProductDetail       Permissions = "get-product-detail"
@@ -112,6 +113,21 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Statement: opa.Statement{
 					Action:   http.MethodDelete,
 					Resource: "payment-gateway:price-configs:delete",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		UpdatePriceConfig: {
+			{
+				Name:        "Update Price from Price List",
+				Description: "Allows updating a price from the price list of a specific product",
+				Statement: opa.Statement{
+					Action:   http.MethodPatch,
+					Resource: "payment-gateway:price-configs:update",
 					Fields:   []string{"*"},
 					Effect:   opa.Allow,
 				},
