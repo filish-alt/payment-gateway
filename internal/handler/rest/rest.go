@@ -62,4 +62,5 @@ type PayOut interface {
 }
 type Role interface {
 	CreateRole(ctx *gin.Context)
+	ListRoles(c *gin.Context)
 }
