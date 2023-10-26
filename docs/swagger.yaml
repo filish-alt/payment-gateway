@@ -2215,6 +2215,43 @@ paths:
       summary: Cancel Subscription
       tags:
       - user-subscriptions
+  /merchants/users/:id/{merchant_id}/roles:
+    post:
+      consumes:
+      - application/json
+      description: This function assigns a role to a user
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        type: string
+      - description: user id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: successfully assigns the role
+        "400":
+          description: required field error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: assign a role
+      tags:
+      - roles
   /payment-methods:
     get:
       consumes:
@@ -3044,6 +3081,39 @@ paths:
       summary: Get List of user subscriptions
       tags:
       - user-subscriptions
+  /system/users/:id/roles:
+    post:
+      consumes:
+      - application/json
+      description: This function assigns a role to a user
+      parameters:
+      - description: user id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: successfully assigns the role
+        "400":
+          description: required field error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: assign a role
+      tags:
+      - roles
 securityDefinitions:
   BasicAuth:
     type: basic
