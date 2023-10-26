@@ -198,7 +198,22 @@ func (p *product) GetAllProducts(ctx context.Context,
 		p.log.Info(ctx, "invalid filed provided for filter param", zap.Error(err))
 		return nil, nil, err
 	}
-	return p.productStorage.GetAllProducts(ctx, filter)
+	mID := uuid.Nil
+	if domain, ok := ctx.Value("x-domain").(string); ok {
+		switch domain {
+		case string(constant.Merchant):
+			if mID, err = uuid.Parse(ctx.Value("x-tenant").(string)); err != nil {
+				err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
+				p.log.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
+				return nil, nil, err
+			}
+		case string(constant.User):
+			if merchant, ok := ctx.Value("x-merchant").(dto.Merchant); ok {
+				mID = merchant.ID
+			}
+		}
+	}
+	return p.productStorage.GetAllProducts(ctx, filter, mID)
 }
 func (p *product) GetProductByID(ctx context.Context,
 	id, merchantID string) (*dto.Product, error) {
