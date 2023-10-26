@@ -96,10 +96,8 @@ func (p *product) GetAllProducts(c *gin.Context) {
 	mID := ""
 	if domain, ok := ctx.Value("x-domain").(string); ok {
 		switch domain {
-		case string(constant.Merchant):
-			mID = ctx.Value("x-tenant").(string)
-		case string(constant.System):
-			mID = c.Param("id")
+		case string(constant.Merchant), string(constant.System):
+			mID = c.Param("merchant_id")
 		}
 	}
 	result, metadata, err := p.productModule.GetAllProducts(ctx, mID, param)
@@ -168,7 +166,13 @@ func (p *product) GetProductPriceslist(c *gin.Context) {
 	if domain, ok := ctx.Value("x-domain").(string); ok {
 		switch domain {
 		case string(constant.Merchant):
-			mID = ctx.Value("x-tenant").(string)
+			mID, ok = ctx.Value("x-tenant").(string)
+			if !ok {
+				err = errors.ErrInvalidUserInput.New(
+					"invalid merchant id, it could be type of string")
+				_ = c.Error(err)
+				return
+			}
 		case string(constant.User):
 			if merchant, ok := ctx.Value("x-merchant").(dto.Merchant); ok {
 				mID = merchant.ID.String()

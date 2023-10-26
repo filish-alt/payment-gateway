@@ -174,11 +174,6 @@ func (p *product) GetAllProducts(ctx context.Context, merchantID string,
 			DBName: "pr.created_at",
 		},
 		{
-			Name:   "merchant_id",
-			Type:   pagewave.Date,
-			DBName: "p.merchant_id",
-		},
-		{
 			Name:   "description",
 			Type:   pagewave.String,
 			DBName: "p.description",
