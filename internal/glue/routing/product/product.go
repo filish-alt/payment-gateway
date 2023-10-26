@@ -50,7 +50,7 @@ func InitRoute(grp *gin.RouterGroup,
 				authDomains.System,
 			},
 			Middlewares: []gin.HandlerFunc{},
-			Permission:  permissions[prm.ListPermissions],
+			Permission:  permissions[prm.ListProducts],
 		},
 		{
 			Method:  http.MethodGet,

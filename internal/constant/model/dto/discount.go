@@ -158,19 +158,16 @@ func (c CreateDiscountParams) Validate() error {
 		validation.Field(&c.Duration, validation.Required.Error("duration is required"),
 			validation.In(constant.DurationEnumRepeating, constant.DurationEnumOnce,
 				constant.DurationEnumForever).Error(
-				"invalid duration value must be one of REPEATING,FOREVER,ONCE")),
-		validation.Field(&c.MaxBudget, validation.By(func(value interface{}) error {
-			maxbudget, ok := value.(int64)
-			if !ok {
-				return fmt.Errorf("muxbudget could be int64 type")
-			}
-			if maxbudget != 0 && c.MaxRedemption != 0 {
-				return fmt.Errorf("you should not set values for both maxbudget and maxredemption")
-			} else if maxbudget == 0 && c.MaxRedemption == 0 {
-				return fmt.Errorf("both muxbudget and muxredemption should not be empty")
-			}
-			return nil
-		})),
+				"invalid duration value")),
+		validation.Field(&c.MaxBudget,
+			validation.When(c.MaxRedemption != 0,
+				validation.Empty.Error("you should not set values for both maxbudget and maxredemption"),
+			),
+			validation.When(c.MaxRedemption == 0,
+				validation.Required.Error("either maxbudget or maxredemption must be specified"),
+			),
+		),
+
 		validation.Field(&c.CurrencyID,
 			validation.By(func(value interface{}) error {
 				currencyID, ok := value.(uuid.UUID)
@@ -182,9 +179,14 @@ func (c CreateDiscountParams) Validate() error {
 				}
 				return nil
 			})),
-		validation.Field(&c.NumberOfCycles, validation.When(c.Duration == constant.DurationEnumRepeating,
-			validation.Required.Error("number_of_cycles is required")),
-			validation.When(c.Duration != constant.DurationEnumRepeating,
-				validation.Empty.Error("number of cycles should be 0")), validation.Min(0)),
+		validation.Field(&c.NumberOfCycles,
+			validation.When(
+				c.Duration == constant.DurationEnumRepeating,
+				validation.Required.Error("number_of_cycles is required"),
+			),
+			validation.When(c.Duration != constant.Duration("") && c.Duration != constant.DurationEnumRepeating,
+				validation.Empty.Error("number of cycles should be 0"),
+			),
+		),
 	)
 }
