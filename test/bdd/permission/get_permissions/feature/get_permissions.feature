@@ -19,7 +19,7 @@ Feature: Get Permissions List
         And I am logged in as a merchant user
         And I have the "get-permissions" permission
 
-    Scenario: Sould get all permissions
+    Scenario: Should get all permissions
         When I request to get all permissions under my merchant
         Then the request should be Successful
         And I should get all permissions in my merchant

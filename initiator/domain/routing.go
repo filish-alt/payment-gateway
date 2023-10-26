@@ -108,7 +108,7 @@ func InitRouter(
 	)
 	auth.InitRoute(group, handler.Auth, log.Named("auth-route"), state.AuthDomains)
 	discount.InitRoute(group, handler.Discount, log.Named("discount-route"), state.AuthDomains, permissions)
-	permission.InitRoute(group, handler.Permission, log.Named("auth-route"),
+	permission.InitRoute(group, handler.Permission, log.Named("permission-route"),
 		authMiddleware, permissions, state.AuthDomains)
 
 	role.InitRoute(group, handler.role, log.Named("role-route"), authMiddleware, permissions, state.AuthDomains)

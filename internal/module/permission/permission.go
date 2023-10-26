@@ -22,7 +22,7 @@ func Init(log logit.Logger, opa opa.Client) module.Permission {
 	}
 }
 
-func (p *permission) GetAllPermissions(ctx context.Context, authParam opa.Request) (*[]opa.Permission, error) {
+func (p *permission) GetAllPermissions(ctx context.Context, authParam opa.Request) ([]opa.Permission, error) {
 	err := authParam.Validate()
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid authorization inputs")
@@ -33,11 +33,11 @@ func (p *permission) GetAllPermissions(ctx context.Context, authParam opa.Reques
 
 	permission, err := p.opa.GetPermissions(ctx, authParam)
 	if err != nil {
-		err := errors.ErrAuthorizationClientError.Wrap(err, err.Error())
+		err := errors.ErrAuthClient.Wrap(err, err.Error())
 		p.log.Warn(ctx, "error getting the permissions list", zap.Error(err))
 
 		return nil, err
 	}
 
-	return &permission, nil
+	return permission, nil
 }

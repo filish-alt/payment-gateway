@@ -45,7 +45,6 @@ var (
 	ErrInvalidAccessToken = errorx.NewType(Unauthenticated, "invalid token").
 				ApplyModifiers(errorx.TypeModifierOmitStackTrace)
 	ErrAccountingClientError         = errorx.NewType(serverError, "accounting client error")
-	ErrAuthorizationClientError      = errorx.NewType(serverError, "authorization client error")
 	ErrMpesaConn                     = errorx.NewType(mpesaServiceError, "mpesa service failed")
 	ErrAuthError                     = errorx.NewType(unauthorized, "you are not authorized.")
 	ErrHashError                     = errorx.NewType(serverError, "error generating hash")

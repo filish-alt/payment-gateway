@@ -113,5 +113,5 @@ type User interface {
 }
 
 type Permission interface {
-	GetAllPermissions(ctx context.Context, authParam opa.Request) (*[]opa.Permission, error)
+	GetAllPermissions(ctx context.Context, authParam opa.Request) ([]opa.Permission, error)
 }

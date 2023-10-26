@@ -254,22 +254,21 @@ func (p *getPermissionsList) iShouldGetAllPermissionsInMyMerchant(permission *go
 	return nil
 }
 func (p *getPermissionsList) theRequestShouldBeSuccessful() error {
-	if err := p.apiTest.AssertStatusCode(http.StatusOK); err != nil {
-		return err
-	}
-	return nil
+	return p.apiTest.AssertStatusCode(http.StatusOK)
 }
 func (p *getPermissionsList) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
-		err := p.pgxSeeder.Starve(test.PgxSeederTable{
+		if err := p.pgxSeeder.Starve(test.PgxSeederTable{
 			TableName:      "users",
 			PrimaryKeyName: "id",
 			Data:           p.user,
-		})
-		if err != nil {
+		}); err != nil {
 			return nil, err
 		}
-		return ctx, nil
+		err := seed.StarveSeeds([]seed.Seed{
+			p.merchant,
+		})
+		return ctx, err
 	})
 	ctx.Step(`^A registered permission$`, p.aRegisteredPermission)
 	ctx.Step(`^A role with the above permission$`, p.aRoleWithTheAbovePermission)
