@@ -75,7 +75,7 @@ func (d *discount) CreateDiscount(c *gin.Context) {
 func (d *discount) ValidateDiscount(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
 	defer cancel()
-	req := dto.ValidateDiscountParams{}
+	req := dto.ValidateDiscount{}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input to Validate discount")
 		d.logger.Info(c,

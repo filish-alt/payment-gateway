@@ -59,7 +59,7 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 	return d.discountpersistance.CreateDiscounts(ctx, req, merchantID)
 }
 
-func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscountParams) (
+func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscount) (
 	*dto.DiscountedSubscriptionDetail, error) {
 	if err := validation.Validate(req); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")

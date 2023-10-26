@@ -335,10 +335,6 @@ func (v *validateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *go
 }
 
 func (v *validateDiscount) theMerchantSendsADiscountCodeThatIsNotCurrentlyActive() error {
-	_, err := v.Conn.Exec(context.Background(), updateDiscountStatus)
-	if err != nil {
-		return err
-	}
 	v.PersistDB.Queries.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
 		ID: v.discountCreated.ID,
 		Status: db.NullStatus{
@@ -346,7 +342,7 @@ func (v *validateDiscount) theMerchantSendsADiscountCodeThatIsNotCurrentlyActive
 			Valid:  true,
 		},
 	})
-	req := dto.ValidateDiscountParams{
+	req := dto.ValidateDiscount{
 		Code:            v.Discount.DiscountCode,
 		SubscriptionID:  v.userSubscription.ID,
 		PaymentMethodID: v.paymentMethod.ID,
@@ -365,7 +361,7 @@ func (v *validateDiscount) theMerchantSendsADiscountCodeThatIsNotCurrentlyActive
 }
 
 func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveDiscountCode() error {
-	req := dto.ValidateDiscountParams{
+	req := dto.ValidateDiscount{
 		Code:            v.Discount.DiscountCode,
 		SubscriptionID:  v.userSubscription.ID,
 		PaymentMethodID: v.paymentMethod.ID,
@@ -427,7 +423,7 @@ func (v *validateDiscount,
 	if err != nil {
 		return err
 	}
-	req := dto.ValidateDiscountParams{}
+	req := dto.ValidateDiscount{}
 	err = json.Unmarshal([]byte(body), &req)
 	if err != nil {
 		return err
@@ -472,7 +468,3 @@ func (v *validateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 		return ctx, nil
 	})
 }
-
-const (
-	updateDiscountStatus = `update discounts set status='PENDING' where true`
-)
