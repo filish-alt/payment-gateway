@@ -1645,6 +1645,38 @@ paths:
       summary: Create Discount
       tags:
       - discounts
+  /merchants/{merchant_id}/permissions:
+    get:
+      consumes:
+      - application/json
+      description: this function return a list of permissions.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: "{object}\t[]opa.Permission"
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: returns a list of permission.
+      tags:
+      - permissions
   /merchants/{merchant_id}/prices/{id}:
     delete:
       consumes:
@@ -2831,6 +2863,33 @@ paths:
       summary: Get Merchant Details
       tags:
       - merchants
+  /system/permissions:
+    get:
+      consumes:
+      - application/json
+      description: this function return a list of permissions.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: "{object}\t[]opa.Permission"
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: returns a list of permission.
+      tags:
+      - permissions
   /system/products:
     get:
       consumes:
