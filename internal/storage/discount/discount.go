@@ -81,7 +81,7 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 	}, nil
 }
 
-func (d *discount) FetchActiveDiscountByCode(ctx context.Context, req dto.FetchActiveDiscountByCodeParams) (
+func (d *discount) FetchActiveDiscountByCode(ctx context.Context, req dto.FetchActiveDiscountParams) (
 	*dto.Discount, bool, error) {
 	discount, err := d.persistenceQueries.Queries.FetchActiveDiscountByCode(ctx, db.FetchActiveDiscountByCodeParams{
 		Code:    req.Code,

@@ -59,8 +59,8 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 	return d.discountpersistance.CreateDiscounts(ctx, req, merchantID)
 }
 
-func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscountByCodeParams) (
-	*dto.DiscountedSubscriptionPaymentDetail, error) {
+func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscountParams) (
+	*dto.DiscountedSubscriptionDetail, error) {
 	if err := validation.Validate(req); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		d.logger.Error(ctx,
@@ -74,7 +74,7 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 	if err != nil {
 		return nil, err
 	}
-	discount, ok, err := d.discountpersistance.FetchActiveDiscountByCode(ctx, dto.FetchActiveDiscountByCodeParams{
+	discount, ok, err := d.discountpersistance.FetchActiveDiscountByCode(ctx, dto.FetchActiveDiscountParams{
 		Code:            req.Code,
 		PriceID:         userSubscription.Price.ID,
 		PaymentMethodID: req.PaymentMethodID,
@@ -96,7 +96,7 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 			decimal.NewFromInt(1).Sub(discount.Amount.Div(
 				decimal.NewFromInt(100))))
 	}
-	return &dto.DiscountedSubscriptionPaymentDetail{
+	return &dto.DiscountedSubscriptionDetail{
 		Discount:         *discount,
 		OldAmount:        userSubscription.Price.Amount,
 		DiscountedAmount: discountedAmount,

@@ -29,7 +29,7 @@ func Init(discountModule module.Discount, log logit.Logger, timeout time.Duratio
 	}
 }
 
-// CreateMerchant
+// CreateDiscount
 //
 //	@Summary		Create Discount
 //	@Description	Create a new Discount with the provided details.
@@ -61,7 +61,7 @@ func (d *discount) CreateDiscount(c *gin.Context) {
 	response.SendSuccessResponse(c, http.StatusCreated, discount, nil)
 }
 
-// CreateMerchant
+// CreateDiscount
 //
 //	@Summary		validate Discount
 //	@Description	validate Discount with the discount code.
@@ -71,11 +71,11 @@ func (d *discount) CreateDiscount(c *gin.Context) {
 //	@param			discount	body		dto.ValidateDiscountByCodeParams	true	"discount detail"
 //	@Success		200			{object}	doc.SuccessResponse{data=dto.DiscountedSubscriptionPaymentDetail,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
-//	@Router			/discounts/validate [post]
+//	@Router			/discounts/validate [patch]
 func (d *discount) ValidateDiscount(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
 	defer cancel()
-	req := dto.ValidateDiscountByCodeParams{}
+	req := dto.ValidateDiscountParams{}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input to Validate discount")
 		d.logger.Info(c,

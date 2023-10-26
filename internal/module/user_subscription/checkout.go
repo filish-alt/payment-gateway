@@ -148,38 +148,44 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 		return nil, err
 	}
 	discountvalue := decimal.NewFromInt(0)
-	discount := &dto.Discount{}
-	count := int64(0)
-	oK := false
 	if param.DiscountCode != "" {
-		// Validate Discount
-		discount, oK, err = s.Discount.FetchActiveDiscountByCode(ctx, dto.FetchActiveDiscountByCodeParams{
-			Code:            param.DiscountCode,
-			PriceID:         userSubscription.Price.ID,
-			PaymentMethodID: param.PaymentMethod,
-		})
-		if err != nil {
-			return nil, err
-		}
-		if !oK {
-			err := errors.ErrInvalidUserInput.New("At present, this discount code is inactive")
-			s.logger.Info(ctx, "At present, this discount code is inactive",
-				zap.Error(err), zap.String("discount_code", param.DiscountCode))
-			return nil, err
-		}
-		count, oK, err = s.userSubscriptionPersistance.CheckIfCustomerUseDiscount(ctx,
-			dto.GetNumberOfTimesCustomerUseDiscountParams{
-				DiscountID: discount.ID,
-				CustomerID: userSubscription.Customer.ID,
-			})
+		discountvalue, err = s.calculateDiscountesubscription(ctx, param, *userSubscription)
 		if err != nil {
 			return nil, err
 		}
 	}
-	if param.DiscountCode != "" && (!oK || (ok && count < discount.MaxRedemptionPerUser)) {
+
+	return py(ctx, *userSubscriptionPaymentMethod, *userSubscription, discountvalue)
+}
+func (s *userSubscription) calculateDiscountesubscription(ctx context.Context, param dto.CheckoutSubscription,
+	userSubscription dto.UserSubscription) (decimal.Decimal, error) {
+	discountvalue := decimal.NewFromInt(0)
+	// Validate Discount
+	discount, oK, err := s.Discount.FetchActiveDiscountByCode(ctx, dto.FetchActiveDiscountParams{
+		Code:            param.DiscountCode,
+		PriceID:         userSubscription.Price.ID,
+		PaymentMethodID: param.PaymentMethod,
+	})
+	if err != nil {
+		return decimal.NewFromInt(0), err
+	}
+	if !oK {
+		err := errors.ErrInvalidUserInput.New("At present, this discount code is inactive")
+		s.logger.Info(ctx, "At present, this discount code is inactive",
+			zap.Error(err), zap.String("discount_code", param.DiscountCode))
+		return decimal.NewFromInt(0), err
+	}
+	count, err := s.userSubscriptionPersistance.CheckCustomerDiscountUsage(ctx,
+		dto.GetCustomerDiscountUsage{
+			DiscountID: discount.ID,
+			CustomerID: userSubscription.Customer.ID,
+		})
+	if err != nil {
+		return decimal.NewFromInt(0), err
+	}
+	if count < discount.MaxRedemptionPerUser {
 		discountvalue = discount.Amount
 		if discount.DiscountType == constant.DiscountTypePERCENT {
-
 			discountvalue = userSubscription.Price.Amount.Mul(
 				discount.Amount.Div(decimal.NewFromInt(100)))
 		}
@@ -188,13 +194,12 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 			ID:         userSubscription.ID,
 			DiscountID: discount.ID,
 		}); err != nil {
-			return nil, err
+			return decimal.NewFromInt(0), err
 		}
 	}
+	return discountvalue, nil
 
-	return py(ctx, *userSubscriptionPaymentMethod, *userSubscription, discountvalue)
 }
-
 func (s *userSubscription) enatBankCheckout(
 	ctx context.Context,
 	subscriptionMethod dto.UserSubscriptionPaymentMethod,

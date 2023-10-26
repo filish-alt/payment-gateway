@@ -30,7 +30,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Middlewares: []gin.HandlerFunc{},
 		},
 		{
-			Method:  http.MethodPost,
+			Method:  http.MethodPatch,
 			Handler: handler.ValidateDiscount,
 			Path:    "discounts/validate",
 			Domain: []state.Domain{

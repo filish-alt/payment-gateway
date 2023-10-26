@@ -340,7 +340,7 @@ func (v *validateDiscount) theMerchantSendsADiscountCodeThatIsNotCurrentlyActive
 	if err != nil {
 		return err
 	}
-	req := dto.ValidateDiscountByCodeParams{
+	req := dto.ValidateDiscountParams{
 		Code:            v.Discount.DiscountCode,
 		SubscriptionID:  v.userSubscription.ID,
 		PaymentMethodID: v.paymentMethod.ID,
@@ -351,7 +351,7 @@ func (v *validateDiscount) theMerchantSendsADiscountCodeThatIsNotCurrentlyActive
 	}
 	v.apiTest.Body = string(reqbody)
 	v.apiTest.URL = "/v2/discounts/validate"
-	v.apiTest.Method = http.MethodPost
+	v.apiTest.Method = http.MethodPatch
 	v.apiTest.SetHeader("Content-Type", "application/json")
 	// send the request
 	v.apiTest.SendRequest()
@@ -359,7 +359,7 @@ func (v *validateDiscount) theMerchantSendsADiscountCodeThatIsNotCurrentlyActive
 }
 
 func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveDiscountCode() error {
-	req := dto.ValidateDiscountByCodeParams{
+	req := dto.ValidateDiscountParams{
 		Code:            v.Discount.DiscountCode,
 		SubscriptionID:  v.userSubscription.ID,
 		PaymentMethodID: v.paymentMethod.ID,
@@ -370,7 +370,7 @@ func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveDiscountCod
 	}
 	v.apiTest.Body = string(reqbody)
 	v.apiTest.URL = "/v2/discounts/validate"
-	v.apiTest.Method = http.MethodPost
+	v.apiTest.Method = http.MethodPatch
 	v.apiTest.SetHeader("Content-Type", "application/json")
 	// send the request
 	v.apiTest.SendRequest()
@@ -385,7 +385,7 @@ func (v *validateDiscount) theSystemShouldReturnAMessageSaying(message string) e
 }
 
 func (v *validateDiscount) theSystemShouldReturnPaymentDetailsAfterApplyingTheDiscount() error {
-	resp := dto.DiscountedSubscriptionPaymentDetail{
+	resp := dto.DiscountedSubscriptionDetail{
 		Discount:         dto.Discount{},
 		OldAmount:        v.price[0].Amount,
 		DiscountedAmount: v.price[0].Amount.Sub(v.Discount.Amount),
@@ -421,7 +421,7 @@ func (v *validateDiscount,
 	if err != nil {
 		return err
 	}
-	req := dto.ValidateDiscountByCodeParams{}
+	req := dto.ValidateDiscountParams{}
 	err = json.Unmarshal([]byte(body), &req)
 	if err != nil {
 		return err
@@ -432,7 +432,7 @@ func (v *validateDiscount,
 	}
 	v.apiTest.Body = string(reqbody)
 	v.apiTest.URL = "/v2/discounts/validate"
-	v.apiTest.Method = http.MethodPost
+	v.apiTest.Method = http.MethodPatch
 	v.apiTest.SetHeader("Content-Type", "application/json")
 	// send the request
 	v.apiTest.SendRequest()
