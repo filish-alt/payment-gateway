@@ -16,6 +16,7 @@ import (
 	"paymentgateway/internal/module/price"
 	"paymentgateway/internal/module/product"
 	"paymentgateway/internal/module/role"
+	"paymentgateway/internal/module/user"
 	usersubscription "paymentgateway/internal/module/user_subscription"
 	zemenbank "paymentgateway/internal/module/zemen_bank"
 
@@ -37,6 +38,7 @@ type Module struct {
 	Auth             module.Auth
 	Discount         module.Discount
 	role             module.Role
+	user             module.User
 }
 
 func InitModule(persistence PersistenceLayer, log logit.Logger, platform platform.Layer,
@@ -96,5 +98,6 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 		Discount: discount.INIT(persistence.Discount, persistence.price,
 			persistence.userSubscription, log.Named("discount-module")),
 		role: role.Init(log.Named("role-module"), platform.Opa),
+		user: user.Init(log.Named("user-module"), platform.Opa),
 	}
 }
