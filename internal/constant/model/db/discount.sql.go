@@ -247,3 +247,79 @@ func (q *Queries) FetchActiveDiscountByCode(ctx context.Context, arg FetchActive
 	)
 	return i, err
 }
+
+const updateDiscount = `-- name: UpdateDiscount :one
+  update discounts d set 
+  "status" = COALESCE($2, status),
+  "status" = COALESCE($2, status),
+  "status" = COALESCE($2, status),
+  "status" = COALESCE($2, status),
+  "status" = COALESCE($2, status),
+  "updated_at"=now()
+  where id=$1
+  RETURNING
+  d.id,
+  d.price_ids,
+  d.payment_method_ids,
+  d.max_budget,
+  d.max_redemption,
+  d.max_redemption_per_user,
+  d.effective_to,
+  d.effective_from,
+  d.duration,
+  d.number_of_cycles,
+  d.discount_type,
+  d.amount,
+  d.currency_id,
+  d.status,
+  d.created_at,
+  d.updated_at
+`
+
+type UpdateDiscountParams struct {
+	ID     uuid.UUID
+	Status NullStatus
+}
+
+type UpdateDiscountRow struct {
+	ID                   uuid.UUID
+	PriceIds             []uuid.UUID
+	PaymentMethodIds     []uuid.UUID
+	MaxBudget            sql.NullInt64
+	MaxRedemption        sql.NullInt64
+	MaxRedemptionPerUser int64
+	EffectiveTo          time.Time
+	EffectiveFrom        time.Time
+	Duration             DurationEnum
+	NumberOfCycles       sql.NullInt64
+	DiscountType         DiscountType
+	Amount               decimal.Decimal
+	CurrencyID           uuid.UUID
+	Status               Status
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+}
+
+func (q *Queries) UpdateDiscount(ctx context.Context, arg UpdateDiscountParams) (UpdateDiscountRow, error) {
+	row := q.db.QueryRow(ctx, updateDiscount, arg.ID, arg.Status)
+	var i UpdateDiscountRow
+	err := row.Scan(
+		&i.ID,
+		&i.PriceIds,
+		&i.PaymentMethodIds,
+		&i.MaxBudget,
+		&i.MaxRedemption,
+		&i.MaxRedemptionPerUser,
+		&i.EffectiveTo,
+		&i.EffectiveFrom,
+		&i.Duration,
+		&i.NumberOfCycles,
+		&i.DiscountType,
+		&i.Amount,
+		&i.CurrencyID,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}

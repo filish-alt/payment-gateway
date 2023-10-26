@@ -30,9 +30,8 @@ type validateDiscount struct {
 	currency         dto.Currency
 	paymentMethod    dto.PaymentMethod
 	userSubscription dto.UserSubscription
-	// usermandate                   dto.Mandate
-	// userSubscriptionPaymentMethod dto.UserSubscriptionPaymentMethod
-	Discount dto.CreateDiscountParams
+	discountCreated  db.CreateMerchantDiscountnewRow
+	Discount         dto.CreateDiscountParams
 }
 
 func TestValidateDiscount(t *testing.T) {
@@ -110,22 +109,22 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 	for _, p := range v.price {
 		v.Discount.PriceIds = append(v.Discount.PriceIds, p.ID)
 	}
-	_, err = v.Conn.Exec(context.Background(), createMerchantDiscountnew,
-		v.Discount.DiscountCode,
-		v.merchant.ID,
-		v.Discount.PriceIds,
-		nil,
-		sql.Int64OrNull(v.Discount.MaxBudget),
-		sql.Int64OrNull(v.Discount.MaxRedemption),
-		v.Discount.MaxRedemptionPerUser,
-		v.Discount.EffectiveTo,
-		v.Discount.EffectiveFrom,
-		db.DurationEnum(v.Discount.Duration),
-		sql.Int64OrNull(v.Discount.NumberOfCycles),
-		db.DiscountType(v.Discount.DiscountType),
-		v.Discount.Amount,
-		v.Discount.CurrencyID,
-	)
+	v.discountCreated, err = v.PersistDB.Queries.CreateMerchantDiscountnew(context.Background(), db.CreateMerchantDiscountnewParams{
+		Code:                 v.Discount.DiscountCode,
+		MerchantID:           v.merchant.ID,
+		PriceIds:             v.Discount.PriceIds,
+		PaymentMethodIds:     nil,
+		MaxBudget:            sql.Int64OrNull(v.Discount.MaxBudget),
+		MaxRedemption:        sql.Int64OrNull(v.Discount.MaxRedemption),
+		MaxRedemptionPerUser: v.Discount.MaxRedemptionPerUser,
+		EffectiveTo:          v.Discount.EffectiveTo,
+		EffectiveFrom:        v.Discount.EffectiveFrom,
+		Duration:             db.DurationEnum(v.Discount.Duration),
+		NumberOfCycles:       sql.Int64OrNull(v.Discount.NumberOfCycles),
+		DiscountType:         db.DiscountType(v.Discount.DiscountType),
+		Amount:               v.Discount.Amount,
+		CurrencyID:           v.Discount.CurrencyID,
+	})
 	if err != nil {
 		v.Instance.Logger.Error(context.Background(),
 			"error unable to seed discount_codes", zap.Error(err))
@@ -340,6 +339,13 @@ func (v *validateDiscount) theMerchantSendsADiscountCodeThatIsNotCurrentlyActive
 	if err != nil {
 		return err
 	}
+	v.PersistDB.Queries.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
+		ID: v.discountCreated.ID,
+		Status: db.NullStatus{
+			Status: db.StatusACTIVE,
+			Valid:  true,
+		},
+	})
 	req := dto.ValidateDiscountParams{
 		Code:            v.Discount.DiscountCode,
 		SubscriptionID:  v.userSubscription.ID,
@@ -468,30 +474,5 @@ func (v *validateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 }
 
 const (
-	createMerchantDiscountnew = `-- name: CreateMerchantDiscountnew :one
-WITH inserted_discount_codes AS (
-  INSERT INTO "discount_codes" ("code", "merchant_id")
-  VALUES ($1, $2) ON CONFLICT ("code", "merchant_id") where (deleted_at is null)
-  DO
-  UPDATE SET "updated_at" = now() RETURNING id, code, merchant_id, status, created_at, updated_at, deleted_at
-),
-inserted_discount AS (
-  INSERT INTO "discounts" ("discount_codes_id","price_ids","payment_method_ids",
-  "max_budget","max_redemption","max_redemption_per_user","effective_to",
-  "effective_from","duration","number_of_cycles","discount_type","amount","currency_id")
-  VALUES (
-    (SELECT id FROM inserted_discount_codes),
-    $3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14
-  ) 
-  RETURNING 
-  "id","discount_codes_id","price_ids","payment_method_ids",
-  "max_budget","max_redemption","max_redemption_per_user","effective_to",
-  "effective_from","duration","number_of_cycles","discount_type","amount",
-  "currency_id","status","created_at","updated_at"
-)
-SELECT 1
-FROM inserted_discount AS d
-INNER JOIN inserted_discount_codes AS md ON d.discount_codes_id = md.id
-`
 	updateDiscountStatus = `update discounts set status='PENDING' where true`
 )

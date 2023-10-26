@@ -81,3 +81,30 @@ WHERE md.code = $1
     ($3::uuid IS NULL OR $3::uuid = ANY(d.payment_method_ids)) OR
     (d.payment_method_ids IS NULL)
   );
+
+-- name: UpdateDiscount :one
+  update discounts d set 
+  "status" = COALESCE(sqlc.narg('status'), status),
+  "status" = COALESCE(sqlc.narg('status'), status),
+  "status" = COALESCE(sqlc.narg('status'), status),
+  "status" = COALESCE(sqlc.narg('status'), status),
+  "status" = COALESCE(sqlc.narg('status'), status),
+  "updated_at"=now()
+  where id=$1
+  RETURNING
+  d.id,
+  d.price_ids,
+  d.payment_method_ids,
+  d.max_budget,
+  d.max_redemption,
+  d.max_redemption_per_user,
+  d.effective_to,
+  d.effective_from,
+  d.duration,
+  d.number_of_cycles,
+  d.discount_type,
+  d.amount,
+  d.currency_id,
+  d.status,
+  d.created_at,
+  d.updated_at;
