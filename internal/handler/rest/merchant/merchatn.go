@@ -135,7 +135,7 @@ func (m merchant) GetMerchant(c *gin.Context) {
 //	@Produce		json
 //	@param			filter_param	query		doc.PgnFltQueryParams											false	"filters"
 
-//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.Merchant,meta_data=interface{}}
+//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.Merchant,meta_data=doc.MetaData}
 //	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
 //	@Router			/system/merchants [get]
 //	@security		BearerAuth
