@@ -8,6 +8,7 @@ import (
 	"paymentgateway/internal/module/cron"
 	"paymentgateway/internal/module/currency"
 	"paymentgateway/internal/module/customer"
+	"paymentgateway/internal/module/discount"
 	"paymentgateway/internal/module/merchant"
 	"paymentgateway/internal/module/mpesa"
 	paymentmethods "paymentgateway/internal/module/payment_methods"
@@ -35,6 +36,7 @@ type Module struct {
 	currency         module.Currency
 	PayOut           module.PayOut
 	Auth             module.Auth
+	Discount         module.Discount
 	role             module.Role
 	Permission       module.Permission
 }
@@ -91,6 +93,7 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			persistence.paymentMethod,
 		),
 		Auth:       auth.Init(log.Named("auth-module"), platform.SSO, persistence.Users),
+		Discount:   discount.INIT(persistence.Discount, persistence.price, log.Named("discount-module")),
 		role:       role.Init(log.Named("role-module"), platform.Opa),
 		Permission: permission.Init(log.Named("permission-module"), platform.Opa),
 	}

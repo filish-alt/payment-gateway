@@ -47,3 +47,23 @@ func (r *role) CreateRole(ctx context.Context, authParam opa.Request, param opa.
 
 	return role, nil
 }
+
+func (r *role) List(ctx context.Context, authParam opa.Request, filter string) (*opa.RoleList, error) {
+	err := authParam.Validate()
+	if err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid inputs for authorization")
+		r.log.Info(ctx, "invalid input", zap.Error(err))
+
+		return nil, err
+	}
+
+	list, err := r.opa.GetRoles(ctx, authParam, filter)
+	if err != nil {
+		err := errors.ErrAuthClient.Wrap(err, err.Error())
+		r.log.Warn(ctx, "error getting the roles list", zap.Error(err))
+
+		return nil, err
+	}
+
+	return list, nil
+}

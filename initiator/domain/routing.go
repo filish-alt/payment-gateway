@@ -11,6 +11,7 @@ import (
 	"paymentgateway/internal/glue/routing/auth"
 	"paymentgateway/internal/glue/routing/currency"
 	"paymentgateway/internal/glue/routing/customer"
+	"paymentgateway/internal/glue/routing/discount"
 	"paymentgateway/internal/glue/routing/merchant"
 	"paymentgateway/internal/glue/routing/mpesa"
 	paymentmethod "paymentgateway/internal/glue/routing/payment_method"
@@ -104,6 +105,7 @@ func InitRouter(
 		state.AuthDomains,
 	)
 	auth.InitRoute(group, handler.Auth, log.Named("auth-route"), state.AuthDomains)
+	discount.InitRoute(group, handler.Discount, log.Named("discount-route"), state.AuthDomains, permissions)
 	permission.InitRoute(group, handler.Permission, log.Named("auth-route"), authMiddleware, permissions, state.AuthDomains)
 
 	role.InitRoute(group, handler.role, log.Named("role-route"), authMiddleware, permissions, state.AuthDomains)

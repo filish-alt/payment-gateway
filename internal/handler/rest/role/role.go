@@ -31,20 +31,20 @@ func Init(logger logit.Logger, roleModule module.Role, contextTimeout time.Durat
 }
 
 // CreateRole is used to create new role.
-// @Summary      add new role.
-// @Description  This function creates new role if the role doesn't exist.
-// @Tags         roles
-// @Accept       json
-// @Produce      json
-// @param 		 createrole body opa.CreateRole true "create role request body"
-// @param 		company_id path string false "corporate id"
-// @Success      200  {object} opa.Role "successfully creates the role"
-// @Failure      400  {object}  response.ErrorResponse "required field error"
-// @Failure      401  {object}  response.ErrorResponse "unauthorized"
-// @Failure      403  {object}  response.ErrorResponse "access denied"
-// @Router       /system/roles [post]
-// @Router       /corporate/{company_id}/roles [post]
-// @security 	 BearerAuth
+//
+//	@Summary		add new role.
+//	@Description	This function creates new role if the role doesn't exist.
+//	@Tags			roles
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id	path	string	false	"merchant id"
+//	@Success		201			"successfully creates the role"
+//	@Failure		400			{object}	response.ErrorResponse	"required field error"
+//	@Failure		401			{object}	response.ErrorResponse	"unauthorized"
+//	@Failure		403			{object}	response.ErrorResponse	"access denied"
+//	@Router			/system/roles [post]
+//	@Router			/merchants/{merchant_id}/roles [post]
+//	@security		BearerAuth
 func (r *role) CreateRole(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, r.contextTimeout)
 	defer cancel()
@@ -68,4 +68,38 @@ func (r *role) CreateRole(c *gin.Context) {
 	}
 
 	response.SendSuccessResponse(c, http.StatusCreated, result, nil)
+}
+
+// ListRoles is used to get the list of roles
+//
+//	@Summary		returns a list of permission.
+//	@Description	this function return a list of roles.
+//	@Tags			roles
+//	@Accept			json
+//	@Produce		json
+//	@param			filter_param	query	doc.PgnFltQueryParams	false	"filters"
+//	@Success		200				"roles list"
+//	@param			merchant_id		path		string					false	"merchant id"
+//	@Failure		400				{object}	response.ErrorResponse	"required field error"
+//	@Failure		401				{object}	response.ErrorResponse	"unauthorized"
+//	@Failure		403				{object}	response.ErrorResponse	"access denied"
+//	@Router			/system/roles [get]
+//	@Router			/merchants/{merchant_id}/roles [get]
+//	@security		BearerAuth
+func (r *role) ListRoles(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c, r.contextTimeout)
+	defer cancel()
+	result, err := r.roleModule.List(ctx, utils.GetAuthParameters(c.Request.Context()), c.Request.URL.Query().Encode())
+	if err != nil {
+		_ = c.Error(err)
+
+		return
+	}
+	response.SendSuccessResponse(c,
+		http.StatusOK,
+		result.Data,
+		&response.MetaData{
+			Total:        int(result.MetaData.Total),
+			FilterParams: result.MetaData.FilterParams, Extra: result.MetaData.Extra,
+		})
 }

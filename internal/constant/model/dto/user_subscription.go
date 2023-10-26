@@ -6,8 +6,8 @@ import (
 	"paymentgateway/internal/constant"
 	"time"
 
-	"github.com/go-ozzo/ozzo-validation/is"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
+	"github.com/go-ozzo/ozzo-validation/v4/is"
 	"github.com/google/uuid"
 )
 
@@ -39,22 +39,44 @@ type UserSubscriptionDetail struct {
 	// * FAILED
 	// * EXPIRED
 	// * CANCELLING
-	Status constant.Status `json:"status,omitempty" example:"SUCCEEDED"`
-	// Additional remarks or notes about the subscription.
-	Remark string `json:"remark,omitempty" example:"Additional remarks"`
-	// Timestamp when the subscription was created.
-	CreatedAt time.Time `json:"created_at,omitempty" example:"2023-09-11T14:30:00Z" format:"date-time"`
-	// Timestamp when the subscription was last updated.
-	UpdatedAt time.Time `json:"updated_at,omitempty" example:"2023-09-12T10:15:00Z" format:"date-time"`
+	Status constant.Status `json:"status" example:"SUCCEEDED"`
+	// Timestamp of the last payment.
+	LastPaid time.Time `json:"last_paid" example:"2023-09-11T14:30:00Z" format:"date-time"`
+	// Timestamp of the expected next payment.
+	NextPaymentExpected time.Time `json:"next_payment_expected" example:"2023-10-11T14:30:00Z" format:"date-time"`
+	// Total cycles paid for the subscription.
+	TotalCyclesPaid int64 `json:"total_cycles_paid" example:"5"`
+	// Remark or notes for the subscription.
+	Remark string `json:"remark" example:"Subscription remarks"`
+	// Whether the subscription was initiated by the processor.
+	// * YES
+	// * NO
+	ProcessorInitiated constant.StatusBool `json:"processor_initiated" example:"false"`
+	// Start date of the trial period.
+	TrialStart time.Time `json:"trial_start" example:"2023-09-01T00:00:00Z" format:"date-time"`
+	// End date of the trial period.
+	TrialEnd time.Time `json:"trial_end" example:"2023-09-15T00:00:00Z" format:"date-time"`
+	// Start date of the current subscription period.
+	CurrentPeriodStart time.Time `json:"current_period_start" example:"2023-09-15T00:00:00Z" format:"date-time"`
+	// End date of the current subscription period.
+	CurrentPeriodEnd time.Time `json:"current_period_end" example:"2023-10-15T00:00:00Z" format:"date-time"`
 	// Timestamp when the subscription was cancelled.
-	CancelledAt time.Time `json:"cancelled_at,omitempty" example:"2023-09-15T12:00:00Z" format:"date-time"`
-	// Callback URL for the subscription.
-	CallBackURL string `json:"call_back_url,omitempty" example:"http://example.com/callback"`
+	CancelledAt time.Time `json:"cancelled_at" example:"2023-09-20T14:30:00Z" format:"date-time"`
+	// Whether to cancel the subscription at the end of the current period.
+	// * YES - if yes the subscription is cancled right after the user cancels the subscription
+	// * NO - if no the subscription is cancled after using the next payment expected date
+	CancelAtPeriodEnd constant.StatusBool `json:"cancel_at_period_end" example:"true"`
+	// Timestamp when the subscription was created.
+	CreatedAt time.Time `json:"created_at" example:"2023-09-11T14:30:00Z" format:"date-time"`
 	// Return URL for the subscription.
 	ReturnURL string `json:"return_url,omitempty" example:"http://example.com/return"`
+	// Callback URL for the subscription.
+	CallBackURL string `json:"call_back_url,omitempty" example:"http://example.com/callback"`
 	// Additional extra information associated with the subscription.
 	Extra map[string]interface{} `json:"extra,omitempty"`
-	// Cancellation details provided by the user.
+	// Timestamp when the subscription was last updated.
+	UpdatedAt time.Time `json:"updated_at" example:"2023-09-25T10:00:00Z" format:"date-time"`
+	// Cancellation details from the user.
 	CancellationDetail CancellationDetailsFromUser `json:"cancellation_detail,omitempty"`
 }
 

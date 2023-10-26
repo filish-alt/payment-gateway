@@ -125,3 +125,18 @@ type TransactionType string
 const (
 	Payout TransactionType = "PAYOUT"
 )
+
+type Duration string
+
+const (
+	DurationEnumForever   Duration = "FOREVER"
+	DurationEnumOnce      Duration = "ONCE"
+	DurationEnumRepeating Duration = "REPEATING"
+)
+
+type DiscountType string
+
+const (
+	DiscountTypePERCENT DiscountType = "PERCENT"
+	DiscountTypeFLAT    DiscountType = "FLAT"
+)
