@@ -68,3 +68,10 @@ type Role interface {
 	CreateRole(ctx *gin.Context)
 	ListRoles(c *gin.Context)
 }
+type User interface {
+	AssignRole(ctx *gin.Context)
+}
+
+type Permission interface {
+	GetAllPermissions(ctx *gin.Context)
+}
