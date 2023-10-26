@@ -26,6 +26,7 @@ const (
 	CreateDiscount         Permissions = "create-discount"
 	CreateRole             Permissions = "create-role"
 	ListRoles              Permissions = "list-role"
+	AssignRole             Permissions = "assign-role"
 	GetAllPermissions      Permissions = "get-permissions"
 )
 
@@ -274,6 +275,22 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Resource: "payment-gateway:roles:list",
 					Fields:   []string{"*"},
 					Effect:   opa.Allow,
+				},
+			},
+		},
+		AssignRole: {
+			{
+				Name:        "assign role to user",
+				Description: "Allows assigning a role to a user",
+				Statement: opa.Statement{
+					Action:   http.MethodPost,
+					Resource: "payment-gateway:roles:assign",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+					authDomains.System.ID,
 				},
 			},
 		},
