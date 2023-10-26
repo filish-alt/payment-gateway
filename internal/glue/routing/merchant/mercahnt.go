@@ -38,7 +38,7 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.Authenticate(),
 				// authMiddleware.Authorize(),
 			},
-			Permission: permissions[prm.GetMerchantDetail],
+			Permission: permissions[prm.GetListOfMerchants],
 		},
 		{
 			Method:      http.MethodGet,
