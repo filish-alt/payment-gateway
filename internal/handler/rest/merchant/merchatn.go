@@ -133,19 +133,17 @@ func (m merchant) GetMerchant(c *gin.Context) {
 //	@Tags			merchants
 //	@Accept			json
 //	@Produce		json
-
-//	@param	page			query	int		false	"page number"
-//	@param	per_page		query	int		false	"page size"
-//	@param	sort			query	string	false	"sort by"
-//	@param	sort_order		query	string	false	"sort order"
-//	@param	filter			query	string	false	"filter"
-//	@param	search			query	string	false	"search"
-//	@param	link_operator	query	string	false	"link operator"
-
-//	@Success	200			{object}	doc.SuccessResponse{data=[]dto.Merchant,meta_data=interface{}}
-//	@Failure	400,401,500	{object}	doc.ErrorResponse	"bad request"
-//	@Router		/system/merchants [get]
-//	@security	BearerAuth
+//	@param			page			query		int		false	"page number"
+//	@param			per_page		query		int		false	"page size"
+//	@param			sort			query		string	false	"sort by"
+//	@param			sort_order		query		string	false	"sort order"
+//	@param			filter			query		string	false	"filter"
+//	@param			search			query		string	false	"search"
+//	@param			link_operator	query		string	false	"link operator"
+//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.Merchant,meta_data=interface{}}
+//	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
+//	@Router			/system/merchants [get]
+//	@security		BearerAuth
 func (m merchant) GetListOfMerchants(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
