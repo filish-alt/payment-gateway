@@ -38,6 +38,15 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "products",
 			Domain: []state.Domain{
 				authDomains.Merchant,
+			},
+			Middlewares: []gin.HandlerFunc{},
+			Permission:  permissions[prm.ListPermissions],
+		},
+		{
+			Method:  http.MethodGet,
+			Handler: handler.GetAllProducts,
+			Path:    "/merchants/id/products",
+			Domain: []state.Domain{
 				authDomains.System,
 			},
 			Middlewares: []gin.HandlerFunc{},

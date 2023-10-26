@@ -64,7 +64,7 @@ func (p *product) CreateProduct(ctx context.Context, id string, param dto.Create
 	})
 }
 
-func (p *product) GetAllProducts(ctx context.Context,
+func (p *product) GetAllProducts(ctx context.Context, merchantID string,
 	param pagewave.PgnFltQueryParams) ([]dto.Product, *response.MetaData, error) {
 
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
@@ -198,20 +198,12 @@ func (p *product) GetAllProducts(ctx context.Context,
 		p.log.Info(ctx, "invalid filed provided for filter param", zap.Error(err))
 		return nil, nil, err
 	}
-	mID := uuid.Nil
-	if domain, ok := ctx.Value("x-domain").(string); ok {
-		switch domain {
-		case string(constant.Merchant):
-			if mID, err = uuid.Parse(ctx.Value("x-tenant").(string)); err != nil {
-				err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
-				p.log.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
-				return nil, nil, err
-			}
-		case string(constant.User):
-			if merchant, ok := ctx.Value("x-merchant").(dto.Merchant); ok {
-				mID = merchant.ID
-			}
-		}
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
+		p.log.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
+		return nil, nil, err
+
 	}
 	return p.productStorage.GetAllProducts(ctx, filter, mID)
 }
@@ -235,7 +227,7 @@ func (p *product) GetProductByID(ctx context.Context,
 }
 
 func (p *product) GetProductPriceslist(ctx context.Context, param pagewave.PgnFltQueryParams,
-	productID string) (
+	productID, merchantID string) (
 	[]dto.Price, *response.MetaData, error) {
 
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
@@ -337,20 +329,12 @@ func (p *product) GetProductPriceslist(ctx context.Context, param pagewave.PgnFl
 		return nil, nil, err
 
 	}
-	mID := uuid.Nil
-	if domain, ok := ctx.Value("x-domain").(string); ok {
-		switch domain {
-		case string(constant.Merchant):
-			if mID, err = uuid.Parse(ctx.Value("x-tenant").(string)); err != nil {
-				err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
-				p.log.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
-				return nil, nil, err
-			}
-		case string(constant.User):
-			if merchant, ok := ctx.Value("x-merchant").(dto.Merchant); ok {
-				mID = merchant.ID
-			}
-		}
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
+		p.log.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
+		return nil, nil, err
+
 	}
 	return p.productStorage.GetProductPriceslist(ctx, filter, pID, mID)
 }
