@@ -109,22 +109,23 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 	for _, p := range v.price {
 		v.Discount.PriceIds = append(v.Discount.PriceIds, p.ID)
 	}
-	v.discountCreated, err = v.PersistDB.Queries.CreateMerchantDiscountnew(context.Background(), db.CreateMerchantDiscountnewParams{
-		Code:                 v.Discount.DiscountCode,
-		MerchantID:           v.merchant.ID,
-		PriceIds:             v.Discount.PriceIds,
-		PaymentMethodIds:     nil,
-		MaxBudget:            sql.Int64OrNull(v.Discount.MaxBudget),
-		MaxRedemption:        sql.Int64OrNull(v.Discount.MaxRedemption),
-		MaxRedemptionPerUser: v.Discount.MaxRedemptionPerUser,
-		EffectiveTo:          v.Discount.EffectiveTo,
-		EffectiveFrom:        v.Discount.EffectiveFrom,
-		Duration:             db.DurationEnum(v.Discount.Duration),
-		NumberOfCycles:       sql.Int64OrNull(v.Discount.NumberOfCycles),
-		DiscountType:         db.DiscountType(v.Discount.DiscountType),
-		Amount:               v.Discount.Amount,
-		CurrencyID:           v.Discount.CurrencyID,
-	})
+	v.discountCreated, err = v.PersistDB.Queries.CreateMerchantDiscountnew(context.Background(),
+		db.CreateMerchantDiscountnewParams{
+			Code:                 v.Discount.DiscountCode,
+			MerchantID:           v.merchant.ID,
+			PriceIds:             v.Discount.PriceIds,
+			PaymentMethodIds:     nil,
+			MaxBudget:            sql.Int64OrNull(v.Discount.MaxBudget),
+			MaxRedemption:        sql.Int64OrNull(v.Discount.MaxRedemption),
+			MaxRedemptionPerUser: v.Discount.MaxRedemptionPerUser,
+			EffectiveTo:          v.Discount.EffectiveTo,
+			EffectiveFrom:        v.Discount.EffectiveFrom,
+			Duration:             db.DurationEnum(v.Discount.Duration),
+			NumberOfCycles:       sql.Int64OrNull(v.Discount.NumberOfCycles),
+			DiscountType:         db.DiscountType(v.Discount.DiscountType),
+			Amount:               v.Discount.Amount,
+			CurrencyID:           v.Discount.CurrencyID,
+		})
 	if err != nil {
 		v.Instance.Logger.Error(context.Background(),
 			"error unable to seed discount_codes", zap.Error(err))
@@ -335,13 +336,16 @@ func (v *validateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *go
 }
 
 func (v *validateDiscount) theMerchantSendsADiscountCodeThatIsNotCurrentlyActive() error {
-	v.PersistDB.Queries.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
+	_, err := v.PersistDB.Queries.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
 		ID: v.discountCreated.ID,
 		Status: db.NullStatus{
 			Status: db.StatusACTIVE,
 			Valid:  true,
 		},
 	})
+	if err != nil {
+		return err
+	}
 	req := dto.ValidateDiscount{
 		Code:            v.Discount.DiscountCode,
 		SubscriptionID:  v.userSubscription.ID,
