@@ -2,8 +2,11 @@ package getpermissions
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
+	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/permission"
 	"paymentgateway/mock/platform/sso"
 	"paymentgateway/test"
 	"testing"
@@ -17,29 +20,19 @@ import (
 
 type getPermissionsList struct {
 	test.Instance
-	apiTest   src.ApiTest
-	tenant    opa.CreateTenant
-	authParam opa.Request
-	domain    struct {
-		ID   string `json:"id"`
-		Name string `json:"name"`
-	}
-	tenantPermission opa.RegisterTenantPermission
-	domainPermission opa.RegisterPermission
-	result           struct {
-		OK   bool             `json:"ok"`
-		Data []opa.Permission `json:"data"`
-	}
-	expectedPermissions []opa.Permission
-	pgxSeeder           seed.DB
-	user                map[string]any
-	acc                 string
+	apiTest     src.ApiTest
+	permissions []opa.Permission
+	role        *opa.Role
+	pgxSeeder   seed.DB
+	user        map[string]any
+	acc         string
+	merchant    seed.Seed
 }
 
 func TestGetPermissionList(t *testing.T) {
 	p := &getPermissionsList{
 		user: map[string]any{
-			"id":     "7a628b40-8a65-4f6d-9a45-46b825feb4cb",
+			"id":     uuid.NewString(),
 			"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
 		},
 	}
@@ -67,8 +60,8 @@ func TestGetPermissionList(t *testing.T) {
 		})
 }
 
-func (p *getPermissionsList) aRegisteredPermissionUnderMerchant(merchant string, permission *godog.Table) error {
-	body, err := p.apiTest.ReadRow(permission, []src.Type{
+func (p *getPermissionsList) aRegisteredPermission(prms *godog.Table) error {
+	body, err := p.apiTest.ReadRows(prms, []src.Type{
 		{
 			Column: "name",
 			Kind:   src.Any,
@@ -79,10 +72,8 @@ func (p *getPermissionsList) aRegisteredPermissionUnderMerchant(merchant string,
 		},
 		{
 			WithName: "statement",
-			Columns: []string{
-				"action", "fields", "resource", "effect",
-			},
-			Kind: src.Object,
+			Columns:  []string{"action", "resource", "effect", "fields"},
+			Kind:     src.Object,
 		},
 		{
 			Column: "fields",
@@ -94,71 +85,114 @@ func (p *getPermissionsList) aRegisteredPermissionUnderMerchant(merchant string,
 		return err
 	}
 
-	if err := p.apiTest.UnmarshalJSON([]byte(body), &p.tenantPermission); err != nil {
+	permissions := []opa.RegisterTenantPermission{}
+	err = json.Unmarshal([]byte(body), &permissions)
+	if err != nil {
 		return err
 	}
 
-	p.tenant = opa.CreateTenant{
-		TenantName: merchant,
-		DomainID:   p.domain.ID,
+	for i := range permissions {
+		q, err := p.Platform.Opa.CreateTenantPermission(context.Background(), opa.Request{
+			Tenant: p.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String(),
+		}, permissions[i])
+		if err != nil {
+			return err
+		}
+		p.permissions = append(p.permissions, *q)
 	}
 
-	if err := p.Platform.Opa.CreateTenant(context.Background(), p.tenant); err != nil {
-		return err
-	}
-
-	p.authParam.Tenant = merchant
-	if _, err := p.Platform.Opa.CreateTenantPermission(
-		context.Background(),
-		p.authParam, p.tenantPermission,
-	); err != nil {
-		return err
-	}
 	return nil
 }
 
-func (p *getPermissionsList) iHaveARegisteredPermissionUnderDomain(domain string, permission *godog.Table) error {
-	body, err := p.apiTest.ReadRow(permission, []src.Type{
-		{
-			Column: "name",
-			Kind:   src.Any,
-		},
-		{
-			Column: "description",
-			Kind:   src.Any,
-		},
-		{
-			WithName: "statement",
-			Columns: []string{
-				"action", "fields", "resource", "effect",
-			},
-			Kind: src.Object,
-		},
-		{
-			Column: "fields",
-			Kind:   src.Array,
-		},
-	},
-		true)
+func (p *getPermissionsList) aRoleWithTheAbovePermission(role *godog.Table) error {
+	name, err := p.apiTest.ReadCellString(role, "name")
 	if err != nil {
 		return err
 	}
-	if err := p.apiTest.UnmarshalJSON([]byte(body), &p.domainPermission); err != nil {
+
+	tenant := p.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+
+	permissions := []string{}
+	for _, p := range p.permissions {
+		permissions = append(permissions, p.ID)
+	}
+
+	p.role, err = p.Platform.Opa.CreateRole(context.Background(), opa.Request{
+		Tenant: tenant,
+	}, opa.CreateRole{
+		Name:          name,
+		PermissionsID: permissions,
+	})
+
+	return err
+}
+
+func (p *getPermissionsList) iAmLoggedInAsAMerchantUser() error {
+	err := p.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "users",
+		PrimaryKeyName: "id",
+		Data:           p.user,
+	})
+	if err != nil {
 		return err
 	}
-	p.domain.ID = uuid.New().String()
-	p.domain.Name = domain
-	p.domainPermission.Domains = []string{
-		p.domain.ID,
+	user, ok := p.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
 	}
-	if err := p.Platform.Opa.RegisterPermission(context.Background(), p.domainPermission); err != nil {
+
+	p.acc, err = sso.GetAccessTokenFor(user, &p.Platform.SSO)
+	return err
+}
+
+func (p *getPermissionsList) iHaveThePermission(perm string) error {
+	user, ok := p.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
+
+	tenant := p.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+	_, err := p.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+	return err
+}
+
+func (p *getPermissionsList) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) error {
+	body, err := p.apiTest.ReadRow(merchant, nil, true)
+	if err != nil {
 		return err
 	}
-	return nil
+
+	m := dto.Merchant{}
+	err = json.Unmarshal([]byte(body), &m)
+	if err != nil {
+		return err
+	}
+	m.ID = uuid.New()
+
+	p.merchant = seed.Seed{
+		Name: "merchant",
+		DB:   p.pgxSeeder,
+		Data: test.PgxSeederTable{
+			TableName:      "merchants",
+			PrimaryKeyName: "id",
+			Data:           m,
+		},
+	}
+
+	if err := p.merchant.Feed(); err != nil {
+		return err
+	}
+
+	return p.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
+		TenantName: m.ID.String(),
+		DomainID:   p.State.AuthDomains.Merchant.ID,
+	})
 }
 
 func (p *getPermissionsList) iRequestToGetAllPermissionsUnderMyMerchant() error {
-	p.apiTest.URL = "/v2/system/permissions"
+	tenant := p.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+
+	p.apiTest.URL = "/v2/merchants/" + tenant + "/permissions"
 	p.apiTest.Method = http.MethodGet
 	p.apiTest.SetHeader("Authorization", "Bearer "+p.acc)
 	p.apiTest.SendRequest()
@@ -190,21 +224,20 @@ func (p *getPermissionsList) iShouldGetAllPermissionsInMyMerchant(permission *go
 		return err
 	}
 
-	if err := p.apiTest.UnmarshalJSON([]byte(body), &p.expectedPermissions); err != nil {
+	expectedPermissions := []opa.Permission{}
+	responsePermissions := []opa.Permission{}
+
+	if err := p.apiTest.UnmarshalJSON([]byte(body), &expectedPermissions); err != nil {
 		return err
 	}
 
-	if err := p.apiTest.UnmarshalJSON(p.apiTest.ResponseBody, &p.result); err != nil {
+	if err := p.apiTest.UnmarshalResponseBodyPath("data", &responsePermissions); err != nil {
 		return err
 	}
 
-	if err := p.apiTest.AssertEqual(p.result.OK, true); err != nil {
-		return err
-	}
-
-	for _, ep := range p.expectedPermissions {
+	for _, ep := range expectedPermissions {
 		got := false
-		for _, q := range p.result.Data {
+		for _, q := range responsePermissions {
 			if q.Name == ep.Name &&
 				q.Description == ep.Description &&
 				q.Statement.Action == ep.Statement.Action &&
@@ -226,23 +259,6 @@ func (p *getPermissionsList) theRequestShouldBeSuccessful() error {
 	}
 	return nil
 }
-func (p *getPermissionsList) iAmLoggedIn() error {
-	err := p.pgxSeeder.Feed(test.PgxSeederTable{
-		TableName:      "users",
-		PrimaryKeyName: "id",
-		Data:           p.user,
-	})
-	if err != nil {
-		return err
-	}
-	user, ok := p.user["sso_id"].(string)
-	if !ok {
-		return fmt.Errorf("invalid user id")
-	}
-
-	p.acc, err = sso.GetAccessTokenFor(user, &p.Platform.SSO)
-	return err
-}
 func (p *getPermissionsList) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := p.pgxSeeder.Starve(test.PgxSeederTable{
@@ -255,10 +271,13 @@ func (p *getPermissionsList) InitializeScenario(ctx *godog.ScenarioContext) {
 		}
 		return ctx, nil
 	})
-	ctx.Step(`^I am logged in$`, p.iAmLoggedIn)
+	ctx.Step(`^A registered permission$`, p.aRegisteredPermission)
+	ctx.Step(`^A role with the above permission$`, p.aRoleWithTheAbovePermission)
+	ctx.Step(`^I am logged in as a merchant user$`, p.iAmLoggedInAsAMerchantUser)
+	ctx.Step(`^I have the "([^"]*)" permission$`, p.iHaveThePermission)
 	ctx.Step(`^the request should be Successful$`, p.theRequestShouldBeSuccessful)
-	ctx.Step(`^a registered permission under merchant "([^"]*)"$`, p.aRegisteredPermissionUnderMerchant)
-	ctx.Step(`^I have a registered permission under domain "([^"]*)"$`, p.iHaveARegisteredPermissionUnderDomain)
 	ctx.Step(`^I request to get all permissions under my merchant$`, p.iRequestToGetAllPermissionsUnderMyMerchant)
 	ctx.Step(`^I should get all permissions in my merchant$`, p.iShouldGetAllPermissionsInMyMerchant)
+	ctx.Step(`^A merchant is registered in the system$`, p.aMerchantIsRegisteredInTheSystem)
+
 }
