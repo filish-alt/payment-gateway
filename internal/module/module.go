@@ -113,3 +113,7 @@ type Role interface {
 type User interface {
 	AssignRole(ctx context.Context, authParam opa.Request, role opa.AssignRole) error
 }
+
+type Permission interface {
+	GetAllPermissions(ctx context.Context, authParam opa.Request) ([]opa.Permission, error)
+}

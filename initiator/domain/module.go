@@ -13,6 +13,7 @@ import (
 	"paymentgateway/internal/module/mpesa"
 	paymentmethods "paymentgateway/internal/module/payment_methods"
 	"paymentgateway/internal/module/payout"
+	"paymentgateway/internal/module/permission"
 	"paymentgateway/internal/module/price"
 	"paymentgateway/internal/module/product"
 	"paymentgateway/internal/module/role"
@@ -39,6 +40,7 @@ type Module struct {
 	Discount         module.Discount
 	role             module.Role
 	user             module.User
+	Permission       module.Permission
 }
 
 func InitModule(persistence PersistenceLayer, log logit.Logger, platform platform.Layer,
@@ -97,7 +99,8 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 		Auth: auth.Init(log.Named("auth-module"), platform.SSO, persistence.Users),
 		Discount: discount.INIT(persistence.Discount, persistence.price,
 			persistence.userSubscription, log.Named("discount-module")),
-		role: role.Init(log.Named("role-module"), platform.Opa),
-		user: user.Init(log.Named("user-module"), platform.Opa),
+		role:       role.Init(log.Named("role-module"), platform.Opa),
+		user:       user.Init(log.Named("user-module"), platform.Opa),
+		Permission: permission.Init(log.Named("permission-module"), platform.Opa),
 	}
 }

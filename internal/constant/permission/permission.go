@@ -17,7 +17,7 @@ const (
 	CreatePriceConfig      Permissions = "create-price-config"
 	DeletePriceConfig      Permissions = "delete-price-config"
 	CreateProduct          Permissions = "create-product"
-	ListPermissions        Permissions = "list-permissions"
+	ListProducts           Permissions = "list-products"
 	GetProductDetail       Permissions = "get-product-detail"
 	UpdateProduct          Permissions = "update-product-detail"
 	DeleteProduct          Permissions = "delete-product"
@@ -27,6 +27,7 @@ const (
 	CreateRole             Permissions = "create-role"
 	ListRoles              Permissions = "list-role"
 	AssignRole             Permissions = "assign-role"
+	GetAllPermissions      Permissions = "get-permissions"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -138,7 +139,7 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				},
 			},
 		},
-		ListPermissions: {
+		ListProducts: {
 			{
 				Name:        "List All Products",
 				Description: "Allows listing all products",
@@ -290,6 +291,22 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Domains: []string{
 					authDomains.Merchant.ID,
 					authDomains.System.ID,
+				},
+			},
+		},
+		GetAllPermissions: {
+			{
+				Name:        "get all permissions",
+				Description: "returns all permissions within the tenant the user is in",
+				Domains: []string{
+					authDomains.Merchant.ID,
+					authDomains.System.ID,
+				},
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:permissions:list",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
 				},
 			},
 		},
