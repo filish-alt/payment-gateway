@@ -184,24 +184,7 @@ func (a *assignRole) iHaveThePermission(perm string) error {
 	return err
 }
 
-func (a *assignRole) theFollowingUsersAreRegistered(u *godog.Table) error {
-	var user struct {
-		Name string `json:"name"`
-	}
-
-	body, err := a.apiTest.ReadRow(u, []src.Type{
-		{
-			Column: "name",
-			Kind:   src.Any,
-		},
-	}, true)
-	if err != nil {
-		return err
-	}
-
-	if err := a.apiTest.UnmarshalJSON([]byte(body), &user); err != nil {
-		return err
-	}
+func (a *assignRole) theFollowingUsersAreRegistered(_ *godog.Table) error {
 
 	a.u = seed.Seed{
 		Name: "users",
@@ -238,7 +221,7 @@ func (a *assignRole) userShouldHaveTheRole(_, _ string) error {
 		}
 		for _, role := range ur.Roles {
 
-			if role.RoleName == "moderator" && ur.UserID.String() == user {
+			if role.RoleName == a.role.Name && ur.UserID.String() == user {
 				exits = true
 				break
 			}
