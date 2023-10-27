@@ -85,10 +85,10 @@ WHERE md.code = $1
 -- name: UpdateDiscount :one
   update discounts d set 
   "status" = COALESCE(sqlc.narg('status'), status),
-  "status" = COALESCE(sqlc.narg('status'), status),
-  "status" = COALESCE(sqlc.narg('status'), status),
-  "status" = COALESCE(sqlc.narg('status'), status),
-  "status" = COALESCE(sqlc.narg('status'), status),
+  "price_ids" = COALESCE(sqlc.narg('price_ids'), price_ids),
+  "payment_method_ids" = COALESCE(sqlc.narg('payment_method_ids'), payment_method_ids),
+  "max_budget" = COALESCE(sqlc.narg('max_budget'), max_budget),
+  "max_redemption" = COALESCE(sqlc.narg('max_redemption'), max_redemption),
   "updated_at"=now()
   where id=$1
   RETURNING

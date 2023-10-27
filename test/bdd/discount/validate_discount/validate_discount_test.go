@@ -339,7 +339,7 @@ func (v *validateDiscount) theMerchantSendsADiscountCodeThatIsNotCurrentlyActive
 	_, err := v.PersistDB.Queries.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
 		ID: v.discountCreated.ID,
 		Status: db.NullStatus{
-			Status: db.StatusACTIVE,
+			Status: db.StatusPENDING,
 			Valid:  true,
 		},
 	})
