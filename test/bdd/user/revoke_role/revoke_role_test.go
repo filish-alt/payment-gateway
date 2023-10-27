@@ -21,15 +21,14 @@ import (
 
 type revokeRole struct {
 	test.Instance
-	apiTest    src.ApiTest
-	permission *opa.Permission
-	role       *opa.Role
-	dropDb     func() error
-	pgxSeeder  seed.DB
-	user       map[string]any
-	acc        string
-	u          seed.Seed
-	merchant   seed.Seed
+	apiTest   src.ApiTest
+	role      *opa.Role
+	dropDb    func() error
+	pgxSeeder seed.DB
+	user      map[string]any
+	acc       string
+	u         seed.Seed
+	merchant  seed.Seed
 }
 
 func TestRevokeRoles(t *testing.T) {
