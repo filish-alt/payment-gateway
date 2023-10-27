@@ -157,7 +157,7 @@ const docTemplate = `{
             }
         },
         "/discounts/validate": {
-            "post": {
+            "patch": {
                 "description": "validate Discount with the discount code.",
                 "consumes": [
                     "application/json"
@@ -172,11 +172,11 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "discount detail",
-                        "name": "discount",
+                        "name": "discounts",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dto.ValidateDiscountByCodeParams"
+                            "$ref": "#/definitions/dto.ValidateDiscount"
                         }
                     }
                 ],
@@ -192,7 +192,7 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.DiscountedSubscriptionPaymentDetail"
+                                            "$ref": "#/definitions/dto.DiscountedSubscriptionDetail"
                                         },
                                         "meta_data": {
                                             "type": "object"
@@ -3763,10 +3763,6 @@ const docTemplate = `{
                     "description": "MaxRedemptionPerUser refers maximum number of times a single user can reedem the discount",
                     "type": "integer"
                 },
-                "merchant_discount_id": {
-                    "description": "MerchantDiscountID refers unique identifier for discount_codes",
-                    "type": "string"
-                },
                 "merchant_id": {
                     "description": "merchant_id refers merchant owns the discount",
                     "type": "string"
@@ -3805,7 +3801,7 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.DiscountedSubscriptionPaymentDetail": {
+        "dto.DiscountedSubscriptionDetail": {
             "type": "object",
             "properties": {
                 "amount": {
@@ -3869,10 +3865,6 @@ const docTemplate = `{
                 "max_redemption_per_user": {
                     "description": "MaxRedemptionPerUser refers maximum number of times a single user can reedem the discount",
                     "type": "integer"
-                },
-                "merchant_discount_id": {
-                    "description": "MerchantDiscountID refers unique identifier for discount_codes",
-                    "type": "string"
                 },
                 "merchant_id": {
                     "description": "merchant_id refers merchant owns the discount",
@@ -4793,7 +4785,7 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.ValidateDiscountByCodeParams": {
+        "dto.ValidateDiscount": {
             "type": "object",
             "properties": {
                 "code": {

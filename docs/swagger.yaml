@@ -562,9 +562,6 @@ definitions:
         description: MaxRedemptionPerUser refers maximum number of times a single
           user can reedem the discount
         type: integer
-      merchant_discount_id:
-        description: MerchantDiscountID refers unique identifier for discount_codes
-        type: string
       merchant_id:
         description: merchant_id refers merchant owns the discount
         type: string
@@ -600,7 +597,7 @@ definitions:
         format: date-time
         type: string
     type: object
-  dto.DiscountedSubscriptionPaymentDetail:
+  dto.DiscountedSubscriptionDetail:
     properties:
       amount:
         description: Amount is discount amount
@@ -654,9 +651,6 @@ definitions:
         description: MaxRedemptionPerUser refers maximum number of times a single
           user can reedem the discount
         type: integer
-      merchant_discount_id:
-        description: MerchantDiscountID refers unique identifier for discount_codes
-        type: string
       merchant_id:
         description: merchant_id refers merchant owns the discount
         type: string
@@ -1399,7 +1393,7 @@ definitions:
         format: date-time
         type: string
     type: object
-  dto.ValidateDiscountByCodeParams:
+  dto.ValidateDiscount:
     properties:
       code:
         description: Code is the discount code visible to end users
@@ -1540,17 +1534,17 @@ paths:
       tags:
       - Currencies
   /discounts/validate:
-    post:
+    patch:
       consumes:
       - application/json
       description: validate Discount with the discount code.
       parameters:
       - description: discount detail
         in: body
-        name: discount
+        name: discounts
         required: true
         schema:
-          $ref: '#/definitions/dto.ValidateDiscountByCodeParams'
+          $ref: '#/definitions/dto.ValidateDiscount'
       produces:
       - application/json
       responses:
@@ -1561,7 +1555,7 @@ paths:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
                 data:
-                  $ref: '#/definitions/dto.DiscountedSubscriptionPaymentDetail'
+                  $ref: '#/definitions/dto.DiscountedSubscriptionDetail'
                 meta_data:
                   type: object
               type: object

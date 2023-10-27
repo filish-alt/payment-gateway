@@ -68,8 +68,8 @@ func (d *discount) CreateDiscount(c *gin.Context) {
 //	@Tags			validate
 //	@Accept			json
 //	@Produce		json
-//	@param			discount	body		dto.ValidateDiscountByCodeParams	true	"discount detail"
-//	@Success		200			{object}	doc.SuccessResponse{data=dto.DiscountedSubscriptionPaymentDetail,meta_data=interface{}}
+//	@param			discounts	body		dto.ValidateDiscount	true	"discount detail"
+//	@Success		200			{object}	doc.SuccessResponse{data=dto.DiscountedSubscriptionDetail,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
 //	@Router			/discounts/validate [patch]
 func (d *discount) ValidateDiscount(c *gin.Context) {
