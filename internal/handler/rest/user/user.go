@@ -73,6 +73,24 @@ func (u *user) AssignRole(c *gin.Context) {
 	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
 }
 
+// RevokeRole is used to revoke a role from a user
+//
+//	@Summary		revoke a role
+//
+// @Description revoke a role from a user
+//
+//	@Tags			roles
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id	path	string	false	"merchant id"
+//	@param			id			path	string	true	"user id"
+//	@Success		200			"successfully revoked the user role"
+//	@Failure		400			{object}	response.ErrorResponse	"required field error"
+//	@Failure		401			{object}	response.ErrorResponse	"unauthorized"
+//	@Failure		403			{object}	response.ErrorResponse	"access denied"
+//	@Router			/system/users/:id/roles [patch]
+//	@Router			/merchants/users/:id/{merchant_id}/roles [patch]
+//	@security		BearerAuth
 func (u *user) RevokeRole(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, u.contextTimeout)
 	defer cancel()
