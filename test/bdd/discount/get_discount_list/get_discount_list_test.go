@@ -386,10 +386,14 @@ func (g *GetDiscountList) theSystemShouldRespondAllDiscountsOfTheMerchant() erro
 }
 
 func (g *GetDiscountList) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.Step(`^merchant needs to get the discount list$`, g.merchantNeedsToGetTheDiscountList)
-	ctx.Step(`^the merchant has discounts with the following details:$`, g.theMerchantHasDiscountsWithTheFollowingDetails)
-	ctx.Step(`^the merchant has the following subscription plans:$`, g.theMerchantHasTheFollowingSubscriptionPlans)
-	ctx.Step(`^the system should respond all discounts of the merchant$`, g.theSystemShouldRespondAllDiscountsOfTheMerchant)
+	ctx.Step(`^merchant needs to get the discount list$`,
+		g.merchantNeedsToGetTheDiscountList)
+	ctx.Step(`^the merchant has discounts with the following details:$`,
+		g.theMerchantHasDiscountsWithTheFollowingDetails)
+	ctx.Step(`^the merchant has the following subscription plans:$`,
+		g.theMerchantHasTheFollowingSubscriptionPlans)
+	ctx.Step(`^the system should respond all discounts of the merchant$`,
+		g.theSystemShouldRespondAllDiscountsOfTheMerchant)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := g.Instance.PersistDB.TruncateTable(context.Background(), g.Instance.Logger,
 			[]string{"discounts", "discount_codes", "user_subscriptions", "prices",
