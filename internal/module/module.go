@@ -51,12 +51,12 @@ type MPesa interface {
 
 type Product interface {
 	CreateProduct(ctx context.Context, id string, param dto.CreateProduct) (*dto.Product, error)
-	GetAllProducts(ctx context.Context,
+	GetAllProducts(ctx context.Context, merchantID string,
 		param pagewave.PgnFltQueryParams) ([]dto.Product, *response.MetaData, error)
 	GetProductByID(ctx context.Context,
 		id, merchantID string) (*dto.Product, error)
 	GetProductPriceslist(ctx context.Context, param pagewave.PgnFltQueryParams,
-		productID string) ([]dto.Price, *response.MetaData, error)
+		productID, merchantID string) ([]dto.Price, *response.MetaData, error)
 	UpdateProduct(ctx context.Context,
 		merchantID, productID string, param dto.UpdateProduct) (*dto.Product, error)
 	DeleteProduct(ctx context.Context, merchantID, productID string) (*dto.Product, error)
@@ -112,4 +112,8 @@ type Role interface {
 
 type User interface {
 	AssignRole(ctx context.Context, authParam opa.Request, role opa.AssignRole) error
+}
+
+type Permission interface {
+	GetAllPermissions(ctx context.Context, authParam opa.Request) ([]opa.Permission, error)
 }
