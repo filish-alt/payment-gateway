@@ -96,7 +96,7 @@ func (u *user) RevokeRole(c *gin.Context) {
 	defer cancel()
 	role := opa.RevokeRole{}
 
-	err := c.ShouldBind(&role)
+	err := c.ShouldBindJSON(&role)
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid role id")
 		u.logger.Info(ctx, "unable to bind role data", zap.Error(err))

@@ -218,6 +218,10 @@ func (r *revokeRole) userShouldNotBeAbleTo(_, _ string) error {
 }
 
 func (r *revokeRole) userShouldNotHaveTheRole(_, _ string) error {
+	if err := r.apiTest.AssertStatusCode(http.StatusOK); err != nil {
+		return err
+	}
+
 	userRoles, err := r.Platform.Opa.GetUsersRolesWithinTenant(context.Background(), opa.Request{
 		Tenant: r.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String(),
 	}, "")
