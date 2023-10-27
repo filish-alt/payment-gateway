@@ -245,6 +245,18 @@ func (d *updatePriceConfig) iWantToUpdatePriceConfigurationWith(plan *godog.Tabl
 			Column: "immediate_cancel_require",
 			Kind:   src.Any,
 		},
+		{
+			Column: "frequency_interval",
+			Kind:   src.Number,
+		},
+		{
+			Column: "recurring_cycle",
+			Kind:   src.Number,
+		},
+		{
+			Column: "grace_period",
+			Kind:   src.Any,
+		},
 	}, true)
 
 	if err != nil {
@@ -344,8 +356,8 @@ func (d *updatePriceConfig) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^There is registered price configuration:$`,
 		d.thereIsRegisteredPriceConfiguration)
 	ctx.Step(`^I want to update price configuration with:$`, d.iWantToUpdatePriceConfigurationWith)
-	ctx.Step(`^when the user send update price config request$`, d.whenTheUserSendUpdatePriceConfigRequest)
-	ctx.Step(`^when the user sends update price config request "([^"]*)"$`, d.whenTheUserSendsUpdatePriceConfigRequest)
+	ctx.Step(`^the user send update price config request$`, d.whenTheUserSendUpdatePriceConfigRequest)
+	ctx.Step(`^the user sends update price config request "([^"]*)"$`, d.whenTheUserSendsUpdatePriceConfigRequest)
 	ctx.Step(`^price config should be updated$`, d.PriceConfigShouldBeUpdated)
 	ctx.Step(`^the response should be:$`, d.theResponseShouldBe)
 	ctx.Step(`^the request should be failed$`, d.theRequestShouldBeFailed)

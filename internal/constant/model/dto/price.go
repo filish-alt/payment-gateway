@@ -232,11 +232,11 @@ type UpdatePriceConfigParams struct {
 	// Recurring cycle for the price configuration.
 	RecurringCycle int64 `json:"recurring_cycle,omitempty" example:"1"`
 	// Grace period for the price configuration.
-	GracePeriod string `json:"grace_period" example:"7 days"`
+	GracePeriod string `json:"grace_period,omitempty" example:"7h"`
 	// Indicates if immediate cancellation is required for the price configuration
 	// * YES - if yes the subscription is cancled right after the user cancels the subscription
 	// * NO - if no the subscription is cancled after using the next payment expected date
-	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancel_require,omitempty" example:"true"`
+	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancel_require,omitempty" example:"YES"`
 	// Additional extra information associated with the price.
 	Extra map[string]interface{} `json:"extra,omitempty"`
 }
@@ -269,7 +269,11 @@ func (c UpdatePriceConfigParams) Validate() error {
 		validation.Field(&c.RecurringCycle, validation.By(
 			// check if null or grater than 1
 			func(value interface{}) error {
-				if v, ok := value.(int); ok || v < 0 {
+				// Check if the value is a null UUID
+				if value == 0 {
+					return nil
+				}
+				if v, ok := value.(int64); !ok || v < 0 {
 					return errors.New("recurring cycle should be grater than 0")
 				}
 				return nil
@@ -278,7 +282,10 @@ func (c UpdatePriceConfigParams) Validate() error {
 			// check if null or grater than 1
 			func(value interface{}) error {
 				// Check if the value is a null UUID
-				if v, ok := value.(int); ok || v < 0 {
+				if value == 0 {
+					return nil
+				}
+				if v, ok := value.(int64); !ok || v < 0 {
 					return errors.New("frequency interval should be grater than 0")
 				}
 				return nil
@@ -290,6 +297,22 @@ func (c UpdatePriceConfigParams) Validate() error {
 					(v != string(constant.StatusBoolYes) &&
 						v != string(constant.StatusBoolNO) && v != "") {
 					return errors.New("immediate cancel require must be among YES,NO")
+				}
+				return nil
+			})),
+
+		validation.Field(&c.GracePeriod,
+			validation.By(func(value interface{}) error {
+				// Check if the value is a null UUID
+				if v, ok := value.(string); ok && v != "" {
+					//parse the duration and if "" pass 0s
+					_, err := time.ParseDuration(v)
+					if err != nil {
+						return errors.New("invalid grace period")
+					}
+				} else {
+					// pass 0s to the grace period
+					c.GracePeriod = "0s"
 				}
 				return nil
 			})),
