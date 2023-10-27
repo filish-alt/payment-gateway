@@ -135,4 +135,6 @@ type Users interface {
 }
 type Discount interface {
 	CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams, MerchantID uuid.UUID) (*dto.Discount, error)
+	GetDiscountlist(ctx context.Context, param pagewave.FilterParams,
+		merchanID uuid.UUID) ([]dto.Discount, *response.MetaData, error)
 }

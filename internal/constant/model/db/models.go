@@ -491,8 +491,8 @@ type Discount struct {
 	Duration             DurationEnum
 	NumberOfCycles       sql.NullInt64
 	DiscountType         DiscountType
-	Amount               decimal.NullDecimal
-	CurrencyID           uuid.NullUUID
+	Amount               decimal.Decimal
+	CurrencyID           uuid.UUID
 	Status               Status
 	CreatedAt            time.Time
 	UpdatedAt            time.Time
