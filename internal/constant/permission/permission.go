@@ -17,7 +17,8 @@ const (
 	CreatePriceConfig      Permissions = "create-price-config"
 	DeletePriceConfig      Permissions = "delete-price-config"
 	CreateProduct          Permissions = "create-product"
-	ListPermissions        Permissions = "list-permissions"
+	ListProductPriceList   Permissions = "list-product-price-list"
+	ListProducts           Permissions = "list-products"
 	GetProductDetail       Permissions = "get-product-detail"
 	UpdateProduct          Permissions = "update-product-detail"
 	DeleteProduct          Permissions = "delete-product"
@@ -26,6 +27,9 @@ const (
 	CreateDiscount         Permissions = "create-discount"
 	CreateRole             Permissions = "create-role"
 	ListRoles              Permissions = "list-role"
+	AssignRole             Permissions = "assign-role"
+	GetAllPermissions      Permissions = "get-permissions"
+	RevokeRole             Permissions = "revoke-role"
 	DeleteRole             Permissions = "delete-role"
 )
 
@@ -138,7 +142,7 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				},
 			},
 		},
-		ListPermissions: {
+		ListProducts: {
 			{
 				Name:        "List All Products",
 				Description: "Allows listing all products",
@@ -150,6 +154,21 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				},
 				Domains: []string{
 					authDomains.System.ID,
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		ListProductPriceList: {
+			{
+				Name:        "List All Product prices",
+				Description: "Allows listing all product prices",
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:products:prices:list",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
 					authDomains.Merchant.ID,
 				},
 			},
@@ -272,6 +291,54 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Statement: opa.Statement{
 					Action:   http.MethodGet,
 					Resource: "payment-gateway:roles:list",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+			},
+		},
+		AssignRole: {
+			{
+				Name:        "assign role to user",
+				Description: "Allows assigning a role to a user",
+				Statement: opa.Statement{
+					Action:   http.MethodPost,
+					Resource: "payment-gateway:roles:assign",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+					authDomains.System.ID,
+				},
+			},
+		},
+		GetAllPermissions: {
+			{
+				Name:        "get all permissions",
+				Description: "returns all permissions within the tenant the user is in",
+				Domains: []string{
+					authDomains.Merchant.ID,
+					authDomains.System.ID,
+				},
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:permissions:list",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+			},
+		},
+		RevokeRole: {
+			{
+				Name:        "revoke role",
+				Description: "revoke user role",
+				Domains: []string{
+					authDomains.Merchant.ID,
+					authDomains.System.ID,
+				},
+				Statement: opa.Statement{
+					Action:   http.MethodPatch,
+					Resource: "payment-gateway:roles:revoke",
 					Fields:   []string{"*"},
 					Effect:   opa.Allow,
 				},

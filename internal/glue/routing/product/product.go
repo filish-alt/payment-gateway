@@ -38,10 +38,19 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "products",
 			Domain: []state.Domain{
 				authDomains.Merchant,
+			},
+			Middlewares: []gin.HandlerFunc{},
+			Permission:  permissions[prm.ListProducts],
+		},
+		{
+			Method:  http.MethodGet,
+			Handler: handler.GetAllProducts,
+			Path:    "/merchants/merchant_id/products",
+			Domain: []state.Domain{
 				authDomains.System,
 			},
 			Middlewares: []gin.HandlerFunc{},
-			Permission:  permissions[prm.ListPermissions],
+			Permission:  permissions[prm.ListProducts],
 		},
 		{
 			Method:  http.MethodGet,
@@ -71,6 +80,13 @@ func InitRoute(grp *gin.RouterGroup,
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
 			},
+		},
+		{
+			Method:     http.MethodGet,
+			Path:       "/products/:id/prices",
+			Handler:    handler.GetProductPriceslist,
+			Domain:     []state.Domain{authDomains.Merchant},
+			Permission: permissions[prm.ListProductPriceList],
 		},
 		{
 			Method:     http.MethodDelete,
