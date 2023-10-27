@@ -91,14 +91,18 @@ type PaymentIntent interface {
 }
 
 type Product interface {
-	CreateProduct(ctx context.Context, param dto.Product) (*dto.Product, error)
-	CheckIfProductExists(ctx context.Context, name string, merchantID, branchID uuid.UUID) (bool, error)
-	GetProductByID(ctx context.Context, productID, merchantID uuid.UUID) (*dto.Product, error)
-	GetAllProducts(ctx context.Context,
-		param pagewave.FilterParams) ([]dto.Product, *response.MetaData, error)
+	CreateProduct(ctx context.Context,
+		param dto.Product) (*dto.Product, error)
+	CheckIfProductExists(ctx context.Context, name string,
+		merchantID, branchID uuid.UUID) (bool, error)
+	GetProductByID(ctx context.Context, productID,
+		merchantID uuid.UUID) (*dto.Product, error)
+	GetAllProducts(ctx context.Context, param pagewave.FilterParams,
+		merchantID uuid.UUID) ([]dto.Product, *response.MetaData, error)
 	GetProductPriceslist(ctx context.Context, param pagewave.FilterParams,
 		productID, merchanID uuid.UUID) ([]dto.Price, *response.MetaData, error)
-	UpdateProduct(ctx context.Context, productID, merchantID uuid.UUID, param dto.UpdateProduct) (*dto.Product, error)
+	UpdateProduct(ctx context.Context, productID, merchantID uuid.UUID,
+		param dto.UpdateProduct) (*dto.Product, error)
 	DeleteProduct(ctx context.Context, productID uuid.UUID) (*dto.Product, error)
 }
 
