@@ -103,3 +103,30 @@ func (r *role) ListRoles(c *gin.Context) {
 			FilterParams: result.MetaData.FilterParams, Extra: result.MetaData.Extra,
 		})
 }
+
+func (r *role) UpdateRole(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c, r.contextTimeout)
+	defer cancel()
+
+	body := opa.UpdateRoleBody{}
+
+	err := c.ShouldBindJSON(&body)
+	if err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid role input")
+		r.logger.Info(ctx, "unable to bind role data", zap.Error(err))
+		_ = c.Error(err)
+
+		return
+	}
+
+	if err := r.roleModule.UpdateRole(ctx, utils.GetAuthParameters(c.Request.Context()), opa.UpdateRole{
+		Permissions: body,
+		RoleID:      c.Param("id"),
+	}); err != nil {
+		_ = c.Error(err)
+
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
+}
