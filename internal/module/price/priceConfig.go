@@ -157,10 +157,5 @@ func (p *prices) UpdatePriceConfig(ctx context.Context,
 		}
 	}
 
-	//check if price not exist
-	if _, err = p.price.GetPriceByID(ctx, prID, merchant.ID); err != nil {
-		return nil, err
-	}
-
 	return p.price.UpdatePriceConfig(ctx, prID, merchant.ID, param)
 }
