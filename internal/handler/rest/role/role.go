@@ -105,6 +105,7 @@ func (r *role) ListRoles(c *gin.Context) {
 }
 
 // UpdateRole is used to update the role permissions
+//
 //	@Summary		update role.
 //	@Description	This function updates the given role.
 //	@Tags			roles
