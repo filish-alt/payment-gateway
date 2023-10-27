@@ -102,6 +102,8 @@ type PayOut interface {
 }
 type Discount interface {
 	CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams) (*dto.Discount, error)
+	GetDiscountlist(ctx context.Context, param pagewave.PgnFltQueryParams,
+		merchantID string) ([]dto.Discount, *response.MetaData, error)
 }
 type Role interface {
 	CreateRole(ctx context.Context, authParam opa.Request, role opa.CreateRole) (*opa.Role, error)

@@ -2,12 +2,15 @@ package discount
 
 import (
 	"context"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -52,4 +55,125 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 		}
 	}
 	return d.discountpersistance.CreateDiscounts(ctx, req, merchantID)
+}
+
+func (d *discount) GetDiscountlist(ctx context.Context, param pagewave.PgnFltQueryParams,
+	merchantID string) ([]dto.Discount, *response.MetaData, error) {
+	filter, err := param.ToFilterParams([]pagewave.FieldType{
+		{
+			Name:   "code",
+			Type:   pagewave.String,
+			DBName: "md.code",
+		},
+		{
+			Name: "status",
+			Type: pagewave.Enum,
+			Values: []string{string(constant.StatusActive),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+			},
+			DBName: "md.status",
+		},
+		{
+			Name:   "updated_at",
+			Type:   pagewave.Date,
+			DBName: "md.updated_at",
+		},
+		{
+			Name:   "created_at",
+			Type:   pagewave.Date,
+			DBName: "md.created_at",
+		},
+		{
+			Name:   "d.max_budget",
+			Type:   pagewave.Number,
+			DBName: "d.max_budget",
+		},
+
+		{
+			Name:   "d.max_redemption",
+			Type:   pagewave.Number,
+			DBName: "d.max_redemption",
+		},
+		{
+			Name:   "d.max_redemption_per_user",
+			Type:   pagewave.Number,
+			DBName: "d.max_redemption_per_user",
+		},
+		{
+			Name:   "d.effective_to",
+			Type:   pagewave.Date,
+			DBName: "d.effective_to",
+		},
+		{
+			Name:   "d.effective_from",
+			Type:   pagewave.Date,
+			DBName: "d.effective_from",
+		},
+		{
+			Name: "d.status",
+			Type: pagewave.Enum,
+			Values: []string{string(constant.StatusActive),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+			},
+			DBName: "d.status",
+		},
+
+		{
+			Name: "d.duration",
+			Type: pagewave.Enum,
+			Values: []string{string(constant.DurationEnumForever),
+				string(constant.DurationEnumOnce),
+				string(constant.DurationEnumRepeating),
+			},
+			DBName: "d.duration",
+		},
+		{
+			Name:   "d.amount",
+			Type:   pagewave.Number,
+			DBName: "d.amount",
+		},
+
+		{
+			Name:   "d.number_of_cycles",
+			Type:   pagewave.Number,
+			DBName: "d.number_of_cycles",
+		},
+		{
+			Name: "d.discount_type",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.DiscountTypeFLAT),
+				string(constant.DiscountTypePERCENT)},
+			DBName: "d.discount_type",
+		},
+		{
+			Name:   "d.currency_id",
+			Type:   pagewave.String,
+			DBName: "d.currency_id",
+		},
+	}, pagewave.Defaults{
+		Sort: []pagewave.Sort{
+			{
+				Field: "created_at",
+				Sort:  pagewave.SortDesc,
+			},
+		},
+		PerPage: 10,
+	})
+
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
+		d.logger.Info(ctx, "invalid filed provided for filter param", zap.Error(err))
+		return nil, nil, err
+	}
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
+		d.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
+		return nil, nil, err
+
+	}
+	return d.discountpersistance.GetDiscountlist(ctx, filter, mID)
 }

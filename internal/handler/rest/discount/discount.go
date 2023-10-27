@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
@@ -59,4 +60,23 @@ func (d *discount) CreateDiscount(c *gin.Context) {
 		return
 	}
 	response.SendSuccessResponse(c, http.StatusCreated, discount, nil)
+}
+
+func (d *discount) GetDiscountlist(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
+	defer cancel()
+	param := pagewave.PgnFltQueryParams{}
+	err := c.ShouldBindQuery(&param)
+	if err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind price filter param data")
+		d.logger.Info(c, "unable to bind price filter param data", zap.Error(err))
+		_ = c.Error(er)
+		return
+	}
+	data, metadata, err := d.discountModule.GetDiscountlist(ctx, param, c.Param("merchant_id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
 }
