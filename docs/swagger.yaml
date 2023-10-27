@@ -2110,6 +2110,7 @@ paths:
       - description: role id
         in: path
         name: role_id
+        required: true
         type: string
       produces:
       - application/json
@@ -3026,6 +3027,7 @@ paths:
       - description: role id
         in: path
         name: role_id
+        required: true
         type: string
       produces:
       - application/json

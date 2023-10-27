@@ -1264,7 +1264,8 @@
                         "type": "string",
                         "description": "role id",
                         "name": "role_id",
-                        "in": "path"
+                        "in": "path",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -2750,7 +2751,8 @@
                         "type": "string",
                         "description": "role id",
                         "name": "role_id",
-                        "in": "path"
+                        "in": "path",
+                        "required": true
                     }
                 ],
                 "responses": {

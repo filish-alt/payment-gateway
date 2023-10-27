@@ -1272,7 +1272,8 @@ const docTemplate = `{
                         "type": "string",
                         "description": "role id",
                         "name": "role_id",
-                        "in": "path"
+                        "in": "path",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -2758,7 +2759,8 @@ const docTemplate = `{
                         "type": "string",
                         "description": "role id",
                         "name": "role_id",
-                        "in": "path"
+                        "in": "path",
+                        "required": true
                     }
                 ],
                 "responses": {

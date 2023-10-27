@@ -112,7 +112,7 @@ func (r *role) ListRoles(c *gin.Context) {
 //	@Accept			json
 //	@Produce		json
 //	@param			merchant_id	path	string	false	"merchant id"
-//	@param			role_id		path	string	false	"role id"
+//	@param			role_id		path	string	true	"role id"
 //	@Success		200			"successfully deletes the role"
 //	@Failure		400			{object}	response.ErrorResponse	"required field error"
 //	@Failure		401			{object}	response.ErrorResponse	"unauthorized"
@@ -133,5 +133,5 @@ func (r *role) DeleteRole(c *gin.Context) {
 		return
 	}
 
-	response.SendSuccessResponse(c, http.StatusNoContent, nil, nil)
+	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
 }

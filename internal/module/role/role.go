@@ -77,14 +77,6 @@ func (r *role) Delete(ctx context.Context, authParam opa.Request, roleID string)
 		return err
 	}
 
-	// check if the role exists
-	_, err = r.opa.GetRole(ctx, authParam, roleID)
-	if err != nil {
-		err := errors.ErrBadRequest.Wrap(err, err.Error())
-		r.log.Warn(ctx, "error getting the role", zap.Error(err))
-		return err
-	}
-
 	err = r.opa.DeleteRole(ctx, authParam, roleID)
 	if err != nil {
 		err := errors.ErrAuthClient.Wrap(err, err.Error())
