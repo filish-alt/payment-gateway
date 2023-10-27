@@ -72,3 +72,30 @@ func (u *user) AssignRole(c *gin.Context) {
 
 	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
 }
+
+func (u *user) RevokeRole(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c, u.contextTimeout)
+	defer cancel()
+	role := opa.RevokeRole{}
+
+	err := c.ShouldBind(&role)
+	if err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid role id")
+		u.logger.Info(ctx, "unable to bind role data", zap.Error(err))
+		_ = c.Error(err)
+
+		return
+	}
+
+	err = u.userModule.RevokeUserRole(ctx, utils.GetAuthParameters(c.Request.Context()), opa.RevokeUserRole{
+		UserID:     c.Param("id"),
+		RevokeRole: role,
+	})
+	if err != nil {
+		_ = c.Error(err)
+
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
+}
