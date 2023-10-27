@@ -64,7 +64,7 @@ func (p *product) CreateProduct(ctx context.Context, id string, param dto.Create
 	})
 }
 
-func (p *product) GetAllProducts(ctx context.Context,
+func (p *product) GetAllProducts(ctx context.Context, merchantID string,
 	param pagewave.PgnFltQueryParams) ([]dto.Product, *response.MetaData, error) {
 
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
@@ -174,11 +174,6 @@ func (p *product) GetAllProducts(ctx context.Context,
 			DBName: "pr.created_at",
 		},
 		{
-			Name:   "merchant_id",
-			Type:   pagewave.Date,
-			DBName: "p.merchant_id",
-		},
-		{
 			Name:   "description",
 			Type:   pagewave.String,
 			DBName: "p.description",
@@ -198,7 +193,14 @@ func (p *product) GetAllProducts(ctx context.Context,
 		p.log.Info(ctx, "invalid filed provided for filter param", zap.Error(err))
 		return nil, nil, err
 	}
-	return p.productStorage.GetAllProducts(ctx, filter)
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
+		p.log.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
+		return nil, nil, err
+
+	}
+	return p.productStorage.GetAllProducts(ctx, filter, mID)
 }
 func (p *product) GetProductByID(ctx context.Context,
 	id, merchantID string) (*dto.Product, error) {
@@ -220,7 +222,7 @@ func (p *product) GetProductByID(ctx context.Context,
 }
 
 func (p *product) GetProductPriceslist(ctx context.Context, param pagewave.PgnFltQueryParams,
-	productID string) (
+	productID, merchantID string) (
 	[]dto.Price, *response.MetaData, error) {
 
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
@@ -314,12 +316,6 @@ func (p *product) GetProductPriceslist(ctx context.Context, param pagewave.PgnFl
 		p.log.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
 		return nil, nil, err
 	}
-	merchant, ok := ctx.Value("x-merchant").(dto.Merchant)
-	if !ok {
-		err := errors.ErrInternalServerError.New("unable to parse merchant")
-		p.log.Error(ctx, "unable to parse merchant")
-		return nil, nil, err
-	}
 
 	pID, err := uuid.Parse(productID)
 	if err != nil {
@@ -328,7 +324,14 @@ func (p *product) GetProductPriceslist(ctx context.Context, param pagewave.PgnFl
 		return nil, nil, err
 
 	}
-	return p.productStorage.GetProductPriceslist(ctx, filter, pID, merchant.ID)
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
+		p.log.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
+		return nil, nil, err
+
+	}
+	return p.productStorage.GetProductPriceslist(ctx, filter, pID, mID)
 }
 func (p *product) UpdateProduct(ctx context.Context,
 	merchantID, productID string, param dto.UpdateProduct) (*dto.Product, error) {

@@ -116,8 +116,8 @@ func (p *product) GetProductByID(ctx context.Context, id, merchantID uuid.UUID) 
 }
 
 func (p *product) GetAllProducts(ctx context.Context,
-	param pagewave.FilterParams) ([]dto.Product, *response.MetaData, error) {
-	products, metadata, err := p.db.GetAllProducts(ctx, param)
+	param pagewave.FilterParams, merchantID uuid.UUID) ([]dto.Product, *response.MetaData, error) {
+	products, metadata, err := p.db.GetAllProducts(ctx, param, merchantID)
 
 	if err != nil {
 		err := errors.ErrUnableToGet.Wrap(err, "unable to get products")
