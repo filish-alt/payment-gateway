@@ -104,6 +104,21 @@ func (r *role) ListRoles(c *gin.Context) {
 		})
 }
 
+// UpdateRole is used to update the role permissions
+//	@Summary		update role.
+//	@Description	This function updates the given role.
+//	@Tags			roles
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id	path		string					false	"merchant id"
+//	@param			id			path		string					true	"role id"
+//	@Success		200			boolean		true					"successfully updated the role"
+//	@Failure		400			{object}	response.ErrorResponse	"bad request"
+//	@Failure		401			{object}	response.ErrorResponse	"unauthorized"
+//	@Failure		403			{object}	response.ErrorResponse	"access denied"
+//	@Router			/system/roles/{id} [patch]
+//	@Router			/merchants/{merchant_id}/roles/{id} [patch]
+//	@security		BearerAuth
 func (r *role) UpdateRole(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, r.contextTimeout)
 	defer cancel()
