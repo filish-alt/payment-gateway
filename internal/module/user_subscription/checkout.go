@@ -157,7 +157,8 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 
 	return py(ctx, *userSubscriptionPaymentMethod, *userSubscription, discountvalue)
 }
-func (s *userSubscription) calculateDiscountesubscription(ctx context.Context, discountCode string, paymentMethodID uuid.UUID,
+func (s *userSubscription) calculateDiscountesubscription(ctx context.Context,
+	discountCode string, paymentMethodID uuid.UUID,
 	userSubscription dto.UserSubscription) (decimal.Decimal, error) {
 	discountvalue := decimal.NewFromInt(0)
 	// Validate Discount
