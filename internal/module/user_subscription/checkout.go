@@ -149,7 +149,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 	}
 	discountvalue := decimal.NewFromInt(0)
 	if param.DiscountCode != "" {
-		discountvalue, err = s.calculateDiscountesubscription(ctx, param, *userSubscription)
+		discountvalue, err = s.calculateDiscountesubscription(ctx, param.DiscountCode, param.PaymentMethod, *userSubscription)
 		if err != nil {
 			return nil, err
 		}
@@ -157,14 +157,14 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 
 	return py(ctx, *userSubscriptionPaymentMethod, *userSubscription, discountvalue)
 }
-func (s *userSubscription) calculateDiscountesubscription(ctx context.Context, param dto.CheckoutSubscription,
+func (s *userSubscription) calculateDiscountesubscription(ctx context.Context, discountCode string, paymentMethodID uuid.UUID,
 	userSubscription dto.UserSubscription) (decimal.Decimal, error) {
 	discountvalue := decimal.NewFromInt(0)
 	// Validate Discount
 	discount, oK, err := s.Discount.FetchActiveDiscountByCode(ctx, dto.FetchActiveDiscountParams{
-		Code:            param.DiscountCode,
+		Code:            discountCode,
 		PriceID:         userSubscription.Price.ID,
-		PaymentMethodID: param.PaymentMethod,
+		PaymentMethodID: paymentMethodID,
 	})
 	if err != nil {
 		return decimal.NewFromInt(0), err
@@ -172,7 +172,7 @@ func (s *userSubscription) calculateDiscountesubscription(ctx context.Context, p
 	if !oK {
 		err := errors.ErrInvalidUserInput.New("At present, this discount code is inactive")
 		s.logger.Info(ctx, "At present, this discount code is inactive",
-			zap.Error(err), zap.String("discount_code", param.DiscountCode))
+			zap.Error(err), zap.String("discount_code", discountCode))
 		return decimal.NewFromInt(0), err
 	}
 	count, err := s.userSubscriptionPersistance.CheckCustomerDiscountUsage(ctx,

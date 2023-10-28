@@ -139,4 +139,5 @@ type Discount interface {
 		*dto.Discount, error)
 	FetchActiveDiscountByCode(ctx context.Context, req dto.FetchActiveDiscountParams) (
 		*dto.Discount, bool, error)
+	GetDiscountByID(ctx context.Context, discountID uuid.UUID) (*dto.Discount, error)
 }

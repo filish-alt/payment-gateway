@@ -185,6 +185,7 @@ WHERE md.code = $1
     ($3::uuid IS NULL OR $3::uuid = ANY(d.payment_method_ids)) OR
     (d.payment_method_ids IS NULL)
   )
+  AND d.effective_from<now() And d.effective_to>now()
 `
 
 type FetchActiveDiscountByCodeParams struct {
@@ -221,6 +222,90 @@ type FetchActiveDiscountByCodeRow struct {
 func (q *Queries) FetchActiveDiscountByCode(ctx context.Context, arg FetchActiveDiscountByCodeParams) (FetchActiveDiscountByCodeRow, error) {
 	row := q.db.QueryRow(ctx, fetchActiveDiscountByCode, arg.Code, arg.Column2, arg.Column3)
 	var i FetchActiveDiscountByCodeRow
+	err := row.Scan(
+		&i.DiscountCodesID,
+		&i.MerchantDiscountCode,
+		&i.MerchantID,
+		&i.MerchantDiscountStatus,
+		&i.MerchantDiscountCreatedAt,
+		&i.MerchantDiscountUpdatedAt,
+		&i.ID,
+		&i.PriceIds,
+		&i.PaymentMethodIds,
+		&i.MaxBudget,
+		&i.MaxRedemption,
+		&i.MaxRedemptionPerUser,
+		&i.EffectiveTo,
+		&i.EffectiveFrom,
+		&i.Duration,
+		&i.NumberOfCycles,
+		&i.DiscountType,
+		&i.Amount,
+		&i.CurrencyID,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getDiscountByID = `-- name: GetDiscountByID :one
+select 
+  md.id AS discount_codes_id,
+  md.code AS merchant_discount_code,
+  md.merchant_id As merchant_id,
+  md.status AS merchant_discount_Status,
+  md.created_at AS merchant_discount_created_at,
+  md.updated_at AS merchant_discount_updated_at,
+  d.id,
+  d.price_ids,
+  d.payment_method_ids,
+  d.max_budget,
+  d.max_redemption,
+  d.max_redemption_per_user,
+  d.effective_to,
+  d.effective_from,
+  d.duration,
+  d.number_of_cycles,
+  d.discount_type,
+  d.amount,
+  d.currency_id,
+  d.status,
+  d.created_at,
+  d.updated_at
+  from discounts d 
+  join discount_codes md on md.id = d.discount_codes_id
+  where d.id=$1
+`
+
+type GetDiscountByIDRow struct {
+	DiscountCodesID           uuid.UUID
+	MerchantDiscountCode      string
+	MerchantID                uuid.UUID
+	MerchantDiscountStatus    Status
+	MerchantDiscountCreatedAt time.Time
+	MerchantDiscountUpdatedAt time.Time
+	ID                        uuid.UUID
+	PriceIds                  []uuid.UUID
+	PaymentMethodIds          []uuid.UUID
+	MaxBudget                 sql.NullInt64
+	MaxRedemption             sql.NullInt64
+	MaxRedemptionPerUser      int64
+	EffectiveTo               time.Time
+	EffectiveFrom             time.Time
+	Duration                  DurationEnum
+	NumberOfCycles            sql.NullInt64
+	DiscountType              DiscountType
+	Amount                    decimal.Decimal
+	CurrencyID                uuid.UUID
+	Status                    Status
+	CreatedAt                 time.Time
+	UpdatedAt                 time.Time
+}
+
+func (q *Queries) GetDiscountByID(ctx context.Context, id uuid.UUID) (GetDiscountByIDRow, error) {
+	row := q.db.QueryRow(ctx, getDiscountByID, id)
+	var i GetDiscountByIDRow
 	err := row.Scan(
 		&i.DiscountCodesID,
 		&i.MerchantDiscountCode,

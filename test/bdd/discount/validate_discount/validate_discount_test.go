@@ -10,6 +10,7 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/test"
 	"testing"
+	"time"
 
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
@@ -106,9 +107,7 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 		return err
 	}
 	v.Discount.CurrencyID = v.currency.ID
-	for _, p := range v.price {
-		v.Discount.PriceIds = append(v.Discount.PriceIds, p.ID)
-	}
+	v.Discount.PriceIds = append(v.Discount.PriceIds, v.price[0].ID)
 	v.discountCreated, err = v.PersistDB.Queries.CreateMerchantDiscountnew(context.Background(),
 		db.CreateMerchantDiscountnewParams{
 			Code:                 v.Discount.DiscountCode,
@@ -118,8 +117,8 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 			MaxBudget:            sql.Int64OrNull(v.Discount.MaxBudget),
 			MaxRedemption:        sql.Int64OrNull(v.Discount.MaxRedemption),
 			MaxRedemptionPerUser: v.Discount.MaxRedemptionPerUser,
-			EffectiveTo:          v.Discount.EffectiveTo,
-			EffectiveFrom:        v.Discount.EffectiveFrom,
+			EffectiveTo:          time.Now().Add(48 * time.Hour),
+			EffectiveFrom:        time.Now().Add(-2 * time.Hour),
 			Duration:             db.DurationEnum(v.Discount.Duration),
 			NumberOfCycles:       sql.Int64OrNull(v.Discount.NumberOfCycles),
 			DiscountType:         db.DiscountType(v.Discount.DiscountType),
@@ -416,6 +415,29 @@ func (v *validateDiscount) thenTheSystemShouldReturnAErrorMessageSaying(message 
 	}
 	return v.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", message)
 }
+func (v *validateDiscount) theMerchantSendsADiscountCodeThatWithSubscriptionPlanThatDoesNotIncludeDiscount() error {
+	_, err := v.Conn.Exec(context.Background(), updateUserSubscription,
+		v.price[1].ID, v.userSubscription.ID)
+	if err != nil {
+		return err
+	}
+	req := dto.ValidateDiscount{
+		Code:            v.Discount.DiscountCode,
+		SubscriptionID:  v.userSubscription.ID,
+		PaymentMethodID: v.paymentMethod.ID,
+	}
+	reqbody, err := json.Marshal(req)
+	if err != nil {
+		return err
+	}
+	v.apiTest.Body = string(reqbody)
+	v.apiTest.URL = "/v2/discounts/validate"
+	v.apiTest.Method = http.MethodPatch
+	v.apiTest.SetHeader("Content-Type", "application/json")
+	// send the request
+	v.apiTest.SendRequest()
+	return nil
+}
 func (v *validateDiscount,
 ) theMerchantSendsARequestToValidateAnActiveDiscountCodeWithTheFollowingDetails(validate *godog.Table) error {
 	body, err := v.apiTest.ReadRow(validate, []src.Type{
@@ -461,6 +483,8 @@ func (v *validateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 		v.theMerchantSendsARequestToValidateAnActiveDiscountCodeWithTheFollowingDetails)
 	ctx.Step(`^Then the system should return a error message saying "([^"]*)"$`,
 		v.thenTheSystemShouldReturnAErrorMessageSaying)
+	ctx.Step(`^the merchant sends a discount code that with subscription plan that does not include discount$`,
+		v.theMerchantSendsADiscountCodeThatWithSubscriptionPlanThatDoesNotIncludeDiscount)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := v.Instance.PersistDB.TruncateTable(context.Background(), v.Instance.Logger,
 			[]string{"discounts", "discount_codes", "user_subscriptions", "prices",
@@ -472,3 +496,5 @@ func (v *validateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 		return ctx, nil
 	})
 }
+
+const updateUserSubscription = `update user_subscriptions set price_id = $1 where id = $2`
