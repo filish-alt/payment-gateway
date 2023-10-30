@@ -184,7 +184,7 @@ func (c CreateDiscountParams) Validate() error {
 				c.Duration == constant.DurationEnumRepeating,
 				validation.Required.Error("number_of_cycles is required"),
 			),
-			validation.When(c.Duration != constant.Duration("") && c.Duration != constant.DurationEnumRepeating,
+			validation.When(c.Duration == constant.DurationEnumForever || c.Duration == constant.DurationEnumOnce,
 				validation.Empty.Error("number of cycles should be 0"),
 			),
 		),
