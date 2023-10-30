@@ -133,13 +133,8 @@ func (m merchant) GetMerchant(c *gin.Context) {
 //	@Tags			merchants
 //	@Accept			json
 //	@Produce		json
-//	@param			page			query		int		false	"page number"
-//	@param			per_page		query		int		false	"page size"
-//	@param			sort			query		string	false	"sort by"
-//	@param			sort_order		query		string	false	"sort order"
-//	@param			filter			query		string	false	"filter"
-//	@param			search			query		string	false	"search"
-//	@param			link_operator	query		string	false	"link operator"
+//	@param			filter_param	query		doc.PgnFltQueryParams											false	"filters"
+
 //	@param			filter_param	query		doc.PgnFltQueryParams											false	"filters"
 //	@Success		200				{object}	doc.SuccessResponse{data=[]dto.Merchant,meta_data=doc.MetaData}
 //	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
