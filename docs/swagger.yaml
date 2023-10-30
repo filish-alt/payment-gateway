@@ -2202,6 +2202,45 @@ paths:
       summary: add new role.
       tags:
       - roles
+  /merchants/{merchant_id}/roles/{id}:
+    patch:
+      consumes:
+      - application/json
+      description: This function updates the given role.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        type: string
+      - description: role id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: successfully updated the role
+          schema:
+            type: boolean
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: update role.
+      tags:
+      - roles
   /merchants/{merchant_id}/roles/{role_id}:
     delete:
       consumes:
@@ -3216,6 +3255,41 @@ paths:
       security:
       - BearerAuth: []
       summary: add new role.
+      tags:
+      - roles
+  /system/roles/{id}:
+    patch:
+      consumes:
+      - application/json
+      description: This function updates the given role.
+      parameters:
+      - description: role id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: successfully updated the role
+          schema:
+            type: boolean
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: update role.
       tags:
       - roles
   /system/roles/{role_id}:

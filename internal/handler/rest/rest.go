@@ -66,6 +66,7 @@ type Discount interface {
 type Role interface {
 	CreateRole(ctx *gin.Context)
 	ListRoles(c *gin.Context)
+	UpdateRole(ctx *gin.Context)
 	DeleteRole(c *gin.Context)
 }
 type User interface {
