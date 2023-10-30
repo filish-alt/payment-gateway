@@ -3,6 +3,7 @@ package createusersubscription
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"testing"
 	"time"
@@ -153,7 +154,7 @@ func (s *getProductsTest) thereAreAListOfRegisteredProducts(products *godog.Tabl
 	return nil
 }
 func (s *getProductsTest) theUserSendsGetProductsRequest() error {
-	s.apiTest.URL = "/v2/system/products"
+	s.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/products", s.merchant.ID)
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SendRequest()
 	return nil
