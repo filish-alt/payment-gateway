@@ -632,6 +632,69 @@ const docTemplate = `{
                 }
             }
         },
+        "/merchants/{merchant_id}/payment-intents": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Initiate payment",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "payment"
+                ],
+                "summary": "Initiate payment",
+                "parameters": [
+                    {
+                        "description": "merchant detail",
+                        "name": "payment_intent",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.InitPaymentIntent"
+                        }
+                    },
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.PaymentIntent"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/merchants/{merchant_id}/permissions": {
             "get": {
                 "security": [
@@ -1770,6 +1833,63 @@ const docTemplate = `{
                     },
                     "500": {
                         "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/payment": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Initiate payment",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "payment"
+                ],
+                "summary": "Initiate payment",
+                "parameters": [
+                    {
+                        "description": "merchant detail",
+                        "name": "payment_intent",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.InitPaymentIntent"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.PaymentIntent"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
@@ -4060,6 +4180,51 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.InitPaymentIntent": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "number"
+                },
+                "bill_ref_no": {
+                    "type": "string"
+                },
+                "branch_id": {
+                    "type": "string"
+                },
+                "call_back_url": {
+                    "type": "string"
+                },
+                "currency_id": {
+                    "type": "string"
+                },
+                "customer": {
+                    "$ref": "#/definitions/dto.Customer"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "extra": {
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "merchant_id": {
+                    "type": "string"
+                },
+                "payment_type": {
+                    "type": "string"
+                },
+                "return_url": {
+                    "type": "string"
+                },
+                "split_bill": {
+                    "$ref": "#/definitions/constant.StatusBool"
+                },
+                "third_party_payment_id": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.Merchant": {
             "type": "object",
             "properties": {
@@ -4145,6 +4310,75 @@ const docTemplate = `{
                     "description": "Wallet ID for the merchant",
                     "type": "string",
                     "example": "wallet_123"
+                }
+            }
+        },
+        "dto.PaymentIntent": {
+            "type": "object",
+            "properties": {
+                "accounting_transaction_id": {
+                    "type": "string"
+                },
+                "amount": {
+                    "type": "number"
+                },
+                "bill_ref_no": {
+                    "type": "string"
+                },
+                "branch_id": {
+                    "type": "string"
+                },
+                "call_back_url": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "currency_id": {
+                    "type": "string"
+                },
+                "customer": {
+                    "$ref": "#/definitions/dto.Customer"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "extra": {
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "id": {
+                    "type": "string"
+                },
+                "merchant_id": {
+                    "type": "string"
+                },
+                "payment_type": {
+                    "type": "string"
+                },
+                "reason_failed": {
+                    "type": "string"
+                },
+                "recurring_cycle": {
+                    "type": "integer"
+                },
+                "return_url": {
+                    "type": "string"
+                },
+                "split_bill": {
+                    "$ref": "#/definitions/constant.StatusBool"
+                },
+                "status_code": {
+                    "type": "string"
+                },
+                "third_party_payment_id": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "user_subscription_method_id": {
+                    "type": "string"
                 }
             }
         },

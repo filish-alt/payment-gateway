@@ -38,9 +38,13 @@ func Init(logger logit.Logger,
 //	@Tags			payment
 //	@Accept			json
 //	@Produce		json
-//	@Param			body	body	dto.InitPayment
-//	@Success		200				{object}	dto.InitPayment
+//	@param			payment_intent	body		dto.InitPaymentIntent	true	"merchant detail"
+//
+//	@param			merchant_id		path		string					false	"merchant id"
+//	@Success		200				{object}	dto.PaymentIntent
 //	@Failure		400,401,500		{object}	doc.ErrorResponse
+//	@Router			/merchants/{merchant_id}/payment-intents [post]/
+//
 //	@Router			/payment [post]
 //	@security		BearerAuth
 func (p *paymentintent) InitPaymentIntent(c *gin.Context) {

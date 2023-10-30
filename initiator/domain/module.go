@@ -96,11 +96,12 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			platform.Enatbank,
 			persistence.paymentMethod,
 		),
-		Auth:          auth.Init(log.Named("auth-module"), platform.SSO, persistence.Users),
-		Discount:      discount.INIT(persistence.Discount, persistence.price, log.Named("discount-module")),
-		role:          role.Init(log.Named("role-module"), platform.Opa),
-		user:          user.Init(log.Named("user-module"), platform.Opa),
-		Permission:    permission.Init(log.Named("permission-module"), platform.Opa),
-		PaymentIntent: paymentintent.Init(log.Named("payment-intent-module"), persistence.PaymentIntent, persistence.customer),
+		Auth:       auth.Init(log.Named("auth-module"), platform.SSO, persistence.Users),
+		Discount:   discount.INIT(persistence.Discount, persistence.price, log.Named("discount-module")),
+		role:       role.Init(log.Named("role-module"), platform.Opa),
+		user:       user.Init(log.Named("user-module"), platform.Opa),
+		Permission: permission.Init(log.Named("permission-module"), platform.Opa),
+		PaymentIntent: paymentintent.Init(log.Named("payment-intent-module"),
+			persistence.PaymentIntent, persistence.customer),
 	}
 }

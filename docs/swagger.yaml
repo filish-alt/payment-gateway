@@ -593,6 +593,36 @@ definitions:
         format: date-time
         type: string
     type: object
+  dto.InitPaymentIntent:
+    properties:
+      amount:
+        type: number
+      bill_ref_no:
+        type: string
+      branch_id:
+        type: string
+      call_back_url:
+        type: string
+      currency_id:
+        type: string
+      customer:
+        $ref: '#/definitions/dto.Customer'
+      description:
+        type: string
+      extra:
+        additionalProperties: true
+        type: object
+      merchant_id:
+        type: string
+      payment_type:
+        type: string
+      return_url:
+        type: string
+      split_bill:
+        $ref: '#/definitions/constant.StatusBool'
+      third_party_payment_id:
+        type: string
+    type: object
   dto.Merchant:
     properties:
       address:
@@ -656,6 +686,52 @@ definitions:
       wallet_id:
         description: Wallet ID for the merchant
         example: wallet_123
+        type: string
+    type: object
+  dto.PaymentIntent:
+    properties:
+      accounting_transaction_id:
+        type: string
+      amount:
+        type: number
+      bill_ref_no:
+        type: string
+      branch_id:
+        type: string
+      call_back_url:
+        type: string
+      created_at:
+        type: string
+      currency_id:
+        type: string
+      customer:
+        $ref: '#/definitions/dto.Customer'
+      description:
+        type: string
+      extra:
+        additionalProperties: true
+        type: object
+      id:
+        type: string
+      merchant_id:
+        type: string
+      payment_type:
+        type: string
+      reason_failed:
+        type: string
+      recurring_cycle:
+        type: integer
+      return_url:
+        type: string
+      split_bill:
+        $ref: '#/definitions/constant.StatusBool'
+      status_code:
+        type: string
+      third_party_payment_id:
+        type: string
+      updated_at:
+        type: string
+      user_subscription_method_id:
         type: string
     type: object
   dto.PaymentMethod:
@@ -1645,6 +1721,46 @@ paths:
       summary: Create Discount
       tags:
       - discounts
+  /merchants/{merchant_id}/payment-intents:
+    post:
+      consumes:
+      - application/json
+      description: Initiate payment
+      parameters:
+      - description: merchant detail
+        in: body
+        name: payment_intent
+        required: true
+        schema:
+          $ref: '#/definitions/dto.InitPaymentIntent'
+      - description: merchant id
+        in: path
+        name: merchant_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.PaymentIntent'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Initiate payment
+      tags:
+      - payment
   /merchants/{merchant_id}/permissions:
     get:
       consumes:
@@ -2432,6 +2548,42 @@ paths:
       summary: assign a role
       tags:
       - roles
+  /payment:
+    post:
+      consumes:
+      - application/json
+      description: Initiate payment
+      parameters:
+      - description: merchant detail
+        in: body
+        name: payment_intent
+        required: true
+        schema:
+          $ref: '#/definitions/dto.InitPaymentIntent'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.PaymentIntent'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Initiate payment
+      tags:
+      - payment
   /payment-methods:
     get:
       consumes:

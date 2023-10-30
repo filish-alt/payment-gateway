@@ -31,7 +31,8 @@ func Init(logger logit.Logger,
 	}
 }
 
-func (p *paymentintent) InitPaymentIntent(ctx context.Context, param dto.InitPaymentIntent) (*dto.PaymentIntent, error) {
+func (p *paymentintent) InitPaymentIntent(ctx context.Context,
+	param dto.InitPaymentIntent) (*dto.PaymentIntent, error) {
 
 	if err := param.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
