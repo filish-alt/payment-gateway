@@ -1985,6 +1985,79 @@ paths:
       summary: Update Product
       tags:
       - products
+  /merchants/{merchant_id}/products/{id}/prices:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of prices.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: product id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.Price'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get List of prices
+      tags:
+      - pricing
   /merchants/{merchant_id}/products/{product_id}/prices:
     post:
       consumes:
@@ -2129,6 +2202,45 @@ paths:
       summary: add new role.
       tags:
       - roles
+  /merchants/{merchant_id}/roles/{id}:
+    patch:
+      consumes:
+      - application/json
+      description: This function updates the given role.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        type: string
+      - description: role id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: successfully updated the role
+          schema:
+            type: boolean
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: update role.
+      tags:
+      - roles
   /merchants/{merchant_id}/subscriptions:
     get:
       consumes:
@@ -2248,6 +2360,42 @@ paths:
       tags:
       - user-subscriptions
   /merchants/users/:id/{merchant_id}/roles:
+    patch:
+      consumes:
+      - application/json
+      description: revoke a role from a user
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        type: string
+      - description: user id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: successfully revoked the user role
+        "400":
+          description: required field error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: revoke a role
+      tags:
+      - roles
     post:
       consumes:
       - application/json
@@ -2353,11 +2501,6 @@ paths:
       - application/json
       description: Retrieve a list of prices.
       parameters:
-      - description: merchant id
-        in: path
-        name: merchant_id
-        required: true
-        type: string
       - description: product id
         in: path
         name: id
@@ -2863,34 +3006,7 @@ paths:
       summary: Get Merchant Details
       tags:
       - merchants
-  /system/permissions:
-    get:
-      consumes:
-      - application/json
-      description: this function return a list of permissions.
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: "{object}\t[]opa.Permission"
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-        "401":
-          description: unauthorized
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-        "403":
-          description: access denied
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: returns a list of permission.
-      tags:
-      - permissions
-  /system/products:
+  /system/merchants/id/products:
     get:
       consumes:
       - application/json
@@ -2953,6 +3069,33 @@ paths:
       summary: Get List of Products
       tags:
       - products
+  /system/permissions:
+    get:
+      consumes:
+      - application/json
+      description: this function return a list of permissions.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: "{object}\t[]opa.Permission"
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: returns a list of permission.
+      tags:
+      - permissions
   /system/products/{id}:
     get:
       consumes:
@@ -3077,6 +3220,41 @@ paths:
       summary: add new role.
       tags:
       - roles
+  /system/roles/{id}:
+    patch:
+      consumes:
+      - application/json
+      description: This function updates the given role.
+      parameters:
+      - description: role id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: successfully updated the role
+          schema:
+            type: boolean
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: update role.
+      tags:
+      - roles
   /system/subscriptions:
     get:
       consumes:
@@ -3141,6 +3319,38 @@ paths:
       tags:
       - user-subscriptions
   /system/users/:id/roles:
+    patch:
+      consumes:
+      - application/json
+      description: revoke a role from a user
+      parameters:
+      - description: user id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: successfully revoked the user role
+        "400":
+          description: required field error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: revoke a role
+      tags:
+      - roles
     post:
       consumes:
       - application/json

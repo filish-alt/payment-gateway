@@ -67,3 +67,28 @@ func (r *role) List(ctx context.Context, authParam opa.Request, filter string) (
 
 	return list, nil
 }
+
+func (r *role) UpdateRole(ctx context.Context, authParam opa.Request, role opa.UpdateRole) error {
+	if err := role.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		r.log.Info(ctx, "invalid input", zap.Error(err))
+
+		return err
+	}
+
+	if err := authParam.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid authorization inputs")
+		r.log.Info(ctx, "invalid input", zap.Error(err))
+
+		return err
+	}
+
+	if err := r.opa.UpdateRole(ctx, authParam, role); err != nil {
+		err := errors.ErrAuthClient.Wrap(err, err.Error())
+		r.log.Warn(ctx, "error updating role", zap.Error(err))
+
+		return err
+	}
+
+	return nil
+}

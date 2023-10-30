@@ -29,6 +29,8 @@ const (
 	ListRoles              Permissions = "list-role"
 	AssignRole             Permissions = "assign-role"
 	GetAllPermissions      Permissions = "get-permissions"
+	RevokeRole             Permissions = "revoke-role"
+	UpdateRoles            Permissions = "update-role"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -321,6 +323,38 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Statement: opa.Statement{
 					Action:   http.MethodGet,
 					Resource: "payment-gateway:permissions:list",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+			},
+		},
+		RevokeRole: {
+			{
+				Name:        "revoke role",
+				Description: "revoke user role",
+				Domains: []string{
+					authDomains.Merchant.ID,
+					authDomains.System.ID,
+				},
+				Statement: opa.Statement{
+					Action:   http.MethodPatch,
+					Resource: "payment-gateway:roles:revoke",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+			},
+		},
+		UpdateRoles: {
+			{
+				Name:        "update role",
+				Description: "Allows updating a role permissions",
+				Domains: []string{
+					authDomains.Merchant.ID,
+					authDomains.System.ID,
+				},
+				Statement: opa.Statement{
+					Action:   http.MethodPatch,
+					Resource: "payment-gateway:roles:update",
 					Fields:   []string{"*"},
 					Effect:   opa.Allow,
 				},
