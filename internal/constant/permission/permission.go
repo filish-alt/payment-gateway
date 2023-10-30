@@ -164,7 +164,7 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Description: "Allows listing all product prices",
 				Statement: opa.Statement{
 					Action:   http.MethodGet,
-					Resource: "payment-gateway:products:prices:list",
+					Resource: "payment-gateway:prices:list",
 					Fields:   []string{"*"},
 					Effect:   opa.Allow,
 				},
