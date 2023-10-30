@@ -185,7 +185,6 @@ WHERE md.code = $1
     ($3::uuid IS NULL OR $3::uuid = ANY(d.payment_method_ids)) OR
     (d.payment_method_ids IS NULL)
   )
-  AND d.effective_from<now() And d.effective_to>now()
 `
 
 type FetchActiveDiscountByCodeParams struct {
@@ -334,6 +333,7 @@ func (q *Queries) GetDiscountByID(ctx context.Context, id uuid.UUID) (GetDiscoun
 }
 
 const updateDiscount = `-- name: UpdateDiscount :one
+
   update discounts d set 
   "status" = COALESCE($2, status),
   "price_ids" = COALESCE($3, price_ids),
@@ -389,6 +389,7 @@ type UpdateDiscountRow struct {
 	UpdatedAt            time.Time
 }
 
+// AND d.effective_from<now() And d.effective_to>now();
 func (q *Queries) UpdateDiscount(ctx context.Context, arg UpdateDiscountParams) (UpdateDiscountRow, error) {
 	row := q.db.QueryRow(ctx, updateDiscount,
 		arg.ID,

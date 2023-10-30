@@ -17,21 +17,21 @@ Feature: Validate Discount Code
   Scenario: Validating a Successful Discount Code
     When the merchant sends a request to validate an active discount code
     Then the system should return payment details after applying the discount.
-  # @fail
-  # Scenario: Validating Discount Code with invalid input
-  #   When the merchant sends a request to validate an active discount code with the following details:
-  #   | code   | subscription_id   |
-  #   | <code> | <subscription_id> |
-  #   Then Then the system should return a error message saying "<message>"
-  #   Examples:
-  #     | code        | subscription_id                      | message                     |
-  #     |             | 9c28f4ff-5798-43db-ba4a-f24a29919b4a | discount code is required   |
-  #     | Seifuebs@2f | 00000000-0000-0000-0000-000000000000 | subscription_id is required |
-  # @fail
-  # Scenario: Validating a Discount Code That Is Not Active
-  #   When the merchant sends a discount code that is not currently active
-  #   Then the system should return a message saying "At present, this discount code is inactive"
-  # @fail
-  # Scenario: Validating a Discount Code with subscriptionplan price not included in the discount code
-  #   When the merchant sends a discount code that with subscription plan that does not include discount
-  #   Then the system should return a message saying "At present, this discount code is inactive"
+  @fail
+  Scenario: Validating Discount Code with invalid input
+    When the merchant sends a request to validate an active discount code with the following details:
+    | code   | subscription_id   |
+    | <code> | <subscription_id> |
+    Then Then the system should return a error message saying "<message>"
+    Examples:
+      | code        | subscription_id                      | message                     |
+      |             | 9c28f4ff-5798-43db-ba4a-f24a29919b4a | discount code is required   |
+      | Seifuebs@2f | 00000000-0000-0000-0000-000000000000 | subscription_id is required |
+  @fail
+  Scenario: Validating a Discount Code That Is Not Active
+    When the merchant sends a discount code that is not currently active
+    Then the system should return a message saying "At present, this discount code is inactive"
+  @fail
+  Scenario: Validating a Discount Code with subscriptionplan price not included in the discount code
+    When the merchant sends a discount code that with subscription plan that does not include discount
+    Then the system should return a message saying "At present, this discount code is inactive"

@@ -80,8 +80,8 @@ WHERE md.code = $1
   AND (
     ($3::uuid IS NULL OR $3::uuid = ANY(d.payment_method_ids)) OR
     (d.payment_method_ids IS NULL)
-  )
-  AND d.effective_from<now() And d.effective_to>now();
+  );
+  -- AND d.effective_from<now() And d.effective_to>now();
 
 -- name: UpdateDiscount :one
   update discounts d set 

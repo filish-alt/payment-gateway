@@ -230,3 +230,19 @@ func (c CreateDiscountParams) Validate() error {
 		),
 	)
 }
+
+type UpdateDiscountParams struct {
+	// ID is unique identifier for discount
+	ID uuid.UUID
+	// Status is the status of the discount
+	Status constant.Status
+	// priceIds is a list of subscription plans able to apply the discount
+	// if nil all subscription plans can apply the discount
+	PriceIds []uuid.UUID
+	// payment Methods is a list of payment methods able to apply the discount
+	PaymentMethodIds []uuid.UUID
+	MaxBudget        int64 `json:"max_budget,omitempty"`
+	// MaxRedemption refers maximum number of customers to reedem the discount
+	MaxRedemption int64 `json:"max_redemption,omitempty"`
+	// MaxRedemptionPerUser refers maximum number of times a single user can reedem the discount
+}

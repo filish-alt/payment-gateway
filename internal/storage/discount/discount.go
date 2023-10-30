@@ -175,3 +175,41 @@ func (d *discount) GetDiscountByID(ctx context.Context, discountID uuid.UUID) (*
 		UpdatedAt:            discount.UpdatedAt,
 	}, nil
 }
+
+func (d *discount) UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams) (*dto.Discount, error) {
+	discount, err := d.persistenceQueries.Queries.UpdateDiscount(ctx, db.UpdateDiscountParams{
+		ID: req.ID,
+		Status: db.NullStatus{
+			Status: db.Status(req.Status),
+			Valid:  req.Status != "",
+		},
+		PriceIds:         req.PriceIds,
+		PaymentMethodIds: req.PaymentMethodIds,
+		MaxBudget:        sql.Int64OrNull(req.MaxBudget),
+		MaxRedemption:    sql.Int64OrNull(req.MaxRedemption),
+	})
+	if err != nil {
+		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update discount")
+		d.logger.Error(ctx,
+			"unable to update discount", zap.Error(err))
+		return nil, err
+	}
+	return &dto.Discount{
+		ID:                   discount.ID,
+		PriceIds:             discount.PriceIds,
+		PaymentMethodIds:     discount.PaymentMethodIds,
+		MaxBudget:            discount.MaxBudget.Int64,
+		MaxRedemption:        discount.MaxRedemption.Int64,
+		MaxRedemptionPerUser: discount.MaxRedemptionPerUser,
+		EffectiveTo:          discount.EffectiveTo,
+		EffectiveFrom:        discount.EffectiveFrom,
+		Duration:             constant.Duration(discount.Duration),
+		NumberOfCycles:       discount.NumberOfCycles.Int64,
+		DiscountType:         constant.DiscountType(discount.DiscountType),
+		Amount:               discount.Amount,
+		CurrencyID:           discount.CurrencyID,
+		Status:               constant.Status(discount.Status),
+		CreatedAt:            discount.CreatedAt,
+		UpdatedAt:            discount.UpdatedAt,
+	}, nil
+}
