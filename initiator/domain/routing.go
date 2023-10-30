@@ -14,6 +14,7 @@ import (
 	"paymentgateway/internal/glue/routing/discount"
 	"paymentgateway/internal/glue/routing/merchant"
 	"paymentgateway/internal/glue/routing/mpesa"
+	paymentintent "paymentgateway/internal/glue/routing/payment_intent"
 	paymentmethod "paymentgateway/internal/glue/routing/payment_method"
 	"paymentgateway/internal/glue/routing/payout"
 	"paymentgateway/internal/glue/routing/permission"
@@ -113,6 +114,7 @@ func InitRouter(
 
 	role.InitRoute(group, handler.role, log.Named("role-route"), authMiddleware, permissions, state.AuthDomains)
 	user.InitRoute(group, handler.user, log.Named("user-route"), authMiddleware, permissions, state.AuthDomains)
+	paymentintent.InitRoute(group, handler.paymentintent, log.Named("payment-intent-routes"), state.AuthDomains, authMiddleware, permissions)
 
 	var x []opa.RegisterPermission
 	for _, v := range permissions {

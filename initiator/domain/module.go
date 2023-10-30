@@ -11,6 +11,7 @@ import (
 	"paymentgateway/internal/module/discount"
 	"paymentgateway/internal/module/merchant"
 	"paymentgateway/internal/module/mpesa"
+	paymentintent "paymentgateway/internal/module/payment_intent"
 	paymentmethods "paymentgateway/internal/module/payment_methods"
 	"paymentgateway/internal/module/payout"
 	"paymentgateway/internal/module/permission"
@@ -41,6 +42,7 @@ type Module struct {
 	role             module.Role
 	user             module.User
 	Permission       module.Permission
+	PaymentIntent    module.PaymentIntent
 }
 
 func InitModule(persistence PersistenceLayer, log logit.Logger, platform platform.Layer,
@@ -94,10 +96,11 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			platform.Enatbank,
 			persistence.paymentMethod,
 		),
-		Auth:       auth.Init(log.Named("auth-module"), platform.SSO, persistence.Users),
-		Discount:   discount.INIT(persistence.Discount, persistence.price, log.Named("discount-module")),
-		role:       role.Init(log.Named("role-module"), platform.Opa),
-		user:       user.Init(log.Named("user-module"), platform.Opa),
-		Permission: permission.Init(log.Named("permission-module"), platform.Opa),
+		Auth:          auth.Init(log.Named("auth-module"), platform.SSO, persistence.Users),
+		Discount:      discount.INIT(persistence.Discount, persistence.price, log.Named("discount-module")),
+		role:          role.Init(log.Named("role-module"), platform.Opa),
+		user:          user.Init(log.Named("user-module"), platform.Opa),
+		Permission:    permission.Init(log.Named("permission-module"), platform.Opa),
+		PaymentIntent: paymentintent.Init(log.Named("payment-intent-module"), persistence.PaymentIntent, persistence.customer),
 	}
 }

@@ -31,6 +31,7 @@ const (
 	GetAllPermissions      Permissions = "get-permissions"
 	RevokeRole             Permissions = "revoke-role"
 	UpdateRoles            Permissions = "update-role"
+	CreatePaymentIntent    Permissions = "create-payment-intent"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -355,6 +356,22 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Statement: opa.Statement{
 					Action:   http.MethodPatch,
 					Resource: "payment-gateway:roles:update",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+			},
+		},
+		CreatePaymentIntent: {
+			{
+				Name:        "create payment intent",
+				Description: "Allows creating a payment intent",
+				Domains: []string{
+					authDomains.Merchant.ID,
+					authDomains.User.ID,
+				},
+				Statement: opa.Statement{
+					Action:   http.MethodPost,
+					Resource: "payment-gateway:payment-intents:create",
 					Fields:   []string{"*"},
 					Effect:   opa.Allow,
 				},
