@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
+	"time"
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
@@ -25,18 +26,19 @@ import (
 
 type enatbankSubscriptionTest struct {
 	test.Instance
-	apiTest      src.ApiTest
-	pgxSeeder    seed.DB
-	merchant     dto.Merchant
-	branch       dto.Branch
-	product      dto.Product
-	price        []dto.Price
-	customer     dto.Customer
-	method       dto.PaymentMethod
-	currency     dto.Currency
-	subscription dto.UserSubscription
-	Discount     dto.CreateDiscountParams
-	planName     string
+	apiTest         src.ApiTest
+	pgxSeeder       seed.DB
+	merchant        dto.Merchant
+	branch          dto.Branch
+	product         dto.Product
+	price           []dto.Price
+	customer        dto.Customer
+	method          dto.PaymentMethod
+	currency        dto.Currency
+	subscription    dto.UserSubscription
+	discountCreated db.CreateMerchantDiscountnewRow
+	Discount        dto.CreateDiscountParams
+	planName        string
 }
 
 func TestEnatBankSubscription(t *testing.T) {
@@ -400,25 +402,24 @@ func (s *enatbankSubscriptionTest) theMerchantHasDiscountsWithTheFollowingDetail
 		return err
 	}
 	s.Discount.CurrencyID = s.currency.ID
-	for _, p := range s.price {
-		s.Discount.PriceIds = append(s.Discount.PriceIds, p.ID)
-	}
-	_, err = s.Conn.Exec(context.Background(), createMerchantDiscountnew,
-		s.Discount.DiscountCode,
-		s.merchant.ID,
-		s.Discount.PriceIds,
-		nil,
-		sql.Int64OrNull(s.Discount.MaxBudget),
-		sql.Int64OrNull(s.Discount.MaxRedemption),
-		s.Discount.MaxRedemptionPerUser,
-		s.Discount.EffectiveTo,
-		s.Discount.EffectiveFrom,
-		db.DurationEnum(s.Discount.Duration),
-		sql.Int64OrNull(s.Discount.NumberOfCycles),
-		db.DiscountType(s.Discount.DiscountType),
-		s.Discount.Amount,
-		s.Discount.CurrencyID,
-	)
+	s.Discount.PriceIds = append(s.Discount.PriceIds, s.price[0].ID)
+	s.discountCreated, err = s.PersistDB.Queries.CreateMerchantDiscountnew(context.Background(),
+		db.CreateMerchantDiscountnewParams{
+			Code:                 s.Discount.DiscountCode,
+			MerchantID:           s.merchant.ID,
+			PriceIds:             s.Discount.PriceIds,
+			PaymentMethodIds:     nil,
+			MaxBudget:            sql.Int64OrNull(s.Discount.MaxBudget),
+			MaxRedemption:        sql.Int64OrNull(s.Discount.MaxRedemption),
+			MaxRedemptionPerUser: s.Discount.MaxRedemptionPerUser,
+			EffectiveTo:          time.Now().Add(48 * time.Hour),
+			EffectiveFrom:        time.Now().Add(-2 * time.Hour),
+			Duration:             db.DurationEnum(s.Discount.Duration),
+			NumberOfCycles:       sql.Int64OrNull(s.Discount.NumberOfCycles),
+			DiscountType:         db.DiscountType(s.Discount.DiscountType),
+			Amount:               s.Discount.Amount,
+			CurrencyID:           s.Discount.CurrencyID,
+		})
 	if err != nil {
 		s.Instance.Logger.Error(context.Background(),
 			"error unable to seed discount_codes", zap.Error(err))
@@ -473,31 +474,3 @@ func (s *enatbankSubscriptionTest) InitializeScenario(ctx *godog.ScenarioContext
 		return ctx, nil
 	})
 }
-
-const (
-	createMerchantDiscountnew = `-- name: CreateMerchantDiscountnew :one
-	WITH inserted_discount_codes AS (
-	  INSERT INTO "discount_codes" ("code", "merchant_id")
-	  VALUES ($1, $2) ON CONFLICT ("code", "merchant_id") where (deleted_at is null)
-	  DO
-	  UPDATE SET "updated_at" = now() RETURNING id, code, merchant_id, status, created_at, updated_at, deleted_at
-	),
-	inserted_discount AS (
-	  INSERT INTO "discounts" ("discount_codes_id","price_ids","payment_method_ids",
-	  "max_budget","max_redemption","max_redemption_per_user","effective_to",
-	  "effective_from","duration","number_of_cycles","discount_type","amount","currency_id")
-	  VALUES (
-		(SELECT id FROM inserted_discount_codes),
-		$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14
-	  ) 
-	  RETURNING 
-	  "id","discount_codes_id","price_ids","payment_method_ids",
-	  "max_budget","max_redemption","max_redemption_per_user","effective_to",
-	  "effective_from","duration","number_of_cycles","discount_type","amount",
-	  "currency_id","status","created_at","updated_at"
-	)
-	SELECT 1
-	FROM inserted_discount AS d
-	INNER JOIN inserted_discount_codes AS md ON d.discount_codes_id = md.id
-	`
-)
