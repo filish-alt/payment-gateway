@@ -4,7 +4,16 @@ Feature: Retrieve List of Merchants
   So that I can access information about multiple merchants.
 
   Background:
-    Given I am logged in
+    Given A registered permission
+      | name                  | description           | effect | action | resource                         | fields |
+      | create role           | create role           | allow  | create | payment-gateway:roles:createrole | *      |
+      | delete role           | delete role           | allow  | delete | payment-gateway:roles:deleterole | *      |
+      | get list of merchants | get list of merchants | allow  | delete | payment-gateway:merchants:list   | *      |
+    And A role with the above permission
+      | name      |
+      | moderator |
+    And I am logged in as a system user
+    And I have the "get-list-of-merchants" permission
 
   Scenario: Retrieve List of Merchants
     Given there are registered merchants in the system:
