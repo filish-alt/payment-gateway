@@ -44,32 +44,3 @@ SELECT
   d.updated_at
 FROM inserted_discount AS d
 INNER JOIN inserted_discount_codes AS md ON d.discount_codes_id = md.id;
-
-
--- name: GetDiscountList :many
-  SELECT
-  md.id AS discount_codes_id,
-  md.code AS merchant_discount_code,
-  md.merchant_id As merchant_id,
-  md.status AS merchant_discount_Status,
-  md.created_at AS merchant_discount_created_at,
-  md.updated_at AS merchant_discount_updated_at,
-  d.id,
-  d.price_ids,
-  d.payment_method_ids,
-  d.max_budget,
-  d.max_redemption,
-  d.max_redemption_per_user,
-  d.effective_to,
-  d.effective_from,
-  d.duration,
-  d.number_of_cycles,
-  d.discount_type,
-  d.amount,
-  d.currency_id,
-  d.status,
-  d.created_at,
-  d.updated_at
-FROM discount_codes md 
-JOIN discounts d ON md.id = d.discount_codes_id
-WHERE md.code = $1 AND md.merchant_id = $2;

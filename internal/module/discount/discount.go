@@ -85,33 +85,33 @@ func (d *discount) GetDiscountlist(ctx context.Context, param pagewave.PgnFltQue
 			DBName: "md.created_at",
 		},
 		{
-			Name:   "d.max_budget",
+			Name:   "max_budget",
 			Type:   pagewave.Number,
 			DBName: "d.max_budget",
 		},
 
 		{
-			Name:   "d.max_redemption",
+			Name:   "max_redemption",
 			Type:   pagewave.Number,
 			DBName: "d.max_redemption",
 		},
 		{
-			Name:   "d.max_redemption_per_user",
+			Name:   "max_redemption_per_user",
 			Type:   pagewave.Number,
 			DBName: "d.max_redemption_per_user",
 		},
 		{
-			Name:   "d.effective_to",
+			Name:   "effective_to",
 			Type:   pagewave.Date,
 			DBName: "d.effective_to",
 		},
 		{
-			Name:   "d.effective_from",
+			Name:   "effective_from",
 			Type:   pagewave.Date,
 			DBName: "d.effective_from",
 		},
 		{
-			Name: "d.status",
+			Name: "status",
 			Type: pagewave.Enum,
 			Values: []string{string(constant.StatusActive),
 				string(constant.StatusInactive),
@@ -121,7 +121,7 @@ func (d *discount) GetDiscountlist(ctx context.Context, param pagewave.PgnFltQue
 		},
 
 		{
-			Name: "d.duration",
+			Name: "duration",
 			Type: pagewave.Enum,
 			Values: []string{string(constant.DurationEnumForever),
 				string(constant.DurationEnumOnce),
@@ -130,18 +130,18 @@ func (d *discount) GetDiscountlist(ctx context.Context, param pagewave.PgnFltQue
 			DBName: "d.duration",
 		},
 		{
-			Name:   "d.amount",
+			Name:   "amount",
 			Type:   pagewave.Number,
 			DBName: "d.amount",
 		},
 
 		{
-			Name:   "d.number_of_cycles",
+			Name:   "number_of_cycles",
 			Type:   pagewave.Number,
 			DBName: "d.number_of_cycles",
 		},
 		{
-			Name: "d.discount_type",
+			Name: "discount_type",
 			Type: pagewave.Enum,
 			Values: []string{
 				string(constant.DiscountTypeFLAT),
@@ -149,7 +149,7 @@ func (d *discount) GetDiscountlist(ctx context.Context, param pagewave.PgnFltQue
 			DBName: "d.discount_type",
 		},
 		{
-			Name:   "d.currency_id",
+			Name:   "currency_id",
 			Type:   pagewave.String,
 			DBName: "d.currency_id",
 		},

@@ -93,14 +93,6 @@ func (d *discount) GetDiscountlist(ctx context.Context, param pagewave.FilterPar
 	discountlist := []dto.Discount{}
 	for _, discount := range discounts {
 		discountlist = append(discountlist, dto.Discount{
-			MerchantDiscount: dto.MerchantDiscount{
-				ID:           discount.DiscountCodesID,
-				DiscountCode: discount.MerchantDiscountCode,
-				MerchantID:   discount.MerchantID,
-				Status:       constant.Status(discount.MerchantDiscountStatus),
-				CreatedAt:    discount.MerchantDiscountCreatedAt,
-				UpdatedAt:    discount.MerchantDiscountUpdatedAt,
-			},
 			ID:                   discount.ID,
 			PriceIds:             discount.PriceIds,
 			PaymentMethodIds:     discount.PaymentMethodIds,

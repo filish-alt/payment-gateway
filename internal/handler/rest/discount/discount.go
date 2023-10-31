@@ -62,6 +62,19 @@ func (d *discount) CreateDiscount(c *gin.Context) {
 	response.SendSuccessResponse(c, http.StatusCreated, discount, nil)
 }
 
+// GetAllDiscounts
+//
+//	@Summary		Get List of Discounts
+//	@Description	Retrieve a list of Discounts.
+//	@Tags			Discounts
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id		path		string															false	"merchant id"
+//	@param			filter_param	query		doc.PgnFltQueryParams											false	"filters"
+//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.Discount,meta_data=doc.MetaData}	//nolint:lll
+//	@Failure		400,401,500		{object}	doc.ErrorResponse												"bad request"
+//	@Router			/merchants/{merchant_id}/discounts [get]
+//	@security		BearerAuth
 func (d *discount) GetDiscountlist(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
 	defer cancel()
