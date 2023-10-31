@@ -75,7 +75,7 @@ func (d *discount) CreateDiscount(c *gin.Context) {
 //	@Failure		400,401,500		{object}	doc.ErrorResponse												"bad request"
 //	@Router			/merchants/{merchant_id}/discounts [get]
 //	@security		BearerAuth
-func (d *discount) GetDiscountlist(c *gin.Context) {
+func (d *discount) GetDiscountlistByCodes(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
 	defer cancel()
 	param := pagewave.PgnFltQueryParams{}
@@ -86,7 +86,26 @@ func (d *discount) GetDiscountlist(c *gin.Context) {
 		_ = c.Error(er)
 		return
 	}
-	data, metadata, err := d.discountModule.GetDiscountlist(ctx, param, c.Param("merchant_id"))
+	data, metadata, err := d.discountModule.GetDiscountlistByCodes(ctx, param,
+		c.Param("merchant_id"), c.Param("discount_code"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
+}
+func (d *discount) GetDiscountCodesList(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
+	defer cancel()
+	param := pagewave.PgnFltQueryParams{}
+	err := c.ShouldBindQuery(&param)
+	if err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind price filter param data")
+		d.logger.Info(c, "unable to bind price filter param data", zap.Error(err))
+		_ = c.Error(er)
+		return
+	}
+	data, metadata, err := d.discountModule.GetDiscountCodesList(ctx, param, c.Param("merchant_id"))
 	if err != nil {
 		_ = c.Error(err)
 		return

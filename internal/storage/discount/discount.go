@@ -82,9 +82,9 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 	}, nil
 }
 
-func (d *discount) GetDiscountlist(ctx context.Context, param pagewave.FilterParams,
-	merchanID uuid.UUID) ([]dto.Discount, *response.MetaData, error) {
-	discounts, metadate, err := d.persistenceQueries.GetAllDiscounts(ctx, param, merchanID)
+func (d *discount) GetDiscountlistByCodes(ctx context.Context, param pagewave.FilterParams,
+	merchanID uuid.UUID, discountCode string) ([]dto.Discount, *response.MetaData, error) {
+	discounts, metadate, err := d.persistenceQueries.GetAllDiscounts(ctx, param, merchanID, discountCode)
 	if err != nil {
 		err := errors.ErrUnableToGet.Wrap(err, "unable to get discount")
 		d.logger.Error(ctx, "unable to get discount", zap.Error(err))
@@ -109,6 +109,28 @@ func (d *discount) GetDiscountlist(ctx context.Context, param pagewave.FilterPar
 			Status:               constant.Status(discount.Status),
 			CreatedAt:            discount.CreatedAt,
 			UpdatedAt:            discount.UpdatedAt,
+		})
+	}
+	return discountlist, metadate, nil
+}
+
+func (d *discount) GetDiscountCodesList(ctx context.Context, param pagewave.FilterParams,
+	merchanID uuid.UUID) ([]dto.MerchantDiscount, *response.MetaData, error) {
+	discounts, metadate, err := d.persistenceQueries.GetAllDiscountCodes(ctx, param, merchanID)
+	if err != nil {
+		err := errors.ErrUnableToGet.Wrap(err, "unable to get discount_codes")
+		d.logger.Error(ctx, "unable to get discount_codes", zap.Error(err))
+		return nil, nil, err
+	}
+	discountlist := []dto.MerchantDiscount{}
+	for _, discount := range discounts {
+		discountlist = append(discountlist, dto.MerchantDiscount{
+			ID:           discount.DiscountCodesID,
+			DiscountCode: discount.MerchantDiscountCode,
+			MerchantID:   discount.MerchantID,
+			Status:       constant.Status(discount.MerchantDiscountStatus),
+			CreatedAt:    discount.MerchantDiscountCreatedAt,
+			UpdatedAt:    discount.MerchantDiscountUpdatedAt,
 		})
 	}
 	return discountlist, metadate, nil

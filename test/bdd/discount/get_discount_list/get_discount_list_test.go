@@ -159,7 +159,8 @@ func (g *GetDiscountList) iAmLoggedInAsAMerchantUser() error {
 	return err
 }
 func (g *GetDiscountList) merchantNeedsToGetTheDiscountList() error {
-	g.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/discounts", g.merchant.ID)
+	g.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/discounts/%v",
+		g.merchant.ID, g.Discount[0].DiscountCode)
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SetHeader("Content-Type", "application/json")
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
@@ -431,12 +432,40 @@ func (g *GetDiscountList) theSystemShouldRespondAllDiscountsOfTheMerchant() erro
 	if err := g.apiTest.UnmarshalJSONAt(g.apiTest.ResponseBody, "data", discountList); err != nil {
 		return err
 	}
+	count := 0
+	for _, d := range g.discountCreated {
+		if d.MerchantDiscountCode == g.Discount[0].DiscountCode {
+			count++
+		}
+	}
+	if count != len(*discountList) {
+		return fmt.Errorf("some price data is missing")
+	}
+	return nil
+}
+func (g *GetDiscountList) theSystemShouldRespondAllDiscount_codesOfTheMerchant() error {
+	if err := g.apiTest.AssertStatusCode(http.StatusOK); err != nil {
+		return err
+	}
+	discountList := &[]dto.Discount{}
+	if err := g.apiTest.UnmarshalJSONAt(g.apiTest.ResponseBody, "data", discountList); err != nil {
+		return err
+	}
 	if len(g.discountCreated) != len(*discountList) {
 		return fmt.Errorf("some price data is missing")
 	}
 	return nil
 }
 
+func (g *GetDiscountList) merchantNeedsToGetTheDiscount_codesList() error {
+	g.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/discount_codes",
+		g.merchant.ID)
+	g.apiTest.Method = http.MethodGet
+	g.apiTest.SetHeader("Content-Type", "application/json")
+	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
+	g.apiTest.SendRequest()
+	return nil
+}
 func (g *GetDiscountList) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^A registered permission$`,
 		g.aRegisteredPermission)
@@ -454,14 +483,22 @@ func (g *GetDiscountList) InitializeScenario(ctx *godog.ScenarioContext) {
 		g.theMerchantHasTheFollowingSubscriptionPlans)
 	ctx.Step(`^the system should respond all discounts of the merchant$`,
 		g.theSystemShouldRespondAllDiscountsOfTheMerchant)
+	ctx.Step(`^merchant needs to get the discount_codes list$`,
+		g.merchantNeedsToGetTheDiscount_codesList)
+	ctx.Step(`^the system should respond all discount_codes of the merchant$`,
+		g.theSystemShouldRespondAllDiscount_codesOfTheMerchant)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := g.Instance.PersistDB.TruncateTable(context.Background(), g.Instance.Logger,
-			[]string{"discounts", "discount_codes", "user_subscriptions", "prices",
+			[]string{"users", "discounts", "discount_codes", "user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
 			g.Instance.Logger.Warn(ctx, "error while truncating tables")
 			return ctx, err
 		}
+		g.discountCreated = nil
+		g.price = nil
+		g.Discount = nil
+		g.permissions = nil
 		return ctx, nil
 	})
 }

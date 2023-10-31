@@ -25,6 +25,11 @@ Feature: Get Lists of Subscriptions
             | moderator |
         And I am logged in as a merchant user
         And I have the "list-discounts" permission
-    Scenario: Merchant Gets lists of Discounts Successfully
+    @happy
+    Scenario: Merchant Gets lists of Discounts by discount_Code Successfully
             When merchant needs to get the discount list
             Then the system should respond all discounts of the merchant
+    @happy
+    Scenario: Merchant Gets lists of Discount_codes Successfully
+            When merchant needs to get the discount_codes list
+            Then the system should respond all discount_codes of the merchant

@@ -33,8 +33,21 @@ func InitRoute(grp *gin.RouterGroup,
 		},
 		{
 			Method:  http.MethodGet,
-			Handler: handler.GetDiscountlist,
-			Path:    "discounts",
+			Handler: handler.GetDiscountlistByCodes,
+			Path:    "discounts/:discount_code",
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+			Permission: permissions[prm.ListDiscounts],
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+		},
+		{
+			Method:  http.MethodGet,
+			Handler: handler.GetDiscountCodesList,
+			Path:    "discount_codes",
 			Domain: []state.Domain{
 				authDomains.Merchant,
 			},

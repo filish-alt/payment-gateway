@@ -57,8 +57,8 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 	return d.discountpersistance.CreateDiscounts(ctx, req, merchantID)
 }
 
-func (d *discount) GetDiscountlist(ctx context.Context, param pagewave.PgnFltQueryParams,
-	merchantID string) ([]dto.Discount, *response.MetaData, error) {
+func (d *discount) GetDiscountlistByCodes(ctx context.Context, param pagewave.PgnFltQueryParams,
+	merchantID, discountCode string) ([]dto.Discount, *response.MetaData, error) {
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
 			Name:   "code",
@@ -175,5 +175,57 @@ func (d *discount) GetDiscountlist(ctx context.Context, param pagewave.PgnFltQue
 		return nil, nil, err
 
 	}
-	return d.discountpersistance.GetDiscountlist(ctx, filter, mID)
+	return d.discountpersistance.GetDiscountlistByCodes(ctx, filter, mID, discountCode)
+}
+
+func (d *discount) GetDiscountCodesList(ctx context.Context, param pagewave.PgnFltQueryParams,
+	merchantID string) ([]dto.MerchantDiscount, *response.MetaData, error) {
+	filter, err := param.ToFilterParams([]pagewave.FieldType{
+		{
+			Name:   "code",
+			Type:   pagewave.String,
+			DBName: "md.code",
+		},
+		{
+			Name: "status",
+			Type: pagewave.Enum,
+			Values: []string{string(constant.StatusActive),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+			},
+			DBName: "md.status",
+		},
+		{
+			Name:   "updated_at",
+			Type:   pagewave.Date,
+			DBName: "md.updated_at",
+		},
+		{
+			Name:   "created_at",
+			Type:   pagewave.Date,
+			DBName: "md.created_at",
+		},
+	}, pagewave.Defaults{
+		Sort: []pagewave.Sort{
+			{
+				Field: "created_at",
+				Sort:  pagewave.SortDesc,
+			},
+		},
+		PerPage: 10,
+	})
+
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
+		d.logger.Info(ctx, "invalid filed provided for filter param", zap.Error(err))
+		return nil, nil, err
+	}
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
+		d.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
+		return nil, nil, err
+
+	}
+	return d.discountpersistance.GetDiscountCodesList(ctx, filter, mID)
 }
