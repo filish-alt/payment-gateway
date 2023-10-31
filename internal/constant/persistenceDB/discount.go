@@ -62,7 +62,8 @@ const (
 )
 
 func (q *PersistenceDB) GetAllDiscounts(ctx context.Context,
-	param pagewave.FilterParams, merchanID uuid.UUID, discountCode string) ([]GetDiscountListRow, *response.MetaData, error) {
+	param pagewave.FilterParams, merchanID uuid.UUID,
+	discountCode string) ([]GetDiscountListRow, *response.MetaData, error) {
 	filter := pagewave.GetFilterSQLWithCustomWhere(fmt.Sprintf(
 		"md.deleted_at IS NULL and d.deleted_at IS NULL and md.merchant_id='%v' and md.code='%v'",
 		merchanID, discountCode,

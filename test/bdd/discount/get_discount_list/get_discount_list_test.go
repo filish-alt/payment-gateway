@@ -330,10 +330,13 @@ func (g *GetDiscountList) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
-	g.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
+	err = g.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
 		TenantName: g.merchant.ID.String(),
 		DomainID:   g.State.AuthDomains.Merchant.ID,
 	})
+	if err != nil {
+		return err
+	}
 	g.product = dto.Product{
 		ID:          uuid.New(),
 		Name:        "1sewasew multi midea",
@@ -443,7 +446,7 @@ func (g *GetDiscountList) theSystemShouldRespondAllDiscountsOfTheMerchant() erro
 	}
 	return nil
 }
-func (g *GetDiscountList) theSystemShouldRespondAllDiscount_codesOfTheMerchant() error {
+func (g *GetDiscountList) theSystemShouldRespondAllDiscountcodesOfTheMerchant() error {
 	if err := g.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
@@ -457,7 +460,7 @@ func (g *GetDiscountList) theSystemShouldRespondAllDiscount_codesOfTheMerchant()
 	return nil
 }
 
-func (g *GetDiscountList) merchantNeedsToGetTheDiscount_codesList() error {
+func (g *GetDiscountList) merchantNeedsToGetTheDiscountcodesList() error {
 	g.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/discount_codes",
 		g.merchant.ID)
 	g.apiTest.Method = http.MethodGet
@@ -484,9 +487,9 @@ func (g *GetDiscountList) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the system should respond all discounts of the merchant$`,
 		g.theSystemShouldRespondAllDiscountsOfTheMerchant)
 	ctx.Step(`^merchant needs to get the discount_codes list$`,
-		g.merchantNeedsToGetTheDiscount_codesList)
+		g.merchantNeedsToGetTheDiscountcodesList)
 	ctx.Step(`^the system should respond all discount_codes of the merchant$`,
-		g.theSystemShouldRespondAllDiscount_codesOfTheMerchant)
+		g.theSystemShouldRespondAllDiscountcodesOfTheMerchant)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := g.Instance.PersistDB.TruncateTable(context.Background(), g.Instance.Logger,
 			[]string{"users", "discounts", "discount_codes", "user_subscriptions", "prices",
