@@ -133,13 +133,12 @@ func (m merchant) GetMerchant(c *gin.Context) {
 //	@Tags			merchants
 //	@Accept			json
 //	@Produce		json
-//	@param			filter_param	query		doc.PgnFltQueryParams											false	"filters"
-
-// @param			filter_param	query		doc.PgnFltQueryParams											false	"filters"
-// @Success		200				{object}	doc.SuccessResponse{data=[]dto.Merchant,meta_data=doc.MetaData}
-// @Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
-// @Router			/system/merchants [get]
-// @security		BearerAuth
+//
+//	@param			filter_param	query		doc.PgnFltQueryParams	false	"filters"
+//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.Merchant,meta_data=doc.MetaData}
+//	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
+//	@Router			/system/merchants [get]
+//	@security		BearerAuth
 func (m merchant) GetListOfMerchants(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
