@@ -177,7 +177,7 @@ func (r *role) GetRole(c *gin.Context) {
 //	@Router			/merchants/{merchant_id}/roles/{role_id} [delete]
 //	@security		BearerAuth
 func (r *role) DeleteRole(c *gin.Context) {
-	ctx, cancel := context.WithTimeout(c, r.contextTimeout)
+	ctx, cancel := context.WithTimeout(c.Request.Context(), r.contextTimeout)
 	defer cancel()
 
 	roleID := c.Param("id")
