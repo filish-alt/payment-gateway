@@ -628,78 +628,6 @@ const docTemplate = `{
             }
         },
         "/merchants/{merchant_id}/discounts": {
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Create a new Discount with the provided details.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "discounts"
-                ],
-                "summary": "Create Discount",
-                "parameters": [
-                    {
-                        "description": "discount detail",
-                        "name": "discount",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.CreateDiscountParams"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.Discount"
-                                        },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/merchants/{merchant_id}/discounts": {
             "get": {
                 "security": [
                     {
@@ -780,6 +708,76 @@ const docTemplate = `{
                                         },
                                         "meta_data": {
                                             "$ref": "#/definitions/doc.MetaData"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Create a new Discount with the provided details.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "discounts"
+                ],
+                "summary": "Create Discount",
+                "parameters": [
+                    {
+                        "description": "discount detail",
+                        "name": "discount",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CreateDiscountParams"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.Discount"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
                                         }
                                     }
                                 }
@@ -4552,15 +4550,15 @@ const docTemplate = `{
         "dto.MerchantDiscount": {
             "type": "object",
             "properties": {
+                "code": {
+                    "description": "Didcount code to be viewed by the end user",
+                    "type": "string"
+                },
                 "created_at": {
                     "description": "Created_at is Timestamp when the subscription was created.",
                     "type": "string",
                     "format": "date-time",
                     "example": "2023-09-11T14:30:00Z"
-                },
-                "discount_code": {
-                    "description": "Didcount code to be viewed by the end user",
-                    "type": "string"
                 },
                 "id": {
                     "description": "ID is unique identifier for the merchant discount",

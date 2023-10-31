@@ -756,13 +756,13 @@ definitions:
     type: object
   dto.MerchantDiscount:
     properties:
+      code:
+        description: Didcount code to be viewed by the end user
+        type: string
       created_at:
         description: Created_at is Timestamp when the subscription was created.
         example: "2023-09-11T14:30:00Z"
         format: date-time
-        type: string
-      discount_code:
-        description: Didcount code to be viewed by the end user
         type: string
       id:
         description: ID is unique identifier for the merchant discount
@@ -1788,49 +1788,6 @@ paths:
       tags:
       - Customers
   /merchants/{merchant_id}/discounts:
-    post:
-      consumes:
-      - application/json
-      description: Create a new Discount with the provided details.
-      parameters:
-      - description: discount detail
-        in: body
-        name: discount
-        required: true
-        schema:
-          $ref: '#/definitions/dto.CreateDiscountParams'
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.Discount'
-                meta_data:
-                  type: object
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Create Discount
-      tags:
-      - discounts
-  /merchants/{merchant_id}/discounts:
     get:
       consumes:
       - application/json
@@ -1897,6 +1854,48 @@ paths:
       summary: Get List of Discount Codes
       tags:
       - Discounts
+    post:
+      consumes:
+      - application/json
+      description: Create a new Discount with the provided details.
+      parameters:
+      - description: discount detail
+        in: body
+        name: discount
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateDiscountParams'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Discount'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create Discount
+      tags:
+      - discounts
   /merchants/{merchant_id}/discounts/{discount_code}:
     get:
       consumes:
