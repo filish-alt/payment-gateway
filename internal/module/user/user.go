@@ -47,3 +47,31 @@ func (u *user) AssignRole(ctx context.Context, authParam opa.Request, role opa.A
 
 	return nil
 }
+
+func (u *user) RevokeUserRole(
+	ctx context.Context,
+	authParams opa.Request,
+	role opa.RevokeUserRole) error {
+	if err := role.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		u.log.Info(ctx, "invalid input", zap.Error(err))
+
+		return err
+	}
+
+	if err := authParams.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid authorization inputs")
+		u.log.Info(ctx, "invalid input", zap.Error(err))
+
+		return err
+	}
+
+	if err := u.opa.RevokeRole(ctx, authParams, role); err != nil {
+		err := errors.ErrAuthClient.Wrap(err, err.Error())
+		u.log.Warn(ctx, "error revoking role", zap.Error(err))
+
+		return err
+	}
+
+	return nil
+}

@@ -32,6 +32,7 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 		MerchantCode:     e.paymentConfig.MerchantCode,
 		ReturnURL:        e.paymentConfig.ReturnURL,
 		ServiceCode:      e.paymentConfig.ServiceCode,
+		Discount:         param.Discount,
 	}
 	numberOfDays, err := GetDuration(param.Frequency, param.FrequencyInterval)
 	if err != nil {

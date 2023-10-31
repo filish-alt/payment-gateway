@@ -18,6 +18,7 @@ const (
 	CreatePriceConfig      Permissions = "create-price-config"
 	DeletePriceConfig      Permissions = "delete-price-config"
 	CreateProduct          Permissions = "create-product"
+	ListProductPriceList   Permissions = "list-product-price-list"
 	ListProducts           Permissions = "list-products"
 	GetProductDetail       Permissions = "get-product-detail"
 	UpdateProduct          Permissions = "update-product-detail"
@@ -29,6 +30,9 @@ const (
 	ListRoles              Permissions = "list-role"
 	AssignRole             Permissions = "assign-role"
 	GetAllPermissions      Permissions = "get-permissions"
+	RevokeRole             Permissions = "revoke-role"
+	UpdateRoles            Permissions = "update-role"
+	GetRoleDetail          Permissions = "get-role-detail"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -167,6 +171,21 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				},
 				Domains: []string{
 					authDomains.System.ID,
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		ListProductPriceList: {
+			{
+				Name:        "List All Product prices",
+				Description: "Allows listing all product prices",
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:prices:list",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
 					authDomains.Merchant.ID,
 				},
 			},
@@ -323,6 +342,54 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Resource: "payment-gateway:permissions:list",
 					Fields:   []string{"*"},
 					Effect:   opa.Allow,
+				},
+			},
+		},
+		RevokeRole: {
+			{
+				Name:        "revoke role",
+				Description: "revoke user role",
+				Domains: []string{
+					authDomains.Merchant.ID,
+					authDomains.System.ID,
+				},
+				Statement: opa.Statement{
+					Action:   http.MethodPatch,
+					Resource: "payment-gateway:roles:revoke",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+			},
+		},
+		UpdateRoles: {
+			{
+				Name:        "update role",
+				Description: "Allows updating a role permissions",
+				Domains: []string{
+					authDomains.Merchant.ID,
+					authDomains.System.ID,
+				},
+				Statement: opa.Statement{
+					Action:   http.MethodPatch,
+					Resource: "payment-gateway:roles:update",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+			},
+		},
+		GetRoleDetail: {
+			{
+				Name:        "get role details",
+				Description: "Allows access to the role details",
+				Domains: []string{
+					authDomains.Merchant.ID,
+					authDomains.System.ID,
+				},
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+					Resource: "payment-gateway:roles:get-role-detail",
 				},
 			},
 		},

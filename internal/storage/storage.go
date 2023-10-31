@@ -43,6 +43,7 @@ type UserSubscription interface {
 	CancelSubscriptionsOnPlanDeletion(ctx context.Context,
 		priceID uuid.UUID) error
 	GetCancellingUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error)
+	CheckCustomerDiscountUsage(ctx context.Context, req dto.GetCustomerDiscountUsage) (int64, error)
 }
 
 type Price interface {
@@ -93,14 +94,18 @@ type PaymentIntent interface {
 }
 
 type Product interface {
-	CreateProduct(ctx context.Context, param dto.Product) (*dto.Product, error)
-	CheckIfProductExists(ctx context.Context, name string, merchantID, branchID uuid.UUID) (bool, error)
-	GetProductByID(ctx context.Context, productID, merchantID uuid.UUID) (*dto.Product, error)
-	GetAllProducts(ctx context.Context,
-		param pagewave.FilterParams) ([]dto.Product, *response.MetaData, error)
+	CreateProduct(ctx context.Context,
+		param dto.Product) (*dto.Product, error)
+	CheckIfProductExists(ctx context.Context, name string,
+		merchantID, branchID uuid.UUID) (bool, error)
+	GetProductByID(ctx context.Context, productID,
+		merchantID uuid.UUID) (*dto.Product, error)
+	GetAllProducts(ctx context.Context, param pagewave.FilterParams,
+		merchantID uuid.UUID) ([]dto.Product, *response.MetaData, error)
 	GetProductPriceslist(ctx context.Context, param pagewave.FilterParams,
 		productID, merchanID uuid.UUID) ([]dto.Price, *response.MetaData, error)
-	UpdateProduct(ctx context.Context, productID, merchantID uuid.UUID, param dto.UpdateProduct) (*dto.Product, error)
+	UpdateProduct(ctx context.Context, productID, merchantID uuid.UUID,
+		param dto.UpdateProduct) (*dto.Product, error)
 	DeleteProduct(ctx context.Context, productID uuid.UUID) (*dto.Product, error)
 }
 
@@ -136,5 +141,10 @@ type Users interface {
 	GetUserByID(ctx context.Context, SSOID string) (*dto.Users, error)
 }
 type Discount interface {
-	CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams, MerchantID uuid.UUID) (*dto.Discount, error)
+	CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams, MerchantID uuid.UUID) (
+		*dto.Discount, error)
+	FetchActiveDiscountByCode(ctx context.Context, req dto.FetchActiveDiscountParams) (
+		*dto.Discount, bool, error)
+	GetDiscountByID(ctx context.Context, discountID uuid.UUID) (*dto.Discount, error)
+	UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams) (*dto.Discount, error)
 }

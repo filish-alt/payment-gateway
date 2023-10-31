@@ -63,13 +63,17 @@ type PayOut interface {
 }
 type Discount interface {
 	CreateDiscount(ctx *gin.Context)
+	ValidateDiscount(ctx *gin.Context)
 }
 type Role interface {
 	CreateRole(ctx *gin.Context)
 	ListRoles(c *gin.Context)
+	UpdateRole(ctx *gin.Context)
+	GetRole(c *gin.Context)
 }
 type User interface {
 	AssignRole(ctx *gin.Context)
+	RevokeRole(ctx *gin.Context)
 }
 
 type Permission interface {
