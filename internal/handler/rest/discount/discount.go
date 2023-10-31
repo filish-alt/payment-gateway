@@ -134,7 +134,7 @@ func (d *discount) ValidateDiscount(c *gin.Context) {
 //	@Tags			Discounts
 //	@Accept			json
 //	@Produce		json
-//	@param			merchant_id		path		string																	false	"merchant id"
+//	@param			merchant_id		path		string																	true	"merchant id"
 //	@param			filter_param	query		doc.PgnFltQueryParams													false	"filters"
 //	@Success		200				{object}	doc.SuccessResponse{data=[]dto.MerchantDiscount,meta_data=doc.MetaData}	//nolint:lll
 //	@Failure		400,401,500		{object}	doc.ErrorResponse														"bad request"
