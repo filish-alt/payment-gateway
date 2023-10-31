@@ -709,6 +709,7 @@ type UserSubscription struct {
 	ReturnUrl           string
 	Extra               pgtype.JSON
 	CancellationDetail  pgtype.JSON
+	DiscountID          uuid.NullUUID
 }
 
 type UserSubscriptionPaymentMethod struct {

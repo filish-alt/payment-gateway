@@ -11,6 +11,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/promise.git"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
@@ -104,12 +105,24 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 	if err != nil {
 		return err
 	}
+	discountvalue := decimal.NewFromInt(0)
+	if userSub.DiscountID != uuid.Nil {
+		discount, err := s.Discount.GetDiscountByID(ctx, userSub.DiscountID)
+		if err != nil {
+			return err
+		}
+		discountvalue = discount.Amount
+		if discount.DiscountType == constant.DiscountTypePERCENT {
+			discountvalue = userSub.Price.Amount.Mul(
+				discount.Amount.Div(decimal.NewFromInt(100)))
+		}
+	}
 	//Send InitTransaction request to telebirr
 	if _, errT := s.telebirrPlatform.InitTransDDMRequest(ctx, telebirr.DDMInitTransDDMRequest{
-		ID:         paymentIntent.ID,            // make this payment intent ID
-		PayerRefNo: mandate.PayerRefID.String(), // mandate payerRefNumber
-		Amount:     getprice.Amount,             // user subscription amount
-		Remark:     "test payment",              // user subscription remark
+		ID:         paymentIntent.ID,                   // make this payment intent ID
+		PayerRefNo: mandate.PayerRefID.String(),        // mandate payerRefNumber
+		Amount:     getprice.Amount.Sub(discountvalue), // user subscription amount
+		Remark:     "test payment",                     // user subscription remark
 	}); errT != nil {
 
 		if _, err := s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{

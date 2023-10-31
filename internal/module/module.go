@@ -106,14 +106,19 @@ type Discount interface {
 		merchantID, discountCode string) ([]dto.Discount, *response.MetaData, error)
 	GetDiscountCodesList(ctx context.Context, param pagewave.PgnFltQueryParams,
 		merchantID string) ([]dto.MerchantDiscount, *response.MetaData, error)
+	ValidateDiscount(ctx context.Context, req dto.ValidateDiscount) (
+		*dto.DiscountedSubscriptionDetail, error)
 }
 type Role interface {
 	CreateRole(ctx context.Context, authParam opa.Request, role opa.CreateRole) (*opa.Role, error)
 	List(ctx context.Context, authPram opa.Request, filter string) (*opa.RoleList, error)
+	UpdateRole(ctx context.Context, authParam opa.Request, role opa.UpdateRole) error
+	GetRole(ctx context.Context, authParam opa.Request, roleID string) (*opa.Role, error)
 }
 
 type User interface {
 	AssignRole(ctx context.Context, authParam opa.Request, role opa.AssignRole) error
+	RevokeUserRole(ctx context.Context, authParam opa.Request, role opa.RevokeUserRole) error
 }
 
 type Permission interface {
