@@ -43,6 +43,7 @@ type UserSubscription interface {
 	CancelSubscriptionsOnPlanDeletion(ctx context.Context,
 		priceID uuid.UUID) error
 	GetCancellingUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error)
+	CheckCustomerDiscountUsage(ctx context.Context, req dto.GetCustomerDiscountUsage) (int64, error)
 }
 
 type Price interface {
@@ -140,5 +141,10 @@ type Users interface {
 	GetUserByID(ctx context.Context, SSOID string) (*dto.Users, error)
 }
 type Discount interface {
-	CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams, MerchantID uuid.UUID) (*dto.Discount, error)
+	CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams, MerchantID uuid.UUID) (
+		*dto.Discount, error)
+	FetchActiveDiscountByCode(ctx context.Context, req dto.FetchActiveDiscountParams) (
+		*dto.Discount, bool, error)
+	GetDiscountByID(ctx context.Context, discountID uuid.UUID) (*dto.Discount, error)
+	UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams) (*dto.Discount, error)
 }

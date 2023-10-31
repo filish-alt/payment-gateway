@@ -46,6 +46,10 @@ service:
       users_by_id_url: https://sso.automatrix.et/v1/internal/users
   authorization:
     db_name: "authz"
+    host: http://206.189.54.235:5184
+    service_id: f69d000b-ed62-4e77-91a3-4148ef9e12b7
+    password: r5pJr#.ykZXKNMTskiq@
+    admin: 7a628b40-8a65-4f6d-9a45-46b825feb4cb
     domain:
       system: 107250ac-4ab3-4afc-9730-8a2f33a41930
       merchant: 51ec08bd-88ab-4a53-a342-825445c7597a

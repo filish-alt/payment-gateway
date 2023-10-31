@@ -22,12 +22,20 @@ func InitRoute(grp *gin.RouterGroup,
 		{
 			Method:  http.MethodPost,
 			Handler: handler.CreateDiscount,
-			Path:    "discount",
+			Path:    "discounts",
 			Domain: []state.Domain{
 				authDomains.Merchant,
 			},
 			Permission:  permissions[prm.CreateDiscount],
 			Middlewares: []gin.HandlerFunc{},
+		},
+		{
+			Method:  http.MethodPatch,
+			Handler: handler.ValidateDiscount,
+			Path:    "discounts/validate",
+			Domain: []state.Domain{
+				authDomains.User,
+			},
 		},
 	}
 

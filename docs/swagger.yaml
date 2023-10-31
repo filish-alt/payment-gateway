@@ -210,6 +210,10 @@ definitions:
     type: object
   dto.CheckoutSubscription:
     properties:
+      discount_code:
+        description: DiscountCode a code to apply discount
+        example: seifu@2fcapital
+        type: string
       payment_method:
         description: Unique identifier for the selected payment method.
         example: 550e8400-e29b-41d4-a716-446655440001
@@ -512,6 +516,9 @@ definitions:
       amount:
         description: Amount is discount amount
         type: number
+      code:
+        description: Didcount code to be viewed by the end user
+        type: string
       created_at:
         description: CreatedAt is Timestamp when the subscription was created.
         example: "2023-09-11T14:30:00Z"
@@ -519,9 +526,6 @@ definitions:
         type: string
       currency_id:
         description: CurrencyID is currency of discount
-        type: string
-      discount_code:
-        description: Didcount code to be viewed by the end user
         type: string
       discount_type:
         allOf:
@@ -565,6 +569,98 @@ definitions:
         description: NumberOfCycles if duration is repeating, the number of cycles
           to use the discount
         type: integer
+      payment_method_ids:
+        description: PaymentMethodIds refer payment methods selected to apply the
+          discount eg. CBE,TELEBIRR
+        items:
+          type: string
+        type: array
+      price_ids:
+        description: PriceIds refer subscription plans selected to apply the discount
+        items:
+          type: string
+        type: array
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: |-
+          sttus of the discount code can be
+          * PENDING
+          * SUCCEEDED
+          * PASSDUE
+          * FAILED
+          * EXPIRED
+          * CANCELLING
+      updated_at:
+        description: UpdatedAt is Timestamp when the subscription was last updated.
+        example: "2023-09-12T10:15:00Z"
+        format: date-time
+        type: string
+    type: object
+  dto.DiscountedSubscriptionDetail:
+    properties:
+      amount:
+        description: Amount is discount amount
+        type: number
+      code:
+        description: Didcount code to be viewed by the end user
+        type: string
+      created_at:
+        description: CreatedAt is Timestamp when the subscription was created.
+        example: "2023-09-11T14:30:00Z"
+        format: date-time
+        type: string
+      currency_id:
+        description: CurrencyID is currency of discount
+        type: string
+      discount_type:
+        allOf:
+        - $ref: '#/definitions/constant.DiscountType'
+        description: |-
+          DiscountType refers type of the discount
+          * PERCENT
+          * FLAT
+      discounted_amount:
+        description: DiscountedAmount is Amount after Discount applied
+        type: number
+      duration:
+        allOf:
+        - $ref: '#/definitions/constant.Duration'
+        description: |-
+          Duration refers for how long does the customer use the discount after reedem
+          * forever
+          * once
+          * repeating
+      effective_from:
+        description: EffectiveFrom is the time the discount starts to be applied
+        type: string
+      effective_to:
+        description: EffectiveTo is the time the discount ends to be applied
+        type: string
+      id:
+        description: ID is unique identifier for the Discount
+        type: string
+      max_budget:
+        description: MaxBudget refers maximum_budget to apply to the discount
+        type: integer
+      max_redemption:
+        description: MaxRedemption refers maximum number of customers to reedem the
+          discount
+        type: integer
+      max_redemption_per_user:
+        description: MaxRedemptionPerUser refers maximum number of times a single
+          user can reedem the discount
+        type: integer
+      merchant_id:
+        description: merchant_id refers merchant owns the discount
+        type: string
+      number_of_cycles:
+        description: NumberOfCycles if duration is repeating, the number of cycles
+          to use the discount
+        type: integer
+      old_amount:
+        description: OldAmount is Amount before Discount applied
+        type: number
       payment_method_ids:
         description: PaymentMethodIds refer payment methods selected to apply the
           discount eg. CBE,TELEBIRR
@@ -1154,6 +1250,9 @@ definitions:
         allOf:
         - $ref: '#/definitions/dto.Customer'
         description: Customer details for the subscription.
+      discountID:
+        description: DiscountID is unique identifier for discounts
+        type: string
       extra:
         additionalProperties: true
         description: Additional extra information associated with the subscription.
@@ -1358,6 +1457,18 @@ definitions:
         format: date-time
         type: string
     type: object
+  dto.ValidateDiscount:
+    properties:
+      code:
+        description: Code is the discount code visible to end users
+        type: string
+      payment_method_id:
+        description: PaymentMethodID is unique identifier for paymentMethod
+        type: string
+      subscription_id:
+        description: SubscriptionID is unique identifier for user subscription
+        type: string
+    type: object
   response.ErrorResponse:
     properties:
       code:
@@ -1486,6 +1597,47 @@ paths:
       summary: Get Currencies List
       tags:
       - Currencies
+  /discounts/validate:
+    patch:
+      consumes:
+      - application/json
+      description: validate Discount with the discount code.
+      parameters:
+      - description: discount detail
+        in: body
+        name: discounts
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ValidateDiscount'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.DiscountedSubscriptionDetail'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      summary: validate Discount
+      tags:
+      - validate
   /merchants/{merchant_id}:
     patch:
       consumes:
@@ -1666,7 +1818,7 @@ paths:
       summary: Get Customers List
       tags:
       - Customers
-  /merchants/{merchant_id}/discount:
+  /merchants/{merchant_id}/discounts:
     post:
       consumes:
       - application/json
@@ -2098,6 +2250,79 @@ paths:
       summary: Update Product
       tags:
       - products
+  /merchants/{merchant_id}/products/{id}/prices:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of prices.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: product id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.Price'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get List of prices
+      tags:
+      - pricing
   /merchants/{merchant_id}/products/{product_id}/prices:
     post:
       consumes:
@@ -2242,6 +2467,45 @@ paths:
       summary: add new role.
       tags:
       - roles
+  /merchants/{merchant_id}/roles/{id}:
+    patch:
+      consumes:
+      - application/json
+      description: This function updates the given role.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        type: string
+      - description: role id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: successfully updated the role
+          schema:
+            type: boolean
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: update role.
+      tags:
+      - roles
   /merchants/{merchant_id}/subscriptions:
     get:
       consumes:
@@ -2361,6 +2625,42 @@ paths:
       tags:
       - user-subscriptions
   /merchants/users/:id/{merchant_id}/roles:
+    patch:
+      consumes:
+      - application/json
+      description: revoke a role from a user
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        type: string
+      - description: user id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: successfully revoked the user role
+        "400":
+          description: required field error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: revoke a role
+      tags:
+      - roles
     post:
       consumes:
       - application/json
@@ -2466,11 +2766,6 @@ paths:
       - application/json
       description: Retrieve a list of prices.
       parameters:
-      - description: merchant id
-        in: path
-        name: merchant_id
-        required: true
-        type: string
       - description: product id
         in: path
         name: id
@@ -2976,34 +3271,7 @@ paths:
       summary: Get Merchant Details
       tags:
       - merchants
-  /system/permissions:
-    get:
-      consumes:
-      - application/json
-      description: this function return a list of permissions.
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: "{object}\t[]opa.Permission"
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-        "401":
-          description: unauthorized
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-        "403":
-          description: access denied
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: returns a list of permission.
-      tags:
-      - permissions
-  /system/products:
+  /system/merchants/id/products:
     get:
       consumes:
       - application/json
@@ -3066,6 +3334,33 @@ paths:
       summary: Get List of Products
       tags:
       - products
+  /system/permissions:
+    get:
+      consumes:
+      - application/json
+      description: this function return a list of permissions.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: "{object}\t[]opa.Permission"
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: returns a list of permission.
+      tags:
+      - permissions
   /system/products/{id}:
     get:
       consumes:
@@ -3190,6 +3485,41 @@ paths:
       summary: add new role.
       tags:
       - roles
+  /system/roles/{id}:
+    patch:
+      consumes:
+      - application/json
+      description: This function updates the given role.
+      parameters:
+      - description: role id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: successfully updated the role
+          schema:
+            type: boolean
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: update role.
+      tags:
+      - roles
   /system/subscriptions:
     get:
       consumes:
@@ -3254,6 +3584,38 @@ paths:
       tags:
       - user-subscriptions
   /system/users/:id/roles:
+    patch:
+      consumes:
+      - application/json
+      description: revoke a role from a user
+      parameters:
+      - description: user id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: successfully revoked the user role
+        "400":
+          description: required field error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: revoke a role
+      tags:
+      - roles
     post:
       consumes:
       - application/json
