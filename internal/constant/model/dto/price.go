@@ -250,7 +250,8 @@ func (c UpdatePriceConfigParams) Validate() error {
 				constant.FrequencyDaily,
 				constant.FrequencyWeekly,
 				constant.FrequencyMonthly,
-				constant.FrequencyYearly).Error("frequency must be among DAY,WEEK,MONTH and YEAR"),
+				constant.FrequencyYearly,
+				"").Error("frequency must be among DAY,WEEK,MONTH and YEAR"),
 		),
 		validation.Field(&c.RecurringCycle,
 			validation.Min(1).Error("recurring cycle should be grater than 0")),
@@ -260,7 +261,7 @@ func (c UpdatePriceConfigParams) Validate() error {
 			validation.In(
 				constant.StatusBoolYes,
 				constant.StatusBoolNO,
-				constant.FrequencyYearly).Error("immediate cancel require must be among YES,NO")),
+				"").Error("immediate cancel require must be among YES,NO")),
 
 		validation.Field(&c.GracePeriod,
 			validation.By(func(value interface{}) error {

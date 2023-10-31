@@ -25,14 +25,8 @@ UPDATE prices SET
     ELSE prices.recurring_cycle
   END),
 "immediate_cancell_require" = COALESCE($11, prices.immediate_cancell_require),
-"frequency_interval" = (CASE
-    WHEN $12 > 0 THEN $12
-    ELSE prices.frequency_interval
-  END),
-"grace_period" = (CASE
-    WHEN $13 > 0 THEN $13::interval
-    ELSE prices.grace_period
-  END),
+"frequency_interval" = COALESCE($12, prices.frequency_interval),
+"grace_period" = COALESCE($13, prices.grace_period),
 "updated_at"=now()
 From products, merchants
 WHERE prices.id = $1 AND prices.deleted_at IS NULL
