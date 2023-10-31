@@ -92,3 +92,23 @@ func (r *role) UpdateRole(ctx context.Context, authParam opa.Request, role opa.U
 
 	return nil
 }
+
+func (r *role) GetRole(ctx context.Context, authParam opa.Request, roleID string) (*opa.Role, error) {
+	err := authParam.Validate()
+	if err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid inputs for authorization")
+		r.log.Info(ctx, "invalid input", zap.Error(err))
+
+		return nil, err
+	}
+
+	role, err := r.opa.GetRole(ctx, authParam, roleID)
+	if err != nil {
+		err := errors.ErrAuthClient.Wrap(err, err.Error())
+		r.log.Warn(ctx, "error getting the role detail", zap.Error(err))
+
+		return nil, err
+	}
+
+	return role, nil
+}

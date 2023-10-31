@@ -27,6 +27,7 @@ type userSubscription struct {
 	paymentMethodPersistance    storage.PaymentMethod
 	paymentIntent               storage.PaymentIntent
 	callBack                    storage.CallBack
+	Discount                    storage.Discount
 
 	// Platform
 	telebirrPlatform platform.Telebirr
@@ -56,6 +57,7 @@ func InitUserSubscription(
 	aacountingParams state.AccountingParams,
 	enatBankParams state.EnatBankConfig,
 	cbs storage.CallBack,
+	Discount storage.Discount,
 	hc platform.HTTPClient) module.UserSubscription {
 	return &userSubscription{
 		teleBirrConfig:              teleBirrConfig,
@@ -73,6 +75,7 @@ func InitUserSubscription(
 		accountingParams:            aacountingParams,
 		callBack:                    cbs,
 		httpClient:                  hc,
+		Discount:                    Discount,
 		enatBankParams:              enatBankParams,
 	}
 }

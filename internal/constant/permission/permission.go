@@ -31,6 +31,7 @@ const (
 	GetAllPermissions      Permissions = "get-permissions"
 	RevokeRole             Permissions = "revoke-role"
 	UpdateRoles            Permissions = "update-role"
+	GetRoleDetail          Permissions = "get-role-detail"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -164,7 +165,7 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Description: "Allows listing all product prices",
 				Statement: opa.Statement{
 					Action:   http.MethodGet,
-					Resource: "payment-gateway:products:prices:list",
+					Resource: "payment-gateway:prices:list",
 					Fields:   []string{"*"},
 					Effect:   opa.Allow,
 				},
@@ -357,6 +358,22 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Resource: "payment-gateway:roles:update",
 					Fields:   []string{"*"},
 					Effect:   opa.Allow,
+				},
+			},
+		},
+		GetRoleDetail: {
+			{
+				Name:        "get role details",
+				Description: "Allows access to the role details",
+				Domains: []string{
+					authDomains.Merchant.ID,
+					authDomains.System.ID,
+				},
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+					Resource: "payment-gateway:roles:get-role-detail",
 				},
 			},
 		},

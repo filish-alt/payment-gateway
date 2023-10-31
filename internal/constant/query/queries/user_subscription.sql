@@ -54,6 +54,7 @@ SET
 "current_period_end" = COALESCE(sqlc.narg('current_period_end'), current_period_end),
 "cancel_at_period_end" = COALESCE(sqlc.narg('cancel_at_period_end'), cancel_at_period_end),
 "cancellation_detail" = COALESCE(sqlc.narg('cancellation_detail'), cancellation_detail),
+"discount_id" = COALESCE(sqlc.narg('discount_id'), discount_id),
 "updated_at"=now()
 WHERE id = $1
 RETURNING 
@@ -362,3 +363,8 @@ WHERE
 ORDER BY
     us.next_payment_expected,
     pr.frequency;
+-- name: GetNumberOfTimesCustomerUseDiscount :one
+SELECT COUNT(*) AS usage_count
+FROM user_subscriptions
+WHERE discount_id = (@discount_id::uuid) AND customer_id = $1 AND status != 'FAILED'
+GROUP BY discount_id;
