@@ -210,6 +210,10 @@ definitions:
     type: object
   dto.CheckoutSubscription:
     properties:
+      discount_code:
+        description: DiscountCode a code to apply discount
+        example: seifu@2fcapital
+        type: string
       payment_method:
         description: Unique identifier for the selected payment method.
         example: 550e8400-e29b-41d4-a716-446655440001
@@ -512,6 +516,9 @@ definitions:
       amount:
         description: Amount is discount amount
         type: number
+      code:
+        description: Didcount code to be viewed by the end user
+        type: string
       created_at:
         description: CreatedAt is Timestamp when the subscription was created.
         example: "2023-09-11T14:30:00Z"
@@ -519,9 +526,6 @@ definitions:
         type: string
       currency_id:
         description: CurrencyID is currency of discount
-        type: string
-      discount_code:
-        description: Didcount code to be viewed by the end user
         type: string
       discount_type:
         allOf:
@@ -565,6 +569,98 @@ definitions:
         description: NumberOfCycles if duration is repeating, the number of cycles
           to use the discount
         type: integer
+      payment_method_ids:
+        description: PaymentMethodIds refer payment methods selected to apply the
+          discount eg. CBE,TELEBIRR
+        items:
+          type: string
+        type: array
+      price_ids:
+        description: PriceIds refer subscription plans selected to apply the discount
+        items:
+          type: string
+        type: array
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: |-
+          sttus of the discount code can be
+          * PENDING
+          * SUCCEEDED
+          * PASSDUE
+          * FAILED
+          * EXPIRED
+          * CANCELLING
+      updated_at:
+        description: UpdatedAt is Timestamp when the subscription was last updated.
+        example: "2023-09-12T10:15:00Z"
+        format: date-time
+        type: string
+    type: object
+  dto.DiscountedSubscriptionDetail:
+    properties:
+      amount:
+        description: Amount is discount amount
+        type: number
+      code:
+        description: Didcount code to be viewed by the end user
+        type: string
+      created_at:
+        description: CreatedAt is Timestamp when the subscription was created.
+        example: "2023-09-11T14:30:00Z"
+        format: date-time
+        type: string
+      currency_id:
+        description: CurrencyID is currency of discount
+        type: string
+      discount_type:
+        allOf:
+        - $ref: '#/definitions/constant.DiscountType'
+        description: |-
+          DiscountType refers type of the discount
+          * PERCENT
+          * FLAT
+      discounted_amount:
+        description: DiscountedAmount is Amount after Discount applied
+        type: number
+      duration:
+        allOf:
+        - $ref: '#/definitions/constant.Duration'
+        description: |-
+          Duration refers for how long does the customer use the discount after reedem
+          * forever
+          * once
+          * repeating
+      effective_from:
+        description: EffectiveFrom is the time the discount starts to be applied
+        type: string
+      effective_to:
+        description: EffectiveTo is the time the discount ends to be applied
+        type: string
+      id:
+        description: ID is unique identifier for the Discount
+        type: string
+      max_budget:
+        description: MaxBudget refers maximum_budget to apply to the discount
+        type: integer
+      max_redemption:
+        description: MaxRedemption refers maximum number of customers to reedem the
+          discount
+        type: integer
+      max_redemption_per_user:
+        description: MaxRedemptionPerUser refers maximum number of times a single
+          user can reedem the discount
+        type: integer
+      merchant_id:
+        description: merchant_id refers merchant owns the discount
+        type: string
+      number_of_cycles:
+        description: NumberOfCycles if duration is repeating, the number of cycles
+          to use the discount
+        type: integer
+      old_amount:
+        description: OldAmount is Amount before Discount applied
+        type: number
       payment_method_ids:
         description: PaymentMethodIds refer payment methods selected to apply the
           discount eg. CBE,TELEBIRR
@@ -1166,6 +1262,9 @@ definitions:
         allOf:
         - $ref: '#/definitions/dto.Customer'
         description: Customer details for the subscription.
+      discountID:
+        description: DiscountID is unique identifier for discounts
+        type: string
       extra:
         additionalProperties: true
         description: Additional extra information associated with the subscription.
@@ -1370,6 +1469,18 @@ definitions:
         format: date-time
         type: string
     type: object
+  dto.ValidateDiscount:
+    properties:
+      code:
+        description: Code is the discount code visible to end users
+        type: string
+      payment_method_id:
+        description: PaymentMethodID is unique identifier for paymentMethod
+        type: string
+      subscription_id:
+        description: SubscriptionID is unique identifier for user subscription
+        type: string
+    type: object
   response.ErrorResponse:
     properties:
       code:
@@ -1498,6 +1609,47 @@ paths:
       summary: Get Currencies List
       tags:
       - Currencies
+  /discounts/validate:
+    patch:
+      consumes:
+      - application/json
+      description: validate Discount with the discount code.
+      parameters:
+      - description: discount detail
+        in: body
+        name: discounts
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ValidateDiscount'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.DiscountedSubscriptionDetail'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      summary: validate Discount
+      tags:
+      - validate
   /merchants/{merchant_id}:
     patch:
       consumes:
@@ -1678,7 +1830,7 @@ paths:
       summary: Get Customers List
       tags:
       - Customers
-  /merchants/{merchant_id}/discount:
+  /merchants/{merchant_id}/discounts:
     post:
       consumes:
       - application/json
