@@ -238,6 +238,7 @@ func (u *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context
 			CurrentPeriodStart:  sql.TimeOrNull(param.CurrentPeriodStart),
 			CurrentPeriodEnd:    sql.TimeOrNull(param.CurrentPeriodEnd),
 			CancelledAt:         sql.TimeOrNull(param.CancelledAt),
+			DiscountID:          sql.UUIDOrNull(param.DiscountID),
 			CancelAtPeriodEnd: db.NullStatusBool{
 				StatusBool: db.StatusBool(param.CancelAtPeriodEnd),
 				Valid:      param.CancelAtPeriodEnd != "",
@@ -762,4 +763,31 @@ func (u *userSubscriptionPersistance) GetCancellingUserSubscriptions(
 		})
 	}
 	return result, nil
+}
+
+func (u *userSubscriptionPersistance) CheckCustomerDiscountUsage(ctx context.Context,
+	req dto.GetCustomerDiscountUsage) (int64, error) {
+	count, err := u.persistenceQueries.Queries.GetNumberOfTimesCustomerUseDiscount(ctx,
+		db.GetNumberOfTimesCustomerUseDiscountParams{
+			DiscountID: req.DiscountID,
+			CustomerID: req.CustomerID,
+		})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "customer does not use this discount")
+			u.logger.Info(ctx,
+				"customer does not use this discount",
+				zap.Error(err),
+				zap.String("discount-id", req.DiscountID.String()))
+			return 0, nil
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get user_subscription")
+		u.logger.Error(ctx,
+			"unable to get product price",
+			zap.String("discount-id", req.DiscountID.String()),
+			zap.String("customer-id", req.CustomerID.String()),
+			zap.Error(err))
+		return 0, err
+	}
+	return count, nil
 }

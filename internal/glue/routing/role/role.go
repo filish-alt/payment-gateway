@@ -61,6 +61,20 @@ func InitRoute(
 			},
 		},
 		{
+			Method:  http.MethodGet,
+			Path:    "roles/:id",
+			Handler: role.GetRole,
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.GetRoleDetail],
+			Domain: []state.Domain{
+				authDomains.System,
+				authDomains.Merchant,
+			},
+		},
+		{
 			Method:  http.MethodDelete,
 			Path:    "roles/:id",
 			Handler: role.DeleteRole,

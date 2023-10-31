@@ -102,11 +102,14 @@ type PayOut interface {
 }
 type Discount interface {
 	CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams) (*dto.Discount, error)
+	ValidateDiscount(ctx context.Context, req dto.ValidateDiscount) (
+		*dto.DiscountedSubscriptionDetail, error)
 }
 type Role interface {
 	CreateRole(ctx context.Context, authParam opa.Request, role opa.CreateRole) (*opa.Role, error)
 	List(ctx context.Context, authPram opa.Request, filter string) (*opa.RoleList, error)
 	UpdateRole(ctx context.Context, authParam opa.Request, role opa.UpdateRole) error
+	GetRole(ctx context.Context, authParam opa.Request, roleID string) (*opa.Role, error)
 	Delete(ctx context.Context, authParam opa.Request, roleID string) error
 }
 

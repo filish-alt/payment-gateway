@@ -147,6 +147,19 @@ func (r *role) UpdateRole(c *gin.Context) {
 	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
 }
 
+func (r *role) GetRole(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c, r.contextTimeout)
+	defer cancel()
+	role, err := r.roleModule.GetRole(ctx, utils.GetAuthParameters(c.Request.Context()), c.Param("id"))
+	if err != nil {
+		_ = c.Error(err)
+
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, role, nil)
+}
+
 // DeleteRole is used to delete a role
 //
 //	@Summary		delete a role.

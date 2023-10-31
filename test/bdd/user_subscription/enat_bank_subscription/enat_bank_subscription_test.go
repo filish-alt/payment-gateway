@@ -6,13 +6,16 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
+	"time"
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/test"
 
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
@@ -23,17 +26,19 @@ import (
 
 type enatbankSubscriptionTest struct {
 	test.Instance
-	apiTest      src.ApiTest
-	pgxSeeder    seed.DB
-	merchant     dto.Merchant
-	branch       dto.Branch
-	product      dto.Product
-	price        []dto.Price
-	customer     dto.Customer
-	method       dto.PaymentMethod
-	currency     dto.Currency
-	subscription dto.UserSubscription
-	planName     string
+	apiTest         src.ApiTest
+	pgxSeeder       seed.DB
+	merchant        dto.Merchant
+	branch          dto.Branch
+	product         dto.Product
+	price           []dto.Price
+	customer        dto.Customer
+	method          dto.PaymentMethod
+	currency        dto.Currency
+	subscription    dto.UserSubscription
+	discountCreated db.CreateMerchantDiscountnewRow
+	Discount        dto.CreateDiscountParams
+	planName        string
 }
 
 func TestEnatBankSubscription(t *testing.T) {
@@ -262,8 +267,6 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 	return nil
 }
 
-//     And the user already subscribe for "Plan 1"
-
 func (s *enatbankSubscriptionTest) theUserAlreadySubscribeFor(plan string) error {
 	for i, v := range s.price {
 		if v.Name == plan {
@@ -333,6 +336,115 @@ func (s *enatbankSubscriptionTest) theSystemShouldReturnTopayURLForTheUser() err
 	if err != nil {
 		return err
 	}
+	userSub, err := s.Instance.PersistDB.Queries.GetUserSubscriptionByID(context.Background(),
+		db.GetUserSubscriptionByIDParams{
+			ID: s.subscription.ID,
+		})
+	if err != nil {
+		return err
+	}
+	if s.Discount.DiscountCode != "" {
+		if userSub.DiscountID.UUID == uuid.Nil {
+			return fmt.Errorf("User Should have Discount")
+		}
+	} else {
+		if userSub.DiscountID.UUID != uuid.Nil {
+			return fmt.Errorf("User Should not have Discount")
+		}
+	}
+	return nil
+}
+func (s *enatbankSubscriptionTest) theMerchantHasDiscountsWithTheFollowingDetails(discount *godog.Table) error {
+	body, err := s.apiTest.ReadRow(discount, []src.Type{
+		{
+			Column: "max_redemption",
+			Kind:   src.Number,
+		},
+		{
+			Column: "max_redemption_per_user",
+			Kind:   src.Number,
+		},
+		{
+			Column: "number_of_cycles",
+			Kind:   src.Number,
+		},
+		{
+			Column: "amount",
+			Kind:   src.Number,
+		},
+		{
+			Column: "discount_code",
+			Kind:   src.String,
+		},
+		{
+			Column: "currency",
+			Kind:   src.String,
+		},
+		{
+			Column: "effective_to",
+			Kind:   src.Any,
+		},
+		{
+			Column: "effective_from",
+			Kind:   src.Any,
+		},
+		{
+			Column: "max_budget",
+			Kind:   src.Number,
+		},
+	}, true)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal([]byte(body), &s.Discount)
+	if err != nil {
+		return err
+	}
+	s.Discount.CurrencyID = s.currency.ID
+	s.Discount.PriceIds = append(s.Discount.PriceIds, s.price[0].ID)
+	s.discountCreated, err = s.PersistDB.Queries.CreateMerchantDiscountnew(context.Background(),
+		db.CreateMerchantDiscountnewParams{
+			Code:                 s.Discount.DiscountCode,
+			MerchantID:           s.merchant.ID,
+			PriceIds:             s.Discount.PriceIds,
+			PaymentMethodIds:     nil,
+			MaxBudget:            sql.Int64OrNull(s.Discount.MaxBudget),
+			MaxRedemption:        sql.Int64OrNull(s.Discount.MaxRedemption),
+			MaxRedemptionPerUser: s.Discount.MaxRedemptionPerUser,
+			EffectiveTo:          time.Now().Add(48 * time.Hour),
+			EffectiveFrom:        time.Now().Add(-2 * time.Hour),
+			Duration:             db.DurationEnum(s.Discount.Duration),
+			NumberOfCycles:       sql.Int64OrNull(s.Discount.NumberOfCycles),
+			DiscountType:         db.DiscountType(s.Discount.DiscountType),
+			Amount:               s.Discount.Amount,
+			CurrencyID:           s.Discount.CurrencyID,
+		})
+	if err != nil {
+		s.Instance.Logger.Error(context.Background(),
+			"error unable to seed discount_codes", zap.Error(err))
+		return err
+	}
+	return nil
+}
+
+func (s *enatbankSubscriptionTest) theUserSendsCheckoutSubscriptionRequestWithEnatbankIncludingDiscountCode() error {
+	request := dto.CheckoutSubscription{
+		PaymentMethod:   s.method.ID,
+		PaymentPlatform: dto.PaymentPlatformWEB,
+		DiscountCode:    s.Discount.DiscountCode,
+	}
+	body, err := json.Marshal(&request)
+	if err != nil {
+		er := errors.ErrInvalidUserInput.Wrap(err, "unable to marshal payment method data")
+		s.Instance.Logger.Error(context.Background(),
+			"unable to marshal payment method data", zap.Error(er))
+		return err
+	}
+	s.apiTest.Body = string(body)
+	s.apiTest.URL = fmt.Sprintf("%s/%s/%s", "/v2/subscriptions", s.subscription.ID.String(), "checkout")
+	s.apiTest.SetHeader("Content-Type", "application/json")
+	s.apiTest.SendRequest()
 	return nil
 }
 func (s *enatbankSubscriptionTest) InitializeScenario(ctx *godog.ScenarioContext) {
@@ -346,9 +458,14 @@ func (s *enatbankSubscriptionTest) InitializeScenario(ctx *godog.ScenarioContext
 	ctx.Step(`^the system should return topay url for the user$`, s.theSystemShouldReturnTopayURLForTheUser)
 	ctx.Step(`^the user sends checkout subscription request with enatbank$`,
 		s.theUserSendsCheckoutSubscriptionRequestWithEnatbank)
+	ctx.Step(`^the merchant has discounts with the following details:$`,
+		s.theMerchantHasDiscountsWithTheFollowingDetails)
+	ctx.Step(`^the user sends checkout subscription request with enatbank including discountCode$`,
+		s.theUserSendsCheckoutSubscriptionRequestWithEnatbankIncludingDiscountCode)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Instance.Logger,
-			[]string{"user_subscription_payment_methods", "payment_intents", "user_subscriptions", "prices",
+			[]string{"user_subscription_payment_methods", "payment_intents",
+				"user_subscriptions", "discounts", "discount_codes", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
 			s.Instance.Logger.Warn(ctx, "error while truncating tables")
