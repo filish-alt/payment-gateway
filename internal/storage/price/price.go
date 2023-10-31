@@ -3,7 +3,6 @@ package price
 import (
 	"context"
 	"encoding/json"
-	"time"
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
@@ -213,19 +212,6 @@ func (p *pricePersistance) UpdatePriceConfig(ctx context.Context,
 		return nil, err
 	}
 
-	//convert grace period from string to duration
-	if price.GracePeriod == "" {
-		price.GracePeriod = "0s"
-	}
-	gp, err := time.ParseDuration(price.GracePeriod)
-	if err != nil {
-		// Handle the error, e.g., log it or return an error
-		err := errors.ErrInvalidUserInput.Wrap(err, "unable to parse graceperiod")
-		p.logger.Error(ctx, "error unable to parse graceperiod", zap.Error(err))
-		return nil, err
-	}
-
-	// pass the price to the persistence layer
 	priceDB, err := p.persistenceQueries.UpdatePriceConfig(ctx, persistencedb.UpdatePriceConfigParams{
 		ID:             priceID,
 		Name:           sql.StringOrNull(price.Name),
@@ -240,13 +226,25 @@ func (p *pricePersistance) UpdatePriceConfig(ctx context.Context,
 				price.ImmediateCancelRequire == constant.StatusBoolNO},
 		FrequencyInterval: sql.PositiveInt64OrNull(price.FrequencyInterval),
 		MerchantID:        merchantID,
-		GracePeriod:       gp,
+		GracePeriod:       sql.StringOrNull(price.GracePeriod),
 		Extra:             sql.MapJSONOrNull(extra),
 	})
+
 	if err != nil {
-		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update user subscription")
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "price is not found")
+			p.logger.Warn(ctx,
+				"price is not found",
+				zap.Error(err),
+				zap.String("price-id", priceID.String()),
+			)
+			return nil, err
+		}
+		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update product price")
 		p.logger.Error(ctx,
-			"unable to update Price Config", zap.Error(err))
+			"unable to update product price",
+			zap.String("price-id", priceID.String()),
+			zap.Error(err))
 		return nil, err
 	}
 

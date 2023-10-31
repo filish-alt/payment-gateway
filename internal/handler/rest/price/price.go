@@ -119,7 +119,7 @@ func (p *prices) UpdatePriceConfig(c *gin.Context) {
 		return
 	}
 
-	data, err := p.module.UpdatePriceConfig(ctx, c.Param("id"), priceConfig)
+	data, err := p.module.UpdatePriceConfig(ctx, c.Param("merchant_id"), c.Param("id"), priceConfig)
 	if err != nil {
 		_ = c.Error(err)
 		return

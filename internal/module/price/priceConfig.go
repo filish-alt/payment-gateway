@@ -116,7 +116,7 @@ func (p *prices) DeletePriceConfig(ctx context.Context, merchantID, ID string) e
 }
 
 func (p *prices) UpdatePriceConfig(ctx context.Context,
-	priceID string, param dto.UpdatePriceConfigParams) (*dto.Price, error) {
+	merchantID, priceID string, param dto.UpdatePriceConfigParams) (*dto.Price, error) {
 	if err := param.Validate(); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input for update price config")
 		p.logger.Error(ctx,
@@ -124,10 +124,11 @@ func (p *prices) UpdatePriceConfig(ctx context.Context,
 		return nil, err
 	}
 
-	merchant, ok := ctx.Value("x-merchant").(dto.Merchant)
-	if !ok {
-		err := errors.ErrInternalServerError.New("unable to parse merchant")
-		p.logger.Error(ctx, "unable to parse merchant")
+	// parse price id from string to uuid
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "error unable to parse merchant id")
+		p.logger.Error(ctx, "error unable to parse merchant id", zap.Error(err))
 		return nil, err
 	}
 
@@ -157,5 +158,5 @@ func (p *prices) UpdatePriceConfig(ctx context.Context,
 		}
 	}
 
-	return p.price.UpdatePriceConfig(ctx, prID, merchant.ID, param)
+	return p.price.UpdatePriceConfig(ctx, prID, mID, param)
 }

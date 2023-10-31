@@ -243,76 +243,32 @@ type UpdatePriceConfigParams struct {
 
 func (c UpdatePriceConfigParams) Validate() error {
 	return validation.ValidateStruct(&c,
-		// add optional validation here
-		validation.Field(&c.Amount, validation.By(
-			// check if null or grater than 1
-			func(value interface{}) error {
-				// Check if the value is a null UUID
-				if value == 0 {
-					return nil
-				}
-				if v, ok := value.(decimal.Decimal); !ok || v.LessThan(decimal.NewFromInt(1)) {
-					return errors.New("amount should be grater than 0")
-				}
-				return nil
-			})),
+		validation.Field(&c.Amount,
+			validation.By(ValidateDecimalMin(decimal.NewFromFloat(1)))),
 		validation.Field(&c.Frequency,
-			validation.By(func(value interface{}) error {
-				// Check if the value is a null UUID
-				if v, ok := value.(constant.Frequency); !ok ||
-					(v != constant.FrequencyDaily && v != constant.FrequencyWeekly &&
-						v != constant.FrequencyMonthly && v != constant.FrequencyYearly) {
-					return errors.New("frequency must be among DAY,WEEK,MONTH and YEAR")
-				}
-				return nil
-			})),
-		validation.Field(&c.RecurringCycle, validation.By(
-			// check if null or grater than 1
-			func(value interface{}) error {
-				// Check if the value is a null UUID
-				if value == 0 {
-					return nil
-				}
-				if v, ok := value.(int64); !ok || v < 0 {
-					return errors.New("recurring cycle should be grater than 0")
-				}
-				return nil
-			})),
-		validation.Field(&c.FrequencyInterval, validation.By(
-			// check if null or grater than 1
-			func(value interface{}) error {
-				// Check if the value is a null UUID
-				if value == 0 {
-					return nil
-				}
-				if v, ok := value.(int64); !ok || v < 0 {
-					return errors.New("frequency interval should be grater than 0")
-				}
-				return nil
-			})),
+			validation.In(
+				constant.FrequencyDaily,
+				constant.FrequencyWeekly,
+				constant.FrequencyMonthly,
+				constant.FrequencyYearly).Error("frequency must be among DAY,WEEK,MONTH and YEAR"),
+		),
+		validation.Field(&c.RecurringCycle,
+			validation.Min(1).Error("recurring cycle should be grater than 0")),
+		validation.Field(&c.FrequencyInterval,
+			validation.Min(1).Error("frequency interval should be grater than 0")),
 		validation.Field(&c.ImmediateCancelRequire,
-			validation.By(func(value interface{}) error {
-				// Check if the value is a null UUID
-				if v, ok := value.(string); ok ||
-					(v != string(constant.StatusBoolYes) &&
-						v != string(constant.StatusBoolNO) && v != "") {
-					return errors.New("immediate cancel require must be among YES,NO")
-				}
-				return nil
-			})),
+			validation.In(
+				constant.StatusBoolYes,
+				constant.StatusBoolNO,
+				constant.FrequencyYearly).Error("immediate cancel require must be among YES,NO")),
 
 		validation.Field(&c.GracePeriod,
 			validation.By(func(value interface{}) error {
-				// Check if the value is a null UUID
 				if v, ok := value.(string); ok && v != "" {
-					//parse the duration and if "" pass 0s
 					_, err := time.ParseDuration(v)
 					if err != nil {
 						return errors.New("invalid grace period")
 					}
-				} else {
-					// pass 0s to the grace period
-					c.GracePeriod = "0s"
 				}
 				return nil
 			})),

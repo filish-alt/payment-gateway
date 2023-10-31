@@ -3,13 +3,17 @@ package creatpriceconfig_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/permission"
+	"paymentgateway/mock/platform/sso"
 	"paymentgateway/test"
 	"testing"
 
+	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
@@ -22,17 +26,22 @@ type updatePriceConfig struct {
 	test.Instance
 	apiTest     src.ApiTest
 	pgxSeeder   seed.DB
-	merchant    dto.Merchant
 	branch      dto.Branch
 	product     dto.Product
 	price       dto.Price
 	currency    dto.Currency
-	merchantKey map[string]any
-	token       string
+	acc         string
+	merchant    seed.Seed
+	permissions []opa.Permission
+	role        *opa.Role
+	user        map[string]any
 }
 
 func TestUpdatePriceConfig(t *testing.T) {
-	d := &updatePriceConfig{}
+	d := &updatePriceConfig{user: map[string]any{
+		"id":     uuid.NewString(),
+		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
+	}}
 	instance, cleanDB := test.Initiate("../../../../")
 	d.Instance = instance
 	d.Instance.Logger.Named("update-price-config-test")
@@ -57,67 +66,144 @@ func TestUpdatePriceConfig(t *testing.T) {
 
 }
 
+func (d *updatePriceConfig) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) error {
+	body, err := d.apiTest.ReadRow(merchant, nil, true)
+	if err != nil {
+		return err
+	}
+
+	m := dto.Merchant{}
+	err = json.Unmarshal([]byte(body), &m)
+	if err != nil {
+		return err
+	}
+	m.ID = uuid.New()
+
+	d.merchant = seed.Seed{
+		Name: "merchant",
+		DB:   d.pgxSeeder,
+		Data: test.PgxSeederTable{
+			TableName:      "merchants",
+			PrimaryKeyName: "id",
+			Data:           m,
+		},
+	}
+
+	if err := d.merchant.Feed(); err != nil {
+		return err
+	}
+
+	return d.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
+		TenantName: m.ID.String(),
+		DomainID:   d.State.AuthDomains.Merchant.ID,
+	})
+}
+
+func (d *updatePriceConfig) aRegisteredPermission(prms *godog.Table) error {
+	body, err := d.apiTest.ReadRows(prms, []src.Type{
+		{
+			Column: "name",
+			Kind:   src.Any,
+		},
+		{
+			Column: "description",
+			Kind:   src.Any,
+		},
+		{
+			WithName: "statement",
+			Columns:  []string{"action", "resource", "effect", "fields"},
+			Kind:     src.Object,
+		},
+		{
+			Column: "fields",
+			Kind:   src.Array,
+		},
+	},
+		true)
+	if err != nil {
+		return err
+	}
+
+	permissions := []opa.RegisterTenantPermission{}
+	err = json.Unmarshal([]byte(body), &permissions)
+	if err != nil {
+		return err
+	}
+
+	for i := range permissions {
+		p, err := d.Platform.Opa.CreateTenantPermission(context.Background(), opa.Request{
+			Tenant: d.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String(),
+		}, permissions[i])
+		if err != nil {
+			return err
+		}
+		d.permissions = append(d.permissions, *p)
+	}
+
+	return nil
+}
+
+func (d *updatePriceConfig) aRoleWithTheAbovePermission(role *godog.Table) error {
+	name, err := d.apiTest.ReadCellString(role, "name")
+	if err != nil {
+		return err
+	}
+
+	tenant := d.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+
+	permissions := []string{}
+	for _, p := range d.permissions {
+		permissions = append(permissions, p.ID)
+	}
+
+	d.role, err = d.Platform.Opa.CreateRole(context.Background(), opa.Request{
+		Tenant: tenant,
+	}, opa.CreateRole{
+		Name:          name,
+		PermissionsID: permissions,
+	})
+
+	return err
+}
+
+func (d *updatePriceConfig) iAmLoggedInAsAMerchantUser() error {
+	err := d.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "users",
+		PrimaryKeyName: "id",
+		Data:           d.user,
+	})
+	if err != nil {
+		return err
+	}
+	user, ok := d.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
+
+	d.acc, err = sso.GetAccessTokenFor(user, &d.Platform.SSO)
+	return err
+}
+
+func (d *updatePriceConfig) iHaveThePermission(perm string) error {
+	user, ok := d.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
+
+	tenant := d.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+	_, err := d.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+	return err
+}
+
 func (d *updatePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Table) error {
 	var err error
 	// seed test merchant data
-	d.merchant = dto.Merchant{
-		ID:              uuid.New(),
-		Name:            "Twof Capital",
-		Email:           "test@twofcapital.com",
-		PhoneNumber:     "251988888888",
-		Address:         "Bole, Addis Ababa, Ethiopia",
-		MerchantName:    "test one merchant",
-		LicenseDocument: "testmerchant.jpg",
-		LicenseNumber:   "123456789",
-		TINNumber:       "123456789",
-		Secret:          "test12",
-		Logo:            "test.merchant.jpg",
-		Recurring:       "twofcapital.com",
-		Detail:          "this is test merchant info",
-		ReturnURL:       "https://twofcapital.com",
-		CallbackURL:     "https://twofcapital.com",
-		Status:          constant.StatusActive,
-	}
-	err = d.pgxSeeder.Feed(test.PgxSeederTable{
-		TableName:      "merchants",
-		PrimaryKeyName: "id",
-		Data:           d.merchant,
-	})
-	if err != nil {
-		d.Instance.Logger.Error(context.Background(),
-			"error unable to seed test merchant", zap.Error(err))
-		return err
-	}
-
-	token, tokenID, err := d.Platform.Token.CreatePasetoToken(d.merchant.ID)
-	if err != nil {
-		return err
-	}
-	webHookSecret := d.Platform.Token.GenerateRandomKey()
-
-	d.merchantKey = map[string]any{
-		"id":             uuid.New(),
-		"token_id":       tokenID,
-		"webhook_secret": webHookSecret,
-		"merchant_id":    d.merchant.ID,
-		"status":         constant.StatusActive,
-	}
-	err = d.pgxSeeder.Feed(test.PgxSeederTable{
-		TableName:      "merchant_keys",
-		PrimaryKeyName: "id",
-		Data:           d.merchantKey,
-	})
-	if err != nil {
-		d.Instance.Logger.Error(context.Background(),
-			"error unable to seed test merchant", zap.Error(err))
-		return err
-	}
-	d.token = token
+	tenant := d.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID
 
 	//seed test branch data
 	d.branch = dto.Branch{
 		ID:                 uuid.New(),
-		MerchantID:         d.merchant.ID,
+		MerchantID:         tenant,
 		MerchantBranchCode: "HQ0123",
 		Name:               "HQ",
 		Email:              "hq@twofcapital.com",
@@ -144,7 +230,7 @@ func (d *updatePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 		Name:        "sewasew multi midea",
 		BranchID:    d.branch.ID,
 		Description: "Sewasew music stream",
-		MerchantID:  d.merchant.ID,
+		MerchantID:  tenant,
 	}
 	err = d.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
@@ -246,15 +332,7 @@ func (d *updatePriceConfig) iWantToUpdatePriceConfigurationWith(plan *godog.Tabl
 			Kind:   src.Any,
 		},
 		{
-			Column: "frequency_interval",
-			Kind:   src.Number,
-		},
-		{
-			Column: "recurring_cycle",
-			Kind:   src.Number,
-		},
-		{
-			Column: "grace_period",
+			Column: "frequency",
 			Kind:   src.Any,
 		},
 	}, true)
@@ -266,11 +344,60 @@ func (d *updatePriceConfig) iWantToUpdatePriceConfigurationWith(plan *godog.Tabl
 	return nil
 
 }
+
+func (d *updatePriceConfig) iWantToUpdatePriceConfigurationWithWrongInput(plan *godog.Table) error {
+
+	//seed test merchant data
+	priceConfig, err := d.apiTest.ReadRow(plan, []src.Type{
+		{
+			Column: "amount",
+			Kind:   src.Number,
+		},
+		{
+			Column: "expiration",
+			Kind:   src.Any,
+		},
+		{
+			Column: "immediate_cancel_require",
+			Kind:   src.Any,
+		},
+		{
+			Column: "frequency_interval",
+			Kind:   src.Number,
+		},
+		{
+			Column: "recurring_cycle",
+			Kind:   src.Number,
+		},
+		{
+			Column: "grace_period",
+			Kind:   src.Any,
+		},
+		{
+			Column: "frequency",
+			Kind:   src.Any,
+		},
+		{
+			Column: "immediate_cancel_require",
+			Kind:   src.Any,
+		},
+	}, true)
+
+	if err != nil {
+		return err
+	}
+	d.apiTest.Body = priceConfig
+	return nil
+
+}
+
 func (d *updatePriceConfig) whenTheUserSendUpdatePriceConfigRequest() error {
-	d.apiTest.URL = "/v2/merchants/" + d.merchant.ID.String() + "/prices/" + d.price.ID.String()
+	tenant := d.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+
+	d.apiTest.URL = "/v2/merchants/" + tenant + "/prices/" + d.price.ID.String()
 	d.apiTest.Method = http.MethodPatch
 	d.apiTest.SetHeader("Content-Type", "application/json")
-	d.apiTest.SetHeader("Authorization", "Bearer "+d.token)
+	d.apiTest.SetHeader("Authorization", "Bearer "+d.acc)
 	d.apiTest.SendRequest()
 	return nil
 }
@@ -344,18 +471,27 @@ func (d *updatePriceConfig) theSystemShouldDisplayError(errMsg string) error {
 }
 
 func (d *updatePriceConfig) whenTheUserSendsUpdatePriceConfigRequest(_ string) error {
-	d.apiTest.URL = "/v2/merchants/" + d.merchant.ID.String() + "/prices/" + uuid.NewString()
+	tenant := d.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+
+	d.apiTest.URL = "/v2/merchants/" + tenant + "/prices/" + uuid.NewString()
 	d.apiTest.Method = http.MethodPatch
 	d.apiTest.SetHeader("Content-Type", "application/json")
-	d.apiTest.SetHeader("Authorization", "Bearer "+d.token)
+	d.apiTest.SetHeader("Authorization", "Bearer "+d.acc)
 	d.apiTest.SendRequest()
 	return nil
 }
 
 func (d *updatePriceConfig) InitializeScenario(ctx *godog.ScenarioContext) {
+
+	ctx.Step(`^A merchant is registered in the system$`, d.aMerchantIsRegisteredInTheSystem)
+	ctx.Step(`^A registered permission$`, d.aRegisteredPermission)
+	ctx.Step(`^A role with the above permission$`, d.aRoleWithTheAbovePermission)
+	ctx.Step(`^I am logged in as a merchant user$`, d.iAmLoggedInAsAMerchantUser)
+	ctx.Step(`^I have the "([^"]*)" permission$`, d.iHaveThePermission)
 	ctx.Step(`^There is registered price configuration:$`,
 		d.thereIsRegisteredPriceConfiguration)
 	ctx.Step(`^I want to update price configuration with:$`, d.iWantToUpdatePriceConfigurationWith)
+	ctx.Step(`^I want to update price configuration with wrong input:$`, d.iWantToUpdatePriceConfigurationWithWrongInput)
 	ctx.Step(`^the user send update price config request$`, d.whenTheUserSendUpdatePriceConfigRequest)
 	ctx.Step(`^the user sends update price config request "([^"]*)"$`, d.whenTheUserSendsUpdatePriceConfigRequest)
 	ctx.Step(`^price config should be updated$`, d.PriceConfigShouldBeUpdated)
@@ -366,7 +502,7 @@ func (d *updatePriceConfig) InitializeScenario(ctx *godog.ScenarioContext) {
 
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := d.Instance.PersistDB.TruncateTable(context.Background(), d.Instance.Logger,
-			[]string{"prices", "currencies", "products", "branches", "merchant_keys", "merchants"})
+			[]string{"prices", "currencies", "products", "branches", "merchant_keys", "merchants", "users"})
 		if err != nil {
 			d.Instance.Logger.Warn(ctx, "error while truncating tables")
 			return ctx, err

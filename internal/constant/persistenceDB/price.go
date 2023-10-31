@@ -69,7 +69,7 @@ type UpdatePriceConfigParams struct {
 	Extra                   pgtype.JSON
 	RecurringCycle          sql.NullInt64
 	ImmediateCancellRequire db.NullStatusBool
-	GracePeriod             time.Duration
+	GracePeriod             sql.NullString
 	FrequencyInterval       sql.NullInt64
 }
 
