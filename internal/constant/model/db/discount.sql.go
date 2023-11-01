@@ -341,7 +341,7 @@ UPDATE discounts d SET
       ARRAY(
         SELECT DISTINCT unnest(
           ARRAY_CAT(
-            COALESCE($3, '{}'::uuid[]),
+            $3::uuid[],
             ARRAY_REMOVE(price_ids, NULL)
           )
         )
@@ -353,7 +353,7 @@ UPDATE discounts d SET
       ARRAY(
         SELECT DISTINCT unnest(
           ARRAY_CAT(
-            COALESCE($4, '{}'::uuid[]),
+            $4::uuid[],
             ARRAY_REMOVE(payment_method_ids, NULL)
           )
         )
@@ -386,12 +386,14 @@ RETURNING
 `
 
 type UpdateDiscountParams struct {
-	ID            uuid.UUID
-	Status        NullStatus
-	MaxBudget     sql.NullInt64
-	MaxRedemption sql.NullInt64
-	EffectiveTo   sql.NullTime
-	EffectiveFrom sql.NullTime
+	ID               uuid.UUID
+	Status           NullStatus
+	PriceIds         []uuid.UUID
+	PaymentMethodIds []uuid.UUID
+	MaxBudget        sql.NullInt64
+	MaxRedemption    sql.NullInt64
+	EffectiveTo      sql.NullTime
+	EffectiveFrom    sql.NullTime
 }
 
 type UpdateDiscountRow struct {
@@ -417,6 +419,8 @@ func (q *Queries) UpdateDiscount(ctx context.Context, arg UpdateDiscountParams) 
 	row := q.db.QueryRow(ctx, updateDiscount,
 		arg.ID,
 		arg.Status,
+		arg.PriceIds,
+		arg.PaymentMethodIds,
 		arg.MaxBudget,
 		arg.MaxRedemption,
 		arg.EffectiveTo,

@@ -91,8 +91,8 @@ UPDATE discounts d SET
       ARRAY(
         SELECT DISTINCT unnest(
           ARRAY_CAT(
-            COALESCE(sqlc.narg('price_ids'), '{}'::uuid[]),
-            ARRAY_REMOVE(price_ids, NULL)
+            sqlc.narg('price_ids')::uuid[],
+            ARRAY_REMOVE(price_ids, NULL) 
           )
         )
       )
@@ -103,7 +103,7 @@ UPDATE discounts d SET
       ARRAY(
         SELECT DISTINCT unnest(
           ARRAY_CAT(
-            COALESCE(sqlc.narg('payment_method_ids'), '{}'::uuid[]),
+            sqlc.narg('payment_method_ids')::uuid[],
             ARRAY_REMOVE(payment_method_ids, NULL)
           )
         )
