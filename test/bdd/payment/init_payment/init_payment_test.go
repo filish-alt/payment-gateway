@@ -183,10 +183,9 @@ func (p *initPaymentTest) iFillOutTheFollowingPaymentAndCustomerDetails(priceDet
 	if err != nil {
 		return err
 	}
-	p.payment.MerchantID = p.merchant.ID
+
 	p.payment.BranchID = p.branch.ID
 	p.payment.CurrencyID = p.currency.ID
-	p.payment.Customer.MerchantID = p.merchant.ID
 
 	//marshal payment and pass to api test body
 	data, err := json.Marshal(p.payment)
@@ -203,7 +202,6 @@ func (p *initPaymentTest) iFillOutTheFollowingPaymentAndCustomerDetails(priceDet
 func (p *initPaymentTest) iSendRequestToInitializeANewPayment() error {
 	p.apiTest.URL = "/v2/merchants/" + p.merchant.ID.String() + "/payment-intents"
 	p.apiTest.SetHeader("Content-Type", "application/json")
-	p.apiTest.SetHeader("Authorization", "Bearer "+p.token)
 	p.apiTest.SendRequest()
 	return nil
 }
@@ -211,12 +209,14 @@ func (p *initPaymentTest) iSendRequestToInitializeANewPayment() error {
 func (p *initPaymentTest) iSendRequestToInitializePayment() error {
 	p.apiTest.URL = "/v2/payment-intents"
 	p.apiTest.SetHeader("Content-Type", "application/json")
+	p.apiTest.SetHeader("Authorization", "Bearer "+p.token)
+
 	p.apiTest.SendRequest()
 	return nil
 }
 
 func (p *initPaymentTest) paymentShouldBeInitializedSuccessfully() error {
-	return p.apiTest.AssertStatusCode(http.StatusOK)
+	return p.apiTest.AssertStatusCode(http.StatusCreated)
 }
 
 func (p *initPaymentTest) paymentShouldBeFailedToInitialize() error {
@@ -243,7 +243,7 @@ func (p *initPaymentTest) InitializeScenario(ctx *godog.ScenarioContext) {
 
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := p.Instance.PersistDB.TruncateTable(context.Background(), p.Instance.Logger,
-			[]string{"payment_intents"})
+			[]string{"payment_intents", "currencies", "branches", "merchant_keys", "customers", "merchants"})
 		if err != nil {
 			p.Instance.Logger.Warn(ctx, "error while truncating tables")
 			return ctx, err

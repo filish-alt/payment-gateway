@@ -719,7 +719,7 @@ const docTemplate = `{
                 "summary": "Initiate payment",
                 "parameters": [
                     {
-                        "description": "merchant detail",
+                        "description": "Payment Intent Details",
                         "name": "payment_intent",
                         "in": "body",
                         "required": true,
@@ -736,25 +736,46 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "Payment Intent Details",
                         "schema": {
-                            "$ref": "#/definitions/dto.PaymentIntent"
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PaymentIntent"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "bad request",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
                     },
                     "401": {
-                        "description": "Unauthorized",
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "bad request",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "bad request",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
@@ -1907,7 +1928,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/payment": {
+        "/payment-intents": {
             "post": {
                 "security": [
                     {
@@ -1927,7 +1948,7 @@ const docTemplate = `{
                 "summary": "Initiate payment",
                 "parameters": [
                     {
-                        "description": "merchant detail",
+                        "description": "Payment Intent Details",
                         "name": "payment_intent",
                         "in": "body",
                         "required": true,
@@ -1938,25 +1959,46 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "Payment Intent Details",
                         "schema": {
-                            "$ref": "#/definitions/dto.PaymentIntent"
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PaymentIntent"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "bad request",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
                     },
                     "401": {
-                        "description": "Unauthorized",
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "bad request",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "bad request",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }

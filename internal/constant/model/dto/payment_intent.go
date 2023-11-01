@@ -6,6 +6,7 @@ import (
 	"time"
 
 	validation "github.com/go-ozzo/ozzo-validation/v4"
+	"github.com/go-ozzo/ozzo-validation/v4/is"
 	"github.com/google/uuid"
 
 	"github.com/shopspring/decimal"
@@ -78,8 +79,8 @@ type InitPaymentIntent struct {
 }
 
 func (c InitPaymentIntent) Validate() error {
-	return validation.ValidateStruct(&c,
-		validation.Field(&c.Amount,
+	paymentErr := validation.ValidateStruct(&c,
+		validation.Field(&c.Amount, validation.Required.Error("Amount is required"),
 			validation.By(func(value interface{}) error {
 				amount, ok := value.(decimal.Decimal)
 				if !ok {
@@ -91,7 +92,7 @@ func (c InitPaymentIntent) Validate() error {
 				return nil
 			},
 			)),
-		validation.Field(&c.CurrencyID,
+		validation.Field(&c.CurrencyID, validation.Required.Error("Currency id is required"),
 			validation.Required.Error("currency id is required"),
 			//validate currency id must be valid uuid
 			validation.By(func(value interface{}) error {
@@ -116,18 +117,23 @@ func (c InitPaymentIntent) Validate() error {
 			},
 			),
 		),
-		validation.Field(&c.MerchantID,
-			validation.By(func(value interface{}) error {
-				_, ok := value.(uuid.UUID)
-				if !ok {
-					return fmt.Errorf("merchant id must be uuid")
-				}
-				return nil
-			},
-			),
-		),
 		validation.Field(&c.SplitBill,
 			validation.In(constant.StatusBoolYes, constant.StatusBoolNO).Error("split bill must be YES or NO"),
 		),
 	)
+
+	customerErr := validation.ValidateStruct(&c.Customer,
+
+		validation.Field(&c.Customer.PhoneNumber,
+			validation.Required.Error("phone number is required"),
+			validation.By(ValidatePhone),
+		),
+		validation.Field(&c.Customer.Email,
+			is.Email.Error("invalid email provided"),
+		),
+	)
+	return validation.Errors{
+		"payment-intent": paymentErr,
+		"customer":       customerErr,
+	}.Filter()
 }

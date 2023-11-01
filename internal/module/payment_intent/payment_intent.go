@@ -41,29 +41,25 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 		return nil, err
 	}
 
-	merchantID, err := uuid.Parse(ctx.Value("x-tenant").(string))
-	if err != nil && merchantID != uuid.Nil {
-		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
-		p.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
-		return nil, err
+	var err error
+	mID := uuid.UUID{}
+	if domain, ok := ctx.Value("x-domain").(string); ok {
+		switch domain {
+		case string(constant.Merchant):
+			if mID, err = uuid.Parse(ctx.Value("x-tenant").(string)); err != nil {
+				err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
+				p.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
+				return nil, err
+			}
+		case string(constant.User):
+			if merchant, ok := ctx.Value("x-merchant").(dto.Merchant); ok {
+				mID = merchant.ID
+			}
+		}
 	}
 
-	// check if merchantID is not nill
-	if merchantID == uuid.Nil {
-		merchantID = param.MerchantID
-	}
+	param.Customer.MerchantID = mID
 
-	param.MerchantID = merchantID
-	param.Customer.MerchantID = merchantID
-
-	// check merchant id not nill
-	if param.MerchantID == uuid.Nil {
-		err := errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
-		p.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
-		return nil, err
-	}
-
-	// check if customer exists
 	customer, err := p.customerPersistance.CreateCustomer(ctx, param.Customer)
 	if err != nil {
 		return nil, err
@@ -78,10 +74,10 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 		CallBackURL:         param.CallBackURL,
 		ReturnURL:           param.ReturnURL,
 		BranchID:            param.BranchID,
-		MerchantID:          param.MerchantID,
+		MerchantID:          mID,
 		Description:         param.Description,
 		Extra:               param.Extra,
-		BillRefNO:           param.BillRefNO,
+		BillRefNO:           uuid.NewString(),
 		SplitBill:           param.SplitBill,
 		CustomerID:          customer.ID,
 	})

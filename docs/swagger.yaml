@@ -1879,7 +1879,7 @@ paths:
       - application/json
       description: Initiate payment
       parameters:
-      - description: merchant detail
+      - description: Payment Intent Details
         in: body
         name: payment_intent
         required: true
@@ -1893,19 +1893,30 @@ paths:
       - application/json
       responses:
         "200":
-          description: OK
+          description: Payment Intent Details
           schema:
-            $ref: '#/definitions/dto.PaymentIntent'
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PaymentIntent'
+                meta_data:
+                  type: object
+              type: object
         "400":
-          description: Bad Request
+          description: bad request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
         "401":
-          description: Unauthorized
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: bad request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
         "500":
-          description: Internal Server Error
+          description: bad request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
       security:
@@ -2700,13 +2711,13 @@ paths:
       summary: assign a role
       tags:
       - roles
-  /payment:
+  /payment-intents:
     post:
       consumes:
       - application/json
       description: Initiate payment
       parameters:
-      - description: merchant detail
+      - description: Payment Intent Details
         in: body
         name: payment_intent
         required: true
@@ -2716,19 +2727,30 @@ paths:
       - application/json
       responses:
         "200":
-          description: OK
+          description: Payment Intent Details
           schema:
-            $ref: '#/definitions/dto.PaymentIntent'
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PaymentIntent'
+                meta_data:
+                  type: object
+              type: object
         "400":
-          description: Bad Request
+          description: bad request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
         "401":
-          description: Unauthorized
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: bad request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
         "500":
-          description: Internal Server Error
+          description: bad request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
       security:

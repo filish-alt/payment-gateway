@@ -11,17 +11,17 @@ Feature: Initializa new payment
     @Passed
     Scenario: Merchant should Initialize a new payment Successfully
         Given I Fill out the following payment and customer details
-            | amount | currency | merchant            | bill_ref_no | return_url                 | callback_url                 | split_bill | description         | full_name    | phone_number  | email           |
-            | 100    | ETB      | sewasew multi midia | 123123      | https://example.com/return | https://example.com/callback | YES        | test payment intent | abebe kebede | +251951109200 | abebe@gmail.com |
-        When I send a request to initialize a new payment
+            | amount | currency | merchant            | bill_ref_no | return_url                 | callback_url                 | split_bill | description         | full_name    | phone_number | email           |
+            | 100    | ETB      | sewasew multi midia | 123123      | https://example.com/return | https://example.com/callback | YES        | test payment intent | abebe kebede | 251944444444 | abebe@gmail.com |
+        When I send request to initialize payment
         Then Payment should be initialized successfully
 
     @Passed
-    Scenario: User Sould initialize a new payment with invalid data
+    Scenario: User Sould initialize a new payment Successfully
         Given I Fill out the following payment and customer details
-            | amount | currency | merchant            | bill_ref_no | return_url                 | callback_url                 | split_bill | description         | full_name    | phone_number  | email           |
-            | 100    | ETB      | sewasew multi midia | 123123      | https://example.com/return | https://example.com/callback | YES        | test payment intent | abebe kebede | +251951109200 | abebe@gmail.com |
-        When I send request to initialize payment
+            | amount | currency | merchant            | bill_ref_no | return_url                 | callback_url                 | split_bill | description         | full_name    | phone_number | email           |
+            | 100    | ETB      | sewasew multi midia | 123123      | https://example.com/return | https://example.com/callback | YES        | test payment intent | abebe kebede | 251951109000 | abebe@gmail.com |
+        When I send a request to initialize a new payment
         Then Payment should be initialized successfully
 
 
@@ -35,9 +35,11 @@ Feature: Initializa new payment
         And The error message should be "<message>"
 
         Examples:
-            | amount | bill_ref_no | return_url                 | callback_url                 | split_bill | description         | full_name    | phone_number  | email           | message                                  |
-            | -100   | 123123      | https://example.com/return | https://example.com/callback | YES        | test payment intent | abebe kebede | +251951109200 | abebe@gmail.com | minimum amount must be greater than zero |
-            | 100    | 123123      | https://example.com/return | https://example.com/callback | TEST       | test payment intent | abebe kebede | +251951109200 | abebe@gmail.com | split bill must be YES or NO             |
-
+            | amount | bill_ref_no | return_url                 | callback_url                 | split_bill | description         | full_name    | phone_number | email           | message                                           |
+            | -100   | 123123      | https://example.com/return | https://example.com/callback | YES        | test payment intent | abebe kebede | 251951109000 | abebe@gmail.com | amount: minimum amount must be greater than zero. |
+            | 100    | 123123      | https://example.com/return | https://example.com/callback | TEST       | test payment intent | abebe kebede | 251951109000 | abebe@gmail.com | split_bill: split bill must be YES or NO.         |
+            | 100    | 123123      | https://example.com/return | https://example.com/callback | YES        | test payment intent | abebe kebede |              | abebe@gmail.com | phone_number: phone number is required.           |
+            | 100    | 123123      | https://example.com/return | https://example.com/callback | YES        | test payment intent | abebe kebede | 251951109000 | abebe           | email: invalid email provided.                    |
+            | 100    | 123123      | https://example.com/return | https://example.com/callback | YES        | test payment intent | abebe kebede | 47485773     | abebe@gmail.com | phone_number: invalid phone number.               |
 
 
