@@ -650,7 +650,8 @@ const docTemplate = `{
                         "type": "string",
                         "description": "merchant id",
                         "name": "merchant_id",
-                        "in": "path"
+                        "in": "path",
+                        "required": true
                     },
                     {
                         "type": "string",
@@ -828,13 +829,15 @@ const docTemplate = `{
                         "type": "string",
                         "description": "merchant id",
                         "name": "merchant_id",
-                        "in": "path"
+                        "in": "path",
+                        "required": true
                     },
                     {
                         "type": "string",
                         "description": "merchant id",
                         "name": "discount_code",
-                        "in": "path"
+                        "in": "path",
+                        "required": true
                     },
                     {
                         "type": "string",

@@ -1796,6 +1796,7 @@ paths:
       - description: merchant id
         in: path
         name: merchant_id
+        required: true
         type: string
       - description: Filter holds an array of object of type Filter
         in: query
@@ -1905,10 +1906,12 @@ paths:
       - description: merchant id
         in: path
         name: merchant_id
+        required: true
         type: string
       - description: merchant id
         in: path
         name: discount_code
+        required: true
         type: string
       - description: Filter holds an array of object of type Filter
         in: query
