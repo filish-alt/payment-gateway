@@ -159,3 +159,35 @@ func (r *role) GetRole(c *gin.Context) {
 
 	response.SendSuccessResponse(c, http.StatusOK, role, nil)
 }
+
+// DeleteRole is used to delete a role
+//
+//	@Summary		delete a role.
+//	@Description	this function deletes a role.
+//	@Tags			roles
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id	path	string	false	"merchant id"
+//	@param			role_id		path	string	true	"role id"
+//	@Success		200			"successfully deletes the role"
+//	@Failure		400			{object}	response.ErrorResponse	"required field error"
+//	@Failure		401			{object}	response.ErrorResponse	"unauthorized"
+//	@Failure		403			{object}	response.ErrorResponse	"access denied"
+//	@Router			/system/roles/{role_id} [delete]
+//	@Router			/merchants/{merchant_id}/roles/{role_id} [delete]
+//	@security		BearerAuth
+func (r *role) DeleteRole(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), r.contextTimeout)
+	defer cancel()
+
+	roleID := c.Param("id")
+
+	err := r.roleModule.Delete(ctx, utils.GetAuthParameters(c.Request.Context()), roleID)
+	if err != nil {
+		_ = c.Error(err)
+
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
+}
