@@ -2520,6 +2520,43 @@ paths:
       summary: update role.
       tags:
       - roles
+  /merchants/{merchant_id}/roles/{role_id}:
+    delete:
+      consumes:
+      - application/json
+      description: this function deletes a role.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        type: string
+      - description: role id
+        in: path
+        name: role_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: successfully deletes the role
+        "400":
+          description: required field error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: delete a role.
+      tags:
+      - roles
   /merchants/{merchant_id}/subscriptions:
     get:
       consumes:
@@ -3579,6 +3616,39 @@ paths:
       security:
       - BearerAuth: []
       summary: update role.
+      tags:
+      - roles
+  /system/roles/{role_id}:
+    delete:
+      consumes:
+      - application/json
+      description: this function deletes a role.
+      parameters:
+      - description: role id
+        in: path
+        name: role_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: successfully deletes the role
+        "400":
+          description: required field error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: delete a role.
       tags:
       - roles
   /system/subscriptions:

@@ -69,6 +69,7 @@ type Role interface {
 	ListRoles(c *gin.Context)
 	UpdateRole(ctx *gin.Context)
 	GetRole(c *gin.Context)
+	DeleteRole(c *gin.Context)
 }
 type User interface {
 	AssignRole(ctx *gin.Context)
