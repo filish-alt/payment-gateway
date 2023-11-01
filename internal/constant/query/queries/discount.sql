@@ -74,12 +74,10 @@ JOIN discounts d ON md.id = d.discount_codes_id
 WHERE md.code = $1
   AND d.status = 'ACTIVE'
   AND (
-    ($2::uuid) = ANY(d.price_ids) OR
-    (d.price_ids IS NULL AND EXISTS (SELECT 1 FROM prices pr WHERE pr.id = $2 AND pr.currency_id = d.currency_id))
+    (d.price_ids IS NULL AND EXISTS (SELECT 1 FROM prices pr WHERE pr.id = @price_ids AND pr.currency_id = d.currency_id)) OR (@price_ids::uuid) = ANY(d.price_ids)
   )
   AND (
-    ($3::uuid IS NULL OR $3::uuid = ANY(d.payment_method_ids)) OR
-    (d.payment_method_ids IS NULL)
+    (d.payment_method_ids IS NULL) OR (sqlc.narg('payment_method_ids')::uuid IS NULL) OR @payment_method_ids::uuid = ANY(d.payment_method_ids)
   )
   AND d.effective_from<now() And d.effective_to>now();
 
