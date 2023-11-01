@@ -24,13 +24,11 @@ import (
 
 type getListOfMerchantsTest struct {
 	test.Instance
-	apiTest     src.ApiTest
-	pgxSeeder   seed.DB
-	merchants   []dto.Merchant
-	user        map[string]any
-	acc         string
-	permissions []opa.Permission
-	role        *opa.Role
+	apiTest   src.ApiTest
+	pgxSeeder seed.DB
+	merchants []dto.Merchant
+	user      map[string]any
+	acc       string
 }
 
 func TestGetListOfMerchants(t *testing.T) {
@@ -61,80 +59,6 @@ func TestGetListOfMerchants(t *testing.T) {
 		})
 
 }
-
-func (s *getListOfMerchantsTest) aRegisteredPermission(prms *godog.Table) error {
-	body, err := s.apiTest.ReadRows(prms, []src.Type{
-		{
-			Column: "name",
-			Kind:   src.Any,
-		},
-		{
-			Column: "description",
-			Kind:   src.Any,
-		},
-		{
-			WithName: "statement",
-			Columns:  []string{"action", "resource", "effect", "fields"},
-			Kind:     src.Object,
-		},
-		{
-			Column: "fields",
-			Kind:   src.Array,
-		},
-	},
-		true)
-	if err != nil {
-		return err
-	}
-
-	permissions := []opa.RegisterTenantPermission{}
-	err = json.Unmarshal([]byte(body), &permissions)
-	if err != nil {
-		return err
-	}
-
-	err = s.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
-		TenantName: "system",
-		DomainID:   s.State.AuthDomains.System.ID,
-	})
-	if err != nil {
-		return err
-	}
-
-	for i := range permissions {
-		p, err := s.Platform.Opa.CreateTenantPermission(context.Background(), opa.Request{
-			Tenant: "system",
-		}, permissions[i])
-		if err != nil {
-			return err
-		}
-		s.permissions = append(s.permissions, *p)
-	}
-
-	return nil
-}
-
-func (s *getListOfMerchantsTest) aRoleWithTheAbovePermission(role *godog.Table) error {
-	name, err := s.apiTest.ReadCellString(role, "name")
-	if err != nil {
-		return err
-	}
-
-	permissions := []string{}
-	for _, p := range s.permissions {
-		permissions = append(permissions, p.ID)
-	}
-
-	s.role, err = s.Platform.Opa.CreateRole(context.Background(), opa.Request{
-		Tenant: "system",
-	}, opa.CreateRole{
-		Name:          name,
-		PermissionsID: permissions,
-	})
-
-	return err
-}
-
 func (s *getListOfMerchantsTest) iAmLoggedInAsASystemUser() error {
 	err := s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "users",
@@ -154,12 +78,21 @@ func (s *getListOfMerchantsTest) iAmLoggedInAsASystemUser() error {
 }
 
 func (s *getListOfMerchantsTest) iHaveThePermission(perm string) error {
+
+	err := s.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
+		TenantName: "system",
+		DomainID:   s.State.AuthDomains.System.ID,
+	})
+	if err != nil {
+		return err
+	}
+
 	user, ok := s.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
-	_, err := s.AssignRole(user, "system", "mod", []permission.Permissions{permission.Permissions(perm)})
+	_, err = s.AssignRole(user, "system", "mod", []permission.Permissions{permission.Permissions(perm)})
 	return err
 }
 
@@ -256,8 +189,6 @@ func (s *getListOfMerchantsTest) InitializeScenario(ctx *godog.ScenarioContext) 
 		return ctx, nil
 	})
 
-	ctx.Step(`^A registered permission$`, s.aRegisteredPermission)
-	ctx.Step(`^A role with the above permission$`, s.aRoleWithTheAbovePermission)
 	ctx.Step(`^I am logged in as a system user$`, s.iAmLoggedInAsASystemUser)
 	ctx.Step(`^I have the "([^"]*)" permission$`, s.iHaveThePermission)
 	ctx.Step(`^there are registered merchants in the system:$`,
@@ -268,7 +199,7 @@ func (s *getListOfMerchantsTest) InitializeScenario(ctx *godog.ScenarioContext) 
 		s.theUserShouldGetAListOfMerchantsContainingTheFollowingInformation)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Instance.Logger,
-			[]string{"merchants"})
+			[]string{"merchants", "users"})
 		if err != nil {
 			s.Instance.Logger.Warn(ctx, "error while truncating tables")
 			return ctx, err
