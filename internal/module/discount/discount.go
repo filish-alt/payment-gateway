@@ -75,9 +75,8 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 		return nil, err
 	}
 	discount, ok, err := d.discountpersistance.FetchActiveDiscountByCode(ctx, dto.FetchActiveDiscountParams{
-		Code:            req.Code,
-		PriceID:         userSubscription.Price.ID,
-		PaymentMethodID: req.PaymentMethodID,
+		Code:    req.Code,
+		PriceID: userSubscription.Price.ID,
 	})
 	if err != nil {
 		return nil, err
@@ -88,17 +87,47 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 			zap.Error(err), zap.String("discount_code", req.Code))
 		return nil, err
 	}
-
-	discountedAmount := userSubscription.Price.Amount.Sub(discount.Amount)
+	CustomerUsage, err := d.subscriptionPersistance.CheckCustomerDiscountUsage(ctx,
+		dto.GetCustomerDiscountUsage{
+			DiscountID: discount.ID,
+			CustomerID: userSubscription.Customer.ID,
+		})
+	if err != nil {
+		return nil, err
+	}
+	if CustomerUsage >= discount.MaxRedemptionPerUser {
+		err := errors.ErrInvalidUserInput.New("At present, this discount code is inactive")
+		d.logger.Info(ctx, "At present, this discount code is inactive",
+			zap.Error(err), zap.String("discount_code", req.Code))
+		return nil, err
+	}
+	discountvalue := discount.Amount
 	if discount.DiscountType == constant.DiscountTypePERCENT {
-
-		discountedAmount = userSubscription.Price.Amount.Mul(
-			decimal.NewFromInt(1).Sub(discount.Amount.Div(
-				decimal.NewFromInt(100))))
+		discountvalue = userSubscription.Price.Amount.Mul(
+			discount.Amount.Div(decimal.NewFromInt(100)))
+	}
+	totalUsage, err := d.subscriptionPersistance.GetDiscountUsage(ctx, discount.ID)
+	if err != nil {
+		return nil, err
+	}
+	if discount.MaxBudget != 0 {
+		usageAmount := discount.Amount.Mul(decimal.NewFromInt(totalUsage)).Add(discountvalue)
+		if decimal.NewFromInt(discount.MaxBudget).LessThan(usageAmount) {
+			err := errors.ErrInvalidUserInput.New("At present, this discount code is inactive")
+			d.logger.Info(ctx, "At present, this discount code is inactive",
+				zap.Error(err), zap.String("discount_code", req.Code))
+			return nil, err
+		}
+	} else if discount.MaxRedemption <= totalUsage {
+		err := errors.ErrInvalidUserInput.New("At present, this discount code is inactive")
+		d.logger.Info(ctx, "At present, this discount code is inactive",
+			zap.Error(err), zap.String("discount_code", req.Code))
+		return nil, err
 	}
 	return &dto.DiscountedSubscriptionDetail{
-		Discount:         *discount,
-		OldAmount:        userSubscription.Price.Amount,
-		DiscountedAmount: discountedAmount,
+		Discount:  *discount,
+		OldAmount: userSubscription.Price.Amount,
+		DiscountedAmount: userSubscription.Price.
+			Amount.Sub(discountvalue),
 	}, nil
 }

@@ -47,6 +47,25 @@ func (q *Queries) CancelUserSubscriptionOnProductDeletion(ctx context.Context, p
 	return err
 }
 
+const checkCustomerDiscountUsage = `-- name: CheckCustomerDiscountUsage :one
+SELECT COUNT(*) AS usage_count
+FROM user_subscriptions
+WHERE discount_id = ($2::uuid) AND customer_id = $1 AND status != 'FAILED'
+GROUP BY discount_id
+`
+
+type CheckCustomerDiscountUsageParams struct {
+	CustomerID uuid.UUID
+	DiscountID uuid.UUID
+}
+
+func (q *Queries) CheckCustomerDiscountUsage(ctx context.Context, arg CheckCustomerDiscountUsageParams) (int64, error) {
+	row := q.db.QueryRow(ctx, checkCustomerDiscountUsage, arg.CustomerID, arg.DiscountID)
+	var usage_count int64
+	err := row.Scan(&usage_count)
+	return usage_count, err
+}
+
 const createUserSubscription = `-- name: CreateUserSubscription :one
 WITH inserted AS (
   INSERT INTO
@@ -372,20 +391,15 @@ func (q *Queries) GetActiveUserSubscriptions(ctx context.Context) ([]GetActiveUs
 	return items, nil
 }
 
-const getNumberOfTimesCustomerUseDiscount = `-- name: GetNumberOfTimesCustomerUseDiscount :one
+const getDiscountUsage = `-- name: GetDiscountUsage :one
 SELECT COUNT(*) AS usage_count
 FROM user_subscriptions
-WHERE discount_id = ($2::uuid) AND customer_id = $1 AND status != 'FAILED'
+WHERE discount_id = ($1::uuid) AND status != 'FAILED'
 GROUP BY discount_id
 `
 
-type GetNumberOfTimesCustomerUseDiscountParams struct {
-	CustomerID uuid.UUID
-	DiscountID uuid.UUID
-}
-
-func (q *Queries) GetNumberOfTimesCustomerUseDiscount(ctx context.Context, arg GetNumberOfTimesCustomerUseDiscountParams) (int64, error) {
-	row := q.db.QueryRow(ctx, getNumberOfTimesCustomerUseDiscount, arg.CustomerID, arg.DiscountID)
+func (q *Queries) GetDiscountUsage(ctx context.Context, discountID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, getDiscountUsage, discountID)
 	var usage_count int64
 	err := row.Scan(&usage_count)
 	return usage_count, err
