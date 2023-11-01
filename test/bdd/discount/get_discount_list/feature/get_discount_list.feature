@@ -16,13 +16,6 @@ Feature: Get Lists of Subscriptions
             | 4Seifuebs@2f   | 50             | 0          | 4                       | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | REPEATING | 2                | 2      | FLAT          | ETB      |
             | 5Seifuebs@2f   | 50             | 0          | 1                       | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | FOREVER   | 0                | 2      | FLAT          | ETB      |
             | 6Seifuebs@2f   | 50             | 0          | 1                       | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | REPEATING | 2                | 2      | FLAT          | ETB      |
-        And A registered permission
-            | name        | description | effect | action | resource                         | fields |
-            | create role | create role | allow  | create | payment-gateway:roles:createrole | *      |
-            | delete role | delete role | allow  | delete | payment-gateway:roles:deleterole | *      |
-        And A role with the above permission
-            | name      |
-            | moderator |
         And I am logged in as a merchant user
         And I have the "list-discounts" permission
     @happy

@@ -36,7 +36,6 @@ type GetDiscountList struct {
 	user            map[string]any
 	acc             string
 	permissions     []opa.Permission
-	role            *opa.Role
 }
 
 func TestGetDiscountList(t *testing.T) {
@@ -62,70 +61,6 @@ func TestGetDiscountList(t *testing.T) {
 				}
 			})
 		})
-}
-func (g *GetDiscountList) aRegisteredPermission(prms *godog.Table) error {
-	body, err := g.apiTest.ReadRows(prms, []src.Type{
-		{
-			Column: "name",
-			Kind:   src.Any,
-		},
-		{
-			Column: "description",
-			Kind:   src.Any,
-		},
-		{
-			WithName: "statement",
-			Columns:  []string{"action", "resource", "effect", "fields"},
-			Kind:     src.Object,
-		},
-		{
-			Column: "fields",
-			Kind:   src.Array,
-		},
-	},
-		true)
-	if err != nil {
-		return err
-	}
-
-	permissions := []opa.RegisterTenantPermission{}
-	err = json.Unmarshal([]byte(body), &permissions)
-	if err != nil {
-		return err
-	}
-
-	for i := range permissions {
-		p, err := g.Platform.Opa.CreateTenantPermission(context.Background(), opa.Request{
-			Tenant: g.merchant.ID.String(),
-		}, permissions[i])
-		if err != nil {
-			return err
-		}
-		g.permissions = append(g.permissions, *p)
-	}
-
-	return nil
-}
-func (g *GetDiscountList) aRoleWithTheAbovePermission(role *godog.Table) error {
-	name, err := g.apiTest.ReadCellString(role, "name")
-	if err != nil {
-		return err
-	}
-
-	tenant := g.merchant.ID.String()
-
-	permissions := []string{}
-	for _, p := range g.permissions {
-		permissions = append(permissions, p.ID)
-	}
-	g.role, err = g.Platform.Opa.CreateRole(context.Background(), opa.Request{
-		Tenant: tenant,
-	}, opa.CreateRole{
-		Name:          name,
-		PermissionsID: permissions,
-	})
-
-	return err
 }
 func (g *GetDiscountList) iHaveThePermission(perm string) error {
 	user, ok := g.user["sso_id"].(string)
@@ -470,10 +405,6 @@ func (g *GetDiscountList) merchantNeedsToGetTheDiscountcodesList() error {
 	return nil
 }
 func (g *GetDiscountList) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.Step(`^A registered permission$`,
-		g.aRegisteredPermission)
-	ctx.Step(`^A role with the above permission$`,
-		g.aRoleWithTheAbovePermission)
 	ctx.Step(`^I am logged in as a merchant user$`,
 		g.iAmLoggedInAsAMerchantUser)
 	ctx.Step(`^I have the "([^"]*)" permission$`,
