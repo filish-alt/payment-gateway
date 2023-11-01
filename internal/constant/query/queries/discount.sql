@@ -84,15 +84,39 @@ WHERE md.code = $1
   AND d.effective_from<now() And d.effective_to>now();
 
 -- name: UpdateDiscount :one
-  update discounts d set 
+UPDATE discounts d SET 
   "status" = COALESCE(sqlc.narg('status'), status),
-  "price_ids" = COALESCE(sqlc.narg('price_ids'), price_ids),
-  "payment_method_ids" = COALESCE(sqlc.narg('payment_method_ids'), payment_method_ids),
+  "price_ids" = ARRAY(
+    SELECT unnest(
+      ARRAY(
+        SELECT DISTINCT unnest(
+          ARRAY_CAT(
+            COALESCE(sqlc.narg('price_ids'), '{}'::uuid[]),
+            ARRAY_REMOVE(price_ids, NULL)
+          )
+        )
+      )
+    )
+  ),
+  "payment_method_ids" = ARRAY(
+    SELECT unnest(
+      ARRAY(
+        SELECT DISTINCT unnest(
+          ARRAY_CAT(
+            COALESCE(sqlc.narg('payment_method_ids'), '{}'::uuid[]),
+            ARRAY_REMOVE(payment_method_ids, NULL)
+          )
+        )
+      )
+    )
+  ),
   "max_budget" = COALESCE(sqlc.narg('max_budget'), max_budget),
   "max_redemption" = COALESCE(sqlc.narg('max_redemption'), max_redemption),
-  "updated_at"=now()
-  where id=$1
-  RETURNING
+  "effective_to" = COALESCE(sqlc.narg('effective_to'), effective_to),
+  "effective_from" = COALESCE(sqlc.narg('effective_from'), effective_from),
+  "updated_at" = NOW()
+WHERE id = $1
+RETURNING
   d.id,
   d.price_ids,
   d.payment_method_ids,
@@ -109,6 +133,7 @@ WHERE md.code = $1
   d.status,
   d.created_at,
   d.updated_at;
+
 
 -- name: GetDiscountByID :one
 select 

@@ -183,10 +183,8 @@ func (d *discount) UpdateDiscount(ctx context.Context, req dto.UpdateDiscountPar
 			Status: db.Status(req.Status),
 			Valid:  req.Status != "",
 		},
-		PriceIds:         req.PriceIds,
-		PaymentMethodIds: req.PaymentMethodIds,
-		MaxBudget:        sql.Int64OrNull(req.MaxBudget),
-		MaxRedemption:    sql.Int64OrNull(req.MaxRedemption),
+		MaxBudget:     sql.Int64OrNull(req.MaxBudget),
+		MaxRedemption: sql.Int64OrNull(req.MaxRedemption),
 	})
 	if err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update discount")

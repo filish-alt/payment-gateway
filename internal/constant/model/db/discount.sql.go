@@ -334,15 +334,39 @@ func (q *Queries) GetDiscountByID(ctx context.Context, id uuid.UUID) (GetDiscoun
 }
 
 const updateDiscount = `-- name: UpdateDiscount :one
-  update discounts d set 
+UPDATE discounts d SET 
   "status" = COALESCE($2, status),
-  "price_ids" = COALESCE($3, price_ids),
-  "payment_method_ids" = COALESCE($4, payment_method_ids),
+  "price_ids" = ARRAY(
+    SELECT unnest(
+      ARRAY(
+        SELECT DISTINCT unnest(
+          ARRAY_CAT(
+            COALESCE($3, '{}'::uuid[]),
+            ARRAY_REMOVE(price_ids, NULL)
+          )
+        )
+      )
+    )
+  ),
+  "payment_method_ids" = ARRAY(
+    SELECT unnest(
+      ARRAY(
+        SELECT DISTINCT unnest(
+          ARRAY_CAT(
+            COALESCE($4, '{}'::uuid[]),
+            ARRAY_REMOVE(payment_method_ids, NULL)
+          )
+        )
+      )
+    )
+  ),
   "max_budget" = COALESCE($5, max_budget),
   "max_redemption" = COALESCE($6, max_redemption),
-  "updated_at"=now()
-  where id=$1
-  RETURNING
+  "effective_to" = COALESCE($7, effective_to),
+  "effective_from" = COALESCE($8, effective_from),
+  "updated_at" = NOW()
+WHERE id = $1
+RETURNING
   d.id,
   d.price_ids,
   d.payment_method_ids,
@@ -362,12 +386,12 @@ const updateDiscount = `-- name: UpdateDiscount :one
 `
 
 type UpdateDiscountParams struct {
-	ID               uuid.UUID
-	Status           NullStatus
-	PriceIds         []uuid.UUID
-	PaymentMethodIds []uuid.UUID
-	MaxBudget        sql.NullInt64
-	MaxRedemption    sql.NullInt64
+	ID            uuid.UUID
+	Status        NullStatus
+	MaxBudget     sql.NullInt64
+	MaxRedemption sql.NullInt64
+	EffectiveTo   sql.NullTime
+	EffectiveFrom sql.NullTime
 }
 
 type UpdateDiscountRow struct {
@@ -393,10 +417,10 @@ func (q *Queries) UpdateDiscount(ctx context.Context, arg UpdateDiscountParams) 
 	row := q.db.QueryRow(ctx, updateDiscount,
 		arg.ID,
 		arg.Status,
-		arg.PriceIds,
-		arg.PaymentMethodIds,
 		arg.MaxBudget,
 		arg.MaxRedemption,
+		arg.EffectiveTo,
+		arg.EffectiveFrom,
 	)
 	var i UpdateDiscountRow
 	err := row.Scan(
