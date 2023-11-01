@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/response"
 	"time"
 
@@ -21,12 +22,12 @@ type GetDiscountListRow struct {
 	MaxRedemptionPerUser int64
 	EffectiveTo          time.Time
 	EffectiveFrom        time.Time
-	Duration             DurationEnum
+	Duration             constant.Duration
 	NumberOfCycles       sql.NullInt64
-	DiscountType         DiscountType
+	DiscountType         constant.DiscountType
 	Amount               decimal.Decimal
 	CurrencyID           uuid.UUID
-	Status               Status
+	Status               constant.Status
 	CreatedAt            time.Time
 	UpdatedAt            time.Time
 }
@@ -34,32 +35,10 @@ type GetDiscountCodesListRow struct {
 	DiscountCodesID           uuid.UUID
 	MerchantDiscountCode      string
 	MerchantID                uuid.UUID
-	MerchantDiscountStatus    Status
+	MerchantDiscountStatus    constant.Status
 	MerchantDiscountCreatedAt time.Time
 	MerchantDiscountUpdatedAt time.Time
 }
-type DurationEnum string
-
-const (
-	DurationEnumFOREVER   DurationEnum = "FOREVER"
-	DurationEnumONCE      DurationEnum = "ONCE"
-	DurationEnumREPEATING DurationEnum = "REPEATING"
-)
-
-type Status string
-
-const (
-	StatusACTIVE   Status = "ACTIVE"
-	StatusINACTIVE Status = "INACTIVE"
-	StatusPENDING  Status = "PENDING"
-)
-
-type DiscountType string
-
-const (
-	DiscountTypePERCENT DiscountType = "PERCENT"
-	DiscountTypeFLAT    DiscountType = "FLAT"
-)
 
 func (q *PersistenceDB) GetAllDiscounts(ctx context.Context,
 	param pagewave.FilterParams, merchanID uuid.UUID,
