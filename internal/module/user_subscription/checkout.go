@@ -175,42 +175,17 @@ func (s *userSubscription) calculateDiscountesubscription(ctx context.Context,
 			zap.Error(err), zap.String("discount_code", discountCode))
 		return decimal.NewFromInt(0), err
 	}
-	CustomerUsage, err := s.userSubscriptionPersistance.CheckCustomerDiscountUsage(ctx,
-		dto.GetCustomerDiscountUsage{
-			DiscountID: discount.ID,
-			CustomerID: userSubscription.Customer.ID,
-		})
+	err = s.userSubscriptionPersistance.CheckDiscountUsage(ctx, dto.CheckDiscountUsageParams{
+		DiscountID: discount.ID,
+		CustomerID: userSubscription.Customer.ID,
+	})
 	if err != nil {
-		return decimal.NewFromInt(0), err
-	}
-	if CustomerUsage >= discount.MaxRedemptionPerUser {
-		err := errors.ErrInvalidUserInput.New("At present, this discount code is inactive")
-		s.logger.Info(ctx, "At present, this discount code is inactive",
-			zap.Error(err), zap.String("discount_code", discountCode))
 		return decimal.NewFromInt(0), err
 	}
 	discountvalue := discount.Amount
 	if discount.DiscountType == constant.DiscountTypePERCENT {
 		discountvalue = userSubscription.Price.Amount.Mul(
 			discount.Amount.Div(decimal.NewFromInt(100)))
-	}
-	totalUsage, err := s.userSubscriptionPersistance.GetDiscountUsage(ctx, discount.ID)
-	if err != nil {
-		return decimal.NewFromInt(0), err
-	}
-	if discount.MaxBudget != 0 {
-		usageAmount := discount.Amount.Mul(decimal.NewFromInt(totalUsage)).Add(discountvalue)
-		if decimal.NewFromInt(discount.MaxBudget).LessThan(usageAmount) {
-			err := errors.ErrInvalidUserInput.New("At present, this discount code is inactive")
-			s.logger.Info(ctx, "At present, this discount code is inactive",
-				zap.Error(err), zap.String("discount_code", discountCode))
-			return decimal.NewFromInt(0), err
-		}
-	} else if discount.MaxRedemption <= totalUsage {
-		err := errors.ErrInvalidUserInput.New("At present, this discount code is inactive")
-		s.logger.Info(ctx, "At present, this discount code is inactive",
-			zap.Error(err), zap.String("discount_code", discountCode))
-		return decimal.NewFromInt(0), err
 	}
 	// Add discount Code to UserSubscriptions
 	if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{

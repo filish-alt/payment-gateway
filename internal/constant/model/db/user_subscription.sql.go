@@ -66,6 +66,45 @@ func (q *Queries) CheckCustomerDiscountUsage(ctx context.Context, arg CheckCusto
 	return usage_count, err
 }
 
+const checkDiscountUsage = `-- name: CheckDiscountUsage :exec
+WITH customer_usage AS (
+    SELECT COUNT(*) AS count
+    FROM user_subscriptions us
+    WHERE us.discount_id = $1::uuid AND us.customer_id = $2 AND status != 'FAILED'
+    GROUP BY discount_id
+),
+total_usage AS (
+    SELECT COUNT(*) AS count
+    FROM user_subscriptions
+    WHERE discount_id = $1::uuid AND status != 'FAILED'
+    GROUP BY discount_id
+)
+
+SELECT 1
+FROM user_subscriptions us
+JOIN prices pr ON us.price_id = pr.id
+JOIN discounts d ON us.discount_id = d.id
+WHERE
+    d.max_redemption_per_user > (SELECT count FROM customer_usage)
+    AND (
+        (d.discount_type = 'FLAT' AND d.max_budget IS NOT NULL AND d.max_budget > (d.amount * (SELECT count FROM total_usage)) + d.amount)
+        OR
+        ((d.discount_type = 'FLAT' OR d.discount_type = 'PERCENT') AND d.max_redemption IS NOT NULL AND d.max_redemption > (SELECT count FROM total_usage))
+        OR
+        (d.discount_type = 'PERCENT' AND d.max_budget IS NOT NULL AND d.max_budget > ((pr.amount * d.amount / 100) * (SELECT count FROM total_usage)) + (pr.amount * d.amount / 100))
+    )
+`
+
+type CheckDiscountUsageParams struct {
+	DiscountID uuid.UUID
+	CustomerID uuid.UUID
+}
+
+func (q *Queries) CheckDiscountUsage(ctx context.Context, arg CheckDiscountUsageParams) error {
+	_, err := q.db.Exec(ctx, checkDiscountUsage, arg.DiscountID, arg.CustomerID)
+	return err
+}
+
 const createUserSubscription = `-- name: CreateUserSubscription :one
 WITH inserted AS (
   INSERT INTO

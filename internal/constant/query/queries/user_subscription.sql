@@ -374,3 +374,32 @@ SELECT COUNT(*) AS usage_count
 FROM user_subscriptions
 WHERE discount_id = (@discount_id::uuid) AND status != 'FAILED'
 GROUP BY discount_id;
+
+
+-- name: CheckDiscountUsage :exec
+WITH customer_usage AS (
+    SELECT COUNT(*) AS count
+    FROM user_subscriptions us
+    WHERE us.discount_id = @discount_id::uuid AND us.customer_id = @customer_id AND status != 'FAILED'
+    GROUP BY discount_id
+),
+total_usage AS (
+    SELECT COUNT(*) AS count
+    FROM user_subscriptions
+    WHERE discount_id = @discount_id::uuid AND status != 'FAILED'
+    GROUP BY discount_id
+)
+
+SELECT 1
+FROM user_subscriptions us
+JOIN prices pr ON us.price_id = pr.id
+JOIN discounts d ON us.discount_id = d.id
+WHERE
+    d.max_redemption_per_user > (SELECT count FROM customer_usage)
+    AND (
+        (d.discount_type = 'FLAT' AND d.max_budget IS NOT NULL AND d.max_budget > (d.amount * (SELECT count FROM total_usage)) + d.amount)
+        OR
+        ((d.discount_type = 'FLAT' OR d.discount_type = 'PERCENT') AND d.max_redemption IS NOT NULL AND d.max_redemption > (SELECT count FROM total_usage))
+        OR
+        (d.discount_type = 'PERCENT' AND d.max_budget IS NOT NULL AND d.max_budget > ((pr.amount * d.amount / 100) * (SELECT count FROM total_usage)) + (pr.amount * d.amount / 100))
+    );
