@@ -65,28 +65,14 @@ func (d *discount) GetDiscountlistByCodes(ctx context.Context, param pagewave.Pg
 	merchantID, discountCode string) ([]dto.Discount, *response.MetaData, error) {
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
-			Name:   "code",
-			Type:   pagewave.String,
-			DBName: "md.code",
-		},
-		{
-			Name: "status",
-			Type: pagewave.Enum,
-			Values: []string{string(constant.StatusActive),
-				string(constant.StatusInactive),
-				string(constant.StatusPending),
-			},
-			DBName: "md.status",
-		},
-		{
 			Name:   "updated_at",
 			Type:   pagewave.Date,
-			DBName: "md.updated_at",
+			DBName: "d.updated_at",
 		},
 		{
 			Name:   "created_at",
 			Type:   pagewave.Date,
-			DBName: "md.created_at",
+			DBName: "d.created_at",
 		},
 		{
 			Name:   "max_budget",
