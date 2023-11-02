@@ -32,6 +32,7 @@ const (
 	RevokeRole             Permissions = "revoke-role"
 	UpdateRoles            Permissions = "update-role"
 	GetRoleDetail          Permissions = "get-role-detail"
+	DeleteRole             Permissions = "delete-role"
 	GetUsers               Permissions = "list-users"
 )
 
@@ -375,6 +376,22 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Fields:   []string{"*"},
 					Effect:   opa.Allow,
 					Resource: "payment-gateway:roles:get-role-detail",
+				},
+			},
+		},
+		DeleteRole: {
+			{
+				Name:        "delete role",
+				Description: "deletes a role",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodDelete,
+					Resource: "payment-gateway:roles:delete",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+					authDomains.System.ID,
 				},
 			},
 		},

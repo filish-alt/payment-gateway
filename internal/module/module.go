@@ -110,6 +110,7 @@ type Role interface {
 	List(ctx context.Context, authPram opa.Request, filter string) (*opa.RoleList, error)
 	UpdateRole(ctx context.Context, authParam opa.Request, role opa.UpdateRole) error
 	GetRole(ctx context.Context, authParam opa.Request, roleID string) (*opa.Role, error)
+	Delete(ctx context.Context, authParam opa.Request, roleID string) error
 }
 
 type User interface {
