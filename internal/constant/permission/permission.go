@@ -34,6 +34,7 @@ const (
 	UpdateRoles            Permissions = "update-role"
 	GetRoleDetail          Permissions = "get-role-detail"
 	DeleteRole             Permissions = "delete-role"
+	GetUsers               Permissions = "list-users"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -410,5 +411,20 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				},
 			},
 		},
+		GetUsers: {
+			{
+				Name:        "get-users",
+				Description: "Get a list of users",
+				Domains: []string{
+					authDomains.Merchant.ID,
+					authDomains.System.ID,
+				},
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Effect:   opa.Allow,
+					Resource: "payment-gateway:users:list",
+					Fields:   []string{"*"},
+				},
+			}},
 	}
 }

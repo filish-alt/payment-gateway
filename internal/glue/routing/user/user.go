@@ -2,6 +2,7 @@ package user
 
 import (
 	"net/http"
+	"paymentgateway/internal/constant/permission"
 	prm "paymentgateway/internal/constant/permission"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/glue/routing"
@@ -47,6 +48,17 @@ func InitRoute(
 				authDomains.System,
 				authDomains.Merchant,
 			},
+		},
+		{
+			Method:  http.MethodGet,
+			Path:    "users",
+			Handler: user.GetUsers,
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[permission.GetUsers],
+			Domain:     []state.Domain{authDomains.Merchant},
 		},
 	}
 

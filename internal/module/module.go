@@ -118,6 +118,10 @@ type Role interface {
 type User interface {
 	AssignRole(ctx context.Context, authParam opa.Request, role opa.AssignRole) error
 	RevokeUserRole(ctx context.Context, authParam opa.Request, role opa.RevokeUserRole) error
+	GetUsers(
+		ctx context.Context,
+		param pagewave.PgnFltQueryParams,
+	) ([]dto.Users, *response.MetaData, error)
 }
 
 type Permission interface {
