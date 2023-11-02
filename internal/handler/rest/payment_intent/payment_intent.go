@@ -31,21 +31,18 @@ func Init(logger logit.Logger,
 	}
 }
 
-// Initialize Payment Intent
+// InitPaymentIntent
 //
 //	@Summary		Initiate payment
-//	@Description	Initiate payment
-//	@Tags			payment
+//	@Description	Initiate a new payment intent
+//	@Tags			payments
 //	@Accept			json
 //	@Produce		json
-//	@param			payment_intent	body		dto.InitPaymentIntent	true	"Payment Intent Details"
-//
-//	@param			merchant_id		path		string					false	"merchant id"
-//	@Success		200				{object}	dto.PaymentIntent
+//	@param			payment_intent	body		dto.InitPaymentIntent												true	"Payment Intent Details"
+//	@param			merchant_id		path		string																false	"merchant id"
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.PaymentIntent,meta_data=interface{}}	"Payment Intent Details"
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse													"bad request"
 //	@Router			/merchants/{merchant_id}/payment-intents [post]
-//
 //	@Router			/payment-intents [post]
 //	@security		BearerAuth
 func (p *paymentintent) InitPaymentIntent(c *gin.Context) {
@@ -62,10 +59,9 @@ func (p *paymentintent) InitPaymentIntent(c *gin.Context) {
 		_ = c.Error(er)
 		return
 	}
+
 	payment, err := p.module.InitPaymentIntent(ctx, paymentIntent)
 	if err != nil {
-		p.logger.Info(c, "unable to init payment", zap.Error(err))
-
 		_ = c.Error(err)
 		return
 	}
