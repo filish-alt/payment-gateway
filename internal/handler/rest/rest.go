@@ -32,6 +32,7 @@ type PriceConfig interface {
 }
 type Merchant interface {
 	CreateMerchant(ctx *gin.Context)
+	GetListOfMerchants(ctx *gin.Context)
 	UpdateMerchantDetails(ctx *gin.Context)
 	GetMerchant(c *gin.Context)
 }

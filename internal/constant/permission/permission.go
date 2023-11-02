@@ -13,6 +13,7 @@ const (
 	ListCustomers          Permissions = "list-customers"
 	CreateMerchant         Permissions = "create-merchant-account"
 	GetMerchantDetail      Permissions = "get-merchant-detail"
+	GetListOfMerchants     Permissions = "get-list-of-merchants"
 	UpdateMerchant         Permissions = "update-merchant-detail"
 	CreatePriceConfig      Permissions = "create-price-config"
 	DeletePriceConfig      Permissions = "delete-price-config"
@@ -79,6 +80,21 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Statement: opa.Statement{
 					Action:   http.MethodGet,
 					Resource: "payment-gateway:merchants:details",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.System.ID,
+				},
+			},
+		},
+		GetListOfMerchants: {
+			{
+				Name:        "Get List Of Merchants",
+				Description: "Allows retrieving list of merchants",
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:merchants:list",
 					Fields:   []string{"*"},
 					Effect:   opa.Allow,
 				},
