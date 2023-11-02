@@ -28,9 +28,11 @@ type MPesa interface {
 type PriceConfig interface {
 	CreatePriceConfig(ctx *gin.Context)
 	DeletePriceConfig(c *gin.Context)
+	UpdatePriceConfig(c *gin.Context)
 }
 type Merchant interface {
 	CreateMerchant(ctx *gin.Context)
+	GetListOfMerchants(ctx *gin.Context)
 	UpdateMerchantDetails(ctx *gin.Context)
 	GetMerchant(c *gin.Context)
 }
@@ -62,6 +64,8 @@ type PayOut interface {
 }
 type Discount interface {
 	CreateDiscount(ctx *gin.Context)
+	GetDiscountlistByCodes(ctx *gin.Context)
+	GetDiscountCodesList(ctx *gin.Context)
 	ValidateDiscount(ctx *gin.Context)
 }
 type Role interface {
@@ -74,6 +78,7 @@ type Role interface {
 type User interface {
 	AssignRole(ctx *gin.Context)
 	RevokeRole(ctx *gin.Context)
+	GetUsers(ctx *gin.Context)
 }
 
 type Permission interface {

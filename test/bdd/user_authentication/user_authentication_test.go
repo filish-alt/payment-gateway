@@ -3,7 +3,7 @@ package userauthentication_test
 import (
 	"context"
 	"net/http"
-	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant"
 	"paymentgateway/mock/platform/sso"
 	"paymentgateway/test"
 	"testing"
@@ -19,7 +19,13 @@ type userAuthenticationTest struct {
 	test.Instance
 	apiTest   src.ApiTest
 	pgxSeeder seed.DB
-	user      dto.Users
+	user      struct {
+		ID        uuid.UUID       `json:"id"`
+		SsoID     string          `json:"sso_id"`
+		Status    constant.Status `json:"status,omitempty"`
+		CreatedAt time.Time       `json:"created_at,omitempty"`
+		UpdatedAt time.Time       `json:"updated_at,omitempty"`
+	}
 }
 
 func TestMerchantRegistration(t *testing.T) {
@@ -110,13 +116,20 @@ func (u *userAuthenticationTest) myAccountDoesNotExistOnPaymentGateway() error {
 }
 
 func (u *userAuthenticationTest) myAccountExistsOnPaymentGateway() error {
-	u.user = dto.Users{
+	u.user = struct {
+		ID        uuid.UUID       `json:"id"`
+		SsoID     string          `json:"sso_id"`
+		Status    constant.Status `json:"status,omitempty"`
+		CreatedAt time.Time       `json:"created_at,omitempty"`
+		UpdatedAt time.Time       `json:"updated_at,omitempty"`
+	}{
 		ID:        uuid.New(),
 		SsoID:     "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
 		Status:    "ACTIVE",
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
 	}
+
 	return u.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "users",
 		PrimaryKeyName: "id",
