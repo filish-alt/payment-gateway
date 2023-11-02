@@ -63,6 +63,8 @@ type PayOut interface {
 }
 type Discount interface {
 	CreateDiscount(ctx *gin.Context)
+	GetDiscountlistByCodes(ctx *gin.Context)
+	GetDiscountCodesList(ctx *gin.Context)
 	ValidateDiscount(ctx *gin.Context)
 }
 type Role interface {
