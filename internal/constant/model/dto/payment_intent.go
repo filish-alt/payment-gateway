@@ -70,7 +70,6 @@ type InitPaymentIntent struct {
 	CallBackURL         string                 `json:"call_back_url,omitempty"`
 	ReturnURL           string                 `json:"return_url,omitempty"`
 	BranchID            uuid.UUID              `json:"branch_id,omitempty"`
-	MerchantID          uuid.UUID              `json:"merchant_id,omitempty"`
 	Description         string                 `json:"description,omitempty"`
 	Extra               map[string]interface{} `json:"extra,omitempty"`
 	BillRefNO           string                 `json:"bill_ref_no,omitempty"`
@@ -79,22 +78,11 @@ type InitPaymentIntent struct {
 }
 
 func (c InitPaymentIntent) Validate() error {
-	paymentErr := validation.ValidateStruct(&c,
+	return validation.ValidateStruct(&c,
 		validation.Field(&c.Amount, validation.Required.Error("Amount is required"),
-			validation.By(func(value interface{}) error {
-				amount, ok := value.(decimal.Decimal)
-				if !ok {
-					return fmt.Errorf("amount could be decimal type")
-				}
-				if amount.LessThanOrEqual(decimal.NewFromInt(0)) {
-					return fmt.Errorf("minimum amount must be greater than zero")
-				}
-				return nil
-			},
-			)),
+			validation.By(ValidateDecimalMin(decimal.NewFromInt(1)))),
 		validation.Field(&c.CurrencyID, validation.Required.Error("Currency id is required"),
 			validation.Required.Error("currency id is required"),
-			//validate currency id must be valid uuid
 			validation.By(func(value interface{}) error {
 				currencyID, ok := value.(uuid.UUID)
 				if !ok {
@@ -120,20 +108,25 @@ func (c InitPaymentIntent) Validate() error {
 		validation.Field(&c.SplitBill,
 			validation.In(constant.StatusBoolYes, constant.StatusBoolNO).Error("split bill must be YES or NO"),
 		),
+		validation.Field(&c.Customer, validation.By(func(value interface{}) error {
+			customer, ok := value.(Customer)
+			if !ok {
+				return fmt.Errorf("invalid customer details")
+			}
+			if customer.PhoneNumber == "" {
+				return fmt.Errorf("phone number is required")
+			}
+
+			if emailErr := validation.Validate(customer.Email,
+				validation.When(customer.Email != "",
+					validation.Required.Error("invalid email provided"),
+					is.EmailFormat.Error("invalid email provided"))); emailErr != nil {
+				return emailErr
+			}
+
+			return ValidatePhone(customer.PhoneNumber)
+
+		})),
 	)
 
-	customerErr := validation.ValidateStruct(&c.Customer,
-
-		validation.Field(&c.Customer.PhoneNumber,
-			validation.Required.Error("phone number is required"),
-			validation.By(ValidatePhone),
-		),
-		validation.Field(&c.Customer.Email,
-			is.Email.Error("invalid email provided"),
-		),
-	)
-	return validation.Errors{
-		"payment-intent": paymentErr,
-		"customer":       customerErr,
-	}.Filter()
 }
