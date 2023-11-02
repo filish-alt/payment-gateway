@@ -12,11 +12,13 @@ import (
 	"paymentgateway/internal/constant/permission"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/handler/middleware"
+	"paymentgateway/test/seeds"
 
 	ginzap "github.com/gin-contrib/zap"
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v4/pgxpool"
 	"github.com/spf13/viper"
+	"go.uber.org/zap"
 
 	"strings"
 
@@ -155,6 +157,23 @@ func Initiate(path string) (Instance, func() error) {
 		log.Info(context.Background(), "migration initialized")
 	}
 
+	// seed databases for test
+	err = seeds.SeedDB(testConn, []string{"accounting", "sso", "authz"}, log)
+	if err != nil {
+		log.Fatal(context.Background(), "failed to setup sso", zap.Error(err))
+	}
+
+	// seed account table
+	err = seeds.CreateTable(testConn, log)
+	if err != nil {
+		log.Fatal(context.Background(), "failed to create test tables", zap.Error(err))
+	}
+	// seed sso users data
+	err = seeds.SeeSSOUsers(testConn, log)
+	if err != nil {
+		log.Error(context.Background(), "failed to seed sso mock data", zap.Error(err))
+	}
+
 	//initiate Platform
 	log.Info(context.Background(), "initializing platform")
 	platform := platform.InitPlatformMock(state, path+viper.GetString("public_key"),
@@ -162,7 +181,7 @@ func Initiate(path string) (Instance, func() error) {
 	log.Info(context.Background(), "initialized platform")
 
 	log.Info(context.Background(), "initializing persistence layer")
-	persistDB := persistencedb.New(testConn, log)
+	persistDB := persistencedb.New(testConn, log, persistencedb.Options{})
 	persistence := domain.InitPersistence(persistDB, log)
 	log.Info(context.Background(), "persistence layer initialized")
 

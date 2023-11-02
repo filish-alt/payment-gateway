@@ -67,3 +67,40 @@ AND pr.id IN (SELECT unnest($2::uuid[]))
 And pr.currency_id=$3
 GROUP BY p.merchant_id;
 
+-- name: UpdatePriceConfig :one
+UPDATE prices SET
+"name" = COALESCE(sqlc.narg('name'), prices.name),
+"currency_id" = COALESCE(sqlc.narg('currency_id'), prices.currency_id),
+"description" = COALESCE(sqlc.narg('description'), prices.description),
+"amount" = COALESCE(sqlc.narg('amount'), prices.amount),
+"expiration" = COALESCE(sqlc.narg('expiration'), prices.expiration),
+"frequency" = COALESCE(sqlc.narg('frequency'), prices.frequency),
+"extra" = COALESCE(sqlc.narg('extra'), prices.extra),
+"recurring_cycle" = COALESCE(sqlc.narg('recurring_cycle'), prices.recurring_cycle),
+"immediate_cancell_require" = COALESCE(sqlc.narg('immediate_cancell_require'), prices.immediate_cancell_require),
+"frequency_interval" = COALESCE(sqlc.narg('frequency_interval'), prices.frequency_interval),
+grace_period =case
+when @grace_period::string!='' then @grace_period::interval else grace_period end,
+"status" = COALESCE(sqlc.narg('status'), prices.status),
+"updated_at"=now()
+From products, merchants
+WHERE prices.id = $1 AND prices.deleted_at IS NULL
+And products.id = prices.product_id AND products.deleted_at IS NULL
+And merchants.id = products.merchant_id AND merchants.deleted_at IS NULL
+RETURNING
+    prices.id,
+    prices.name,
+    prices.product_id,
+    prices.currency_id,
+    prices.description,
+    prices.amount,
+    prices.expiration,
+    prices.frequency,
+    prices.extra,
+    prices.recurring_cycle,
+    prices.immediate_cancell_require,
+    prices.created_at,
+	prices.updated_at,
+	prices.frequency_interval,
+    prices.grace_period::string,
+    prices.status;

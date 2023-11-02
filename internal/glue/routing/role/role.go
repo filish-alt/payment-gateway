@@ -74,6 +74,20 @@ func InitRoute(
 				authDomains.Merchant,
 			},
 		},
+		{
+			Method:  http.MethodDelete,
+			Path:    "roles/:id",
+			Handler: role.DeleteRole,
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.DeleteRole],
+			Domain: []state.Domain{
+				authDomains.System,
+				authDomains.Merchant,
+			},
+		},
 	}
 
 	routing.RegisterRoute(group, roleRoutes, log, authDomains)

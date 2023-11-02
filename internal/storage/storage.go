@@ -51,6 +51,8 @@ type Price interface {
 	CreatePriceConfig(ctx context.Context, productID uuid.UUID, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)
 	DeletePriceConfig(ctx context.Context, priceID uuid.UUID) error
 	CheckIfAllPricesAreValid(ctx context.Context, req dto.CheckIfAllPricesAreValidParams) error
+	UpdatePriceConfig(ctx context.Context,
+		priceID uuid.UUID, price dto.UpdatePriceConfigParams) (*dto.Price, error)
 }
 
 type Customer interface {
@@ -65,6 +67,8 @@ type Merchant interface {
 	UpdateMerchant(ctx context.Context, param dto.Merchant) (*dto.Merchant, error)
 	CheckIFExist(ctx context.Context, license string) (bool, error)
 	GetMerchantByID(ctx context.Context, merchanID uuid.UUID) (*dto.Merchant, error)
+	GetListOfMerchants(ctx context.Context,
+		param pagewave.FilterParams) ([]dto.Merchant, *response.MetaData, error)
 	CreateMerchantKey(ctx context.Context, req dto.CreateMerchantKeyParams) (*dto.MerchantKey, error)
 	GetMerchantKeyByMerchantID(ctx context.Context, merchantID uuid.UUID) (*dto.MerchantKey, error)
 	GetActiveMerchantBankAccount(ctx context.Context, merchantID uuid.UUID) (*dto.MerchantBankAccount, error)
@@ -137,8 +141,14 @@ type Users interface {
 	CreateUsers(ctx context.Context, SSOID string) (*dto.Users, error)
 	CheckIfUserExists(ctx context.Context, SSOID string) (bool, error)
 	GetUserByID(ctx context.Context, SSOID string) (*dto.Users, error)
+	GetUsers(ctx context.Context, param pagewave.FilterParams, tenant string) ([]dto.Users,
+		*response.MetaData, error)
 }
 type Discount interface {
+	GetDiscountlistByCodes(ctx context.Context, param pagewave.FilterParams,
+		merchanID uuid.UUID, discountCode string) ([]dto.Discount, *response.MetaData, error)
+	GetDiscountCodesList(ctx context.Context, param pagewave.FilterParams,
+		merchanID uuid.UUID) ([]dto.MerchantDiscount, *response.MetaData, error)
 	CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams, MerchantID uuid.UUID) (
 		*dto.Discount, error)
 	FetchActiveDiscountByCode(ctx context.Context, req dto.FetchActiveDiscountParams) (

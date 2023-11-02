@@ -19,5 +19,3 @@ Feature: Get Roles List
     Scenario Outline: View merchant roles
         When I request the roles for "merchant_1"
         Then I should see the roles registered for "merchant_1"
-
-

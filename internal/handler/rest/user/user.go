@@ -12,6 +12,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/opa.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
@@ -77,7 +78,7 @@ func (u *user) AssignRole(c *gin.Context) {
 //
 //	@Summary		revoke a role
 //
-// @Description revoke a role from a user
+//	@Description	revoke a role from a user
 //
 //	@Tags			roles
 //	@Accept			json
@@ -116,4 +117,40 @@ func (u *user) RevokeRole(c *gin.Context) {
 	}
 
 	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
+}
+
+// GetUsers
+//
+//	@Summary		Get list of company users with roles.
+//	@Description	Get list of company users with roles.
+//	@Tags			users
+//	@Accept			json
+//	@Produce		json
+//	@param			company_id	path	string	false	"Company ID"
+//	@Success		200
+//	@Failure		400	{object}	response.ErrorResponse	"required field error"
+//	@Failure		401	{object}	response.ErrorResponse	"unauthorized"
+//	@Failure		403	{object}	response.ErrorResponse	"access denied"
+//	@Router			/corporate/{company_id}/users [get]
+//	@Router			/system/users [get]
+//	@security		BearerAuth
+func (u *user) GetUsers(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), u.contextTimeout)
+	defer cancel()
+	param := pagewave.PgnFltQueryParams{}
+	err := c.BindQuery(&param)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
+		u.logger.Info(c, "unable to bind driver data", zap.Error(err))
+		_ = c.Error(err)
+		return
+	}
+
+	data, metadata, err := u.userModule.GetUsers(ctx, param)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
 }

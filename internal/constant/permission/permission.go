@@ -13,9 +13,11 @@ const (
 	ListCustomers          Permissions = "list-customers"
 	CreateMerchant         Permissions = "create-merchant-account"
 	GetMerchantDetail      Permissions = "get-merchant-detail"
+	GetListOfMerchants     Permissions = "get-list-of-merchants"
 	UpdateMerchant         Permissions = "update-merchant-detail"
 	CreatePriceConfig      Permissions = "create-price-config"
 	DeletePriceConfig      Permissions = "delete-price-config"
+	UpdatePriceConfig      Permissions = "update-price-config"
 	CreateProduct          Permissions = "create-product"
 	ListProductPriceList   Permissions = "list-product-price-list"
 	ListProducts           Permissions = "list-products"
@@ -25,6 +27,7 @@ const (
 	CancelUserSubscription Permissions = "cancel-subscription"
 	ListSubscriptions      Permissions = "list-subscriptions"
 	CreateDiscount         Permissions = "create-discount"
+	ListDiscounts          Permissions = "list-discounts"
 	CreateRole             Permissions = "create-role"
 	ListRoles              Permissions = "list-role"
 	AssignRole             Permissions = "assign-role"
@@ -32,6 +35,8 @@ const (
 	RevokeRole             Permissions = "revoke-role"
 	UpdateRoles            Permissions = "update-role"
 	GetRoleDetail          Permissions = "get-role-detail"
+	DeleteRole             Permissions = "delete-role"
+	GetUsers               Permissions = "list-users"
 	CreatePaymentIntents   Permissions = "create-payment-intent"
 )
 
@@ -76,6 +81,21 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Statement: opa.Statement{
 					Action:   http.MethodGet,
 					Resource: "payment-gateway:merchants:details",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.System.ID,
+				},
+			},
+		},
+		GetListOfMerchants: {
+			{
+				Name:        "Get List Of Merchants",
+				Description: "Allows retrieving list of merchants",
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:merchants:list",
 					Fields:   []string{"*"},
 					Effect:   opa.Allow,
 				},
@@ -129,6 +149,21 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				},
 			},
 		},
+		UpdatePriceConfig: {
+			{
+				Name:        "Update Price from Price List",
+				Description: "Allows updating a price from the price list of a specific product",
+				Statement: opa.Statement{
+					Action:   http.MethodPatch,
+					Resource: "payment-gateway:price-configs:update",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
 		CreateProduct: {
 			{
 				Name:        "Create Product",
@@ -156,6 +191,21 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				},
 				Domains: []string{
 					authDomains.System.ID,
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		ListDiscounts: {
+			{
+				Name:        "List All Discounts",
+				Description: "Allows listing all discounts",
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:discounts:list",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
 					authDomains.Merchant.ID,
 				},
 			},
@@ -378,6 +428,37 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				},
 			},
 		},
+		DeleteRole: {
+			{
+				Name:        "delete role",
+				Description: "deletes a role",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodDelete,
+					Resource: "payment-gateway:roles:delete",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+					authDomains.System.ID,
+				},
+			},
+		},
+		GetUsers: {
+			{
+				Name:        "get-users",
+				Description: "Get a list of users",
+				Domains: []string{
+					authDomains.Merchant.ID,
+					authDomains.System.ID,
+				},
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Effect:   opa.Allow,
+					Resource: "payment-gateway:users:list",
+					Fields:   []string{"*"},
+				},
+			}},
 		CreatePaymentIntents: {
 			{
 				Name:        "create-payment-intents",
