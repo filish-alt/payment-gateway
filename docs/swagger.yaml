@@ -784,50 +784,37 @@ definitions:
         example: wallet_123
         type: string
     type: object
-  dto.PaymentIntent:
+  dto.MerchantDiscount:
     properties:
-      accounting_transaction_id:
-        type: string
-      amount:
-        type: number
-      bill_ref_no:
-        type: string
-      branch_id:
-        type: string
-      call_back_url:
+      code:
+        description: Didcount code to be viewed by the end user
         type: string
       created_at:
+        description: Created_at is Timestamp when the subscription was created.
+        example: "2023-09-11T14:30:00Z"
+        format: date-time
         type: string
-      currency_id:
-        type: string
-      customer:
-        $ref: '#/definitions/dto.Customer'
-      description:
-        type: string
-      extra:
-        additionalProperties: true
-        type: object
       id:
+        description: ID is unique identifier for the merchant discount
         type: string
       merchant_id:
+        description: merchant_id refers merchant owns the discount
         type: string
-      payment_type:
-        type: string
-      reason_failed:
-        type: string
-      recurring_cycle:
-        type: integer
-      return_url:
-        type: string
-      split_bill:
-        $ref: '#/definitions/constant.StatusBool'
-      status_code:
-        type: string
-      third_party_payment_id:
-        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: |-
+          status refers discount status, canbe
+          * PENDING
+          * SUCCEEDED
+          * PASSDUE
+          * FAILED
+          * EXPIRED
+          * CANCELLING
       updated_at:
-        type: string
-      user_subscription_method_id:
+        description: Updated_at is Timestamp when the subscription was last updated.
+        example: "2023-09-12T10:15:00Z"
+        format: date-time
         type: string
     type: object
   dto.PaymentMethod:
@@ -1190,6 +1177,75 @@ definitions:
         allOf:
         - $ref: '#/definitions/constant.Status'
         description: Status of the merchant
+        example: active
+    type: object
+  dto.UpdatePriceConfigParams:
+    properties:
+      amount:
+        description: Amount for the price configuration.
+        example: 100
+        type: number
+      currency_id:
+        description: Unique identifier for the currency associated with the price
+          configuration.
+        example: 550e8400-e29b-41d4-a716-446655440001
+        format: uuid
+        type: string
+      description:
+        description: Description of the price configuration.
+        example: Standard pricing for the product
+        type: string
+      expiration:
+        description: Expiration date for the price configuration.
+        example: "2023-09-30T23:59:59Z"
+        format: date-time
+        type: string
+      extra:
+        additionalProperties: true
+        description: Additional extra information associated with the price.
+        type: object
+      frequency:
+        allOf:
+        - $ref: '#/definitions/constant.Frequency'
+        description: |-
+          Frequency of the price configuration
+          * MONTH - Frequency indicating a monthly cycle.
+          * YEAR - Frequency indicating a yearly cycle.
+          * DAY - Frequency indicating a daily cycle.
+          * WEEK - Frequency indicating a weekly cycle.
+        example: MONTH
+      frequency_interval:
+        description: |-
+          Frequency interval for the price configuration.
+          this is the interval the for the next payment
+          Example: if the frequency is MONTH and the frequency_interval is
+           2 the next payment expected date is after TWO MONTH
+        example: 1
+        type: integer
+      grace_period:
+        description: Grace period for the price configuration.
+        example: 7h
+        type: string
+      immediate_cancel_require:
+        allOf:
+        - $ref: '#/definitions/constant.StatusBool'
+        description: |-
+          Indicates if immediate cancellation is required for the price configuration
+          * YES - if yes the subscription is cancled right after the user cancels the subscription
+          * NO - if no the subscription is cancled after using the next payment expected date
+        example: "YES"
+      name:
+        description: Name of the price configuration.
+        example: Standard Price
+        type: string
+      recurring_cycle:
+        description: Recurring cycle for the price configuration.
+        example: 1
+        type: integer
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: Status of the price configuration (e.g., active, inactive)
         example: active
     type: object
   dto.UpdateProduct:
@@ -1831,6 +1887,73 @@ paths:
       tags:
       - Customers
   /merchants/{merchant_id}/discounts:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of Discount Codess.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.MerchantDiscount'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get List of Discount Codes
+      tags:
+      - Discounts
     post:
       consumes:
       - application/json
@@ -1873,35 +1996,61 @@ paths:
       summary: Create Discount
       tags:
       - discounts
-  /merchants/{merchant_id}/payment-intents:
-    post:
+  /merchants/{merchant_id}/discounts/{discount_code}:
+    get:
       consumes:
       - application/json
-      description: Initiate payment
+      description: Retrieve a list of Discounts.
       parameters:
-      - description: Payment Intent Details
-        in: body
-        name: payment_intent
-        required: true
-        schema:
-          $ref: '#/definitions/dto.InitPaymentIntent'
       - description: merchant id
         in: path
         name: merchant_id
+        required: true
+        type: string
+      - description: merchant id
+        in: path
+        name: discount_code
+        required: true
+        type: string
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
         type: string
       produces:
       - application/json
       responses:
         "200":
-          description: Payment Intent Details
+          description: OK
           schema:
             allOf:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
                 data:
-                  $ref: '#/definitions/dto.PaymentIntent'
+                  items:
+                    $ref: '#/definitions/dto.Discount'
+                  type: array
                 meta_data:
-                  type: object
+                  $ref: '#/definitions/doc.MetaData'
               type: object
         "400":
           description: bad request
@@ -1911,19 +2060,15 @@ paths:
           description: bad request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
-        "404":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
         "500":
           description: bad request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
       security:
       - BearerAuth: []
-      summary: Initiate payment
+      summary: Get List of Discounts
       tags:
-      - payment
+      - Discounts
   /merchants/{merchant_id}/permissions:
     get:
       consumes:
@@ -1996,6 +2141,62 @@ paths:
       security:
       - BearerAuth: []
       summary: delete Price Configuration
+      tags:
+      - pricing
+    patch:
+      consumes:
+      - application/json
+      description: Update a pricing plan for a product or subscription.
+      parameters:
+      - description: ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: price config detail
+        in: body
+        name: price
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdatePriceConfigParams'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Price'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update Price Configuration
       tags:
       - pricing
   /merchants/{merchant_id}/products:
@@ -3281,6 +3482,68 @@ paths:
       tags:
       - Customers
   /system/merchants:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve the list of merchants.
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.Merchant'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get the list of Merchants
+      tags:
+      - merchants
     post:
       consumes:
       - application/json

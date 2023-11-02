@@ -67,6 +67,8 @@ type PriceConfig interface {
 		merchanID,
 		productID string, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)
 	DeletePriceConfig(ctx context.Context, merchantID, ID string) error
+	UpdatePriceConfig(ctx context.Context,
+		priceID string, param dto.UpdatePriceConfigParams) (*dto.Price, error)
 }
 type Merchant interface {
 	CreateMerchant(ctx context.Context,
@@ -74,6 +76,8 @@ type Merchant interface {
 	UpdateMerchantDetails(ctx context.Context, merchantID string, param dto.UpdateMerchantParams) (*dto.Merchant, error)
 	GetMerchantByID(ctx context.Context,
 		mID1 string) (*dto.Merchant, error)
+	GetListOfMerchants(ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.Merchant, *response.MetaData, error)
 }
 
 type PaymentMethod interface {
@@ -102,6 +106,10 @@ type PayOut interface {
 }
 type Discount interface {
 	CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams) (*dto.Discount, error)
+	GetDiscountlistByCodes(ctx context.Context, param pagewave.PgnFltQueryParams,
+		merchantID, discountCode string) ([]dto.Discount, *response.MetaData, error)
+	GetDiscountCodesList(ctx context.Context, param pagewave.PgnFltQueryParams,
+		merchantID string) ([]dto.MerchantDiscount, *response.MetaData, error)
 	ValidateDiscount(ctx context.Context, req dto.ValidateDiscount) (
 		*dto.DiscountedSubscriptionDetail, error)
 }
@@ -116,6 +124,10 @@ type Role interface {
 type User interface {
 	AssignRole(ctx context.Context, authParam opa.Request, role opa.AssignRole) error
 	RevokeUserRole(ctx context.Context, authParam opa.Request, role opa.RevokeUserRole) error
+	GetUsers(
+		ctx context.Context,
+		param pagewave.PgnFltQueryParams,
+	) ([]dto.Users, *response.MetaData, error)
 }
 
 type Permission interface {

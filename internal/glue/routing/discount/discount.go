@@ -5,6 +5,7 @@ import (
 	prm "paymentgateway/internal/constant/permission"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/glue/routing"
+	"paymentgateway/internal/handler/middleware"
 	"paymentgateway/internal/handler/rest"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -16,6 +17,7 @@ func InitRoute(grp *gin.RouterGroup,
 	handler rest.Discount,
 	zapLogger logit.Logger,
 	authDomains state.AuthDomains,
+	authMiddleware middleware.AuthMiddleware,
 	permissions map[prm.Permissions][]opa.RegisterPermission,
 ) {
 	discountRoutes := []routing.Router{
@@ -35,6 +37,32 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "discounts/validate",
 			Domain: []state.Domain{
 				authDomains.User,
+			},
+		},
+		{
+			Method:  http.MethodGet,
+			Handler: handler.GetDiscountlistByCodes,
+			Path:    "discounts/:discount_code",
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+			Permission: permissions[prm.ListDiscounts],
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+		},
+		{
+			Method:  http.MethodGet,
+			Handler: handler.GetDiscountCodesList,
+			Path:    "discount_codes",
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+			Permission: permissions[prm.ListDiscounts],
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
 			},
 		},
 	}

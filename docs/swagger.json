@@ -620,6 +620,113 @@
             }
         },
         "/merchants/{merchant_id}/discounts": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Retrieve a list of Discount Codess.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Discounts"
+                ],
+                "summary": "Get List of Discount Codes",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter holds an array of object of type Filter",
+                        "name": "filter",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "LinkOperator is the operator used to link multiple filters",
+                        "name": "link_operator",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page is the page number to return",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "PerPage is the number of values per page",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search holds a search string",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sort holds an object string of type Sort",
+                        "name": "sort",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.MerchantDiscount"
+                                            }
+                                        },
+                                        "meta_data": {
+                                            "$ref": "#/definitions/doc.MetaData"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            },
             "post": {
                 "security": [
                     {
@@ -691,14 +798,14 @@
                 }
             }
         },
-        "/merchants/{merchant_id}/payment-intents": {
-            "post": {
+        "/merchants/{merchant_id}/discounts/{discount_code}": {
+            "get": {
                 "security": [
                     {
                         "BearerAuth": []
                     }
                 ],
-                "description": "Initiate payment",
+                "description": "Retrieve a list of Discounts.",
                 "consumes": [
                     "application/json"
                 ],
@@ -706,29 +813,64 @@
                     "application/json"
                 ],
                 "tags": [
-                    "payment"
+                    "Discounts"
                 ],
-                "summary": "Initiate payment",
+                "summary": "Get List of Discounts",
                 "parameters": [
-                    {
-                        "description": "Payment Intent Details",
-                        "name": "payment_intent",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.InitPaymentIntent"
-                        }
-                    },
                     {
                         "type": "string",
                         "description": "merchant id",
                         "name": "merchant_id",
-                        "in": "path"
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "discount_code",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter holds an array of object of type Filter",
+                        "name": "filter",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "LinkOperator is the operator used to link multiple filters",
+                        "name": "link_operator",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page is the page number to return",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "PerPage is the number of values per page",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search holds a search string",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sort holds an object string of type Sort",
+                        "name": "sort",
+                        "in": "query"
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "Payment Intent Details",
+                        "description": "OK",
                         "schema": {
                             "allOf": [
                                 {
@@ -738,10 +880,13 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.PaymentIntent"
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.Discount"
+                                            }
                                         },
                                         "meta_data": {
-                                            "type": "object"
+                                            "$ref": "#/definitions/doc.MetaData"
                                         }
                                     }
                                 }
@@ -755,12 +900,6 @@
                         }
                     },
                     "401": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "404": {
                         "description": "bad request",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
@@ -884,6 +1023,96 @@
                     },
                     "500": {
                         "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Update a pricing plan for a product or subscription.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "pricing"
+                ],
+                "summary": "Update Price Configuration",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "price config detail",
+                        "name": "price",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UpdatePriceConfigParams"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.Price"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
@@ -2845,6 +3074,106 @@
             }
         },
         "/system/merchants": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Retrieve the list of merchants.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "merchants"
+                ],
+                "summary": "Get the list of Merchants",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filter holds an array of object of type Filter",
+                        "name": "filter",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "LinkOperator is the operator used to link multiple filters",
+                        "name": "link_operator",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page is the page number to return",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "PerPage is the number of values per page",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search holds a search string",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sort holds an object string of type Sort",
+                        "name": "sort",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.Merchant"
+                                            }
+                                        },
+                                        "meta_data": {
+                                            "$ref": "#/definitions/doc.MetaData"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            },
             "post": {
                 "security": [
                     {
@@ -4636,72 +4965,40 @@
                 }
             }
         },
-        "dto.PaymentIntent": {
+        "dto.MerchantDiscount": {
             "type": "object",
             "properties": {
-                "accounting_transaction_id": {
-                    "type": "string"
-                },
-                "amount": {
-                    "type": "number"
-                },
-                "bill_ref_no": {
-                    "type": "string"
-                },
-                "branch_id": {
-                    "type": "string"
-                },
-                "call_back_url": {
+                "code": {
+                    "description": "Didcount code to be viewed by the end user",
                     "type": "string"
                 },
                 "created_at": {
-                    "type": "string"
-                },
-                "currency_id": {
-                    "type": "string"
-                },
-                "customer": {
-                    "$ref": "#/definitions/dto.Customer"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "extra": {
-                    "type": "object",
-                    "additionalProperties": true
+                    "description": "Created_at is Timestamp when the subscription was created.",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-09-11T14:30:00Z"
                 },
                 "id": {
+                    "description": "ID is unique identifier for the merchant discount",
                     "type": "string"
                 },
                 "merchant_id": {
+                    "description": "merchant_id refers merchant owns the discount",
                     "type": "string"
                 },
-                "payment_type": {
-                    "type": "string"
-                },
-                "reason_failed": {
-                    "type": "string"
-                },
-                "recurring_cycle": {
-                    "type": "integer"
-                },
-                "return_url": {
-                    "type": "string"
-                },
-                "split_bill": {
-                    "$ref": "#/definitions/constant.StatusBool"
-                },
-                "status_code": {
-                    "type": "string"
-                },
-                "third_party_payment_id": {
-                    "type": "string"
+                "status": {
+                    "description": "status refers discount status, canbe\n* PENDING\n* SUCCEEDED\n* PASSDUE\n* FAILED\n* EXPIRED\n* CANCELLING",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Status"
+                        }
+                    ]
                 },
                 "updated_at": {
-                    "type": "string"
-                },
-                "user_subscription_method_id": {
-                    "type": "string"
+                    "description": "Updated_at is Timestamp when the subscription was last updated.",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-09-12T10:15:00Z"
                 }
             }
         },
@@ -5136,6 +5433,85 @@
                 },
                 "status": {
                     "description": "Status of the merchant",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Status"
+                        }
+                    ],
+                    "example": "active"
+                }
+            }
+        },
+        "dto.UpdatePriceConfigParams": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "description": "Amount for the price configuration.",
+                    "type": "number",
+                    "example": 100
+                },
+                "currency_id": {
+                    "description": "Unique identifier for the currency associated with the price configuration.",
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "550e8400-e29b-41d4-a716-446655440001"
+                },
+                "description": {
+                    "description": "Description of the price configuration.",
+                    "type": "string",
+                    "example": "Standard pricing for the product"
+                },
+                "expiration": {
+                    "description": "Expiration date for the price configuration.",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-09-30T23:59:59Z"
+                },
+                "extra": {
+                    "description": "Additional extra information associated with the price.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "frequency": {
+                    "description": "Frequency of the price configuration\n* MONTH - Frequency indicating a monthly cycle.\n* YEAR - Frequency indicating a yearly cycle.\n* DAY - Frequency indicating a daily cycle.\n* WEEK - Frequency indicating a weekly cycle.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Frequency"
+                        }
+                    ],
+                    "example": "MONTH"
+                },
+                "frequency_interval": {
+                    "description": "Frequency interval for the price configuration.\nthis is the interval the for the next payment\nExample: if the frequency is MONTH and the frequency_interval is\n 2 the next payment expected date is after TWO MONTH",
+                    "type": "integer",
+                    "example": 1
+                },
+                "grace_period": {
+                    "description": "Grace period for the price configuration.",
+                    "type": "string",
+                    "example": "7h"
+                },
+                "immediate_cancel_require": {
+                    "description": "Indicates if immediate cancellation is required for the price configuration\n* YES - if yes the subscription is cancled right after the user cancels the subscription\n* NO - if no the subscription is cancled after using the next payment expected date",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ],
+                    "example": "YES"
+                },
+                "name": {
+                    "description": "Name of the price configuration.",
+                    "type": "string",
+                    "example": "Standard Price"
+                },
+                "recurring_cycle": {
+                    "description": "Recurring cycle for the price configuration.",
+                    "type": "integer",
+                    "example": 1
+                },
+                "status": {
+                    "description": "Status of the price configuration (e.g., active, inactive)",
                     "allOf": [
                         {
                             "$ref": "#/definitions/constant.Status"

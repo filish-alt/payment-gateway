@@ -92,7 +92,7 @@ func Initiate() {
 
 	// Initiate Persistence layer
 	log.Info(context.Background(), "initializing persistence layer")
-	persistence := domain.InitPersistence(persistencedb.New(pgxConn, log), log)
+	persistence := domain.InitPersistence(persistencedb.New(pgxConn, log, persistencedb.Options{}), log)
 	log.Info(context.Background(), "persistence layer initialized")
 
 	//Initiate Module
