@@ -1,7 +1,6 @@
 package dto
 
 import (
-	"errors"
 	"fmt"
 	"paymentgateway/internal/constant"
 	"time"
@@ -84,6 +83,7 @@ func ValidateDecimalMin(minValue decimal.Decimal) validation.RuleFunc {
 		return nil
 	}
 }
+
 func ValidateIntervaltime(timeval interface{}) error {
 	t, ok := timeval.(string)
 	if !ok {
@@ -91,7 +91,7 @@ func ValidateIntervaltime(timeval interface{}) error {
 	}
 	duration, err := time.ParseDuration(t)
 	if err != nil {
-		return validation.NewError("400", "invalid input time Interval")
+		return validation.NewError("400", "invalid grace period")
 	}
 	if duration.Hours() < 1 {
 		return validation.NewError("400", "value must be greater than or equal to 1 hour")
@@ -239,39 +239,39 @@ type UpdatePriceConfigParams struct {
 	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancel_require,omitempty" example:"YES"`
 	// Additional extra information associated with the price.
 	Extra map[string]interface{} `json:"extra,omitempty"`
+	// Status of the price configuration (e.g., active, inactive)
+	Status constant.Status `json:"status,omitempty" example:"active"`
 }
 
 func (c UpdatePriceConfigParams) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.Amount,
-			validation.By(ValidateDecimalMin(decimal.NewFromFloat(1)))),
+			validation.When(c.Amount.GreaterThan(decimal.Zero) || c.Amount.LessThan(decimal.Zero),
+				validation.By(ValidateDecimalMin(decimal.NewFromFloat(1))))),
 		validation.Field(&c.Frequency,
-			validation.In(
+			validation.When(c.Frequency != constant.Frequency(""), validation.In(
 				constant.FrequencyDaily,
 				constant.FrequencyWeekly,
 				constant.FrequencyMonthly,
 				constant.FrequencyYearly,
-				"").Error("frequency must be among DAY,WEEK,MONTH and YEAR"),
+			).Error("frequency must be among DAY,WEEK,MONTH and YEAR")),
+		),
+		validation.Field(&c.Status,
+			validation.When(c.Status != constant.Status(""), validation.In(
+				constant.StatusActive,
+				constant.StatusInactive,
+			).Error("Status must be among either active or inactive")),
 		),
 		validation.Field(&c.RecurringCycle,
-			validation.Min(1).Error("recurring cycle should be grater than 0")),
+			validation.When(c.RecurringCycle != 0, validation.Min(1).Error("recurring cycle should be grater than 0"))),
 		validation.Field(&c.FrequencyInterval,
-			validation.Min(1).Error("frequency interval should be grater than 0")),
+			validation.When(c.FrequencyInterval != 0, validation.Min(1).Error("frequency interval should be grater than 0"))),
 		validation.Field(&c.ImmediateCancelRequire,
-			validation.In(
+			validation.When(c.ImmediateCancelRequire != constant.StatusBool(""), validation.In(
 				constant.StatusBoolYes,
 				constant.StatusBoolNO,
-				"").Error("immediate cancel require must be among YES,NO")),
+			).Error("immediate cancel require must be among YES,NO"))),
 
-		validation.Field(&c.GracePeriod,
-			validation.By(func(value interface{}) error {
-				if v, ok := value.(string); ok && v != "" {
-					_, err := time.ParseDuration(v)
-					if err != nil {
-						return errors.New("invalid grace period")
-					}
-				}
-				return nil
-			})),
+		validation.Field(&c.GracePeriod, validation.When(c.GracePeriod != "", validation.By(ValidateIntervaltime))),
 	)
 }

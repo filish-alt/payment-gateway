@@ -852,7 +852,7 @@ definitions:
         example: 550e8400-e29b-41d4-a716-446655440001
         format: uuid
         type: string
-      immediate_cancell_require:
+      immediate_cancel_require:
         allOf:
         - $ref: '#/definitions/constant.StatusBool'
         description: |-
@@ -1161,16 +1161,16 @@ definitions:
         type: integer
       grace_period:
         description: Grace period for the price configuration.
-        example: 7 days
+        example: 7h
         type: string
-      immediate_cancell_require:
+      immediate_cancel_require:
         allOf:
         - $ref: '#/definitions/constant.StatusBool'
         description: |-
           Indicates if immediate cancellation is required for the price configuration
           * YES - if yes the subscription is cancled right after the user cancels the subscription
           * NO - if no the subscription is cancled after using the next payment expected date
-        example: "true"
+        example: "YES"
       name:
         description: Name of the price configuration.
         example: Standard Price
@@ -1179,6 +1179,11 @@ definitions:
         description: Recurring cycle for the price configuration.
         example: 1
         type: integer
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: Status of the price configuration (e.g., active, inactive)
+        example: active
     type: object
   dto.UpdateProduct:
     properties:
@@ -1962,7 +1967,14 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/doc.SuccessResponse'
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Price'
+                meta_data:
+                  type: object
+              type: object
         "400":
           description: Bad Request
           schema:

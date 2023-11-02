@@ -204,7 +204,7 @@ func (p *pricePersistance) CheckIfAllPricesAreValid(ctx context.Context, req dto
 }
 
 func (p *pricePersistance) UpdatePriceConfig(ctx context.Context,
-	priceID, merchantID uuid.UUID, price dto.UpdatePriceConfigParams) (*dto.Price, error) {
+	priceID uuid.UUID, price dto.UpdatePriceConfigParams) (*dto.Price, error) {
 	extra, err := json.Marshal(price.Extra)
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "error marshalling column extra")
@@ -212,22 +212,27 @@ func (p *pricePersistance) UpdatePriceConfig(ctx context.Context,
 		return nil, err
 	}
 
-	priceDB, err := p.persistenceQueries.UpdatePriceConfig(ctx, persistencedb.UpdatePriceConfigParams{
-		ID:             priceID,
-		Name:           sql.StringOrNull(price.Name),
-		Description:    sql.StringOrNull(price.Description),
-		Amount:         sql.DecimalOrNull(price.Amount),
-		Expiration:     sql.TimeOrNull(price.Expiration),
-		Frequency:      db.NullFrequency{Frequency: db.Frequency(price.Frequency), Valid: true},
+	priceDB, err := p.persistenceQueries.UpdatePriceConfig(ctx, db.UpdatePriceConfigParams{
+		ID:          priceID,
+		Name:        sql.StringOrNull(price.Name),
+		Description: sql.StringOrNull(price.Description),
+		Amount:      sql.DecimalOrNull(price.Amount),
+		Expiration:  sql.TimeOrNull(price.Expiration),
+		Frequency: db.NullFrequency{
+			Frequency: db.Frequency(price.Frequency),
+			Valid:     price.Frequency != constant.Frequency(""),
+		},
 		RecurringCycle: sql.PositiveInt64OrNull(price.RecurringCycle),
 		ImmediateCancellRequire: db.NullStatusBool{
 			StatusBool: db.StatusBool(price.ImmediateCancelRequire),
-			Valid: price.ImmediateCancelRequire == constant.StatusBoolYes ||
-				price.ImmediateCancelRequire == constant.StatusBoolNO},
+			Valid:      price.ImmediateCancelRequire != constant.StatusBool("")},
 		FrequencyInterval: sql.PositiveInt64OrNull(price.FrequencyInterval),
-		MerchantID:        merchantID,
-		GracePeriod:       sql.StringOrNull(price.GracePeriod),
+		GracePeriod:       price.GracePeriod,
 		Extra:             sql.MapJSONOrNull(extra),
+		Status: db.NullStatus{
+			Status: db.Status(price.Status),
+			Valid:  db.Status(price.Status) != db.Status(""),
+		},
 	})
 
 	if err != nil {
@@ -262,7 +267,7 @@ func (p *pricePersistance) UpdatePriceConfig(ctx context.Context,
 		ImmediateCancelRequire: constant.StatusBool(priceDB.ImmediateCancellRequire),
 		CreatedAt:              priceDB.CreatedAt,
 		Extra:                  price.Extra,
-		GracePeriod:            priceDB.GracePeriod.String,
+		GracePeriod:            priceDB.PricesGracePeriod,
 		FrequencyInterval:      priceDB.FrequencyInterval.Int64,
 	}, nil
 

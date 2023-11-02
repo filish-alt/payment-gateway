@@ -52,7 +52,7 @@ type Price interface {
 	DeletePriceConfig(ctx context.Context, priceID uuid.UUID) error
 	CheckIfAllPricesAreValid(ctx context.Context, req dto.CheckIfAllPricesAreValidParams) error
 	UpdatePriceConfig(ctx context.Context,
-		priceID, merchantID uuid.UUID, price dto.UpdatePriceConfigParams) (*dto.Price, error)
+		priceID uuid.UUID, price dto.UpdatePriceConfigParams) (*dto.Price, error)
 }
 
 type Customer interface {

@@ -101,7 +101,7 @@ func (p *prices) DeletePriceConfig(c *gin.Context) {
 //	@Param			id				path		string						true	"ID"
 //	@param			merchant_id		path		string						true	"merchant id"
 //	@param			price			body		dto.UpdatePriceConfigParams	true	"price config detail"
-//	@Success		200				{object}	doc.SuccessResponse
+//	@Success		200				{object}	doc.SuccessResponse{data=dto.Price,meta_data=interface{}}
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse
 //	@Router			/merchants/{merchant_id}/prices/{id} [patch]
 //	@security		BearerAuth
@@ -119,10 +119,11 @@ func (p *prices) UpdatePriceConfig(c *gin.Context) {
 		return
 	}
 
-	data, err := p.module.UpdatePriceConfig(ctx, c.Param("merchant_id"), c.Param("id"), priceConfig)
+	data, err := p.module.UpdatePriceConfig(ctx, c.Param("id"), priceConfig)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, data, nil)
 }

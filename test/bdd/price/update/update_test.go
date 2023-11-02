@@ -24,17 +24,15 @@ import (
 
 type updatePriceConfig struct {
 	test.Instance
-	apiTest     src.ApiTest
-	pgxSeeder   seed.DB
-	branch      dto.Branch
-	product     dto.Product
-	price       dto.Price
-	currency    dto.Currency
-	acc         string
-	merchant    seed.Seed
-	permissions []opa.Permission
-	role        *opa.Role
-	user        map[string]any
+	apiTest   src.ApiTest
+	pgxSeeder seed.DB
+	branch    dto.Branch
+	product   dto.Product
+	price     dto.Price
+	currency  dto.Currency
+	acc       string
+	merchant  seed.Seed
+	user      map[string]any
 }
 
 func TestUpdatePriceConfig(t *testing.T) {
@@ -97,73 +95,6 @@ func (d *updatePriceConfig) aMerchantIsRegisteredInTheSystem(merchant *godog.Tab
 		TenantName: m.ID.String(),
 		DomainID:   d.State.AuthDomains.Merchant.ID,
 	})
-}
-
-func (d *updatePriceConfig) aRegisteredPermission(prms *godog.Table) error {
-	body, err := d.apiTest.ReadRows(prms, []src.Type{
-		{
-			Column: "name",
-			Kind:   src.Any,
-		},
-		{
-			Column: "description",
-			Kind:   src.Any,
-		},
-		{
-			WithName: "statement",
-			Columns:  []string{"action", "resource", "effect", "fields"},
-			Kind:     src.Object,
-		},
-		{
-			Column: "fields",
-			Kind:   src.Array,
-		},
-	},
-		true)
-	if err != nil {
-		return err
-	}
-
-	permissions := []opa.RegisterTenantPermission{}
-	err = json.Unmarshal([]byte(body), &permissions)
-	if err != nil {
-		return err
-	}
-
-	for i := range permissions {
-		p, err := d.Platform.Opa.CreateTenantPermission(context.Background(), opa.Request{
-			Tenant: d.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String(),
-		}, permissions[i])
-		if err != nil {
-			return err
-		}
-		d.permissions = append(d.permissions, *p)
-	}
-
-	return nil
-}
-
-func (d *updatePriceConfig) aRoleWithTheAbovePermission(role *godog.Table) error {
-	name, err := d.apiTest.ReadCellString(role, "name")
-	if err != nil {
-		return err
-	}
-
-	tenant := d.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
-
-	permissions := []string{}
-	for _, p := range d.permissions {
-		permissions = append(permissions, p.ID)
-	}
-
-	d.role, err = d.Platform.Opa.CreateRole(context.Background(), opa.Request{
-		Tenant: tenant,
-	}, opa.CreateRole{
-		Name:          name,
-		PermissionsID: permissions,
-	})
-
-	return err
 }
 
 func (d *updatePriceConfig) iAmLoggedInAsAMerchantUser() error {
@@ -484,8 +415,6 @@ func (d *updatePriceConfig) whenTheUserSendsUpdatePriceConfigRequest(_ string) e
 func (d *updatePriceConfig) InitializeScenario(ctx *godog.ScenarioContext) {
 
 	ctx.Step(`^A merchant is registered in the system$`, d.aMerchantIsRegisteredInTheSystem)
-	ctx.Step(`^A registered permission$`, d.aRegisteredPermission)
-	ctx.Step(`^A role with the above permission$`, d.aRoleWithTheAbovePermission)
 	ctx.Step(`^I am logged in as a merchant user$`, d.iAmLoggedInAsAMerchantUser)
 	ctx.Step(`^I have the "([^"]*)" permission$`, d.iHaveThePermission)
 	ctx.Step(`^There is registered price configuration:$`,

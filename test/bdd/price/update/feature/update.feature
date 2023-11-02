@@ -8,13 +8,6 @@ Feature: Update Price Config
     Given A merchant is registered in the system
       | name                | status | merchant_name | email            | phone_number | address           | license_document | license_number | tin_number | secret          | logo     | recurring | detail             | return_url                 | callback_url                 |
       | sewasew multi media | ACTIVE | abebe         | john@example.com | 0955555555   | 123 Main St, City | license.pdf      | LIC12345       | TIN67890   | merchant_secret | logo.png | yes       | Small retail store | https://example.com/return | https://example.com/callback |
-    And A registered permission
-      | name        | description | effect | action | resource                         | fields |
-      | create role | create role | allow  | create | payment-gateway:roles:createrole | *      |
-      | delete role | delete role | allow  | delete | payment-gateway:roles:deleterole | *      |
-    And A role with the above permission
-      | name      |
-      | moderator |
     And I am logged in as a merchant user
     And I have the "update-price-config" permission
 
@@ -37,8 +30,11 @@ Feature: Update Price Config
     Given There is registered price configuration:
       | name   | description                      | amount | expiration               | frequency | grace_period | recurring_cycle | frequency_interval | immediate_cancel_require |
       | Plan 1 | Basic Plan with limited features | 10     | 2024-08-20T12:00:00.000Z | MONTH     | 10h          | 1               | 1                  | YES                      |
+    And I want to update price configuration with:
+      | name   | amount | expiration               | frequency | immediate_cancel_require |
+      | Plan 2 | 100    | 2024-08-20T12:00:00.000Z | WEEK      | YES                      |
     When the user sends update price config request "Plan 2"
-    Then the request should be failed with status code
+    Then the request should be failed with status code 
 
 
   Scenario: Update price configuration should failed invalid input

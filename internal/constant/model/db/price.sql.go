@@ -224,3 +224,116 @@ func (q *Queries) GetPriceByID(ctx context.Context, arg GetPriceByIDParams) (Get
 	)
 	return i, err
 }
+
+const updatePriceConfig = `-- name: UpdatePriceConfig :one
+UPDATE prices SET
+"name" = COALESCE($2, prices.name),
+"currency_id" = COALESCE($3, prices.currency_id),
+"description" = COALESCE($4, prices.description),
+"amount" = COALESCE($5, prices.amount),
+"expiration" = COALESCE($6, prices.expiration),
+"frequency" = COALESCE($7, prices.frequency),
+"extra" = COALESCE($8, prices.extra),
+"recurring_cycle" = COALESCE($9, prices.recurring_cycle),
+"immediate_cancell_require" = COALESCE($10, prices.immediate_cancell_require),
+"frequency_interval" = COALESCE($11, prices.frequency_interval),
+grace_period =case
+when $12::string!='' then $12::interval else grace_period end,
+"status" = COALESCE($13, prices.status),
+"updated_at"=now()
+From products, merchants
+WHERE prices.id = $1 AND prices.deleted_at IS NULL
+And products.id = prices.product_id AND products.deleted_at IS NULL
+And merchants.id = products.merchant_id AND merchants.deleted_at IS NULL
+RETURNING
+    prices.id,
+    prices.name,
+    prices.product_id,
+    prices.currency_id,
+    prices.description,
+    prices.amount,
+    prices.expiration,
+    prices.frequency,
+    prices.extra,
+    prices.recurring_cycle,
+    prices.immediate_cancell_require,
+    prices.created_at,
+	prices.updated_at,
+	prices.frequency_interval,
+    prices.grace_period::string,
+    prices.status
+`
+
+type UpdatePriceConfigParams struct {
+	ID                      uuid.UUID
+	Name                    sql.NullString
+	CurrencyID              uuid.NullUUID
+	Description             sql.NullString
+	Amount                  decimal.NullDecimal
+	Expiration              sql.NullTime
+	Frequency               NullFrequency
+	Extra                   pgtype.JSON
+	RecurringCycle          sql.NullInt64
+	ImmediateCancellRequire NullStatusBool
+	FrequencyInterval       sql.NullInt64
+	GracePeriod             string
+	Status                  NullStatus
+}
+
+type UpdatePriceConfigRow struct {
+	ID                      uuid.UUID
+	Name                    string
+	ProductID               uuid.UUID
+	CurrencyID              uuid.UUID
+	Description             sql.NullString
+	Amount                  decimal.NullDecimal
+	Expiration              sql.NullTime
+	Frequency               Frequency
+	Extra                   pgtype.JSON
+	RecurringCycle          sql.NullInt64
+	ImmediateCancellRequire StatusBool
+	CreatedAt               time.Time
+	UpdatedAt               time.Time
+	FrequencyInterval       sql.NullInt64
+	PricesGracePeriod       string
+	Status                  Status
+}
+
+// grace_period = COALESCE(sqlc.narg('grace_period'), prices.grace_period),
+func (q *Queries) UpdatePriceConfig(ctx context.Context, arg UpdatePriceConfigParams) (UpdatePriceConfigRow, error) {
+	row := q.db.QueryRow(ctx, updatePriceConfig,
+		arg.ID,
+		arg.Name,
+		arg.CurrencyID,
+		arg.Description,
+		arg.Amount,
+		arg.Expiration,
+		arg.Frequency,
+		arg.Extra,
+		arg.RecurringCycle,
+		arg.ImmediateCancellRequire,
+		arg.FrequencyInterval,
+		arg.GracePeriod,
+		arg.Status,
+	)
+	var i UpdatePriceConfigRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.ProductID,
+		&i.CurrencyID,
+		&i.Description,
+		&i.Amount,
+		&i.Expiration,
+		&i.Frequency,
+		&i.Extra,
+		&i.RecurringCycle,
+		&i.ImmediateCancellRequire,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.FrequencyInterval,
+		&i.PricesGracePeriod,
+		&i.Status,
+	)
+	return i, err
+}

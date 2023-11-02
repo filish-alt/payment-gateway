@@ -860,7 +860,22 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/doc.SuccessResponse"
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.Price"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
                         }
                     },
                     "400": {
@@ -4523,7 +4538,7 @@ const docTemplate = `{
                     "format": "uuid",
                     "example": "550e8400-e29b-41d4-a716-446655440001"
                 },
-                "immediate_cancell_require": {
+                "immediate_cancel_require": {
                     "description": "Indicates if immediate cancellation is required for the price configuration\n* YES - if yes the subscription is cancled right after the user cancels the subscription\n* NO - if no the subscription is cancled after using the next payment expected date",
                     "allOf": [
                         {
@@ -4889,16 +4904,16 @@ const docTemplate = `{
                 "grace_period": {
                     "description": "Grace period for the price configuration.",
                     "type": "string",
-                    "example": "7 days"
+                    "example": "7h"
                 },
-                "immediate_cancell_require": {
+                "immediate_cancel_require": {
                     "description": "Indicates if immediate cancellation is required for the price configuration\n* YES - if yes the subscription is cancled right after the user cancels the subscription\n* NO - if no the subscription is cancled after using the next payment expected date",
                     "allOf": [
                         {
                             "$ref": "#/definitions/constant.StatusBool"
                         }
                     ],
-                    "example": "true"
+                    "example": "YES"
                 },
                 "name": {
                     "description": "Name of the price configuration.",
@@ -4909,6 +4924,15 @@ const docTemplate = `{
                     "description": "Recurring cycle for the price configuration.",
                     "type": "integer",
                     "example": 1
+                },
+                "status": {
+                    "description": "Status of the price configuration (e.g., active, inactive)",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Status"
+                        }
+                    ],
+                    "example": "active"
                 }
             }
         },
