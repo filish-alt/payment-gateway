@@ -186,6 +186,56 @@ definitions:
         description: OK is only true if the request was successful.
         type: boolean
     type: object
+  doc.UserWithRole:
+    properties:
+      created_at:
+        type: string
+      email:
+        description: Email is the email of the user.
+        type: string
+      first_name:
+        description: FirstName is the first name of the user.
+        type: string
+      gender:
+        description: Gender is the gender of the user.
+        type: string
+      id:
+        description: ID is the same as Sub
+        type: string
+      last_name:
+        description: LastName is the last name of the user.
+        type: string
+      middle_name:
+        description: MiddleName is the middle name of the user.
+        type: string
+      phone:
+        description: Phone is the phone of the user.
+        type: string
+      profile_picture:
+        description: ProfilePicture is the profile image url for the user
+        type: string
+      roles:
+        items:
+          properties:
+            id:
+              type: string
+            role_name:
+              type: string
+            status:
+              type: string
+          type: object
+        type: array
+      sso_id:
+        type: string
+      status:
+        $ref: '#/definitions/constant.Status'
+      sub:
+        description: Sub is unique and never reassigned identifier within for the
+          End-User
+        type: string
+      updated_at:
+        type: string
+    type: object
   dto.CancelUserSubscriptions:
     properties:
       cancellation_reason:
@@ -815,6 +865,52 @@ definitions:
         description: Updated_at is Timestamp when the subscription was last updated.
         example: "2023-09-12T10:15:00Z"
         format: date-time
+        type: string
+    type: object
+  dto.PaymentIntent:
+    properties:
+      accounting_transaction_id:
+        type: string
+      amount:
+        type: number
+      bill_ref_no:
+        type: string
+      branch_id:
+        type: string
+      call_back_url:
+        type: string
+      created_at:
+        type: string
+      currency_id:
+        type: string
+      customer:
+        $ref: '#/definitions/dto.Customer'
+      description:
+        type: string
+      extra:
+        additionalProperties: true
+        type: object
+      id:
+        type: string
+      merchant_id:
+        type: string
+      payment_type:
+        type: string
+      reason_failed:
+        type: string
+      recurring_cycle:
+        type: integer
+      return_url:
+        type: string
+      split_bill:
+        $ref: '#/definitions/constant.StatusBool'
+      status_code:
+        type: string
+      third_party_payment_id:
+        type: string
+      updated_at:
+        type: string
+      user_subscription_method_id:
         type: string
     type: object
   dto.PaymentMethod:
@@ -1604,6 +1700,40 @@ paths:
       summary: fetches a new access token for a user
       tags:
       - auth
+  /corporate/{company_id}/users:
+    get:
+      consumes:
+      - application/json
+      description: Get list of company users with roles.
+      parameters:
+      - description: Company ID
+        in: path
+        name: company_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/doc.UserWithRole'
+        "400":
+          description: required field error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get list of company users with roles.
+      tags:
+      - companies
   /currencies:
     get:
       consumes:
@@ -2069,6 +2199,57 @@ paths:
       summary: Get List of Discounts
       tags:
       - Discounts
+  /merchants/{merchant_id}/payment-intents:
+    post:
+      consumes:
+      - application/json
+      description: Initiate payment
+      parameters:
+      - description: Payment Intent Details
+        in: body
+        name: payment_intent
+        required: true
+        schema:
+          $ref: '#/definitions/dto.InitPaymentIntent'
+      - description: merchant id
+        in: path
+        name: merchant_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payment Intent Details
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PaymentIntent'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Initiate payment
+      tags:
+      - payment
   /merchants/{merchant_id}/permissions:
     get:
       consumes:
@@ -3977,6 +4158,35 @@ paths:
       summary: Get List of user subscriptions
       tags:
       - user-subscriptions
+  /system/users:
+    get:
+      consumes:
+      - application/json
+      description: Get list of company users with roles.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/doc.UserWithRole'
+        "400":
+          description: required field error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get list of company users with roles.
+      tags:
+      - companies
   /system/users/:id/roles:
     patch:
       consumes:

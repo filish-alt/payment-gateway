@@ -59,6 +59,60 @@ const docTemplate = `{
                 }
             }
         },
+        "/corporate/{company_id}/users": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get list of company users with roles.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "companies"
+                ],
+                "summary": "Get list of company users with roles.",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Company ID",
+                        "name": "company_id",
+                        "in": "path"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/doc.UserWithRole"
+                        }
+                    },
+                    "400": {
+                        "description": "required field error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "access denied",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/currencies": {
             "get": {
                 "description": "Retrieve a list of Currencies.",
@@ -3965,6 +4019,52 @@ const docTemplate = `{
                 }
             }
         },
+        "/system/users": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get list of company users with roles.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "companies"
+                ],
+                "summary": "Get list of company users with roles.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/doc.UserWithRole"
+                        }
+                    },
+                    "400": {
+                        "description": "required field error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "access denied",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/system/users/:id/roles": {
             "post": {
                 "security": [
@@ -4307,6 +4407,76 @@ const docTemplate = `{
                 "ok": {
                     "description": "OK is only true if the request was successful.",
                     "type": "boolean"
+                }
+            }
+        },
+        "doc.UserWithRole": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "email": {
+                    "description": "Email is the email of the user.",
+                    "type": "string"
+                },
+                "first_name": {
+                    "description": "FirstName is the first name of the user.",
+                    "type": "string"
+                },
+                "gender": {
+                    "description": "Gender is the gender of the user.",
+                    "type": "string"
+                },
+                "id": {
+                    "description": "ID is the same as Sub",
+                    "type": "string"
+                },
+                "last_name": {
+                    "description": "LastName is the last name of the user.",
+                    "type": "string"
+                },
+                "middle_name": {
+                    "description": "MiddleName is the middle name of the user.",
+                    "type": "string"
+                },
+                "phone": {
+                    "description": "Phone is the phone of the user.",
+                    "type": "string"
+                },
+                "profile_picture": {
+                    "description": "ProfilePicture is the profile image url for the user",
+                    "type": "string"
+                },
+                "roles": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "type": "string"
+                            },
+                            "role_name": {
+                                "type": "string"
+                            },
+                            "status": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                },
+                "sso_id": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/constant.Status"
+                },
+                "sub": {
+                    "description": "Sub is unique and never reassigned identifier within for the End-User",
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
                 }
             }
         },
@@ -5091,6 +5261,75 @@ const docTemplate = `{
                     "type": "string",
                     "format": "date-time",
                     "example": "2023-09-12T10:15:00Z"
+                }
+            }
+        },
+        "dto.PaymentIntent": {
+            "type": "object",
+            "properties": {
+                "accounting_transaction_id": {
+                    "type": "string"
+                },
+                "amount": {
+                    "type": "number"
+                },
+                "bill_ref_no": {
+                    "type": "string"
+                },
+                "branch_id": {
+                    "type": "string"
+                },
+                "call_back_url": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "currency_id": {
+                    "type": "string"
+                },
+                "customer": {
+                    "$ref": "#/definitions/dto.Customer"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "extra": {
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "id": {
+                    "type": "string"
+                },
+                "merchant_id": {
+                    "type": "string"
+                },
+                "payment_type": {
+                    "type": "string"
+                },
+                "reason_failed": {
+                    "type": "string"
+                },
+                "recurring_cycle": {
+                    "type": "integer"
+                },
+                "return_url": {
+                    "type": "string"
+                },
+                "split_bill": {
+                    "$ref": "#/definitions/constant.StatusBool"
+                },
+                "status_code": {
+                    "type": "string"
+                },
+                "third_party_payment_id": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "user_subscription_method_id": {
+                    "type": "string"
                 }
             }
         },

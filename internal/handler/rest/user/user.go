@@ -78,7 +78,7 @@ func (u *user) AssignRole(c *gin.Context) {
 //
 //	@Summary		revoke a role
 //
-// @Description revoke a role from a user
+//	@Description	revoke a role from a user
 //
 //	@Tags			roles
 //	@Accept			json
@@ -120,19 +120,19 @@ func (u *user) RevokeRole(c *gin.Context) {
 }
 
 // GetSystemUsers
-// @Summary      Get list of company users with roles.
-// @Description  Get list of company users with roles.
-// @Tags         companies
-// @Accept       json
-// @Produce      json
-// @param company_id path string false "Company ID"
-// @Success      200  {object}  dto.UserWithRole
-// @Failure      400  {object}  response.ErrorResponse "required field error"
-// @Failure      401  {object}  response.ErrorResponse "unauthorized"
-// @Failure      403  {object}  response.ErrorResponse "access denied"
-// @Router 		 /corporate/{company_id}/users [get]
-// @Router 		 /system/users [get]
-// @security 	 BearerAuth
+//	@Summary		Get list of company users with roles.
+//	@Description	Get list of company users with roles.
+//	@Tags			companies
+//	@Accept			json
+//	@Produce		json
+//	@param			company_id	path		string	false	"Company ID"
+//	@Success		200			{object}	doc.UserWithRole
+//	@Failure		400			{object}	response.ErrorResponse	"required field error"
+//	@Failure		401			{object}	response.ErrorResponse	"unauthorized"
+//	@Failure		403			{object}	response.ErrorResponse	"access denied"
+//	@Router			/corporate/{company_id}/users [get]
+//	@Router			/system/users [get]
+//	@security		BearerAuth
 func (u *user) GetUsers(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), u.contextTimeout)
 	defer cancel()
