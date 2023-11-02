@@ -6,6 +6,7 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
@@ -14,6 +15,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"dev.azure.com/2f-capital/go-packages/promise.git"
 	"github.com/dongri/phonenumber"
 	"github.com/google/uuid"
@@ -160,4 +162,115 @@ func (m *merchant) GetMerchantByID(ctx context.Context,
 		return nil, err
 	}
 	return m.merchantPersistance.GetMerchantByID(ctx, merchantID)
+}
+
+func (m *merchant) GetListOfMerchants(ctx context.Context,
+	param pagewave.PgnFltQueryParams) ([]dto.Merchant, *response.MetaData, error) {
+
+	filter, err := param.ToFilterParams([]pagewave.FieldType{
+		{
+			Name:   "name",
+			Type:   pagewave.String,
+			DBName: "name",
+		},
+		{
+			Name: "status",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.StatusActive),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+			},
+			DBName: "status",
+		},
+		{
+			Name:   "email",
+			Type:   pagewave.String,
+			DBName: "email",
+		},
+		{
+			Name:   "phone_number",
+			Type:   pagewave.String,
+			DBName: "phone_number",
+		},
+		{
+			Name:   "address",
+			Type:   pagewave.String,
+			DBName: "address",
+		},
+		{
+			Name:   "merchant_name",
+			Type:   pagewave.String,
+			DBName: "merchant_name",
+		},
+		{
+			Name:   "license_number",
+			Type:   pagewave.String,
+			DBName: "license_number",
+		},
+		{
+			Name:   "tin_number",
+			Type:   pagewave.String,
+			DBName: "tin_number",
+		},
+		{
+			Name:   "secret",
+			Type:   pagewave.String,
+			DBName: "secret",
+		},
+		{
+			Name: "recurring",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.StatusBoolYes),
+				string(constant.StatusBoolNO),
+			},
+			DBName: "recurring",
+		},
+		{
+			Name:   "detail",
+			Type:   pagewave.String,
+			DBName: "detail",
+		},
+		{
+			Name:   "return_url",
+			Type:   pagewave.String,
+			DBName: "return_url",
+		},
+		{
+			Name:   "callback_url",
+			Type:   pagewave.String,
+			DBName: "callback_url",
+		},
+		{
+			Name:   "wallet_id",
+			Type:   pagewave.String,
+			DBName: "wallet_id",
+		},
+		{
+			Name:   "updated_at",
+			Type:   pagewave.Date,
+			DBName: "updated_at",
+		},
+		{
+			Name:   "created_at",
+			Type:   pagewave.Date,
+			DBName: "created_at",
+		},
+	}, pagewave.Defaults{
+		Sort: []pagewave.Sort{
+			{
+				Field: "created_at",
+				Sort:  pagewave.SortDesc,
+			},
+		},
+		PerPage: 10,
+	})
+
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
+		m.logger.Info(ctx, "invalid filed provided for filter param", zap.Error(err))
+		return nil, nil, err
+	}
+	return m.merchantPersistance.GetListOfMerchants(ctx, filter)
 }

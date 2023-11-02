@@ -83,6 +83,7 @@ func ValidateDecimalMin(minValue decimal.Decimal) validation.RuleFunc {
 		return nil
 	}
 }
+
 func ValidateIntervaltime(timeval interface{}) error {
 	t, ok := timeval.(string)
 	if !ok {
@@ -90,7 +91,7 @@ func ValidateIntervaltime(timeval interface{}) error {
 	}
 	duration, err := time.ParseDuration(t)
 	if err != nil {
-		return validation.NewError("400", "invalid input time Interval")
+		return validation.NewError("400", "invalid grace period")
 	}
 	if duration.Hours() < 1 {
 		return validation.NewError("400", "value must be greater than or equal to 1 hour")
@@ -204,4 +205,73 @@ type CheckIfAllPricesAreValidParams struct {
 	PricesID []uuid.UUID
 	// currency to be used
 	CurrencyID uuid.UUID
+}
+
+type UpdatePriceConfigParams struct {
+	// Name of the price configuration.
+	Name string `json:"name,omitempty" example:"Standard Price"`
+	// Unique identifier for the currency associated with the price configuration.
+	CurrencyID uuid.UUID `json:"currency_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
+	// Description of the price configuration.
+	Description string `json:"description,omitempty" example:"Standard pricing for the product"`
+	// Amount for the price configuration.
+	Amount decimal.Decimal `json:"amount,omitempty" example:"100.00"`
+	// Expiration date for the price configuration.
+	Expiration time.Time `json:"expiration,omitempty" example:"2023-09-30T23:59:59Z" format:"date-time"`
+	// Frequency of the price configuration
+	// * MONTH - Frequency indicating a monthly cycle.
+	// * YEAR - Frequency indicating a yearly cycle.
+	// * DAY - Frequency indicating a daily cycle.
+	// * WEEK - Frequency indicating a weekly cycle.
+	Frequency constant.Frequency `json:"frequency,omitempty" example:"MONTH"`
+	// Frequency interval for the price configuration.
+	// this is the interval the for the next payment
+	// Example: if the frequency is MONTH and the frequency_interval is
+	//  2 the next payment expected date is after TWO MONTH
+	FrequencyInterval int64 `json:"frequency_interval,omitempty" example:"1"`
+	// Recurring cycle for the price configuration.
+	RecurringCycle int64 `json:"recurring_cycle,omitempty" example:"1"`
+	// Grace period for the price configuration.
+	GracePeriod string `json:"grace_period,omitempty" example:"7h"`
+	// Indicates if immediate cancellation is required for the price configuration
+	// * YES - if yes the subscription is cancled right after the user cancels the subscription
+	// * NO - if no the subscription is cancled after using the next payment expected date
+	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancel_require,omitempty" example:"YES"`
+	// Additional extra information associated with the price.
+	Extra map[string]interface{} `json:"extra,omitempty"`
+	// Status of the price configuration (e.g., active, inactive)
+	Status constant.Status `json:"status,omitempty" example:"active"`
+}
+
+func (c UpdatePriceConfigParams) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.Amount,
+			validation.When(c.Amount.GreaterThan(decimal.Zero) || c.Amount.LessThan(decimal.Zero),
+				validation.By(ValidateDecimalMin(decimal.NewFromFloat(1))))),
+		validation.Field(&c.Frequency,
+			validation.When(c.Frequency != constant.Frequency(""), validation.In(
+				constant.FrequencyDaily,
+				constant.FrequencyWeekly,
+				constant.FrequencyMonthly,
+				constant.FrequencyYearly,
+			).Error("frequency must be among DAY,WEEK,MONTH and YEAR")),
+		),
+		validation.Field(&c.Status,
+			validation.When(c.Status != constant.Status(""), validation.In(
+				constant.StatusActive,
+				constant.StatusInactive,
+			).Error("Status must be among either active or inactive")),
+		),
+		validation.Field(&c.RecurringCycle,
+			validation.When(c.RecurringCycle != 0, validation.Min(1).Error("recurring cycle should be grater than 0"))),
+		validation.Field(&c.FrequencyInterval,
+			validation.When(c.FrequencyInterval != 0, validation.Min(1).Error("frequency interval should be grater than 0"))),
+		validation.Field(&c.ImmediateCancelRequire,
+			validation.When(c.ImmediateCancelRequire != constant.StatusBool(""), validation.In(
+				constant.StatusBoolYes,
+				constant.StatusBoolNO,
+			).Error("immediate cancel require must be among YES,NO"))),
+
+		validation.Field(&c.GracePeriod, validation.When(c.GracePeriod != "", validation.By(ValidateIntervaltime))),
+	)
 }

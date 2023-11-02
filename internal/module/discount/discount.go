@@ -5,10 +5,12 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
@@ -59,6 +61,164 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 	return d.discountpersistance.CreateDiscounts(ctx, req, merchantID)
 }
 
+func (d *discount) GetDiscountlistByCodes(ctx context.Context, param pagewave.PgnFltQueryParams,
+	merchantID, discountCode string) ([]dto.Discount, *response.MetaData, error) {
+	filter, err := param.ToFilterParams([]pagewave.FieldType{
+		{
+			Name:   "updated_at",
+			Type:   pagewave.Date,
+			DBName: "d.updated_at",
+		},
+		{
+			Name:   "created_at",
+			Type:   pagewave.Date,
+			DBName: "d.created_at",
+		},
+		{
+			Name:   "max_budget",
+			Type:   pagewave.Number,
+			DBName: "d.max_budget",
+		},
+
+		{
+			Name:   "max_redemption",
+			Type:   pagewave.Number,
+			DBName: "d.max_redemption",
+		},
+		{
+			Name:   "max_redemption_per_user",
+			Type:   pagewave.Number,
+			DBName: "d.max_redemption_per_user",
+		},
+		{
+			Name:   "effective_to",
+			Type:   pagewave.Date,
+			DBName: "d.effective_to",
+		},
+		{
+			Name:   "effective_from",
+			Type:   pagewave.Date,
+			DBName: "d.effective_from",
+		},
+		{
+			Name: "status",
+			Type: pagewave.Enum,
+			Values: []string{string(constant.StatusActive),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+			},
+			DBName: "d.status",
+		},
+
+		{
+			Name: "duration",
+			Type: pagewave.Enum,
+			Values: []string{string(constant.DurationEnumForever),
+				string(constant.DurationEnumOnce),
+				string(constant.DurationEnumRepeating),
+			},
+			DBName: "d.duration",
+		},
+		{
+			Name:   "amount",
+			Type:   pagewave.Number,
+			DBName: "d.amount",
+		},
+
+		{
+			Name:   "number_of_cycles",
+			Type:   pagewave.Number,
+			DBName: "d.number_of_cycles",
+		},
+		{
+			Name: "discount_type",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.DiscountTypeFLAT),
+				string(constant.DiscountTypePERCENT)},
+			DBName: "d.discount_type",
+		},
+		{
+			Name:   "currency_id",
+			Type:   pagewave.String,
+			DBName: "d.currency_id",
+		},
+	}, pagewave.Defaults{
+		Sort: []pagewave.Sort{
+			{
+				Field: "created_at",
+				Sort:  pagewave.SortDesc,
+			},
+		},
+		PerPage: 10,
+	})
+
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
+		d.logger.Info(ctx, "invalid filed provided for filter param", zap.Error(err))
+		return nil, nil, err
+	}
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
+		d.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
+		return nil, nil, err
+
+	}
+	return d.discountpersistance.GetDiscountlistByCodes(ctx, filter, mID, discountCode)
+}
+
+func (d *discount) GetDiscountCodesList(ctx context.Context, param pagewave.PgnFltQueryParams,
+	merchantID string) ([]dto.MerchantDiscount, *response.MetaData, error) {
+	filter, err := param.ToFilterParams([]pagewave.FieldType{
+		{
+			Name:   "code",
+			Type:   pagewave.String,
+			DBName: "md.code",
+		},
+		{
+			Name: "status",
+			Type: pagewave.Enum,
+			Values: []string{string(constant.StatusActive),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+			},
+			DBName: "md.status",
+		},
+		{
+			Name:   "updated_at",
+			Type:   pagewave.Date,
+			DBName: "md.updated_at",
+		},
+		{
+			Name:   "created_at",
+			Type:   pagewave.Date,
+			DBName: "md.created_at",
+		},
+	}, pagewave.Defaults{
+		Sort: []pagewave.Sort{
+			{
+				Field: "created_at",
+				Sort:  pagewave.SortDesc,
+			},
+		},
+		PerPage: 10,
+	})
+
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
+		d.logger.Info(ctx, "invalid filed provided for filter param", zap.Error(err))
+		return nil, nil, err
+	}
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
+		d.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
+		return nil, nil, err
+
+	}
+	return d.discountpersistance.GetDiscountCodesList(ctx, filter, mID)
+}
 func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscount) (
 	*dto.DiscountedSubscriptionDetail, error) {
 	if err := validation.Validate(req); err != nil {

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
@@ -123,4 +124,39 @@ func (m merchant) GetMerchant(c *gin.Context) {
 		return
 	}
 	response.SendSuccessResponse(c, http.StatusOK, data, nil)
+}
+
+// GetListOfMerchants
+//
+//	@Summary		Get the list of Merchants
+//	@Description	Retrieve the list of merchants.
+//	@Tags			merchants
+//	@Accept			json
+//	@Produce		json
+//
+//	@param			filter_param	query		doc.PgnFltQueryParams	false	"filters"
+//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.Merchant,meta_data=doc.MetaData}
+//	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
+//	@Router			/system/merchants [get]
+//	@security		BearerAuth
+func (m merchant) GetListOfMerchants(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
+	defer cancel()
+
+	param := pagewave.PgnFltQueryParams{}
+	err := c.ShouldBindQuery(&param)
+	if err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind filter param data")
+		m.logger.Info(c, "unable to bind filter param data", zap.Error(err))
+		_ = c.Error(er)
+		return
+	}
+
+	data, metadata, err := m.module.GetListOfMerchants(ctx, param)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
+
 }

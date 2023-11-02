@@ -78,12 +78,14 @@ func InitRouter(
 		handler.priceconfig,
 		log.Named("price-config-route"),
 		state.AuthDomains,
+		authMiddleware,
 		permissions,
 	)
 	mpesa.InitRoute(group, handler.mpesa, log.Named("mpesa-route"), state.AuthDomains)
 	product.InitRoute(group, handler.product, log.Named("product-router"),
 		state.AuthDomains, authMiddleware, permissions)
-	merchant.InitRoute(group, handler.merchant, log.Named("merchant-router"), state.AuthDomains, permissions)
+	merchant.InitRoute(group, handler.merchant, log.Named("merchant-router"),
+		state.AuthDomains, authMiddleware, permissions)
 	paymentmethod.InitRoute(group, handler.paymentMethod, log.Named("payment-method-router"), state.AuthDomains)
 	customer.InitRoute(group,
 		handler.customer,
@@ -107,7 +109,8 @@ func InitRouter(
 		state.AuthDomains,
 	)
 	auth.InitRoute(group, handler.Auth, log.Named("auth-route"), state.AuthDomains)
-	discount.InitRoute(group, handler.Discount, log.Named("discount-route"), state.AuthDomains, permissions)
+	discount.InitRoute(group, handler.Discount, log.Named("discount-route"), state.AuthDomains,
+		authMiddleware, permissions)
 	permission.InitRoute(group, handler.Permission, log.Named("permission-route"),
 		authMiddleware, permissions, state.AuthDomains)
 

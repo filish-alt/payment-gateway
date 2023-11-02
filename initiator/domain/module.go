@@ -100,7 +100,7 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 		Discount: discount.INIT(persistence.Discount, persistence.price,
 			persistence.userSubscription, log.Named("discount-module")),
 		role:       role.Init(log.Named("role-module"), platform.Opa),
-		user:       user.Init(log.Named("user-module"), platform.Opa),
+		user:       user.Init(log.Named("user-module"), platform.Opa, persistence.Users),
 		Permission: permission.Init(log.Named("permission-module"), platform.Opa),
 	}
 }

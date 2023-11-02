@@ -1,5 +1,5 @@
 Feature: Get Lists of Subscriptions
- As Merchant Administrator
+    As Merchant Administrator
     I want to Get list of Prices
     SO That My Customers Can get Access to the subscription plans 
     Background:
