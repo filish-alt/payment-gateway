@@ -120,6 +120,7 @@ func (u *user) RevokeRole(c *gin.Context) {
 }
 
 // GetSystemUsers
+//
 //	@Summary		Get list of company users with roles.
 //	@Description	Get list of company users with roles.
 //	@Tags			companies
