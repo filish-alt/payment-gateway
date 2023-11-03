@@ -18,7 +18,7 @@ type WebPay struct {
 	Amount          decimal.Decimal `json:"amount"`
 	FacilitationFee decimal.Decimal `json:"facilitation_fee,omitempty"`
 	Currency        string          `json:"currency,omitempty"`
-	TransDateTime   string          `json:"transdatetime"`
+	TransDateTime   string          `json:"transdatetime"` //nolint:tagliatelle
 	TransactionType string          `json:"transaction_type,omitempty"`
 	ReturnURL       string          `json:"return_url"`
 	Remark          string          `json:"remark"`

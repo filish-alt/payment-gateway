@@ -140,7 +140,3 @@ const (
 	DiscountTypePERCENT DiscountType = "PERCENT"
 	DiscountTypeFLAT    DiscountType = "FLAT"
 )
-
-const (
-	ENAT_BANK_CONVERSATION_ID_FORMAT = "20060102150405.999"
-)
