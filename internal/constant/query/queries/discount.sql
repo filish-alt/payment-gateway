@@ -86,32 +86,11 @@ WHERE md.code = $1
 -- name: UpdateDiscount :one
 UPDATE discounts d SET 
   "status" = COALESCE(sqlc.narg('status'), status),
-  "price_ids" = ARRAY(
-    SELECT unnest(
-      ARRAY(
-        SELECT DISTINCT unnest(
-          ARRAY_CAT(
-            sqlc.narg('price_ids')::uuid[],
-            ARRAY_REMOVE(price_ids, NULL) 
-          )
-        )
-      )
-    )
-  ),
-  "payment_method_ids" = ARRAY(
-    SELECT unnest(
-      ARRAY(
-        SELECT DISTINCT unnest(
-          ARRAY_CAT(
-            sqlc.narg('payment_method_ids')::uuid[],
-            ARRAY_REMOVE(payment_method_ids, NULL)
-          )
-        )
-      )
-    )
-  ),
+  "price_ids" = COALESCE(sqlc.narg('price_ids'), price_ids),
+  "payment_method_ids" =COALESCE(sqlc.narg('payment_method_ids'), payment_method_ids),
   "max_budget" = COALESCE(sqlc.narg('max_budget'), max_budget),
   "max_redemption" = COALESCE(sqlc.narg('max_redemption'), max_redemption),
+  "max_redemption_per_user" = COALESCE(sqlc.narg('max_redemption_per_user'), max_redemption_per_user),
   "effective_to" = COALESCE(sqlc.narg('effective_to'), effective_to),
   "effective_from" = COALESCE(sqlc.narg('effective_from'), effective_from),
   "updated_at" = NOW()

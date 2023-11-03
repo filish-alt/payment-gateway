@@ -336,34 +336,13 @@ func (q *Queries) GetDiscountByID(ctx context.Context, id uuid.UUID) (GetDiscoun
 const updateDiscount = `-- name: UpdateDiscount :one
 UPDATE discounts d SET 
   "status" = COALESCE($2, status),
-  "price_ids" = ARRAY(
-    SELECT unnest(
-      ARRAY(
-        SELECT DISTINCT unnest(
-          ARRAY_CAT(
-            $3::uuid[],
-            ARRAY_REMOVE(price_ids, NULL)
-          )
-        )
-      )
-    )
-  ),
-  "payment_method_ids" = ARRAY(
-    SELECT unnest(
-      ARRAY(
-        SELECT DISTINCT unnest(
-          ARRAY_CAT(
-            $4::uuid[],
-            ARRAY_REMOVE(payment_method_ids, NULL)
-          )
-        )
-      )
-    )
-  ),
+  "price_ids" = COALESCE($3, price_ids),
+  "payment_method_ids" =COALESCE($4, payment_method_ids),
   "max_budget" = COALESCE($5, max_budget),
   "max_redemption" = COALESCE($6, max_redemption),
-  "effective_to" = COALESCE($7, effective_to),
-  "effective_from" = COALESCE($8, effective_from),
+  "max_redemption_per_user" = COALESCE($7, max_redemption_per_user),
+  "effective_to" = COALESCE($8, effective_to),
+  "effective_from" = COALESCE($9, effective_from),
   "updated_at" = NOW()
 WHERE id = $1
 RETURNING
@@ -386,14 +365,15 @@ RETURNING
 `
 
 type UpdateDiscountParams struct {
-	ID               uuid.UUID
-	Status           NullStatus
-	PriceIds         []uuid.UUID
-	PaymentMethodIds []uuid.UUID
-	MaxBudget        sql.NullInt64
-	MaxRedemption    sql.NullInt64
-	EffectiveTo      sql.NullTime
-	EffectiveFrom    sql.NullTime
+	ID                   uuid.UUID
+	Status               NullStatus
+	PriceIds             []uuid.UUID
+	PaymentMethodIds     []uuid.UUID
+	MaxBudget            sql.NullInt64
+	MaxRedemption        sql.NullInt64
+	MaxRedemptionPerUser sql.NullInt64
+	EffectiveTo          sql.NullTime
+	EffectiveFrom        sql.NullTime
 }
 
 type UpdateDiscountRow struct {
@@ -423,6 +403,7 @@ func (q *Queries) UpdateDiscount(ctx context.Context, arg UpdateDiscountParams) 
 		arg.PaymentMethodIds,
 		arg.MaxBudget,
 		arg.MaxRedemption,
+		arg.MaxRedemptionPerUser,
 		arg.EffectiveTo,
 		arg.EffectiveFrom,
 	)

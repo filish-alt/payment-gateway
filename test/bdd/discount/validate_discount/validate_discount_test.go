@@ -364,6 +364,16 @@ func (v *validateDiscount) theMerchantSendsADiscountCodeThatIsNotCurrentlyActive
 }
 
 func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveDiscountCode() error {
+	_, err := v.PersistDB.Queries.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
+		ID: v.discountCreated.ID,
+		Status: db.NullStatus{
+			Status: db.StatusACTIVE,
+			Valid:  true,
+		},
+	})
+	if err != nil {
+		return err
+	}
 	req := dto.ValidateDiscount{
 		Code:            v.Discount.DiscountCode,
 		SubscriptionID:  v.userSubscription.ID,

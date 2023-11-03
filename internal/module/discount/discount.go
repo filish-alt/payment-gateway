@@ -262,3 +262,35 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 		DiscountedAmount: discountedAmount,
 	}, nil
 }
+func (d *discount) UpdateDiscount(ctx context.Context,
+	req dto.UpdateDiscountParams, discount_id string) (*dto.Discount, error) {
+	dID, err := uuid.Parse(discount_id)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
+		d.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", discount_id), zap.Error(err))
+		return nil, err
+
+	}
+	discount, err := d.discountpersistance.GetDiscountByID(ctx, dID)
+	if err != nil {
+		return nil, err
+	}
+	if err := req.Validate(*discount); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input to update discount")
+		d.logger.Error(ctx,
+			"Invalid Input to update discount", zap.Error(err), zap.String("discount-id",
+				discount_id))
+		return nil, err
+	}
+	return d.discountpersistance.UpdateDiscount(ctx,
+		dto.UpdateDiscountParams{
+			Status:               req.Status,
+			PriceIds:             req.PriceIds,
+			PaymentMethodIds:     req.PaymentMethodIds,
+			MaxBudget:            req.MaxBudget,
+			MaxRedemption:        req.MaxRedemption,
+			MaxRedemptionPerUser: req.MaxRedemptionPerUser,
+			EffectiveTo:          req.EffectiveTo,
+			EffectiveFrom:        req.EffectiveFrom,
+		}, dID)
+}
