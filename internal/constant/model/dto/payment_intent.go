@@ -137,3 +137,34 @@ func (c InitPaymentIntent) Validate() error {
 		"customer":       customerErr,
 	}.Filter()
 }
+
+type ConfirmPaymentIntent struct {
+	// Unique identifier for the selected payment method.
+	PaymentMethod uuid.UUID `json:"payment_method" example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
+	// Payment platform for the subscription checkout.
+	// * SDK
+	// * WEB
+	PaymentPlatform PaymentPlatform `json:"payment_platform" example:"WEB"`
+	// DiscountCode a code to apply discount
+	DiscountCode string `json:"discount_code,omitempty" example:"seifu@2fcapital"`
+}
+
+func (c ConfirmPaymentIntent) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.PaymentMethod,
+			validation.Required.Error("payment method is required"),
+			validation.By(func(value interface{}) error {
+				_, ok := value.(uuid.UUID)
+				if !ok {
+					return fmt.Errorf("payment method must be uuid")
+				}
+				return nil
+			},
+			),
+		),
+		validation.Field(&c.PaymentPlatform,
+			validation.Required.Error("payment platform is required"),
+			validation.In(constant.PaymentPlatformWEB, constant.PaymentPlatformSDK).Error("payment platform must be SDK or WEB"),
+		),
+	)
+}
