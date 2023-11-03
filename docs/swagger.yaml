@@ -186,56 +186,6 @@ definitions:
         description: OK is only true if the request was successful.
         type: boolean
     type: object
-  doc.UserWithRole:
-    properties:
-      created_at:
-        type: string
-      email:
-        description: Email is the email of the user.
-        type: string
-      first_name:
-        description: FirstName is the first name of the user.
-        type: string
-      gender:
-        description: Gender is the gender of the user.
-        type: string
-      id:
-        description: ID is the same as Sub
-        type: string
-      last_name:
-        description: LastName is the last name of the user.
-        type: string
-      middle_name:
-        description: MiddleName is the middle name of the user.
-        type: string
-      phone:
-        description: Phone is the phone of the user.
-        type: string
-      profile_picture:
-        description: ProfilePicture is the profile image url for the user
-        type: string
-      roles:
-        items:
-          properties:
-            id:
-              type: string
-            role_name:
-              type: string
-            status:
-              type: string
-          type: object
-        type: array
-      sso_id:
-        type: string
-      status:
-        $ref: '#/definitions/constant.Status'
-      sub:
-        description: Sub is unique and never reassigned identifier within for the
-          End-User
-        type: string
-      updated_at:
-        type: string
-    type: object
   dto.CancelUserSubscriptions:
     properties:
       cancellation_reason:
@@ -758,8 +708,6 @@ definitions:
       extra:
         additionalProperties: true
         type: object
-      merchant_id:
-        type: string
       payment_type:
         type: string
       return_url:
@@ -1715,8 +1663,6 @@ paths:
       responses:
         "200":
           description: OK
-          schema:
-            $ref: '#/definitions/doc.UserWithRole'
         "400":
           description: required field error
           schema:
@@ -1733,7 +1679,7 @@ paths:
       - BearerAuth: []
       summary: Get list of company users with roles.
       tags:
-      - companies
+      - users
   /currencies:
     get:
       consumes:
@@ -1835,7 +1781,7 @@ paths:
             $ref: '#/definitions/doc.ErrorResponse'
       summary: validate Discount
       tags:
-      - validate
+      - discounts
   /merchants/{merchant_id}:
     patch:
       consumes:
@@ -2083,7 +2029,7 @@ paths:
       - BearerAuth: []
       summary: Get List of Discount Codes
       tags:
-      - Discounts
+      - discounts
     post:
       consumes:
       - application/json
@@ -2198,12 +2144,12 @@ paths:
       - BearerAuth: []
       summary: Get List of Discounts
       tags:
-      - Discounts
+      - discounts
   /merchants/{merchant_id}/payment-intents:
     post:
       consumes:
       - application/json
-      description: Initiate payment
+      description: Initiate a new payment intent
       parameters:
       - description: Payment Intent Details
         in: body
@@ -2249,7 +2195,7 @@ paths:
       - BearerAuth: []
       summary: Initiate payment
       tags:
-      - payment
+      - payments
   /merchants/{merchant_id}/permissions:
     get:
       consumes:
@@ -3134,7 +3080,7 @@ paths:
     post:
       consumes:
       - application/json
-      description: Initiate payment
+      description: Initiate a new payment intent
       parameters:
       - description: Payment Intent Details
         in: body
@@ -3176,7 +3122,7 @@ paths:
       - BearerAuth: []
       summary: Initiate payment
       tags:
-      - payment
+      - payments
   /payment-methods:
     get:
       consumes:
@@ -4168,8 +4114,6 @@ paths:
       responses:
         "200":
           description: OK
-          schema:
-            $ref: '#/definitions/doc.UserWithRole'
         "400":
           description: required field error
           schema:
@@ -4186,7 +4130,7 @@ paths:
       - BearerAuth: []
       summary: Get list of company users with roles.
       tags:
-      - companies
+      - users
   /system/users/:id/roles:
     patch:
       consumes:

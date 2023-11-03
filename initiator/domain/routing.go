@@ -118,7 +118,7 @@ func InitRouter(
 	role.InitRoute(group, handler.role, log.Named("role-route"), authMiddleware, permissions, state.AuthDomains)
 	user.InitRoute(group, handler.user, log.Named("user-route"), authMiddleware, permissions, state.AuthDomains)
 	paymentintent.InitRoute(group, handler.paymentintent,
-		log.Named("payment-intent-routes"), state.AuthDomains, authMiddleware)
+		log.Named("payment-intent-routes"), state.AuthDomains, authMiddleware, permissions)
 
 	var x []opa.RegisterPermission
 	for _, v := range permissions {

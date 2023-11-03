@@ -2,6 +2,7 @@ package paymentintent
 
 import (
 	"context"
+	"time"
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
@@ -9,6 +10,7 @@ import (
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
+	"paymentgateway/platform/utils"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/google/uuid"
@@ -69,8 +71,12 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 	}
 
 	param.Customer.MerchantID = mID
-
 	customer, err := p.customerPersistance.CreateCustomer(ctx, param.Customer)
+	if err != nil {
+		return nil, err
+	}
+
+	hash, err := utils.GenerateHash(uuid.NewString()+time.Now().String()+utils.CapitalLetters, 8)
 	if err != nil {
 		return nil, err
 	}
@@ -80,15 +86,15 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 		PaymentType:         string(constant.PaymentTypeOneTime),
 		StatusCode:          string(constant.StatusPending),
 		Amount:              param.Amount,
-		CurrencyID:          param.CurrencyID,
 		CallBackURL:         param.CallBackURL,
 		ReturnURL:           param.ReturnURL,
 		BranchID:            param.BranchID,
 		MerchantID:          mID,
 		Description:         param.Description,
 		Extra:               param.Extra,
-		BillRefNO:           uuid.NewString(),
+		BillRefNO:           hash,
 		SplitBill:           param.SplitBill,
+		CurrencyID:          param.CurrencyID,
 		CustomerID:          customer.ID,
 	})
 }

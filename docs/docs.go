@@ -74,7 +74,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "companies"
+                    "users"
                 ],
                 "summary": "Get list of company users with roles.",
                 "parameters": [
@@ -87,10 +87,7 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/doc.UserWithRole"
-                        }
+                        "description": "OK"
                     },
                     "400": {
                         "description": "required field error",
@@ -220,7 +217,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "validate"
+                    "discounts"
                 ],
                 "summary": "validate Discount",
                 "parameters": [
@@ -696,7 +693,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Discounts"
+                    "discounts"
                 ],
                 "summary": "Get List of Discount Codes",
                 "parameters": [
@@ -875,7 +872,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Discounts"
+                    "discounts"
                 ],
                 "summary": "Get List of Discounts",
                 "parameters": [
@@ -983,7 +980,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Initiate payment",
+                "description": "Initiate a new payment intent",
                 "consumes": [
                     "application/json"
                 ],
@@ -991,7 +988,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "payment"
+                    "payments"
                 ],
                 "summary": "Initiate payment",
                 "parameters": [
@@ -2360,7 +2357,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Initiate payment",
+                "description": "Initiate a new payment intent",
                 "consumes": [
                     "application/json"
                 ],
@@ -2368,7 +2365,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "payment"
+                    "payments"
                 ],
                 "summary": "Initiate payment",
                 "parameters": [
@@ -4034,15 +4031,12 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "companies"
+                    "users"
                 ],
                 "summary": "Get list of company users with roles.",
                 "responses": {
                     "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/doc.UserWithRole"
-                        }
+                        "description": "OK"
                     },
                     "400": {
                         "description": "required field error",
@@ -4407,76 +4401,6 @@ const docTemplate = `{
                 "ok": {
                     "description": "OK is only true if the request was successful.",
                     "type": "boolean"
-                }
-            }
-        },
-        "doc.UserWithRole": {
-            "type": "object",
-            "properties": {
-                "created_at": {
-                    "type": "string"
-                },
-                "email": {
-                    "description": "Email is the email of the user.",
-                    "type": "string"
-                },
-                "first_name": {
-                    "description": "FirstName is the first name of the user.",
-                    "type": "string"
-                },
-                "gender": {
-                    "description": "Gender is the gender of the user.",
-                    "type": "string"
-                },
-                "id": {
-                    "description": "ID is the same as Sub",
-                    "type": "string"
-                },
-                "last_name": {
-                    "description": "LastName is the last name of the user.",
-                    "type": "string"
-                },
-                "middle_name": {
-                    "description": "MiddleName is the middle name of the user.",
-                    "type": "string"
-                },
-                "phone": {
-                    "description": "Phone is the phone of the user.",
-                    "type": "string"
-                },
-                "profile_picture": {
-                    "description": "ProfilePicture is the profile image url for the user",
-                    "type": "string"
-                },
-                "roles": {
-                    "type": "array",
-                    "items": {
-                        "type": "object",
-                        "properties": {
-                            "id": {
-                                "type": "string"
-                            },
-                            "role_name": {
-                                "type": "string"
-                            },
-                            "status": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                },
-                "sso_id": {
-                    "type": "string"
-                },
-                "status": {
-                    "$ref": "#/definitions/constant.Status"
-                },
-                "sub": {
-                    "description": "Sub is unique and never reassigned identifier within for the End-User",
-                    "type": "string"
-                },
-                "updated_at": {
-                    "type": "string"
                 }
             }
         },
@@ -5121,9 +5045,6 @@ const docTemplate = `{
                 "extra": {
                     "type": "object",
                     "additionalProperties": true
-                },
-                "merchant_id": {
-                    "type": "string"
                 },
                 "payment_type": {
                     "type": "string"

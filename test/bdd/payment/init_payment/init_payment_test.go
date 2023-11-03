@@ -3,11 +3,14 @@ package initpayment
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"testing"
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/permission"
+	"paymentgateway/mock/platform/sso"
 	"paymentgateway/test"
 
 	"dev.azure.com/2f-capital/go-packages/opa.git"
@@ -28,10 +31,15 @@ type initPaymentTest struct {
 	token       string
 	branch      dto.Branch
 	currency    dto.Currency
+	user        map[string]any
+	acc         string
 }
 
 func TestInitPayment(t *testing.T) {
-	p := &initPaymentTest{}
+	p := &initPaymentTest{user: map[string]any{
+		"id":     uuid.NewString(),
+		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
+	}}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
 	p.Instance.Logger.Named("init-payment-test")
@@ -186,7 +194,6 @@ func (p *initPaymentTest) iFillOutTheFollowingPaymentAndCustomerDetails(priceDet
 
 	p.payment.BranchID = p.branch.ID
 	p.payment.CurrencyID = p.currency.ID
-
 	//marshal payment and pass to api test body
 	data, err := json.Marshal(p.payment)
 	if err != nil {
@@ -202,6 +209,7 @@ func (p *initPaymentTest) iFillOutTheFollowingPaymentAndCustomerDetails(priceDet
 func (p *initPaymentTest) iSendRequestToInitializeANewPayment() error {
 	p.apiTest.URL = "/v2/merchants/" + p.merchant.ID.String() + "/payment-intents"
 	p.apiTest.SetHeader("Content-Type", "application/json")
+	p.apiTest.SetHeader("Authorization", "Bearer "+p.acc)
 	p.apiTest.SendRequest()
 	return nil
 }
@@ -226,6 +234,34 @@ func (p *initPaymentTest) paymentShouldBeFailedToInitialize() error {
 func (p *initPaymentTest) theErrorMessageShouldBe(errMsg string) error {
 	return p.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", errMsg)
 }
+func (p *initPaymentTest) iAmLoggedInAsAMerchantUser() error {
+	err := p.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "users",
+		PrimaryKeyName: "id",
+		Data:           p.user,
+	})
+	if err != nil {
+		return err
+	}
+	user, ok := p.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
+
+	p.acc, err = sso.GetAccessTokenFor(user, &p.Platform.SSO)
+	return err
+}
+
+func (p *initPaymentTest) iHaveThePermission(perm string) error {
+	user, ok := p.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
+
+	tenant := p.merchant.ID.String()
+	_, err := p.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+	return err
+}
 
 func (p *initPaymentTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, sc *godog.Scenario) (context.Context, error) {
@@ -240,8 +276,17 @@ func (p *initPaymentTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^Payment should be initialized successfully$`, p.paymentShouldBeInitializedSuccessfully)
 	ctx.Step(`^Payment should be failed to initialize$`, p.paymentShouldBeFailedToInitialize)
 	ctx.Step(`^The error message should be "([^"]*)"$`, p.theErrorMessageShouldBe)
-
+	ctx.Step(`^I am logged in as a merchant user$`, p.iAmLoggedInAsAMerchantUser)
+	ctx.Step(`^I have the "([^"]*)" permission$`, p.iHaveThePermission)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+		if err := p.pgxSeeder.Starve(test.PgxSeederTable{
+			TableName:      "users",
+			PrimaryKeyName: "id",
+			Data:           p.user,
+		}); err != nil {
+			return ctx, err
+		}
+
 		err := p.Instance.PersistDB.TruncateTable(context.Background(), p.Instance.Logger,
 			[]string{"payment_intents", "currencies", "branches", "merchant_keys", "customers", "merchants"})
 		if err != nil {

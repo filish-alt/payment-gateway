@@ -387,7 +387,7 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 		valid, claims := a.maker.VerifyJwtToken(jwt.SigningMethodPS512, tokenString)
 		if !valid {
 			err := errors.ErrInvalidAccessToken.New("Unauthorized")
-			a.logger.Warn(ctx, "invalid token was tried", zap.String("invalid-token", tokenString), zap.Error(err))
+			a.logger.Error(ctx, "invalid token was tried", zap.String("invalid-token", tokenString), zap.Error(err))
 
 			_ = ctx.Error(err)
 			ctx.Abort()
