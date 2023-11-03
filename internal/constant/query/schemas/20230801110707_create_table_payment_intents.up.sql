@@ -1,6 +1,6 @@
 
 -- Create 'payment_intents' table
-CREATE TABLE IF NOT EXISTS "payment_intents" (
+CREATE TABLE  "payment_intents" (
   "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   "third_party_payment_id" STRING,
   "user_subscription_id" UUID,
@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS "payment_intents" (
   "status_code" STRING,
   "reason_failed" STRING,
   "currency_id" UUID NOT NULL,
-  "call_back_url" STRING,
+  "callback_url" STRING,
   "return_url" STRING,
   "branch_id" UUID,
   "description" STRING,

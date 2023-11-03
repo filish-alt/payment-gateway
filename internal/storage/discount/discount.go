@@ -1,0 +1,271 @@
+package discount
+
+import (
+	"context"
+	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/errors/sqlcerr"
+	"paymentgateway/internal/constant/model/db"
+	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
+	persistencedb "paymentgateway/internal/constant/persistenceDB"
+	"paymentgateway/internal/storage"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
+	"github.com/google/uuid"
+	"go.uber.org/zap"
+)
+
+type discount struct {
+	persistenceQueries persistencedb.PersistenceDB
+	logger             logit.Logger
+}
+
+func INIT(persistence persistencedb.PersistenceDB,
+	logger logit.Logger) storage.Discount {
+	return &discount{
+		persistenceQueries: persistence,
+		logger:             logger,
+	}
+}
+func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams,
+	merchantID uuid.UUID) (*dto.Discount, error) {
+	discount, err := d.persistenceQueries.Queries.CreateMerchantDiscountnew(ctx,
+		db.CreateMerchantDiscountnewParams{
+			Code:                 req.DiscountCode,
+			PriceIds:             req.PriceIds,
+			MerchantID:           merchantID,
+			PaymentMethodIds:     req.PaymentMethodIds,
+			MaxBudget:            sql.Int64OrNull(req.MaxBudget),
+			MaxRedemption:        sql.Int64OrNull(req.MaxRedemption),
+			MaxRedemptionPerUser: req.MaxRedemptionPerUser,
+			EffectiveTo:          req.EffectiveTo,
+			EffectiveFrom:        req.EffectiveFrom,
+			Duration:             db.DurationEnum(req.Duration),
+			NumberOfCycles:       sql.Int64OrNull(req.NumberOfCycles),
+			DiscountType:         db.DiscountType(req.DiscountType),
+			Amount:               req.Amount,
+			CurrencyID:           req.CurrencyID,
+		})
+	if err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err, "unable to create merchant discount")
+		d.logger.Error(ctx, "unable to create merchant discount", zap.Error(err),
+			zap.String("merchant_id", merchantID.String()), zap.String("discount_code", req.DiscountCode))
+		return nil, err
+	}
+	return &dto.Discount{
+		MerchantDiscount: dto.MerchantDiscount{
+			ID:         discount.DiscountCodesID,
+			Code:       discount.MerchantDiscountCode,
+			MerchantID: discount.MerchantID,
+			Status:     constant.Status(discount.MerchantDiscountStatus),
+			CreatedAt:  discount.MerchantDiscountCreatedAt,
+			UpdatedAt:  discount.MerchantDiscountUpdatedAt,
+		},
+		ID:                   discount.ID,
+		PriceIds:             discount.PriceIds,
+		PaymentMethodIds:     discount.PaymentMethodIds,
+		MaxBudget:            req.MaxBudget,
+		MaxRedemption:        req.MaxRedemption,
+		MaxRedemptionPerUser: req.MaxRedemptionPerUser,
+		EffectiveTo:          discount.EffectiveTo,
+		EffectiveFrom:        discount.EffectiveFrom,
+		Duration:             constant.Duration(discount.Duration),
+		NumberOfCycles:       discount.NumberOfCycles.Int64,
+		DiscountType:         constant.DiscountType(discount.DiscountType),
+		Amount:               discount.Amount,
+		CurrencyID:           discount.CurrencyID,
+		Status:               constant.Status(discount.Status),
+		CreatedAt:            discount.CreatedAt,
+		UpdatedAt:            discount.UpdatedAt,
+	}, nil
+}
+
+func (d *discount) GetDiscountlistByCodes(ctx context.Context, param pagewave.FilterParams,
+	merchanID uuid.UUID, discountCode string) ([]dto.Discount, *response.MetaData, error) {
+	discounts, metadate, err := d.persistenceQueries.GetAllDiscounts(ctx, param, merchanID, discountCode)
+	if err != nil {
+		err := errors.ErrUnableToGet.Wrap(err, "unable to get discount")
+		d.logger.Error(ctx, "unable to get discount", zap.Error(err))
+		return nil, nil, err
+	}
+	discountlist := []dto.Discount{}
+	for _, discount := range discounts {
+		discountlist = append(discountlist, dto.Discount{
+			ID:                   discount.ID,
+			PriceIds:             discount.PriceIds,
+			PaymentMethodIds:     discount.PaymentMethodIds,
+			MaxBudget:            discount.MaxBudget.Int64,
+			MaxRedemption:        discount.MaxRedemption.Int64,
+			MaxRedemptionPerUser: discount.MaxRedemptionPerUser,
+			EffectiveTo:          discount.EffectiveTo,
+			EffectiveFrom:        discount.EffectiveFrom,
+			Duration:             discount.Duration,
+			NumberOfCycles:       discount.NumberOfCycles.Int64,
+			DiscountType:         discount.DiscountType,
+			Amount:               discount.Amount,
+			CurrencyID:           discount.CurrencyID,
+			Status:               discount.Status,
+			CreatedAt:            discount.CreatedAt,
+			UpdatedAt:            discount.UpdatedAt,
+		})
+	}
+	return discountlist, metadate, nil
+}
+
+func (d *discount) GetDiscountCodesList(ctx context.Context, param pagewave.FilterParams,
+	merchanID uuid.UUID) ([]dto.MerchantDiscount, *response.MetaData, error) {
+	discounts, metadate, err := d.persistenceQueries.GetAllDiscountCodes(ctx, param, merchanID)
+	if err != nil {
+		err := errors.ErrUnableToGet.Wrap(err, "unable to get discount_codes")
+		d.logger.Error(ctx, "unable to get discount_codes", zap.Error(err))
+		return nil, nil, err
+	}
+	discountlist := []dto.MerchantDiscount{}
+	for _, discount := range discounts {
+		discountlist = append(discountlist, dto.MerchantDiscount{
+			ID:         discount.DiscountCodesID,
+			Code:       discount.MerchantDiscountCode,
+			MerchantID: discount.MerchantID,
+			Status:     discount.MerchantDiscountStatus,
+			CreatedAt:  discount.MerchantDiscountCreatedAt,
+			UpdatedAt:  discount.MerchantDiscountUpdatedAt,
+		})
+	}
+	return discountlist, metadate, nil
+}
+
+func (d *discount) FetchActiveDiscountByCode(ctx context.Context, req dto.FetchActiveDiscountParams) (
+	*dto.Discount, bool, error) {
+	discount, err := d.persistenceQueries.Queries.FetchActiveDiscountByCode(ctx, db.FetchActiveDiscountByCodeParams{
+		Code:    req.Code,
+		Column2: req.PriceID,
+		Column3: req.PaymentMethodID,
+	})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			d.logger.Info(ctx,
+				"there is not Active discount",
+				zap.String("discount-code", req.Code),
+			)
+			return nil, false, nil
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get discount")
+		d.logger.Error(ctx,
+			"unable to get the discount",
+			zap.String("discount-code", req.Code),
+			zap.Error(err))
+		return nil, false, err
+	}
+	return &dto.Discount{
+		MerchantDiscount: dto.MerchantDiscount{
+			ID:         discount.DiscountCodesID,
+			Code:       discount.MerchantDiscountCode,
+			MerchantID: discount.MerchantID,
+			Status:     constant.Status(discount.MerchantDiscountStatus),
+			CreatedAt:  discount.MerchantDiscountCreatedAt,
+			UpdatedAt:  discount.MerchantDiscountUpdatedAt,
+		},
+		ID:                   discount.ID,
+		PriceIds:             discount.PriceIds,
+		PaymentMethodIds:     discount.PaymentMethodIds,
+		MaxBudget:            discount.MaxBudget.Int64,
+		MaxRedemption:        discount.MaxRedemption.Int64,
+		MaxRedemptionPerUser: discount.MaxRedemptionPerUser,
+		EffectiveTo:          discount.EffectiveTo,
+		EffectiveFrom:        discount.EffectiveFrom,
+		Duration:             constant.Duration(discount.Duration),
+		NumberOfCycles:       discount.NumberOfCycles.Int64,
+		DiscountType:         constant.DiscountType(discount.DiscountType),
+		Amount:               discount.Amount,
+		CurrencyID:           discount.CurrencyID,
+		Status:               constant.Status(discount.Status),
+		CreatedAt:            discount.CreatedAt,
+		UpdatedAt:            discount.UpdatedAt,
+	}, true, nil
+}
+func (d *discount) GetDiscountByID(ctx context.Context, discountID uuid.UUID) (*dto.Discount, error) {
+	discount, err := d.persistenceQueries.Queries.GetDiscountByID(ctx, discountID)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "discount is not found")
+			d.logger.Info(ctx,
+				"there is not Active discount",
+				zap.String("discount-id", discountID.String()),
+			)
+			return nil, err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get discount")
+		d.logger.Error(ctx,
+			"unable to get the discount",
+			zap.String("discount-id", discountID.String()),
+			zap.Error(err))
+		return nil, err
+	}
+	return &dto.Discount{
+		MerchantDiscount: dto.MerchantDiscount{
+			ID:         discount.DiscountCodesID,
+			Code:       discount.MerchantDiscountCode,
+			MerchantID: discount.MerchantID,
+			Status:     constant.Status(discount.MerchantDiscountStatus),
+			CreatedAt:  discount.MerchantDiscountCreatedAt,
+			UpdatedAt:  discount.MerchantDiscountUpdatedAt,
+		},
+		ID:                   discount.ID,
+		PriceIds:             discount.PriceIds,
+		PaymentMethodIds:     discount.PaymentMethodIds,
+		MaxBudget:            discount.MaxBudget.Int64,
+		MaxRedemption:        discount.MaxRedemption.Int64,
+		MaxRedemptionPerUser: discount.MaxRedemptionPerUser,
+		EffectiveTo:          discount.EffectiveTo,
+		EffectiveFrom:        discount.EffectiveFrom,
+		Duration:             constant.Duration(discount.Duration),
+		NumberOfCycles:       discount.NumberOfCycles.Int64,
+		DiscountType:         constant.DiscountType(discount.DiscountType),
+		Amount:               discount.Amount,
+		CurrencyID:           discount.CurrencyID,
+		Status:               constant.Status(discount.Status),
+		CreatedAt:            discount.CreatedAt,
+		UpdatedAt:            discount.UpdatedAt,
+	}, nil
+}
+
+func (d *discount) UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams) (*dto.Discount, error) {
+	discount, err := d.persistenceQueries.Queries.UpdateDiscount(ctx, db.UpdateDiscountParams{
+		ID: req.ID,
+		Status: db.NullStatus{
+			Status: db.Status(req.Status),
+			Valid:  req.Status != "",
+		},
+		PriceIds:         req.PriceIds,
+		PaymentMethodIds: req.PaymentMethodIds,
+		MaxBudget:        sql.Int64OrNull(req.MaxBudget),
+		MaxRedemption:    sql.Int64OrNull(req.MaxRedemption),
+	})
+	if err != nil {
+		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update discount")
+		d.logger.Error(ctx,
+			"unable to update discount", zap.Error(err))
+		return nil, err
+	}
+	return &dto.Discount{
+		ID:                   discount.ID,
+		PriceIds:             discount.PriceIds,
+		PaymentMethodIds:     discount.PaymentMethodIds,
+		MaxBudget:            discount.MaxBudget.Int64,
+		MaxRedemption:        discount.MaxRedemption.Int64,
+		MaxRedemptionPerUser: discount.MaxRedemptionPerUser,
+		EffectiveTo:          discount.EffectiveTo,
+		EffectiveFrom:        discount.EffectiveFrom,
+		Duration:             constant.Duration(discount.Duration),
+		NumberOfCycles:       discount.NumberOfCycles.Int64,
+		DiscountType:         constant.DiscountType(discount.DiscountType),
+		Amount:               discount.Amount,
+		CurrencyID:           discount.CurrencyID,
+		Status:               constant.Status(discount.Status),
+		CreatedAt:            discount.CreatedAt,
+		UpdatedAt:            discount.UpdatedAt,
+	}, nil
+}

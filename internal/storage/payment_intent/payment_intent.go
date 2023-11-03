@@ -1,0 +1,274 @@
+package paymentintent
+
+import (
+	"context"
+	"encoding/json"
+
+	// "database/sql"
+	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/errors/sqlcerr"
+	"paymentgateway/internal/constant/model/db"
+	"paymentgateway/internal/constant/model/dto"
+	persistencedb "paymentgateway/internal/constant/persistenceDB"
+	"paymentgateway/internal/storage"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
+	"github.com/google/uuid"
+	"go.uber.org/zap"
+)
+
+type paymentIntentPersistance struct {
+	persistenceQueries persistencedb.PersistenceDB
+	logger             logit.Logger
+}
+
+func InitPaymentIntent(persistenceQueries persistencedb.PersistenceDB,
+	logger logit.Logger) storage.PaymentIntent {
+	return &paymentIntentPersistance{
+		logger:             logger,
+		persistenceQueries: persistenceQueries,
+	}
+}
+
+func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
+	param dto.CreatePaymentIntent) (*dto.PaymentIntent, error) {
+	extra, err := json.Marshal(param.Extra)
+	if err != nil {
+		err := errors.ErrInternalServerError.Wrap(err, "error marshalling column extra")
+		p.logger.Error(ctx, "error marshalling column extra", zap.Error(err))
+		return nil, err
+	}
+
+	paymentIntent, err := p.persistenceQueries.CreatePaymentIntent(ctx, db.CreatePaymentIntentParams{
+		ThirdPartyPaymentID:      sql.StringOrNull(param.ThirdPartyPaymentID),
+		UserSubscriptionMethodID: sql.UUIDOrNull(param.UserSubscriptionMethodID),
+		PaymentType:              param.PaymentType,
+		Amount:                   param.Amount,
+		StatusCode:               sql.StringOrNull(param.StatusCode),
+		ReasonFailed:             sql.StringOrNull(param.ReasonFailed),
+		CurrencyID:               param.CurrencyID,
+		CallbackUrl:              sql.StringOrNull(param.CallBackURL),
+		ReturnUrl:                sql.StringOrNull(param.ReturnURL),
+		BranchID:                 sql.UUIDOrNull(param.BranchID),
+		Description:              sql.StringOrNull(param.Description),
+		Extra:                    sql.MapJSONOrNull(extra),
+		CustomerID:               param.CustomerID,
+		SplitBill:                db.StatusBool(param.SplitBill),
+		BillRefNo:                sql.StringOrNull(param.BillRefNO),
+		MerchantID:               param.MerchantID,
+	})
+	if err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err, "unable to create payment intent")
+		p.logger.Named("Create Payment Intent Storage").Error(ctx,
+			"unable to create payment intent", zap.Error(err))
+		return nil, err
+	}
+
+	extraMap := make(map[string]any)
+	if paymentIntent.Extra.Bytes != nil {
+		if err := json.Unmarshal(paymentIntent.Extra.Bytes, &extraMap); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+			p.logger.Error(ctx,
+				"unable to unmarshal extra fields", zap.Error(err),
+				zap.String("extra", string(paymentIntent.Extra.Bytes)))
+			return nil, err
+		}
+	}
+
+	return &dto.PaymentIntent{
+		ID:                       paymentIntent.ID,
+		ThirdPartyPaymentID:      paymentIntent.ThirdPartyPaymentID.String,
+		UserSubscriptionMethodID: paymentIntent.UserSubscriptionMethodID.UUID,
+		PaymentType:              paymentIntent.PaymentType,
+		Amount:                   paymentIntent.Amount,
+		StatusCode:               paymentIntent.StatusCode.String,
+		ReasonFailed:             paymentIntent.ReasonFailed.String,
+		CurrencyID:               paymentIntent.CurrencyID,
+		CallBackURL:              paymentIntent.CallbackUrl.String,
+		ReturnURL:                paymentIntent.ReturnUrl.String,
+		BranchID:                 paymentIntent.BranchID.UUID,
+		Description:              paymentIntent.Description.String,
+		Extra:                    extraMap,
+		Customer:                 &dto.Customer{ID: paymentIntent.CustomerID},
+		BillRefNO:                paymentIntent.BillRefNo.String,
+		SplitBill:                constant.StatusBool(paymentIntent.SplitBill),
+		CreatedAt:                paymentIntent.CreatedAt,
+		UpdatedAt:                paymentIntent.UpdatedAt,
+		MerchantID:               paymentIntent.MerchantID,
+	}, nil
+}
+
+func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
+	param dto.CreatePaymentIntent) (*dto.PaymentIntent, error) {
+	extra, err := json.Marshal(param.Extra)
+	if err != nil {
+		err := errors.ErrInternalServerError.Wrap(err, "error marshalling column extra")
+		p.logger.Error(ctx, "error marshalling column extra", zap.Error(err))
+		return nil, err
+	}
+
+	paymentIntent, err := p.persistenceQueries.UpdatePaymentIntent(ctx, db.UpdatePaymentIntentParams{
+		ID:                      param.ID,
+		StatusCode:              sql.StringOrNull(param.StatusCode),
+		ReasonFailed:            sql.StringOrNull(param.ReasonFailed),
+		Description:             sql.StringOrNull(param.Description),
+		Extra:                   sql.MapJSONOrNull(extra),
+		AccountingTransactionID: sql.UUIDOrNull(param.AccountingTransactionID),
+	})
+	if err != nil {
+		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update payment intent")
+		p.logger.Named("Update Payment Intent Storage").Error(ctx,
+			"unable to create payment payment intent", zap.Error(err))
+		return nil, err
+	}
+
+	extraMap := make(map[string]any)
+	if paymentIntent.Extra.Bytes != nil {
+		if err := json.Unmarshal(paymentIntent.Extra.Bytes, &extraMap); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+			p.logger.Error(ctx,
+				"unable to unmarshal extra fields", zap.Error(err),
+				zap.String("extra", string(paymentIntent.Extra.Bytes)))
+			return nil, err
+		}
+	}
+
+	return &dto.PaymentIntent{
+		ID:                       paymentIntent.ID,
+		ThirdPartyPaymentID:      paymentIntent.ThirdPartyPaymentID.String,
+		UserSubscriptionMethodID: paymentIntent.UserSubscriptionMethodID.UUID,
+		PaymentType:              paymentIntent.PaymentType,
+		Amount:                   paymentIntent.Amount,
+		StatusCode:               paymentIntent.StatusCode.String,
+		ReasonFailed:             paymentIntent.ReasonFailed.String,
+		CurrencyID:               paymentIntent.CurrencyID,
+		CallBackURL:              paymentIntent.CallbackUrl.String,
+		ReturnURL:                paymentIntent.ReturnUrl.String,
+		BranchID:                 paymentIntent.BranchID.UUID,
+		Description:              paymentIntent.Description.String,
+		Extra:                    extraMap,
+		Customer:                 &dto.Customer{ID: paymentIntent.CustomerID},
+		BillRefNO:                paymentIntent.BillRefNo.String,
+		SplitBill:                constant.StatusBool(paymentIntent.SplitBill),
+		CreatedAt:                paymentIntent.CreatedAt,
+		UpdatedAt:                paymentIntent.UpdatedAt,
+		AccountingTransactionID:  paymentIntent.AccountingTransactionID.UUID,
+		MerchantID:               paymentIntent.MerchantID,
+	}, nil
+}
+
+func (p *paymentIntentPersistance) GetPaymentIntentDetail(ctx context.Context,
+	id uuid.UUID) (*dto.PaymentIntentDetail, error) {
+
+	paymentIntent, err := p.persistenceQueries.GetPaymentIntentDetail(ctx, id)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "payment intent is not found")
+			p.logger.Warn(ctx,
+				"payment intent is not found",
+				zap.Error(err),
+				zap.String("payment_intent_id", id.String()),
+			)
+			return nil, err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get payment intent")
+		p.logger.Error(ctx, "unable to unable to get payment intent detail", zap.Error(err))
+		return nil, err
+	}
+
+	extraMap := make(map[string]any)
+	if paymentIntent.Extra.Bytes != nil {
+		if err := json.Unmarshal(paymentIntent.Extra.Bytes, &extraMap); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+			p.logger.Error(ctx,
+				"unable to unmarshal extra fields", zap.Error(err),
+				zap.String("extra", string(paymentIntent.Extra.Bytes)))
+			return nil, err
+		}
+	}
+	return &dto.PaymentIntentDetail{
+		PaymentIntent: dto.PaymentIntent{
+			ID:                       paymentIntent.ID,
+			ThirdPartyPaymentID:      paymentIntent.ThirdPartyPaymentID.String,
+			UserSubscriptionMethodID: paymentIntent.UserSubscriptionMethodID.UUID,
+			PaymentType:              paymentIntent.PaymentType,
+			Amount:                   paymentIntent.Amount,
+			StatusCode:               paymentIntent.StatusCode.String,
+			ReasonFailed:             paymentIntent.ReasonFailed.String,
+			CurrencyID:               paymentIntent.CurrencyID,
+			CallBackURL:              paymentIntent.CallbackUrl.String,
+			ReturnURL:                paymentIntent.ReturnUrl.String,
+			BranchID:                 paymentIntent.BranchID.UUID,
+			Description:              paymentIntent.Description.String,
+			Extra:                    extraMap,
+			Customer: &dto.Customer{
+				ID: paymentIntent.CustomerID,
+			},
+			BillRefNO:               paymentIntent.BillRefNo.String,
+			SplitBill:               constant.StatusBool(paymentIntent.SplitBill),
+			CreatedAt:               paymentIntent.CreatedAt,
+			UpdatedAt:               paymentIntent.UpdatedAt,
+			AccountingTransactionID: paymentIntent.AccountingTransactionID.UUID,
+			MerchantID:              paymentIntent.MerchantID,
+		},
+
+		TransactionIDS: paymentIntent.TransactionIds,
+	}, nil
+}
+
+func (p *paymentIntentPersistance) GetPaymentIntentDetailByID(
+	ctx context.Context,
+	paymentIntentID uuid.UUID) (*dto.PaymentIntent, error) {
+
+	paymentIntent, err := p.persistenceQueries.GetPaymentIntentByID(ctx, paymentIntentID)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "payment intent is not found")
+			p.logger.Warn(ctx,
+				"payment intent is not found",
+				zap.Error(err),
+				zap.String("payment_intent_id", paymentIntentID.String()),
+			)
+			return nil, err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get payment intent")
+		p.logger.Error(ctx, "unable to unable to get payment intent detail", zap.Error(err))
+		return nil, err
+	}
+
+	extraMap := make(map[string]any)
+	if paymentIntent.Extra.Bytes != nil {
+		if err := json.Unmarshal(paymentIntent.Extra.Bytes, &extraMap); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+			p.logger.Error(ctx,
+				"unable to unmarshal extra fields", zap.Error(err),
+				zap.String("extra", string(paymentIntent.Extra.Bytes)))
+			return nil, err
+		}
+	}
+
+	return &dto.PaymentIntent{
+		ID:                       paymentIntent.ID,
+		ThirdPartyPaymentID:      paymentIntent.ThirdPartyPaymentID.String,
+		UserSubscriptionMethodID: paymentIntent.UserSubscriptionMethodID.UUID,
+		PaymentType:              paymentIntent.PaymentType,
+		Amount:                   paymentIntent.Amount,
+		StatusCode:               paymentIntent.StatusCode.String,
+		ReasonFailed:             paymentIntent.ReasonFailed.String,
+		CurrencyID:               paymentIntent.CurrencyID,
+		CallBackURL:              paymentIntent.CallbackUrl.String,
+		ReturnURL:                paymentIntent.ReturnUrl.String,
+		BranchID:                 paymentIntent.BranchID.UUID,
+		Description:              paymentIntent.Description.String,
+		Extra:                    extraMap,
+		Customer:                 &dto.Customer{ID: paymentIntent.CustomerID},
+		BillRefNO:                paymentIntent.BillRefNo.String,
+		SplitBill:                constant.StatusBool(paymentIntent.SplitBill),
+		CreatedAt:                paymentIntent.CreatedAt,
+		UpdatedAt:                paymentIntent.UpdatedAt,
+		MerchantID:               paymentIntent.MerchantID,
+		AccountingTransactionID:  paymentIntent.AccountingTransactionID.UUID,
+	}, nil
+}

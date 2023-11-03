@@ -1,0 +1,85 @@
+package usersubscription
+
+import (
+	"context"
+	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/dto"
+	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+
+	"github.com/google/uuid"
+	"go.uber.org/zap"
+)
+
+func (s *userSubscription) ConfirmCallBack(
+	ctx context.Context,
+	param enatbank.SubscriptionConfirmationResponse) (*enatbank.EBSubscriptionConfirmationForSystem, error) {
+	// get user subscription
+	subscriptionMethodID, err := uuid.Parse(param.SubscriptionID)
+	if err != nil {
+		err = errors.ErrEnatBankInvalidRequest.Wrap(err, "unable to parse subscription method id")
+		s.logger.Error(ctx, "unable to parse subscription method id", zap.Error(err))
+		return nil, err
+	}
+
+	if err := param.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		s.logger.Error(ctx,
+			"Invalid Input", zap.Error(err))
+		return nil, err
+	}
+
+	subscription, err := s.userSubscriptionPersistance.GetUserSubscriptionsByMethodID(ctx, subscriptionMethodID)
+	if err != nil {
+		return nil, err
+	}
+
+	product, err := s.productPersistance.GetProductByID(ctx, subscription.Price.ProductID,
+		subscription.Customer.MerchantID)
+	if err != nil {
+		return nil, err
+	}
+
+	paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		StatusCode:               string(constant.StatusProcessing),
+		ThirdPartyPaymentID:      subscription.ThirdPartyID,
+		UserSubscriptionMethodID: subscriptionMethodID,
+		PaymentType:              string(constant.PaymentTypeRecurring),
+		Amount:                   subscription.Price.Amount,
+		CurrencyID:               subscription.Price.CurrencyID,
+		CallBackURL:              subscription.CallBackURL,
+		ReturnURL:                subscription.ReturnURL,
+		BranchID:                 product.BranchID,
+		Extra:                    subscription.Extra,
+		CustomerID:               subscription.Customer.ID,
+		SplitBill:                constant.StatusBoolNO,
+		MerchantID:               product.MerchantID,
+		ReasonFailed:             param.ErrorDescription,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	sc := dto.SubscriptionPaymentConfirmation{
+		Payment:                *paymentIntent,
+		PaymentMethodName:      constant.EnatBank,
+		UniqueRefNo:            param.BillRefNo,
+		TransTime:              param.SubscriptionRequest.RequestDateTime,
+		PaymentProviderAccount: s.accountingParams.EnatBankCashInAccount,
+		PaymentSucceeded:       constant.StatusBoolNO,
+		ReasonFailed:           param.ErrorDescription,
+	}
+
+	if param.ErrorCode == "0" {
+		sc.PaymentSucceeded = constant.StatusBoolYes
+	}
+
+	p, err := s.ConfirmUserSubscriptionPaymentCallBack(ctx, sc)
+	if err != nil {
+		return nil, err
+	}
+
+	return &enatbank.EBSubscriptionConfirmationForSystem{
+		AcknowledgementID: p.ID,
+	}, nil
+}

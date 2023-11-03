@@ -1,0 +1,187 @@
+debug: true
+dev: true
+database:
+  url:  postgres://root@db:26257/defaultdb?sslmode=disable
+  idle_conn_timeout: 8
+test_database:
+  user: root
+  password:
+  host: db
+  port: 26257
+migration:
+  active: true
+  seed_active: true
+  path: internal/constant/query/schemas
+
+server:
+  host:
+  port: 8000
+  timeout: 30s
+  read_header_timeout: 30s
+  retry:
+    initial_interval: 2s
+    randomization_factor: 0.2
+    multiplier: 5
+    max_interval: 24h
+    max_elapsed_time: 168h
+swagger: # swagger documentation endpoint configs
+  schemes:
+    - https
+  host: rpapi.automatrix.et
+public_key: public.example.pem
+private_key: private.example.pem       
+service:
+  sso:
+    db_name: "sso"
+    access_token_url: https://sso.automatrix.et/v1/oauth/token
+    user_info_url: https://sso.automatrix.et/v1/oauth/userinfo
+    client_id: "6f64e789-1d24-4498-a089-838a7c021270"
+    client_secret: "tqKWVXez%9thrkya!kzvomsz!"
+    rs_id: "d0bbc285-f3c8-46ef-88a6-85667a4f7ce0"
+    rs_secret: "slkdfj093fdf0832652fekjnb"
+    data_urls:
+      user_by_phone_url: https://sso.automatrix.et/v1/internal/user
+      user_by_id_url: https://sso.automatrix.et/v1/internal/user
+      users_by_phone_url: https://sso.automatrix.et/v1/internal/users
+      users_by_id_url: https://sso.automatrix.et/v1/internal/users
+  authorization:
+    db_name: "authz"
+    host: http://206.189.54.235:5184
+    service_id: f69d000b-ed62-4e77-91a3-4148ef9e12b7
+    password: r5pJr#.ykZXKNMTskiq@
+    admin: 7a628b40-8a65-4f6d-9a45-46b825feb4cb
+    domain:
+      system: 107250ac-4ab3-4afc-9730-8a2f33a41930
+      merchant: 51ec08bd-88ab-4a53-a342-825445c7597a
+  accounting:
+    db_name: "accounting"
+    url: "http://206.189.21.34"
+    product_id: "b7a45a93-7efe-460c-8cbf-730cbe3bfbf0"
+    secret: "12345"
+    client:
+      retry: 1
+    chart_of_account:
+      #Liability Accounts
+      merchant_account: "2000-121c6671-fb0b-418b-8a8b-22972c535d9e"
+      vat_account: "2000-67d3f3d0-5cf2-4852-a2ca-7437d84909cc"
+      tax_account: "1000-feab249f-35b7-47d0-8637-363add8c6768"
+      bank:
+        in: "1000-770f5b7d-ecf0-4c71-a876-6fb9a836e058"
+        out: "1000-143049da-27d6-469b-84bd-19e57b601e1e"
+        bank_accounts: "1000-fabcc3fe-2531-45af-a97a-e69bbee8602a"
+        telebirr_account:
+          in: "1000-988ffb66-c2b5-481e-b10f-7a3560761093"
+          out: "1000-c78d5359-a57c-48ab-8896-4db720a821f7"
+        enat_bank_account:
+          in: "1000-61900526-bdfc-4ed1-a059-5a86aa259f67"
+          out: "1000-dd63fb93-77dc-4381-89df-aced09d44ff3"
+        cbe_account:
+          cbe_birr_cash_in: "1000-4ab9ea3a-9139-4a24-982a-fcff429e877f"
+          cbe_mobile_cash_in: "1000-0096bdf4-bb3c-4748-898b-52c4e31cb8fd"
+
+      # Equity Accounts
+      retained_earnings_account: "3000-0a77e575-d083-4e99-9bfd-5d554f8b5332"
+
+      # Expense Accounts
+      service_charge_account: "4000-5e41ba89-16e7-4015-9785-8c42563a46b4"
+      reimbursement_account: "5000-e2cc0a83-fde9-4711-8f7a-49a903c72804"
+      gift_account: "5000-ca100ec1-3ff9-433a-84de-8b26540cebc1"
+      operational_cost_account: "5000-98bcbc64-5416-46a4-9b60-5536affca223"
+cron:
+  spec:
+    recurring_payment: "@daily"
+    cancelusersubscription: "@every 30m10s"
+cors:
+  origin:
+    - http://localhost:8000
+  allow_credentials: true
+  headers:
+    - Location
+    - Content-Type
+    - Options
+    - Authorization
+    - X-Requested-With
+    - Access-Control-Allow-Headers
+
+payments:
+  checkout_page: "https://api.a2p.et:3331/checkout/%s"
+  telebirr:
+    ddm:
+      url: "http://10.180.79.13:30001/payment/services/APIRequestMgrService"
+      host: "http://10.180.79.13:30001/payment/services/APIRequestMgrService"
+      caller:
+        caller_type: 2
+        third_party_id: Ride
+        password: hv1Vosx1LzWMyH5j99itsrNYvopY8kkYLL8kt8A8w+o=
+      sp_initiator:
+        identifier_type: 14
+        identifier: Ride
+        security_credential: ALAw1fPdp7iZkGK4qvhY6lzsDyxj4qGRFxeT9ZOstec=
+      op_initiator:
+        identifier_type: 11
+        identifier: 44444
+        security_credential: ALAw1fPdp7iZkGK4qvhY6lzsDyxj4qGRFxeT9ZOstec=
+        short_code: 44444
+      create:
+        result_url: /v2/subscriptions/telebirrddm/callbacks/%v/create
+        payee:
+          payee_name: "sewasew_multimedia"
+          identifier_type: 4
+          identifier_value: 4444
+      b2cRequest:
+        identifier_type: 12
+        identifier: 829401
+        password: j0AgsHzFKiFnjL5s+J+96jn2yttQ3fc6rVUkUNZDus=
+        result_url: /v2/payout/callbacks/%v 
+        security_credential: Bu72VyryUNb7U8xNZ8ashpWl2QEozACyVvkwW1xPoJQ=
+        short_code: 8294
+      init_trans:
+        result_url: /v2/subscriptions/telebirrddm/callbacks/%v/init
+      query:
+        result_url: /v2/subscriptions/telebirrddm/callbacks/%v/query
+      cancel:
+        result_url: /v2/subscriptions/telebirrddm/callbacks/%v/cancel
+http:
+  max_idle_conns_per_host: 100
+  max_idle_conns: 100
+  max_conns_per_host: 100
+  timeout: 10s
+platforms:
+  banks:
+    mpesa:
+      username: jgdPJACy5TPGniKsmxahZgjYsfCn9ILI2LZanmk5kukRycGd
+      password: nLIqp5u77VqO2TKshWYAOaG33sMiCkGh7g6NOcnLKFsoneFpwnwskDaOMWs4Vgc1
+      business_short_code: 47746
+      pass_key: 4bfb5baa43890c939447ce503944439db156199cbf6baa1d0cd84c684a028542
+      online_checkout_callback_url: http://196.188.1.113:8090/v2/mpesa/callback
+      online_checkout_initiate_url: https://apisandbox.safaricom.et/mpesa/stkpush/v1/processrequest
+    enatbank:
+      merchant_code: 0450
+      service_code: 0450
+      subscription_path: /api/v1/ddm/
+      base_url: http://enatbank.com
+      return_url: http://enatbank.com
+      transaction_authorization: 0021
+      cancellation_path: enatbillapi/pgsubscriptionstop.aspx
+      payment_request_url: enatbillapi/ridepaymentrequest.aspx
+      cash_out_authorization: 9812
+      sign_key: 8472987
+      call_back_notification_hour: "06"
+      call_back_notification_minute: "30"
+    zemen:
+      biller:
+        username: 07947fa3-ce94-4c13-882e-0a79ec6ada69
+        password: "$argon2id$v=19$m=65536,t=4,p=8$0iecG2UIh5CfMQ$lnN7Ra9sMsg6eghee8AITyGBa1g0sEB562uLHY8LF4w"
+        secret: FYQwDD4YuE9JA74  
+    amhara_bank:
+      baseurl: amharabank.com
+      authentication_path: amharabank.com/auth
+      make_transaction_path: https://amharabank.com/transaction
+      validate_transaction_path: https://amharabank.com/transaction/validate
+      username: test
+      password: test
+security_credential:
+  symmetric_key: "abcdefghijklmnopqrstuvwxwz123456"
+  issuer: "2fCapital-payment-gatewey"
+  footer: "2fCapital-payment-gatewey-merchant-authentication-token"
+  key_length: 12

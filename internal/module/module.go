@@ -2,9 +2,138 @@ package module
 
 import (
 	"context"
-	enatbank "paymentgateway/internal/constant/model/dto/bankIntegration/enatBank"
+
+	"paymentgateway/internal/constant/model/dto"
+	zemenbankDto "paymentgateway/internal/constant/model/dto/BankIntegration/zemen_bank"
+
+	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"paymentgateway/internal/constant/model/response"
+
+	"dev.azure.com/2f-capital/go-packages/opa.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+
+	"github.com/google/uuid"
 )
 
+type UserSubscription interface {
+	CreateUserSubscription(ctx context.Context,
+		param dto.CreateUserSubscription) (*dto.UserSubscription, error)
+	ConfirmCallBack(ctx context.Context,
+		param enatbank.SubscriptionConfirmationResponse) (*enatbank.EBSubscriptionConfirmationForSystem, error)
+
+	CheckoutSubscription(ctx context.Context,
+		id string, param dto.CheckoutSubscription) (interface{}, error)
+	GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscriptionDetail, error)
+	ConfirmCreateDDMCallback(ctx context.Context, cDDM telebirr.Result) error
+	ConfirmInitTransDDMCallback(ctx context.Context, res *telebirr.InitTransactionResult) error
+	InitiateRecurringPayment(ctx context.Context)
+	ConfirmCancelDDMCallback(ctx context.Context, req telebirr.Result) (interface{}, error)
+	ConfirmQueryDDMCallBack(ctx context.Context, req telebirr.DDMQueryResult) error
+	CancelSubscription(ctx context.Context, req dto.CancelUserSubscriptions,
+		id string) (interface{}, error)
+
+	AddUserSubscriptionPaymentEvent(ctx context.Context, paymentIntentID uuid.UUID) error
+	AddCancelUserSubscriptionWebhook(ctx context.Context, userSubscriptionID uuid.UUID) error
+	GetListOfUserSubscriptions(ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.UserSubscriptionDetail, *response.MetaData, error)
+	ConfirmUserSubscriptionPaymentCallBack(
+		ctx context.Context,
+		sc dto.SubscriptionPaymentConfirmation) (*dto.PaymentIntent, error)
+	CancelUserSubscriptionWithStatusCancelling(ctx context.Context)
+}
+type Auth interface {
+	Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*dto.SSOTokenResponse, bool, error)
+}
+type MPesa interface {
+	Validate(ctx context.Context, param dto.ValidationTransaction) error
+}
+
+type Product interface {
+	CreateProduct(ctx context.Context, id string, param dto.CreateProduct) (*dto.Product, error)
+	GetAllProducts(ctx context.Context, merchantID string,
+		param pagewave.PgnFltQueryParams) ([]dto.Product, *response.MetaData, error)
+	GetProductByID(ctx context.Context,
+		id, merchantID string) (*dto.Product, error)
+	GetProductPriceslist(ctx context.Context, param pagewave.PgnFltQueryParams,
+		productID, merchantID string) ([]dto.Price, *response.MetaData, error)
+	UpdateProduct(ctx context.Context,
+		merchantID, productID string, param dto.UpdateProduct) (*dto.Product, error)
+	DeleteProduct(ctx context.Context, merchantID, productID string) (*dto.Product, error)
+}
+type PriceConfig interface {
+	CreatePriceConfig(
+		ctx context.Context,
+		merchanID,
+		productID string, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)
+	DeletePriceConfig(ctx context.Context, merchantID, ID string) error
+	UpdatePriceConfig(ctx context.Context,
+		priceID string, param dto.UpdatePriceConfigParams) (*dto.Price, error)
+}
+type Merchant interface {
+	CreateMerchant(ctx context.Context,
+		param dto.Merchant) (*dto.Merchant, error)
+	UpdateMerchantDetails(ctx context.Context, merchantID string, param dto.UpdateMerchantParams) (*dto.Merchant, error)
+	GetMerchantByID(ctx context.Context,
+		mID1 string) (*dto.Merchant, error)
+	GetListOfMerchants(ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.Merchant, *response.MetaData, error)
+}
+
+type PaymentMethod interface {
+	GetAllPaymentMethods(ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.PaymentMethod, *response.MetaData, error)
+}
+type Cron interface {
+	AddCron(ctx context.Context, name string) error
+	Lock(ctx context.Context, name string) (bool, error)
+	Unlock(ctx context.Context, name string) error
+}
+type ZemenBank interface {
+	Query(ctx context.Context, id string) (*zemenbankDto.Payment, error)
+	Confirm(ctx context.Context, param zemenbankDto.PaymentConfirmation) (*zemenbankDto.Payment, error)
+}
+type Customer interface {
+	GetAllCustomers(ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.CustomerList, *response.MetaData, error)
+}
+type Currency interface {
+	GetAllCurrencies(ctx context.Context, param pagewave.PgnFltQueryParams) (*[]dto.Currency, *response.MetaData, error)
+}
+type PayOut interface {
+	Payout(ctx context.Context)
+	PayOutCallBack(ctx context.Context, req telebirr.InitTransactionResult) (*dto.PayOut, error)
+}
+type Discount interface {
+	CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams) (*dto.Discount, error)
+	GetDiscountlistByCodes(ctx context.Context, param pagewave.PgnFltQueryParams,
+		merchantID, discountCode string) ([]dto.Discount, *response.MetaData, error)
+	GetDiscountCodesList(ctx context.Context, param pagewave.PgnFltQueryParams,
+		merchantID string) ([]dto.MerchantDiscount, *response.MetaData, error)
+	ValidateDiscount(ctx context.Context, req dto.ValidateDiscount) (
+		*dto.DiscountedSubscriptionDetail, error)
+}
+type Role interface {
+	CreateRole(ctx context.Context, authParam opa.Request, role opa.CreateRole) (*opa.Role, error)
+	List(ctx context.Context, authPram opa.Request, filter string) (*opa.RoleList, error)
+	UpdateRole(ctx context.Context, authParam opa.Request, role opa.UpdateRole) error
+	GetRole(ctx context.Context, authParam opa.Request, roleID string) (*opa.Role, error)
+	Delete(ctx context.Context, authParam opa.Request, roleID string) error
+}
+
+type User interface {
+	AssignRole(ctx context.Context, authParam opa.Request, role opa.AssignRole) error
+	RevokeUserRole(ctx context.Context, authParam opa.Request, role opa.RevokeUserRole) error
+	GetUsers(
+		ctx context.Context,
+		param pagewave.PgnFltQueryParams,
+	) ([]dto.Users, *response.MetaData, error)
+}
+
+type Permission interface {
+	GetAllPermissions(ctx context.Context, authParam opa.Request) ([]opa.Permission, error)
+}
+
 type WebPayment interface {
-	EnatBankWebPaymentConfirmation(ctx context.Context, param enatbank.EnatBankPayConfirmation) error
+	EnatBankWebPaymentConfirmation(ctx context.Context, param enatbank.WebPayConfirmation) error
 }

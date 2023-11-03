@@ -1,14 +1,106 @@
 package domain
 
 import (
-	"paymentgateway/platform"
-	"paymentgateway/platform/logger"
+	"paymentgateway/initiator/foundation"
+	"paymentgateway/initiator/platform"
+	"paymentgateway/internal/module"
+	"paymentgateway/internal/module/auth"
+	"paymentgateway/internal/module/cron"
+	"paymentgateway/internal/module/currency"
+	"paymentgateway/internal/module/customer"
+	"paymentgateway/internal/module/discount"
+	"paymentgateway/internal/module/merchant"
+	"paymentgateway/internal/module/mpesa"
+	paymentmethods "paymentgateway/internal/module/payment_methods"
+	"paymentgateway/internal/module/payout"
+	"paymentgateway/internal/module/permission"
+	"paymentgateway/internal/module/price"
+	"paymentgateway/internal/module/product"
+	"paymentgateway/internal/module/role"
+	"paymentgateway/internal/module/user"
+	usersubscription "paymentgateway/internal/module/user_subscription"
+	zemenbank "paymentgateway/internal/module/zemen_bank"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
 
 type Module struct {
+	UserSubscription module.UserSubscription
+	priceConfig      module.PriceConfig
+	mpesa            module.MPesa
+	merchant         module.Merchant
+	product          module.Product
+	paymentMethod    module.PaymentMethod
+	cron             module.Cron
+	zemenbank        module.ZemenBank
+	customer         module.Customer
+	currency         module.Currency
+	PayOut           module.PayOut
+	Auth             module.Auth
+	Discount         module.Discount
+	role             module.Role
+	user             module.User
+	Permission       module.Permission
 }
 
-func InitModule(persistence Persistence, log logger.Logger, errorsp platform.Errors, sso platform.SSO) Module {
-
-	return Module{}
+func InitModule(persistence PersistenceLayer, log logit.Logger, platform platform.Layer,
+	state foundation.State) Module {
+	return Module{
+		UserSubscription: usersubscription.InitUserSubscription(
+			state.TelebirrConfig,
+			persistence.price,
+			persistence.merchant,
+			persistence.product,
+			persistence.customer,
+			persistence.userSubscription,
+			persistence.paymentMethod,
+			platform.Telebirr,
+			persistence.PaymentIntent,
+			platform.Enatbank,
+			log.Named("user-subscription-module"),
+			platform.Acc,
+			state.AccountingParams,
+			state.EnatbankConfig,
+			persistence.callback,
+			persistence.Discount,
+			platform.HTTPClient,
+		),
+		priceConfig: price.InitPrice(persistence.price, persistence.currency,
+			persistence.product,
+			persistence.userSubscription,
+			log.Named("price-config-module")),
+		merchant: merchant.InitMerchant(
+			persistence.merchant,
+			log.Named("merchant-module"),
+			state.TokenConfig,
+			platform.Acc,
+			platform.Token,
+			state.AccountingParams,
+		),
+		mpesa: mpesa.Init(log.Named("mpesa-module"), persistence.mpesa, platform.MPesa),
+		product: product.Init(log.Named("product-module"), persistence.product,
+			persistence.userSubscription),
+		paymentMethod: paymentmethods.Init(persistence.paymentMethod,
+			log.Named("payment-method-module")),
+		cron:      cron.Init(log.Named("cron-module"), persistence.cron),
+		zemenbank: zemenbank.Init(persistence.zemenbank, log.Named("zemen-bank-module")),
+		customer:  customer.Init(log.Named("customer-module"), persistence.customer),
+		currency:  currency.InitCurrency(log.Named("currency-module"), persistence.currency),
+		PayOut: payout.Init(
+			persistence.payOut,
+			log.Named("payout-module"),
+			platform.Acc,
+			state.AccountingParams,
+			persistence.merchant,
+			platform.Telebirr,
+			platform.Enatbank,
+			persistence.paymentMethod,
+		),
+		Auth: auth.Init(log.Named("auth-module"), platform.SSO, persistence.Users),
+		Discount: discount.INIT(persistence.Discount, persistence.price,
+			persistence.userSubscription, log.Named("discount-module")),
+		role:       role.Init(log.Named("role-module"), platform.Opa),
+		user:       user.Init(log.Named("user-module"), platform.Opa, persistence.Users),
+		Permission: permission.Init(log.Named("permission-module"), platform.Opa),
+	}
 }

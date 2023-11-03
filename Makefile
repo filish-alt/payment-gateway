@@ -5,7 +5,7 @@ migrate-up:
 migrate-create:
 	- migrate create -ext sql -dir internal/constant/query/schemas -tz "UTC" $(args)
 swagger:
-	- swag init -g initiator/initiator.go
+	-swag fmt && swag init -g initiator/initiator.go
 tests:
 	- go test ./...  -count=1
 air:
@@ -16,5 +16,3 @@ lint:
 	- golangci-lint run ./...
 startdocker:
 	sudo docker start stockshow2f
-air:
-	- go install github.com/cosmtrek/air@latest

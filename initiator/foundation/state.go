@@ -1,0 +1,254 @@
+package foundation
+
+import (
+	"context"
+	"log"
+	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"paymentgateway/internal/constant/state"
+
+	"github.com/spf13/viper"
+	"go.uber.org/zap"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
+)
+
+type State struct {
+	AuthDomains      state.AuthDomains
+	Mpesa            state.MPesaConfig
+	TelebirrConfig   telebirr.TLConfig
+	HTTPConfig       state.HTTPTransport
+	EnatbankConfig   state.EnatBankConfig
+	PaymentProviders map[string]interface{}
+	AmharaBankConfig state.AmharaBankConfig
+	TokenConfig      state.TokenKey
+	AccountingParams state.AccountingParams
+	Zemen            state.Zemen
+	SSOConfig        state.SSOConfig
+	OpaConfig        state.OpaConfigs
+}
+
+func InitState(logger logit.Logger) State {
+
+	authDomains := state.AuthDomains{
+		Merchant: state.Domain{
+			ID:   viper.GetString("service.authorization.domain.merchant"),
+			Name: string(constant.Merchant),
+		},
+		System: state.Domain{
+			ID:   viper.GetString("service.authorization.domain.system"),
+			Name: string(constant.System),
+		},
+		User: state.Domain{
+			Name: string(constant.User),
+		},
+	}
+	if err := authDomains.Validate(); err != nil {
+		logger.Fatal(context.Background(), "invalid domain input",
+			zap.Error(err),
+		)
+	}
+	enatbankConfig := state.EnatBankConfig{
+		PaymentRequestURL:          viper.GetString("platforms.banks.enatbank.payment_request_url"),
+		CashoutAuthorization:       viper.GetString("platforms.banks.enatbank.cash_out_authorization"),
+		SignKey:                    viper.GetString("platforms.banks.enatbank.sign_key"),
+		MerchantCode:               viper.GetString("platforms.banks.enatbank.merchant_code"),
+		ServiceCode:                viper.GetString("platforms.banks.enatbank.service_code"),
+		SubscriptionPath:           viper.GetString("platforms.banks.enatbank.subscription_path"),
+		BaseURL:                    viper.GetString("platforms.banks.enatbank.base_url"),
+		ReturnURL:                  viper.GetString("platforms.banks.enatbank.return_url"),
+		TransactionAuthorization:   viper.GetString("platforms.banks.enatbank.transaction_authorization"),
+		CallBackNotificationHour:   viper.GetInt("platforms.banks.enatbank.call_back_notification_hour"),
+		CallBackNotificationMinute: viper.GetInt("platforms.banks.enatbank.call_back_notification_minute"),
+		CancellationPath:           viper.GetString("platforms.banks.enatbank.cancellation_path"),
+		WebPath:                    viper.GetString("platforms.banks.enatbank.web_payment_path"),
+	}
+	if err := enatbankConfig.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid enat bank configuration")
+		logger.Fatal(context.Background(), "invalid enat bank configuration",
+			zap.Error(err),
+		)
+	}
+	amharaBankConfig := state.AmharaBankConfig{
+		BaseURL:                 viper.GetString("platforms.banks.amhara_bank.baseurl"),
+		AuthenticatePath:        viper.GetString("platforms.banks.amhara_bank.authentication_path"),
+		MakeTransactionPath:     viper.GetString("platforms.banks.amhara_bank.make_transaction_path"),
+		ValidateTransactionPath: viper.GetString("platforms.banks.amhara_bank.validate_transaction_path"),
+		UserName:                viper.GetString("platforms.banks.amhara_bank.username"),
+		Password:                viper.GetString("platforms.banks.amhara_bank.password"),
+	}
+
+	if err := amharaBankConfig.Validate(); err != nil {
+		logger.Fatal(context.Background(), "invalid amhara bank configuration input",
+			zap.Error(err),
+		)
+	}
+	MPesaConfig := state.MPesaConfig{
+		Username:                  viper.GetString("platforms.banks.mpesa.username"),
+		Password:                  viper.GetString("platforms.banks.mpesa.password"),
+		BusinessShortCode:         viper.GetString("platforms.banks.mpesa.business_short_code"),
+		Passkey:                   viper.GetString("platforms.banks.mpesa.pass_key"),
+		OnlineCheckoutCallbackURL: viper.GetString("platforms.banks.mpesa.online_checkout_callback_url"),
+		OnlineCheckoutInitiateURL: viper.GetString("platforms.banks.mpesa.online_checkout_initiate_url"),
+	}
+
+	if err := MPesaConfig.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid mpesa configuration")
+		logger.Fatal(context.Background(), "missing configs", zap.Error(err))
+	}
+
+	telebirrconfig := telebirr.TLConfig{
+		Caller: telebirr.Caller{
+			CallerType:   viper.GetInt("payments.telebirr.ddm.caller.caller_type"),
+			ThirdPartyID: viper.GetString("payments.telebirr.ddm.caller.third_party_id"),
+			Password:     viper.GetString("payments.telebirr.ddm.caller.password"),
+		},
+		SPInitiator: telebirr.SPInitiator{
+			IdentifierType:    viper.GetInt("payments.telebirr.ddm.sp_initiator.identifier_type"),
+			Identifier:        viper.GetString("payments.telebirr.ddm.sp_initiator.identifier"),
+			SecurityCredentia: viper.GetString("payments.telebirr.ddm.sp_initiator.security_credential"), // Corrected field name
+		},
+		OpInitiator: telebirr.OpInitiator{
+			IdentifierType:    viper.GetInt("payments.telebirr.ddm.op_initiator.identifier_type"),
+			Identifier:        viper.GetString("payments.telebirr.ddm.op_initiator.identifier"),
+			SecurityCredentia: viper.GetString("payments.telebirr.ddm.op_initiator.security_credential"), // Corrected field name
+			ShortCode:         viper.GetString("payments.telebirr.ddm.op_initiator.short_code"),          // Added line
+		},
+		Payee: telebirr.Payee{
+			PayeeName:       viper.GetString("payments.telebirr.ddm.create.payee.payee_name"),
+			IdentifierType:  viper.GetInt("payments.telebirr.ddm.create.payee.identifier_type"),
+			IdentifierValue: viper.GetString("payments.telebirr.ddm.create.payee.identifier_value"),
+		},
+		DDMUrl: telebirr.DDMUrl{
+			DDMURL:             viper.GetString("payments.telebirr.ddm.url"),
+			DDMHost:            viper.GetString("payments.telebirr.ddm.host"),
+			CreateResultURL:    viper.GetString("payments.telebirr.ddm.create.result_url"),
+			CancelResultURL:    viper.GetString("payments.telebirr.ddm.cancel.result_url"),
+			QueryResultURL:     viper.GetString("payments.telebirr.ddm.query.result_url"),
+			InitTransResultURL: viper.GetString("payments.telebirr.ddm.init_trans.result_url"),
+			B2CResultURL:       viper.GetString("payments.telebirr.ddm.b2cRequest.result_url"),
+		},
+		B2CRequestTemplate: telebirr.B2CRequestTemplate{
+			Password:          viper.GetString("payments.telebirr.ddm.b2cRequest.password"),
+			ShortCode:         viper.GetString("payments.telebirr.ddm.b2cRequest.short_code"),
+			IdentifierType:    viper.GetInt("payments.telebirr.ddm.b2cRequest.identifier_type"),
+			Identifier:        viper.GetString("payments.telebirr.ddm.b2cRequest.identifier"),
+			SecurityCredentia: viper.GetString("payments.telebirr.ddm.b2cRequest.security_credential"), // Corrected field name
+		},
+	}
+	if err := telebirr.ValidateTelebirrConfig(telebirrconfig); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid telebirr configuration")
+		log.Fatal(context.Background(), "all fields are required", zap.Error(err))
+	}
+
+	zemen := state.Zemen{
+		Biller: state.Biller{
+			Username: viper.GetString("platforms.banks.zemen.biller.username"),
+			Password: viper.GetString("platforms.banks.zemen.biller.password"),
+			Secret:   viper.GetString("platforms.banks.zemen.biller.secret"),
+		},
+	}
+
+	if err := zemen.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid zemen configuration")
+		log.Fatal(context.Background(), "all zemenconfigs are required", zap.Error(err))
+	}
+
+	httpconfig := state.HTTPTransport{
+		MaxIdleConnsPerHost: viper.GetInt("http.max_idle_conns_per_host"),
+		MaxIdleConns:        viper.GetInt("http.max_idle_conns"),
+		MaxConnsPerHost:     viper.GetInt("http.max_conns_per_host"),
+		Timeout:             viper.GetDuration("http.timeout"),
+	}
+	if err := httpconfig.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid http configuration")
+		log.Fatal(context.Background(), "all http fields are required", zap.Error(err))
+	}
+
+	tokenConfig := state.TokenKey{
+		SymmetricKey: viper.GetString("security_credential.symmetric_key"),
+		Issuer:       viper.GetString("security_credential.issuer"),
+		Footer:       viper.GetString("security_credential.footer"),
+		KeyLength:    viper.GetInt("security_credential.key_length"),
+	}
+	if err := tokenConfig.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid token config configuration")
+		log.Fatal(context.Background(), "all tokenKey fields are required", zap.Error(err))
+	}
+
+	coa := state.AccountingParams{
+		TelebirrCashInAccount:  viper.GetString("service.accounting.chart_of_account.bank.telebirr_account.in"),
+		TelebirrCashOutAccount: viper.GetString("service.accounting.chart_of_account.bank.telebirr_account.out"),
+		EnatBankCashInAccount:  viper.GetString("service.accounting.chart_of_account.bank.enat_bank_account.in"),
+		EnatBankCashOutAccount: viper.GetString(
+			"service.accounting.chart_of_account.bank.enat_bank_account.out",
+		),
+		CBEBirrCashInAccount:   viper.GetString("service.accounting.chart_of_account.bank.cbe_account.cbe_birr_cash_in"),
+		CBEMobileCashInAccount: viper.GetString("service.accounting.chart_of_account.bank.cbe_account.cbe_mobile_cash_in"),
+		MerchantsAccountParentID: viper.GetString(
+			"service.accounting.chart_of_account.merchant_account",
+		),
+		RetainedBalance: viper.GetString(
+			"service.accounting.chart_of_account.retained_earnings_account",
+		),
+		OperationalCost: viper.GetString(
+			"service.accounting.chart_of_account.operational_cost_account",
+		),
+		Gift: viper.GetString(
+			"service.accounting.chart_of_account.gift_account",
+		),
+		Reimbursement: viper.GetString(
+			"service.accounting.chart_of_account.reimbursement_account",
+		),
+
+		ServiceCharge: viper.GetString(
+			"service.accounting.chart_of_account.service_charge_account",
+		),
+	}
+
+	if err := coa.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "missing some account values")
+		logger.Fatal(context.Background(), "missing some account values",
+			zap.Error(err),
+		)
+	}
+	SSOConfig := state.SSOConfig{
+		AccessToken:     viper.GetString("service.sso.access_token_url"),
+		UserInfoURL:     viper.GetString("service.sso.user_info_url"),
+		ClientID:        viper.GetString("service.sso.client_id"),
+		ClientSecret:    viper.GetString("service.sso.client_secret"),
+		RsID:            viper.GetString("service.sso.rs_id"),
+		RsSecret:        viper.GetString("service.sso.rs_secret"),
+		UserByPhoneURL:  viper.GetString("service.sso.data_urls.user_by_phone_url"),
+		UserByIDURL:     viper.GetString("service.sso.data_urls.user_by_id_url"),
+		UsersByPhoneURL: viper.GetString("service.sso.data_urls.users_by_phone_url"),
+		UsersByIDURL:    viper.GetString("service.sso.data_urls.users_by_id_url"),
+	}
+	if err := SSOConfig.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "missing some sso values")
+		logger.Fatal(context.Background(), "missing some sso values",
+			zap.Error(err),
+		)
+	}
+	opa := state.OpaConfigs{
+		ServiceID: viper.GetString("service.authorization.service_id"),
+		Password:  viper.GetString("service.authorization.password"),
+		Host:      viper.GetString("service.authorization.host"),
+		Admin:     viper.GetString("service.authorization.admin"),
+	}
+
+	return State{
+		AuthDomains:      authDomains,
+		Mpesa:            MPesaConfig,
+		HTTPConfig:       httpconfig,
+		TelebirrConfig:   telebirrconfig,
+		EnatbankConfig:   enatbankConfig,
+		TokenConfig:      tokenConfig,
+		AccountingParams: coa,
+		Zemen:            zemen,
+		SSOConfig:        SSOConfig,
+		AmharaBankConfig: amharaBankConfig,
+		OpaConfig:        opa,
+	}
+}

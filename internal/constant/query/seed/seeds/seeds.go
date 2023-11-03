@@ -1,13 +1,14 @@
 package seeds
 
 import (
+	"time"
+
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/query/seed/seed"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v4/pgxpool"
-
 	"github.com/shopspring/decimal"
 )
 
@@ -34,13 +35,11 @@ func All() []seed.Seed {
 					TINNumber:       "ride.jpg",
 					Secret:          "12345",
 					Logo:            "ride.jpg",
-					UnitAmount:      decimal.NewFromInt(100),
 					Recurring:       "YES",
 					Detail:          "test merchant",
 					ReturnURL:       "ride.com",
 					CallbackURL:     "ride.com",
-					Commission:      "10 percent",
-					Status:          dto.StatusActive,
+					Status:          constant.StatusActive,
 				})
 
 			},
@@ -56,10 +55,10 @@ func All() []seed.Seed {
 					MerchantBranchCode: "RIDE-HQ",
 					Phone:              "0988889988",
 					Address:            "ride.jpg",
-					Status:             dto.StatusActive,
+					Status:             constant.StatusActive,
 					Email:              "hq@ride.com",
 					Website:            "ride.com",
-					IsDefault:          dto.StatusBoolYes,
+					IsDefault:          constant.StatusBoolYes,
 				})
 
 			},
@@ -69,13 +68,13 @@ func All() []seed.Seed {
 			// Seed services
 			Name: "Create Service",
 			Run: func(c *pgxpool.Pool) error {
-				return CreateProducts(c, &dto.Products{
+				return CreateProducts(c, &dto.Product{
 					ID:          serviceID,
 					Name:        "Sewasew Multimedia",
 					BranchID:    branchID,
 					MerchantID:  merchantID,
 					Description: "test service",
-					Status:      dto.StatusBoolYes,
+					Status:      constant.StatusActive,
 				})
 
 			},
@@ -89,7 +88,7 @@ func All() []seed.Seed {
 					ID:     CurrencyID,
 					Name:   "Ethiopian Birr",
 					Code:   "ETB",
-					Status: dto.StatusActive,
+					Status: constant.StatusActive,
 				})
 
 			},
@@ -107,8 +106,8 @@ func All() []seed.Seed {
 					Expiration:     time.Now().AddDate(1, 1, 30),
 					RecurringCycle: 10,
 					Amount:         decimal.NewFromInt(10),
-					Status:         dto.StatusActive,
-					Frequency:      dto.Frequency(dto.FrequencyMonthly),
+					Status:         constant.StatusActive,
+					Frequency:      constant.Frequency(constant.FrequencyMonthly),
 				})
 
 			},
@@ -122,7 +121,24 @@ func All() []seed.Seed {
 					FullName:    "abebe kebede",
 					PhoneNumber: "0909090909",
 					Email:       "abebe@gmail.com",
-					Status:      dto.StatusActive,
+					Status:      constant.StatusActive,
+				})
+
+			},
+		},
+		{
+			// Seed customer
+			Name: "Create payment method enat bank",
+			Run: func(c *pgxpool.Pool) error {
+				return CreatePaymentMethod(c, &dto.PaymentMethod{
+					Label:            "ENAT_BANK",
+					Name:             "ENAT_BANK",
+					Status:           constant.StatusActive,
+					Logo:             "enat.logo",
+					WebSupport:       constant.StatusBoolYes,
+					BillSupport:      constant.StatusBoolYes,
+					RecurringSupport: constant.StatusBoolYes,
+					PayoutSupport:    constant.StatusBoolYes,
 				})
 
 			},

@@ -1,1 +1,158 @@
 package storage
+
+import (
+	"context"
+
+	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
+
+	zemenbankDto "paymentgateway/internal/constant/model/dto/BankIntegration/zemen_bank"
+
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+	"github.com/google/uuid"
+)
+
+type UserSubscription interface {
+	CreateUserSubscription(ctx context.Context, param dto.CreateUserSubscription) (*dto.UserSubscription, error)
+	UpdateUserSubscription(ctx context.Context, param dto.UserSubscription) (*dto.UserSubscription, error)
+	GetUserSubscriptionByID(ctx context.Context, req dto.GetUserSubscriptionByIDParams) (*dto.UserSubscription, error)
+	GetUserSubscriptionDetailByID(ctx context.Context, ID uuid.UUID) (*dto.UserSubscriptionDetail, error)
+	GetUserSubscriptionsByMethodID(ctx context.Context, id uuid.UUID) (
+		*dto.UserSubscription, error)
+	CreateUserSubscriptionPaymentMethod(ctx context.Context, req dto.CreateUserSubscriptionMethodsParams) (
+		*dto.UserSubscriptionPaymentMethod, error)
+	UpdateUserSubscriptionPaymentMethod(ctx context.Context, req dto.UpdateUserSubscriptionMethodsParams) (
+		*dto.UserSubscriptionPaymentMethod, error)
+	GetUserSubscriptionMethodByUserSubIDandStatus(ctx context.Context, req dto.GetusersubscriptionMethodsParams) (
+		*dto.UserSubscriptionPaymentMethod, error)
+	UpdateUserMandateStatus(ctx context.Context, req dto.UpdateUserMandateStatusParams) (*dto.Mandate, error)
+	CreateUserMandate(ctx context.Context, paymentMethodID uuid.UUID) (*dto.Mandate, error)
+	GetUserMandateByID(ctx context.Context, mandateID uuid.UUID) (*dto.Mandate, error)
+	GetUserMandateBySubscriptionPaymnetMethodID(ctx context.Context, subscriptionPaymentMethodID uuid.UUID) (
+		*dto.Mandate, error)
+	GetActiveUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error)
+	GetListOfUserSubscriptions(
+		ctx context.Context,
+		param pagewave.FilterParams,
+		merchantID uuid.UUID) ([]dto.UserSubscriptionDetail, *response.MetaData, error)
+	CheckIfCustomerHaveActiveSubscription(ctx context.Context,
+		param dto.GetUserSubscriptionByCustomerIDandProductIDParams) (*dto.UserSubscription, bool, error)
+	GetUserSubscriptionPaymentMethodByID(ctx context.Context,
+		id uuid.UUID) (*dto.UserSubscriptionPaymentMethod, error)
+	CancelUserSubscriptionOnProductDelete(ctx context.Context, productID uuid.UUID) error
+	CancelSubscriptionsOnPlanDeletion(ctx context.Context,
+		priceID uuid.UUID) error
+	GetCancellingUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error)
+	CheckCustomerDiscountUsage(ctx context.Context, req dto.GetCustomerDiscountUsage) (int64, error)
+}
+
+type Price interface {
+	GetPriceByID(ctx context.Context, id, merchantID uuid.UUID) (*dto.Price, error)
+	CreatePriceConfig(ctx context.Context, productID uuid.UUID, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)
+	DeletePriceConfig(ctx context.Context, priceID uuid.UUID) error
+	CheckIfAllPricesAreValid(ctx context.Context, req dto.CheckIfAllPricesAreValidParams) error
+	UpdatePriceConfig(ctx context.Context,
+		priceID uuid.UUID, price dto.UpdatePriceConfigParams) (*dto.Price, error)
+}
+
+type Customer interface {
+	CreateCustomer(ctx context.Context, param dto.Customer) (*dto.Customer, error)
+	GetCustomerByID(ctx context.Context, param uuid.UUID) (*dto.Customer, error)
+	GetAllCustomers(ctx context.Context,
+		param pagewave.FilterParams) ([]dto.CustomerList, *response.MetaData, error)
+}
+
+type Merchant interface {
+	CreateMerchant(ctx context.Context, param dto.Merchant) (*dto.Merchant, error)
+	UpdateMerchant(ctx context.Context, param dto.Merchant) (*dto.Merchant, error)
+	CheckIFExist(ctx context.Context, license string) (bool, error)
+	GetMerchantByID(ctx context.Context, merchanID uuid.UUID) (*dto.Merchant, error)
+	GetListOfMerchants(ctx context.Context,
+		param pagewave.FilterParams) ([]dto.Merchant, *response.MetaData, error)
+	CreateMerchantKey(ctx context.Context, req dto.CreateMerchantKeyParams) (*dto.MerchantKey, error)
+	GetMerchantKeyByMerchantID(ctx context.Context, merchantID uuid.UUID) (*dto.MerchantKey, error)
+	GetActiveMerchantBankAccount(ctx context.Context, merchantID uuid.UUID) (*dto.MerchantBankAccount, error)
+}
+type MPesa interface {
+}
+
+type PaymentMethod interface {
+	GetPaymentMethodByID(ctx context.Context, id uuid.UUID) (*dto.PaymentMethod, error)
+	CreatePaymentMethod(ctx context.Context, param *dto.PaymentMethod) (*dto.PaymentMethod, error)
+	UpdatePaymentMethod(ctx context.Context, param *dto.PaymentMethod) (*dto.PaymentMethod, error)
+	GetAllPaymentMethods(ctx context.Context,
+		param pagewave.FilterParams) ([]dto.PaymentMethod, *response.MetaData, error)
+}
+
+type PaymentIntent interface {
+	CreatePaymentIntent(ctx context.Context, param dto.CreatePaymentIntent) (*dto.PaymentIntent, error)
+	UpdatePaymentIntent(ctx context.Context, param dto.CreatePaymentIntent) (*dto.PaymentIntent, error)
+	CreateTransaction(ctx context.Context, param dto.CreateTransaction) (*dto.CreateTransaction, error)
+	UpdateTransaction(ctx context.Context, param dto.CreateTransaction) (*dto.CreateTransaction, error)
+	GetTransactionByID(ctx context.Context, id uuid.UUID) (*dto.Transaction, error)
+	GetPaymentIntentDetail(ctx context.Context, id uuid.UUID) (*dto.PaymentIntentDetail, error)
+	CheckTransactionExists(ctx context.Context, param dto.CreateTransaction) (bool, error)
+	GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID uuid.UUID) (*dto.PaymentIntent, error)
+}
+
+type Product interface {
+	CreateProduct(ctx context.Context,
+		param dto.Product) (*dto.Product, error)
+	CheckIfProductExists(ctx context.Context, name string,
+		merchantID, branchID uuid.UUID) (bool, error)
+	GetProductByID(ctx context.Context, productID,
+		merchantID uuid.UUID) (*dto.Product, error)
+	GetAllProducts(ctx context.Context, param pagewave.FilterParams,
+		merchantID uuid.UUID) ([]dto.Product, *response.MetaData, error)
+	GetProductPriceslist(ctx context.Context, param pagewave.FilterParams,
+		productID, merchanID uuid.UUID) ([]dto.Price, *response.MetaData, error)
+	UpdateProduct(ctx context.Context, productID, merchantID uuid.UUID,
+		param dto.UpdateProduct) (*dto.Product, error)
+	DeleteProduct(ctx context.Context, productID uuid.UUID) (*dto.Product, error)
+}
+
+type Currency interface {
+	GetCurrenciesByID(ctx context.Context, id uuid.UUID) (*dto.Currency, error)
+	GetAllCurrencies(ctx context.Context, param pagewave.FilterParams) (
+		*[]dto.Currency, *response.MetaData, error)
+}
+type Cron interface {
+	AddCron(ctx context.Context, name string) error
+	Lock(ctx context.Context, name string) (bool, error)
+	Unlock(ctx context.Context, name string) error
+}
+type ZemenBank interface {
+	Query(ctx context.Context, id string) (*zemenbankDto.Payment, error)
+	Confirm(ctx context.Context, id string, param zemenbankDto.PaymentConfirmation) (*zemenbankDto.Payment, error)
+}
+
+type CallBack interface {
+	AddCallBack(ctx context.Context, c dto.CallBack) (dto.CallBack, error)
+	UpdateCallBackStatus(ctx context.Context, c dto.CallBack) (dto.CallBack, error)
+	GetCallBack(ctx context.Context, c dto.CallBack) (dto.CallBack, error)
+}
+
+type PayOut interface {
+	GetPayOut(ctx context.Context, payoutID uuid.UUID) (*dto.PayOut, error)
+	CreatePayOut(ctx context.Context, param dto.PayOut) (*dto.PayOut, error)
+	UpdatePayOut(ctx context.Context, param dto.PayOut) (*dto.PayOut, error)
+}
+type Users interface {
+	CreateUsers(ctx context.Context, SSOID string) (*dto.Users, error)
+	CheckIfUserExists(ctx context.Context, SSOID string) (bool, error)
+	GetUserByID(ctx context.Context, SSOID string) (*dto.Users, error)
+	GetUsers(ctx context.Context, param pagewave.FilterParams, tenant string) ([]dto.Users,
+		*response.MetaData, error)
+}
+type Discount interface {
+	GetDiscountlistByCodes(ctx context.Context, param pagewave.FilterParams,
+		merchanID uuid.UUID, discountCode string) ([]dto.Discount, *response.MetaData, error)
+	GetDiscountCodesList(ctx context.Context, param pagewave.FilterParams,
+		merchanID uuid.UUID) ([]dto.MerchantDiscount, *response.MetaData, error)
+	CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams, MerchantID uuid.UUID) (
+		*dto.Discount, error)
+	FetchActiveDiscountByCode(ctx context.Context, req dto.FetchActiveDiscountParams) (
+		*dto.Discount, bool, error)
+	GetDiscountByID(ctx context.Context, discountID uuid.UUID) (*dto.Discount, error)
+	UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams) (*dto.Discount, error)
+}

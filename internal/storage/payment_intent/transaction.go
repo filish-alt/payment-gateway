@@ -1,0 +1,147 @@
+package paymentintent
+
+import (
+	"context"
+	"encoding/json"
+	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/db"
+	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/platform/utils"
+
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
+	"github.com/google/uuid"
+	"go.uber.org/zap"
+)
+
+func (p *paymentIntentPersistance) CreateTransaction(ctx context.Context,
+	param dto.CreateTransaction) (*dto.CreateTransaction, error) {
+
+	transaction, err := p.persistenceQueries.CreateTransaction(ctx, db.CreateTransactionParams{
+		ProviderTransID: sql.StringOrNull(param.ProviderTransID),
+		Amount:          sql.DecimalOrNull(param.Amount),
+		PaymentID:       param.PaymentID,
+		CustomerID:      param.CustomerID,
+		PaymentMethod:   param.PaymentMethodID,
+		TransTime:       param.TransTime,
+		Status:          db.PaymentStatus(param.Status),
+	})
+	if err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err, "unable to create transaction")
+		p.logger.Error(ctx,
+			"unable to create transaction", zap.Error(err))
+		return nil, err
+	}
+
+	return &dto.CreateTransaction{
+		ID:              transaction.ID,
+		ProviderTransID: transaction.ProviderTransID.String,
+		Amount:          transaction.Amount.Decimal,
+		PaymentID:       transaction.PaymentID,
+		CustomerID:      transaction.CustomerID,
+		PaymentMethodID: transaction.PaymentMethod,
+		TransTime:       transaction.TransTime,
+		Status:          constant.Status(transaction.Status),
+		CreatedAt:       transaction.CreatedAt,
+		UpdatedAt:       transaction.UpdatedAt,
+	}, nil
+}
+
+func (p *paymentIntentPersistance) GetTransactionByID(ctx context.Context,
+	id uuid.UUID) (*dto.Transaction, error) {
+
+	transaction, err := p.persistenceQueries.GetTransactionByID(ctx, id)
+	if err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err, "unable to create transaction")
+		p.logger.Error(ctx,
+			"unable to create transaction", zap.Error(err))
+		return nil, err
+	}
+
+	payment := dto.PaymentIntent{}
+	if err := json.Unmarshal(transaction.Payment.Bytes, &payment); err != nil {
+		err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal payment fields")
+		p.logger.Error(ctx,
+			"unable to unmarshal payment fields", zap.Error(err),
+			zap.String("extra", string(transaction.Payment.Bytes)))
+		return nil, err
+	}
+
+	customer := dto.Customer{}
+	if err := json.Unmarshal(transaction.Customer.Bytes, &customer); err != nil {
+		err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal customer fields")
+		p.logger.Error(ctx,
+			"unable to unmarshal customer fields", zap.Error(err),
+			zap.String("extra", string(transaction.Customer.Bytes)))
+		return nil, err
+	}
+
+	paymentMethod := dto.PaymentMethod{}
+	if err := json.Unmarshal(transaction.PaymentMethod.Bytes, &paymentMethod); err != nil {
+		err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal payment method fields")
+		p.logger.Error(ctx,
+			"unable to unmarshal payment method fields", zap.Error(err),
+			zap.String("extra", string(transaction.PaymentMethod.Bytes)))
+		return nil, err
+	}
+	return &dto.Transaction{
+		ID:              transaction.ID,
+		ProviderTransID: transaction.ProviderTransID.String,
+		Amount:          transaction.Amount.Decimal,
+		Payment:         payment,
+		Customer:        customer,
+		PaymentMethod:   paymentMethod,
+		Status:          constant.Status(transaction.Status),
+		CreatedAt:       transaction.CreatedAt,
+		UpdatedAt:       transaction.UpdatedAt,
+	}, nil
+}
+func (p *paymentIntentPersistance) UpdateTransaction(ctx context.Context,
+	param dto.CreateTransaction) (*dto.CreateTransaction, error) {
+
+	transaction, err := p.persistenceQueries.UpdateTransaction(ctx, db.UpdateTransactionParams{
+		ID:              param.ID,
+		ProviderTransID: sql.StringOrNull(param.ProviderTransID),
+		Amount:          sql.DecimalOrNull(param.Amount),
+		PaymentID:       sql.UUIDOrNull(param.PaymentID),
+		CustomerID:      sql.UUIDOrNull(param.CustomerID),
+		PaymentMethod:   sql.UUIDOrNull(param.PaymentMethodID),
+		Status:          utils.PaymentStatusOrNull(string(param.Status)),
+	})
+	if err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err, "unable to create transaction")
+		p.logger.Error(ctx,
+			"unable to create transaction", zap.Error(err))
+		return nil, err
+	}
+
+	return &dto.CreateTransaction{
+		ID:              transaction.ID,
+		ProviderTransID: transaction.ProviderTransID.String,
+		Amount:          transaction.Amount.Decimal,
+		PaymentID:       transaction.PaymentID,
+		CustomerID:      transaction.CustomerID,
+		PaymentMethodID: transaction.PaymentMethod,
+		TransTime:       transaction.TransTime,
+		Status:          constant.Status(transaction.Status),
+		CreatedAt:       transaction.CreatedAt,
+		UpdatedAt:       transaction.UpdatedAt,
+	}, nil
+}
+
+func (p *paymentIntentPersistance) CheckTransactionExists(ctx context.Context,
+	param dto.CreateTransaction) (bool, error) {
+
+	exists, err := p.persistenceQueries.CheckTransactionExists(ctx, db.CheckTransactionExistsParams{
+		ProviderTransID: sql.StringOrNull(param.ProviderTransID),
+		PaymentMethod:   param.PaymentMethodID,
+	})
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to check provider transaction status")
+		p.logger.Error(ctx,
+			"unable to check provider transaction status", zap.Error(err))
+		return false, err
+	}
+
+	return exists, nil
+}

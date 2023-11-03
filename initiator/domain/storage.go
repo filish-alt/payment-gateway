@@ -2,13 +2,64 @@ package domain
 
 import (
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
-	"paymentgateway/platform"
-	"paymentgateway/platform/logger"
+	"paymentgateway/internal/storage"
+	"paymentgateway/internal/storage/callbacks"
+	"paymentgateway/internal/storage/cron"
+	"paymentgateway/internal/storage/currency"
+	"paymentgateway/internal/storage/customer"
+	"paymentgateway/internal/storage/discount"
+	"paymentgateway/internal/storage/merchant"
+	"paymentgateway/internal/storage/mpesa"
+	paymentintent "paymentgateway/internal/storage/payment_intent"
+	paymentmethod "paymentgateway/internal/storage/payment_method"
+	"paymentgateway/internal/storage/payout"
+	price "paymentgateway/internal/storage/price"
+	"paymentgateway/internal/storage/product"
+	usersubsctription "paymentgateway/internal/storage/user_subsctription"
+	"paymentgateway/internal/storage/users"
+	zemenbank "paymentgateway/internal/storage/zemen_bank"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
 
-type Persistence struct {
+type PersistenceLayer struct {
+	userSubscription storage.UserSubscription
+	price            storage.Price
+	customer         storage.Customer
+	mpesa            storage.MPesa
+	PaymentIntent    storage.PaymentIntent
+	paymentMethod    storage.PaymentMethod
+	merchant         storage.Merchant
+	product          storage.Product
+	currency         storage.Currency
+	cron             storage.Cron
+	zemenbank        storage.ZemenBank
+	callback         storage.CallBack
+	payOut           storage.PayOut
+	Users            storage.Users
+	Discount         storage.Discount
 }
 
-func InitPersistence(db persistencedb.PersistenceDB, log logger.Logger, errorsp platform.Errors) Persistence {
-	return Persistence{}
+func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) PersistenceLayer {
+	return PersistenceLayer{
+		userSubscription: usersubsctription.InitUserSubscription(db,
+			log.Named("user-subscription-persistence")),
+		price:    price.InitPrice(db, log.Named("price-persistence")),
+		customer: customer.InitCustomer(db, log.Named("customer-persistence")),
+		mpesa:    mpesa.Init(log.Named("mpesa-persistence"), db),
+		paymentMethod: paymentmethod.InitPaymentMethod(db,
+			log.Named("payment-method-persistence")),
+		PaymentIntent: paymentintent.InitPaymentIntent(db,
+			log.Named("payment-intent-persistence")),
+		merchant: merchant.InitMerchant(db,
+			log.Named("merchant-persistence")),
+		product:   product.Init(log.Named("product-persistence"), db),
+		currency:  currency.InitCurrenciesPersistance(db, log.Named("currency-persistence")),
+		cron:      cron.Init(log.Named("cron-persistence"), db),
+		zemenbank: zemenbank.Init(log.Named("zemen-bank-persistence"), db),
+		callback:  callbacks.Init(db, log.Named("call-back-persistence")),
+		payOut:    payout.Init(db, log.Named("payout-persistence")),
+		Users:     users.InitUsers(log.Named("users-persistence"), db),
+		Discount:  discount.INIT(db, log.Named("discount-persistence")),
+	}
 }

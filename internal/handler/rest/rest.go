@@ -1,6 +1,89 @@
 package rest
 
-import "github.com/gin-gonic/gin"
+import (
+	"github.com/gin-gonic/gin"
+)
+
+type UserSubscription interface {
+	CreateUserSubscription(ctx *gin.Context)
+	EnatbankCallBackNotification(c *gin.Context)
+	CheckoutSubscription(ctx *gin.Context)
+	GetUserSubscription(ctx *gin.Context)
+	TeleDDMCreateCallback(c *gin.Context)
+	TeleDDMInitTransCallback(c *gin.Context)
+	CancelUserSubscription(c *gin.Context)
+	TeleDDMCancelSubscriptionCallback(ctx *gin.Context)
+	TeleDDMQueryCallback(ctx *gin.Context)
+	GetListOfUserSubscriptions(c *gin.Context)
+}
+type Auth interface {
+	Token(ctx *gin.Context)
+}
+type MPesa interface {
+	Validate(ctx *gin.Context)
+	Confirm(ctx *gin.Context)
+	Callback(ctx *gin.Context)
+}
+
+type PriceConfig interface {
+	CreatePriceConfig(ctx *gin.Context)
+	DeletePriceConfig(c *gin.Context)
+	UpdatePriceConfig(c *gin.Context)
+}
+type Merchant interface {
+	CreateMerchant(ctx *gin.Context)
+	GetListOfMerchants(ctx *gin.Context)
+	UpdateMerchantDetails(ctx *gin.Context)
+	GetMerchant(c *gin.Context)
+}
+type Product interface {
+	CreateProduct(ctx *gin.Context)
+	GetAllProducts(ctx *gin.Context)
+	GetProductByID(c *gin.Context)
+	GetProductPriceslist(c *gin.Context)
+	UpdateProduct(c *gin.Context)
+	DeleteProduct(ctx *gin.Context)
+}
+type PaymentMethod interface {
+	GetAllPaymentMethods(ctx *gin.Context)
+}
+
+type ZemenBank interface {
+	Query(ctx *gin.Context)
+	Confirm(ctx *gin.Context)
+}
+type Customer interface {
+	GetAllCustomers(ctx *gin.Context)
+}
+type Currency interface {
+	GetAllCurrencies(ctx *gin.Context)
+}
+
+type PayOut interface {
+	PayoutCallBack(c *gin.Context)
+}
+type Discount interface {
+	CreateDiscount(ctx *gin.Context)
+	GetDiscountlistByCodes(ctx *gin.Context)
+	GetDiscountCodesList(ctx *gin.Context)
+	ValidateDiscount(ctx *gin.Context)
+}
+type Role interface {
+	CreateRole(ctx *gin.Context)
+	ListRoles(c *gin.Context)
+	UpdateRole(ctx *gin.Context)
+	GetRole(c *gin.Context)
+	DeleteRole(c *gin.Context)
+}
+type User interface {
+	AssignRole(ctx *gin.Context)
+	RevokeRole(ctx *gin.Context)
+	GetUsers(ctx *gin.Context)
+}
+
+type Permission interface {
+	GetAllPermissions(ctx *gin.Context)
+}
 
 type WebPayment interface {
 	EnatBankWebPaymentNotification(c *gin.Context)

@@ -1,0 +1,131 @@
+package dto
+
+import (
+	"paymentgateway/internal/constant"
+	"time"
+
+	validation "github.com/go-ozzo/ozzo-validation/v4"
+	"github.com/go-ozzo/ozzo-validation/v4/is"
+	"github.com/google/uuid"
+)
+
+type UpdateMerchantParams struct {
+	// Name of the merchant
+	Name string `json:"name,omitempty" example:"Updated Merchant"`
+	// Status of the merchant
+	Status constant.Status `json:"status,omitempty" example:"active"`
+	// Email address of the merchant
+	Email string `json:"email,omitempty" example:"updated@example.com"`
+	// Phone number of the merchant
+	PhoneNumber string `json:"phone_number,omitempty" example:"+1234567890"`
+	// Address of the merchant
+	Address string `json:"address,omitempty" example:"1234 Updated St"`
+	// Merchant name
+	MerchantName string `json:"merchant_name,omitempty" example:"Updated Merchant Name"`
+	// License document for the merchant
+	LicenseDocument string `json:"license_document,omitempty" example:"updated_license.pdf"`
+	// Logo of the merchant
+	Logo string `json:"logo,omitempty" example:"updated_logo.png"`
+	// Recurring status for the merchant
+	Recurring string `json:"recurring,omitempty" example:"true"`
+	// Additional details about the merchant
+	Detail string `json:"detail,omitempty" example:"Updated details about the merchant"`
+	// Return URL for the merchant
+	ReturnURL string `json:"return_url,omitempty" example:"https://updated-merchant.com/return"`
+	// Callback URL for the merchant
+	CallbackURL string `json:"callback_url,omitempty" example:"https://updated-merchant.com/callback"`
+}
+
+func (c UpdateMerchantParams) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.Status, validation.When(c.Status != "", validation.In(constant.StatusActive,
+			constant.StatusInactive, constant.StatusPending).Error("invalid status"))),
+		// Validate the PhoneNumber using the ValidatePhone function if it has a value.
+		validation.Field(&c.PhoneNumber, validation.When(c.PhoneNumber != "", validation.By(ValidatePhone))),
+		// Validate the Email as an email if it has a value.
+		validation.Field(&c.Email, validation.When(c.Email != "", is.Email.Error("invalid email"))),
+	)
+}
+
+type Merchant struct {
+	// Unique identifier for the merchant
+	ID uuid.UUID `json:"id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001"`
+	// Name of the merchant
+	Name string `json:"name,omitempty" example:"Example Merchant"`
+	// Email address of the merchant
+	Email string `json:"email,omitempty" example:"merchant@example.com"`
+	// Phone number of the merchant
+	PhoneNumber string `json:"phone_number,omitempty" example:"+1234567890"`
+	// Address of the merchant
+	Address string `json:"address,omitempty" example:"1234 Merchant St, City, Country"`
+	// Merchant name
+	MerchantName string `json:"merchant_name,omitempty" example:"Merchant Name"`
+	// License document for the merchant
+	LicenseDocument string `json:"license_document,omitempty" example:"license.pdf" swaggerignore:"true"`
+	// License number for the merchant
+	LicenseNumber string `json:"license_number,omitempty" example:"123456" swaggerignore:"true"`
+	// TIN (Taxpayer Identification Number) for the merchant
+	TINNumber string `json:"tin_number,omitempty" example:"123-456-789" swaggerignore:"true"`
+	// Secret information (omitted in Swagger)
+	Secret string `json:"secret,omitempty" swaggerignore:"true"`
+	// Logo of the merchant
+	Logo string `json:"logo,omitempty" example:"logo.png"`
+	// Indicates if the merchant supports recurring transactions
+	Recurring constant.StatusBool `json:"recurring,omitempty" example:"true"`
+	// Additional details about the merchant
+	Detail string `json:"detail,omitempty" example:"Additional details about the merchant"`
+	// Return URL for the merchant
+	ReturnURL string `json:"return_url,omitempty" example:"https://merchant.com/return"`
+	// Callback URL for the merchant
+	CallbackURL string `json:"callback_url,omitempty" example:"https://merchant.com/callback"`
+	// Status of the merchant
+	Status constant.Status `json:"status,omitempty" example:"active"`
+	// Wallet ID for the merchant
+	WalletID string `json:"wallet_id,omitempty" example:"wallet_123"`
+	// Timestamp when the merchant was created
+	CreatedAt time.Time `json:"created_at,omitempty" example:"2023-09-11T14:30:00Z"`
+	// Timestamp when the merchant was last updated
+	UpdatedAt time.Time `json:"updated_at,omitempty" example:"2023-09-11T15:45:00Z"`
+	// Secret token (omitted in Swagger)
+	SecretToken string `json:"secret_token,omitempty" swaggerignore:"true"`
+}
+
+func (m Merchant) Validate() error {
+	return validation.ValidateStruct(&m,
+		validation.Field(&m.Name,
+			validation.Required.Error("name is required"),
+		),
+		validation.Field(&m.Email,
+			validation.Required.Error("email is required"),
+			is.Email.Error("invalid email provided")),
+		validation.Field(&m.PhoneNumber,
+			validation.Required.Error("phone number is required"),
+			validation.By(ValidatePhone),
+		),
+	)
+}
+
+type MerchantBankAccount struct {
+	Merchant       Merchant            `json:"merchant,omitempty"`
+	ID             uuid.UUID           `json:"id,omitempty"`
+	AccountNumber  string              `json:"account_number,omitempty"`
+	Status         constant.Status     `json:"status,omitempty"`
+	BankID         uuid.UUID           `json:"bank_id,omitempty"`
+	DefaultAccount constant.StatusBool `json:"default_account,omitempty"`
+	CreatedAt      time.Time           `json:"created_at,omitempty"`
+	UpdatedAt      time.Time           `json:"updated_at,omitempty"`
+}
+
+type MerchantKey struct {
+	ID            uuid.UUID
+	TokenID       uuid.UUID
+	WebhookSecret string
+	Merchant      Merchant
+	Status        constant.Status
+	CreatedAt     time.Time
+}
+type CreateMerchantKeyParams struct {
+	TokenID       uuid.UUID `json:"token_id"`
+	MerchantID    uuid.UUID `json:"merchant_id"`
+	WebhookSecret string    `json:"webhook_secret"`
+}

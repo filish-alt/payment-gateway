@@ -1,0 +1,289 @@
+package product
+
+import (
+	"context"
+	"encoding/json"
+	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/errors/sqlcerr"
+	"paymentgateway/internal/constant/model/db"
+	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
+	persistencedb "paymentgateway/internal/constant/persistenceDB"
+	"paymentgateway/internal/storage"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
+	"github.com/google/uuid"
+	"go.uber.org/zap"
+)
+
+type product struct {
+	log logit.Logger
+	db  persistencedb.PersistenceDB
+}
+
+func Init(log logit.Logger, db persistencedb.PersistenceDB) storage.Product {
+	return &product{
+		log: log,
+		db:  db,
+	}
+}
+
+func (p *product) CreateProduct(ctx context.Context, param dto.Product) (*dto.Product, error) {
+	product, err := p.db.CreateProduct(ctx, db.CreateProductParams{
+		MerchantID:  param.MerchantID,
+		Name:        sql.StringOrNull(param.Name),
+		Description: sql.StringOrNull(param.Description),
+		BranchID:    sql.UUIDOrNull(param.BranchID),
+	})
+	if err != nil {
+		err := errors.ErrUnableToCreate.Wrap(err, "error creating the product")
+		p.log.Error(ctx, "unable to create the product", zap.Error(err), zap.Any("product", param))
+		return nil, err
+	}
+	return &dto.Product{
+		ID:          product.ID,
+		Name:        product.Name.String,
+		BranchID:    product.BranchID.UUID,
+		MerchantID:  product.MerchantID,
+		Description: product.Description.String,
+		Status:      constant.Status(product.Status),
+		CreatedAt:   product.CreatedAt,
+		UpdatedAt:   product.UpdatedAt,
+	}, nil
+}
+
+func (p *product) CheckIfProductExists(ctx context.Context, name string, merchantID, branchID uuid.UUID) (bool, error) {
+	count, err := p.db.CheckIfProductExist(ctx, db.CheckIfProductExistParams{
+		Lower:      name,
+		MerchantID: merchantID,
+		BranchID:   sql.UUIDOrNull(branchID),
+	})
+	if err != nil {
+		err := errors.ErrUnableToGet.Wrap(err, "unable to check if the product exist")
+		p.log.Error(ctx, "unable to check if the product exist", zap.Error(err), zap.Any("product-name", name))
+
+		return false, err
+	}
+
+	return count, nil
+}
+
+func (p *product) GetProductByID(ctx context.Context, id, merchantID uuid.UUID) (*dto.Product, error) {
+	product, err := p.db.GetProductByID(ctx, db.GetProductByIDParams{
+		ID:         id,
+		MerchantID: merchantID,
+	})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "product is not found")
+			p.log.Warn(ctx,
+				"product is not found",
+				zap.Error(err),
+				zap.String("product-id", id.String()),
+			)
+			return nil, err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get currency")
+		p.log.Error(ctx,
+			"unable to get product", zap.Any("product-id", id), zap.Error(err))
+		return nil, err
+	}
+
+	prices := []dto.Price{}
+	if err := json.Unmarshal(product.Prices.Bytes, &prices); err != nil {
+		err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal product prices fields")
+		p.log.Error(ctx,
+			"unable to unmarshal product prices fields", zap.Error(err),
+			zap.String("extra", string(product.Prices.Bytes)))
+		return nil, err
+	}
+
+	return &dto.Product{
+		ID:            product.ID,
+		Name:          product.Name.String,
+		BranchID:      product.BranchID.UUID,
+		MerchantID:    product.MerchantID,
+		Description:   product.Description.String,
+		Status:        constant.Status(product.Status),
+		CreatedAt:     product.CreatedAt,
+		UpdatedAt:     product.UpdatedAt,
+		UpgradePolicy: constant.UpgradePolicy(product.UpgradePolicy),
+		Prices:        prices,
+	}, nil
+}
+
+func (p *product) GetAllProducts(ctx context.Context,
+	param pagewave.FilterParams, merchantID uuid.UUID) ([]dto.Product, *response.MetaData, error) {
+	products, metadata, err := p.db.GetAllProducts(ctx, param, merchantID)
+
+	if err != nil {
+		err := errors.ErrUnableToGet.Wrap(err, "unable to get products")
+		p.log.Error(ctx, "unable to get products", zap.Error(err))
+		return nil, nil, err
+	}
+
+	productsResp := []dto.Product{}
+	for _, v := range products {
+		price := []dto.Price{}
+		for _, pr := range v.Prices {
+
+			price = append(price, dto.Price{
+				ID:        pr.ID,
+				Name:      pr.Name,
+				ProductID: v.ID,
+				Currency: &dto.Currency{
+					ID:        pr.Currency.ID,
+					Name:      pr.Currency.Name,
+					Code:      pr.Currency.Code,
+					Status:    constant.Status(pr.Currency.Status),
+					CreatedAt: pr.Currency.CreatedAt,
+					UpdatedAt: pr.Currency.UpdatedAt},
+				CurrencyID:        pr.Currency.ID,
+				Description:       pr.Description,
+				Amount:            pr.Amount.Decimal,
+				Expiration:        pr.Expiration,
+				Status:            constant.Status(pr.Status),
+				Frequency:         constant.Frequency(pr.Frequency),
+				RecurringCycle:    0,
+				GracePeriod:       pr.GracePeriod.String,
+				FrequencyInterval: pr.FrequencyInterval.Int64,
+				CreatedAt:         pr.CreatedAt,
+				UpdatedAt:         pr.UpdatedAt,
+			})
+
+		}
+		productsResp = append(productsResp, dto.Product{
+			ID:          v.ID,
+			Name:        v.Name.String,
+			BranchID:    v.BranchID.UUID,
+			MerchantID:  v.MerchantID,
+			Description: v.Description.String,
+			Status:      constant.Status(v.Status),
+			CreatedAt:   v.CreatedAt,
+			UpdatedAt:   v.UpdatedAt,
+			Prices:      price,
+		})
+	}
+	return productsResp, metadata, nil
+}
+func (p *product) GetProductPriceslist(ctx context.Context, param pagewave.FilterParams,
+	productID, merchanID uuid.UUID) (
+	[]dto.Price, *response.MetaData, error) {
+	result, metadata, err := p.db.GetAllProductPrices(ctx, param, productID, merchanID)
+	if err != nil {
+		err := errors.ErrUnableToGet.Wrap(err, "unable to get prices")
+		p.log.Error(ctx, "unable to get prices", zap.Error(err))
+		return nil, nil, err
+	}
+	prices := []dto.Price{}
+	for _, price := range result {
+		//bind product data to dto
+		prices = append(prices, dto.Price{
+			ID:                     price.ID,
+			Name:                   price.Name,
+			ProductID:              price.ProductID,
+			Description:            price.Description.String,
+			Amount:                 price.Amount.Decimal,
+			Expiration:             price.Expiration.Time,
+			Status:                 constant.Status(price.Status),
+			Frequency:              constant.Frequency(price.Frequency),
+			FrequencyInterval:      price.FrequencyInterval.Int64,
+			RecurringCycle:         price.RecurringCycle.Int64,
+			GracePeriod:            price.GracePeriod,
+			ImmediateCancelRequire: constant.StatusBool(price.ImmediateCancellRequire),
+			CreatedAt:              price.CreatedAt,
+			UpdatedAt:              price.UpdatedAt,
+			Product: &dto.Product{
+				ID:          price.Product.ID,
+				Name:        price.Product.Name,
+				BranchID:    price.Product.BranchID,
+				MerchantID:  price.Product.MerchantID,
+				Description: price.Product.Description,
+				Status:      constant.Status(price.Product.Status),
+				CreatedAt:   price.Product.CreatedAt,
+				UpdatedAt:   price.Product.UpdatedAt,
+			},
+			Currency: &dto.Currency{
+				ID:        price.Currency.ID,
+				Name:      price.Currency.Name,
+				Code:      price.Currency.Code,
+				Status:    constant.Status(price.Currency.Status),
+				CreatedAt: price.Currency.CreatedAt,
+				UpdatedAt: price.Currency.UpdatedAt,
+			},
+		})
+	}
+	return prices, metadata, nil
+}
+func (p *product) UpdateProduct(
+	ctx context.Context,
+	productID,
+	merchantID uuid.UUID,
+	param dto.UpdateProduct) (*dto.Product, error) {
+
+	product, err := p.db.UpdateProduct(ctx, db.UpdateProductParams{
+		ID:          productID,
+		MerchantID:  merchantID,
+		Name:        sql.StringOrNull(param.Name),
+		Description: sql.StringOrNull(param.Description),
+		Status:      db.NullStatus{Status: db.Status(param.Status), Valid: param.Status != ""},
+		UpgradePolicy: db.NullUpgradePolicy{UpgradePolicy: db.UpgradePolicy(param.UpgradePolicy),
+			Valid: param.UpgradePolicy != ""},
+	})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "product is not found")
+			p.log.Warn(ctx,
+				"product is not found",
+				zap.Error(err),
+				zap.String("product-id", productID.String()),
+			)
+			return nil, err
+		}
+		err := errors.ErrUnableToUpdate.Wrap(err, "error updating the product")
+		p.log.Error(ctx, "unable to update the product", zap.Error(err), zap.Any("product", param))
+		return nil, err
+	}
+	return &dto.Product{
+		ID:            product.ID,
+		Name:          product.Name.String,
+		BranchID:      product.BranchID.UUID,
+		MerchantID:    product.MerchantID,
+		Description:   product.Description.String,
+		Status:        constant.Status(product.Status),
+		UpgradePolicy: constant.UpgradePolicy(product.UpgradePolicy),
+		CreatedAt:     product.CreatedAt,
+		UpdatedAt:     product.UpdatedAt,
+	}, nil
+}
+func (p *product) DeleteProduct(ctx context.Context, productID uuid.UUID) (*dto.Product, error) {
+	product, err := p.db.DeleteProduct(ctx, productID)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "product is not found")
+			p.log.Warn(ctx,
+				"product is not found",
+				zap.Error(err),
+				zap.String("product-id", productID.String()),
+			)
+			return nil, err
+		}
+		err := errors.ErrUnableToUpdate.Wrap(err, "error deleting the product")
+		p.log.Error(ctx, "unable to deleting the product", zap.Error(err), zap.Any("product-id", productID))
+		return nil, err
+	}
+	return &dto.Product{
+		ID:            product.ID,
+		Name:          product.Name.String,
+		BranchID:      product.BranchID.UUID,
+		MerchantID:    product.MerchantID,
+		Description:   product.Description.String,
+		Status:        constant.Status(product.Status),
+		UpgradePolicy: constant.UpgradePolicy(product.UpgradePolicy),
+		CreatedAt:     product.CreatedAt,
+		UpdatedAt:     product.UpdatedAt,
+	}, nil
+}

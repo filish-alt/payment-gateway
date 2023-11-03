@@ -1,16 +1,128 @@
 package domain
 
 import (
-	"paymentgateway/platform/logger"
+	"context"
+	"paymentgateway/initiator/foundation"
+	"paymentgateway/initiator/platform"
+	"paymentgateway/internal/constant"
+	perm "paymentgateway/internal/constant/permission"
 
+	stateDto "paymentgateway/internal/constant/state"
+	"paymentgateway/internal/glue/routing/auth"
+	"paymentgateway/internal/glue/routing/currency"
+	"paymentgateway/internal/glue/routing/customer"
+	"paymentgateway/internal/glue/routing/discount"
+	"paymentgateway/internal/glue/routing/merchant"
+	"paymentgateway/internal/glue/routing/mpesa"
+	paymentmethod "paymentgateway/internal/glue/routing/payment_method"
+	"paymentgateway/internal/glue/routing/payout"
+	"paymentgateway/internal/glue/routing/permission"
+	"paymentgateway/internal/glue/routing/price"
+	"paymentgateway/internal/glue/routing/product"
+	"paymentgateway/internal/glue/routing/role"
+	"paymentgateway/internal/glue/routing/user"
+	usersubscription "paymentgateway/internal/glue/routing/user_subscription"
+	zemenbank "paymentgateway/internal/glue/routing/zemen_bank"
+	"paymentgateway/internal/handler/middleware"
+	"paymentgateway/platform/token"
+
+	"paymentgateway/docs"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"github.com/gin-gonic/gin"
+	"github.com/spf13/viper"
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
+	"go.uber.org/zap"
 )
 
 func InitRouter(
 	group *gin.RouterGroup,
 	handler Handler,
-	module Module,
-	log logger.Logger,
-
+	storage PersistenceLayer,
+	log logit.Logger,
+	state foundation.State,
+	tokenmaker token.Maker,
+	platformLayer platform.Layer,
 ) {
+	authMiddleware := middleware.InitAuthMiddleware(
+		log.Named("auth-middleware"),
+		storage.merchant,
+		storage.Users,
+		tokenmaker,
+		platformLayer.Opa,
+		map[constant.PaymentProvider]stateDto.Biller{
+			constant.Zemen: state.Zemen.Biller,
+		},
+		state.SSOConfig.ClientID,
+	)
+
+	permissions := perm.GetPermissions(state.AuthDomains)
+
+	docs.SwaggerInfo.Schemes = viper.GetStringSlice("swagger.schemes")
+	docs.SwaggerInfo.Host = viper.GetString("swagger.host")
+	docs.SwaggerInfo.BasePath = "/v2"
+	group.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+
+	usersubscription.InitRoute(
+		group,
+		handler.userSubscription,
+		log.Named("user-subscription-route"),
+		state.AuthDomains,
+		authMiddleware,
+		permissions,
+	)
+	price.InitRoute(
+		group,
+		handler.priceconfig,
+		log.Named("price-config-route"),
+		state.AuthDomains,
+		authMiddleware,
+		permissions,
+	)
+	mpesa.InitRoute(group, handler.mpesa, log.Named("mpesa-route"), state.AuthDomains)
+	product.InitRoute(group, handler.product, log.Named("product-router"),
+		state.AuthDomains, authMiddleware, permissions)
+	merchant.InitRoute(group, handler.merchant, log.Named("merchant-router"),
+		state.AuthDomains, authMiddleware, permissions)
+	paymentmethod.InitRoute(group, handler.paymentMethod, log.Named("payment-method-router"), state.AuthDomains)
+	customer.InitRoute(group,
+		handler.customer,
+		log.Named("customer-router"),
+		state.AuthDomains,
+		permissions,
+	)
+
+	zemenbank.InitRoute(
+		group,
+		handler.zemenbank,
+		log.Named("zemen-bank-route"),
+		state.AuthDomains,
+		authMiddleware,
+	)
+	currency.InitRoute(group, handler.currency, log.Named("currency-route"), state.AuthDomains)
+	payout.InitRoute(
+		group,
+		handler.payout,
+		log.Named("payout-route"),
+		state.AuthDomains,
+	)
+	auth.InitRoute(group, handler.Auth, log.Named("auth-route"), state.AuthDomains)
+	discount.InitRoute(group, handler.Discount, log.Named("discount-route"), state.AuthDomains,
+		authMiddleware, permissions)
+	permission.InitRoute(group, handler.Permission, log.Named("permission-route"),
+		authMiddleware, permissions, state.AuthDomains)
+
+	role.InitRoute(group, handler.role, log.Named("role-route"), authMiddleware, permissions, state.AuthDomains)
+	user.InitRoute(group, handler.user, log.Named("user-route"), authMiddleware, permissions, state.AuthDomains)
+
+	var x []opa.RegisterPermission
+	for _, v := range permissions {
+		x = append(x, v...)
+	}
+
+	if err := platformLayer.Opa.BulkCreatePermission(context.Background(), x); err != nil {
+		log.Fatal(context.Background(), "unable to register permissions", zap.Error(err))
+	}
 }

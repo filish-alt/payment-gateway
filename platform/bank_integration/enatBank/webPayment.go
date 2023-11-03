@@ -7,8 +7,8 @@ import (
 	"math/rand"
 	"net/http"
 	"paymentgateway/internal/constant"
-	"paymentgateway/internal/constant/model/dto"
-	enatbank "paymentgateway/internal/constant/model/dto/bankIntegration/enatBank"
+	"paymentgateway/internal/constant/errors"
+	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 
 	"time"
 
@@ -25,9 +25,9 @@ func (wPy enatBank) GenerateConversationID() string {
 	return conversationID
 }
 
-func (e *enatBank) WebPay(ctx context.Context, param enatbank.EnatBankPay) (*enatbank.EnatBankPayResponse, error) {
+func (e *enatBank) WebPay(ctx context.Context, param enatbank.WebPay) (*enatbank.WebPayResponse, error) {
 	if err := param.Validate(); err != nil {
-		err = dto.ErrEnatBankInvalidRequest.Wrap(err, "invalid input")
+		err = errors.ErrEnatBankError.Wrap(err, "invalid input")
 		e.log.Error(ctx, "Invalid Input", zap.Any("param", param), zap.Error(err))
 		return nil, err
 	}
@@ -35,12 +35,13 @@ func (e *enatBank) WebPay(ctx context.Context, param enatbank.EnatBankPay) (*ena
 	param.MerchantCode = e.paymentConfig.MerchantCode
 	payload, err := json.Marshal(param)
 	if err != nil {
-		err = dto.ErrParsingError.Wrap(err, "invalid json marshal input")
+		err = errors.ErrEnatBankError.Wrap(err, "invalid json marshal input")
 		e.log.Error(ctx, "invalid json marshal input", zap.Any("param", param), zap.Error(err))
 		return nil, err
 	}
-	webPayres := &enatbank.EnatBankPayResponse{}
-	if err := e.httpclient.DoRequest(
+
+	webPayres := &enatbank.WebPayResponse{}
+	if _, err := e.httpclient.DoRequest(
 		ctx,
 		http.MethodPost,
 		fmt.Sprintf("%s/%s", e.paymentConfig.BaseURL, e.paymentConfig.WebPath),
@@ -52,11 +53,17 @@ func (e *enatBank) WebPay(ctx context.Context, param enatbank.EnatBankPay) (*ena
 		},
 		payload,
 		webPayres,
-		webPayres,
 	); err != nil {
-		err = dto.ErrEnatBankConn.Wrap(err, "invalid input")
+		err = errors.ErrEnatBankError.Wrap(err, "invalid input")
 		e.log.Error(ctx, "Response Error", zap.Error(err))
 		return nil, err
 	}
+	
+	if webPayres.ErrorCode != 0 {
+		err := errors.ErrEnatBankError.New(webPayres.ErrorDescription)
+		e.log.Error(ctx, webPayres.ErrorDescription, zap.Error(err))
+		return nil, err
+	}
+
 	return webPayres, nil
 }

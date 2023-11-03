@@ -5,22 +5,26 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+
 	"paymentgateway/initiator/domain"
 	"paymentgateway/initiator/foundation"
 	"paymentgateway/initiator/platform"
+	"paymentgateway/internal/constant/permission"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/handler/middleware"
-	platforminterface "paymentgateway/platform"
-	"paymentgateway/platform/errorsp"
-	"paymentgateway/platform/logger"
-	"paymentgateway/platform/utils"
-	"strings"
+	"paymentgateway/test/seeds"
 
 	ginzap "github.com/gin-contrib/zap"
-
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v4/pgxpool"
 	"github.com/spf13/viper"
+	"go.uber.org/zap"
+
+	"strings"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/opa.git"
+	"dev.azure.com/2f-capital/go-packages/utils.git"
 )
 
 type PgxSeeder struct {
@@ -97,18 +101,21 @@ func (p *PgxSeeder) Starve(data interface{}) error {
 type Instance struct {
 	DBName    string
 	Server    *gin.Engine
-	errorsp   platforminterface.Errors
 	Module    domain.Module
-	Logger    logger.Logger
+	Logger    logit.Logger
 	Conn      *pgxpool.Pool
 	PersistDB persistencedb.PersistenceDB
+	Platform  platform.Layer
+	State     foundation.State
 }
 
 func Initiate(path string) (Instance, func() error) {
-	log := logger.New(foundation.InitLogger())
+	// Initiate Logger
+	log := logit.New(platform.InitLogger(), logit.Options{})
 	log.Info(context.Background(), "logger initialized")
-
-	configName := "exampleConfig"
+	log.Info(context.Background(), "initializing database")
+	// Init Config
+	configName := "config"
 	if name := os.Getenv("CONFIG_NAME"); name != "" {
 		configName = name
 		log.Info(context.Background(), fmt.Sprintf("config name is set to %s", configName))
@@ -118,6 +125,10 @@ func Initiate(path string) (Instance, func() error) {
 	log.Info(context.Background(), "initializing config")
 	foundation.InitConfig(configName, path+"config", log.GetZapLogger())
 	log.Info(context.Background(), "config initialized")
+
+	log.Info(context.Background(), "initializing state")
+	state := foundation.InitState(log)
+	log.Info(context.Background(), "state initialized")
 
 	log.Info(context.Background(), "initializing database")
 	pgxConn := foundation.InitDB(viper.GetString("database.url"), log)
@@ -145,19 +156,42 @@ func Initiate(path string) (Instance, func() error) {
 		foundation.UpMigration(m, log)
 		log.Info(context.Background(), "migration initialized")
 	}
-	errorsp := errorsp.Init()
+
+	// seed databases for test
+	err = seeds.SeedDB(testConn, []string{"accounting", "sso", "authz"}, log)
+	if err != nil {
+		log.Fatal(context.Background(), "failed to setup sso", zap.Error(err))
+	}
+
+	// seed account table
+	err = seeds.CreateTable(testConn, log)
+	if err != nil {
+		log.Fatal(context.Background(), "failed to create test tables", zap.Error(err))
+	}
+	// seed sso users data
+	err = seeds.SeeSSOUsers(testConn, log)
+	if err != nil {
+		log.Error(context.Background(), "failed to seed sso mock data", zap.Error(err))
+	}
+
+	//initiate Platform
+	log.Info(context.Background(), "initializing platform")
+	platform := platform.InitPlatformMock(state, path+viper.GetString("public_key"),
+		path+viper.GetString("private_key"), log)
+	log.Info(context.Background(), "initialized platform")
+
 	log.Info(context.Background(), "initializing persistence layer")
-	persistDB := persistencedb.New(testConn, log)
-	persistence := domain.InitPersistence(persistDB, log, errorsp)
+	persistDB := persistencedb.New(testConn, log, persistencedb.Options{})
+	persistence := domain.InitPersistence(persistDB, log)
 	log.Info(context.Background(), "persistence layer initialized")
-	sso := platform.InitSSO(log)
+
 	//Initiate Module
 	log.Info(context.Background(), "initializing module")
-	module := domain.InitModule(persistence, log, errorsp, sso)
+	module := domain.InitModule(persistence, log, platform, state)
 	log.Info(context.Background(), "module initialized")
 
 	log.Info(context.Background(), "initializing handler")
-	handler := domain.InitHandler(module, log, viper.GetDuration("server.timeout"), errorsp)
+	handler := domain.InitHandler(module, log, viper.GetDuration("server.timeout"))
 	log.Info(context.Background(), "handler initialized")
 
 	log.Info(context.Background(), "initializing server")
@@ -165,22 +199,23 @@ func Initiate(path string) (Instance, func() error) {
 	server.Use(middleware.GinLogger(log))
 	server.Use(ginzap.RecoveryWithZap(log.GetZapLogger().Named("gin.recovery"), true))
 
-	server.Use(middleware.ErrorHandler(errorsp))
+	server.Use(middleware.ErrorHandler())
 	log.Info(context.Background(), "server initialized")
 
 	log.Info(context.Background(), "initializing router")
-	v2 := server.Group("/v1")
-	domain.InitRouter(v2, handler, module, log)
+	v2 := server.Group("/v2")
+	domain.InitRouter(v2, handler, persistence, log, state, platform.Token, platform)
 	log.Info(context.Background(), "router initialized")
 
 	return Instance{
 			DBName:    dbName,
-			errorsp:   errorsp,
 			Server:    server,
 			Module:    module,
 			Logger:    log,
 			Conn:      testConn,
 			PersistDB: persistDB,
+			State:     state,
+			Platform:  platform,
 		}, func() error {
 			_, err = pgxConn.Exec(context.Background(), fmt.Sprintf("DROP DATABASE %s cascade", dbName))
 			if err != nil {
@@ -191,4 +226,50 @@ func Initiate(path string) (Instance, func() error) {
 			log.Info(context.Background(), fmt.Sprintf("dropped test database %s", dbName))
 			return nil
 		}
+}
+
+func (i *Instance) AssignRole(user, tenant, role string, permissionList []permission.Permissions) (*opa.Role, error) {
+	perms := []string{}
+	permissions, err := i.Platform.Opa.GetPermissions(context.Background(), opa.Request{
+		Tenant: tenant,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	perm := permission.GetPermissions(i.State.AuthDomains)
+	for _, p := range permissions {
+		for _, permission := range permissionList {
+			pr, ok := perm[permission]
+			if !ok {
+				continue
+			}
+
+			if p.Name == string(pr[0].Name) {
+				perms = append(perms, p.ID)
+			}
+		}
+	}
+
+	r, err := i.Platform.Opa.CreateRole(context.Background(), opa.Request{
+		Tenant: tenant,
+	}, opa.CreateRole{
+		Name:          role,
+		PermissionsID: perms,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	if err := i.Platform.Opa.AssignRole(context.Background(), opa.Request{
+		Tenant: tenant,
+	},
+		opa.AssignRole{
+			UserID: user,
+			RoleID: r.ID,
+		}); err != nil {
+		return nil, err
+	}
+
+	return r, nil
 }

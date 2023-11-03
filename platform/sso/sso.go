@@ -7,52 +7,25 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform"
-	"paymentgateway/platform/logger"
 
-	validation "github.com/go-ozzo/ozzo-validation/v4"
-	"github.com/go-ozzo/ozzo-validation/v4/is"
-	"github.com/gofrs/uuid"
-	"gitlab.com/2ftimeplc/2fbackend/httpclient"
+	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
 type sso struct {
-	log            logger.Logger
-	accessTokenURL string
-	userInfoURL    string
-	clientID       string
-	clientSecret   string
-	rsID           string
-	rsSecret       string
-	dataURLS       DataURLs
-	httpclient.HttpClient
-}
-type DataURLs struct {
-	UserByPhoneURL, UserByIDURL   string
-	UsersByPhoneURL, UsersByIDURL string
+	log       logit.Logger
+	SSOConfig state.SSOConfig
 }
 
-func InitSSO(
-	atURL, uiURL, clientID, clientSecret, rsID, rsSecret string,
-	dataURLS DataURLs, log logger.Logger) platform.SSO {
-	if err := validation.Validate([]string{
-		atURL, uiURL, dataURLS.UserByPhoneURL, dataURLS.UsersByPhoneURL,
-		dataURLS.UserByIDURL, dataURLS.UsersByIDURL}, validation.Each(is.URL, validation.Required)); err != nil {
-		log.Fatal(context.Background(), "failed to initialise sso. invalid urls for sso.")
-	}
-
+func InitSSO(log logit.Logger, SSOConfig state.SSOConfig) platform.SSO {
 	return &sso{
-		accessTokenURL: atURL,
-		userInfoURL:    uiURL,
-		clientID:       clientID,
-		clientSecret:   clientSecret,
-		log:            log,
-		HttpClient:     httpclient.InitHttpClient(),
-		rsID:           rsID,
-		rsSecret:       rsSecret,
-		dataURLS:       dataURLS,
+		log:       log,
+		SSOConfig: SSOConfig,
 	}
 }
 
@@ -62,14 +35,15 @@ func (s *sso) Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*dt
 		Data dto.SSOTokenResponse `json:"data"`
 	}{}
 
-	res, err := DoRequest(ctx, http.MethodPost, s.accessTokenURL, tokenRequest, &response, func(req *http.Request) error {
-		req.SetBasicAuth(s.clientID, s.clientSecret)
-		req.Header.Add("Content-Type", "application/json")
-		return nil
-	})
+	res, err := DoRequest(ctx, http.MethodPost, s.SSOConfig.AccessToken,
+		tokenRequest, &response, func(req *http.Request) error {
+			req.SetBasicAuth(s.SSOConfig.ClientID, s.SSOConfig.ClientSecret)
+			req.Header.Add("Content-Type", "application/json")
+			return nil
+		})
 	if err != nil {
 		s.log.Error(ctx, "error while sending request for sso token request")
-		err := dto.ErrSSOAuthenticationFailed.Wrap(err, "failed to send sso token request")
+		err := errors.ErrSSOAuthenticationFailed.Wrap(err, "failed to send sso token request")
 		return nil, err
 	}
 
@@ -78,7 +52,7 @@ func (s *sso) Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*dt
 			"sso returned non-ok status for access token request",
 			zap.Any("token-request", tokenRequest),
 			zap.Int("status-code", res.StatusCode))
-		err := dto.ErrSSOAuthenticationFailed.New("invalid access token request response status")
+		err := errors.ErrSSOAuthenticationFailed.New("invalid access token request response status")
 		return nil, err
 	}
 
@@ -91,14 +65,14 @@ func (s *sso) UserInfo(ctx context.Context, accessToken string) (*dto.UserInfo, 
 		Data dto.UserInfo `json:"data"`
 	}{}
 
-	res, err := DoRequest(ctx, http.MethodGet, s.userInfoURL, nil, &response, func(req *http.Request) error {
+	res, err := DoRequest(ctx, http.MethodGet, s.SSOConfig.UserInfoURL, nil, &response, func(req *http.Request) error {
 		req.Header.Add("Content-Type", "application/json")
 		req.Header.Add("Authorization", "Bearer "+accessToken)
 		return nil
 	})
 	if err != nil {
 		s.log.Error(ctx, "error while sending request for sso user-info request")
-		err := dto.ErrSSOAuthenticationFailed.Wrap(err, "failed to send sso user-info request")
+		err := errors.ErrSSOAuthenticationFailed.Wrap(err, "failed to send sso user-info request")
 		return nil, err
 	}
 
@@ -107,7 +81,7 @@ func (s *sso) UserInfo(ctx context.Context, accessToken string) (*dto.UserInfo, 
 			"sso returned non-ok status for user-info request",
 			zap.Any("access-token", accessToken),
 			zap.Int("status-code", res.StatusCode))
-		err := dto.ErrSSOAuthenticationFailed.New("invalid user-info request response status")
+		err := errors.ErrSSOAuthenticationFailed.New("invalid user-info request response status")
 		return nil, err
 	}
 
@@ -119,29 +93,29 @@ func (s *sso) GetUserByID(ctx context.Context, userID uuid.UUID) (*dto.UserInfo,
 		Data dto.UserInfo `json:"data"`
 	}{}
 
-	res, err := DoRequest(ctx, http.MethodGet, s.dataURLS.UserByIDURL, nil, &response, func(req *http.Request) error {
+	res, err := DoRequest(ctx, http.MethodGet, s.SSOConfig.UserByIDURL, nil, &response, func(req *http.Request) error {
 		req.Header.Add("Content-Type", "application/json")
 		req.Header.Add("Authorization",
-			"Basic "+base64.StdEncoding.EncodeToString([]byte(s.rsID+":"+s.rsSecret)))
+			"Basic "+base64.StdEncoding.EncodeToString([]byte(s.SSOConfig.RsID+":"+s.SSOConfig.RsSecret)))
 		query := req.URL.Query()
 		query.Add("id", userID.String())
 		req.URL.RawQuery = query.Encode()
 		return nil
 	})
 	if err != nil {
-		err := dto.ErrSSOError.Wrap(err, "failed user by user id data request to sso")
+		err := errors.ErrSSOError.Wrap(err, "failed user by user id data request to sso")
 		s.log.Error(ctx, "error while sending user by user id data request to sso", zap.Error(err))
 		return nil, err
 	}
 
 	if res.StatusCode != http.StatusOK {
 		if res.StatusCode == http.StatusNotFound {
-			err := dto.ErrResourceNotFound.New("user not found")
+			err := errors.ErrResourceNotFound.New("user not found")
 			s.log.Info(ctx, "user not found", zap.Error(err), zap.Any("user-id", userID))
 			return nil, err
 		}
 
-		err := dto.ErrSSOError.New("invalid user by user id response status")
+		err := errors.ErrSSOError.New("invalid user by user id response status")
 		s.log.Error(ctx,
 			"sso returned non-ok status for user by user id data request",
 			zap.Int("status-code", res.StatusCode),
@@ -157,30 +131,30 @@ func (s *sso) GetUserByPhone(ctx context.Context, phone string) (*dto.UserInfo, 
 	response := struct {
 		Data dto.UserInfo `json:"data"`
 	}{}
-	res, err := DoRequest(ctx, http.MethodGet, s.dataURLS.UserByPhoneURL, nil, &response,
+	res, err := DoRequest(ctx, http.MethodGet, s.SSOConfig.UserByPhoneURL, nil, &response,
 		func(req *http.Request) error {
 			req.Header.Add("Content-Type", "application/json")
 			req.Header.Add("Authorization",
-				"Basic "+base64.StdEncoding.EncodeToString([]byte(s.rsID+":"+s.rsSecret)))
+				"Basic "+base64.StdEncoding.EncodeToString([]byte(s.SSOConfig.RsID+":"+s.SSOConfig.RsSecret)))
 			query := req.URL.Query()
 			query.Add("phone", phone)
 			req.URL.RawQuery = query.Encode()
 			return nil
 		})
 	if err != nil {
-		err := dto.ErrSSOError.Wrap(err, "failed user by phone data request to sso")
+		err := errors.ErrSSOError.Wrap(err, "failed user by phone data request to sso")
 		s.log.Error(ctx, "error while sending user by phone data request to sso", zap.Error(err))
 		return nil, err
 	}
 
 	if res.StatusCode != http.StatusOK {
 		if res.StatusCode == http.StatusNotFound {
-			err := dto.ErrResourceNotFound.New("user not found")
+			err := errors.ErrResourceNotFound.New("user not found")
 			s.log.Info(ctx, "user not found", zap.Error(err), zap.Any("phone", phone))
 			return nil, err
 		}
 
-		err := dto.ErrSSOError.New("invalid user by phone response status")
+		err := errors.ErrSSOError.New("invalid user by phone response status")
 		s.log.Error(ctx,
 			"sso returned non-ok status for user by phone data request",
 			zap.Int("status-code", res.StatusCode),
@@ -199,28 +173,28 @@ func (s *sso) GetUsersByID(ctx context.Context, ids []uuid.UUID) ([]dto.UserInfo
 		} `json:"data"`
 	}{}
 
-	res, err := DoRequest(ctx, http.MethodPost, s.dataURLS.UsersByIDURL, map[string]interface{}{
+	res, err := DoRequest(ctx, http.MethodPost, s.SSOConfig.UsersByIDURL, map[string]interface{}{
 		"ids": ids,
 	}, &response, func(req *http.Request) error {
 		req.Header.Add("Content-Type", "application/json")
 		req.Header.Add("Authorization",
-			"Basic "+base64.StdEncoding.EncodeToString([]byte(s.rsID+":"+s.rsSecret)))
+			"Basic "+base64.StdEncoding.EncodeToString([]byte(s.SSOConfig.RsID+":"+s.SSOConfig.RsSecret)))
 		return nil
 	})
 	if err != nil {
-		err := dto.ErrSSOError.Wrap(err, "failed users by user id data request to sso")
+		err := errors.ErrSSOError.Wrap(err, "failed users by user id data request to sso")
 		s.log.Error(ctx, "error while sending users by user id data request to sso", zap.Error(err))
 		return nil, err
 	}
 
 	if res.StatusCode != http.StatusOK {
 		if res.StatusCode == http.StatusNotFound {
-			err := dto.ErrResourceNotFound.New("user not found")
+			err := errors.ErrResourceNotFound.New("user not found")
 			s.log.Info(ctx, "user not found", zap.Error(err), zap.Any("ids", ids))
 			return nil, err
 		}
 
-		err := dto.ErrSSOError.New("invalid users by id response status")
+		err := errors.ErrSSOError.New("invalid users by id response status")
 		s.log.Error(ctx,
 			"sso returned non-ok status for user by phone data request",
 			zap.Int("status-code", res.StatusCode),
@@ -239,28 +213,28 @@ func (s *sso) GetUsersByPhone(ctx context.Context, phones []string) ([]dto.UserI
 		} `json:"data"`
 	}{}
 
-	res, err := DoRequest(ctx, http.MethodPost, s.dataURLS.UsersByPhoneURL, map[string]interface{}{
+	res, err := DoRequest(ctx, http.MethodPost, s.SSOConfig.UsersByPhoneURL, map[string]interface{}{
 		"phones": phones,
 	}, &response, func(req *http.Request) error {
 		req.Header.Add("Content-Type", "application/json")
 		req.Header.Add("Authorization",
-			"Basic "+base64.StdEncoding.EncodeToString([]byte(s.rsID+":"+s.rsSecret)))
+			"Basic "+base64.StdEncoding.EncodeToString([]byte(s.SSOConfig.RsID+":"+s.SSOConfig.RsSecret)))
 		return nil
 	})
 	if err != nil {
-		err := dto.ErrSSOError.Wrap(err, "failed users by phone data request to sso")
+		err := errors.ErrSSOError.Wrap(err, "failed users by phone data request to sso")
 		s.log.Error(ctx, "error while sending users by phone data request to sso", zap.Error(err))
 		return nil, err
 	}
 
 	if res.StatusCode != http.StatusOK {
 		if res.StatusCode == http.StatusNotFound {
-			err := dto.ErrResourceNotFound.New("users not found")
+			err := errors.ErrResourceNotFound.New("users not found")
 			s.log.Info(ctx, "users not found", zap.Error(err), zap.Any("phones", phones))
 			return nil, err
 		}
 
-		err := dto.ErrSSOError.New("invalid users by phone response status")
+		err := errors.ErrSSOError.New("invalid users by phone response status")
 		s.log.Error(ctx,
 			"sso returned non-ok status for users by phone data request",
 			zap.Int("status-code", res.StatusCode),

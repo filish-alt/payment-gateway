@@ -1,5 +1,5 @@
 -- Create 'merchants' table
-CREATE TABLE IF NOT EXISTS "merchants" (
+CREATE TABLE  "merchants" (
   "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   "name" STRING NOT NULL,
   "email" STRING NOT NULL,
@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS "merchants" (
   "recurring" STRING,
   "detail" STRING,
   "return_url" STRING,
-  "call_back_url" STRING,
+  "callback_url" STRING,
   
   "status" status NOT NULL DEFAULT 'PENDING',
   "created_at" timestamptz NOT NULL DEFAULT now(),

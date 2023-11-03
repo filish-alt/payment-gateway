@@ -1,0 +1,133 @@
+package state
+
+import (
+	validation "github.com/go-ozzo/ozzo-validation/v4"
+)
+
+// type Domain string
+type AuthDomains struct {
+	Merchant Domain
+	System   Domain
+	User     Domain
+}
+
+// OpaConfigs represents the configuration structure for an Open Policy Agent (OPA) service.
+type OpaConfigs struct {
+	// ServiceID is the unique identifier for the OPA service.
+	ServiceID string
+	// Password is the authentication password for accessing the OPA service.
+	Password string
+	// Host is the host address where the OPA service is running.
+	Host string
+	// Admin is the username or identifier for the administrative account of the OPA service.
+	// This is only used for the mock
+	Admin string
+}
+
+func (o OpaConfigs) Validate() error {
+	return validation.ValidateStruct(&o,
+		validation.Field(&o.ServiceID, validation.Required),
+		validation.Field(&o.Password, validation.Required),
+		validation.Field(&o.Host, validation.Required),
+		validation.Field(&o.Admin, validation.Required),
+	)
+}
+
+type Domain struct {
+	Name string
+	ID   string
+}
+
+func (a AuthDomains) Validate() error {
+	return validation.Validate([]string{
+		a.Merchant.ID, a.System.ID, a.Merchant.Name, a.System.Name, a.User.Name,
+	}, validation.Each(validation.Required))
+}
+
+type EnatBankConfig struct {
+	CashoutAuthorization       string `json:"cashout_authorization,omitempty"`
+	PaymentRequestURL          string `json:"payment_request_url,omitempty"`
+	SignKey                    string `json:"sign_key,omitempty"`
+	MerchantCode               string `json:"merchant_code,omitempty"`
+	SubscriptionPath           string `json:"subscription_path,omitempty"`
+	BaseURL                    string `json:"base_url,omitempty"`
+	ReturnURL                  string `json:"return_url,omitempty"`
+	ServiceCode                string `json:"service_code,omitempty"`
+	TransactionAuthorization   string `json:"transaction_authorization,omitempty"`
+	CallBackNotificationHour   int    `json:"call_back_notification_hour"`
+	CallBackNotificationMinute int    `json:"call_back_notification_minute"`
+	CancellationPath           string `json:"cancellation_path"`
+	WebPath                    string `json:"web_path"`
+}
+
+func (c EnatBankConfig) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.BaseURL, validation.Required),
+		validation.Field(&c.ReturnURL, validation.Required),
+		validation.Field(&c.ServiceCode, validation.Required),
+		validation.Field(&c.MerchantCode, validation.Required),
+		validation.Field(&c.TransactionAuthorization, validation.Required),
+		validation.Field(&c.SubscriptionPath, validation.Required),
+		validation.Field(&c.PaymentRequestURL, validation.Required),
+		validation.Field(&c.CallBackNotificationHour, validation.Required),
+		validation.Field(&c.CallBackNotificationMinute, validation.Required),
+		validation.Field(&c.CancellationPath, validation.Required),
+	)
+}
+
+type AccountingParams struct {
+	// Asset 1000
+	TelebirrCashInAccount  string
+	TelebirrCashOutAccount string
+	EnatBankCashInAccount  string
+	EnatBankCashOutAccount string
+	CBEBirrCashInAccount   string
+	CBEMobileCashInAccount string
+
+	// Liability 2000
+	MerchantsAccountParentID string
+
+	// Equity 3000
+	RetainedBalance string
+
+	//Revenue 4000
+	ServiceCharge string
+
+	// Expense 5000
+	OperationalCost string
+	Reimbursement   string
+	Gift            string
+}
+
+func (a AccountingParams) Validate() error {
+	return validation.Validate([]string{
+		a.TelebirrCashInAccount,
+		a.TelebirrCashOutAccount,
+		a.EnatBankCashInAccount,
+		a.EnatBankCashOutAccount,
+		a.CBEBirrCashInAccount,
+		a.CBEMobileCashInAccount,
+		a.MerchantsAccountParentID,
+		a.RetainedBalance,
+		a.ServiceCharge,
+		a.OperationalCost,
+		a.Reimbursement,
+		a.Gift,
+	}, validation.Each(validation.Required))
+}
+
+type AmharaBankConfig struct {
+	BaseURL                 string
+	AuthenticatePath        string
+	MakeTransactionPath     string
+	ValidateTransactionPath string
+	UserName                string
+	Password                string
+}
+
+func (a AmharaBankConfig) Validate() error {
+	return validation.Validate([]string{
+		a.BaseURL, a.AuthenticatePath, a.MakeTransactionPath,
+		a.ValidateTransactionPath, a.UserName, a.Password,
+	}, validation.Each(validation.Required))
+}

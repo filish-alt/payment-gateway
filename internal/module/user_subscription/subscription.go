@@ -1,0 +1,81 @@
+package usersubscription
+
+import (
+	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"paymentgateway/internal/constant/state"
+	"paymentgateway/internal/module"
+	"paymentgateway/internal/storage"
+	"paymentgateway/platform"
+
+	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
+	"dev.azure.com/2f-capital/go-packages/logit.git"
+)
+
+type userSubscription struct {
+	// States
+	accountingParams state.AccountingParams
+	enatBankParams   state.EnatBankConfig
+
+	teleBirrConfig telebirr.TLConfig
+
+	// Storage
+	userSubscriptionPersistance storage.UserSubscription
+	pricePersistance            storage.Price
+	merchantPersistance         storage.Merchant
+	productPersistance          storage.Product
+	customerPersistance         storage.Customer
+	paymentMethodPersistance    storage.PaymentMethod
+	paymentIntent               storage.PaymentIntent
+	callBack                    storage.CallBack
+	Discount                    storage.Discount
+
+	// Platform
+	telebirrPlatform platform.Telebirr
+	enatBankPlatform platform.EnatBank
+	httpClient       platform.HTTPClient
+
+	// logger
+	logger logit.Logger
+
+	// Clients
+	acc accounting_client.AccountingClient
+}
+
+func InitUserSubscription(
+	teleBirrConfig telebirr.TLConfig,
+	pricePersistance storage.Price,
+	merchantPersistance storage.Merchant,
+	productPersistance storage.Product,
+	customerPersistance storage.Customer,
+	userSubscriptionPersistance storage.UserSubscription,
+	paymentMethodPersistance storage.PaymentMethod,
+	telebirrPlatform platform.Telebirr,
+	paymentIntent storage.PaymentIntent,
+	enatBankPlatform platform.EnatBank,
+	logger logit.Logger,
+	acc accounting_client.AccountingClient,
+	aacountingParams state.AccountingParams,
+	enatBankParams state.EnatBankConfig,
+	cbs storage.CallBack,
+	Discount storage.Discount,
+	hc platform.HTTPClient) module.UserSubscription {
+	return &userSubscription{
+		teleBirrConfig:              teleBirrConfig,
+		userSubscriptionPersistance: userSubscriptionPersistance,
+		pricePersistance:            pricePersistance,
+		customerPersistance:         customerPersistance,
+		paymentMethodPersistance:    paymentMethodPersistance,
+		telebirrPlatform:            telebirrPlatform,
+		paymentIntent:               paymentIntent,
+		enatBankPlatform:            enatBankPlatform,
+		logger:                      logger,
+		merchantPersistance:         merchantPersistance,
+		productPersistance:          productPersistance,
+		acc:                         acc,
+		accountingParams:            aacountingParams,
+		callBack:                    cbs,
+		httpClient:                  hc,
+		Discount:                    Discount,
+		enatBankParams:              enatBankParams,
+	}
+}

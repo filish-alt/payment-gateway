@@ -11,16 +11,29 @@ import (
 	"paymentgateway/initiator/platform"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/handler/middleware"
-	"paymentgateway/platform/logger"
-	"paymentgateway/platform/routine"
-	"paymentgateway/platform/wait"
+
 	"syscall"
 
+	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/promise.git"
 	ginzap "github.com/gin-contrib/zap"
 	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
 )
+
+// Initiate
+//	@title						PaymentGateway API
+//	@version					2.0
+//	@description				This is the PaymentGateway api.
+//
+//	@contact.name				2F Capital Support Email
+//	@contact.url				http://www.2fcapital.com
+//	@contact.email				info@2f-capital.com
+//	@securityDefinitions.apikey	BearerAuth
+//	@in							header
+//	@name						Authorization
+//	@securityDefinitions.basic	BasicAuth
 
 func Initiate() {
 	// Initiate Sample Logger its scope is the current package
@@ -33,7 +46,7 @@ func Initiate() {
 	sampleLogger.Info("initializing config")
 
 	// Initiate Config
-	configName := "exampleConfig"
+	configName := "config"
 	if name := os.Getenv("CONFIG_NAME"); name != "" {
 		configName = name
 		sampleLogger.Info(fmt.Sprintf("config name is set to %s", configName))
@@ -44,9 +57,13 @@ func Initiate() {
 	sampleLogger.Info("config initialized")
 
 	// Initiate Logger
-	log := logger.New(foundation.InitLogger())
+	log := logit.New(platform.InitLogger(), logit.Options{})
 	log.Info(context.Background(), "logger initialized")
 	log.Info(context.Background(), "initializing database")
+
+	log.Info(context.Background(), "initializing state")
+	state := foundation.InitState(log)
+	log.Info(context.Background(), "state initialized")
 
 	// Initiate Database connection, in this case pgx conn
 	pgxConn := foundation.InitDB(viper.GetString("database.url"), log)
@@ -66,25 +83,43 @@ func Initiate() {
 			log.Fatal(context.Background(), "failed to seed database", zap.Error(err))
 		}
 	}
-	// initiate Errorx from platform
-	errorsp := foundation.InitErrorsp()
+
+	//initiate Platform
+	log.Info(context.Background(), "initializing platform")
+	platform := platform.InitPlatform(log, state,
+		viper.GetString("public_key"))
+	log.Info(context.Background(), "initialized platform")
 
 	// Initiate Persistence layer
 	log.Info(context.Background(), "initializing persistence layer")
-	persistence := domain.InitPersistence(persistencedb.New(pgxConn, log), log, errorsp)
+	persistence := domain.InitPersistence(persistencedb.New(pgxConn, log, persistencedb.Options{}), log)
 	log.Info(context.Background(), "persistence layer initialized")
-	//initiate SSO
-	sso := platform.InitSSO(log)
+
 	//Initiate Module
 	log.Info(context.Background(), "initializing module")
-	module := domain.InitModule(persistence, log, errorsp, sso)
+	module := domain.InitModule(persistence, log, platform, state)
 	log.Info(context.Background(), "module initialized")
 
 	// Initiate Handler
 	log.Info(context.Background(), "initializing handler")
-	handler := domain.InitHandler(module, log, viper.GetDuration("server.timeout"), errorsp)
+	handler := domain.InitHandler(module, log, viper.GetDuration("server.timeout"))
 	log.Info(context.Background(), "handler initialized")
-
+	// Initiate cron job
+	log.Info(context.Background(), "initializing cron jobs")
+	cronWorker := domain.InitCronWorker(module, log)
+	log.Info(context.Background(), "cron job initialized")
+	err = cronWorker.InitiateCronJobsFromModule()
+	if err != nil {
+		log.Fatal(context.Background(), fmt.Sprintf("failed to register all cron jobs: %v", err))
+	}
+	log.Info(context.Background(), "cron jobs registered")
+	promise.ExecuteRoutine(context.Background(), promise.Routine{
+		Name:   "cron",
+		NoWait: true,
+		Operation: func(ctx context.Context, log logit.Logger) {
+			cronWorker.Cron.Run()
+		},
+	}, log)
 	// Initiate Server
 	log.Info(context.Background(), "initializing server")
 	server := gin.New()
@@ -93,14 +128,14 @@ func Initiate() {
 	server.Use(middleware.GinLogger(log.Named("gin")))
 	server.Use(ginzap.RecoveryWithZap(log.GetZapLogger().Named("gin.recovery"), true))
 
-	server.Use(middleware.ErrorHandler(errorsp))
+	server.Use(middleware.ErrorHandler())
 	server.Use(domain.InitCORS())
 	log.Info(context.Background(), "server initialized")
 
 	log.Info(context.Background(), "initializing router")
 
 	// Initiate Routing
-	domain.InitRouter(server.Group("/pg/v1"), handler, module, log)
+	domain.InitRouter(server.Group("/v2"), handler, persistence, log, state, platform.Token, platform)
 	log.Info(context.Background(), "router initialized")
 
 	// http server configuration
@@ -114,10 +149,10 @@ func Initiate() {
 	signal.Notify(quit, syscall.SIGTERM)
 
 	// serving the server
-	routine.ExecuteRoutine(context.Background(), routine.Routine{
+	promise.ExecuteRoutine(context.Background(), promise.Routine{
 		Name:   "server",
 		NoWait: true,
-		Operation: func(ctx context.Context, log logger.Logger) {
+		Operation: func(ctx context.Context, log logit.Logger) {
 			log.Info(ctx, "server started",
 				zap.String("host", viper.GetString("server.host")),
 				zap.Int("port", viper.GetInt("server.port")))
@@ -135,10 +170,10 @@ func Initiate() {
 	err = srv.Shutdown(ctx)
 
 	// wait for separate routines
-	wait.RoutineWaitGroup.Wait()
+	promise.RoutineWaitGroup.Wait()
 	if err != nil {
 		log.Fatal(context.Background(), fmt.Sprintf("error while shutting down server: %v", err))
-	} else {
-		log.Info(context.Background(), "server shutdown complete")
 	}
+	log.Info(context.Background(), "server shutdown complete")
+
 }

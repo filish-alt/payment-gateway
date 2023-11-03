@@ -1,17 +1,18 @@
 package platform
 
 import (
-	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/platform"
-	"paymentgateway/platform/bank_integration/telebirr"
-	"paymentgateway/platform/logger"
+	telebirrp "paymentgateway/platform/bank_integration/telebirr"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
 
-func InitTelebirr(httpClient platform.HttpClient, errorsp platform.Errors, log logger.Logger) platform.Telebirr {
-	return telebirr.Init(
+func InitTelebirr(httpClient platform.HTTPClient, log logit.Logger,
+	telebirrConfig telebirr.TLConfig) platform.Telebirr {
+	return telebirrp.Init(
 		httpClient,
-		errorsp,
-		dto.TelebirrConfig{},
+		telebirrConfig,
 		log,
 	)
 }

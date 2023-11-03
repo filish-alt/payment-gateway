@@ -1,5 +1,5 @@
 -- Create 'transactions' table
-CREATE TABLE IF NOT EXISTS "transactions" (
+CREATE TABLE  "transactions" (
   "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   "provider_trans_id" STRING,
   "amount" STRING NOT NULL DEFAULT (''),

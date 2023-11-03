@@ -2,12 +2,24 @@ package utils
 
 import (
 	"bytes"
+	"context"
 	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
 	"errors"
+	"fmt"
 	"io"
 	"mime/multipart"
 	"os"
+	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/model/db"
+	"strconv"
+	"strings"
+	"time"
 
+	"dev.azure.com/2f-capital/go-packages/opa.git"
+	"dev.azure.com/2f-capital/go-packages/utils.git"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
@@ -109,4 +121,151 @@ func Contains[T comparable](value T, array []T) bool {
 	}
 
 	return false
+}
+
+func GenerateTimestamp(currentTime time.Time) string {
+	year := currentTime.Year()
+	month := currentTime.Month()
+	day := currentTime.Day()
+	hour := currentTime.Hour()
+	minute := currentTime.Minute()
+	second := currentTime.Second()
+
+	return fmt.Sprintf("%04d%02d%02d%02d%02d%02d", year, month, day, hour, minute, second)
+}
+
+func GenerateBase64EncodedString(input string) string {
+	encoded := base64.StdEncoding.EncodeToString([]byte(input))
+	return encoded
+}
+
+func GenerateHash(input string, length int) (string, error) {
+	// Create a new SHA-256 hash instance
+	hash := sha256.New()
+
+	// Write the input string to the hash instance
+	_, err := hash.Write([]byte(input))
+	if err != nil {
+		return "", err
+	}
+
+	// Get the raw SHA-256 hash as a byte slice
+	hashBytes := hash.Sum(nil)
+
+	// Convert the byte slice to a hexadecimal string
+	hashString := hex.EncodeToString(hashBytes)
+
+	// Take the first 12 characters from the hash string
+	if len(hashString) > length {
+		hashString = hashString[:length]
+	}
+
+	return hashString, nil
+}
+func ParseMixedDuration(input string) (time.Duration, error) {
+	parts := strings.Fields(input)
+	var days, hours, minutes, seconds int
+
+	for i := 0; i < len(parts); i++ {
+		part := parts[i]
+		if strings.Contains(part, "day") {
+			value, err := strconv.Atoi(parts[i-1])
+			if err != nil {
+				return 0, err
+			}
+			days = value
+		} else if strings.Contains(part, ":") {
+			timeParts := strings.Split(part, ":")
+			var timeValues []int
+			for _, tp := range timeParts {
+				value, err := strconv.Atoi(tp)
+				if err != nil {
+					return 0, err
+				}
+				timeValues = append(timeValues, value)
+			}
+
+			switch len(timeValues) {
+			case 2: // Hours and Minutes
+				hours = timeValues[0]
+				minutes = timeValues[1]
+			case 3: // Hours, Minutes, and Seconds
+				hours = timeValues[0]
+				minutes = timeValues[1]
+				seconds = timeValues[2]
+			}
+		}
+	}
+
+	duration := time.Duration(days*24+hours)*time.Hour + time.Duration(minutes)*time.Minute +
+		time.Duration(seconds)*time.Second
+	return duration, nil
+
+}
+
+func GenerateConversationID() string {
+	timestamp := time.Now().Format(constant.ENATBANKCONVERSATIONIDFORMAT)
+	conversationID := fmt.Sprintf("%v%v%v", "RIDE", timestamp, utils.GenerateRandomDigits(2))
+
+	return conversationID
+}
+
+// PaymentStatusOrNull returns properly configured sql.NullInt64
+func PaymentStatusOrNull(status string) db.NullPaymentStatus {
+	ps := db.NullPaymentStatus{
+		PaymentStatus: db.PaymentStatus(status),
+		Valid:         false,
+	}
+
+	if status != "" {
+		ps.Valid = true
+	}
+
+	return ps
+}
+func CalculateDurationInHour(frequency constant.Frequency, frequencyinterval int64) time.Duration {
+	switch frequency {
+	case constant.FrequencyDaily:
+		return 1 * time.Duration(frequencyinterval) * 24 * time.Hour
+	case constant.FrequencyWeekly:
+		return 7 * time.Duration(frequencyinterval) * 24 * time.Hour
+	case constant.FrequencyMonthly:
+		return 30 * time.Duration(frequencyinterval) * 24 * time.Hour
+	case constant.FrequencyYearly:
+		return 365 * time.Duration(frequencyinterval) * 24 * time.Hour
+	default:
+		return 0 * time.Duration(frequencyinterval) * time.Hour
+	}
+
+}
+
+func GetAuthParameters(c context.Context) opa.Request {
+
+	var req opa.Request
+
+	if user, ok := c.Value("x-user").(string); ok {
+		req.Subject = user
+	}
+
+	if tenant, ok := c.Value("x-tenant").(string); ok {
+		req.Tenant = tenant
+	}
+
+	if action, ok := c.Value("x-action").(string); ok {
+		req.Action = action
+	}
+
+	if resource, ok := c.Value("x-resource").(string); ok {
+		req.Resource = resource
+	}
+
+	if fields, ok := c.Value("fields").([]string); ok {
+		req.Fields = fields
+	}
+
+	if len(req.Fields) == 0 {
+		req.Fields = append(req.Fields, "*")
+	}
+
+	return req
 }

@@ -1,0 +1,197 @@
+-- name: CreateMerchant :one
+INSERT INTO "merchants" (
+        "name",
+        "email",
+        "phone_number",
+        "address",
+        "merchant_name",
+        "license_document",
+        "license_number",
+        "tin_number",
+        "secret",
+        "logo",
+        "recurring",
+        "detail",
+        "return_url",
+        "callback_url",
+        "wallet_id"
+    )
+VALUES (
+        $1,
+        $2,
+        $3,
+        $4,
+        $5,
+        $6,
+        $7,
+        $8,
+        $9,
+        $10,
+        $11,
+        $12,
+        $13,
+        $14,
+        $15
+    )
+RETURNING "id",
+    "name",
+    "status",
+    "email",
+    "phone_number",
+    "address",
+    "merchant_name",
+    "license_document",
+    "license_number",
+    "tin_number",
+    "secret",
+    "logo",
+    "recurring",
+    "detail",
+    "return_url",
+    "callback_url",
+    "created_at",
+    "updated_at",
+    "wallet_id";
+-- name: GetMerchantBYLicense :one
+SELECT COUNT(license_number) AS count
+FROM merchants
+WHERE license_number = $1;
+-- name: GetMerchantByID :one
+select "id",
+    "name",
+    "status",
+    "email",
+    "phone_number",
+    "address",
+    "merchant_name",
+    "license_document",
+    "license_number",
+    "tin_number",
+    "secret",
+    "logo",
+    "recurring",
+    "detail",
+    "return_url",
+    "callback_url",
+    "created_at",
+    "updated_at",
+    "wallet_id"
+from merchants
+where id = $1
+    and deleted_at is null;
+-- name: UpdateMerchant :one
+update merchants
+set "name" = COALESCE(sqlc.narg('name'), name),
+    "status" = COALESCE(sqlc.narg('status'), status),
+    "email" = COALESCE(sqlc.narg('email'), email),
+    "phone_number" = COALESCE(sqlc.narg('phone_number'), phone_number),
+    "address" = COALESCE(sqlc.narg('address'), address),
+    "merchant_name" = COALESCE(sqlc.narg('merchant_name'), merchant_name),
+    "license_document" = COALESCE(sqlc.narg('license_document'), license_document),
+    "logo" = COALESCE(sqlc.narg('logo'), logo),
+    "recurring" = COALESCE(sqlc.narg('recurring'), recurring),
+    "detail" = COALESCE(sqlc.narg('detail'), detail),
+    "wallet_id" = COALESCE(sqlc.narg('wallet_id'), wallet_id),
+    "return_url" = COALESCE(sqlc.narg('return_url'), return_url),
+    "callback_url" = COALESCE(sqlc.narg('callback_url'), callback_url),
+    "updated_at" = now()
+where id = $1
+    and deleted_at is null
+RETURNING "id",
+    "name",
+    "status",
+    "email",
+    "phone_number",
+    "address",
+    "merchant_name",
+    "license_document",
+    "license_number",
+    "tin_number",
+    "logo",
+    "recurring",
+    "detail",
+    "return_url",
+    "callback_url",
+    "created_at",
+    "updated_at",
+    "wallet_id";
+-- name: GetMerchantByPriceID :one
+select "m"."id",
+    "m"."name",
+    "m"."status",
+    "m"."email",
+    "m"."phone_number",
+    "m"."address",
+    "m"."merchant_name",
+    "m"."license_document",
+    "m"."license_number",
+    "m"."tin_number",
+    "m"."secret",
+    "m"."logo",
+    "m"."recurring",
+    "m"."detail",
+    "m"."return_url",
+    "m"."callback_url",
+    "m"."created_at",
+    "m"."updated_at",
+    "m"."wallet_id"
+from merchants m
+    JOIN products p on p.merchant_id = m.id
+    JOIN prices pr on pr.product_id = p.id
+where pr.id = $1
+    and m.deleted_at is null;
+
+-- name: GetDefaultMerchantBankAccount :one
+select 
+    mbc.id,
+    mbc.merchant_id,
+    mbc.account_number,
+    mbc.status,
+    mbc.default_account,
+    mbc.bank_id,
+    mbc.created_at,
+    mbc.updated_at,
+   json_build_object( 
+    'id',m.id,
+    'name',m.name,
+    'status',m.status,
+    'email',m.email,
+    'phone_number',m.phone_number,
+    'address',m.address,
+    'merchant_name',m.merchant_name,
+    'license_document',m.license_document,
+    'license_number',m.license_number,
+    'tin_number',m.tin_number,
+    'secret',m.secret,
+    'logo',m.logo,
+    'recurring',m.recurring,
+    'detail',m.detail,
+    'return_url',m.return_url,
+    'callback_url',m.callback_url,
+    'created_at',m.created_at,
+    'updated_at',m.updated_at,
+    'wallet_id',m.wallet_id) as merchant
+from merchant_bank_accounts mbc
+JOIN merchants m on m.id=mbc.merchant_id
+where 
+    m.id = $1 and
+    mbc.default_account='YES' and
+    mbc.status='ACTIVE' and
+    m.status='ACTIVE' and
+    mbc.deleted_at is null and 
+    m.deleted_at is null;
+
+-- name: CreateMerchantBankAccount :one
+INSERT INTO merchant_bank_accounts(account_number,merchant_id,bank_id)
+VALUES ($1,$2,$3) 
+RETURNING 
+id,
+merchant_id,
+account_number,
+status,
+default_account,
+bank_id,
+created_at,
+updated_at;
+
+  

@@ -1,7 +1,7 @@
 
 -- Create 'branches' table
-CREATE TABLE IF NOT EXISTS "branches" (
-  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+CREATE TABLE  "branches" (
+  "id" UUID PRIMARY KEY DEFAULT (gen_random_uuid()),
   "merchant_id" UUID NOT NULL,
   "merchant_branch_code" STRING NOT NULL,
   "name" STRING,
