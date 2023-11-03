@@ -8,26 +8,36 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
+	"paymentgateway/platform"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
 type paymentintent struct {
-	logger              logit.Logger
-	paymentPersistance  storage.PaymentIntent
-	customerPersistance storage.Customer
+	logger                   logit.Logger
+	paymentPersistance       storage.PaymentIntent
+	paymentMethodPersistance storage.PaymentMethod
+	customerPersistance      storage.Customer
+
+	// Platform
+	telebirrPlatform platform.Telebirr
+	enatBankPlatform platform.EnatBank
+	httpClient       platform.HTTPClient
 }
 
 func Init(logger logit.Logger,
 	paymentPersistance storage.PaymentIntent,
+	paymentMethodPersistance storage.PaymentMethod,
 	customerPersistance storage.Customer,
 ) module.PaymentIntent {
 	return &paymentintent{
-		logger:              logger,
-		paymentPersistance:  paymentPersistance,
-		customerPersistance: customerPersistance,
+		logger:                   logger,
+		paymentPersistance:       paymentPersistance,
+		customerPersistance:      customerPersistance,
+		paymentMethodPersistance: paymentMethodPersistance,
 	}
 }
 
@@ -81,4 +91,88 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 		SplitBill:           param.SplitBill,
 		CustomerID:          customer.ID,
 	})
+}
+
+func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
+	paymentID string, param dto.ConfirmPaymentIntent) (interface{}, error) {
+
+	if err := param.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		p.logger.Error(ctx,
+			"Invalid Input", zap.Error(err))
+		return nil, err
+	}
+
+	pID, err := uuid.Parse(paymentID)
+	if err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid payment id")
+		p.logger.Error(ctx,
+			"Invalid Input", zap.Error(err))
+		return nil, err
+	}
+
+	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetailByID(ctx, pID)
+	if err != nil {
+		return nil, err
+	}
+
+	if constant.Status(checkPayment.StatusCode) == constant.StatusProcessing {
+		err := errors.ErrBadRequest.New("your request is being processed")
+		p.logger.Error(ctx, "payment is on process",
+			zap.Any("payment-id", checkPayment.ID), zap.Error(err))
+		return nil, err
+	}
+
+	if checkPayment.StatusCode != string(constant.StatusPending) {
+		err := errors.ErrBadRequest.New("the request has already been processed, cancelled, or has expired")
+		p.logger.Error(ctx, "the request has already been processed, cancelled, or has expired",
+			zap.Any("payment-id", checkPayment.ID), zap.Error(err))
+		return nil, err
+	}
+
+	paymentMethod, err := p.paymentMethodPersistance.GetPaymentMethodByID(ctx, param.PaymentMethod)
+	if err != nil {
+		return nil, err
+	}
+	// Check if the payment method is not active
+	if paymentMethod.Status != constant.StatusActive {
+		err := errors.ErrBadRequest.New("the payment method is not active")
+		p.logger.Error(ctx,
+			"the payment method is not active", zap.String("method status",
+				string(paymentMethod.Status)), zap.Error(err))
+		return nil, err
+	}
+
+	method := map[string]func(
+		ctx context.Context,
+		param dto.PaymentMethod,
+		paymentIntent dto.PaymentIntent,
+		// flat discount value
+		discountValue decimal.Decimal,
+	) (interface{}, error){
+		constant.EnatBank: p.confirmPaymentWithEnatBank,
+		constant.Telebirr: p.confirmPaymentWithTeleBirr,
+		constant.Zemen:    p.confirmPaymentWithZemenBank,
+	}
+	py, ok := method[paymentMethod.Name]
+	if !ok {
+		err := errors.ErrBadRequest.New("unsupported payment method provided")
+		p.logger.Error(ctx,
+			"unsupported payment method provided", zap.Error(err))
+		return nil, err
+	}
+
+	//update UserSubscription status to processing
+	if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		ID:         checkPayment.ID,
+		StatusCode: string(constant.StatusProcessing),
+	}); err != nil {
+		return nil, err
+	}
+
+	discountvalue := decimal.NewFromInt(0)
+	// TODO: add discount logic
+
+	// call payment method
+	return py(ctx, *paymentMethod, *checkPayment, discountvalue)
 }

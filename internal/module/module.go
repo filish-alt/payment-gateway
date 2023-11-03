@@ -136,4 +136,6 @@ type Permission interface {
 
 type PaymentIntent interface {
 	InitPaymentIntent(ctx context.Context, param dto.InitPaymentIntent) (*dto.PaymentIntent, error)
+	ConfirmPaymentIntent(ctx context.Context, paymentID string,
+		param dto.ConfirmPaymentIntent) (interface{}, error)
 }

@@ -87,4 +87,5 @@ type Permission interface {
 
 type PaymentIntent interface {
 	InitPaymentIntent(ctx *gin.Context)
+	ConfirmPaymentIntent(c *gin.Context)
 }
