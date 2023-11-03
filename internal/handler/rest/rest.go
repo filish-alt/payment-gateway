@@ -85,6 +85,10 @@ type Permission interface {
 	GetAllPermissions(ctx *gin.Context)
 }
 
+type PaymentIntent interface {
+	InitPaymentIntent(ctx *gin.Context)
+}
+
 type WebPayment interface {
 	EnatBankWebPaymentNotification(c *gin.Context)
 }

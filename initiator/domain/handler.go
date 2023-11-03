@@ -8,6 +8,7 @@ import (
 	"paymentgateway/internal/handler/rest/discount"
 	"paymentgateway/internal/handler/rest/merchant"
 	"paymentgateway/internal/handler/rest/mpesa"
+	paymentintent "paymentgateway/internal/handler/rest/payment_intent"
 	paymentmethod "paymentgateway/internal/handler/rest/payment_method"
 	"paymentgateway/internal/handler/rest/payout"
 	"paymentgateway/internal/handler/rest/permission"
@@ -38,6 +39,7 @@ type Handler struct {
 	Permission       rest.Permission
 	role             rest.Role
 	user             rest.User
+	paymentintent    rest.PaymentIntent
 }
 
 func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler {
@@ -60,5 +62,6 @@ func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler
 		Permission:    permission.Init(log.Named("permission-handler"), module.Permission, timeout),
 		role:          role.Init(log.Named("role-handler"), module.role, timeout),
 		user:          user.Init(log.Named("user-handler"), module.user, timeout),
+		paymentintent: paymentintent.Init(log.Named("payment-intent-handler"), module.PaymentIntent, timeout),
 	}
 }
