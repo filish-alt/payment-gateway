@@ -201,13 +201,14 @@ func (c CreateDiscountParams) Validate() error {
 				"invalid duration value")),
 		validation.Field(&c.MaxBudget,
 			validation.When(c.MaxRedemption != 0,
-				validation.Empty.Error("you should not set values for both maxbudget and maxredemption"),
+				validation.Empty.Error(
+					"you should not set values for both maxbudget and maxredemption"),
 			),
 			validation.When(c.MaxRedemption == 0,
-				validation.Required.Error("either maxbudget or maxredemption must be specified"),
+				validation.Required.Error(
+					"either maxbudget or maxredemption must be specified"),
 			),
 		),
-
 		validation.Field(&c.CurrencyID,
 			validation.By(func(value interface{}) error {
 				currencyID, ok := value.(uuid.UUID)
@@ -224,7 +225,8 @@ func (c CreateDiscountParams) Validate() error {
 				c.Duration == constant.DurationEnumRepeating,
 				validation.Required.Error("number_of_cycles is required"),
 			),
-			validation.When(c.Duration == constant.DurationEnumForever || c.Duration == constant.DurationEnumOnce,
+			validation.When(c.Duration == constant.DurationEnumForever ||
+				c.Duration == constant.DurationEnumOnce,
 				validation.Empty.Error("number of cycles should be 0"),
 			),
 		),
@@ -251,39 +253,83 @@ type UpdateDiscountParams struct {
 }
 
 func (c UpdateDiscountParams) Validate(d Discount) error {
-	err := validation.ValidateStruct(&c,
-		validation.Field(&c.Status, validation.In(constant.StatusActive, constant.StatusInactive, constant.StatusPending)),
-		validation.Field(&c.MaxRedemptionPerUser, validation.Min(1)),
-		validation.Field(&c.EffectiveFrom,
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.Status, validation.In(constant.StatusActive, constant.StatusInactive,
+			constant.StatusPending).Error("status could be among ACTIVE,PENDING and INACTIVE")),
+		validation.Field(&c.MaxRedemptionPerUser, validation.When(c.MaxRedemptionPerUser != 0,
 			validation.By(func(value interface{}) error {
-				_, ok := value.(time.Time)
+				maxRedemptionPerUser, ok := value.(int64)
 				if !ok {
-					return fmt.Errorf("effective_from could be Time type")
+					return fmt.Errorf(
+						"max_redemption_per_user could be integer type")
+				}
+				if maxRedemptionPerUser < d.MaxRedemptionPerUser {
+					return fmt.Errorf(
+						"max_redemption_per_user could not be lessthan than before")
 				}
 				return nil
-			},
-			)),
+			})),
+		),
 		validation.Field(&c.EffectiveTo,
-			validation.By(func(value interface{}) error {
-				_, ok := value.(time.Time)
-				if !ok {
-					return fmt.Errorf("effective_to could be time type")
-				}
-				return nil
-			},
-			)),
-		validation.Field(&c.MaxBudget, validation.When(d.MaxBudget == 0,
-			validation.Empty.Error("the discount is set with Max_redemption")),
-			validation.When(c.MaxRedemption != 0 && d.MaxRedemption != 0,
-				validation.Empty.Error("you should not set values for both maxbudget and maxredemption"),
+			validation.When(!c.EffectiveTo.IsZero(),
+				validation.By(func(value interface{}) error {
+					time, ok := value.(time.Time)
+					if !ok {
+						return fmt.Errorf("effective_to could be time type")
+					}
+					if time.Before(d.EffectiveTo) {
+						return fmt.Errorf("effective_to could not be earlier than before")
+					}
+					return nil
+				},
+				))),
+		validation.Field(&c.EffectiveFrom,
+			validation.When(!c.EffectiveFrom.IsZero(),
+				validation.By(func(value interface{}) error {
+					time, ok := value.(time.Time)
+					if !ok {
+						return fmt.Errorf("effective_from could be Time type")
+					}
+					if time.Before(d.EffectiveFrom) {
+						return fmt.Errorf("effective_from could not be earlier than before")
+					}
+					return nil
+				},
+				))),
+		validation.Field(&c.MaxBudget, validation.When(d.MaxRedemption != 0,
+			validation.Empty.Error(
+				"Unable to Update max_budget the discount is set with Max_redemption")),
+			validation.When(c.MaxRedemption != 0 && c.MaxBudget != 0,
+				validation.Empty.Error(
+					"you should not set values for both maxbudget and maxredemption"),
 			),
-			validation.When(c.MaxRedemption == 0 && d.MaxBudget != 0,
-				validation.Required.Error("either maxbudget or maxredemption must be specified"),
+			validation.When(c.MaxBudget != 0 && d.MaxRedemption == 0,
+				validation.By(func(value interface{}) error {
+					maxBudget, ok := value.(int64)
+					if !ok {
+						return fmt.Errorf("max_budget could be integer type")
+					}
+					if maxBudget < d.MaxBudget {
+						return fmt.Errorf("max_budget could not be lessthan before")
+					}
+					return nil
+				}),
 			),
 		),
-		validation.Field(&c.MaxRedemption, validation.When(d.MaxRedemption == 0,
-			validation.Empty.Error("Unable to Update Max_redemption the discount is set with Max_budget")),
+		validation.Field(&c.MaxRedemption, validation.When(d.MaxBudget != 0,
+			validation.Empty.Error(
+				"Unable to Update Max_redemption the discount is set with Max_budget")),
+			validation.When(d.MaxBudget == 0 && c.MaxRedemption != 0,
+				validation.By(func(value interface{}) error {
+					maxRedemption, ok := value.(int64)
+					if !ok {
+						return fmt.Errorf("max_redemption could be integer type")
+					}
+					if maxRedemption < d.MaxRedemption {
+						return fmt.Errorf("max_redemption could not be lessthan than before")
+					}
+					return nil
+				})),
 		),
 	)
-	return err
 }

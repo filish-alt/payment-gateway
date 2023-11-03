@@ -13,7 +13,6 @@ import (
 	"paymentgateway/mock/platform/sso"
 	"paymentgateway/test"
 	"testing"
-	"time"
 
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
@@ -171,8 +170,8 @@ func (u *updateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discount
 			MaxBudget:            sql.Int64OrNull(u.Discount.MaxBudget),
 			MaxRedemption:        sql.Int64OrNull(u.Discount.MaxRedemption),
 			MaxRedemptionPerUser: u.Discount.MaxRedemptionPerUser,
-			EffectiveTo:          time.Now().Add(48 * time.Hour),
-			EffectiveFrom:        time.Now().Add(-2 * time.Hour),
+			EffectiveTo:          u.Discount.EffectiveTo,
+			EffectiveFrom:        u.Discount.EffectiveFrom,
 			Duration:             db.DurationEnum(u.Discount.Duration),
 			NumberOfCycles:       sql.Int64OrNull(u.Discount.NumberOfCycles),
 			DiscountType:         db.DiscountType(u.Discount.DiscountType),
@@ -432,14 +431,35 @@ func (u *updateDiscount) theMerchantNeedsToUpdateDiscountWithTheFollowingDetails
 	u.apiTest.Body = string(reqbody)
 	return nil
 }
+func (u *updateDiscount) theDiscountFailedToUpdateWithErrorMessage(message string) error {
+	err := u.apiTest.AssertStatusCode(http.StatusBadRequest)
+	if err != nil {
+		return err
+	}
+	fmt.Println(string(u.apiTest.ResponseBody))
+	err = u.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", message)
+	if err != nil {
+		return err
+	}
+	return nil
+}
 func (u *updateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.Step(`^I am logged in as a merchant user$`, u.iAmLoggedInAsAMerchantUser)
-	ctx.Step(`^I have the "([^"]*)" permission$`, u.iHaveThePermission)
-	ctx.Step(`^merchant send update discount request$`, u.merchantSendUpdateDiscountRequest)
-	ctx.Step(`^the discount must be updated successfully$`, u.theDiscountMustBeUpdatedSuccessfully)
-	ctx.Step(`^the merchant has discounts with the following details:$`, u.theMerchantHasDiscountsWithTheFollowingDetails)
-	ctx.Step(`^the merchant has the following subscription plans:$`, u.theMerchantHasTheFollowingSubscriptionPlans)
-	ctx.Step(`^the merchant needs to update discount with the following details:$`, u.theMerchantNeedsToUpdateDiscountWithTheFollowingDetails)
+	ctx.Step(`^I am logged in as a merchant user$`,
+		u.iAmLoggedInAsAMerchantUser)
+	ctx.Step(`^I have the "([^"]*)" permission$`,
+		u.iHaveThePermission)
+	ctx.Step(`^merchant send update discount request$`,
+		u.merchantSendUpdateDiscountRequest)
+	ctx.Step(`^the discount must be updated successfully$`,
+		u.theDiscountMustBeUpdatedSuccessfully)
+	ctx.Step(`^the merchant has discounts with the following details:$`,
+		u.theMerchantHasDiscountsWithTheFollowingDetails)
+	ctx.Step(`^the merchant has the following subscription plans:$`,
+		u.theMerchantHasTheFollowingSubscriptionPlans)
+	ctx.Step(`^the merchant needs to update discount with the following details:$`,
+		u.theMerchantNeedsToUpdateDiscountWithTheFollowingDetails)
+	ctx.Step(`^the discount failed to update with error message "([^"]*)"$`,
+		u.theDiscountFailedToUpdateWithErrorMessage)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := u.Instance.PersistDB.TruncateTable(context.Background(), u.Instance.Logger,
 			[]string{"users", "discounts", "discount_codes", "user_subscriptions", "prices",
@@ -448,6 +468,10 @@ func (u *updateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 			u.Instance.Logger.Warn(ctx, "error while truncating tables")
 			return ctx, err
 		}
+		u.UpdateDiscountparam.PriceIds = nil
+		u.UpdateDiscountparam.PaymentMethodIds = nil
+		u.price = nil
+		u.Discount = dto.CreateDiscountParams{}
 		return ctx, nil
 	})
 }

@@ -1574,6 +1574,38 @@ paths:
       summary: fetches a new access token for a user
       tags:
       - auth
+  /corporate/{company_id}/users:
+    get:
+      consumes:
+      - application/json
+      description: Get list of company users with roles.
+      parameters:
+      - description: Company ID
+        in: path
+        name: company_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: successfully list user role
+        "400":
+          description: required field error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get list of company users with roles.
+      tags:
+      - companies
   /currencies:
     get:
       consumes:
@@ -2037,6 +2069,53 @@ paths:
       security:
       - BearerAuth: []
       summary: Get List of Discounts
+      tags:
+      - Discounts
+  /merchants/{merchant_id}/discounts/{id}:
+    patch:
+      consumes:
+      - application/json
+      description: Update some of Discount details.
+      parameters:
+      - description: merchant_id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: mid
+        in: path
+        name: discount_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Discount'
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update Discount Details
       tags:
       - Discounts
   /merchants/{merchant_id}/permissions:
@@ -3900,6 +3979,33 @@ paths:
       summary: Get List of user subscriptions
       tags:
       - user-subscriptions
+  /system/users:
+    get:
+      consumes:
+      - application/json
+      description: Get list of company users with roles.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: successfully list user role
+        "400":
+          description: required field error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get list of company users with roles.
+      tags:
+      - companies
   /system/users/:id/roles:
     patch:
       consumes:

@@ -232,9 +232,10 @@ func (d *discount) GetDiscountByID(ctx context.Context, discountID uuid.UUID) (*
 	}, nil
 }
 
-func (d *discount) UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams, discount_id uuid.UUID) (*dto.Discount, error) {
+func (d *discount) UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams,
+	discountID uuid.UUID) (*dto.Discount, error) {
 	discount, err := d.persistenceQueries.Queries.UpdateDiscount(ctx, db.UpdateDiscountParams{
-		ID: discount_id,
+		ID: discountID,
 		Status: db.NullStatus{
 			Status: db.Status(req.Status),
 			Valid:  req.Status != "",

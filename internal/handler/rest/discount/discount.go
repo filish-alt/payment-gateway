@@ -166,11 +166,11 @@ func (d *discount) GetDiscountCodesList(c *gin.Context) {
 //	@Tags			Discounts
 //	@Accept			json
 //	@Produce		json
-//	@param			merchant_id		path		string																		true	"merchant_id"
-//	@param			filter_param	query		dto.UpdateDiscountParams													false	"discount_params"
-//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.Discount,meta_data=doc.MetaData}	//nolint:lll
-//	@Failure		400,401,500		{object}	doc.ErrorResponse														"bad request"
-//	@Router			/merchants/{merchant_id}/discounts [patch]
+//	@param			merchant_id	path		string															true	"merchant_id"
+//	@param			discount_id	path		string															true	"mid"
+//	@Success		200			{object}	doc.SuccessResponse{data=dto.Discount,meta_data=doc.MetaData}	//nolint:lll
+//	@Failure		400,401,500	{object}	doc.ErrorResponse												"bad request"
+//	@Router			/merchants/{merchant_id}/discounts/{id} [patch]
 //	@security		BearerAuth
 func (d *discount) UpdateDiscount(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
