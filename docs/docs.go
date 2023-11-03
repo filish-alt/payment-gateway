@@ -59,6 +59,57 @@ const docTemplate = `{
                 }
             }
         },
+        "/corporate/{company_id}/users": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get list of company users with roles.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Get list of company users with roles.",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Company ID",
+                        "name": "company_id",
+                        "in": "path"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "required field error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "access denied",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/currencies": {
             "get": {
                 "description": "Retrieve a list of Currencies.",
@@ -166,7 +217,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "validate"
+                    "discounts"
                 ],
                 "summary": "validate Discount",
                 "parameters": [
@@ -642,7 +693,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Discounts"
+                    "discounts"
                 ],
                 "summary": "Get List of Discount Codes",
                 "parameters": [
@@ -821,7 +872,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Discounts"
+                    "discounts"
                 ],
                 "summary": "Get List of Discounts",
                 "parameters": [
@@ -908,6 +959,90 @@ const docTemplate = `{
                         }
                     },
                     "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/merchants/{merchant_id}/payment-intents": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Initiate a new payment intent",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "payments"
+                ],
+                "summary": "Initiate payment",
+                "parameters": [
+                    {
+                        "description": "Payment Intent Details",
+                        "name": "payment_intent",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.InitPaymentIntent"
+                        }
+                    },
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Payment Intent Details",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PaymentIntent"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
                         "description": "bad request",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
@@ -2179,6 +2314,84 @@ const docTemplate = `{
                                     "properties": {
                                         "data": {
                                             "$ref": "#/definitions/dto.UserSubscriptionDetail"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/payment-intents": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Initiate a new payment intent",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "payments"
+                ],
+                "summary": "Initiate payment",
+                "parameters": [
+                    {
+                        "description": "Payment Intent Details",
+                        "name": "payment_intent",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.InitPaymentIntent"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Payment Intent Details",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PaymentIntent"
                                         },
                                         "meta_data": {
                                             "type": "object"
@@ -3803,6 +4016,49 @@ const docTemplate = `{
                 }
             }
         },
+        "/system/users": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get list of company users with roles.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Get list of company users with roles.",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "required field error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "access denied",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/system/users/:id/roles": {
             "post": {
                 "security": [
@@ -4762,6 +5018,48 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.InitPaymentIntent": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "number"
+                },
+                "bill_ref_no": {
+                    "type": "string"
+                },
+                "branch_id": {
+                    "type": "string"
+                },
+                "call_back_url": {
+                    "type": "string"
+                },
+                "currency_id": {
+                    "type": "string"
+                },
+                "customer": {
+                    "$ref": "#/definitions/dto.Customer"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "extra": {
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "payment_type": {
+                    "type": "string"
+                },
+                "return_url": {
+                    "type": "string"
+                },
+                "split_bill": {
+                    "$ref": "#/definitions/constant.StatusBool"
+                },
+                "third_party_payment_id": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.Merchant": {
             "type": "object",
             "properties": {
@@ -4884,6 +5182,75 @@ const docTemplate = `{
                     "type": "string",
                     "format": "date-time",
                     "example": "2023-09-12T10:15:00Z"
+                }
+            }
+        },
+        "dto.PaymentIntent": {
+            "type": "object",
+            "properties": {
+                "accounting_transaction_id": {
+                    "type": "string"
+                },
+                "amount": {
+                    "type": "number"
+                },
+                "bill_ref_no": {
+                    "type": "string"
+                },
+                "branch_id": {
+                    "type": "string"
+                },
+                "call_back_url": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "currency_id": {
+                    "type": "string"
+                },
+                "customer": {
+                    "$ref": "#/definitions/dto.Customer"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "extra": {
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "id": {
+                    "type": "string"
+                },
+                "merchant_id": {
+                    "type": "string"
+                },
+                "payment_type": {
+                    "type": "string"
+                },
+                "reason_failed": {
+                    "type": "string"
+                },
+                "recurring_cycle": {
+                    "type": "integer"
+                },
+                "return_url": {
+                    "type": "string"
+                },
+                "split_bill": {
+                    "$ref": "#/definitions/constant.StatusBool"
+                },
+                "status_code": {
+                    "type": "string"
+                },
+                "third_party_payment_id": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "user_subscription_method_id": {
+                    "type": "string"
                 }
             }
         },

@@ -133,3 +133,7 @@ type User interface {
 type Permission interface {
 	GetAllPermissions(ctx context.Context, authParam opa.Request) ([]opa.Permission, error)
 }
+
+type PaymentIntent interface {
+	InitPaymentIntent(ctx context.Context, param dto.InitPaymentIntent) (*dto.PaymentIntent, error)
+}

@@ -396,7 +396,7 @@ func (g *GetDiscountList) theSystemShouldRespondAllDiscountcodesOfTheMerchant() 
 }
 
 func (g *GetDiscountList) merchantNeedsToGetTheDiscountcodesList() error {
-	g.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/discount_codes",
+	g.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/discounts",
 		g.merchant.ID)
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SetHeader("Content-Type", "application/json")
