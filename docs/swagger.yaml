@@ -1662,11 +1662,7 @@ paths:
       - application/json
       responses:
         "200":
-<<<<<<< HEAD
           description: successfully list user role
-=======
-          description: OK
->>>>>>> main
         "400":
           description: required field error
           schema:
@@ -1683,11 +1679,7 @@ paths:
       - BearerAuth: []
       summary: Get list of company users with roles.
       tags:
-<<<<<<< HEAD
       - companies
-=======
-      - users
->>>>>>> main
   /currencies:
     get:
       consumes:
@@ -2152,8 +2144,7 @@ paths:
       - BearerAuth: []
       summary: Get List of Discounts
       tags:
-<<<<<<< HEAD
-      - Discounts
+      - discounts
   /merchants/{merchant_id}/discounts/{id}:
     patch:
       consumes:
@@ -2169,8 +2160,38 @@ paths:
         in: path
         name: discount_id
         required: true
-=======
-      - discounts
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Discount'
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update Discount Details
+      tags:
+      - Discounts
   /merchants/{merchant_id}/payment-intents:
     post:
       consumes:
@@ -2186,31 +2207,20 @@ paths:
       - description: merchant id
         in: path
         name: merchant_id
->>>>>>> main
         type: string
       produces:
       - application/json
       responses:
         "200":
-<<<<<<< HEAD
-          description: OK
-=======
           description: Payment Intent Details
->>>>>>> main
           schema:
             allOf:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
                 data:
-<<<<<<< HEAD
-                  $ref: '#/definitions/dto.Discount'
-                meta_data:
-                  $ref: '#/definitions/doc.MetaData'
-=======
                   $ref: '#/definitions/dto.PaymentIntent'
                 meta_data:
                   type: object
->>>>>>> main
               type: object
         "400":
           description: bad request
@@ -2220,28 +2230,19 @@ paths:
           description: bad request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
-<<<<<<< HEAD
-=======
         "404":
           description: bad request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
->>>>>>> main
         "500":
           description: bad request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
       security:
       - BearerAuth: []
-<<<<<<< HEAD
-      summary: Update Discount Details
-      tags:
-      - Discounts
-=======
       summary: Initiate payment
       tags:
       - payments
->>>>>>> main
   /merchants/{merchant_id}/permissions:
     get:
       consumes:
@@ -4159,11 +4160,7 @@ paths:
       - application/json
       responses:
         "200":
-<<<<<<< HEAD
           description: successfully list user role
-=======
-          description: OK
->>>>>>> main
         "400":
           description: required field error
           schema:
@@ -4180,11 +4177,7 @@ paths:
       - BearerAuth: []
       summary: Get list of company users with roles.
       tags:
-<<<<<<< HEAD
       - companies
-=======
-      - users
->>>>>>> main
   /system/users/:id/roles:
     patch:
       consumes:

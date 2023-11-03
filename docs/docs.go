@@ -74,11 +74,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-<<<<<<< HEAD
                     "companies"
-=======
-                    "users"
->>>>>>> main
                 ],
                 "summary": "Get list of company users with roles.",
                 "parameters": [
@@ -91,11 +87,7 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-<<<<<<< HEAD
                         "description": "successfully list user role"
-=======
-                        "description": "OK"
->>>>>>> main
                     },
                     "400": {
                         "description": "required field error",
@@ -981,23 +973,14 @@ const docTemplate = `{
                 }
             }
         },
-<<<<<<< HEAD
         "/merchants/{merchant_id}/discounts/{id}": {
             "patch": {
-=======
-        "/merchants/{merchant_id}/payment-intents": {
-            "post": {
->>>>>>> main
                 "security": [
                     {
                         "BearerAuth": []
                     }
                 ],
-<<<<<<< HEAD
                 "description": "Update some of Discount details.",
-=======
-                "description": "Initiate a new payment intent",
->>>>>>> main
                 "consumes": [
                     "application/json"
                 ],
@@ -1005,7 +988,6 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-<<<<<<< HEAD
                     "Discounts"
                 ],
                 "summary": "Update Discount Details",
@@ -1023,35 +1005,11 @@ const docTemplate = `{
                         "name": "discount_id",
                         "in": "path",
                         "required": true
-=======
-                    "payments"
-                ],
-                "summary": "Initiate payment",
-                "parameters": [
-                    {
-                        "description": "Payment Intent Details",
-                        "name": "payment_intent",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.InitPaymentIntent"
-                        }
-                    },
-                    {
-                        "type": "string",
-                        "description": "merchant id",
-                        "name": "merchant_id",
-                        "in": "path"
->>>>>>> main
                     }
                 ],
                 "responses": {
                     "200": {
-<<<<<<< HEAD
                         "description": "OK",
-=======
-                        "description": "Payment Intent Details",
->>>>>>> main
                         "schema": {
                             "allOf": [
                                 {
@@ -1061,17 +1019,10 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-<<<<<<< HEAD
                                             "$ref": "#/definitions/dto.Discount"
                                         },
                                         "meta_data": {
                                             "$ref": "#/definitions/doc.MetaData"
-=======
-                                            "$ref": "#/definitions/dto.PaymentIntent"
-                                        },
-                                        "meta_data": {
-                                            "type": "object"
->>>>>>> main
                                         }
                                     }
                                 }
@@ -1090,15 +1041,90 @@ const docTemplate = `{
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
                     },
-<<<<<<< HEAD
-=======
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/merchants/{merchant_id}/payment-intents": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Initiate a new payment intent",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "payments"
+                ],
+                "summary": "Initiate payment",
+                "parameters": [
+                    {
+                        "description": "Payment Intent Details",
+                        "name": "payment_intent",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.InitPaymentIntent"
+                        }
+                    },
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Payment Intent Details",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PaymentIntent"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
                     "404": {
                         "description": "bad request",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
                     },
->>>>>>> main
                     "500": {
                         "description": "bad request",
                         "schema": {
@@ -4082,20 +4108,12 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-<<<<<<< HEAD
                     "companies"
-=======
-                    "users"
->>>>>>> main
                 ],
                 "summary": "Get list of company users with roles.",
                 "responses": {
                     "200": {
-<<<<<<< HEAD
                         "description": "successfully list user role"
-=======
-                        "description": "OK"
->>>>>>> main
                     },
                     "400": {
                         "description": "required field error",
