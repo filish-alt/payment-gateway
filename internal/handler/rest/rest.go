@@ -87,5 +87,6 @@ type Permission interface {
 
 type PaymentIntent interface {
 	InitPaymentIntent(ctx *gin.Context)
+	EnatBankWebPaymentNotification(c *gin.Context)
 	ConfirmPaymentIntent(c *gin.Context)
 }

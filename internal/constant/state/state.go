@@ -57,6 +57,7 @@ type EnatBankConfig struct {
 	CallBackNotificationHour   int    `json:"call_back_notification_hour"`
 	CallBackNotificationMinute int    `json:"call_back_notification_minute"`
 	CancellationPath           string `json:"cancellation_path"`
+	WebPath                    string `json:"web_path"`
 }
 
 func (c EnatBankConfig) Validate() error {
@@ -71,6 +72,7 @@ func (c EnatBankConfig) Validate() error {
 		validation.Field(&c.CallBackNotificationHour, validation.Required),
 		validation.Field(&c.CallBackNotificationMinute, validation.Required),
 		validation.Field(&c.CancellationPath, validation.Required),
+		validation.Field(&c.WebPath, validation.Required),
 	)
 }
 

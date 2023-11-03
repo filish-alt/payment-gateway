@@ -7,6 +7,7 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
@@ -97,6 +98,10 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 		CurrencyID:          param.CurrencyID,
 		CustomerID:          customer.ID,
 	})
+}
+
+func (p *paymentintent) EnatBankWebPaymentConfirmation(_ context.Context, _ enatbank.WebPayConfirmation) error {
+	return nil
 }
 
 func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,

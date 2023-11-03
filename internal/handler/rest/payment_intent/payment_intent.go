@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/module"
@@ -67,6 +68,27 @@ func (p *paymentintent) InitPaymentIntent(c *gin.Context) {
 	}
 
 	response.SendSuccessResponse(c, http.StatusCreated, payment, nil)
+}
+
+func (p *paymentintent) EnatBankWebPaymentNotification(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
+	defer cancel()
+	enatResponse := &enatbank.WebPayConfirmation{}
+	err := c.ShouldBindJSON(enatResponse)
+	if err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "EnatBankWebPaymentNotification Invalid Binding Error")
+		p.logger.Info(ctx, "error reading enat bank request body", zap.Error(err))
+		_ = c.Error(err)
+		return
+	}
+
+	err = p.module.EnatBankWebPaymentConfirmation(ctx, *enatResponse)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusCreated, nil, nil)
 }
 
 // Confirm Payment Intent
