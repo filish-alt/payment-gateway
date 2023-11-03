@@ -689,6 +689,34 @@ definitions:
         format: date-time
         type: string
     type: object
+  dto.InitPaymentIntent:
+    properties:
+      amount:
+        type: number
+      bill_ref_no:
+        type: string
+      branch_id:
+        type: string
+      call_back_url:
+        type: string
+      currency_id:
+        type: string
+      customer:
+        $ref: '#/definitions/dto.Customer'
+      description:
+        type: string
+      extra:
+        additionalProperties: true
+        type: object
+      payment_type:
+        type: string
+      return_url:
+        type: string
+      split_bill:
+        $ref: '#/definitions/constant.StatusBool'
+      third_party_payment_id:
+        type: string
+    type: object
   dto.Merchant:
     properties:
       address:
@@ -785,6 +813,52 @@ definitions:
         description: Updated_at is Timestamp when the subscription was last updated.
         example: "2023-09-12T10:15:00Z"
         format: date-time
+        type: string
+    type: object
+  dto.PaymentIntent:
+    properties:
+      accounting_transaction_id:
+        type: string
+      amount:
+        type: number
+      bill_ref_no:
+        type: string
+      branch_id:
+        type: string
+      call_back_url:
+        type: string
+      created_at:
+        type: string
+      currency_id:
+        type: string
+      customer:
+        $ref: '#/definitions/dto.Customer'
+      description:
+        type: string
+      extra:
+        additionalProperties: true
+        type: object
+      id:
+        type: string
+      merchant_id:
+        type: string
+      payment_type:
+        type: string
+      reason_failed:
+        type: string
+      recurring_cycle:
+        type: integer
+      return_url:
+        type: string
+      split_bill:
+        $ref: '#/definitions/constant.StatusBool'
+      status_code:
+        type: string
+      third_party_payment_id:
+        type: string
+      updated_at:
+        type: string
+      user_subscription_method_id:
         type: string
     type: object
   dto.PaymentMethod:
@@ -1588,7 +1662,11 @@ paths:
       - application/json
       responses:
         "200":
+<<<<<<< HEAD
           description: successfully list user role
+=======
+          description: OK
+>>>>>>> main
         "400":
           description: required field error
           schema:
@@ -1605,7 +1683,11 @@ paths:
       - BearerAuth: []
       summary: Get list of company users with roles.
       tags:
+<<<<<<< HEAD
       - companies
+=======
+      - users
+>>>>>>> main
   /currencies:
     get:
       consumes:
@@ -1707,7 +1789,7 @@ paths:
             $ref: '#/definitions/doc.ErrorResponse'
       summary: validate Discount
       tags:
-      - validate
+      - discounts
   /merchants/{merchant_id}:
     patch:
       consumes:
@@ -1955,7 +2037,7 @@ paths:
       - BearerAuth: []
       summary: Get List of Discount Codes
       tags:
-      - Discounts
+      - discounts
     post:
       consumes:
       - application/json
@@ -2070,6 +2152,7 @@ paths:
       - BearerAuth: []
       summary: Get List of Discounts
       tags:
+<<<<<<< HEAD
       - Discounts
   /merchants/{merchant_id}/discounts/{id}:
     patch:
@@ -2086,20 +2169,48 @@ paths:
         in: path
         name: discount_id
         required: true
+=======
+      - discounts
+  /merchants/{merchant_id}/payment-intents:
+    post:
+      consumes:
+      - application/json
+      description: Initiate a new payment intent
+      parameters:
+      - description: Payment Intent Details
+        in: body
+        name: payment_intent
+        required: true
+        schema:
+          $ref: '#/definitions/dto.InitPaymentIntent'
+      - description: merchant id
+        in: path
+        name: merchant_id
+>>>>>>> main
         type: string
       produces:
       - application/json
       responses:
         "200":
+<<<<<<< HEAD
           description: OK
+=======
+          description: Payment Intent Details
+>>>>>>> main
           schema:
             allOf:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
                 data:
+<<<<<<< HEAD
                   $ref: '#/definitions/dto.Discount'
                 meta_data:
                   $ref: '#/definitions/doc.MetaData'
+=======
+                  $ref: '#/definitions/dto.PaymentIntent'
+                meta_data:
+                  type: object
+>>>>>>> main
               type: object
         "400":
           description: bad request
@@ -2109,15 +2220,28 @@ paths:
           description: bad request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
+<<<<<<< HEAD
+=======
+        "404":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+>>>>>>> main
         "500":
           description: bad request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
       security:
       - BearerAuth: []
+<<<<<<< HEAD
       summary: Update Discount Details
       tags:
       - Discounts
+=======
+      summary: Initiate payment
+      tags:
+      - payments
+>>>>>>> main
   /merchants/{merchant_id}/permissions:
     get:
       consumes:
@@ -2998,6 +3122,53 @@ paths:
       summary: assign a role
       tags:
       - roles
+  /payment-intents:
+    post:
+      consumes:
+      - application/json
+      description: Initiate a new payment intent
+      parameters:
+      - description: Payment Intent Details
+        in: body
+        name: payment_intent
+        required: true
+        schema:
+          $ref: '#/definitions/dto.InitPaymentIntent'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payment Intent Details
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PaymentIntent'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Initiate payment
+      tags:
+      - payments
   /payment-methods:
     get:
       consumes:
@@ -3988,7 +4159,11 @@ paths:
       - application/json
       responses:
         "200":
+<<<<<<< HEAD
           description: successfully list user role
+=======
+          description: OK
+>>>>>>> main
         "400":
           description: required field error
           schema:
@@ -4005,7 +4180,11 @@ paths:
       - BearerAuth: []
       summary: Get list of company users with roles.
       tags:
+<<<<<<< HEAD
       - companies
+=======
+      - users
+>>>>>>> main
   /system/users/:id/roles:
     patch:
       consumes:

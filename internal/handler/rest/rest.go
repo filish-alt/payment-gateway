@@ -85,3 +85,8 @@ type User interface {
 type Permission interface {
 	GetAllPermissions(ctx *gin.Context)
 }
+
+type PaymentIntent interface {
+	InitPaymentIntent(ctx *gin.Context)
+	EnatBankWebPaymentNotification(c *gin.Context)
+}

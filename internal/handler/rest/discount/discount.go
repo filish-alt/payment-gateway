@@ -66,7 +66,7 @@ func (d *discount) CreateDiscount(c *gin.Context) {
 //
 //	@Summary		Get List of Discounts
 //	@Description	Retrieve a list of Discounts.
-//	@Tags			Discounts
+//	@Tags			discounts
 //	@Accept			json
 //	@Produce		json
 //	@param			merchant_id		path		string															true	"merchant id"
@@ -100,7 +100,7 @@ func (d *discount) GetDiscountlistByCodes(c *gin.Context) {
 //
 //	@Summary		validate Discount
 //	@Description	validate Discount with the discount code.
-//	@Tags			validate
+//	@Tags			discounts
 //	@Accept			json
 //	@Produce		json
 //	@param			discounts	body		dto.ValidateDiscount	true	"discount detail"
@@ -131,7 +131,7 @@ func (d *discount) ValidateDiscount(c *gin.Context) {
 //
 //	@Summary		Get List of Discount Codes
 //	@Description	Retrieve a list of Discount Codess.
-//	@Tags			Discounts
+//	@Tags			discounts
 //	@Accept			json
 //	@Produce		json
 //	@param			merchant_id		path		string																	true	"merchant id"

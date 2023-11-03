@@ -55,7 +55,7 @@ func InitRoute(grp *gin.RouterGroup,
 		{
 			Method:  http.MethodGet,
 			Handler: handler.GetDiscountCodesList,
-			Path:    "discount_codes",
+			Path:    "discounts",
 			Domain: []state.Domain{
 				authDomains.Merchant,
 			},
