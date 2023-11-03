@@ -136,4 +136,5 @@ type Permission interface {
 
 type PaymentIntent interface {
 	InitPaymentIntent(ctx context.Context, param dto.InitPaymentIntent) (*dto.PaymentIntent, error)
+	EnatBankWebPaymentConfirmation(ctx context.Context, param enatbank.WebPayConfirmation) error
 }
