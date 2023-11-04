@@ -16,7 +16,7 @@ type GetUserSubscriptionByCustomerIDandProductIDParams struct {
 	ProductID  uuid.UUID
 	PriceID    uuid.UUID
 }
-type GetCustomerDiscountUsage struct {
+type CheckDiscountUsageParams struct {
 	DiscountID uuid.UUID `json:"discount_id"`
 	CustomerID uuid.UUID `json:"customer_id"`
 }

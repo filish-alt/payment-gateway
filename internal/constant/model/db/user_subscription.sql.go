@@ -47,6 +47,64 @@ func (q *Queries) CancelUserSubscriptionOnProductDeletion(ctx context.Context, p
 	return err
 }
 
+const checkCustomerDiscountUsage = `-- name: CheckCustomerDiscountUsage :one
+SELECT COUNT(*) AS usage_count
+FROM user_subscriptions
+WHERE discount_id = ($2::uuid) AND customer_id = $1 AND status != 'FAILED'
+GROUP BY discount_id
+`
+
+type CheckCustomerDiscountUsageParams struct {
+	CustomerID uuid.UUID
+	DiscountID uuid.UUID
+}
+
+func (q *Queries) CheckCustomerDiscountUsage(ctx context.Context, arg CheckCustomerDiscountUsageParams) (int64, error) {
+	row := q.db.QueryRow(ctx, checkCustomerDiscountUsage, arg.CustomerID, arg.DiscountID)
+	var usage_count int64
+	err := row.Scan(&usage_count)
+	return usage_count, err
+}
+
+const checkDiscountUsage = `-- name: CheckDiscountUsage :exec
+WITH customer_usage AS (
+    SELECT COUNT(*) AS count
+    FROM user_subscriptions us
+    WHERE us.discount_id = $1::uuid AND us.customer_id = $2 AND status != 'FAILED'
+    GROUP BY discount_id
+),
+total_usage AS (
+    SELECT COUNT(*) AS count
+    FROM user_subscriptions
+    WHERE discount_id = $1::uuid AND status != 'FAILED'
+    GROUP BY discount_id
+)
+
+SELECT 1
+FROM user_subscriptions us
+JOIN prices pr ON us.price_id = pr.id
+JOIN discounts d ON us.discount_id = d.id
+WHERE
+    d.max_redemption_per_user > (SELECT count FROM customer_usage)
+    AND (
+        (d.discount_type = 'FLAT' AND d.max_budget IS NOT NULL AND d.max_budget > (d.amount * (SELECT count FROM total_usage)) + d.amount)
+        OR
+        ((d.discount_type = 'FLAT' OR d.discount_type = 'PERCENT') AND d.max_redemption IS NOT NULL AND d.max_redemption > (SELECT count FROM total_usage))
+        OR
+        (d.discount_type = 'PERCENT' AND d.max_budget IS NOT NULL AND d.max_budget > ((pr.amount * d.amount / 100) * (SELECT count FROM total_usage)) + (pr.amount * d.amount / 100))
+    )
+`
+
+type CheckDiscountUsageParams struct {
+	DiscountID uuid.UUID
+	CustomerID uuid.UUID
+}
+
+func (q *Queries) CheckDiscountUsage(ctx context.Context, arg CheckDiscountUsageParams) error {
+	_, err := q.db.Exec(ctx, checkDiscountUsage, arg.DiscountID, arg.CustomerID)
+	return err
+}
+
 const createUserSubscription = `-- name: CreateUserSubscription :one
 WITH inserted AS (
   INSERT INTO
@@ -372,20 +430,15 @@ func (q *Queries) GetActiveUserSubscriptions(ctx context.Context) ([]GetActiveUs
 	return items, nil
 }
 
-const getNumberOfTimesCustomerUseDiscount = `-- name: GetNumberOfTimesCustomerUseDiscount :one
+const getDiscountUsage = `-- name: GetDiscountUsage :one
 SELECT COUNT(*) AS usage_count
 FROM user_subscriptions
-WHERE discount_id = ($2::uuid) AND customer_id = $1 AND status != 'FAILED'
+WHERE discount_id = ($1::uuid) AND status != 'FAILED'
 GROUP BY discount_id
 `
 
-type GetNumberOfTimesCustomerUseDiscountParams struct {
-	CustomerID uuid.UUID
-	DiscountID uuid.UUID
-}
-
-func (q *Queries) GetNumberOfTimesCustomerUseDiscount(ctx context.Context, arg GetNumberOfTimesCustomerUseDiscountParams) (int64, error) {
-	row := q.db.QueryRow(ctx, getNumberOfTimesCustomerUseDiscount, arg.CustomerID, arg.DiscountID)
+func (q *Queries) GetDiscountUsage(ctx context.Context, discountID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, getDiscountUsage, discountID)
 	var usage_count int64
 	err := row.Scan(&usage_count)
 	return usage_count, err
