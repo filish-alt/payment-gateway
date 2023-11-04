@@ -182,6 +182,7 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionsByMethodID(ctx context
 		Extra:               extraMap,
 		CallBackURL:         userSubscription.CallBackUrl,
 		ReturnURL:           userSubscription.ReturnUrl,
+		DiscountID:          userSubscription.DiscountID.UUID,
 	}, nil
 }
 

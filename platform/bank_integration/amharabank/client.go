@@ -3,7 +3,7 @@ package amharabank
 import (
 	"context"
 	"paymentgateway/internal/constant/model/dto"
-	amharabank "paymentgateway/internal/constant/model/dto/bank_models/amhara_bank"
+	amharabank "paymentgateway/internal/constant/model/dto/BankIntegration/amhara_bank"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform"
 

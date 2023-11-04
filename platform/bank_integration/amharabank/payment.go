@@ -8,7 +8,7 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 
-	amharabank "paymentgateway/internal/constant/model/dto/bank_models/amhara_bank"
+	amharabank "paymentgateway/internal/constant/model/dto/BankIntegration/amhara_bank"
 
 	"go.uber.org/zap"
 )

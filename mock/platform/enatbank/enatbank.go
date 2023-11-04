@@ -103,3 +103,11 @@ func (e *enatBank) Payout(
 		CBSID:     uuid.NewString(),
 	}, nil
 }
+
+func (e *enatBank) WebPay(_ context.Context, _ enatbank.WebPay) (*enatbank.WebPayResponse, error) {
+	return &enatbank.WebPayResponse{
+		URL:              "https://enatbanksubscription",
+		ErrorCode:        0,
+		ErrorDescription: "Successfully created a new Enat BankSubscription",
+	}, nil
+}

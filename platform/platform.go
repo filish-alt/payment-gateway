@@ -54,4 +54,5 @@ type EnatBank interface {
 	CancelSubscriptionEnatBank(ctx context.Context, stopRequest enatbank.EBcancelSubscriptionRequest) (
 		*enatbank.SubscriptionStopResponse, error)
 	Payout(ctx context.Context, param enatbank.PayOut) (*enatbank.CashoutRequestResponse, error)
+	WebPay(ctx context.Context, param enatbank.WebPay) (*enatbank.WebPayResponse, error)
 }

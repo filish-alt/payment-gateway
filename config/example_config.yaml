@@ -168,6 +168,7 @@ platforms:
       sign_key: 8472987
       call_back_notification_hour: "06"
       call_back_notification_minute: "30"
+      web_payment_path: enatbillapi/ridepaymentrequest.aspx
     zemen:
       biller:
         username: 07947fa3-ce94-4c13-882e-0a79ec6ada69

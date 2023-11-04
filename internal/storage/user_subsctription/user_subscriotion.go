@@ -764,30 +764,27 @@ func (u *userSubscriptionPersistance) GetCancellingUserSubscriptions(
 	}
 	return result, nil
 }
-
-func (u *userSubscriptionPersistance) CheckCustomerDiscountUsage(ctx context.Context,
-	req dto.GetCustomerDiscountUsage) (int64, error) {
-	count, err := u.persistenceQueries.Queries.GetNumberOfTimesCustomerUseDiscount(ctx,
-		db.GetNumberOfTimesCustomerUseDiscountParams{
-			DiscountID: req.DiscountID,
-			CustomerID: req.CustomerID,
-		})
+func (u *userSubscriptionPersistance) CheckDiscountUsage(ctx context.Context, req dto.CheckDiscountUsageParams) error {
+	err := u.persistenceQueries.Queries.CheckDiscountUsage(ctx, db.CheckDiscountUsageParams{
+		DiscountID: req.DiscountID,
+		CustomerID: req.CustomerID,
+	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "customer does not use this discount")
+			err := errors.ErrNoRecordFound.Wrap(err,
+				"Discount may not be applicable due to expiration or reaching maximum usage")
 			u.logger.Info(ctx,
-				"customer does not use this discount",
+				"Discount may not be applicable due to expiration or reaching maximum usage",
 				zap.Error(err),
 				zap.String("discount-id", req.DiscountID.String()))
-			return 0, nil
+			return err
 		}
-		err = errors.ErrUnableToGet.Wrap(err, "unable to get user_subscription")
+		err = errors.ErrUnableToGet.Wrap(err, "unable to check discount usage")
 		u.logger.Error(ctx,
-			"unable to get product price",
+			"unable to check discount usage",
 			zap.String("discount-id", req.DiscountID.String()),
-			zap.String("customer-id", req.CustomerID.String()),
 			zap.Error(err))
-		return 0, err
+		return err
 	}
-	return count, nil
+	return nil
 }
