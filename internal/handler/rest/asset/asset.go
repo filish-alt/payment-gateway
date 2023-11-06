@@ -29,6 +29,7 @@ func Init(log logit.Logger, assetModule module.Asset, timeout time.Duration) res
 }
 
 // UploadAsset uploads an asset file to the server storage
+//
 //	@Summary		uploads an asset file to the server storage
 //	@Description	uploads an asset file to the server storage
 //	@Tags			asset
