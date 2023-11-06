@@ -28,6 +28,12 @@ type confirmPaymentTest struct {
 	paymentID uuid.UUID
 }
 
+type selectedMethod struct {
+	PaymentMethod   string              `json:"payment_method"`
+	PaymentPlatform dto.PaymentPlatform `json:"payment_platform"`
+	MethodType      string              `json:"method_type"`
+}
+
 func TestConfirmPayment(t *testing.T) {
 	p := &confirmPaymentTest{}
 	instance, cleanDB := test.Initiate("../../../../")
@@ -120,7 +126,7 @@ func (p *confirmPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Ta
 	return nil
 }
 
-func (p *confirmPaymentTest) IHaveValidPaymentRequest(priceDetail *godog.Table) error {
+func (p *confirmPaymentTest) iHaveFilledPaymentRequestForm(priceDetail *godog.Table) error {
 	body, err := p.apiTest.ReadRow(priceDetail, []src.Type{
 		{
 			Column: "amount",
@@ -185,7 +191,7 @@ func (p *confirmPaymentTest) IHaveValidPaymentRequest(priceDetail *godog.Table) 
 			"customer_id":  cID,
 			"merchant_id":  p.merchant.ID,
 			"split_bill":   p.payment.SplitBill,
-			"status":       constant.StatusPending,
+			"status_code":  constant.StatusPending,
 			"bill_ref_no":  p.payment.BillRefNO,
 			"description":  p.payment.Description,
 			"return_url":   p.payment.ReturnURL,
@@ -212,7 +218,75 @@ func (p *confirmPaymentTest) myPaymentShouldBeConfirmedSuccessfully() error {
 }
 
 func (p *confirmPaymentTest) thePaymentStatusShouldBeChangedTo(status string) error {
+	payment, err := p.Instance.Conn.Query(context.Background(),
+		`select status_code from payment_intents where id=$1`, p.paymentID)
+	if err != nil {
+		return err
+	}
+	var statusCode string
+	for payment.Next() {
+		err = payment.Scan(&statusCode)
+		if err != nil {
+			return err
+		}
+	}
+
+	return p.apiTest.AssertEqual(statusCode, status)
+}
+
+func (p *confirmPaymentTest) iHaveSelectPaymentMethodAndBank(param *godog.Table) error {
+	body, err := p.apiTest.ReadRow(param, nil, true)
+	if err != nil {
+		return err
+	}
+
+	selectedMethod := selectedMethod{}
+	err = json.Unmarshal([]byte(body), &selectedMethod)
+	if err != nil {
+		return err
+	}
+
+	pID := uuid.Nil
+	if selectedMethod.PaymentMethod != "" {
+		pID = uuid.New()
+		err = p.pgxSeeder.Feed(test.PgxSeederTable{
+			TableName:      "payment_methods",
+			PrimaryKeyName: "id",
+			Data: map[string]any{
+				"id":                pID,
+				"name":              selectedMethod.PaymentMethod,
+				"label":             selectedMethod.MethodType,
+				"status":            constant.StatusActive,
+				"logo":              "enat.logo",
+				"web_support":       constant.StatusBoolYes,
+				"bill_support":      constant.StatusBoolYes,
+				"recurring_support": constant.StatusBoolYes,
+				"payout_support":    constant.StatusBoolYes,
+			},
+		})
+	}
+	if err != nil {
+		return err
+	}
+	payload := dto.ConfirmPaymentIntent{
+		PaymentPlatform: selectedMethod.PaymentPlatform,
+		PaymentMethod:   pID,
+	}
+
+	b, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	p.apiTest.Body = string(b)
 	return nil
+}
+
+func (p *confirmPaymentTest) iShouldGetErrorMessage(errMsg string) error {
+	return p.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", errMsg)
+}
+
+func (p *confirmPaymentTest) thePaymentRequestShouldBeFailed() error {
+	return p.apiTest.AssertStatusCode(http.StatusBadRequest)
 }
 
 func (p *confirmPaymentTest) InitializeScenario(ctx *godog.ScenarioContext) {
@@ -222,10 +296,13 @@ func (p *confirmPaymentTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		return ctx, nil
 	})
 	ctx.Step(`^A merchant is registered in the system$`, p.aMerchantIsRegisteredInTheSystem)
-	ctx.Step(`^I have a valid payment request$`, p.IHaveValidPaymentRequest)
+	ctx.Step(`^I have filled payment request form$`, p.iHaveFilledPaymentRequestForm)
+	ctx.Step(`^I have Select Payment Method and Bank$`, p.iHaveSelectPaymentMethodAndBank)
 	ctx.Step(`^I send request to confirm payment$`, p.iSendRequestToConfirmPayment)
 	ctx.Step(`^My Payment should be confirmed successfully$`, p.myPaymentShouldBeConfirmedSuccessfully)
 	ctx.Step(`^The Payment status should be changed to "([^"]*)"$`, p.thePaymentStatusShouldBeChangedTo)
+	ctx.Step(`^I should get error message "([^"]*)"$`, p.iShouldGetErrorMessage)
+	ctx.Step(`^The payment request should be Failed$`, p.thePaymentRequestShouldBeFailed)
 
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := p.Instance.PersistDB.TruncateTable(context.Background(), p.Instance.Logger,
