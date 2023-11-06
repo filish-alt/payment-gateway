@@ -29,15 +29,15 @@ func Init(log logit.Logger, assetModule module.Asset, timeout time.Duration) res
 }
 
 // UploadAsset uploads an asset file to the server storage
-// @Summary      uploads an asset file to the server storage
-// @Description  uploads an asset file to the server storage
-// @Tags         asset
-// @Accept       mpfd
-// @Produce      json
-// @param type body string true "type"
-// @param asset body string true "asset"
-// @Success      201  {string} string
-// @Router 		 /assets [post]
+//	@Summary		uploads an asset file to the server storage
+//	@Description	uploads an asset file to the server storage
+//	@Tags			asset
+//	@Accept			mpfd
+//	@Produce		json
+//	@param			type	body		string	true	"type"
+//	@param			asset	body		string	true	"asset"
+//	@Success		200		{object}	doc.SuccessResponse{data=string,meta_data=interface{}}
+//	@Router			/assets [post]
 func (a *asset) UploadAsset(ctx *gin.Context) {
 	var uploadRequest dto.UploadAssetRequest
 
