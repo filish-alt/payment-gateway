@@ -187,13 +187,13 @@ security_credential:
   footer: "2fCapital-payment-gatewey-merchant-authentication-token"
   key_length: 12
 assets:
-  - name: company_logo
+  - name: merchant_logo
     types:
       - png
       - jpg
       - jpeg
     max_size: 2097152 # bytes
-  - name: company_license
+  - name: merchant_license
     types:
       - pdf
       - doc
