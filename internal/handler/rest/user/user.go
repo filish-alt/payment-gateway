@@ -119,20 +119,20 @@ func (u *user) RevokeRole(c *gin.Context) {
 	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
 }
 
-// GetSystemUsers
+// GetUsers
 //
-//	@Summary		Get list of company users with roles.
-//	@Description	Get list of company users with roles.
-//	@Tags			companies
+//	@Summary		Get list of users with roles.
+//	@Description	Get list of users with roles.
+//	@Tags			Users
 //	@Accept			json
 //	@Produce		json
-//	@param			company_id	path	string	false	"Company ID"
-//	@Success		200			"successfully list user role"
-//	@Failure		400			{object}	response.ErrorResponse	"required field error"
-//	@Failure		401			{object}	response.ErrorResponse	"unauthorized"
-//	@Failure		403			{object}	response.ErrorResponse	"access denied"
-//	@Router			/corporate/{company_id}/users [get]
-//	@Router			/system/users [get]
+//	@param			filter_param	query	doc.PgnFltQueryParams	false	"filters"
+//
+//	@Success		200				"successfully list user role"
+//	@Failure		400				{object}	response.ErrorResponse	"required field error"
+//	@Failure		401				{object}	response.ErrorResponse	"unauthorized"
+//	@Failure		403				{object}	response.ErrorResponse	"access denied"
+//	@Router			/merchants/{merchant_id}/users [get]
 //	@security		BearerAuth
 func (u *user) GetUsers(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), u.contextTimeout)

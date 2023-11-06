@@ -134,10 +134,12 @@ func (d *discount) ValidateDiscount(c *gin.Context) {
 //	@Tags			discounts
 //	@Accept			json
 //	@Produce		json
-//	@param			merchant_id		path		string																	true	"merchant id"
-//	@param			filter_param	query		doc.PgnFltQueryParams													false	"filters"
-//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.MerchantDiscount,meta_data=doc.MetaData}	//nolint:lll
-//	@Failure		400,401,500		{object}	doc.ErrorResponse														"bad request"
+//	@param			merchant_id		path	string					true	"merchant id"
+//	@param			filter_param	query	doc.PgnFltQueryParams	false	"filters"
+//	@Success		200
+//	@Failure		400	{object}	response.ErrorResponse	"required field error"
+//	@Failure		401	{object}	response.ErrorResponse	"unauthorized"
+//	@Failure		403	{object}	response.ErrorResponse	"access denied"
 //	@Router			/merchants/{merchant_id}/discounts [get]
 //	@security		BearerAuth
 func (d *discount) GetDiscountCodesList(c *gin.Context) {
@@ -166,10 +168,11 @@ func (d *discount) GetDiscountCodesList(c *gin.Context) {
 //	@Tags			Discounts
 //	@Accept			json
 //	@Produce		json
-//	@param			merchant_id	path		string															true	"merchant_id"
-//	@param			discount_id	path		string															true	"mid"
-//	@Success		200			{object}	doc.SuccessResponse{data=dto.Discount,meta_data=doc.MetaData}	//nolint:lll
-//	@Failure		400,401,500	{object}	doc.ErrorResponse												"bad request"
+//	@param			merchant_id		path		string															true	"merchant_id"
+//	@param			discount_id		path		string															true	"mid"
+//	@param			update_discount	body		dto.UpdateDiscountParams										false	"update_discount_params"
+//	@Success		200				{object}	doc.SuccessResponse{data=dto.Discount,meta_data=doc.MetaData}	//nolint:lll
+//	@Failure		400,401,500		{object}	doc.ErrorResponse												"bad request"
 //	@Router			/merchants/{merchant_id}/discounts/{id} [patch]
 //	@security		BearerAuth
 func (d *discount) UpdateDiscount(c *gin.Context) {

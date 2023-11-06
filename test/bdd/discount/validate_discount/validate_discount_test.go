@@ -488,7 +488,7 @@ func (v *validateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 		v.theSystemShouldReturnAMessageSaying)
 	ctx.Step(`^the merchant sends a request to validate an active discount code with the following details:$`,
 		v.theMerchantSendsARequestToValidateAnActiveDiscountCodeWithTheFollowingDetails)
-	ctx.Step(`^Then the system should return a error message saying "([^"]*)"$`,
+	ctx.Step(`^Then the system should return an error message saying "([^"]*)"$`,
 		v.thenTheSystemShouldReturnAErrorMessageSaying)
 	ctx.Step(`^the merchant sends a discount code that with subscription plan that does not include discount$`,
 		v.theMerchantSendsADiscountCodeThatWithSubscriptionPlanThatDoesNotIncludeDiscount)

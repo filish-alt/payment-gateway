@@ -302,7 +302,7 @@ func (d *discount) UpdateDiscount(ctx context.Context,
 	return d.discountpersistance.UpdateDiscount(ctx,
 		dto.UpdateDiscountParams{
 			Status:               req.Status,
-			PriceIds:             nil,
+			PriceIds:             priceid,
 			PaymentMethodIds:     req.PaymentMethodIds,
 			MaxBudget:            req.MaxBudget,
 			MaxRedemption:        req.MaxRedemption,

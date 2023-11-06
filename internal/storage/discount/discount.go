@@ -249,6 +249,14 @@ func (d *discount) UpdateDiscount(ctx context.Context, req dto.UpdateDiscountPar
 		EffectiveFrom:        sql.TimeOrNull(req.EffectiveFrom),
 	})
 	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "discount not found")
+			d.logger.Info(ctx,
+				"discount not found",
+				zap.String("discount-id", discountID.String()),
+			)
+			return nil, err
+		}
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update discount")
 		d.logger.Error(ctx,
 			"unable to update discount", zap.Error(err))
