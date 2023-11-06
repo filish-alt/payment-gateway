@@ -58,6 +58,7 @@ type EnatBankConfig struct {
 	CallBackNotificationMinute int    `json:"call_back_notification_minute"`
 	CancellationPath           string `json:"cancellation_path"`
 	WebPath                    string `json:"web_path"`
+	FacilitationFee            string `json:"facilitation_fee"`
 }
 
 func (c EnatBankConfig) Validate() error {

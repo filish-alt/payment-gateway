@@ -22,25 +22,28 @@ import (
 type paymentintent struct {
 	logger                   logit.Logger
 	paymentPersistance       storage.PaymentIntent
+	currencyPersistance      storage.Currency
 	paymentMethodPersistance storage.PaymentMethod
 	customerPersistance      storage.Customer
 
 	// Platform
-	telebirrPlatform platform.Telebirr
 	enatBankPlatform platform.EnatBank
-	httpClient       platform.HTTPClient
 }
 
 func Init(logger logit.Logger,
 	paymentPersistance storage.PaymentIntent,
 	paymentMethodPersistance storage.PaymentMethod,
 	customerPersistance storage.Customer,
+	currencyPersistance storage.Currency,
+	enatBankPlatform platform.EnatBank,
 ) module.PaymentIntent {
 	return &paymentintent{
 		logger:                   logger,
 		paymentPersistance:       paymentPersistance,
 		customerPersistance:      customerPersistance,
 		paymentMethodPersistance: paymentMethodPersistance,
+		currencyPersistance:      currencyPersistance,
+		enatBankPlatform:         enatBankPlatform,
 	}
 }
 
@@ -135,8 +138,8 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 	}
 
 	if checkPayment.StatusCode != string(constant.StatusPending) {
-		err := errors.ErrBadRequest.New("the request has already been processed, cancelled, or has expired")
-		p.logger.Error(ctx, "the request has already been processed, cancelled, or has expired",
+		err := errors.ErrBadRequest.New("the request has already been completed,cancelled, or has expired")
+		p.logger.Error(ctx, "the request has already been completed,cancelled, or has expired",
 			zap.Any("payment-id", checkPayment.ID), zap.Error(err))
 		return nil, err
 	}
@@ -145,7 +148,7 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-	// Check if the payment method is not active
+
 	if paymentMethod.Status != constant.StatusActive {
 		err := errors.ErrBadRequest.New("the payment method is not active")
 		p.logger.Error(ctx,
@@ -156,9 +159,7 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 
 	method := map[string]func(
 		ctx context.Context,
-		param dto.PaymentMethod,
 		paymentIntent dto.PaymentIntent,
-		// flat discount value
 		discountValue decimal.Decimal,
 	) (interface{}, error){
 		constant.EnatBank: p.confirmPaymentWithEnatBank,
@@ -173,7 +174,6 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 		return nil, err
 	}
 
-	//update UserSubscription status to processing
 	if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ID:         checkPayment.ID,
 		StatusCode: string(constant.StatusProcessing),
@@ -181,9 +181,8 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 		return nil, err
 	}
 
-	discountvalue := decimal.NewFromInt(0)
 	// TODO: add discount logic
+	discountvalue := decimal.NewFromInt(0)
 
-	// call payment method
-	return py(ctx, *paymentMethod, *checkPayment, discountvalue)
+	return py(ctx, *checkPayment, discountvalue)
 }

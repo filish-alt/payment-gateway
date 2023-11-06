@@ -107,6 +107,8 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 		PaymentIntent: paymentintent.Init(log.Named("payment-intent-module"),
 			persistence.PaymentIntent,
 			persistence.paymentMethod,
-			persistence.customer),
+			persistence.customer,
+			persistence.currency,
+			platform.Enatbank),
 	}
 }

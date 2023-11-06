@@ -2,8 +2,9 @@ package paymentintent
 
 import (
 	"context"
-	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
+	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"time"
 
 	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
@@ -11,22 +12,36 @@ import (
 
 func (p *paymentintent) confirmPaymentWithEnatBank(
 	ctx context.Context,
-	paymentMethod dto.PaymentMethod,
 	paymentIntent dto.PaymentIntent,
-	// flat discount value
-	discountValue decimal.Decimal,
+	_ decimal.Decimal,
 ) (interface{}, error) {
 
 	p.logger.Info(ctx, "Confirm payment with enat bank",
 		zap.Any("Payment Data:", paymentIntent))
 
-	//update UserSubscription status to processing
-	if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		ID:         paymentIntent.ID,
-		StatusCode: string(constant.StatusProcessing),
-	}); err != nil {
+	currency, err := p.currencyPersistance.GetCurrenciesByID(ctx, paymentIntent.CurrencyID)
+	if err != nil {
 		return nil, err
 	}
-	// TODO: add validation and send payment to enat bank
-	return nil, nil
+
+	param := enatbank.WebPay{
+		TransactionID:   paymentIntent.ID,
+		OrderID:         [16]byte{},
+		PhoneNumber:     paymentIntent.Customer.PhoneNumber,
+		Amount:          paymentIntent.Amount,
+		FacilitationFee: decimal.Decimal{},
+		Currency:        currency.Code,
+		TransDateTime:   time.Now().String(),
+		TransactionType: paymentIntent.PaymentType,
+		ReturnURL:       paymentIntent.ReturnURL,
+		Remark:          paymentIntent.Description,
+		Status:          paymentIntent.StatusCode,
+	}
+
+	paymentResult, err := p.enatBankPlatform.WebPay(ctx, param)
+	if err != nil {
+		return nil, err
+	}
+
+	return paymentResult, nil
 }

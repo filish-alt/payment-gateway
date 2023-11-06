@@ -11,10 +11,8 @@ import (
 
 func (p *paymentintent) confirmPaymentWithZemenBank(
 	ctx context.Context,
-	paymentMethod dto.PaymentMethod,
 	paymentIntent dto.PaymentIntent,
-	// flat discount value
-	discountValue decimal.Decimal,
+	_ decimal.Decimal,
 ) (interface{}, error) {
 
 	p.logger.Info(ctx, "Confirm payment with zemen bank",
@@ -30,5 +28,5 @@ func (p *paymentintent) confirmPaymentWithZemenBank(
 
 	// TODO: add validation and send payment to zemen bank
 
-	return nil, nil
+	return false, nil
 }

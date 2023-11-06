@@ -2,7 +2,6 @@ package paymentintent
 
 import (
 	"context"
-	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
 
 	"github.com/shopspring/decimal"
@@ -11,24 +10,14 @@ import (
 
 func (p *paymentintent) confirmPaymentWithTeleBirr(
 	ctx context.Context,
-	paymentMethod dto.PaymentMethod,
 	paymentIntent dto.PaymentIntent,
-	// flat discount value
-	discountValue decimal.Decimal,
+	_ decimal.Decimal,
 ) (interface{}, error) {
 
 	p.logger.Info(ctx, "Confirm payment with tele birr",
 		zap.Any("Payment Data:", paymentIntent))
 
-	//update UserSubscription status to processing
-	if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		ID:         paymentIntent.ID,
-		StatusCode: string(constant.StatusProcessing),
-	}); err != nil {
-		return nil, err
-	}
-
 	// TODO: add validation and send payment to teleBirr
 
-	return nil, nil
+	return false, nil
 }

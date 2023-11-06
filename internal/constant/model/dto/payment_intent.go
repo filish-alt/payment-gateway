@@ -1,6 +1,7 @@
 package dto
 
 import (
+	"errors"
 	"fmt"
 	"paymentgateway/internal/constant"
 	"time"
@@ -147,17 +148,16 @@ func (c ConfirmPaymentIntent) Validate() error {
 		validation.Field(&c.PaymentMethod,
 			validation.Required.Error("payment method is required"),
 			validation.By(func(value interface{}) error {
-				_, ok := value.(uuid.UUID)
-				if !ok {
-					return fmt.Errorf("payment method must be uuid")
+				// Check if the value is a null UUID
+				if v, ok := value.(uuid.UUID); !ok || v == uuid.Nil {
+					return errors.New("payment method cannot be null")
 				}
 				return nil
-			},
-			),
+			}),
 		),
 		validation.Field(&c.PaymentPlatform,
 			validation.Required.Error("payment platform is required"),
-			validation.In(constant.PaymentPlatformWEB, constant.PaymentPlatformSDK).Error("payment platform must be SDK or WEB"),
+			validation.In(PaymentPlatformWEB, PaymentPlatformSDK).Error("invalid payment platform provided"),
 		),
 	)
 }
