@@ -160,7 +160,6 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 func (s *userSubscription) calculateDiscountesubscription(ctx context.Context,
 	discountCode string, paymentMethodID uuid.UUID,
 	userSubscription dto.UserSubscription) (decimal.Decimal, error) {
-	discountvalue := decimal.NewFromInt(0)
 	// Validate Discount
 	discount, oK, err := s.Discount.FetchActiveDiscountByCode(ctx, dto.FetchActiveDiscountParams{
 		Code:            discountCode,
@@ -176,27 +175,24 @@ func (s *userSubscription) calculateDiscountesubscription(ctx context.Context,
 			zap.Error(err), zap.String("discount_code", discountCode))
 		return decimal.NewFromInt(0), err
 	}
-	count, err := s.userSubscriptionPersistance.CheckCustomerDiscountUsage(ctx,
-		dto.GetCustomerDiscountUsage{
-			DiscountID: discount.ID,
-			CustomerID: userSubscription.Customer.ID,
-		})
+	err = s.userSubscriptionPersistance.CheckDiscountUsage(ctx, dto.CheckDiscountUsageParams{
+		DiscountID: discount.ID,
+		CustomerID: userSubscription.Customer.ID,
+	})
 	if err != nil {
 		return decimal.NewFromInt(0), err
 	}
-	if count < discount.MaxRedemptionPerUser {
-		discountvalue = discount.Amount
-		if discount.DiscountType == constant.DiscountTypePERCENT {
-			discountvalue = userSubscription.Price.Amount.Mul(
-				discount.Amount.Div(decimal.NewFromInt(100)))
-		}
-		// Add discount Code to UserSubscriptions
-		if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-			ID:         userSubscription.ID,
-			DiscountID: discount.ID,
-		}); err != nil {
-			return decimal.NewFromInt(0), err
-		}
+	discountvalue := discount.Amount
+	if discount.DiscountType == constant.DiscountTypePERCENT {
+		discountvalue = userSubscription.Price.Amount.Mul(
+			discount.Amount.Div(decimal.NewFromInt(100)))
+	}
+	// Add discount Code to UserSubscriptions
+	if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+		ID:         userSubscription.ID,
+		DiscountID: discount.ID,
+	}); err != nil {
+		return decimal.NewFromInt(0), err
 	}
 	return discountvalue, nil
 
