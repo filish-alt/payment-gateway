@@ -134,4 +134,4 @@ select
   d.updated_at
   from discounts d 
   join discount_codes md on md.id = d.discount_codes_id
-  where d.id=$1;
+  where d.id=$1 and md.merchant_id=$2;

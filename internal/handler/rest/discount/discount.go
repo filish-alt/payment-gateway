@@ -158,3 +158,27 @@ func (d *discount) GetDiscountCodesList(c *gin.Context) {
 	}
 	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
 }
+
+// GetAllDiscountCodes
+//
+//	@Summary		Get Discount Details
+//	@Description	Retrieve a list of Discount Codess.
+//	@Tags			discount
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id	path		string															true	"merchant id"
+//	@param			id			path		string															true	"discount id"
+//	@Success		200			{object}	doc.SuccessResponse{data=[]dto.Discount,meta_data=doc.MetaData}	//nolint:lll
+//	@Failure		400,401,500	{object}	doc.ErrorResponse												"bad request"
+//	@Router			/merchants/{merchant_id}/discount/{id} [get]
+//	@security		BearerAuth
+func (d *discount) GetDiscountByID(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
+	defer cancel()
+	discount, err := d.discountModule.GetDiscountByID(ctx, c.Param("id"), c.Param("merchant_id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusOK, discount, nil)
+}

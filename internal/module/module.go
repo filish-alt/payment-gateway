@@ -112,6 +112,7 @@ type Discount interface {
 		merchantID string) ([]dto.MerchantDiscount, *response.MetaData, error)
 	ValidateDiscount(ctx context.Context, req dto.ValidateDiscount) (
 		*dto.DiscountedSubscriptionDetail, error)
+	GetDiscountByID(ctx context.Context, discountID, merchantID string) (*dto.Discount, error)
 }
 type Role interface {
 	CreateRole(ctx context.Context, authParam opa.Request, role opa.CreateRole) (*opa.Role, error)
