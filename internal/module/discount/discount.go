@@ -226,7 +226,7 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		d.logger.Error(ctx,
 			"Invalid Input", zap.Error(err), zap.String("subscription-id",
-				req.SubscriptionID.String()), zap.String("discount-code", req.Code))
+				req.SubscriptionID.String()), zap.String("discount-code", req.DiscountCode))
 		return nil, err
 	}
 	userSubscription, err := d.subscriptionPersistance.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
@@ -236,8 +236,8 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 		return nil, err
 	}
 	discount, ok, err := d.discountpersistance.FetchActiveDiscountByCode(ctx, dto.FetchActiveDiscountParams{
-		Code:    req.Code,
-		PriceID: userSubscription.Price.ID,
+		DiscountCode: req.DiscountCode,
+		PriceID:      userSubscription.Price.ID,
 	})
 	if err != nil {
 		return nil, err
@@ -245,7 +245,7 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 	if !ok {
 		err := errors.ErrInvalidUserInput.New("At present, this discount code is inactive")
 		d.logger.Info(ctx, "At present, this discount code is inactive",
-			zap.Error(err), zap.String("discount_code", req.Code))
+			zap.Error(err), zap.String("discount_code", req.DiscountCode))
 		return nil, err
 	}
 	err = d.subscriptionPersistance.CheckDiscountUsage(ctx, dto.CheckDiscountUsageParams{

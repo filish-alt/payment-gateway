@@ -140,7 +140,7 @@ func (d *discount) GetDiscountCodesList(ctx context.Context, param pagewave.Filt
 func (d *discount) FetchActiveDiscountByCode(ctx context.Context, req dto.FetchActiveDiscountParams) (
 	*dto.Discount, bool, error) {
 	discount, err := d.persistenceQueries.Queries.FetchActiveDiscountByCode(ctx, db.FetchActiveDiscountByCodeParams{
-		Code:             req.Code,
+		Code:             req.DiscountCode,
 		PriceIds:         req.PriceID,
 		PaymentMethodIds: sql.UUIDOrNull(req.PaymentMethodID),
 	})
@@ -148,14 +148,14 @@ func (d *discount) FetchActiveDiscountByCode(ctx context.Context, req dto.FetchA
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			d.logger.Info(ctx,
 				"there is not Active discount",
-				zap.String("discount-code", req.Code),
+				zap.String("discount-code", req.DiscountCode),
 			)
 			return nil, false, nil
 		}
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get discount")
 		d.logger.Error(ctx,
 			"unable to get the discount",
-			zap.String("discount-code", req.Code),
+			zap.String("discount-code", req.DiscountCode),
 			zap.Error(err))
 		return nil, false, err
 	}

@@ -32,7 +32,7 @@ type MerchantDiscount struct {
 }
 type FetchActiveDiscountParams struct {
 	// Code is the discount code visible to end users
-	Code string `json:"code,omitempty"`
+	DiscountCode string `json:"discount_code,omitempty"`
 	// PriceID is unique identifier for prices
 	PriceID uuid.UUID `json:"price_id,omitempty"`
 	// PaymentMethodID is unique identifier for paymentMethod
@@ -40,16 +40,14 @@ type FetchActiveDiscountParams struct {
 }
 type ValidateDiscount struct {
 	// Code is the discount code visible to end users
-	Code string `json:"code"`
+	DiscountCode string `json:"discount_code"`
 	// SubscriptionID is unique identifier for user subscription
 	SubscriptionID uuid.UUID `json:"subscription_id"`
-	// PaymentMethodID is unique identifier for paymentMethod
-	PaymentMethodID uuid.UUID `json:"payment_method_id,omitempty"`
 }
 
 func (v ValidateDiscount) Validate() error {
 	return validation.ValidateStruct(&v,
-		validation.Field(&v.Code, validation.Required.Error("discount code is required")),
+		validation.Field(&v.DiscountCode, validation.Required.Error("discount code is required")),
 		validation.Field(&v.SubscriptionID, validation.By(func(value interface{}) error {
 			currencyID, ok := value.(uuid.UUID)
 			if !ok {

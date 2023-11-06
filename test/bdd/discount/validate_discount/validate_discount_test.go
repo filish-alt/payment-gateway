@@ -346,9 +346,8 @@ func (v *validateDiscount) theMerchantSendsADiscountCodeThatIsNotCurrentlyActive
 		return err
 	}
 	req := dto.ValidateDiscount{
-		Code:            v.Discount.DiscountCode,
-		SubscriptionID:  v.userSubscription.ID,
-		PaymentMethodID: v.paymentMethod.ID,
+		DiscountCode:   v.Discount.DiscountCode,
+		SubscriptionID: v.userSubscription.ID,
 	}
 	reqbody, err := json.Marshal(req)
 	if err != nil {
@@ -375,9 +374,8 @@ func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveDiscountCod
 		return err
 	}
 	req := dto.ValidateDiscount{
-		Code:            v.Discount.DiscountCode,
-		SubscriptionID:  v.userSubscription.ID,
-		PaymentMethodID: v.paymentMethod.ID,
+		DiscountCode:   v.Discount.DiscountCode,
+		SubscriptionID: v.userSubscription.ID,
 	}
 	reqbody, err := json.Marshal(req)
 	if err != nil {
@@ -432,9 +430,8 @@ func (v *validateDiscount) theMerchantSendsADiscountCodeThatWithSubscriptionPlan
 		return err
 	}
 	req := dto.ValidateDiscount{
-		Code:            v.Discount.DiscountCode,
-		SubscriptionID:  v.userSubscription.ID,
-		PaymentMethodID: v.paymentMethod.ID,
+		DiscountCode:   v.Discount.DiscountCode,
+		SubscriptionID: v.userSubscription.ID,
 	}
 	reqbody, err := json.Marshal(req)
 	if err != nil {
