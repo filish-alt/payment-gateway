@@ -108,9 +108,9 @@ func (p *paymentintent) ConfirmPaymentIntent(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
 
-	var paymentIntent dto.ConfirmPaymentIntent
+	var confirmPayment dto.ConfirmPaymentIntent
 
-	err := c.ShouldBindJSON(&paymentIntent)
+	err := c.ShouldBindJSON(&confirmPayment)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
 		p.logger.Info(c, "unable to bind payment intent", zap.Error(err))
@@ -118,7 +118,7 @@ func (p *paymentintent) ConfirmPaymentIntent(c *gin.Context) {
 		_ = c.Error(er)
 		return
 	}
-	payment, err := p.module.ConfirmPaymentIntent(ctx, c.Param("id"), paymentIntent)
+	paymentConfirmation, err := p.module.ConfirmPaymentIntent(ctx, c.Param("id"), confirmPayment)
 	if err != nil {
 		p.logger.Info(c, "unable to confirm payment", zap.Error(err))
 
@@ -126,5 +126,5 @@ func (p *paymentintent) ConfirmPaymentIntent(c *gin.Context) {
 		return
 	}
 
-	response.SendSuccessResponse(c, http.StatusOK, payment, nil)
+	response.SendSuccessResponse(c, http.StatusOK, paymentConfirmation, nil)
 }

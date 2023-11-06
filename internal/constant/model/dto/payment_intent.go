@@ -1,7 +1,6 @@
 package dto
 
 import (
-	"errors"
 	"fmt"
 	"paymentgateway/internal/constant"
 	"time"
@@ -150,7 +149,7 @@ func (c ConfirmPaymentIntent) Validate() error {
 			validation.By(func(value interface{}) error {
 				// Check if the value is a null UUID
 				if v, ok := value.(uuid.UUID); !ok || v == uuid.Nil {
-					return errors.New("payment method cannot be null")
+					return fmt.Errorf("payment method cannot be null")
 				}
 				return nil
 			}),
