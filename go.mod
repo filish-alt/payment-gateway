@@ -12,6 +12,7 @@ require (
 	dev.azure.com/2f-capital/go-packages/wetest.git v0.1.11
 	github.com/aead/chacha20poly1305 v0.0.0-20201124145622-1a5aba2a8b29
 	github.com/avast/retry-go v3.0.0+incompatible
+	github.com/aws/aws-sdk-go v1.34.0
 	github.com/cucumber/godog v0.12.5
 	github.com/dongri/phonenumber v0.0.0-20230802110131-300a6e978570
 	github.com/fsnotify/fsnotify v1.6.0
@@ -40,6 +41,7 @@ require (
 require (
 	github.com/aead/chacha20 v0.0.0-20180709150244-8b13a72661da // indirect
 	github.com/aead/poly1305 v0.0.0-20180717145839-3fee0db0b635 // indirect
+	github.com/jmespath/go-jmespath v0.4.0 // indirect
 )
 
 require (

@@ -140,3 +140,7 @@ type PaymentIntent interface {
 	ConfirmPaymentIntent(ctx context.Context, paymentID string,
 		param dto.ConfirmPaymentIntent) (interface{}, error)
 }
+
+type Asset interface {
+	UploadAsset(ctx context.Context, param dto.UploadAssetRequest) (string, error)
+}

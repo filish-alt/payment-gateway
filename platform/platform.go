@@ -2,6 +2,7 @@ package platform
 
 import (
 	"context"
+	"mime/multipart"
 	"net/http"
 
 	"paymentgateway/internal/constant/model/dto"
@@ -55,4 +56,8 @@ type EnatBank interface {
 		*enatbank.SubscriptionStopResponse, error)
 	Payout(ctx context.Context, param enatbank.PayOut) (*enatbank.CashoutRequestResponse, error)
 	WebPay(ctx context.Context, param enatbank.WebPay) (*enatbank.WebPayResponse, error)
+}
+
+type Asset interface {
+	SaveAsset(ctx context.Context, asset multipart.File, dst string) error
 }

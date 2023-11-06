@@ -1642,6 +1642,41 @@ info:
   title: PaymentGateway API
   version: "2.0"
 paths:
+  /assets:
+    post:
+      consumes:
+      - multipart/form-data
+      description: uploads an asset file to the server storage
+      parameters:
+      - description: type
+        in: body
+        name: type
+        required: true
+        schema:
+          type: string
+      - description: asset
+        in: body
+        name: asset
+        required: true
+        schema:
+          type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  type: string
+                meta_data:
+                  type: object
+              type: object
+      summary: uploads an asset file to the server storage
+      tags:
+      - asset
   /auth/token:
     post:
       consumes:
