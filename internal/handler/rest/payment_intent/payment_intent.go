@@ -104,7 +104,6 @@ func (p *paymentintent) EnatBankWebPaymentNotification(c *gin.Context) {
 //	@Success		200						{object}	doc.SuccessResponse{data=interface{},meta_data=interface{}}	"Payment Confirmation Details"
 //	@Failure		400,401,500,404			{object}	doc.ErrorResponse											"bad request"
 //	@Router			/payment-intents/{id}/confirm [post]
-
 func (p *paymentintent) ConfirmPaymentIntent(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()

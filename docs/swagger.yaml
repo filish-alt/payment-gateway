@@ -228,6 +228,26 @@ definitions:
           * WEB
         example: WEB
     type: object
+  dto.ConfirmPaymentIntent:
+    properties:
+      discount_code:
+        description: DiscountCode a code to apply discount
+        example: seifu@2fcapital
+        type: string
+      payment_method:
+        description: Unique identifier for the selected payment method.
+        example: 550e8400-e29b-41d4-a716-446655440001
+        format: uuid
+        type: string
+      payment_platform:
+        allOf:
+        - $ref: '#/definitions/dto.PaymentPlatform'
+        description: |-
+          Payment platform for the subscription checkout.
+          * SDK
+          * WEB
+        example: WEB
+    type: object
   dto.CreateDiscountParams:
     properties:
       amount:
@@ -3123,6 +3143,55 @@ paths:
       summary: Initiate payment
       tags:
       - payments
+  /payment-intents/{id}/confirm:
+    post:
+      consumes:
+      - application/json
+      description: Confirm payment Request
+      parameters:
+      - description: Payment Confirmation Details
+        in: body
+        name: payment_confirmation
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ConfirmPaymentIntent'
+      - description: payment intent id
+        in: path
+        name: id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payment Confirmation Details
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  type: object
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      summary: Confirm payment
+      tags:
+      - payment
   /payment-methods:
     get:
       consumes:
