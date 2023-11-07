@@ -727,7 +727,7 @@ const docTemplate = `{
                                             "$ref": "#/definitions/dto.Discount"
                                         },
                                         "meta_data": {
-                                            "$ref": "#/definitions/doc.MetaData"
+                                            "type": "object"
                                         }
                                     }
                                 }

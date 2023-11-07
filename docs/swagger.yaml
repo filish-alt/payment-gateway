@@ -1990,7 +1990,7 @@ paths:
                 data:
                   $ref: '#/definitions/dto.Discount'
                 meta_data:
-                  $ref: '#/definitions/doc.MetaData'
+                  type: object
               type: object
         "400":
           description: bad request
