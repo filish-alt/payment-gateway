@@ -162,6 +162,7 @@ func (m merchant) GetListOfMerchants(c *gin.Context) {
 }
 
 // AddMerchantBankAccountAccount
+//
 //	@Summary		Add bank account
 //	@Description	Add a new bank account
 //	@Tags			merchants
