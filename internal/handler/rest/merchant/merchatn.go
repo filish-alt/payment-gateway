@@ -160,3 +160,25 @@ func (m merchant) GetListOfMerchants(c *gin.Context) {
 	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
 
 }
+
+func (m *merchant) AddMerchantBankAccountAccount(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
+	defer cancel()
+
+	payment := dto.CreateBankAccount{}
+	err := c.ShouldBind(&payment)
+	if err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid payment confirmation body")
+		m.logger.Info(ctx, "invalid payment confirmation body", zap.Error(err))
+		_ = c.Error(err)
+		return
+	}
+
+	account, err := m.module.AddMerchantBankAccount(ctx, payment)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusCreated, account, nil)
+}
