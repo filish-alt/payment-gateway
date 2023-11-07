@@ -346,9 +346,8 @@ func (v *validateDiscount) theMerchantSendsADiscountCodeThatIsNotCurrentlyActive
 		return err
 	}
 	req := dto.ValidateDiscount{
-		Code:            v.Discount.DiscountCode,
-		SubscriptionID:  v.userSubscription.ID,
-		PaymentMethodID: v.paymentMethod.ID,
+		DiscountCode:   v.Discount.DiscountCode,
+		SubscriptionID: v.userSubscription.ID,
 	}
 	reqbody, err := json.Marshal(req)
 	if err != nil {
@@ -364,10 +363,19 @@ func (v *validateDiscount) theMerchantSendsADiscountCodeThatIsNotCurrentlyActive
 }
 
 func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveDiscountCode() error {
+	_, err := v.PersistDB.Queries.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
+		ID: v.discountCreated.ID,
+		Status: db.NullStatus{
+			Status: db.StatusACTIVE,
+			Valid:  true,
+		},
+	})
+	if err != nil {
+		return err
+	}
 	req := dto.ValidateDiscount{
-		Code:            v.Discount.DiscountCode,
-		SubscriptionID:  v.userSubscription.ID,
-		PaymentMethodID: v.paymentMethod.ID,
+		DiscountCode:   v.Discount.DiscountCode,
+		SubscriptionID: v.userSubscription.ID,
 	}
 	reqbody, err := json.Marshal(req)
 	if err != nil {
@@ -422,9 +430,8 @@ func (v *validateDiscount) theMerchantSendsADiscountCodeThatWithSubscriptionPlan
 		return err
 	}
 	req := dto.ValidateDiscount{
-		Code:            v.Discount.DiscountCode,
-		SubscriptionID:  v.userSubscription.ID,
-		PaymentMethodID: v.paymentMethod.ID,
+		DiscountCode:   v.Discount.DiscountCode,
+		SubscriptionID: v.userSubscription.ID,
 	}
 	reqbody, err := json.Marshal(req)
 	if err != nil {
@@ -481,7 +488,7 @@ func (v *validateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 		v.theSystemShouldReturnAMessageSaying)
 	ctx.Step(`^the merchant sends a request to validate an active discount code with the following details:$`,
 		v.theMerchantSendsARequestToValidateAnActiveDiscountCodeWithTheFollowingDetails)
-	ctx.Step(`^Then the system should return a error message saying "([^"]*)"$`,
+	ctx.Step(`^Then the system should return an error message saying "([^"]*)"$`,
 		v.thenTheSystemShouldReturnAErrorMessageSaying)
 	ctx.Step(`^the merchant sends a discount code that with subscription plan that does not include discount$`,
 		v.theMerchantSendsADiscountCodeThatWithSubscriptionPlanThatDoesNotIncludeDiscount)
