@@ -72,6 +72,8 @@ type Merchant interface {
 	CreateMerchantKey(ctx context.Context, req dto.CreateMerchantKeyParams) (*dto.MerchantKey, error)
 	GetMerchantKeyByMerchantID(ctx context.Context, merchantID uuid.UUID) (*dto.MerchantKey, error)
 	GetActiveMerchantBankAccount(ctx context.Context, merchantID uuid.UUID) (*dto.MerchantBankAccount, error)
+	AddMerchantBankAccount(ctx context.Context, merchantID uuid.UUID, param dto.CreateBankAccount) (*dto.MerchantBankAccount, error)
+	CheckBankAccount(ctx context.Context, bankID uuid.UUID, accountNumber string) (*dto.MerchantBankAccount, error)
 }
 type MPesa interface {
 }
