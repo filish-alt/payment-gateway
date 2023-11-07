@@ -273,8 +273,13 @@ select
   d.updated_at
   from discounts d 
   join discount_codes md on md.id = d.discount_codes_id
-  where d.id=$1
+  where d.id=$1 and md.merchant_id=$2 and md.deleted_at is null and d.deleted_at is null
 `
+
+type GetDiscountByIDParams struct {
+	ID         uuid.UUID
+	MerchantID uuid.UUID
+}
 
 type GetDiscountByIDRow struct {
 	DiscountCodesID           uuid.UUID
@@ -301,8 +306,8 @@ type GetDiscountByIDRow struct {
 	UpdatedAt                 time.Time
 }
 
-func (q *Queries) GetDiscountByID(ctx context.Context, id uuid.UUID) (GetDiscountByIDRow, error) {
-	row := q.db.QueryRow(ctx, getDiscountByID, id)
+func (q *Queries) GetDiscountByID(ctx context.Context, arg GetDiscountByIDParams) (GetDiscountByIDRow, error) {
+	row := q.db.QueryRow(ctx, getDiscountByID, arg.ID, arg.MerchantID)
 	var i GetDiscountByIDRow
 	err := row.Scan(
 		&i.DiscountCodesID,

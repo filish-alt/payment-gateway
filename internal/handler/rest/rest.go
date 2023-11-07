@@ -68,6 +68,7 @@ type Discount interface {
 	GetDiscountlistByCodes(ctx *gin.Context)
 	GetDiscountCodesList(ctx *gin.Context)
 	ValidateDiscount(ctx *gin.Context)
+	GetDiscountByID(ctx *gin.Context)
 	UpdateDiscount(ctx *gin.Context)
 }
 type Role interface {

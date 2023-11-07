@@ -331,3 +331,8 @@ func (c UpdateDiscountParams) Validate(d Discount) error {
 		),
 	)
 }
+
+// type GetDiscountByID struct {
+// 	ID         uuid.UUID `json:"id,omitempty"`
+// 	MerchantID uuid.UUID `json:"merchant_id,omitempty"`
+// }
