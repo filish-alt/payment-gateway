@@ -267,16 +267,40 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 			Amount.Sub(discountvalue),
 	}, nil
 }
-func (d *discount) UpdateDiscount(ctx context.Context,
-	req dto.UpdateDiscountParams, discountID string) (*dto.Discount, error) {
+func (d *discount) GetDiscountByID(ctx context.Context, discountID, merchantID string) (*dto.Discount, error) {
 	dID, err := uuid.Parse(discountID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "discount_id must be valid uuid")
+		d.logger.Error(ctx, "invalid discount id", zap.String("discount-id", merchantID), zap.Error(err))
+		return nil, err
+
+	}
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
+		d.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
+		return nil, err
+
+	}
+	return d.discountpersistance.GetDiscountByID(ctx, mID, dID)
+}
+func (d *discount) UpdateDiscount(ctx context.Context,
+	req dto.UpdateDiscountParams, discountID, merchantID string) (*dto.Discount, error) {
+	dID, err := uuid.Parse(discountID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "discount_id must be valid uuid")
+		d.logger.Error(ctx, "invalid discount id", zap.String("discount-id", discountID), zap.Error(err))
+		return nil, err
+
+	}
+	mID, err := uuid.Parse(merchantID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
 		d.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", discountID), zap.Error(err))
 		return nil, err
 
 	}
-	discount, err := d.discountpersistance.GetDiscountByID(ctx, dID)
+	discount, err := d.discountpersistance.GetDiscountByID(ctx, mID, dID)
 	if err != nil {
 		return nil, err
 	}

@@ -782,6 +782,39 @@ definitions:
         example: wallet_123
         type: string
     type: object
+  dto.MerchantDiscount:
+    properties:
+      code:
+        description: Didcount code to be viewed by the end user
+        type: string
+      created_at:
+        description: Created_at is Timestamp when the subscription was created.
+        example: "2023-09-11T14:30:00Z"
+        format: date-time
+        type: string
+      id:
+        description: ID is unique identifier for the merchant discount
+        type: string
+      merchant_id:
+        description: merchant_id refers merchant owns the discount
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: |-
+          status refers discount status, canbe
+          * PENDING
+          * SUCCEEDED
+          * PASSDUE
+          * FAILED
+          * EXPIRED
+          * CANCELLING
+      updated_at:
+        description: Updated_at is Timestamp when the subscription was last updated.
+        example: "2023-09-12T10:15:00Z"
+        format: date-time
+        type: string
+    type: object
   dto.PaymentIntent:
     properties:
       accounting_transaction_id:
@@ -1965,6 +1998,53 @@ paths:
       summary: Get Customers List
       tags:
       - Customers
+  /merchants/{merchant_id}/discount/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of Discount Codess.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: discount id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Discount'
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get Discount Details
+      tags:
+      - discount
   /merchants/{merchant_id}/discounts:
     get:
       consumes:
@@ -2005,6 +2085,17 @@ paths:
       responses:
         "200":
           description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.MerchantDiscount'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
         "400":
           description: required field error
           schema:
@@ -2156,6 +2247,7 @@ paths:
       - description: update_discount_params
         in: body
         name: update_discount
+        required: true
         schema:
           $ref: '#/definitions/dto.UpdateDiscountParams'
       produces:
@@ -2170,7 +2262,7 @@ paths:
                 data:
                   $ref: '#/definitions/dto.Discount'
                 meta_data:
-                  $ref: '#/definitions/doc.MetaData'
+                  type: object
               type: object
         "400":
           description: bad request
@@ -3098,7 +3190,7 @@ paths:
       - BearerAuth: []
       summary: Get list of users with roles.
       tags:
-      - Users
+      - users
   /merchants/users/:id/{merchant_id}/roles:
     patch:
       consumes:
