@@ -279,7 +279,9 @@ func (m *merchant) GetListOfMerchants(ctx context.Context,
 	return m.merchantPersistance.GetListOfMerchants(ctx, filter)
 }
 
-func (m *merchant) AddMerchantBankAccount(ctx context.Context, param dto.CreateBankAccount) (*dto.MerchantBankAccount, error) {
+func (m *merchant) AddMerchantBankAccount(
+	ctx context.Context,
+	param dto.CreateBankAccount) (*dto.MerchantBankAccount, error) {
 
 	paymentmethods, _, err := m.paymentMethod.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
 	if err != nil {

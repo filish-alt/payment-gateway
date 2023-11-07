@@ -472,6 +472,85 @@
                 }
             }
         },
+        "/merchants/{merchant_id}/accounts": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Add a new bank account",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "merchants"
+                ],
+                "summary": "Add bank account",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "account detail",
+                        "name": "account",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CreateBankAccount"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.MerchantBankAccount"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/merchants/{merchant_id}/currencies": {
             "get": {
                 "description": "Retrieve a list of Currencies.",
@@ -2428,7 +2507,7 @@
                     "application/json"
                 ],
                 "tags": [
-                    "Users"
+                    "users"
                 ],
                 "summary": "Get list of users with roles.",
                 "parameters": [
@@ -4562,6 +4641,21 @@
                 }
             }
         },
+        "dto.CreateBankAccount": {
+            "type": "object",
+            "properties": {
+                "account_number": {
+                    "description": "AccountNumber is the requested account number for the new account.",
+                    "type": "string",
+                    "example": "123456789"
+                },
+                "bank_id": {
+                    "description": "BankID is the ID of the bank where the account should be created.",
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                }
+            }
+        },
         "dto.CreateDiscountParams": {
             "type": "object",
             "properties": {
@@ -5246,6 +5340,59 @@
                     "description": "Wallet ID for the merchant",
                     "type": "string",
                     "example": "wallet_123"
+                }
+            }
+        },
+        "dto.MerchantBankAccount": {
+            "type": "object",
+            "properties": {
+                "account_number": {
+                    "description": "AccountNumber is the number of the merchant account",
+                    "type": "string"
+                },
+                "bank_id": {
+                    "description": "BankID is the bank identifier",
+                    "type": "string"
+                },
+                "created_at": {
+                    "description": "CreatedAt is the Timestamp for when the account was created",
+                    "type": "string"
+                },
+                "default_account": {
+                    "description": "DefaultAccount is an indicator for whether the account is a default account\n* YES\n* NO",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ]
+                },
+                "id": {
+                    "description": "ID is a Unique identifier for the merchant bank account",
+                    "type": "string"
+                },
+                "merchant": {
+                    "description": "Merchant is Details of the merchant",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.Merchant"
+                        }
+                    ]
+                },
+                "merchant_id": {
+                    "description": "MerchantID is a Unique identifier for the merchant",
+                    "type": "string"
+                },
+                "status": {
+                    "description": "Status of the account\n* PENDING\n* ACTIVE\n* INACTIVE",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Status"
+                        }
+                    ]
+                },
+                "updated_at": {
+                    "description": "UpdatedAt is the Timestamp for when the account was last updated",
+                    "type": "string"
                 }
             }
         },
