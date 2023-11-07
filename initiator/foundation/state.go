@@ -94,6 +94,8 @@ func InitState(logger logit.Logger) State {
 		Passkey:                   viper.GetString("platforms.banks.mpesa.pass_key"),
 		OnlineCheckoutCallbackURL: viper.GetString("platforms.banks.mpesa.online_checkout_callback_url"),
 		OnlineCheckoutInitiateURL: viper.GetString("platforms.banks.mpesa.online_checkout_initiate_url"),
+		TransactionDesc:           viper.GetString("platforms.banks.mpesa.transaction_desc"),
+		TransactionType:           viper.GetString("platforms.banks.mpesa.transaction_type"),
 	}
 
 	if err := MPesaConfig.Validate(); err != nil {

@@ -28,6 +28,7 @@ type paymentintent struct {
 
 	// Platform
 	enatBankPlatform platform.EnatBank
+	mpesaPlatform    platform.MPesa
 }
 
 func Init(logger logit.Logger,
@@ -36,6 +37,8 @@ func Init(logger logit.Logger,
 	customerPersistance storage.Customer,
 	currencyPersistance storage.Currency,
 	enatBankPlatform platform.EnatBank,
+	mpesaPlatform platform.MPesa,
+
 ) module.PaymentIntent {
 	return &paymentintent{
 		logger:                   logger,
@@ -44,6 +47,7 @@ func Init(logger logit.Logger,
 		paymentMethodPersistance: paymentMethodPersistance,
 		currencyPersistance:      currencyPersistance,
 		enatBankPlatform:         enatBankPlatform,
+		mpesaPlatform:            mpesaPlatform,
 	}
 }
 
@@ -165,6 +169,7 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 		constant.EnatBank: p.confirmPaymentWithEnatBank,
 		constant.Telebirr: p.confirmPaymentWithTeleBirr,
 		constant.Zemen:    p.confirmPaymentWithZemenBank,
+		constant.MPesa:    p.confirmPaymentWithMpesa,
 	}
 	py, ok := method[paymentMethod.Name]
 	if !ok {

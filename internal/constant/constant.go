@@ -104,6 +104,7 @@ const (
 	Telebirr = "TELEBIRR"
 	EnatBank = "ENAT_BANK"
 	Zemen    = "ZEMEN"
+	MPesa    = "MPESA"
 )
 
 type IDType string

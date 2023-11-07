@@ -9,6 +9,8 @@ type MPesaConfig struct {
 	Passkey                   string `json:"passkey,omitempty"`
 	OnlineCheckoutCallbackURL string `json:"online_checkout_callback_url,omitempty"`
 	OnlineCheckoutInitiateURL string `json:"online_checkout_initiate_url,omitempty"`
+	TransactionDesc           string `json:"transaction_desc,omitempty"`
+	TransactionType           string `json:"transaction_type,omitempty"`
 }
 
 func (m MPesaConfig) Validate() error {
@@ -19,5 +21,7 @@ func (m MPesaConfig) Validate() error {
 		validation.Field(&m.Passkey, validation.Required.Error("Pass key is required")),
 		validation.Field(&m.OnlineCheckoutCallbackURL, validation.Required.Error("online checkout callback url is required")),
 		validation.Field(&m.OnlineCheckoutInitiateURL, validation.Required.Error("online checkout initiate url is required")),
+		validation.Field(&m.TransactionDesc, validation.Required.Error("transaction description is required")),
+		validation.Field(&m.TransactionType, validation.Required.Error("transaction type is required")),
 	)
 }

@@ -111,7 +111,8 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			persistence.paymentMethod,
 			persistence.customer,
 			persistence.currency,
-			platform.Enatbank),
+			platform.Enatbank,
+			platform.MPesa),
 		asset: asset.Init(log.Named("asset-module"), platform.Asset, state.UploadParams),
 	}
 }
