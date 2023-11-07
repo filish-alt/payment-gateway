@@ -123,7 +123,7 @@ func (u *user) RevokeRole(c *gin.Context) {
 //
 //	@Summary		Get list of users with roles.
 //	@Description	Get list of users with roles.
-//	@Tags			Users
+//	@Tags			users
 //	@Accept			json
 //	@Produce		json
 //	@param			filter_param	query	doc.PgnFltQueryParams	false	"filters"
