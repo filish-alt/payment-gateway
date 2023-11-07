@@ -429,6 +429,16 @@ func (s *enatbankSubscriptionTest) theMerchantHasDiscountsWithTheFollowingDetail
 }
 
 func (s *enatbankSubscriptionTest) theUserSendsCheckoutSubscriptionRequestWithEnatbankIncludingDiscountCode() error {
+	_, err := s.PersistDB.Queries.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
+		ID: s.discountCreated.ID,
+		Status: db.NullStatus{
+			Status: db.StatusACTIVE,
+			Valid:  true,
+		},
+	})
+	if err != nil {
+		return err
+	}
 	request := dto.CheckoutSubscription{
 		PaymentMethod:   s.method.ID,
 		PaymentPlatform: dto.PaymentPlatformWEB,
