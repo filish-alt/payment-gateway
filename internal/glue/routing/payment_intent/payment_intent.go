@@ -45,6 +45,15 @@ func InitRoute(grp *gin.RouterGroup,
 				authDomains.User,
 			},
 		},
+
+		{
+			Method:  http.MethodPost,
+			Path:    "payment-intents/:id/confirm",
+			Handler: handler.ConfirmPaymentIntent,
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+		},
 	}
 	routing.RegisterRoute(grp, merchantRoutes, zapLogger, authDomains)
 

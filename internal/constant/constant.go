@@ -140,3 +140,10 @@ const (
 	DiscountTypePERCENT DiscountType = "PERCENT"
 	DiscountTypeFLAT    DiscountType = "FLAT"
 )
+
+type PaymentPlatform string
+
+const (
+	PaymentPlatformWEB PaymentPlatform = "WEB"
+	PaymentPlatformSDK PaymentPlatform = "SDK"
+)

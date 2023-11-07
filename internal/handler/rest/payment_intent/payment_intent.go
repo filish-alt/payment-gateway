@@ -90,3 +90,40 @@ func (p *paymentintent) EnatBankWebPaymentNotification(c *gin.Context) {
 
 	response.SendSuccessResponse(c, http.StatusCreated, nil, nil)
 }
+
+// ConfirmPaymentIntent
+//
+//	@Summary		Confirm payment
+//	@Description	Confirm payment Request
+//	@Tags			payment
+//	@Accept			json
+//	@Produce		json
+//	@param			payment_confirmation	body		dto.ConfirmPaymentIntent	true	"Payment Confirmation Details"
+//
+//	@param			id						path		string						false	"payment intent id"
+//	@Success		200						{object}	doc.SuccessResponse{data=interface{},meta_data=interface{}}
+//	@Failure		400,401,500,404			{object}	doc.ErrorResponse	"bad request"
+//	@Router			/payment-intents/{id}/confirm [post]
+func (p *paymentintent) ConfirmPaymentIntent(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
+	defer cancel()
+
+	var confirmPayment dto.ConfirmPaymentIntent
+
+	err := c.ShouldBindJSON(&confirmPayment)
+	if err != nil {
+		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
+		p.logger.Info(c, "unable to bind payment intent", zap.Error(err))
+
+		_ = c.Error(er)
+		return
+	}
+	paymentConfirmation, err := p.module.ConfirmPaymentIntent(ctx, c.Param("id"), confirmPayment)
+	if err != nil {
+
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, paymentConfirmation, nil)
+}
