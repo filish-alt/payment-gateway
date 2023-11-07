@@ -40,6 +40,7 @@ func InitPlatform(log logit.Logger, state foundation.State, publicKeyPath string
 		Telebirr:   InitTelebirr(httpClient, log, state.TelebirrConfig),
 		MPesa:      InitMPesa(httpClient, log, state.Mpesa),
 		Enatbank:   InitEnatBank(httpClient, state.EnatbankConfig, log),
+		AmharaBank: InitAmharaBank(httpClient, state.AmharaBankConfig, log),
 		Acc:        InitAccounting(),
 		Token:      InitToken(state.TokenConfig, log, publicKey(publicKeyPath)),
 		HTTPClient: httpclient.Init(state.HTTPConfig, log),
@@ -67,7 +68,7 @@ func InitPlatformMock(
 		Token:      InitToken(state.TokenConfig, log, publicKey(publicKeyPath)),
 		HTTPClient: httpClient,
 		SSO:        InitSSOMock(log, privateKeyPath),
-		AmharaBank: InitAmharaBankMock(httpClient, state.AmharaBankConfig, log.Named("amhara-bank-platform")),
+		AmharaBank: InitAmharaBankMock(httpClient, state.AmharaBankConfig, log),
 		Opa: mock.Init([]string{
 			state.AuthDomains.Merchant.ID,
 			state.AuthDomains.System.ID,

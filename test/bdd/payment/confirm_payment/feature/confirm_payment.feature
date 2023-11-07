@@ -23,6 +23,7 @@ Feature: Confirm Payment
         Examples:
             | payment_method | payment_platform | method_type |
             | ENAT_BANK      | WEB              | BANK        |
+            | AMHARA_BANK    | WEB              | BANK        |
             | MPESA          | SDK              | BANK        |
 
     @Failed
