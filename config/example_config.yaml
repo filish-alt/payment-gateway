@@ -186,3 +186,23 @@ security_credential:
   issuer: "2fCapital-payment-gatewey"
   footer: "2fCapital-payment-gatewey-merchant-authentication-token"
   key_length: 12
+assets:
+  - name: merchant_logo
+    types:
+      - png
+      - jpg
+      - jpeg
+    max_size: 2097152 # bytes
+  - name: merchant_license
+    types:
+      - pdf
+      - doc
+      - docx
+      - jpg
+    max_size: 2097152 # bytes
+digital_ocean:
+  space:
+    key: key
+    secret: secret
+    url: url
+    bucket: bucket

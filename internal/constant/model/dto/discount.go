@@ -32,7 +32,7 @@ type MerchantDiscount struct {
 }
 type FetchActiveDiscountParams struct {
 	// Code is the discount code visible to end users
-	Code string `json:"code,omitempty"`
+	DiscountCode string `json:"discount_code,omitempty"`
 	// PriceID is unique identifier for prices
 	PriceID uuid.UUID `json:"price_id,omitempty"`
 	// PaymentMethodID is unique identifier for paymentMethod
@@ -40,16 +40,14 @@ type FetchActiveDiscountParams struct {
 }
 type ValidateDiscount struct {
 	// Code is the discount code visible to end users
-	Code string `json:"code"`
+	DiscountCode string `json:"discount_code"`
 	// SubscriptionID is unique identifier for user subscription
 	SubscriptionID uuid.UUID `json:"subscription_id"`
-	// PaymentMethodID is unique identifier for paymentMethod
-	PaymentMethodID uuid.UUID `json:"payment_method_id,omitempty"`
 }
 
 func (v ValidateDiscount) Validate() error {
 	return validation.ValidateStruct(&v,
-		validation.Field(&v.Code, validation.Required.Error("discount code is required")),
+		validation.Field(&v.DiscountCode, validation.Required.Error("discount code is required")),
 		validation.Field(&v.SubscriptionID, validation.By(func(value interface{}) error {
 			currencyID, ok := value.(uuid.UUID)
 			if !ok {
@@ -201,13 +199,14 @@ func (c CreateDiscountParams) Validate() error {
 				"invalid duration value")),
 		validation.Field(&c.MaxBudget,
 			validation.When(c.MaxRedemption != 0,
-				validation.Empty.Error("you should not set values for both maxbudget and maxredemption"),
+				validation.Empty.Error(
+					"you should not set values for both maxbudget and maxredemption"),
 			),
 			validation.When(c.MaxRedemption == 0,
-				validation.Required.Error("either maxbudget or maxredemption must be specified"),
+				validation.Required.Error(
+					"either maxbudget or maxredemption must be specified"),
 			),
 		),
-
 		validation.Field(&c.CurrencyID,
 			validation.By(func(value interface{}) error {
 				currencyID, ok := value.(uuid.UUID)
@@ -224,7 +223,8 @@ func (c CreateDiscountParams) Validate() error {
 				c.Duration == constant.DurationEnumRepeating,
 				validation.Required.Error("number_of_cycles is required"),
 			),
-			validation.When(c.Duration == constant.DurationEnumForever || c.Duration == constant.DurationEnumOnce,
+			validation.When(c.Duration == constant.DurationEnumForever ||
+				c.Duration == constant.DurationEnumOnce,
 				validation.Empty.Error("number of cycles should be 0"),
 			),
 		),
@@ -232,19 +232,104 @@ func (c CreateDiscountParams) Validate() error {
 }
 
 type UpdateDiscountParams struct {
-	// ID is unique identifier for discount
-	ID uuid.UUID
 	// Status is the status of the discount
-	Status constant.Status
+	Status constant.Status `json:"status,omitempty"`
 	// priceIds is a list of subscription plans able to apply the discount
 	// if nil all subscription plans can apply the discount
-	PriceIds []uuid.UUID
+	PriceIds []uuid.UUID `json:"price_ids,omitempty"`
 	// payment Methods is a list of payment methods able to apply the discount
-	PaymentMethodIds []uuid.UUID
-	MaxBudget        int64 `json:"max_budget,omitempty"`
+	PaymentMethodIds []uuid.UUID `json:"payment_method_ids,omitempty"`
+	MaxBudget        int64       `json:"max_budget,omitempty"`
 	// MaxRedemption refers maximum number of customers to reedem the discount
 	MaxRedemption int64 `json:"max_redemption,omitempty"`
 	// MaxRedemptionPerUser refers maximum number of times a single user can reedem the discount
+	MaxRedemptionPerUser int64 `json:"max_redemption_per_user,omitempty"`
+	// EffectiveTo is the time the discount ends to be applied
+	EffectiveTo time.Time `json:"effective_to,omitempty"`
+	// EffectiveFrom is the time the discount starts to be applied
+	EffectiveFrom time.Time `json:"effective_from,omitempty"`
+}
+
+func (c UpdateDiscountParams) Validate(d Discount) error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.Status, validation.In(constant.StatusActive, constant.StatusInactive,
+			constant.StatusPending).Error("status could be among ACTIVE,PENDING and INACTIVE")),
+		validation.Field(&c.MaxRedemptionPerUser, validation.When(c.MaxRedemptionPerUser != 0,
+			validation.By(func(value interface{}) error {
+				maxRedemptionPerUser, ok := value.(int64)
+				if !ok {
+					return fmt.Errorf(
+						"max_redemption_per_user could be integer type")
+				}
+				if maxRedemptionPerUser < d.MaxRedemptionPerUser {
+					return fmt.Errorf(
+						"max_redemption_per_user could not be lessthan than before")
+				}
+				return nil
+			})),
+		),
+		validation.Field(&c.EffectiveTo,
+			validation.When(!c.EffectiveTo.IsZero(),
+				validation.By(func(value interface{}) error {
+					time, ok := value.(time.Time)
+					if !ok {
+						return fmt.Errorf("effective_to could be time type")
+					}
+					if time.Before(d.EffectiveTo) {
+						return fmt.Errorf("effective_to could not be earlier than before")
+					}
+					return nil
+				},
+				))),
+		validation.Field(&c.EffectiveFrom,
+			validation.When(!c.EffectiveFrom.IsZero(),
+				validation.By(func(value interface{}) error {
+					time, ok := value.(time.Time)
+					if !ok {
+						return fmt.Errorf("effective_from could be Time type")
+					}
+					if time.Before(d.EffectiveFrom) {
+						return fmt.Errorf("effective_from could not be earlier than before")
+					}
+					return nil
+				},
+				))),
+		validation.Field(&c.MaxBudget, validation.When(d.MaxRedemption != 0,
+			validation.Empty.Error(
+				"Unable to Update max_budget the discount is set with Max_redemption")),
+			validation.When(c.MaxRedemption != 0 && c.MaxBudget != 0,
+				validation.Empty.Error(
+					"you should not set values for both maxbudget and maxredemption"),
+			),
+			validation.When(c.MaxBudget != 0 && d.MaxRedemption == 0,
+				validation.By(func(value interface{}) error {
+					maxBudget, ok := value.(int64)
+					if !ok {
+						return fmt.Errorf("max_budget could be integer type")
+					}
+					if maxBudget < d.MaxBudget {
+						return fmt.Errorf("max_budget could not be lessthan before")
+					}
+					return nil
+				}),
+			),
+		),
+		validation.Field(&c.MaxRedemption, validation.When(d.MaxBudget != 0,
+			validation.Empty.Error(
+				"Unable to Update Max_redemption the discount is set with Max_budget")),
+			validation.When(d.MaxBudget == 0 && c.MaxRedemption != 0,
+				validation.By(func(value interface{}) error {
+					maxRedemption, ok := value.(int64)
+					if !ok {
+						return fmt.Errorf("max_redemption could be integer type")
+					}
+					if maxRedemption < d.MaxRedemption {
+						return fmt.Errorf("max_redemption could not be lessthan than before")
+					}
+					return nil
+				})),
+		),
+	)
 }
 
 // type GetDiscountByID struct {

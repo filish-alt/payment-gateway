@@ -363,17 +363,6 @@ WHERE
 ORDER BY
     us.next_payment_expected,
     pr.frequency;
--- name: CheckCustomerDiscountUsage :one
-SELECT COUNT(*) AS usage_count
-FROM user_subscriptions
-WHERE discount_id = (@discount_id::uuid) AND customer_id = $1 AND status != 'FAILED'
-GROUP BY discount_id;
-
--- name: GetDiscountUsage :one
-SELECT COUNT(*) AS usage_count
-FROM user_subscriptions
-WHERE discount_id = (@discount_id::uuid) AND status != 'FAILED'
-GROUP BY discount_id;
 
 
 -- name: CheckDiscountUsage :exec

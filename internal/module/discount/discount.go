@@ -50,11 +50,12 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 	}
 
 	if req.PriceIds != nil {
-		if err := d.pricePersistance.CheckIfAllPricesAreValid(ctx, dto.CheckIfAllPricesAreValidParams{
-			MerchantID: merchantID,
-			PricesID:   req.PriceIds,
-			CurrencyID: req.CurrencyID,
-		}); err != nil {
+		if err := d.pricePersistance.CheckIfAllPricesAreValid(ctx,
+			dto.CheckIfAllPricesAreValidParams{
+				MerchantID: merchantID,
+				PricesID:   req.PriceIds,
+				CurrencyID: req.CurrencyID,
+			}); err != nil {
 			return nil, err
 		}
 	}
@@ -225,7 +226,7 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		d.logger.Error(ctx,
 			"Invalid Input", zap.Error(err), zap.String("subscription-id",
-				req.SubscriptionID.String()), zap.String("discount-code", req.Code))
+				req.SubscriptionID.String()), zap.String("discount-code", req.DiscountCode))
 		return nil, err
 	}
 	userSubscription, err := d.subscriptionPersistance.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
@@ -235,8 +236,8 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 		return nil, err
 	}
 	discount, ok, err := d.discountpersistance.FetchActiveDiscountByCode(ctx, dto.FetchActiveDiscountParams{
-		Code:    req.Code,
-		PriceID: userSubscription.Price.ID,
+		DiscountCode: req.DiscountCode,
+		PriceID:      userSubscription.Price.ID,
 	})
 	if err != nil {
 		return nil, err
@@ -244,7 +245,7 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 	if !ok {
 		err := errors.ErrInvalidUserInput.New("At present, this discount code is inactive")
 		d.logger.Info(ctx, "At present, this discount code is inactive",
-			zap.Error(err), zap.String("discount_code", req.Code))
+			zap.Error(err), zap.String("discount_code", req.DiscountCode))
 		return nil, err
 	}
 	err = d.subscriptionPersistance.CheckDiscountUsage(ctx, dto.CheckDiscountUsageParams{
@@ -282,4 +283,70 @@ func (d *discount) GetDiscountByID(ctx context.Context, discountID, merchantID s
 
 	}
 	return d.discountpersistance.GetDiscountByID(ctx, mID, dID)
+}
+func (d *discount) UpdateDiscount(ctx context.Context,
+	req dto.UpdateDiscountParams, discountID, merchantID string) (*dto.Discount, error) {
+	dID, err := uuid.Parse(discountID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "discount_id must be valid uuid")
+		d.logger.Error(ctx, "invalid discount id", zap.String("discount-id", discountID), zap.Error(err))
+		return nil, err
+
+	}
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
+		d.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", discountID), zap.Error(err))
+		return nil, err
+
+	}
+	discount, err := d.discountpersistance.GetDiscountByID(ctx, mID, dID)
+	if err != nil {
+		return nil, err
+	}
+	if err := req.Validate(*discount); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input to update discount")
+		d.logger.Error(ctx,
+			"Invalid Input to update discount", zap.Error(err), zap.String("discount-id",
+				discountID))
+		return nil, err
+	}
+	priceid := AppendUniqueUUIDs(discount.PriceIds, req.PriceIds)
+	req.PaymentMethodIds = AppendUniqueUUIDs(discount.PaymentMethodIds, req.PaymentMethodIds)
+	if req.PriceIds != nil {
+		if err := d.pricePersistance.CheckIfAllPricesAreValid(ctx,
+			dto.CheckIfAllPricesAreValidParams{
+				MerchantID: discount.MerchantID,
+				PricesID:   priceid,
+				CurrencyID: discount.CurrencyID,
+			}); err != nil {
+			return nil, err
+		}
+	}
+	return d.discountpersistance.UpdateDiscount(ctx,
+		dto.UpdateDiscountParams{
+			Status:               req.Status,
+			PriceIds:             priceid,
+			PaymentMethodIds:     req.PaymentMethodIds,
+			MaxBudget:            req.MaxBudget,
+			MaxRedemption:        req.MaxRedemption,
+			MaxRedemptionPerUser: req.MaxRedemptionPerUser,
+			EffectiveTo:          req.EffectiveTo,
+			EffectiveFrom:        req.EffectiveFrom,
+		}, dID)
+}
+
+func AppendUniqueUUIDs(destination, source []uuid.UUID) []uuid.UUID {
+	destMap := make(map[uuid.UUID]bool)
+	for _, v := range destination {
+		destMap[v] = true
+	}
+
+	for _, v := range source {
+		if !destMap[v] {
+			destination = append(destination, v)
+		}
+	}
+
+	return destination
 }

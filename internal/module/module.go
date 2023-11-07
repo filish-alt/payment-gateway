@@ -113,6 +113,7 @@ type Discount interface {
 	ValidateDiscount(ctx context.Context, req dto.ValidateDiscount) (
 		*dto.DiscountedSubscriptionDetail, error)
 	GetDiscountByID(ctx context.Context, discountID, merchantID string) (*dto.Discount, error)
+	UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams, discountID, merchantID string) (*dto.Discount, error)
 }
 type Role interface {
 	CreateRole(ctx context.Context, authParam opa.Request, role opa.CreateRole) (*opa.Role, error)
@@ -138,4 +139,8 @@ type Permission interface {
 type PaymentIntent interface {
 	InitPaymentIntent(ctx context.Context, param dto.InitPaymentIntent) (*dto.PaymentIntent, error)
 	EnatBankWebPaymentConfirmation(ctx context.Context, param enatbank.WebPayConfirmation) error
+}
+
+type Asset interface {
+	UploadAsset(ctx context.Context, param dto.UploadAssetRequest) (string, error)
 }

@@ -20,13 +20,13 @@ Feature: Validate Discount Code
   @fail
   Scenario: Validating Discount Code with invalid input
     When the merchant sends a request to validate an active discount code with the following details:
-    | code   | subscription_id   |
-    | <code> | <subscription_id> |
-    Then Then the system should return a error message saying "<message>"
+    | discount_code   | subscription_id   |
+    | <discount_code> | <subscription_id> |
+    Then Then the system should return an error message saying "<message>"
     Examples:
-      | code        | subscription_id                      | message                     |
-      |             | 9c28f4ff-5798-43db-ba4a-f24a29919b4a | discount code is required   |
-      | Seifuebs@2f | 00000000-0000-0000-0000-000000000000 | subscription_id is required |
+      | discount_code | subscription_id                      | message                     |
+      |               | 9c28f4ff-5798-43db-ba4a-f24a29919b4a | discount code is required   |
+      | Seifuebs@2f   | 00000000-0000-0000-0000-000000000000 | subscription_id is required |
   @fail
   Scenario: Validating a Discount Code That Is Not Active
     When the merchant sends a discount code that is not currently active
