@@ -107,10 +107,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 	}
 	discountvalue := decimal.NewFromInt(0)
 	if userSub.DiscountID != uuid.Nil {
-		discount, err := s.Discount.GetDiscountByID(ctx, dto.GetDiscountByID{
-			ID:         userSub.DiscountID,
-			MerchantID: getprice.Product.MerchantID,
-		})
+		discount, err := s.Discount.GetDiscountByID(ctx, getprice.Product.MerchantID, userSub.DiscountID)
 		if err != nil {
 			return err
 		}

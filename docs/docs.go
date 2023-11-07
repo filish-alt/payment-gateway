@@ -724,10 +724,7 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/definitions/dto.Discount"
-                                            }
+                                            "$ref": "#/definitions/dto.Discount"
                                         },
                                         "meta_data": {
                                             "$ref": "#/definitions/doc.MetaData"

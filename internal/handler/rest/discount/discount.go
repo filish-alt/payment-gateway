@@ -168,7 +168,7 @@ func (d *discount) GetDiscountCodesList(c *gin.Context) {
 //	@Produce		json
 //	@param			merchant_id	path		string															true	"merchant id"
 //	@param			id			path		string															true	"discount id"
-//	@Success		200			{object}	doc.SuccessResponse{data=[]dto.Discount,meta_data=doc.MetaData}	//nolint:lll
+//	@Success		200			{object}	doc.SuccessResponse{data=dto.Discount,meta_data=doc.MetaData}	//nolint:lll
 //	@Failure		400,401,500	{object}	doc.ErrorResponse												"bad request"
 //	@Router			/merchants/{merchant_id}/discount/{id} [get]
 //	@security		BearerAuth

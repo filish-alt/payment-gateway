@@ -281,8 +281,5 @@ func (d *discount) GetDiscountByID(ctx context.Context, discountID, merchantID s
 		return nil, err
 
 	}
-	return d.discountpersistance.GetDiscountByID(ctx, dto.GetDiscountByID{
-		ID:         dID,
-		MerchantID: mID,
-	})
+	return d.discountpersistance.GetDiscountByID(ctx, mID, dID)
 }

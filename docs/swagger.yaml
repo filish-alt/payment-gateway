@@ -1988,9 +1988,7 @@ paths:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
                 data:
-                  items:
-                    $ref: '#/definitions/dto.Discount'
-                  type: array
+                  $ref: '#/definitions/dto.Discount'
                 meta_data:
                   $ref: '#/definitions/doc.MetaData'
               type: object

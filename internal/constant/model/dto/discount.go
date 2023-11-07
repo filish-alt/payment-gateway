@@ -247,7 +247,7 @@ type UpdateDiscountParams struct {
 	// MaxRedemptionPerUser refers maximum number of times a single user can reedem the discount
 }
 
-type GetDiscountByID struct {
-	ID         uuid.UUID `json:"id,omitempty"`
-	MerchantID uuid.UUID `json:"merchant_id,omitempty"`
-}
+// type GetDiscountByID struct {
+// 	ID         uuid.UUID `json:"id,omitempty"`
+// 	MerchantID uuid.UUID `json:"merchant_id,omitempty"`
+// }

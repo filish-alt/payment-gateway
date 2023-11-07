@@ -186,24 +186,24 @@ func (d *discount) FetchActiveDiscountByCode(ctx context.Context, req dto.FetchA
 		UpdatedAt:            discount.UpdatedAt,
 	}, true, nil
 }
-func (d *discount) GetDiscountByID(ctx context.Context, req dto.GetDiscountByID) (*dto.Discount, error) {
+func (d *discount) GetDiscountByID(ctx context.Context, merchantID, discountID uuid.UUID) (*dto.Discount, error) {
 	discount, err := d.persistenceQueries.Queries.GetDiscountByID(ctx, db.GetDiscountByIDParams{
-		ID:         req.ID,
-		MerchantID: req.MerchantID,
+		ID:         discountID,
+		MerchantID: merchantID,
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "discount is not found")
 			d.logger.Info(ctx,
 				"there is not Active discount",
-				zap.String("discount-id", req.ID.String()),
+				zap.String("discount-id", discountID.String()),
 			)
 			return nil, err
 		}
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get discount")
 		d.logger.Error(ctx,
 			"unable to get the discount",
-			zap.String("discount-id", req.ID.String()),
+			zap.String("discount-id", discountID.String()),
 			zap.Error(err))
 		return nil, err
 	}
