@@ -108,7 +108,11 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 		user:       user.Init(log.Named("user-module"), platform.Opa, persistence.Users),
 		Permission: permission.Init(log.Named("permission-module"), platform.Opa),
 		PaymentIntent: paymentintent.Init(log.Named("payment-intent-module"),
-			persistence.PaymentIntent, persistence.customer),
+			persistence.PaymentIntent,
+			persistence.paymentMethod,
+			persistence.customer,
+			persistence.currency,
+			platform.Enatbank),
 		asset: asset.Init(log.Named("asset-module"), platform.Asset, state.UploadParams),
 	}
 }
