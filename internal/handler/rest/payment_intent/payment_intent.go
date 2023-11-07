@@ -98,11 +98,11 @@ func (p *paymentintent) EnatBankWebPaymentNotification(c *gin.Context) {
 //	@Tags			payment
 //	@Accept			json
 //	@Produce		json
-//	@param			payment_confirmation	body		dto.ConfirmPaymentIntent									true	"Payment Confirmation Details"
+//	@param			payment_confirmation	body		dto.ConfirmPaymentIntent	true	"Payment Confirmation Details"
 //
-//	@param			id						path		string														false	"payment intent id"
-//	@Success		200						{object}	doc.SuccessResponse{data=interface{},meta_data=interface{}}	"Payment Confirmation Details"
-//	@Failure		400,401,500,404			{object}	doc.ErrorResponse											"bad request"
+//	@param			id						path		string						false	"payment intent id"
+//	@Success		200						{object}	doc.SuccessResponse{data=interface{},meta_data=interface{}}
+//	@Failure		400,401,500,404			{object}	doc.ErrorResponse	"bad request"
 //	@Router			/payment-intents/{id}/confirm [post]
 func (p *paymentintent) ConfirmPaymentIntent(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
