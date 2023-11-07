@@ -120,7 +120,6 @@ func (p *paymentintent) ConfirmPaymentIntent(c *gin.Context) {
 	}
 	paymentConfirmation, err := p.module.ConfirmPaymentIntent(ctx, c.Param("id"), confirmPayment)
 	if err != nil {
-		p.logger.Info(c, "unable to confirm payment", zap.Error(err))
 
 		_ = c.Error(err)
 		return
