@@ -517,6 +517,92 @@ const docTemplate = `{
                     }
                 ],
                 "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.MerchantBankAccount"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/merchants/{merchant_id}/accounts/{id}": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Update the bank account details",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "merchants"
+                ],
+                "summary": "Update bank account",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "account id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "account detail",
+                        "name": "account",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UpdateMerchantBankAccount"
+                        }
+                    }
+                ],
+                "responses": {
                     "200": {
                         "description": "OK",
                         "schema": {
@@ -6122,6 +6208,27 @@ const docTemplate = `{
                 },
                 "status": {
                     "description": "Status is the status of the discount",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Status"
+                        }
+                    ]
+                }
+            }
+        },
+        "dto.UpdateMerchantBankAccount": {
+            "type": "object",
+            "properties": {
+                "default_account": {
+                    "description": "DefaultAccount is an indicator for whether the account is the merchant's default account\n* YES\n* NO",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ]
+                },
+                "status": {
+                    "description": "Status of the account\n* PENDING\n* ACTIVE\n* INACTIVE",
                     "allOf": [
                         {
                             "$ref": "#/definitions/constant.Status"

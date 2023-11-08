@@ -166,7 +166,14 @@ func (c CreateBankAccount) Validate(paymentmethods []PaymentMethod) error {
 }
 
 type UpdateMerchantBankAccount struct {
-	Status         constant.Status     `json:"status,omitempty"`
+	// Status of the account
+	// * PENDING
+	// * ACTIVE
+	// * INACTIVE
+	Status constant.Status `json:"status,omitempty"`
+	//DefaultAccount is an indicator for whether the account is the merchant's default account
+	// * YES
+	// * NO
 	DefaultAccount constant.StatusBool `json:"default_account,omitempty"`
 }
 

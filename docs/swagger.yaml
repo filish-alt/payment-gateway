@@ -1278,6 +1278,24 @@ definitions:
         - $ref: '#/definitions/constant.Status'
         description: Status is the status of the discount
     type: object
+  dto.UpdateMerchantBankAccount:
+    properties:
+      default_account:
+        allOf:
+        - $ref: '#/definitions/constant.StatusBool'
+        description: |-
+          DefaultAccount is an indicator for whether the account is the merchant's default account
+          * YES
+          * NO
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: |-
+          Status of the account
+          * PENDING
+          * ACTIVE
+          * INACTIVE
+    type: object
   dto.UpdateMerchantParams:
     properties:
       address:
@@ -1961,6 +1979,59 @@ paths:
       produces:
       - application/json
       responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.MerchantBankAccount'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Add bank account
+      tags:
+      - merchants
+  /merchants/{merchant_id}/accounts/{id}:
+    patch:
+      consumes:
+      - application/json
+      description: Update the bank account details
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: account id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: account detail
+        in: body
+        name: account
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateMerchantBankAccount'
+      produces:
+      - application/json
+      responses:
         "200":
           description: OK
           schema:
@@ -1986,7 +2057,7 @@ paths:
             $ref: '#/definitions/doc.ErrorResponse'
       security:
       - BearerAuth: []
-      summary: Add bank account
+      summary: Update bank account
       tags:
       - merchants
   /merchants/{merchant_id}/currencies:
