@@ -79,6 +79,10 @@ type Merchant interface {
 	GetListOfMerchants(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.Merchant, *response.MetaData, error)
 	AddMerchantBankAccount(ctx context.Context, param dto.CreateBankAccount) (*dto.MerchantBankAccount, error)
+	UpdateMerchantBankAccount(
+		ctx context.Context,
+		id string,
+		param dto.UpdateMerchantBankAccount) (*dto.MerchantBankAccount, error)
 }
 
 type PaymentMethod interface {
