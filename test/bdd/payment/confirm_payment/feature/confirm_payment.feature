@@ -23,6 +23,7 @@ Feature: Confirm Payment
         Examples:
             | payment_method | payment_platform | method_type |
             | ENAT_BANK      | WEB              | BANK        |
+            | MPESA          | SDK              | BANK        |
 
     @Failed
     Scenario: User should not confirm payment with invalid payment request
