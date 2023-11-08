@@ -19,12 +19,14 @@ import (
 	"dev.azure.com/2f-capital/go-packages/promise.git"
 	"github.com/dongri/phonenumber"
 	"github.com/google/uuid"
+	"github.com/joomcode/errorx"
 	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
 type merchant struct {
 	merchantPersistance storage.Merchant
+	paymentMethod       storage.PaymentMethod
 	logger              logit.Logger
 	acc                 accounting_client.AccountingClient
 	tokenKeyconfig      state.TokenKey
@@ -39,6 +41,7 @@ func InitMerchant(
 	acc accounting_client.AccountingClient,
 	pasetoToken token.Maker,
 	accConfig state.AccountingParams,
+	paymentMethod storage.PaymentMethod,
 ) module.Merchant {
 	return &merchant{
 		merchantPersistance: merchantPersistance,
@@ -47,6 +50,7 @@ func InitMerchant(
 		tokenKeyconfig:      tokenKeyconfig,
 		pasetoToken:         pasetoToken,
 		accConfig:           accConfig,
+		paymentMethod:       paymentMethod,
 	}
 }
 
@@ -273,4 +277,42 @@ func (m *merchant) GetListOfMerchants(ctx context.Context,
 		return nil, nil, err
 	}
 	return m.merchantPersistance.GetListOfMerchants(ctx, filter)
+}
+
+func (m *merchant) AddMerchantBankAccount(
+	ctx context.Context,
+	param dto.CreateBankAccount) (*dto.MerchantBankAccount, error) {
+
+	paymentmethods, _, err := m.paymentMethod.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
+	if err != nil {
+		return nil, err
+	}
+
+	if err := param.Validate(paymentmethods); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		m.logger.Error(ctx,
+			"Invalid Input", zap.Error(err))
+
+		return nil, err
+	}
+
+	if account, err := m.merchantPersistance.CheckBankAccount(
+		ctx,
+		param.BankID,
+		param.AccountNumber); err != nil && !errorx.IsOfType(err, errors.ErrNoRecordFound) {
+		return nil, err
+	} else if account != nil {
+		err := errors.ErrBadRequest.New("duplicated bank account")
+		m.logger.Warn(ctx, "account already exists")
+		return nil, err
+	}
+
+	merchantID, err := uuid.Parse(ctx.Value("x-tenant").(string))
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
+		m.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
+		return nil, err
+	}
+
+	return m.merchantPersistance.AddMerchantBankAccount(ctx, merchantID, param)
 }

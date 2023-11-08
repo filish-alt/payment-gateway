@@ -160,3 +160,38 @@ func (m merchant) GetListOfMerchants(c *gin.Context) {
 	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
 
 }
+
+// AddMerchantBankAccountAccount
+//
+//	@Summary		Add bank account
+//	@Description	Add a new bank account
+//	@Tags			merchants
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id	path		string					true	"merchant id"
+//	@param			account		body		dto.CreateBankAccount	true	"account detail"
+//	@Success		200			{object}	doc.SuccessResponse{data=dto.MerchantBankAccount,meta_data=interface{}}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants/{merchant_id}/accounts [post]
+//	@security		BearerAuth
+func (m *merchant) AddMerchantBankAccountAccount(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
+	defer cancel()
+
+	payment := dto.CreateBankAccount{}
+	err := c.ShouldBind(&payment)
+	if err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid payment confirmation body")
+		m.logger.Info(ctx, "invalid payment confirmation body", zap.Error(err))
+		_ = c.Error(err)
+		return
+	}
+
+	account, err := m.module.AddMerchantBankAccount(ctx, payment)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusCreated, account, nil)
+}
