@@ -1,0 +1,1 @@
+ALTER TABLE merchant_bank_accounts Drop constraint unique_default_merchant_bank_account;
