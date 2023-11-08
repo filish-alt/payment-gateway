@@ -140,6 +140,8 @@ type ConfirmPaymentIntent struct {
 	PaymentPlatform PaymentPlatform `json:"payment_platform" example:"WEB"`
 	// DiscountCode a code to apply discount
 	DiscountCode string `json:"discount_code,omitempty" example:"seifu@2fcapital"`
+	// Customer Bank Account Number
+	AccountNumber string `json:"account_number,omitempty" example:"1000928987333"`
 }
 
 func (c ConfirmPaymentIntent) Validate() error {
