@@ -77,6 +77,11 @@ type Merchant interface {
 		merchantID uuid.UUID,
 		param dto.CreateBankAccount) (*dto.MerchantBankAccount, error)
 	CheckBankAccount(ctx context.Context, bankID uuid.UUID, accountNumber string) (*dto.MerchantBankAccount, error)
+	UpdateMerchantBankAccount(
+		ctx context.Context,
+		param dto.UpdateMerchantBankAccount,
+		ID,
+		merchantID uuid.UUID) (*dto.MerchantBankAccount, error)
 }
 type MPesa interface {
 }
