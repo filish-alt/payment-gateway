@@ -195,3 +195,25 @@ func (m *merchant) AddMerchantBankAccountAccount(c *gin.Context) {
 
 	response.SendSuccessResponse(c, http.StatusCreated, account, nil)
 }
+
+func (m *merchant) UpdateMerchantBankAccount(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
+	defer cancel()
+
+	body := dto.UpdateMerchantBankAccount{}
+	err := c.ShouldBind(&body)
+	if err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "unable to account data")
+		m.logger.Info(c, "unable to account data", zap.Error(err))
+		_ = c.Error(er)
+		return
+	}
+
+	data, err := m.module.UpdateMerchantBankAccount(ctx, c.Param("id"), body)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, data, nil)
+}
