@@ -248,6 +248,17 @@ definitions:
           * WEB
         example: WEB
     type: object
+  dto.CreateBankAccount:
+    properties:
+      account_number:
+        description: AccountNumber is the requested account number for the new account.
+        example: "123456789"
+        type: string
+      bank_id:
+        description: BankID is the ID of the bank where the account should be created.
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+    type: object
   dto.CreateDiscountParams:
     properties:
       amount:
@@ -800,6 +811,46 @@ definitions:
       wallet_id:
         description: Wallet ID for the merchant
         example: wallet_123
+        type: string
+    type: object
+  dto.MerchantBankAccount:
+    properties:
+      account_number:
+        description: AccountNumber is the number of the merchant account
+        type: string
+      bank_id:
+        description: BankID is the bank identifier
+        type: string
+      created_at:
+        description: CreatedAt is the Timestamp for when the account was created
+        type: string
+      default_account:
+        allOf:
+        - $ref: '#/definitions/constant.StatusBool'
+        description: |-
+          DefaultAccount is an indicator for whether the account is a default account
+          * YES
+          * NO
+      id:
+        description: ID is a Unique identifier for the merchant bank account
+        type: string
+      merchant:
+        allOf:
+        - $ref: '#/definitions/dto.Merchant'
+        description: Merchant is Details of the merchant
+      merchant_id:
+        description: MerchantID is a Unique identifier for the merchant
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: |-
+          Status of the account
+          * PENDING
+          * ACTIVE
+          * INACTIVE
+      updated_at:
+        description: UpdatedAt is the Timestamp for when the account was last updated
         type: string
     type: object
   dto.MerchantDiscount:
@@ -1888,6 +1939,54 @@ paths:
       security:
       - BearerAuth: []
       summary: Update Merchant
+      tags:
+      - merchants
+  /merchants/{merchant_id}/accounts:
+    post:
+      consumes:
+      - application/json
+      description: Add a new bank account
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: account detail
+        in: body
+        name: account
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateBankAccount'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.MerchantBankAccount'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Add bank account
       tags:
       - merchants
   /merchants/{merchant_id}/currencies:
@@ -3351,7 +3450,7 @@ paths:
       - application/json
       responses:
         "200":
-          description: Payment Confirmation Details
+          description: OK
           schema:
             allOf:
             - $ref: '#/definitions/doc.SuccessResponse'

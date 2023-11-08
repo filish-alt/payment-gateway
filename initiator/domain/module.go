@@ -80,6 +80,7 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			platform.Acc,
 			platform.Token,
 			state.AccountingParams,
+			persistence.paymentMethod,
 		),
 		mpesa: mpesa.Init(log.Named("mpesa-module"), persistence.mpesa, platform.MPesa),
 		product: product.Init(log.Named("product-module"), persistence.product,
