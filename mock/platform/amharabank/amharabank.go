@@ -30,16 +30,16 @@ func (a *amharaBank) Authenticate(context.Context) error {
 	return nil
 }
 
-func (a *amharaBank) ValidateTransaction(ctx context.Context,
-	pi dto.PaymentIntent,
-	cpm dto.CustomerPayment) error {
+func (a *amharaBank) ValidateTransaction(_ context.Context,
+	_ dto.PaymentIntent,
+	_ dto.CustomerPayment) error {
 	return nil
 }
 
-func (a *amharaBank) MakeTransaction(ctx context.Context,
+func (a *amharaBank) MakeTransaction(_ context.Context,
 	pi dto.PaymentIntent,
-	cpm dto.CustomerPayment,
-	cc dto.CustomerConsent) (*amharabank.MakeTransactionResponseData, error) {
+	_ dto.CustomerPayment,
+	_ dto.CustomerConsent) (*amharabank.MakeTransactionResponseData, error) {
 
 	return &amharabank.MakeTransactionResponseData{
 		OrderID:           pi.ID.String(),

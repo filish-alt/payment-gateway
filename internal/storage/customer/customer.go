@@ -117,3 +117,28 @@ func (c *customerPersistance) GetAllCustomers(ctx context.Context,
 	return result, metadata, nil
 
 }
+
+func (c *customerPersistance) CreateCustomerAccount(ctx context.Context,
+	param dto.CustomerAccount) (*dto.CustomerAccount, error) {
+
+	createdCustomerAccount, err := c.persistenceQueries.CreateCustomerAccount(ctx,
+		db.CreateCustomerAccountParams{
+			CustomerID:      param.CustomerID,
+			PaymentMethodID: param.PaymentMethodID,
+			AccountNumber:   param.AccountNumber,
+		})
+	if err != nil {
+		err = errors.ErrUnableToUpdate.Wrap(err, "unable to create customer account")
+		c.logger.Error(ctx,
+			"unable to create customer account", zap.Error(err))
+		return nil, err
+	}
+
+	return &dto.CustomerAccount{
+		CustomerID:      createdCustomerAccount.CustomerID,
+		PaymentMethodID: createdCustomerAccount.PaymentMethodID,
+		AccountNumber:   createdCustomerAccount.AccountNumber,
+		CreatedAt:       createdCustomerAccount.CreatedAt,
+		UpdatedAt:       createdCustomerAccount.UpdatedAt,
+	}, nil
+}

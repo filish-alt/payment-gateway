@@ -308,7 +308,8 @@ func (p *confirmPaymentTest) InitializeScenario(ctx *godog.ScenarioContext) {
 
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := p.Instance.PersistDB.TruncateTable(context.Background(), p.Instance.Logger,
-			[]string{"customer_account_numbers", "payment_intents", "currencies", "branches", "merchant_keys", "customers", "merchants"})
+			[]string{"customer_account_numbers", "payment_intents",
+				"currencies", "branches", "merchant_keys", "customers", "merchants"})
 		if err != nil {
 			p.Instance.Logger.Warn(ctx, "error while truncating tables")
 			return ctx, err

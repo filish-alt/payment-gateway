@@ -170,9 +170,16 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 	}
 	checkPayment.Customer = customer
 
+	customerConsent := dto.CustomerConsent{
+		AccountNumber:   param.AccountNumber,
+		PaymentMethodID: paymentMethod.ID.String(),
+	}
+
 	method := map[string]func(
 		ctx context.Context,
 		paymentIntent dto.PaymentIntent,
+		paymentMethod dto.PaymentMethod,
+		customerConsent dto.CustomerConsent,
 		discountValue decimal.Decimal,
 	) (interface{}, error){
 		constant.EnatBank:   p.confirmPaymentWithEnatBank,
@@ -197,7 +204,7 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 	}
 
 	// TODO: add discount logic
-	discountvalue := decimal.NewFromInt(0)
+	discountValue := decimal.NewFromInt(0)
 
-	return py(ctx, *checkPayment, discountvalue)
+	return py(ctx, *checkPayment, *paymentMethod, customerConsent, discountValue)
 }
