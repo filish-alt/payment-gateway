@@ -155,6 +155,8 @@ platforms:
       pass_key: 4bfb5baa43890c939447ce503944439db156199cbf6baa1d0cd84c684a028542
       online_checkout_callback_url: http://196.188.1.113:8090/v2/mpesa/callback
       online_checkout_initiate_url: https://apisandbox.safaricom.et/mpesa/stkpush/v1/processrequest
+      transaction_type: CustomerPayBillOnline
+      transaction_desc: "test payment"
     enatbank:
       merchant_code: 0450
       service_code: 0450
