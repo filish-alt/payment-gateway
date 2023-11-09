@@ -144,8 +144,13 @@ SELECT "id",
   "updated_at",
   "accounting_transaction_id"
 FROM payment_intents
-where id = $1
+where id = $1 and (merchant_id=$2::uuid OR $2::uuid is null)
 `
+
+type GetPaymentIntentByIDParams struct {
+	ID         uuid.UUID
+	MerchantID uuid.NullUUID
+}
 
 type GetPaymentIntentByIDRow struct {
 	ID                       uuid.UUID
@@ -170,8 +175,8 @@ type GetPaymentIntentByIDRow struct {
 	AccountingTransactionID  uuid.NullUUID
 }
 
-func (q *Queries) GetPaymentIntentByID(ctx context.Context, id uuid.UUID) (GetPaymentIntentByIDRow, error) {
-	row := q.db.QueryRow(ctx, getPaymentIntentByID, id)
+func (q *Queries) GetPaymentIntentByID(ctx context.Context, arg GetPaymentIntentByIDParams) (GetPaymentIntentByIDRow, error) {
+	row := q.db.QueryRow(ctx, getPaymentIntentByID, arg.ID, arg.MerchantID)
 	var i GetPaymentIntentByIDRow
 	err := row.Scan(
 		&i.ID,

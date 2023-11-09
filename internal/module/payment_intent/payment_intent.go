@@ -93,3 +93,21 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 func (p *paymentintent) EnatBankWebPaymentConfirmation(_ context.Context, _ enatbank.WebPayConfirmation) error {
 	return nil
 }
+func (p *paymentintent) GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID,
+	merchantID string) (*dto.PaymentIntent, error) {
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
+		p.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
+		return nil, err
+
+	}
+	pID, err := uuid.Parse(paymentIntentID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
+		p.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", paymentIntentID), zap.Error(err))
+		return nil, err
+
+	}
+	return p.paymentPersistance.GetPaymentIntentDetailByID(ctx, pID, mID)
+}

@@ -196,7 +196,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		return err
 	}
 
-	pi, err := s.paymentIntent.GetPaymentIntentDetailByID(ctx, paymentIntentID)
+	pi, err := s.paymentIntent.GetPaymentIntentDetailByID(ctx, paymentIntentID, uuid.Nil)
 	if err != nil {
 		return err
 	}

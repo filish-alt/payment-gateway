@@ -2332,6 +2332,57 @@ paths:
       summary: Initiate payment
       tags:
       - payments
+  /merchants/{merchant_id}/payment-intents/{id}:
+    get:
+      consumes:
+      - application/json
+      description: get payment intent Detail information by ID
+      parameters:
+      - description: Payment Intent Details
+        in: path
+        name: payment_intent_id
+        required: true
+        type: string
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payment Intent Details
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PaymentIntent'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: get payment intent detail
+      tags:
+      - payments
   /merchants/{merchant_id}/permissions:
     get:
       consumes:

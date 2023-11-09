@@ -90,3 +90,28 @@ func (p *paymentintent) EnatBankWebPaymentNotification(c *gin.Context) {
 
 	response.SendSuccessResponse(c, http.StatusCreated, nil, nil)
 }
+
+// GetPaymentIntentDetailByID
+//
+//	@Summary		get payment intent detail
+//	@Description	get payment intent Detail information by ID
+//	@Tags			payments
+//	@Accept			json
+//	@Produce		json
+//	@param			payment_intent_id	path		string																true	"Payment Intent Details"
+//	@param			merchant_id			path		string																true	"merchant id"
+//	@Success		200					{object}	doc.SuccessResponse{data=dto.PaymentIntent,meta_data=interface{}}	"Payment Intent Details"
+//	@Failure		400,401,500,404		{object}	doc.ErrorResponse													"bad request"
+//	@Router			/merchants/{merchant_id}/payment-intents/{id} [get]
+//	@security		BearerAuth
+func (p *paymentintent) GetPaymentIntentDetailByID(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
+	defer cancel()
+	payment, err := p.module.GetPaymentIntentDetailByID(ctx, c.Param("id"), c.Param("merchant_id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, payment, nil)
+}

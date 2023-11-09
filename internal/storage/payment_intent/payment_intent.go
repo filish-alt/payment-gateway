@@ -220,9 +220,12 @@ func (p *paymentIntentPersistance) GetPaymentIntentDetail(ctx context.Context,
 
 func (p *paymentIntentPersistance) GetPaymentIntentDetailByID(
 	ctx context.Context,
-	paymentIntentID uuid.UUID) (*dto.PaymentIntent, error) {
+	paymentIntentID, merchantID uuid.UUID) (*dto.PaymentIntent, error) {
 
-	paymentIntent, err := p.persistenceQueries.GetPaymentIntentByID(ctx, paymentIntentID)
+	paymentIntent, err := p.persistenceQueries.GetPaymentIntentByID(ctx, db.GetPaymentIntentByIDParams{
+		ID:         paymentIntentID,
+		MerchantID: sql.UUIDOrNull(merchantID),
+	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "payment intent is not found")
