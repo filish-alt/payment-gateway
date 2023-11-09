@@ -129,7 +129,7 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 		return nil, err
 	}
 
-	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetailByID(ctx, pID)
+	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetailByID(ctx, pID, uuid.Nil)
 	if err != nil {
 		return nil, err
 	}
@@ -196,7 +196,6 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 	discountvalue := decimal.NewFromInt(0)
 
 	return py(ctx, *checkPayment, discountvalue)
-}
 }
 func (p *paymentintent) GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID,
 	merchantID string) (*dto.PaymentIntent, error) {
