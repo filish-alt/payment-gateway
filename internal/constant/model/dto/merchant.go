@@ -165,6 +165,39 @@ func (c CreateBankAccount) Validate(paymentmethods []PaymentMethod) error {
 	)
 }
 
+type UpdateMerchantBankAccount struct {
+	// Status of the account
+	// * PENDING
+	// * ACTIVE
+	// * INACTIVE
+	Status constant.Status `json:"status,omitempty"`
+	//DefaultAccount is an indicator for whether the account is the merchant's default account
+	// * YES
+	// * NO
+	DefaultAccount constant.StatusBool `json:"default_account,omitempty"`
+}
+
+func (u UpdateMerchantBankAccount) Validate() error {
+	return validation.ValidateStruct(&u,
+		validation.Field(&u.Status,
+			validation.When(
+				u.Status != constant.Status(""), validation.In(
+					constant.StatusActive,
+					constant.StatusInactive,
+				).Error("invalid value for status"),
+			),
+		),
+		validation.Field(&u.DefaultAccount,
+			validation.When(
+				u.DefaultAccount != constant.StatusBool(""), validation.In(
+					constant.StatusBoolYes,
+					constant.StatusBoolNO,
+				).Error("invalid value for default account"),
+			),
+		),
+	)
+}
+
 type MerchantKey struct {
 	ID            uuid.UUID
 	TokenID       uuid.UUID
