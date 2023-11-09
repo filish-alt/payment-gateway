@@ -8,6 +8,7 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	zemenbank "paymentgateway/internal/constant/model/dto/BankIntegration/zemen_bank"
 
 	"github.com/google/uuid"
 )
@@ -60,4 +61,9 @@ type EnatBank interface {
 
 type Asset interface {
 	SaveAsset(ctx context.Context, asset multipart.File, dst string) error
+}
+
+type ZemenBank interface {
+	ValidateCustomer(context.Context, zemenbank.ValidateCustomer) error
+	MakeTransaction(context.Context, zemenbank.RequestPayment) (*zemenbank.PaymentResponse, error)
 }

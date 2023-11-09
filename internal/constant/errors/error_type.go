@@ -20,6 +20,7 @@ var (
 	mpesaServiceError       = errorx.NewNamespace("mpesa service error")
 	unauthorized            = errorx.NewNamespace("unauthorized").ApplyModifiers(errorx.TypeModifierOmitStackTrace)
 	authoriztionClientError = errorx.NewNamespace("authorization client error")
+	zemenBankServiceError   = errorx.NewNamespace("zemen bank service error")
 )
 
 var (
@@ -53,6 +54,7 @@ var (
 	ErrInvalidUserSubscriptionStatus = errorx.NewType(badRequest, "invalid user subscription status")
 	ErrInsufficientBalance           = errorx.NewType(badRequest, "account insufficient balance error")
 	ErrAmharaBankClientError         = errorx.NewType(serverError, "amhara bank client error")
+	ErrZemenBankError                = errorx.NewType(zemenBankServiceError, "zemen bank service failed")
 )
 
 type ErrorType struct {

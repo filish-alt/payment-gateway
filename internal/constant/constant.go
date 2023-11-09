@@ -148,3 +148,9 @@ const (
 	PaymentPlatformWEB PaymentPlatform = "WEB"
 	PaymentPlatformSDK PaymentPlatform = "SDK"
 )
+
+const (
+	ZemenBankTypeAuthenticate = "Authenticate"
+	ZemenBankTypePayment      = "payement"
+	ZemenBankSuccess          = "success"
+)
