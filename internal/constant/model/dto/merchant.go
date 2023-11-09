@@ -1,6 +1,7 @@
 package dto
 
 import (
+	"fmt"
 	"paymentgateway/internal/constant"
 	"time"
 
@@ -106,14 +107,95 @@ func (m Merchant) Validate() error {
 }
 
 type MerchantBankAccount struct {
-	Merchant       Merchant            `json:"merchant,omitempty"`
-	ID             uuid.UUID           `json:"id,omitempty"`
-	AccountNumber  string              `json:"account_number,omitempty"`
-	Status         constant.Status     `json:"status,omitempty"`
-	BankID         uuid.UUID           `json:"bank_id,omitempty"`
+	//MerchantID is a Unique identifier for the merchant
+	MerchantID uuid.UUID `json:"merchant_id,omitempty"`
+	//Merchant is Details of the merchant
+	Merchant Merchant `json:"merchant,omitempty"`
+	//ID is a Unique identifier for the merchant bank account
+	ID uuid.UUID `json:"id,omitempty"`
+	// AccountNumber is the number of the merchant account
+	AccountNumber string `json:"account_number,omitempty"`
+	// Status of the account
+	// * PENDING
+	// * ACTIVE
+	// * INACTIVE
+	Status constant.Status `json:"status,omitempty"`
+	// BankID is the bank identifier
+	BankID uuid.UUID `json:"bank_id,omitempty"`
+	//DefaultAccount is an indicator for whether the account is a default account
+	// * YES
+	// * NO
 	DefaultAccount constant.StatusBool `json:"default_account,omitempty"`
-	CreatedAt      time.Time           `json:"created_at,omitempty"`
-	UpdatedAt      time.Time           `json:"updated_at,omitempty"`
+	//CreatedAt is the Timestamp for when the account was created
+	CreatedAt time.Time `json:"created_at,omitempty"`
+	//UpdatedAt is the Timestamp for when the account was last updated
+	UpdatedAt time.Time `json:"updated_at,omitempty"`
+}
+
+// CreateBankAccount represents a request to create a new bank account.
+type CreateBankAccount struct {
+	// AccountNumber is the requested account number for the new account.
+	AccountNumber string `json:"account_number,omitempty" example:"123456789"`
+	// BankID is the ID of the bank where the account should be created.
+	BankID uuid.UUID `json:"bank_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
+}
+
+func (c CreateBankAccount) Validate(paymentmethods []PaymentMethod) error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.BankID, validation.By(func(paymentmethods []PaymentMethod) validation.RuleFunc {
+			return func(value interface{}) error {
+				id, ok := value.(uuid.UUID)
+				if !ok || id == uuid.Nil {
+					return fmt.Errorf("invalid bank id")
+				}
+				exists := false
+				for _, p := range paymentmethods {
+					if id == p.ID {
+						exists = true
+					}
+				}
+
+				if !exists {
+					return fmt.Errorf("unsupported bank")
+				}
+				return nil
+			}
+		}(paymentmethods))),
+		validation.Field(&c.AccountNumber, validation.Required.Error("account number is required")),
+	)
+}
+
+type UpdateMerchantBankAccount struct {
+	// Status of the account
+	// * PENDING
+	// * ACTIVE
+	// * INACTIVE
+	Status constant.Status `json:"status,omitempty"`
+	//DefaultAccount is an indicator for whether the account is the merchant's default account
+	// * YES
+	// * NO
+	DefaultAccount constant.StatusBool `json:"default_account,omitempty"`
+}
+
+func (u UpdateMerchantBankAccount) Validate() error {
+	return validation.ValidateStruct(&u,
+		validation.Field(&u.Status,
+			validation.When(
+				u.Status != constant.Status(""), validation.In(
+					constant.StatusActive,
+					constant.StatusInactive,
+				).Error("invalid value for status"),
+			),
+		),
+		validation.Field(&u.DefaultAccount,
+			validation.When(
+				u.DefaultAccount != constant.StatusBool(""), validation.In(
+					constant.StatusBoolYes,
+					constant.StatusBoolNO,
+				).Error("invalid value for default account"),
+			),
+		),
+	)
 }
 
 type MerchantKey struct {

@@ -480,6 +480,171 @@ const docTemplate = `{
                 }
             }
         },
+        "/merchants/{merchant_id}/accounts": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Add a new bank account",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "merchants"
+                ],
+                "summary": "Add bank account",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "account detail",
+                        "name": "account",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CreateBankAccount"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.MerchantBankAccount"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/merchants/{merchant_id}/accounts/{id}": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Update the bank account details",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "merchants"
+                ],
+                "summary": "Update bank account",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "account id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "account detail",
+                        "name": "account",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UpdateMerchantBankAccount"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.MerchantBankAccount"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/merchants/{merchant_id}/currencies": {
             "get": {
                 "description": "Retrieve a list of Currencies.",
@@ -2762,6 +2927,85 @@ const docTemplate = `{
                 }
             }
         },
+        "/payment-intents/{id}/confirm": {
+            "post": {
+                "description": "Confirm payment Request",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "payment"
+                ],
+                "summary": "Confirm payment",
+                "parameters": [
+                    {
+                        "description": "Payment Confirmation Details",
+                        "name": "payment_confirmation",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ConfirmPaymentIntent"
+                        }
+                    },
+                    {
+                        "type": "string",
+                        "description": "payment intent id",
+                        "name": "id",
+                        "in": "path"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/payment-methods": {
             "get": {
                 "security": [
@@ -4752,6 +4996,46 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.ConfirmPaymentIntent": {
+            "type": "object",
+            "properties": {
+                "discount_code": {
+                    "description": "DiscountCode a code to apply discount",
+                    "type": "string",
+                    "example": "seifu@2fcapital"
+                },
+                "payment_method": {
+                    "description": "Unique identifier for the selected payment method.",
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "550e8400-e29b-41d4-a716-446655440001"
+                },
+                "payment_platform": {
+                    "description": "Payment platform for the subscription checkout.\n* SDK\n* WEB",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.PaymentPlatform"
+                        }
+                    ],
+                    "example": "WEB"
+                }
+            }
+        },
+        "dto.CreateBankAccount": {
+            "type": "object",
+            "properties": {
+                "account_number": {
+                    "description": "AccountNumber is the requested account number for the new account.",
+                    "type": "string",
+                    "example": "123456789"
+                },
+                "bank_id": {
+                    "description": "BankID is the ID of the bank where the account should be created.",
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                }
+            }
+        },
         "dto.CreateDiscountParams": {
             "type": "object",
             "properties": {
@@ -5439,6 +5723,59 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.MerchantBankAccount": {
+            "type": "object",
+            "properties": {
+                "account_number": {
+                    "description": "AccountNumber is the number of the merchant account",
+                    "type": "string"
+                },
+                "bank_id": {
+                    "description": "BankID is the bank identifier",
+                    "type": "string"
+                },
+                "created_at": {
+                    "description": "CreatedAt is the Timestamp for when the account was created",
+                    "type": "string"
+                },
+                "default_account": {
+                    "description": "DefaultAccount is an indicator for whether the account is a default account\n* YES\n* NO",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ]
+                },
+                "id": {
+                    "description": "ID is a Unique identifier for the merchant bank account",
+                    "type": "string"
+                },
+                "merchant": {
+                    "description": "Merchant is Details of the merchant",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.Merchant"
+                        }
+                    ]
+                },
+                "merchant_id": {
+                    "description": "MerchantID is a Unique identifier for the merchant",
+                    "type": "string"
+                },
+                "status": {
+                    "description": "Status of the account\n* PENDING\n* ACTIVE\n* INACTIVE",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Status"
+                        }
+                    ]
+                },
+                "updated_at": {
+                    "description": "UpdatedAt is the Timestamp for when the account was last updated",
+                    "type": "string"
+                }
+            }
+        },
         "dto.MerchantDiscount": {
             "type": "object",
             "properties": {
@@ -5954,6 +6291,27 @@ const docTemplate = `{
                 },
                 "status": {
                     "description": "Status is the status of the discount",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Status"
+                        }
+                    ]
+                }
+            }
+        },
+        "dto.UpdateMerchantBankAccount": {
+            "type": "object",
+            "properties": {
+                "default_account": {
+                    "description": "DefaultAccount is an indicator for whether the account is the merchant's default account\n* YES\n* NO",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ]
+                },
+                "status": {
+                    "description": "Status of the account\n* PENDING\n* ACTIVE\n* INACTIVE",
                     "allOf": [
                         {
                             "$ref": "#/definitions/constant.Status"

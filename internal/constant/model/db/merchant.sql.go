@@ -14,6 +14,50 @@ import (
 	"github.com/jackc/pgtype"
 )
 
+const checkMerchantBankAccount = `-- name: CheckMerchantBankAccount :one
+select 
+id,
+merchant_id,
+account_number,
+status,
+default_account,
+bank_id,
+created_at,
+updated_at from merchant_bank_accounts where bank_id=$1 and account_number =$2 and deleted_at is null
+`
+
+type CheckMerchantBankAccountParams struct {
+	BankID        uuid.UUID
+	AccountNumber string
+}
+
+type CheckMerchantBankAccountRow struct {
+	ID             uuid.UUID
+	MerchantID     uuid.UUID
+	AccountNumber  string
+	Status         Status
+	DefaultAccount StatusBool
+	BankID         uuid.UUID
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
+func (q *Queries) CheckMerchantBankAccount(ctx context.Context, arg CheckMerchantBankAccountParams) (CheckMerchantBankAccountRow, error) {
+	row := q.db.QueryRow(ctx, checkMerchantBankAccount, arg.BankID, arg.AccountNumber)
+	var i CheckMerchantBankAccountRow
+	err := row.Scan(
+		&i.ID,
+		&i.MerchantID,
+		&i.AccountNumber,
+		&i.Status,
+		&i.DefaultAccount,
+		&i.BankID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const createMerchant = `-- name: CreateMerchant :one
 INSERT INTO "merchants" (
         "name",
@@ -149,6 +193,50 @@ func (q *Queries) CreateMerchant(ctx context.Context, arg CreateMerchantParams) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.WalletID,
+	)
+	return i, err
+}
+
+const createMerchantAccount = `-- name: CreateMerchantAccount :one
+insert into "merchant_bank_accounts" (
+  "merchant_id" ,
+  "account_number" ,
+  "bank_id"
+)VALUES(
+    $1,$2,$3
+)
+returning id,merchant_id,bank_id,account_number,created_at,updated_at,status,default_account
+`
+
+type CreateMerchantAccountParams struct {
+	MerchantID    uuid.UUID
+	AccountNumber string
+	BankID        uuid.UUID
+}
+
+type CreateMerchantAccountRow struct {
+	ID             uuid.UUID
+	MerchantID     uuid.UUID
+	BankID         uuid.UUID
+	AccountNumber  string
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+	Status         Status
+	DefaultAccount StatusBool
+}
+
+func (q *Queries) CreateMerchantAccount(ctx context.Context, arg CreateMerchantAccountParams) (CreateMerchantAccountRow, error) {
+	row := q.db.QueryRow(ctx, createMerchantAccount, arg.MerchantID, arg.AccountNumber, arg.BankID)
+	var i CreateMerchantAccountRow
+	err := row.Scan(
+		&i.ID,
+		&i.MerchantID,
+		&i.BankID,
+		&i.AccountNumber,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Status,
+		&i.DefaultAccount,
 	)
 	return i, err
 }
@@ -546,6 +634,57 @@ func (q *Queries) UpdateMerchant(ctx context.Context, arg UpdateMerchantParams) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.WalletID,
+	)
+	return i, err
+}
+
+const updateMerchantBankAccount = `-- name: UpdateMerchantBankAccount :one
+update merchant_bank_accounts set 
+status=COALESCE($3,status),
+default_account=
+case 
+    when id !=$1 and $4='YES'::status_bool then 'NO'::status_bool
+    when id=$1 then COALESCE($4,default_account)
+end
+where merchant_id=$2 and deleted_at is null
+returning id,merchant_id,bank_id,account_number,created_at,updated_at,status,default_account
+`
+
+type UpdateMerchantBankAccountParams struct {
+	ID             uuid.UUID
+	MerchantID     uuid.UUID
+	Status         NullStatus
+	DefaultAccount interface{}
+}
+
+type UpdateMerchantBankAccountRow struct {
+	ID             uuid.UUID
+	MerchantID     uuid.UUID
+	BankID         uuid.UUID
+	AccountNumber  string
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+	Status         Status
+	DefaultAccount StatusBool
+}
+
+func (q *Queries) UpdateMerchantBankAccount(ctx context.Context, arg UpdateMerchantBankAccountParams) (UpdateMerchantBankAccountRow, error) {
+	row := q.db.QueryRow(ctx, updateMerchantBankAccount,
+		arg.ID,
+		arg.MerchantID,
+		arg.Status,
+		arg.DefaultAccount,
+	)
+	var i UpdateMerchantBankAccountRow
+	err := row.Scan(
+		&i.ID,
+		&i.MerchantID,
+		&i.BankID,
+		&i.AccountNumber,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Status,
+		&i.DefaultAccount,
 	)
 	return i, err
 }

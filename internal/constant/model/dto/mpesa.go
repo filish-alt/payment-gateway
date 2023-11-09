@@ -1,5 +1,7 @@
 package dto
 
+import "github.com/shopspring/decimal"
+
 type MpesaPaymentInitiate struct {
 	CommandID     string `json:"CommandID"`     //nolint:tagliatelle //required by the payment provider
 	Amount        string `json:"Amount"`        //nolint:tagliatelle
@@ -41,17 +43,17 @@ func (v *ValidationCallback) Error() string {
 }
 
 type MpesaOcInitiate struct {
-	BusinessShortCode string `json:"BusinessShortCode"` //nolint:tagliatelle
-	Password          string `json:"Password"`          //nolint:tagliatelle
-	Timestamp         string `json:"Timestamp"`         //nolint:tagliatelle
-	TransactionType   string `json:"TransactionType"`   //nolint:tagliatelle
-	Amount            int    `json:"Amount"`            //nolint:tagliatelle
-	PartyA            string `json:"PartyA"`            //nolint:tagliatelle
-	PartyB            string `json:"PartyB"`            //nolint:tagliatelle
-	PhoneNumber       string `json:"PhoneNumber"`       //nolint:tagliatelle
-	CallBackURL       string `json:"CallBackURL"`       //nolint:tagliatelle
-	AccountReference  string `json:"AccountReference"`  //nolint:tagliatelle
-	TransactionDesc   string `json:"TransactionDesc"`   //nolint:tagliatelle
+	BusinessShortCode string          `json:"BusinessShortCode"` //nolint:tagliatelle
+	Password          string          `json:"Password"`          //nolint:tagliatelle
+	Timestamp         string          `json:"Timestamp"`         //nolint:tagliatelle
+	TransactionType   string          `json:"TransactionType"`   //nolint:tagliatelle
+	Amount            decimal.Decimal `json:"Amount"`            //nolint:tagliatelle
+	PartyA            string          `json:"PartyA"`            //nolint:tagliatelle
+	PartyB            string          `json:"PartyB"`            //nolint:tagliatelle
+	PhoneNumber       string          `json:"PhoneNumber"`       //nolint:tagliatelle
+	CallBackURL       string          `json:"CallBackURL"`       //nolint:tagliatelle
+	AccountReference  string          `json:"AccountReference"`  //nolint:tagliatelle
+	TransactionDesc   string          `json:"TransactionDesc"`   //nolint:tagliatelle
 }
 
 type MpesaOcInitiateResponse struct {

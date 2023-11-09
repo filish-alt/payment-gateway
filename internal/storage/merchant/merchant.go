@@ -333,3 +333,123 @@ func (m *merchantPersistance) GetListOfMerchants(ctx context.Context,
 	return merchants, metadata, nil
 
 }
+
+func (m *merchantPersistance) AddMerchantBankAccount(
+	ctx context.Context,
+	merchantID uuid.UUID,
+	param dto.CreateBankAccount) (*dto.MerchantBankAccount, error) {
+
+	account, err := m.persistenceQueries.CreateMerchantAccount(ctx, db.CreateMerchantAccountParams{
+		MerchantID:    merchantID,
+		AccountNumber: param.AccountNumber,
+		BankID:        param.BankID,
+	})
+	if err != nil {
+		err := errors.ErrUnableToCreate.Wrap(err, "error cretaing the account")
+		m.logger.Error(ctx,
+			"unable to create account",
+			zap.Error(err),
+			zap.String("bank-id", param.BankID.String()),
+			zap.String("account-number", param.AccountNumber))
+		return nil, err
+	}
+
+	return &dto.MerchantBankAccount{
+		ID:             account.ID,
+		MerchantID:     account.MerchantID,
+		AccountNumber:  account.AccountNumber,
+		Status:         constant.Status(account.Status),
+		BankID:         account.BankID,
+		DefaultAccount: constant.StatusBool(account.DefaultAccount),
+		CreatedAt:      account.CreatedAt,
+		UpdatedAt:      account.UpdatedAt,
+	}, nil
+}
+
+func (m *merchantPersistance) CheckBankAccount(
+	ctx context.Context,
+	bankID uuid.UUID,
+	accountNumber string) (*dto.MerchantBankAccount, error) {
+	account, err := m.persistenceQueries.CheckMerchantBankAccount(ctx, db.CheckMerchantBankAccountParams{
+		BankID:        bankID,
+		AccountNumber: accountNumber,
+	})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "bank account is not found")
+			m.logger.Warn(ctx,
+				"bank account is not found",
+				zap.Error(err),
+				zap.String("bank-id", bankID.String()),
+				zap.String("account-number", accountNumber))
+			return nil, err
+		}
+
+		err := errors.ErrUnableToCreate.Wrap(err, "error cretaing the account")
+		m.logger.Error(ctx,
+			"unable to create account",
+			zap.Error(err),
+			zap.String("bank-id", bankID.String()),
+			zap.String("account-number", accountNumber))
+	}
+
+	return &dto.MerchantBankAccount{
+		ID:             account.ID,
+		MerchantID:     account.MerchantID,
+		AccountNumber:  account.AccountNumber,
+		Status:         constant.Status(account.Status),
+		BankID:         account.BankID,
+		DefaultAccount: constant.StatusBool(account.DefaultAccount),
+		CreatedAt:      account.CreatedAt,
+		UpdatedAt:      account.UpdatedAt,
+	}, nil
+}
+
+func (m *merchantPersistance) UpdateMerchantBankAccount(
+	ctx context.Context,
+	param dto.UpdateMerchantBankAccount,
+	ID,
+	merchantID uuid.UUID) (*dto.MerchantBankAccount, error) {
+	account, err := m.persistenceQueries.UpdateMerchantBankAccount(ctx, db.UpdateMerchantBankAccountParams{
+		MerchantID: merchantID,
+		ID:         ID,
+		Status: db.NullStatus{
+			Valid:  param.Status != constant.Status(""),
+			Status: db.Status(param.Status),
+		},
+		DefaultAccount: db.NullStatusBool{
+			Valid:      param.DefaultAccount != constant.StatusBool(""),
+			StatusBool: db.StatusBool(param.DefaultAccount),
+		},
+	})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "bank account is not found")
+			m.logger.Warn(ctx,
+				"bank account is not found",
+				zap.Error(err),
+				zap.String("account-id", ID.String()),
+			)
+			return nil, err
+		}
+
+		err := errors.ErrUnableToUpdate.Wrap(err, "error updating the account")
+		m.logger.Error(ctx,
+			"unable to update account",
+			zap.Error(err),
+			zap.String("account-id", ID.String()),
+		)
+		return nil, err
+	}
+
+	return &dto.MerchantBankAccount{
+		ID:             account.ID,
+		MerchantID:     account.MerchantID,
+		AccountNumber:  account.AccountNumber,
+		Status:         constant.Status(account.Status),
+		BankID:         account.BankID,
+		DefaultAccount: constant.StatusBool(account.DefaultAccount),
+		CreatedAt:      account.CreatedAt,
+		UpdatedAt:      account.UpdatedAt,
+	}, nil
+}

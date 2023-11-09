@@ -78,6 +78,11 @@ type Merchant interface {
 		mID1 string) (*dto.Merchant, error)
 	GetListOfMerchants(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.Merchant, *response.MetaData, error)
+	AddMerchantBankAccount(ctx context.Context, param dto.CreateBankAccount) (*dto.MerchantBankAccount, error)
+	UpdateMerchantBankAccount(
+		ctx context.Context,
+		id string,
+		param dto.UpdateMerchantBankAccount) (*dto.MerchantBankAccount, error)
 }
 
 type PaymentMethod interface {
@@ -140,6 +145,8 @@ type PaymentIntent interface {
 	InitPaymentIntent(ctx context.Context, param dto.InitPaymentIntent) (*dto.PaymentIntent, error)
 	EnatBankWebPaymentConfirmation(ctx context.Context, param enatbank.WebPayConfirmation) error
 	GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID, merchantID string) (*dto.PaymentIntent, error)
+	ConfirmPaymentIntent(ctx context.Context, paymentID string,
+		param dto.ConfirmPaymentIntent) (interface{}, error)
 }
 
 type Asset interface {

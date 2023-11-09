@@ -104,6 +104,7 @@ const (
 	Telebirr = "TELEBIRR"
 	EnatBank = "ENAT_BANK"
 	Zemen    = "ZEMEN"
+	MPesa    = "MPESA"
 )
 
 type IDType string
@@ -139,4 +140,11 @@ type DiscountType string
 const (
 	DiscountTypePERCENT DiscountType = "PERCENT"
 	DiscountTypeFLAT    DiscountType = "FLAT"
+)
+
+type PaymentPlatform string
+
+const (
+	PaymentPlatformWEB PaymentPlatform = "WEB"
+	PaymentPlatformSDK PaymentPlatform = "SDK"
 )
