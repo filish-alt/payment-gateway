@@ -649,7 +649,7 @@ func (t *TelebirrSubscription,
 func (t *TelebirrSubscription) dDMQueryCallBacknotificationIsSentSuccessfully() error {
 	t.usermandate.PaymentProviderMandateID = uuid.NewString()
 	QueryDDmCallback := usersubscription.BindQueryDDMCallBack(t.usermandate.ID.String(),
-		"telebirr.DDMResult", "0", "Test successful", "BETEMEZMUR MULTIMIDIA PLC", t.usermandate.PayerRefID.String(),
+		"telebirr.DDMResult", "0", "Test successful", "sewasew_multimedia", t.usermandate.PayerRefID.String(),
 		t.usermandate.PaymentProviderMandateID)
 	t.apiTest.Body = QueryDDmCallback
 
