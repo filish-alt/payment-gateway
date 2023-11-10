@@ -22,29 +22,10 @@ func (p *paymentintent) confirmPaymentWithAmharaBank(
 	p.logger.Info(ctx, "Confirm payment with mpesa",
 		zap.Any("Payment Data:", paymentIntent))
 
-	oID, err := p.GenerateHash(ctx, paymentIntent.ID.String())
-	if err != nil {
-		return nil, err
-	}
-	customerPayment := dto.CustomerPayment{
-		ID:                      paymentIntent.Customer.ID,
-		CustomerPaymentMethodID: paymentMethod.ID,
-		PaymentIntentID:         paymentIntent.ID,
-		OrderID:                 oID,
-		CustomerPaymentMethod: &dto.CustomerPaymentMethod{
-			AccountNumber: customerConsent.AccountNumber,
-		},
-	}
-
-	err = p.ahmaraBankPlatform.ValidateTransaction(ctx, paymentIntent, customerPayment)
-	if err != nil {
-		return nil, err
-	}
-
-	acc := dto.CustomerAccount{
-		CustomerID:      paymentIntent.Customer.ID,
+	acc := dto.CustomerConsent{
 		AccountNumber:   customerConsent.AccountNumber,
 		PaymentMethodID: paymentMethod.ID,
+		OTP:             customerConsent.OTP,
 	}
 	if err := acc.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
@@ -52,25 +33,16 @@ func (p *paymentintent) confirmPaymentWithAmharaBank(
 			"Invalid Input", zap.Error(err))
 		return nil, err
 	}
-
-	customerAccount, err := p.customerPersistance.CreateCustomerAccount(ctx, acc)
-	if err != nil {
-		return nil, err
-	}
-
 	paymentResult, err := p.ahmaraBankPlatform.MakeTransaction(ctx, paymentIntent, dto.CustomerPayment{
 		ID:                      paymentIntent.Customer.ID,
 		CustomerPaymentMethodID: paymentMethod.ID,
 		PaymentIntentID:         paymentIntent.ID,
-		OrderID:                 oID,
+		OrderID:                 paymentIntent.ID.String(),
 		CustomerPaymentMethod: &dto.CustomerPaymentMethod{
-			AccountNumber: customerAccount.AccountNumber,
+			AccountNumber: acc.AccountNumber,
 		},
 	},
-		dto.CustomerConsent{
-			AccountNumber:   customerAccount.AccountNumber,
-			PaymentMethodID: paymentMethod.ID.String(),
-		},
+		acc,
 	)
 	if err != nil {
 		return nil, err
@@ -99,4 +71,28 @@ func (p *paymentintent) GenerateHash(ctx context.Context, input string) (string,
 	}
 
 	return hashString, nil
+}
+
+func (p *paymentintent) validateAmharaBAnkCustomer(ctx context.Context,
+	paymentIntent dto.PaymentIntent,
+	customerConsent dto.CustomerConsent) error {
+
+	p.logger.Info(ctx, "validate amhara bank customer",
+		zap.Any("Customer Data:", customerConsent))
+
+	customerPayment := dto.CustomerPayment{
+		ID:                      paymentIntent.Customer.ID,
+		CustomerPaymentMethodID: customerConsent.PaymentMethodID,
+		PaymentIntentID:         paymentIntent.ID,
+		OrderID:                 paymentIntent.ID.String(),
+		CustomerPaymentMethod: &dto.CustomerPaymentMethod{
+			AccountNumber: customerConsent.AccountNumber,
+		},
+	}
+
+	err := p.ahmaraBankPlatform.ValidateTransaction(ctx, paymentIntent, customerPayment)
+	if err != nil {
+		return err
+	}
+	return nil
 }

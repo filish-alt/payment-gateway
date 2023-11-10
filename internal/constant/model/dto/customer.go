@@ -60,9 +60,9 @@ type CustomerList struct {
 }
 
 type CustomerConsent struct {
-	OTP             string `json:"otp,omitempty"`
-	AccountNumber   string `json:"account_number,omitempty"`
-	PaymentMethodID string `json:"payment_method_id,omitempty"`
+	OTP             string    `json:"otp,omitempty"`
+	AccountNumber   string    `json:"account_number,omitempty"`
+	PaymentMethodID uuid.UUID `json:"payment_method_id,omitempty"`
 }
 type CustomerPaymentMethod struct {
 	ID              uuid.UUID      `json:"id"`
@@ -85,26 +85,10 @@ type CustomerPayment struct {
 	UpdatedAt               time.Time              `json:"updated_at"`
 }
 
-type CustomerAccount struct {
-	CustomerID      uuid.UUID `json:"customer_id,omitempty"`
-	AccountNumber   string    `json:"account_number,omitempty"`
-	PaymentMethodID uuid.UUID `json:"payment_method_id,omitempty"`
-	CreatedAt       time.Time `json:"created_at,omitempty"`
-	UpdatedAt       time.Time `json:"updated_at,omitempty"`
-}
-
-func (c CustomerAccount) Validate() error {
+func (c CustomerConsent) Validate() error {
 	return validation.ValidateStruct(&c,
-		validation.Field(&c.CustomerID,
-			validation.Required.Error("customer id is required"),
-			validation.By(func(value interface{}) error {
-				_, ok := value.(uuid.UUID)
-				if !ok {
-					return fmt.Errorf("customer id must be uuid")
-				}
-				return nil
-			},
-			),
+		validation.Field(&c.OTP,
+			validation.Required.Error("otp is required"),
 		),
 		validation.Field(&c.AccountNumber,
 			validation.Required.Error("account number is required"),
