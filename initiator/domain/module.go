@@ -19,6 +19,7 @@ import (
 	"paymentgateway/internal/module/price"
 	"paymentgateway/internal/module/product"
 	"paymentgateway/internal/module/role"
+	"paymentgateway/internal/module/transfer"
 	"paymentgateway/internal/module/user"
 	usersubscription "paymentgateway/internal/module/user_subscription"
 	zemenbank "paymentgateway/internal/module/zemen_bank"
@@ -45,6 +46,7 @@ type Module struct {
 	Permission       module.Permission
 	PaymentIntent    module.PaymentIntent
 	asset            module.Asset
+	transfer         module.Transfer
 }
 
 func InitModule(persistence PersistenceLayer, log logit.Logger, platform platform.Layer,
@@ -115,5 +117,11 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			platform.Enatbank,
 			platform.MPesa),
 		asset: asset.Init(log.Named("asset-module"), platform.Asset, state.UploadParams),
+		transfer: transfer.Init(
+			persistence.transfer,
+			persistence.paymentMethod,
+			persistence.merchant,
+			log.Named("transfer-module"),
+		),
 	}
 }
