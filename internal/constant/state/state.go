@@ -170,3 +170,12 @@ func (f *FileType) SetValues(values map[string]any) {
 		f.AllowCustomName = allowCustomName
 	}
 }
+
+type ZemenBankConfig struct {
+	UserName             string
+	Password             string
+	ID                   string
+	BaseURL              string
+	ValidateCustomerPath string
+	RequestPaymentPath   string
+}

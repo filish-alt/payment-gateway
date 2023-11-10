@@ -30,6 +30,7 @@ type paymentintent struct {
 	enatBankPlatform   platform.EnatBank
 	mpesaPlatform      platform.MPesa
 	ahmaraBankPlatform platform.AmharaBank
+	zemenBankPlatform  platform.ZemenBank
 }
 
 func Init(logger logit.Logger,
@@ -40,6 +41,7 @@ func Init(logger logit.Logger,
 	enatBankPlatform platform.EnatBank,
 	mpesaPlatform platform.MPesa,
 	ahmaraBankPlatform platform.AmharaBank,
+	zemenBankPlatform platform.ZemenBank,
 
 ) module.PaymentIntent {
 	return &paymentintent{
@@ -51,6 +53,7 @@ func Init(logger logit.Logger,
 		enatBankPlatform:         enatBankPlatform,
 		mpesaPlatform:            mpesaPlatform,
 		ahmaraBankPlatform:       ahmaraBankPlatform,
+		zemenBankPlatform:        zemenBankPlatform,
 	}
 }
 
@@ -256,7 +259,8 @@ func (p *paymentintent) ValidateCustomer(ctx context.Context, paymentID string, 
 		paymentIntent dto.PaymentIntent,
 		customerConsent dto.CustomerConsent,
 	) error{
-		constant.Zemen: p.validateAmharaBAnkCustomer,
+		constant.Amharabank: p.validateAmharaBAnkCustomer,
+		constant.Zemen:      p.validateZemenBankCustomer,
 	}
 	py, ok := method[paymentMethod.Name]
 	if !ok {

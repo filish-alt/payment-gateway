@@ -8,6 +8,7 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	zb "paymentgateway/internal/constant/model/dto/BankIntegration/zemen_bank"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -15,12 +16,12 @@ import (
 )
 
 type zemenBank struct {
-	config zb.Config
+	config state.ZemenBankConfig
 	log    logit.Logger
 	client platform.HTTPClient
 }
 
-func Init(client platform.HTTPClient, log logit.Logger, config zb.Config) platform.ZemenBank {
+func Init(client platform.HTTPClient, log logit.Logger, config state.ZemenBankConfig) platform.ZemenBank {
 	t := http.DefaultTransport.(*http.Transport).Clone()
 	t.MaxIdleConns = 100
 	t.MaxConnsPerHost = 100

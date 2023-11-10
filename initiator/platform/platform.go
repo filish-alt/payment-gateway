@@ -30,6 +30,7 @@ type Layer struct {
 	Token      token.Maker
 	HTTPClient platform.HTTPClient
 	AmharaBank platform.AmharaBank
+	ZemenBank  platform.ZemenBank
 	Opa        opa.Client
 	Asset      platform.Asset
 }

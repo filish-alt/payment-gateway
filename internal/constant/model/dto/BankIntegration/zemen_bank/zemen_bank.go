@@ -2,15 +2,6 @@ package zemenbank
 
 import "github.com/shopspring/decimal"
 
-type Config struct {
-	UserName             string
-	Password             string
-	ID                   string
-	BaseURL              string
-	ValidateCustomerPath string
-	RequestPaymentPath   string
-}
-
 type PaymentConfirmation struct {
 	ID            string `json:"id"`
 	Amount        int    `json:"amount"`
@@ -31,7 +22,7 @@ type Payment struct {
 type ValidateCustomer struct {
 	Type         ZemenType    `json:"type"`
 	User         Credentials  `json:"user"`
-	CustomerInfo CustomerInfo `json:"customerInfo"`
+	CustomerInfo CustomerInfo `json:"customerInfo"` //nolint:tagliatelle
 }
 type ZemenType struct {
 	Type string `json:"type"`
@@ -42,36 +33,36 @@ type Credentials struct {
 	ID       string `json:"Id"`
 }
 type CustomerInfo struct {
-	AccountNumber string `json:"accountNumber"`
+	AccountNumber string `json:"accountNumber"` //nolint:tagliatelle
 }
 
 type RequestPayment struct {
 	Type        ZemenType   `json:"type"`
 	User        Credentials `json:"user"`
-	PaymentInfo PaymentInfo `json:"paymentInfo"`
+	PaymentInfo PaymentInfo `json:"paymentInfo"` //nolint:tagliatelle
 }
 type PaymentInfo struct {
-	AccountNumber string `json:"accountNumber"`
+	AccountNumber string `json:"accountNumber"` //nolint:tagliatelle
 	Amount        string `json:"amount"`
-	OTP           string `json:"OTP"`
-	ReferenceID   string `json:"ReferenceID"`
+	OTP           string `json:"OTP"`         //nolint:tagliatelle
+	ReferenceID   string `json:"ReferenceID"` //nolint:tagliatelle
 }
 
 type PaymentResponse struct {
-	PaymentInfo PaymentResponseInfo `json:"paymentInfo"`
+	PaymentInfo PaymentResponseInfo `json:"paymentInfo"` //nolint:tagliatelle
 }
 
 type PaymentResponseInfo struct {
-	AccountNumber string `json:"accountNumber"`
-	Refrcenumber  string `json:"refrcenumber"`
-	Status        string `json:"status"`
-	Trn           string `json:"trn"`
-	ReferenceID   string `json:"ReferenceID"`
+	AccountNumber   string `json:"accountNumber"` //nolint:tagliatelle
+	ReferenceNumber string `json:"refrcenumber"`  //nolint:tagliatelle
+	Status          string `json:"status"`
+	Trn             string `json:"trn"`
+	ReferenceID     string `json:"ReferenceID"` //nolint:tagliatelle
 }
 
 type ValidateCustomerResponse struct {
-	Validatecustbyaccount *ValidateCustomerByAccount `json:"validatecustbyaccount"`
-	Authenticate          *Authenticate              `json:"Authenticate"`
+	ValidateCustomerByAccount *ValidateCustomerByAccount `json:"validatecustbyaccount"` //nolint:tagliatelle
+	Authenticate              *Authenticate              `json:"Authenticate"`          //nolint:tagliatelle
 }
 
 type ValidateCustomerByAccount struct {
