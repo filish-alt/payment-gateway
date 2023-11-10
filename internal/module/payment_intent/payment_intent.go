@@ -27,8 +27,9 @@ type paymentintent struct {
 	customerPersistance      storage.Customer
 
 	// Platform
-	enatBankPlatform platform.EnatBank
-	mpesaPlatform    platform.MPesa
+	enatBankPlatform   platform.EnatBank
+	mpesaPlatform      platform.MPesa
+	ahmaraBankPlatform platform.AmharaBank
 }
 
 func Init(logger logit.Logger,
@@ -38,6 +39,7 @@ func Init(logger logit.Logger,
 	currencyPersistance storage.Currency,
 	enatBankPlatform platform.EnatBank,
 	mpesaPlatform platform.MPesa,
+	ahmaraBankPlatform platform.AmharaBank,
 
 ) module.PaymentIntent {
 	return &paymentintent{
@@ -48,6 +50,7 @@ func Init(logger logit.Logger,
 		currencyPersistance:      currencyPersistance,
 		enatBankPlatform:         enatBankPlatform,
 		mpesaPlatform:            mpesaPlatform,
+		ahmaraBankPlatform:       ahmaraBankPlatform,
 	}
 }
 
@@ -167,15 +170,23 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 	}
 	checkPayment.Customer = customer
 
+	customerConsent := dto.CustomerConsent{
+		AccountNumber:   param.AccountNumber,
+		PaymentMethodID: paymentMethod.ID.String(),
+	}
+
 	method := map[string]func(
 		ctx context.Context,
 		paymentIntent dto.PaymentIntent,
+		paymentMethod dto.PaymentMethod,
+		customerConsent dto.CustomerConsent,
 		discountValue decimal.Decimal,
 	) (interface{}, error){
-		constant.EnatBank: p.confirmPaymentWithEnatBank,
-		constant.Telebirr: p.confirmPaymentWithTeleBirr,
-		constant.Zemen:    p.confirmPaymentWithZemenBank,
-		constant.MPesa:    p.confirmPaymentWithMpesa,
+		constant.EnatBank:   p.confirmPaymentWithEnatBank,
+		constant.Telebirr:   p.confirmPaymentWithTeleBirr,
+		constant.Zemen:      p.confirmPaymentWithZemenBank,
+		constant.MPesa:      p.confirmPaymentWithMpesa,
+		constant.Amharabank: p.confirmPaymentWithAmharaBank,
 	}
 	py, ok := method[paymentMethod.Name]
 	if !ok {
@@ -193,7 +204,7 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 	}
 
 	// TODO: add discount logic
-	discountvalue := decimal.NewFromInt(0)
+	discountValue := decimal.NewFromInt(0)
 
-	return py(ctx, *checkPayment, discountvalue)
+	return py(ctx, *checkPayment, *paymentMethod, customerConsent, discountValue)
 }
