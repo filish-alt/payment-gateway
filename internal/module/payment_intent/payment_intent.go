@@ -172,7 +172,7 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 
 	customerConsent := dto.CustomerConsent{
 		AccountNumber:   param.AccountNumber,
-		PaymentMethodID: paymentMethod.ID.String(),
+		PaymentMethodID: paymentMethod.ID,
 	}
 
 	method := map[string]func(
@@ -207,4 +207,65 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 	discountValue := decimal.NewFromInt(0)
 
 	return py(ctx, *checkPayment, *paymentMethod, customerConsent, discountValue)
+}
+
+func (p *paymentintent) ValidateCustomer(ctx context.Context, paymentID string, param dto.CustomerConsent) error {
+
+	pID, err := uuid.Parse(paymentID)
+	if err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid payment id")
+		p.logger.Error(ctx,
+			"Invalid Input", zap.Error(err))
+		return err
+	}
+
+	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetailByID(ctx, pID)
+	if err != nil {
+		return err
+	}
+
+	if constant.Status(checkPayment.StatusCode) == constant.StatusProcessing {
+		err := errors.ErrBadRequest.New("your request is being processed")
+		p.logger.Error(ctx, "payment is on process",
+			zap.Any("payment-id", checkPayment.ID), zap.Error(err))
+		return err
+	}
+
+	if checkPayment.StatusCode != string(constant.StatusPending) {
+		err := errors.ErrBadRequest.New("the request has already been completed,cancelled, or has expired")
+		p.logger.Error(ctx, "the request has already been completed,cancelled, or has expired",
+			zap.Any("payment-id", checkPayment.ID), zap.Error(err))
+		return err
+	}
+
+	paymentMethod, err := p.paymentMethodPersistance.GetPaymentMethodByID(ctx, param.PaymentMethodID)
+	if err != nil {
+		return err
+	}
+
+	if paymentMethod.Status != constant.StatusActive {
+		err := errors.ErrBadRequest.New("the payment method is not active")
+		p.logger.Error(ctx,
+			"the payment method is not active", zap.String("method status",
+				string(paymentMethod.Status)), zap.Error(err))
+		return err
+	}
+
+	method := map[string]func(
+		ctx context.Context,
+		paymentIntent dto.PaymentIntent,
+		customerConsent dto.CustomerConsent,
+	) error{
+		constant.Zemen: p.validateAmharaBAnkCustomer,
+	}
+	py, ok := method[paymentMethod.Name]
+	if !ok {
+		err := errors.ErrBadRequest.New("unsupported payment method provided")
+		p.logger.Error(ctx,
+			"unsupported payment method provided", zap.Error(err))
+		return err
+	}
+
+	return py(ctx, *checkPayment, param)
+
 }

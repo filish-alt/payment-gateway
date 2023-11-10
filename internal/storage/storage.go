@@ -60,7 +60,6 @@ type Customer interface {
 	GetCustomerByID(ctx context.Context, param uuid.UUID) (*dto.Customer, error)
 	GetAllCustomers(ctx context.Context,
 		param pagewave.FilterParams) ([]dto.CustomerList, *response.MetaData, error)
-	CreateCustomerAccount(ctx context.Context, param dto.CustomerAccount) (*dto.CustomerAccount, error)
 }
 
 type Merchant interface {
