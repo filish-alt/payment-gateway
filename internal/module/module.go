@@ -151,3 +151,7 @@ type PaymentIntent interface {
 type Asset interface {
 	UploadAsset(ctx context.Context, param dto.UploadAssetRequest) (string, error)
 }
+
+type Transfer interface {
+	Create(ctx context.Context, param dto.CreateTransfer) (*dto.Transfer, error)
+}
