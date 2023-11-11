@@ -3,6 +3,7 @@ package paymentintent
 import (
 	"context"
 	"net/http"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
@@ -135,7 +136,7 @@ func (p *paymentintent) ConfirmPaymentIntent(c *gin.Context) {
 //	@Tags			payments
 //	@Accept			json
 //	@Produce		json
-//	@param			payment_intent_id	path		string																true	"Payment Intent Details"
+//	@param			id					path		string																true	"Payment Intent id"
 //	@param			merchant_id			path		string																true	"merchant id"
 //	@Success		200					{object}	doc.SuccessResponse{data=dto.PaymentIntent,meta_data=interface{}}	"Payment Intent Details"
 //	@Failure		400,401,500,404		{object}	doc.ErrorResponse													"bad request"
@@ -144,11 +145,23 @@ func (p *paymentintent) ConfirmPaymentIntent(c *gin.Context) {
 func (p *paymentintent) GetPaymentIntentDetailByID(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
-	payment, err := p.module.GetPaymentIntentDetailByID(ctx, c.Param("id"), c.Param("merchant_id"))
+	mID := ""
+	if domain, ok := ctx.Value("x-domain").(string); ok {
+		switch domain {
+		case string(constant.Merchant):
+			mID, ok = ctx.Value("x-tenant").(string)
+			if !ok {
+				err := errors.ErrInvalidUserInput.New(
+					"invalid merchant id, it could be type of string")
+				_ = c.Error(err)
+				return
+			}
+		}
+	}
+	payment, err := p.module.GetPaymentIntentDetailByID(ctx, c.Param("id"), mID)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-
 	response.SendSuccessResponse(c, http.StatusOK, payment, nil)
 }

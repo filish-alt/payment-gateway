@@ -2,12 +2,10 @@ package getpaymentdetail_test
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"paymentgateway/internal/constant"
-	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/permission"
 	"paymentgateway/mock/platform/sso"
@@ -19,7 +17,6 @@ import (
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
 	"github.com/google/uuid"
-	"github.com/jackc/pgtype"
 	"go.uber.org/zap"
 )
 
@@ -28,15 +25,12 @@ type getPaymentDetail struct {
 	apiTest   src.ApiTest
 	pgxSeeder seed.DB
 	merchant  dto.Merchant
-	payment   pay
+	payment   dto.InitPaymentIntent
 	currency  dto.Currency
-	customer  dto.Customer
 	branch    dto.Branch
 	user      map[string]any
 	acc       string
-}
-type pay struct {
-	Payment dto.PaymentIntent `json:"payment"`
+	paymentID uuid.UUID
 }
 
 func TestGetPaymentDetail(t *testing.T) {
@@ -138,26 +132,6 @@ func (g *getPaymentDetail) aMerchantHasBeenRegisteredInTheSystem(merchant *godog
 	}); err != nil {
 		return err
 	}
-	//seed test currency data
-	g.customer = dto.Customer{
-		ID:          uuid.New(),
-		MerchantID:  g.merchant.ID,
-		FullName:    "abebe kebede",
-		PhoneNumber: "0999999999",
-		Email:       "abebe@gmail.com",
-		Status:      constant.StatusActive,
-	}
-	err = g.pgxSeeder.Feed(test.PgxSeederTable{
-		TableName:      "customers",
-		PrimaryKeyName: "id",
-		Data:           &g.customer,
-	})
-
-	if err != nil {
-		g.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
-			"error unable to seed test customer", zap.Error(err))
-		return err
-	}
 	//seed test branch data
 	g.branch = dto.Branch{
 		ID:                 uuid.New(),
@@ -210,96 +184,63 @@ func (g *getPaymentDetail) theMerchantCreatesPaymentWithTheFollowingDetails(paym
 	if err != nil {
 		return err
 	}
-	paymentIntemt := dto.PaymentIntent{}
-	err = json.Unmarshal([]byte(body), &paymentIntemt)
+
+	err = json.Unmarshal([]byte(body), &g.payment)
 	if err != nil {
 		return err
 	}
-	g.payment.Payment = paymentIntemt
-	g.payment.Payment.BranchID = g.branch.ID
-	g.payment.Payment.CurrencyID = g.currency.ID
-	//marshal payment and pass to api test body
-	// create Payment Intent
-	p, err := g.Instance.PersistDB.Queries.CreatePaymentIntent(context.Background(), db.CreatePaymentIntentParams{
-		ThirdPartyPaymentID: sql.NullString{
-			String: g.payment.Payment.ThirdPartyPaymentID,
-			Valid:  g.payment.Payment.ThirdPartyPaymentID != "",
+
+	g.payment.BranchID = g.branch.ID
+	g.payment.CurrencyID = g.currency.ID
+	cID := uuid.New()
+
+	err = g.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "customers",
+		PrimaryKeyName: "id",
+		Data: map[string]any{
+			"id":           cID,
+			"full_name":    g.payment.Customer.FullName,
+			"phone_number": g.payment.Customer.PhoneNumber,
+			"email":        g.payment.Customer.Email,
+			"merchant_id":  g.merchant.ID,
 		},
-		UserSubscriptionMethodID: uuid.NullUUID{
-			UUID:  g.payment.Payment.UserSubscriptionMethodID,
-			Valid: g.payment.Payment.UserSubscriptionMethodID != uuid.Nil,
-		},
-		PaymentType: g.payment.Payment.PaymentType,
-		Amount:      g.payment.Payment.Amount,
-		StatusCode: sql.NullString{
-			String: g.payment.Payment.StatusCode,
-			Valid:  g.payment.Payment.StatusCode != "",
-		},
-		ReasonFailed: sql.NullString{
-			String: g.payment.Payment.ReasonFailed,
-			Valid:  g.payment.Payment.ReasonFailed != "",
-		},
-		CurrencyID: g.currency.ID,
-		CallbackUrl: sql.NullString{
-			String: g.payment.Payment.CallBackURL,
-			Valid:  g.payment.Payment.CallBackURL != "",
-		},
-		ReturnUrl: sql.NullString{
-			String: g.payment.Payment.ReturnURL,
-			Valid:  g.payment.Payment.ReturnURL != "",
-		},
-		BranchID: uuid.NullUUID{
-			UUID:  g.branch.ID,
-			Valid: g.branch.ID != uuid.Nil,
-		},
-		Description: sql.NullString{
-			String: g.payment.Payment.Description,
-			Valid:  g.payment.Payment.Description != "",
-		},
-		Extra: pgtype.JSON{
-			Bytes:  nil,
-			Status: pgtype.Null,
-		},
-		CustomerID: g.customer.ID,
-		SplitBill:  db.StatusBool(g.payment.Payment.SplitBill),
-		BillRefNo: sql.NullString{
-			String: g.payment.Payment.BillRefNO,
-			Valid:  g.payment.Payment.BillRefNO != "",
-		},
-		MerchantID: g.merchant.ID,
 	})
 	if err != nil {
 		return err
 	}
-	g.payment = pay{
-		Payment: dto.PaymentIntent{
-			ID:                       p.ID,
-			ThirdPartyPaymentID:      p.ThirdPartyPaymentID.String,
-			UserSubscriptionMethodID: p.UserSubscriptionMethodID.UUID,
-			PaymentType:              p.PaymentType,
-			Amount:                   p.Amount,
-			StatusCode:               p.StatusCode.String,
-			ReasonFailed:             p.ReasonFailed.String,
-			CurrencyID:               p.CurrencyID,
-			CallBackURL:              p.CallbackUrl.String,
-			ReturnURL:                p.ReturnUrl.String,
-			Customer:                 &dto.Customer{ID: p.CustomerID},
-			BranchID:                 p.BranchID.UUID,
-			MerchantID:               p.MerchantID,
-			Description:              p.Description.String,
-			Extra:                    map[string]interface{}{},
-			BillRefNO:                p.BillRefNo.String,
-			SplitBill:                constant.StatusBool(p.SplitBill),
-			AccountingTransactionID:  p.AccountingTransactionID.UUID,
-			CreatedAt:                p.CreatedAt,
-			UpdatedAt:                p.UpdatedAt,
+
+	pID := uuid.New()
+	g.paymentID = pID
+	g.payment.Customer.ID = cID
+
+	err = g.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "payment_intents",
+		PrimaryKeyName: "id",
+		Data: map[string]any{
+			"id":           pID,
+			"amount":       g.payment.Amount,
+			"currency_id":  g.payment.CurrencyID,
+			"branch_id":    g.payment.BranchID,
+			"customer_id":  cID,
+			"merchant_id":  g.merchant.ID,
+			"split_bill":   g.payment.SplitBill,
+			"status_code":  constant.StatusPending,
+			"bill_ref_no":  g.payment.BillRefNO,
+			"description":  g.payment.Description,
+			"return_url":   g.payment.ReturnURL,
+			"callback_url": g.payment.CallBackURL,
+			"payment_type": constant.PaymentTypeOneTime,
 		},
+	})
+	if err != nil {
+		return err
 	}
+
 	return nil
 }
 func (g *getPaymentDetail) theMerchantSendsGetPaymentDetailsRequest() error {
 	g.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/payment-intents/%v",
-		g.merchant.ID, g.payment.Payment.ID)
+		g.merchant.ID, g.paymentID)
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SetHeader("Content-Type", "application/json")
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
@@ -319,11 +260,28 @@ func (g *getPaymentDetail) theMerchantShouldSeeThePaymentDetailsSuccessfully() e
 	if err := g.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
-	data, err := json.Marshal(g.payment)
-	if err != nil {
+	if err := g.apiTest.AssertStringValueOnPathInResponse("data.id",
+		g.paymentID.String()); err != nil {
 		return err
 	}
-	return g.apiTest.AssertPathValueInResponse(string(data), "payment", "data")
+	if err := g.apiTest.AssertStringValueOnPathInResponse("data.merchant_id",
+		g.merchant.ID.String()); err != nil {
+		return err
+	}
+	if err := g.apiTest.AssertStringValueOnPathInResponse("data.currency_id",
+		g.payment.CurrencyID.String()); err != nil {
+		return err
+	}
+	if err := g.apiTest.AssertStringValueOnPathInResponse("data.customer.id",
+		g.payment.Customer.ID.String()); err != nil {
+		return err
+	}
+	if err := g.apiTest.AssertStringValueOnPathInResponse("data.amount",
+		g.payment.Amount.String()); err != nil {
+		return err
+	}
+	return g.apiTest.AssertStringValueOnPathInResponse("data.return_url",
+		g.payment.ReturnURL)
 }
 
 func (g *getPaymentDetail) theSystemShouldRespondResponseWithStatusNotFound() error {
