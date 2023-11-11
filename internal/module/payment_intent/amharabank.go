@@ -80,6 +80,13 @@ func (p *paymentintent) validateAmharaBAnkCustomer(ctx context.Context,
 	p.logger.Info(ctx, "validate amhara bank customer",
 		zap.Any("Customer Data:", customerConsent))
 
+	if err := customerConsent.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		p.logger.Error(ctx,
+			"Invalid Input", zap.Error(err))
+		return err
+	}
+
 	customerPayment := dto.CustomerPayment{
 		ID:                      paymentIntent.Customer.ID,
 		CustomerPaymentMethodID: customerConsent.PaymentMethodID,

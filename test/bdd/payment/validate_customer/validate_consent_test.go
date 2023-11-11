@@ -278,6 +278,14 @@ func (p *validateCustomerTest) myConsentShouldBeValidatedSuccessfully() error {
 	return p.apiTest.AssertStatusCode(http.StatusOK)
 }
 
+func (p *validateCustomerTest) iShouldSeeErrorMessage(errMsg string) error {
+	return p.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", errMsg)
+}
+
+func (p *validateCustomerTest) myConsentShouldNotBeValidatedSuccessfully() error {
+	return p.apiTest.AssertStatusCode(http.StatusBadRequest)
+}
+
 func (p *validateCustomerTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, sc *godog.Scenario) (context.Context, error) {
 		p.apiTest.Method = http.MethodGet
@@ -290,6 +298,8 @@ func (p *validateCustomerTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I have enter my consent to pay$`, p.iHaveEnterMyConsentToPay)
 	ctx.Step(`^I send request to validate my consent$`, p.iSendRequestToVAlidateMyConsent)
 	ctx.Step(`^My Consent should be validated successfully$`, p.myConsentShouldBeValidatedSuccessfully)
+	ctx.Step(`^I should see error message "([^"]*)"$`, p.iShouldSeeErrorMessage)
+	ctx.Step(`^My Consent should not be validated successfully$`, p.myConsentShouldNotBeValidatedSuccessfully)
 
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := p.Instance.PersistDB.TruncateTable(context.Background(), p.Instance.Logger,
