@@ -210,7 +210,8 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 	return py(ctx, *checkPayment, *paymentMethod, customerConsent, discountValue)
 }
 
-func (p *paymentintent) ValidateCustomer(ctx context.Context, paymentID string, param dto.ValidateCustomerConsent) error {
+func (p *paymentintent) ValidateCustomer(ctx context.Context,
+	paymentID string, param dto.ValidateCustomerConsent) error {
 
 	pID, err := uuid.Parse(paymentID)
 	if err != nil {

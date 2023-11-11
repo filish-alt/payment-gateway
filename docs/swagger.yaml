@@ -230,9 +230,17 @@ definitions:
     type: object
   dto.ConfirmPaymentIntent:
     properties:
+      account_number:
+        description: Customer Bank Account Number
+        example: "1000928987333"
+        type: string
       discount_code:
         description: DiscountCode a code to apply discount
         example: seifu@2fcapital
+        type: string
+      otp:
+        description: OTP
+        example: "123456"
         type: string
       payment_method:
         description: Unique identifier for the selected payment method.
@@ -501,6 +509,15 @@ definitions:
         description: Timestamp when the customer was last updated.
         example: "2023-09-12T10:15:00Z"
         format: date-time
+        type: string
+    type: object
+  dto.CustomerConsent:
+    properties:
+      account_number:
+        type: string
+      otp:
+        type: string
+      payment_method_id:
         type: string
     type: object
   dto.CustomerList:
@@ -3477,6 +3494,48 @@ paths:
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
       summary: Confirm payment
+      tags:
+      - payment
+  /payment-intents/{id}/validate-customer-consent:
+    get:
+      consumes:
+      - application/json
+      description: Validate customer consent
+      parameters:
+      - description: Customer Consent Details
+        in: body
+        name: validate_customer_consent
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CustomerConsent'
+      - description: payment intent id
+        in: path
+        name: id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/doc.SuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      summary: Validate customer consent
       tags:
       - payment
   /payment-methods:
