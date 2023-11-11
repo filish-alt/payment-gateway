@@ -173,6 +173,7 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 	customerConsent := dto.CustomerConsent{
 		AccountNumber:   param.AccountNumber,
 		PaymentMethodID: paymentMethod.ID,
+		OTP:             param.OTP,
 	}
 
 	method := map[string]func(
@@ -209,7 +210,7 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 	return py(ctx, *checkPayment, *paymentMethod, customerConsent, discountValue)
 }
 
-func (p *paymentintent) ValidateCustomer(ctx context.Context, paymentID string, param dto.CustomerConsent) error {
+func (p *paymentintent) ValidateCustomer(ctx context.Context, paymentID string, param dto.ValidateCustomerConsent) error {
 
 	pID, err := uuid.Parse(paymentID)
 	if err != nil {
@@ -238,6 +239,12 @@ func (p *paymentintent) ValidateCustomer(ctx context.Context, paymentID string, 
 		return err
 	}
 
+	customer, err := p.customerPersistance.GetCustomerByID(ctx, checkPayment.Customer.ID)
+	if err != nil {
+		return err
+	}
+	checkPayment.Customer = customer
+
 	paymentMethod, err := p.paymentMethodPersistance.GetPaymentMethodByID(ctx, param.PaymentMethodID)
 	if err != nil {
 		return err
@@ -254,9 +261,9 @@ func (p *paymentintent) ValidateCustomer(ctx context.Context, paymentID string, 
 	method := map[string]func(
 		ctx context.Context,
 		paymentIntent dto.PaymentIntent,
-		customerConsent dto.CustomerConsent,
+		customerConsent dto.ValidateCustomerConsent,
 	) error{
-		constant.Zemen: p.validateAmharaBAnkCustomer,
+		constant.Amharabank: p.validateAmharaBAnkCustomer,
 	}
 	py, ok := method[paymentMethod.Name]
 	if !ok {

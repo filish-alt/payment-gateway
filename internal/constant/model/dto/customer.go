@@ -106,3 +106,27 @@ func (c CustomerConsent) Validate() error {
 		),
 	)
 }
+
+type ValidateCustomerConsent struct {
+	AccountNumber   string    `json:"account_number,omitempty"`
+	PaymentMethodID uuid.UUID `json:"payment_method_id,omitempty"`
+}
+
+func (c ValidateCustomerConsent) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.AccountNumber,
+			validation.Required.Error("account number is required"),
+		),
+		validation.Field(&c.PaymentMethodID,
+			validation.Required.Error("payment method id is required"),
+			validation.By(func(value interface{}) error {
+				_, ok := value.(uuid.UUID)
+				if !ok {
+					return fmt.Errorf("payment method id must be uuid")
+				}
+				return nil
+			},
+			),
+		),
+	)
+}

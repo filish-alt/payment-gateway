@@ -127,3 +127,39 @@ func (p *paymentintent) ConfirmPaymentIntent(c *gin.Context) {
 
 	response.SendSuccessResponse(c, http.StatusOK, paymentConfirmation, nil)
 }
+
+// ValidateCustomerConsent
+//
+//	@Summary		Validate customer consent
+//	@Description	Validate customer consent
+//	@Tags			payment
+//	@Accept			json
+//	@Produce		json
+//	@param			validate_customer_consent	body		dto.CustomerConsent	true	"Customer Consent Details"
+//	@param			id							path		string				false	"payment intent id"
+//	@Success		200							{object}	doc.SuccessResponse
+//	@Failure		400,401,500,404				{object}	doc.ErrorResponse
+//	@Router			/payment-intents/{id}/validate-customer-consent [get]
+func (p *paymentintent) ValidateCustomer(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
+	defer cancel()
+
+	var customerConsent dto.ValidateCustomerConsent
+
+	err := c.ShouldBindJSON(&customerConsent)
+	if err != nil {
+		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
+		p.logger.Info(c, "unable to bind payment intent", zap.Error(err))
+
+		_ = c.Error(er)
+		return
+	}
+
+	err = p.module.ValidateCustomer(ctx, c.Param("id"), customerConsent)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
+}

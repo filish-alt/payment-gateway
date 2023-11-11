@@ -142,6 +142,8 @@ type ConfirmPaymentIntent struct {
 	DiscountCode string `json:"discount_code,omitempty" example:"seifu@2fcapital"`
 	// Customer Bank Account Number
 	AccountNumber string `json:"account_number,omitempty" example:"1000928987333"`
+	// OTP
+	OTP string `json:"otp,omitempty" example:"123456"`
 }
 
 func (c ConfirmPaymentIntent) Validate() error {
