@@ -316,3 +316,30 @@ func (m *merchant) AddMerchantBankAccount(
 
 	return m.merchantPersistance.AddMerchantBankAccount(ctx, merchantID, param)
 }
+
+func (m *merchant) UpdateMerchantBankAccount(
+	ctx context.Context,
+	id string,
+	param dto.UpdateMerchantBankAccount) (*dto.MerchantBankAccount, error) {
+	if err := param.Validate(); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input for update merchant bank account")
+		m.logger.Info(ctx, "invalid user input for update merchant bank account", zap.Error(err))
+		return nil, err
+	}
+
+	merchantID, err := uuid.Parse(ctx.Value("x-tenant").(string))
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "unable to parse merchant id to uuid")
+		m.logger.Info(ctx, "unable to parse merchant id to uuid", zap.Error(err))
+		return nil, err
+	}
+
+	aID, err := uuid.Parse(id)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid account id")
+		m.logger.Info(ctx, "unable to parse account id to uuid", zap.Error(err))
+		return nil, err
+	}
+
+	return m.merchantPersistance.UpdateMerchantBankAccount(ctx, param, aID, merchantID)
+}

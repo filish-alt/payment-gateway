@@ -149,3 +149,10 @@ const (
 	PaymentPlatformWEB PaymentPlatform = "WEB"
 	PaymentPlatformSDK PaymentPlatform = "SDK"
 )
+
+type TransferSource string
+
+const (
+	TransferSourceInternal TransferSource = "INTERNAL"
+	TransferSourceExternal TransferSource = "EXTERNAL"
+)

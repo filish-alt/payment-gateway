@@ -404,3 +404,52 @@ func (m *merchantPersistance) CheckBankAccount(
 		UpdatedAt:      account.UpdatedAt,
 	}, nil
 }
+
+func (m *merchantPersistance) UpdateMerchantBankAccount(
+	ctx context.Context,
+	param dto.UpdateMerchantBankAccount,
+	ID,
+	merchantID uuid.UUID) (*dto.MerchantBankAccount, error) {
+	account, err := m.persistenceQueries.UpdateMerchantBankAccount(ctx, db.UpdateMerchantBankAccountParams{
+		MerchantID: merchantID,
+		ID:         ID,
+		Status: db.NullStatus{
+			Valid:  param.Status != constant.Status(""),
+			Status: db.Status(param.Status),
+		},
+		DefaultAccount: db.NullStatusBool{
+			Valid:      param.DefaultAccount != constant.StatusBool(""),
+			StatusBool: db.StatusBool(param.DefaultAccount),
+		},
+	})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "bank account is not found")
+			m.logger.Warn(ctx,
+				"bank account is not found",
+				zap.Error(err),
+				zap.String("account-id", ID.String()),
+			)
+			return nil, err
+		}
+
+		err := errors.ErrUnableToUpdate.Wrap(err, "error updating the account")
+		m.logger.Error(ctx,
+			"unable to update account",
+			zap.Error(err),
+			zap.String("account-id", ID.String()),
+		)
+		return nil, err
+	}
+
+	return &dto.MerchantBankAccount{
+		ID:             account.ID,
+		MerchantID:     account.MerchantID,
+		AccountNumber:  account.AccountNumber,
+		Status:         constant.Status(account.Status),
+		BankID:         account.BankID,
+		DefaultAccount: constant.StatusBool(account.DefaultAccount),
+		CreatedAt:      account.CreatedAt,
+		UpdatedAt:      account.UpdatedAt,
+	}, nil
+}

@@ -71,6 +71,14 @@ definitions:
     x-enum-varnames:
     - StatusBoolYes
     - StatusBoolNO
+  constant.TransferSource:
+    enum:
+    - INTERNAL
+    - EXTERNAL
+    type: string
+    x-enum-varnames:
+    - TransferSourceInternal
+    - TransferSourceExternal
   constant.UpgradePolicy:
     enum:
     - OVERWRITE
@@ -405,6 +413,37 @@ definitions:
         description: Name of the product
         example: Product A
         type: string
+    type: object
+  dto.CreateTransfer:
+    properties:
+      bank_identifier:
+        description: BankIdentifier is the bank identifier of the recipient account
+        type: string
+      call_back_url:
+        description: CallBackURL for the subscription.
+        example: http://example.com/callback
+        type: string
+      extra:
+        additionalProperties: true
+        description: Extra is additional extra information associated with the price.
+        type: object
+      payment_reference:
+        description: PaymentReference is the payment reference to the recipient recipient
+        type: string
+      recipient_account:
+        description: RecipientAccount is the account number of the recipient
+        type: string
+      recipient_name:
+        description: RecipientName is the name of the recipient
+        type: string
+      return_url:
+        description: ReturnURL for the subscription.
+        example: http://example.com/return
+        type: string
+      transfer_amount:
+        description: TransferAmount is the amount to transfer from the merchant account
+          to the recipient
+        type: number
     type: object
   dto.CreateUserSubscription:
     properties:
@@ -1259,6 +1298,57 @@ definitions:
         description: RefreshToken is the new refresh token.
         type: string
     type: object
+  dto.Transfer:
+    properties:
+      bank_identifier:
+        description: BankIdentifier is the bank identifier of the recipient account
+        type: string
+      call_back_url:
+        description: CallBackURL for the subscription.
+        example: http://example.com/callback
+        type: string
+      created_at:
+        description: CreatedAt is the Timestamp for when the account was created
+        type: string
+      extra:
+        additionalProperties: true
+        description: Extra is additional extra information associated with the price.
+        type: object
+      id:
+        description: ID is a Unique identifier for the price configuration
+        example: 550e8400-e29b-41d4-a716-446655440001
+        type: string
+      merchant_id:
+        description: MerchantID is the merchant ID associated with the transfer
+        type: string
+      payment_reference:
+        description: PaymentReference is the payment reference to the recipient recipient
+        type: string
+      recipient_account:
+        description: RecipientAccount is the account number of the recipient
+        type: string
+      recipient_name:
+        description: RecipientName is the name of the recipient
+        type: string
+      return_url:
+        description: ReturnURL for the subscription.
+        example: http://example.com/return
+        type: string
+      transfer_amount:
+        description: TransferAmount is the amount to transfer from the merchant account
+          to the recipient
+        type: number
+      transfer_source:
+        allOf:
+        - $ref: '#/definitions/constant.TransferSource'
+        description: |-
+          TransferSource is the source of the transfer
+          * INTERNAL - meaning the transfer is initiated from our system
+          * EXTERNAL - means the transfer is initiated from a external merchant server
+      updated_at:
+        description: UpdatedAt is the Timestamp for when the account was last updated
+        type: string
+    type: object
   dto.UpdateDiscountParams:
     properties:
       effective_from:
@@ -1294,6 +1384,24 @@ definitions:
         allOf:
         - $ref: '#/definitions/constant.Status'
         description: Status is the status of the discount
+    type: object
+  dto.UpdateMerchantBankAccount:
+    properties:
+      default_account:
+        allOf:
+        - $ref: '#/definitions/constant.StatusBool'
+        description: |-
+          DefaultAccount is an indicator for whether the account is the merchant's default account
+          * YES
+          * NO
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: |-
+          Status of the account
+          * PENDING
+          * ACTIVE
+          * INACTIVE
     type: object
   dto.UpdateMerchantParams:
     properties:
@@ -1978,6 +2086,59 @@ paths:
       produces:
       - application/json
       responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.MerchantBankAccount'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Add bank account
+      tags:
+      - merchants
+  /merchants/{merchant_id}/accounts/{id}:
+    patch:
+      consumes:
+      - application/json
+      description: Update the bank account details
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: account id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: account detail
+        in: body
+        name: account
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateMerchantBankAccount'
+      produces:
+      - application/json
+      responses:
         "200":
           description: OK
           schema:
@@ -2003,7 +2164,7 @@ paths:
             $ref: '#/definitions/doc.ErrorResponse'
       security:
       - BearerAuth: []
-      summary: Add bank account
+      summary: Update bank account
       tags:
       - merchants
   /merchants/{merchant_id}/currencies:
@@ -3275,6 +3436,53 @@ paths:
       summary: Cancel Subscription
       tags:
       - user-subscriptions
+  /merchants/{merchant_id}/transfers:
+    post:
+      consumes:
+      - application/json
+      description: Initiates a new transfer request with the specified parameters
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        type: string
+      - description: transfer request detail
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateTransfer'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Transfer'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Initiates a new transfer request
+      tags:
+      - transfers
   /merchants/{merchant_id}/users:
     get:
       consumes:
@@ -4584,6 +4792,49 @@ paths:
       summary: assign a role
       tags:
       - roles
+  /transfers:
+    post:
+      consumes:
+      - application/json
+      description: Initiates a new transfer request with the specified parameters
+      parameters:
+      - description: transfer request detail
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateTransfer'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Transfer'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Initiates a new transfer request
+      tags:
+      - transfers
 securityDefinitions:
   BasicAuth:
     type: basic

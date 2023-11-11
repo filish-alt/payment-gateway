@@ -637,3 +637,54 @@ func (q *Queries) UpdateMerchant(ctx context.Context, arg UpdateMerchantParams) 
 	)
 	return i, err
 }
+
+const updateMerchantBankAccount = `-- name: UpdateMerchantBankAccount :one
+update merchant_bank_accounts set 
+status=COALESCE($3,status),
+default_account=
+case 
+    when id !=$1 and $4='YES'::status_bool then 'NO'::status_bool
+    when id=$1 then COALESCE($4,default_account)
+end
+where merchant_id=$2 and deleted_at is null
+returning id,merchant_id,bank_id,account_number,created_at,updated_at,status,default_account
+`
+
+type UpdateMerchantBankAccountParams struct {
+	ID             uuid.UUID
+	MerchantID     uuid.UUID
+	Status         NullStatus
+	DefaultAccount interface{}
+}
+
+type UpdateMerchantBankAccountRow struct {
+	ID             uuid.UUID
+	MerchantID     uuid.UUID
+	BankID         uuid.UUID
+	AccountNumber  string
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+	Status         Status
+	DefaultAccount StatusBool
+}
+
+func (q *Queries) UpdateMerchantBankAccount(ctx context.Context, arg UpdateMerchantBankAccountParams) (UpdateMerchantBankAccountRow, error) {
+	row := q.db.QueryRow(ctx, updateMerchantBankAccount,
+		arg.ID,
+		arg.MerchantID,
+		arg.Status,
+		arg.DefaultAccount,
+	)
+	var i UpdateMerchantBankAccountRow
+	err := row.Scan(
+		&i.ID,
+		&i.MerchantID,
+		&i.BankID,
+		&i.AccountNumber,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Status,
+		&i.DefaultAccount,
+	)
+	return i, err
+}

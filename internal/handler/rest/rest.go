@@ -36,6 +36,7 @@ type Merchant interface {
 	UpdateMerchantDetails(ctx *gin.Context)
 	GetMerchant(c *gin.Context)
 	AddMerchantBankAccountAccount(ctx *gin.Context)
+	UpdateMerchantBankAccount(c *gin.Context)
 }
 type Product interface {
 	CreateProduct(ctx *gin.Context)
@@ -97,4 +98,8 @@ type PaymentIntent interface {
 
 type Asset interface {
 	UploadAsset(ctx *gin.Context)
+}
+
+type Transfer interface {
+	CreateTransfer(ctx *gin.Context)
 }
