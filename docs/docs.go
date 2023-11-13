@@ -2768,6 +2768,84 @@ const docTemplate = `{
                 }
             }
         },
+        "/merchants/{merchant_id}/transfers": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Initiates a new transfer request with the specified parameters",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "transfers"
+                ],
+                "summary": "Initiates a new transfer request",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path"
+                    },
+                    {
+                        "description": "transfer request detail",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CreateTransfer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.Transfer"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/merchants/{merchant_id}/users": {
             "get": {
                 "security": [
@@ -4695,6 +4773,78 @@ const docTemplate = `{
                     }
                 }
             }
+        },
+        "/transfers": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Initiates a new transfer request with the specified parameters",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "transfers"
+                ],
+                "summary": "Initiates a new transfer request",
+                "parameters": [
+                    {
+                        "description": "transfer request detail",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CreateTransfer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.Transfer"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {
@@ -4786,6 +4936,17 @@ const docTemplate = `{
             "x-enum-varnames": [
                 "StatusBoolYes",
                 "StatusBoolNO"
+            ]
+        },
+        "constant.TransferSource": {
+            "type": "string",
+            "enum": [
+                "INTERNAL",
+                "EXTERNAL"
+            ],
+            "x-enum-varnames": [
+                "TransferSourceInternal",
+                "TransferSourceExternal"
             ]
         },
         "constant.UpgradePolicy": {
@@ -5195,6 +5356,46 @@ const docTemplate = `{
                     "description": "Name of the product",
                     "type": "string",
                     "example": "Product A"
+                }
+            }
+        },
+        "dto.CreateTransfer": {
+            "type": "object",
+            "properties": {
+                "bank_identifier": {
+                    "description": "BankIdentifier is the bank identifier of the recipient account",
+                    "type": "string"
+                },
+                "call_back_url": {
+                    "description": "CallBackURL for the subscription.",
+                    "type": "string",
+                    "example": "http://example.com/callback"
+                },
+                "extra": {
+                    "description": "Extra is additional extra information associated with the price.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "payment_reference": {
+                    "description": "PaymentReference is the payment reference to the recipient recipient",
+                    "type": "string"
+                },
+                "recipient_account": {
+                    "description": "RecipientAccount is the account number of the recipient",
+                    "type": "string"
+                },
+                "recipient_name": {
+                    "description": "RecipientName is the name of the recipient",
+                    "type": "string"
+                },
+                "return_url": {
+                    "description": "ReturnURL for the subscription.",
+                    "type": "string",
+                    "example": "http://example.com/return"
+                },
+                "transfer_amount": {
+                    "description": "TransferAmount is the amount to transfer from the merchant account to the recipient",
+                    "type": "number"
                 }
             }
         },
@@ -6249,6 +6450,71 @@ const docTemplate = `{
                 },
                 "refresh_token": {
                     "description": "RefreshToken is the new refresh token.",
+                    "type": "string"
+                }
+            }
+        },
+        "dto.Transfer": {
+            "type": "object",
+            "properties": {
+                "bank_identifier": {
+                    "description": "BankIdentifier is the bank identifier of the recipient account",
+                    "type": "string"
+                },
+                "call_back_url": {
+                    "description": "CallBackURL for the subscription.",
+                    "type": "string",
+                    "example": "http://example.com/callback"
+                },
+                "created_at": {
+                    "description": "CreatedAt is the Timestamp for when the account was created",
+                    "type": "string"
+                },
+                "extra": {
+                    "description": "Extra is additional extra information associated with the price.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "id": {
+                    "description": "ID is a Unique identifier for the price configuration",
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440001"
+                },
+                "merchant_id": {
+                    "description": "MerchantID is the merchant ID associated with the transfer",
+                    "type": "string"
+                },
+                "payment_reference": {
+                    "description": "PaymentReference is the payment reference to the recipient recipient",
+                    "type": "string"
+                },
+                "recipient_account": {
+                    "description": "RecipientAccount is the account number of the recipient",
+                    "type": "string"
+                },
+                "recipient_name": {
+                    "description": "RecipientName is the name of the recipient",
+                    "type": "string"
+                },
+                "return_url": {
+                    "description": "ReturnURL for the subscription.",
+                    "type": "string",
+                    "example": "http://example.com/return"
+                },
+                "transfer_amount": {
+                    "description": "TransferAmount is the amount to transfer from the merchant account to the recipient",
+                    "type": "number"
+                },
+                "transfer_source": {
+                    "description": "TransferSource is the source of the transfer\n* INTERNAL - meaning the transfer is initiated from our system\n* EXTERNAL - means the transfer is initiated from a external merchant server",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.TransferSource"
+                        }
+                    ]
+                },
+                "updated_at": {
+                    "description": "UpdatedAt is the Timestamp for when the account was last updated",
                     "type": "string"
                 }
             }

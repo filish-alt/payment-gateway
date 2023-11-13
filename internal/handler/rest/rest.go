@@ -99,3 +99,7 @@ type PaymentIntent interface {
 type Asset interface {
 	UploadAsset(ctx *gin.Context)
 }
+
+type Transfer interface {
+	CreateTransfer(ctx *gin.Context)
+}
