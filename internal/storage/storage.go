@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
 
@@ -167,4 +168,12 @@ type Discount interface {
 		*dto.Discount, bool, error)
 	GetDiscountByID(ctx context.Context, merchantID, DiscountID uuid.UUID) (*dto.Discount, error)
 	UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams, discountID uuid.UUID) (*dto.Discount, error)
+}
+
+type Transfer interface {
+	Create(
+		ctx context.Context,
+		merchantID uuid.UUID,
+		param dto.CreateTransfer,
+		transferSource constant.TransferSource) (*dto.Transfer, error)
 }

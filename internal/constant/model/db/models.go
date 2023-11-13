@@ -366,6 +366,48 @@ func (ns NullSubscriptionStatus) Value() (driver.Value, error) {
 	return string(ns.SubscriptionStatus), nil
 }
 
+type TransferSource string
+
+const (
+	TransferSourceINTERNAL TransferSource = "INTERNAL"
+	TransferSourceEXTERNAL TransferSource = "EXTERNAL"
+)
+
+func (e *TransferSource) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = TransferSource(s)
+	case string:
+		*e = TransferSource(s)
+	default:
+		return fmt.Errorf("unsupported scan type for TransferSource: %T", src)
+	}
+	return nil
+}
+
+type NullTransferSource struct {
+	TransferSource TransferSource
+	Valid          bool // Valid is true if TransferSource is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullTransferSource) Scan(value interface{}) error {
+	if value == nil {
+		ns.TransferSource, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.TransferSource.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullTransferSource) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.TransferSource), nil
+}
+
 type UpgradePolicy string
 
 const (
@@ -663,6 +705,24 @@ type Transaction struct {
 	UpdatedAt       time.Time
 	DeletedAt       sql.NullTime
 	Amount          decimal.NullDecimal
+}
+
+type Transfer struct {
+	ID               uuid.UUID
+	RecipientName    string
+	RecipientAccount string
+	TransferAmount   decimal.Decimal
+	PaymentReference string
+	TransferSource   TransferSource
+	BankIdentifier   uuid.UUID
+	Extra            pgtype.JSON
+	ReturnUrl        string
+	MerchantID       uuid.UUID
+	CallbackUrl      string
+	Status           Status
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	DeletedAt        sql.NullTime
 }
 
 type User struct {
