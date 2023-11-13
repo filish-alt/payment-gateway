@@ -200,8 +200,8 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 	return py(ctx, *checkPayment, discountvalue)
 }
 
-func (p *paymentintent) GetPaymentList(ctx context.Context, param pagewave.PgnFltQueryParams, merchantID string) ([]dto.PaymentIntent,
-	*response.MetaData, error) {
+func (p *paymentintent) GetPaymentList(ctx context.Context, param pagewave.PgnFltQueryParams,
+	merchantID string) ([]dto.PaymentIntent, *response.MetaData, error) {
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
 			Name:   "third_party_payment_id",

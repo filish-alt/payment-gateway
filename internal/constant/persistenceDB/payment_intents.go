@@ -87,8 +87,8 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
 			&i.StatusCode,
 			&i.ReasonFailed,
 			&i.CurrencyID,
-			&i.CallbackUrl,
-			&i.ReturnUrl,
+			&i.CallbackURL,
+			&i.ReturnURL,
 			&i.BranchID,
 			&i.Description,
 			&i.Extra,
@@ -120,8 +120,8 @@ type GetPaymentListRow struct {
 	StatusCode               sql.NullString
 	ReasonFailed             sql.NullString
 	CurrencyID               uuid.UUID
-	CallbackUrl              sql.NullString
-	ReturnUrl                sql.NullString
+	CallbackURL              sql.NullString
+	ReturnURL                sql.NullString
 	BranchID                 uuid.NullUUID
 	Description              sql.NullString
 	Extra                    pgtype.JSON

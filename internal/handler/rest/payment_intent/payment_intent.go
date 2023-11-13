@@ -136,10 +136,10 @@ func (p *paymentintent) ConfirmPaymentIntent(c *gin.Context) {
 //	@Tags			Payments
 //	@Accept			json
 //	@Produce		json
-//	@param			merchant_id		path		string							true	"merchant id"
-//	@param			filter_param	query		doc.PgnFltQueryParams			false	"filters"
-//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.paymentIntents,meta_data=doc.MetaData}	//nolint:lll
-//	@Failure		400,401,500		{object}	doc.ErrorResponse				"bad request"
+//	@param			merchant_id		path		string																	true	"merchant id"
+//	@param			filter_param	query		doc.PgnFltQueryParams													false	"filters"
+//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.PaymentIntent,meta_data=doc.MetaData}	//nolint:lll
+//	@Failure		400,401,500		{object}	doc.ErrorResponse														"bad request"
 //	@Router			/merchants/{merchant_id}/payment-intents  [get]
 //	@security		BearerAuth
 func (p *paymentintent) GetPaymentList(c *gin.Context) {
