@@ -1413,8 +1413,8 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Payment Intent Details",
-                        "name": "payment_intent_id",
+                        "description": "Payment Intent id",
+                        "name": "id",
                         "in": "path",
                         "required": true
                     },

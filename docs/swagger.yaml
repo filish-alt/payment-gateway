@@ -2618,9 +2618,9 @@ paths:
       - application/json
       description: get payment intent Detail information by ID
       parameters:
-      - description: Payment Intent Details
+      - description: Payment Intent id
         in: path
-        name: payment_intent_id
+        name: id
         required: true
         type: string
       - description: merchant id
