@@ -10,7 +10,7 @@ import (
 )
 
 func InitZemenBank(httpClient platform.HTTPClient,
-	state state.ZemenBankConfig, log logit.Logger) platform.ZemenBank {
+	state state.Zemen, log logit.Logger) platform.ZemenBank {
 	return zemenbank.Init(
 		httpClient,
 		log.Named("zemen-bank-platform"),
@@ -19,7 +19,7 @@ func InitZemenBank(httpClient platform.HTTPClient,
 }
 
 func InitZemenBankMock(httpClient platform.HTTPClient,
-	state state.ZemenBankConfig, log logit.Logger) platform.ZemenBank {
+	state state.Zemen, log logit.Logger) platform.ZemenBank {
 	return zemenbank_mock.InitZemenBankMock(
 		httpClient,
 		state,

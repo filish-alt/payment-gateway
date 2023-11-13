@@ -28,6 +28,7 @@ Feature: Validate  customer concsent
         Examples:
             | payment_method | payment_platform | method_type | account_number |
             | AMHARA_BANK    | WEB              | BANK        | 10002929292977 |
+            | ZEMEN          | WEB              | BANK        | 10002929292977 |
 
 
     @Failed
@@ -48,3 +49,4 @@ Feature: Validate  customer concsent
         Examples:
             | payment_method | payment_platform | method_type | account_number | error_message              |
             | AMHARA_BANK    | WEB              | BANK        |                | account number is required |
+            | ZEMEN          | WEB              | BANK        |                | account number is required |

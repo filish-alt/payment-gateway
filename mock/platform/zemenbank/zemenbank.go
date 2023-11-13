@@ -12,12 +12,12 @@ import (
 
 type zemenBank struct {
 	httpclient    platform.HTTPClient
-	paymentConfig state.ZemenBankConfig
+	paymentConfig state.Zemen
 	log           logit.Logger
 }
 
 func InitZemenBankMock(httpclient platform.HTTPClient,
-	paymentConfig state.ZemenBankConfig, log logit.Logger) platform.ZemenBank {
+	paymentConfig state.Zemen, log logit.Logger) platform.ZemenBank {
 	return &zemenBank{
 		httpclient:    httpclient,
 		paymentConfig: paymentConfig,

@@ -42,10 +42,10 @@ type RequestPayment struct {
 	PaymentInfo PaymentInfo `json:"paymentInfo"` //nolint:tagliatelle
 }
 type PaymentInfo struct {
-	AccountNumber string `json:"accountNumber"` //nolint:tagliatelle
-	Amount        string `json:"amount"`
-	OTP           string `json:"OTP"`         //nolint:tagliatelle
-	ReferenceID   string `json:"ReferenceID"` //nolint:tagliatelle
+	AccountNumber string          `json:"accountNumber"` //nolint:tagliatelle
+	Amount        decimal.Decimal `json:"amount"`
+	OTP           string          `json:"OTP"`         //nolint:tagliatelle
+	ReferenceID   string          `json:"ReferenceID"` //nolint:tagliatelle
 }
 
 type PaymentResponse struct {

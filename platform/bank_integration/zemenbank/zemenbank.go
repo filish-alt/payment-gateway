@@ -16,12 +16,12 @@ import (
 )
 
 type zemenBank struct {
-	config state.ZemenBankConfig
+	config state.Zemen
 	log    logit.Logger
 	client platform.HTTPClient
 }
 
-func Init(client platform.HTTPClient, log logit.Logger, config state.ZemenBankConfig) platform.ZemenBank {
+func Init(client platform.HTTPClient, log logit.Logger, config state.Zemen) platform.ZemenBank {
 	t := http.DefaultTransport.(*http.Transport).Clone()
 	t.MaxIdleConns = 100
 	t.MaxConnsPerHost = 100
@@ -36,9 +36,9 @@ func Init(client platform.HTTPClient, log logit.Logger, config state.ZemenBankCo
 
 func (z *zemenBank) ValidateCustomer(ctx context.Context,
 	validateCustomer zb.ValidateCustomer) error {
-	validateCustomer.User.Username = z.config.UserName
+	validateCustomer.User.Username = z.config.Username
 	validateCustomer.User.Password = z.config.Password
-	validateCustomer.User.ID = z.config.ID
+	validateCustomer.User.ID = z.config.Biller.ID
 
 	validateCustomer.Type.Type = constant.ZemenBankTypeAuthenticate
 
@@ -94,7 +94,7 @@ func (z *zemenBank) ValidateCustomer(ctx context.Context,
 
 func (z *zemenBank) MakeTransaction(ctx context.Context,
 	zPReq zb.RequestPayment) (*zb.PaymentResponse, error) {
-	zPReq.User.Username = z.config.UserName
+	zPReq.User.Username = z.config.Biller.Username
 	zPReq.User.Password = z.config.Password
 	zPReq.User.ID = z.config.ID
 
