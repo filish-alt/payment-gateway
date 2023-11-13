@@ -146,8 +146,13 @@ type PaymentIntent interface {
 	EnatBankWebPaymentConfirmation(ctx context.Context, param enatbank.WebPayConfirmation) error
 	ConfirmPaymentIntent(ctx context.Context, paymentID string,
 		param dto.ConfirmPaymentIntent) (interface{}, error)
+	ValidateCustomer(ctx context.Context, paymentID string, param dto.ValidateCustomerConsent) error
 }
 
 type Asset interface {
 	UploadAsset(ctx context.Context, param dto.UploadAssetRequest) (string, error)
+}
+
+type Transfer interface {
+	Create(ctx context.Context, param dto.CreateTransfer) (*dto.Transfer, error)
 }

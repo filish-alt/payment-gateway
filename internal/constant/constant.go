@@ -150,6 +150,13 @@ const (
 	PaymentPlatformSDK PaymentPlatform = "SDK"
 )
 
+type TransferSource string
+
+const (
+	TransferSourceInternal TransferSource = "INTERNAL"
+	TransferSourceExternal TransferSource = "EXTERNAL"
+)
+
 const (
 	ZemenBankTypeAuthenticate = "Authenticate"
 	ZemenBankTypePayment      = "payement"

@@ -75,10 +75,17 @@ func (p *paymentintent) GenerateHash(ctx context.Context, input string) (string,
 
 func (p *paymentintent) validateAmharaBAnkCustomer(ctx context.Context,
 	paymentIntent dto.PaymentIntent,
-	customerConsent dto.CustomerConsent) error {
+	customerConsent dto.ValidateCustomerConsent) error {
 
 	p.logger.Info(ctx, "validate amhara bank customer",
 		zap.Any("Customer Data:", customerConsent))
+
+	if err := customerConsent.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		p.logger.Error(ctx,
+			"Invalid Input", zap.Error(err))
+		return err
+	}
 
 	customerPayment := dto.CustomerPayment{
 		ID:                      paymentIntent.Customer.ID,
@@ -87,6 +94,7 @@ func (p *paymentintent) validateAmharaBAnkCustomer(ctx context.Context,
 		OrderID:                 paymentIntent.ID.String(),
 		CustomerPaymentMethod: &dto.CustomerPaymentMethod{
 			AccountNumber: customerConsent.AccountNumber,
+			Customer:      paymentIntent.Customer,
 		},
 	}
 
