@@ -93,6 +93,7 @@ type PaymentIntent interface {
 	InitPaymentIntent(ctx *gin.Context)
 	EnatBankWebPaymentNotification(c *gin.Context)
 	ConfirmPaymentIntent(c *gin.Context)
+	GetPaymentList(ctx *gin.Context)
 }
 
 type Asset interface {

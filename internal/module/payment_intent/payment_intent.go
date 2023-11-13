@@ -8,12 +8,14 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
 	"paymentgateway/platform/utils"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
@@ -196,4 +198,121 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 	discountvalue := decimal.NewFromInt(0)
 
 	return py(ctx, *checkPayment, discountvalue)
+}
+
+func (p *paymentintent) GetPaymentList(ctx context.Context, param pagewave.PgnFltQueryParams, merchantID string) ([]dto.PaymentIntent,
+	*response.MetaData, error) {
+	filter, err := param.ToFilterParams([]pagewave.FieldType{
+		{
+			Name:   "third_party_payment_id",
+			Type:   pagewave.String,
+			DBName: "p.third_party_payment_id",
+		},
+		{
+			Name:   "payment_type",
+			Type:   pagewave.String,
+			DBName: "p.payment_type",
+		},
+		{
+			Name:   "amount",
+			Type:   pagewave.Number,
+			DBName: "p.amount",
+		},
+		{
+			Name:   "currency_id",
+			Type:   pagewave.String,
+			DBName: "p.currency_id",
+		},
+		{
+			Name:   "branch_id",
+			Type:   pagewave.String,
+			DBName: "p.branch_id",
+		},
+		{
+			Name:   "bill_ref_no",
+			Type:   pagewave.String,
+			DBName: "p.bill_ref_no",
+		},
+		{
+			Name:   "split_bill",
+			Type:   pagewave.String,
+			DBName: "p.split_bill",
+		},
+		{
+			Name: "status_code",
+			Type: pagewave.Enum,
+			Values: []string{string(constant.StatusActive),
+				string(constant.StatusProcessing),
+				string(constant.StatusPending),
+				string(constant.StatusSucceeded),
+				string(constant.StatusFailed),
+			},
+			DBName: "p.status_code",
+		},
+		{
+			Name:   "updated_at",
+			Type:   pagewave.Date,
+			DBName: "p.updated_at",
+		},
+		{
+			Name:   "created_at",
+			Type:   pagewave.Date,
+			DBName: "p.created_at",
+		},
+		{
+			Name:   "customer_name",
+			Type:   pagewave.String,
+			DBName: "cu.full_name",
+		},
+		{
+			Name:   "customer_phone_number",
+			Type:   pagewave.String,
+			DBName: "cu.phone_number",
+		},
+		{
+			Name:   "customer_email",
+			Type:   pagewave.String,
+			DBName: "cu.email",
+		},
+		{
+			Name: "customer_status",
+			Type: pagewave.Enum,
+			Values: []string{string(constant.StatusActive),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+			},
+			DBName: "cu.status",
+		},
+		{
+			Name:   "customer_created_at",
+			Type:   pagewave.Date,
+			DBName: "cu.created_at",
+		},
+		{
+			Name:   "customer_updated_at",
+			Type:   pagewave.Date,
+			DBName: "cu.updated_at",
+		},
+	}, pagewave.Defaults{
+		Sort: []pagewave.Sort{
+			{
+				Field: "created_at",
+				Sort:  pagewave.SortDesc,
+			},
+		},
+		PerPage: 10,
+	})
+
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
+		p.logger.Info(ctx, "invalid filed provided for filter param", zap.Error(err))
+		return nil, nil, err
+	}
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
+		p.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
+		return nil, nil, err
+	}
+	return p.paymentPersistance.GetPaymentList(ctx, filter, mID)
 }

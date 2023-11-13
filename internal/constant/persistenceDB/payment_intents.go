@@ -1,0 +1,135 @@
+package persistencedb
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/model/response"
+	"time"
+
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+	"github.com/google/uuid"
+	"github.com/jackc/pgtype"
+	"github.com/shopspring/decimal"
+)
+
+func (q *PersistenceDB) GetPaymentList(ctx context.Context,
+	param pagewave.FilterParams, merchanID uuid.UUID) ([]GetPaymentListRow, *response.MetaData, error) {
+	query := ""
+	if merchanID != uuid.Nil {
+		query = fmt.Sprintf(
+			"p.deleted_at IS NULL and p.merchant_id='%v'", merchanID)
+	} else {
+		query = "p.deleted_at IS NULL"
+	}
+	filterParam := pagewave.GetFilterSQLWithCustomWhere(query, param)
+
+	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{
+		`
+    p.id,
+    p.third_party_payment_id,
+    p.user_subscription_method_id,
+    p.payment_type,
+    p.amount,
+    p.status_code,
+    p.reason_failed,
+    p.currency_id,
+    p.callback_url,
+    p.return_url,
+    p.branch_id,
+    p.description,
+    p.extra,
+    p.split_bill,
+    p.bill_ref_no,
+    p.merchant_id,
+    p.accounting_transaction_id,
+    p.created_at,
+    p.updated_at,
+    jsonb_build_object(
+        'id', cu.id, 
+        'full_name', cu.full_name,
+        'merchant_id', cu.merchant_id,
+        'phone_number', cu.phone_number,
+        'email', cu.email,
+        'status', cu.status,
+        'created_at', cu.created_at,
+        'updated_at', cu.updated_at
+    ) AS customer
+`,
+	}, pagewave.Table{
+		Name:  "payment_intents",
+		Alias: "p",
+	}, []pagewave.JOIN{
+		{
+			Table: pagewave.Table{
+				Name:  "customers",
+				Alias: "cu",
+			},
+			JoinType: "JOIN",
+			On:       "p.customer_id=cu.id",
+		}}, filterParam)
+	rows, err := q.pool.Query(ctx, sql)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer rows.Close()
+	var count int
+	var items []GetPaymentListRow
+	for rows.Next() {
+		var i GetPaymentListRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ThirdPartyPaymentID,
+			&i.UserSubscriptionMethodID,
+			&i.PaymentType,
+			&i.Amount,
+			&i.StatusCode,
+			&i.ReasonFailed,
+			&i.CurrencyID,
+			&i.CallbackUrl,
+			&i.ReturnUrl,
+			&i.BranchID,
+			&i.Description,
+			&i.Extra,
+			&i.SplitBill,
+			&i.BillRefNo,
+			&i.MerchantID,
+			&i.AccountingTransactionID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Customer,
+			&count,
+		); err != nil {
+			return nil, nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, nil, err
+	}
+	return items, &response.MetaData{Total: count, FilterParams: param}, nil
+}
+
+type GetPaymentListRow struct {
+	ID                       uuid.UUID
+	ThirdPartyPaymentID      sql.NullString
+	UserSubscriptionMethodID uuid.NullUUID
+	PaymentType              string
+	Amount                   decimal.Decimal
+	StatusCode               sql.NullString
+	ReasonFailed             sql.NullString
+	CurrencyID               uuid.UUID
+	CallbackUrl              sql.NullString
+	ReturnUrl                sql.NullString
+	BranchID                 uuid.NullUUID
+	Description              sql.NullString
+	Extra                    pgtype.JSON
+	SplitBill                constant.Status
+	BillRefNo                sql.NullString
+	MerchantID               uuid.UUID
+	AccountingTransactionID  uuid.NullUUID
+	CreatedAt                time.Time
+	UpdatedAt                time.Time
+	Customer                 pgtype.JSONB
+}

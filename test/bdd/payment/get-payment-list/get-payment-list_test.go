@@ -2,12 +2,10 @@ package getpaymentlist
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"paymentgateway/internal/constant"
-	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/permission"
 	"paymentgateway/mock/platform/sso"
@@ -19,7 +17,6 @@ import (
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
 	"github.com/google/uuid"
-	"github.com/jackc/pgtype"
 	"go.uber.org/zap"
 )
 
@@ -28,7 +25,7 @@ type getPaymentList struct {
 	apiTest   src.ApiTest
 	pgxSeeder seed.DB
 	merchant  dto.Merchant
-	payment   []dto.PaymentIntent
+	payment   []dto.InitPaymentIntent
 	currency  dto.Currency
 	customer  dto.Customer
 	branch    dto.Branch
@@ -180,7 +177,10 @@ func (g *getPaymentList) iHaveThePermission(perm string) error {
 
 	tenant := g.merchant.ID.String()
 	_, err := g.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
-	return err
+	if err != nil {
+		return err
+	}
+	return nil
 }
 
 func (g *getPaymentList) theMerchantCreatesPaymentWithTheFollowingDetails(payment *godog.Table) error {
@@ -209,91 +209,56 @@ func (g *getPaymentList) theMerchantCreatesPaymentWithTheFollowingDetails(paymen
 	if err != nil {
 		return err
 	}
-	paymentRead := []dto.PaymentIntent{}
-	err = json.Unmarshal([]byte(body), &payment)
+
+	err = json.Unmarshal([]byte(body), &g.payment)
 	if err != nil {
 		return err
 	}
-	g.payment = paymentRead
 	for inx, payment := range g.payment {
+		g.payment[inx].BranchID = g.branch.ID
+		g.payment[inx].CurrencyID = g.currency.ID
+		cID := uuid.New()
 
-		p, err := g.Instance.PersistDB.Queries.CreatePaymentIntent(context.Background(), db.CreatePaymentIntentParams{
-			ThirdPartyPaymentID: sql.NullString{
-				String: payment.ThirdPartyPaymentID,
-				Valid:  payment.ThirdPartyPaymentID != "",
+		err = g.pgxSeeder.Feed(test.PgxSeederTable{
+			TableName:      "customers",
+			PrimaryKeyName: "id",
+			Data: map[string]any{
+				"id":           cID,
+				"full_name":    payment.Customer.FullName,
+				"phone_number": payment.Customer.PhoneNumber,
+				"email":        payment.Customer.Email,
+				"merchant_id":  g.merchant.ID,
 			},
-			UserSubscriptionMethodID: uuid.NullUUID{
-				UUID:  payment.UserSubscriptionMethodID,
-				Valid: payment.UserSubscriptionMethodID != uuid.Nil,
-			},
-			PaymentType: payment.PaymentType,
-			Amount:      payment.Amount,
-			StatusCode: sql.NullString{
-				String: payment.StatusCode,
-				Valid:  payment.StatusCode != "",
-			},
-			ReasonFailed: sql.NullString{
-				String: payment.ReasonFailed,
-				Valid:  payment.ReasonFailed != "",
-			},
-			CurrencyID: g.currency.ID,
-			CallbackUrl: sql.NullString{
-				String: payment.CallBackURL,
-				Valid:  payment.CallBackURL != "",
-			},
-			ReturnUrl: sql.NullString{
-				String: payment.ReturnURL,
-				Valid:  payment.ReturnURL != "",
-			},
-			BranchID: uuid.NullUUID{
-				UUID:  g.branch.ID,
-				Valid: g.branch.ID != uuid.Nil,
-			},
-			Description: sql.NullString{
-				String: payment.Description,
-				Valid:  payment.Description != "",
-			},
-			Extra: pgtype.JSON{
-				Bytes:  nil,
-				Status: pgtype.Null,
-			},
-			CustomerID: g.customer.ID,
-			SplitBill:  db.StatusBool(payment.SplitBill),
-			BillRefNo: sql.NullString{
-				String: payment.BillRefNO,
-				Valid:  payment.BillRefNO != "",
-			},
-			MerchantID: g.merchant.ID,
 		})
 		if err != nil {
 			return err
 		}
-		g.payment = append(g.payment, dto.PaymentIntent{
-			ID:                       p.ID,
-			ThirdPartyPaymentID:      p.ThirdPartyPaymentID.String,
-			UserSubscriptionMethodID: p.UserSubscriptionMethodID.UUID,
-			PaymentType:              p.PaymentType,
-			Amount:                   p.Amount,
-			StatusCode:               p.StatusCode.String,
-			ReasonFailed:             p.ReasonFailed.String,
-			CurrencyID:               p.CurrencyID,
-			CallBackURL:              p.CallbackUrl.String,
-			ReturnURL:                p.ReturnUrl.String,
-			Customer:                 &dto.Customer{ID: p.CustomerID},
-			BranchID:                 p.BranchID.UUID,
-			MerchantID:               p.MerchantID,
-			Description:              p.Description.String,
-			Extra:                    map[string]interface{}{},
-			BillRefNO:                p.BillRefNo.String,
-			SplitBill:                constant.StatusBool(p.SplitBill),
-			AccountingTransactionID:  p.AccountingTransactionID.UUID,
-			CreatedAt:                p.CreatedAt,
-			UpdatedAt:                p.UpdatedAt,
-		})
-		g.payment[inx].BranchID = g.branch.ID
-		g.payment[inx].CurrencyID = g.currency.ID
-	}
+		pID := uuid.New()
+		g.payment[inx].Customer.ID = cID
 
+		err = g.pgxSeeder.Feed(test.PgxSeederTable{
+			TableName:      "payment_intents",
+			PrimaryKeyName: "id",
+			Data: map[string]any{
+				"id":           pID,
+				"amount":       payment.Amount,
+				"currency_id":  g.currency.ID,
+				"branch_id":    g.branch.ID,
+				"customer_id":  cID,
+				"merchant_id":  g.merchant.ID,
+				"split_bill":   payment.SplitBill,
+				"status_code":  constant.StatusPending,
+				"bill_ref_no":  payment.BillRefNO,
+				"description":  payment.Description,
+				"return_url":   payment.ReturnURL,
+				"callback_url": payment.CallBackURL,
+				"payment_type": constant.PaymentTypeOneTime,
+			},
+		})
+		if err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -308,16 +273,32 @@ func (g *getPaymentList) theMerchantSendsGetPaymentListRequest() error {
 }
 
 func (g *getPaymentList) theMerchantShouldSeeThePaymentListSuccessfully() error {
-	return g.apiTest.AssertStatusCode(http.StatusOK)
+	if err := g.apiTest.AssertStatusCode(http.StatusOK); err != nil {
+		return err
+	}
+	resp := []dto.PaymentIntent{}
+	if err := g.apiTest.UnmarshalResponseBodyPath("data", &resp); err != nil {
+		return err
+	}
+	if len(g.payment) != len(resp) {
+		return fmt.Errorf("length of created payment must be equal to the length of the response")
+	}
+	return nil
 }
 
 func (g *getPaymentList) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.Step(`^a merchant has been registered in the system:$`, g.aMerchantHasBeenRegisteredInTheSystem)
-	ctx.Step(`^I am logged in as a merchant user$`, g.iAmLoggedInAsAMerchantUser)
-	ctx.Step(`^I have the "([^"]*)" permission$`, g.iHaveThePermission)
-	ctx.Step(`^the merchant creates payment with the following details:$`, g.theMerchantCreatesPaymentWithTheFollowingDetails)
-	ctx.Step(`^the merchant sends get payment list request$`, g.theMerchantSendsGetPaymentListRequest)
-	ctx.Step(`^the merchant should see the payment list successfully$`, g.theMerchantShouldSeeThePaymentListSuccessfully)
+	ctx.Step(`^a merchant has been registered in the system:$`,
+		g.aMerchantHasBeenRegisteredInTheSystem)
+	ctx.Step(`^I am logged in as a merchant user$`,
+		g.iAmLoggedInAsAMerchantUser)
+	ctx.Step(`^I have the "([^"]*)" permission$`,
+		g.iHaveThePermission)
+	ctx.Step(`^the merchant creates payment with the following details:$`,
+		g.theMerchantCreatesPaymentWithTheFollowingDetails)
+	ctx.Step(`^the merchant sends get payment list request$`,
+		g.theMerchantSendsGetPaymentListRequest)
+	ctx.Step(`^the merchant should see the payment list successfully$`,
+		g.theMerchantShouldSeeThePaymentListSuccessfully)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := g.Instance.PersistDB.TruncateTable(context.Background(), g.Instance.Logger,
 			[]string{"users", "payment_intents", "currencies", "branches", "merchant_keys", "customers", "merchants"})
@@ -325,6 +306,7 @@ func (g *getPaymentList) InitializeScenario(ctx *godog.ScenarioContext) {
 			g.Instance.Logger.Warn(ctx, "error while truncating tables")
 			return ctx, err
 		}
+		g.payment = nil
 		return ctx, nil
 	})
 }
