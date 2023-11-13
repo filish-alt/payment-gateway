@@ -74,7 +74,6 @@ func InitRoute(grp *gin.RouterGroup,
 			Domain: []state.Domain{
 				authDomains.User,
 			},
-			Permission: permissions[prm.GetPaymentIntentsDetail],
 		},
 	}
 	routing.RegisterRoute(grp, merchantRoutes, zapLogger, authDomains)
