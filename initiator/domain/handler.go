@@ -2,6 +2,7 @@ package domain
 
 import (
 	"paymentgateway/internal/handler/rest"
+	"paymentgateway/internal/handler/rest/asset"
 	"paymentgateway/internal/handler/rest/auth"
 	"paymentgateway/internal/handler/rest/currency"
 	"paymentgateway/internal/handler/rest/customer"
@@ -15,6 +16,7 @@ import (
 	"paymentgateway/internal/handler/rest/price"
 	"paymentgateway/internal/handler/rest/product"
 	"paymentgateway/internal/handler/rest/role"
+	"paymentgateway/internal/handler/rest/transfer"
 	"paymentgateway/internal/handler/rest/user"
 	usersubscription "paymentgateway/internal/handler/rest/user_subscription"
 	zemenbank "paymentgateway/internal/handler/rest/zemen_bank"
@@ -40,6 +42,8 @@ type Handler struct {
 	role             rest.Role
 	user             rest.User
 	paymentintent    rest.PaymentIntent
+	asset            rest.Asset
+	transfer         rest.Transfer
 }
 
 func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler {
@@ -63,5 +67,7 @@ func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler
 		role:          role.Init(log.Named("role-handler"), module.role, timeout),
 		user:          user.Init(log.Named("user-handler"), module.user, timeout),
 		paymentintent: paymentintent.Init(log.Named("payment-intent-handler"), module.PaymentIntent, timeout),
+		asset:         asset.Init(log.Named("asset-handler"), module.asset, timeout),
+		transfer:      transfer.Init(module.transfer, log.Named("transfer-handler"), timeout),
 	}
 }

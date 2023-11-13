@@ -8,6 +8,7 @@ import (
 	"paymentgateway/initiator/foundation"
 	"paymentgateway/mock/platform/telebirr"
 	"paymentgateway/platform"
+	"paymentgateway/platform/asset"
 	"paymentgateway/platform/bank_integration/amharabank"
 	"paymentgateway/platform/httpclient"
 	"paymentgateway/platform/token"
@@ -17,6 +18,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/opa.git/mock"
 	"github.com/golang-jwt/jwt"
+	"github.com/spf13/viper"
 	"go.uber.org/zap"
 )
 
@@ -30,6 +32,7 @@ type Layer struct {
 	HTTPClient platform.HTTPClient
 	AmharaBank amharabank.AmharaBank
 	Opa        opa.Client
+	Asset      platform.Asset
 }
 
 func InitPlatform(log logit.Logger, state foundation.State, publicKeyPath string) Layer {
@@ -43,6 +46,12 @@ func InitPlatform(log logit.Logger, state foundation.State, publicKeyPath string
 		HTTPClient: httpclient.Init(state.HTTPConfig, log),
 		SSO:        InitSSO(log, state.SSOConfig),
 		Opa:        opa.Init(state.OpaConfig.ServiceID, state.OpaConfig.Password, state.OpaConfig.Host),
+		Asset: asset.InitDigitalOceanAsset(log.Named("asset-platform"),
+			viper.GetString("digital_ocean.space.key"),
+			viper.GetString("digital_ocean.space.secret"),
+			viper.GetString("digital_ocean.space.url"),
+			viper.GetString("digital_ocean.space.bucket"),
+		),
 	}
 }
 func InitPlatformMock(
@@ -64,6 +73,7 @@ func InitPlatformMock(
 			state.AuthDomains.Merchant.ID,
 			state.AuthDomains.System.ID,
 		}, state.OpaConfig.Admin),
+		Asset: asset.Init(log.Named("asset-platform"), "../../../../assets"),
 	}
 }
 

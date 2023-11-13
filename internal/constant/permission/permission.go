@@ -10,34 +10,39 @@ import (
 type Permissions string
 
 const (
-	ListCustomers          Permissions = "list-customers"
-	CreateMerchant         Permissions = "create-merchant-account"
-	GetMerchantDetail      Permissions = "get-merchant-detail"
-	GetListOfMerchants     Permissions = "get-list-of-merchants"
-	UpdateMerchant         Permissions = "update-merchant-detail"
-	CreatePriceConfig      Permissions = "create-price-config"
-	DeletePriceConfig      Permissions = "delete-price-config"
-	UpdatePriceConfig      Permissions = "update-price-config"
-	CreateProduct          Permissions = "create-product"
-	ListProductPriceList   Permissions = "list-product-price-list"
-	ListProducts           Permissions = "list-products"
-	GetProductDetail       Permissions = "get-product-detail"
-	UpdateProduct          Permissions = "update-product-detail"
-	DeleteProduct          Permissions = "delete-product"
-	CancelUserSubscription Permissions = "cancel-subscription"
-	ListSubscriptions      Permissions = "list-subscriptions"
-	CreateDiscount         Permissions = "create-discount"
-	ListDiscounts          Permissions = "list-discounts"
-	CreateRole             Permissions = "create-role"
-	ListRoles              Permissions = "list-role"
-	AssignRole             Permissions = "assign-role"
-	GetAllPermissions      Permissions = "get-permissions"
-	RevokeRole             Permissions = "revoke-role"
-	UpdateRoles            Permissions = "update-role"
-	GetRoleDetail          Permissions = "get-role-detail"
-	DeleteRole             Permissions = "delete-role"
-	GetUsers               Permissions = "list-users"
-	CreatePaymentIntents   Permissions = "create-payment-intent"
+	ListCustomers             Permissions = "list-customers"
+	CreateMerchant            Permissions = "create-merchant-account"
+	GetMerchantDetail         Permissions = "get-merchant-detail"
+	GetListOfMerchants        Permissions = "get-list-of-merchants"
+	UpdateMerchant            Permissions = "update-merchant-detail"
+	UpdateDiscount            Permissions = "update-discounts"
+	CreatePriceConfig         Permissions = "create-price-config"
+	DeletePriceConfig         Permissions = "delete-price-config"
+	UpdatePriceConfig         Permissions = "update-price-config"
+	CreateProduct             Permissions = "create-product"
+	ListProductPriceList      Permissions = "list-product-price-list"
+	ListProducts              Permissions = "list-products"
+	GetProductDetail          Permissions = "get-product-detail"
+	UpdateProduct             Permissions = "update-product-detail"
+	DeleteProduct             Permissions = "delete-product"
+	CancelUserSubscription    Permissions = "cancel-subscription"
+	ListSubscriptions         Permissions = "list-subscriptions"
+	CreateDiscount            Permissions = "create-discount"
+	ListDiscounts             Permissions = "list-discounts"
+	GetDiscount               Permissions = "get-discount-detail"
+	CreateRole                Permissions = "create-role"
+	ListRoles                 Permissions = "list-role"
+	AssignRole                Permissions = "assign-role"
+	GetAllPermissions         Permissions = "get-permissions"
+	RevokeRole                Permissions = "revoke-role"
+	UpdateRoles               Permissions = "update-role"
+	GetRoleDetail             Permissions = "get-role-detail"
+	DeleteRole                Permissions = "delete-role"
+	GetUsers                  Permissions = "list-users"
+	CreatePaymentIntents      Permissions = "create-payment-intent"
+	AddMerchantBankAccount    Permissions = "add-merchant-bank-account"
+	UpdateMerchantBankAccount Permissions = "update-merchant-bank-account"
+	InitiateTransferRequest   Permissions = "initiate-transfer-request"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -113,6 +118,23 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Resource: "payment-gateway:merchants:update",
 					Fields:   []string{"name", "email", "phone", "address"},
 					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		UpdateDiscount: {
+			{
+				Name:        "Update Discount Details",
+				Description: "Allows updating details of a specific Discount",
+				Statement: opa.Statement{
+					Action:   http.MethodPatch,
+					Resource: "payment-gateway:discounts:update",
+					Fields:   []string{"*"},
+					// Fields: []string{"status", "price_ids", "payment_method_ids", "max_budget",
+					// 	"max_redemption", "max_redemption_per_user", "effective_to", "effective_from"},
+					Effect: opa.Allow,
 				},
 				Domains: []string{
 					authDomains.Merchant.ID,
@@ -202,6 +224,21 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Statement: opa.Statement{
 					Action:   http.MethodGet,
 					Resource: "payment-gateway:discounts:list",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		GetDiscount: {
+			{
+				Name:        "Get Discount Detail",
+				Description: "Allows getting discount details",
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:discounts:details",
 					Fields:   []string{"*"},
 					Effect:   opa.Allow,
 				},
@@ -466,6 +503,51 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Statement: opa.Statement{
 					Effect:   opa.Allow,
 					Resource: "payment-gateway:payment-intents:create-payment-intents",
+					Action:   http.MethodPost,
+					Fields:   []string{"*"},
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		AddMerchantBankAccount: {
+			{
+				Name:        "Add merchant bank account",
+				Description: "Add a new merchant bank account",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Resource: "payment-gateway:merchants:add-account",
+					Action:   http.MethodPost,
+					Fields:   []string{"*"},
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		UpdateMerchantBankAccount: {
+			{
+				Name:        "Update merchant's bank account",
+				Description: "Allows updating details of a specific merchant bank account",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Resource: "payment-gateway:merchants:update-account",
+					Action:   http.MethodPatch,
+					Fields:   []string{"*"},
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		InitiateTransferRequest: {
+			{
+				Name:        "Initiate Transfer Request",
+				Description: "Allows you to initiate a transfer request to another account",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Resource: "payment-gateway:transfers:initiate-transfer",
 					Action:   http.MethodPost,
 					Fields:   []string{"*"},
 				},

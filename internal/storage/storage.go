@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
 
@@ -72,6 +73,16 @@ type Merchant interface {
 	CreateMerchantKey(ctx context.Context, req dto.CreateMerchantKeyParams) (*dto.MerchantKey, error)
 	GetMerchantKeyByMerchantID(ctx context.Context, merchantID uuid.UUID) (*dto.MerchantKey, error)
 	GetActiveMerchantBankAccount(ctx context.Context, merchantID uuid.UUID) (*dto.MerchantBankAccount, error)
+	AddMerchantBankAccount(
+		ctx context.Context,
+		merchantID uuid.UUID,
+		param dto.CreateBankAccount) (*dto.MerchantBankAccount, error)
+	CheckBankAccount(ctx context.Context, bankID uuid.UUID, accountNumber string) (*dto.MerchantBankAccount, error)
+	UpdateMerchantBankAccount(
+		ctx context.Context,
+		param dto.UpdateMerchantBankAccount,
+		ID,
+		merchantID uuid.UUID) (*dto.MerchantBankAccount, error)
 }
 type MPesa interface {
 }
@@ -153,6 +164,14 @@ type Discount interface {
 		*dto.Discount, error)
 	FetchActiveDiscountByCode(ctx context.Context, req dto.FetchActiveDiscountParams) (
 		*dto.Discount, bool, error)
-	GetDiscountByID(ctx context.Context, discountID uuid.UUID) (*dto.Discount, error)
-	UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams) (*dto.Discount, error)
+	GetDiscountByID(ctx context.Context, merchantID, DiscountID uuid.UUID) (*dto.Discount, error)
+	UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams, discountID uuid.UUID) (*dto.Discount, error)
+}
+
+type Transfer interface {
+	Create(
+		ctx context.Context,
+		merchantID uuid.UUID,
+		param dto.CreateTransfer,
+		transferSource constant.TransferSource) (*dto.Transfer, error)
 }

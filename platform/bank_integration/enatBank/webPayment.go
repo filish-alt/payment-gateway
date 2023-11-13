@@ -7,11 +7,24 @@ import (
 	"net/http"
 	"paymentgateway/internal/constant/errors"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"paymentgateway/platform/utils"
 
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
 func (e *enatBank) WebPay(ctx context.Context, param enatbank.WebPay) (*enatbank.WebPayResponse, error) {
+
+	param.MerchantCode = e.paymentConfig.MerchantCode
+	param.ConversationID = utils.GenerateConversationID()
+
+	facilitationFee, err := decimal.NewFromString(e.paymentConfig.FacilitationFee)
+	if err != nil || !facilitationFee.IsPositive() {
+		err = errors.ErrEnatBankError.Wrap(err, "invalid facilitation fee")
+		e.log.Error(ctx, "invalid facilitation fee", zap.Error(err))
+		return nil, err
+	}
+
 	if err := param.Validate(); err != nil {
 		err = errors.ErrEnatBankError.Wrap(err, "invalid input")
 		e.log.Error(ctx, "Invalid Input", zap.Any("param", param), zap.Error(err))

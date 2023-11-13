@@ -15,6 +15,7 @@ import (
 	"paymentgateway/internal/storage/payout"
 	price "paymentgateway/internal/storage/price"
 	"paymentgateway/internal/storage/product"
+	"paymentgateway/internal/storage/transfer"
 	usersubsctription "paymentgateway/internal/storage/user_subsctription"
 	"paymentgateway/internal/storage/users"
 	zemenbank "paymentgateway/internal/storage/zemen_bank"
@@ -38,6 +39,7 @@ type PersistenceLayer struct {
 	payOut           storage.PayOut
 	Users            storage.Users
 	Discount         storage.Discount
+	transfer         storage.Transfer
 }
 
 func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) PersistenceLayer {
@@ -61,5 +63,6 @@ func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) Persisten
 		payOut:    payout.Init(db, log.Named("payout-persistence")),
 		Users:     users.InitUsers(log.Named("users-persistence"), db),
 		Discount:  discount.INIT(db, log.Named("discount-persistence")),
+		transfer:  transfer.Init(db, log.Named("transfer-persistence")),
 	}
 }

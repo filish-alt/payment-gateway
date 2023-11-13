@@ -65,6 +65,32 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.Authorize(),
 			},
 		},
+		{
+			Method:  http.MethodPatch,
+			Handler: handler.UpdateDiscount,
+			Path:    "discounts/:id",
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+			Permission: permissions[prm.UpdateDiscount],
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+		},
+		{
+			Method:  http.MethodGet,
+			Handler: handler.GetDiscountByID,
+			Path:    "discount/:id",
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+			Permission: permissions[prm.GetDiscount],
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+		},
 	}
 
 	routing.RegisterRoute(grp, discountRoutes, zapLogger, authDomains)

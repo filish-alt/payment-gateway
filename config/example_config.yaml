@@ -155,6 +155,8 @@ platforms:
       pass_key: 4bfb5baa43890c939447ce503944439db156199cbf6baa1d0cd84c684a028542
       online_checkout_callback_url: http://196.188.1.113:8090/v2/mpesa/callback
       online_checkout_initiate_url: https://apisandbox.safaricom.et/mpesa/stkpush/v1/processrequest
+      transaction_type: CustomerPayBillOnline
+      transaction_desc: "test payment"
     enatbank:
       merchant_code: 0450
       service_code: 0450
@@ -169,6 +171,8 @@ platforms:
       call_back_notification_hour: "06"
       call_back_notification_minute: "30"
       web_payment_path: enatbillapi/ridepaymentrequest.aspx
+      facilitation_fee: 0.00
+
     zemen:
       biller:
         username: 07947fa3-ce94-4c13-882e-0a79ec6ada69
@@ -186,3 +190,23 @@ security_credential:
   issuer: "2fCapital-payment-gatewey"
   footer: "2fCapital-payment-gatewey-merchant-authentication-token"
   key_length: 12
+assets:
+  - name: merchant_logo
+    types:
+      - png
+      - jpg
+      - jpeg
+    max_size: 2097152 # bytes
+  - name: merchant_license
+    types:
+      - pdf
+      - doc
+      - docx
+      - jpg
+    max_size: 2097152 # bytes
+digital_ocean:
+  space:
+    key: key
+    secret: secret
+    url: url
+    bucket: bucket

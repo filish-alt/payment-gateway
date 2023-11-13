@@ -78,6 +78,11 @@ type Merchant interface {
 		mID1 string) (*dto.Merchant, error)
 	GetListOfMerchants(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.Merchant, *response.MetaData, error)
+	AddMerchantBankAccount(ctx context.Context, param dto.CreateBankAccount) (*dto.MerchantBankAccount, error)
+	UpdateMerchantBankAccount(
+		ctx context.Context,
+		id string,
+		param dto.UpdateMerchantBankAccount) (*dto.MerchantBankAccount, error)
 }
 
 type PaymentMethod interface {
@@ -112,6 +117,8 @@ type Discount interface {
 		merchantID string) ([]dto.MerchantDiscount, *response.MetaData, error)
 	ValidateDiscount(ctx context.Context, req dto.ValidateDiscount) (
 		*dto.DiscountedSubscriptionDetail, error)
+	GetDiscountByID(ctx context.Context, discountID, merchantID string) (*dto.Discount, error)
+	UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams, discountID, merchantID string) (*dto.Discount, error)
 }
 type Role interface {
 	CreateRole(ctx context.Context, authParam opa.Request, role opa.CreateRole) (*opa.Role, error)
@@ -137,4 +144,14 @@ type Permission interface {
 type PaymentIntent interface {
 	InitPaymentIntent(ctx context.Context, param dto.InitPaymentIntent) (*dto.PaymentIntent, error)
 	EnatBankWebPaymentConfirmation(ctx context.Context, param enatbank.WebPayConfirmation) error
+	ConfirmPaymentIntent(ctx context.Context, paymentID string,
+		param dto.ConfirmPaymentIntent) (interface{}, error)
+}
+
+type Asset interface {
+	UploadAsset(ctx context.Context, param dto.UploadAssetRequest) (string, error)
+}
+
+type Transfer interface {
+	Create(ctx context.Context, param dto.CreateTransfer) (*dto.Transfer, error)
 }

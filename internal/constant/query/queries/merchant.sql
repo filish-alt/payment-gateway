@@ -194,4 +194,35 @@ bank_id,
 created_at,
 updated_at;
 
+-- name: CreateMerchantAccount :one
+insert into "merchant_bank_accounts" (
+  "merchant_id" ,
+  "account_number" ,
+  "bank_id"
+)VALUES(
+    $1,$2,$3
+)
+returning id,merchant_id,bank_id,account_number,created_at,updated_at,status,default_account;
+
+-- name: CheckMerchantBankAccount :one
+select 
+id,
+merchant_id,
+account_number,
+status,
+default_account,
+bank_id,
+created_at,
+updated_at from merchant_bank_accounts where bank_id=$1 and account_number =$2 and deleted_at is null;
   
+-- name: UpdateMerchantBankAccount :one
+update merchant_bank_accounts set 
+status=COALESCE(sqlc.narg('status'),status),
+default_account=
+case 
+    when id !=$1 and sqlc.narg('default_account')='YES'::status_bool then 'NO'::status_bool
+    when id=$1 then COALESCE(sqlc.narg('default_account'),default_account)
+end
+where merchant_id=$2 and deleted_at is null
+returning id,merchant_id,bank_id,account_number,created_at,updated_at,status,default_account;
+

@@ -1,0 +1,2 @@
+ALTER TABLE discounts
+ALTER COLUMN status SET DEFAULT 'ACTIVE';

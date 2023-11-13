@@ -12,7 +12,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func (m *mpesa) InitiateOC(ctx context.Context) (*dto.MpesaOcInitiateResponse, error) {
+func (m *mpesa) InitiateOC(ctx context.Context, param dto.MpesaOcInitiate) (*dto.MpesaOcInitiateResponse, error) {
 	if m.isExpired() {
 		if err := m.refresh(ctx); err != nil {
 			return nil, err
@@ -24,19 +24,13 @@ func (m *mpesa) InitiateOC(ctx context.Context) (*dto.MpesaOcInitiateResponse, e
 		return nil, err
 	}
 
-	param := dto.MpesaOcInitiate{
-		BusinessShortCode: m.config.BusinessShortCode,
-		Amount:            10,
-		Timestamp:         utils.GenerateTimestamp(time.Now()),
-		Password:          m.config.Passkey,
-		TransactionType:   "CustomerPayBillOnline",
-		PartyA:            "251777713780",
-		PartyB:            m.config.BusinessShortCode,
-		PhoneNumber:       "251777713780",
-		CallBackURL:       m.config.OnlineCheckoutCallbackURL,
-		AccountReference:  hash,
-		TransactionDesc:   "OnlinePayment",
-	}
+	param.AccountReference = hash
+	param.BusinessShortCode = m.config.BusinessShortCode
+	param.PartyB = m.config.BusinessShortCode
+	param.Password = m.config.Passkey
+	param.Timestamp = utils.GenerateTimestamp(time.Now())
+	param.TransactionType = m.config.TransactionType
+	param.TransactionDesc = m.config.TransactionDesc
 
 	response := dto.MpesaOcInitiateResponse{}
 

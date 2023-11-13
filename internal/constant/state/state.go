@@ -58,6 +58,7 @@ type EnatBankConfig struct {
 	CallBackNotificationMinute int    `json:"call_back_notification_minute"`
 	CancellationPath           string `json:"cancellation_path"`
 	WebPath                    string `json:"web_path"`
+	FacilitationFee            string `json:"facilitation_fee"`
 }
 
 func (c EnatBankConfig) Validate() error {
@@ -131,4 +132,41 @@ func (a AmharaBankConfig) Validate() error {
 		a.BaseURL, a.AuthenticatePath, a.MakeTransactionPath,
 		a.ValidateTransactionPath, a.UserName, a.Password,
 	}, validation.Each(validation.Required))
+}
+
+type UploadParams struct {
+	FileTypes []FileType
+}
+
+type FileType struct {
+	Name            string
+	Types           []string
+	MaxSize         int64
+	AllowCustomName bool
+}
+
+func (f *FileType) SetValues(values map[string]any) {
+	name, ok := values["name"].(string)
+	if ok {
+		f.Name = name
+	}
+	types, ok := values["types"].([]any)
+	if ok {
+		for _, v := range types {
+			typeString, ok := v.(string)
+			if ok {
+				f.Types = append(f.Types, typeString)
+			}
+		}
+	}
+
+	size, ok := values["max_size"].(int)
+	if ok {
+		f.MaxSize = int64(size)
+	}
+
+	allowCustomName, ok := values["allow_custom_name"].(bool)
+	if ok {
+		f.AllowCustomName = allowCustomName
+	}
 }

@@ -71,6 +71,14 @@ definitions:
     x-enum-varnames:
     - StatusBoolYes
     - StatusBoolNO
+  constant.TransferSource:
+    enum:
+    - INTERNAL
+    - EXTERNAL
+    type: string
+    x-enum-varnames:
+    - TransferSourceInternal
+    - TransferSourceExternal
   constant.UpgradePolicy:
     enum:
     - OVERWRITE
@@ -228,6 +236,37 @@ definitions:
           * WEB
         example: WEB
     type: object
+  dto.ConfirmPaymentIntent:
+    properties:
+      discount_code:
+        description: DiscountCode a code to apply discount
+        example: seifu@2fcapital
+        type: string
+      payment_method:
+        description: Unique identifier for the selected payment method.
+        example: 550e8400-e29b-41d4-a716-446655440001
+        format: uuid
+        type: string
+      payment_platform:
+        allOf:
+        - $ref: '#/definitions/dto.PaymentPlatform'
+        description: |-
+          Payment platform for the subscription checkout.
+          * SDK
+          * WEB
+        example: WEB
+    type: object
+  dto.CreateBankAccount:
+    properties:
+      account_number:
+        description: AccountNumber is the requested account number for the new account.
+        example: "123456789"
+        type: string
+      bank_id:
+        description: BankID is the ID of the bank where the account should be created.
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+    type: object
   dto.CreateDiscountParams:
     properties:
       amount:
@@ -366,6 +405,37 @@ definitions:
         description: Name of the product
         example: Product A
         type: string
+    type: object
+  dto.CreateTransfer:
+    properties:
+      bank_identifier:
+        description: BankIdentifier is the bank identifier of the recipient account
+        type: string
+      call_back_url:
+        description: CallBackURL for the subscription.
+        example: http://example.com/callback
+        type: string
+      extra:
+        additionalProperties: true
+        description: Extra is additional extra information associated with the price.
+        type: object
+      payment_reference:
+        description: PaymentReference is the payment reference to the recipient recipient
+        type: string
+      recipient_account:
+        description: RecipientAccount is the account number of the recipient
+        type: string
+      recipient_name:
+        description: RecipientName is the name of the recipient
+        type: string
+      return_url:
+        description: ReturnURL for the subscription.
+        example: http://example.com/return
+        type: string
+      transfer_amount:
+        description: TransferAmount is the amount to transfer from the merchant account
+          to the recipient
+        type: number
     type: object
   dto.CreateUserSubscription:
     properties:
@@ -782,6 +852,46 @@ definitions:
         example: wallet_123
         type: string
     type: object
+  dto.MerchantBankAccount:
+    properties:
+      account_number:
+        description: AccountNumber is the number of the merchant account
+        type: string
+      bank_id:
+        description: BankID is the bank identifier
+        type: string
+      created_at:
+        description: CreatedAt is the Timestamp for when the account was created
+        type: string
+      default_account:
+        allOf:
+        - $ref: '#/definitions/constant.StatusBool'
+        description: |-
+          DefaultAccount is an indicator for whether the account is a default account
+          * YES
+          * NO
+      id:
+        description: ID is a Unique identifier for the merchant bank account
+        type: string
+      merchant:
+        allOf:
+        - $ref: '#/definitions/dto.Merchant'
+        description: Merchant is Details of the merchant
+      merchant_id:
+        description: MerchantID is a Unique identifier for the merchant
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: |-
+          Status of the account
+          * PENDING
+          * ACTIVE
+          * INACTIVE
+      updated_at:
+        description: UpdatedAt is the Timestamp for when the account was last updated
+        type: string
+    type: object
   dto.MerchantDiscount:
     properties:
       code:
@@ -1170,6 +1280,111 @@ definitions:
       refresh_token:
         description: RefreshToken is the new refresh token.
         type: string
+    type: object
+  dto.Transfer:
+    properties:
+      bank_identifier:
+        description: BankIdentifier is the bank identifier of the recipient account
+        type: string
+      call_back_url:
+        description: CallBackURL for the subscription.
+        example: http://example.com/callback
+        type: string
+      created_at:
+        description: CreatedAt is the Timestamp for when the account was created
+        type: string
+      extra:
+        additionalProperties: true
+        description: Extra is additional extra information associated with the price.
+        type: object
+      id:
+        description: ID is a Unique identifier for the price configuration
+        example: 550e8400-e29b-41d4-a716-446655440001
+        type: string
+      merchant_id:
+        description: MerchantID is the merchant ID associated with the transfer
+        type: string
+      payment_reference:
+        description: PaymentReference is the payment reference to the recipient recipient
+        type: string
+      recipient_account:
+        description: RecipientAccount is the account number of the recipient
+        type: string
+      recipient_name:
+        description: RecipientName is the name of the recipient
+        type: string
+      return_url:
+        description: ReturnURL for the subscription.
+        example: http://example.com/return
+        type: string
+      transfer_amount:
+        description: TransferAmount is the amount to transfer from the merchant account
+          to the recipient
+        type: number
+      transfer_source:
+        allOf:
+        - $ref: '#/definitions/constant.TransferSource'
+        description: |-
+          TransferSource is the source of the transfer
+          * INTERNAL - meaning the transfer is initiated from our system
+          * EXTERNAL - means the transfer is initiated from a external merchant server
+      updated_at:
+        description: UpdatedAt is the Timestamp for when the account was last updated
+        type: string
+    type: object
+  dto.UpdateDiscountParams:
+    properties:
+      effective_from:
+        description: EffectiveFrom is the time the discount starts to be applied
+        type: string
+      effective_to:
+        description: EffectiveTo is the time the discount ends to be applied
+        type: string
+      max_budget:
+        type: integer
+      max_redemption:
+        description: MaxRedemption refers maximum number of customers to reedem the
+          discount
+        type: integer
+      max_redemption_per_user:
+        description: MaxRedemptionPerUser refers maximum number of times a single
+          user can reedem the discount
+        type: integer
+      payment_method_ids:
+        description: payment Methods is a list of payment methods able to apply the
+          discount
+        items:
+          type: string
+        type: array
+      price_ids:
+        description: |-
+          priceIds is a list of subscription plans able to apply the discount
+          if nil all subscription plans can apply the discount
+        items:
+          type: string
+        type: array
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: Status is the status of the discount
+    type: object
+  dto.UpdateMerchantBankAccount:
+    properties:
+      default_account:
+        allOf:
+        - $ref: '#/definitions/constant.StatusBool'
+        description: |-
+          DefaultAccount is an indicator for whether the account is the merchant's default account
+          * YES
+          * NO
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: |-
+          Status of the account
+          * PENDING
+          * ACTIVE
+          * INACTIVE
     type: object
   dto.UpdateMerchantParams:
     properties:
@@ -1571,11 +1786,8 @@ definitions:
     type: object
   dto.ValidateDiscount:
     properties:
-      code:
+      discount_code:
         description: Code is the discount code visible to end users
-        type: string
-      payment_method_id:
-        description: PaymentMethodID is unique identifier for paymentMethod
         type: string
       subscription_id:
         description: SubscriptionID is unique identifier for user subscription
@@ -1622,6 +1834,41 @@ info:
   title: PaymentGateway API
   version: "2.0"
 paths:
+  /assets:
+    post:
+      consumes:
+      - multipart/form-data
+      description: uploads an asset file to the server storage
+      parameters:
+      - description: type
+        in: body
+        name: type
+        required: true
+        schema:
+          type: string
+      - description: asset
+        in: body
+        name: asset
+        required: true
+        schema:
+          type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  type: string
+                meta_data:
+                  type: object
+              type: object
+      summary: uploads an asset file to the server storage
+      tags:
+      - asset
   /auth/token:
     post:
       consumes:
@@ -1648,38 +1895,6 @@ paths:
       summary: fetches a new access token for a user
       tags:
       - auth
-  /corporate/{company_id}/users:
-    get:
-      consumes:
-      - application/json
-      description: Get list of company users with roles.
-      parameters:
-      - description: Company ID
-        in: path
-        name: company_id
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-        "400":
-          description: required field error
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-        "401":
-          description: unauthorized
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-        "403":
-          description: access denied
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Get list of company users with roles.
-      tags:
-      - users
   /currencies:
     get:
       consumes:
@@ -1834,6 +2049,107 @@ paths:
       summary: Update Merchant
       tags:
       - merchants
+  /merchants/{merchant_id}/accounts:
+    post:
+      consumes:
+      - application/json
+      description: Add a new bank account
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: account detail
+        in: body
+        name: account
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateBankAccount'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.MerchantBankAccount'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Add bank account
+      tags:
+      - merchants
+  /merchants/{merchant_id}/accounts/{id}:
+    patch:
+      consumes:
+      - application/json
+      description: Update the bank account details
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: account id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: account detail
+        in: body
+        name: account
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateMerchantBankAccount'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.MerchantBankAccount'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update bank account
+      tags:
+      - merchants
   /merchants/{merchant_id}/currencies:
     get:
       consumes:
@@ -1962,6 +2278,53 @@ paths:
       summary: Get Customers List
       tags:
       - Customers
+  /merchants/{merchant_id}/discount/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of Discount Codess.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: discount id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Discount'
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get Discount Details
+      tags:
+      - discount
   /merchants/{merchant_id}/discounts:
     get:
       consumes:
@@ -2014,17 +2377,17 @@ paths:
                   $ref: '#/definitions/doc.MetaData'
               type: object
         "400":
-          description: bad request
+          description: required field error
           schema:
-            $ref: '#/definitions/doc.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
         "401":
-          description: bad request
+          description: unauthorized
           schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
           schema:
-            $ref: '#/definitions/doc.ErrorResponse'
+            $ref: '#/definitions/response.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Get List of Discount Codes
@@ -2145,6 +2508,59 @@ paths:
       summary: Get List of Discounts
       tags:
       - discounts
+  /merchants/{merchant_id}/discounts/{id}:
+    patch:
+      consumes:
+      - application/json
+      description: Update some of Discount details.
+      parameters:
+      - description: merchant_id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: mid
+        in: path
+        name: discount_id
+        required: true
+        type: string
+      - description: update_discount_params
+        in: body
+        name: update_discount
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateDiscountParams'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Discount'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update Discount Details
+      tags:
+      - Discounts
   /merchants/{merchant_id}/payment-intents:
     post:
       consumes:
@@ -3003,6 +3419,105 @@ paths:
       summary: Cancel Subscription
       tags:
       - user-subscriptions
+  /merchants/{merchant_id}/transfers:
+    post:
+      consumes:
+      - application/json
+      description: Initiates a new transfer request with the specified parameters
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        type: string
+      - description: transfer request detail
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateTransfer'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Transfer'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Initiates a new transfer request
+      tags:
+      - transfers
+  /merchants/{merchant_id}/users:
+    get:
+      consumes:
+      - application/json
+      description: Get list of users with roles.
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: successfully list user role
+        "400":
+          description: required field error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get list of users with roles.
+      tags:
+      - users
   /merchants/users/:id/{merchant_id}/roles:
     patch:
       consumes:
@@ -3123,6 +3638,55 @@ paths:
       summary: Initiate payment
       tags:
       - payments
+  /payment-intents/{id}/confirm:
+    post:
+      consumes:
+      - application/json
+      description: Confirm payment Request
+      parameters:
+      - description: Payment Confirmation Details
+        in: body
+        name: payment_confirmation
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ConfirmPaymentIntent'
+      - description: payment intent id
+        in: path
+        name: id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  type: object
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      summary: Confirm payment
+      tags:
+      - payment
   /payment-methods:
     get:
       consumes:
@@ -4104,33 +4668,6 @@ paths:
       summary: Get List of user subscriptions
       tags:
       - user-subscriptions
-  /system/users:
-    get:
-      consumes:
-      - application/json
-      description: Get list of company users with roles.
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-        "400":
-          description: required field error
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-        "401":
-          description: unauthorized
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-        "403":
-          description: access denied
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Get list of company users with roles.
-      tags:
-      - users
   /system/users/:id/roles:
     patch:
       consumes:
@@ -4196,6 +4733,49 @@ paths:
       summary: assign a role
       tags:
       - roles
+  /transfers:
+    post:
+      consumes:
+      - application/json
+      description: Initiates a new transfer request with the specified parameters
+      parameters:
+      - description: transfer request detail
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateTransfer'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Transfer'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Initiates a new transfer request
+      tags:
+      - transfers
 securityDefinitions:
   BasicAuth:
     type: basic

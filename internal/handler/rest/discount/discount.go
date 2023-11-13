@@ -62,7 +62,7 @@ func (d *discount) CreateDiscount(c *gin.Context) {
 	response.SendSuccessResponse(c, http.StatusCreated, discount, nil)
 }
 
-// GetAllDiscounts
+// GetDiscountlistByCodes
 //
 //	@Summary		Get List of Discounts
 //	@Description	Retrieve a list of Discounts.
@@ -127,7 +127,7 @@ func (d *discount) ValidateDiscount(c *gin.Context) {
 	response.SendSuccessResponse(c, http.StatusOK, discount, nil)
 }
 
-// GetAllDiscountCodes
+// GetDiscountCodesList
 //
 //	@Summary		Get List of Discount Codes
 //	@Description	Retrieve a list of Discount Codess.
@@ -137,7 +137,9 @@ func (d *discount) ValidateDiscount(c *gin.Context) {
 //	@param			merchant_id		path		string																	true	"merchant id"
 //	@param			filter_param	query		doc.PgnFltQueryParams													false	"filters"
 //	@Success		200				{object}	doc.SuccessResponse{data=[]dto.MerchantDiscount,meta_data=doc.MetaData}	//nolint:lll
-//	@Failure		400,401,500		{object}	doc.ErrorResponse														"bad request"
+//	@Failure		400				{object}	response.ErrorResponse													"required field error"
+//	@Failure		401				{object}	response.ErrorResponse													"unauthorized"
+//	@Failure		403				{object}	response.ErrorResponse													"access denied"
 //	@Router			/merchants/{merchant_id}/discounts [get]
 //	@security		BearerAuth
 func (d *discount) GetDiscountCodesList(c *gin.Context) {
@@ -157,4 +159,68 @@ func (d *discount) GetDiscountCodesList(c *gin.Context) {
 		return
 	}
 	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
+}
+
+// UpdateDiscount
+//
+//	@Summary		Update Discount Details
+//	@Description	Update some of Discount details.
+//	@Tags			Discounts
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id		path		string															true	"merchant_id"
+//	@param			discount_id		path		string															true	"mid"
+//	@param			update_discount	body		dto.UpdateDiscountParams										true	"update_discount_params"
+//	@Success		200				{object}	doc.SuccessResponse{data=dto.Discount,meta_data=interface{}}	//nolint:lll
+//	@Failure		400,401,500		{object}	doc.ErrorResponse												"bad request"
+//	@Router			/merchants/{merchant_id}/discounts/{id} [patch]
+//	@security		BearerAuth
+func (d *discount) UpdateDiscount(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
+	defer cancel()
+	req := dto.UpdateDiscountParams{}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err,
+			"invalid input to update discount")
+		d.logger.Info(c,
+			"invalid input to Update discount",
+			zap.Error(err))
+
+		_ = c.Error(err)
+		return
+	}
+	discount, err := d.discountModule.UpdateDiscount(ctx,
+		req, c.Param("id"), c.Param("merchant_id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c,
+		http.StatusOK, discount, nil)
+}
+
+// GetDiscountByID
+//
+//	@Summary		Get Discount Details
+//	@Description	Retrieve a list of Discount Codess.
+//	@Tags			discount
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id	path		string															true	"merchant id"
+//	@param			id			path		string															true	"discount id"
+//	@Success		200			{object}	doc.SuccessResponse{data=dto.Discount,meta_data=doc.MetaData}	//nolint:lll
+//	@Failure		400,401,500	{object}	doc.ErrorResponse												"bad request"
+//	@Router			/merchants/{merchant_id}/discount/{id} [get]
+//	@security		BearerAuth
+func (d *discount) GetDiscountByID(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
+	defer cancel()
+	discount, err := d.discountModule.GetDiscountByID(ctx,
+		c.Param("id"), c.Param("merchant_id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c,
+		http.StatusOK, discount, nil)
 }

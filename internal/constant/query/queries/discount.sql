@@ -82,15 +82,18 @@ WHERE md.code = $1
   AND d.effective_from<now() And d.effective_to>now();
 
 -- name: UpdateDiscount :one
-  update discounts d set 
+UPDATE discounts d SET 
   "status" = COALESCE(sqlc.narg('status'), status),
   "price_ids" = COALESCE(sqlc.narg('price_ids'), price_ids),
-  "payment_method_ids" = COALESCE(sqlc.narg('payment_method_ids'), payment_method_ids),
+  "payment_method_ids" =COALESCE(sqlc.narg('payment_method_ids'), payment_method_ids),
   "max_budget" = COALESCE(sqlc.narg('max_budget'), max_budget),
   "max_redemption" = COALESCE(sqlc.narg('max_redemption'), max_redemption),
-  "updated_at"=now()
-  where id=$1
-  RETURNING
+  "max_redemption_per_user" = COALESCE(sqlc.narg('max_redemption_per_user'), max_redemption_per_user),
+  "effective_to" = COALESCE(sqlc.narg('effective_to'), effective_to),
+  "effective_from" = COALESCE(sqlc.narg('effective_from'), effective_from),
+  "updated_at" = NOW()
+WHERE id = $1
+RETURNING
   d.id,
   d.price_ids,
   d.payment_method_ids,
@@ -107,6 +110,7 @@ WHERE md.code = $1
   d.status,
   d.created_at,
   d.updated_at;
+
 
 -- name: GetDiscountByID :one
 select 
@@ -134,4 +138,4 @@ select
   d.updated_at
   from discounts d 
   join discount_codes md on md.id = d.discount_codes_id
-  where d.id=$1;
+  where d.id=$1 and md.merchant_id=$2 and md.deleted_at is null and d.deleted_at is null;

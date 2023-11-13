@@ -2,6 +2,7 @@ package platform
 
 import (
 	"context"
+	"mime/multipart"
 	"net/http"
 
 	"paymentgateway/internal/constant/model/dto"
@@ -47,7 +48,7 @@ type HTTPClient interface {
 }
 
 type MPesa interface {
-	InitiateOC(ctx context.Context) (*dto.MpesaOcInitiateResponse, error)
+	InitiateOC(ctx context.Context, param dto.MpesaOcInitiate) (*dto.MpesaOcInitiateResponse, error)
 }
 type EnatBank interface {
 	CreateMandate(ctx context.Context, param enatbank.SubscriptionRequest) (*enatbank.EBSubscriptionRespone, error)
@@ -55,4 +56,8 @@ type EnatBank interface {
 		*enatbank.SubscriptionStopResponse, error)
 	Payout(ctx context.Context, param enatbank.PayOut) (*enatbank.CashoutRequestResponse, error)
 	WebPay(ctx context.Context, param enatbank.WebPay) (*enatbank.WebPayResponse, error)
+}
+
+type Asset interface {
+	SaveAsset(ctx context.Context, asset multipart.File, dst string) error
 }

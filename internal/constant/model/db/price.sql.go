@@ -299,7 +299,6 @@ type UpdatePriceConfigRow struct {
 	Status                  Status
 }
 
-// grace_period = COALESCE(sqlc.narg('grace_period'), prices.grace_period),
 func (q *Queries) UpdatePriceConfig(ctx context.Context, arg UpdatePriceConfigParams) (UpdatePriceConfigRow, error) {
 	row := q.db.QueryRow(ctx, updatePriceConfig,
 		arg.ID,

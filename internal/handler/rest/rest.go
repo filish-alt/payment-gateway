@@ -35,6 +35,8 @@ type Merchant interface {
 	GetListOfMerchants(ctx *gin.Context)
 	UpdateMerchantDetails(ctx *gin.Context)
 	GetMerchant(c *gin.Context)
+	AddMerchantBankAccountAccount(ctx *gin.Context)
+	UpdateMerchantBankAccount(c *gin.Context)
 }
 type Product interface {
 	CreateProduct(ctx *gin.Context)
@@ -67,6 +69,8 @@ type Discount interface {
 	GetDiscountlistByCodes(ctx *gin.Context)
 	GetDiscountCodesList(ctx *gin.Context)
 	ValidateDiscount(ctx *gin.Context)
+	GetDiscountByID(ctx *gin.Context)
+	UpdateDiscount(ctx *gin.Context)
 }
 type Role interface {
 	CreateRole(ctx *gin.Context)
@@ -88,4 +92,13 @@ type Permission interface {
 type PaymentIntent interface {
 	InitPaymentIntent(ctx *gin.Context)
 	EnatBankWebPaymentNotification(c *gin.Context)
+	ConfirmPaymentIntent(c *gin.Context)
+}
+
+type Asset interface {
+	UploadAsset(ctx *gin.Context)
+}
+
+type Transfer interface {
+	CreateTransfer(ctx *gin.Context)
 }

@@ -7,6 +7,7 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/state"
+	"paymentgateway/platform/asset"
 
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
@@ -27,6 +28,7 @@ type State struct {
 	Zemen            state.Zemen
 	SSOConfig        state.SSOConfig
 	OpaConfig        state.OpaConfigs
+	UploadParams     state.UploadParams
 }
 
 func InitState(logger logit.Logger) State {
@@ -63,6 +65,7 @@ func InitState(logger logit.Logger) State {
 		CallBackNotificationMinute: viper.GetInt("platforms.banks.enatbank.call_back_notification_minute"),
 		CancellationPath:           viper.GetString("platforms.banks.enatbank.cancellation_path"),
 		WebPath:                    viper.GetString("platforms.banks.enatbank.web_payment_path"),
+		FacilitationFee:            viper.GetString("platforms.banks.enatbank.facilitation_fee"),
 	}
 	if err := enatbankConfig.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid enat bank configuration")
@@ -91,6 +94,8 @@ func InitState(logger logit.Logger) State {
 		Passkey:                   viper.GetString("platforms.banks.mpesa.pass_key"),
 		OnlineCheckoutCallbackURL: viper.GetString("platforms.banks.mpesa.online_checkout_callback_url"),
 		OnlineCheckoutInitiateURL: viper.GetString("platforms.banks.mpesa.online_checkout_initiate_url"),
+		TransactionDesc:           viper.GetString("platforms.banks.mpesa.transaction_desc"),
+		TransactionType:           viper.GetString("platforms.banks.mpesa.transaction_type"),
 	}
 
 	if err := MPesaConfig.Validate(); err != nil {
@@ -238,6 +243,16 @@ func InitState(logger logit.Logger) State {
 		Admin:     viper.GetString("service.authorization.admin"),
 	}
 
+	assets := GetMapSlice("assets")
+	fileTypes := make([]state.FileType, 0, len(assets))
+
+	for _, v := range assets {
+		var fileType state.FileType
+
+		fileType.SetValues(v)
+		fileTypes = append(fileTypes, fileType)
+	}
+
 	return State{
 		AuthDomains:      authDomains,
 		Mpesa:            MPesaConfig,
@@ -250,5 +265,26 @@ func InitState(logger logit.Logger) State {
 		SSOConfig:        SSOConfig,
 		AmharaBankConfig: amharaBankConfig,
 		OpaConfig:        opa,
+		UploadParams: asset.SetParams(logger, state.UploadParams{
+			FileTypes: fileTypes,
+		}),
 	}
+}
+
+func GetMapSlice(path string) []map[string]any {
+	value := viper.Get(path)
+	mapInterfaceSlice, ok := value.([]any)
+	if !ok {
+		return nil
+	}
+
+	var mapStringAny []map[string]any
+	for _, v := range mapInterfaceSlice {
+		v, ok := v.(map[string]any)
+		if ok {
+			mapStringAny = append(mapStringAny, v)
+		}
+	}
+
+	return mapStringAny
 }
