@@ -2,10 +2,13 @@ package transfer
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/model/response"
+	"paymentgateway/internal/handler/middleware"
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/module"
 	"time"
@@ -63,4 +66,46 @@ func (t *transfer) CreateTransfer(c *gin.Context) {
 	}
 
 	response.SendSuccessResponse(c, http.StatusCreated, transfer, nil)
+}
+
+func (t *transfer) ConfirmTransfer(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), t.timeout)
+	defer cancel()
+
+	transfer, err := t.transferModule.Confirm(ctx, c.Param("id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, transfer, nil)
+}
+
+func (t *transfer) PayoutCallBack(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), t.timeout)
+	defer cancel()
+	query := &telebirr.DDMInitTransactionResponse{}
+	if err := c.ShouldBindXML(&query); err != nil {
+		c.XML(http.StatusBadRequest, nil)
+		return
+	}
+
+	resp, err := t.transferModule.PayOutCallBack(ctx, *query.Body.Result)
+	if err != nil {
+		err := middleware.CastErrorResponse(err)
+		c.XML(http.StatusOK,
+			fmt.Sprintf(
+				telebirr.TeleBirrXMLErrorResultResponse,
+				resp.ID.String(),
+				err.Message,
+				err.Code,
+				err.Description,
+				resp.TransactionID.String(),
+			),
+		)
+		return
+	}
+
+	c.Header("Content-Type", "text/xml")
+	c.String(http.StatusOK, fmt.Sprintf(telebirr.TeleBirrXMLSucessResultResponse, resp.TransactionID.String()))
 }

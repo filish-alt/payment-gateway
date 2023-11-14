@@ -154,4 +154,6 @@ type Asset interface {
 
 type Transfer interface {
 	Create(ctx context.Context, param dto.CreateTransfer) (*dto.Transfer, error)
+	Confirm(ctx context.Context, param string) (*dto.Transfer, error)
+	PayOutCallBack(ctx context.Context, req telebirr.InitTransactionResult) (*dto.Transfer, error)
 }
