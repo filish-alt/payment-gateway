@@ -124,7 +124,8 @@ const (
 type TransactionType string
 
 const (
-	Payout TransactionType = "PAYOUT"
+	Payout                  TransactionType = "PAYOUT"
+	TransactionTypeTransfer TransactionType = "TRANSFER"
 )
 
 type Duration string

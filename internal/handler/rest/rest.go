@@ -101,4 +101,6 @@ type Asset interface {
 
 type Transfer interface {
 	CreateTransfer(ctx *gin.Context)
+	ConfirmTransfer(ctx *gin.Context)
+	PayoutCallBack(c *gin.Context)
 }

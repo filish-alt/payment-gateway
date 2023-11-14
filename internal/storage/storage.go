@@ -174,4 +174,6 @@ type Transfer interface {
 		merchantID uuid.UUID,
 		param dto.CreateTransfer,
 		transferSource constant.TransferSource) (*dto.Transfer, error)
+	GetTransferRequest(ctx context.Context, param, merchanID uuid.UUID) (*dto.Transfer, error)
+	UpdateTransferRequest(ctx context.Context, param dto.Transfer) (*dto.Transfer, error)
 }
