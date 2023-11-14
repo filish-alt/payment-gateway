@@ -66,6 +66,7 @@ func InitState(logger logit.Logger) State {
 		CancellationPath:           viper.GetString("platforms.banks.enatbank.cancellation_path"),
 		WebPath:                    viper.GetString("platforms.banks.enatbank.web_payment_path"),
 		FacilitationFee:            viper.GetString("platforms.banks.enatbank.facilitation_fee"),
+		SourceAccount:              viper.GetString("platforms.banks.enatbank.source_account"),
 	}
 	if err := enatbankConfig.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid enat bank configuration")

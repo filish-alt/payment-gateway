@@ -59,6 +59,7 @@ type EnatBankConfig struct {
 	CancellationPath           string `json:"cancellation_path"`
 	WebPath                    string `json:"web_path"`
 	FacilitationFee            string `json:"facilitation_fee"`
+	SourceAccount              string `json:"source_account"`
 }
 
 func (c EnatBankConfig) Validate() error {
@@ -74,6 +75,7 @@ func (c EnatBankConfig) Validate() error {
 		validation.Field(&c.CallBackNotificationMinute, validation.Required),
 		validation.Field(&c.CancellationPath, validation.Required),
 		validation.Field(&c.WebPath, validation.Required),
+		validation.Field(&c.SourceAccount, validation.Required),
 	)
 }
 
