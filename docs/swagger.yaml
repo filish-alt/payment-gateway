@@ -1307,15 +1307,36 @@ definitions:
       payment_reference:
         description: PaymentReference is the payment reference to the recipient recipient
         type: string
+      provider_trans_id:
+        description: ProviderTransID is the provider transaction ID associated with
+          the payment provider
+        type: string
+      reason_failed:
+        description: ReasonFailed is the reason for the failure of the transaction
+        type: string
       recipient_account:
         description: RecipientAccount is the account number of the recipient
         type: string
       recipient_name:
         description: RecipientName is the name of the recipient
         type: string
+      remark:
+        description: Remark is the description of the transaction
+        type: string
       return_url:
         description: ReturnURL for the subscription.
         example: http://example.com/return
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: |-
+          Status of the account
+          * PENDING
+          * ACTIVE
+          * INACTIVE
+      transaction_id:
+        description: TransactionID is unique identifier for the transaction
         type: string
       transfer_amount:
         description: TransferAmount is the amount to transfer from the merchant account
@@ -3466,6 +3487,51 @@ paths:
       summary: Initiates a new transfer request
       tags:
       - transfers
+  /merchants/{merchant_id}/transfers/{id}:
+    patch:
+      consumes:
+      - application/json
+      description: Confirms a new transfer request with the specified parameters
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        type: string
+      - description: request id
+        in: path
+        name: id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Transfer'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Confirms a new transfer request
+      tags:
+      - transfers
   /merchants/{merchant_id}/users:
     get:
       consumes:
@@ -4774,6 +4840,47 @@ paths:
       security:
       - BearerAuth: []
       summary: Initiates a new transfer request
+      tags:
+      - transfers
+  /transfers/{id}:
+    patch:
+      consumes:
+      - application/json
+      description: Confirms a new transfer request with the specified parameters
+      parameters:
+      - description: request id
+        in: path
+        name: id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Transfer'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Confirms a new transfer request
       tags:
       - transfers
 securityDefinitions:
