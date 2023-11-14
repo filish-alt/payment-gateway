@@ -83,6 +83,7 @@ type Merchant interface {
 		param dto.UpdateMerchantBankAccount,
 		ID,
 		merchantID uuid.UUID) (*dto.MerchantBankAccount, error)
+	MerchantSelfRegister(ctx context.Context, req dto.MerchantSelfRegister) (*dto.Merchant, error)
 }
 type MPesa interface {
 }

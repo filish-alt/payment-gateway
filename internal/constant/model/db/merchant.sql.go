@@ -521,6 +521,100 @@ func (q *Queries) GetMerchantByPriceID(ctx context.Context, id uuid.UUID) (GetMe
 	return i, err
 }
 
+const merchantSelfRegister = `-- name: MerchantSelfRegister :one
+INSERT INTO "merchants" (
+        "name",
+        "email",
+        "phone_number",
+        "address",
+        "merchant_name")
+VALUES (
+        $1,$2,$3,$4,$5
+    )
+RETURNING "id",
+    "name",
+    "status",
+    "email",
+    "phone_number",
+    "address",
+    "merchant_name",
+    "license_document",
+    "license_number",
+    "tin_number",
+    "secret",
+    "logo",
+    "recurring",
+    "detail",
+    "return_url",
+    "callback_url",
+    "created_at",
+    "updated_at",
+    "wallet_id"
+`
+
+type MerchantSelfRegisterParams struct {
+	Name         string
+	Email        string
+	PhoneNumber  string
+	Address      string
+	MerchantName sql.NullString
+}
+
+type MerchantSelfRegisterRow struct {
+	ID              uuid.UUID
+	Name            string
+	Status          Status
+	Email           string
+	PhoneNumber     string
+	Address         string
+	MerchantName    sql.NullString
+	LicenseDocument sql.NullString
+	LicenseNumber   sql.NullString
+	TinNumber       sql.NullString
+	Secret          sql.NullString
+	Logo            sql.NullString
+	Recurring       sql.NullString
+	Detail          sql.NullString
+	ReturnUrl       sql.NullString
+	CallbackUrl     sql.NullString
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	WalletID        sql.NullString
+}
+
+func (q *Queries) MerchantSelfRegister(ctx context.Context, arg MerchantSelfRegisterParams) (MerchantSelfRegisterRow, error) {
+	row := q.db.QueryRow(ctx, merchantSelfRegister,
+		arg.Name,
+		arg.Email,
+		arg.PhoneNumber,
+		arg.Address,
+		arg.MerchantName,
+	)
+	var i MerchantSelfRegisterRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Status,
+		&i.Email,
+		&i.PhoneNumber,
+		&i.Address,
+		&i.MerchantName,
+		&i.LicenseDocument,
+		&i.LicenseNumber,
+		&i.TinNumber,
+		&i.Secret,
+		&i.Logo,
+		&i.Recurring,
+		&i.Detail,
+		&i.ReturnUrl,
+		&i.CallbackUrl,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.WalletID,
+	)
+	return i, err
+}
+
 const updateMerchant = `-- name: UpdateMerchant :one
 update merchants
 set "name" = COALESCE($2, name),

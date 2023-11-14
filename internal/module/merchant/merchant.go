@@ -343,3 +343,14 @@ func (m *merchant) UpdateMerchantBankAccount(
 
 	return m.merchantPersistance.UpdateMerchantBankAccount(ctx, param, aID, merchantID)
 }
+
+func (m *merchant) MerchantSelfRegister(ctx context.Context, req dto.MerchantSelfRegister) (*dto.Merchant, error) {
+	if err := req.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		m.logger.Error(ctx,
+			"Invalid Input", zap.Error(err))
+		return nil, err
+	}
+	req.PhoneNumber = phonenumber.Parse(req.PhoneNumber, "ET")
+	return m.merchantPersistance.MerchantSelfRegister(ctx, req)
+}

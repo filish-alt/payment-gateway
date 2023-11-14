@@ -231,3 +231,38 @@ func (m *merchant) UpdateMerchantBankAccount(c *gin.Context) {
 
 	response.SendSuccessResponse(c, http.StatusOK, data, nil)
 }
+
+// MerchantSelfRegister
+//
+//	@Summary		Merchant Self Register
+//	@Description	Create a new merchant with the provided details.
+//	@Tags			merchants
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant	body		dto.MerchantSelfRegister	true	"merchant detail"
+//	@Success		201			{object}	doc.SuccessResponse{data=dto.Merchant,meta_data=interface{}}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants [post]
+//	@security		BearerAuth
+func (m *merchant) MerchantSelfRegister(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
+	defer cancel()
+
+	merchant := dto.MerchantSelfRegister{}
+	err := c.ShouldBind(&merchant)
+	if err != nil {
+		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
+		m.logger.Info(c,
+			"unable to bind merchant data", zap.Error(err))
+
+		_ = c.Error(er)
+		return
+	}
+
+	data, err := m.module.MerchantSelfRegister(ctx, merchant)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusCreated, data, nil)
+}
