@@ -68,6 +68,20 @@ func (t *transfer) CreateTransfer(c *gin.Context) {
 	response.SendSuccessResponse(c, http.StatusCreated, transfer, nil)
 }
 
+// ConfirmTransfer
+//
+//	@Summary		Confirms a new transfer request
+//	@Description	Confirms a new transfer request with the specified parameters
+//	@Tags			transfers
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id	path		string	false	"merchant id"
+//	@param			id			path		string	false	"request id"
+//	@Success		200			{object}	doc.SuccessResponse{data=dto.Transfer,meta_data=interface{}}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants/{merchant_id}/transfers/{id} [patch]
+//	@Router			/transfers/{id} [patch]
+//	@security		BearerAuth
 func (t *transfer) ConfirmTransfer(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), t.timeout)
 	defer cancel()
