@@ -259,6 +259,14 @@ func (p *paymentintent) ValidateCustomer(ctx context.Context,
 		return err
 	}
 
+	if paymentMethod.WebSupport != constant.StatusBoolYes {
+		err := errors.ErrBadRequest.New("the payment method does not support web payment")
+		p.logger.Error(ctx,
+			"the payment method does not support web payment",
+			zap.Any("Payment Method:", paymentMethod), zap.Error(err))
+		return err
+	}
+
 	method := map[string]func(
 		ctx context.Context,
 		paymentIntent dto.PaymentIntent,

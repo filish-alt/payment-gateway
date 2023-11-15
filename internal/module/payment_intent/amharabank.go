@@ -2,8 +2,6 @@ package paymentintent
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 
@@ -49,28 +47,6 @@ func (p *paymentintent) confirmPaymentWithAmharaBank(
 	}
 
 	return paymentResult, nil
-}
-
-func (p *paymentintent) GenerateHash(ctx context.Context, input string) (string, error) {
-	hash := sha256.New()
-
-	_, err := hash.Write([]byte(input))
-	if err != nil {
-		err := errors.ErrInternalServerError.New("unable to generate hash for payment order")
-		p.logger.Error(ctx,
-			"unsupported payment method provided", zap.Error(err))
-		return "", err
-	}
-
-	hashBytes := hash.Sum(nil)
-
-	hashString := hex.EncodeToString(hashBytes)
-
-	if len(hashString) > 12 {
-		hashString = hashString[:12]
-	}
-
-	return hashString, nil
 }
 
 func (p *paymentintent) validateAmharaBAnkCustomer(ctx context.Context,
