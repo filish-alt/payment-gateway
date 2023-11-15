@@ -221,7 +221,7 @@ func (p *paymentintent) ValidateCustomer(ctx context.Context,
 		return err
 	}
 
-	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetailByID(ctx, pID)
+	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetailByID(ctx, pID, uuid.Nil)
 	if err != nil {
 		return err
 	}
