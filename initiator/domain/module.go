@@ -122,7 +122,12 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			persistence.transfer,
 			persistence.paymentMethod,
 			persistence.merchant,
+			persistence.PaymentIntent,
 			log.Named("transfer-module"),
+			platform.Acc,
+			state.AccountingParams,
+			platform.Telebirr,
+			platform.Enatbank,
 		),
 	}
 }

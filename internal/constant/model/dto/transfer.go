@@ -24,6 +24,19 @@ type Transfer struct {
 	TransferSource constant.TransferSource `json:"transfer_source,omitempty"`
 	// MerchantID is the merchant ID associated with the transfer
 	MerchantID uuid.UUID `json:"merchant_id,omitempty"`
+	// Status of the account
+	// * PENDING
+	// * ACTIVE
+	// * INACTIVE
+	Status constant.Status `json:"status,omitempty"`
+	// TransactionID is unique identifier for the transaction
+	TransactionID uuid.UUID `json:"transaction_id,omitempty"`
+	// ReasonFailed is the reason for the failure of the transaction
+	ReasonFailed string `json:"reason_failed,omitempty"`
+	// ProviderTransID is the provider transaction ID associated with the payment provider
+	ProviderTransID string `json:"provider_trans_id,omitempty"`
+	// Remark is the description of the transaction
+	Remark string `json:"remark,omitempty"`
 }
 
 type CreateTransfer struct {
@@ -64,6 +77,9 @@ func (c CreateTransfer) Validate(paymentmethods []PaymentMethod) error {
 				for _, p := range paymentmethods {
 					if id == p.ID {
 						exists = true
+						if p.PayoutSupport != constant.StatusBoolYes {
+							return fmt.Errorf("payout is not supported with the chosen payment method")
+						}
 					}
 				}
 

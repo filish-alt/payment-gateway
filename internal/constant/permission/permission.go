@@ -42,7 +42,9 @@ const (
 	CreatePaymentIntents      Permissions = "create-payment-intent"
 	AddMerchantBankAccount    Permissions = "add-merchant-bank-account"
 	UpdateMerchantBankAccount Permissions = "update-merchant-bank-account"
+	GetPaymentIntentsDetail   Permissions = "get-payment-intent-detail"
 	InitiateTransferRequest   Permissions = "initiate-transfer-request"
+	ConfirmTransferRequest    Permissions = "confirm-transfer-request"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -511,6 +513,22 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				},
 			},
 		},
+		GetPaymentIntentsDetail: {
+			{
+				Name:        "get-payment-intents",
+				Description: "Allows you to get a payment intent",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Resource: "payment-gateway:payment-intents:get-payment-intents",
+					Action:   http.MethodGet,
+					Fields:   []string{"*"},
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+
 		AddMerchantBankAccount: {
 			{
 				Name:        "Add merchant bank account",
@@ -549,6 +567,21 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Effect:   opa.Allow,
 					Resource: "payment-gateway:transfers:initiate-transfer",
 					Action:   http.MethodPost,
+					Fields:   []string{"*"},
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		ConfirmTransferRequest: {
+			{
+				Name:        "Confirm Transfer Request",
+				Description: "Allows you to confirm a transfer request to another account",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Resource: "payment-gateway:transfers:confirm-transfer",
+					Action:   http.MethodPatch,
 					Fields:   []string{"*"},
 				},
 				Domains: []string{

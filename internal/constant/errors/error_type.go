@@ -175,6 +175,6 @@ var Error = []ErrorType{
 	},
 	{
 		StatusCode: http.StatusBadRequest,
-		ErrorType:  ErrAmharaBankClientError,
+		ErrorType:  ErrInsufficientBalance,
 	},
 }

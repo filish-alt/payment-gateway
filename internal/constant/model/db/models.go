@@ -728,11 +728,15 @@ type Transfer struct {
 	Extra            pgtype.JSON
 	ReturnUrl        string
 	MerchantID       uuid.UUID
-	CallbackUrl      string
-	Status           Status
+	CallBackUrl      string
+	ReasonFailed     sql.NullString
+	TransactionID    uuid.NullUUID
+	ProviderTransID  sql.NullString
+	Status           PaymentStatus
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
 	DeletedAt        sql.NullTime
+	Remark           sql.NullString
 }
 
 type User struct {
