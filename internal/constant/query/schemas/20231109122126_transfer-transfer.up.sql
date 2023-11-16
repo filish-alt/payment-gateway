@@ -14,11 +14,15 @@ CREATE TABLE "transfers" (
     "extra" json,
     "return_url" STRING NOT NULL,
     "merchant_id" UUID NOT NULL,
-    "callback_url" STRING NOT NULL,
-    "status" status NOT NULL DEFAULT 'PENDING',
+    "call_back_url" STRING NOT NULL,
+    "reason_failed" STRING,
+    "transaction_id" UUID,
+    "provider_trans_id" varchar,
+    "status" payment_status NOT NULL DEFAULT 'PENDING',
     "created_at" timestamptz NOT NULL DEFAULT now(),
     "updated_at" timestamptz NOT NULL DEFAULT now(),
     "deleted_at" timestamptz,
+    "remark" varchar,
     FOREIGN KEY ("bank_identifier") REFERENCES "payment_methods" ("id"),
     FOREIGN KEY ("merchant_id") REFERENCES "merchants" ("id")
 );

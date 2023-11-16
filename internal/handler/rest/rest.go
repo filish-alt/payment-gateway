@@ -92,6 +92,7 @@ type Permission interface {
 type PaymentIntent interface {
 	InitPaymentIntent(ctx *gin.Context)
 	EnatBankWebPaymentNotification(c *gin.Context)
+	GetPaymentIntentDetailByID(ctx *gin.Context)
 	ConfirmPaymentIntent(c *gin.Context)
 	ValidateCustomer(c *gin.Context)
 }
@@ -102,4 +103,6 @@ type Asset interface {
 
 type Transfer interface {
 	CreateTransfer(ctx *gin.Context)
+	ConfirmTransfer(ctx *gin.Context)
+	PayoutCallBack(c *gin.Context)
 }

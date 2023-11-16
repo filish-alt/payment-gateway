@@ -135,7 +135,7 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 		return nil, err
 	}
 
-	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetailByID(ctx, pID)
+	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetailByID(ctx, pID, uuid.Nil)
 	if err != nil {
 		return nil, err
 	}
@@ -224,7 +224,7 @@ func (p *paymentintent) ValidateCustomer(ctx context.Context,
 		return err
 	}
 
-	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetailByID(ctx, pID)
+	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetailByID(ctx, pID, uuid.Nil)
 	if err != nil {
 		return err
 	}
@@ -262,6 +262,14 @@ func (p *paymentintent) ValidateCustomer(ctx context.Context,
 		return err
 	}
 
+	if paymentMethod.WebSupport != constant.StatusBoolYes {
+		err := errors.ErrBadRequest.New("the payment method does not support web payment")
+		p.logger.Error(ctx,
+			"the payment method does not support web payment",
+			zap.Any("Payment Method:", paymentMethod), zap.Error(err))
+		return err
+	}
+
 	method := map[string]func(
 		ctx context.Context,
 		paymentIntent dto.PaymentIntent,
@@ -280,4 +288,29 @@ func (p *paymentintent) ValidateCustomer(ctx context.Context,
 
 	return py(ctx, *checkPayment, param)
 
+}
+func (p *paymentintent) GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID,
+	merchantID string) (*dto.PaymentIntent, error) {
+	mID := uuid.Nil
+	var err error
+	if merchantID != "" {
+		mID, err = uuid.Parse(merchantID)
+		if err != nil {
+			err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
+			p.logger.Error(ctx, "invalid merchant id",
+				zap.String("merchant-id", merchantID), zap.Error(err))
+			return nil, err
+
+		}
+	}
+	pID, err := uuid.Parse(paymentIntentID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err,
+			"payment-intent-id must be valid uuid")
+		p.logger.Error(ctx, "invalid payment-intent id",
+			zap.String("payment-intent-id", paymentIntentID), zap.Error(err))
+		return nil, err
+
+	}
+	return p.paymentPersistance.GetPaymentIntentDetailByID(ctx, pID, mID)
 }

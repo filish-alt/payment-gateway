@@ -96,13 +96,11 @@ func (c CustomerConsent) Validate() error {
 		validation.Field(&c.PaymentMethodID,
 			validation.Required.Error("payment method id is required"),
 			validation.By(func(value interface{}) error {
-				_, ok := value.(uuid.UUID)
-				if !ok {
-					return fmt.Errorf("payment method id must be uuid")
+				if v, ok := value.(uuid.UUID); !ok || v == uuid.Nil {
+					return fmt.Errorf("payment method cannot be null")
 				}
 				return nil
-			},
-			),
+			}),
 		),
 	)
 }
@@ -120,13 +118,11 @@ func (c ValidateCustomerConsent) Validate() error {
 		validation.Field(&c.PaymentMethodID,
 			validation.Required.Error("payment method id is required"),
 			validation.By(func(value interface{}) error {
-				_, ok := value.(uuid.UUID)
-				if !ok {
-					return fmt.Errorf("payment method id must be uuid")
+				if v, ok := value.(uuid.UUID); !ok || v == uuid.Nil {
+					return fmt.Errorf("payment method cannot be null")
 				}
 				return nil
-			},
-			),
+			}),
 		),
 	)
 }
