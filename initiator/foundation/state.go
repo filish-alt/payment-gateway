@@ -2,13 +2,16 @@ package foundation
 
 import (
 	"context"
+	"crypto/rsa"
 	"log"
+	"os"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform/asset"
 
+	"github.com/golang-jwt/jwt"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
 
@@ -141,6 +144,16 @@ func InitState(logger logit.Logger) State {
 			IdentifierType:    viper.GetInt("payments.telebirr.ddm.b2cRequest.identifier_type"),
 			Identifier:        viper.GetString("payments.telebirr.ddm.b2cRequest.identifier"),
 			SecurityCredentia: viper.GetString("payments.telebirr.ddm.b2cRequest.security_credential"), // Corrected field name
+		},
+		TradeWeb: telebirr.TradeWeb{
+			ShortCode:        viper.GetString("payments.telebirr.web.short_code"),
+			AppKey:           viper.GetString("payments.telebirr.web.app_key"),
+			AppID:            viper.GetString("payments.telebirr.web.app_id"),
+			PublicKey:        publicKey(viper.GetString("payments.telebirr.web.public_key")),
+			BaseUrl:          viper.GetString("payments.telebirr.web.base_url"),
+			ToTradeWebPay:    viper.GetString("payments.telebirr.web.to_trade_web_pay"),
+			ToTradeMobilepay: viper.GetString("payments.telebirr.web.to_trade_mobile_pay"),
+			ToTradeResultURL: viper.GetString("payments.telebirr.web.to_trade_web_result_url"),
 		},
 	}
 	if err := telebirr.ValidateTelebirrConfig(telebirrconfig); err != nil {
@@ -288,4 +301,16 @@ func GetMapSlice(path string) []map[string]any {
 	}
 
 	return mapStringAny
+}
+
+func publicKey(publicKeyPath string) *rsa.PublicKey {
+	certificate, err := os.ReadFile(publicKeyPath)
+	if err != nil {
+		log.Fatal(context.Background(), "Error reading own certificate : \n", zap.Error(err))
+	}
+	ssoPublicKey, err := jwt.ParseRSAPublicKeyFromPEM(certificate)
+	if err != nil {
+		log.Fatal(context.Background(), "Error parsing own certificate : \n", zap.Error(err))
+	}
+	return ssoPublicKey
 }

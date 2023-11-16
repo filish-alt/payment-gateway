@@ -25,7 +25,7 @@ type paymentintent struct {
 	currencyPersistance      storage.Currency
 	paymentMethodPersistance storage.PaymentMethod
 	customerPersistance      storage.Customer
-
+	telebirrPlatform         platform.Telebirr
 	// Platform
 	enatBankPlatform platform.EnatBank
 	mpesaPlatform    platform.MPesa

@@ -1,11 +1,13 @@
 package telebirr
 
 import (
+	"crypto/rsa"
 	"encoding/xml"
 	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
 	"strconv"
+	"strings"
 	"time"
 
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -16,16 +18,211 @@ import (
 
 /*
 *************************************************
+TeleBirr Web payment models
+*************************************************
+*/
+type ToTradeWebData struct {
+	AppID          string `json:"appId,omitempty" url:"appId,omitempty"`
+	AppKey         string `json:"-" url:"appKey,omitempty"`
+	Nonce          string `json:"nonce,omitempty" url:"nonce,omitempty"`
+	NotifyURL      string `json:"notifyUrl,omitempty" url:"notifyUrl,omitempty"`
+	OutTradeNo     string `json:"outTradeNo,omitempty" url:"outTradeNo,omitempty"`
+	ReceiveName    string `json:"receiveName,omitempty" url:"receiveName,omitempty"`
+	ReturnURL      string `json:"returnUrl,omitempty" url:"returnUrl,omitempty"`
+	ShortCode      string `json:"shortCode,omitempty" url:"shortCode,omitempty"`
+	Subject        string `json:"subject,omitempty" url:"subject,omitempty"`
+	TimeoutExpress string `json:"timeoutExpress,omitempty" url:"timeoutExpress,omitempty"`
+	Timestamp      string `json:"timestamp,omitempty" url:"timestamp,omitempty"`
+	TotalAmount    string `json:"totalAmount,omitempty" url:"totalAmount,omitempty"`
+}
+type ToTradeWebRequest struct {
+	Code string         `json:"code"`
+	Msg  string         `json:"msg"`
+	Data ToTradeWebData `json:"data"`
+}
+
+type ToTradeResponse struct {
+	Code string `json:"code"`
+	Msg  string `json:"msg"`
+}
+
+type ToTradeWebResponse struct {
+	Response
+	Data struct {
+		ToPayURL string `json:"toPayUrl"`
+	} `json:"data"`
+	Code         int         `json:"code"`
+	Message      string      `json:"message"`
+	DateTime     int64       `json:"dateTime"`
+	Path         string      `json:"path"`
+	ErrorDetails interface{} `json:"errorDetails"`
+	ExtraData    interface{} `json:"extraData"`
+}
+type ToTradeMobileData struct {
+	AppID          string `json:"appId,omitempty" url:"appId,omitempty"`
+	AppKey         string `json:"-" url:"appKey,omitempty"`
+	Nonce          string `json:"nonce,omitempty" url:"nonce,omitempty"`
+	NotifyURL      string `json:"notifyUrl,omitempty" url:"notifyUrl,omitempty"`
+	OutTradeNo     string `json:"outTradeNo,omitempty" url:"outTradeNo,omitempty"`
+	ReceiveCode    string `json:"receiveCode,omitempty" url:"receiveCode,omitempty"`
+	ReceiveName    string `json:"receiveName,omitempty" url:"receiveName,omitempty"`
+	ReturnApp      string `json:"returnApp,omitempty" url:"returnApp,omitempty"`
+	ShortCode      string `json:"shortCode,omitempty" url:"shortCode,omitempty"`
+	Subject        string `json:"subject,omitempty" url:"subject,omitempty"`
+	TimeoutExpress string `json:"timeoutExpress,omitempty" url:"timeoutExpress,omitempty"`
+	Timestamp      string `json:"timestamp,omitempty" url:"timestamp,omitempty"`
+	TotalAmount    string `json:"totalAmount,omitempty" url:"totalAmount,omitempty"`
+}
+type Request struct {
+	AppID string `json:"appid,omitempty"`
+	Sign  string `json:"sign,omitempty"`
+	USSD  string `json:"ussd,omitempty"`
+}
+
+type ToTradeMobileResponse struct {
+	Response
+	Data struct {
+		ToPayMsg string `json:"toPayMsg"`
+	} `json:"data"`
+	Code         int         `json:"code"`
+	Message      string      `json:"message"`
+	DateTime     int64       `json:"dateTime"`
+	Path         string      `json:"path"`
+	ErrorDetails interface{} `json:"errorDetails"`
+	ExtraData    interface{} `json:"extraData"`
+}
+type ToTradeCallBackData struct {
+	Code    string `json:"code,omitempty"`
+	Message string `json:"msg,omitempty"`
+	Data    struct {
+		OutTradeNumber string `json:"outTradeNo"`
+		TradeNumber    string `json:"tradeNo,omitempty"`
+	} `json:"data"`
+}
+type CallbackNotificationData struct {
+	MSISDN        string `json:"msisdn"`
+	OutTradeNo    string `json:"outTradeNo"`
+	TotalAmount   string `json:"totalAmount"`
+	TradeDate     int64  `json:"tradeDate"`
+	TradeStatus   int    `json:"tradeStatus"`
+	TransactionNo string `json:"transactionNo"`
+}
+type CallBackResponse struct {
+	Code string `json:"code"`
+	Msg  string `json:"msg"`
+}
+
+func (r ToTradeMobileData) String() string {
+	s := ""
+
+	if r.AppID != "" {
+		s += "appId=" + r.AppID + "&"
+	}
+
+	if r.AppKey != "" {
+		s += "appKey=" + r.AppKey + "&"
+	}
+	if r.Nonce != "" {
+		s += "nonce=" + r.Nonce + "&"
+	}
+	if r.NotifyURL != "" {
+		s += "notifyUrl=" + r.NotifyURL + "&"
+	}
+	if r.OutTradeNo != "" {
+		s += "outTradeNo=" + r.OutTradeNo + "&"
+	}
+	if r.ReceiveName != "" {
+		s += "receiveName=" + r.ReceiveName + "&"
+	}
+	if r.ReturnApp != "" {
+		s += "returnApp=" + r.ReturnApp + "&"
+	}
+	if r.ShortCode != "" {
+		s += "shortCode=" + r.ShortCode + "&"
+	}
+	if r.Subject != "" {
+		s += "subject=" + r.Subject + "&"
+	}
+	if r.TimeoutExpress != "" {
+		s += "timeoutExpress=" + r.TimeoutExpress + "&"
+	}
+	if r.Timestamp != "" {
+		s += "timestamp=" + r.Timestamp + "&"
+	}
+	if r.TotalAmount != "" {
+		s += "totalAmount=" + r.TotalAmount + "&"
+	}
+	s = strings.TrimSuffix(s, "&")
+	return s
+}
+
+func (r ToTradeWebData) String() string {
+	s := ""
+
+	if r.AppID != "" {
+		s += "appId=" + r.AppID + "&"
+	}
+
+	if r.AppKey != "" {
+		s += "appKey=" + r.AppKey + "&"
+	}
+	if r.Nonce != "" {
+		s += "nonce=" + r.Nonce + "&"
+	}
+	if r.NotifyURL != "" {
+		s += "notifyUrl=" + r.NotifyURL + "&"
+	}
+	if r.OutTradeNo != "" {
+		s += "outTradeNo=" + r.OutTradeNo + "&"
+	}
+	if r.ReceiveName != "" {
+		s += "receiveName=" + r.ReceiveName + "&"
+	}
+	if r.ReturnURL != "" {
+		s += "returnUrl=" + r.ReturnURL + "&"
+	}
+	if r.ShortCode != "" {
+		s += "shortCode=" + r.ShortCode + "&"
+	}
+	if r.Subject != "" {
+		s += "subject=" + r.Subject + "&"
+	}
+	if r.TimeoutExpress != "" {
+		s += "timeoutExpress=" + r.TimeoutExpress + "&"
+	}
+	if r.Timestamp != "" {
+		s += "timestamp=" + r.Timestamp + "&"
+	}
+	if r.TotalAmount != "" {
+		s += "totalAmount=" + r.TotalAmount + "&"
+	}
+	s = strings.TrimSuffix(s, "&")
+	return s
+}
+
+/*
+*************************************************
 config models for telebirr Subscription Management
 *************************************************
 */
 type TLConfig struct {
-	Caller             Caller      `json:"caller,omitempty"`
-	SPInitiator        SPInitiator `json:"sp_initiator,omitempty"`
-	OpInitiator        OpInitiator `json:"op_initiator,omitempty"`
-	Payee              Payee       `json:"payee,omitempty"`
-	DDMUrl             DDMUrl      `json:"ddm_url,omitempty"`
-	B2CRequestTemplate B2CRequestTemplate
+	Caller             Caller             `json:"caller,omitempty"`
+	SPInitiator        SPInitiator        `json:"sp_initiator,omitempty"`
+	OpInitiator        OpInitiator        `json:"op_initiator,omitempty"`
+	Payee              Payee              `json:"payee,omitempty"`
+	DDMUrl             DDMUrl             `json:"ddm_url,omitempty"`
+	B2CRequestTemplate B2CRequestTemplate `json:"b2c_request_template,omitempty"`
+	TradeWeb           TradeWeb           `json:"trade_web"`
+}
+type TradeWeb struct {
+	ShortCode        string
+	AppKey           string
+	AppID            string
+	PublicKey        *rsa.PublicKey
+	BaseUrl          string
+	ToTradeWebPay    string
+	ToTradeMobilepay string
+	ToTradeResultURL string
 }
 
 // Telebirr Config Validator
@@ -78,6 +275,16 @@ func ValidateTelebirrConfig(config TLConfig) error {
 			validation.Required.Error("b2c security credential is required")),
 		validation.Field(&config.B2CRequestTemplate.ShortCode, validation.Required.Error("b2c shortcode is required")),
 	)
+	errTradeweb := validation.ValidateStruct(&config.TradeWeb,
+		validation.Field(&config.TradeWeb.AppID, validation.Required.Error("tradeWeb appID is required")),
+		validation.Field(&config.TradeWeb.AppKey, validation.Required.Error("tradeWeb appKey is required")),
+		validation.Field(&config.TradeWeb.ShortCode, validation.Required.Error("tradeWeb shortcode is required")),
+		validation.Field(&config.TradeWeb.PublicKey, validation.Required.Error("tradeWeb publicKey is required")),
+		validation.Field(&config.TradeWeb.BaseUrl, validation.Required.Error("tradeWeb BaseURL is required")),
+		validation.Field(&config.TradeWeb.ToTradeWebPay, validation.Required.Error("tradeWeb toTradeWebPay is required")),
+		validation.Field(&config.TradeWeb.ToTradeWebPay, validation.Required.Error("tradeWeb toTradeWebPay is required")),
+		validation.Field(&config.TradeWeb.ToTradeResultURL, validation.Required.Error("tradeWeb toTradeResultURL is required")),
+	)
 
 	// Combine all validation errors into one
 	return validation.Errors{
@@ -87,6 +294,7 @@ func ValidateTelebirrConfig(config TLConfig) error {
 		"payee":              errPayee,
 		"ddmUrl":             errDDMUrl,
 		"b2cRequestTemplate": b2cRequestTemplate,
+		"tradeweb":           errTradeweb,
 	}.Filter()
 }
 

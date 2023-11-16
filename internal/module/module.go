@@ -147,6 +147,7 @@ type PaymentIntent interface {
 	GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID, merchantID string) (*dto.PaymentIntent, error)
 	ConfirmPaymentIntent(ctx context.Context, paymentID string,
 		param dto.ConfirmPaymentIntent) (interface{}, error)
+	TeleBirrWebNotification(ctx context.Context, outTradeNo string, payload []byte) error
 }
 
 type Asset interface {
