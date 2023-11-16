@@ -62,7 +62,7 @@ func (p *paymentintent) confirmPaymentWithZemenBank(
 
 func (p *paymentintent) validateZemenBankCustomer(
 	ctx context.Context,
-	paymentIntent dto.PaymentIntent,
+	_ dto.PaymentIntent,
 	customerConsent dto.ValidateCustomerConsent,
 ) error {
 

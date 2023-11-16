@@ -47,9 +47,9 @@ func (z *zemenBank) ValidateCustomer(ctx context.Context,
 	p, err := json.Marshal(&validateCustomer)
 	if err != nil {
 		err := errors.ErrZemenBankError.Wrap(err,
-			"error occured on zemen bank customer validation payload marshalling")
+			"error occurred on zemen bank customer validation payload marshalling")
 		z.log.Error(ctx,
-			"error occured on zemen bank customer validation payload marshalling", zap.Error(err))
+			"error occurred on zemen bank customer validation payload marshalling", zap.Error(err))
 		return err
 	}
 
@@ -66,15 +66,15 @@ func (z *zemenBank) ValidateCustomer(ctx context.Context,
 	)
 	if err != nil {
 		err := errors.ErrZemenBankError.Wrap(err,
-			"error occured on zemen bank customer validation request")
+			"error occurred on zemen bank customer validation request")
 		z.log.Error(ctx,
-			"error occured on zemen bank customer validation request", zap.Error(err))
+			"error occurred on zemen bank customer validation request", zap.Error(err))
 		return err
 	}
 
 	if err := json.NewDecoder(resp.Body).Decode(&validateCustomerResponse); err != nil {
 		z.log.Error(ctx,
-			"error occured on zemen bank validate customer response decoding", zap.Error(err))
+			"error occurred on zemen bank validate customer response decoding", zap.Error(err))
 		return err
 	}
 
@@ -105,9 +105,9 @@ func (z *zemenBank) MakeTransaction(ctx context.Context,
 	p, err := json.Marshal(&zPReq)
 	if err != nil {
 		err := errors.ErrZemenBankError.Wrap(err,
-			"error occured on zemen bank payment request payload marshalling")
+			"error occurred on zemen bank payment request payload marshalling")
 		z.log.Error(ctx,
-			"error occured on zemen bank payment request payload marshalling", zap.Error(err))
+			"error occurred on zemen bank payment request payload marshalling", zap.Error(err))
 		return nil, err
 	}
 
@@ -125,9 +125,9 @@ func (z *zemenBank) MakeTransaction(ctx context.Context,
 
 	if err != nil {
 		err := errors.ErrZemenBankError.Wrap(err,
-			"error occured while making web payment with zemen bank")
+			"error occurred while making web payment with zemen bank")
 		z.log.Error(ctx,
-			"error occured while making web payment with zemen bank", zap.Error(err))
+			"error occurred while making web payment with zemen bank", zap.Error(err))
 		return nil, err
 	}
 

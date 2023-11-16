@@ -29,7 +29,8 @@ func (z *zemenBank) ValidateCustomer(context.Context, zemenbank.ValidateCustomer
 	return nil
 }
 
-func (z *zemenBank) MakeTransaction(_ context.Context, req zemenbank.RequestPayment) (*zemenbank.PaymentResponse, error) {
+func (z *zemenBank) MakeTransaction(_ context.Context,
+	req zemenbank.RequestPayment) (*zemenbank.PaymentResponse, error) {
 	return &zemenbank.PaymentResponse{
 		PaymentInfo: zemenbank.PaymentResponseInfo{
 			AccountNumber:   req.PaymentInfo.AccountNumber,

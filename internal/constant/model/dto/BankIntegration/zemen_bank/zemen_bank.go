@@ -30,7 +30,7 @@ type ZemenType struct {
 type Credentials struct {
 	Username string `json:"username"`
 	Password string `json:"password"`
-	ID       string `json:"Id"`
+	ID       string `json:"Id"` //nolint:tagliatelle
 }
 type CustomerInfo struct {
 	AccountNumber string `json:"accountNumber"` //nolint:tagliatelle
@@ -71,7 +71,7 @@ type ValidateCustomerByAccount struct {
 }
 
 type Authenticate struct {
-	Status string `json:"Status"`
+	Status string `json:"Status"` //nolint:tagliatelle
 	Name   string `json:"name"`
-	Error  string `json:"Error"`
+	Error  string `json:"Error"` //nolint:tagliatelle
 }
