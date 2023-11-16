@@ -8,11 +8,13 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
 	"paymentgateway/platform/utils"
 
+	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
@@ -25,7 +27,10 @@ type paymentintent struct {
 	currencyPersistance      storage.Currency
 	paymentMethodPersistance storage.PaymentMethod
 	customerPersistance      storage.Customer
+	merchantPersistance      storage.Merchant
 	telebirrPlatform         platform.Telebirr
+	acc                      accounting_client.AccountingClient
+	accountingParams         state.AccountingParams
 	// Platform
 	enatBankPlatform platform.EnatBank
 	mpesaPlatform    platform.MPesa
@@ -36,8 +41,11 @@ func Init(logger logit.Logger,
 	paymentMethodPersistance storage.PaymentMethod,
 	customerPersistance storage.Customer,
 	currencyPersistance storage.Currency,
+	merchantPersistance storage.Merchant,
 	enatBankPlatform platform.EnatBank,
 	mpesaPlatform platform.MPesa,
+	acc accounting_client.AccountingClient,
+	accountingParams state.AccountingParams,
 
 ) module.PaymentIntent {
 	return &paymentintent{
@@ -48,6 +56,8 @@ func Init(logger logit.Logger,
 		currencyPersistance:      currencyPersistance,
 		enatBankPlatform:         enatBankPlatform,
 		mpesaPlatform:            mpesaPlatform,
+		merchantPersistance:      merchantPersistance,
+		acc:                      acc,
 	}
 }
 

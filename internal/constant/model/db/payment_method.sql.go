@@ -8,6 +8,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -92,6 +93,59 @@ func (q *Queries) GetPaymentMethodByID(ctx context.Context, id uuid.UUID) (Payme
 		&i.CreatedAt,
 		&i.DeletedAt,
 		&i.RequirePaymentInitiation,
+	)
+	return i, err
+}
+
+const getPaymentMethodDetail = `-- name: GetPaymentMethodDetail :one
+SELECT 
+  "id",
+  "label",
+  "name",
+  "logo",
+  "status",
+  "web_support",
+  "bill_support",
+  "recurring_support",
+  "payout_support",
+  "require_payment_initiation",
+  "created_at",
+  "updated_at"
+  FROM payment_methods
+  WHERE name=$1 AND deleted_at is NUll
+`
+
+type GetPaymentMethodDetailRow struct {
+	ID                       uuid.UUID
+	Label                    string
+	Name                     string
+	Logo                     string
+	Status                   Status
+	WebSupport               StatusBool
+	BillSupport              StatusBool
+	RecurringSupport         StatusBool
+	PayoutSupport            StatusBool
+	RequirePaymentInitiation StatusBool
+	CreatedAt                time.Time
+	UpdatedAt                time.Time
+}
+
+func (q *Queries) GetPaymentMethodDetail(ctx context.Context, name string) (GetPaymentMethodDetailRow, error) {
+	row := q.db.QueryRow(ctx, getPaymentMethodDetail, name)
+	var i GetPaymentMethodDetailRow
+	err := row.Scan(
+		&i.ID,
+		&i.Label,
+		&i.Name,
+		&i.Logo,
+		&i.Status,
+		&i.WebSupport,
+		&i.BillSupport,
+		&i.RecurringSupport,
+		&i.PayoutSupport,
+		&i.RequirePaymentInitiation,
+		&i.CreatedAt,
+		&i.UpdatedAt,
 	)
 	return i, err
 }

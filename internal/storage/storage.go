@@ -93,6 +93,8 @@ type PaymentMethod interface {
 	UpdatePaymentMethod(ctx context.Context, param *dto.PaymentMethod) (*dto.PaymentMethod, error)
 	GetAllPaymentMethods(ctx context.Context,
 		param pagewave.FilterParams) ([]dto.PaymentMethod, *response.MetaData, error)
+	GetPaymentMethodByDetail(ctx context.Context,
+		name constant.PaymentProvider) (*dto.PaymentMethod, error)
 }
 
 type PaymentIntent interface {

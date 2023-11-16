@@ -69,7 +69,8 @@ WHERE id = $1
 RETURNING *;
 
 -- name: GetPaymentIntentDetail :one
-SELECT "p"."id",
+SELECT 
+  "p"."id",
   "p"."third_party_payment_id",
   "p"."user_subscription_method_id",
   "p"."payment_type",
@@ -115,25 +116,34 @@ GROUP BY "p"."id",
   "p"."accounting_transaction_id";
 
 -- name: GetPaymentIntentByID :one
-SELECT "id",
-  "third_party_payment_id",
-  "user_subscription_method_id",
-  "payment_type",
-  "amount",
-  "status_code",
-  "reason_failed",
-  "currency_id",
-  "callback_url",
-  "return_url",
-  "branch_id",
-  "description",
-  "extra",
-  "customer_id",
-  "split_bill",
-  "bill_ref_no",
-  "created_at",
-  "merchant_id",
-  "updated_at",
-  "accounting_transaction_id"
-FROM payment_intents
-where id = $1 and (merchant_id=sqlc.narg('merchant_id')::uuid OR sqlc.narg('merchant_id')::uuid is null);
+SELECT 
+  "pi"."id",
+  "pi"."third_party_payment_id",
+  "pi"."user_subscription_method_id",
+  "pi"."payment_type",
+  "pi"."amount",
+  "pi"."status_code",
+  "pi"."reason_failed",
+  "pi"."currency_id",
+  "pi"."callback_url",
+  "pi"."return_url",
+  "pi"."branch_id",
+  "pi"."description",
+  "pi"."extra",
+  "pi"."split_bill",
+  "pi"."bill_ref_no",
+  "pi"."created_at",
+  "pi"."merchant_id",
+  "pi"."updated_at",
+  "pi"."accounting_transaction_id",
+  "cu"."id" AS customer_id,
+  "cu"."full_name" AS customer_full_name,
+  "cu"."merchant_id" AS merchant_id,
+  "cu"."phone_number" AS customer_phone,
+  "cu"."email" AS customer_email,
+  "cu"."status" AS customer_status,
+  "cu"."created_at" AS customer_created_at,
+  "cu"."updated_at" AS customer_updated_at
+FROM payment_intents pi
+Join customers cu ON pi.customer_id=cu.id
+where pi.id = $1 and (pi.merchant_id=sqlc.narg('merchant_id')::uuid OR sqlc.narg('merchant_id')::uuid is null);
