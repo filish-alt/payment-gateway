@@ -145,7 +145,7 @@ payments:
       app_key: "erfdv"
       app_id: "erfdv"
       short_code: 829401
-      public_key: "/home/tesfayh/Documents/2f/backend/public.example.pem"
+      public_key: "public.example.pem"
       base_url: "https://app.ethiomobilemoney.et:2121/ammapi/payment/service-openup"
       to_trade_web_pay: "/toTradeWebPay"
       to_trade_mobile_pay: "/toTradeMobielPay"

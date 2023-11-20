@@ -169,7 +169,7 @@ func (t *telebirrCallBack) telebirrSendsSuccessfullPaymentConfirmation() error {
 		return err
 	}
 	newBody, err := rsa.EncryptPKCS1v15(rand.Reader,
-		publicKey("/home/tesfayh/Documents/2f/backend/public.example.pem"), body)
+		publicKey("../../../../public.example.pem"), body)
 	if err != nil {
 		return err
 	}
