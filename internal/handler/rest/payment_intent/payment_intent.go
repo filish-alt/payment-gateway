@@ -167,7 +167,7 @@ func (p *paymentintent) GetPaymentIntentDetailByID(c *gin.Context) {
 	}
 	response.SendSuccessResponse(c, http.StatusOK, payment, nil)
 }
-func (p *paymentintent) WebPaymentNotification(c *gin.Context) {
+func (p *paymentintent) TelebirrWebPaymentNotification(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
 	outTradeNo := c.Param("payment_intent_id")

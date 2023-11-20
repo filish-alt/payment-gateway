@@ -2,11 +2,9 @@ package paymentintent
 
 import (
 	"context"
-	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
-	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
@@ -29,8 +27,8 @@ func (p *paymentintent) confirmPaymentWithTeleBirr(
 	return false, nil
 }
 func (p *paymentintent) TeleBirrWebNotification(ctx context.Context, outTradeNo string, payload []byte) error {
-	callback := &telebirr.CallbackNotificationData{}
-	err := p.telebirrPlatform.Decrypt(payload, callback)
+
+	callback, err := p.telebirrPlatform.Decrypt(payload)
 	if err != nil {
 		p.logger.Error(ctx, "error decrypting telebirr payload", zap.Error(err), zap.String("payment_id", outTradeNo))
 		return err
@@ -64,12 +62,9 @@ func (p *paymentintent) TeleBirrWebNotification(ctx context.Context, outTradeNo 
 		sc.TransTime = time.Now().Format(time.RFC3339)
 	}
 
-	err = p.WebPaymentConfirmation(ctx, sc)
-	if err != nil {
-		return err
-	}
-	return fmt.Errorf("please Implement mes")
+	return p.WebPaymentConfirmation(ctx, sc)
 }
+
 func (p *paymentintent) WebPaymentConfirmation(ctx context.Context, sc dto.SubscriptionPaymentConfirmation) error {
 	// failure payment path
 	if sc.PaymentSucceeded != constant.StatusBoolYes {
@@ -187,7 +182,6 @@ func (p *paymentintent) WebPaymentConfirmation(ctx context.Context, sc dto.Subsc
 	if err != nil {
 		return err
 	}
-
 	_, err = p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ID:                      paymentIntent.ID,
 		StatusCode:              string(constant.StatusSucceeded),

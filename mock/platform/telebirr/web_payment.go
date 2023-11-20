@@ -10,7 +10,8 @@ import (
 	"go.uber.org/zap"
 )
 
-func (t *TeleBirr) ToTradeWeb(ctx context.Context, payload telebirr.ToTradeWebData) (*telebirr.ToTradeWebResponse, error) {
+func (t *TeleBirr) ToTradeWeb(ctx context.Context,
+	payload telebirr.ToTradeWebData) (*telebirr.ToTradeWebResponse, error) {
 
 	payload.AppKey = t.paymentConfig.TradeWeb.AppKey
 	payload.AppID = t.paymentConfig.TradeWeb.AppID
@@ -19,7 +20,7 @@ func (t *TeleBirr) ToTradeWeb(ctx context.Context, payload telebirr.ToTradeWebDa
 	if err != nil {
 		return nil, err
 	}
-	ussd, err := t.encrypt(payload)
+	ussd, err := t.Encrypt(payload)
 	if err != nil {
 		return nil, errors.ErrTelebirrInvalidRequest.Wrap(err, "to trade web:")
 	}
@@ -32,7 +33,8 @@ func (t *TeleBirr) ToTradeWeb(ctx context.Context, payload telebirr.ToTradeWebDa
 	_, err = t.httpClient.DoRequest(
 		context.Background(),
 		http.MethodPost,
-		fmt.Sprintf("%s%s", t.paymentConfig.TradeWeb.BaseUrl, t.paymentConfig.TradeWeb.ToTradeWebPay),
+		fmt.Sprintf("%s%s", t.paymentConfig.TradeWeb.BaseURL,
+			t.paymentConfig.TradeWeb.ToTradeWebPay),
 		"application/json",
 		nil,
 		req,
@@ -47,7 +49,8 @@ func (t *TeleBirr) ToTradeWeb(ctx context.Context, payload telebirr.ToTradeWebDa
 	return response, nil
 }
 
-func (t *TeleBirr) ToTradeMobile(ctx context.Context, payload telebirr.ToTradeMobileData) (*telebirr.ToTradeMobileResponse, error) {
+func (t *TeleBirr) ToTradeMobile(ctx context.Context,
+	payload telebirr.ToTradeMobileData) (*telebirr.ToTradeMobileResponse, error) {
 
 	payload.AppKey = t.paymentConfig.TradeWeb.AppKey
 	payload.AppID = t.paymentConfig.TradeWeb.AppID
@@ -56,7 +59,7 @@ func (t *TeleBirr) ToTradeMobile(ctx context.Context, payload telebirr.ToTradeMo
 	if err != nil {
 		return nil, err
 	}
-	ussd, err := t.encrypt(payload)
+	ussd, err := t.Encrypt(payload)
 	if err != nil {
 		return nil, err
 	}
@@ -69,7 +72,8 @@ func (t *TeleBirr) ToTradeMobile(ctx context.Context, payload telebirr.ToTradeMo
 	_, err = t.httpClient.DoRequest(
 		context.Background(),
 		http.MethodPost,
-		fmt.Sprintf("%s%s", t.paymentConfig.TradeWeb.BaseUrl, t.paymentConfig.TradeWeb.ToTradeWebPay),
+		fmt.Sprintf("%s%s", t.paymentConfig.TradeWeb.BaseURL,
+			t.paymentConfig.TradeWeb.ToTradeWebPay),
 		"application/json",
 		nil,
 		req,

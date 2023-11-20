@@ -46,6 +46,7 @@ func Init(logger logit.Logger,
 	mpesaPlatform platform.MPesa,
 	acc accounting_client.AccountingClient,
 	accountingParams state.AccountingParams,
+	telebirrPlatform platform.Telebirr,
 
 ) module.PaymentIntent {
 	return &paymentintent{
@@ -58,6 +59,8 @@ func Init(logger logit.Logger,
 		mpesaPlatform:            mpesaPlatform,
 		merchantPersistance:      merchantPersistance,
 		acc:                      acc,
+		telebirrPlatform:         telebirrPlatform,
+		accountingParams:         accountingParams,
 	}
 }
 

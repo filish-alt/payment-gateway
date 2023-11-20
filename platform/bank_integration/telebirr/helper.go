@@ -7,8 +7,6 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
-	"io"
-	"io/ioutil"
 	"log"
 	"math/big"
 	"paymentgateway/internal/constant/errors"
@@ -42,13 +40,14 @@ func (c *TeleBirr) sign(opt interface{}) (string, error) {
 	h := sha256.New()
 	_, err := h.Write([]byte(stringA))
 	if err != nil {
-		return "", errors.ErrTelebirrInvalidRequest.Wrap(err, "failed to write signature")
+		return "", errors.ErrTelebirrInvalidRequest.Wrap(err,
+			"failed to write signature")
 	}
 	hs = strings.ToUpper(hs)
 	return hs, nil
 }
 
-func (c *TeleBirr) encrypt(v interface{}) (string, error) {
+func (c *TeleBirr) Encrypt(v interface{}) (string, error) {
 	ussdjson, err := json.Marshal(v)
 	if err != nil {
 		return "", errors.ErrTelebirrInvalidRequest.Wrap(err, "encrypt:")
@@ -71,7 +70,8 @@ func (c *TeleBirr) encrypt(v interface{}) (string, error) {
 			data = ussdjson[offset:inputLen]
 		}
 
-		cache, err = rsa.EncryptPKCS1v15(rnd, c.paymentConfig.TradeWeb.PublicKey, data)
+		cache, err = rsa.EncryptPKCS1v15(rnd,
+			c.paymentConfig.TradeWeb.PublicKey, data)
 		if err != nil {
 			return "", errors.ErrTelebirrInvalidRequest.Wrap(err, "encrypt:")
 		}
@@ -85,7 +85,7 @@ func (c *TeleBirr) encrypt(v interface{}) (string, error) {
 	return s, nil
 }
 
-func (c *TeleBirr) Decrypt(s []byte, v interface{}) error {
+func (c *TeleBirr) Decrypt(s []byte) (*telebirr.CallbackNotificationData, error) {
 
 	s = bytes.TrimRight(s, "=")
 	byt := make([]byte, len(s))
@@ -122,16 +122,13 @@ func (c *TeleBirr) Decrypt(s []byte, v interface{}) error {
 		i++
 		offset = i * maxEncryptBlock
 	}
-
-	if v == nil {
-		return nil
+	res := &telebirr.CallbackNotificationData{}
+	err = json.Unmarshal(out, res)
+	if err != nil {
+		return nil, errors.ErrTelebirrError.Wrap(err,
+			"error unmarshaling notification data")
 	}
-
-	log.Println("------ DECRYPTED DATA ------")
-	log.Println("resp", string(out))
-	log.Println("---------------------------")
-
-	return json.Unmarshal(out, v)
+	return res, nil
 }
 
 // pubKeyDecrypt 公钥解密
@@ -169,78 +166,6 @@ func LeftUnPad(d []byte) ([]byte, error) {
 		return nil, nil
 	}
 	return d[i:], nil
-}
-
-func RightUnPad(d []byte) ([]byte, error) {
-	var i = len(d) - 1
-	for ; i >= 0; i-- {
-		if d[i] != 0 {
-			break
-		}
-	}
-	i++
-	if i == 0 {
-		return nil, nil
-	}
-	return d[:i], nil
-}
-
-/*公钥加密或解密Reader*/
-func pubKeyIO(pub *rsa.PublicKey, in io.Reader, out io.Writer, isEncrytp bool) error {
-	k := (pub.N.BitLen() + 7) / 8
-	//	log.Println("pubKeyIO k =", k)
-	if isEncrytp {
-		k = k - 11
-	}
-	buf := make([]byte, k)
-	var b []byte
-	var err error
-	size := 0
-	for {
-		size, err = in.Read(buf)
-		if err != nil {
-			if err == io.EOF {
-				return nil
-			}
-			return err
-		}
-		if size < k {
-			b = buf[:size]
-		} else {
-			b = buf
-		}
-		if isEncrytp {
-			b, err = rsa.EncryptPKCS1v15(rand.Reader, pub, b)
-		} else {
-			b, err = pubKeyDecrypt(pub, b)
-		}
-		if err != nil {
-			return err
-		}
-		if _, err = out.Write(b); err != nil {
-			return err
-		}
-	}
-}
-
-// pubKeyByte 公钥加密或解密byte
-func PubKeyByte(pub *rsa.PublicKey, in []byte, isEncrytp bool) ([]byte, error) {
-	k := (pub.N.BitLen() + 7) / 8
-	if isEncrytp {
-		k = k - 11
-	}
-	if len(in) <= k {
-		if isEncrytp {
-			return rsa.EncryptPKCS1v15(rand.Reader, pub, in)
-		}
-		return pubKeyDecrypt(pub, in)
-	}
-	iv := make([]byte, 0, k)
-	out := bytes.NewBuffer(iv)
-	if err := pubKeyIO(pub, bytes.NewReader(in), out, isEncrytp); err != nil {
-		return nil, err
-	}
-	return ioutil.ReadAll(out)
 }
 
 // leftPad copy from crypto/rsa

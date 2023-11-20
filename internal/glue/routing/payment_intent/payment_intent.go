@@ -75,7 +75,17 @@ func InitRoute(grp *gin.RouterGroup,
 				authDomains.User,
 			},
 		},
+		{
+			Method:  http.MethodPost,
+			Path:    "/telebirr/web/CallBack/:payment_intent_id",
+			Handler: handler.TelebirrWebPaymentNotification,
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+		},
 	}
 	routing.RegisterRoute(grp, merchantRoutes, zapLogger, authDomains)
 
 }
+
+//grp.POST("/v1/notifyUrl/:outTradeNo", webPayment.WebPaymentNotification)

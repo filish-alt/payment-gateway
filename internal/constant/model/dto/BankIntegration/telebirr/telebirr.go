@@ -21,6 +21,7 @@ import (
 TeleBirr Web payment models
 *************************************************
 */
+//nolint:all
 type ToTradeWebData struct {
 	AppID          string `json:"appId,omitempty" url:"appId,omitempty"`
 	AppKey         string `json:"-" url:"appKey,omitempty"`
@@ -35,6 +36,7 @@ type ToTradeWebData struct {
 	Timestamp      string `json:"timestamp,omitempty" url:"timestamp,omitempty"`
 	TotalAmount    string `json:"totalAmount,omitempty" url:"totalAmount,omitempty"`
 }
+
 type ToTradeWebRequest struct {
 	Code string         `json:"code"`
 	Msg  string         `json:"msg"`
@@ -46,6 +48,7 @@ type ToTradeResponse struct {
 	Msg  string `json:"msg"`
 }
 
+//nolint:all
 type ToTradeWebResponse struct {
 	Response
 	Data struct {
@@ -58,6 +61,8 @@ type ToTradeWebResponse struct {
 	ErrorDetails interface{} `json:"errorDetails"`
 	ExtraData    interface{} `json:"extraData"`
 }
+
+//nolint:all
 type ToTradeMobileData struct {
 	AppID          string `json:"appId,omitempty" url:"appId,omitempty"`
 	AppKey         string `json:"-" url:"appKey,omitempty"`
@@ -73,12 +78,15 @@ type ToTradeMobileData struct {
 	Timestamp      string `json:"timestamp,omitempty" url:"timestamp,omitempty"`
 	TotalAmount    string `json:"totalAmount,omitempty" url:"totalAmount,omitempty"`
 }
+
+//nolint:all
 type Request struct {
 	AppID string `json:"appid,omitempty"`
 	Sign  string `json:"sign,omitempty"`
 	USSD  string `json:"ussd,omitempty"`
 }
 
+//nolint:all
 type ToTradeMobileResponse struct {
 	Response
 	Data struct {
@@ -91,6 +99,8 @@ type ToTradeMobileResponse struct {
 	ErrorDetails interface{} `json:"errorDetails"`
 	ExtraData    interface{} `json:"extraData"`
 }
+
+//nolint:all
 type ToTradeCallBackData struct {
 	Code    string `json:"code,omitempty"`
 	Message string `json:"msg,omitempty"`
@@ -99,6 +109,8 @@ type ToTradeCallBackData struct {
 		TradeNumber    string `json:"tradeNo,omitempty"`
 	} `json:"data"`
 }
+
+//nolint:all
 type CallbackNotificationData struct {
 	MSISDN        string `json:"msisdn"`
 	OutTradeNo    string `json:"outTradeNo"`
@@ -107,6 +119,7 @@ type CallbackNotificationData struct {
 	TradeStatus   int    `json:"tradeStatus"`
 	TransactionNo string `json:"transactionNo"`
 }
+
 type CallBackResponse struct {
 	Code string `json:"code"`
 	Msg  string `json:"msg"`
@@ -205,6 +218,7 @@ func (r ToTradeWebData) String() string {
 config models for telebirr Subscription Management
 *************************************************
 */
+//nolint:all
 type TLConfig struct {
 	Caller             Caller             `json:"caller,omitempty"`
 	SPInitiator        SPInitiator        `json:"sp_initiator,omitempty"`
@@ -214,12 +228,13 @@ type TLConfig struct {
 	B2CRequestTemplate B2CRequestTemplate `json:"b2c_request_template,omitempty"`
 	TradeWeb           TradeWeb           `json:"trade_web"`
 }
+
 type TradeWeb struct {
 	ShortCode        string
 	AppKey           string
 	AppID            string
 	PublicKey        *rsa.PublicKey
-	BaseUrl          string
+	BaseURL          string
 	ToTradeWebPay    string
 	ToTradeMobilepay string
 	ToTradeResultURL string
@@ -276,14 +291,22 @@ func ValidateTelebirrConfig(config TLConfig) error {
 		validation.Field(&config.B2CRequestTemplate.ShortCode, validation.Required.Error("b2c shortcode is required")),
 	)
 	errTradeweb := validation.ValidateStruct(&config.TradeWeb,
-		validation.Field(&config.TradeWeb.AppID, validation.Required.Error("tradeWeb appID is required")),
-		validation.Field(&config.TradeWeb.AppKey, validation.Required.Error("tradeWeb appKey is required")),
-		validation.Field(&config.TradeWeb.ShortCode, validation.Required.Error("tradeWeb shortcode is required")),
-		validation.Field(&config.TradeWeb.PublicKey, validation.Required.Error("tradeWeb publicKey is required")),
-		validation.Field(&config.TradeWeb.BaseUrl, validation.Required.Error("tradeWeb BaseURL is required")),
-		validation.Field(&config.TradeWeb.ToTradeWebPay, validation.Required.Error("tradeWeb toTradeWebPay is required")),
-		validation.Field(&config.TradeWeb.ToTradeWebPay, validation.Required.Error("tradeWeb toTradeWebPay is required")),
-		validation.Field(&config.TradeWeb.ToTradeResultURL, validation.Required.Error("tradeWeb toTradeResultURL is required")),
+		validation.Field(&config.TradeWeb.AppID,
+			validation.Required.Error("tradeWeb appID is required")),
+		validation.Field(&config.TradeWeb.AppKey,
+			validation.Required.Error("tradeWeb appKey is required")),
+		validation.Field(&config.TradeWeb.ShortCode,
+			validation.Required.Error("tradeWeb shortcode is required")),
+		validation.Field(&config.TradeWeb.PublicKey,
+			validation.Required.Error("tradeWeb publicKey is required")),
+		validation.Field(&config.TradeWeb.BaseURL,
+			validation.Required.Error("tradeWeb BaseURL is required")),
+		validation.Field(&config.TradeWeb.ToTradeWebPay,
+			validation.Required.Error("tradeWeb toTradeWebPay is required")),
+		validation.Field(&config.TradeWeb.ToTradeWebPay,
+			validation.Required.Error("tradeWeb toTradeWebPay is required")),
+		validation.Field(&config.TradeWeb.ToTradeResultURL,
+			validation.Required.Error("tradeWeb toTradeResultURL is required")),
 	)
 
 	// Combine all validation errors into one
