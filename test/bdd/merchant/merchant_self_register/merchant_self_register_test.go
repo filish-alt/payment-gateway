@@ -3,6 +3,7 @@ package merchantselfregister
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -13,6 +14,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -79,16 +81,16 @@ func (m *merchantRegistrationTest) theSystemShouldCreateAMerchantWithTheProvided
 	if err := m.apiTest.UnmarshalJSONAt(m.apiTest.ResponseBody, "data", &merchant); err != nil {
 		return err
 	}
-	// merchantKey, err := m.Instance.PersistDB.Queries.GetMerchantKeyByMerchantID(context.Background(), merchant.ID)
-	// if err != nil {
-	// 	return err
-	// }
-	// if merchantKey.TokenID == uuid.Nil {
-	// 	return fmt.Errorf("Token Id should not be nil")
-	// }
-	// if merchantKey.WebhookSecret == "" {
-	// 	return fmt.Errorf("Webhook Secret should not be nil")
-	// }
+	merchantKey, err := m.Instance.PersistDB.Queries.GetMerchantKeyByMerchantID(context.Background(), merchant.ID)
+	if err != nil {
+		return err
+	}
+	if merchantKey.TokenID == uuid.Nil {
+		return fmt.Errorf("Token Id should not be nil")
+	}
+	if merchantKey.WebhookSecret == "" {
+		return fmt.Errorf("Webhook Secret should not be nil")
+	}
 	return nil
 }
 

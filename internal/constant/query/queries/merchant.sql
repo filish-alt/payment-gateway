@@ -225,35 +225,3 @@ case
 end
 where merchant_id=$2 and deleted_at is null
 returning id,merchant_id,bank_id,account_number,created_at,updated_at,status,default_account;
-
-
-
--- name: MerchantSelfRegister :one
-INSERT INTO "merchants" (
-        "name",
-        "email",
-        "phone_number",
-        "address",
-        "merchant_name")
-VALUES (
-        $1,$2,$3,$4,$5
-    )
-RETURNING "id",
-    "name",
-    "status",
-    "email",
-    "phone_number",
-    "address",
-    "merchant_name",
-    "license_document",
-    "license_number",
-    "tin_number",
-    "secret",
-    "logo",
-    "recurring",
-    "detail",
-    "return_url",
-    "callback_url",
-    "created_at",
-    "updated_at",
-    "wallet_id";

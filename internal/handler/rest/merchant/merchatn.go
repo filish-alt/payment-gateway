@@ -259,7 +259,13 @@ func (m *merchant) MerchantSelfRegister(c *gin.Context) {
 		return
 	}
 
-	data, err := m.module.MerchantSelfRegister(ctx, merchant)
+	data, err := m.module.CreateMerchant(ctx, dto.Merchant{
+		Name:         merchant.Name,
+		Email:        merchant.Email,
+		PhoneNumber:  merchant.PhoneNumber,
+		Address:      merchant.Address,
+		MerchantName: merchant.MerchantName,
+	})
 	if err != nil {
 		_ = c.Error(err)
 		return

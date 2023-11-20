@@ -83,7 +83,6 @@ type Merchant interface {
 		ctx context.Context,
 		id string,
 		param dto.UpdateMerchantBankAccount) (*dto.MerchantBankAccount, error)
-	MerchantSelfRegister(ctx context.Context, req dto.MerchantSelfRegister) (*dto.Merchant, error)
 }
 
 type PaymentMethod interface {
