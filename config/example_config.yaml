@@ -141,6 +141,15 @@ payments:
         result_url: /v2/subscriptions/telebirrddm/callbacks/%v/query
       cancel:
         result_url: /v2/subscriptions/telebirrddm/callbacks/%v/cancel
+    web:
+      app_key: "erfdv"
+      app_id: "erfdv"
+      short_code: 829401
+      public_key: "/home/tesfayh/Documents/2f/backend/public.example.pem"
+      base_url: "https://app.ethiomobilemoney.et:2121/ammapi/payment/service-openup"
+      to_trade_web_pay: "/toTradeWebPay"
+      to_trade_mobile_pay: "/toTradeMobielPay"
+      to_trade_web_result_url: "/v2/webpayment/telebirrweb/callbacks/%v"
 http:
   max_idle_conns_per_host: 100
   max_idle_conns: 100
