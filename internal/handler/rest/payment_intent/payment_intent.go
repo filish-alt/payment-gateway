@@ -96,7 +96,7 @@ func (p *paymentintent) EnatBankWebPaymentNotification(c *gin.Context) {
 //
 //	@Summary		Confirm payment
 //	@Description	Confirm payment Request
-//	@Tags			payment
+//	@Tags			payments
 //	@Accept			json
 //	@Produce		json
 //	@param			payment_confirmation	body		dto.ConfirmPaymentIntent	true	"Payment Confirmation Details"
@@ -170,14 +170,14 @@ func (p *paymentintent) GetPaymentIntentDetailByID(c *gin.Context) {
 //
 //	@Summary		Validate customer consent
 //	@Description	Validate customer consent
-//	@Tags			payment
+//	@Tags			payments
 //	@Accept			json
 //	@Produce		json
-//	@param			validate_customer_consent	body		dto.CustomerConsent	true	"Customer Consent Details"
-//	@param			id							path		string				false	"payment intent id"
-//	@Success		200							{object}	doc.SuccessResponse
-//	@Failure		400,401,500,404				{object}	doc.ErrorResponse
-//	@Router			/payment-intents/{id}/validate-customer-consent [get]
+//	@param			validate_customer_consent	body	dto.ValidateCustomerConsent	true	"Customer Consent Details"
+//	@param			id							path	string						false	"payment intent id"
+//	@Success		200
+//	@Failure		400,401,500,404	{object}	doc.ErrorResponse
+//	@Router			/payment-intents/{id}/validate-customer [get]
 func (p *paymentintent) ValidateCustomer(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()

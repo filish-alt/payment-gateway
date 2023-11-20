@@ -550,15 +550,6 @@ definitions:
         format: date-time
         type: string
     type: object
-  dto.CustomerConsent:
-    properties:
-      account_number:
-        type: string
-      otp:
-        type: string
-      payment_method_id:
-        type: string
-    type: object
   dto.CustomerList:
     properties:
       created_at:
@@ -1820,6 +1811,13 @@ definitions:
         description: Timestamp when the subscription was last updated.
         example: "2023-09-25T10:00:00Z"
         format: date-time
+        type: string
+    type: object
+  dto.ValidateCustomerConsent:
+    properties:
+      account_number:
+        type: string
+      payment_method_id:
         type: string
     type: object
   dto.ValidateDiscount:
@@ -3820,8 +3818,8 @@ paths:
             $ref: '#/definitions/doc.ErrorResponse'
       summary: Confirm payment
       tags:
-      - payment
-  /payment-intents/{id}/validate-customer-consent:
+      - payments
+  /payment-intents/{id}/validate-customer:
     get:
       consumes:
       - application/json
@@ -3832,7 +3830,7 @@ paths:
         name: validate_customer_consent
         required: true
         schema:
-          $ref: '#/definitions/dto.CustomerConsent'
+          $ref: '#/definitions/dto.ValidateCustomerConsent'
       - description: payment intent id
         in: path
         name: id
@@ -3842,8 +3840,6 @@ paths:
       responses:
         "200":
           description: OK
-          schema:
-            $ref: '#/definitions/doc.SuccessResponse'
         "400":
           description: Bad Request
           schema:
@@ -3862,7 +3858,7 @@ paths:
             $ref: '#/definitions/doc.ErrorResponse'
       summary: Validate customer consent
       tags:
-      - payment
+      - payments
   /payment-methods:
     get:
       consumes:
