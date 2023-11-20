@@ -34,7 +34,7 @@ type State struct {
 	UploadParams     state.UploadParams
 }
 
-func InitState(logger logit.Logger) State {
+func InitState(logger logit.Logger, publicKeyPath string) State {
 
 	authDomains := state.AuthDomains{
 		Merchant: state.Domain{
@@ -149,7 +149,7 @@ func InitState(logger logit.Logger) State {
 			ShortCode:        viper.GetString("payments.telebirr.web.short_code"),
 			AppKey:           viper.GetString("payments.telebirr.web.app_key"),
 			AppID:            viper.GetString("payments.telebirr.web.app_id"),
-			PublicKey:        publicKey(viper.GetString("payments.telebirr.web.public_key")),
+			PublicKey:        publicKey(publicKeyPath),
 			BaseURL:          viper.GetString("payments.telebirr.web.base_url"),
 			ToTradeWebPay:    viper.GetString("payments.telebirr.web.to_trade_web_pay"),
 			ToTradeMobilepay: viper.GetString("payments.telebirr.web.to_trade_mobile_pay"),

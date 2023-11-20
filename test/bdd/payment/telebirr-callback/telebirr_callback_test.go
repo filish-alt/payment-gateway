@@ -298,11 +298,11 @@ func (t *telebirrCallBack) InitializeScenario(ctx *godog.ScenarioContext) {
 func publicKey(publicKeyPath string) *rsa.PublicKey {
 	certificate, err := os.ReadFile(publicKeyPath)
 	if err != nil {
-		log.Fatal(context.Background(), "Error reading own certificate : \n", zap.Error(err))
+		log.Fatal(context.Background(), "Error reading own certificate in test: \n", zap.Error(err))
 	}
 	ssoPublicKey, err := jwt.ParseRSAPublicKeyFromPEM(certificate)
 	if err != nil {
-		log.Fatal(context.Background(), "Error parsing own certificate : \n", zap.Error(err))
+		log.Fatal(context.Background(), "Error parsing own certificate in test: \n", zap.Error(err))
 	}
 	return ssoPublicKey
 }
