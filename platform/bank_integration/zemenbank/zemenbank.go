@@ -38,7 +38,7 @@ func (z *zemenBank) ValidateCustomer(ctx context.Context,
 	validateCustomer zb.ValidateCustomer) error {
 	validateCustomer.User.Username = z.config.Username
 	validateCustomer.User.Password = z.config.Password
-	validateCustomer.User.ID = z.config.Biller.ID
+	validateCustomer.User.ID = z.config.ID
 
 	validateCustomer.Type.Type = constant.ZemenBankTypeAuthenticate
 

@@ -179,4 +179,9 @@ var Error = []ErrorType{
 		StatusCode: http.StatusBadRequest,
 		ErrorType:  ErrInsufficientBalance,
 	},
+
+	{
+		StatusCode: http.StatusBadRequest,
+		ErrorType:  ErrZemenBankError,
+	},
 }

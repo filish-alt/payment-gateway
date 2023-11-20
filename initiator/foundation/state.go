@@ -151,18 +151,18 @@ func InitState(logger logit.Logger) State {
 
 	zemen := state.Zemen{
 		Biller: state.Biller{
-			ID:       viper.GetString("platforms.banks.zemen.biller.id"),
 			Username: viper.GetString("platforms.banks.zemen.biller.username"),
 			Password: viper.GetString("platforms.banks.zemen.biller.password"),
 			Secret:   viper.GetString("platforms.banks.zemen.biller.secret"),
-			BaseURL:  viper.GetString("platforms.banks.zemen.biller.base_url"),
-			ValidateCustomerPath: viper.GetString(
-				"platforms.banks.zemen.biller.validate_customer_path",
-			),
-			RequestPaymentPath: viper.GetString(
-				"platforms.banks.zemen.biller.request_payment_path",
-			),
 		},
+		ID:      viper.GetString("platforms.banks.zemen.id"),
+		BaseURL: viper.GetString("platforms.banks.zemen.base_url"),
+		ValidateCustomerPath: viper.GetString(
+			"platforms.banks.zemen.validate_customer_path",
+		),
+		RequestPaymentPath: viper.GetString(
+			"platforms.banks.zemen.request_payment_path",
+		),
 	}
 
 	if err := zemen.Validate(); err != nil {
