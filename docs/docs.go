@@ -3090,7 +3090,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "payment"
+                    "payments"
                 ],
                 "summary": "Confirm payment",
                 "parameters": [
@@ -3159,7 +3159,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/payment-intents/{id}/validate-customer-consent": {
+        "/payment-intents/{id}/validate-customer": {
             "get": {
                 "description": "Validate customer consent",
                 "consumes": [
@@ -3169,7 +3169,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "payment"
+                    "payments"
                 ],
                 "summary": "Validate customer consent",
                 "parameters": [
@@ -3179,7 +3179,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dto.CustomerConsent"
+                            "$ref": "#/definitions/dto.ValidateCustomerConsent"
                         }
                     },
                     {
@@ -3191,10 +3191,7 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/doc.SuccessResponse"
-                        }
+                        "description": "OK"
                     },
                     "400": {
                         "description": "Bad Request",
@@ -5751,20 +5748,6 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.CustomerConsent": {
-            "type": "object",
-            "properties": {
-                "account_number": {
-                    "type": "string"
-                },
-                "otp": {
-                    "type": "string"
-                },
-                "payment_method_id": {
-                    "type": "string"
-                }
-            }
-        },
         "dto.CustomerList": {
             "type": "object",
             "properties": {
@@ -7336,6 +7319,17 @@ const docTemplate = `{
                     "type": "string",
                     "format": "date-time",
                     "example": "2023-09-25T10:00:00Z"
+                }
+            }
+        },
+        "dto.ValidateCustomerConsent": {
+            "type": "object",
+            "properties": {
+                "account_number": {
+                    "type": "string"
+                },
+                "payment_method_id": {
+                    "type": "string"
                 }
             }
         },
