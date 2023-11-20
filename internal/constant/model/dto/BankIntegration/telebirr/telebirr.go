@@ -729,10 +729,13 @@ func (p PayOut) Validate() error {
 		validation.Field(&p.ID,
 			validation.Required.Error("ID is required"),
 			validation.By(func(value interface{}) error {
-				ID := uuid.MustParse(value.(string))
-				if ID == uuid.Nil {
+
+				if ID, err := uuid.Parse(fmt.Sprint(value)); err != nil {
+					return err
+				} else if ID == uuid.Nil {
 					return fmt.Errorf("payout id can not be nil")
 				}
+
 				return nil
 			})),
 		validation.Field(&p.Amount,

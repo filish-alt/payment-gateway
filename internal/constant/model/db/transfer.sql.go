@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"database/sql"
 	"time"
 
 	"github.com/google/uuid"
@@ -23,7 +24,7 @@ INSERT INTO transfers(
     "bank_identifier",
     "transfer_source",
     "return_url",
-    "callback_url",
+    "call_back_url",
     "extra",
     "merchant_id"
 )
@@ -40,10 +41,14 @@ transfer_amount,
 payment_reference,
 bank_identifier,
 transfer_source,
-callback_url,
+call_back_url,
 return_url,
 extra,
-merchant_id
+merchant_id,
+provider_trans_id,
+remark,
+transaction_id,
+reason_failed
 `
 
 type CreateTransferParams struct {
@@ -54,7 +59,7 @@ type CreateTransferParams struct {
 	BankIdentifier   uuid.UUID
 	TransferSource   TransferSource
 	ReturnUrl        string
-	CallbackUrl      string
+	CallBackUrl      string
 	Extra            pgtype.JSON
 	MerchantID       uuid.UUID
 }
@@ -63,17 +68,21 @@ type CreateTransferRow struct {
 	ID               uuid.UUID
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
-	Status           Status
+	Status           PaymentStatus
 	RecipientAccount string
 	RecipientName    string
 	TransferAmount   decimal.Decimal
 	PaymentReference string
 	BankIdentifier   uuid.UUID
 	TransferSource   TransferSource
-	CallbackUrl      string
+	CallBackUrl      string
 	ReturnUrl        string
 	Extra            pgtype.JSON
 	MerchantID       uuid.UUID
+	ProviderTransID  sql.NullString
+	Remark           sql.NullString
+	TransactionID    uuid.NullUUID
+	ReasonFailed     sql.NullString
 }
 
 func (q *Queries) CreateTransfer(ctx context.Context, arg CreateTransferParams) (CreateTransferRow, error) {
@@ -85,7 +94,7 @@ func (q *Queries) CreateTransfer(ctx context.Context, arg CreateTransferParams) 
 		arg.BankIdentifier,
 		arg.TransferSource,
 		arg.ReturnUrl,
-		arg.CallbackUrl,
+		arg.CallBackUrl,
 		arg.Extra,
 		arg.MerchantID,
 	)
@@ -101,10 +110,178 @@ func (q *Queries) CreateTransfer(ctx context.Context, arg CreateTransferParams) 
 		&i.PaymentReference,
 		&i.BankIdentifier,
 		&i.TransferSource,
-		&i.CallbackUrl,
+		&i.CallBackUrl,
 		&i.ReturnUrl,
 		&i.Extra,
 		&i.MerchantID,
+		&i.ProviderTransID,
+		&i.Remark,
+		&i.TransactionID,
+		&i.ReasonFailed,
+	)
+	return i, err
+}
+
+const getTransferRequest = `-- name: GetTransferRequest :one
+select id,
+created_at,
+updated_at,
+status,
+recipient_account,
+recipient_name,
+transfer_amount,
+payment_reference,
+bank_identifier,
+transfer_source,
+call_back_url,
+return_url,
+extra,
+merchant_id,
+transaction_id,
+reason_failed,
+provider_trans_id,
+remark from transfers where id=$1 and deleted_at is null and merchant_id=COALESCE($2,merchant_id)
+`
+
+type GetTransferRequestParams struct {
+	ID         uuid.UUID
+	MerchantID uuid.NullUUID
+}
+
+type GetTransferRequestRow struct {
+	ID               uuid.UUID
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	Status           PaymentStatus
+	RecipientAccount string
+	RecipientName    string
+	TransferAmount   decimal.Decimal
+	PaymentReference string
+	BankIdentifier   uuid.UUID
+	TransferSource   TransferSource
+	CallBackUrl      string
+	ReturnUrl        string
+	Extra            pgtype.JSON
+	MerchantID       uuid.UUID
+	TransactionID    uuid.NullUUID
+	ReasonFailed     sql.NullString
+	ProviderTransID  sql.NullString
+	Remark           sql.NullString
+}
+
+func (q *Queries) GetTransferRequest(ctx context.Context, arg GetTransferRequestParams) (GetTransferRequestRow, error) {
+	row := q.db.QueryRow(ctx, getTransferRequest, arg.ID, arg.MerchantID)
+	var i GetTransferRequestRow
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Status,
+		&i.RecipientAccount,
+		&i.RecipientName,
+		&i.TransferAmount,
+		&i.PaymentReference,
+		&i.BankIdentifier,
+		&i.TransferSource,
+		&i.CallBackUrl,
+		&i.ReturnUrl,
+		&i.Extra,
+		&i.MerchantID,
+		&i.TransactionID,
+		&i.ReasonFailed,
+		&i.ProviderTransID,
+		&i.Remark,
+	)
+	return i, err
+}
+
+const updateTransfer = `-- name: UpdateTransfer :one
+update transfers set 
+status=coalesce($2,status),
+transaction_id=coalesce($3,transaction_id),
+reason_failed=coalesce($4,reason_failed),
+provider_trans_id = COALESCE($5, provider_trans_id),
+remark = COALESCE($6, remark)
+where id=$1 and deleted_at is null
+RETURNING id,
+created_at,
+updated_at,
+status,
+recipient_account,
+recipient_name,
+transfer_amount,
+payment_reference,
+bank_identifier,
+transfer_source,
+call_back_url,
+return_url,
+extra,
+merchant_id,
+transaction_id,
+reason_failed,
+provider_trans_id,
+remark
+`
+
+type UpdateTransferParams struct {
+	ID              uuid.UUID
+	Status          NullPaymentStatus
+	TransactionID   uuid.NullUUID
+	ReasonFailed    sql.NullString
+	ProviderTransID sql.NullString
+	Remark          sql.NullString
+}
+
+type UpdateTransferRow struct {
+	ID               uuid.UUID
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	Status           PaymentStatus
+	RecipientAccount string
+	RecipientName    string
+	TransferAmount   decimal.Decimal
+	PaymentReference string
+	BankIdentifier   uuid.UUID
+	TransferSource   TransferSource
+	CallBackUrl      string
+	ReturnUrl        string
+	Extra            pgtype.JSON
+	MerchantID       uuid.UUID
+	TransactionID    uuid.NullUUID
+	ReasonFailed     sql.NullString
+	ProviderTransID  sql.NullString
+	Remark           sql.NullString
+}
+
+func (q *Queries) UpdateTransfer(ctx context.Context, arg UpdateTransferParams) (UpdateTransferRow, error) {
+	row := q.db.QueryRow(ctx, updateTransfer,
+		arg.ID,
+		arg.Status,
+		arg.TransactionID,
+		arg.ReasonFailed,
+		arg.ProviderTransID,
+		arg.Remark,
+	)
+	var i UpdateTransferRow
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Status,
+		&i.RecipientAccount,
+		&i.RecipientName,
+		&i.TransferAmount,
+		&i.PaymentReference,
+		&i.BankIdentifier,
+		&i.TransferSource,
+		&i.CallBackUrl,
+		&i.ReturnUrl,
+		&i.Extra,
+		&i.MerchantID,
+		&i.TransactionID,
+		&i.ReasonFailed,
+		&i.ProviderTransID,
+		&i.Remark,
 	)
 	return i, err
 }

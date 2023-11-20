@@ -136,4 +136,4 @@ SELECT "id",
   "updated_at",
   "accounting_transaction_id"
 FROM payment_intents
-where id = $1;
+where id = $1 and (merchant_id=sqlc.narg('merchant_id')::uuid OR sqlc.narg('merchant_id')::uuid is null);

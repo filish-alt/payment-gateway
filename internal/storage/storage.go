@@ -103,9 +103,9 @@ type PaymentIntent interface {
 	GetTransactionByID(ctx context.Context, id uuid.UUID) (*dto.Transaction, error)
 	GetPaymentIntentDetail(ctx context.Context, id uuid.UUID) (*dto.PaymentIntentDetail, error)
 	CheckTransactionExists(ctx context.Context, param dto.CreateTransaction) (bool, error)
-	GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID uuid.UUID) (*dto.PaymentIntent, error)
 	GetPaymentList(ctx context.Context, param pagewave.FilterParams, merchantID uuid.UUID) ([]dto.PaymentIntent,
 		*response.MetaData, error)
+	GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID, merchantID uuid.UUID) (*dto.PaymentIntent, error)
 }
 
 type Product interface {
@@ -176,4 +176,6 @@ type Transfer interface {
 		merchantID uuid.UUID,
 		param dto.CreateTransfer,
 		transferSource constant.TransferSource) (*dto.Transfer, error)
+	GetTransferRequest(ctx context.Context, param, merchanID uuid.UUID) (*dto.Transfer, error)
+	UpdateTransferRequest(ctx context.Context, param dto.Transfer) (*dto.Transfer, error)
 }

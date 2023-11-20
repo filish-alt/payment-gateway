@@ -56,6 +56,19 @@ func InitRoute(grp *gin.RouterGroup,
 		},
 		{
 			Method:  http.MethodGet,
+			Path:    "payment-intents/:id",
+			Handler: handler.GetPaymentIntentDetailByID,
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.GetPaymentIntentsDetail],
+		},
+		{
+			Method:  http.MethodGet,
 			Path:    "payment-intents",
 			Handler: handler.GetPaymentList,
 			Domain: []state.Domain{
