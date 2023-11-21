@@ -75,6 +75,15 @@ func InitRoute(grp *gin.RouterGroup,
 				authDomains.User,
 			},
 		},
+
+		{
+			Method:  http.MethodGet,
+			Path:    "payment-intents/:id/validate-customer",
+			Handler: handler.ValidateCustomer,
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+		},
 		{
 			Method:  http.MethodPost,
 			Path:    "/telebirr/web/CallBack/:payment_intent_id",

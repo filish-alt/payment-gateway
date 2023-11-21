@@ -148,6 +148,7 @@ type PaymentIntent interface {
 	ConfirmPaymentIntent(ctx context.Context, paymentID string,
 		param dto.ConfirmPaymentIntent) (interface{}, error)
 	TeleBirrWebNotification(ctx context.Context, outTradeNo string, payload []byte) error
+	ValidateCustomer(ctx context.Context, paymentID string, param dto.ValidateCustomerConsent) error
 }
 
 type Asset interface {

@@ -95,6 +95,7 @@ type PaymentIntent interface {
 	GetPaymentIntentDetailByID(ctx *gin.Context)
 	ConfirmPaymentIntent(c *gin.Context)
 	TelebirrWebPaymentNotification(c *gin.Context)
+	ValidateCustomer(c *gin.Context)
 }
 
 type Asset interface {

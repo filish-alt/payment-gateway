@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/dongri/phonenumber"
+	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/google/uuid"
 )
 
@@ -59,9 +60,9 @@ type CustomerList struct {
 }
 
 type CustomerConsent struct {
-	OTP             string `json:"otp,omitempty"`
-	AccountNumber   string `json:"account_number,omitempty"`
-	PaymentMethodID string `json:"payment_method_id,omitempty"`
+	OTP             string    `json:"otp,omitempty"`
+	AccountNumber   string    `json:"account_number,omitempty"`
+	PaymentMethodID uuid.UUID `json:"payment_method_id,omitempty"`
 }
 type CustomerPaymentMethod struct {
 	ID              uuid.UUID      `json:"id"`
@@ -82,4 +83,46 @@ type CustomerPayment struct {
 	OrderID                 string                 `json:"order_id"`
 	CreatedAt               time.Time              `json:"created_at"`
 	UpdatedAt               time.Time              `json:"updated_at"`
+}
+
+func (c CustomerConsent) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.OTP,
+			validation.Required.Error("otp is required"),
+		),
+		validation.Field(&c.AccountNumber,
+			validation.Required.Error("account number is required"),
+		),
+		validation.Field(&c.PaymentMethodID,
+			validation.Required.Error("payment method id is required"),
+			validation.By(func(value interface{}) error {
+				if v, ok := value.(uuid.UUID); !ok || v == uuid.Nil {
+					return fmt.Errorf("payment method cannot be null")
+				}
+				return nil
+			}),
+		),
+	)
+}
+
+type ValidateCustomerConsent struct {
+	AccountNumber   string    `json:"account_number,omitempty"`
+	PaymentMethodID uuid.UUID `json:"payment_method_id,omitempty"`
+}
+
+func (c ValidateCustomerConsent) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.AccountNumber,
+			validation.Required.Error("account number is required"),
+		),
+		validation.Field(&c.PaymentMethodID,
+			validation.Required.Error("payment method id is required"),
+			validation.By(func(value interface{}) error {
+				if v, ok := value.(uuid.UUID); !ok || v == uuid.Nil {
+					return fmt.Errorf("payment method cannot be null")
+				}
+				return nil
+			}),
+		),
+	)
 }
