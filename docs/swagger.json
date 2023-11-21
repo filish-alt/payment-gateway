@@ -3082,7 +3082,7 @@
                     "application/json"
                 ],
                 "tags": [
-                    "payment"
+                    "payments"
                 ],
                 "summary": "Confirm payment",
                 "parameters": [
@@ -3144,6 +3144,67 @@
                     },
                     "500": {
                         "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/payment-intents/{id}/validate-customer": {
+            "get": {
+                "description": "Validate customer consent",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "payments"
+                ],
+                "summary": "Validate customer consent",
+                "parameters": [
+                    {
+                        "description": "Customer Consent Details",
+                        "name": "validate_customer_consent",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ValidateCustomerConsent"
+                        }
+                    },
+                    {
+                        "type": "string",
+                        "description": "payment intent id",
+                        "name": "id",
+                        "in": "path"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
@@ -5296,10 +5357,20 @@
         "dto.ConfirmPaymentIntent": {
             "type": "object",
             "properties": {
+                "account_number": {
+                    "description": "Customer Bank Account Number",
+                    "type": "string",
+                    "example": "1000928987333"
+                },
                 "discount_code": {
                     "description": "DiscountCode a code to apply discount",
                     "type": "string",
                     "example": "seifu@2fcapital"
+                },
+                "otp": {
+                    "description": "OTP",
+                    "type": "string",
+                    "example": "123456"
                 },
                 "payment_method": {
                     "description": "Unique identifier for the selected payment method.",
@@ -7240,6 +7311,17 @@
                     "type": "string",
                     "format": "date-time",
                     "example": "2023-09-25T10:00:00Z"
+                }
+            }
+        },
+        "dto.ValidateCustomerConsent": {
+            "type": "object",
+            "properties": {
+                "account_number": {
+                    "type": "string"
+                },
+                "payment_method_id": {
+                    "type": "string"
                 }
             }
         },

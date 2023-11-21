@@ -520,6 +520,16 @@ type Customer struct {
 	DeletedAt   sql.NullTime
 }
 
+type CustomerAccountNumber struct {
+	ID              uuid.UUID
+	CustomerID      uuid.UUID
+	PaymentMethodID uuid.UUID
+	AccountNumber   string
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	DeletedAt       sql.NullTime
+}
+
 type Discount struct {
 	ID                   uuid.UUID
 	DiscountCodesID      uuid.UUID

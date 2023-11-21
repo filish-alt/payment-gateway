@@ -27,8 +27,9 @@ type paymentintent struct {
 	customerPersistance      storage.Customer
 
 	// Platform
-	enatBankPlatform platform.EnatBank
-	mpesaPlatform    platform.MPesa
+	enatBankPlatform   platform.EnatBank
+	mpesaPlatform      platform.MPesa
+	ahmaraBankPlatform platform.AmharaBank
 }
 
 func Init(logger logit.Logger,
@@ -38,6 +39,7 @@ func Init(logger logit.Logger,
 	currencyPersistance storage.Currency,
 	enatBankPlatform platform.EnatBank,
 	mpesaPlatform platform.MPesa,
+	ahmaraBankPlatform platform.AmharaBank,
 
 ) module.PaymentIntent {
 	return &paymentintent{
@@ -48,6 +50,7 @@ func Init(logger logit.Logger,
 		currencyPersistance:      currencyPersistance,
 		enatBankPlatform:         enatBankPlatform,
 		mpesaPlatform:            mpesaPlatform,
+		ahmaraBankPlatform:       ahmaraBankPlatform,
 	}
 }
 
@@ -167,15 +170,24 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 	}
 	checkPayment.Customer = customer
 
+	customerConsent := dto.CustomerConsent{
+		AccountNumber:   param.AccountNumber,
+		PaymentMethodID: paymentMethod.ID,
+		OTP:             param.OTP,
+	}
+
 	method := map[string]func(
 		ctx context.Context,
 		paymentIntent dto.PaymentIntent,
+		paymentMethod dto.PaymentMethod,
+		customerConsent dto.CustomerConsent,
 		discountValue decimal.Decimal,
 	) (interface{}, error){
-		constant.EnatBank: p.confirmPaymentWithEnatBank,
-		constant.Telebirr: p.confirmPaymentWithTeleBirr,
-		constant.Zemen:    p.confirmPaymentWithZemenBank,
-		constant.MPesa:    p.confirmPaymentWithMpesa,
+		constant.EnatBank:   p.confirmPaymentWithEnatBank,
+		constant.Telebirr:   p.confirmPaymentWithTeleBirr,
+		constant.Zemen:      p.confirmPaymentWithZemenBank,
+		constant.MPesa:      p.confirmPaymentWithMpesa,
+		constant.Amharabank: p.confirmPaymentWithAmharaBank,
 	}
 	py, ok := method[paymentMethod.Name]
 	if !ok {
@@ -193,9 +205,85 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 	}
 
 	// TODO: add discount logic
-	discountvalue := decimal.NewFromInt(0)
+	discountValue := decimal.NewFromInt(0)
 
-	return py(ctx, *checkPayment, discountvalue)
+	return py(ctx, *checkPayment, *paymentMethod, customerConsent, discountValue)
+}
+
+func (p *paymentintent) ValidateCustomer(ctx context.Context,
+	paymentID string, param dto.ValidateCustomerConsent) error {
+
+	pID, err := uuid.Parse(paymentID)
+	if err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid payment id")
+		p.logger.Error(ctx,
+			"Invalid Input", zap.Error(err))
+		return err
+	}
+
+	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetailByID(ctx, pID, uuid.Nil)
+	if err != nil {
+		return err
+	}
+
+	if constant.Status(checkPayment.StatusCode) == constant.StatusProcessing {
+		err := errors.ErrBadRequest.New("your request is being processed")
+		p.logger.Error(ctx, "payment is on process",
+			zap.Any("payment-id", checkPayment.ID), zap.Error(err))
+		return err
+	}
+
+	if checkPayment.StatusCode != string(constant.StatusPending) {
+		err := errors.ErrBadRequest.New("the request has already been completed,cancelled, or has expired")
+		p.logger.Error(ctx, "the request has already been completed,cancelled, or has expired",
+			zap.Any("payment-id", checkPayment.ID), zap.Error(err))
+		return err
+	}
+
+	customer, err := p.customerPersistance.GetCustomerByID(ctx, checkPayment.Customer.ID)
+	if err != nil {
+		return err
+	}
+	checkPayment.Customer = customer
+
+	paymentMethod, err := p.paymentMethodPersistance.GetPaymentMethodByID(ctx, param.PaymentMethodID)
+	if err != nil {
+		return err
+	}
+
+	if paymentMethod.Status != constant.StatusActive {
+		err := errors.ErrBadRequest.New("the payment method is not active")
+		p.logger.Error(ctx,
+			"the payment method is not active", zap.String("method status",
+				string(paymentMethod.Status)), zap.Error(err))
+		return err
+	}
+
+	if paymentMethod.WebSupport != constant.StatusBoolYes {
+		err := errors.ErrBadRequest.New("the payment method does not support web payment")
+		p.logger.Error(ctx,
+			"the payment method does not support web payment",
+			zap.Any("Payment Method:", paymentMethod), zap.Error(err))
+		return err
+	}
+
+	method := map[string]func(
+		ctx context.Context,
+		paymentIntent dto.PaymentIntent,
+		customerConsent dto.ValidateCustomerConsent,
+	) error{
+		constant.Amharabank: p.validateAmharaBAnkCustomer,
+	}
+	py, ok := method[paymentMethod.Name]
+	if !ok {
+		err := errors.ErrBadRequest.New("unsupported payment method provided")
+		p.logger.Error(ctx,
+			"unsupported payment method provided", zap.Error(err))
+		return err
+	}
+
+	return py(ctx, *checkPayment, param)
+
 }
 func (p *paymentintent) GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID,
 	merchantID string) (*dto.PaymentIntent, error) {

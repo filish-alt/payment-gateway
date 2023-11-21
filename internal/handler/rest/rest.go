@@ -94,6 +94,7 @@ type PaymentIntent interface {
 	EnatBankWebPaymentNotification(c *gin.Context)
 	GetPaymentIntentDetailByID(ctx *gin.Context)
 	ConfirmPaymentIntent(c *gin.Context)
+	ValidateCustomer(c *gin.Context)
 }
 
 type Asset interface {

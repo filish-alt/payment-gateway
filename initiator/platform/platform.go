@@ -9,7 +9,6 @@ import (
 	"paymentgateway/mock/platform/telebirr"
 	"paymentgateway/platform"
 	"paymentgateway/platform/asset"
-	"paymentgateway/platform/bank_integration/amharabank"
 	"paymentgateway/platform/httpclient"
 	"paymentgateway/platform/token"
 
@@ -30,7 +29,7 @@ type Layer struct {
 	Acc        accounting_client.AccountingClient
 	Token      token.Maker
 	HTTPClient platform.HTTPClient
-	AmharaBank amharabank.AmharaBank
+	AmharaBank platform.AmharaBank
 	Opa        opa.Client
 	Asset      platform.Asset
 }
@@ -41,6 +40,7 @@ func InitPlatform(log logit.Logger, state foundation.State, publicKeyPath string
 		Telebirr:   InitTelebirr(httpClient, log, state.TelebirrConfig),
 		MPesa:      InitMPesa(httpClient, log, state.Mpesa),
 		Enatbank:   InitEnatBank(httpClient, state.EnatbankConfig, log),
+		AmharaBank: InitAmharaBank(httpClient, state.AmharaBankConfig, log),
 		Acc:        InitAccounting(),
 		Token:      InitToken(state.TokenConfig, log, publicKey(publicKeyPath)),
 		HTTPClient: httpclient.Init(state.HTTPConfig, log),
@@ -68,7 +68,7 @@ func InitPlatformMock(
 		Token:      InitToken(state.TokenConfig, log, publicKey(publicKeyPath)),
 		HTTPClient: httpClient,
 		SSO:        InitSSOMock(log, privateKeyPath),
-		AmharaBank: InitAmharaBank(httpClient, state.AmharaBankConfig, log.Named("amhara-bank-platform")),
+		AmharaBank: InitAmharaBankMock(httpClient, state.AmharaBankConfig, log),
 		Opa: mock.Init([]string{
 			state.AuthDomains.Merchant.ID,
 			state.AuthDomains.System.ID,
