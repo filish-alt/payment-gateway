@@ -2,9 +2,11 @@ package paymentintent
 
 import (
 	"context"
+	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
@@ -21,10 +23,25 @@ func (p *paymentintent) confirmPaymentWithTeleBirr(
 
 	p.logger.Info(ctx, "Confirm payment with tele birr",
 		zap.Any("Payment Data:", paymentIntent))
-
-	// TODO: add validation and send payment to teleBirr
-
-	return false, nil
+	res, err := p.telebirrPlatform.ToTradeWeb(ctx, telebirr.ToTradeWebData{
+		Nonce:      uuid.NewString(),
+		OutTradeNo: paymentIntent.ID.String(),
+		ReturnURL:  paymentIntent.ReturnURL,
+		// the description must not include special characters
+		Subject:     paymentIntent.Description,
+		Timestamp:   fmt.Sprintf("%d", (time.Now().UnixMilli())),
+		TotalAmount: paymentIntent.Amount.String(),
+	})
+	if err != nil {
+		if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+			ID:         paymentIntent.ID,
+			StatusCode: string(constant.StatusFailed),
+		}); err != nil {
+			return nil, err
+		}
+		return nil, err
+	}
+	return res.Data.ToPayURL, nil
 }
 func (p *paymentintent) TeleBirrWebNotification(ctx context.Context, outTradeNo string, payload []byte) error {
 
@@ -51,17 +68,13 @@ func (p *paymentintent) TeleBirrWebNotification(ctx context.Context, outTradeNo 
 		PaymentMethodName:      constant.Telebirr,
 		UniqueRefNo:            callback.TransactionNo,
 		PaymentProviderAccount: p.accountingParams.TelebirrCashInAccount,
+		PaymentSucceeded:       constant.StatusBoolYes,
+		TransTime:              time.Now().Format(time.RFC3339),
 	}
-
 	if callback.TradeStatus != 2 {
 		sc.PaymentSucceeded = constant.StatusBoolNO
-		sc.TransTime = time.Now().Format(time.RFC3339)
 		sc.ReasonFailed = "telebirr payment failed"
-	} else {
-		sc.PaymentSucceeded = constant.StatusBoolYes
-		sc.TransTime = time.Now().Format(time.RFC3339)
 	}
-
 	return p.WebPaymentConfirmation(ctx, sc)
 }
 

@@ -130,7 +130,7 @@ func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
 			DBName: "pr.frequency_interval",
 		},
 		{
-			Name: "frequfalseency",
+			Name: "frequency",
 			Type: pagewave.Enum,
 			Values: []string{
 				string(constant.FrequencyMonthly),

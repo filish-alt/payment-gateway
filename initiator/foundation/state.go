@@ -154,6 +154,8 @@ func InitState(logger logit.Logger, publicKeyPath string) State {
 			ToTradeWebPay:    viper.GetString("payments.telebirr.web.to_trade_web_pay"),
 			ToTradeMobilepay: viper.GetString("payments.telebirr.web.to_trade_mobile_pay"),
 			ToTradeResultURL: viper.GetString("payments.telebirr.web.to_trade_web_result_url"),
+			MerchantName:     viper.GetString("payments.telebirr.web.merchant_name"),
+			WebTimeOut:       viper.GetString("payments.telebirr.web.web_time_out"),
 		},
 	}
 	if err := telebirr.ValidateTelebirrConfig(telebirrconfig); err != nil {

@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
+	"reflect"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -35,6 +37,17 @@ type ToTradeWebData struct {
 	TimeoutExpress string `json:"timeoutExpress,omitempty" url:"timeoutExpress,omitempty"`
 	Timestamp      string `json:"timestamp,omitempty" url:"timestamp,omitempty"`
 	TotalAmount    string `json:"totalAmount,omitempty" url:"totalAmount,omitempty"`
+}
+
+func (c ToTradeWebData) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.Nonce, validation.Required.Error("nonce is required")),
+		validation.Field(&c.OutTradeNo, validation.Required.Error("OutTradeNo is required")),
+		validation.Field(&c.ReturnURL, validation.Required.Error("returnURL is required")),
+		validation.Field(&c.Subject, validation.Required.Error("subject is required")),
+		validation.Field(&c.Timestamp, validation.Required.Error("time stamp is required")),
+		validation.Field(&c.TotalAmount, validation.Required.Error("total amount is required")),
+	)
 }
 
 type ToTradeWebRequest struct {
@@ -77,6 +90,17 @@ type ToTradeMobileData struct {
 	TimeoutExpress string `json:"timeoutExpress,omitempty" url:"timeoutExpress,omitempty"`
 	Timestamp      string `json:"timestamp,omitempty" url:"timestamp,omitempty"`
 	TotalAmount    string `json:"totalAmount,omitempty" url:"totalAmount,omitempty"`
+}
+
+func (c ToTradeMobileData) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.Nonce, validation.Required.Error("nonce is required")),
+		validation.Field(&c.OutTradeNo, validation.Required.Error("OutTradeNo is required")),
+		validation.Field(&c.ReturnApp, validation.Required.Error("returnAPP is required")),
+		validation.Field(&c.Subject, validation.Required.Error("subject is required")),
+		validation.Field(&c.Timestamp, validation.Required.Error("time stamp is required")),
+		validation.Field(&c.TotalAmount, validation.Required.Error("total amount is required")),
+	)
 }
 
 //nolint:all
@@ -126,91 +150,47 @@ type CallBackResponse struct {
 }
 
 func (r ToTradeMobileData) String() string {
-	s := ""
-
-	if r.AppID != "" {
-		s += "appId=" + r.AppID + "&"
+	var keys []string
+	val := reflect.ValueOf(r)
+	// Collect keys from struct fields
+	for i := 0; i < val.NumField(); i++ {
+		tag := val.Type().Field(i).Tag.Get("url")
+		if tag != "" && tag != "-" {
+			keys = append(keys, tag)
+		}
 	}
-
-	if r.AppKey != "" {
-		s += "appKey=" + r.AppKey + "&"
+	// Sort keys in ascending order
+	sort.Strings(keys)
+	// Construct the string using sorted keys
+	var sb strings.Builder
+	for _, key := range keys {
+		field := val.FieldByName(key)
+		sb.WriteString(fmt.Sprintf("%s=%v&", key, field.Interface()))
 	}
-	if r.Nonce != "" {
-		s += "nonce=" + r.Nonce + "&"
-	}
-	if r.NotifyURL != "" {
-		s += "notifyUrl=" + r.NotifyURL + "&"
-	}
-	if r.OutTradeNo != "" {
-		s += "outTradeNo=" + r.OutTradeNo + "&"
-	}
-	if r.ReceiveName != "" {
-		s += "receiveName=" + r.ReceiveName + "&"
-	}
-	if r.ReturnApp != "" {
-		s += "returnApp=" + r.ReturnApp + "&"
-	}
-	if r.ShortCode != "" {
-		s += "shortCode=" + r.ShortCode + "&"
-	}
-	if r.Subject != "" {
-		s += "subject=" + r.Subject + "&"
-	}
-	if r.TimeoutExpress != "" {
-		s += "timeoutExpress=" + r.TimeoutExpress + "&"
-	}
-	if r.Timestamp != "" {
-		s += "timestamp=" + r.Timestamp + "&"
-	}
-	if r.TotalAmount != "" {
-		s += "totalAmount=" + r.TotalAmount + "&"
-	}
-	s = strings.TrimSuffix(s, "&")
-	return s
+	result := strings.TrimSuffix(sb.String(), "&")
+	return result
 }
 
 func (r ToTradeWebData) String() string {
-	s := ""
-
-	if r.AppID != "" {
-		s += "appId=" + r.AppID + "&"
+	var keys []string
+	val := reflect.ValueOf(r)
+	// Collect keys from struct fields
+	for i := 0; i < val.NumField(); i++ {
+		tag := val.Type().Field(i).Tag.Get("url")
+		if tag != "" && tag != "-" {
+			keys = append(keys, tag)
+		}
 	}
-
-	if r.AppKey != "" {
-		s += "appKey=" + r.AppKey + "&"
+	// Sort keys in ascending order
+	sort.Strings(keys)
+	// Construct the string using sorted keys
+	var sb strings.Builder
+	for _, key := range keys {
+		field := val.FieldByName(key)
+		sb.WriteString(fmt.Sprintf("%s=%v&", key, field.Interface()))
 	}
-	if r.Nonce != "" {
-		s += "nonce=" + r.Nonce + "&"
-	}
-	if r.NotifyURL != "" {
-		s += "notifyUrl=" + r.NotifyURL + "&"
-	}
-	if r.OutTradeNo != "" {
-		s += "outTradeNo=" + r.OutTradeNo + "&"
-	}
-	if r.ReceiveName != "" {
-		s += "receiveName=" + r.ReceiveName + "&"
-	}
-	if r.ReturnURL != "" {
-		s += "returnUrl=" + r.ReturnURL + "&"
-	}
-	if r.ShortCode != "" {
-		s += "shortCode=" + r.ShortCode + "&"
-	}
-	if r.Subject != "" {
-		s += "subject=" + r.Subject + "&"
-	}
-	if r.TimeoutExpress != "" {
-		s += "timeoutExpress=" + r.TimeoutExpress + "&"
-	}
-	if r.Timestamp != "" {
-		s += "timestamp=" + r.Timestamp + "&"
-	}
-	if r.TotalAmount != "" {
-		s += "totalAmount=" + r.TotalAmount + "&"
-	}
-	s = strings.TrimSuffix(s, "&")
-	return s
+	result := strings.TrimSuffix(sb.String(), "&")
+	return result
 }
 
 /*
@@ -238,6 +218,8 @@ type TradeWeb struct {
 	ToTradeWebPay    string
 	ToTradeMobilepay string
 	ToTradeResultURL string
+	WebTimeOut       string
+	MerchantName     string
 }
 
 // Telebirr Config Validator
@@ -307,6 +289,10 @@ func ValidateTelebirrConfig(config TLConfig) error {
 			validation.Required.Error("tradeWeb toTradeWebPay is required")),
 		validation.Field(&config.TradeWeb.ToTradeResultURL,
 			validation.Required.Error("tradeWeb toTradeResultURL is required")),
+		validation.Field(&config.TradeWeb.MerchantName,
+			validation.Required.Error("tradeWeb MerchantName is required")),
+		validation.Field(&config.TradeWeb.WebTimeOut,
+			validation.Required.Error("tradeWeb WebTimeOut is required")),
 	)
 
 	// Combine all validation errors into one
