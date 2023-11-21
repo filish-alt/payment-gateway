@@ -3820,7 +3820,7 @@ paths:
       tags:
       - payments
   /payment-intents/{id}/validate-customer:
-    get:
+    post:
       consumes:
       - application/json
       description: Validate customer consent
