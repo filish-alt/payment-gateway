@@ -1,10 +1,8 @@
 package telebirr
 
 import (
-	"crypto/sha256"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
-	"strings"
 
 	"github.com/google/uuid"
 )
@@ -17,29 +15,6 @@ const (
 	ErrDecryption      = "decryption error"
 	ErrPublicKey       = "get public key error"
 )
-
-func (c *TeleBirr) sign(opt interface{}) (string, error) {
-	stringA := ""
-
-	switch v := opt.(type) {
-	case telebirr.ToTradeMobileData:
-		stringA = v.String()
-
-	case telebirr.ToTradeWebData:
-		stringA = v.String()
-	default:
-		return "", errors.ErrTelebirrInvalidRequest.New("Invalid data to be signed")
-	}
-	var hs string
-
-	h := sha256.New()
-	_, err := h.Write([]byte(stringA))
-	if err != nil {
-		return "", errors.ErrTelebirrInvalidRequest.Wrap(err, "failed to write signature")
-	}
-	hs = strings.ToUpper(hs)
-	return hs, nil
-}
 
 func (c *TeleBirr) Decrypt(s []byte) (*telebirr.CallbackNotificationData, error) {
 	if s == nil {

@@ -149,9 +149,9 @@ type CallBackResponse struct {
 	Msg  string `json:"msg"`
 }
 
-func (r ToTradeMobileData) String() string {
+func (c ToTradeMobileData) String() string {
 	var keys []string
-	val := reflect.ValueOf(r)
+	val := reflect.ValueOf(c)
 	// Collect keys from struct fields
 	for i := 0; i < val.NumField(); i++ {
 		tag := val.Type().Field(i).Tag.Get("url")
@@ -171,9 +171,9 @@ func (r ToTradeMobileData) String() string {
 	return result
 }
 
-func (r ToTradeWebData) String() string {
+func (c ToTradeWebData) String() string {
 	var keys []string
-	val := reflect.ValueOf(r)
+	val := reflect.ValueOf(c)
 	// Collect keys from struct fields
 	for i := 0; i < val.NumField(); i++ {
 		tag := val.Type().Field(i).Tag.Get("url")
