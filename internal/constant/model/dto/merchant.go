@@ -211,3 +211,30 @@ type CreateMerchantKeyParams struct {
 	MerchantID    uuid.UUID `json:"merchant_id"`
 	WebhookSecret string    `json:"webhook_secret"`
 }
+type MerchantSelfRegister struct {
+	// Name of the merchant
+	Name string `json:"name,omitempty" example:"Example Merchant"`
+	// Email address of the merchant
+	Email string `json:"email,omitempty" example:"merchant@example.com"`
+	// Phone number of the merchant
+	PhoneNumber string `json:"phone_number,omitempty" example:"+1234567890"`
+	// Address of the merchant
+	Address string `json:"address,omitempty" example:"1234 Merchant St, City, Country"`
+	// Merchant name
+	MerchantName string `json:"merchant_name,omitempty" example:"Merchant Name"`
+}
+
+func (m MerchantSelfRegister) Validate() error {
+	return validation.ValidateStruct(&m,
+		validation.Field(&m.Name,
+			validation.Required.Error("name is required"),
+		),
+		validation.Field(&m.Email,
+			validation.Required.Error("email is required"),
+			is.Email.Error("invalid email provided")),
+		validation.Field(&m.PhoneNumber,
+			validation.Required.Error("phone number is required"),
+			validation.By(ValidatePhone),
+		),
+	)
+}

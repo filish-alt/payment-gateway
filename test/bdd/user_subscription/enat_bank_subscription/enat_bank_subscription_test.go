@@ -253,6 +253,7 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 				"expiration":                s.price[i].Expiration,
 				"frequency":                 s.price[i].Frequency,
 				"recurring_cycle":           s.price[i].RecurringCycle,
+				"frequency_interval":        1,
 				"grace_period":              s.price[i].GracePeriod,
 				"immediate_cancell_require": s.price[i].ImmediateCancelRequire,
 			},
@@ -271,8 +272,8 @@ func (s *enatbankSubscriptionTest) theUserAlreadySubscribeFor(plan string) error
 	for i, v := range s.price {
 		if v.Name == plan {
 			s.planName = plan
-			s.subscription.Customer = &s.customer
-			s.subscription.Price = &s.price[i]
+			s.subscription.Customer = s.customer
+			s.subscription.Price = s.price[i]
 			s.subscription.ID = uuid.New()
 			s.subscription.ThirdPartyID = uuid.New().String()
 

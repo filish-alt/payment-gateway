@@ -42,15 +42,15 @@ func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
 	}
 
 	paymentIntent, err := p.persistenceQueries.CreatePaymentIntent(ctx, db.CreatePaymentIntentParams{
-		ThirdPartyPaymentID:      sql.StringOrNull(param.ThirdPartyPaymentID),
+		ThirdPartyPaymentID:      param.ThirdPartyPaymentID,
 		UserSubscriptionMethodID: sql.UUIDOrNull(param.UserSubscriptionMethodID),
-		PaymentType:              param.PaymentType,
+		PaymentType:              string(param.PaymentType),
 		Amount:                   param.Amount,
-		StatusCode:               sql.StringOrNull(param.StatusCode),
+		Status:                   db.PaymentStatus(param.Status),
 		ReasonFailed:             sql.StringOrNull(param.ReasonFailed),
 		CurrencyID:               param.CurrencyID,
-		CallbackUrl:              sql.StringOrNull(param.CallBackURL),
-		ReturnUrl:                sql.StringOrNull(param.ReturnURL),
+		CallbackUrl:              param.CallBackURL,
+		ReturnUrl:                param.ReturnURL,
 		BranchID:                 sql.UUIDOrNull(param.BranchID),
 		Description:              sql.StringOrNull(param.Description),
 		Extra:                    sql.MapJSONOrNull(extra),
@@ -79,15 +79,15 @@ func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
 
 	return &dto.PaymentIntent{
 		ID:                       paymentIntent.ID,
-		ThirdPartyPaymentID:      paymentIntent.ThirdPartyPaymentID.String,
+		ThirdPartyPaymentID:      paymentIntent.ThirdPartyPaymentID,
 		UserSubscriptionMethodID: paymentIntent.UserSubscriptionMethodID.UUID,
-		PaymentType:              paymentIntent.PaymentType,
+		PaymentType:              constant.PaymentType(paymentIntent.PaymentType),
 		Amount:                   paymentIntent.Amount,
-		StatusCode:               paymentIntent.StatusCode.String,
+		Status:                   constant.Status(paymentIntent.Status),
 		ReasonFailed:             paymentIntent.ReasonFailed.String,
 		CurrencyID:               paymentIntent.CurrencyID,
-		CallBackURL:              paymentIntent.CallbackUrl.String,
-		ReturnURL:                paymentIntent.ReturnUrl.String,
+		CallBackURL:              paymentIntent.CallbackUrl,
+		ReturnURL:                paymentIntent.ReturnUrl,
 		BranchID:                 paymentIntent.BranchID.UUID,
 		Description:              paymentIntent.Description.String,
 		Extra:                    extraMap,
@@ -110,8 +110,11 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 	}
 
 	paymentIntent, err := p.persistenceQueries.UpdatePaymentIntent(ctx, db.UpdatePaymentIntentParams{
-		ID:                      param.ID,
-		StatusCode:              sql.StringOrNull(param.StatusCode),
+		ID: param.ID,
+		Status: db.NullPaymentStatus{
+			PaymentStatus: db.PaymentStatus(param.Status),
+			Valid:         param.Status != constant.Status(""),
+		},
 		ReasonFailed:            sql.StringOrNull(param.ReasonFailed),
 		Description:             sql.StringOrNull(param.Description),
 		Extra:                   sql.MapJSONOrNull(extra),
@@ -137,15 +140,15 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 
 	return &dto.PaymentIntent{
 		ID:                       paymentIntent.ID,
-		ThirdPartyPaymentID:      paymentIntent.ThirdPartyPaymentID.String,
+		ThirdPartyPaymentID:      paymentIntent.ThirdPartyPaymentID,
 		UserSubscriptionMethodID: paymentIntent.UserSubscriptionMethodID.UUID,
-		PaymentType:              paymentIntent.PaymentType,
+		PaymentType:              constant.PaymentType(paymentIntent.PaymentType),
 		Amount:                   paymentIntent.Amount,
-		StatusCode:               paymentIntent.StatusCode.String,
+		Status:                   constant.Status(paymentIntent.Status),
 		ReasonFailed:             paymentIntent.ReasonFailed.String,
 		CurrencyID:               paymentIntent.CurrencyID,
-		CallBackURL:              paymentIntent.CallbackUrl.String,
-		ReturnURL:                paymentIntent.ReturnUrl.String,
+		CallBackURL:              paymentIntent.CallbackUrl,
+		ReturnURL:                paymentIntent.ReturnUrl,
 		BranchID:                 paymentIntent.BranchID.UUID,
 		Description:              paymentIntent.Description.String,
 		Extra:                    extraMap,
@@ -191,15 +194,15 @@ func (p *paymentIntentPersistance) GetPaymentIntentDetail(ctx context.Context,
 	return &dto.PaymentIntentDetail{
 		PaymentIntent: dto.PaymentIntent{
 			ID:                       paymentIntent.ID,
-			ThirdPartyPaymentID:      paymentIntent.ThirdPartyPaymentID.String,
+			ThirdPartyPaymentID:      paymentIntent.ThirdPartyPaymentID,
 			UserSubscriptionMethodID: paymentIntent.UserSubscriptionMethodID.UUID,
-			PaymentType:              paymentIntent.PaymentType,
+			PaymentType:              constant.PaymentType(paymentIntent.PaymentType),
 			Amount:                   paymentIntent.Amount,
-			StatusCode:               paymentIntent.StatusCode.String,
+			Status:                   constant.Status(paymentIntent.Status),
 			ReasonFailed:             paymentIntent.ReasonFailed.String,
 			CurrencyID:               paymentIntent.CurrencyID,
-			CallBackURL:              paymentIntent.CallbackUrl.String,
-			ReturnURL:                paymentIntent.ReturnUrl.String,
+			CallBackURL:              paymentIntent.CallbackUrl,
+			ReturnURL:                paymentIntent.ReturnUrl,
 			BranchID:                 paymentIntent.BranchID.UUID,
 			Description:              paymentIntent.Description.String,
 			Extra:                    extraMap,
@@ -220,9 +223,12 @@ func (p *paymentIntentPersistance) GetPaymentIntentDetail(ctx context.Context,
 
 func (p *paymentIntentPersistance) GetPaymentIntentDetailByID(
 	ctx context.Context,
-	paymentIntentID uuid.UUID) (*dto.PaymentIntent, error) {
+	paymentIntentID, merchantID uuid.UUID) (*dto.PaymentIntent, error) {
 
-	paymentIntent, err := p.persistenceQueries.GetPaymentIntentByID(ctx, paymentIntentID)
+	paymentIntent, err := p.persistenceQueries.GetPaymentIntentByID(ctx, db.GetPaymentIntentByIDParams{
+		ID:         paymentIntentID,
+		MerchantID: sql.UUIDOrNull(merchantID),
+	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "payment intent is not found")
@@ -251,15 +257,15 @@ func (p *paymentIntentPersistance) GetPaymentIntentDetailByID(
 
 	return &dto.PaymentIntent{
 		ID:                       paymentIntent.ID,
-		ThirdPartyPaymentID:      paymentIntent.ThirdPartyPaymentID.String,
+		ThirdPartyPaymentID:      paymentIntent.ThirdPartyPaymentID,
 		UserSubscriptionMethodID: paymentIntent.UserSubscriptionMethodID.UUID,
-		PaymentType:              paymentIntent.PaymentType,
+		PaymentType:              constant.PaymentType(paymentIntent.PaymentType),
 		Amount:                   paymentIntent.Amount,
-		StatusCode:               paymentIntent.StatusCode.String,
+		Status:                   constant.Status(paymentIntent.Status),
 		ReasonFailed:             paymentIntent.ReasonFailed.String,
 		CurrencyID:               paymentIntent.CurrencyID,
-		CallBackURL:              paymentIntent.CallbackUrl.String,
-		ReturnURL:                paymentIntent.ReturnUrl.String,
+		CallBackURL:              paymentIntent.CallbackUrl,
+		ReturnURL:                paymentIntent.ReturnUrl,
 		BranchID:                 paymentIntent.BranchID.UUID,
 		Description:              paymentIntent.Description.String,
 		Extra:                    extraMap,

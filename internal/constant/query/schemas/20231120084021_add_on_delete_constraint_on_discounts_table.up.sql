@@ -1,0 +1,11 @@
+ALTER TABLE discounts
+DROP CONSTRAINT fk_merchant_discount_id,
+ADD CONSTRAINT fk_merchant_discount_id
+FOREIGN KEY (discount_codes_id)
+REFERENCES discount_codes (id)
+ON DELETE CASCADE,
+DROP CONSTRAINT fk_currency_id,
+ADD CONSTRAINT fk_currency_id
+FOREIGN KEY (currency_id)
+REFERENCES currencies (id)
+ON DELETE CASCADE;

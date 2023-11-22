@@ -281,6 +281,78 @@ const docTemplate = `{
                 }
             }
         },
+        "/merchants": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Create a new merchant with the provided details.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "merchants"
+                ],
+                "summary": "Merchant Self Register",
+                "parameters": [
+                    {
+                        "description": "merchant detail",
+                        "name": "merchant",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.MerchantSelfRegister"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.Merchant"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/merchants/users/:id/{merchant_id}/roles": {
             "post": {
                 "security": [
@@ -1341,6 +1413,89 @@ const docTemplate = `{
                         "description": "merchant id",
                         "name": "merchant_id",
                         "in": "path"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Payment Intent Details",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PaymentIntent"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/merchants/{merchant_id}/payment-intents/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "get payment intent Detail information by ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "payments"
+                ],
+                "summary": "get payment intent detail",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Payment Intent id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -3007,7 +3162,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "payment"
+                    "payments"
                 ],
                 "summary": "Confirm payment",
                 "parameters": [
@@ -3069,6 +3224,67 @@ const docTemplate = `{
                     },
                     "500": {
                         "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/payment-intents/{id}/validate-customer": {
+            "post": {
+                "description": "Validate customer consent",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "payments"
+                ],
+                "summary": "Validate customer consent",
+                "parameters": [
+                    {
+                        "description": "Customer Consent Details",
+                        "name": "validate_customer_consent",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ValidateCustomerConsent"
+                        }
+                    },
+                    {
+                        "type": "string",
+                        "description": "payment intent id",
+                        "name": "id",
+                        "in": "path"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
@@ -4959,6 +5175,17 @@ const docTemplate = `{
                 "IDTypeThirdPartyID"
             ]
         },
+        "constant.PaymentType": {
+            "type": "string",
+            "enum": [
+                "RECURRING",
+                "ONETIME"
+            ],
+            "x-enum-varnames": [
+                "PaymentTypeRecurring",
+                "PaymentTypeOneTime"
+            ]
+        },
         "constant.Status": {
             "type": "string",
             "enum": [
@@ -5221,10 +5448,20 @@ const docTemplate = `{
         "dto.ConfirmPaymentIntent": {
             "type": "object",
             "properties": {
+                "account_number": {
+                    "description": "Customer Bank Account Number",
+                    "type": "string",
+                    "example": "1000928987333"
+                },
                 "discount_code": {
                     "description": "DiscountCode a code to apply discount",
                     "type": "string",
                     "example": "seifu@2fcapital"
+                },
+                "otp": {
+                    "description": "OTP",
+                    "type": "string",
+                    "example": "123456"
                 },
                 "payment_method": {
                     "description": "Unique identifier for the selected payment method.",
@@ -6075,6 +6312,36 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.MerchantSelfRegister": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "description": "Address of the merchant",
+                    "type": "string",
+                    "example": "1234 Merchant St, City, Country"
+                },
+                "email": {
+                    "description": "Email address of the merchant",
+                    "type": "string",
+                    "example": "merchant@example.com"
+                },
+                "merchant_name": {
+                    "description": "Merchant name",
+                    "type": "string",
+                    "example": "Merchant Name"
+                },
+                "name": {
+                    "description": "Name of the merchant",
+                    "type": "string",
+                    "example": "Example Merchant"
+                },
+                "phone_number": {
+                    "description": "Phone number of the merchant",
+                    "type": "string",
+                    "example": "+1234567890"
+                }
+            }
+        },
         "dto.PaymentIntent": {
             "type": "object",
             "properties": {
@@ -6116,7 +6383,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "payment_type": {
-                    "type": "string"
+                    "$ref": "#/definitions/constant.PaymentType"
                 },
                 "reason_failed": {
                     "type": "string"
@@ -6130,8 +6397,8 @@ const docTemplate = `{
                 "split_bill": {
                     "$ref": "#/definitions/constant.StatusBool"
                 },
-                "status_code": {
-                    "type": "string"
+                "status": {
+                    "$ref": "#/definitions/constant.Status"
                 },
                 "third_party_payment_id": {
                     "type": "string"
@@ -7165,6 +7432,17 @@ const docTemplate = `{
                     "type": "string",
                     "format": "date-time",
                     "example": "2023-09-25T10:00:00Z"
+                }
+            }
+        },
+        "dto.ValidateCustomerConsent": {
+            "type": "object",
+            "properties": {
+                "account_number": {
+                    "type": "string"
+                },
+                "payment_method_id": {
+                    "type": "string"
                 }
             }
         },

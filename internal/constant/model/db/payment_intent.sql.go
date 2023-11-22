@@ -21,7 +21,7 @@ INSERT INTO "payment_intents" (
     "user_subscription_method_id",
     "payment_type",
     "amount",
-    "status_code",
+    "status",
     "reason_failed",
     "currency_id",
     "callback_url",
@@ -52,19 +52,19 @@ VALUES (
     $15,
     $16
   )
-RETURNING id, third_party_payment_id, payment_type, amount, status_code, reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, status, split_bill, bill_ref_no, created_at, updated_at, deleted_at, expire_at, user_subscription_method_id, customer_id, accounting_transaction_id, merchant_id
+RETURNING id, third_party_payment_id, payment_type, amount, reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, status, split_bill, bill_ref_no, created_at, updated_at, deleted_at, expire_at, user_subscription_method_id, customer_id, accounting_transaction_id, merchant_id
 `
 
 type CreatePaymentIntentParams struct {
-	ThirdPartyPaymentID      sql.NullString
+	ThirdPartyPaymentID      string
 	UserSubscriptionMethodID uuid.NullUUID
 	PaymentType              string
 	Amount                   decimal.Decimal
-	StatusCode               sql.NullString
+	Status                   PaymentStatus
 	ReasonFailed             sql.NullString
 	CurrencyID               uuid.UUID
-	CallbackUrl              sql.NullString
-	ReturnUrl                sql.NullString
+	CallbackUrl              string
+	ReturnUrl                string
 	BranchID                 uuid.NullUUID
 	Description              sql.NullString
 	Extra                    pgtype.JSON
@@ -80,7 +80,7 @@ func (q *Queries) CreatePaymentIntent(ctx context.Context, arg CreatePaymentInte
 		arg.UserSubscriptionMethodID,
 		arg.PaymentType,
 		arg.Amount,
-		arg.StatusCode,
+		arg.Status,
 		arg.ReasonFailed,
 		arg.CurrencyID,
 		arg.CallbackUrl,
@@ -99,7 +99,6 @@ func (q *Queries) CreatePaymentIntent(ctx context.Context, arg CreatePaymentInte
 		&i.ThirdPartyPaymentID,
 		&i.PaymentType,
 		&i.Amount,
-		&i.StatusCode,
 		&i.ReasonFailed,
 		&i.CurrencyID,
 		&i.CallbackUrl,
@@ -128,7 +127,7 @@ SELECT "id",
   "user_subscription_method_id",
   "payment_type",
   "amount",
-  "status_code",
+  "status",
   "reason_failed",
   "currency_id",
   "callback_url",
@@ -144,20 +143,25 @@ SELECT "id",
   "updated_at",
   "accounting_transaction_id"
 FROM payment_intents
-where id = $1
+where id = $1 and (merchant_id=$2::uuid OR $2::uuid is null)
 `
+
+type GetPaymentIntentByIDParams struct {
+	ID         uuid.UUID
+	MerchantID uuid.NullUUID
+}
 
 type GetPaymentIntentByIDRow struct {
 	ID                       uuid.UUID
-	ThirdPartyPaymentID      sql.NullString
+	ThirdPartyPaymentID      string
 	UserSubscriptionMethodID uuid.NullUUID
 	PaymentType              string
 	Amount                   decimal.Decimal
-	StatusCode               sql.NullString
+	Status                   PaymentStatus
 	ReasonFailed             sql.NullString
 	CurrencyID               uuid.UUID
-	CallbackUrl              sql.NullString
-	ReturnUrl                sql.NullString
+	CallbackUrl              string
+	ReturnUrl                string
 	BranchID                 uuid.NullUUID
 	Description              sql.NullString
 	Extra                    pgtype.JSON
@@ -170,8 +174,8 @@ type GetPaymentIntentByIDRow struct {
 	AccountingTransactionID  uuid.NullUUID
 }
 
-func (q *Queries) GetPaymentIntentByID(ctx context.Context, id uuid.UUID) (GetPaymentIntentByIDRow, error) {
-	row := q.db.QueryRow(ctx, getPaymentIntentByID, id)
+func (q *Queries) GetPaymentIntentByID(ctx context.Context, arg GetPaymentIntentByIDParams) (GetPaymentIntentByIDRow, error) {
+	row := q.db.QueryRow(ctx, getPaymentIntentByID, arg.ID, arg.MerchantID)
 	var i GetPaymentIntentByIDRow
 	err := row.Scan(
 		&i.ID,
@@ -179,7 +183,7 @@ func (q *Queries) GetPaymentIntentByID(ctx context.Context, id uuid.UUID) (GetPa
 		&i.UserSubscriptionMethodID,
 		&i.PaymentType,
 		&i.Amount,
-		&i.StatusCode,
+		&i.Status,
 		&i.ReasonFailed,
 		&i.CurrencyID,
 		&i.CallbackUrl,
@@ -204,7 +208,7 @@ SELECT "p"."id",
   "p"."user_subscription_method_id",
   "p"."payment_type",
   "p"."amount",
-  "p"."status_code",
+  "p"."status",
   "p"."reason_failed",
   "p"."currency_id",
   "p"."callback_url",
@@ -228,7 +232,7 @@ GROUP BY "p"."id",
   "p"."user_subscription_method_id",
   "p"."payment_type",
   "p"."amount",
-  "p"."status_code",
+  "p"."status",
   "p"."reason_failed",
   "p"."currency_id",
   "p"."callback_url",
@@ -247,15 +251,15 @@ GROUP BY "p"."id",
 
 type GetPaymentIntentDetailRow struct {
 	ID                       uuid.UUID
-	ThirdPartyPaymentID      sql.NullString
+	ThirdPartyPaymentID      string
 	UserSubscriptionMethodID uuid.NullUUID
 	PaymentType              string
 	Amount                   decimal.Decimal
-	StatusCode               sql.NullString
+	Status                   PaymentStatus
 	ReasonFailed             sql.NullString
 	CurrencyID               uuid.UUID
-	CallbackUrl              sql.NullString
-	ReturnUrl                sql.NullString
+	CallbackUrl              string
+	ReturnUrl                string
 	BranchID                 uuid.NullUUID
 	Description              sql.NullString
 	Extra                    pgtype.JSON
@@ -278,7 +282,7 @@ func (q *Queries) GetPaymentIntentDetail(ctx context.Context, id uuid.UUID) (Get
 		&i.UserSubscriptionMethodID,
 		&i.PaymentType,
 		&i.Amount,
-		&i.StatusCode,
+		&i.Status,
 		&i.ReasonFailed,
 		&i.CurrencyID,
 		&i.CallbackUrl,
@@ -314,7 +318,7 @@ SET "third_party_payment_id" = COALESCE(
   "callback_url" = COALESCE($7, callback_url),
   "return_url" = COALESCE($8, return_url),
   "branch_id" = COALESCE($9, branch_id),
-  "status_code" = COALESCE($10, status_code),
+  "status" = COALESCE($10, status),
   "currency_id" = COALESCE($11, currency_id),
   "description" = COALESCE($12, description),
   "extra" = COALESCE($13, extra),
@@ -328,7 +332,7 @@ SET "third_party_payment_id" = COALESCE(
   "updated_at" = now()
 WHERE id = $1
   and deleted_at is null
-RETURNING id, third_party_payment_id, payment_type, amount, status_code, reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, status, split_bill, bill_ref_no, created_at, updated_at, deleted_at, expire_at, user_subscription_method_id, customer_id, accounting_transaction_id, merchant_id
+RETURNING id, third_party_payment_id, payment_type, amount, reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, status, split_bill, bill_ref_no, created_at, updated_at, deleted_at, expire_at, user_subscription_method_id, customer_id, accounting_transaction_id, merchant_id
 `
 
 type UpdatePaymentIntentParams struct {
@@ -341,7 +345,7 @@ type UpdatePaymentIntentParams struct {
 	CallbackUrl              sql.NullString
 	ReturnUrl                sql.NullString
 	BranchID                 uuid.NullUUID
-	StatusCode               sql.NullString
+	Status                   NullPaymentStatus
 	CurrencyID               uuid.NullUUID
 	Description              sql.NullString
 	Extra                    pgtype.JSON
@@ -362,7 +366,7 @@ func (q *Queries) UpdatePaymentIntent(ctx context.Context, arg UpdatePaymentInte
 		arg.CallbackUrl,
 		arg.ReturnUrl,
 		arg.BranchID,
-		arg.StatusCode,
+		arg.Status,
 		arg.CurrencyID,
 		arg.Description,
 		arg.Extra,
@@ -377,7 +381,6 @@ func (q *Queries) UpdatePaymentIntent(ctx context.Context, arg UpdatePaymentInte
 		&i.ThirdPartyPaymentID,
 		&i.PaymentType,
 		&i.Amount,
-		&i.StatusCode,
 		&i.ReasonFailed,
 		&i.CurrencyID,
 		&i.CallbackUrl,

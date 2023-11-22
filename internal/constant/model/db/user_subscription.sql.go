@@ -172,12 +172,12 @@ type CreateUserSubscriptionRow struct {
 	PriceID_2                    uuid.UUID
 	PriceName                    string
 	PriceCurrencyID              uuid.UUID
-	PriceAmount                  decimal.NullDecimal
+	PriceAmount                  decimal.Decimal
 	PriceExpiration              sql.NullTime
 	PriceStatus                  Status
 	PriceFrequency               Frequency
-	PriceFrequencyInterval       sql.NullInt64
-	PriceRecurringCycle          sql.NullInt64
+	PriceFrequencyInterval       int64
+	PriceRecurringCycle          int64
 	PriceProductID               uuid.UUID
 	PriceDescription             sql.NullString
 	PriceGracePeriod             string
@@ -327,12 +327,12 @@ type GetActiveUserSubscriptionsRow struct {
 	PriceID_2                    uuid.UUID
 	PriceName                    string
 	PriceCurrencyID              uuid.UUID
-	PriceAmount                  decimal.NullDecimal
+	PriceAmount                  decimal.Decimal
 	PriceExpiration              sql.NullTime
 	PriceStatus                  Status
 	PriceFrequency               Frequency
-	PriceFrequencyInterval       sql.NullInt64
-	PriceRecurringCycle          sql.NullInt64
+	PriceFrequencyInterval       int64
+	PriceRecurringCycle          int64
 	PriceProductID               uuid.UUID
 	PriceDescription             sql.NullString
 	PriceGracePeriod             string
@@ -485,12 +485,12 @@ type GetUserSubscriptionByCustomerIDandProductIDRow struct {
 	PriceID_2                    uuid.UUID
 	PriceName                    string
 	PriceCurrencyID              uuid.UUID
-	PriceAmount                  decimal.NullDecimal
+	PriceAmount                  decimal.Decimal
 	PriceExpiration              sql.NullTime
 	PriceStatus                  Status
 	PriceFrequency               Frequency
-	PriceFrequencyInterval       sql.NullInt64
-	PriceRecurringCycle          sql.NullInt64
+	PriceFrequencyInterval       int64
+	PriceRecurringCycle          int64
 	PriceProductID               uuid.UUID
 	PriceDescription             sql.NullString
 	PriceGracePeriod             string
@@ -629,13 +629,13 @@ type GetUserSubscriptionByIDRow struct {
 	PriceID_2                    uuid.UUID
 	PriceName                    string
 	PriceCurrencyID              uuid.UUID
-	PriceAmount                  decimal.NullDecimal
+	PriceAmount                  decimal.Decimal
 	PriceExpiration              sql.NullTime
 	PriceStatus                  Status
 	PriceExtra                   pgtype.JSON
 	PriceFrequency               Frequency
-	PriceFrequencyInterval       sql.NullInt64
-	PriceRecurringCycle          sql.NullInt64
+	PriceFrequencyInterval       int64
+	PriceRecurringCycle          int64
 	PriceProductID               uuid.UUID
 	PriceDescription             sql.NullString
 	PriceGracePeriod             string
@@ -938,12 +938,12 @@ type GetUserSubscriptionsByMethodIDRow struct {
 	PriceID_2                    uuid.UUID
 	PriceName                    string
 	PriceCurrencyID              uuid.UUID
-	PriceAmount                  decimal.NullDecimal
+	PriceAmount                  decimal.Decimal
 	PriceExpiration              sql.NullTime
 	PriceStatus                  Status
 	PriceFrequency               Frequency
-	PriceFrequencyInterval       sql.NullInt64
-	PriceRecurringCycle          sql.NullInt64
+	PriceFrequencyInterval       int64
+	PriceRecurringCycle          int64
 	PriceGracePeriod             string
 	PriceProductID               uuid.UUID
 	PriceDescription             sql.NullString
@@ -1091,12 +1091,12 @@ type GetUserSubscriptionsWithStatusCancellingRow struct {
 	PriceID_2                    uuid.UUID
 	PriceName                    string
 	PriceCurrencyID              uuid.UUID
-	PriceAmount                  decimal.NullDecimal
+	PriceAmount                  decimal.Decimal
 	PriceExpiration              sql.NullTime
 	PriceStatus                  Status
 	PriceFrequency               Frequency
-	PriceFrequencyInterval       sql.NullInt64
-	PriceRecurringCycle          sql.NullInt64
+	PriceFrequencyInterval       int64
+	PriceRecurringCycle          int64
 	PriceProductID               uuid.UUID
 	PriceDescription             sql.NullString
 	PriceGracePeriod             string

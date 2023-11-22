@@ -99,7 +99,7 @@ func (s *userSubscription) AddCancelUserSubscriptionWebhook(ctx context.Context,
 		return err
 	}
 
-	e := s.GenerateCancelUserSubscriptionEvent(cb, us.Customer, us, us.Price)
+	e := s.GenerateCancelUserSubscriptionEvent(cb, &us.Customer, us, &us.Price)
 
 	m, err := s.merchantPersistance.GetMerchantKeyByMerchantID(ctx, us.Customer.MerchantID)
 	if err != nil {
@@ -122,17 +122,17 @@ func (s *userSubscription) TranslateSubscriptionPaymentStatus(
 	us *dto.UserSubscription) dto.StatusResult {
 
 	sr := dto.StatusResult{}
-	switch p.StatusCode {
-	case string(constant.StatusSucceeded):
+	switch p.Status {
+	case constant.StatusSucceeded:
 		sr.Source = string(constant.ChargeSuccess)
 	default:
 		sr.Source = string(constant.ChargeFailed)
 	}
 
 	switch {
-	case us.TotalCyclesPaid == 1 && constant.Status(p.StatusCode) == constant.StatusSucceeded:
+	case us.TotalCyclesPaid == 1 && constant.Status(p.Status) == constant.StatusSucceeded:
 		sr.Type = string(constant.AddSubscriptionConfirmed)
-	case us.TotalCyclesPaid > 1 && constant.Status(p.StatusCode) == constant.StatusSucceeded:
+	case us.TotalCyclesPaid > 1 && constant.Status(p.Status) == constant.StatusSucceeded:
 		sr.Type = string(constant.SubscriptionRenewed)
 	}
 
@@ -169,14 +169,14 @@ func (s *userSubscription) GenerateUserSubscriptionEvent(
 		CreatedAt: cb.CreatedAt,
 		Data: dto.EventPayload{
 			Metadata: dto.Metadata{},
-			Price:    us.Price,
+			Price:    &us.Price,
 			Customer: c,
 			Confirmation: &dto.Confirmation{
 				ThirdPartyRefID:    pi.ThirdPartyPaymentID,
 				PaymentIntentID:    pi.ID.String(),
 				UserSubscriptionID: us.ID.String(),
 				TransactionRefID:   pi.TransactionIDS,
-				Status:             pi.StatusCode,
+				Status:             string(pi.Status),
 				// TODO - add invoice ID here
 				ReceiptID:            "",
 				Amount:               pi.Amount,

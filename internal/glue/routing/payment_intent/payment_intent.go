@@ -54,6 +54,36 @@ func InitRoute(grp *gin.RouterGroup,
 				authDomains.User,
 			},
 		},
+		{
+			Method:  http.MethodGet,
+			Path:    "payment-intents/:id",
+			Handler: handler.GetPaymentIntentDetailByID,
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.GetPaymentIntentsDetail],
+		},
+		{
+			Method:  http.MethodGet,
+			Path:    "payment-intents/:id",
+			Handler: handler.GetPaymentIntentDetailByID,
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+		},
+
+		{
+			Method:  http.MethodPost,
+			Path:    "payment-intents/:id/validate-customer",
+			Handler: handler.ValidateCustomer,
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+		},
 	}
 	routing.RegisterRoute(grp, merchantRoutes, zapLogger, authDomains)
 

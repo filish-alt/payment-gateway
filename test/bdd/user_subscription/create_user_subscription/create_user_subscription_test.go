@@ -75,6 +75,10 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 			Column: "recurring_cycle",
 			Kind:   src.Number,
 		},
+		{
+			Column: "frequency_interval",
+			Kind:   src.Number,
+		},
 	}, true)
 	if err != nil {
 		return err
@@ -246,6 +250,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 				"amount":                    s.price[i].Amount,
 				"expiration":                s.price[i].Expiration,
 				"frequency":                 s.price[i].Frequency,
+				"frequency_interval":        s.price[i].FrequencyInterval,
 				"recurring_cycle":           s.price[i].RecurringCycle,
 				"grace_period":              s.price[i].GracePeriod,
 				"immediate_cancell_require": s.price[i].ImmediateCancelRequire,

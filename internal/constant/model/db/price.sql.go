@@ -61,14 +61,14 @@ type CreatePriceConfigParams struct {
 	ProductID               uuid.UUID
 	CurrencyID              uuid.UUID
 	Description             sql.NullString
-	Amount                  decimal.NullDecimal
+	Amount                  decimal.Decimal
 	Expiration              sql.NullTime
 	Frequency               Frequency
 	Extra                   pgtype.JSON
-	RecurringCycle          sql.NullInt64
+	RecurringCycle          int64
 	GracePeriod             string
 	ImmediateCancellRequire StatusBool
-	FrequencyInterval       sql.NullInt64
+	FrequencyInterval       int64
 }
 
 type CreatePriceConfigRow struct {
@@ -77,15 +77,15 @@ type CreatePriceConfigRow struct {
 	ProductID               uuid.UUID
 	CurrencyID              uuid.UUID
 	Description             sql.NullString
-	Amount                  decimal.NullDecimal
+	Amount                  decimal.Decimal
 	Expiration              sql.NullTime
 	Frequency               Frequency
 	Status                  Status
-	RecurringCycle          sql.NullInt64
+	RecurringCycle          int64
 	GracePeriod             string
 	CreatedAt               time.Time
 	ImmediateCancellRequire StatusBool
-	FrequencyInterval       sql.NullInt64
+	FrequencyInterval       int64
 	Extra                   pgtype.JSON
 }
 
@@ -187,12 +187,12 @@ type GetPriceByIDRow struct {
 	CurrencyID              uuid.UUID
 	Description             sql.NullString
 	Extra                   pgtype.JSON
-	Amount                  decimal.NullDecimal
+	Amount                  decimal.Decimal
 	Expiration              sql.NullTime
 	Frequency               Frequency
-	FrequencyInterval       sql.NullInt64
+	FrequencyInterval       int64
 	Status                  Status
-	RecurringCycle          sql.NullInt64
+	RecurringCycle          int64
 	PrGracePeriod           string
 	ImmediateCancellRequire StatusBool
 	CreatedAt               time.Time
@@ -286,15 +286,15 @@ type UpdatePriceConfigRow struct {
 	ProductID               uuid.UUID
 	CurrencyID              uuid.UUID
 	Description             sql.NullString
-	Amount                  decimal.NullDecimal
+	Amount                  decimal.Decimal
 	Expiration              sql.NullTime
 	Frequency               Frequency
 	Extra                   pgtype.JSON
-	RecurringCycle          sql.NullInt64
+	RecurringCycle          int64
 	ImmediateCancellRequire StatusBool
 	CreatedAt               time.Time
 	UpdatedAt               time.Time
-	FrequencyInterval       sql.NullInt64
+	FrequencyInterval       int64
 	PricesGracePeriod       string
 	Status                  Status
 }

@@ -37,6 +37,7 @@ type Merchant interface {
 	GetMerchant(c *gin.Context)
 	AddMerchantBankAccountAccount(ctx *gin.Context)
 	UpdateMerchantBankAccount(c *gin.Context)
+	MerchantSelfRegister(c *gin.Context)
 }
 type Product interface {
 	CreateProduct(ctx *gin.Context)
@@ -92,7 +93,9 @@ type Permission interface {
 type PaymentIntent interface {
 	InitPaymentIntent(ctx *gin.Context)
 	EnatBankWebPaymentNotification(c *gin.Context)
+	GetPaymentIntentDetailByID(ctx *gin.Context)
 	ConfirmPaymentIntent(c *gin.Context)
+	ValidateCustomer(c *gin.Context)
 }
 
 type Asset interface {

@@ -168,7 +168,14 @@ func (t *transfer) Confirm(ctx context.Context, param string) (*dto.Transfer, er
 		return nil, err
 	}
 
-	paymentMethod, err := t.paymentMethodStorage.GetPaymentMethodByID(ctx, uuid.MustParse(request.BankIdentifier))
+	bankIdentifier, err := uuid.Parse(request.BankIdentifier)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid bank identifier")
+		t.log.Error(ctx, "invalid bank identifier", zap.Any("bank-id", request.BankIdentifier), zap.Error(err))
+		return nil, err
+	}
+
+	paymentMethod, err := t.paymentMethodStorage.GetPaymentMethodByID(ctx, bankIdentifier)
 	if err != nil {
 		return nil, err
 	}

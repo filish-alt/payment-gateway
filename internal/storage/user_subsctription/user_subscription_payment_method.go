@@ -9,6 +9,8 @@ import (
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
+
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
@@ -42,8 +44,9 @@ func (s *userSubscriptionPersistance) UpdateUserSubscriptionPaymentMethod(ctx co
 	*dto.UserSubscriptionPaymentMethod, error) {
 	userPaymentMethod, err := s.persistenceQueries.UpdateUserSubscriptionMethods(ctx,
 		db.UpdateUserSubscriptionMethodsParams{
-			Status: db.SubscriptionStatus(req.Status),
-			ID:     req.ID,
+			Status:       db.SubscriptionStatus(req.Status),
+			ID:           req.ID,
+			ReasonFailed: sql.StringOrNull(req.ReasonFailed),
 		})
 	if err != nil {
 
@@ -136,7 +139,7 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionsByMethodID(ctx context
 
 	return &dto.UserSubscription{
 		ID: userSubscription.ID,
-		Customer: &dto.Customer{
+		Customer: dto.Customer{
 			ID:          userSubscription.CustomerID,
 			FullName:    userSubscription.CustomerFullName.String,
 			PhoneNumber: userSubscription.CustomerPhone,
@@ -146,20 +149,20 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionsByMethodID(ctx context
 			CreatedAt:   userSubscription.CustomerCreatedAt,
 			UpdatedAt:   userSubscription.CustomerUpdatedAt,
 		},
-		Price: &dto.Price{
+		Price: dto.Price{
 			ID:                     userSubscription.PriceID,
 			Name:                   userSubscription.PriceName,
-			Amount:                 userSubscription.PriceAmount.Decimal,
+			Amount:                 userSubscription.PriceAmount,
 			Description:            userSubscription.PriceDescription.String,
 			ProductID:              userSubscription.PriceProductID,
 			CurrencyID:             userSubscription.PriceCurrencyID,
 			Expiration:             userSubscription.PriceExpiration.Time,
 			Status:                 constant.Status(userSubscription.PriceStatus),
 			Frequency:              constant.Frequency(userSubscription.PriceFrequency),
-			RecurringCycle:         userSubscription.PriceRecurringCycle.Int64,
+			RecurringCycle:         userSubscription.PriceRecurringCycle,
 			CreatedAt:              userSubscription.PriceCreatedAt,
 			UpdatedAt:              userSubscription.PriceUpdatedAt,
-			FrequencyInterval:      userSubscription.PriceFrequencyInterval.Int64,
+			FrequencyInterval:      userSubscription.PriceFrequencyInterval,
 			Extra:                  priceExtraMap,
 			GracePeriod:            userSubscription.PriceGracePeriod,
 			ImmediateCancelRequire: constant.StatusBool(userSubscription.PriceImmediateCancellRequire),

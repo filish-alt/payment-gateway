@@ -101,10 +101,11 @@ const (
 type PaymentProvider string
 
 const (
-	Telebirr = "TELEBIRR"
-	EnatBank = "ENAT_BANK"
-	Zemen    = "ZEMEN"
-	MPesa    = "MPESA"
+	Telebirr   = "TELEBIRR"
+	EnatBank   = "ENAT_BANK"
+	Zemen      = "ZEMEN"
+	MPesa      = "MPESA"
+	Amharabank = "AMHARA_BANK"
 )
 
 type IDType string
@@ -155,4 +156,10 @@ type TransferSource string
 const (
 	TransferSourceInternal TransferSource = "INTERNAL"
 	TransferSourceExternal TransferSource = "EXTERNAL"
+)
+
+const (
+	ZemenBankTypeAuthenticate = "Authenticate"
+	ZemenBankTypePayment      = "payement"
+	ZemenBankSuccess          = "success"
 )

@@ -189,6 +189,7 @@ func (d *deletePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 			"description":        d.price.Description,
 			"expiration":         d.price.Expiration,
 			"frequency":          d.price.Frequency,
+			"amount":             d.price.Amount,
 			"recurring_cycle":    d.price.RecurringCycle,
 			"frequency_interval": d.price.FrequencyInterval,
 		},

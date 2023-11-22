@@ -32,6 +32,8 @@ type selectedMethod struct {
 	PaymentMethod   string              `json:"payment_method"`
 	PaymentPlatform dto.PaymentPlatform `json:"payment_platform"`
 	MethodType      string              `json:"method_type"`
+	AccountNumber   string              `json:"account_number"`
+	OTP             string              `json:"otp"`
 }
 
 func TestConfirmPayment(t *testing.T) {
@@ -184,19 +186,20 @@ func (p *confirmPaymentTest) iHaveFilledPaymentRequestForm(priceDetail *godog.Ta
 		TableName:      "payment_intents",
 		PrimaryKeyName: "id",
 		Data: map[string]any{
-			"id":           pID,
-			"amount":       p.payment.Amount,
-			"currency_id":  p.payment.CurrencyID,
-			"branch_id":    p.payment.BranchID,
-			"customer_id":  cID,
-			"merchant_id":  p.merchant.ID,
-			"split_bill":   p.payment.SplitBill,
-			"status_code":  constant.StatusPending,
-			"bill_ref_no":  p.payment.BillRefNO,
-			"description":  p.payment.Description,
-			"return_url":   p.payment.ReturnURL,
-			"callback_url": p.payment.CallBackURL,
-			"payment_type": constant.PaymentTypeOneTime,
+			"id":                     pID,
+			"amount":                 p.payment.Amount,
+			"currency_id":            p.payment.CurrencyID,
+			"branch_id":              p.payment.BranchID,
+			"customer_id":            cID,
+			"merchant_id":            p.merchant.ID,
+			"split_bill":             p.payment.SplitBill,
+			"status":                 constant.StatusPending,
+			"bill_ref_no":            p.payment.BillRefNO,
+			"description":            p.payment.Description,
+			"return_url":             p.payment.ReturnURL,
+			"callback_url":           p.payment.CallBackURL,
+			"payment_type":           constant.PaymentTypeOneTime,
+			"third_party_payment_id": uuid.NewString(),
 		},
 	})
 	if err != nil {
@@ -219,7 +222,7 @@ func (p *confirmPaymentTest) myPaymentShouldBeConfirmedSuccessfully() error {
 
 func (p *confirmPaymentTest) thePaymentStatusShouldBeChangedTo(status string) error {
 	payment, err := p.Instance.Conn.Query(context.Background(),
-		`select status_code from payment_intents where id=$1`, p.paymentID)
+		`select status from payment_intents where id=$1`, p.paymentID)
 	if err != nil {
 		return err
 	}
@@ -271,6 +274,8 @@ func (p *confirmPaymentTest) iHaveSelectPaymentMethodAndBank(param *godog.Table)
 	payload := dto.ConfirmPaymentIntent{
 		PaymentPlatform: selectedMethod.PaymentPlatform,
 		PaymentMethod:   pID,
+		AccountNumber:   selectedMethod.AccountNumber,
+		OTP:             selectedMethod.OTP,
 	}
 
 	b, err := json.Marshal(payload)
@@ -306,7 +311,8 @@ func (p *confirmPaymentTest) InitializeScenario(ctx *godog.ScenarioContext) {
 
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := p.Instance.PersistDB.TruncateTable(context.Background(), p.Instance.Logger,
-			[]string{"payment_intents", "currencies", "branches", "merchant_keys", "customers", "merchants"})
+			[]string{"payment_intents",
+				"currencies", "branches", "merchant_keys", "customers", "merchants"})
 		if err != nil {
 			p.Instance.Logger.Warn(ctx, "error while truncating tables")
 			return ctx, err

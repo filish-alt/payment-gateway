@@ -17,7 +17,7 @@ func (e *enatBank) Payout(ctx context.Context, param enatbank.PayOut) (*enatbank
 	payload := enatbank.CashOutRequest{
 		RequestID:     param.ID,
 		TransactionID: param.TransactionID,
-		SourceAccount: "coM.enatBankClient.SourceAccount",
+		SourceAccount: e.paymentConfig.SourceAccount,
 		Amount:        param.Amount,
 		CreditLists: []enatbank.CreditList{
 			{

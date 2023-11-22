@@ -218,6 +218,7 @@ func (p *GetPricesList) aCompanyHaveTheFollowingSubscriptions(plans *godog.Table
 				"amount":                    p.price[i].Amount,
 				"expiration":                p.price[i].Expiration,
 				"frequency":                 p.price[i].Frequency,
+				"frequency_interval":        1,
 				"recurring_cycle":           p.price[i].RecurringCycle,
 				"grace_period":              p.price[i].GracePeriod,
 				"immediate_cancell_require": p.price[i].ImmediateCancelRequire,

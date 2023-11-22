@@ -42,6 +42,7 @@ const (
 	CreatePaymentIntents      Permissions = "create-payment-intent"
 	AddMerchantBankAccount    Permissions = "add-merchant-bank-account"
 	UpdateMerchantBankAccount Permissions = "update-merchant-bank-account"
+	GetPaymentIntentsDetail   Permissions = "get-payment-intent-detail"
 	InitiateTransferRequest   Permissions = "initiate-transfer-request"
 	ConfirmTransferRequest    Permissions = "confirm-transfer-request"
 )
@@ -512,6 +513,22 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				},
 			},
 		},
+		GetPaymentIntentsDetail: {
+			{
+				Name:        "get-payment-intents",
+				Description: "Allows you to get a payment intent",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Resource: "payment-gateway:payment-intents:get-payment-intents",
+					Action:   http.MethodGet,
+					Fields:   []string{"*"},
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+
 		AddMerchantBankAccount: {
 			{
 				Name:        "Add merchant bank account",
