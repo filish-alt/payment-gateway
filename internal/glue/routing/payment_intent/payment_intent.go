@@ -77,7 +77,7 @@ func InitRoute(grp *gin.RouterGroup,
 		},
 
 		{
-			Method:  http.MethodGet,
+			Method:  http.MethodPost,
 			Path:    "payment-intents/:id/validate-customer",
 			Handler: handler.ValidateCustomer,
 			Domain: []state.Domain{

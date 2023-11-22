@@ -3232,7 +3232,7 @@ const docTemplate = `{
             }
         },
         "/payment-intents/{id}/validate-customer": {
-            "get": {
+            "post": {
                 "description": "Validate customer consent",
                 "consumes": [
                     "application/json"

@@ -288,7 +288,7 @@ func (p *validateCustomerTest) myConsentShouldNotBeValidatedSuccessfully() error
 
 func (p *validateCustomerTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, sc *godog.Scenario) (context.Context, error) {
-		p.apiTest.Method = http.MethodGet
+		p.apiTest.Method = http.MethodPost
 		p.apiTest.SetHeader("Content-Type", "application/json")
 		return ctx, nil
 	})

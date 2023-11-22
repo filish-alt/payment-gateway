@@ -30,6 +30,7 @@ type Layer struct {
 	Token      token.Maker
 	HTTPClient platform.HTTPClient
 	AmharaBank platform.AmharaBank
+	ZemenBank  platform.ZemenBank
 	Opa        opa.Client
 	Asset      platform.Asset
 }
@@ -41,6 +42,7 @@ func InitPlatform(log logit.Logger, state foundation.State, publicKeyPath string
 		MPesa:      InitMPesa(httpClient, log, state.Mpesa),
 		Enatbank:   InitEnatBank(httpClient, state.EnatbankConfig, log),
 		AmharaBank: InitAmharaBank(httpClient, state.AmharaBankConfig, log),
+		ZemenBank:  InitZemenBank(httpClient, state.Zemen, log),
 		Acc:        InitAccounting(),
 		Token:      InitToken(state.TokenConfig, log, publicKey(publicKeyPath)),
 		HTTPClient: httpclient.Init(state.HTTPConfig, log),
@@ -69,6 +71,7 @@ func InitPlatformMock(
 		HTTPClient: httpClient,
 		SSO:        InitSSOMock(log, privateKeyPath),
 		AmharaBank: InitAmharaBankMock(httpClient, state.AmharaBankConfig, log),
+		ZemenBank:  InitZemenBankMock(httpClient, state.Zemen, log),
 		Opa: mock.Init([]string{
 			state.AuthDomains.Merchant.ID,
 			state.AuthDomains.System.ID,
