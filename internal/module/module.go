@@ -147,6 +147,8 @@ type PaymentIntent interface {
 	GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID, merchantID string) (*dto.PaymentIntent, error)
 	ConfirmPaymentIntent(ctx context.Context, paymentID string,
 		param dto.ConfirmPaymentIntent) (interface{}, error)
+	EnatbankCallBackNotification(ctx context.Context,
+		param enatbank.WebPayConfirmation) (*enatbank.WebPayConfirmationResponse, error)
 }
 
 type Asset interface {

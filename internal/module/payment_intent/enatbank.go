@@ -6,6 +6,7 @@ import (
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
@@ -43,4 +44,15 @@ func (p *paymentintent) confirmPaymentWithEnatBank(
 	}
 
 	return paymentResult, nil
+}
+
+func (p *paymentintent) EnatbankCallBackNotification(ctx context.Context,
+	param enatbank.WebPayConfirmation) (*enatbank.WebPayConfirmationResponse, error) {
+
+	pID, err := uuid.Parse(param.OrderID)
+	if err != nil {
+		return nil, err
+	}
+	p.logger.Info(ctx, "EnatbankCallBackNotification", zap.Any("param", param), zap.Any("PaymentID", pID))
+	return nil, nil
 }

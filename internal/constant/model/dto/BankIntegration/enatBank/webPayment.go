@@ -60,3 +60,7 @@ type WebPayConfirmation struct {
 	ErrorCode        string          `json:"error_code"`
 	ErrorDescription string          `json:"error_description"`
 }
+
+type WebPayConfirmationResponse struct {
+	AcknowledgementID uuid.UUID `json:"acknowledgement_id"`
+}

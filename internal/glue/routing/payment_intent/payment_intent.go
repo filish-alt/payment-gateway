@@ -75,6 +75,14 @@ func InitRoute(grp *gin.RouterGroup,
 				authDomains.User,
 			},
 		},
+		{
+			Method:  http.MethodPost,
+			Path:    "payment-intents/enatbank/confirm",
+			Handler: handler.EnatbankCallBackNotification,
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+		},
 	}
 	routing.RegisterRoute(grp, merchantRoutes, zapLogger, authDomains)
 
