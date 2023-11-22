@@ -5175,6 +5175,17 @@ const docTemplate = `{
                 "IDTypeThirdPartyID"
             ]
         },
+        "constant.PaymentType": {
+            "type": "string",
+            "enum": [
+                "RECURRING",
+                "ONETIME"
+            ],
+            "x-enum-varnames": [
+                "PaymentTypeRecurring",
+                "PaymentTypeOneTime"
+            ]
+        },
         "constant.Status": {
             "type": "string",
             "enum": [
@@ -6372,7 +6383,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "payment_type": {
-                    "type": "string"
+                    "$ref": "#/definitions/constant.PaymentType"
                 },
                 "reason_failed": {
                     "type": "string"
@@ -6386,8 +6397,8 @@ const docTemplate = `{
                 "split_bill": {
                     "$ref": "#/definitions/constant.StatusBool"
                 },
-                "status_code": {
-                    "type": "string"
+                "status": {
+                    "$ref": "#/definitions/constant.Status"
                 },
                 "third_party_payment_id": {
                     "type": "string"

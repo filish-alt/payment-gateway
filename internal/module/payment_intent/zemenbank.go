@@ -23,8 +23,8 @@ func (p *paymentintent) confirmPaymentWithZemenBank(
 		zap.Any("Payment Data:", paymentIntent))
 
 	if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		ID:         paymentIntent.ID,
-		StatusCode: string(constant.StatusProcessing),
+		ID:     paymentIntent.ID,
+		Status: constant.StatusProcessing,
 	}); err != nil {
 		return nil, err
 	}

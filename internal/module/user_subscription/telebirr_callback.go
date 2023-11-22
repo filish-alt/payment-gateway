@@ -90,12 +90,12 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 	paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ThirdPartyPaymentID:      userSub.ThirdPartyID,
 		UserSubscriptionMethodID: mandate.PaymentMethodID,
-		PaymentType:              string(constant.PaymentTypeRecurring),
+		PaymentType:              constant.PaymentTypeRecurring,
 		Amount:                   getprice.Amount,
 		CallBackURL:              userSub.CallBackURL,
 		ReturnURL:                userSub.ReturnURL,
 		CurrencyID:               getprice.Currency.ID,
-		StatusCode:               string(constant.StatusProcessing),
+		Status:                   constant.StatusProcessing,
 		BranchID:                 getprice.Product.BranchID,
 		CustomerID:               userSub.Customer.ID,
 		SplitBill:                constant.StatusBoolNO,
@@ -143,7 +143,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		}
 		if _, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ID:           paymentIntent.ID,
-			StatusCode:   string(constant.StatusFailed),
+			Status:       constant.StatusFailed,
 			ReasonFailed: errT.Error(),
 		}); err != nil {
 			return err
@@ -206,15 +206,13 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		PaymentMethodName:      constant.Telebirr,
 		UniqueRefNo:            res.Body.TransactionResult.TransactionID,
 		PaymentProviderAccount: s.accountingParams.TelebirrCashInAccount,
+		PaymentSucceeded:       constant.StatusBoolYes,
+		TransTime:              time.Now().Format(time.RFC3339),
 	}
 
 	if res.Body.ResultCode != "0" {
 		sc.PaymentSucceeded = constant.StatusBoolNO
-		sc.TransTime = time.Now().Format(time.RFC3339)
 		sc.ReasonFailed = res.Body.ResultDesc
-	} else {
-		sc.PaymentSucceeded = constant.StatusBoolYes
-		sc.TransTime = time.Now().Format(time.RFC3339)
 	}
 
 	_, err = s.ConfirmUserSubscriptionPaymentCallBack(ctx, sc)

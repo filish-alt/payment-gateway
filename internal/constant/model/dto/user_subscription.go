@@ -24,15 +24,15 @@ type UserSubscriptionDetail struct {
 	// Unique identifier for the user subscription detail.
 	ID uuid.UUID `json:"id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
 	// Merchant associated with the subscription.
-	Merchant *Merchant `json:"merchant,omitempty"`
+	Merchant Merchant `json:"merchant,omitempty"`
 	// Price details for the subscription.
-	Price *Price `json:"price,omitempty"`
+	Price Price `json:"price,omitempty"`
 	// Customer details for the subscription.
-	Customer *Customer `json:"customer,omitempty"`
+	Customer Customer `json:"customer,omitempty"`
 	// Product details for the subscription.
-	Product *Product `json:"product,omitempty"`
+	Product Product `json:"product,omitempty"`
 	// Currency associated with the subscription.
-	Currency *Currency `json:"currency,omitempty"`
+	Currency Currency `json:"currency,omitempty"`
 	// Third-party identifier for the subscription.
 	ThirdPartyID string `json:"third_party_id,omitempty" example:"123456789"`
 	// Status of the subscription
@@ -88,9 +88,9 @@ type UserSubscription struct {
 	// Unique identifier for the subscription.
 	ID uuid.UUID `json:"id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
 	// Customer details for the subscription.
-	Customer *Customer `json:"customer"`
+	Customer Customer `json:"customer"`
 	// Price details for the subscription.
-	Price *Price `json:"price"`
+	Price Price `json:"price"`
 	// Third-party identifier for the subscription.
 	ThirdPartyID string `json:"third_party_id,omitempty" example:"123456789"`
 	// Status of the subscription

@@ -27,7 +27,7 @@ server:
 swagger: # swagger documentation endpoint configs
   schemes:
     - https
-  host: rpapi.automatrix.et
+  host: pgbackend.a2p.et
 public_key: public.example.pem
 private_key: private.example.pem       
 service:

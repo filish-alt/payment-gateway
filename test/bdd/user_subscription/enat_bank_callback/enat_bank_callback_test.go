@@ -273,8 +273,8 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 	}
 
 	//add user subscription
-	s.subscription.Customer = &s.customer
-	s.subscription.Price = &s.price
+	s.subscription.Customer = s.customer
+	s.subscription.Price = s.price
 	s.subscription.ID = uuid.New()
 	s.subscription.ThirdPartyID = uuid.New().String()
 
@@ -373,7 +373,7 @@ func (s *enatbankCallbackTest) thePaymentShouldBe(PaymentStatus string) error {
 			"unable to get payment intent by id", zap.Error(er))
 		return err
 	}
-	return s.apiTest.AssertEqual(payment.StatusCode.String, PaymentStatus)
+	return s.apiTest.AssertEqual(string(payment.Status), PaymentStatus)
 }
 func (s *enatbankCallbackTest) UserSubscriptionShouldBe(subscriptionStatus string) error {
 

@@ -74,7 +74,7 @@ func (u *userSubscriptionPersistance) CreateUserSubscription(ctx context.Context
 	//map created user subscription value to user subscription dto
 	return &dto.UserSubscription{
 		ID: createdUserSubscription.ID,
-		Customer: &dto.Customer{
+		Customer: dto.Customer{
 			ID:          createdUserSubscription.CustomerID,
 			FullName:    createdUserSubscription.CustomerFullName.String,
 			PhoneNumber: createdUserSubscription.CustomerPhone,
@@ -84,21 +84,21 @@ func (u *userSubscriptionPersistance) CreateUserSubscription(ctx context.Context
 			CreatedAt:   createdUserSubscription.CustomerCreatedAt,
 			UpdatedAt:   createdUserSubscription.CustomerUpdatedAt,
 		},
-		Price: &dto.Price{
+		Price: dto.Price{
 			ID:                     createdUserSubscription.PriceID,
 			Name:                   createdUserSubscription.PriceName,
-			Amount:                 createdUserSubscription.PriceAmount.Decimal,
+			Amount:                 createdUserSubscription.PriceAmount,
 			Description:            createdUserSubscription.PriceDescription.String,
 			ProductID:              createdUserSubscription.PriceProductID,
 			CurrencyID:             createdUserSubscription.PriceCurrencyID,
 			Expiration:             createdUserSubscription.PriceExpiration.Time,
 			Status:                 constant.Status(createdUserSubscription.PriceStatus),
 			Frequency:              constant.Frequency(createdUserSubscription.PriceFrequency),
-			RecurringCycle:         createdUserSubscription.PriceRecurringCycle.Int64,
+			RecurringCycle:         createdUserSubscription.PriceRecurringCycle,
 			GracePeriod:            createdUserSubscription.PriceGracePeriod,
 			CreatedAt:              createdUserSubscription.PriceCreatedAt,
 			UpdatedAt:              createdUserSubscription.PriceUpdatedAt,
-			FrequencyInterval:      createdUserSubscription.PriceFrequencyInterval.Int64,
+			FrequencyInterval:      createdUserSubscription.PriceFrequencyInterval,
 			Extra:                  priceExtraMap,
 			ImmediateCancelRequire: constant.StatusBool(createdUserSubscription.PriceImmediateCancellRequire),
 		},
@@ -166,7 +166,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionByID(ctx context.Contex
 	//map created user subscription value to user subscription dto
 	return &dto.UserSubscription{
 		ID: userSubscription.ID,
-		Customer: &dto.Customer{
+		Customer: dto.Customer{
 			ID:          userSubscription.CustomerID,
 			FullName:    userSubscription.CustomerFullName.String,
 			PhoneNumber: userSubscription.CustomerPhone,
@@ -176,22 +176,22 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionByID(ctx context.Contex
 			CreatedAt:   userSubscription.CustomerCreatedAt,
 			UpdatedAt:   userSubscription.CustomerUpdatedAt,
 		},
-		Price: &dto.Price{
+		Price: dto.Price{
 			ID:                     userSubscription.PriceID,
 			Name:                   userSubscription.PriceName,
-			Amount:                 userSubscription.PriceAmount.Decimal,
+			Amount:                 userSubscription.PriceAmount,
 			Description:            userSubscription.PriceDescription.String,
 			ProductID:              userSubscription.PriceProductID,
 			CurrencyID:             userSubscription.PriceCurrencyID,
 			Expiration:             userSubscription.PriceExpiration.Time,
 			Status:                 constant.Status(userSubscription.PriceStatus),
 			Frequency:              constant.Frequency(userSubscription.PriceFrequency),
-			RecurringCycle:         userSubscription.PriceRecurringCycle.Int64,
+			RecurringCycle:         userSubscription.PriceRecurringCycle,
 			GracePeriod:            userSubscription.PriceGracePeriod,
 			ImmediateCancelRequire: constant.StatusBool(userSubscription.PriceImmediateCancellRequire),
 			CreatedAt:              userSubscription.PriceCreatedAt,
 			UpdatedAt:              userSubscription.PriceUpdatedAt,
-			FrequencyInterval:      userSubscription.PriceFrequencyInterval.Int64,
+			FrequencyInterval:      userSubscription.PriceFrequencyInterval,
 			Extra:                  priceExtraMap,
 		},
 		ThirdPartyID:        userSubscription.ThirdPartyID,
@@ -340,7 +340,7 @@ func (u *userSubscriptionPersistance) GetActiveUserSubscriptions(ctx context.Con
 		}
 		result = append(result, dto.UserSubscription{
 			ID: userSubscription.ID,
-			Customer: &dto.Customer{
+			Customer: dto.Customer{
 				ID:          userSubscription.CustomerID,
 				FullName:    userSubscription.CustomerFullName.String,
 				PhoneNumber: userSubscription.CustomerPhone,
@@ -350,22 +350,22 @@ func (u *userSubscriptionPersistance) GetActiveUserSubscriptions(ctx context.Con
 				CreatedAt:   userSubscription.CustomerCreatedAt,
 				UpdatedAt:   userSubscription.CustomerUpdatedAt,
 			},
-			Price: &dto.Price{
+			Price: dto.Price{
 				ID:                     userSubscription.PriceID,
 				Name:                   userSubscription.PriceName,
-				Amount:                 userSubscription.PriceAmount.Decimal,
+				Amount:                 userSubscription.PriceAmount,
 				Description:            userSubscription.PriceDescription.String,
 				ProductID:              userSubscription.PriceProductID,
 				CurrencyID:             userSubscription.PriceCurrencyID,
 				Expiration:             userSubscription.PriceExpiration.Time,
 				Status:                 constant.Status(userSubscription.PriceStatus),
 				Frequency:              constant.Frequency(userSubscription.PriceFrequency),
-				RecurringCycle:         userSubscription.PriceRecurringCycle.Int64,
+				RecurringCycle:         userSubscription.PriceRecurringCycle,
 				GracePeriod:            userSubscription.PriceGracePeriod,
 				ImmediateCancelRequire: constant.StatusBool(userSubscription.PriceImmediateCancellRequire),
 				CreatedAt:              userSubscription.PriceCreatedAt,
 				UpdatedAt:              userSubscription.PriceUpdatedAt,
-				FrequencyInterval:      userSubscription.PriceFrequencyInterval.Int64,
+				FrequencyInterval:      userSubscription.PriceFrequencyInterval,
 				Extra:                  priceExtraMap,
 			},
 			ThirdPartyID:        userSubscription.ThirdPartyID,
@@ -480,13 +480,13 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionDetailByID(
 	}
 	return &dto.UserSubscriptionDetail{
 		ID:                 sub.ID,
-		Price:              &prices,
+		Price:              prices,
 		ThirdPartyID:       sub.ThirdPartyID,
 		Status:             constant.Status(sub.Status),
 		CreatedAt:          sub.CreatedAt,
-		Currency:           &currency,
-		Merchant:           &merchant,
-		Product:            &product,
+		Currency:           currency,
+		Merchant:           merchant,
+		Product:            product,
 		Remark:             sub.Remark.String,
 		CallBackURL:        sub.CallBackUrl,
 		ReturnURL:          sub.ReturnUrl,
@@ -536,10 +536,10 @@ func (u *userSubscriptionPersistance) GetListOfUserSubscriptions(
 			ReturnURL:           v.ReturnURL.String,
 			CallBackURL:         v.CallBackURL.String,
 			CancelAtPeriodEnd:   constant.StatusBool(v.CancelAtPeriodEnd.StatusBool),
-			Merchant:            &v.Merchant,
-			Price:               &v.Price,
-			Customer:            &v.Customer,
-			Currency:            &v.Currency,
+			Merchant:            v.Merchant,
+			Price:               v.Price,
+			Customer:            v.Customer,
+			Currency:            v.Currency,
 		},
 		)
 	}
@@ -595,7 +595,7 @@ func (u *userSubscriptionPersistance) CheckIfCustomerHaveActiveSubscription(ctx 
 	//map created user subscription value to user subscription dto
 	return &dto.UserSubscription{
 		ID: userSubscription.ID,
-		Customer: &dto.Customer{
+		Customer: dto.Customer{
 			ID:          userSubscription.CustomerID,
 			FullName:    userSubscription.CustomerFullName.String,
 			PhoneNumber: userSubscription.CustomerPhone,
@@ -605,22 +605,22 @@ func (u *userSubscriptionPersistance) CheckIfCustomerHaveActiveSubscription(ctx 
 			CreatedAt:   userSubscription.CustomerCreatedAt,
 			UpdatedAt:   userSubscription.CustomerUpdatedAt,
 		},
-		Price: &dto.Price{
+		Price: dto.Price{
 			ID:                     userSubscription.PriceID,
 			Name:                   userSubscription.PriceName,
-			Amount:                 userSubscription.PriceAmount.Decimal,
+			Amount:                 userSubscription.PriceAmount,
 			Description:            userSubscription.PriceDescription.String,
 			ProductID:              userSubscription.PriceProductID,
 			CurrencyID:             userSubscription.PriceCurrencyID,
 			Expiration:             userSubscription.PriceExpiration.Time,
 			Status:                 constant.Status(userSubscription.PriceStatus),
 			Frequency:              constant.Frequency(userSubscription.PriceFrequency),
-			RecurringCycle:         userSubscription.PriceRecurringCycle.Int64,
+			RecurringCycle:         userSubscription.PriceRecurringCycle,
 			GracePeriod:            userSubscription.PriceGracePeriod,
 			ImmediateCancelRequire: constant.StatusBool(userSubscription.PriceImmediateCancellRequire),
 			CreatedAt:              userSubscription.PriceCreatedAt,
 			UpdatedAt:              userSubscription.PriceUpdatedAt,
-			FrequencyInterval:      userSubscription.PriceFrequencyInterval.Int64,
+			FrequencyInterval:      userSubscription.PriceFrequencyInterval,
 			Extra:                  priceExtraMap,
 		},
 		ThirdPartyID:        userSubscription.ThirdPartyID,
@@ -713,7 +713,7 @@ func (u *userSubscriptionPersistance) GetCancellingUserSubscriptions(
 		}
 		result = append(result, dto.UserSubscription{
 			ID: userSubscription.ID,
-			Customer: &dto.Customer{
+			Customer: dto.Customer{
 				ID:          userSubscription.CustomerID,
 				FullName:    userSubscription.CustomerFullName.String,
 				PhoneNumber: userSubscription.CustomerPhone,
@@ -723,22 +723,22 @@ func (u *userSubscriptionPersistance) GetCancellingUserSubscriptions(
 				CreatedAt:   userSubscription.CustomerCreatedAt,
 				UpdatedAt:   userSubscription.CustomerUpdatedAt,
 			},
-			Price: &dto.Price{
+			Price: dto.Price{
 				ID:                     userSubscription.PriceID,
 				Name:                   userSubscription.PriceName,
-				Amount:                 userSubscription.PriceAmount.Decimal,
+				Amount:                 userSubscription.PriceAmount,
 				Description:            userSubscription.PriceDescription.String,
 				ProductID:              userSubscription.PriceProductID,
 				CurrencyID:             userSubscription.PriceCurrencyID,
 				Expiration:             userSubscription.PriceExpiration.Time,
 				Status:                 constant.Status(userSubscription.PriceStatus),
 				Frequency:              constant.Frequency(userSubscription.PriceFrequency),
-				RecurringCycle:         userSubscription.PriceRecurringCycle.Int64,
+				RecurringCycle:         userSubscription.PriceRecurringCycle,
 				GracePeriod:            userSubscription.PriceGracePeriod,
 				ImmediateCancelRequire: constant.StatusBool(userSubscription.PriceImmediateCancellRequire),
 				CreatedAt:              userSubscription.PriceCreatedAt,
 				UpdatedAt:              userSubscription.PriceUpdatedAt,
-				FrequencyInterval:      userSubscription.PriceFrequencyInterval.Int64,
+				FrequencyInterval:      userSubscription.PriceFrequencyInterval,
 				Extra:                  priceExtraMap,
 			},
 			ThirdPartyID:        userSubscription.ThirdPartyID,
