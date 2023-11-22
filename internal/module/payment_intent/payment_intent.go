@@ -25,7 +25,7 @@ type paymentintent struct {
 	currencyPersistance      storage.Currency
 	paymentMethodPersistance storage.PaymentMethod
 	customerPersistance      storage.Customer
-
+	merchantPersistance      storage.Merchant
 	// Platform
 	enatBankPlatform   platform.EnatBank
 	mpesaPlatform      platform.MPesa
@@ -42,7 +42,7 @@ func Init(logger logit.Logger,
 	mpesaPlatform platform.MPesa,
 	ahmaraBankPlatform platform.AmharaBank,
 	zemenBankPlatform platform.ZemenBank,
-
+	merchantPersistance storage.Merchant,
 ) module.PaymentIntent {
 	return &paymentintent{
 		logger:                   logger,
@@ -54,6 +54,7 @@ func Init(logger logit.Logger,
 		mpesaPlatform:            mpesaPlatform,
 		ahmaraBankPlatform:       ahmaraBankPlatform,
 		zemenBankPlatform:        zemenBankPlatform,
+		merchantPersistance:      merchantPersistance,
 	}
 }
 
@@ -68,23 +69,34 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 	}
 
 	var err error
-	mID := uuid.UUID{}
+	var merchant *dto.Merchant
 	if domain, ok := ctx.Value("x-domain").(string); ok {
 		switch domain {
 		case string(constant.Merchant):
-			if mID, err = uuid.Parse(ctx.Value("x-tenant").(string)); err != nil {
+			merchantID, err := uuid.Parse(ctx.Value("x-tenant").(string))
+			if err != nil {
 				err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
 				p.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
 				return nil, err
 			}
-		case string(constant.User):
-			if merchant, ok := ctx.Value("x-merchant").(dto.Merchant); ok {
-				mID = merchant.ID
+
+			merchant, err = p.merchantPersistance.GetMerchantByID(ctx, merchantID)
+			if err != nil {
+				return nil, err
 			}
+		case string(constant.User):
+			m, ok := ctx.Value("x-merchant").(dto.Merchant)
+			if !ok {
+				err = errors.ErrInvalidUserInput.New("invalid merchant ")
+				p.logger.Error(ctx, "invalid merchant id", zap.Any("merchant", ctx.Value("x-merchant")), zap.Error(err))
+				return nil, err
+			}
+
+			merchant = &m
 		}
 	}
 
-	param.Customer.MerchantID = mID
+	param.Customer.MerchantID = merchant.ID
 	customer, err := p.customerPersistance.CreateCustomer(ctx, param.Customer)
 	if err != nil {
 		return nil, err
@@ -95,15 +107,23 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 		return nil, err
 	}
 
+	if param.CallBackURL == "" {
+		param.CallBackURL = merchant.CallbackURL
+	}
+
+	if param.ReturnURL == "" {
+		param.ReturnURL = merchant.ReturnURL
+	}
+
 	return p.paymentPersistance.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ThirdPartyPaymentID: param.ThirdPartyPaymentID,
-		PaymentType:         string(constant.PaymentTypeOneTime),
-		StatusCode:          string(constant.StatusPending),
+		PaymentType:         constant.PaymentTypeOneTime,
+		Status:              constant.StatusPending,
 		Amount:              param.Amount,
 		CallBackURL:         param.CallBackURL,
 		ReturnURL:           param.ReturnURL,
 		BranchID:            param.BranchID,
-		MerchantID:          mID,
+		MerchantID:          merchant.ID,
 		Description:         param.Description,
 		Extra:               param.Extra,
 		BillRefNO:           hash,
@@ -140,14 +160,14 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 		return nil, err
 	}
 
-	if constant.Status(checkPayment.StatusCode) == constant.StatusProcessing {
+	if checkPayment.Status == constant.StatusProcessing {
 		err := errors.ErrBadRequest.New("your request is being processed")
 		p.logger.Error(ctx, "payment is on process",
 			zap.Any("payment-id", checkPayment.ID), zap.Error(err))
 		return nil, err
 	}
 
-	if checkPayment.StatusCode != string(constant.StatusPending) {
+	if checkPayment.Status != constant.StatusPending {
 		err := errors.ErrBadRequest.New("the request has already been completed,cancelled, or has expired")
 		p.logger.Error(ctx, "the request has already been completed,cancelled, or has expired",
 			zap.Any("payment-id", checkPayment.ID), zap.Error(err))
@@ -201,8 +221,8 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 	}
 
 	if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		ID:         checkPayment.ID,
-		StatusCode: string(constant.StatusProcessing),
+		ID:     checkPayment.ID,
+		Status: constant.StatusProcessing,
 	}); err != nil {
 		return nil, err
 	}
@@ -229,14 +249,14 @@ func (p *paymentintent) ValidateCustomer(ctx context.Context,
 		return err
 	}
 
-	if constant.Status(checkPayment.StatusCode) == constant.StatusProcessing {
+	if checkPayment.Status == constant.StatusProcessing {
 		err := errors.ErrBadRequest.New("your request is being processed")
 		p.logger.Error(ctx, "payment is on process",
 			zap.Any("payment-id", checkPayment.ID), zap.Error(err))
 		return err
 	}
 
-	if checkPayment.StatusCode != string(constant.StatusPending) {
+	if checkPayment.Status != constant.StatusPending {
 		err := errors.ErrBadRequest.New("the request has already been completed,cancelled, or has expired")
 		p.logger.Error(ctx, "the request has already been completed,cancelled, or has expired",
 			zap.Any("payment-id", checkPayment.ID), zap.Error(err))

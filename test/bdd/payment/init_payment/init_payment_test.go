@@ -194,6 +194,7 @@ func (p *initPaymentTest) iFillOutTheFollowingPaymentAndCustomerDetails(priceDet
 
 	p.payment.BranchID = p.branch.ID
 	p.payment.CurrencyID = p.currency.ID
+	p.payment.ThirdPartyPaymentID = uuid.NewString()
 	//marshal payment and pass to api test body
 	data, err := json.Marshal(p.payment)
 	if err != nil {

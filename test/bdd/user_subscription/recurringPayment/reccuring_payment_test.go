@@ -143,8 +143,9 @@ func (r *RecurringSubscription) subscribersSubscribeFromTheAboveGivenPlansAtDiff
 			PaymentType:              "recurring",
 			Amount:                   r.price[0].Amount,
 			CallBackURL:              r.merchant.CallbackURL,
+			ReturnURL:                r.merchant.ReturnURL,
 			CurrencyID:               r.price[0].CurrencyID,
-			StatusCode:               string(constant.StatusSucceeded),
+			Status:                   constant.StatusSucceeded,
 			BranchID:                 r.branch.ID,
 			BillRefNO:                uuid.NewString(),
 			CustomerID:               r.customer.ID,
@@ -161,8 +162,9 @@ func (r *RecurringSubscription) subscribersSubscribeFromTheAboveGivenPlansAtDiff
 				"payment_type":                r.paymentIntent[i].PaymentType,
 				"amount":                      r.paymentIntent[i].Amount,
 				"callback_url":                r.paymentIntent[i].CallBackURL,
+				"return_url":                  r.paymentIntent[i].ReturnURL,
 				"currency_id":                 r.paymentIntent[i].CurrencyID,
-				"status_code":                 r.paymentIntent[i].StatusCode,
+				"status":                      r.paymentIntent[i].Status,
 				"branch_id":                   r.paymentIntent[i].BranchID,
 				"bill_ref_no":                 r.paymentIntent[i].BillRefNO,
 				"customer_id":                 r.paymentIntent[i].CustomerID,
@@ -343,6 +345,7 @@ func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans
 				"frequency":                 r.price[i].Frequency,
 				"recurring_cycle":           r.price[i].RecurringCycle,
 				"grace_period":              r.price[i].GracePeriod,
+				"frequency_interval":        1,
 				"immediate_cancell_require": r.price[i].ImmediateCancelRequire,
 			},
 		})
@@ -392,7 +395,7 @@ SELECT "id",
   "user_subscription_method_id",
   "payment_type",
   "amount",
-  "status_code",
+  "status",
   "reason_failed",
   "currency_id",
   "callback_url",
@@ -411,7 +414,7 @@ FROM payment_intents
 where id = $1
   or (
     user_subscription_method_id = $2
-    and "status_code" = 'PROCESSING'
+    and "status" = 'PROCESSING'
   )`
 
 func (r *RecurringSubscription) thereMustBePaymentIntentForThoseSubscriptions() error {
@@ -524,8 +527,9 @@ func (r *RecurringSubscription) subscribersSubscribeFromTheAboveGivenPlansAndThe
 			PaymentType:              "recurring",
 			Amount:                   r.price[0].Amount,
 			CallBackURL:              r.merchant.CallbackURL,
+			ReturnURL:                r.merchant.ReturnURL,
 			CurrencyID:               r.price[0].CurrencyID,
-			StatusCode:               string(constant.StatusSucceeded),
+			Status:                   constant.StatusSucceeded,
 			BranchID:                 r.branch.ID,
 			BillRefNO:                uuid.NewString(),
 			CustomerID:               r.customer.ID,
@@ -542,8 +546,9 @@ func (r *RecurringSubscription) subscribersSubscribeFromTheAboveGivenPlansAndThe
 				"payment_type":                r.paymentIntent[i].PaymentType,
 				"amount":                      r.paymentIntent[i].Amount,
 				"callback_url":                r.paymentIntent[i].CallBackURL,
+				"return_url":                  r.paymentIntent[i].ReturnURL,
 				"currency_id":                 r.paymentIntent[i].CurrencyID,
-				"status_code":                 r.paymentIntent[i].StatusCode,
+				"status":                      r.paymentIntent[i].Status,
 				"branch_id":                   r.paymentIntent[i].BranchID,
 				"bill_ref_no":                 r.paymentIntent[i].BillRefNO,
 				"customer_id":                 r.paymentIntent[i].CustomerID,

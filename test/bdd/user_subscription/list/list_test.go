@@ -256,6 +256,7 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 				"frequency":                 constant.FrequencyWeekly,
 				"recurring_cycle":           "10",
 				"grace_period":              "1 day 2 hour",
+				"frequency_interval":        1,
 				"immediate_cancell_require": constant.StatusBoolNO,
 			},
 		})

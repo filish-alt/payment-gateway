@@ -242,6 +242,7 @@ func (d *updatePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 			"recurring_cycle":    d.price.RecurringCycle,
 			"frequency_interval": d.price.FrequencyInterval,
 			"grace_period":       d.price.GracePeriod,
+			"amount":             d.price.Amount,
 		},
 	})
 }

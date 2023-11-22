@@ -205,11 +205,6 @@ func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
 			DBName: "m.status",
 		},
 		{
-			Name:   "merchant_phone_number",
-			Type:   pagewave.String,
-			DBName: "m.phone_number",
-		},
-		{
 			Name:   "merchant_email",
 			Type:   pagewave.String,
 			DBName: "m.email",
@@ -317,7 +312,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 
 		p, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ID:           sc.Payment.ID,
-			StatusCode:   string(constant.StatusFailed),
+			Status:       constant.StatusFailed,
 			ReasonFailed: sc.ReasonFailed,
 		})
 
@@ -393,8 +388,8 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	}
 
 	paymentIntent, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		ID:         sc.Payment.ID,
-		StatusCode: string(constant.StatusAccountingTransactionPending),
+		ID:     sc.Payment.ID,
+		Status: constant.StatusAccountingTransactionPending,
 	})
 
 	if err != nil {
@@ -539,7 +534,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 
 	paymentIntent, err = s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ID:                      paymentIntent.ID,
-		StatusCode:              string(constant.StatusSucceeded),
+		Status:                  constant.StatusSucceeded,
 		AccountingTransactionID: accTransaction.Data.Transaction.ID,
 	})
 

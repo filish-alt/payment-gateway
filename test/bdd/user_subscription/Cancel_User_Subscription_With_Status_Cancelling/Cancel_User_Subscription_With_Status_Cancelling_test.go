@@ -222,6 +222,7 @@ func (c *CancelSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *god
 				"expiration":                c.price[i].Expiration,
 				"frequency":                 c.price[i].Frequency,
 				"recurring_cycle":           c.price[i].RecurringCycle,
+				"frequency_interval":        1,
 				"immediate_cancell_require": c.price[i].ImmediateCancelRequire,
 			},
 		})
@@ -303,8 +304,8 @@ func (c *CancelSubscription,
 ) whileCustomersSubscribeForTheFirstplanTheMerchantNeedsToDeleteTheFirstPlan() error {
 	c.userSubscription = dto.UserSubscription{
 		ID:           uuid.New(),
-		Price:        &dto.Price{ID: c.price[0].ID},
-		Customer:     &dto.Customer{ID: c.customer.ID},
+		Price:        dto.Price{ID: c.price[0].ID},
+		Customer:     dto.Customer{ID: c.customer.ID},
 		Status:       constant.StatusCancelling,
 		ThirdPartyID: "d976989c-cb23-4b1c-abf2-c4d677cb1394",
 	}
