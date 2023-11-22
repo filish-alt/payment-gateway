@@ -53,8 +53,10 @@ func (t *TeleBirr) ToTradeWeb(ctx context.Context,
 		return nil, err
 	}
 	if response.Code != 0 {
-		err := errors.ErrTelebirrError.New("telebirr failed to process trade web request")
-		t.log.Error(ctx, "telebirr failed to process trade web request", zap.Error(err))
+		err := errors.ErrTelebirrError.New("telebirr failed to process trade web request: " +
+			response.Message)
+		t.log.Error(ctx, "telebirr failed to process trade web request: "+
+			response.Message, zap.Error(err))
 		return nil, err
 	}
 
@@ -92,8 +94,20 @@ func (t *TeleBirr) ToTradeMobile(ctx context.Context,
 		response,
 	)
 	if err != nil {
-		err := errors.ErrTelebirrError.Wrap(err, "unable to send trade web request")
+		err := errors.ErrTelebirrError.Wrap(err, "unable to send trade mobile request")
 		t.log.Error(ctx, "unable to send trade web request", zap.Error(err))
+		return nil, err
+	}
+	if err != nil {
+		err := errors.ErrTelebirrError.Wrap(err, "unable to send trade mobile request")
+		t.log.Error(ctx, "unable to send trade web request", zap.Error(err))
+		return nil, err
+	}
+	if response.Code != 0 {
+		err := errors.ErrTelebirrError.New("telebirr failed to process trade mobile request: " +
+			response.Message)
+		t.log.Error(ctx, "telebirr failed to process trade mobile request: "+
+			response.Message, zap.Error(err))
 		return nil, err
 	}
 
