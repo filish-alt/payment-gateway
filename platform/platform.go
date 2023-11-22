@@ -6,7 +6,9 @@ import (
 	"net/http"
 
 	"paymentgateway/internal/constant/model/dto"
+	amharabank "paymentgateway/internal/constant/model/dto/BankIntegration/amhara_bank"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 
 	"github.com/google/uuid"
@@ -60,4 +62,11 @@ type EnatBank interface {
 
 type Asset interface {
 	SaveAsset(ctx context.Context, asset multipart.File, dst string) error
+}
+
+type AmharaBank interface {
+	Authenticate(context.Context) error
+	ValidateTransaction(context.Context, dto.PaymentIntent, dto.CustomerPayment) error
+	MakeTransaction(context.Context, dto.PaymentIntent,
+		dto.CustomerPayment, dto.CustomerConsent) (*amharabank.MakeTransactionResponseData, error)
 }

@@ -11,6 +11,8 @@ import (
 func (p *paymentintent) confirmPaymentWithTeleBirr(
 	ctx context.Context,
 	paymentIntent dto.PaymentIntent,
+	_ dto.PaymentMethod,
+	_ dto.CustomerConsent,
 	_ decimal.Decimal,
 ) (interface{}, error) {
 

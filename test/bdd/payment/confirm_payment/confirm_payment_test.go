@@ -32,6 +32,8 @@ type selectedMethod struct {
 	PaymentMethod   string              `json:"payment_method"`
 	PaymentPlatform dto.PaymentPlatform `json:"payment_platform"`
 	MethodType      string              `json:"method_type"`
+	AccountNumber   string              `json:"account_number"`
+	OTP             string              `json:"otp"`
 }
 
 func TestConfirmPayment(t *testing.T) {
@@ -271,6 +273,8 @@ func (p *confirmPaymentTest) iHaveSelectPaymentMethodAndBank(param *godog.Table)
 	payload := dto.ConfirmPaymentIntent{
 		PaymentPlatform: selectedMethod.PaymentPlatform,
 		PaymentMethod:   pID,
+		AccountNumber:   selectedMethod.AccountNumber,
+		OTP:             selectedMethod.OTP,
 	}
 
 	b, err := json.Marshal(payload)
@@ -306,7 +310,8 @@ func (p *confirmPaymentTest) InitializeScenario(ctx *godog.ScenarioContext) {
 
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := p.Instance.PersistDB.TruncateTable(context.Background(), p.Instance.Logger,
-			[]string{"payment_intents", "currencies", "branches", "merchant_keys", "customers", "merchants"})
+			[]string{"payment_intents",
+				"currencies", "branches", "merchant_keys", "customers", "merchants"})
 		if err != nil {
 			p.Instance.Logger.Warn(ctx, "error while truncating tables")
 			return ctx, err
