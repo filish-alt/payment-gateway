@@ -1,0 +1,16 @@
+ALTER TABLE transactions
+DROP CONSTRAINT transactions_payment_method_fkey,
+ADD CONSTRAINT transactions_payment_method_fkey
+FOREIGN KEY (payment_method)
+REFERENCES payment_methods (id)
+ON DELETE CASCADE,
+DROP CONSTRAINT transactions_customer_id_fkey,
+ADD CONSTRAINT transactions_customer_id_fkey
+FOREIGN KEY (customer_id)
+REFERENCES customers (id)
+ON DELETE CASCADE,
+DROP CONSTRAINT transactions_payment_id_fkey,
+ADD CONSTRAINT transactions_payment_id_fkey
+FOREIGN KEY (payment_id)
+REFERENCES payment_intents (id)
+ON DELETE CASCADE;

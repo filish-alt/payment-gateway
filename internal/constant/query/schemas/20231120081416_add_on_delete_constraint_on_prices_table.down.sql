@@ -1,0 +1,9 @@
+ALTER TABLE prices
+DROP CONSTRAINT prices_currency_id_fkey,
+ADD CONSTRAINT prices_currency_id_fkey
+FOREIGN KEY (currency_id)
+REFERENCES currencies (id),
+DROP CONSTRAINT prices_product_id_fkey,
+ADD CONSTRAINT prices_product_id_fkey
+FOREIGN KEY (product_id)
+REFERENCES products (id);
