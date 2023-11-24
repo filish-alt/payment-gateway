@@ -270,7 +270,7 @@ func (t *telebirrCallBack) thePaymentIntentStatusCouldBeSuccededAndTransactionMu
 	if err != nil {
 		return err
 	}
-	if constant.Status(pi.StatusCode.String) != constant.StatusSucceeded {
+	if constant.Status(pi.Status) != constant.StatusSucceeded {
 		return fmt.Errorf("payment status code should be %v", constant.StatusSucceeded)
 	}
 	return t.apiTest.AssertStatusCode(http.StatusOK)
