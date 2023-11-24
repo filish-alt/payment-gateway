@@ -95,6 +95,7 @@ func (p *paymentIntentPersistance) GetTransactionByID(ctx context.Context,
 		CreatedAt:        transaction.CreatedAt,
 		UpdatedAt:        transaction.UpdatedAt,
 		AccTransactionID: transaction.AccTransactionID.UUID,
+		TransTime:        transaction.TransTime,
 	}, nil
 }
 func (p *paymentIntentPersistance) UpdateTransaction(ctx context.Context,

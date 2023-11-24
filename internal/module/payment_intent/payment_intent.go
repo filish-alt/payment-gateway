@@ -166,7 +166,7 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 		return nil, err
 	}
 
-	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetailByID(ctx, pID, uuid.Nil)
+	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
 	if err != nil {
 		return nil, err
 	}
@@ -255,7 +255,7 @@ func (p *paymentintent) ValidateCustomer(ctx context.Context,
 		return err
 	}
 
-	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetailByID(ctx, pID, uuid.Nil)
+	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
 	if err != nil {
 		return err
 	}
@@ -273,12 +273,6 @@ func (p *paymentintent) ValidateCustomer(ctx context.Context,
 			zap.Any("payment-id", checkPayment.ID), zap.Error(err))
 		return err
 	}
-
-	customer, err := p.customerPersistance.GetCustomerByID(ctx, checkPayment.Customer.ID)
-	if err != nil {
-		return err
-	}
-	checkPayment.Customer = customer
 
 	paymentMethod, err := p.paymentMethodPersistance.GetPaymentMethodByID(ctx, param.PaymentMethodID)
 	if err != nil {
@@ -343,5 +337,5 @@ func (p *paymentintent) GetPaymentIntentDetailByID(ctx context.Context, paymentI
 		return nil, err
 
 	}
-	return p.paymentPersistance.GetPaymentIntentDetailByID(ctx, pID, mID)
+	return p.paymentPersistance.GetPaymentIntentDetail(ctx, pID, mID)
 }

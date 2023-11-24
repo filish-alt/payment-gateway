@@ -264,7 +264,7 @@ func (t *telebirrCallBack) theMerchantCreatesPaymentWithTheFollowingDetails(paym
 }
 
 func (t *telebirrCallBack) thePaymentIntentStatusCouldBeSuccededAndTransactionMustBeCompleted() error {
-	pi, err := t.Instance.PersistDB.Queries.GetPaymentIntentByID(context.Background(), db.GetPaymentIntentByIDParams{
+	pi, err := t.Instance.PersistDB.Queries.GetPaymentIntentDetail(context.Background(), db.GetPaymentIntentDetailParams{
 		ID:         t.paymentID,
 		MerchantID: sql.UUIDOrNull(t.merchant.ID),
 	})

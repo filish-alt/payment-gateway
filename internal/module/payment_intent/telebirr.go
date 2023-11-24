@@ -61,7 +61,7 @@ func (p *paymentintent) TeleBirrWebNotification(ctx context.Context, outTradeNo 
 		return err
 
 	}
-	pi, err := p.paymentPersistance.GetPaymentIntentDetailByID(ctx, pID, uuid.Nil)
+	pi, err := p.paymentPersistance.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
 	if err != nil {
 		return err
 	}

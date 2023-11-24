@@ -120,107 +120,6 @@ func (q *Queries) CreatePaymentIntent(ctx context.Context, arg CreatePaymentInte
 	return i, err
 }
 
-const getPaymentIntentByID = `-- name: GetPaymentIntentByID :one
-SELECT 
-  "pi"."id",
-  "pi"."third_party_payment_id",
-  "pi"."user_subscription_method_id",
-  "pi"."payment_type",
-  "pi"."amount",
-  "pi"."status",
-  "pi"."reason_failed",
-  "pi"."currency_id",
-  "pi"."callback_url",
-  "pi"."return_url",
-  "pi"."branch_id",
-  "pi"."description",
-  "pi"."extra",
-  "pi"."split_bill",
-  "pi"."bill_ref_no",
-  "pi"."created_at",
-  "pi"."merchant_id",
-  "pi"."updated_at",
-  "cu"."id" AS customer_id,
-  "cu"."full_name" AS customer_full_name,
-  "cu"."merchant_id" AS merchant_id,
-  "cu"."phone_number" AS customer_phone,
-  "cu"."email" AS customer_email,
-  "cu"."status" AS customer_status,
-  "cu"."created_at" AS customer_created_at,
-  "cu"."updated_at" AS customer_updated_at
-FROM payment_intents pi
-Join customers cu ON pi.customer_id=cu.id
-where pi.id = $1 and (pi.merchant_id=$2::uuid OR $2::uuid is null)
-`
-
-type GetPaymentIntentByIDParams struct {
-	ID         uuid.UUID
-	MerchantID uuid.NullUUID
-}
-
-type GetPaymentIntentByIDRow struct {
-	ID                       uuid.UUID
-	ThirdPartyPaymentID      string
-	UserSubscriptionMethodID uuid.NullUUID
-	PaymentType              string
-	Amount                   decimal.Decimal
-	Status                   PaymentStatus
-	ReasonFailed             sql.NullString
-	CurrencyID               uuid.UUID
-	CallbackUrl              string
-	ReturnUrl                string
-	BranchID                 uuid.NullUUID
-	Description              sql.NullString
-	Extra                    pgtype.JSON
-	SplitBill                StatusBool
-	BillRefNo                sql.NullString
-	CreatedAt                time.Time
-	MerchantID               uuid.UUID
-	UpdatedAt                time.Time
-	CustomerID               uuid.UUID
-	CustomerFullName         sql.NullString
-	MerchantID_2             uuid.UUID
-	CustomerPhone            string
-	CustomerEmail            sql.NullString
-	CustomerStatus           Status
-	CustomerCreatedAt        time.Time
-	CustomerUpdatedAt        time.Time
-}
-
-func (q *Queries) GetPaymentIntentByID(ctx context.Context, arg GetPaymentIntentByIDParams) (GetPaymentIntentByIDRow, error) {
-	row := q.db.QueryRow(ctx, getPaymentIntentByID, arg.ID, arg.MerchantID)
-	var i GetPaymentIntentByIDRow
-	err := row.Scan(
-		&i.ID,
-		&i.ThirdPartyPaymentID,
-		&i.UserSubscriptionMethodID,
-		&i.PaymentType,
-		&i.Amount,
-		&i.Status,
-		&i.ReasonFailed,
-		&i.CurrencyID,
-		&i.CallbackUrl,
-		&i.ReturnUrl,
-		&i.BranchID,
-		&i.Description,
-		&i.Extra,
-		&i.SplitBill,
-		&i.BillRefNo,
-		&i.CreatedAt,
-		&i.MerchantID,
-		&i.UpdatedAt,
-		&i.CustomerID,
-		&i.CustomerFullName,
-		&i.MerchantID_2,
-		&i.CustomerPhone,
-		&i.CustomerEmail,
-		&i.CustomerStatus,
-		&i.CustomerCreatedAt,
-		&i.CustomerUpdatedAt,
-	)
-	return i, err
-}
-
 const getPaymentIntentDetail = `-- name: GetPaymentIntentDetail :one
 SELECT 
   "p"."id",
@@ -242,10 +141,19 @@ SELECT
   "p"."created_at",
   "p"."merchant_id",
   "p"."updated_at",
+  "cu"."id" AS customer_id,
+  "cu"."full_name" AS customer_full_name,
+  "cu"."merchant_id" AS merchant_id,
+  "cu"."phone_number" AS customer_phone,
+  "cu"."email" AS customer_email,
+  "cu"."status" AS customer_status,
+  "cu"."created_at" AS customer_created_at,
+  "cu"."updated_at" AS customer_updated_at,
   array_agg("t"."id")::text [] AS transaction_ids
 FROM payment_intents p
-  JOIN transactions t ON t.payment_id = p.id
-WHERE p.id = $1
+LEFT JOIN transactions t ON t.payment_id = p.id
+Join customers cu ON pi.customer_id=cu.id
+WHERE p.id = $1 and p.merchant_id=COALESCE($2,merchant_id)
 GROUP BY "p"."id",
   "p"."third_party_payment_id",
   "p"."user_subscription_method_id",
@@ -264,8 +172,21 @@ GROUP BY "p"."id",
   "p"."split_bill",
   "p"."bill_ref_no",
   "p"."created_at",
-  "p"."updated_at"
+  "p"."updated_at",
+  "cu"."id",
+"cu"."full_name",
+"cu"."merchant_id",
+"cu"."phone_number",
+"cu"."email",
+"cu"."status",
+"cu"."created_at",
+"cu"."updated_at"
 `
+
+type GetPaymentIntentDetailParams struct {
+	ID         uuid.UUID
+	MerchantID uuid.NullUUID
+}
 
 type GetPaymentIntentDetailRow struct {
 	ID                       uuid.UUID
@@ -287,11 +208,19 @@ type GetPaymentIntentDetailRow struct {
 	CreatedAt                time.Time
 	MerchantID               uuid.UUID
 	UpdatedAt                time.Time
+	CustomerID_2             uuid.UUID
+	CustomerFullName         sql.NullString
+	MerchantID_2             uuid.UUID
+	CustomerPhone            string
+	CustomerEmail            sql.NullString
+	CustomerStatus           Status
+	CustomerCreatedAt        time.Time
+	CustomerUpdatedAt        time.Time
 	TransactionIds           []string
 }
 
-func (q *Queries) GetPaymentIntentDetail(ctx context.Context, id uuid.UUID) (GetPaymentIntentDetailRow, error) {
-	row := q.db.QueryRow(ctx, getPaymentIntentDetail, id)
+func (q *Queries) GetPaymentIntentDetail(ctx context.Context, arg GetPaymentIntentDetailParams) (GetPaymentIntentDetailRow, error) {
+	row := q.db.QueryRow(ctx, getPaymentIntentDetail, arg.ID, arg.MerchantID)
 	var i GetPaymentIntentDetailRow
 	err := row.Scan(
 		&i.ID,
@@ -313,6 +242,14 @@ func (q *Queries) GetPaymentIntentDetail(ctx context.Context, id uuid.UUID) (Get
 		&i.CreatedAt,
 		&i.MerchantID,
 		&i.UpdatedAt,
+		&i.CustomerID_2,
+		&i.CustomerFullName,
+		&i.MerchantID_2,
+		&i.CustomerPhone,
+		&i.CustomerEmail,
+		&i.CustomerStatus,
+		&i.CustomerCreatedAt,
+		&i.CustomerUpdatedAt,
 		&i.TransactionIds,
 	)
 	return i, err

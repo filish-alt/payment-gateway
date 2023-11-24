@@ -20,7 +20,7 @@ func (s *userSubscription) AddUserSubscriptionPaymentEvent(
 	ctx context.Context,
 	paymentIntentID uuid.UUID) error {
 
-	pd, err := s.paymentIntent.GetPaymentIntentDetail(ctx, paymentIntentID)
+	pd, err := s.paymentIntent.GetPaymentIntentDetail(ctx, paymentIntentID, uuid.Nil)
 	if err != nil {
 		return err
 	}
@@ -30,7 +30,7 @@ func (s *userSubscription) AddUserSubscriptionPaymentEvent(
 		return err
 	}
 
-	cbs := s.TranslateSubscriptionPaymentStatus(&pd.PaymentIntent, us)
+	cbs := s.TranslateSubscriptionPaymentStatus(pd, us)
 
 	cb, err := s.callBack.AddCallBack(ctx, dto.CallBack{
 		Status:          string(constant.StatusProcessing),
@@ -158,7 +158,7 @@ func (s *userSubscription) TranslateSubscriptionStatus(
 
 func (s *userSubscription) GenerateUserSubscriptionEvent(
 	cb dto.CallBack,
-	pi *dto.PaymentIntentDetail,
+	pi *dto.PaymentIntent,
 	us *dto.UserSubscription,
 	c *dto.Customer) *dto.Event {
 
