@@ -32,7 +32,7 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
     p.user_subscription_method_id,
     p.payment_type,
     p.amount,
-    p.status_code,
+    p.status,
     p.reason_failed,
     p.currency_id,
     p.callback_url,
@@ -84,7 +84,7 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
 			&i.UserSubscriptionMethodID,
 			&i.PaymentType,
 			&i.Amount,
-			&i.StatusCode,
+			&i.Status,
 			&i.ReasonFailed,
 			&i.CurrencyID,
 			&i.CallbackURL,
@@ -117,7 +117,7 @@ type GetPaymentListRow struct {
 	UserSubscriptionMethodID uuid.NullUUID
 	PaymentType              string
 	Amount                   decimal.Decimal
-	StatusCode               sql.NullString
+	Status                   sql.NullString
 	ReasonFailed             sql.NullString
 	CurrencyID               uuid.UUID
 	CallbackURL              sql.NullString
