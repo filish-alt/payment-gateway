@@ -594,7 +594,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionDetailByID(
 func (u *userSubscriptionPersistance) GetListOfUserSubscriptions(
 	ctx context.Context,
 	param pagewave.FilterParams,
-	merchantID uuid.UUID) ([]dto.UserSubscriptionDetail, *response.MetaData, error) {
+	merchantID uuid.UUID) ([]dto.UserSubscriptionList, *response.MetaData, error) {
 	data, metadata, err := u.persistenceQueries.GetAllUserSubscriptions(ctx, param, merchantID)
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get user subscriptions list")
@@ -602,7 +602,7 @@ func (u *userSubscriptionPersistance) GetListOfUserSubscriptions(
 			"unable to get user subscription", zap.Error(err))
 		return nil, nil, err
 	}
-	userSubscriptionList := []dto.UserSubscriptionDetail{}
+	userSubscriptionList := []dto.UserSubscriptionList{}
 	for _, v := range data {
 		cancellationDetailMap := dto.CancellationDetailsFromUser{}
 		if v.CancellationDetail.Bytes != nil {
@@ -614,28 +614,31 @@ func (u *userSubscriptionPersistance) GetListOfUserSubscriptions(
 				return nil, nil, err
 			}
 		}
-		userSubscriptionList = append(userSubscriptionList, dto.UserSubscriptionDetail{
-			ID:                  v.ID,
-			ThirdPartyID:        v.ThirdPartyID,
-			Status:              constant.Status(v.Status),
-			LastPaid:            v.LastPaid.Time,
-			NextPaymentExpected: v.NextPaymentExpected.Time,
-			TotalCyclesPaid:     v.TotalCyclesPaid.Int64,
-			ProcessorInitiated:  constant.StatusBool(v.ProcessorInitiated.StatusBool),
-			CurrentPeriodStart:  v.CurrentPeriodStart.Time,
-			CurrentPeriodEnd:    v.CurrentPeriodEnd.Time,
-			CancellationDetail:  cancellationDetailMap,
-			CreatedAt:           v.CreatedAt,
-			UpdatedAt:           v.UpdatedAt,
-			CancelledAt:         v.CancelledAt.Time,
-			Remark:              v.Remark.String,
-			ReturnURL:           v.ReturnURL.String,
-			CallBackURL:         v.CallBackURL.String,
-			CancelAtPeriodEnd:   constant.StatusBool(v.CancelAtPeriodEnd.StatusBool),
-			Merchant:            v.Merchant,
-			Price:               v.Price,
-			Customer:            v.Customer,
-			Currency:            v.Currency,
+		userSubscriptionList = append(userSubscriptionList, dto.UserSubscriptionList{
+			PaymentMethod: v.PaymentMethod,
+			UserSubscriptionDetail: dto.UserSubscriptionDetail{
+				ID:                  v.ID,
+				ThirdPartyID:        v.ThirdPartyID,
+				Status:              constant.Status(v.Status),
+				LastPaid:            v.LastPaid.Time,
+				NextPaymentExpected: v.NextPaymentExpected.Time,
+				TotalCyclesPaid:     v.TotalCyclesPaid.Int64,
+				ProcessorInitiated:  constant.StatusBool(v.ProcessorInitiated.StatusBool),
+				CurrentPeriodStart:  v.CurrentPeriodStart.Time,
+				CurrentPeriodEnd:    v.CurrentPeriodEnd.Time,
+				CancellationDetail:  cancellationDetailMap,
+				CreatedAt:           v.CreatedAt,
+				UpdatedAt:           v.UpdatedAt,
+				CancelledAt:         v.CancelledAt.Time,
+				Remark:              v.Remark.String,
+				ReturnURL:           v.ReturnURL.String,
+				CallBackURL:         v.CallBackURL.String,
+				CancelAtPeriodEnd:   constant.StatusBool(v.CancelAtPeriodEnd.StatusBool),
+				Merchant:            v.Merchant,
+				Price:               v.Price,
+				Customer:            v.Customer,
+				Currency:            v.Currency,
+			},
 		},
 		)
 	}
