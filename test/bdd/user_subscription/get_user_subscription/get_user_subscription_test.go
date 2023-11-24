@@ -216,6 +216,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 				"expiration":                s.price[i].Expiration,
 				"frequency":                 s.price[i].Frequency,
 				"recurring_cycle":           s.price[i].RecurringCycle,
+				"frequency_interval":        1,
 				"grace_period":              s.price[i].GracePeriod,
 				"immediate_cancell_require": s.price[i].ImmediateCancelRequire,
 			},
@@ -229,8 +230,8 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 	s.userSubscription = dto.UserSubscription{
 		ID:           uuid.New(),
 		ThirdPartyID: uuid.NewString(),
-		Price:        &dto.Price{ID: s.price[0].ID},
-		Customer:     &dto.Customer{ID: s.customer.ID},
+		Price:        dto.Price{ID: s.price[0].ID},
+		Customer:     dto.Customer{ID: s.customer.ID},
 		Status:       constant.StatusProcessing,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{

@@ -195,7 +195,7 @@ func (p *paymentintent) TelebirrWebPaymentNotification(c *gin.Context) {
 //	@param			id							path	string						false	"payment intent id"
 //	@Success		200
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse
-//	@Router			/payment-intents/{id}/validate-customer [get]
+//	@Router			/payment-intents/{id}/validate-customer [post]
 func (p *paymentintent) ValidateCustomer(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()

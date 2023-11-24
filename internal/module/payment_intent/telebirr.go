@@ -37,7 +37,7 @@ func (p *paymentintent) confirmPaymentWithTeleBirr(
 	if err != nil {
 		if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ID:           paymentIntent.ID,
-			StatusCode:   string(constant.StatusFailed),
+			Status:       constant.StatusFailed,
 			ReasonFailed: "tradeweb error: " + res.Message,
 		}); err != nil {
 			return nil, err
@@ -90,7 +90,7 @@ func (p *paymentintent) WebPaymentConfirmation(ctx context.Context, sc dto.Subsc
 
 		_, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ID:           sc.Payment.ID,
-			StatusCode:   string(constant.StatusFailed),
+			Status:       constant.StatusFailed,
 			ReasonFailed: sc.ReasonFailed,
 		})
 		return err
@@ -121,8 +121,8 @@ func (p *paymentintent) WebPaymentConfirmation(ctx context.Context, sc dto.Subsc
 		return err
 	}
 	paymentIntent, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		ID:         sc.Payment.ID,
-		StatusCode: string(constant.StatusAccountingTransactionPending),
+		ID:     sc.Payment.ID,
+		Status: constant.StatusAccountingTransactionPending,
 	})
 
 	if err != nil {
@@ -200,7 +200,7 @@ func (p *paymentintent) WebPaymentConfirmation(ctx context.Context, sc dto.Subsc
 	}
 	_, err = p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ID:                      paymentIntent.ID,
-		StatusCode:              string(constant.StatusSucceeded),
+		Status:                  constant.StatusSucceeded,
 		AccountingTransactionID: accTransaction.Data.Transaction.ID,
 	})
 	return err

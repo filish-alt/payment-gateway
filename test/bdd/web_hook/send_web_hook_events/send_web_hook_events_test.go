@@ -196,8 +196,8 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEvent() error {
 	subscription := dto.UserSubscription{}
 
 	//add user subscription
-	subscription.Customer = s.customer
-	subscription.Price = s.price
+	subscription.Customer = *s.customer
+	subscription.Price = *s.price
 	subscription.ID = uuid.New()
 	subscription.ThirdPartyID = uuid.NewString()
 
@@ -319,8 +319,8 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEventWithInvalidCall
 	subscription := dto.UserSubscription{}
 
 	//add user subscription
-	subscription.Customer = s.customer
-	subscription.Price = s.price
+	subscription.Customer = *s.customer
+	subscription.Price = *s.price
 	subscription.ID = uuid.New()
 	subscription.ThirdPartyID = uuid.NewString()
 
@@ -600,6 +600,7 @@ func (s *sendWebHookTest) Seed() error {
 			"frequency":                 price.Frequency,
 			"recurring_cycle":           price.RecurringCycle,
 			"grace_period":              price.GracePeriod,
+			"frequency_interval":        1,
 			"immediate_cancell_require": price.ImmediateCancelRequire,
 		},
 	})
@@ -638,8 +639,8 @@ func (s *sendWebHookTest) thereIsUserSubscriptionWith(userSubStatus string) erro
 	subscription := dto.UserSubscription{}
 
 	//add user subscription
-	subscription.Customer = s.customer
-	subscription.Price = s.price
+	subscription.Customer = *s.customer
+	subscription.Price = *s.price
 	subscription.ID = uuid.New()
 	subscription.ThirdPartyID = uuid.NewString()
 

@@ -222,6 +222,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 				"amount":                    t.price[i].Amount,
 				"expiration":                t.price[i].Expiration,
 				"frequency":                 t.price[i].Frequency,
+				"frequency_interval":        1,
 				"recurring_cycle":           t.price[i].RecurringCycle,
 				"immediate_cancell_require": t.price[i].ImmediateCancelRequire,
 			},
@@ -261,8 +262,8 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 func (t *TelebirrSubscription) aUserSubscribesWithThirdpartyidOf(arg1 string) error {
 	t.userSubscription = dto.UserSubscription{
 		ID:           uuid.New(),
-		Price:        &dto.Price{ID: t.price[0].ID},
-		Customer:     &dto.Customer{ID: t.customer.ID},
+		Price:        dto.Price{ID: t.price[0].ID},
+		Customer:     dto.Customer{ID: t.customer.ID},
 		Status:       constant.StatusActive,
 		ThirdPartyID: arg1,
 	}
@@ -395,8 +396,8 @@ func (t *TelebirrSubscription) userNeedsToCancelHisSubscription() error {
 func (t *TelebirrSubscription) aUserSendsCancelRequestToHisSubscriptionSuccessfully() error {
 	t.userSubscription = dto.UserSubscription{
 		ID:           uuid.New(),
-		Price:        &dto.Price{ID: t.price[0].ID},
-		Customer:     &dto.Customer{ID: t.customer.ID},
+		Price:        dto.Price{ID: t.price[0].ID},
+		Customer:     dto.Customer{ID: t.customer.ID},
 		Status:       constant.StatusCancelled,
 		ThirdPartyID: uuid.NewString(),
 	}

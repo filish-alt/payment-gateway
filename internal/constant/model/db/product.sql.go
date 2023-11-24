@@ -42,7 +42,7 @@ RETURNING id,merchant_id,name,description,branch_id,created_at,updated_at,status
 
 type CreateProductParams struct {
 	MerchantID  uuid.UUID
-	Name        sql.NullString
+	Name        string
 	Description sql.NullString
 	BranchID    uuid.NullUUID
 }
@@ -50,7 +50,7 @@ type CreateProductParams struct {
 type CreateProductRow struct {
 	ID          uuid.UUID
 	MerchantID  uuid.UUID
-	Name        sql.NullString
+	Name        string
 	Description sql.NullString
 	BranchID    uuid.NullUUID
 	CreatedAt   time.Time
@@ -98,7 +98,7 @@ created_at
 
 type DeleteProductRow struct {
 	ID            uuid.UUID
-	Name          sql.NullString
+	Name          string
 	BranchID      uuid.NullUUID
 	MerchantID    uuid.UUID
 	Description   sql.NullString
@@ -172,7 +172,7 @@ type GetProductByIDParams struct {
 
 type GetProductByIDRow struct {
 	ID            uuid.UUID
-	Name          sql.NullString
+	Name          string
 	BranchID      uuid.NullUUID
 	MerchantID    uuid.UUID
 	Description   sql.NullString
@@ -233,7 +233,7 @@ type UpdateProductParams struct {
 
 type UpdateProductRow struct {
 	ID            uuid.UUID
-	Name          sql.NullString
+	Name          string
 	BranchID      uuid.NullUUID
 	MerchantID    uuid.UUID
 	Description   sql.NullString

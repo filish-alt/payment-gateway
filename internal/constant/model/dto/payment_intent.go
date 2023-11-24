@@ -16,9 +16,9 @@ type PaymentIntent struct {
 	ID                       uuid.UUID              `json:"id,omitempty"`
 	ThirdPartyPaymentID      string                 `json:"third_party_payment_id,omitempty"`
 	UserSubscriptionMethodID uuid.UUID              `json:"user_subscription_method_id,omitempty"`
-	PaymentType              string                 `json:"payment_type,omitempty"`
+	PaymentType              constant.PaymentType   `json:"payment_type,omitempty"`
 	Amount                   decimal.Decimal        `json:"amount,omitempty"`
-	StatusCode               string                 `json:"status_code,omitempty"`
+	Status                   constant.Status        `json:"status,omitempty"`
 	ReasonFailed             string                 `json:"reason_failed,omitempty"`
 	CurrencyID               uuid.UUID              `json:"currency_id,omitempty"`
 	CallBackURL              string                 `json:"call_back_url,omitempty"`
@@ -40,9 +40,9 @@ type CreatePaymentIntent struct {
 	ID                       uuid.UUID              `json:"id,omitempty"`
 	ThirdPartyPaymentID      string                 `json:"third_party_payment_id,omitempty"`
 	UserSubscriptionMethodID uuid.UUID              `json:"user_subscription_method_id,omitempty"`
-	PaymentType              string                 `json:"payment_type,omitempty"`
+	PaymentType              constant.PaymentType   `json:"payment_type,omitempty"`
 	Amount                   decimal.Decimal        `json:"amount,omitempty"`
-	StatusCode               string                 `json:"status_code,omitempty"`
+	Status                   constant.Status        `json:"status,omitempty"`
 	ReasonFailed             string                 `json:"reason_failed,omitempty"`
 	CurrencyID               uuid.UUID              `json:"currency_id,omitempty"`
 	CallBackURL              string                 `json:"call_back_url,omitempty"`

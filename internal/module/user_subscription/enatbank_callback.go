@@ -41,10 +41,10 @@ func (s *userSubscription) ConfirmCallBack(
 	}
 
 	paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		StatusCode:               string(constant.StatusProcessing),
+		Status:                   constant.StatusProcessing,
 		ThirdPartyPaymentID:      subscription.ThirdPartyID,
 		UserSubscriptionMethodID: subscriptionMethodID,
-		PaymentType:              string(constant.PaymentTypeRecurring),
+		PaymentType:              constant.PaymentTypeRecurring,
 		Amount:                   subscription.Price.Amount,
 		CurrencyID:               subscription.Price.CurrencyID,
 		CallBackURL:              subscription.CallBackURL,
@@ -54,6 +54,7 @@ func (s *userSubscription) ConfirmCallBack(
 		CustomerID:               subscription.Customer.ID,
 		SplitBill:                constant.StatusBoolNO,
 		MerchantID:               product.MerchantID,
+		BillRefNO:                param.BillRefNo,
 		ReasonFailed:             param.ErrorDescription,
 	})
 	if err != nil {
@@ -66,12 +67,12 @@ func (s *userSubscription) ConfirmCallBack(
 		UniqueRefNo:            param.BillRefNo,
 		TransTime:              param.SubscriptionRequest.RequestDateTime,
 		PaymentProviderAccount: s.accountingParams.EnatBankCashInAccount,
-		PaymentSucceeded:       constant.StatusBoolNO,
-		ReasonFailed:           param.ErrorDescription,
+		PaymentSucceeded:       constant.StatusBoolYes,
 	}
 
-	if param.ErrorCode == "0" {
-		sc.PaymentSucceeded = constant.StatusBoolYes
+	if param.ErrorCode != "0" {
+		sc.ReasonFailed = param.ErrorDescription
+		sc.PaymentSucceeded = constant.StatusBoolNO
 	}
 
 	p, err := s.ConfirmUserSubscriptionPaymentCallBack(ctx, sc)

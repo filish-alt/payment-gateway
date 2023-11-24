@@ -281,6 +281,78 @@ const docTemplate = `{
                 }
             }
         },
+        "/merchants": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Create a new merchant with the provided details.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "merchants"
+                ],
+                "summary": "Merchant Self Register",
+                "parameters": [
+                    {
+                        "description": "merchant detail",
+                        "name": "merchant",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.MerchantSelfRegister"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.Merchant"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/merchants/users/:id/{merchant_id}/roles": {
             "post": {
                 "security": [
@@ -3160,7 +3232,7 @@ const docTemplate = `{
             }
         },
         "/payment-intents/{id}/validate-customer": {
-            "get": {
+            "post": {
                 "description": "Validate customer consent",
                 "consumes": [
                     "application/json"
@@ -5103,6 +5175,17 @@ const docTemplate = `{
                 "IDTypeThirdPartyID"
             ]
         },
+        "constant.PaymentType": {
+            "type": "string",
+            "enum": [
+                "RECURRING",
+                "ONETIME"
+            ],
+            "x-enum-varnames": [
+                "PaymentTypeRecurring",
+                "PaymentTypeOneTime"
+            ]
+        },
         "constant.Status": {
             "type": "string",
             "enum": [
@@ -6229,6 +6312,36 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.MerchantSelfRegister": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "description": "Address of the merchant",
+                    "type": "string",
+                    "example": "1234 Merchant St, City, Country"
+                },
+                "email": {
+                    "description": "Email address of the merchant",
+                    "type": "string",
+                    "example": "merchant@example.com"
+                },
+                "merchant_name": {
+                    "description": "Merchant name",
+                    "type": "string",
+                    "example": "Merchant Name"
+                },
+                "name": {
+                    "description": "Name of the merchant",
+                    "type": "string",
+                    "example": "Example Merchant"
+                },
+                "phone_number": {
+                    "description": "Phone number of the merchant",
+                    "type": "string",
+                    "example": "+1234567890"
+                }
+            }
+        },
         "dto.PaymentIntent": {
             "type": "object",
             "properties": {
@@ -6270,7 +6383,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "payment_type": {
-                    "type": "string"
+                    "$ref": "#/definitions/constant.PaymentType"
                 },
                 "reason_failed": {
                     "type": "string"
@@ -6284,8 +6397,8 @@ const docTemplate = `{
                 "split_bill": {
                     "$ref": "#/definitions/constant.StatusBool"
                 },
-                "status_code": {
-                    "type": "string"
+                "status": {
+                    "$ref": "#/definitions/constant.Status"
                 },
                 "third_party_payment_id": {
                     "type": "string"

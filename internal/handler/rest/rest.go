@@ -37,6 +37,7 @@ type Merchant interface {
 	GetMerchant(c *gin.Context)
 	AddMerchantBankAccountAccount(ctx *gin.Context)
 	UpdateMerchantBankAccount(c *gin.Context)
+	MerchantSelfRegister(c *gin.Context)
 }
 type Product interface {
 	CreateProduct(ctx *gin.Context)

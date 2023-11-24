@@ -34,7 +34,7 @@ func Init(log logit.Logger, db persistencedb.PersistenceDB) storage.Product {
 func (p *product) CreateProduct(ctx context.Context, param dto.Product) (*dto.Product, error) {
 	product, err := p.db.CreateProduct(ctx, db.CreateProductParams{
 		MerchantID:  param.MerchantID,
-		Name:        sql.StringOrNull(param.Name),
+		Name:        param.Name,
 		Description: sql.StringOrNull(param.Description),
 		BranchID:    sql.UUIDOrNull(param.BranchID),
 	})
@@ -45,7 +45,7 @@ func (p *product) CreateProduct(ctx context.Context, param dto.Product) (*dto.Pr
 	}
 	return &dto.Product{
 		ID:          product.ID,
-		Name:        product.Name.String,
+		Name:        product.Name,
 		BranchID:    product.BranchID.UUID,
 		MerchantID:  product.MerchantID,
 		Description: product.Description.String,
@@ -103,7 +103,7 @@ func (p *product) GetProductByID(ctx context.Context, id, merchantID uuid.UUID) 
 
 	return &dto.Product{
 		ID:            product.ID,
-		Name:          product.Name.String,
+		Name:          product.Name,
 		BranchID:      product.BranchID.UUID,
 		MerchantID:    product.MerchantID,
 		Description:   product.Description.String,
@@ -249,7 +249,7 @@ func (p *product) UpdateProduct(
 	}
 	return &dto.Product{
 		ID:            product.ID,
-		Name:          product.Name.String,
+		Name:          product.Name,
 		BranchID:      product.BranchID.UUID,
 		MerchantID:    product.MerchantID,
 		Description:   product.Description.String,
@@ -277,7 +277,7 @@ func (p *product) DeleteProduct(ctx context.Context, productID uuid.UUID) (*dto.
 	}
 	return &dto.Product{
 		ID:            product.ID,
-		Name:          product.Name.String,
+		Name:          product.Name,
 		BranchID:      product.BranchID.UUID,
 		MerchantID:    product.MerchantID,
 		Description:   product.Description.String,
