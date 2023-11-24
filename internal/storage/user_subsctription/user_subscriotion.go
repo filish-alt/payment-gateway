@@ -330,7 +330,8 @@ func (u *userSubscriptionPersistance) GetActiveUserSubscriptions(ctx context.Con
 
 		cancellationDetailMap := dto.CancellationDetailsFromUser{}
 		if userSubscription.CancellationDetail.Bytes != nil {
-			if err := json.Unmarshal(userSubscription.CancellationDetail.Bytes, &cancellationDetailMap); err != nil {
+			if err := json.Unmarshal(userSubscription.CancellationDetail.Bytes,
+				&cancellationDetailMap); err != nil {
 				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
 				u.logger.Error(ctx,
 					"unable to unmarshal extra fields", zap.Error(err),
@@ -391,7 +392,8 @@ func (u *userSubscriptionPersistance) GetActiveUserSubscriptions(ctx context.Con
 	}
 	return result, nil
 }
-func (u *userSubscriptionPersistance) GetUserSubscriptionsToBeCancelled(ctx context.Context) ([]dto.UserSubscription, error) {
+func (u *userSubscriptionPersistance) GetUserSubscriptionsToBeCancelled(ctx context.Context) (
+	[]dto.UserSubscription, error) {
 	usersub, err := u.persistenceQueries.GetUserSubscriptionsToBeCancelled(ctx)
 	if err != nil {
 

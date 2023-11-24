@@ -35,7 +35,8 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 
 		if currentGraceperiodInterval > expectedGracePeriodInterval.Hours() &&
 			subscription.Status == constant.StatusActive {
-			s.handleSubscriptionStatusAndWebhook(ctx, append([]dto.UserSubscription{}, userSubscriptions[i]), constant.StatusPassDue)
+			s.handleSubscriptionStatusAndWebhook(ctx, append([]dto.UserSubscription{},
+				userSubscriptions[i]), constant.StatusPassDue)
 		}
 
 		userSubscriptionPaymentMethod, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
