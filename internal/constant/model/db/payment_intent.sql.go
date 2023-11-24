@@ -152,8 +152,8 @@ SELECT
   array_agg("t"."id")::text [] AS transaction_ids
 FROM payment_intents p
 LEFT JOIN transactions t ON t.payment_id = p.id
-Join customers cu ON pi.customer_id=cu.id
-WHERE p.id = $1 and p.merchant_id=COALESCE($2,merchant_id)
+Join customers cu ON p.customer_id=cu.id
+WHERE p.id = $1 and p.merchant_id=COALESCE($2,p.merchant_id)
 GROUP BY "p"."id",
   "p"."third_party_payment_id",
   "p"."user_subscription_method_id",
