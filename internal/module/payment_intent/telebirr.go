@@ -151,7 +151,7 @@ func (p *paymentintent) WebPaymentConfirmation(ctx context.Context, sc dto.Subsc
 	accTransaction, err := p.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 		Transaction: accounting_client.Transaction{
 			Type:                   accounting_client.TransactionTypeTransfer,
-			ProductPaymentID:       paymentIntent.ID.String(),
+			ProductPaymentID:       trx.ID.String(),
 			Note:                   paymentIntent.Description,
 			PaymentReferenceNumber: sc.UniqueRefNo,
 			Detail: map[string]interface{}{
