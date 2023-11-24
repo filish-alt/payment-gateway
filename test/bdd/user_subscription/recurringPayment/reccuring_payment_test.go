@@ -445,6 +445,13 @@ func (r *RecurringSubscription) firstUserCancelsSubscriptionAndTheSubscriptionIg
 	if err != nil {
 		return err
 	}
+	_, err = r.PersistDB.Queries.UpdateUserSubscriptionMethods(context.Background(), db.UpdateUserSubscriptionMethodsParams{
+		ID:     r.userSubscriptionPaymentMethod[0].ID,
+		Status: db.SubscriptionStatus(constant.StatusCancelled),
+	})
+	if err != nil {
+		return err
+	}
 	return nil
 }
 
