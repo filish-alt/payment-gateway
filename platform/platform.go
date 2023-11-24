@@ -10,6 +10,7 @@ import (
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	zemenbank "paymentgateway/internal/constant/model/dto/BankIntegration/zemen_bank"
 
 	"github.com/google/uuid"
 )
@@ -69,4 +70,9 @@ type AmharaBank interface {
 	ValidateTransaction(context.Context, dto.PaymentIntent, dto.CustomerPayment) error
 	MakeTransaction(context.Context, dto.PaymentIntent,
 		dto.CustomerPayment, dto.CustomerConsent) (*amharabank.MakeTransactionResponseData, error)
+}
+
+type ZemenBank interface {
+	ValidateCustomer(context.Context, zemenbank.ValidateCustomer) error
+	MakeTransaction(context.Context, zemenbank.RequestPayment) (*zemenbank.PaymentResponse, error)
 }

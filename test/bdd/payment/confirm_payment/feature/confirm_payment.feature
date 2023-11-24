@@ -11,8 +11,8 @@ Feature: Confirm Payment
     @Passed
     Scenario: User should successfully confirm payment
         Given I have filled payment request form
-            | amount | currency | merchant            | bill_ref_no | return_url                 | call_back_url                | status_code | split_bill | description         | full_name    | phone_number | email           |
-            | 100    | ETB      | sewasew multi midia | 123123      | https://example.com/return | https://example.com/callback | PENDING     | YES        | test payment intent | abebe kebede | 251951109000 | abebe@gmail.com |
+            | amount | currency | merchant            | bill_ref_no | return_url                 | call_back_url                | status  | split_bill | description         | full_name    | phone_number | email           |
+            | 100    | ETB      | sewasew multi midia | 123123      | https://example.com/return | https://example.com/callback | PENDING | YES        | test payment intent | abebe kebede | 251951109000 | abebe@gmail.com |
         And I have Select Payment Method and Bank
             | payment_method   | payment_platform   | method_type   | account_number   | otp   |
             | <payment_method> | <payment_platform> | <method_type> | <account_number> | <otp> |
@@ -21,16 +21,17 @@ Feature: Confirm Payment
         And The Payment status should be changed to "PROCESSING"
 
         Examples:
-            | payment_method | payment_platform | method_type | account_number | otp   |
-            | ENAT_BANK      | WEB              | BANK        |                |       |
-            | AMHARA_BANK    | WEB              | BANK        | 10002929292977 | 12345 |
-            | MPESA          | SDK              | BANK        |                |       |
+            | payment_method | payment_platform | method_type | account_number | otp    |
+            | ENAT_BANK      | WEB              | BANK        |                |        |
+            | AMHARA_BANK    | WEB              | BANK        | 10002929292977 | 12345  |
+            | MPESA          | SDK              | BANK        |                |        |
+            | ZEMEN          | SDK              | BANK        | 10002929292977 | 123456 |
 
     @Failed
     Scenario: User should not confirm payment with invalid payment request
         Given I have filled payment request form
-            | amount   | currency   | merchant   | bill_ref_no   | return_url   | call_back_url   | status_code   | split_bill   | description   | full_name   | phone_number   | email   |
-            | <amount> | <currency> | <merchant> | <bill_ref_no> | <return_url> | <call_back_url> | <status_code> | <split_bill> | <description> | <full_name> | <phone_number> | <email> |
+            | amount   | currency   | merchant   | bill_ref_no   | return_url   | call_back_url   | status   | split_bill   | description   | full_name   | phone_number   | email   |
+            | <amount> | <currency> | <merchant> | <bill_ref_no> | <return_url> | <call_back_url> | <status> | <split_bill> | <description> | <full_name> | <phone_number> | <email> |
         And I have Select Payment Method and Bank
             | payment_method   | payment_platform   | method_type   | account_number   | otp   |
             | <payment_method> | <payment_platform> | <method_type> | <account_number> | <otp> |
@@ -40,9 +41,10 @@ Feature: Confirm Payment
 
 
         Examples:
-            | payment_method | payment_platform | otp  | account_number | method_type | amount | currency | merchant            | bill_ref_no | return_url                 | call_back_url                | status_code | split_bill | description         | full_name    | phone_number | email           | message                           |
-            |                | WEB              |      |                | BANK        | 100    | ETB      | sewasew multi midia | 123123      | https://example.com/return | https://example.com/callback | PENDING     | YES        | test payment intent | abebe kebede | 251951109000 | abebe@gmail.com | payment method cannot be null     |
-            | ENAT_BANK      |                  |      |                | BANK        | 100    | ETB      | sewasew multi midia | 123123      | https://example.com/return | https://example.com/callback | PENDING     | YES        | test payment intent | abebe kebede | 251951109000 | abebe@gmail.com | payment platform is required      |
-            | ENAT_BANK      | test             |      |                | BANK        | 100    | ETB      | sewasew multi midia | 123123      | https://example.com/return | https://example.com/callback | PENDING     | YES        | test payment intent | abebe kebede | 251951109000 | abebe@gmail.com | invalid payment platform provided |
-            | AMHARA_BANK    | WEB              | 1234 |                | BANK        | 100    | ETB      | sewasew multi midia | 123123      | https://example.com/return | https://example.com/callback | PENDING     | YES        | test payment intent | abebe kebede | 251951109000 | abebe@gmail.com | account number is required        |
-            | AMHARA_BANK    | WEB              |      | 1234567890     | BANK        | 100    | ETB      | sewasew multi midia | 123123      | https://example.com/return | https://example.com/callback | PENDING     | YES        | test payment intent | abebe kebede | 251951109000 | abebe@gmail.com | otp is required                   |
+            | payment_method | payment_platform | otp  | account_number | method_type | amount | currency | merchant            | bill_ref_no | return_url                 | call_back_url                | status  | split_bill | description         | full_name    | phone_number | email           | message                           |
+            |                | WEB              |      |                | BANK        | 100    | ETB      | sewasew multi midia | 123123      | https://example.com/return | https://example.com/callback | PENDING | YES        | test payment intent | abebe kebede | 251951109000 | abebe@gmail.com | payment method cannot be null     |
+            | ENAT_BANK      |                  |      |                | BANK        | 100    | ETB      | sewasew multi midia | 123123      | https://example.com/return | https://example.com/callback | PENDING | YES        | test payment intent | abebe kebede | 251951109000 | abebe@gmail.com | payment platform is required      |
+            | ENAT_BANK      | test             |      |                | BANK        | 100    | ETB      | sewasew multi midia | 123123      | https://example.com/return | https://example.com/callback | PENDING | YES        | test payment intent | abebe kebede | 251951109000 | abebe@gmail.com | invalid payment platform provided |
+            | AMHARA_BANK    | WEB              | 1234 |                | BANK        | 100    | ETB      | sewasew multi midia | 123123      | https://example.com/return | https://example.com/callback | PENDING | YES        | test payment intent | abebe kebede | 251951109000 | abebe@gmail.com | account number is required        |
+            | AMHARA_BANK    | WEB              |      | 1234567890     | BANK        | 100    | ETB      | sewasew multi midia | 123123      | https://example.com/return | https://example.com/callback | PENDING | YES        | test payment intent | abebe kebede | 251951109000 | abebe@gmail.com | otp is required                   |
+            | ZEMEN          | SDK              |      | 1234098765     | BANK        | 100    | ETB      | sewasew multi midia | 123123      | https://example.com/return | https://example.com/callback | PENDING | YES        | test payment intent | abebe kebede | 251951109000 | abebe@gmail.com | otp is required                   |

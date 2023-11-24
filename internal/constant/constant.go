@@ -157,3 +157,9 @@ const (
 	TransferSourceInternal TransferSource = "INTERNAL"
 	TransferSourceExternal TransferSource = "EXTERNAL"
 )
+
+const (
+	ZemenBankTypeAuthenticate = "Authenticate"
+	ZemenBankTypePayment      = "payement"
+	ZemenBankSuccess          = "success"
+)

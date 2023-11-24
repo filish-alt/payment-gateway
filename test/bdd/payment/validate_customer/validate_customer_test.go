@@ -187,19 +187,20 @@ func (p *validateCustomerTest) iHavePendingPaymentRequest(priceDetail *godog.Tab
 		TableName:      "payment_intents",
 		PrimaryKeyName: "id",
 		Data: map[string]any{
-			"id":           pID,
-			"amount":       p.payment.Amount,
-			"currency_id":  p.payment.CurrencyID,
-			"branch_id":    p.payment.BranchID,
-			"customer_id":  cID,
-			"merchant_id":  p.merchant.ID,
-			"split_bill":   p.payment.SplitBill,
-			"status_code":  constant.StatusPending,
-			"bill_ref_no":  p.payment.BillRefNO,
-			"description":  p.payment.Description,
-			"return_url":   p.payment.ReturnURL,
-			"callback_url": p.payment.CallBackURL,
-			"payment_type": constant.PaymentTypeOneTime,
+			"id":                     pID,
+			"amount":                 p.payment.Amount,
+			"currency_id":            p.payment.CurrencyID,
+			"branch_id":              p.payment.BranchID,
+			"customer_id":            cID,
+			"merchant_id":            p.merchant.ID,
+			"split_bill":             p.payment.SplitBill,
+			"status":                 constant.StatusPending,
+			"bill_ref_no":            p.payment.BillRefNO,
+			"description":            p.payment.Description,
+			"return_url":             p.payment.ReturnURL,
+			"callback_url":           p.payment.CallBackURL,
+			"payment_type":           constant.PaymentTypeOneTime,
+			"third_party_payment_id": uuid.NewString(),
 		},
 	})
 	if err != nil {
@@ -288,7 +289,7 @@ func (p *validateCustomerTest) myConsentShouldNotBeValidatedSuccessfully() error
 
 func (p *validateCustomerTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, sc *godog.Scenario) (context.Context, error) {
-		p.apiTest.Method = http.MethodGet
+		p.apiTest.Method = http.MethodPost
 		p.apiTest.SetHeader("Content-Type", "application/json")
 		return ctx, nil
 	})

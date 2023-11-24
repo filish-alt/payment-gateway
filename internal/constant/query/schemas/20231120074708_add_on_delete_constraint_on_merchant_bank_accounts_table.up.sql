@@ -1,0 +1,11 @@
+ALTER TABLE merchant_bank_accounts
+DROP CONSTRAINT merchant_bank_accounts_bank_id_fkey,
+DROP CONSTRAINT merchant_bank_accounts_merchant_id_fkey,
+ADD CONSTRAINT merchant_bank_accounts_bank_id_fkey
+FOREIGN KEY (bank_id)
+REFERENCES payment_methods (id)
+ON DELETE CASCADE,
+ADD CONSTRAINT merchant_bank_accounts_merchant_id_fkey
+FOREIGN KEY (merchant_id)
+REFERENCES merchants (id)
+ON DELETE CASCADE;

@@ -228,6 +228,7 @@ func (d *deleteProduct,
 				"amount":                    d.price[i].Amount,
 				"expiration":                d.price[i].Expiration,
 				"frequency":                 d.price[i].Frequency,
+				"frequency_interval":        1,
 				"recurring_cycle":           d.price[i].RecurringCycle,
 				"grace_period":              d.price[i].GracePeriod,
 				"immediate_cancell_require": d.price[i].ImmediateCancelRequire,
@@ -265,8 +266,8 @@ func (d *deleteProduct,
 	for i := 0; i < 2; i++ {
 		d.userSubscription = append(d.userSubscription, dto.UserSubscription{
 			ID:           uuid.New(),
-			Price:        &dto.Price{ID: d.price[i].ID},
-			Customer:     &dto.Customer{ID: d.customer.ID},
+			Price:        dto.Price{ID: d.price[i].ID},
+			Customer:     dto.Customer{ID: d.customer.ID},
 			Status:       constant.StatusActive,
 			ThirdPartyID: uuid.NewString(),
 		})

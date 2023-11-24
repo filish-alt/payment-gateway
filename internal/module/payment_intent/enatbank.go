@@ -33,10 +33,10 @@ func (p *paymentintent) confirmPaymentWithEnatBank(
 		Amount:          paymentIntent.Amount,
 		Currency:        currency.Code,
 		TransDateTime:   time.Now().String(),
-		TransactionType: paymentIntent.PaymentType,
+		TransactionType: string(paymentIntent.PaymentType),
 		ReturnURL:       paymentIntent.ReturnURL,
 		Remark:          paymentIntent.Description,
-		Status:          paymentIntent.StatusCode,
+		Status:          string(paymentIntent.Status),
 	}
 
 	paymentResult, err := p.enatBankPlatform.WebPay(ctx, param)

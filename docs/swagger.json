@@ -3331,7 +3331,7 @@
             }
         },
         "/payment-intents/{id}/validate-customer": {
-            "get": {
+            "post": {
                 "description": "Validate customer consent",
                 "consumes": [
                     "application/json"
@@ -5274,6 +5274,17 @@
                 "IDTypeThirdPartyID"
             ]
         },
+        "constant.PaymentType": {
+            "type": "string",
+            "enum": [
+                "RECURRING",
+                "ONETIME"
+            ],
+            "x-enum-varnames": [
+                "PaymentTypeRecurring",
+                "PaymentTypeOneTime"
+            ]
+        },
         "constant.Status": {
             "type": "string",
             "enum": [
@@ -6471,7 +6482,7 @@
                     "type": "string"
                 },
                 "payment_type": {
-                    "type": "string"
+                    "$ref": "#/definitions/constant.PaymentType"
                 },
                 "reason_failed": {
                     "type": "string"
@@ -6485,8 +6496,8 @@
                 "split_bill": {
                     "$ref": "#/definitions/constant.StatusBool"
                 },
-                "status_code": {
-                    "type": "string"
+                "status": {
+                    "$ref": "#/definitions/constant.Status"
                 },
                 "third_party_payment_id": {
                     "type": "string"

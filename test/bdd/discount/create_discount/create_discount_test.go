@@ -220,6 +220,7 @@ func (c *CreateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 				"amount":                    c.price[i].Amount,
 				"expiration":                c.price[i].Expiration,
 				"frequency":                 c.price[i].Frequency,
+				"frequency_interval":        1,
 				"recurring_cycle":           c.price[i].RecurringCycle,
 				"immediate_cancell_require": c.price[i].ImmediateCancelRequire,
 			},

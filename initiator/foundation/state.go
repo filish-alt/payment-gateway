@@ -23,6 +23,7 @@ type State struct {
 	EnatbankConfig   state.EnatBankConfig
 	PaymentProviders map[string]interface{}
 	AmharaBankConfig state.AmharaBankConfig
+	ZemenBankConfig  state.Zemen
 	TokenConfig      state.TokenKey
 	AccountingParams state.AccountingParams
 	Zemen            state.Zemen
@@ -154,6 +155,14 @@ func InitState(logger logit.Logger) State {
 			Password: viper.GetString("platforms.banks.zemen.biller.password"),
 			Secret:   viper.GetString("platforms.banks.zemen.biller.secret"),
 		},
+		ID:      viper.GetString("platforms.banks.zemen.id"),
+		BaseURL: viper.GetString("platforms.banks.zemen.base_url"),
+		ValidateCustomerPath: viper.GetString(
+			"platforms.banks.zemen.validate_customer_path",
+		),
+		RequestPaymentPath: viper.GetString(
+			"platforms.banks.zemen.request_payment_path",
+		),
 	}
 
 	if err := zemen.Validate(); err != nil {

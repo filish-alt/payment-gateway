@@ -482,16 +482,6 @@ type CallBack struct {
 	UserSubscriptionID uuid.NullUUID
 }
 
-type CallBackStatus struct {
-	ID         uuid.UUID
-	Error      sql.NullString
-	Status     StatusBool
-	CallBackID uuid.UUID
-	CreatedAt  time.Time
-	UpdatedAt  time.Time
-	DeletedAt  sql.NullTime
-}
-
 type CronLock struct {
 	Name      string
 	Locked    bool
@@ -609,14 +599,13 @@ type MerchantKey struct {
 
 type PaymentIntent struct {
 	ID                       uuid.UUID
-	ThirdPartyPaymentID      sql.NullString
+	ThirdPartyPaymentID      string
 	PaymentType              string
 	Amount                   decimal.Decimal
-	StatusCode               sql.NullString
 	ReasonFailed             sql.NullString
 	CurrencyID               uuid.UUID
-	CallbackUrl              sql.NullString
-	ReturnUrl                sql.NullString
+	CallbackUrl              string
+	ReturnUrl                string
 	BranchID                 uuid.NullUUID
 	Description              sql.NullString
 	Extra                    pgtype.JSON
@@ -670,12 +659,12 @@ type Price struct {
 	ProductID               uuid.UUID
 	CurrencyID              uuid.UUID
 	Description             sql.NullString
-	Amount                  decimal.NullDecimal
+	Amount                  decimal.Decimal
 	Expiration              sql.NullTime
 	Frequency               Frequency
 	Status                  Status
-	RecurringCycle          sql.NullInt64
-	FrequencyInterval       sql.NullInt64
+	RecurringCycle          int64
+	FrequencyInterval       int64
 	CreatedAt               time.Time
 	UpdatedAt               time.Time
 	DeletedAt               sql.NullTime
@@ -686,7 +675,7 @@ type Price struct {
 
 type Product struct {
 	ID            uuid.UUID
-	Name          sql.NullString
+	Name          string
 	BranchID      uuid.NullUUID
 	MerchantID    uuid.UUID
 	Description   sql.NullString
@@ -714,7 +703,7 @@ type Transaction struct {
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 	DeletedAt       sql.NullTime
-	Amount          decimal.NullDecimal
+	Amount          decimal.Decimal
 }
 
 type Transfer struct {

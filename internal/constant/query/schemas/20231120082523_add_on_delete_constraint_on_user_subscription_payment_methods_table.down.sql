@@ -1,0 +1,9 @@
+ALTER TABLE user_subscription_payment_methods
+DROP CONSTRAINT user_subscription_payment_methods_user_subscription_id_fkey,
+ADD CONSTRAINT user_subscription_payment_methods_user_subscription_id_fkey
+FOREIGN KEY (user_subscription_id)
+REFERENCES user_subscriptions (id),
+DROP CONSTRAINT user_subscription_payment_methods_payment_method_id_fkey,
+ADD CONSTRAINT user_subscription_payment_methods_payment_method_id_fkey
+FOREIGN KEY (payment_method_id)
+REFERENCES payment_methods (id);

@@ -1,0 +1,4 @@
+ALTER TABLE prices
+ALTER COLUMN amount SET NOT NULL,
+ALTER COLUMN recurring_cycle SET NOT NULL,
+ALTER COLUMN frequency_interval SET NOT NULL;

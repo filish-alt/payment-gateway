@@ -1,0 +1,4 @@
+ALTER TABLE prices
+ALTER COLUMN amount DROP NOT NULL,
+ALTER COLUMN recurring_cycle DROP NOT NULL,
+ALTER COLUMN frequency_interval DROP NOT NULL;

@@ -61,7 +61,7 @@ INSERT INTO "transactions" (
 
 type CreateTransactionParams struct {
 	ProviderTransID sql.NullString
-	Amount          decimal.NullDecimal
+	Amount          decimal.Decimal
 	PaymentID       uuid.UUID
 	CustomerID      uuid.UUID
 	PaymentMethod   uuid.UUID
@@ -72,7 +72,7 @@ type CreateTransactionParams struct {
 type CreateTransactionRow struct {
 	ID              uuid.UUID
 	ProviderTransID sql.NullString
-	Amount          decimal.NullDecimal
+	Amount          decimal.Decimal
 	PaymentID       uuid.UUID
 	CustomerID      uuid.UUID
 	PaymentMethod   uuid.UUID
@@ -170,7 +170,7 @@ where t.id = $1
 type GetTransactionByIDRow struct {
 	ID              uuid.UUID
 	ProviderTransID sql.NullString
-	Amount          decimal.NullDecimal
+	Amount          decimal.Decimal
 	TransTime       string
 	Status          PaymentStatus
 	CreatedAt       time.Time
@@ -234,7 +234,7 @@ type UpdateTransactionParams struct {
 type UpdateTransactionRow struct {
 	ID              uuid.UUID
 	ProviderTransID sql.NullString
-	Amount          decimal.NullDecimal
+	Amount          decimal.Decimal
 	PaymentID       uuid.UUID
 	CustomerID      uuid.UUID
 	PaymentMethod   uuid.UUID
