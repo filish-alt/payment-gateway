@@ -155,12 +155,16 @@ func (p *paymentintent) WebPaymentConfirmation(ctx context.Context, sc dto.Subsc
 			Note:                   paymentIntent.Description,
 			PaymentReferenceNumber: sc.UniqueRefNo,
 			Detail: map[string]interface{}{
-				"customer_id":       paymentIntent.Customer.ID,
-				"customer_phone":    paymentIntent.Customer.PhoneNumber,
-				"payment_intent_id": paymentIntent.ID,
-				"merchant_id":       merchant.ID,
-				"amount":            paymentIntent.Amount,
-				"payment_method":    pm.ID,
+				"customer_id":         paymentIntent.Customer.ID,
+				"customer_phone":      paymentIntent.Customer.PhoneNumber,
+				"payment_intent_id":   paymentIntent.ID,
+				"merchant_id":         merchant.ID,
+				"amount":              paymentIntent.Amount,
+				"payment_method_id":   pm.ID,
+				"payment_method_type": pm.Name,
+				"payment_method_logo": pm.Logo,
+				"id":                  paymentIntent.ID,
+				"type":                constant.PaymentTypeOneTime,
 			},
 		},
 		Ledgers: []accounting_client.Ledgers{
@@ -185,23 +189,17 @@ func (p *paymentintent) WebPaymentConfirmation(ctx context.Context, sc dto.Subsc
 
 	// update local the transaction
 	_, err = p.paymentPersistance.UpdateTransaction(ctx, dto.CreateTransaction{
-		ID:              trx.ID,
-		ProviderTransID: sc.UniqueRefNo,
-		Amount:          paymentIntent.Amount,
-		CustomerID:      paymentIntent.Customer.ID,
-		PaymentID:       paymentIntent.ID,
-		PaymentMethodID: pm.ID,
-		TransTime:       sc.TransTime,
-		Status:          constant.StatusSucceeded,
+		ID:               trx.ID,
+		Status:           constant.StatusSucceeded,
+		AccTransactionID: accTransaction.Data.Transaction.ID,
 	})
 
 	if err != nil {
 		return err
 	}
 	_, err = p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		ID:                      paymentIntent.ID,
-		Status:                  constant.StatusSucceeded,
-		AccountingTransactionID: accTransaction.Data.Transaction.ID,
+		ID:     paymentIntent.ID,
+		Status: constant.StatusSucceeded,
 	})
 	return err
 	// TODO: Add Webhook EVENT
