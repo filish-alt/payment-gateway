@@ -59,10 +59,6 @@ SET "third_party_payment_id" = COALESCE(
   "customer_id" = COALESCE(sqlc.narg('customer_id'), customer_id),
   "split_bill" = COALESCE(sqlc.narg('split_bill'), split_bill),
   "bill_ref_no" = COALESCE(sqlc.narg('bill_ref_no'), bill_ref_no),
-  "accounting_transaction_id" = COALESCE(
-    sqlc.narg('accounting_transaction_id'),
-    accounting_transaction_id
-  ),
   "updated_at" = now()
 WHERE id = $1
   and deleted_at is null
@@ -89,7 +85,6 @@ SELECT
   "p"."created_at",
   "p"."merchant_id",
   "p"."updated_at",
-  "p"."accounting_transaction_id",
   array_agg("t"."id")::text [] AS transaction_ids
 FROM payment_intents p
   JOIN transactions t ON t.payment_id = p.id
@@ -112,8 +107,7 @@ GROUP BY "p"."id",
   "p"."split_bill",
   "p"."bill_ref_no",
   "p"."created_at",
-  "p"."updated_at",
-  "p"."accounting_transaction_id";
+  "p"."updated_at";
 
 -- name: GetPaymentIntentByID :one
 SELECT 
@@ -135,7 +129,6 @@ SELECT
   "pi"."created_at",
   "pi"."merchant_id",
   "pi"."updated_at",
-  "pi"."accounting_transaction_id",
   "cu"."id" AS customer_id,
   "cu"."full_name" AS customer_full_name,
   "cu"."merchant_id" AS merchant_id,

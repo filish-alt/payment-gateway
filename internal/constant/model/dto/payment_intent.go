@@ -31,7 +31,6 @@ type PaymentIntent struct {
 	Customer                 *Customer              `json:"customer,omitempty"`
 	BillRefNO                string                 `json:"bill_ref_no,omitempty"`
 	SplitBill                constant.StatusBool    `json:"split_bill,omitempty"`
-	AccountingTransactionID  uuid.UUID              `json:"accounting_transaction_id"`
 	CreatedAt                time.Time              `json:"created_at,omitempty"`
 	UpdatedAt                time.Time              `json:"updated_at,omitempty"`
 }
@@ -54,7 +53,6 @@ type CreatePaymentIntent struct {
 	CustomerID               uuid.UUID              `json:"customer_id,omitempty"`
 	BillRefNO                string                 `json:"bill_ref_no,omitempty"`
 	SplitBill                constant.StatusBool    `json:"split_bill,omitempty"`
-	AccountingTransactionID  uuid.UUID              `json:"accounting_transaction_id"`
 }
 
 type PaymentIntentDetail struct {
