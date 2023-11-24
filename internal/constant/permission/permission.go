@@ -226,7 +226,7 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Description: "Allows listing all payments",
 				Statement: opa.Statement{
 					Action:   http.MethodGet,
-					Resource: "payment-gateway:payment_intents:list",
+					Resource: "payment-gateway:payment-intents:list",
 					Fields:   []string{"*"},
 					Effect:   opa.Allow,
 				},
