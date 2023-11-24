@@ -147,6 +147,8 @@ type PaymentIntent interface {
 	GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID, merchantID string) (*dto.PaymentIntent, error)
 	ConfirmPaymentIntent(ctx context.Context, paymentID string,
 		param dto.ConfirmPaymentIntent) (interface{}, error)
+	GetPaymentList(ctx context.Context, param pagewave.PgnFltQueryParams,
+		merchantID string) ([]dto.PaymentIntent, *response.MetaData, error)
 	ValidateCustomer(ctx context.Context, paymentID string, param dto.ValidateCustomerConsent) error
 }
 
