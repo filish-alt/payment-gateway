@@ -171,7 +171,7 @@ func (p *paymentintent) GetPaymentIntentDetailByID(c *gin.Context) {
 //
 //	@Summary		Get List of payments
 //	@Description	Retrieve a list of payments.
-//	@Tags			Payments
+//	@Tags			payments
 //	@Accept			json
 //	@Produce		json
 //	@param			merchant_id		path		string																	true	"merchant id"
