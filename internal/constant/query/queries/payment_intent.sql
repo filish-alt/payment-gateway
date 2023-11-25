@@ -93,7 +93,7 @@ SELECT
   "cu"."status" AS customer_status,
   "cu"."created_at" AS customer_created_at,
   "cu"."updated_at" AS customer_updated_at,
-  array_agg("t"."id")::text [] AS transaction_ids
+ string_to_array(string_agg(t.id::string,','),',')::string[] AS transaction_ids
 FROM payment_intents p
 LEFT JOIN transactions t ON t.payment_id = p.id
 Join customers cu ON p.customer_id=cu.id

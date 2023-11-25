@@ -21,7 +21,7 @@ Feature: Subscription Payment with Telebirr
     Then the mandate and usersubscriptionpaymentmethod status should be Active
     And the usersubscription status should be processing
 
-  Scenario: Cconfirm first payment with Telebirr
+  Scenario: Confirm first payment with Telebirr
     When user chooses to pay with Telebirr and completes creating the mandate and first payment is initiated
     And Init transaction callBacknotification is sent successfully
     Then the UserSubscription status should be Active

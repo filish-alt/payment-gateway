@@ -45,17 +45,12 @@ func (s *userSubscription) AddUserSubscriptionPaymentEvent(
 		return err
 	}
 
-	c, err := s.customerPersistance.GetCustomerByID(ctx, pd.Customer.ID)
-	if err != nil {
-		return err
-	}
-
 	m, err := s.merchantPersistance.GetMerchantKeyByMerchantID(ctx, pd.MerchantID)
 	if err != nil {
 		return err
 	}
 
-	e := s.GenerateUserSubscriptionEvent(cb, pd, us, c)
+	e := s.GenerateUserSubscriptionEvent(cb, pd, us, pd.Customer)
 
 	payload, err := json.Marshal(&e)
 	if err != nil {
@@ -98,7 +93,6 @@ func (s *userSubscription) AddCancelUserSubscriptionWebhook(ctx context.Context,
 	if err != nil {
 		return err
 	}
-
 	e := s.GenerateCancelUserSubscriptionEvent(cb, &us.Customer, us, &us.Price)
 
 	m, err := s.merchantPersistance.GetMerchantKeyByMerchantID(ctx, us.Customer.MerchantID)
@@ -263,7 +257,7 @@ func (s *userSubscription) SendWebhookEvent(
 			)
 
 			if err != nil {
-				err := errors.ErrWebHookSendError.Wrap(err, "unable to send web hook")
+				err := errors.ErrWebHookSendError.Wrap(err, err.Error())
 				s.logger.Error(
 					ctx,
 					"error during sending web hook",
@@ -271,7 +265,7 @@ func (s *userSubscription) SendWebhookEvent(
 					zap.String("event_id", cb.ID.String()))
 				return nil, err
 			} else if res.StatusCode != http.StatusOK {
-				err := errors.ErrWebHookRejectedByMerchat.Wrap(err,
+				err := errors.ErrWebHookRejectedByMerchat.New(
 					fmt.Sprintf("webhook rejected by merchant with status code %v", res.StatusCode))
 				s.logger.Error(ctx,
 					"merchant rejected web hook event",
@@ -294,33 +288,24 @@ func (s *userSubscription) SendWebhookEvent(
 			}
 			return nil
 		},
-		OnFailure: func(ctx context.Context, err error) error {
-			if err != nil {
-				cb.Trials++
-				cb.Status = string(constant.StatusFailed)
-				cb.Locked = true
-
-				_, err = s.callBack.UpdateCallBackStatus(ctx, cb)
-				if err != nil {
-					s.logger.Error(ctx, "unable to update call back", zap.String("event_id", cb.ID.String()))
-					return err
-				}
-
-			}
-			return nil
+		OnFailure: func(ctx context.Context, _ error) error {
+			_, err := s.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
+				ID:     cb.ID,
+				Status: string(constant.StatusFailed),
+				Trials: cb.Trials + 1,
+				Locked: false,
+			})
+			return err
 		},
 
-		OnRetry: func(ctx context.Context, err error) {
+		OnRetry: func(ctx context.Context, _ error) {
+			_, err := s.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
+				ID:     cb.ID,
+				Status: string(constant.StatusFailed),
+				Trials: cb.Trials + 1,
+			})
 			if err != nil {
-				cb.Trials++
-				cb.Status = string(constant.StatusFailed)
-				cb.Locked = true
-
-				_, err = s.callBack.UpdateCallBackStatus(ctx, cb)
-				if err != nil {
-					s.logger.Error(ctx, "unable to update call back", zap.String("event_id", cb.ID.String()))
-					return
-				}
+				return
 			}
 		},
 	})

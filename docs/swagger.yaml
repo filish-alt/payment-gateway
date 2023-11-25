@@ -966,8 +966,6 @@ definitions:
     type: object
   dto.PaymentIntent:
     properties:
-      accounting_transaction_id:
-        type: string
       amount:
         type: number
       bill_ref_no:
@@ -1005,6 +1003,10 @@ definitions:
         $ref: '#/definitions/constant.Status'
       third_party_payment_id:
         type: string
+      transaction_ids:
+        items:
+          type: string
+        type: array
       updated_at:
         type: string
       user_subscription_method_id:
