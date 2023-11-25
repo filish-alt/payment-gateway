@@ -274,7 +274,6 @@ func (p *paymentIntentPersistance) GetPaymentList(ctx context.Context, param pag
 			Customer:                 &cus,
 			BillRefNO:                payment.BillRefNo.String,
 			SplitBill:                constant.StatusBool(payment.SplitBill),
-			AccountingTransactionID:  payment.AccountingTransactionID.UUID,
 			CreatedAt:                payment.CreatedAt,
 			UpdatedAt:                payment.UpdatedAt,
 		})
