@@ -105,6 +105,8 @@ type PaymentIntent interface {
 	GetTransactionByID(ctx context.Context, id uuid.UUID) (*dto.Transaction, error)
 	GetPaymentIntentDetail(ctx context.Context, id, merchanID uuid.UUID) (*dto.PaymentIntent, error)
 	CheckTransactionExists(ctx context.Context, param dto.CreateTransaction) (bool, error)
+	GetPaymentList(ctx context.Context, param pagewave.FilterParams, merchantID uuid.UUID) ([]dto.PaymentIntent,
+		*response.MetaData, error)
 }
 
 type Product interface {

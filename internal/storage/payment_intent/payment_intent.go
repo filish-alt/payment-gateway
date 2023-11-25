@@ -10,10 +10,12 @@ import (
 	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -223,4 +225,59 @@ func (p *paymentIntentPersistance) GetPaymentIntentDetail(ctx context.Context,
 		MerchantID:     paymentIntent.MerchantID,
 		TransactionIDS: paymentIntent.TransactionIds,
 	}, nil
+}
+
+func (p *paymentIntentPersistance) GetPaymentList(ctx context.Context, param pagewave.FilterParams,
+	merchantID uuid.UUID) ([]dto.PaymentIntent, *response.MetaData, error) {
+	payments, metadat, err := p.persistenceQueries.GetPaymentList(ctx, param, merchantID)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	res := []dto.PaymentIntent{}
+	for _, payment := range payments {
+		cus := dto.Customer{}
+		if payment.Customer.Bytes != nil {
+			if err := json.Unmarshal(payment.Customer.Bytes, &cus); err != nil {
+				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal customer fields")
+				p.logger.Error(ctx,
+					"unable to unmarshal customer fields", zap.Error(err),
+					zap.String("extra", string(payment.Customer.Bytes)))
+				return nil, nil, err
+			}
+		}
+		extraMap := make(map[string]any)
+		if payment.Extra.Bytes != nil {
+			if err := json.Unmarshal(payment.Extra.Bytes, &extraMap); err != nil {
+				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+				p.logger.Error(ctx,
+					"unable to unmarshal extra fields", zap.Error(err),
+					zap.String("extra", string(payment.Extra.Bytes)))
+				return nil, nil, err
+			}
+		}
+		res = append(res, dto.PaymentIntent{
+			ID:                       payment.ID,
+			ThirdPartyPaymentID:      payment.ThirdPartyPaymentID.String,
+			UserSubscriptionMethodID: payment.UserSubscriptionMethodID.UUID,
+			PaymentType:              constant.PaymentType(payment.PaymentType),
+			Amount:                   payment.Amount,
+			Status:                   constant.Status(payment.Status.String),
+			ReasonFailed:             payment.ReasonFailed.String,
+			CurrencyID:               payment.CurrencyID,
+			CallBackURL:              payment.CallbackURL.String,
+			ReturnURL:                payment.ReturnURL.String,
+			BranchID:                 payment.BranchID.UUID,
+			MerchantID:               payment.MerchantID,
+			Description:              payment.Description.String,
+			Extra:                    extraMap,
+			Customer:                 &cus,
+			BillRefNO:                payment.BillRefNo.String,
+			SplitBill:                constant.StatusBool(payment.SplitBill),
+			AccountingTransactionID:  payment.AccountingTransactionID.UUID,
+			CreatedAt:                payment.CreatedAt,
+			UpdatedAt:                payment.UpdatedAt,
+		})
+	}
+	return res, metadat, nil
 }
