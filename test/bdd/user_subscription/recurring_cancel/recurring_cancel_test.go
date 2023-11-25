@@ -251,7 +251,7 @@ func TestRecurringSubscription(t *testing.T) {
 	p.apiTest.RunTest(t, "Recurring cancel subscription test",
 		&src.TestOptions{
 			Paths: []string{
-				"feature/recurring_cancel.feature", //nolint:all
+				"feature/recurring_cancel.feature",
 			},
 		},
 		p.InitializeScenario,
