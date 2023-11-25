@@ -32,3 +32,20 @@ SET
   "updated_at"=now()
 WHERE id = $1 and deleted_at is null
 RETURNING *;
+
+-- name: GetPaymentMethodDetail :one
+SELECT 
+  "id",
+  "label",
+  "name",
+  "logo",
+  "status",
+  "web_support",
+  "bill_support",
+  "recurring_support",
+  "payout_support",
+  "require_payment_initiation",
+  "created_at",
+  "updated_at"
+  FROM payment_methods
+  WHERE name=$1 AND deleted_at is NUll;

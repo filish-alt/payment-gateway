@@ -93,6 +93,8 @@ type PaymentMethod interface {
 	UpdatePaymentMethod(ctx context.Context, param *dto.PaymentMethod) (*dto.PaymentMethod, error)
 	GetAllPaymentMethods(ctx context.Context,
 		param pagewave.FilterParams) ([]dto.PaymentMethod, *response.MetaData, error)
+	GetPaymentMethodByDetail(ctx context.Context,
+		name constant.PaymentProvider) (*dto.PaymentMethod, error)
 }
 
 type PaymentIntent interface {
@@ -101,11 +103,10 @@ type PaymentIntent interface {
 	CreateTransaction(ctx context.Context, param dto.CreateTransaction) (*dto.CreateTransaction, error)
 	UpdateTransaction(ctx context.Context, param dto.CreateTransaction) (*dto.CreateTransaction, error)
 	GetTransactionByID(ctx context.Context, id uuid.UUID) (*dto.Transaction, error)
-	GetPaymentIntentDetail(ctx context.Context, id uuid.UUID) (*dto.PaymentIntentDetail, error)
+	GetPaymentIntentDetail(ctx context.Context, id, merchanID uuid.UUID) (*dto.PaymentIntent, error)
 	CheckTransactionExists(ctx context.Context, param dto.CreateTransaction) (bool, error)
 	GetPaymentList(ctx context.Context, param pagewave.FilterParams, merchantID uuid.UUID) ([]dto.PaymentIntent,
 		*response.MetaData, error)
-	GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID, merchantID uuid.UUID) (*dto.PaymentIntent, error)
 }
 
 type Product interface {

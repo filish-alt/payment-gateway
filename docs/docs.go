@@ -6452,9 +6452,6 @@ const docTemplate = `{
         "dto.PaymentIntent": {
             "type": "object",
             "properties": {
-                "accounting_transaction_id": {
-                    "type": "string"
-                },
                 "amount": {
                     "type": "number"
                 },
@@ -6509,6 +6506,12 @@ const docTemplate = `{
                 },
                 "third_party_payment_id": {
                     "type": "string"
+                },
+                "transaction_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "updated_at": {
                     "type": "string"

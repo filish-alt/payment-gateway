@@ -3,6 +3,9 @@ package telebirr
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
+	"crypto/rsa"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -32,7 +35,42 @@ func InitTelebirrTest(
 		log:           log,
 	}
 }
+func (t *TeleBirr) Encrypt(v interface{}) (string, error) {
+	ussdjson, err := json.Marshal(v)
+	if err != nil {
+		return "", errors.ErrTelebirrInvalidRequest.Wrap(err, "encrypt:")
+	}
 
+	maxEncryptBlock := 245
+	inputLen := len(ussdjson)
+	offset := 0
+	i := 0
+	out := []byte{}
+
+	rnd := rand.Reader
+
+	for inputLen-offset > 0 {
+		var cache, data []byte
+
+		if inputLen-offset > maxEncryptBlock {
+			data = ussdjson[offset : offset+maxEncryptBlock]
+		} else {
+			data = ussdjson[offset:inputLen]
+		}
+
+		cache, err = rsa.EncryptPKCS1v15(rnd, t.paymentConfig.TradeWeb.PublicKey, data)
+		if err != nil {
+			return "", errors.ErrTelebirrInvalidRequest.Wrap(err, "encrypt:")
+		}
+		out = append(out, cache...)
+		i++
+		offset = i * maxEncryptBlock
+	}
+
+	s := base64.URLEncoding.EncodeToString(out)
+
+	return s, nil
+}
 func (t *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRequest) (
 	*telebirr.Response, error) {
 	if err := createReq.Validate(); err != nil {

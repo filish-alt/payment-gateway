@@ -9,11 +9,13 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/model/response"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
 	"paymentgateway/platform/utils"
 
+	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/google/uuid"
@@ -28,6 +30,9 @@ type paymentintent struct {
 	paymentMethodPersistance storage.PaymentMethod
 	customerPersistance      storage.Customer
 	merchantPersistance      storage.Merchant
+	telebirrPlatform         platform.Telebirr
+	acc                      accounting_client.AccountingClient
+	accountingParams         state.AccountingParams
 	// Platform
 	enatBankPlatform   platform.EnatBank
 	mpesaPlatform      platform.MPesa
@@ -42,6 +47,9 @@ func Init(logger logit.Logger,
 	currencyPersistance storage.Currency,
 	enatBankPlatform platform.EnatBank,
 	mpesaPlatform platform.MPesa,
+	acc accounting_client.AccountingClient,
+	accountingParams state.AccountingParams,
+	telebirrPlatform platform.Telebirr,
 	ahmaraBankPlatform platform.AmharaBank,
 	zemenBankPlatform platform.ZemenBank,
 	merchantPersistance storage.Merchant,
@@ -54,6 +62,9 @@ func Init(logger logit.Logger,
 		currencyPersistance:      currencyPersistance,
 		enatBankPlatform:         enatBankPlatform,
 		mpesaPlatform:            mpesaPlatform,
+		acc:                      acc,
+		telebirrPlatform:         telebirrPlatform,
+		accountingParams:         accountingParams,
 		ahmaraBankPlatform:       ahmaraBankPlatform,
 		zemenBankPlatform:        zemenBankPlatform,
 		merchantPersistance:      merchantPersistance,
@@ -157,7 +168,7 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 		return nil, err
 	}
 
-	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetailByID(ctx, pID, uuid.Nil)
+	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
 	if err != nil {
 		return nil, err
 	}
@@ -246,7 +257,7 @@ func (p *paymentintent) ValidateCustomer(ctx context.Context,
 		return err
 	}
 
-	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetailByID(ctx, pID, uuid.Nil)
+	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
 	if err != nil {
 		return err
 	}
@@ -264,12 +275,6 @@ func (p *paymentintent) ValidateCustomer(ctx context.Context,
 			zap.Any("payment-id", checkPayment.ID), zap.Error(err))
 		return err
 	}
-
-	customer, err := p.customerPersistance.GetCustomerByID(ctx, checkPayment.Customer.ID)
-	if err != nil {
-		return err
-	}
-	checkPayment.Customer = customer
 
 	paymentMethod, err := p.paymentMethodPersistance.GetPaymentMethodByID(ctx, param.PaymentMethodID)
 	if err != nil {
@@ -353,7 +358,7 @@ func (p *paymentintent) GetPaymentList(ctx context.Context, param pagewave.PgnFl
 		{
 			Name: "status_code",
 			Type: pagewave.Enum,
-			Values: []string{string(constant.StatusActive),
+			Values: []string{
 				string(constant.StatusProcessing),
 				string(constant.StatusPending),
 				string(constant.StatusSucceeded),
@@ -451,5 +456,5 @@ func (p *paymentintent) GetPaymentIntentDetailByID(ctx context.Context, paymentI
 		return nil, err
 
 	}
-	return p.paymentPersistance.GetPaymentIntentDetailByID(ctx, pID, mID)
+	return p.paymentPersistance.GetPaymentIntentDetail(ctx, pID, mID)
 }
