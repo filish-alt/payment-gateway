@@ -1,0 +1,309 @@
+package telebirrcallback
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/rsa"
+	"encoding/json"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/model/db"
+	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"paymentgateway/test"
+	"testing"
+
+	"dev.azure.com/2f-capital/go-packages/opa.git"
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
+	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
+	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
+	"github.com/cucumber/godog"
+	"github.com/golang-jwt/jwt"
+	"github.com/google/uuid"
+	"go.uber.org/zap"
+)
+
+type telebirrCallBack struct {
+	test.Instance
+	apiTest       src.ApiTest
+	pgxSeeder     seed.DB
+	merchant      dto.Merchant
+	payment       dto.InitPaymentIntent
+	currency      dto.Currency
+	branch        dto.Branch
+	paymentID     uuid.UUID
+	paymentMethod dto.PaymentMethod
+}
+
+func TestTelebirrCallBack(t *testing.T) {
+	p := &telebirrCallBack{}
+	instance, cleanDB := test.Initiate("../../../../")
+	p.Instance = instance
+	p.Instance.Logger.Named("get-payment-detail-test")
+	p.pgxSeeder = &test.PgxSeeder{
+		DB: p.Instance.Conn,
+	}
+	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.RunTest(t, "get-payment-detail detail",
+		&src.TestOptions{
+			Paths: []string{
+				"feature/telebirr_callback.feature",
+			},
+		},
+		p.InitializeScenario,
+		func(ctx *godog.TestSuiteContext) {
+			ctx.AfterSuite(func() {
+				if err := cleanDB(); err != nil {
+					t.Error(err)
+				}
+			})
+		})
+
+}
+func (t *telebirrCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Table) error {
+	body, err := t.apiTest.ReadRow(merchant, nil, true)
+	if err != nil {
+		return err
+	}
+	err = json.Unmarshal([]byte(body), &t.merchant)
+	if err != nil {
+		t.Logger.Error(context.Background(),
+			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+		return err
+	}
+
+	t.merchant.ID = uuid.New()
+	t.merchant.WalletID = "2000-3e8395e8-c554-45b2-b87c-0751507cd55b"
+	if err := t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "merchants",
+		PrimaryKeyName: "id",
+		Data:           t.merchant,
+	}); err != nil {
+		return err
+	}
+	//test currency data
+	t.currency = dto.Currency{
+		ID:     uuid.New(),
+		Name:   "ETB",
+		Code:   "ETB",
+		Status: constant.StatusActive,
+	}
+	err = t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "currencies",
+		PrimaryKeyName: "id",
+		Data:           t.currency,
+	})
+	if err != nil {
+		t.Instance.Logger.Error(context.Background(),
+			"error unable to seed test merchant", zap.Error(err))
+		return err
+	}
+	if err := t.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
+		TenantName: t.merchant.ID.String(),
+		DomainID:   t.State.AuthDomains.Merchant.ID,
+	}); err != nil {
+		return err
+	}
+	//seed test branch data
+	t.branch = dto.Branch{
+		ID:                 uuid.New(),
+		MerchantID:         t.merchant.ID,
+		MerchantBranchCode: "HQ0123",
+		Name:               "HQ",
+		Email:              "hq@twofcapital.com",
+		Phone:              "0988888888",
+		Address:            "Bole, Addis Ababa, Ethiopia",
+		Website:            "www.twofcapital.com",
+		IsDefault:          constant.StatusBoolYes,
+		Status:             constant.StatusActive,
+	}
+	err = t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "branches",
+		PrimaryKeyName: "id",
+		Data:           t.branch,
+	})
+	if err != nil {
+		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
+			"error unable to seed test branch", zap.Error(err))
+		return err
+	}
+	t.paymentMethod = dto.PaymentMethod{
+		ID:    uuid.New(),
+		Label: "telebirrWallet",
+		Name:  constant.Telebirr,
+		Logo:  "tele",
+		// Status: dto.StatusBoolYES,
+	}
+	err = t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "payment_methods",
+		PrimaryKeyName: "id",
+		Data: map[string]interface{}{
+			"id":    t.paymentMethod.ID,
+			"label": t.paymentMethod.Label,
+			"name":  t.paymentMethod.Name,
+			"logo":  t.paymentMethod.Logo,
+		},
+	})
+	if err != nil {
+		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
+			"error unable to seed test paymentMethod", zap.Error(err))
+		return err
+	}
+	return nil
+}
+
+func (t *telebirrCallBack) telebirrSendsSuccessfullPaymentConfirmation() error {
+	payload := telebirr.CallbackNotificationData{
+		MSISDN:        t.payment.Customer.PhoneNumber,
+		OutTradeNo:    t.paymentID.String(),
+		TotalAmount:   t.payment.Amount.String(),
+		TradeDate:     0,
+		TradeStatus:   2,
+		TransactionNo: uuid.NewString(),
+	}
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	newBody, err := rsa.EncryptPKCS1v15(rand.Reader,
+		publicKey("../../../../public.example.pem"), body)
+	if err != nil {
+		return err
+	}
+	t.apiTest.Body = string(newBody)
+	t.apiTest.URL = fmt.Sprintf("/v2/telebirr/web/CallBack/%v", t.paymentID)
+	t.apiTest.Method = http.MethodPost
+	t.apiTest.SetHeader("Content-Type", "application/json")
+	t.apiTest.SendRequest()
+	return nil
+}
+
+func (t *telebirrCallBack) theMerchantCreatesPaymentWithTheFollowingDetails(payment *godog.Table) error {
+	body, err := t.apiTest.ReadRow(payment, []src.Type{
+		{
+			Column: "amount",
+			Kind:   src.Any,
+		},
+		{
+			Column: "currency",
+			Kind:   src.Any,
+		},
+		{
+			Column: "split_bill",
+			Kind:   src.Any,
+		},
+		{
+			WithName: "customer",
+			Columns: []string{
+				"full_name",
+				"phone_number",
+				"email"},
+			Kind: src.Object,
+		},
+	}, true)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal([]byte(body), &t.payment)
+	if err != nil {
+		return err
+	}
+
+	t.payment.BranchID = t.branch.ID
+	t.payment.CurrencyID = t.currency.ID
+	cID := uuid.New()
+
+	err = t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "customers",
+		PrimaryKeyName: "id",
+		Data: map[string]any{
+			"id":           cID,
+			"full_name":    t.payment.Customer.FullName,
+			"phone_number": t.payment.Customer.PhoneNumber,
+			"email":        t.payment.Customer.Email,
+			"merchant_id":  t.merchant.ID,
+		},
+	})
+	if err != nil {
+		return err
+	}
+
+	pID := uuid.New()
+	t.paymentID = pID
+	t.payment.Customer.ID = cID
+
+	err = t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "payment_intents",
+		PrimaryKeyName: "id",
+		Data: map[string]any{
+			"id":                     pID,
+			"amount":                 t.payment.Amount,
+			"currency_id":            t.payment.CurrencyID,
+			"branch_id":              t.payment.BranchID,
+			"customer_id":            cID,
+			"merchant_id":            t.merchant.ID,
+			"split_bill":             t.payment.SplitBill,
+			"status":                 constant.StatusPending,
+			"bill_ref_no":            t.payment.BillRefNO,
+			"description":            t.payment.Description,
+			"return_url":             t.payment.ReturnURL,
+			"callback_url":           t.payment.CallBackURL,
+			"payment_type":           constant.PaymentTypeOneTime,
+			"third_party_payment_id": uuid.NewString(),
+		},
+	})
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (t *telebirrCallBack) thePaymentIntentStatusCouldBeSuccededAndTransactionMustBeCompleted() error {
+	pi, err := t.Instance.PersistDB.Queries.GetPaymentIntentDetail(context.Background(), db.GetPaymentIntentDetailParams{
+		ID:         t.paymentID,
+		MerchantID: sql.UUIDOrNull(t.merchant.ID),
+	})
+	if err != nil {
+		return err
+	}
+	if constant.Status(pi.Status) != constant.StatusSucceeded {
+		return fmt.Errorf("payment status code should be %v", constant.StatusSucceeded)
+	}
+	return t.apiTest.AssertStatusCode(http.StatusOK)
+}
+
+func (t *telebirrCallBack) InitializeScenario(ctx *godog.ScenarioContext) {
+	ctx.Step(`^a merchant has been registered in the system:$`,
+		t.aMerchantHasBeenRegisteredInTheSystem)
+	ctx.Step(`^telebirr sends successful payment confirmation$`,
+		t.telebirrSendsSuccessfullPaymentConfirmation)
+	ctx.Step(`^the merchant creates payment with the following details:$`,
+		t.theMerchantCreatesPaymentWithTheFollowingDetails)
+	ctx.Step(`^the payment intent Status could be succeeded and transaction must be completed$`,
+		t.thePaymentIntentStatusCouldBeSuccededAndTransactionMustBeCompleted)
+	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
+			[]string{"transactions", "payment_intents", "currencies", "branches", "merchant_keys", "customers", "merchants"})
+		if err != nil {
+			t.Instance.Logger.Warn(ctx, "error while truncating tables")
+			return ctx, err
+		}
+		return ctx, nil
+	})
+}
+func publicKey(publicKeyPath string) *rsa.PublicKey {
+	certificate, err := os.ReadFile(publicKeyPath)
+	if err != nil {
+		log.Fatal(context.Background(), "Error reading own certificate in test: \n", zap.Error(err))
+	}
+	ssoPublicKey, err := jwt.ParseRSAPublicKeyFromPEM(certificate)
+	if err != nil {
+		log.Fatal(context.Background(), "Error parsing own certificate in test: \n", zap.Error(err))
+	}
+	return ssoPublicKey
+}

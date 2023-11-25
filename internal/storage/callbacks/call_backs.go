@@ -64,13 +64,26 @@ func (c *callbacks) AddCallBack(ctx context.Context, param dto.CallBack) (dto.Ca
 
 func (c *callbacks) UpdateCallBackStatus(ctx context.Context, param dto.CallBack) (dto.CallBack, error) {
 	cbdb, err := c.persistenceQueries.Queries.UpdateCallBack(ctx, db.UpdateCallBackParams{
-		Status: db.CallBackStatuses(param.Status),
-		Trials: param.Trials,
+		Status: db.NullCallBackStatuses{
+			CallBackStatuses: db.CallBackStatuses(param.Status),
+			Valid:            param.Status != "",
+		},
+		Trials: sql.PositiveInt64OrNull(param.Trials),
 		ID:     param.ID,
-		Locked: param.Locked,
+		Locked: sql.BoolOrNull(param.Locked),
 	})
 
 	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "call back is not found")
+			c.logger.Error(ctx,
+				"call back is not found",
+				zap.Error(err),
+				zap.String("call_back_id", param.ID.String()),
+			)
+			return dto.CallBack{}, err
+		}
+
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update call back")
 		c.logger.Error(ctx,
 			"unable to update call back", zap.Error(err))
@@ -100,7 +113,7 @@ func (c *callbacks) GetCallBack(ctx context.Context, cb dto.CallBack) (dto.CallB
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "call back is not found")
-			c.logger.Warn(ctx,
+			c.logger.Error(ctx,
 				"call back is not found",
 				zap.Error(err),
 				zap.String("call_back_id", cb.ID.String()),

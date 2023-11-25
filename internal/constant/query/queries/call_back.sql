@@ -22,11 +22,11 @@ RETURNING "id",
     "created_at";
 -- name: UpdateCallBack :one
 UPDATE call_backs
-set status = COALESCE($1, status),
-    trials = $2,
+set status = COALESCE(sqlc.narg('status'), status),
+    trials = COALESCE(sqlc.narg('trials'), trials),
     updated_at = now(),
-    locked = $3
-where id = $4
+    locked = COALESCE(sqlc.narg('locked'), locked)
+where id = $1
 RETURNING "id",
     "trials",
     "status",

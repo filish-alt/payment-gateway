@@ -26,6 +26,7 @@ Feature: Confirm Payment
             | AMHARA_BANK    | WEB              | BANK        | 10002929292977 | 12345  |
             | MPESA          | SDK              | BANK        |                |        |
             | ZEMEN          | SDK              | BANK        | 10002929292977 | 123456 |
+            | TELEBIRR       | WEB              | BANK        |                |        |
 
     @Failed
     Scenario: User should not confirm payment with invalid payment request

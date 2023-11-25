@@ -67,6 +67,42 @@ func (p *paymentMethodPersistance) GetPaymentMethodByID(ctx context.Context,
 	}, nil
 
 }
+func (p *paymentMethodPersistance) GetPaymentMethodByDetail(ctx context.Context,
+	name constant.PaymentProvider) (*dto.PaymentMethod, error) {
+
+	paymentMethod, err := p.persistenceQueries.GetPaymentMethodDetail(ctx, string(name))
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "payment method is not found")
+			p.logger.Warn(ctx,
+				"payment method is not found",
+				zap.Error(err),
+				zap.String("payment-method-name", string(name)),
+			)
+			return nil, err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "error getting payment method")
+		p.logger.Error(ctx,
+			"error getting payment method", zap.String("payment-method-name", string(name)), zap.Error(err))
+		return nil, err
+	}
+
+	return &dto.PaymentMethod{
+		ID:                       paymentMethod.ID,
+		Name:                     paymentMethod.Name,
+		Logo:                     paymentMethod.Logo,
+		Status:                   constant.Status(paymentMethod.Status),
+		WebSupport:               constant.StatusBool(paymentMethod.WebSupport),
+		BillSupport:              constant.StatusBool(paymentMethod.BillSupport),
+		RecurringSupport:         constant.StatusBool(paymentMethod.RecurringSupport),
+		PayoutSupport:            constant.StatusBool(paymentMethod.PayoutSupport),
+		RequirePaymentInitiation: constant.StatusBool(paymentMethod.RequirePaymentInitiation),
+		CreatedAt:                paymentMethod.CreatedAt,
+		UpdatedAt:                paymentMethod.UpdatedAt,
+		Label:                    paymentMethod.Label,
+	}, nil
+
+}
 
 func (p *paymentMethodPersistance) CreatePaymentMethod(ctx context.Context,
 	param *dto.PaymentMethod) (*dto.PaymentMethod, error) {

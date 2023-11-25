@@ -147,11 +147,11 @@ func (q *Queries) GetCallBackByID(ctx context.Context, arg GetCallBackByIDParams
 
 const updateCallBack = `-- name: UpdateCallBack :one
 UPDATE call_backs
-set status = COALESCE($1, status),
-    trials = $2,
+set status = COALESCE($2, status),
+    trials = COALESCE($3, trials),
     updated_at = now(),
-    locked = $3
-where id = $4
+    locked = COALESCE($4, locked)
+where id = $1
 RETURNING "id",
     "trials",
     "status",
@@ -165,10 +165,10 @@ RETURNING "id",
 `
 
 type UpdateCallBackParams struct {
-	Status CallBackStatuses
-	Trials int64
-	Locked bool
 	ID     uuid.UUID
+	Status NullCallBackStatuses
+	Trials sql.NullInt64
+	Locked sql.NullBool
 }
 
 type UpdateCallBackRow struct {
@@ -186,10 +186,10 @@ type UpdateCallBackRow struct {
 
 func (q *Queries) UpdateCallBack(ctx context.Context, arg UpdateCallBackParams) (UpdateCallBackRow, error) {
 	row := q.db.QueryRow(ctx, updateCallBack,
+		arg.ID,
 		arg.Status,
 		arg.Trials,
 		arg.Locked,
-		arg.ID,
 	)
 	var i UpdateCallBackRow
 	err := row.Scan(
