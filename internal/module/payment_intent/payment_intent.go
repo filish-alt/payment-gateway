@@ -358,7 +358,7 @@ func (p *paymentintent) GetPaymentList(ctx context.Context, param pagewave.PgnFl
 		{
 			Name: "status_code",
 			Type: pagewave.Enum,
-			Values: []string{string(constant.StatusActive),
+			Values: []string{
 				string(constant.StatusProcessing),
 				string(constant.StatusPending),
 				string(constant.StatusSucceeded),

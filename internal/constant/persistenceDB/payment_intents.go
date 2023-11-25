@@ -43,7 +43,6 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
     p.split_bill,
     p.bill_ref_no,
     p.merchant_id,
-    p.accounting_transaction_id,
     p.created_at,
     p.updated_at,
     jsonb_build_object(
@@ -95,7 +94,6 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
 			&i.SplitBill,
 			&i.BillRefNo,
 			&i.MerchantID,
-			&i.AccountingTransactionID,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Customer,
@@ -128,7 +126,6 @@ type GetPaymentListRow struct {
 	SplitBill                constant.Status
 	BillRefNo                sql.NullString
 	MerchantID               uuid.UUID
-	AccountingTransactionID  uuid.NullUUID
 	CreatedAt                time.Time
 	UpdatedAt                time.Time
 	Customer                 pgtype.JSONB
