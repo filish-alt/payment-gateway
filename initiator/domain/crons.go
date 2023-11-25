@@ -114,6 +114,10 @@ func (j *Job) InitiateCronJobsFromModule() error {
 	if payOutSchedule == "" {
 		payOutSchedule = "0 0 * * *"
 	}
+	var cancelusersubscriptionatperiodend = viper.GetString("cron.spec.cancelusersubscriptionatperiodend")
+	if cancelusersubscriptionatperiodend == "" {
+		cancelusersubscriptionatperiodend = "0 0 * * *"
+	}
 
 	err := j.RegisterJobs([]jobsOption{
 		// initiate jobs
@@ -132,6 +136,12 @@ func (j *Job) InitiateCronJobsFromModule() error {
 			name:          "payout-cron",
 			spec:          payOutSchedule,
 			scheduledFunc: j.Module.PayOut.Payout,
+			delay:         5 * time.Millisecond,
+		},
+		{
+			name:          "cancel-user-subscriptions-with-cancel-at-period-end",
+			spec:          cancelusersubscriptionatperiodend,
+			scheduledFunc: j.Module.UserSubscription.InitiateRecurringCancellSubscription,
 			delay:         5 * time.Millisecond,
 		},
 	})

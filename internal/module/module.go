@@ -41,6 +41,7 @@ type UserSubscription interface {
 		ctx context.Context,
 		sc dto.SubscriptionPaymentConfirmation) (*dto.PaymentIntent, error)
 	CancelUserSubscriptionWithStatusCancelling(ctx context.Context)
+	InitiateRecurringCancellSubscription(ctx context.Context)
 }
 type Auth interface {
 	Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*dto.SSOTokenResponse, bool, error)

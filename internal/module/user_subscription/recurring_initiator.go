@@ -18,11 +18,6 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 	if err != nil {
 		s.logger.Warn(ctx, "Recurring Payment Not proceeding")
 	}
-	uscancell, err := s.userSubscriptionPersistance.GetUserSubscriptionsToBeCancelled(ctx)
-	if err != nil {
-		s.logger.Warn(ctx, "Recurring Payment to cancell Not proceeding")
-	}
-	s.handleSubscriptionStatusAndWebhook(ctx, uscancell, constant.StatusCancelled)
 	for i := range userSubscriptions {
 		subscription := userSubscriptions[i]
 
@@ -179,4 +174,11 @@ func (s *userSubscription) CancelUserSubscriptionWithStatusCancelling(ctx contex
 			},
 		}, s.logger)
 	}
+}
+func (s *userSubscription) InitiateRecurringCancellSubscription(ctx context.Context) {
+	uscancell, err := s.userSubscriptionPersistance.GetUserSubscriptionsToBeCancelled(ctx)
+	if err != nil {
+		s.logger.Warn(ctx, "Recurring Payment to cancell Not proceeding")
+	}
+	s.handleSubscriptionStatusAndWebhook(ctx, uscancell, constant.StatusCancelled)
 }
