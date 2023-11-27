@@ -9,6 +9,7 @@ ENV ZONEINFO=/zoneinfo.zip
 COPY --from=builder /usr/local/go/lib/time/zoneinfo.zip /zoneinfo.zip
 COPY --from=builder /config/example_config.yaml /config/config.yaml
 COPY --from=builder /internal/constant/query/schemas /internal/constant/query/schemas
+COPY --from=builder /tradeweb.public.example.pem /tradeweb.public.example.pem
 COPY --from=builder /bin/merchant_portal .
 
 ENTRYPOINT [ "./merchant_portal" ]
