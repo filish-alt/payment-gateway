@@ -64,11 +64,11 @@ func (p *paymentintent) TranslatePaymentStatus(
 	switch pi.Status {
 	case constant.StatusSucceeded:
 		sr.Source = string(constant.ChargeSuccess)
+		sr.Type = string(constant.PaymentCompleted)
 	default:
 		sr.Source = string(constant.ChargeFailed)
+		sr.Type = string(constant.PaymentIncomplete)
 	}
-	sr.Type = string(constant.OneTimePaymentConfirmed)
-
 	return sr
 }
 

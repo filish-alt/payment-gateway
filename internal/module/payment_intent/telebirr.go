@@ -88,12 +88,14 @@ func (p *paymentintent) WebPaymentConfirmation(ctx context.Context, sc dto.Subsc
 			"subscription payment failed",
 			zap.String("payment_intent_id", sc.Payment.ID.String()))
 
-		_, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ID:           sc.Payment.ID,
 			Status:       constant.StatusFailed,
 			ReasonFailed: sc.ReasonFailed,
-		})
-		return err
+		}); err != nil {
+			return err
+		}
+		return p.AddWebPaymentEvent(ctx, sc.Payment.ID)
 	}
 	pm, err := p.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, sc.PaymentMethodName)
 	if err != nil {
