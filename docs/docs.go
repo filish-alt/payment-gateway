@@ -1395,7 +1395,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Payments"
+                    "payments"
                 ],
                 "summary": "Get List of payments",
                 "parameters": [

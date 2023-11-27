@@ -2740,7 +2740,7 @@ paths:
       - BearerAuth: []
       summary: Get List of payments
       tags:
-      - Payments
+      - payments
     post:
       consumes:
       - application/json
