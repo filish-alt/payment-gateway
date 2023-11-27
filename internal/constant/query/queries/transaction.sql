@@ -110,3 +110,16 @@ SELECT EXISTS (
         FROM transactions
         WHERE provider_trans_id = $1 AND payment_method = $2
     ) AS transaction_exists;
+
+-- name: GetTransactionByProviderTransID :one
+SELECT 
+id,
+provider_trans_id,
+customer_id,
+payment_id,
+trans_time,
+status,
+created_at,
+updated_at,
+amount  FROM transactions
+        WHERE provider_trans_id = $1;

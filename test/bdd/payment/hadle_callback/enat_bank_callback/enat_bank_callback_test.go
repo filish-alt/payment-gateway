@@ -221,33 +221,33 @@ func (p *enatbankCallbackTest) theBankSendCallbackForProcessingPayment() error {
 	return nil
 }
 
-func (s *enatbankCallbackTest) theCallbackShouldSuccessful() error {
-	return s.apiTest.AssertStatusCode(http.StatusOK)
+func (p *enatbankCallbackTest) theCallbackShouldSuccessful() error {
+	return p.apiTest.AssertStatusCode(http.StatusOK)
 }
-func (s *enatbankCallbackTest) thePaymentShouldBe(PaymentStatus string) error {
+func (p *enatbankCallbackTest) thePaymentShouldBe(PaymentStatus string) error {
 
 	//get the payment intent and check it is succeeded
 	response := enatbank.EBSubscriptionConfirmationForSystem{}
-	err := s.apiTest.UnmarshalResponseBodyPath("data", &response)
+	err := p.apiTest.UnmarshalResponseBodyPath("data", &response)
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to unmarshal callback response")
-		s.Instance.Logger.Error(context.Background(),
+		p.Instance.Logger.Error(context.Background(),
 			"unable to unmarshal callback response", zap.Error(er))
 		return err
 	}
 
-	payment, err := s.PersistDB.GetPaymentIntentDetail(context.Background(), db.GetPaymentIntentDetailParams{
+	payment, err := p.PersistDB.GetPaymentIntentDetail(context.Background(), db.GetPaymentIntentDetailParams{
 		ID: response.AcknowledgementID,
 	})
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to get payment intent by id")
-		s.Instance.Logger.Error(context.Background(),
+		p.Instance.Logger.Error(context.Background(),
 			"unable to get payment intent by id", zap.Error(er))
 		return err
 	}
-	return s.apiTest.AssertEqual(payment.Status, PaymentStatus)
+	return p.apiTest.AssertEqual(payment.Status, PaymentStatus)
 }
 
 func (p *enatbankCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {

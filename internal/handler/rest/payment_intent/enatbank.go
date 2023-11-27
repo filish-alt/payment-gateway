@@ -18,9 +18,9 @@ import (
 //	@Tags			payments
 //	@Accept			json
 //	@Produce		json
-//	@param			enatbank_web_confirmation	body		enatbank.WebPayConfirmation	true	"Enat Bank Web Payment Confirmation Details"
-//	@Success		200				{object}	doc.SuccessResponse{data=enatbank.SubscriptionConfirmationResponse}	"Web Payment Callback Acknowledgement"
-//	@Failure		400,401,500,404	{object}	doc.ErrorResponse													"bad request"
+//	@param			enatbank_web_confirmation	body		enatbank.WebPayConfirmation	true "web confirmation details"
+//	@Success		200							{object}	doc.SuccessResponse{data=enatbank.WebPayConfirmation}
+//	@Failure		400,401,500,404				{object}	doc.ErrorResponse	"bad request"
 //	@Router			/payment-intents/enatbank/confirm [post]
 func (p *paymentintent) EnatbankCallBackNotification(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)

@@ -2,6 +2,7 @@ package paymentintent
 
 import (
 	"context"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"time"
@@ -56,5 +57,24 @@ func (p *paymentintent) EnatbankCallBackNotification(ctx context.Context,
 		return nil, err
 	}
 	p.logger.Info(ctx, "EnatbankCallBackNotification", zap.Any("param", param), zap.Any("PaymentID", pID))
-	return nil, nil
+
+	sc := dto.WebPaymentConfirmation{
+		PaymentID:              pID,
+		PaymentMethodName:      constant.Telebirr,
+		UniqueRefNo:            param.ConversationID,
+		PaymentProviderAccount: p.accountingParams.TelebirrCashInAccount,
+		PaymentSucceeded:       constant.StatusBoolYes,
+		TransTime:              time.Now().Format(time.RFC3339),
+	}
+	if param.ErrorCode != "0" {
+		sc.PaymentSucceeded = constant.StatusBoolNO
+		sc.ReasonFailed = param.ErrorDescription
+	}
+	confirmation, err := p.webPaymentConfirmation(ctx, sc)
+	if err != nil {
+		return nil, err
+	}
+	return &enatbank.WebPayConfirmationResponse{
+		AcknowledgementID: confirmation.ID,
+	}, nil
 }

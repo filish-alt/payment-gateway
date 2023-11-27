@@ -1395,7 +1395,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Payments"
+                    "payments"
                 ],
                 "summary": "Get List of payments",
                 "parameters": [
@@ -3226,6 +3226,76 @@ const docTemplate = `{
                                         },
                                         "meta_data": {
                                             "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/payment-intents/enatbank/confirm": {
+            "post": {
+                "description": "Enat bank callback notification",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "payments"
+                ],
+                "summary": "Enat bank callback notification",
+                "parameters": [
+                    {
+                        "description": "web confirmation details",
+                        "name": "enatbank_web_confirmation",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/enatbank.WebPayConfirmation"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/enatbank.WebPayConfirmation"
                                         }
                                     }
                                 }
@@ -7565,6 +7635,32 @@ const docTemplate = `{
                 },
                 "subscription_id": {
                     "description": "SubscriptionID is unique identifier for user subscription",
+                    "type": "string"
+                }
+            }
+        },
+        "enatbank.WebPayConfirmation": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "number"
+                },
+                "conversation_id": {
+                    "type": "string"
+                },
+                "error_code": {
+                    "type": "string"
+                },
+                "error_description": {
+                    "type": "string"
+                },
+                "mobile_number": {
+                    "type": "string"
+                },
+                "order_id": {
+                    "type": "string"
+                },
+                "trans_date_time": {
                     "type": "string"
                 }
             }
