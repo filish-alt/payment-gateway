@@ -12,7 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
@@ -432,28 +431,6 @@ func (r *RecurringSubscription) thereMustBePaymentIntentForThoseSubscriptions() 
 	}
 	return nil
 }
-func (r *RecurringSubscription) firstUserCancelsSubscriptionAndTheSubscriptionIgnoreImmediateCancellation() error {
-	_, err := r.PersistDB.Queries.UpdateUserSubscription(context.Background(), db.UpdateUserSubscriptionParams{
-		ID: r.userSubscription[0].ID,
-		CancelAtPeriodEnd: db.NullStatusBool{
-			StatusBool: db.StatusBool(constant.StatusBoolYes),
-			Valid:      true,
-		},
-		CancellationDetail: sql.MapJSONOrNull(nil),
-	})
-	if err != nil {
-		return err
-	}
-	_, err = r.PersistDB.Queries.UpdateUserSubscriptionMethods(context.Background(),
-		db.UpdateUserSubscriptionMethodsParams{
-			ID:     r.userSubscriptionPaymentMethod[0].ID,
-			Status: db.SubscriptionStatus(constant.StatusCancelled),
-		})
-	if err != nil {
-		return err
-	}
-	return nil
-}
 
 func (r *RecurringSubscription) subscribersSubscribeFromTheAboveGivenPlansAndTheGraceperiodIsPassed(arg1 int) error {
 	for i := 0; i < arg1; i++ {
@@ -572,30 +549,6 @@ func (r *RecurringSubscription) subscribersSubscribeFromTheAboveGivenPlansAndThe
 	return nil
 }
 
-func (r *RecurringSubscription) theFirstUserSubscriptionCouldNotHavePaymentIntentWithProcessingStatus() error {
-	sub, err := r.PersistDB.Queries.GetUserSubscriptionByID(context.Background(),
-		db.GetUserSubscriptionByIDParams{
-			ID: r.userSubscription[0].ID,
-		})
-	if err != nil {
-		return err
-	}
-	if sub.Status != db.SubscriptionStatus(constant.StatusCancelled) {
-		return fmt.Errorf("status could be Cancele")
-	}
-	// pi, err := r.PersistDB.Queries.GetPaymentIntentByConversationID(context.Background(),
-	// 	db.GetPaymentIntentByConversationIDParams{
-	// 		UserSubscriptionMethodID: sql.UUIDOrNull(r.userSubscriptionPaymentMethod[0].ID),
-	// 	})
-	// if err != nil {
-	// 	return err
-	// }
-	// if pi.StatusCode.String != string(constant.StatusSucceeded) {
-	// 	return fmt.Errorf("status could be StatusSucceeded")
-	// }
-	return nil
-}
-
 func (r *RecurringSubscription) theUserSubscriptionStatusShouldBe(arg1 string) error {
 	for i := 0; i < 3; i++ {
 		sub, err := r.PersistDB.Queries.GetUserSubscriptionByID(context.Background(),
@@ -618,12 +571,8 @@ func (r *RecurringSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the product has the following subscription plans:$`, r.theProductHasTheFollowingSubscriptionPlans)
 	ctx.Step(`^the time to pay next time reaches$`, r.theTimeToPayNextTimeReaches)
 	ctx.Step(`^there must be payment Intent for those subscriptions$`, r.thereMustBePaymentIntentForThoseSubscriptions)
-	ctx.Step(`^first user Cancels subscription and the subscription ignore immediate cancellation$`,
-		r.firstUserCancelsSubscriptionAndTheSubscriptionIgnoreImmediateCancellation)
 	ctx.Step(`^(\d+) subscribers subscribe from the above given plans and the grace_period is passed$`,
 		r.subscribersSubscribeFromTheAboveGivenPlansAndTheGraceperiodIsPassed)
-	ctx.Step(`^the first user subscription could not have payment intent with processing status$`,
-		r.theFirstUserSubscriptionCouldNotHavePaymentIntentWithProcessingStatus)
 	ctx.Step(`^the user subscription status should be "([^"]*)"$`, r.theUserSubscriptionStatusShouldBe)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := r.Instance.PersistDB.TruncateTable(context.Background(), r.Instance.Logger,

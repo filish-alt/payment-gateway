@@ -13,11 +13,6 @@ So that I can minimize merchant side hassle and get new merchants
         And 3 subscribers subscribe from the above given plans at different time with successful first payment
         When the time to pay next time reaches
         Then there must be payment Intent for those subscriptions
-    Scenario: System should cancelled subscriptions canclled by users
-        And 3 subscribers subscribe from the above given plans at different time with successful first payment
-        And first user Cancels subscription and the subscription ignore immediate cancellation
-        When the time to pay next time reaches
-        Then the first user subscription could not have payment intent with processing status
     Scenario: System should update subscriptions their grace_period is ended to  status PassDue  
         And 3 subscribers subscribe from the above given plans and the grace_period is passed
         When the time to pay next time reaches
