@@ -10,6 +10,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/promise.git"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -30,8 +31,7 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 
 		if currentGraceperiodInterval > expectedGracePeriodInterval.Hours() &&
 			subscription.Status == constant.StatusActive {
-			s.handleSubscriptionStatusAndWebhook(ctx, append([]dto.UserSubscription{},
-				userSubscriptions[i]), constant.StatusPassDue)
+			s.handleSubscriptionStatusAndWebhook(ctx, userSubscriptions[i].ID, constant.StatusPassDue)
 		}
 
 		userSubscriptionPaymentMethod, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
@@ -124,23 +124,20 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 
 func (s *userSubscription) handleSubscriptionStatusAndWebhook(
 	ctx context.Context,
-	subscription []dto.UserSubscription,
+	subscriptionID uuid.UUID,
 	status constant.Status,
 ) {
-	for _, u := range subscription {
+	_, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+		ID:     subscriptionID,
+		Status: status,
+	})
+	if err != nil {
+		return
+	}
 
-		_, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-			ID:     u.ID,
-			Status: status,
-		})
-		if err != nil {
-			return
-		}
-
-		err = s.AddCancelUserSubscriptionWebhook(ctx, u.ID)
-		if err != nil {
-			return
-		}
+	err = s.AddCancelUserSubscriptionWebhook(ctx, subscriptionID)
+	if err != nil {
+		return
 	}
 }
 
@@ -180,5 +177,7 @@ func (s *userSubscription) InitiateRecurringCancellSubscription(ctx context.Cont
 	if err != nil {
 		s.logger.Warn(ctx, "Recurring Payment to cancell Not proceeding")
 	}
-	s.handleSubscriptionStatusAndWebhook(ctx, uscancell, constant.StatusCancelled)
+	for _, subscription := range uscancell {
+		s.handleSubscriptionStatusAndWebhook(ctx, subscription.ID, constant.StatusCancelled)
+	}
 }
