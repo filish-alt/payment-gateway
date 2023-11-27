@@ -30,6 +30,7 @@ t.trans_time,
 t.status,
 t.created_at,
 t.updated_at,
+t.acc_transaction_id,
  json_build_object(
         'id',cu.id,
         'full_name', cu.full_name,
@@ -87,6 +88,7 @@ UPDATE "transactions" SET
 "customer_id" = COALESCE(sqlc.narg('customer_id'), customer_id),
 "payment_method" = COALESCE(sqlc.narg('payment_method'), payment_method),
 "status" = COALESCE(sqlc.narg('status'), "status"),
+"acc_transaction_id" = COALESCE(sqlc.narg('acc_transaction_id'), "acc_transaction_id"),
 "updated_at" =now()
 WHERE id = $1 and deleted_at is null
 RETURNING  
@@ -99,7 +101,8 @@ RETURNING
     "trans_time",
     "status",
     "created_at",
-    "updated_at";
+    "updated_at",
+    "acc_transaction_id";
 
 -- name: CheckTransactionExists :one
 SELECT EXISTS (

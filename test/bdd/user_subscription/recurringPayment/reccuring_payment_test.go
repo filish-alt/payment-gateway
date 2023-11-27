@@ -407,7 +407,6 @@ SELECT "id",
   "split_bill",
   "bill_ref_no",
   "created_at",
-  "accounting_transaction_id",
   "updated_at",
   "merchant_id"
 FROM payment_intents

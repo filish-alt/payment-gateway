@@ -69,11 +69,16 @@ func InitRoute(grp *gin.RouterGroup,
 		},
 		{
 			Method:  http.MethodGet,
-			Path:    "payment-intents/:id",
-			Handler: handler.GetPaymentIntentDetailByID,
+			Path:    "payment-intents",
+			Handler: handler.GetPaymentList,
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Merchant,
 			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.GetpaymentList],
 		},
 
 		{
@@ -84,7 +89,17 @@ func InitRoute(grp *gin.RouterGroup,
 				authDomains.User,
 			},
 		},
+		{
+			Method:  http.MethodPost,
+			Path:    "/telebirr/web/CallBack/:payment_intent_id",
+			Handler: handler.TelebirrWebPaymentNotification,
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+		},
 	}
 	routing.RegisterRoute(grp, merchantRoutes, zapLogger, authDomains)
 
 }
+
+//grp.POST("/v1/notifyUrl/:outTradeNo", webPayment.WebPaymentNotification)

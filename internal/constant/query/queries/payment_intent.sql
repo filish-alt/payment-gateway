@@ -59,17 +59,14 @@ SET "third_party_payment_id" = COALESCE(
   "customer_id" = COALESCE(sqlc.narg('customer_id'), customer_id),
   "split_bill" = COALESCE(sqlc.narg('split_bill'), split_bill),
   "bill_ref_no" = COALESCE(sqlc.narg('bill_ref_no'), bill_ref_no),
-  "accounting_transaction_id" = COALESCE(
-    sqlc.narg('accounting_transaction_id'),
-    accounting_transaction_id
-  ),
   "updated_at" = now()
 WHERE id = $1
   and deleted_at is null
 RETURNING *;
 
 -- name: GetPaymentIntentDetail :one
-SELECT "p"."id",
+SELECT 
+  "p"."id",
   "p"."third_party_payment_id",
   "p"."user_subscription_method_id",
   "p"."payment_type",
@@ -88,11 +85,19 @@ SELECT "p"."id",
   "p"."created_at",
   "p"."merchant_id",
   "p"."updated_at",
-  "p"."accounting_transaction_id",
-  array_agg("t"."id")::text [] AS transaction_ids
+  "cu"."id" AS customer_id,
+  "cu"."full_name" AS customer_full_name,
+  "cu"."merchant_id" AS merchant_id,
+  "cu"."phone_number" AS customer_phone,
+  "cu"."email" AS customer_email,
+  "cu"."status" AS customer_status,
+  "cu"."created_at" AS customer_created_at,
+  "cu"."updated_at" AS customer_updated_at,
+ string_to_array(string_agg(t.id::string,','),',')::string[] AS transaction_ids
 FROM payment_intents p
-  JOIN transactions t ON t.payment_id = p.id
-WHERE p.id = $1
+LEFT JOIN transactions t ON t.payment_id = p.id
+Join customers cu ON p.customer_id=cu.id
+WHERE p.id = $1 and p.merchant_id=COALESCE(sqlc.narg('merchant_id'),p.merchant_id)
 GROUP BY "p"."id",
   "p"."third_party_payment_id",
   "p"."user_subscription_method_id",
@@ -112,28 +117,11 @@ GROUP BY "p"."id",
   "p"."bill_ref_no",
   "p"."created_at",
   "p"."updated_at",
-  "p"."accounting_transaction_id";
-
--- name: GetPaymentIntentByID :one
-SELECT "id",
-  "third_party_payment_id",
-  "user_subscription_method_id",
-  "payment_type",
-  "amount",
-  "status",
-  "reason_failed",
-  "currency_id",
-  "callback_url",
-  "return_url",
-  "branch_id",
-  "description",
-  "extra",
-  "customer_id",
-  "split_bill",
-  "bill_ref_no",
-  "created_at",
-  "merchant_id",
-  "updated_at",
-  "accounting_transaction_id"
-FROM payment_intents
-where id = $1 and (merchant_id=sqlc.narg('merchant_id')::uuid OR sqlc.narg('merchant_id')::uuid is null);
+  "cu"."id",
+"cu"."full_name",
+"cu"."merchant_id",
+"cu"."phone_number",
+"cu"."email",
+"cu"."status",
+"cu"."created_at",
+"cu"."updated_at";

@@ -58,20 +58,19 @@ type Metadata struct {
 }
 
 type Confirmation struct {
-	ThirdPartyRefID      string                 `json:"third_party_ref_id"`
-	PaymentIntentID      string                 `json:"payment_intent_id"`
-	UserSubscriptionID   string                 `json:"user_subscription_id"`
-	TransactionRefID     []string               `json:"transaction_ref_id"`
-	ReceiptID            string                 `json:"receipt_id"`
-	Status               string                 `json:"status"`
-	Amount               decimal.Decimal        `json:"amount"`
-	BalanceTransactionID string                 `json:"balance_transaction_id"`
-	PaidAt               time.Time              `json:"paid_at"`
-	CreatedAt            time.Time              `json:"created_at"`
-	Channel              string                 `json:"channel"`
-	Currency             string                 `json:"currency"`
-	ReasonFailed         string                 `json:"reason_failed"`
-	Extra                map[string]interface{} `json:"extra,omitempty"`
+	ThirdPartyRefID    string                 `json:"third_party_ref_id"`
+	PaymentIntentID    string                 `json:"payment_intent_id"`
+	UserSubscriptionID string                 `json:"user_subscription_id"`
+	TransactionRefID   []string               `json:"transaction_ref_id"`
+	ReceiptID          string                 `json:"receipt_id"`
+	Status             string                 `json:"status"`
+	Amount             decimal.Decimal        `json:"amount"`
+	PaidAt             time.Time              `json:"paid_at"`
+	CreatedAt          time.Time              `json:"created_at"`
+	Channel            string                 `json:"channel"`
+	Currency           string                 `json:"currency"`
+	ReasonFailed       string                 `json:"reason_failed"`
+	Extra              map[string]interface{} `json:"extra,omitempty"`
 }
 
 type CancellationDetails struct {

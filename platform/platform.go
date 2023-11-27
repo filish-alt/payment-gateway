@@ -44,6 +44,10 @@ type Telebirr interface {
 	QueryDDMSubscription(ctx context.Context, req telebirr.QueryDDMRequest) (*telebirr.Response, error)
 
 	PayOut(ctx context.Context, req telebirr.PayOut) (*telebirr.Response, error)
+	ToTradeWeb(ctx context.Context, payload telebirr.ToTradeWebData) (*telebirr.ToTradeWebResponse, error)
+	ToTradeMobile(ctx context.Context, payload telebirr.ToTradeMobileData) (*telebirr.ToTradeMobileResponse, error)
+	Decrypt(s []byte) (*telebirr.CallbackNotificationData, error)
+	Encrypt(v interface{}) (string, error)
 }
 type HTTPClient interface {
 	DoRequest(ctx context.Context, method, url string, contentTypeAccept string, modifyRequest func(*http.Request),

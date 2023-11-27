@@ -547,14 +547,9 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 
 	// update local the transaction
 	_, err = s.paymentIntent.UpdateTransaction(ctx, dto.CreateTransaction{
-		ID:              trx.ID,
-		ProviderTransID: sc.UniqueRefNo,
-		Amount:          paymentIntent.Amount,
-		CustomerID:      us.Customer.ID,
-		PaymentID:       paymentIntent.ID,
-		PaymentMethodID: uspm.PaymentMethodID,
-		TransTime:       sc.TransTime,
-		Status:          constant.StatusSucceeded,
+		ID:               trx.ID,
+		Status:           constant.StatusSucceeded,
+		AccTransactionID: accTransaction.Data.Transaction.ID,
 	})
 
 	if err != nil {
@@ -562,9 +557,8 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	}
 
 	paymentIntent, err = s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		ID:                      paymentIntent.ID,
-		Status:                  constant.StatusSucceeded,
-		AccountingTransactionID: accTransaction.Data.Transaction.ID,
+		ID:     paymentIntent.ID,
+		Status: constant.StatusSucceeded,
 	})
 
 	if err != nil {

@@ -117,6 +117,7 @@ t.trans_time,
 t.status,
 t.created_at,
 t.updated_at,
+t.acc_transaction_id,
  json_build_object(
         'id',cu.id,
         'full_name', cu.full_name,
@@ -168,16 +169,17 @@ where t.id = $1
 `
 
 type GetTransactionByIDRow struct {
-	ID              uuid.UUID
-	ProviderTransID sql.NullString
-	Amount          decimal.Decimal
-	TransTime       string
-	Status          PaymentStatus
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	Customer        pgtype.JSON
-	PaymentMethod   pgtype.JSON
-	Payment         pgtype.JSON
+	ID               uuid.UUID
+	ProviderTransID  sql.NullString
+	Amount           decimal.Decimal
+	TransTime        string
+	Status           PaymentStatus
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	AccTransactionID uuid.NullUUID
+	Customer         pgtype.JSON
+	PaymentMethod    pgtype.JSON
+	Payment          pgtype.JSON
 }
 
 func (q *Queries) GetTransactionByID(ctx context.Context, id uuid.UUID) (GetTransactionByIDRow, error) {
@@ -191,6 +193,7 @@ func (q *Queries) GetTransactionByID(ctx context.Context, id uuid.UUID) (GetTran
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AccTransactionID,
 		&i.Customer,
 		&i.PaymentMethod,
 		&i.Payment,
@@ -206,6 +209,7 @@ UPDATE "transactions" SET
 "customer_id" = COALESCE($5, customer_id),
 "payment_method" = COALESCE($6, payment_method),
 "status" = COALESCE($7, "status"),
+"acc_transaction_id" = COALESCE($8, "acc_transaction_id"),
 "updated_at" =now()
 WHERE id = $1 and deleted_at is null
 RETURNING  
@@ -218,30 +222,33 @@ RETURNING
     "trans_time",
     "status",
     "created_at",
-    "updated_at"
+    "updated_at",
+    "acc_transaction_id"
 `
 
 type UpdateTransactionParams struct {
-	ID              uuid.UUID
-	ProviderTransID sql.NullString
-	Amount          decimal.NullDecimal
-	PaymentID       uuid.NullUUID
-	CustomerID      uuid.NullUUID
-	PaymentMethod   uuid.NullUUID
-	Status          NullPaymentStatus
+	ID               uuid.UUID
+	ProviderTransID  sql.NullString
+	Amount           decimal.NullDecimal
+	PaymentID        uuid.NullUUID
+	CustomerID       uuid.NullUUID
+	PaymentMethod    uuid.NullUUID
+	Status           NullPaymentStatus
+	AccTransactionID uuid.NullUUID
 }
 
 type UpdateTransactionRow struct {
-	ID              uuid.UUID
-	ProviderTransID sql.NullString
-	Amount          decimal.Decimal
-	PaymentID       uuid.UUID
-	CustomerID      uuid.UUID
-	PaymentMethod   uuid.UUID
-	TransTime       string
-	Status          PaymentStatus
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	ID               uuid.UUID
+	ProviderTransID  sql.NullString
+	Amount           decimal.Decimal
+	PaymentID        uuid.UUID
+	CustomerID       uuid.UUID
+	PaymentMethod    uuid.UUID
+	TransTime        string
+	Status           PaymentStatus
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	AccTransactionID uuid.NullUUID
 }
 
 func (q *Queries) UpdateTransaction(ctx context.Context, arg UpdateTransactionParams) (UpdateTransactionRow, error) {
@@ -253,6 +260,7 @@ func (q *Queries) UpdateTransaction(ctx context.Context, arg UpdateTransactionPa
 		arg.CustomerID,
 		arg.PaymentMethod,
 		arg.Status,
+		arg.AccTransactionID,
 	)
 	var i UpdateTransactionRow
 	err := row.Scan(
@@ -266,6 +274,7 @@ func (q *Queries) UpdateTransaction(ctx context.Context, arg UpdateTransactionPa
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AccTransactionID,
 	)
 	return i, err
 }
