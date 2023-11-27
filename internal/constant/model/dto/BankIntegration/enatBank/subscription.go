@@ -16,12 +16,12 @@ type SubscriptionRequest struct {
 	Frequency         string          `json:"frequency"`
 	Amount            decimal.Decimal `json:"amount"`
 	Currency          string          `json:"currency"`
-	RequestDateTime   string          `json:"requestdatetime"` //nolint:tagliatelle // amhara bank needs camelCase
+	RequestDateTime   string          `json:"requestdatetime"` //nolint:tagliatelle
 	Remark            string          `json:"remark"`
 	SubscriptionType  string          `json:"subscription_type"`
 	EffectiveDate     time.Time       `json:"effective_date"`
 	FrequencyInterval int64           `json:"frequency_interval"`
-	NumberOfCycles    int             `json:"numberofcycles"` //nolint:tagliatelle // amhara bank needs camelCase
+	NumberOfCycles    int             `json:"numberofcycles"` //nolint:tagliatelle
 	Discount          decimal.Decimal `json:"discount"`
 }
 
@@ -41,15 +41,15 @@ type SubscriptionRequestPayload struct {
 	Frequency        string          `json:"frequency"`
 	Amount           decimal.Decimal `json:"amount"`
 	Currency         string          `json:"currency"`
-	RequestDateTime  string          `json:"requestdatetime"` //nolint:tagliatelle // amhara bank needs camelCase
+	RequestDateTime  string          `json:"requestdatetime"` //nolint:tagliatelle
 	Remark           string          `json:"remark"`
 	ReturnURL        string          `json:"return_url"`
 	ServiceCode      string          `json:"service_code"`
-	NumberOfDays     string          `json:"noofdays"` //nolint:tagliatelle // amhara bank needs camelCase
+	NumberOfDays     string          `json:"noofdays"` //nolint:tagliatelle
 	SubscriptionType string          `json:"subscription_type"`
 	Discount         decimal.Decimal `json:"discount"`
 	EffectiveDate    time.Time       `json:"effective_date"`
-	NumberOfCycles   int             `json:"numberofcycles"` //nolint:tagliatelle // amhara bank needs camelCase
+	NumberOfCycles   int             `json:"numberofcycles"` //nolint:tagliatelle
 }
 
 func (c SubscriptionRequestPayload) Validate() error {
@@ -80,8 +80,8 @@ type EBSubscriptionRespone struct {
 // store BillRefNo
 type SubscriptionConfirmationResponse struct {
 	SubscriptionRequest
-	BillRefNo        string `json:"bill_ref_no"`
-	VRefNo           string `json:"v_ref_no"`
+	BillRefNo        string `json:"b_refno"` //nolint:tagliatelle
+	VRefNo           string `json:"v_refno"` //nolint:tagliatelle
 	ErrorCode        string `json:"error_code"`
 	ErrorDescription string `json:"error_description"`
 }

@@ -79,6 +79,13 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:       "accounts/:id",
 			Permission: permissions[prm.UpdateMerchantBankAccount],
 		},
+		{
+			Method:      http.MethodPost,
+			Path:        "/merchants",
+			Handler:     handler.MerchantSelfRegister,
+			Domain:      []state.Domain{authDomains.User},
+			Middlewares: []gin.HandlerFunc{},
+		},
 	}
 	routing.RegisterRoute(grp, merchantRoutes, zapLogger, authDomains)
 

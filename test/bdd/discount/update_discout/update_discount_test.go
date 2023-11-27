@@ -209,8 +209,8 @@ func (u *updateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discount
 	}
 	u.userSubscription = dto.UserSubscription{
 		ID:           uuid.New(),
-		Price:        &dto.Price{ID: u.price[0].ID},
-		Customer:     &dto.Customer{ID: u.customer.ID},
+		Price:        dto.Price{ID: u.price[0].ID},
+		Customer:     dto.Customer{ID: u.customer.ID},
 		Status:       constant.StatusPending,
 		ThirdPartyID: uuid.NewString(),
 	}
@@ -379,6 +379,7 @@ func (u *updateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 				"amount":                    u.price[i].Amount,
 				"expiration":                u.price[i].Expiration,
 				"frequency":                 u.price[i].Frequency,
+				"frequency_interval":        1,
 				"recurring_cycle":           u.price[i].RecurringCycle,
 				"grace_period":              u.price[i].GracePeriod,
 				"immediate_cancell_require": u.price[i].ImmediateCancelRequire,

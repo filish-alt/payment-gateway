@@ -333,6 +333,7 @@ func (g *GetDiscountByID) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 				"amount":                    g.price[i].Amount,
 				"expiration":                g.price[i].Expiration,
 				"frequency":                 g.price[i].Frequency,
+				"frequency_interval":        1,
 				"recurring_cycle":           g.price[i].RecurringCycle,
 				"immediate_cancell_require": g.price[i].ImmediateCancelRequire,
 			},

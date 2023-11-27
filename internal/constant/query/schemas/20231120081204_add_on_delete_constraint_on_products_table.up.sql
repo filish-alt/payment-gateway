@@ -1,0 +1,11 @@
+ALTER TABLE products
+DROP CONSTRAINT products_merchant_id_fkey,
+ADD CONSTRAINT products_merchant_id_fkey
+FOREIGN KEY (merchant_id)
+REFERENCES merchants (id)
+ON DELETE CASCADE,
+DROP CONSTRAINT products_branch_id_fkey,
+ADD CONSTRAINT products_branch_id_fkey
+FOREIGN KEY (branch_id)
+REFERENCES branches (id)
+ON DELETE CASCADE;

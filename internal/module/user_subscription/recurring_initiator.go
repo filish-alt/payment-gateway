@@ -69,7 +69,7 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 		paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ThirdPartyPaymentID:      subscription.ThirdPartyID,
 			UserSubscriptionMethodID: userSubscriptionPaymentMethod.ID,
-			PaymentType:              string(constant.PaymentTypeRecurring),
+			PaymentType:              constant.PaymentTypeRecurring,
 			Amount:                   subscription.Price.Amount,
 			CurrencyID:               subscription.Price.CurrencyID,
 			CallBackURL:              subscription.CallBackURL,
@@ -77,7 +77,7 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 			BranchID:                 product.BranchID,
 			CustomerID:               subscription.Customer.ID,
 			SplitBill:                constant.StatusBoolNO,
-			StatusCode:               string(constant.StatusProcessing),
+			Status:                   constant.StatusProcessing,
 			Extra:                    subscription.Extra,
 			MerchantID:               product.MerchantID,
 		})
@@ -104,7 +104,7 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 					); err != nil {
 						if _, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 							ID:           paymentIntent.ID,
-							StatusCode:   string(constant.StatusFailed),
+							Status:       constant.StatusFailed,
 							ReasonFailed: err.Error(),
 						}); err != nil {
 							log.Error(ctx, "unsuccessful update of payment intent")
@@ -115,7 +115,7 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 				OnCancelled: func(ctx context.Context, log logit.Logger) {
 					_, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 						ID:           paymentIntent.ID,
-						StatusCode:   string(constant.StatusFailed),
+						Status:       constant.StatusFailed,
 						ReasonFailed: "job cancelled",
 					})
 					if err != nil {

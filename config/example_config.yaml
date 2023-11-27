@@ -27,7 +27,7 @@ server:
 swagger: # swagger documentation endpoint configs
   schemes:
     - https
-  host: rpapi.automatrix.et
+  host: pgbackend.a2p.et
 public_key: public.example.pem
 private_key: private.example.pem       
 service:
@@ -141,6 +141,17 @@ payments:
         result_url: /v2/subscriptions/telebirrddm/callbacks/%v/query
       cancel:
         result_url: /v2/subscriptions/telebirrddm/callbacks/%v/cancel
+    web:
+      app_key: "erfdv"
+      app_id: "erfdv"
+      short_code: 829401
+      public_key: "tradeweb.public.example.pem"
+      base_url: "https://app.ethiomobilemoney.et:2121/ammapi/payment/service-openup"
+      to_trade_web_pay: "/toTradeWebPay"
+      to_trade_mobile_pay: "/toTradeMobielPay"
+      to_trade_web_result_url: "/v2/webpayment/telebirrweb/callbacks/%v"
+      merchant_name: "inverse"
+      web_time_out: "50"
 http:
   max_idle_conns_per_host: 100
   max_idle_conns: 100
@@ -174,6 +185,10 @@ platforms:
       facilitation_fee: 0.00
       source_account: 0211124407013001
     zemen:
+      id: 07947fa3-ce94-4c13-882e-0a79ec6ada69
+      base_url: https://zemenbank.com
+      request_payment_path: /api/v1/payment
+      validate_customer_path: /api/v1/customer/validate
       biller:
         username: 07947fa3-ce94-4c13-882e-0a79ec6ada69
         password: "$argon2id$v=19$m=65536,t=4,p=8$0iecG2UIh5CfMQ$lnN7Ra9sMsg6eghee8AITyGBa1g0sEB562uLHY8LF4w"

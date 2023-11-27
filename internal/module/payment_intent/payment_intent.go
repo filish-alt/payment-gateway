@@ -8,12 +8,16 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"paymentgateway/internal/constant/model/response"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
 	"paymentgateway/platform/utils"
 
+	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
@@ -25,10 +29,15 @@ type paymentintent struct {
 	currencyPersistance      storage.Currency
 	paymentMethodPersistance storage.PaymentMethod
 	customerPersistance      storage.Customer
-
+	merchantPersistance      storage.Merchant
+	telebirrPlatform         platform.Telebirr
+	acc                      accounting_client.AccountingClient
+	accountingParams         state.AccountingParams
 	// Platform
-	enatBankPlatform platform.EnatBank
-	mpesaPlatform    platform.MPesa
+	enatBankPlatform   platform.EnatBank
+	mpesaPlatform      platform.MPesa
+	ahmaraBankPlatform platform.AmharaBank
+	zemenBankPlatform  platform.ZemenBank
 }
 
 func Init(logger logit.Logger,
@@ -38,7 +47,12 @@ func Init(logger logit.Logger,
 	currencyPersistance storage.Currency,
 	enatBankPlatform platform.EnatBank,
 	mpesaPlatform platform.MPesa,
-
+	acc accounting_client.AccountingClient,
+	accountingParams state.AccountingParams,
+	telebirrPlatform platform.Telebirr,
+	ahmaraBankPlatform platform.AmharaBank,
+	zemenBankPlatform platform.ZemenBank,
+	merchantPersistance storage.Merchant,
 ) module.PaymentIntent {
 	return &paymentintent{
 		logger:                   logger,
@@ -48,6 +62,12 @@ func Init(logger logit.Logger,
 		currencyPersistance:      currencyPersistance,
 		enatBankPlatform:         enatBankPlatform,
 		mpesaPlatform:            mpesaPlatform,
+		acc:                      acc,
+		telebirrPlatform:         telebirrPlatform,
+		accountingParams:         accountingParams,
+		ahmaraBankPlatform:       ahmaraBankPlatform,
+		zemenBankPlatform:        zemenBankPlatform,
+		merchantPersistance:      merchantPersistance,
 	}
 }
 
@@ -62,23 +82,34 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 	}
 
 	var err error
-	mID := uuid.UUID{}
+	var merchant *dto.Merchant
 	if domain, ok := ctx.Value("x-domain").(string); ok {
 		switch domain {
 		case string(constant.Merchant):
-			if mID, err = uuid.Parse(ctx.Value("x-tenant").(string)); err != nil {
+			merchantID, err := uuid.Parse(ctx.Value("x-tenant").(string))
+			if err != nil {
 				err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
 				p.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
 				return nil, err
 			}
-		case string(constant.User):
-			if merchant, ok := ctx.Value("x-merchant").(dto.Merchant); ok {
-				mID = merchant.ID
+
+			merchant, err = p.merchantPersistance.GetMerchantByID(ctx, merchantID)
+			if err != nil {
+				return nil, err
 			}
+		case string(constant.User):
+			m, ok := ctx.Value("x-merchant").(dto.Merchant)
+			if !ok {
+				err = errors.ErrInvalidUserInput.New("invalid merchant ")
+				p.logger.Error(ctx, "invalid merchant id", zap.Any("merchant", ctx.Value("x-merchant")), zap.Error(err))
+				return nil, err
+			}
+
+			merchant = &m
 		}
 	}
 
-	param.Customer.MerchantID = mID
+	param.Customer.MerchantID = merchant.ID
 	customer, err := p.customerPersistance.CreateCustomer(ctx, param.Customer)
 	if err != nil {
 		return nil, err
@@ -89,15 +120,23 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 		return nil, err
 	}
 
+	if param.CallBackURL == "" {
+		param.CallBackURL = merchant.CallbackURL
+	}
+
+	if param.ReturnURL == "" {
+		param.ReturnURL = merchant.ReturnURL
+	}
+
 	return p.paymentPersistance.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ThirdPartyPaymentID: param.ThirdPartyPaymentID,
-		PaymentType:         string(constant.PaymentTypeOneTime),
-		StatusCode:          string(constant.StatusPending),
+		PaymentType:         constant.PaymentTypeOneTime,
+		Status:              constant.StatusPending,
 		Amount:              param.Amount,
 		CallBackURL:         param.CallBackURL,
 		ReturnURL:           param.ReturnURL,
 		BranchID:            param.BranchID,
-		MerchantID:          mID,
+		MerchantID:          merchant.ID,
 		Description:         param.Description,
 		Extra:               param.Extra,
 		BillRefNO:           hash,
@@ -129,19 +168,19 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 		return nil, err
 	}
 
-	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetailByID(ctx, pID, uuid.Nil)
+	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
 	if err != nil {
 		return nil, err
 	}
 
-	if constant.Status(checkPayment.StatusCode) == constant.StatusProcessing {
+	if checkPayment.Status == constant.StatusProcessing {
 		err := errors.ErrBadRequest.New("your request is being processed")
 		p.logger.Error(ctx, "payment is on process",
 			zap.Any("payment-id", checkPayment.ID), zap.Error(err))
 		return nil, err
 	}
 
-	if checkPayment.StatusCode != string(constant.StatusPending) {
+	if checkPayment.Status != constant.StatusPending {
 		err := errors.ErrBadRequest.New("the request has already been completed,cancelled, or has expired")
 		p.logger.Error(ctx, "the request has already been completed,cancelled, or has expired",
 			zap.Any("payment-id", checkPayment.ID), zap.Error(err))
@@ -167,15 +206,24 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 	}
 	checkPayment.Customer = customer
 
+	customerConsent := dto.CustomerConsent{
+		AccountNumber:   param.AccountNumber,
+		PaymentMethodID: paymentMethod.ID,
+		OTP:             param.OTP,
+	}
+
 	method := map[string]func(
 		ctx context.Context,
 		paymentIntent dto.PaymentIntent,
+		paymentMethod dto.PaymentMethod,
+		customerConsent dto.CustomerConsent,
 		discountValue decimal.Decimal,
 	) (interface{}, error){
-		constant.EnatBank: p.confirmPaymentWithEnatBank,
-		constant.Telebirr: p.confirmPaymentWithTeleBirr,
-		constant.Zemen:    p.confirmPaymentWithZemenBank,
-		constant.MPesa:    p.confirmPaymentWithMpesa,
+		constant.EnatBank:   p.confirmPaymentWithEnatBank,
+		constant.Telebirr:   p.confirmPaymentWithTeleBirr,
+		constant.Zemen:      p.confirmPaymentWithZemenBank,
+		constant.MPesa:      p.confirmPaymentWithMpesa,
+		constant.Amharabank: p.confirmPaymentWithAmharaBank,
 	}
 	py, ok := method[paymentMethod.Name]
 	if !ok {
@@ -186,31 +234,204 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 	}
 
 	if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		ID:         checkPayment.ID,
-		StatusCode: string(constant.StatusProcessing),
+		ID:     checkPayment.ID,
+		Status: constant.StatusProcessing,
 	}); err != nil {
 		return nil, err
 	}
 
 	// TODO: add discount logic
-	discountvalue := decimal.NewFromInt(0)
+	discountValue := decimal.NewFromInt(0)
 
-	result, err := py(ctx, *checkPayment, discountvalue)
+	return py(ctx, *checkPayment, *paymentMethod, customerConsent, discountValue)
+}
+
+func (p *paymentintent) ValidateCustomer(ctx context.Context,
+	paymentID string, param dto.ValidateCustomerConsent) error {
+
+	pID, err := uuid.Parse(paymentID)
 	if err != nil {
-		_, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-			ID:         checkPayment.ID,
-			StatusCode: string(constant.StatusFailed),
-		})
-		if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-			ID:         checkPayment.ID,
-			StatusCode: string(constant.StatusFailed),
-		}); err != nil {
-			return nil, err
-		}
-
-		return nil, err
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid payment id")
+		p.logger.Error(ctx,
+			"Invalid Input", zap.Error(err))
+		return err
 	}
-	return result, nil
+
+	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
+	if err != nil {
+		return err
+	}
+
+	if checkPayment.Status == constant.StatusProcessing {
+		err := errors.ErrBadRequest.New("your request is being processed")
+		p.logger.Error(ctx, "payment is on process",
+			zap.Any("payment-id", checkPayment.ID), zap.Error(err))
+		return err
+	}
+
+	if checkPayment.Status != constant.StatusPending {
+		err := errors.ErrBadRequest.New("the request has already been completed,cancelled, or has expired")
+		p.logger.Error(ctx, "the request has already been completed,cancelled, or has expired",
+			zap.Any("payment-id", checkPayment.ID), zap.Error(err))
+		return err
+	}
+
+	paymentMethod, err := p.paymentMethodPersistance.GetPaymentMethodByID(ctx, param.PaymentMethodID)
+	if err != nil {
+		return err
+	}
+
+	if paymentMethod.Status != constant.StatusActive {
+		err := errors.ErrBadRequest.New("the payment method is not active")
+		p.logger.Error(ctx,
+			"the payment method is not active", zap.String("method status",
+				string(paymentMethod.Status)), zap.Error(err))
+		return err
+	}
+
+	if paymentMethod.WebSupport != constant.StatusBoolYes {
+		err := errors.ErrBadRequest.New("the payment method does not support web payment")
+		p.logger.Error(ctx,
+			"the payment method does not support web payment",
+			zap.Any("Payment Method:", paymentMethod), zap.Error(err))
+		return err
+	}
+
+	method := map[string]func(
+		ctx context.Context,
+		paymentIntent dto.PaymentIntent,
+		customerConsent dto.ValidateCustomerConsent,
+	) error{
+		constant.Amharabank: p.validateAmharaBAnkCustomer,
+		constant.Zemen:      p.validateZemenBankCustomer,
+	}
+	py, ok := method[paymentMethod.Name]
+	if !ok {
+		err := errors.ErrBadRequest.New("unsupported payment method provided")
+		p.logger.Error(ctx,
+			"unsupported payment method provided", zap.Error(err))
+		return err
+	}
+
+	return py(ctx, *checkPayment, param)
+
+}
+
+func (p *paymentintent) GetPaymentList(ctx context.Context, param pagewave.PgnFltQueryParams,
+	merchantID string) ([]dto.PaymentIntent, *response.MetaData, error) {
+	filter, err := param.ToFilterParams([]pagewave.FieldType{
+		{
+			Name:   "third_party_payment_id",
+			Type:   pagewave.String,
+			DBName: "p.third_party_payment_id",
+		},
+		{
+			Name:   "payment_type",
+			Type:   pagewave.String,
+			DBName: "p.payment_type",
+		},
+		{
+			Name:   "amount",
+			Type:   pagewave.Number,
+			DBName: "p.amount",
+		},
+		{
+			Name:   "currency_id",
+			Type:   pagewave.String,
+			DBName: "p.currency_id",
+		},
+		{
+			Name:   "branch_id",
+			Type:   pagewave.String,
+			DBName: "p.branch_id",
+		},
+		{
+			Name:   "bill_ref_no",
+			Type:   pagewave.String,
+			DBName: "p.bill_ref_no",
+		},
+		{
+			Name:   "split_bill",
+			Type:   pagewave.String,
+			DBName: "p.split_bill",
+		},
+		{
+			Name: "status_code",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.StatusProcessing),
+				string(constant.StatusPending),
+				string(constant.StatusSucceeded),
+				string(constant.StatusFailed),
+			},
+			DBName: "p.status_code",
+		},
+		{
+			Name:   "updated_at",
+			Type:   pagewave.Date,
+			DBName: "p.updated_at",
+		},
+		{
+			Name:   "created_at",
+			Type:   pagewave.Date,
+			DBName: "p.created_at",
+		},
+		{
+			Name:   "customer_name",
+			Type:   pagewave.String,
+			DBName: "cu.full_name",
+		},
+		{
+			Name:   "customer_phone_number",
+			Type:   pagewave.String,
+			DBName: "cu.phone_number",
+		},
+		{
+			Name:   "customer_email",
+			Type:   pagewave.String,
+			DBName: "cu.email",
+		},
+		{
+			Name: "customer_status",
+			Type: pagewave.Enum,
+			Values: []string{string(constant.StatusActive),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+			},
+			DBName: "cu.status",
+		},
+		{
+			Name:   "customer_created_at",
+			Type:   pagewave.Date,
+			DBName: "cu.created_at",
+		},
+		{
+			Name:   "customer_updated_at",
+			Type:   pagewave.Date,
+			DBName: "cu.updated_at",
+		},
+	}, pagewave.Defaults{
+		Sort: []pagewave.Sort{
+			{
+				Field: "created_at",
+				Sort:  pagewave.SortDesc,
+			},
+		},
+		PerPage: 10,
+	})
+
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
+		p.logger.Info(ctx, "invalid filed provided for filter param", zap.Error(err))
+		return nil, nil, err
+	}
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
+		p.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
+		return nil, nil, err
+	}
+	return p.paymentPersistance.GetPaymentList(ctx, filter, mID)
 }
 func (p *paymentintent) GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID,
 	merchantID string) (*dto.PaymentIntent, error) {
@@ -235,5 +456,5 @@ func (p *paymentintent) GetPaymentIntentDetailByID(ctx context.Context, paymentI
 		return nil, err
 
 	}
-	return p.paymentPersistance.GetPaymentIntentDetailByID(ctx, pID, mID)
+	return p.paymentPersistance.GetPaymentIntentDetail(ctx, pID, mID)
 }

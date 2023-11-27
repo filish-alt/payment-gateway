@@ -156,8 +156,8 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 	}
 	v.userSubscription = dto.UserSubscription{
 		ID:           uuid.New(),
-		Price:        &dto.Price{ID: v.price[0].ID},
-		Customer:     &dto.Customer{ID: v.customer.ID},
+		Price:        dto.Price{ID: v.price[0].ID},
+		Customer:     dto.Customer{ID: v.customer.ID},
 		Status:       constant.StatusPending,
 		ThirdPartyID: uuid.NewString(),
 	}
@@ -320,6 +320,7 @@ func (v *validateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *go
 				"expiration":                v.price[i].Expiration,
 				"frequency":                 v.price[i].Frequency,
 				"recurring_cycle":           v.price[i].RecurringCycle,
+				"frequency_interval":        1,
 				"grace_period":              v.price[i].GracePeriod,
 				"immediate_cancell_require": v.price[i].ImmediateCancelRequire,
 			},

@@ -10,10 +10,12 @@ import (
 	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -42,15 +44,15 @@ func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
 	}
 
 	paymentIntent, err := p.persistenceQueries.CreatePaymentIntent(ctx, db.CreatePaymentIntentParams{
-		ThirdPartyPaymentID:      sql.StringOrNull(param.ThirdPartyPaymentID),
+		ThirdPartyPaymentID:      param.ThirdPartyPaymentID,
 		UserSubscriptionMethodID: sql.UUIDOrNull(param.UserSubscriptionMethodID),
-		PaymentType:              param.PaymentType,
+		PaymentType:              string(param.PaymentType),
 		Amount:                   param.Amount,
-		StatusCode:               sql.StringOrNull(param.StatusCode),
+		Status:                   db.PaymentStatus(param.Status),
 		ReasonFailed:             sql.StringOrNull(param.ReasonFailed),
 		CurrencyID:               param.CurrencyID,
-		CallbackUrl:              sql.StringOrNull(param.CallBackURL),
-		ReturnUrl:                sql.StringOrNull(param.ReturnURL),
+		CallbackUrl:              param.CallBackURL,
+		ReturnUrl:                param.ReturnURL,
 		BranchID:                 sql.UUIDOrNull(param.BranchID),
 		Description:              sql.StringOrNull(param.Description),
 		Extra:                    sql.MapJSONOrNull(extra),
@@ -79,15 +81,15 @@ func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
 
 	return &dto.PaymentIntent{
 		ID:                       paymentIntent.ID,
-		ThirdPartyPaymentID:      paymentIntent.ThirdPartyPaymentID.String,
+		ThirdPartyPaymentID:      paymentIntent.ThirdPartyPaymentID,
 		UserSubscriptionMethodID: paymentIntent.UserSubscriptionMethodID.UUID,
-		PaymentType:              paymentIntent.PaymentType,
+		PaymentType:              constant.PaymentType(paymentIntent.PaymentType),
 		Amount:                   paymentIntent.Amount,
-		StatusCode:               paymentIntent.StatusCode.String,
+		Status:                   constant.Status(paymentIntent.Status),
 		ReasonFailed:             paymentIntent.ReasonFailed.String,
 		CurrencyID:               paymentIntent.CurrencyID,
-		CallBackURL:              paymentIntent.CallbackUrl.String,
-		ReturnURL:                paymentIntent.ReturnUrl.String,
+		CallBackURL:              paymentIntent.CallbackUrl,
+		ReturnURL:                paymentIntent.ReturnUrl,
 		BranchID:                 paymentIntent.BranchID.UUID,
 		Description:              paymentIntent.Description.String,
 		Extra:                    extraMap,
@@ -110,12 +112,14 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 	}
 
 	paymentIntent, err := p.persistenceQueries.UpdatePaymentIntent(ctx, db.UpdatePaymentIntentParams{
-		ID:                      param.ID,
-		StatusCode:              sql.StringOrNull(param.StatusCode),
-		ReasonFailed:            sql.StringOrNull(param.ReasonFailed),
-		Description:             sql.StringOrNull(param.Description),
-		Extra:                   sql.MapJSONOrNull(extra),
-		AccountingTransactionID: sql.UUIDOrNull(param.AccountingTransactionID),
+		ID: param.ID,
+		Status: db.NullPaymentStatus{
+			PaymentStatus: db.PaymentStatus(param.Status),
+			Valid:         param.Status != constant.Status(""),
+		},
+		ReasonFailed: sql.StringOrNull(param.ReasonFailed),
+		Description:  sql.StringOrNull(param.Description),
+		Extra:        sql.MapJSONOrNull(extra),
 	})
 	if err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update payment intent")
@@ -137,15 +141,15 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 
 	return &dto.PaymentIntent{
 		ID:                       paymentIntent.ID,
-		ThirdPartyPaymentID:      paymentIntent.ThirdPartyPaymentID.String,
+		ThirdPartyPaymentID:      paymentIntent.ThirdPartyPaymentID,
 		UserSubscriptionMethodID: paymentIntent.UserSubscriptionMethodID.UUID,
-		PaymentType:              paymentIntent.PaymentType,
+		PaymentType:              constant.PaymentType(paymentIntent.PaymentType),
 		Amount:                   paymentIntent.Amount,
-		StatusCode:               paymentIntent.StatusCode.String,
+		Status:                   constant.Status(paymentIntent.Status),
 		ReasonFailed:             paymentIntent.ReasonFailed.String,
 		CurrencyID:               paymentIntent.CurrencyID,
-		CallBackURL:              paymentIntent.CallbackUrl.String,
-		ReturnURL:                paymentIntent.ReturnUrl.String,
+		CallBackURL:              paymentIntent.CallbackUrl,
+		ReturnURL:                paymentIntent.ReturnUrl,
 		BranchID:                 paymentIntent.BranchID.UUID,
 		Description:              paymentIntent.Description.String,
 		Extra:                    extraMap,
@@ -154,15 +158,17 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 		SplitBill:                constant.StatusBool(paymentIntent.SplitBill),
 		CreatedAt:                paymentIntent.CreatedAt,
 		UpdatedAt:                paymentIntent.UpdatedAt,
-		AccountingTransactionID:  paymentIntent.AccountingTransactionID.UUID,
 		MerchantID:               paymentIntent.MerchantID,
 	}, nil
 }
 
 func (p *paymentIntentPersistance) GetPaymentIntentDetail(ctx context.Context,
-	id uuid.UUID) (*dto.PaymentIntentDetail, error) {
+	id, merchantID uuid.UUID) (*dto.PaymentIntent, error) {
 
-	paymentIntent, err := p.persistenceQueries.GetPaymentIntentDetail(ctx, id)
+	paymentIntent, err := p.persistenceQueries.GetPaymentIntentDetail(ctx, db.GetPaymentIntentDetailParams{
+		ID:         id,
+		MerchantID: sql.UUIDOrNull(merchantID),
+	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "payment intent is not found")
@@ -188,90 +194,89 @@ func (p *paymentIntentPersistance) GetPaymentIntentDetail(ctx context.Context,
 			return nil, err
 		}
 	}
-	return &dto.PaymentIntentDetail{
-		PaymentIntent: dto.PaymentIntent{
-			ID:                       paymentIntent.ID,
-			ThirdPartyPaymentID:      paymentIntent.ThirdPartyPaymentID.String,
-			UserSubscriptionMethodID: paymentIntent.UserSubscriptionMethodID.UUID,
-			PaymentType:              paymentIntent.PaymentType,
-			Amount:                   paymentIntent.Amount,
-			StatusCode:               paymentIntent.StatusCode.String,
-			ReasonFailed:             paymentIntent.ReasonFailed.String,
-			CurrencyID:               paymentIntent.CurrencyID,
-			CallBackURL:              paymentIntent.CallbackUrl.String,
-			ReturnURL:                paymentIntent.ReturnUrl.String,
-			BranchID:                 paymentIntent.BranchID.UUID,
-			Description:              paymentIntent.Description.String,
-			Extra:                    extraMap,
-			Customer: &dto.Customer{
-				ID: paymentIntent.CustomerID,
-			},
-			BillRefNO:               paymentIntent.BillRefNo.String,
-			SplitBill:               constant.StatusBool(paymentIntent.SplitBill),
-			CreatedAt:               paymentIntent.CreatedAt,
-			UpdatedAt:               paymentIntent.UpdatedAt,
-			AccountingTransactionID: paymentIntent.AccountingTransactionID.UUID,
-			MerchantID:              paymentIntent.MerchantID,
+	return &dto.PaymentIntent{
+		ID:                       paymentIntent.ID,
+		ThirdPartyPaymentID:      paymentIntent.ThirdPartyPaymentID,
+		UserSubscriptionMethodID: paymentIntent.UserSubscriptionMethodID.UUID,
+		PaymentType:              constant.PaymentType(paymentIntent.PaymentType),
+		Amount:                   paymentIntent.Amount,
+		Status:                   constant.Status(paymentIntent.Status),
+		ReasonFailed:             paymentIntent.ReasonFailed.String,
+		CurrencyID:               paymentIntent.CurrencyID,
+		CallBackURL:              paymentIntent.CallbackUrl,
+		ReturnURL:                paymentIntent.ReturnUrl,
+		BranchID:                 paymentIntent.BranchID.UUID,
+		Description:              paymentIntent.Description.String,
+		Extra:                    extraMap,
+		Customer: &dto.Customer{
+			ID:          paymentIntent.CustomerID,
+			MerchantID:  paymentIntent.MerchantID,
+			FullName:    paymentIntent.CustomerFullName.String,
+			PhoneNumber: paymentIntent.CustomerPhone,
+			Email:       paymentIntent.CustomerEmail.String,
+			Status:      constant.Status(paymentIntent.CustomerStatus),
+			CreatedAt:   paymentIntent.CustomerCreatedAt,
+			UpdatedAt:   paymentIntent.CustomerUpdatedAt,
 		},
-
+		BillRefNO:      paymentIntent.BillRefNo.String,
+		SplitBill:      constant.StatusBool(paymentIntent.SplitBill),
+		CreatedAt:      paymentIntent.CreatedAt,
+		UpdatedAt:      paymentIntent.UpdatedAt,
+		MerchantID:     paymentIntent.MerchantID,
 		TransactionIDS: paymentIntent.TransactionIds,
 	}, nil
 }
 
-func (p *paymentIntentPersistance) GetPaymentIntentDetailByID(
-	ctx context.Context,
-	paymentIntentID, merchantID uuid.UUID) (*dto.PaymentIntent, error) {
-
-	paymentIntent, err := p.persistenceQueries.GetPaymentIntentByID(ctx, db.GetPaymentIntentByIDParams{
-		ID:         paymentIntentID,
-		MerchantID: sql.UUIDOrNull(merchantID),
-	})
+func (p *paymentIntentPersistance) GetPaymentList(ctx context.Context, param pagewave.FilterParams,
+	merchantID uuid.UUID) ([]dto.PaymentIntent, *response.MetaData, error) {
+	payments, metadat, err := p.persistenceQueries.GetPaymentList(ctx, param, merchantID)
 	if err != nil {
-		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "payment intent is not found")
-			p.logger.Warn(ctx,
-				"payment intent is not found",
-				zap.Error(err),
-				zap.String("payment_intent_id", paymentIntentID.String()),
-			)
-			return nil, err
-		}
-		err = errors.ErrUnableToGet.Wrap(err, "unable to get payment intent")
-		p.logger.Error(ctx, "unable to unable to get payment intent detail", zap.Error(err))
-		return nil, err
+		return nil, nil, err
 	}
 
-	extraMap := make(map[string]any)
-	if paymentIntent.Extra.Bytes != nil {
-		if err := json.Unmarshal(paymentIntent.Extra.Bytes, &extraMap); err != nil {
-			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
-			p.logger.Error(ctx,
-				"unable to unmarshal extra fields", zap.Error(err),
-				zap.String("extra", string(paymentIntent.Extra.Bytes)))
-			return nil, err
+	res := []dto.PaymentIntent{}
+	for _, payment := range payments {
+		cus := dto.Customer{}
+		if payment.Customer.Bytes != nil {
+			if err := json.Unmarshal(payment.Customer.Bytes, &cus); err != nil {
+				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal customer fields")
+				p.logger.Error(ctx,
+					"unable to unmarshal customer fields", zap.Error(err),
+					zap.String("extra", string(payment.Customer.Bytes)))
+				return nil, nil, err
+			}
 		}
+		extraMap := make(map[string]any)
+		if payment.Extra.Bytes != nil {
+			if err := json.Unmarshal(payment.Extra.Bytes, &extraMap); err != nil {
+				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+				p.logger.Error(ctx,
+					"unable to unmarshal extra fields", zap.Error(err),
+					zap.String("extra", string(payment.Extra.Bytes)))
+				return nil, nil, err
+			}
+		}
+		res = append(res, dto.PaymentIntent{
+			ID:                       payment.ID,
+			ThirdPartyPaymentID:      payment.ThirdPartyPaymentID.String,
+			UserSubscriptionMethodID: payment.UserSubscriptionMethodID.UUID,
+			PaymentType:              constant.PaymentType(payment.PaymentType),
+			Amount:                   payment.Amount,
+			Status:                   constant.Status(payment.Status.String),
+			ReasonFailed:             payment.ReasonFailed.String,
+			CurrencyID:               payment.CurrencyID,
+			CallBackURL:              payment.CallbackURL.String,
+			ReturnURL:                payment.ReturnURL.String,
+			BranchID:                 payment.BranchID.UUID,
+			MerchantID:               payment.MerchantID,
+			Description:              payment.Description.String,
+			Extra:                    extraMap,
+			Customer:                 &cus,
+			BillRefNO:                payment.BillRefNo.String,
+			SplitBill:                constant.StatusBool(payment.SplitBill),
+			CreatedAt:                payment.CreatedAt,
+			UpdatedAt:                payment.UpdatedAt,
+		})
 	}
-
-	return &dto.PaymentIntent{
-		ID:                       paymentIntent.ID,
-		ThirdPartyPaymentID:      paymentIntent.ThirdPartyPaymentID.String,
-		UserSubscriptionMethodID: paymentIntent.UserSubscriptionMethodID.UUID,
-		PaymentType:              paymentIntent.PaymentType,
-		Amount:                   paymentIntent.Amount,
-		StatusCode:               paymentIntent.StatusCode.String,
-		ReasonFailed:             paymentIntent.ReasonFailed.String,
-		CurrencyID:               paymentIntent.CurrencyID,
-		CallBackURL:              paymentIntent.CallbackUrl.String,
-		ReturnURL:                paymentIntent.ReturnUrl.String,
-		BranchID:                 paymentIntent.BranchID.UUID,
-		Description:              paymentIntent.Description.String,
-		Extra:                    extraMap,
-		Customer:                 &dto.Customer{ID: paymentIntent.CustomerID},
-		BillRefNO:                paymentIntent.BillRefNo.String,
-		SplitBill:                constant.StatusBool(paymentIntent.SplitBill),
-		CreatedAt:                paymentIntent.CreatedAt,
-		UpdatedAt:                paymentIntent.UpdatedAt,
-		MerchantID:               paymentIntent.MerchantID,
-		AccountingTransactionID:  paymentIntent.AccountingTransactionID.UUID,
-	}, nil
+	return res, metadat, nil
 }

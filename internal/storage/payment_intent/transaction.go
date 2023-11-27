@@ -19,7 +19,7 @@ func (p *paymentIntentPersistance) CreateTransaction(ctx context.Context,
 
 	transaction, err := p.persistenceQueries.CreateTransaction(ctx, db.CreateTransactionParams{
 		ProviderTransID: sql.StringOrNull(param.ProviderTransID),
-		Amount:          sql.DecimalOrNull(param.Amount),
+		Amount:          param.Amount,
 		PaymentID:       param.PaymentID,
 		CustomerID:      param.CustomerID,
 		PaymentMethod:   param.PaymentMethodID,
@@ -36,7 +36,7 @@ func (p *paymentIntentPersistance) CreateTransaction(ctx context.Context,
 	return &dto.CreateTransaction{
 		ID:              transaction.ID,
 		ProviderTransID: transaction.ProviderTransID.String,
-		Amount:          transaction.Amount.Decimal,
+		Amount:          transaction.Amount,
 		PaymentID:       transaction.PaymentID,
 		CustomerID:      transaction.CustomerID,
 		PaymentMethodID: transaction.PaymentMethod,
@@ -85,28 +85,31 @@ func (p *paymentIntentPersistance) GetTransactionByID(ctx context.Context,
 		return nil, err
 	}
 	return &dto.Transaction{
-		ID:              transaction.ID,
-		ProviderTransID: transaction.ProviderTransID.String,
-		Amount:          transaction.Amount.Decimal,
-		Payment:         payment,
-		Customer:        customer,
-		PaymentMethod:   paymentMethod,
-		Status:          constant.Status(transaction.Status),
-		CreatedAt:       transaction.CreatedAt,
-		UpdatedAt:       transaction.UpdatedAt,
+		ID:               transaction.ID,
+		ProviderTransID:  transaction.ProviderTransID.String,
+		Amount:           transaction.Amount,
+		Payment:          payment,
+		Customer:         customer,
+		PaymentMethod:    paymentMethod,
+		Status:           constant.Status(transaction.Status),
+		CreatedAt:        transaction.CreatedAt,
+		UpdatedAt:        transaction.UpdatedAt,
+		AccTransactionID: transaction.AccTransactionID.UUID,
+		TransTime:        transaction.TransTime,
 	}, nil
 }
 func (p *paymentIntentPersistance) UpdateTransaction(ctx context.Context,
 	param dto.CreateTransaction) (*dto.CreateTransaction, error) {
 
 	transaction, err := p.persistenceQueries.UpdateTransaction(ctx, db.UpdateTransactionParams{
-		ID:              param.ID,
-		ProviderTransID: sql.StringOrNull(param.ProviderTransID),
-		Amount:          sql.DecimalOrNull(param.Amount),
-		PaymentID:       sql.UUIDOrNull(param.PaymentID),
-		CustomerID:      sql.UUIDOrNull(param.CustomerID),
-		PaymentMethod:   sql.UUIDOrNull(param.PaymentMethodID),
-		Status:          utils.PaymentStatusOrNull(string(param.Status)),
+		ID:               param.ID,
+		ProviderTransID:  sql.StringOrNull(param.ProviderTransID),
+		Amount:           sql.DecimalOrNull(param.Amount),
+		PaymentID:        sql.UUIDOrNull(param.PaymentID),
+		CustomerID:       sql.UUIDOrNull(param.CustomerID),
+		PaymentMethod:    sql.UUIDOrNull(param.PaymentMethodID),
+		Status:           utils.PaymentStatusOrNull(string(param.Status)),
+		AccTransactionID: sql.UUIDOrNull(param.AccTransactionID),
 	})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create transaction")
@@ -116,16 +119,17 @@ func (p *paymentIntentPersistance) UpdateTransaction(ctx context.Context,
 	}
 
 	return &dto.CreateTransaction{
-		ID:              transaction.ID,
-		ProviderTransID: transaction.ProviderTransID.String,
-		Amount:          transaction.Amount.Decimal,
-		PaymentID:       transaction.PaymentID,
-		CustomerID:      transaction.CustomerID,
-		PaymentMethodID: transaction.PaymentMethod,
-		TransTime:       transaction.TransTime,
-		Status:          constant.Status(transaction.Status),
-		CreatedAt:       transaction.CreatedAt,
-		UpdatedAt:       transaction.UpdatedAt,
+		ID:               transaction.ID,
+		ProviderTransID:  transaction.ProviderTransID.String,
+		Amount:           transaction.Amount,
+		PaymentID:        transaction.PaymentID,
+		CustomerID:       transaction.CustomerID,
+		PaymentMethodID:  transaction.PaymentMethod,
+		TransTime:        transaction.TransTime,
+		Status:           constant.Status(transaction.Status),
+		CreatedAt:        transaction.CreatedAt,
+		UpdatedAt:        transaction.UpdatedAt,
+		AccTransactionID: param.AccTransactionID,
 	}, nil
 }
 

@@ -14,6 +14,8 @@ import (
 func (p *paymentintent) confirmPaymentWithEnatBank(
 	ctx context.Context,
 	paymentIntent dto.PaymentIntent,
+	_ dto.PaymentMethod,
+	_ dto.CustomerConsent,
 	_ decimal.Decimal,
 ) (interface{}, error) {
 
@@ -32,10 +34,10 @@ func (p *paymentintent) confirmPaymentWithEnatBank(
 		Amount:          paymentIntent.Amount,
 		Currency:        currency.Code,
 		TransDateTime:   time.Now().String(),
-		TransactionType: paymentIntent.PaymentType,
+		TransactionType: string(paymentIntent.PaymentType),
 		ReturnURL:       paymentIntent.ReturnURL,
 		Remark:          paymentIntent.Description,
-		Status:          paymentIntent.StatusCode,
+		Status:          string(paymentIntent.Status),
 	}
 
 	paymentResult, err := p.enatBankPlatform.WebPay(ctx, param)

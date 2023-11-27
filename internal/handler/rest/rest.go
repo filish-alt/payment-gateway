@@ -37,6 +37,7 @@ type Merchant interface {
 	GetMerchant(c *gin.Context)
 	AddMerchantBankAccountAccount(ctx *gin.Context)
 	UpdateMerchantBankAccount(c *gin.Context)
+	MerchantSelfRegister(c *gin.Context)
 }
 type Product interface {
 	CreateProduct(ctx *gin.Context)
@@ -94,6 +95,9 @@ type PaymentIntent interface {
 	EnatBankWebPaymentNotification(c *gin.Context)
 	GetPaymentIntentDetailByID(ctx *gin.Context)
 	ConfirmPaymentIntent(c *gin.Context)
+	GetPaymentList(ctx *gin.Context)
+	TelebirrWebPaymentNotification(c *gin.Context)
+	ValidateCustomer(c *gin.Context)
 	EnatbankCallBackNotification(c *gin.Context)
 }
 

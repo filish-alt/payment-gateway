@@ -225,4 +225,3 @@ case
 end
 where merchant_id=$2 and deleted_at is null
 returning id,merchant_id,bank_id,account_number,created_at,updated_at,status,default_account;
-

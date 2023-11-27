@@ -16,9 +16,9 @@ type PaymentIntent struct {
 	ID                       uuid.UUID              `json:"id,omitempty"`
 	ThirdPartyPaymentID      string                 `json:"third_party_payment_id,omitempty"`
 	UserSubscriptionMethodID uuid.UUID              `json:"user_subscription_method_id,omitempty"`
-	PaymentType              string                 `json:"payment_type,omitempty"`
+	PaymentType              constant.PaymentType   `json:"payment_type,omitempty"`
 	Amount                   decimal.Decimal        `json:"amount,omitempty"`
-	StatusCode               string                 `json:"status_code,omitempty"`
+	Status                   constant.Status        `json:"status,omitempty"`
 	ReasonFailed             string                 `json:"reason_failed,omitempty"`
 	CurrencyID               uuid.UUID              `json:"currency_id,omitempty"`
 	CallBackURL              string                 `json:"call_back_url,omitempty"`
@@ -31,18 +31,18 @@ type PaymentIntent struct {
 	Customer                 *Customer              `json:"customer,omitempty"`
 	BillRefNO                string                 `json:"bill_ref_no,omitempty"`
 	SplitBill                constant.StatusBool    `json:"split_bill,omitempty"`
-	AccountingTransactionID  uuid.UUID              `json:"accounting_transaction_id"`
 	CreatedAt                time.Time              `json:"created_at,omitempty"`
 	UpdatedAt                time.Time              `json:"updated_at,omitempty"`
+	TransactionIDS           []string               `json:"transaction_ids"`
 }
 
 type CreatePaymentIntent struct {
 	ID                       uuid.UUID              `json:"id,omitempty"`
 	ThirdPartyPaymentID      string                 `json:"third_party_payment_id,omitempty"`
 	UserSubscriptionMethodID uuid.UUID              `json:"user_subscription_method_id,omitempty"`
-	PaymentType              string                 `json:"payment_type,omitempty"`
+	PaymentType              constant.PaymentType   `json:"payment_type,omitempty"`
 	Amount                   decimal.Decimal        `json:"amount,omitempty"`
-	StatusCode               string                 `json:"status_code,omitempty"`
+	Status                   constant.Status        `json:"status,omitempty"`
 	ReasonFailed             string                 `json:"reason_failed,omitempty"`
 	CurrencyID               uuid.UUID              `json:"currency_id,omitempty"`
 	CallBackURL              string                 `json:"call_back_url,omitempty"`
@@ -54,12 +54,6 @@ type CreatePaymentIntent struct {
 	CustomerID               uuid.UUID              `json:"customer_id,omitempty"`
 	BillRefNO                string                 `json:"bill_ref_no,omitempty"`
 	SplitBill                constant.StatusBool    `json:"split_bill,omitempty"`
-	AccountingTransactionID  uuid.UUID              `json:"accounting_transaction_id"`
-}
-
-type PaymentIntentDetail struct {
-	PaymentIntent
-	TransactionIDS []string `json:"transaction_ids"`
 }
 
 type InitPaymentIntent struct {
@@ -140,6 +134,10 @@ type ConfirmPaymentIntent struct {
 	PaymentPlatform PaymentPlatform `json:"payment_platform" example:"WEB"`
 	// DiscountCode a code to apply discount
 	DiscountCode string `json:"discount_code,omitempty" example:"seifu@2fcapital"`
+	// Customer Bank Account Number
+	AccountNumber string `json:"account_number,omitempty" example:"1000928987333"`
+	// OTP
+	OTP string `json:"otp,omitempty" example:"123456"`
 }
 
 func (c ConfirmPaymentIntent) Validate() error {
