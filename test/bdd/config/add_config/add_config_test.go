@@ -143,10 +143,7 @@ func (m *addConfigTest) theUserSendsTheAddConfigRequest() error {
 }
 
 func (m *addConfigTest) theSystemShouldCreateAConfigWithTheProvidedInformation() error {
-	if err := m.apiTest.AssertStatusCode(http.StatusCreated); err != nil {
-		return err
-	}
-	return nil
+	return m.apiTest.AssertStatusCode(http.StatusCreated)
 }
 
 func (m *addConfigTest) theSystemShouldReturnTheConfigInformation() error {
@@ -177,10 +174,7 @@ func (m *addConfigTest) theSystemShouldReturnTheConfigInformation() error {
 }
 
 func (m *addConfigTest) addConfigRequestShouldFail() error {
-	if err := m.apiTest.AssertStatusCode(http.StatusBadRequest); err != nil {
-		return err
-	}
-	return nil
+	return m.apiTest.AssertStatusCode(http.StatusBadRequest)
 }
 
 func (m *addConfigTest) theSystemShouldReturn(errMsg string) error {
