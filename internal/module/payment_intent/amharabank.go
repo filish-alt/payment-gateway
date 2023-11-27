@@ -47,7 +47,7 @@ func (p *paymentintent) confirmPaymentWithAmharaBank(
 	sc := dto.WebPaymentConfirmation{
 		PaymentID:              paymentIntent.ID,
 		PaymentMethodName:      constant.Amharabank,
-		PaymentProviderAccount: p.accountingParams.EnatBankCashInAccount,
+		PaymentProviderAccount: p.accountingParams.AmharaBankCashInAccount,
 		PaymentSucceeded:       constant.StatusBoolYes,
 		TransTime:              time.Now().Format(time.RFC3339),
 	}
