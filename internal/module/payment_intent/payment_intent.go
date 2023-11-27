@@ -8,12 +8,16 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"paymentgateway/internal/constant/model/response"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
 	"paymentgateway/platform/utils"
 
+	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
@@ -26,6 +30,9 @@ type paymentintent struct {
 	paymentMethodPersistance storage.PaymentMethod
 	customerPersistance      storage.Customer
 	merchantPersistance      storage.Merchant
+	telebirrPlatform         platform.Telebirr
+	acc                      accounting_client.AccountingClient
+	accountingParams         state.AccountingParams
 	// Platform
 	enatBankPlatform   platform.EnatBank
 	mpesaPlatform      platform.MPesa
@@ -40,6 +47,9 @@ func Init(logger logit.Logger,
 	currencyPersistance storage.Currency,
 	enatBankPlatform platform.EnatBank,
 	mpesaPlatform platform.MPesa,
+	acc accounting_client.AccountingClient,
+	accountingParams state.AccountingParams,
+	telebirrPlatform platform.Telebirr,
 	ahmaraBankPlatform platform.AmharaBank,
 	zemenBankPlatform platform.ZemenBank,
 	merchantPersistance storage.Merchant,
@@ -52,6 +62,9 @@ func Init(logger logit.Logger,
 		currencyPersistance:      currencyPersistance,
 		enatBankPlatform:         enatBankPlatform,
 		mpesaPlatform:            mpesaPlatform,
+		acc:                      acc,
+		telebirrPlatform:         telebirrPlatform,
+		accountingParams:         accountingParams,
 		ahmaraBankPlatform:       ahmaraBankPlatform,
 		zemenBankPlatform:        zemenBankPlatform,
 		merchantPersistance:      merchantPersistance,
@@ -155,7 +168,7 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 		return nil, err
 	}
 
-	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetailByID(ctx, pID, uuid.Nil)
+	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
 	if err != nil {
 		return nil, err
 	}
@@ -244,7 +257,7 @@ func (p *paymentintent) ValidateCustomer(ctx context.Context,
 		return err
 	}
 
-	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetailByID(ctx, pID, uuid.Nil)
+	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
 	if err != nil {
 		return err
 	}
@@ -262,12 +275,6 @@ func (p *paymentintent) ValidateCustomer(ctx context.Context,
 			zap.Any("payment-id", checkPayment.ID), zap.Error(err))
 		return err
 	}
-
-	customer, err := p.customerPersistance.GetCustomerByID(ctx, checkPayment.Customer.ID)
-	if err != nil {
-		return err
-	}
-	checkPayment.Customer = customer
 
 	paymentMethod, err := p.paymentMethodPersistance.GetPaymentMethodByID(ctx, param.PaymentMethodID)
 	if err != nil {
@@ -309,6 +316,123 @@ func (p *paymentintent) ValidateCustomer(ctx context.Context,
 	return py(ctx, *checkPayment, param)
 
 }
+
+func (p *paymentintent) GetPaymentList(ctx context.Context, param pagewave.PgnFltQueryParams,
+	merchantID string) ([]dto.PaymentIntent, *response.MetaData, error) {
+	filter, err := param.ToFilterParams([]pagewave.FieldType{
+		{
+			Name:   "third_party_payment_id",
+			Type:   pagewave.String,
+			DBName: "p.third_party_payment_id",
+		},
+		{
+			Name:   "payment_type",
+			Type:   pagewave.String,
+			DBName: "p.payment_type",
+		},
+		{
+			Name:   "amount",
+			Type:   pagewave.Number,
+			DBName: "p.amount",
+		},
+		{
+			Name:   "currency_id",
+			Type:   pagewave.String,
+			DBName: "p.currency_id",
+		},
+		{
+			Name:   "branch_id",
+			Type:   pagewave.String,
+			DBName: "p.branch_id",
+		},
+		{
+			Name:   "bill_ref_no",
+			Type:   pagewave.String,
+			DBName: "p.bill_ref_no",
+		},
+		{
+			Name:   "split_bill",
+			Type:   pagewave.String,
+			DBName: "p.split_bill",
+		},
+		{
+			Name: "status_code",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.StatusProcessing),
+				string(constant.StatusPending),
+				string(constant.StatusSucceeded),
+				string(constant.StatusFailed),
+			},
+			DBName: "p.status_code",
+		},
+		{
+			Name:   "updated_at",
+			Type:   pagewave.Date,
+			DBName: "p.updated_at",
+		},
+		{
+			Name:   "created_at",
+			Type:   pagewave.Date,
+			DBName: "p.created_at",
+		},
+		{
+			Name:   "customer_name",
+			Type:   pagewave.String,
+			DBName: "cu.full_name",
+		},
+		{
+			Name:   "customer_phone_number",
+			Type:   pagewave.String,
+			DBName: "cu.phone_number",
+		},
+		{
+			Name:   "customer_email",
+			Type:   pagewave.String,
+			DBName: "cu.email",
+		},
+		{
+			Name: "customer_status",
+			Type: pagewave.Enum,
+			Values: []string{string(constant.StatusActive),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+			},
+			DBName: "cu.status",
+		},
+		{
+			Name:   "customer_created_at",
+			Type:   pagewave.Date,
+			DBName: "cu.created_at",
+		},
+		{
+			Name:   "customer_updated_at",
+			Type:   pagewave.Date,
+			DBName: "cu.updated_at",
+		},
+	}, pagewave.Defaults{
+		Sort: []pagewave.Sort{
+			{
+				Field: "created_at",
+				Sort:  pagewave.SortDesc,
+			},
+		},
+		PerPage: 10,
+	})
+
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
+		p.logger.Info(ctx, "invalid filed provided for filter param", zap.Error(err))
+		return nil, nil, err
+	}
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
+		p.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
+		return nil, nil, err
+	}
+	return p.paymentPersistance.GetPaymentList(ctx, filter, mID)
+}
 func (p *paymentintent) GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID,
 	merchantID string) (*dto.PaymentIntent, error) {
 	mID := uuid.Nil
@@ -332,5 +456,5 @@ func (p *paymentintent) GetPaymentIntentDetailByID(ctx context.Context, paymentI
 		return nil, err
 
 	}
-	return p.paymentPersistance.GetPaymentIntentDetailByID(ctx, pID, mID)
+	return p.paymentPersistance.GetPaymentIntentDetail(ctx, pID, mID)
 }

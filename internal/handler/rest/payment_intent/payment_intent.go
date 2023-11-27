@@ -2,17 +2,20 @@ package paymentintent
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/module"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
@@ -165,8 +168,57 @@ func (p *paymentintent) GetPaymentIntentDetailByID(c *gin.Context) {
 	}
 	response.SendSuccessResponse(c, http.StatusOK, payment, nil)
 }
+func (p *paymentintent) TelebirrWebPaymentNotification(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
+	defer cancel()
+	outTradeNo := c.Param("payment_intent_id")
+	data, err := io.ReadAll(c.Request.Body)
+	if err != nil {
+		p.logger.Error(ctx, "error reading telebirr reqest body", zap.Error(err))
+		c.JSON(http.StatusOK, telebirr.CallBackResponse{Code: "500", Msg: "error reading request body"})
+		return
+	}
+	err = p.module.TeleBirrWebNotification(ctx, outTradeNo, data)
+	if err != nil {
+		p.logger.Info(c, "error processing Telebirr callBack", zap.Error(err))
+	}
+	c.JSON(http.StatusOK, telebirr.CallBackResponse{Code: "0", Msg: "success"})
+}
 
-// ValidateCustomerConsent
+// GetPaymentList
+//
+//	@Summary		Get List of payments
+//	@Description	Retrieve a list of payments.
+//	@Tags			payments
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id		path		string																	true	"merchant id"
+//	@param			filter_param	query		doc.PgnFltQueryParams													false	"filters"
+//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.PaymentIntent,meta_data=doc.MetaData}	//nolint:lll
+//	@Failure		400,401,500		{object}	doc.ErrorResponse														"bad request"
+//	@Router			/merchants/{merchant_id}/payment-intents  [get]
+//	@security		BearerAuth
+func (p *paymentintent) GetPaymentList(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
+	defer cancel()
+	param := pagewave.PgnFltQueryParams{}
+	err := c.ShouldBindQuery(&param)
+	if err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind price filter param data")
+		p.logger.Info(c, "unable to bind price filter param data", zap.Error(err))
+		_ = c.Error(er)
+		return
+	}
+	data, metadata, err := p.module.GetPaymentList(ctx, param,
+		c.Param("merchant_id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
+}
+
+// ValidateCustomer
 //
 //	@Summary		Validate customer consent
 //	@Description	Validate customer consent
