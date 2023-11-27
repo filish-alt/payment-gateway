@@ -69,6 +69,7 @@ const (
 type CallBackAction string
 
 const (
+	OneTimePaymentConfirmed           CallBackAction = "ONE_TIME_PAYMENT_CONFIRMED"
 	AddSubscriptionConfirmed          CallBackAction = "ADD_SUBSCRIPTION_CONFIRMED"
 	AddSubscriptionFailed             CallBackAction = "ADD_SUBSCRIPTION_FAILED"
 	SubscriptionRenewed               CallBackAction = "SUBSCRIPTION_RENEWED"

@@ -38,6 +38,8 @@ type paymentintent struct {
 	mpesaPlatform      platform.MPesa
 	ahmaraBankPlatform platform.AmharaBank
 	zemenBankPlatform  platform.ZemenBank
+	callBack           storage.CallBack
+	httpClinet         platform.HTTPClient
 }
 
 func Init(logger logit.Logger,
@@ -53,6 +55,8 @@ func Init(logger logit.Logger,
 	ahmaraBankPlatform platform.AmharaBank,
 	zemenBankPlatform platform.ZemenBank,
 	merchantPersistance storage.Merchant,
+	callBack storage.CallBack,
+	httpClinet platform.HTTPClient,
 ) module.PaymentIntent {
 	return &paymentintent{
 		logger:                   logger,
@@ -68,6 +72,8 @@ func Init(logger logit.Logger,
 		ahmaraBankPlatform:       ahmaraBankPlatform,
 		zemenBankPlatform:        zemenBankPlatform,
 		merchantPersistance:      merchantPersistance,
+		callBack:                 callBack,
+		httpClinet:               httpClinet,
 	}
 }
 
@@ -313,8 +319,10 @@ func (p *paymentintent) ValidateCustomer(ctx context.Context,
 		return err
 	}
 
-	return py(ctx, *checkPayment, param)
-
+	if err = py(ctx, *checkPayment, param); err != nil {
+		return err
+	}
+	return p.AddWebPaymentEvent(ctx, checkPayment.ID)
 }
 
 func (p *paymentintent) GetPaymentList(ctx context.Context, param pagewave.PgnFltQueryParams,

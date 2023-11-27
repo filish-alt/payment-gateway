@@ -201,10 +201,9 @@ func (p *paymentintent) WebPaymentConfirmation(ctx context.Context, sc dto.Subsc
 		ID:     paymentIntent.ID,
 		Status: constant.StatusSucceeded,
 	})
-	return err
-	// TODO: Add Webhook EVENT
-	// err = p.AddUserSubscriptionPaymentEvent(ctx, paymentIntent.ID)
-	// if err != nil {
-	// 	return err
-	// }
+	if err != nil {
+		return err
+	}
+	return p.AddWebPaymentEvent(ctx, paymentIntent.ID)
+
 }
