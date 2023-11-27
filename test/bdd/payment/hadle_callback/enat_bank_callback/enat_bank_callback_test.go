@@ -8,6 +8,7 @@ import (
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/test"
@@ -236,7 +237,9 @@ func (s *enatbankCallbackTest) thePaymentShouldBe(PaymentStatus string) error {
 		return err
 	}
 
-	payment, err := s.PersistDB.GetPaymentIntentDetail(context.Background(), response.AcknowledgementID)
+	payment, err := s.PersistDB.GetPaymentIntentDetail(context.Background(), db.GetPaymentIntentDetailParams{
+		ID: response.AcknowledgementID,
+	})
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to get payment intent by id")
@@ -244,7 +247,7 @@ func (s *enatbankCallbackTest) thePaymentShouldBe(PaymentStatus string) error {
 			"unable to get payment intent by id", zap.Error(er))
 		return err
 	}
-	return s.apiTest.AssertEqual(payment.StatusCode.String, PaymentStatus)
+	return s.apiTest.AssertEqual(payment.Status, PaymentStatus)
 }
 
 func (p *enatbankCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
