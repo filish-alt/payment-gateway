@@ -1,7 +1,7 @@
 debug: true
 dev: true
 database:
-  url:  postgres://root@db:26257/defaultdb?sslmode=disable
+  url: postgres://root@db:26257/defaultdb?sslmode=disable
   idle_conn_timeout: 8
 test_database:
   user: root
@@ -29,7 +29,7 @@ swagger: # swagger documentation endpoint configs
     - https
   host: pgbackend.a2p.et
 public_key: public.example.pem
-private_key: private.example.pem       
+private_key: private.example.pem
 service:
   sso:
     db_name: "sso"
@@ -78,6 +78,10 @@ service:
         cbe_account:
           cbe_birr_cash_in: "1000-4ab9ea3a-9139-4a24-982a-fcff429e877f"
           cbe_mobile_cash_in: "1000-0096bdf4-bb3c-4748-898b-52c4e31cb8fd"
+        amhara_bank_account:
+          in: "1000-f73377b4-9f55-43bd-b8dc-bc49cf35e169"
+        zemen_bank_account:
+          in: "1000-6d234ec9-4811-430d-b946-9a819e3fa520"
 
       # Equity Accounts
       retained_earnings_account: "3000-0a77e575-d083-4e99-9bfd-5d554f8b5332"
@@ -132,7 +136,7 @@ payments:
         identifier_type: 12
         identifier: 829401
         password: j0AgsHzFKiFnjL5s+J+96jn2yttQ3fc6rVUkUNZDus=
-        result_url: /v2/payout/callbacks/%v 
+        result_url: /v2/payout/callbacks/%v
         security_credential: Bu72VyryUNb7U8xNZ8ashpWl2QEozACyVvkwW1xPoJQ=
         short_code: 8294
       init_trans:
@@ -192,7 +196,7 @@ platforms:
       biller:
         username: 07947fa3-ce94-4c13-882e-0a79ec6ada69
         password: "$argon2id$v=19$m=65536,t=4,p=8$0iecG2UIh5CfMQ$lnN7Ra9sMsg6eghee8AITyGBa1g0sEB562uLHY8LF4w"
-        secret: FYQwDD4YuE9JA74  
+        secret: FYQwDD4YuE9JA74
     amhara_bank:
       baseurl: amharabank.com
       authentication_path: amharabank.com/auth
