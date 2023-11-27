@@ -74,5 +74,6 @@ func (p *paymentintent) TeleBirrWebNotification(ctx context.Context, outTradeNo 
 		sc.ReasonFailed = "telebirr payment failed"
 	}
 	_, err = p.webPaymentConfirmation(ctx, sc)
+
 	return err
 }

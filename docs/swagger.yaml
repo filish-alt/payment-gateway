@@ -1911,6 +1911,13 @@ definitions:
         description: Name is the name of the field that caused the error.
         type: string
     type: object
+  telebirr.CallBackResponse:
+    properties:
+      code:
+        type: string
+      msg:
+        type: string
+    type: object
 info:
   contact:
     email: info@2f-capital.com
@@ -5108,6 +5115,58 @@ paths:
       summary: assign a role
       tags:
       - roles
+  /telebirr/web/CallBack/:payment_intent_id:
+    post:
+      consumes:
+      - application/json
+      description: Telebirr Web Payment Notification
+      parameters:
+      - description: payment intent id
+        in: path
+        name: payment_intent_id
+        required: true
+        type: string
+      - description: telebirr web payment notification payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          items:
+            type: integer
+          type: array
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/telebirr.CallBackResponse'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      summary: Telebirr Web Payment Notification
+      tags:
+      - payments
   /transfers:
     post:
       consumes:

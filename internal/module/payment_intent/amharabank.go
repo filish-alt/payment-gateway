@@ -2,8 +2,10 @@ package paymentintent
 
 import (
 	"context"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"time"
 
 	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
@@ -42,11 +44,26 @@ func (p *paymentintent) confirmPaymentWithAmharaBank(
 	},
 		acc,
 	)
+	sc := dto.WebPaymentConfirmation{
+		PaymentID:              paymentIntent.ID,
+		PaymentMethodName:      constant.Amharabank,
+		PaymentProviderAccount: p.accountingParams.EnatBankCashInAccount,
+		PaymentSucceeded:       constant.StatusBoolYes,
+		TransTime:              time.Now().Format(time.RFC3339),
+	}
+	if err != nil {
+		sc.PaymentSucceeded = constant.StatusBoolNO
+		sc.ReasonFailed = err.Error()
+		p.logger.Error(ctx, "amharabank web payment failed", zap.Error(err))
+	}
+
+	confirmation, err := p.webPaymentConfirmation(ctx, sc)
 	if err != nil {
 		return nil, err
 	}
-
+	p.logger.Info(ctx, "amharabank web payment confirmation", zap.Any("confirmation", confirmation))
 	return paymentResult, nil
+
 }
 
 func (p *paymentintent) validateAmharaBAnkCustomer(ctx context.Context,
