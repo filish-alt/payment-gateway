@@ -318,11 +318,7 @@ func (p *paymentintent) ValidateCustomer(ctx context.Context,
 			"unsupported payment method provided", zap.Error(err))
 		return err
 	}
-
-	if err = py(ctx, *checkPayment, param); err != nil {
-		return err
-	}
-	return p.AddWebPaymentEvent(ctx, checkPayment.ID)
+	return py(ctx, *checkPayment, param)
 }
 
 func (p *paymentintent) GetPaymentList(ctx context.Context, param pagewave.PgnFltQueryParams,
