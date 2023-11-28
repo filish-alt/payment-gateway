@@ -151,7 +151,7 @@ func (p *enatbankCallbackTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 		Data: map[string]any{
 			"label":                      "bank",
 			"name":                       "ENAT_BANK",
-			"logo":                       "https://www.enatbanksc.com/sites/default/files/2020-03/Enat%20Bank%20Logo%20%281%29.png",
+			"logo":                       "https://www.enatbanksc.com/",
 			"status":                     "ACTIVE",
 			"web_support":                "YES",
 			"bill_support":               "YES",
