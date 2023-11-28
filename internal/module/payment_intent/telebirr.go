@@ -9,6 +9,7 @@ import (
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"time"
 
+	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
@@ -73,7 +74,128 @@ func (p *paymentintent) TeleBirrWebNotification(ctx context.Context, outTradeNo 
 		sc.PaymentSucceeded = constant.StatusBoolNO
 		sc.ReasonFailed = "telebirr payment failed"
 	}
-	_, err = p.webPaymentConfirmation(ctx, sc)
+	return p.WebPaymentConfirmation(ctx, sc)
+}
 
-	return err
+func (p *paymentintent) WebPaymentConfirmation(ctx context.Context, sc dto.SubscriptionPaymentConfirmation) error {
+	// failure payment path
+	if sc.PaymentSucceeded != constant.StatusBoolYes {
+		p.logger.Warn(ctx,
+			"subscription payment failed",
+			zap.String("payment_intent_id", sc.Payment.ID.String()))
+
+		_, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+			ID:           sc.Payment.ID,
+			Status:       constant.StatusFailed,
+			ReasonFailed: sc.ReasonFailed,
+		})
+		return err
+	}
+	pm, err := p.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, sc.PaymentMethodName)
+	if err != nil {
+		return err
+	}
+	//check if transaction already exist
+	exist, err := p.paymentPersistance.CheckTransactionExists(ctx, dto.CreateTransaction{
+		ProviderTransID: sc.UniqueRefNo,
+		PaymentMethodID: pm.ID,
+	})
+
+	if err != nil {
+		return err
+	}
+
+	if exist {
+		err := errors.ErrBadRequest.New("transaction already exist by the given bill reference number")
+		p.logger.Error(ctx,
+			"transaction already exist",
+			zap.Error(err),
+			zap.String("payment_intents_id", sc.Payment.ID.String()),
+			zap.String("payment_method_id", pm.ID.String()),
+			zap.String("bill_ref_no", sc.UniqueRefNo),
+		)
+		return err
+	}
+	paymentIntent, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		ID:     sc.Payment.ID,
+		Status: constant.StatusAccountingTransactionPending,
+	})
+
+	if err != nil {
+		return err
+	}
+	merchant, err := p.merchantPersistance.GetMerchantByID(ctx, paymentIntent.MerchantID)
+	if err != nil {
+		return err
+	}
+
+	//make local the transaction
+	trx, err := p.paymentPersistance.CreateTransaction(ctx, dto.CreateTransaction{
+		ProviderTransID: sc.UniqueRefNo,
+		Amount:          paymentIntent.Amount,
+		CustomerID:      sc.Payment.Customer.ID,
+		PaymentID:       paymentIntent.ID,
+		PaymentMethodID: pm.ID,
+		TransTime:       sc.TransTime,
+		Status:          constant.StatusAccountingTransactionPending,
+	})
+
+	if err != nil {
+		return err
+	}
+	// make transaction
+	accTransaction, err := p.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
+		Transaction: accounting_client.Transaction{
+			Type:                   accounting_client.TransactionTypeTransfer,
+			ProductPaymentID:       trx.ID.String(),
+			Note:                   paymentIntent.Description,
+			PaymentReferenceNumber: sc.UniqueRefNo,
+			Detail: map[string]interface{}{
+				"customer_id":         paymentIntent.Customer.ID,
+				"customer_phone":      paymentIntent.Customer.PhoneNumber,
+				"payment_intent_id":   paymentIntent.ID,
+				"merchant_id":         merchant.ID,
+				"amount":              paymentIntent.Amount,
+				"payment_method_id":   pm.ID,
+				"payment_method_type": pm.Name,
+				"payment_method_logo": pm.Logo,
+				"id":                  paymentIntent.ID,
+				"type":                constant.PaymentTypeOneTime,
+			},
+		},
+		Ledgers: []accounting_client.Ledgers{
+			{
+				AccountID:            merchant.WalletID,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               paymentIntent.Amount,
+			},
+			{
+				AccountID:            sc.PaymentProviderAccount,
+				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+				Amount:               paymentIntent.Amount,
+			},
+		},
+	})
+
+	if err != nil {
+		err = errors.ErrAccountingClientError.Wrap(err, "unable to make transaction on accounting system")
+		p.logger.Error(ctx, "unable to make transaction on accounting system", zap.Error(err))
+		return err
+	}
+
+	// update local the transaction
+	_, err = p.paymentPersistance.UpdateTransaction(ctx, dto.CreateTransaction{
+		ID:               trx.ID,
+		Status:           constant.StatusSucceeded,
+		AccTransactionID: accTransaction.Data.Transaction.ID,
+	})
+
+	if err != nil {
+		return err
+	}
+	_, err = p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		ID:     paymentIntent.ID,
+		Status: constant.StatusSucceeded,
+	})
+	return p.AddWebPaymentEvent(ctx, paymentIntent.ID)
 }

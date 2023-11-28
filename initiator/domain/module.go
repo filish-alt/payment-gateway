@@ -121,7 +121,9 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			platform.Telebirr,
 			platform.AmharaBank,
 			platform.ZemenBank,
-			persistence.merchant),
+			persistence.merchant,
+			persistence.callback,
+			platform.HTTPClient),
 		asset: asset.Init(log.Named("asset-module"), platform.Asset, state.UploadParams),
 		transfer: transfer.Init(
 			persistence.transfer,

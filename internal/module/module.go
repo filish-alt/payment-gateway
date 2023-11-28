@@ -151,6 +151,7 @@ type PaymentIntent interface {
 		merchantID string) ([]dto.PaymentIntent, *response.MetaData, error)
 	TeleBirrWebNotification(ctx context.Context, outTradeNo string, payload []byte) error
 	ValidateCustomer(ctx context.Context, paymentID string, param dto.ValidateCustomerConsent) error
+	AddWebPaymentEvent(ctx context.Context, paymentIntentID uuid.UUID) error
 	EnatbankCallBackNotification(ctx context.Context,
 		param enatbank.WebPayConfirmation) (*enatbank.WebPayConfirmationResponse, error)
 }
