@@ -529,6 +529,7 @@ type Discount struct {
 	CreatedAt            time.Time
 	UpdatedAt            time.Time
 	DeletedAt            sql.NullTime
+	PaymentType          string
 }
 
 type DiscountCode struct {

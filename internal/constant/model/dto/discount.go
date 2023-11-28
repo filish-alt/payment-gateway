@@ -89,6 +89,8 @@ type CreateDiscountParams struct {
 	// * PERCENT
 	// * FLAT
 	DiscountType constant.DiscountType `json:"discount_type,omitempty"`
+	// PaymentType is either RECURRING OR ONETIME
+	PaymentType constant.PaymentType
 	// Amount is discount amount
 	Amount decimal.Decimal `json:"amount,omitempty"`
 	// CurrencyID is currency of discount
@@ -126,6 +128,8 @@ type Discount struct {
 	DiscountType constant.DiscountType `json:"discount_type,omitempty"`
 	// Amount is discount amount
 	Amount decimal.Decimal `json:"amount,omitempty"`
+	// PaymentType is either RECURRING OR ONETIME
+	PaymentType constant.PaymentType `json:"payment_type,omitempty"`
 	// CurrencyID is currency of discount
 	CurrencyID uuid.UUID `json:"currency_id,omitempty"`
 	// sttus of the discount code can be

@@ -29,6 +29,7 @@ type GetDiscountListRow struct {
 	CurrencyID           uuid.UUID
 	Status               constant.Status
 	CreatedAt            time.Time
+	Payment_type         constant.PaymentType
 	UpdatedAt            time.Time
 }
 type GetDiscountCodesListRow struct {
@@ -51,6 +52,7 @@ func (q *PersistenceDB) GetAllDiscounts(ctx context.Context,
 	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{
 		`
 			d.id,
+			d.payment_type,
 			d.price_ids,
 			d.payment_method_ids,
 			d.max_budget,
@@ -90,6 +92,7 @@ func (q *PersistenceDB) GetAllDiscounts(ctx context.Context,
 		var i GetDiscountListRow
 		if err := rows.Scan(
 			&i.ID,
+			&i.Payment_type,
 			&i.PriceIds,
 			&i.PaymentMethodIds,
 			&i.MaxBudget,

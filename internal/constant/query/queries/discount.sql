@@ -6,15 +6,15 @@ WITH inserted_discount_codes AS (
   UPDATE SET "updated_at" = now() RETURNING *
 ),
 inserted_discount AS (
-  INSERT INTO "discounts" ("discount_codes_id","price_ids","payment_method_ids",
+  INSERT INTO "discounts" ("discount_codes_id","payment_type","price_ids","payment_method_ids",
   "max_budget","max_redemption","max_redemption_per_user","effective_to",
   "effective_from","duration","number_of_cycles","discount_type","amount","currency_id")
   VALUES (
     (SELECT id FROM inserted_discount_codes),
-    $3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14
+    $3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15
   ) 
   RETURNING 
-  "id","discount_codes_id","price_ids","payment_method_ids",
+  "id","payment_type","discount_codes_id","price_ids","payment_method_ids",
   "max_budget","max_redemption","max_redemption_per_user","effective_to",
   "effective_from","duration","number_of_cycles","discount_type","amount",
   "currency_id","status","created_at","updated_at"
@@ -27,6 +27,7 @@ SELECT
   md.created_at AS merchant_discount_created_at,
   md.updated_at AS merchant_discount_updated_at,
   d.id,
+  d.payment_type,
   d.price_ids,
   d.payment_method_ids,
   d.max_budget,
@@ -54,6 +55,7 @@ INNER JOIN inserted_discount_codes AS md ON d.discount_codes_id = md.id;
   md.created_at AS merchant_discount_created_at,
   md.updated_at AS merchant_discount_updated_at,
   d.id,
+  d.payment_type,
   d.price_ids,
   d.payment_method_ids,
   d.max_budget,
@@ -95,6 +97,7 @@ UPDATE discounts d SET
 WHERE id = $1
 RETURNING
   d.id,
+  d.payment_type,
   d.price_ids,
   d.payment_method_ids,
   d.max_budget,
@@ -121,6 +124,7 @@ select
   md.created_at AS merchant_discount_created_at,
   md.updated_at AS merchant_discount_updated_at,
   d.id,
+  d.payment_type,
   d.price_ids,
   d.payment_method_ids,
   d.max_budget,
