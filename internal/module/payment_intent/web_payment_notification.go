@@ -151,7 +151,7 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 		}
 	}
 
-	err = p.addWebPaymentEvent(ctx, checkPayment.ID)
+	err = p.AddWebPaymentEvent(ctx, checkPayment.ID)
 	if err != nil {
 		return nil, err
 	}

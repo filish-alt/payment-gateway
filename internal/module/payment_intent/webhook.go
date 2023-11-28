@@ -16,7 +16,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func (p *paymentintent) addWebPaymentEvent(
+func (p *paymentintent) AddWebPaymentEvent(
 	ctx context.Context,
 	paymentIntentID uuid.UUID) error {
 
@@ -158,10 +158,10 @@ func (p *paymentintent) SendWebhookEvent(
 					zap.String("event_id", cb.ID.String()),
 					zap.Error(err))
 				return nil, err
-			} else {
-				success := string(constant.StatusSucceeded)
-				return &success, nil
 			}
+			success := string(constant.StatusSucceeded)
+			return &success, nil
+
 		},
 
 		OnSuccess: func(ctx context.Context, result *string) error {
