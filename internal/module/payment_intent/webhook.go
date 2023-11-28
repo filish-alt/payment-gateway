@@ -16,7 +16,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func (p *paymentintent) AddWebPaymentEvent(
+func (p *paymentintent) addWebPaymentEvent(
 	ctx context.Context,
 	paymentIntentID uuid.UUID) error {
 

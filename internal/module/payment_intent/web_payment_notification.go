@@ -32,7 +32,8 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 		return nil, err
 	}
 
-	if checkPayment.Status != constant.Status(constant.StatusProcessing) {
+	if checkPayment.Status != constant.Status(constant.StatusProcessing) &&
+		checkPayment.Status != constant.Status(constant.StatusWebHookPending) {
 		err := errors.ErrBadRequest.New("payment is not on processing")
 		p.logger.Error(ctx,
 			"payment is not on processing",
@@ -131,7 +132,6 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 		}
 	}
 
-	// update local the transaction
 	_, err = p.paymentPersistance.UpdateTransaction(ctx, dto.CreateTransaction{
 		ID:               trX.ID,
 		Status:           constant.StatusSucceeded,
@@ -141,14 +141,27 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 		return nil, err
 	}
 
-	updatedPayment, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+	if checkPayment.Status != constant.Status(constant.StatusWebHookPending) {
+		_, err = p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+			ID:     checkPayment.ID,
+			Status: constant.StatusWebHookPending,
+		})
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	err = p.addWebPaymentEvent(ctx, checkPayment.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	updatedPaymentIntent, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ID:     checkPayment.ID,
 		Status: constant.StatusSucceeded,
 	})
-	return updatedPayment, err
-	// TODO: Add Webhook EVENT
-	// err = p.AddUserSubscriptionPaymentEvent(ctx, paymentIntent.ID)
-	// if err != nil {
-	// 	return err
-	// }
+	if err != nil {
+		return nil, err
+	}
+	return updatedPaymentIntent, nil
 }
