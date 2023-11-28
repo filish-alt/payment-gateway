@@ -48,7 +48,7 @@ const (
 	StatusCancelling                   Status = "CANCELLING"
 	StatusPassDue                      Status = "PASSDUE"
 	StatusAccountingTransactionPending Status = "ACC_TX_PENDING"
-	StatusWebHookPending               Status = "PENDING_WEBHOOK"
+	StatusWebHookPending               Status = "WEBHOOK_PENDING"
 )
 
 type Frequency string

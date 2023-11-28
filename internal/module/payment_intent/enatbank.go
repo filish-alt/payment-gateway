@@ -60,9 +60,9 @@ func (p *paymentintent) EnatbankCallBackNotification(ctx context.Context,
 
 	sc := dto.WebPaymentConfirmation{
 		PaymentID:              pID,
-		PaymentMethodName:      constant.Telebirr,
+		PaymentMethodName:      constant.EnatBank,
 		UniqueRefNo:            param.ConversationID,
-		PaymentProviderAccount: p.accountingParams.TelebirrCashInAccount,
+		PaymentProviderAccount: p.accountingParams.EnatBankCashInAccount,
 		PaymentSucceeded:       constant.StatusBoolYes,
 		TransTime:              time.Now().Format(time.RFC3339),
 	}

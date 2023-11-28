@@ -19,12 +19,12 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 			"web payment notification failed",
 			zap.String("payment-intent-id", sc.PaymentID.String()))
 
-		_, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		payment, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ID:           sc.PaymentID,
 			Status:       constant.StatusFailed,
 			ReasonFailed: sc.ReasonFailed,
 		})
-		return nil, err
+		return payment, err
 	}
 
 	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetail(ctx, sc.PaymentID, uuid.Nil)
@@ -70,7 +70,7 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 
 	}
 
-	if trX.Status != constant.Status(constant.PaymentCompleted) {
+	if trX.Status == constant.Status(constant.PaymentCompleted) {
 		err := errors.ErrBadRequest.New("transaction already exist by the given bill reference number")
 		p.logger.Error(ctx,
 			"transaction already exist",

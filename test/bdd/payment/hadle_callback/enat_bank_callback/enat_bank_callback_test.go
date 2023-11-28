@@ -30,6 +30,7 @@ type enatbankCallbackTest struct {
 	currency  dto.Currency
 	merchant  dto.Merchant
 	paymentID uuid.UUID
+	request   enatbank.WebPayConfirmation
 }
 
 func TestEnatbankCallback(t *testing.T) {
@@ -70,7 +71,7 @@ func (p *enatbankCallbackTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 		return err
 	}
 	m.ID = uuid.New()
-
+	m.WalletID = "2000-9af62808-4978-48d4-abdd-88d7266005b8"
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
@@ -80,6 +81,28 @@ func (p *enatbankCallbackTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 		return err
 	}
 	p.merchant = m
+	_, tokenID, err := p.Platform.Token.CreatePasetoToken(m.ID)
+	if err != nil {
+		return err
+	}
+	webHookSecret := p.Platform.Token.GenerateRandomKey()
+	merchantKey := map[string]any{
+		"id":             uuid.New(),
+		"token_id":       tokenID,
+		"webhook_secret": webHookSecret,
+		"merchant_id":    p.merchant.ID,
+		"status":         constant.StatusActive,
+	}
+	err = p.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "merchant_keys",
+		PrimaryKeyName: "id",
+		Data:           merchantKey,
+	})
+	if err != nil {
+		p.Instance.Logger.Error(context.Background(),
+			"error unable to seed test merchant", zap.Error(err))
+		return err
+	}
 
 	//seed test branch data
 	p.branch = dto.Branch{
@@ -119,6 +142,25 @@ func (p *enatbankCallbackTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 	if err != nil {
 		p.Instance.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+		return err
+	}
+
+	err = p.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "payment_methods",
+		PrimaryKeyName: "id",
+		Data: map[string]any{
+			"label":                      "bank",
+			"name":                       "ENAT_BANK",
+			"logo":                       "https://www.enatbanksc.com/sites/default/files/2020-03/Enat%20Bank%20Logo%20%281%29.png",
+			"status":                     "ACTIVE",
+			"web_support":                "YES",
+			"bill_support":               "YES",
+			"recurring_support":          "YES",
+			"payout_support":             "YES",
+			"require_payment_initiation": "YES",
+		},
+	})
+	if err != nil {
 		return err
 	}
 	return nil
@@ -183,19 +225,20 @@ func (p *enatbankCallbackTest) thereIsAProcessingPayment(paymentData *godog.Tabl
 		TableName:      "payment_intents",
 		PrimaryKeyName: "id",
 		Data: map[string]any{
-			"id":           pID,
-			"amount":       p.payment.Amount,
-			"currency_id":  p.payment.CurrencyID,
-			"branch_id":    p.payment.BranchID,
-			"customer_id":  cID,
-			"merchant_id":  p.merchant.ID,
-			"split_bill":   p.payment.SplitBill,
-			"status_code":  constant.StatusPending,
-			"bill_ref_no":  p.payment.BillRefNO,
-			"description":  p.payment.Description,
-			"return_url":   p.payment.ReturnURL,
-			"callback_url": p.payment.CallBackURL,
-			"payment_type": constant.PaymentTypeOneTime,
+			"id":                     pID,
+			"amount":                 p.payment.Amount,
+			"currency_id":            p.payment.CurrencyID,
+			"branch_id":              p.payment.BranchID,
+			"customer_id":            cID,
+			"merchant_id":            p.merchant.ID,
+			"split_bill":             p.payment.SplitBill,
+			"status":                 constant.StatusProcessing,
+			"bill_ref_no":            p.payment.BillRefNO,
+			"description":            p.payment.Description,
+			"return_url":             p.payment.ReturnURL,
+			"callback_url":           p.payment.CallBackURL,
+			"payment_type":           constant.PaymentTypeOneTime,
+			"third_party_payment_id": uuid.NewString(),
 		},
 	})
 	if err != nil {
@@ -210,7 +253,16 @@ func (p *enatbankCallbackTest) theCallbackConfirmationData(callback *godog.Table
 	if err != nil {
 		return err
 	}
-	p.apiTest.Body = body
+	err = json.Unmarshal([]byte(body), &p.request)
+	if err != nil {
+		return err
+	}
+	p.request.OrderID = p.paymentID.String()
+	b, err := json.Marshal(p.request)
+	if err != nil {
+		return err
+	}
+	p.apiTest.Body = string(b)
 	return nil
 }
 
@@ -219,6 +271,10 @@ func (p *enatbankCallbackTest) theBankSendCallbackForProcessingPayment() error {
 	p.apiTest.SetHeader("Content-Type", "application/json")
 	p.apiTest.SendRequest()
 	return nil
+}
+
+func (p *enatbankCallbackTest) theCallbackShouldFailed() error {
+	return p.apiTest.AssertStatusCode(http.StatusBadRequest)
 }
 
 func (p *enatbankCallbackTest) theCallbackShouldSuccessful() error {
@@ -247,7 +303,7 @@ func (p *enatbankCallbackTest) thePaymentShouldBe(PaymentStatus string) error {
 			"unable to get payment intent by id", zap.Error(er))
 		return err
 	}
-	return p.apiTest.AssertEqual(payment.Status, PaymentStatus)
+	return p.apiTest.AssertEqual(string(payment.Status), PaymentStatus)
 }
 
 func (p *enatbankCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
@@ -262,6 +318,7 @@ func (p *enatbankCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the callback confirmation data:$`, p.theCallbackConfirmationData)
 	ctx.Step(`^the banks send Callback for processing payment$`, p.theBankSendCallbackForProcessingPayment)
 	ctx.Step(`^the callback should successful$`, p.theCallbackShouldSuccessful)
+	ctx.Step(`^the callback should failed$`, p.theCallbackShouldFailed)
 	ctx.Step(`^the payment should be "([^"]*)"$`, p.thePaymentShouldBe)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := p.Instance.PersistDB.TruncateTable(context.Background(), p.Instance.Logger,
