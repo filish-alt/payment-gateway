@@ -40,6 +40,7 @@ type paymentintent struct {
 	zemenBankPlatform  platform.ZemenBank
 	callBack           storage.CallBack
 	httpClinet         platform.HTTPClient
+	discount           storage.Discount
 }
 
 func Init(logger logit.Logger,
@@ -247,8 +248,11 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 	}
 
 	// TODO: add discount logic
-	discountValue := decimal.NewFromInt(0)
-
+	discountValue, err := p.calculateDiscounteWeb(ctx, param.DiscountCode,
+		paymentMethod.ID, *checkPayment)
+	if err != nil {
+		return nil, err
+	}
 	return py(ctx, *checkPayment, *paymentMethod, customerConsent, discountValue)
 }
 
@@ -461,4 +465,43 @@ func (p *paymentintent) GetPaymentIntentDetailByID(ctx context.Context, paymentI
 
 	}
 	return p.paymentPersistance.GetPaymentIntentDetail(ctx, pID, mID)
+}
+func (s *paymentintent) calculateDiscounteWeb(ctx context.Context,
+	discountCode string, paymentMethodID uuid.UUID,
+	pi dto.PaymentIntent) (decimal.Decimal, error) {
+	// Validate Discount
+	discount, oK, err := s.discount.FetchActiveDiscountByCode(ctx, dto.FetchActiveDiscountParams{
+		DiscountCode:    discountCode,
+		PaymentMethodID: paymentMethodID,
+	})
+	if err != nil {
+		return decimal.NewFromInt(0), err
+	}
+	if !oK {
+		err := errors.ErrInvalidUserInput.New("At present, this discount code is inactive")
+		s.logger.Info(ctx, "At present, this discount code is inactive",
+			zap.Error(err), zap.String("discount_code", discountCode))
+		return decimal.NewFromInt(0), err
+	}
+	err = s.paymentPersistance.CheckWebDiscountUsage(ctx, dto.CheckDiscountUsageParams{
+		DiscountID: discount.ID,
+		CustomerID: pi.Customer.ID,
+	})
+	if err != nil {
+		return decimal.NewFromInt(0), err
+	}
+	discountvalue := discount.Amount
+	if discount.DiscountType == constant.DiscountTypePERCENT {
+		discountvalue = pi.Amount.Mul(
+			discount.Amount.Div(decimal.NewFromInt(100)))
+	}
+	// Add discount Code to UserSubscriptions
+	// if _, err := s.paymentPersistance.UpdatePaymentIntent(ctx, dto.{
+	// 	ID:         userSubscription.ID,
+	// 	DiscountID: discount.ID,
+	// }); err != nil {
+	// 	return decimal.NewFromInt(0), err
+	// }
+	return discountvalue, nil
+
 }

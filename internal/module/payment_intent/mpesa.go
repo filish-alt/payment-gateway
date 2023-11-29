@@ -13,14 +13,14 @@ func (p *paymentintent) confirmPaymentWithMpesa(
 	paymentIntent dto.PaymentIntent,
 	_ dto.PaymentMethod,
 	_ dto.CustomerConsent,
-	_ decimal.Decimal,
+	discount decimal.Decimal,
 ) (interface{}, error) {
 
 	p.logger.Info(ctx, "Confirm payment with mpesa",
 		zap.Any("Payment Data:", paymentIntent))
-
+	amount := paymentIntent.Amount.Sub(discount)
 	param := dto.MpesaOcInitiate{
-		Amount:      paymentIntent.Amount,
+		Amount:      amount,
 		PartyA:      paymentIntent.Customer.PhoneNumber,
 		PhoneNumber: paymentIntent.Customer.PhoneNumber,
 		CallBackURL: paymentIntent.CallBackURL,
