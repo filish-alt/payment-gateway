@@ -929,7 +929,7 @@
                     "application/json"
                 ],
                 "tags": [
-                    "discount"
+                    "discounts"
                 ],
                 "summary": "Get Discount Details",
                 "parameters": [
@@ -1301,7 +1301,7 @@
                     "application/json"
                 ],
                 "tags": [
-                    "Discounts"
+                    "discounts"
                 ],
                 "summary": "Update Discount Details",
                 "parameters": [

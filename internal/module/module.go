@@ -36,11 +36,12 @@ type UserSubscription interface {
 	AddUserSubscriptionPaymentEvent(ctx context.Context, paymentIntentID uuid.UUID) error
 	AddCancelUserSubscriptionWebhook(ctx context.Context, userSubscriptionID uuid.UUID) error
 	GetListOfUserSubscriptions(ctx context.Context,
-		param pagewave.PgnFltQueryParams) ([]dto.UserSubscriptionDetail, *response.MetaData, error)
+		param pagewave.PgnFltQueryParams) ([]dto.UserSubscriptionList, *response.MetaData, error)
 	ConfirmUserSubscriptionPaymentCallBack(
 		ctx context.Context,
 		sc dto.SubscriptionPaymentConfirmation) (*dto.PaymentIntent, error)
 	CancelUserSubscriptionWithStatusCancelling(ctx context.Context)
+	InitiateRecurringCancellSubscription(ctx context.Context)
 }
 type Auth interface {
 	Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*dto.SSOTokenResponse, bool, error)

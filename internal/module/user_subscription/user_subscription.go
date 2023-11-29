@@ -80,8 +80,7 @@ func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (
 }
 
 func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
-	param pagewave.PgnFltQueryParams) ([]dto.UserSubscriptionDetail, *response.MetaData, error) {
-
+	param pagewave.PgnFltQueryParams) ([]dto.UserSubscriptionList, *response.MetaData, error) {
 	params := []pagewave.FieldType{
 		{
 			Name: "status",
@@ -242,6 +241,36 @@ func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
 				string(constant.StatusPending),
 			},
 			DBName: "c.status",
+		},
+		{
+			Name:   "payment_method_id",
+			Type:   pagewave.String,
+			DBName: "pm.id",
+		},
+		{
+			Name:   "payment_method_web_support",
+			Type:   pagewave.String,
+			DBName: "pm.web_support",
+		},
+		{
+			Name:   "payment_method_bill_support",
+			Type:   pagewave.String,
+			DBName: "pm.bill_support",
+		},
+		{
+			Name:   "payment_method_recurring_support",
+			Type:   pagewave.String,
+			DBName: "pm.recurring_support",
+		},
+		{
+			Name:   "payment_method_payout_support",
+			Type:   pagewave.String,
+			DBName: "pm.payout_support",
+		},
+		{
+			Name:   "payment_method_require_payment_initiation",
+			Type:   pagewave.String,
+			DBName: "pm.require_payment_initiation",
 		},
 	}
 

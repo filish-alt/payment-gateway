@@ -165,7 +165,7 @@ func (d *discount) GetDiscountCodesList(c *gin.Context) {
 //
 //	@Summary		Update Discount Details
 //	@Description	Update some of Discount details.
-//	@Tags			Discounts
+//	@Tags			discounts
 //	@Accept			json
 //	@Produce		json
 //	@param			merchant_id		path		string															true	"merchant_id"
@@ -203,7 +203,7 @@ func (d *discount) UpdateDiscount(c *gin.Context) {
 //
 //	@Summary		Get Discount Details
 //	@Description	Retrieve a list of Discount Codess.
-//	@Tags			discount
+//	@Tags			discounts
 //	@Accept			json
 //	@Produce		json
 //	@param			merchant_id	path		string															true	"merchant id"
