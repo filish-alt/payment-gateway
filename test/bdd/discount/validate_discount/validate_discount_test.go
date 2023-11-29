@@ -31,8 +31,9 @@ type validateDiscount struct {
 	currency         dto.Currency
 	paymentMethod    dto.PaymentMethod
 	userSubscription dto.UserSubscription
-	discountCreated  db.CreateMerchantDiscountnewRow
-	Discount         dto.CreateDiscountParams
+	discountCreated  []db.CreateMerchantDiscountnewRow
+	Discount         []dto.CreateDiscountParams
+	paymentID        uuid.UUID
 }
 
 func TestValidateDiscount(t *testing.T) {
@@ -60,7 +61,7 @@ func TestValidateDiscount(t *testing.T) {
 		})
 }
 func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discount *godog.Table) error {
-	body, err := v.apiTest.ReadRow(discount, []src.Type{
+	body, err := v.apiTest.ReadRows(discount, []src.Type{
 		{
 			Column: "max_redemption",
 			Kind:   src.Number,
@@ -106,29 +107,36 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 	if err != nil {
 		return err
 	}
-	v.Discount.CurrencyID = v.currency.ID
-	v.Discount.PriceIds = append(v.Discount.PriceIds, v.price[0].ID)
-	v.discountCreated, err = v.PersistDB.Queries.CreateMerchantDiscountnew(context.Background(),
-		db.CreateMerchantDiscountnewParams{
-			Code:                 v.Discount.DiscountCode,
-			MerchantID:           v.merchant.ID,
-			PriceIds:             v.Discount.PriceIds,
-			PaymentMethodIds:     nil,
-			MaxBudget:            sql.Int64OrNull(v.Discount.MaxBudget),
-			MaxRedemption:        sql.Int64OrNull(v.Discount.MaxRedemption),
-			MaxRedemptionPerUser: v.Discount.MaxRedemptionPerUser,
-			EffectiveTo:          time.Now().Add(48 * time.Hour),
-			EffectiveFrom:        time.Now().Add(-2 * time.Hour),
-			Duration:             db.DurationEnum(v.Discount.Duration),
-			NumberOfCycles:       sql.Int64OrNull(v.Discount.NumberOfCycles),
-			DiscountType:         db.DiscountType(v.Discount.DiscountType),
-			Amount:               v.Discount.Amount,
-			CurrencyID:           v.Discount.CurrencyID,
-		})
-	if err != nil {
-		v.Instance.Logger.Error(context.Background(),
-			"error unable to seed discount_codes", zap.Error(err))
-		return err
+	for i, d := range v.Discount {
+		d.CurrencyID = v.currency.ID
+		d.PriceIds = append(d.PriceIds, v.price[0].ID)
+		if i == 1 {
+			d.PriceIds = nil
+		}
+		discountCreated, err := v.PersistDB.Queries.CreateMerchantDiscountnew(context.Background(),
+			db.CreateMerchantDiscountnewParams{
+				Code:                 d.DiscountCode,
+				MerchantID:           v.merchant.ID,
+				PriceIds:             d.PriceIds,
+				PaymentMethodIds:     nil,
+				MaxBudget:            sql.Int64OrNull(d.MaxBudget),
+				MaxRedemption:        sql.Int64OrNull(d.MaxRedemption),
+				MaxRedemptionPerUser: d.MaxRedemptionPerUser,
+				EffectiveTo:          time.Now().Add(48 * time.Hour),
+				EffectiveFrom:        time.Now().Add(-2 * time.Hour),
+				Duration:             db.DurationEnum(d.Duration),
+				NumberOfCycles:       sql.Int64OrNull(d.NumberOfCycles),
+				DiscountType:         db.DiscountType(d.DiscountType),
+				Amount:               d.Amount,
+				CurrencyID:           d.CurrencyID,
+				PaymentType:          string(d.PaymentType),
+			})
+		if err != nil {
+			v.Instance.Logger.Error(context.Background(),
+				"error unable to seed discount_codes", zap.Error(err))
+			return err
+		}
+		v.discountCreated = append(v.discountCreated, discountCreated)
 	}
 	//test currency data
 	v.paymentMethod = dto.PaymentMethod{
@@ -337,7 +345,7 @@ func (v *validateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *go
 
 func (v *validateDiscount) theMerchantSendsADiscountCodeThatIsNotCurrentlyActive() error {
 	_, err := v.PersistDB.Queries.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
-		ID: v.discountCreated.ID,
+		ID: v.discountCreated[0].ID,
 		Status: db.NullStatus{
 			Status: db.StatusPENDING,
 			Valid:  true,
@@ -347,8 +355,9 @@ func (v *validateDiscount) theMerchantSendsADiscountCodeThatIsNotCurrentlyActive
 		return err
 	}
 	req := dto.ValidateDiscount{
-		DiscountCode:   v.Discount.DiscountCode,
-		SubscriptionID: v.userSubscription.ID,
+		PaymentType:  v.Discount[0].PaymentType,
+		DiscountCode: v.Discount[0].DiscountCode,
+		ID:           v.userSubscription.ID,
 	}
 	reqbody, err := json.Marshal(req)
 	if err != nil {
@@ -365,7 +374,7 @@ func (v *validateDiscount) theMerchantSendsADiscountCodeThatIsNotCurrentlyActive
 
 func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveDiscountCode() error {
 	_, err := v.PersistDB.Queries.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
-		ID: v.discountCreated.ID,
+		ID: v.discountCreated[0].ID,
 		Status: db.NullStatus{
 			Status: db.StatusACTIVE,
 			Valid:  true,
@@ -375,8 +384,9 @@ func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveDiscountCod
 		return err
 	}
 	req := dto.ValidateDiscount{
-		DiscountCode:   v.Discount.DiscountCode,
-		SubscriptionID: v.userSubscription.ID,
+		PaymentType:  v.Discount[0].PaymentType,
+		DiscountCode: v.Discount[0].DiscountCode,
+		ID:           v.userSubscription.ID,
 	}
 	reqbody, err := json.Marshal(req)
 	if err != nil {
@@ -402,7 +412,7 @@ func (v *validateDiscount) theSystemShouldReturnPaymentDetailsAfterApplyingTheDi
 	resp := dto.DiscountedSubscriptionDetail{
 		Discount:         dto.Discount{},
 		OldAmount:        v.price[0].Amount,
-		DiscountedAmount: v.price[0].Amount.Sub(v.Discount.Amount),
+		DiscountedAmount: v.price[0].Amount.Sub(v.Discount[0].Amount),
 	}
 	if err := v.apiTest.AssertBodyColumnsMatch(); err != nil {
 		return err
@@ -431,8 +441,9 @@ func (v *validateDiscount) theMerchantSendsADiscountCodeThatWithSubscriptionPlan
 		return err
 	}
 	req := dto.ValidateDiscount{
-		DiscountCode:   v.Discount.DiscountCode,
-		SubscriptionID: v.userSubscription.ID,
+		PaymentType:  v.Discount[0].PaymentType,
+		DiscountCode: v.Discount[0].DiscountCode,
+		ID:           v.userSubscription.ID,
 	}
 	reqbody, err := json.Marshal(req)
 	if err != nil {
@@ -474,6 +485,58 @@ func (v *validateDiscount,
 	v.apiTest.SendRequest()
 	return nil
 }
+
+func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveDiscountCodeForONETIME() error {
+	v.paymentID = uuid.New()
+	err := v.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "payment_intents",
+		PrimaryKeyName: "id",
+		Data: map[string]any{
+			"id":                     v.paymentID,
+			"amount":                 10,
+			"currency_id":            v.currency.ID,
+			"customer_id":            v.customer.ID,
+			"merchant_id":            v.merchant.ID,
+			"split_bill":             "YES",
+			"status":                 constant.StatusPending,
+			"bill_ref_no":            "124uu857ythg9thg",
+			"description":            "test web discount",
+			"return_url":             "https://example.com",
+			"callback_url":           "https://example.com",
+			"payment_type":           "ONETIME",
+			"third_party_payment_id": uuid.NewString(),
+		},
+	})
+	if err != nil {
+		return err
+	}
+	_, err = v.PersistDB.Queries.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
+		ID: v.discountCreated[1].ID,
+		Status: db.NullStatus{
+			Status: db.StatusACTIVE,
+			Valid:  true,
+		},
+	})
+	if err != nil {
+		return err
+	}
+	req := dto.ValidateDiscount{
+		PaymentType:  v.Discount[1].PaymentType,
+		DiscountCode: v.Discount[1].DiscountCode,
+		ID:           v.paymentID,
+	}
+	reqbody, err := json.Marshal(req)
+	if err != nil {
+		return err
+	}
+	v.apiTest.Body = string(reqbody)
+	v.apiTest.URL = "/v2/discounts/validate"
+	v.apiTest.Method = http.MethodPatch
+	v.apiTest.SetHeader("Content-Type", "application/json")
+	// send the request
+	v.apiTest.SendRequest()
+	return nil
+}
 func (v *validateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the merchant has discounts with the following details:$`,
 		v.theMerchantHasDiscountsWithTheFollowingDetails)
@@ -491,6 +554,8 @@ func (v *validateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 		v.theMerchantSendsARequestToValidateAnActiveDiscountCodeWithTheFollowingDetails)
 	ctx.Step(`^Then the system should return an error message saying "([^"]*)"$`,
 		v.thenTheSystemShouldReturnAErrorMessageSaying)
+	ctx.Step(`^the merchant sends a request to validate an active discount code for ONETIME$`,
+		v.theMerchantSendsARequestToValidateAnActiveDiscountCodeForONETIME)
 	ctx.Step(`^the merchant sends a discount code that with subscription plan that does not include discount$`,
 		v.theMerchantSendsADiscountCodeThatWithSubscriptionPlanThatDoesNotIncludeDiscount)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
@@ -501,6 +566,9 @@ func (v *validateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 			v.Instance.Logger.Warn(ctx, "error while truncating tables")
 			return ctx, err
 		}
+		v.discountCreated = nil
+		v.Discount = nil
+		v.price = nil
 		return ctx, nil
 	})
 }

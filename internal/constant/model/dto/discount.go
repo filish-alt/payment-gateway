@@ -39,22 +39,25 @@ type FetchActiveDiscountParams struct {
 	PaymentMethodID uuid.UUID `json:"payment_method_id,omitempty"`
 }
 type ValidateDiscount struct {
+	// PaymentType is either RECURRING OR ONETIME
+	PaymentType constant.PaymentType `json:"payment_type,omitempty"`
 	// Code is the discount code visible to end users
 	DiscountCode string `json:"discount_code"`
 	// SubscriptionID is unique identifier for user subscription
-	SubscriptionID uuid.UUID `json:"subscription_id"`
+	ID uuid.UUID `json:"subscription_id"`
 }
 
 func (v ValidateDiscount) Validate() error {
 	return validation.ValidateStruct(&v,
 		validation.Field(&v.DiscountCode, validation.Required.Error("discount code is required")),
-		validation.Field(&v.SubscriptionID, validation.By(func(value interface{}) error {
-			currencyID, ok := value.(uuid.UUID)
+		validation.Field(&v.PaymentType, validation.Required.Error("payment_type is required")),
+		validation.Field(&v.ID, validation.By(func(value interface{}) error {
+			id, ok := value.(uuid.UUID)
 			if !ok {
-				return fmt.Errorf("subscription_id could be UUID type")
+				return fmt.Errorf("id could be UUID type")
 			}
-			if currencyID == uuid.Nil {
-				return fmt.Errorf("subscription_id is required")
+			if id == uuid.Nil {
+				return fmt.Errorf("id is required")
 			}
 			return nil
 		})),
@@ -90,7 +93,7 @@ type CreateDiscountParams struct {
 	// * FLAT
 	DiscountType constant.DiscountType `json:"discount_type,omitempty"`
 	// PaymentType is either RECURRING OR ONETIME
-	PaymentType constant.PaymentType
+	PaymentType constant.PaymentType `json:"payment_type,omitempty"`
 	// Amount is discount amount
 	Amount decimal.Decimal `json:"amount,omitempty"`
 	// CurrencyID is currency of discount
@@ -169,6 +172,9 @@ func (c CreateDiscountParams) Validate() error {
 				return nil
 			},
 			)),
+		validation.Field(&c.PaymentType, validation.Required.Error("PaymentType is required"),
+			validation.In(constant.PaymentTypeRecurring,
+				constant.PaymentTypeOneTime).Error("PaymentType must be Recurring or OneTime")),
 		validation.Field(&c.EffectiveFrom,
 			validation.By(func(value interface{}) error {
 				time, ok := value.(time.Time)

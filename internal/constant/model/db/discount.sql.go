@@ -182,7 +182,7 @@ const fetchActiveDiscountByCode = `-- name: FetchActiveDiscountByCode :one
 FROM discount_codes md 
 JOIN discounts d ON md.id = d.discount_codes_id
 WHERE md.code = $1
-  AND d.status = 'ACTIVE'
+  AND d.status = 'ACTIVE' And d.payment_type='RECURRING'
   AND (
     (d.price_ids IS NULL AND EXISTS (SELECT 1 FROM prices pr WHERE pr.id = $2 AND pr.currency_id = d.currency_id)) OR ($2::uuid) = ANY(d.price_ids)
   )
@@ -227,6 +227,104 @@ type FetchActiveDiscountByCodeRow struct {
 func (q *Queries) FetchActiveDiscountByCode(ctx context.Context, arg FetchActiveDiscountByCodeParams) (FetchActiveDiscountByCodeRow, error) {
 	row := q.db.QueryRow(ctx, fetchActiveDiscountByCode, arg.Code, arg.PriceIds, arg.PaymentMethodIds)
 	var i FetchActiveDiscountByCodeRow
+	err := row.Scan(
+		&i.DiscountCodesID,
+		&i.MerchantDiscountCode,
+		&i.MerchantID,
+		&i.MerchantDiscountStatus,
+		&i.MerchantDiscountCreatedAt,
+		&i.MerchantDiscountUpdatedAt,
+		&i.ID,
+		&i.PaymentType,
+		&i.PriceIds,
+		&i.PaymentMethodIds,
+		&i.MaxBudget,
+		&i.MaxRedemption,
+		&i.MaxRedemptionPerUser,
+		&i.EffectiveTo,
+		&i.EffectiveFrom,
+		&i.Duration,
+		&i.NumberOfCycles,
+		&i.DiscountType,
+		&i.Amount,
+		&i.CurrencyID,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const fetchActiveDiscountByCodeWeb = `-- name: FetchActiveDiscountByCodeWeb :one
+  SELECT
+  md.id AS discount_codes_id,
+  md.code AS merchant_discount_code,
+  md.merchant_id As merchant_id,
+  md.status AS merchant_discount_Status,
+  md.created_at AS merchant_discount_created_at,
+  md.updated_at AS merchant_discount_updated_at,
+  d.id,
+  d.payment_type,
+  d.price_ids,
+  d.payment_method_ids,
+  d.max_budget,
+  d.max_redemption,
+  d.max_redemption_per_user,
+  d.effective_to,
+  d.effective_from,
+  d.duration,
+  d.number_of_cycles,
+  d.discount_type,
+  d.amount,
+  d.currency_id,
+  d.status,
+  d.created_at,
+  d.updated_at
+FROM discount_codes md 
+JOIN discounts d ON md.id = d.discount_codes_id
+WHERE md.code = $1
+  AND d.status = 'ACTIVE'
+  AND d.price_ids IS NULL  And d.payment_type='ONETIME'
+  AND (
+    (d.payment_method_ids IS NULL) OR ($2::uuid IS NULL) OR $2::uuid = ANY(d.payment_method_ids)
+  )
+  AND d.effective_from<now() And d.effective_to>now()
+`
+
+type FetchActiveDiscountByCodeWebParams struct {
+	Code             string
+	PaymentMethodIds uuid.NullUUID
+}
+
+type FetchActiveDiscountByCodeWebRow struct {
+	DiscountCodesID           uuid.UUID
+	MerchantDiscountCode      string
+	MerchantID                uuid.UUID
+	MerchantDiscountStatus    Status
+	MerchantDiscountCreatedAt time.Time
+	MerchantDiscountUpdatedAt time.Time
+	ID                        uuid.UUID
+	PaymentType               string
+	PriceIds                  []uuid.UUID
+	PaymentMethodIds          []uuid.UUID
+	MaxBudget                 sql.NullInt64
+	MaxRedemption             sql.NullInt64
+	MaxRedemptionPerUser      int64
+	EffectiveTo               time.Time
+	EffectiveFrom             time.Time
+	Duration                  DurationEnum
+	NumberOfCycles            sql.NullInt64
+	DiscountType              DiscountType
+	Amount                    decimal.Decimal
+	CurrencyID                uuid.UUID
+	Status                    Status
+	CreatedAt                 time.Time
+	UpdatedAt                 time.Time
+}
+
+func (q *Queries) FetchActiveDiscountByCodeWeb(ctx context.Context, arg FetchActiveDiscountByCodeWebParams) (FetchActiveDiscountByCodeWebRow, error) {
+	row := q.db.QueryRow(ctx, fetchActiveDiscountByCodeWeb, arg.Code, arg.PaymentMethodIds)
+	var i FetchActiveDiscountByCodeWebRow
 	err := row.Scan(
 		&i.DiscountCodesID,
 		&i.MerchantDiscountCode,

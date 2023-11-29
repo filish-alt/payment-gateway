@@ -125,3 +125,31 @@ GROUP BY "p"."id",
 "cu"."status",
 "cu"."created_at",
 "cu"."updated_at";
+
+
+-- name: CheckWebDiscountUsage :exec
+WITH customer_usage AS (
+    SELECT COUNT(*) AS count
+    FROM payment_intents p
+    WHERE p.discount_id = @discount_id::uuid AND p.customer_id = @customer_id AND status != 'FAILED'
+    GROUP BY discount_id
+),
+total_usage AS (
+    SELECT COUNT(*) AS count
+    FROM payment_intents p
+    WHERE discount_id = @discount_id::uuid AND status != 'FAILED'
+    GROUP BY discount_id
+)
+
+SELECT 1
+FROM payment_intents p
+JOIN discounts d ON p.discount_id = d.id
+WHERE
+    d.max_redemption_per_user > (SELECT count FROM customer_usage)
+    AND (
+        (d.discount_type = 'FLAT' AND d.max_budget IS NOT NULL AND d.max_budget > (d.amount * (SELECT count FROM total_usage)) + d.amount)
+        OR
+        ((d.discount_type = 'FLAT' OR d.discount_type = 'PERCENT') AND d.max_redemption IS NOT NULL AND d.max_redemption > (SELECT count FROM total_usage))
+        OR
+        (d.discount_type = 'PERCENT' AND d.max_budget IS NOT NULL AND d.max_budget > ((p.amount * d.amount / 100) * (SELECT count FROM total_usage)) + (p.amount * d.amount / 100))
+    );

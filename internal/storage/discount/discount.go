@@ -191,6 +191,55 @@ func (d *discount) FetchActiveDiscountByCode(ctx context.Context, req dto.FetchA
 		UpdatedAt:            discount.UpdatedAt,
 	}, true, nil
 }
+func (d *discount) FetchActiveDiscountByCodeWeb(ctx context.Context, req dto.FetchActiveDiscountParams) (
+	*dto.Discount, bool, error) {
+	discount, err := d.persistenceQueries.Queries.FetchActiveDiscountByCodeWeb(ctx, db.FetchActiveDiscountByCodeWebParams{
+		Code:             req.DiscountCode,
+		PaymentMethodIds: sql.UUIDOrNull(req.PaymentMethodID),
+	})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			d.logger.Info(ctx,
+				"there is not Active discount",
+				zap.String("discount-code", req.DiscountCode),
+			)
+			return nil, false, nil
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get discount")
+		d.logger.Error(ctx,
+			"unable to get the discount",
+			zap.String("discount-code", req.DiscountCode),
+			zap.Error(err))
+		return nil, false, err
+	}
+	return &dto.Discount{
+		MerchantDiscount: dto.MerchantDiscount{
+			ID:         discount.DiscountCodesID,
+			Code:       discount.MerchantDiscountCode,
+			MerchantID: discount.MerchantID,
+			Status:     constant.Status(discount.MerchantDiscountStatus),
+			CreatedAt:  discount.MerchantDiscountCreatedAt,
+			UpdatedAt:  discount.MerchantDiscountUpdatedAt,
+		},
+		ID:                   discount.ID,
+		PriceIds:             discount.PriceIds,
+		PaymentMethodIds:     discount.PaymentMethodIds,
+		MaxBudget:            discount.MaxBudget.Int64,
+		MaxRedemption:        discount.MaxRedemption.Int64,
+		MaxRedemptionPerUser: discount.MaxRedemptionPerUser,
+		EffectiveTo:          discount.EffectiveTo,
+		EffectiveFrom:        discount.EffectiveFrom,
+		Duration:             constant.Duration(discount.Duration),
+		NumberOfCycles:       discount.NumberOfCycles.Int64,
+		DiscountType:         constant.DiscountType(discount.DiscountType),
+		Amount:               discount.Amount,
+		CurrencyID:           discount.CurrencyID,
+		Status:               constant.Status(discount.Status),
+		PaymentType:          constant.PaymentType(discount.PaymentType),
+		CreatedAt:            discount.CreatedAt,
+		UpdatedAt:            discount.UpdatedAt,
+	}, true, nil
+}
 func (d *discount) GetDiscountByID(ctx context.Context, merchantID, discountID uuid.UUID) (*dto.Discount, error) {
 	discount, err := d.persistenceQueries.Queries.GetDiscountByID(ctx, db.GetDiscountByIDParams{
 		ID:         discountID,

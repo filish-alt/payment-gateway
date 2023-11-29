@@ -610,6 +610,7 @@ type PaymentIntent struct {
 	UserSubscriptionMethodID uuid.NullUUID
 	CustomerID               uuid.UUID
 	MerchantID               uuid.UUID
+	DiscountID               uuid.NullUUID
 }
 
 type PaymentMethod struct {

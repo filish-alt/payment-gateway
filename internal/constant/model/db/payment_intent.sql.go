@@ -15,6 +15,44 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+const checkWebDiscountUsage = `-- name: CheckWebDiscountUsage :exec
+WITH customer_usage AS (
+    SELECT COUNT(*) AS count
+    FROM payment_intents p
+    WHERE p.discount_id = $1::uuid AND p.customer_id = $2 AND status != 'FAILED'
+    GROUP BY discount_id
+),
+total_usage AS (
+    SELECT COUNT(*) AS count
+    FROM payment_intents p
+    WHERE discount_id = $1::uuid AND status != 'FAILED'
+    GROUP BY discount_id
+)
+
+SELECT 1
+FROM payment_intents p
+JOIN discounts d ON p.discount_id = d.id
+WHERE
+    d.max_redemption_per_user > (SELECT count FROM customer_usage)
+    AND (
+        (d.discount_type = 'FLAT' AND d.max_budget IS NOT NULL AND d.max_budget > (d.amount * (SELECT count FROM total_usage)) + d.amount)
+        OR
+        ((d.discount_type = 'FLAT' OR d.discount_type = 'PERCENT') AND d.max_redemption IS NOT NULL AND d.max_redemption > (SELECT count FROM total_usage))
+        OR
+        (d.discount_type = 'PERCENT' AND d.max_budget IS NOT NULL AND d.max_budget > ((p.amount * d.amount / 100) * (SELECT count FROM total_usage)) + (p.amount * d.amount / 100))
+    )
+`
+
+type CheckWebDiscountUsageParams struct {
+	DiscountID uuid.UUID
+	CustomerID uuid.UUID
+}
+
+func (q *Queries) CheckWebDiscountUsage(ctx context.Context, arg CheckWebDiscountUsageParams) error {
+	_, err := q.db.Exec(ctx, checkWebDiscountUsage, arg.DiscountID, arg.CustomerID)
+	return err
+}
+
 const createPaymentIntent = `-- name: CreatePaymentIntent :one
 INSERT INTO "payment_intents" (
     "third_party_payment_id",
@@ -52,7 +90,7 @@ VALUES (
     $15,
     $16
   )
-RETURNING id, third_party_payment_id, payment_type, amount, reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, status, split_bill, bill_ref_no, created_at, updated_at, deleted_at, expire_at, user_subscription_method_id, customer_id, merchant_id
+RETURNING id, third_party_payment_id, payment_type, amount, reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, status, split_bill, bill_ref_no, created_at, updated_at, deleted_at, expire_at, user_subscription_method_id, customer_id, merchant_id, discount_id
 `
 
 type CreatePaymentIntentParams struct {
@@ -116,6 +154,7 @@ func (q *Queries) CreatePaymentIntent(ctx context.Context, arg CreatePaymentInte
 		&i.UserSubscriptionMethodID,
 		&i.CustomerID,
 		&i.MerchantID,
+		&i.DiscountID,
 	)
 	return i, err
 }
@@ -281,7 +320,7 @@ SET "third_party_payment_id" = COALESCE(
   "updated_at" = now()
 WHERE id = $1
   and deleted_at is null
-RETURNING id, third_party_payment_id, payment_type, amount, reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, status, split_bill, bill_ref_no, created_at, updated_at, deleted_at, expire_at, user_subscription_method_id, customer_id, merchant_id
+RETURNING id, third_party_payment_id, payment_type, amount, reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, status, split_bill, bill_ref_no, created_at, updated_at, deleted_at, expire_at, user_subscription_method_id, customer_id, merchant_id, discount_id
 `
 
 type UpdatePaymentIntentParams struct {
@@ -345,6 +384,7 @@ func (q *Queries) UpdatePaymentIntent(ctx context.Context, arg UpdatePaymentInte
 		&i.UserSubscriptionMethodID,
 		&i.CustomerID,
 		&i.MerchantID,
+		&i.DiscountID,
 	)
 	return i, err
 }
