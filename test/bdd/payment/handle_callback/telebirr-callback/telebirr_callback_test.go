@@ -40,14 +40,14 @@ type telebirrCallBack struct {
 
 func TestTelebirrCallBack(t *testing.T) {
 	p := &telebirrCallBack{}
-	instance, cleanDB := test.Initiate("../../../../")
+	instance, cleanDB := test.Initiate("../../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("get-payment-detail-test")
+	p.Instance.Logger.Named("tele-birr-callback-test")
 	p.pgxSeeder = &test.PgxSeeder{
 		DB: p.Instance.Conn,
 	}
 	p.apiTest.InitializeServer(p.Instance.Server)
-	p.apiTest.RunTest(t, "get-payment-detail detail",
+	p.apiTest.RunTest(t, "tele-birr-callback-test",
 		&src.TestOptions{
 			Paths: []string{
 				"feature/telebirr_callback.feature",
@@ -84,7 +84,30 @@ func (t *telebirrCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog
 	}); err != nil {
 		return err
 	}
-	//test currency data
+
+	_, tokenID, err := t.Platform.Token.CreatePasetoToken(t.merchant.ID)
+	if err != nil {
+		return err
+	}
+	webHookSecret := t.Platform.Token.GenerateRandomKey()
+	merchantKey := map[string]any{
+		"id":             uuid.New(),
+		"token_id":       tokenID,
+		"webhook_secret": webHookSecret,
+		"merchant_id":    t.merchant.ID,
+		"status":         constant.StatusActive,
+	}
+	err = t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "merchant_keys",
+		PrimaryKeyName: "id",
+		Data:           merchantKey,
+	})
+	if err != nil {
+		t.Instance.Logger.Error(context.Background(),
+			"error unable to seed test merchant", zap.Error(err))
+		return err
+	}
+
 	t.currency = dto.Currency{
 		ID:     uuid.New(),
 		Name:   "ETB",
@@ -169,7 +192,7 @@ func (t *telebirrCallBack) telebirrSendsSuccessfullPaymentConfirmation() error {
 		return err
 	}
 	newBody, err := rsa.EncryptPKCS1v15(rand.Reader,
-		publicKey("../../../../public.example.pem"), body)
+		publicKey("../../../../../public.example.pem"), body)
 	if err != nil {
 		return err
 	}
@@ -247,7 +270,7 @@ func (t *telebirrCallBack) theMerchantCreatesPaymentWithTheFollowingDetails(paym
 			"customer_id":            cID,
 			"merchant_id":            t.merchant.ID,
 			"split_bill":             t.payment.SplitBill,
-			"status":                 constant.StatusPending,
+			"status":                 constant.StatusProcessing,
 			"bill_ref_no":            t.payment.BillRefNO,
 			"description":            t.payment.Description,
 			"return_url":             t.payment.ReturnURL,

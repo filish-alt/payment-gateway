@@ -18,15 +18,15 @@ Feature: Confirm Payment
             | <payment_method> | <payment_platform> | <method_type> | <account_number> | <otp> |
         When I send request to confirm payment
         Then My Payment should be confirmed successfully
-        And The Payment status should be changed to "PROCESSING"
+        And The Payment status should be changed to "<status>"
 
         Examples:
-            | payment_method | payment_platform | method_type | account_number | otp    |
-            | ENAT_BANK      | WEB              | BANK        |                |        |
-            | AMHARA_BANK    | WEB              | BANK        | 10002929292977 | 12345  |
-            | MPESA          | SDK              | BANK        |                |        |
-            | ZEMEN          | SDK              | BANK        | 10002929292977 | 123456 |
-            | TELEBIRR       | WEB              | BANK        |                |        |
+            | payment_method | payment_platform | method_type | account_number | otp    | status     |
+            | ENAT_BANK      | WEB              | BANK        |                |        | PROCESSING |
+            | AMHARA_BANK    | WEB              | BANK        | 10002929292977 | 12345  | SUCCEEDED  |
+            | MPESA          | SDK              | BANK        |                |        | PROCESSING |
+            | ZEMEN          | SDK              | BANK        | 10002929292977 | 123456 | PROCESSING |
+            | TELEBIRR       | WEB              | BANK        |                |        | PROCESSING |
 
     @Failed
     Scenario: User should not confirm payment with invalid payment request
