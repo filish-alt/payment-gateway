@@ -28,7 +28,6 @@ func (p *paymentintent) confirmPaymentWithMpesa(
 		Amount:      paymentIntent.Amount,
 		PartyA:      paymentIntent.Customer.PhoneNumber,
 		PhoneNumber: paymentIntent.Customer.PhoneNumber,
-		CallBackURL: paymentIntent.CallBackURL,
 	}
 
 	paymentResult, err := p.mpesaPlatform.InitiateOC(ctx, param,
