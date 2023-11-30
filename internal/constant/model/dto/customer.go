@@ -56,7 +56,7 @@ type CustomerList struct {
 	// Timestamp when the customer was last updated
 	UpdatedAt time.Time `json:"updated_at" example:"2023-09-11T15:45:00Z" format:"date-time"`
 	// Merchant associated with the customer
-	Merchant *Merchant `json:"merchant"`
+	Merchant Merchant `json:"merchant"`
 }
 
 type CustomerConsent struct {

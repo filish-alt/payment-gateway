@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"paymentgateway/internal/constant"
-	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
@@ -286,10 +285,6 @@ func (p *enatbankCallbackTest) thePaymentShouldBe(PaymentStatus string) error {
 	response := enatbank.EBSubscriptionConfirmationForSystem{}
 	err := p.apiTest.UnmarshalResponseBodyPath("data", &response)
 	if err != nil {
-		er := errors.ErrInternalServerError.Wrap(err,
-			"unable to unmarshal callback response")
-		p.Instance.Logger.Error(context.Background(),
-			"unable to unmarshal callback response", zap.Error(er))
 		return err
 	}
 
@@ -297,10 +292,6 @@ func (p *enatbankCallbackTest) thePaymentShouldBe(PaymentStatus string) error {
 		ID: response.AcknowledgementID,
 	})
 	if err != nil {
-		er := errors.ErrInternalServerError.Wrap(err,
-			"unable to get payment intent by id")
-		p.Instance.Logger.Error(context.Background(),
-			"unable to get payment intent by id", zap.Error(er))
 		return err
 	}
 	return p.apiTest.AssertEqual(string(payment.Status), PaymentStatus)

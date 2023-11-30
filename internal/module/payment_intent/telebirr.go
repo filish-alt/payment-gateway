@@ -45,6 +45,7 @@ func (p *paymentintent) confirmPaymentWithTeleBirr(
 	}
 	return res.Data.ToPayURL, nil
 }
+
 func (p *paymentintent) TeleBirrWebNotification(ctx context.Context, outTradeNo string, payload []byte) error {
 
 	callback, err := p.telebirrPlatform.Decrypt(payload)

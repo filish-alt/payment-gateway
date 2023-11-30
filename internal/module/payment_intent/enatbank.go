@@ -20,9 +20,6 @@ func (p *paymentintent) confirmPaymentWithEnatBank(
 	_ decimal.Decimal,
 ) (interface{}, error) {
 
-	p.logger.Info(ctx, "Confirm payment with enat bank",
-		zap.Any("Payment Data:", paymentIntent))
-
 	currency, err := p.currencyPersistance.GetCurrenciesByID(ctx, paymentIntent.CurrencyID)
 	if err != nil {
 		return nil, err
@@ -70,10 +67,12 @@ func (p *paymentintent) EnatbankCallBackNotification(ctx context.Context,
 		sc.PaymentSucceeded = constant.StatusBoolNO
 		sc.ReasonFailed = param.ErrorDescription
 	}
+
 	confirmation, err := p.webPaymentConfirmation(ctx, sc)
 	if err != nil {
 		return nil, err
 	}
+
 	return &enatbank.WebPayConfirmationResponse{
 		AcknowledgementID: confirmation.ID,
 	}, nil
