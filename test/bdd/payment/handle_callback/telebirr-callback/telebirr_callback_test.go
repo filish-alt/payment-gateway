@@ -286,7 +286,7 @@ func (t *telebirrCallBack) theMerchantCreatesPaymentWithTheFollowingDetails(paym
 	return nil
 }
 
-func (t *telebirrCallBack) thePaymentIntentStatusCouldBeSuccededAndTransactionMustBeCompleted() error {
+func (t *telebirrCallBack) thePaymentIntentStatusShouldBeSuccededAndTransactionMustBeCompleted() error {
 	pi, err := t.Instance.PersistDB.Queries.GetPaymentIntentDetail(context.Background(), db.GetPaymentIntentDetailParams{
 		ID:         t.paymentID,
 		MerchantID: sql.UUIDOrNull(t.merchant.ID),
@@ -294,8 +294,9 @@ func (t *telebirrCallBack) thePaymentIntentStatusCouldBeSuccededAndTransactionMu
 	if err != nil {
 		return err
 	}
-	if constant.Status(pi.Status) != constant.StatusSucceeded {
-		return fmt.Errorf("payment status code should be %v", constant.StatusSucceeded)
+
+	if err := t.apiTest.AssertEqual(pi.Status, db.PaymentStatus(constant.StatusWebHookPending)); err != nil {
+		return err
 	}
 	return t.apiTest.AssertStatusCode(http.StatusOK)
 }
@@ -307,8 +308,8 @@ func (t *telebirrCallBack) InitializeScenario(ctx *godog.ScenarioContext) {
 		t.telebirrSendsSuccessfullPaymentConfirmation)
 	ctx.Step(`^the merchant creates payment with the following details:$`,
 		t.theMerchantCreatesPaymentWithTheFollowingDetails)
-	ctx.Step(`^the payment intent Status could be succeeded and transaction must be completed$`,
-		t.thePaymentIntentStatusCouldBeSuccededAndTransactionMustBeCompleted)
+	ctx.Step(`^the payment intent Status should be succeeded and transaction must be completed$`,
+		t.thePaymentIntentStatusShouldBeSuccededAndTransactionMustBeCompleted)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
 			[]string{"transactions", "payment_intents", "currencies", "branches", "merchant_keys", "customers", "merchants"})

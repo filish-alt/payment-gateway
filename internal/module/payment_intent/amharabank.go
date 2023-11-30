@@ -33,6 +33,15 @@ func (p *paymentintent) confirmPaymentWithAmharaBank(
 			"Invalid Input", zap.Error(err))
 		return nil, err
 	}
+
+	sc := dto.WebPaymentConfirmation{
+		PaymentID:              paymentIntent.ID,
+		PaymentMethodName:      constant.Amharabank,
+		PaymentProviderAccount: p.accountingParams.AmharaBankCashInAccount,
+		PaymentSucceeded:       constant.StatusBoolYes,
+		TransTime:              time.Now().Format(time.RFC3339),
+	}
+
 	paymentResult, err := p.ahmaraBankPlatform.MakeTransaction(ctx, paymentIntent, dto.CustomerPayment{
 		ID:                      paymentIntent.Customer.ID,
 		CustomerPaymentMethodID: paymentMethod.ID,
@@ -44,26 +53,15 @@ func (p *paymentintent) confirmPaymentWithAmharaBank(
 	},
 		acc,
 	)
-	sc := dto.WebPaymentConfirmation{
-		PaymentID:              paymentIntent.ID,
-		PaymentMethodName:      constant.Amharabank,
-		PaymentProviderAccount: p.accountingParams.AmharaBankCashInAccount,
-		PaymentSucceeded:       constant.StatusBoolYes,
-		TransTime:              time.Now().Format(time.RFC3339),
-	}
+
 	if err != nil {
 		sc.PaymentSucceeded = constant.StatusBoolNO
 		sc.ReasonFailed = err.Error()
-		p.logger.Error(ctx, "amharabank web payment failed", zap.Error(err))
+	} else {
+		sc.UniqueRefNo = paymentResult.TransactionID
 	}
 
-	confirmation, err := p.webPaymentConfirmation(ctx, sc)
-	if err != nil {
-		return nil, err
-	}
-	p.logger.Info(ctx, "amharabank web payment confirmation", zap.Any("confirmation", confirmation))
-	return paymentResult, nil
-
+	return p.webPaymentConfirmation(ctx, sc)
 }
 
 func (p *paymentintent) validateAmharaBAnkCustomer(ctx context.Context,

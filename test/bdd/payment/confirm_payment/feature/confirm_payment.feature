@@ -21,12 +21,12 @@ Feature: Confirm Payment
         And The Payment status should be changed to "<status>"
 
         Examples:
-            | payment_method | payment_platform | method_type | account_number | otp    | status     |
-            | ENAT_BANK      | WEB              | BANK        |                |        | PROCESSING |
-            | AMHARA_BANK    | WEB              | BANK        | 10002929292977 | 12345  | SUCCEEDED  |
-            | MPESA          | SDK              | BANK        |                |        | PROCESSING |
-            | ZEMEN          | SDK              | BANK        | 10002929292977 | 123456 | PROCESSING |
-            | TELEBIRR       | WEB              | BANK        |                |        | PROCESSING |
+            | payment_method | payment_platform | method_type | account_number | otp    | status          |
+            | ENAT_BANK      | WEB              | BANK        |                |        | PROCESSING      |
+            | AMHARA_BANK    | WEB              | BANK        | 10002929292977 | 12345  | WEBHOOK_PENDING |
+            | MPESA          | SDK              | BANK        |                |        | PROCESSING      |
+            | ZEMEN          | SDK              | BANK        | 10002929292977 | 123456 | PROCESSING      |
+            | TELEBIRR       | WEB              | BANK        |                |        | PROCESSING      |
 
     @Failed
     Scenario: User should not confirm payment with invalid payment request

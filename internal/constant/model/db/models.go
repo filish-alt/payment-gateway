@@ -190,12 +190,13 @@ func (ns NullFrequency) Value() (driver.Value, error) {
 type PaymentStatus string
 
 const (
-	PaymentStatusPENDING      PaymentStatus = "PENDING"
-	PaymentStatusPROCESSING   PaymentStatus = "PROCESSING"
-	PaymentStatusSUCCEEDED    PaymentStatus = "SUCCEEDED"
-	PaymentStatusFAILED       PaymentStatus = "FAILED"
-	PaymentStatusEXPIRED      PaymentStatus = "EXPIRED"
-	PaymentStatusACCTXPENDING PaymentStatus = "ACC_TX_PENDING"
+	PaymentStatusPENDING        PaymentStatus = "PENDING"
+	PaymentStatusPROCESSING     PaymentStatus = "PROCESSING"
+	PaymentStatusSUCCEEDED      PaymentStatus = "SUCCEEDED"
+	PaymentStatusFAILED         PaymentStatus = "FAILED"
+	PaymentStatusEXPIRED        PaymentStatus = "EXPIRED"
+	PaymentStatusACCTXPENDING   PaymentStatus = "ACC_TX_PENDING"
+	PaymentStatusWEBHOOKPENDING PaymentStatus = "WEBHOOK_PENDING"
 )
 
 func (e *PaymentStatus) Scan(src interface{}) error {

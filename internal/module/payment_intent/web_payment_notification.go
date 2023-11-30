@@ -8,6 +8,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"github.com/google/uuid"
+	"github.com/joomcode/errorx"
 	"go.uber.org/zap"
 )
 
@@ -32,8 +33,8 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 		return nil, err
 	}
 
-	if checkPayment.Status != constant.Status(constant.StatusProcessing) &&
-		checkPayment.Status != constant.Status(constant.StatusWebHookPending) {
+	if checkPayment.Status != constant.StatusProcessing &&
+		checkPayment.Status != constant.StatusWebHookPending {
 		err := errors.ErrBadRequest.New("payment is not on processing")
 		p.logger.Error(ctx,
 			"payment is not on processing",
@@ -42,17 +43,26 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 		return nil, err
 	}
 
+	if checkPayment.Status == constant.StatusProcessing {
+		if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+			ID:     checkPayment.ID,
+			Status: constant.StatusAccountingTransactionPending,
+		}); err != nil {
+			return nil, err
+		}
+	}
+
 	pm, err := p.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, sc.PaymentMethodName)
 	if err != nil {
 		return nil, err
 	}
-	//check if transaction already exist
 
 	trX, err := p.paymentPersistance.GetTransactionByProviderTransID(ctx,
 		sc.UniqueRefNo)
 	if err != nil {
-		p.logger.Error(ctx, "unable to get transaction by provider transaction id ",
-			zap.Error(err))
+		if !errorx.IsOfType(err, errors.ErrNoRecordFound) {
+			return nil, err
+		}
 
 		trX, err = p.paymentPersistance.CreateTransaction(ctx, dto.CreateTransaction{
 			ProviderTransID: sc.UniqueRefNo,
@@ -63,14 +73,12 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 			TransTime:       sc.TransTime,
 			Status:          constant.StatusAccountingTransactionPending,
 		})
-
 		if err != nil {
 			return nil, err
 		}
-
 	}
 
-	if trX.Status == constant.Status(constant.PaymentCompleted) {
+	if trX.Status == constant.StatusSucceeded {
 		err := errors.ErrBadRequest.New("transaction already exist by the given bill reference number")
 		p.logger.Error(ctx,
 			"transaction already exist",
@@ -88,7 +96,7 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 	}
 
 	accTransaction := &accounting_client.MakeTransactionResponse{}
-	if trX.Status == constant.Status(constant.StatusAccountingTransactionPending) {
+	if trX.Status == constant.StatusAccountingTransactionPending {
 
 		accTransaction, err = p.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 			Transaction: accounting_client.Transaction{
@@ -132,36 +140,26 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 		}
 	}
 
-	_, err = p.paymentPersistance.UpdateTransaction(ctx, dto.CreateTransaction{
+	if _, err = p.paymentPersistance.UpdateTransaction(ctx, dto.CreateTransaction{
 		ID:               trX.ID,
 		Status:           constant.StatusSucceeded,
 		AccTransactionID: accTransaction.Data.Transaction.ID,
-	})
-	if err != nil {
+	}); err != nil {
 		return nil, err
 	}
 
-	if checkPayment.Status != constant.Status(constant.StatusWebHookPending) {
-		_, err = p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-			ID:     checkPayment.ID,
-			Status: constant.StatusWebHookPending,
-		})
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	err = p.AddWebPaymentEvent(ctx, checkPayment.ID)
-	if err != nil {
-		return nil, err
-	}
-
-	updatedPaymentIntent, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+	payment, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ID:     checkPayment.ID,
-		Status: constant.StatusSucceeded,
+		Status: constant.StatusWebHookPending,
 	})
 	if err != nil {
 		return nil, err
 	}
-	return updatedPaymentIntent, nil
+
+	err = p.AddWebPaymentEvent(ctx, payment.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	return payment, nil
 }

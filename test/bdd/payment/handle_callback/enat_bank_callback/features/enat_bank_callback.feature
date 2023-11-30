@@ -18,7 +18,7 @@ Feature: Handle Enat Bank Callbacks
       | 0          | eaa280c5-5b26-4943-930c-bf7cbcb10002 | 251951109000  | 2024-01-01T12:00:00 |
     When the banks send Callback for processing payment
     Then the callback should successful
-    And the payment should be "SUCCEEDED"
+    And the payment should be "WEBHOOK_PENDING"
 
   @Failed
   Scenario: Callback should fail
