@@ -9,7 +9,6 @@ import (
 	"paymentgateway/internal/storage/customer"
 	"paymentgateway/internal/storage/discount"
 	"paymentgateway/internal/storage/merchant"
-	"paymentgateway/internal/storage/mpesa"
 	paymentintent "paymentgateway/internal/storage/payment_intent"
 	paymentmethod "paymentgateway/internal/storage/payment_method"
 	"paymentgateway/internal/storage/payout"
@@ -27,7 +26,6 @@ type PersistenceLayer struct {
 	userSubscription storage.UserSubscription
 	price            storage.Price
 	customer         storage.Customer
-	mpesa            storage.MPesa
 	PaymentIntent    storage.PaymentIntent
 	paymentMethod    storage.PaymentMethod
 	merchant         storage.Merchant
@@ -48,7 +46,6 @@ func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) Persisten
 			log.Named("user-subscription-persistence")),
 		price:    price.InitPrice(db, log.Named("price-persistence")),
 		customer: customer.InitCustomer(db, log.Named("customer-persistence")),
-		mpesa:    mpesa.Init(log.Named("mpesa-persistence"), db),
 		paymentMethod: paymentmethod.InitPaymentMethod(db,
 			log.Named("payment-method-persistence")),
 		PaymentIntent: paymentintent.InitPaymentIntent(db,

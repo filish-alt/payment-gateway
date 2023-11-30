@@ -20,9 +20,6 @@ type Auth interface {
 	Token(ctx *gin.Context)
 }
 type MPesa interface {
-	Validate(ctx *gin.Context)
-	Confirm(ctx *gin.Context)
-	Callback(ctx *gin.Context)
 }
 
 type PriceConfig interface {
@@ -98,6 +95,9 @@ type PaymentIntent interface {
 	GetPaymentList(ctx *gin.Context)
 	TelebirrWebPaymentNotification(c *gin.Context)
 	ValidateCustomer(c *gin.Context)
+	MpesaValidate(ctx *gin.Context)
+	MpesaConfirm(ctx *gin.Context)
+	MpesaCallback(ctx *gin.Context)
 }
 
 type Asset interface {

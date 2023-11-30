@@ -24,6 +24,6 @@ func Init(httpClient platform.HTTPClient, config state.MPesaConfig, log logit.Lo
 	}
 
 }
-func (m *mpesa) InitiateOC(_ context.Context, _ dto.MpesaOcInitiate) (*dto.MpesaOcInitiateResponse, error) {
+func (m *mpesa) InitiateOC(_ context.Context, _ dto.MpesaOcInitiate, paymentID string) (*dto.MpesaOcInitiateResponse, error) {
 	return &dto.MpesaOcInitiateResponse{}, nil
 }

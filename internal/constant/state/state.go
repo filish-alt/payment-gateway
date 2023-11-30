@@ -87,6 +87,7 @@ type AccountingParams struct {
 	EnatBankCashOutAccount string
 	CBEBirrCashInAccount   string
 	CBEMobileCashInAccount string
+	MpesaCashInAccount     string
 
 	// Liability 2000
 	MerchantsAccountParentID string
@@ -105,6 +106,7 @@ type AccountingParams struct {
 
 func (a AccountingParams) Validate() error {
 	return validation.Validate([]string{
+		a.MpesaCashInAccount,
 		a.TelebirrCashInAccount,
 		a.TelebirrCashOutAccount,
 		a.EnatBankCashInAccount,

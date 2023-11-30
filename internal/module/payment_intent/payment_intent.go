@@ -40,6 +40,13 @@ type paymentintent struct {
 	zemenBankPlatform  platform.ZemenBank
 	callBack           storage.CallBack
 	httpClinet         platform.HTTPClient
+	mpesaParams        state.MPesaConfig
+	// Biller
+	driver struct {
+		ShortCode   string
+		DriverPhone string
+		Amount      float64
+	}
 }
 
 func Init(logger logit.Logger,
@@ -57,6 +64,7 @@ func Init(logger logit.Logger,
 	merchantPersistance storage.Merchant,
 	callBack storage.CallBack,
 	httpClinet platform.HTTPClient,
+	mpesaParams state.MPesaConfig,
 ) module.PaymentIntent {
 	return &paymentintent{
 		logger:                   logger,
@@ -74,6 +82,7 @@ func Init(logger logit.Logger,
 		merchantPersistance:      merchantPersistance,
 		callBack:                 callBack,
 		httpClinet:               httpClinet,
+		mpesaParams:              mpesaParams,
 	}
 }
 

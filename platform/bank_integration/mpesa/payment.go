@@ -12,7 +12,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func (m *mpesa) InitiateOC(ctx context.Context, param dto.MpesaOcInitiate) (*dto.MpesaOcInitiateResponse, error) {
+func (m *mpesa) InitiateOC(ctx context.Context, param dto.MpesaOcInitiate, paymentID string) (*dto.MpesaOcInitiateResponse, error) {
 	if m.isExpired() {
 		if err := m.refresh(ctx); err != nil {
 			return nil, err

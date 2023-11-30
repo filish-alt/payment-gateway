@@ -45,9 +45,6 @@ type UserSubscription interface {
 type Auth interface {
 	Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*dto.SSOTokenResponse, bool, error)
 }
-type MPesa interface {
-	Validate(ctx context.Context, param dto.ValidationTransaction) error
-}
 
 type Product interface {
 	CreateProduct(ctx context.Context, id string, param dto.CreateProduct) (*dto.Product, error)
@@ -152,6 +149,8 @@ type PaymentIntent interface {
 	TeleBirrWebNotification(ctx context.Context, outTradeNo string, payload []byte) error
 	ValidateCustomer(ctx context.Context, paymentID string, param dto.ValidateCustomerConsent) error
 	AddWebPaymentEvent(ctx context.Context, paymentIntentID uuid.UUID) error
+	Validate(ctx context.Context, param dto.ValidationTransaction) error
+	MpesaCallback(ctx context.Context, param dto.Envelope, paymentID string) error
 }
 
 type Asset interface {

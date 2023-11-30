@@ -8,7 +8,6 @@ import (
 	"paymentgateway/internal/handler/rest/customer"
 	"paymentgateway/internal/handler/rest/discount"
 	"paymentgateway/internal/handler/rest/merchant"
-	"paymentgateway/internal/handler/rest/mpesa"
 	paymentintent "paymentgateway/internal/handler/rest/payment_intent"
 	paymentmethod "paymentgateway/internal/handler/rest/payment_method"
 	"paymentgateway/internal/handler/rest/payout"
@@ -28,7 +27,6 @@ import (
 type Handler struct {
 	userSubscription rest.UserSubscription
 	priceconfig      rest.PriceConfig
-	mpesa            rest.MPesa
 	merchant         rest.Merchant
 	product          rest.Product
 	paymentMethod    rest.PaymentMethod
@@ -52,8 +50,6 @@ func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler
 			module.UserSubscription, timeout),
 		priceconfig: price.InitPriceConfig(module.priceConfig,
 			log.Named("price-config-handler"), timeout),
-
-		mpesa:         mpesa.Init(module.mpesa, log.Named("mpesa-handler"), timeout),
 		merchant:      merchant.NewMerchant(log.Named("merchant-handler"), module.merchant, timeout),
 		product:       product.Init(module.product, log.Named("product-handler"), timeout),
 		paymentMethod: paymentmethod.Init(log.Named("payment-method-handler"), module.paymentMethod, timeout),
