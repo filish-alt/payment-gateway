@@ -17,6 +17,7 @@ import (
 type UserSubscription struct {
 	ID                  uuid.UUID
 	Customer            dto.Customer
+	PaymentMethod       dto.PaymentMethod
 	Merchant            dto.Merchant
 	Price               dto.Price
 	Product             dto.Product
@@ -101,13 +102,25 @@ func (q *PersistenceDB) GetAllUserSubscriptions(ctx context.Context,
 						'created_at',p.created_at,
 						'updated_at',p.updated_at) AS product,
 		json_build_object(
-						'id', c.id, 
-						'full_name', c.full_name, 
-						'phone_number', c.phone_number, 
-						'email', c.email, 
-						'status', c.status, 
-						'created_at',c.created_at,
-						'updated_at',c.updated_at) AS customer,
+						'id', pm.id, 
+						'name', pm.name, 
+						'logo', pm.logo, 
+						'status', pm.status, 
+						'web_support', pm.web_support, 
+						'bill_support', pm.bill_support, 
+						'recurring_support', pm.recurring_support, 
+						'payout_support', pm.payout_support, 
+						'require_payment_initiation', pm.require_payment_initiation, 
+						'created_at',pm.created_at,
+						'updated_at',pm.updated_at) AS paymentMethods,
+		json_build_object(
+							'id', c.id, 
+							'full_name', c.full_name, 
+							'phone_number', c.phone_number, 
+							'email', c.email, 
+							'status', c.status, 
+							'created_at',c.created_at,
+							'updated_at',c.updated_at) AS customer,
 		json_build_object(
 							'id', m.id, 
 							'name', m.name, 
@@ -171,6 +184,22 @@ func (q *PersistenceDB) GetAllUserSubscriptions(ctx context.Context,
 			JoinType: "JOIN",
 			On:       "m.id = c.merchant_id",
 		},
+		{
+			Table: pagewave.Table{
+				Name:  "user_subscription_payment_methods",
+				Alias: "uspm",
+			},
+			JoinType: "JOIN",
+			On:       "uspm.user_subscription_id = us.id",
+		},
+		{
+			Table: pagewave.Table{
+				Name:  "payment_methods",
+				Alias: "pm",
+			},
+			JoinType: "JOIN",
+			On:       "pm.id = uspm.payment_method_id",
+		},
 	}, filterParam)
 	rows, err := q.pool.Query(ctx, sql)
 	if err != nil {
@@ -204,6 +233,7 @@ func (q *PersistenceDB) GetAllUserSubscriptions(ctx context.Context,
 			&i.Price,
 			&i.Currency,
 			&i.Product,
+			&i.PaymentMethod,
 			&i.Customer,
 			&i.Merchant,
 			&count,

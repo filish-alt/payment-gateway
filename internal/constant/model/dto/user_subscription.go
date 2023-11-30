@@ -142,7 +142,10 @@ type UserSubscription struct {
 	// DiscountID is unique identifier for discounts
 	DiscountID uuid.UUID
 }
-
+type UserSubscriptionList struct {
+	UserSubscriptionDetail
+	PaymentMethod PaymentMethod
+}
 type GetUserSubscriptionByIDParams struct {
 	ThirdPartyID string
 	ID           uuid.UUID
