@@ -206,11 +206,11 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 		return nil, err
 	}
 
-	customer, err := p.customerPersistance.GetCustomerByID(ctx, checkPayment.Customer.ID)
-	if err != nil {
-		return nil, err
-	}
-	checkPayment.Customer = customer
+	// customer, err := p.customerPersistance.GetCustomerByID(ctx, checkPayment.Customer.ID)
+	// if err != nil {
+	// 	return nil, err
+	// }
+	// checkPayment.Customer = customer
 
 	customerConsent := dto.CustomerConsent{
 		AccountNumber:   param.AccountNumber,
