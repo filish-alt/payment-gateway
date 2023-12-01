@@ -4058,6 +4058,178 @@ const docTemplate = `{
                 }
             }
         },
+        "/system/configs": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get all configs.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "configs"
+                ],
+                "summary": "Get Configs",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filter holds an array of object of type Filter",
+                        "name": "filter",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "LinkOperator is the operator used to link multiple filters",
+                        "name": "link_operator",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page is the page number to return",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "PerPage is the number of values per page",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search holds a search string",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sort holds an object string of type Sort",
+                        "name": "sort",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.Config"
+                                            }
+                                        },
+                                        "meta_data": {
+                                            "$ref": "#/definitions/doc.MetaData"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Create a new config.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "configs"
+                ],
+                "summary": "Create Config",
+                "parameters": [
+                    {
+                        "description": "config detail",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CreateConfig"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.Config"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/system/currencies": {
             "get": {
                 "description": "Retrieve a list of Currencies.",
@@ -5459,7 +5631,8 @@ const docTemplate = `{
                 "CANCELED",
                 "CANCELLING",
                 "PASSDUE",
-                "ACC_TX_PENDING"
+                "ACC_TX_PENDING",
+                "WEBHOOK_PENDING"
             ],
             "x-enum-varnames": [
                 "StatusPending",
@@ -5472,7 +5645,8 @@ const docTemplate = `{
                 "StatusCancelled",
                 "StatusCancelling",
                 "StatusPassDue",
-                "StatusAccountingTransactionPending"
+                "StatusAccountingTransactionPending",
+                "StatusWebHookPending"
             ]
         },
         "constant.StatusBool": {
@@ -5705,6 +5879,61 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.Config": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "description": "CreatedAt is the timestamp indicating when the configuration was created.",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-09-11T14:30:00Z"
+                },
+                "id": {
+                    "description": "ID is a unique identifier for the configuration.",
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "550e8400-e29b-41d4-a716-446655440001"
+                },
+                "max_payout": {
+                    "description": "MaxPayout defines the maximum payout amount allowed.",
+                    "type": "number"
+                },
+                "min_payout": {
+                    "description": "MinPayout defines the minimum payout amount allowed.",
+                    "type": "number"
+                },
+                "service_fee": {
+                    "description": "ServiceFee is the fee charged for the service.",
+                    "type": "number"
+                },
+                "status": {
+                    "description": "Status indicates the status of the configuration (e.g., ACTIVE, INACTIVE).",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Status"
+                        }
+                    ]
+                },
+                "tax": {
+                    "description": "Tax represents the tax applied to transactions.",
+                    "type": "number"
+                },
+                "updated_at": {
+                    "description": "UpdatedAt is the timestamp indicating when the configuration was updated.",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-09-11T14:30:00Z"
+                },
+                "vat": {
+                    "description": "Vat represents the value-added tax applied to transactions.",
+                    "type": "number"
+                },
+                "version": {
+                    "description": "Version is the version number of the configuration.",
+                    "type": "integer"
+                }
+            }
+        },
         "dto.ConfirmPaymentIntent": {
             "type": "object",
             "properties": {
@@ -5752,6 +5981,31 @@ const docTemplate = `{
                     "description": "BankID is the ID of the bank where the account should be created.",
                     "type": "string",
                     "example": "550e8400-e29b-41d4-a716-446655440000"
+                }
+            }
+        },
+        "dto.CreateConfig": {
+            "type": "object",
+            "properties": {
+                "max_payout": {
+                    "description": "MaxPayout defines the maximum payout amount allowed.",
+                    "type": "number"
+                },
+                "min_payout": {
+                    "description": "MinPayout defines the minimum payout amount allowed.",
+                    "type": "number"
+                },
+                "service_fee": {
+                    "description": "ServiceFee is the fee charged for the service.",
+                    "type": "number"
+                },
+                "tax": {
+                    "description": "Tax represents the tax applied to transactions.",
+                    "type": "number"
+                },
+                "vat": {
+                    "description": "Vat represents the value-added tax applied to transactions.",
+                    "type": "number"
                 }
             }
         },
@@ -7067,7 +7321,7 @@ const docTemplate = `{
                     "additionalProperties": true
                 },
                 "id": {
-                    "description": "ID is a Unique identifier for the price configuration",
+                    "description": "ID is a Unique identifier for the transfer operation",
                     "type": "string",
                     "example": "550e8400-e29b-41d4-a716-446655440001"
                 },
