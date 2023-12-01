@@ -40,14 +40,14 @@ type telebirrCallBack struct {
 
 func TestTelebirrCallBack(t *testing.T) {
 	p := &telebirrCallBack{}
-	instance, cleanDB := test.Initiate("../../../../")
+	instance, cleanDB := test.Initiate("../../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("get-payment-detail-test")
+	p.Instance.Logger.Named("tele-birr-callback-test")
 	p.pgxSeeder = &test.PgxSeeder{
 		DB: p.Instance.Conn,
 	}
 	p.apiTest.InitializeServer(p.Instance.Server)
-	p.apiTest.RunTest(t, "get-payment-detail detail",
+	p.apiTest.RunTest(t, "tele-birr-callback-test",
 		&src.TestOptions{
 			Paths: []string{
 				"feature/telebirr_callback.feature",
@@ -84,7 +84,30 @@ func (t *telebirrCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog
 	}); err != nil {
 		return err
 	}
-	//test currency data
+
+	_, tokenID, err := t.Platform.Token.CreatePasetoToken(t.merchant.ID)
+	if err != nil {
+		return err
+	}
+	webHookSecret := t.Platform.Token.GenerateRandomKey()
+	merchantKey := map[string]any{
+		"id":             uuid.New(),
+		"token_id":       tokenID,
+		"webhook_secret": webHookSecret,
+		"merchant_id":    t.merchant.ID,
+		"status":         constant.StatusActive,
+	}
+	err = t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "merchant_keys",
+		PrimaryKeyName: "id",
+		Data:           merchantKey,
+	})
+	if err != nil {
+		t.Instance.Logger.Error(context.Background(),
+			"error unable to seed test merchant", zap.Error(err))
+		return err
+	}
+
 	t.currency = dto.Currency{
 		ID:     uuid.New(),
 		Name:   "ETB",
@@ -169,7 +192,7 @@ func (t *telebirrCallBack) telebirrSendsSuccessfullPaymentConfirmation() error {
 		return err
 	}
 	newBody, err := rsa.EncryptPKCS1v15(rand.Reader,
-		publicKey("../../../../public.example.pem"), body)
+		publicKey("../../../../../public.example.pem"), body)
 	if err != nil {
 		return err
 	}
@@ -247,7 +270,7 @@ func (t *telebirrCallBack) theMerchantCreatesPaymentWithTheFollowingDetails(paym
 			"customer_id":            cID,
 			"merchant_id":            t.merchant.ID,
 			"split_bill":             t.payment.SplitBill,
-			"status":                 constant.StatusPending,
+			"status":                 constant.StatusProcessing,
 			"bill_ref_no":            t.payment.BillRefNO,
 			"description":            t.payment.Description,
 			"return_url":             t.payment.ReturnURL,
@@ -263,7 +286,7 @@ func (t *telebirrCallBack) theMerchantCreatesPaymentWithTheFollowingDetails(paym
 	return nil
 }
 
-func (t *telebirrCallBack) thePaymentIntentStatusCouldBeSuccededAndTransactionMustBeCompleted() error {
+func (t *telebirrCallBack) thePaymentIntentStatusShouldBeSuccededAndTransactionMustBeCompleted() error {
 	pi, err := t.Instance.PersistDB.Queries.GetPaymentIntentDetail(context.Background(), db.GetPaymentIntentDetailParams{
 		ID:         t.paymentID,
 		MerchantID: sql.UUIDOrNull(t.merchant.ID),
@@ -271,8 +294,9 @@ func (t *telebirrCallBack) thePaymentIntentStatusCouldBeSuccededAndTransactionMu
 	if err != nil {
 		return err
 	}
-	if constant.Status(pi.Status) != constant.StatusSucceeded {
-		return fmt.Errorf("payment status code should be %v", constant.StatusSucceeded)
+
+	if err := t.apiTest.AssertEqual(pi.Status, db.PaymentStatus(constant.StatusWebHookPending)); err != nil {
+		return err
 	}
 	return t.apiTest.AssertStatusCode(http.StatusOK)
 }
@@ -284,8 +308,8 @@ func (t *telebirrCallBack) InitializeScenario(ctx *godog.ScenarioContext) {
 		t.telebirrSendsSuccessfullPaymentConfirmation)
 	ctx.Step(`^the merchant creates payment with the following details:$`,
 		t.theMerchantCreatesPaymentWithTheFollowingDetails)
-	ctx.Step(`^the payment intent Status could be succeeded and transaction must be completed$`,
-		t.thePaymentIntentStatusCouldBeSuccededAndTransactionMustBeCompleted)
+	ctx.Step(`^the payment intent Status should be succeeded and transaction must be completed$`,
+		t.thePaymentIntentStatusShouldBeSuccededAndTransactionMustBeCompleted)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
 			[]string{"transactions", "payment_intents", "currencies", "branches", "merchant_keys", "customers", "merchants"})

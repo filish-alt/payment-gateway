@@ -10,6 +10,7 @@ import (
 	stateDto "paymentgateway/internal/constant/state"
 	"paymentgateway/internal/glue/routing/asset"
 	"paymentgateway/internal/glue/routing/auth"
+	"paymentgateway/internal/glue/routing/config"
 	"paymentgateway/internal/glue/routing/currency"
 	"paymentgateway/internal/glue/routing/customer"
 	"paymentgateway/internal/glue/routing/discount"
@@ -130,6 +131,11 @@ func InitRouter(
 		state.AuthDomains,
 		authMiddleware,
 		permissions)
+	config.InitRoute(group, handler.config,
+		log.Named("config-routes"),
+		state.AuthDomains,
+		permissions,
+		authMiddleware)
 
 	var x []opa.RegisterPermission
 	for _, v := range permissions {

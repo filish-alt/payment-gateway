@@ -25,18 +25,18 @@ TeleBirr Web payment models
 */
 //nolint:all
 type ToTradeWebData struct {
-	AppID          string `json:"appId,omitempty" url:"appId,omitempty"`
-	AppKey         string `json:"-" url:"appKey,omitempty"`
-	Nonce          string `json:"nonce,omitempty" url:"nonce,omitempty"`
-	NotifyURL      string `json:"notifyUrl,omitempty" url:"notifyUrl,omitempty"`
-	OutTradeNo     string `json:"outTradeNo,omitempty" url:"outTradeNo,omitempty"`
-	ReceiveName    string `json:"receiveName,omitempty" url:"receiveName,omitempty"`
-	ReturnURL      string `json:"returnUrl,omitempty" url:"returnUrl,omitempty"`
-	ShortCode      string `json:"shortCode,omitempty" url:"shortCode,omitempty"`
-	Subject        string `json:"subject,omitempty" url:"subject,omitempty"`
-	TimeoutExpress string `json:"timeoutExpress,omitempty" url:"timeoutExpress,omitempty"`
-	Timestamp      string `json:"timestamp,omitempty" url:"timestamp,omitempty"`
-	TotalAmount    string `json:"totalAmount,omitempty" url:"totalAmount,omitempty"`
+	AppID          string `json:"appId" url:"appId"`
+	AppKey         string `json:"-" url:"appKey"`
+	Nonce          string `json:"nonce" url:"nonce"`
+	NotifyURL      string `json:"notifyUrl" url:"notifyUrl"`
+	OutTradeNo     string `json:"outTradeNo" url:"outTradeNo"`
+	ReceiveName    string `json:"receiveName" url:"receiveName"`
+	ReturnURL      string `json:"returnUrl" url:"returnUrl"`
+	ShortCode      string `json:"shortCode" url:"shortCode"`
+	Subject        string `json:"subject" url:"subject"`
+	TimeoutExpress string `json:"timeoutExpress" url:"timeoutExpress"`
+	Timestamp      string `json:"timestamp" url:"timestamp"`
+	TotalAmount    string `json:"totalAmount" url:"totalAmount"`
 }
 
 func (c ToTradeWebData) Validate() error {
@@ -77,19 +77,19 @@ type ToTradeWebResponse struct {
 
 //nolint:all
 type ToTradeMobileData struct {
-	AppID          string `json:"appId,omitempty" url:"appId,omitempty"`
-	AppKey         string `json:"-" url:"appKey,omitempty"`
-	Nonce          string `json:"nonce,omitempty" url:"nonce,omitempty"`
-	NotifyURL      string `json:"notifyUrl,omitempty" url:"notifyUrl,omitempty"`
-	OutTradeNo     string `json:"outTradeNo,omitempty" url:"outTradeNo,omitempty"`
-	ReceiveCode    string `json:"receiveCode,omitempty" url:"receiveCode,omitempty"`
-	ReceiveName    string `json:"receiveName,omitempty" url:"receiveName,omitempty"`
-	ReturnApp      string `json:"returnApp,omitempty" url:"returnApp,omitempty"`
-	ShortCode      string `json:"shortCode,omitempty" url:"shortCode,omitempty"`
-	Subject        string `json:"subject,omitempty" url:"subject,omitempty"`
-	TimeoutExpress string `json:"timeoutExpress,omitempty" url:"timeoutExpress,omitempty"`
-	Timestamp      string `json:"timestamp,omitempty" url:"timestamp,omitempty"`
-	TotalAmount    string `json:"totalAmount,omitempty" url:"totalAmount,omitempty"`
+	AppID          string `json:"appId," url:"appId,"`
+	AppKey         string `json:"-" url:"appKey,"`
+	Nonce          string `json:"nonce," url:"nonce,"`
+	NotifyURL      string `json:"notifyUrl," url:"notifyUrl,"`
+	OutTradeNo     string `json:"outTradeNo," url:"outTradeNo,"`
+	ReceiveCode    string `json:"receiveCode," url:"receiveCode,"`
+	ReceiveName    string `json:"receiveName," url:"receiveName,"`
+	ReturnApp      string `json:"returnApp," url:"returnApp,"`
+	ShortCode      string `json:"shortCode," url:"shortCode,"`
+	Subject        string `json:"subject," url:"subject,"`
+	TimeoutExpress string `json:"timeoutExpress," url:"timeoutExpress,"`
+	Timestamp      string `json:"timestamp," url:"timestamp,"`
+	TotalAmount    string `json:"totalAmount," url:"totalAmount,"`
 }
 
 func (c ToTradeMobileData) Validate() error {
@@ -174,21 +174,40 @@ func (c ToTradeMobileData) String() string {
 func (c ToTradeWebData) String() string {
 	var keys []string
 	val := reflect.ValueOf(c)
-	// Collect keys from struct fields
+	typ := val.Type()
+
+	// Collect keys from struct fields based on the "url" tag
 	for i := 0; i < val.NumField(); i++ {
-		tag := val.Type().Field(i).Tag.Get("url")
+		field := typ.Field(i)
+		tag := field.Tag.Get("url")
 		if tag != "" && tag != "-" {
 			keys = append(keys, tag)
 		}
 	}
+
 	// Sort keys in ascending order
 	sort.Strings(keys)
+
 	// Construct the string using sorted keys
 	var sb strings.Builder
 	for _, key := range keys {
-		field := val.FieldByName(key)
-		sb.WriteString(fmt.Sprintf("%s=%v&", key, field.Interface()))
+		// Find the field based on the tag
+		for i := 0; i < val.NumField(); i++ {
+			field := typ.Field(i)
+			if field.Tag.Get("url") == key {
+				// Check if the field is valid before accessing its value
+				if fieldValue := val.Field(i); fieldValue.IsValid() {
+					sb.WriteString(fmt.Sprintf("%s=%v&", key, fmt.Sprint(fieldValue.Interface())))
+				} else {
+					// Handle the case when the field is not found or not exportable
+					// You can choose to skip, log, or handle it in a way that fits your use case
+					fmt.Printf("Field %s not found or not exportable\n", key)
+				}
+				break
+			}
+		}
 	}
+
 	result := strings.TrimSuffix(sb.String(), "&")
 	return result
 }
@@ -957,7 +976,8 @@ func (p PayOut) Validate() error {
 			})),
 		validation.Field(&p.Amount,
 			validation.Required.Error("Amount is required"),
-			validation.By(dto.ValidateDecimalMin(decimal.NewFromFloat(1)))),
+			validation.By(dto.ValidateDecimalMin(decimal.NewFromFloat(1),
+				fmt.Sprintf("value must be greater than or equal to %v", 1)))),
 		validation.Field(&p.ReceiverParty,
 			validation.Required.Error("phone number is required"),
 			validation.By(dto.ValidatePhone),

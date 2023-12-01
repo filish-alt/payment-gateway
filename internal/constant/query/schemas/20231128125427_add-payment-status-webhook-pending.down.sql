@@ -1,0 +1,1 @@
+ALTER TYPE "payment_status" DROP VALUE 'WEBHOOK_PENDING';

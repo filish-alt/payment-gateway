@@ -190,12 +190,13 @@ func (ns NullFrequency) Value() (driver.Value, error) {
 type PaymentStatus string
 
 const (
-	PaymentStatusPENDING      PaymentStatus = "PENDING"
-	PaymentStatusPROCESSING   PaymentStatus = "PROCESSING"
-	PaymentStatusSUCCEEDED    PaymentStatus = "SUCCEEDED"
-	PaymentStatusFAILED       PaymentStatus = "FAILED"
-	PaymentStatusEXPIRED      PaymentStatus = "EXPIRED"
-	PaymentStatusACCTXPENDING PaymentStatus = "ACC_TX_PENDING"
+	PaymentStatusPENDING        PaymentStatus = "PENDING"
+	PaymentStatusPROCESSING     PaymentStatus = "PROCESSING"
+	PaymentStatusSUCCEEDED      PaymentStatus = "SUCCEEDED"
+	PaymentStatusFAILED         PaymentStatus = "FAILED"
+	PaymentStatusEXPIRED        PaymentStatus = "EXPIRED"
+	PaymentStatusACCTXPENDING   PaymentStatus = "ACC_TX_PENDING"
+	PaymentStatusWEBHOOKPENDING PaymentStatus = "WEBHOOK_PENDING"
 )
 
 func (e *PaymentStatus) Scan(src interface{}) error {
@@ -480,6 +481,20 @@ type CallBack struct {
 	Source             sql.NullString
 	Locked             bool
 	UserSubscriptionID uuid.NullUUID
+}
+
+type Config struct {
+	ID         uuid.UUID
+	MaxPayout  decimal.Decimal
+	MinPayout  decimal.Decimal
+	Tax        decimal.Decimal
+	Vat        decimal.Decimal
+	ServiceFee decimal.Decimal
+	Version    int32
+	Status     Status
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+	DeletedAt  sql.NullTime
 }
 
 type CronLock struct {

@@ -70,6 +70,7 @@ func (m *mpesa) Confirm(c *gin.Context) {
 		ResultDesc: "Accepted",
 	})
 }
+
 func (m *mpesa) Callback(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
