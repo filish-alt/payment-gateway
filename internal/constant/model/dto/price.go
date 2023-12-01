@@ -71,14 +71,14 @@ func ValidateAfterCurrentTime(timeval interface{}) error {
 	}
 	return nil
 }
-func ValidateDecimalMin(minValue decimal.Decimal) validation.RuleFunc {
+func ValidateDecimalMin(minValue decimal.Decimal, message string) validation.RuleFunc {
 	return func(value interface{}) error {
 		val, ok := value.(decimal.Decimal)
 		if !ok {
 			return fmt.Errorf("value must be a Decimal type: %T", value)
 		}
 		if val.LessThan(minValue) {
-			return validation.NewError("400", fmt.Sprintf("value must be greater than or equal to %s", minValue.String()))
+			return validation.NewError("400", message)
 		}
 		return nil
 	}
@@ -179,7 +179,8 @@ type PriceConfig struct {
 func (c CreatePriceConfigParams) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.Amount, validation.Required.Error("Amount is required"),
-			validation.By(ValidateDecimalMin(decimal.NewFromFloat(1)))),
+			validation.By(ValidateDecimalMin(decimal.NewFromFloat(1),
+				fmt.Sprintf("value must be greater than or equal to %v", 1)))),
 		validation.Field(&c.CurrencyID, validation.Required.Error("Currency is required"),
 			is.UUID.Error("currency value must be a valid uuid")),
 		validation.Field(&c.Frequency, validation.Required.Error("Frequency is required"),
@@ -247,7 +248,8 @@ func (c UpdatePriceConfigParams) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.Amount,
 			validation.When(c.Amount.GreaterThan(decimal.Zero) || c.Amount.LessThan(decimal.Zero),
-				validation.By(ValidateDecimalMin(decimal.NewFromFloat(1))))),
+				validation.By(ValidateDecimalMin(decimal.NewFromFloat(1),
+					fmt.Sprintf("value must be greater than or equal to %v", 1))))),
 		validation.Field(&c.Frequency,
 			validation.When(c.Frequency != constant.Frequency(""), validation.In(
 				constant.FrequencyDaily,

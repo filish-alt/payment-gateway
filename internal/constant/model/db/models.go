@@ -483,6 +483,20 @@ type CallBack struct {
 	UserSubscriptionID uuid.NullUUID
 }
 
+type Config struct {
+	ID         uuid.UUID
+	MaxPayout  decimal.Decimal
+	MinPayout  decimal.Decimal
+	Tax        decimal.Decimal
+	Vat        decimal.Decimal
+	ServiceFee decimal.Decimal
+	Version    int32
+	Status     Status
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+	DeletedAt  sql.NullTime
+}
+
 type CronLock struct {
 	Name      string
 	Locked    bool
