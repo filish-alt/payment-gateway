@@ -33,12 +33,13 @@ func (s *userSubscription) AddUserSubscriptionPaymentEvent(
 	cbs := s.TranslateSubscriptionPaymentStatus(pd, us)
 
 	cb, err := s.callBack.AddCallBack(ctx, dto.CallBack{
-		Status:          string(constant.StatusProcessing),
-		URL:             pd.CallBackURL,
-		CallBackAction:  cbs.Type,
-		Source:          cbs.Source,
-		PaymentIntentID: pd.ID,
-		Locked:          true,
+		Status:             string(constant.StatusProcessing),
+		URL:                pd.CallBackURL,
+		CallBackAction:     cbs.Type,
+		Source:             cbs.Source,
+		PaymentIntentID:    pd.ID,
+		Locked:             true,
+		UserSubscriptionID: us.ID,
 	})
 
 	if err != nil {

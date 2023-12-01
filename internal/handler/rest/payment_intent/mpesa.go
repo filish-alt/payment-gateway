@@ -82,11 +82,10 @@ func (m *paymentintent) MpesaCallback(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	// TODO: to be implemented
-	// if err := m.module.MpesaCallback(ctx, payment); err != nil {
-	// 	_ = c.Error(err)
-	// 	return
-	// }
+	if err := m.module.MpesaCallback(ctx, payment, c.Param("payment_id")); err != nil {
+		_ = c.Error(err)
+		return
+	}
 
 	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
 }
