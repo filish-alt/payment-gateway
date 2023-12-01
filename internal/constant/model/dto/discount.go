@@ -43,7 +43,7 @@ type ValidateDiscount struct {
 	PaymentType constant.PaymentType `json:"payment_type,omitempty"`
 	// Code is the discount code visible to end users
 	DiscountCode string `json:"discount_code"`
-	// SubscriptionID is unique identifier for user subscription
+	// ID is unique identifier for user subscription
 	ID uuid.UUID `json:"id"`
 }
 
