@@ -34,6 +34,19 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.Authorize(),
 			},
 		},
+		{
+			Method:  http.MethodGet,
+			Handler: handler.GetConfigs,
+			Path:    "configs",
+			Domain: []state.Domain{
+				authDomains.System,
+			},
+			Permission: permissions[prm.GetConfigs],
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+		},
 	}
 
 	routing.RegisterRoute(grp, configRoutes, zapLogger, authDomains)
