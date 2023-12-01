@@ -13,7 +13,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func (p *paymentintent) confirmPaymentWithMpesa(
+func (m *paymentintent) confirmPaymentWithMpesa(
 	ctx context.Context,
 	paymentIntent dto.PaymentIntent,
 	_ dto.PaymentMethod,
@@ -21,7 +21,7 @@ func (p *paymentintent) confirmPaymentWithMpesa(
 	_ decimal.Decimal,
 ) (interface{}, error) {
 
-	p.logger.Info(ctx, "Confirm payment with mpesa",
+	m.logger.Info(ctx, "Confirm payment with mpesa",
 		zap.Any("Payment Data:", paymentIntent))
 
 	param := dto.MpesaOcInitiate{
@@ -30,7 +30,7 @@ func (p *paymentintent) confirmPaymentWithMpesa(
 		PhoneNumber: paymentIntent.Customer.PhoneNumber,
 	}
 
-	paymentResult, err := p.mpesaPlatform.InitiateOC(ctx, param,
+	paymentResult, err := m.mpesaPlatform.InitiateOC(ctx, param,
 		paymentIntent.ID.String())
 	if err != nil {
 		return nil, err
