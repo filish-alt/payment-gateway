@@ -12,7 +12,7 @@ import (
 
 type Transfer struct {
 	CreateTransfer
-	// ID is a Unique identifier for the price configuration
+	// ID is a Unique identifier for the transfer operation
 	ID uuid.UUID `json:"id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001"`
 	//CreatedAt is the Timestamp for when the account was created
 	CreatedAt time.Time `json:"created_at,omitempty"`
@@ -64,7 +64,8 @@ func (c CreateTransfer) Validate(paymentmethods []PaymentMethod) error {
 		validation.Field(&c.RecipientAccount, validation.Required.Error("recipient_account is required")),
 		validation.Field(&c.TransferAmount,
 			validation.Required.Error("tranfer_amount is required"),
-			validation.By(ValidateDecimalMin(decimal.NewFromInt(1))),
+			validation.By(ValidateDecimalMin(decimal.NewFromInt(1),
+				fmt.Sprintf("value must be greater than or equal to %v", 1))),
 		),
 		validation.Field(&c.PaymentReference, validation.Required.Error("payment_reference is required")),
 		validation.Field(&c.BankIdentifier, validation.By(func(paymentmethods []PaymentMethod) validation.RuleFunc {

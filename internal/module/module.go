@@ -153,6 +153,8 @@ type PaymentIntent interface {
 	TeleBirrWebNotification(ctx context.Context, outTradeNo string, payload []byte) error
 	ValidateCustomer(ctx context.Context, paymentID string, param dto.ValidateCustomerConsent) error
 	AddWebPaymentEvent(ctx context.Context, paymentIntentID uuid.UUID) error
+	EnatbankCallBackNotification(ctx context.Context,
+		param enatbank.WebPayConfirmation) (*enatbank.WebPayConfirmationResponse, error)
 }
 
 type Asset interface {

@@ -74,6 +74,7 @@ func (p *confirmPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Ta
 		return err
 	}
 	m.ID = uuid.New()
+	m.WalletID = "2000-3e8395e8-c554-45b2-b87c-0751507cd55b"
 
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
@@ -84,6 +85,29 @@ func (p *confirmPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Ta
 		return err
 	}
 	p.merchant = m
+
+	_, tokenID, err := p.Platform.Token.CreatePasetoToken(m.ID)
+	if err != nil {
+		return err
+	}
+	webHookSecret := p.Platform.Token.GenerateRandomKey()
+	merchantKey := map[string]any{
+		"id":             uuid.New(),
+		"token_id":       tokenID,
+		"webhook_secret": webHookSecret,
+		"merchant_id":    p.merchant.ID,
+		"status":         constant.StatusActive,
+	}
+	err = p.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "merchant_keys",
+		PrimaryKeyName: "id",
+		Data:           merchantKey,
+	})
+	if err != nil {
+		p.Instance.Logger.Error(context.Background(),
+			"error unable to seed test merchant", zap.Error(err))
+		return err
+	}
 
 	//seed test branch data
 	p.branch = dto.Branch{

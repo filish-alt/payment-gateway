@@ -30,14 +30,13 @@ func Init(persistenceQueries persistencedb.PersistenceDB,
 
 func (c *configPersistance) AddConfig(ctx context.Context, param dto.CreateConfig) (*dto.Config, error) {
 
-	createdConfig, err := c.persistenceQueries.AddConfig(ctx,
-		db.AddConfigParams{
-			MaxPayout:  param.MaxPayout,
-			MinPayout:  param.MinPayout,
-			Tax:        param.Tax,
-			Vat:        param.Vat,
-			ServiceFee: param.ServiceFee,
-		})
+	createdConfig, err := c.persistenceQueries.AddConfig(ctx, db.AddConfigParams{
+		MaxPayout:  param.MaxPayout,
+		MinPayout:  param.MinPayout,
+		Tax:        param.Tax,
+		Vat:        param.Vat,
+		ServiceFee: param.ServiceFee,
+	})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create config")
 		c.logger.Error(ctx,
@@ -45,8 +44,7 @@ func (c *configPersistance) AddConfig(ctx context.Context, param dto.CreateConfi
 		return nil, err
 	}
 
-	err = c.persistenceQueries.UpdateConfig(ctx, createdConfig.Version-1)
-	if err != nil {
+	if err = c.persistenceQueries.UpdateConfig(ctx, createdConfig.Version-1); err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update config")
 		c.logger.Error(ctx,
 			"unable to update config", zap.Error(err))
