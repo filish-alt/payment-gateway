@@ -201,6 +201,49 @@ func (q *Queries) GetTransactionByID(ctx context.Context, id uuid.UUID) (GetTran
 	return i, err
 }
 
+const getTransactionByProviderTransID = `-- name: GetTransactionByProviderTransID :one
+SELECT 
+id,
+provider_trans_id,
+customer_id,
+payment_id,
+trans_time,
+status,
+created_at,
+updated_at,
+amount  FROM transactions
+        WHERE provider_trans_id = $1
+`
+
+type GetTransactionByProviderTransIDRow struct {
+	ID              uuid.UUID
+	ProviderTransID sql.NullString
+	CustomerID      uuid.UUID
+	PaymentID       uuid.UUID
+	TransTime       string
+	Status          PaymentStatus
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	Amount          decimal.Decimal
+}
+
+func (q *Queries) GetTransactionByProviderTransID(ctx context.Context, providerTransID sql.NullString) (GetTransactionByProviderTransIDRow, error) {
+	row := q.db.QueryRow(ctx, getTransactionByProviderTransID, providerTransID)
+	var i GetTransactionByProviderTransIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.ProviderTransID,
+		&i.CustomerID,
+		&i.PaymentID,
+		&i.TransTime,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Amount,
+	)
+	return i, err
+}
+
 const updateTransaction = `-- name: UpdateTransaction :one
 UPDATE "transactions" SET
 "provider_trans_id" = COALESCE($2, provider_trans_id),

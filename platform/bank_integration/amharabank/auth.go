@@ -18,7 +18,7 @@ func (a *amharaBank) Authenticate(ctx context.Context) error {
 		Password: a.config.Password,
 	}
 
-	lres := amharabank.LoginResponse{}
+	lres := &amharabank.LoginResponse{}
 
 	url := a.config.BaseURL + a.config.AuthenticatePath
 
@@ -42,9 +42,9 @@ func (a *amharaBank) Authenticate(ctx context.Context) error {
 	}
 
 	if lres.ResponseCode != http.StatusOK {
-		err := errors.ErrAmharaBankClientError.New("unable to initiate payment process")
+		err := errors.ErrAmharaBankClientError.New(lres.Status)
 		a.log.Warn(ctx,
-			"Amhara Bank rejected the credentials",
+			lres.Message,
 			zap.Any("response", lres),
 			zap.Any("request", lrq),
 			zap.Error(err))

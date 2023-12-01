@@ -74,7 +74,8 @@ type InitPaymentIntent struct {
 func (c InitPaymentIntent) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.Amount, validation.Required.Error("Amount is required"),
-			validation.By(ValidateDecimalMin(decimal.NewFromInt(1)))),
+			validation.By(ValidateDecimalMin(decimal.NewFromInt(1),
+				fmt.Sprintf("value must be greater than or equal to %v", 1)))),
 		validation.Field(&c.CurrencyID, validation.Required.Error("Currency id is required"),
 			validation.Required.Error("currency id is required"),
 			validation.By(func(value interface{}) error {

@@ -110,7 +110,7 @@ func (c *customerPersistance) GetAllCustomers(ctx context.Context,
 			Status:      constant.Status(v.Status),
 			CreatedAt:   v.CreatedAt,
 			UpdatedAt:   v.UpdatedAt,
-			Merchant:    &v.Merchant,
+			Merchant:    v.Merchant,
 		})
 	}
 

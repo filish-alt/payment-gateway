@@ -81,12 +81,14 @@ func (c EnatBankConfig) Validate() error {
 
 type AccountingParams struct {
 	// Asset 1000
-	TelebirrCashInAccount  string
-	TelebirrCashOutAccount string
-	EnatBankCashInAccount  string
-	EnatBankCashOutAccount string
-	CBEBirrCashInAccount   string
-	CBEMobileCashInAccount string
+	TelebirrCashInAccount      string
+	TelebirrCashOutAccount     string
+	EnatBankCashInAccount      string
+	EnatBankCashOutAccount     string
+	CBEBirrCashInAccount       string
+	CBEMobileCashInAccount     string
+	AmharaBankCashInAccount    string
+	ZemenBankBankCashInAccount string
 
 	// Liability 2000
 	MerchantsAccountParentID string
@@ -117,6 +119,8 @@ func (a AccountingParams) Validate() error {
 		a.OperationalCost,
 		a.Reimbursement,
 		a.Gift,
+		a.AmharaBankCashInAccount,
+		a.ZemenBankBankCashInAccount,
 	}, validation.Each(validation.Required))
 }
 

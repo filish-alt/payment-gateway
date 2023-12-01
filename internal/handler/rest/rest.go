@@ -98,6 +98,7 @@ type PaymentIntent interface {
 	GetPaymentList(ctx *gin.Context)
 	TelebirrWebPaymentNotification(c *gin.Context)
 	ValidateCustomer(c *gin.Context)
+	EnatbankCallBackNotification(c *gin.Context)
 }
 
 type Asset interface {
@@ -108,4 +109,8 @@ type Transfer interface {
 	CreateTransfer(ctx *gin.Context)
 	ConfirmTransfer(ctx *gin.Context)
 	PayoutCallBack(c *gin.Context)
+}
+
+type Config interface {
+	AddConfig(ctx *gin.Context)
 }
