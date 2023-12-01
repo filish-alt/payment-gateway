@@ -6,10 +6,12 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"go.uber.org/zap"
 )
 
@@ -62,4 +64,17 @@ func (c *configPersistance) AddConfig(ctx context.Context, param dto.CreateConfi
 		Version:    createdConfig.Version,
 		Status:     constant.Status(createdConfig.Status),
 	}, nil
+}
+
+func (c *configPersistance) GetConfigs(ctx context.Context,
+	param pagewave.FilterParams) ([]dto.Config, *response.MetaData, error) {
+	config, metadata, err := c.persistenceQueries.GetConfigs(ctx, param)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get config")
+		c.logger.Error(ctx,
+			"unable to get config", zap.Error(err))
+		return nil, nil, err
+	}
+
+	return config, metadata, nil
 }
