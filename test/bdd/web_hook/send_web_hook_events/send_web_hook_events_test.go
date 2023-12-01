@@ -267,52 +267,56 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEvent() error {
 	return nil
 }
 
-// func (s *sendWebHookTest) thereIsASuccessfulOneTimeEvent() error {
-// 	p, err := s.instance.PersistDB.Queries.CreatePaymentIntent(
-// 		context.Background(),
-// 		db.CreatePaymentIntentParams{
-// 			ThirdPartyPaymentID:      sql.StringOrNull(uuid.NewString()),
-// 			UserSubscriptionMethodID: uuid.NullUUID{},
-// 			PaymentType:              "test",
-// 			Amount:                   decimal.NewFromInt(30),
-// 			StatusCode:               sql.StringOrNull(string(constant.StatusSucceeded)),
-// 			ReasonFailed:             sql.StringOrNull(""),
-// 			CurrencyID:               s.currencyID,
-// 			CallbackUrl:              sql.StringOrNull(s.merchant.CallbackURL),
-// 			ReturnUrl:                sql.StringOrNull("http://test.com"),
-// 			BranchID:                 sql.UUIDOrNull(s.branchID),
-// 			Description:              sql.StringOrNull(""),
-// 			Extra:                    sql.MapJSONOrNull(nil),
-// 			CustomerID:               s.customer.ID,
-// 			SplitBill:                db.StatusBoolNO,
-// 			BillRefNo:                sql.StringOrNull(uuid.NewString()),
-// 		})
-// 	if err != nil {
-// 		return err
-// 	}
+func (s *sendWebHookTest) thereIsASuccessfulOneTimeEvent() error {
+	if err := s.Seed(); err != nil {
+		return err
+	}
+	p, err := s.instance.PersistDB.Queries.CreatePaymentIntent(
+		context.Background(),
+		db.CreatePaymentIntentParams{
+			MerchantID:               s.merchant.ID,
+			ThirdPartyPaymentID:      uuid.NewString(),
+			UserSubscriptionMethodID: uuid.NullUUID{},
+			PaymentType:              "test",
+			Amount:                   decimal.NewFromInt(30),
+			Status:                   db.PaymentStatus(constant.StatusSucceeded),
+			ReasonFailed:             sql.StringOrNull(""),
+			CurrencyID:               s.currencyID,
+			CallbackUrl:              s.merchant.CallbackURL,
+			ReturnUrl:                "http://test.com",
+			BranchID:                 sql.UUIDOrNull(s.branchID),
+			Description:              sql.StringOrNull(""),
+			Extra:                    sql.MapJSONOrNull(nil),
+			CustomerID:               s.customer.ID,
+			SplitBill:                db.StatusBoolNO,
+			BillRefNo:                sql.StringOrNull(uuid.NewString()),
+		})
+	if err != nil {
+		return err
+	}
 
-// 	s.paymentID = p.ID
+	s.paymentID = p.ID
 
-// 	s.sleep, err = time.ParseDuration("0.5s")
-// 	if err != nil {
-// 		return err
-// 	}
+	s.sleep, err = time.ParseDuration("0.5s")
+	if err != nil {
+		return err
+	}
 
-// 	_, err = s.instance.PersistDB.CreateTransaction(context.Background(), db.CreateTransactionParams{
-// 		ProviderTransID: sql.StringOrNull(uuid.NewString()),
-// 		Amount:          sql.DecimalOrNull(p.Amount),
-// 		PaymentID:       p.ID,
-// 		CustomerID:      p.CustomerID,
-// 		PaymentMethod:   s.method.ID,
-// 		TransTime:       time.Now().String(),
-// 		Status:          db.PaymentStatus(constant.StatusSucceeded),
-// 	})
-// 	if err != nil {
-// 		return err
-// 	}
+	_, err = s.instance.PersistDB.CreateTransaction(context.Background(), db.CreateTransactionParams{
+		ProviderTransID: sql.StringOrNull(uuid.NewString()),
+		Amount:          p.Amount,
+		PaymentID:       p.ID,
+		CustomerID:      p.CustomerID,
+		PaymentMethod:   s.method.ID,
+		TransTime:       time.Now().String(),
+		Status:          db.PaymentStatus(constant.StatusSucceeded),
+	})
+	if err != nil {
+		return err
+	}
 
-// 	return nil
-// }
+	return nil
+}
 
 func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEventWithInvalidCallBackURL() error {
 
@@ -668,7 +672,9 @@ func (s *sendWebHookTest) thereIsUserSubscriptionWith(userSubStatus string) erro
 
 	return nil
 }
-
+func (s *sendWebHookTest) theWebHookEventProcessingStarts() error {
+	return s.instance.Module.PaymentIntent.AddWebPaymentEvent(context.Background(), s.paymentID)
+}
 func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, sc *godog.Scenario) (context.Context, error) {
 		err := s.Seed()
@@ -691,7 +697,8 @@ func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^there is a successful user subscription event with invalid call back URL$`,
 		s.thereIsASuccessfulUserSubscriptionEventWithInvalidCallBackURL)
 	ctx.Step(`^there is user subscription with "([^"]*)"$`, s.thereIsUserSubscriptionWith)
-
+	ctx.Step(`^there is a successful one time event$`,
+		s.thereIsASuccessfulOneTimeEvent)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := s.instance.PersistDB.TruncateTable(context.Background(), s.instance.Logger,
 			[]string{"user_mandate", "transactions", "call_backs", "payment_intents",
@@ -705,4 +712,5 @@ func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
 
 		return ctx, nil
 	})
+	ctx.Step(`^the web hook event processing starts$`, s.theWebHookEventProcessingStarts)
 }

@@ -29,14 +29,9 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 			continue
 		}
 
-		if subscription.CancelAtPeriodEnd == constant.StatusBoolYes {
-			s.handleSubscriptionStatusAndWebhook(ctx, subscription.ID, constant.StatusCancelled)
-			continue
-		}
-
 		if currentGraceperiodInterval > expectedGracePeriodInterval.Hours() &&
 			subscription.Status == constant.StatusActive {
-			s.handleSubscriptionStatusAndWebhook(ctx, subscription.ID, constant.StatusPassDue)
+			s.handleSubscriptionStatusAndWebhook(ctx, userSubscriptions[i].ID, constant.StatusPassDue)
 		}
 
 		userSubscriptionPaymentMethod, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
@@ -132,7 +127,6 @@ func (s *userSubscription) handleSubscriptionStatusAndWebhook(
 	subscriptionID uuid.UUID,
 	status constant.Status,
 ) {
-
 	_, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
 		ID:     subscriptionID,
 		Status: status,
@@ -176,5 +170,14 @@ func (s *userSubscription) CancelUserSubscriptionWithStatusCancelling(ctx contex
 				s.logger.Warn(ctx, "cancel operation failed", zap.String("subscription-id", subscription.ID.String()))
 			},
 		}, s.logger)
+	}
+}
+func (s *userSubscription) InitiateRecurringCancellSubscription(ctx context.Context) {
+	uscancell, err := s.userSubscriptionPersistance.GetUserSubscriptionsToBeCancelled(ctx)
+	if err != nil {
+		s.logger.Warn(ctx, "Recurring Payment to cancell Not proceeding")
+	}
+	for _, subscription := range uscancell {
+		s.handleSubscriptionStatusAndWebhook(ctx, subscription.ID, constant.StatusCancelled)
 	}
 }

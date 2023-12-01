@@ -38,6 +38,8 @@ type paymentintent struct {
 	mpesaPlatform      platform.MPesa
 	ahmaraBankPlatform platform.AmharaBank
 	zemenBankPlatform  platform.ZemenBank
+	callBack           storage.CallBack
+	httpClinet         platform.HTTPClient
 }
 
 func Init(logger logit.Logger,
@@ -53,6 +55,8 @@ func Init(logger logit.Logger,
 	ahmaraBankPlatform platform.AmharaBank,
 	zemenBankPlatform platform.ZemenBank,
 	merchantPersistance storage.Merchant,
+	callBack storage.CallBack,
+	httpClinet platform.HTTPClient,
 ) module.PaymentIntent {
 	return &paymentintent{
 		logger:                   logger,
@@ -68,6 +72,8 @@ func Init(logger logit.Logger,
 		ahmaraBankPlatform:       ahmaraBankPlatform,
 		zemenBankPlatform:        zemenBankPlatform,
 		merchantPersistance:      merchantPersistance,
+		callBack:                 callBack,
+		httpClinet:               httpClinet,
 	}
 }
 
@@ -200,11 +206,11 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 		return nil, err
 	}
 
-	customer, err := p.customerPersistance.GetCustomerByID(ctx, checkPayment.Customer.ID)
-	if err != nil {
-		return nil, err
-	}
-	checkPayment.Customer = customer
+	// customer, err := p.customerPersistance.GetCustomerByID(ctx, checkPayment.Customer.ID)
+	// if err != nil {
+	// 	return nil, err
+	// }
+	// checkPayment.Customer = customer
 
 	customerConsent := dto.CustomerConsent{
 		AccountNumber:   param.AccountNumber,
@@ -312,9 +318,7 @@ func (p *paymentintent) ValidateCustomer(ctx context.Context,
 			"unsupported payment method provided", zap.Error(err))
 		return err
 	}
-
 	return py(ctx, *checkPayment, param)
-
 }
 
 func (p *paymentintent) GetPaymentList(ctx context.Context, param pagewave.PgnFltQueryParams,
