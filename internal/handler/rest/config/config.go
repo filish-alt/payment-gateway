@@ -2,7 +2,6 @@ package config
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -39,7 +38,7 @@ func Init(log logit.Logger, configModule module.Config, timeout time.Duration) r
 //	@Produce		json
 //	@Param			body			body	dto.CreateConfig true	"config detail"
 //	@Success		201				{object}	doc.SuccessResponse{data=dto.Config,meta_data=interface{}}
-//	@Failure		400,401,500		{object}	doc.Error
+//	@Failure		400,401,500		{object}	doc.ErrorResponse		"bad request"
 //	@Router			/system/configs [post]
 //	@security		BearerAuth
 func (c *config) AddConfig(ctx *gin.Context) {
@@ -54,7 +53,6 @@ func (c *config) AddConfig(ctx *gin.Context) {
 		_ = ctx.Error(er)
 		return
 	}
-	fmt.Println(param)
 
 	config, err := c.configModule.AddConfig(ctX, param)
 	if err != nil {

@@ -10,23 +10,41 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+// Config represents the configuration settings for price-related operations.
 type Config struct {
-	ID         uuid.UUID       `json:"id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
-	MaxPayout  decimal.Decimal `json:"max_payout,omitempty"`
-	MinPayout  decimal.Decimal `json:"min_payout,omitempty"`
-	Tax        decimal.Decimal `json:"tax,omitempty"`
-	Vat        decimal.Decimal `json:"vat,omitempty"`
+	// ID is a unique identifier for the configuration.
+	ID uuid.UUID `json:"id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
+	// MaxPayout defines the maximum payout amount allowed.
+	MaxPayout decimal.Decimal `json:"max_payout,omitempty"`
+	// MinPayout defines the minimum payout amount allowed.
+	MinPayout decimal.Decimal `json:"min_payout,omitempty"`
+	// Tax represents the tax applied to transactions.
+	Tax decimal.Decimal `json:"tax,omitempty"`
+	// Vat represents the value-added tax applied to transactions.
+	Vat decimal.Decimal `json:"vat,omitempty"`
+	// ServiceFee is the fee charged for the service.
 	ServiceFee decimal.Decimal `json:"service_fee,omitempty"`
-	Version    int32           `json:"version,omitempty"`
-	Status     constant.Status `json:"status,omitempty"`
-	CreatedAt  time.Time       `json:"created_at,omitempty" example:"2023-09-11T14:30:00Z" format:"date-time"`
+	// Version is the version number of the configuration.
+	Version int32 `json:"version,omitempty"`
+	// Status indicates the status of the configuration (e.g., ACTIVE, INACTIVE).
+	Status constant.Status `json:"status,omitempty"`
+	// CreatedAt is the timestamp indicating when the configuration was created.
+	CreatedAt time.Time `json:"created_at,omitempty" example:"2023-09-11T14:30:00Z" format:"date-time"`
+	// UpdatedAt is the timestamp indicating when the configuration was updated.
+	UpdatedAt time.Time `json:"updated_at,omitempty" example:"2023-09-11T14:30:00Z" format:"date-time"`
 }
 
+// CreateConfig represents the input data for creating a configuration.
 type CreateConfig struct {
-	MaxPayout  decimal.Decimal `json:"max_payout,omitempty"`
-	MinPayout  decimal.Decimal `json:"min_payout,omitempty"`
-	Tax        decimal.Decimal `json:"tax,omitempty"`
-	Vat        decimal.Decimal `json:"vat,omitempty"`
+	// MaxPayout defines the maximum payout amount allowed.
+	MaxPayout decimal.Decimal `json:"max_payout,omitempty"`
+	// MinPayout defines the minimum payout amount allowed.
+	MinPayout decimal.Decimal `json:"min_payout,omitempty"`
+	// Tax represents the tax applied to transactions.
+	Tax decimal.Decimal `json:"tax,omitempty"`
+	// Vat represents the value-added tax applied to transactions.
+	Vat decimal.Decimal `json:"vat,omitempty"`
+	// ServiceFee is the fee charged for the service.
 	ServiceFee decimal.Decimal `json:"service_fee,omitempty"`
 }
 
@@ -45,52 +63,16 @@ func (c CreateConfig) Validate() error {
 
 			})),
 		validation.Field(&c.MinPayout, validation.Required.Error("minimum payout is required"),
-			validation.By(func(value interface{}) error {
-				val, ok := value.(decimal.Decimal)
-				if !ok {
-					return fmt.Errorf("invalid minimum payout provided")
-				}
-				if val.LessThan(decimal.NewFromFloat(0)) {
-					return fmt.Errorf("invalid minimum payout provided")
-				}
-				return nil
-
-			})),
+			validation.By(ValidateDecimalMin(decimal.NewFromInt(1),
+				fmt.Sprintf("payout amount must be greater than or equal to %v", 1)))),
 		validation.Field(&c.Tax, validation.Required.Error("tax is required"),
-			validation.By(func(value interface{}) error {
-				val, ok := value.(decimal.Decimal)
-				if !ok {
-					return fmt.Errorf("invalid tax provided")
-				}
-				if val.LessThan(decimal.NewFromFloat(0)) {
-					return fmt.Errorf("invalid tax provided")
-				}
-				return nil
-
-			})),
+			validation.By(ValidateDecimalMin(decimal.NewFromInt(1),
+				fmt.Sprintf("tax amount must be greater than or equal to %v", 1)))),
 		validation.Field(&c.Vat, validation.Required.Error("vat is required"),
-			validation.By(func(value interface{}) error {
-				val, ok := value.(decimal.Decimal)
-				if !ok {
-					return fmt.Errorf("invalid vat provided")
-				}
-				if val.LessThan(decimal.NewFromFloat(0)) {
-					return fmt.Errorf("invalid vat provided")
-				}
-				return nil
-
-			})),
+			validation.By(ValidateDecimalMin(decimal.NewFromInt(1),
+				fmt.Sprintf("vat amount must be greater than or equal to %v", 1)))),
 		validation.Field(&c.ServiceFee, validation.Required.Error("service fee is required"),
-			validation.By(func(value interface{}) error {
-				val, ok := value.(decimal.Decimal)
-				if !ok {
-					return fmt.Errorf("invalid service fee provided")
-				}
-				if val.LessThan(decimal.NewFromFloat(0)) {
-					return fmt.Errorf("invalid service fee provided")
-				}
-				return nil
-
-			})),
+			validation.By(ValidateDecimalMin(decimal.NewFromInt(1),
+				fmt.Sprintf("service fee percent must be greater than or equal to %v", 1)))),
 	)
 }

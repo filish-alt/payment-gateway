@@ -281,23 +281,6 @@ JOIN prices pr ON us.price_id = pr.id
 WHERE us.customer_id = $1 AND pr.product_id = $2 and pr.id!=$3 and us.status='ACTIVE' and us.cancel_at_period_end = 'NO' and pr.deleted_at is null and cu.deleted_at is null and us.deleted_at is null;
 
 
-
--- name: GetUserSubscriptionByPriceID :many
-SELECT 
-   us.id,
-   us.status,
-   us.created_at,
-   us.remark,
-   us.third_party_id,
-   us.call_back_url,
-   us.return_url,
-   us.extra,
-   us.created_at,
-   us.updated_at
-   FROM user_subscriptions us
-   JOIN products p on p.id=$1
-   WHERE us.price_id = $1 and p.merchant_id= $2 and deleted_at is null;        
-
 -- name: CancelSubscriptionsOnPlanDeletion :exec
 UPDATE user_subscriptions AS us
 SET status = 'CANCELLING'

@@ -16,6 +16,7 @@ CREATE TABLE configs
     version       INTEGER NOT NULL DEFAULT nextval('configs_version_seq'),
     status        status NOT NULL DEFAULT 'ACTIVE',
     created_at    TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at    TIMESTAMP NOT NULL DEFAULT now(),
     deleted_at    TIMESTAMP,
     constraint version unique (version)
 );

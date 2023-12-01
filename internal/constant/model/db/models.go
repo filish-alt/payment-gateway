@@ -492,6 +492,7 @@ type Config struct {
 	Version    int32
 	Status     Status
 	CreatedAt  time.Time
+	UpdatedAt  time.Time
 	DeletedAt  sql.NullTime
 }
 

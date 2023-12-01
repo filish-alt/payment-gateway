@@ -20,6 +20,7 @@ RETURNING
     id,
     version,
     created_at,
+    updated_at,
     max_payout,
     min_payout,
     tax,
@@ -40,6 +41,7 @@ type AddConfigRow struct {
 	ID         uuid.UUID
 	Version    int32
 	CreatedAt  time.Time
+	UpdatedAt  time.Time
 	MaxPayout  decimal.Decimal
 	MinPayout  decimal.Decimal
 	Tax        decimal.Decimal
@@ -61,6 +63,7 @@ func (q *Queries) AddConfig(ctx context.Context, arg AddConfigParams) (AddConfig
 		&i.ID,
 		&i.Version,
 		&i.CreatedAt,
+		&i.UpdatedAt,
 		&i.MaxPayout,
 		&i.MinPayout,
 		&i.Tax,
