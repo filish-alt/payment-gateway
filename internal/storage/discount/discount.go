@@ -111,7 +111,7 @@ func (d *discount) GetDiscountlistByCodes(ctx context.Context, param pagewave.Fi
 			Amount:               discount.Amount,
 			CurrencyID:           discount.CurrencyID,
 			Status:               discount.Status,
-			PaymentType:          discount.Payment_type,
+			PaymentType:          discount.PaymentType,
 			CreatedAt:            discount.CreatedAt,
 			UpdatedAt:            discount.UpdatedAt,
 		})

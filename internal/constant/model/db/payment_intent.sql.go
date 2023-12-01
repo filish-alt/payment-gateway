@@ -162,6 +162,7 @@ func (q *Queries) CreatePaymentIntent(ctx context.Context, arg CreatePaymentInte
 const getPaymentIntentDetail = `-- name: GetPaymentIntentDetail :one
 SELECT 
   "p"."id",
+  "p"."discount_id",
   "p"."third_party_payment_id",
   "p"."user_subscription_method_id",
   "p"."payment_type",
@@ -229,6 +230,7 @@ type GetPaymentIntentDetailParams struct {
 
 type GetPaymentIntentDetailRow struct {
 	ID                       uuid.UUID
+	DiscountID               uuid.NullUUID
 	ThirdPartyPaymentID      string
 	UserSubscriptionMethodID uuid.NullUUID
 	PaymentType              string
@@ -263,6 +265,7 @@ func (q *Queries) GetPaymentIntentDetail(ctx context.Context, arg GetPaymentInte
 	var i GetPaymentIntentDetailRow
 	err := row.Scan(
 		&i.ID,
+		&i.DiscountID,
 		&i.ThirdPartyPaymentID,
 		&i.UserSubscriptionMethodID,
 		&i.PaymentType,
@@ -317,6 +320,7 @@ SET "third_party_payment_id" = COALESCE(
   "customer_id" = COALESCE($14, customer_id),
   "split_bill" = COALESCE($15, split_bill),
   "bill_ref_no" = COALESCE($16, bill_ref_no),
+  "discount_id" = COALESCE($17,discount_id),
   "updated_at" = now()
 WHERE id = $1
   and deleted_at is null
@@ -340,6 +344,7 @@ type UpdatePaymentIntentParams struct {
 	CustomerID               uuid.NullUUID
 	SplitBill                NullStatusBool
 	BillRefNo                sql.NullString
+	DiscountID               uuid.NullUUID
 }
 
 func (q *Queries) UpdatePaymentIntent(ctx context.Context, arg UpdatePaymentIntentParams) (PaymentIntent, error) {
@@ -360,6 +365,7 @@ func (q *Queries) UpdatePaymentIntent(ctx context.Context, arg UpdatePaymentInte
 		arg.CustomerID,
 		arg.SplitBill,
 		arg.BillRefNo,
+		arg.DiscountID,
 	)
 	var i PaymentIntent
 	err := row.Scan(

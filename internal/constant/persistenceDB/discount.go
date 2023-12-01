@@ -29,7 +29,7 @@ type GetDiscountListRow struct {
 	CurrencyID           uuid.UUID
 	Status               constant.Status
 	CreatedAt            time.Time
-	Payment_type         constant.PaymentType
+	PaymentType          constant.PaymentType
 	UpdatedAt            time.Time
 }
 type GetDiscountCodesListRow struct {
@@ -92,7 +92,7 @@ func (q *PersistenceDB) GetAllDiscounts(ctx context.Context,
 		var i GetDiscountListRow
 		if err := rows.Scan(
 			&i.ID,
-			&i.Payment_type,
+			&i.PaymentType,
 			&i.PriceIds,
 			&i.PaymentMethodIds,
 			&i.MaxBudget,

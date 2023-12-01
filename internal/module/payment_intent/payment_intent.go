@@ -460,11 +460,11 @@ func (p *paymentintent) GetPaymentIntentDetailByID(ctx context.Context, paymentI
 	}
 	return p.paymentPersistance.GetPaymentIntentDetail(ctx, pID, mID)
 }
-func (s *paymentintent) calculateDiscounteWeb(ctx context.Context,
+func (p *paymentintent) calculateDiscounteWeb(ctx context.Context,
 	discountCode string, paymentMethodID uuid.UUID,
 	pi dto.PaymentIntent) (decimal.Decimal, error) {
 	// Validate Discount
-	discount, oK, err := s.discount.FetchActiveDiscountByCode(ctx, dto.FetchActiveDiscountParams{
+	discount, oK, err := p.discount.FetchActiveDiscountByCode(ctx, dto.FetchActiveDiscountParams{
 		DiscountCode:    discountCode,
 		PaymentMethodID: paymentMethodID,
 	})
@@ -473,11 +473,11 @@ func (s *paymentintent) calculateDiscounteWeb(ctx context.Context,
 	}
 	if !oK {
 		err := errors.ErrInvalidUserInput.New("At present, this discount code is inactive")
-		s.logger.Info(ctx, "At present, this discount code is inactive",
+		p.logger.Info(ctx, "At present, this discount code is inactive",
 			zap.Error(err), zap.String("discount_code", discountCode))
 		return decimal.NewFromInt(0), err
 	}
-	err = s.paymentPersistance.CheckWebDiscountUsage(ctx, dto.CheckDiscountUsageParams{
+	err = p.paymentPersistance.CheckWebDiscountUsage(ctx, dto.CheckDiscountUsageParams{
 		DiscountID: discount.ID,
 		CustomerID: pi.Customer.ID,
 	})
@@ -490,12 +490,12 @@ func (s *paymentintent) calculateDiscounteWeb(ctx context.Context,
 			discount.Amount.Div(decimal.NewFromInt(100)))
 	}
 	// Add discount Code to UserSubscriptions
-	// if _, err := s.paymentPersistance.UpdatePaymentIntent(ctx, dto.{
-	// 	ID:         userSubscription.ID,
-	// 	DiscountID: discount.ID,
-	// }); err != nil {
-	// 	return decimal.NewFromInt(0), err
-	// }
+	if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		ID:         pi.ID,
+		DiscountID: discount.ID,
+	}); err != nil {
+		return decimal.NewFromInt(0), err
+	}
 	return discountvalue, nil
 
 }

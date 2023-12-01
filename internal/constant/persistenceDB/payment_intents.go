@@ -28,6 +28,7 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
 	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{
 		`
     p.id,
+	p.discount_id,
     p.third_party_payment_id,
     p.user_subscription_method_id,
     p.payment_type,
@@ -79,6 +80,7 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
 		var i GetPaymentListRow
 		if err := rows.Scan(
 			&i.ID,
+			&i.DiscountID,
 			&i.ThirdPartyPaymentID,
 			&i.UserSubscriptionMethodID,
 			&i.PaymentType,
@@ -111,6 +113,7 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
 
 type GetPaymentListRow struct {
 	ID                       uuid.UUID
+	DiscountID               uuid.NullUUID
 	ThirdPartyPaymentID      sql.NullString
 	UserSubscriptionMethodID uuid.NullUUID
 	PaymentType              string

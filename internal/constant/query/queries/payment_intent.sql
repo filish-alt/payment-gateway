@@ -59,6 +59,7 @@ SET "third_party_payment_id" = COALESCE(
   "customer_id" = COALESCE(sqlc.narg('customer_id'), customer_id),
   "split_bill" = COALESCE(sqlc.narg('split_bill'), split_bill),
   "bill_ref_no" = COALESCE(sqlc.narg('bill_ref_no'), bill_ref_no),
+  "discount_id" = COALESCE(sqlc.narg('discount_id'),discount_id),
   "updated_at" = now()
 WHERE id = $1
   and deleted_at is null
@@ -67,6 +68,7 @@ RETURNING *;
 -- name: GetPaymentIntentDetail :one
 SELECT 
   "p"."id",
+  "p"."discount_id",
   "p"."third_party_payment_id",
   "p"."user_subscription_method_id",
   "p"."payment_type",

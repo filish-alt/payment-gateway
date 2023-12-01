@@ -121,13 +121,15 @@ func (d *discount) ValidateDiscount(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	discount := &dto.DiscountedSubscriptionDetail{}
+	var discount *dto.DiscountedSubscriptionDetail
+
 	switch req.PaymentType {
 	case constant.PaymentTypeOneTime:
 		discount, err = d.discountModule.ValidateWebDiscount(ctx, req)
 	default:
 		discount, err = d.discountModule.ValidateDiscount(ctx, req)
 	}
+
 	if err != nil || discount == nil {
 		_ = c.Error(err)
 		return

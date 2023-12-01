@@ -112,7 +112,8 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 	}
 
 	paymentIntent, err := p.persistenceQueries.UpdatePaymentIntent(ctx, db.UpdatePaymentIntentParams{
-		ID: param.ID,
+		ID:         param.ID,
+		DiscountID: sql.UUIDOrNull(param.DiscountID),
 		Status: db.NullPaymentStatus{
 			PaymentStatus: db.PaymentStatus(param.Status),
 			Valid:         param.Status != constant.Status(""),
@@ -196,6 +197,7 @@ func (p *paymentIntentPersistance) GetPaymentIntentDetail(ctx context.Context,
 	}
 	return &dto.PaymentIntent{
 		ID:                       paymentIntent.ID,
+		DiscountID:               paymentIntent.DiscountID.UUID,
 		ThirdPartyPaymentID:      paymentIntent.ThirdPartyPaymentID,
 		UserSubscriptionMethodID: paymentIntent.UserSubscriptionMethodID.UUID,
 		PaymentType:              constant.PaymentType(paymentIntent.PaymentType),
@@ -258,6 +260,7 @@ func (p *paymentIntentPersistance) GetPaymentList(ctx context.Context, param pag
 		}
 		res = append(res, dto.PaymentIntent{
 			ID:                       payment.ID,
+			DiscountID:               payment.DiscountID.UUID,
 			ThirdPartyPaymentID:      payment.ThirdPartyPaymentID.String,
 			UserSubscriptionMethodID: payment.UserSubscriptionMethodID.UUID,
 			PaymentType:              constant.PaymentType(payment.PaymentType),
@@ -280,8 +283,8 @@ func (p *paymentIntentPersistance) GetPaymentList(ctx context.Context, param pag
 	}
 	return res, metadat, nil
 }
-func (u *paymentIntentPersistance) CheckWebDiscountUsage(ctx context.Context, req dto.CheckDiscountUsageParams) error {
-	err := u.persistenceQueries.Queries.CheckWebDiscountUsage(ctx, db.CheckWebDiscountUsageParams{
+func (p *paymentIntentPersistance) CheckWebDiscountUsage(ctx context.Context, req dto.CheckDiscountUsageParams) error {
+	err := p.persistenceQueries.Queries.CheckWebDiscountUsage(ctx, db.CheckWebDiscountUsageParams{
 		DiscountID: req.DiscountID,
 		CustomerID: req.CustomerID,
 	})
@@ -289,14 +292,14 @@ func (u *paymentIntentPersistance) CheckWebDiscountUsage(ctx context.Context, re
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err,
 				"Discount may not be applicable due to expiration or reaching maximum usage")
-			u.logger.Info(ctx,
+			p.logger.Info(ctx,
 				"Discount may not be applicable due to expiration or reaching maximum usage",
 				zap.Error(err),
 				zap.String("discount-id", req.DiscountID.String()))
 			return err
 		}
 		err = errors.ErrUnableToGet.Wrap(err, "unable to check discount usage")
-		u.logger.Error(ctx,
+		p.logger.Error(ctx,
 			"unable to check discount usage",
 			zap.String("discount-id", req.DiscountID.String()),
 			zap.Error(err))

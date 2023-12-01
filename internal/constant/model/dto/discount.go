@@ -44,7 +44,7 @@ type ValidateDiscount struct {
 	// Code is the discount code visible to end users
 	DiscountCode string `json:"discount_code"`
 	// SubscriptionID is unique identifier for user subscription
-	ID uuid.UUID `json:"subscription_id"`
+	ID uuid.UUID `json:"id"`
 }
 
 func (v ValidateDiscount) Validate() error {
