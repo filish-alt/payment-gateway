@@ -17,7 +17,6 @@ import (
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
 	"github.com/google/uuid"
-	"go.uber.org/zap"
 )
 
 type validateDiscount struct {
@@ -132,8 +131,6 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 				PaymentType:          string(d.PaymentType),
 			})
 		if err != nil {
-			v.Instance.Logger.Error(context.Background(),
-				"error unable to seed discount_codes", zap.Error(err))
 			return err
 		}
 		v.discountCreated = append(v.discountCreated, discountCreated)
@@ -158,8 +155,6 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 		},
 	})
 	if err != nil {
-		v.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
-			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
 	v.userSubscription = dto.UserSubscription{
@@ -184,10 +179,7 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 	})
 
 	if err != nil {
-		er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
-		v.Instance.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
-			"unable to create user subscription", zap.Error(er))
-		return err
+		return errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 	}
 	return nil
 }
@@ -240,8 +232,6 @@ func (v *validateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *go
 		Data:           v.merchant,
 	})
 	if err != nil {
-		v.Instance.Logger.Error(context.Background(),
-			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
 	//seed test product data
@@ -263,8 +253,6 @@ func (v *validateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *go
 		},
 	})
 	if err != nil {
-		v.Instance.Logger.Error(context.Background(),
-			"error unable to seed test product", zap.Error(err))
 		return err
 	}
 
@@ -283,8 +271,6 @@ func (v *validateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *go
 		Data:           &v.customer,
 	})
 	if err != nil {
-		v.Instance.Logger.Error(context.Background(),
-			"error unable to seed test customer", zap.Error(err))
 		return err
 	}
 
@@ -301,8 +287,6 @@ func (v *validateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *go
 		Data:           v.currency,
 	})
 	if err != nil {
-		v.Instance.Logger.Error(context.Background(),
-			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
 
@@ -334,8 +318,6 @@ func (v *validateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *go
 			},
 		})
 		if err != nil {
-			v.Instance.Logger.Error(context.Background(),
-				"error unable to seed test prices", zap.Error(err))
 			return err
 		}
 	}

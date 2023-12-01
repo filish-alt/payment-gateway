@@ -14,30 +14,30 @@ Feature: Validate Discount Code
       | Seifuebs@2f   | 50             | 0          | 1                       | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | REPEATING | 2                | 2      | FLAT          | ETB      | RECURRING    |
       | Seifuebs@2f   | 50             | 0          | 1                       | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | REPEATING | 2                | 2      | FLAT          | ETB      | ONETIME      |
 
-  # @happy
-  # Scenario: Validating a Successful Discount Code
-  #   When the merchant sends a request to validate an active discount code
-  #   Then the system should return payment details after applying the discount.
+  @happy
+  Scenario: Validating a Successful Discount Code
+    When the merchant sends a request to validate an active discount code
+    Then the system should return payment details after applying the discount.
   @happy
   Scenario: Validating a Successful Discount Code for ONETIME
     When the merchant sends a request to validate an active discount code for ONETIME
     Then the system should return payment details after applying the discount.
-  # @fail
-  # Scenario: Validating Discount Code with invalid input
-  #   When the merchant sends a request to validate an active discount code with the following details:
-  #   | discount_code   | subscription_id   | payment_type   |
-  #   | <discount_code> | <subscription_id> | <payment_type> |
-  #   Then Then the system should return an error message saying "<message>"
-  #   Examples:
-  #     | discount_code | subscription_id                      | payment_type | message                   |
-  #     |               | 9c28f4ff-5798-43db-ba4a-f24a29919b4a | RECURRING    | discount code is required |
-  #     | Seifuebs@2f   | 00000000-0000-0000-0000-000000000000 | RECURRING    | id is required            |
-  #     | Seifuebs@2f   | 9c28f4ff-5798-43db-ba4a-f24a29919b4a |              | payment_type is required  |
-  # @fail
-  # Scenario: Validating a Discount Code That Is Not Active
-  #   When the merchant sends a discount code that is not currently active
-  #   Then the system should return a message saying "At present, this discount code is inactive"
-  # @fail
-  # Scenario: Validating a Discount Code with subscriptionplan price not included in the discount code
-  #   When the merchant sends a discount code that with subscription plan that does not include discount
-  #   Then the system should return a message saying "At present, this discount code is inactive"
+  @fail
+  Scenario: Validating Discount Code with invalid input
+    When the merchant sends a request to validate an active discount code with the following details:
+    | discount_code   | subscription_id   | payment_type   |
+    | <discount_code> | <subscription_id> | <payment_type> |
+    Then Then the system should return an error message saying "<message>"
+    Examples:
+      | discount_code | subscription_id                      | payment_type | message                   |
+      |               | 9c28f4ff-5798-43db-ba4a-f24a29919b4a | RECURRING    | discount code is required |
+      | Seifuebs@2f   | 00000000-0000-0000-0000-000000000000 | RECURRING    | id is required            |
+      | Seifuebs@2f   | 9c28f4ff-5798-43db-ba4a-f24a29919b4a |              | payment_type is required  |
+  @fail
+  Scenario: Validating a Discount Code That Is Not Active
+    When the merchant sends a discount code that is not currently active
+    Then the system should return a message saying "At present, this discount code is inactive"
+  @fail
+  Scenario: Validating a Discount Code with subscriptionplan price not included in the discount code
+    When the merchant sends a discount code that with subscription plan that does not include discount
+    Then the system should return a message saying "At present, this discount code is inactive"
