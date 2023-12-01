@@ -236,6 +236,12 @@ func InitState(logger logit.Logger, publicKeyPath string) State {
 		ServiceCharge: viper.GetString(
 			"service.accounting.chart_of_account.service_charge_account",
 		),
+		AmharaBankCashInAccount: viper.GetString(
+			"service.accounting.chart_of_account.bank.amhara_bank_account.in",
+		),
+		ZemenBankBankCashInAccount: viper.GetString(
+			"service.accounting.chart_of_account.bank.zemen_bank_account.in",
+		),
 	}
 
 	if err := coa.Validate(); err != nil {

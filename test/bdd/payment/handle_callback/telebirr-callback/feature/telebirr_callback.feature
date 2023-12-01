@@ -10,6 +10,6 @@ Feature: Get the payment detail
       | amount | currency | merchant            | bill_ref_no | return_url                 | call_back_url                | status  | split_bill | description         | full_name    | phone_number | email           |
       | 100    | ETB      | sewasew multi midia | 123123      | https://example.com/return | https://example.com/callback | PENDING | YES        | test payment intent | abebe kebede | 251951109000 | abebe@gmail.com |
      @happy
-    Scenario: merchant gets payment details with by id
+    Scenario: the payment intent is confirmed
       When telebirr sends successful payment confirmation
-      Then the payment intent Status could be succeeded and transaction must be completed
+      Then the payment intent Status should be succeeded and transaction must be completed

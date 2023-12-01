@@ -1,6 +1,10 @@
 package dto
 
-import "paymentgateway/internal/constant"
+import (
+	"paymentgateway/internal/constant"
+
+	"github.com/google/uuid"
+)
 
 type SubscriptionPaymentConfirmation struct {
 	Payment                PaymentIntent
@@ -12,4 +16,14 @@ type SubscriptionPaymentConfirmation struct {
 	// otherwise set to "NO"
 	PaymentSucceeded constant.StatusBool
 	ReasonFailed     string
+}
+
+type WebPaymentConfirmation struct {
+	PaymentID              uuid.UUID
+	PaymentMethodName      constant.PaymentProvider
+	UniqueRefNo            string
+	TransTime              string
+	PaymentProviderAccount string
+	PaymentSucceeded       constant.StatusBool
+	ReasonFailed           string
 }

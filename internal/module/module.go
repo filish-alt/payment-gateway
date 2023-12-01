@@ -152,6 +152,8 @@ type PaymentIntent interface {
 	AddWebPaymentEvent(ctx context.Context, paymentIntentID uuid.UUID) error
 	Validate(ctx context.Context, param dto.ValidationTransaction) error
 	MpesaCallback(ctx context.Context, param dto.Envelope, paymentID string) error
+	EnatbankCallBackNotification(ctx context.Context,
+		param enatbank.WebPayConfirmation) (*enatbank.WebPayConfirmationResponse, error)
 }
 
 type Asset interface {
@@ -162,4 +164,8 @@ type Transfer interface {
 	Create(ctx context.Context, param dto.CreateTransfer) (*dto.Transfer, error)
 	Confirm(ctx context.Context, param string) (*dto.Transfer, error)
 	PayOutCallBack(ctx context.Context, req telebirr.InitTransactionResult) (*dto.Transfer, error)
+}
+
+type Config interface {
+	AddConfig(ctx context.Context, param dto.CreateConfig) (*dto.Config, error)
 }

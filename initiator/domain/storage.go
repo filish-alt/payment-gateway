@@ -4,6 +4,7 @@ import (
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
 	"paymentgateway/internal/storage/callbacks"
+	"paymentgateway/internal/storage/config"
 	"paymentgateway/internal/storage/cron"
 	"paymentgateway/internal/storage/currency"
 	"paymentgateway/internal/storage/customer"
@@ -38,6 +39,7 @@ type PersistenceLayer struct {
 	Users            storage.Users
 	Discount         storage.Discount
 	transfer         storage.Transfer
+	config           storage.Config
 }
 
 func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) PersistenceLayer {
@@ -61,5 +63,6 @@ func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) Persisten
 		Users:     users.InitUsers(log.Named("users-persistence"), db),
 		Discount:  discount.INIT(db, log.Named("discount-persistence")),
 		transfer:  transfer.Init(db, log.Named("transfer-persistence")),
+		config:    config.Init(db, log.Named("config-persistence")),
 	}
 }

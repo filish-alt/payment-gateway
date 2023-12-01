@@ -273,10 +273,11 @@ func (s *userSubscription) SendWebhookEvent(
 					zap.String("event_id", cb.ID.String()),
 					zap.Error(err))
 				return nil, err
-			} else {
-				success := string(constant.StatusSucceeded)
-				return &success, nil
 			}
+
+			success := string(constant.StatusSucceeded)
+			return &success, nil
+
 		},
 
 		OnSuccess: func(ctx context.Context, result *string) error {

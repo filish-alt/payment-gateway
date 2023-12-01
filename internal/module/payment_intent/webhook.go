@@ -158,21 +158,27 @@ func (p *paymentintent) SendWebhookEvent(
 					zap.String("event_id", cb.ID.String()),
 					zap.Error(err))
 				return nil, err
-			} else {
-				success := string(constant.StatusSucceeded)
-				return &success, nil
 			}
+
+			success := string(constant.StatusSucceeded)
+			return &success, nil
 		},
 
 		OnSuccess: func(ctx context.Context, result *string) error {
-			cb.Trials++
-			cb.Status = *result
-			cb.Locked = false
-			_, err := p.callBack.UpdateCallBackStatus(ctx, cb)
-			if err != nil {
+			if _, err := p.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
+				ID:     cb.ID,
+				Status: *result,
+				Locked: false,
+				Trials: cb.Trials + 1,
+			}); err != nil {
 				return err
 			}
-			return nil
+			_, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+				ID:     cb.PaymentIntentID,
+				Status: constant.StatusSucceeded,
+			})
+
+			return err
 		},
 		OnFailure: func(ctx context.Context, _ error) error {
 			_, err := p.callBack.UpdateCallBackStatus(ctx, dto.CallBack{

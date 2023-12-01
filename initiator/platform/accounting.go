@@ -313,6 +313,22 @@ func InitMockAccounting() accounting_client.AccountingClient {
 				CreatedAt:      time.Now(),
 				UpdatedAt:      time.Now(),
 			},
+
+			{
+				ID:             "1000-f73377b4-9f55-43bd-b8dc-bc49cf35e169",
+				ParentID:       "1000-b0c74700-6407-43f8-9cd5-999f8daa5f64",
+				AccountHolder:  "PAYMENT_GATEWAY",
+				Name:           "amhara bank cash in account",
+				NormalBalance:  string(accounting_client.BalanceTypeDebit),
+				Status:         accounting_client.AccountStatusActive,
+				Balance:        decimal.NewFromInt(1000),
+				Type:           accounting_client.AccountTypeLeaf,
+				OpeningBalance: decimal.NewFromInt(0),
+				CanGoNegative:  true,
+				IsInternal:     true,
+				CreatedAt:      time.Now(),
+				UpdatedAt:      time.Now(),
+			},
 			{
 				ID:             "1000-dd63fb93-77dc-4381-89df-aced09d44ff3",
 				ParentID:       "1000-143049da-27d6-469b-84bd-19e57b601e1e",

@@ -98,6 +98,7 @@ type PaymentIntent interface {
 	MpesaValidate(ctx *gin.Context)
 	MpesaConfirm(ctx *gin.Context)
 	MpesaCallback(ctx *gin.Context)
+	EnatbankCallBackNotification(c *gin.Context)
 }
 
 type Asset interface {
@@ -108,4 +109,8 @@ type Transfer interface {
 	CreateTransfer(ctx *gin.Context)
 	ConfirmTransfer(ctx *gin.Context)
 	PayoutCallBack(c *gin.Context)
+}
+
+type Config interface {
+	AddConfig(ctx *gin.Context)
 }

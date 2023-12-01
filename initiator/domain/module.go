@@ -6,6 +6,7 @@ import (
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/module/asset"
 	"paymentgateway/internal/module/auth"
+	"paymentgateway/internal/module/config"
 	"paymentgateway/internal/module/cron"
 	"paymentgateway/internal/module/currency"
 	"paymentgateway/internal/module/customer"
@@ -45,6 +46,7 @@ type Module struct {
 	PaymentIntent    module.PaymentIntent
 	asset            module.Asset
 	transfer         module.Transfer
+	config           module.Config
 }
 
 func InitModule(persistence PersistenceLayer, log logit.Logger, platform platform.Layer,
@@ -134,5 +136,6 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			platform.Telebirr,
 			platform.Enatbank,
 		),
+		config: config.Init(log.Named("config-module"), persistence.config),
 	}
 }

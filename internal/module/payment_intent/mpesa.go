@@ -87,8 +87,8 @@ func (m *paymentintent) MpesaCallback(ctx context.Context, param dto.Envelope, p
 		return err
 	}
 
-	sc := dto.SubscriptionPaymentConfirmation{
-		Payment:                *pi,
+	sc := dto.WebPaymentConfirmation{
+		PaymentID:              pi.ID,
 		PaymentMethodName:      constant.MPesa,
 		UniqueRefNo:            param.Envelope.Body.StkCallback.CheckoutRequestID,
 		PaymentProviderAccount: m.accountingParams.MpesaCashInAccount,
@@ -99,5 +99,6 @@ func (m *paymentintent) MpesaCallback(ctx context.Context, param dto.Envelope, p
 		sc.PaymentSucceeded = constant.StatusBoolNO
 		sc.ReasonFailed = param.Envelope.Body.StkCallback.ResultDesc
 	}
-	return m.WebPaymentConfirmation(ctx, sc)
+	_, err = m.webPaymentConfirmation(ctx, sc)
+	return err
 }

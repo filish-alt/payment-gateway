@@ -60,11 +60,12 @@ func (m *mpesa) InitiateOC(ctx context.Context, param dto.MpesaOcInitiate,
 		return nil, err
 	}
 	if response.ResponseCode != "0" {
-		// Read the response body
-		err := errors.ErrMpesaConn.Wrap(err, "error initiating the payment process")
-		m.log.Error(ctx, "error initiating the payment process", zap.Error(err))
+		err := errors.ErrMpesaConn.New(response.ResponseDescription)
+		m.log.Error(ctx,
+			"error initiating the payment process",
+			zap.Error(err), zap.String("response",
+				response.ResponseDescription))
 		return nil, err
-
 	}
 
 	return &response, nil

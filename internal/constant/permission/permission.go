@@ -46,6 +46,7 @@ const (
 	GetPaymentIntentsDetail   Permissions = "get-payment-intent-detail"
 	InitiateTransferRequest   Permissions = "initiate-transfer-request"
 	ConfirmTransferRequest    Permissions = "confirm-transfer-request"
+	AddConfig                 Permissions = "add-config"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -602,6 +603,21 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				},
 				Domains: []string{
 					authDomains.Merchant.ID,
+				},
+			},
+		},
+		AddConfig: {
+			{
+				Name:        "Add Config",
+				Description: "Allows you to add a config",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Resource: "payment-gateway:configs:add-config",
+					Action:   http.MethodPost,
+					Fields:   []string{"*"},
+				},
+				Domains: []string{
+					authDomains.System.ID,
 				},
 			},
 		},
