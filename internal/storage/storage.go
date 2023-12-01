@@ -181,3 +181,7 @@ type Transfer interface {
 	GetTransferRequest(ctx context.Context, param, merchanID uuid.UUID) (*dto.Transfer, error)
 	UpdateTransferRequest(ctx context.Context, param dto.Transfer) (*dto.Transfer, error)
 }
+
+type Config interface {
+	AddConfig(ctx context.Context, param dto.CreateConfig) (*dto.Config, error)
+}

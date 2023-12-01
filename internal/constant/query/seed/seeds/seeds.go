@@ -143,5 +143,19 @@ func All() []seed.Seed {
 
 			},
 		},
+		{
+			// Seed Config
+			Name: "Create Config",
+			Run: func(c *pgxpool.Pool) error {
+				return AddConfig(c, &dto.CreateConfig{
+					MaxPayout:  decimal.NewFromInt(10000),
+					MinPayout:  decimal.NewFromInt(100),
+					Tax:        decimal.NewFromInt(15),
+					Vat:        decimal.NewFromInt(15),
+					ServiceFee: decimal.NewFromInt(15),
+				})
+
+			},
+		},
 	}
 }

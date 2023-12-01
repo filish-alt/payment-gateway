@@ -164,3 +164,7 @@ type Transfer interface {
 	Confirm(ctx context.Context, param string) (*dto.Transfer, error)
 	PayOutCallBack(ctx context.Context, req telebirr.InitTransactionResult) (*dto.Transfer, error)
 }
+
+type Config interface {
+	AddConfig(ctx context.Context, param dto.CreateConfig) (*dto.Config, error)
+}

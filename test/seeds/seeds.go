@@ -3,10 +3,12 @@ package seeds
 import (
 	"context"
 	"fmt"
+	"paymentgateway/internal/constant/model/dto"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v4/pgxpool"
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
@@ -180,6 +182,17 @@ func SeeSSOUsers(db *pgxpool.Pool, log logit.Logger) error {
 			return nil
 		}
 	}
+	err := AddConfig(db, &dto.CreateConfig{
+		MaxPayout:  decimal.NewFromInt(10000),
+		MinPayout:  decimal.NewFromInt(100),
+		Tax:        decimal.NewFromInt(5),
+		Vat:        decimal.NewFromInt(5),
+		ServiceFee: decimal.NewFromInt(5),
+	})
+	if err != nil {
+		log.Error(context.Background(), "unable to add config", zap.Error(err))
+		return err
+	}
 	return nil
 }
 
@@ -215,6 +228,23 @@ func CreateUsers(db *pgxpool.Pool, user UserInfo, log logit.Logger) error {
 		return nil
 	}
 	return nil
+}
+func AddConfig(db *pgxpool.Pool, param *dto.CreateConfig) error {
+	_, err := db.Exec(context.Background(),
+		`INSERT INTO configs (
+			max_payout,
+			min_payout,
+			tax,
+			vat,
+			service_fee
+			) VALUES ($1, $2, $3, $4,$5)`,
+		param.MaxPayout,
+		param.MinPayout,
+		param.Tax,
+		param.Vat,
+		param.ServiceFee,
+	)
+	return err
 }
 
 const createSSODBStatement = `CREATE TABLE IF NOT EXISTS sso.users(
@@ -347,4 +377,4 @@ const AuthzUsers = `
                  CONSTRAINT fk_service_id_ref_services FOREIGN KEY (service_id) 
 				 REFERENCES authz.services(id) ON DELETE CASCADE
              ); 
-			  `
+			 `

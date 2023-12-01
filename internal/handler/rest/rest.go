@@ -109,3 +109,7 @@ type Transfer interface {
 	ConfirmTransfer(ctx *gin.Context)
 	PayoutCallBack(c *gin.Context)
 }
+
+type Config interface {
+	AddConfig(ctx *gin.Context)
+}
