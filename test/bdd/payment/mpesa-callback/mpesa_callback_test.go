@@ -78,6 +78,28 @@ func (t *mpesaCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Ta
 	}); err != nil {
 		return err
 	}
+	_, tokenID, err := t.Platform.Token.CreatePasetoToken(t.merchant.ID)
+	if err != nil {
+		return err
+	}
+	webHookSecret := t.Platform.Token.GenerateRandomKey()
+	merchantKey := map[string]any{
+		"id":             uuid.New(),
+		"token_id":       tokenID,
+		"webhook_secret": webHookSecret,
+		"merchant_id":    t.merchant.ID,
+		"status":         constant.StatusActive,
+	}
+	err = t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "merchant_keys",
+		PrimaryKeyName: "id",
+		Data:           merchantKey,
+	})
+	if err != nil {
+		t.Instance.Logger.Error(context.Background(),
+			"error unable to seed test merchant", zap.Error(err))
+		return err
+	}
 	//test currency data
 	t.currency = dto.Currency{
 		ID:     uuid.New(),
@@ -241,7 +263,7 @@ func (t *mpesaCallBack) theMerchantCreatesPaymentWithTheFollowingDetails(payment
 			"customer_id":            cID,
 			"merchant_id":            t.merchant.ID,
 			"split_bill":             t.payment.SplitBill,
-			"status":                 constant.StatusPending,
+			"status":                 constant.StatusProcessing,
 			"bill_ref_no":            t.payment.BillRefNO,
 			"description":            t.payment.Description,
 			"return_url":             t.payment.ReturnURL,
@@ -258,6 +280,9 @@ func (t *mpesaCallBack) theMerchantCreatesPaymentWithTheFollowingDetails(payment
 }
 
 func (t *mpesaCallBack) thePaymentIntentStatusCouldBeSuccededAndTransactionMustBeCompleted() error {
+	if err := t.apiTest.AssertStatusCode(http.StatusOK); err != nil {
+		return err
+	}
 	pi, err := t.Instance.PersistDB.Queries.GetPaymentIntentDetail(context.Background(), db.GetPaymentIntentDetailParams{
 		ID:         t.paymentID,
 		MerchantID: sql.UUIDOrNull(t.merchant.ID),
@@ -265,10 +290,10 @@ func (t *mpesaCallBack) thePaymentIntentStatusCouldBeSuccededAndTransactionMustB
 	if err != nil {
 		return err
 	}
-	if constant.Status(pi.Status) != constant.StatusSucceeded {
+	if constant.Status(pi.Status) != constant.StatusWebHookPending {
 		return fmt.Errorf("payment status code should be %v", constant.StatusSucceeded)
 	}
-	return t.apiTest.AssertStatusCode(http.StatusOK)
+	return nil
 }
 
 func (t *mpesaCallBack) InitializeScenario(ctx *godog.ScenarioContext) {
