@@ -171,7 +171,7 @@ func (t *mpesaCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Ta
 	return nil
 }
 
-func (t *mpesaCallBack) telebirrSendsSuccessfullPaymentConfirmation() error {
+func (t *mpesaCallBack) mpesaSendsSuccessfullPaymentConfirmation() error {
 	payload := dto.Envelope{
 		Envelope: dto.EnvelopeBody{
 			Body: dto.Body{
@@ -300,7 +300,7 @@ func (t *mpesaCallBack) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^a merchant has been registered in the system:$`,
 		t.aMerchantHasBeenRegisteredInTheSystem)
 	ctx.Step(`^mpesa sends successful payment confirmation$`,
-		t.telebirrSendsSuccessfullPaymentConfirmation)
+		t.mpesaSendsSuccessfullPaymentConfirmation)
 	ctx.Step(`^the merchant creates payment with the following details:$`,
 		t.theMerchantCreatesPaymentWithTheFollowingDetails)
 	ctx.Step(`^the payment intent Status could be succeeded and transaction must be completed$`,
