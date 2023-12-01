@@ -281,7 +281,7 @@ JOIN customers cu ON us.customer_id = cu.id AND cu.deleted_at IS NULL
 JOIN prices pr ON us.price_id = pr.id and pr.deleted_at IS NULL
 JOIN user_subscription_payment_methods uspm ON uspm.user_subscription_id = us.id AND uspm.status = 'ACTIVE'
 WHERE us.deleted_at IS NULL
-  AND us.status in ( 'ACTIVE' ,'PASSDUE')
+  AND us.status in ( 'ACTIVE' ,'PASSDUE') AND us.cancel_at_period_end='NO'
   AND us.next_payment_expected < NOW()
   AND NOT EXISTS (
     SELECT 1
@@ -1007,6 +1007,159 @@ func (q *Queries) GetUserSubscriptionsByMethodID(ctx context.Context, id uuid.UU
 		&i.PriceImmediateCancellRequire,
 	)
 	return i, err
+}
+
+const getUserSubscriptionsToBeCancelled = `-- name: GetUserSubscriptionsToBeCancelled :many
+SELECT us.id, us.customer_id, us.price_id, us.status, us.last_paid, us.next_payment_expected, us.total_cycles_paid, us.remark, us.processor_initiated, us.trial_start, us.trial_end, us.current_period_start, us.current_period_end, us.cancelled_at, us.third_party_id, us.cancel_at_period_end, us.created_at, us.updated_at, us.deleted_at, us.call_back_url, us.return_url, us.extra, us.cancellation_detail, us.discount_id,
+  cu.id AS customer_id,
+  cu.full_name AS customer_full_name,
+  cu.merchant_id AS merchant_id,
+  cu.phone_number AS customer_phone,
+  cu.email AS customer_email,
+  cu.status AS customer_status,
+  cu.created_at AS customer_created_at,
+  cu.updated_at AS customer_updated_at,
+  pr.id AS price_id,
+  pr.name AS price_name,
+  pr.currency_id AS price_currency_id,
+  pr.amount AS price_amount,
+  pr.expiration AS price_expiration,
+  pr.status AS price_status,
+  pr.frequency AS price_frequency,
+  pr.frequency_interval AS price_frequency_interval,
+  pr.recurring_cycle AS price_recurring_cycle,
+  pr.grace_period::string As price_grace_period,
+  pr.product_id AS price_product_id,
+  pr.description AS price_description,
+  pr.created_at AS price_created_at,
+  pr.updated_at AS price_updated_at,
+  pr.extra as price_extra,
+  pr.immediate_cancell_require as price_immediate_cancell_require
+FROM user_subscriptions us
+JOIN user_subscription_payment_methods uspm ON uspm.user_subscription_id = us.id
+JOIN customers cu ON us.customer_id = cu.id
+JOIN prices pr ON us.price_id = pr.id WHERE
+    us.cancel_at_period_end = 'YES' and us.status='ACTIVE' and pr.deleted_at is null and cu.deleted_at is null  and us.deleted_at is null AND uspm.deleted_at IS NULL
+`
+
+type GetUserSubscriptionsToBeCancelledRow struct {
+	ID                           uuid.UUID
+	CustomerID                   uuid.UUID
+	PriceID                      uuid.UUID
+	Status                       SubscriptionStatus
+	LastPaid                     sql.NullTime
+	NextPaymentExpected          sql.NullTime
+	TotalCyclesPaid              sql.NullInt64
+	Remark                       sql.NullString
+	ProcessorInitiated           NullStatusBool
+	TrialStart                   sql.NullTime
+	TrialEnd                     sql.NullTime
+	CurrentPeriodStart           sql.NullTime
+	CurrentPeriodEnd             sql.NullTime
+	CancelledAt                  sql.NullTime
+	ThirdPartyID                 string
+	CancelAtPeriodEnd            NullStatusBool
+	CreatedAt                    time.Time
+	UpdatedAt                    time.Time
+	DeletedAt                    sql.NullTime
+	CallBackUrl                  string
+	ReturnUrl                    string
+	Extra                        pgtype.JSON
+	CancellationDetail           pgtype.JSON
+	DiscountID                   uuid.NullUUID
+	CustomerID_2                 uuid.UUID
+	CustomerFullName             sql.NullString
+	MerchantID                   uuid.UUID
+	CustomerPhone                string
+	CustomerEmail                sql.NullString
+	CustomerStatus               Status
+	CustomerCreatedAt            time.Time
+	CustomerUpdatedAt            time.Time
+	PriceID_2                    uuid.UUID
+	PriceName                    string
+	PriceCurrencyID              uuid.UUID
+	PriceAmount                  decimal.Decimal
+	PriceExpiration              sql.NullTime
+	PriceStatus                  Status
+	PriceFrequency               Frequency
+	PriceFrequencyInterval       int64
+	PriceRecurringCycle          int64
+	PriceGracePeriod             string
+	PriceProductID               uuid.UUID
+	PriceDescription             sql.NullString
+	PriceCreatedAt               time.Time
+	PriceUpdatedAt               time.Time
+	PriceExtra                   pgtype.JSON
+	PriceImmediateCancellRequire StatusBool
+}
+
+func (q *Queries) GetUserSubscriptionsToBeCancelled(ctx context.Context) ([]GetUserSubscriptionsToBeCancelledRow, error) {
+	rows, err := q.db.Query(ctx, getUserSubscriptionsToBeCancelled)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetUserSubscriptionsToBeCancelledRow
+	for rows.Next() {
+		var i GetUserSubscriptionsToBeCancelledRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.CustomerID,
+			&i.PriceID,
+			&i.Status,
+			&i.LastPaid,
+			&i.NextPaymentExpected,
+			&i.TotalCyclesPaid,
+			&i.Remark,
+			&i.ProcessorInitiated,
+			&i.TrialStart,
+			&i.TrialEnd,
+			&i.CurrentPeriodStart,
+			&i.CurrentPeriodEnd,
+			&i.CancelledAt,
+			&i.ThirdPartyID,
+			&i.CancelAtPeriodEnd,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.CallBackUrl,
+			&i.ReturnUrl,
+			&i.Extra,
+			&i.CancellationDetail,
+			&i.DiscountID,
+			&i.CustomerID_2,
+			&i.CustomerFullName,
+			&i.MerchantID,
+			&i.CustomerPhone,
+			&i.CustomerEmail,
+			&i.CustomerStatus,
+			&i.CustomerCreatedAt,
+			&i.CustomerUpdatedAt,
+			&i.PriceID_2,
+			&i.PriceName,
+			&i.PriceCurrencyID,
+			&i.PriceAmount,
+			&i.PriceExpiration,
+			&i.PriceStatus,
+			&i.PriceFrequency,
+			&i.PriceFrequencyInterval,
+			&i.PriceRecurringCycle,
+			&i.PriceGracePeriod,
+			&i.PriceProductID,
+			&i.PriceDescription,
+			&i.PriceCreatedAt,
+			&i.PriceUpdatedAt,
+			&i.PriceExtra,
+			&i.PriceImmediateCancellRequire,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const getUserSubscriptionsWithStatusCancelling = `-- name: GetUserSubscriptionsWithStatusCancelling :many

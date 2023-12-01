@@ -937,7 +937,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "discount"
+                    "discounts"
                 ],
                 "summary": "Get Discount Details",
                 "parameters": [
@@ -1309,7 +1309,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Discounts"
+                    "discounts"
                 ],
                 "summary": "Update Discount Details",
                 "parameters": [

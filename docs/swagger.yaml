@@ -2436,7 +2436,7 @@ paths:
       - BearerAuth: []
       summary: Get Discount Details
       tags:
-      - discount
+      - discounts
   /merchants/{merchant_id}/discounts:
     get:
       consumes:
@@ -2672,7 +2672,7 @@ paths:
       - BearerAuth: []
       summary: Update Discount Details
       tags:
-      - Discounts
+      - discounts
   /merchants/{merchant_id}/payment-intents:
     get:
       consumes:
