@@ -36,9 +36,9 @@ func Init(log logit.Logger, configModule module.Config, timeout time.Duration) r
 //	@Tags			configs
 //	@Accept			json
 //	@Produce		json
-//	@Param			body			body	dto.CreateConfig true	"config detail"
-//	@Success		201				{object}	doc.SuccessResponse{data=dto.Config,meta_data=interface{}}
-//	@Failure		400,401,500		{object}	doc.ErrorResponse		"bad request"
+//	@Param			body		body		dto.CreateConfig	true	"config detail"
+//	@Success		201			{object}	doc.SuccessResponse{data=dto.Config,meta_data=interface{}}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
 //	@Router			/system/configs [post]
 //	@security		BearerAuth
 func (c *config) AddConfig(ctx *gin.Context) {
