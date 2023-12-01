@@ -54,7 +54,7 @@ func (v ValidateDiscount) Validate() error {
 		validation.Field(&v.ID, validation.By(func(value interface{}) error {
 			id, ok := value.(uuid.UUID)
 			if !ok {
-				return fmt.Errorf("id could be UUID type")
+				return fmt.Errorf("id should be UUID type")
 			}
 			if id == uuid.Nil {
 				return fmt.Errorf("id is required")
