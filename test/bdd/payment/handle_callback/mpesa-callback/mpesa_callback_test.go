@@ -34,7 +34,7 @@ type mpesaCallBack struct {
 
 func TestTelebirrCallBack(t *testing.T) {
 	p := &mpesaCallBack{}
-	instance, cleanDB := test.Initiate("../../../../")
+	instance, cleanDB := test.Initiate("../../../../../")
 	p.Instance = instance
 	p.Instance.Logger.Named("get-payment-detail-test")
 	p.pgxSeeder = &test.PgxSeeder{
