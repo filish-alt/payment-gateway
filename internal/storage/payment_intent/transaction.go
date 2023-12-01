@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/platform/utils"
@@ -148,4 +149,35 @@ func (p *paymentIntentPersistance) CheckTransactionExists(ctx context.Context,
 	}
 
 	return exists, nil
+}
+
+func (p *paymentIntentPersistance) GetTransactionByProviderTransID(ctx context.Context,
+	id string) (*dto.CreateTransaction, error) {
+
+	trX, err := p.persistenceQueries.GetTransactionByProviderTransID(ctx, sql.StringOrNull(id))
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "transaction not found")
+			p.logger.Warn(ctx,
+				"transaction is not found",
+				zap.Error(err),
+				zap.String("provider trans id", id),
+			)
+			return nil, err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "err unable to get transaction")
+		p.logger.Error(ctx,
+			"err unable to get transaction", zap.String("transaction-provider-transID", id), zap.Error(err))
+		return nil, err
+	}
+
+	return &dto.CreateTransaction{
+		ID:              trX.ID,
+		ProviderTransID: trX.ProviderTransID.String,
+		Amount:          trX.Amount,
+		TransTime:       trX.TransTime,
+		Status:          constant.Status(trX.Status),
+		CreatedAt:       trX.CreatedAt,
+		UpdatedAt:       trX.UpdatedAt,
+	}, nil
 }

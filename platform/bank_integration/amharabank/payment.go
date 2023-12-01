@@ -31,9 +31,7 @@ func (a *amharaBank) MakeTransaction(ctx context.Context,
 		Token:                 a.token,
 	}
 
-	mres := amharabank.MakeTransactionResponse{}
-
-	url := a.config.BaseURL + a.config.MakeTransactionPath
+	mres := &amharabank.MakeTransactionResponse{}
 
 	p, err := json.Marshal(&mrq)
 	if err != nil {
@@ -42,16 +40,15 @@ func (a *amharaBank) MakeTransaction(ctx context.Context,
 		a.log.Error(ctx, "error during make transaction payload marshalling", zap.Error(err))
 		return nil, err
 	}
-	payload := bytes.NewBuffer([]byte(p))
 
 	_, err = a.httpClient.DoRequest(
 		ctx, http.MethodPost,
-		url,
+		a.config.BaseURL+a.config.MakeTransactionPath,
 		"application/json",
 		func(r *http.Request) {
 			r.Header.Set("Content-Type", "application/json")
 		},
-		payload,
+		bytes.NewBuffer([]byte(p)),
 		mres,
 	)
 
@@ -63,7 +60,7 @@ func (a *amharaBank) MakeTransaction(ctx context.Context,
 	}
 
 	if mres.ResponseCode != http.StatusOK {
-		err := errors.ErrAmharaBankClientError.New("unable to process payment")
+		err := errors.ErrAmharaBankClientError.New(mres.Message)
 		a.log.Error(ctx,
 			"amhara bank reject make transaction request",
 			zap.Error(err),
@@ -92,7 +89,7 @@ func (a *amharaBank) ValidateTransaction(ctx context.Context,
 		Token:                 a.token,
 	}
 
-	vres := amharabank.ValidateTransactionResponse{}
+	vres := &amharabank.ValidateTransactionResponse{}
 
 	url := a.config.BaseURL + a.config.ValidateTransactionPath
 
@@ -122,7 +119,7 @@ func (a *amharaBank) ValidateTransaction(ctx context.Context,
 	}
 
 	if vres.ResponseCode != http.StatusOK {
-		err = errors.ErrAmharaBankClientError.Wrap(err, "unable to process payment")
+		err = errors.ErrAmharaBankClientError.New(vres.Message)
 		a.log.Error(ctx,
 			"amhara bank reject validate transaction request",
 			zap.Any("response", vres),
