@@ -43,18 +43,19 @@ type ValidateDiscount struct {
 	PaymentType constant.PaymentType `json:"payment_type,omitempty"`
 	// Code is the discount code visible to end users
 	DiscountCode string `json:"discount_code"`
-	// SubscriptionID is unique identifier for user subscription
+	// ID is unique identifier for user subscription
 	ID uuid.UUID `json:"id"`
 }
 
 func (v ValidateDiscount) Validate() error {
 	return validation.ValidateStruct(&v,
 		validation.Field(&v.DiscountCode, validation.Required.Error("discount code is required")),
-		validation.Field(&v.PaymentType, validation.Required.Error("payment_type is required")),
-		validation.Field(&v.ID, validation.By(func(value interface{}) error {
+validation.Field(&c.PaymentType, validation.Required.Error("PaymentType is required"),
+			validation.In(constant.PaymentTypeRecurring,
+				constant.PaymentTypeOneTime).Error("PaymentType must be ONETIME or RECURRING")),		validation.Field(&v.ID, validation.By(func(value interface{}) error {
 			id, ok := value.(uuid.UUID)
 			if !ok {
-				return fmt.Errorf("id could be UUID type")
+				return fmt.Errorf("id should be UUID type")
 			}
 			if id == uuid.Nil {
 				return fmt.Errorf("id is required")
