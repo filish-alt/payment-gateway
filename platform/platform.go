@@ -55,7 +55,7 @@ type HTTPClient interface {
 }
 
 type MPesa interface {
-	InitiateOC(ctx context.Context, param dto.MpesaOcInitiate) (*dto.MpesaOcInitiateResponse, error)
+	InitiateOC(ctx context.Context, param dto.MpesaOcInitiate, paymentID string) (*dto.MpesaOcInitiateResponse, error)
 }
 type EnatBank interface {
 	CreateMandate(ctx context.Context, param enatbank.SubscriptionRequest) (*enatbank.EBSubscriptionRespone, error)

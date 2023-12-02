@@ -1,0 +1,317 @@
+package mpesacallback
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/model/db"
+	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/test"
+	"testing"
+
+	"dev.azure.com/2f-capital/go-packages/opa.git"
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
+	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
+	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
+	"github.com/cucumber/godog"
+	"github.com/google/uuid"
+	"go.uber.org/zap"
+)
+
+type mpesaCallBack struct {
+	test.Instance
+	apiTest       src.ApiTest
+	pgxSeeder     seed.DB
+	merchant      dto.Merchant
+	payment       dto.InitPaymentIntent
+	currency      dto.Currency
+	branch        dto.Branch
+	paymentID     uuid.UUID
+	paymentMethod dto.PaymentMethod
+}
+
+func TestTelebirrCallBack(t *testing.T) {
+	p := &mpesaCallBack{}
+	instance, cleanDB := test.Initiate("../../../../../")
+	p.Instance = instance
+	p.Instance.Logger.Named("get-payment-detail-test")
+	p.pgxSeeder = &test.PgxSeeder{
+		DB: p.Instance.Conn,
+	}
+	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.RunTest(t, "get-payment-detail detail",
+		&src.TestOptions{
+			Paths: []string{
+				"feature/mpesa_callback.feature",
+			},
+		},
+		p.InitializeScenario,
+		func(ctx *godog.TestSuiteContext) {
+			ctx.AfterSuite(func() {
+				if err := cleanDB(); err != nil {
+					t.Error(err)
+				}
+			})
+		})
+
+}
+func (t *mpesaCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Table) error {
+	body, err := t.apiTest.ReadRow(merchant, nil, true)
+	if err != nil {
+		return err
+	}
+	err = json.Unmarshal([]byte(body), &t.merchant)
+	if err != nil {
+		t.Logger.Error(context.Background(),
+			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+		return err
+	}
+
+	t.merchant.ID = uuid.New()
+	t.merchant.WalletID = "2000-3e8395e8-c554-45b2-b87c-0751507cd55b"
+	if err := t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "merchants",
+		PrimaryKeyName: "id",
+		Data:           t.merchant,
+	}); err != nil {
+		return err
+	}
+	_, tokenID, err := t.Platform.Token.CreatePasetoToken(t.merchant.ID)
+	if err != nil {
+		return err
+	}
+	webHookSecret := t.Platform.Token.GenerateRandomKey()
+	merchantKey := map[string]any{
+		"id":             uuid.New(),
+		"token_id":       tokenID,
+		"webhook_secret": webHookSecret,
+		"merchant_id":    t.merchant.ID,
+		"status":         constant.StatusActive,
+	}
+	err = t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "merchant_keys",
+		PrimaryKeyName: "id",
+		Data:           merchantKey,
+	})
+	if err != nil {
+		t.Instance.Logger.Error(context.Background(),
+			"error unable to seed test merchant", zap.Error(err))
+		return err
+	}
+	//test currency data
+	t.currency = dto.Currency{
+		ID:     uuid.New(),
+		Name:   "ETB",
+		Code:   "ETB",
+		Status: constant.StatusActive,
+	}
+	err = t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "currencies",
+		PrimaryKeyName: "id",
+		Data:           t.currency,
+	})
+	if err != nil {
+		t.Instance.Logger.Error(context.Background(),
+			"error unable to seed test merchant", zap.Error(err))
+		return err
+	}
+	if err := t.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
+		TenantName: t.merchant.ID.String(),
+		DomainID:   t.State.AuthDomains.Merchant.ID,
+	}); err != nil {
+		return err
+	}
+	//seed test branch data
+	t.branch = dto.Branch{
+		ID:                 uuid.New(),
+		MerchantID:         t.merchant.ID,
+		MerchantBranchCode: "HQ0123",
+		Name:               "HQ",
+		Email:              "hq@twofcapital.com",
+		Phone:              "0988888888",
+		Address:            "Bole, Addis Ababa, Ethiopia",
+		Website:            "www.twofcapital.com",
+		IsDefault:          constant.StatusBoolYes,
+		Status:             constant.StatusActive,
+	}
+	err = t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "branches",
+		PrimaryKeyName: "id",
+		Data:           t.branch,
+	})
+	if err != nil {
+		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
+			"error unable to seed test branch", zap.Error(err))
+		return err
+	}
+	t.paymentMethod = dto.PaymentMethod{
+		ID:    uuid.New(),
+		Label: "mpesaWallet",
+		Name:  constant.MPesa,
+		Logo:  "mpesa",
+		// Status: dto.StatusBoolYES,
+	}
+	err = t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "payment_methods",
+		PrimaryKeyName: "id",
+		Data: map[string]interface{}{
+			"id":    t.paymentMethod.ID,
+			"label": t.paymentMethod.Label,
+			"name":  t.paymentMethod.Name,
+			"logo":  t.paymentMethod.Logo,
+		},
+	})
+	if err != nil {
+		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
+			"error unable to seed test paymentMethod", zap.Error(err))
+		return err
+	}
+	return nil
+}
+
+func (t *mpesaCallBack) mpesaSendsSuccessfullPaymentConfirmation() error {
+	payload := dto.Envelope{
+		Envelope: dto.EnvelopeBody{
+			Body: dto.Body{
+				StkCallback: dto.StkCallback{
+					MerchantRequestID: uuid.NewString(),
+					CheckoutRequestID: uuid.NewString(),
+					ResultCode:        0,
+					ResultDesc:        "Successful payment confirmation",
+					CallbackMetadata:  dto.CallbackMetadata{},
+				},
+			},
+		},
+	}
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	t.apiTest.Body = string(body)
+	t.apiTest.URL = fmt.Sprintf("/v2/mpesa/callback/%v", t.paymentID)
+	t.apiTest.Method = http.MethodPost
+	t.apiTest.SetHeader("Content-Type", "application/json")
+	t.apiTest.SendRequest()
+	return nil
+}
+
+func (t *mpesaCallBack) theMerchantCreatesPaymentWithTheFollowingDetails(payment *godog.Table) error {
+	body, err := t.apiTest.ReadRow(payment, []src.Type{
+		{
+			Column: "amount",
+			Kind:   src.Any,
+		},
+		{
+			Column: "currency",
+			Kind:   src.Any,
+		},
+		{
+			Column: "split_bill",
+			Kind:   src.Any,
+		},
+		{
+			WithName: "customer",
+			Columns: []string{
+				"full_name",
+				"phone_number",
+				"email"},
+			Kind: src.Object,
+		},
+	}, true)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal([]byte(body), &t.payment)
+	if err != nil {
+		return err
+	}
+
+	t.payment.BranchID = t.branch.ID
+	t.payment.CurrencyID = t.currency.ID
+	cID := uuid.New()
+
+	err = t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "customers",
+		PrimaryKeyName: "id",
+		Data: map[string]any{
+			"id":           cID,
+			"full_name":    t.payment.Customer.FullName,
+			"phone_number": t.payment.Customer.PhoneNumber,
+			"email":        t.payment.Customer.Email,
+			"merchant_id":  t.merchant.ID,
+		},
+	})
+	if err != nil {
+		return err
+	}
+
+	pID := uuid.New()
+	t.paymentID = pID
+	t.payment.Customer.ID = cID
+
+	err = t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "payment_intents",
+		PrimaryKeyName: "id",
+		Data: map[string]any{
+			"id":                     pID,
+			"amount":                 t.payment.Amount,
+			"currency_id":            t.payment.CurrencyID,
+			"branch_id":              t.payment.BranchID,
+			"customer_id":            cID,
+			"merchant_id":            t.merchant.ID,
+			"split_bill":             t.payment.SplitBill,
+			"status":                 constant.StatusProcessing,
+			"bill_ref_no":            t.payment.BillRefNO,
+			"description":            t.payment.Description,
+			"return_url":             t.payment.ReturnURL,
+			"callback_url":           t.payment.CallBackURL,
+			"payment_type":           constant.PaymentTypeOneTime,
+			"third_party_payment_id": uuid.NewString(),
+		},
+	})
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (t *mpesaCallBack) thePaymentIntentStatusCouldBeSuccededAndTransactionMustBeCompleted() error {
+	if err := t.apiTest.AssertStatusCode(http.StatusOK); err != nil {
+		return err
+	}
+	pi, err := t.Instance.PersistDB.Queries.GetPaymentIntentDetail(context.Background(), db.GetPaymentIntentDetailParams{
+		ID:         t.paymentID,
+		MerchantID: sql.UUIDOrNull(t.merchant.ID),
+	})
+	if err != nil {
+		return err
+	}
+	if constant.Status(pi.Status) != constant.StatusWebHookPending {
+		return fmt.Errorf("payment status code should be %v", constant.StatusSucceeded)
+	}
+	return nil
+}
+
+func (t *mpesaCallBack) InitializeScenario(ctx *godog.ScenarioContext) {
+	ctx.Step(`^a merchant has been registered in the system:$`,
+		t.aMerchantHasBeenRegisteredInTheSystem)
+	ctx.Step(`^mpesa sends successful payment confirmation$`,
+		t.mpesaSendsSuccessfullPaymentConfirmation)
+	ctx.Step(`^the merchant creates payment with the following details:$`,
+		t.theMerchantCreatesPaymentWithTheFollowingDetails)
+	ctx.Step(`^the payment intent Status could be succeeded and transaction must be completed$`,
+		t.thePaymentIntentStatusCouldBeSuccededAndTransactionMustBeCompleted)
+	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
+			[]string{"transactions", "payment_intents", "currencies", "branches", "merchant_keys", "customers", "merchants"})
+		if err != nil {
+			t.Instance.Logger.Warn(ctx, "error while truncating tables")
+			return ctx, err
+		}
+		return ctx, nil
+	})
+}

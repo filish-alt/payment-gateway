@@ -216,6 +216,7 @@ func InitState(logger logit.Logger, publicKeyPath string) State {
 		),
 		CBEBirrCashInAccount:   viper.GetString("service.accounting.chart_of_account.bank.cbe_account.cbe_birr_cash_in"),
 		CBEMobileCashInAccount: viper.GetString("service.accounting.chart_of_account.bank.cbe_account.cbe_mobile_cash_in"),
+		MpesaCashInAccount:     viper.GetString("service.accounting.chart_of_account.bank.mpesa_account.in"),
 		MerchantsAccountParentID: viper.GetString(
 			"service.accounting.chart_of_account.merchant_account",
 		),
