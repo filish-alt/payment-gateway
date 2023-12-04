@@ -141,6 +141,8 @@ type UserSubscription struct {
 	CancellationDetail CancellationDetailsFromUser `json:"cancellation_detail,omitempty"`
 	// DiscountID is unique identifier for discounts
 	DiscountID uuid.UUID
+	// TopayURL is the URL for the checkout page
+	TopayURL string `json:"topay_url,omitempty"`
 }
 type UserSubscriptionList struct {
 	UserSubscriptionDetail

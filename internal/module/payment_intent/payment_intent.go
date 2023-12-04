@@ -2,6 +2,7 @@ package paymentintent
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"paymentgateway/internal/constant"
@@ -41,6 +42,7 @@ type paymentintent struct {
 	callBack           storage.CallBack
 	httpClinet         platform.HTTPClient
 	discount           storage.Discount
+	topayURL           string
 }
 
 func Init(logger logit.Logger,
@@ -58,6 +60,7 @@ func Init(logger logit.Logger,
 	merchantPersistance storage.Merchant,
 	callBack storage.CallBack,
 	httpClinet platform.HTTPClient,
+	topayURL string,
 ) module.PaymentIntent {
 	return &paymentintent{
 		logger:                   logger,
@@ -75,6 +78,7 @@ func Init(logger logit.Logger,
 		merchantPersistance:      merchantPersistance,
 		callBack:                 callBack,
 		httpClinet:               httpClinet,
+		topayURL:                 topayURL,
 	}
 }
 
@@ -135,7 +139,7 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 		param.ReturnURL = merchant.ReturnURL
 	}
 
-	return p.paymentPersistance.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
+	pay, err := p.paymentPersistance.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ThirdPartyPaymentID: param.ThirdPartyPaymentID,
 		PaymentType:         constant.PaymentTypeOneTime,
 		Status:              constant.StatusPending,
@@ -151,6 +155,9 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 		CurrencyID:          param.CurrencyID,
 		CustomerID:          customer.ID,
 	})
+
+	pay.TopayURL = fmt.Sprintf(p.topayURL, pay.ID.String())
+	return pay, err
 }
 
 func (p *paymentintent) EnatBankWebPaymentConfirmation(_ context.Context, _ enatbank.WebPayConfirmation) error {
@@ -464,14 +471,14 @@ func (p *paymentintent) calculateDiscounteWeb(ctx context.Context,
 	discountCode string, paymentMethodID uuid.UUID,
 	pi dto.PaymentIntent) (decimal.Decimal, error) {
 	// Validate Discount
-	discount, oK, err := p.discount.FetchActiveDiscountByCode(ctx, dto.FetchActiveDiscountParams{
+	discount, ok, err := p.discount.GetActivePaymentDiscount(ctx, dto.FetchActiveDiscountParams{
 		DiscountCode:    discountCode,
 		PaymentMethodID: paymentMethodID,
 	})
 	if err != nil {
 		return decimal.NewFromInt(0), err
 	}
-	if !oK {
+	if !ok {
 		err := errors.ErrInvalidUserInput.New("At present, this discount code is inactive")
 		p.logger.Info(ctx, "At present, this discount code is inactive",
 			zap.Error(err), zap.String("discount_code", discountCode))

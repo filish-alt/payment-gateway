@@ -169,11 +169,11 @@ type Discount interface {
 		merchanID uuid.UUID) ([]dto.MerchantDiscount, *response.MetaData, error)
 	CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams, MerchantID uuid.UUID) (
 		*dto.Discount, error)
-	FetchActiveDiscountByCode(ctx context.Context, req dto.FetchActiveDiscountParams) (
+	GetActiveSubscriptionDiscount(ctx context.Context, req dto.FetchActiveDiscountParams) (
 		*dto.Discount, bool, error)
 	GetDiscountByID(ctx context.Context, merchantID, DiscountID uuid.UUID) (*dto.Discount, error)
 	UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams, discountID uuid.UUID) (*dto.Discount, error)
-	FetchActiveDiscountByCodeWeb(ctx context.Context, req dto.FetchActiveDiscountParams) (*dto.Discount, bool, error)
+	GetActivePaymentDiscount(ctx context.Context, req dto.FetchActiveDiscountParams) (*dto.Discount, bool, error)
 }
 
 type Transfer interface {

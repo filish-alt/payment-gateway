@@ -238,7 +238,7 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 	if err != nil {
 		return nil, err
 	}
-	discount, ok, err := d.discountpersistance.FetchActiveDiscountByCode(ctx, dto.FetchActiveDiscountParams{
+	discount, ok, err := d.discountpersistance.GetActiveSubscriptionDiscount(ctx, dto.FetchActiveDiscountParams{
 		DiscountCode: req.DiscountCode,
 		PriceID:      userSubscription.Price.ID,
 	})
@@ -283,7 +283,7 @@ func (d *discount) ValidateWebDiscount(ctx context.Context, req dto.ValidateDisc
 	if err != nil {
 		return nil, err
 	}
-	discount, ok, err := d.discountpersistance.FetchActiveDiscountByCodeWeb(ctx, dto.FetchActiveDiscountParams{
+	discount, ok, err := d.discountpersistance.GetActivePaymentDiscount(ctx, dto.FetchActiveDiscountParams{
 		DiscountCode: req.DiscountCode,
 	})
 	if err != nil {

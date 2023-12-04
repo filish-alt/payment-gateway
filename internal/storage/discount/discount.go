@@ -141,13 +141,15 @@ func (d *discount) GetDiscountCodesList(ctx context.Context, param pagewave.Filt
 	return discountlist, metadate, nil
 }
 
-func (d *discount) FetchActiveDiscountByCode(ctx context.Context, req dto.FetchActiveDiscountParams) (
+func (d *discount) GetActiveSubscriptionDiscount(ctx context.Context, req dto.FetchActiveDiscountParams) (
 	*dto.Discount, bool, error) {
-	discount, err := d.persistenceQueries.Queries.FetchActiveDiscountByCode(ctx, db.FetchActiveDiscountByCodeParams{
-		Code:             req.DiscountCode,
-		PriceIds:         req.PriceID,
-		PaymentMethodIds: sql.UUIDOrNull(req.PaymentMethodID),
-	})
+	discount, err := d.persistenceQueries.Queries.GetActiveSubscriptionDiscount(
+		ctx,
+		db.GetActiveSubscriptionDiscountParams{
+			Code:             req.DiscountCode,
+			PriceIds:         req.PriceID,
+			PaymentMethodIds: sql.UUIDOrNull(req.PaymentMethodID),
+		})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			d.logger.Info(ctx,
@@ -191,9 +193,9 @@ func (d *discount) FetchActiveDiscountByCode(ctx context.Context, req dto.FetchA
 		UpdatedAt:            discount.UpdatedAt,
 	}, true, nil
 }
-func (d *discount) FetchActiveDiscountByCodeWeb(ctx context.Context, req dto.FetchActiveDiscountParams) (
+func (d *discount) GetActivePaymentDiscount(ctx context.Context, req dto.FetchActiveDiscountParams) (
 	*dto.Discount, bool, error) {
-	discount, err := d.persistenceQueries.Queries.FetchActiveDiscountByCodeWeb(ctx, db.FetchActiveDiscountByCodeWebParams{
+	discount, err := d.persistenceQueries.Queries.GetActivePaymentDiscount(ctx, db.GetActivePaymentDiscountParams{
 		Code:             req.DiscountCode,
 		PaymentMethodIds: sql.UUIDOrNull(req.PaymentMethodID),
 	})
