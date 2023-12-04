@@ -85,8 +85,6 @@ type Merchant interface {
 		ID,
 		merchantID uuid.UUID) (*dto.MerchantBankAccount, error)
 }
-type MPesa interface {
-}
 
 type PaymentMethod interface {
 	GetPaymentMethodByID(ctx context.Context, id uuid.UUID) (*dto.PaymentMethod, error)
