@@ -1,9 +1,8 @@
 -- name: CreateMerchantDiscountnew :one
 WITH inserted_discount_codes AS (
-  INSERT INTO "discount_codes" ("code", "merchant_id")
-  VALUES ($1, $2) ON CONFLICT ("code", "merchant_id") where (deleted_at is null)
-  DO
-  UPDATE SET "updated_at" = now() RETURNING *
+  INSERT INTO "discount_codes" ("code", "merchant_id","status")
+  VALUES ($1, $2,'ACTIVE') ON CONFLICT ("code", "merchant_id") where (deleted_at is null)
+  DO nothing RETURNING *
 ),
 inserted_discount AS (
   INSERT INTO "discounts" ("discount_codes_id","payment_type","price_ids","payment_method_ids",
@@ -46,7 +45,7 @@ SELECT
 FROM inserted_discount AS d
 INNER JOIN inserted_discount_codes AS md ON d.discount_codes_id = md.id;
 
--- name: FetchActiveDiscountByCode :one
+-- name: GetActiveSubscriptionDiscount :one
   SELECT
   md.id AS discount_codes_id,
   md.code AS merchant_discount_code,
@@ -74,7 +73,7 @@ INNER JOIN inserted_discount_codes AS md ON d.discount_codes_id = md.id;
 FROM discount_codes md 
 JOIN discounts d ON md.id = d.discount_codes_id
 WHERE md.code = $1
-  AND d.status = 'ACTIVE' And d.payment_type='RECURRING'
+  AND d.status = 'ACTIVE' and md.status='ACTIVE' And d.payment_type='RECURRING'
   AND (
     (d.price_ids IS NULL AND EXISTS (SELECT 1 FROM prices pr WHERE pr.id = @price_ids AND pr.currency_id = d.currency_id)) OR (@price_ids::uuid) = ANY(d.price_ids)
   )
@@ -82,7 +81,8 @@ WHERE md.code = $1
     (d.payment_method_ids IS NULL) OR (sqlc.narg('payment_method_ids')::uuid IS NULL) OR @payment_method_ids::uuid = ANY(d.payment_method_ids)
   )
   AND d.effective_from<now() And d.effective_to>now();
-  -- name: FetchActiveDiscountByCodeWeb :one
+  
+  -- name: GetActivePaymentDiscount :one
   SELECT
   md.id AS discount_codes_id,
   md.code AS merchant_discount_code,
@@ -110,7 +110,7 @@ WHERE md.code = $1
 FROM discount_codes md 
 JOIN discounts d ON md.id = d.discount_codes_id
 WHERE md.code = $1
-  AND d.status = 'ACTIVE'
+  AND d.status = 'ACTIVE' and md.status='ACTIVE'
   AND d.price_ids IS NULL  And d.payment_type='ONETIME'
   AND (
     (d.payment_method_ids IS NULL) OR (sqlc.narg('payment_method_ids')::uuid IS NULL) OR @payment_method_ids::uuid = ANY(d.payment_method_ids)

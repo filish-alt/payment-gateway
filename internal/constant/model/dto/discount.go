@@ -52,7 +52,7 @@ func (v ValidateDiscount) Validate() error {
 		validation.Field(&v.DiscountCode, validation.Required.Error("discount code is required")),
 		validation.Field(&v.PaymentType, validation.Required.Error("PaymentType is required"),
 			validation.In(constant.PaymentTypeRecurring,
-				constant.PaymentTypeOneTime).Error("PaymentType must be ONETIME or RECURRING")),
+				constant.PaymentTypeOneTime).Error("PaymentType should be either ONETIME or RECURRING")),
 		validation.Field(&v.ID, validation.By(func(value interface{}) error {
 			id, ok := value.(uuid.UUID)
 			if !ok {
@@ -176,7 +176,7 @@ func (c CreateDiscountParams) Validate() error {
 			)),
 		validation.Field(&c.PaymentType, validation.Required.Error("PaymentType is required"),
 			validation.In(constant.PaymentTypeRecurring,
-				constant.PaymentTypeOneTime).Error("PaymentType must be Recurring or OneTime")),
+				constant.PaymentTypeOneTime).Error("PaymentType should be either ONETIME or RECURRING")),
 		validation.Field(&c.EffectiveFrom,
 			validation.By(func(value interface{}) error {
 				time, ok := value.(time.Time)

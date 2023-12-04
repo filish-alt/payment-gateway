@@ -161,7 +161,7 @@ func (s *userSubscription) calculateDiscountesubscription(ctx context.Context,
 	discountCode string, paymentMethodID uuid.UUID,
 	userSubscription dto.UserSubscription) (decimal.Decimal, error) {
 	// Validate Discount
-	discount, oK, err := s.Discount.FetchActiveDiscountByCode(ctx, dto.FetchActiveDiscountParams{
+	discount, oK, err := s.Discount.GetActiveSubscriptionDiscount(ctx, dto.FetchActiveDiscountParams{
 		DiscountCode:    discountCode,
 		PriceID:         userSubscription.Price.ID,
 		PaymentMethodID: paymentMethodID,
