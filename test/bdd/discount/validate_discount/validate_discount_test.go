@@ -443,7 +443,7 @@ func (v *validateDiscount,
 ) theMerchantSendsARequestToValidateAnActiveDiscountCodeWithTheFollowingDetails(validate *godog.Table) error {
 	body, err := v.apiTest.ReadRow(validate, []src.Type{
 		{
-			Column: "subscription_id",
+			Column: "id",
 			Kind:   src.Any,
 		},
 	}, true)

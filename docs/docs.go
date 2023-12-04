@@ -6841,6 +6841,9 @@ const docTemplate = `{
                 "third_party_payment_id": {
                     "type": "string"
                 },
+                "topay_url": {
+                    "type": "string"
+                },
                 "transaction_ids": {
                     "type": "array",
                     "items": {
@@ -7683,6 +7686,10 @@ const docTemplate = `{
                     "description": "Third-party identifier for the subscription.",
                     "type": "string",
                     "example": "123456789"
+                },
+                "topay_url": {
+                    "description": "TopayURL is the URL for the checkout page",
+                    "type": "string"
                 },
                 "total_cycles_paid": {
                     "description": "Total cycles paid for the subscription.",

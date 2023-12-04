@@ -25,11 +25,11 @@ Feature: Validate Discount Code
   @fail
   Scenario: Validating Discount Code with invalid input
     When the merchant sends a request to validate an active discount code with the following details:
-    | discount_code   | subscription_id   | payment_type   |
-    | <discount_code> | <subscription_id> | <payment_type> |
+    | discount_code   | id   | payment_type   |
+    | <discount_code> | <id> | <payment_type> |
     Then Then the system should return an error message saying "<message>"
     Examples:
-      | discount_code | subscription_id                      | payment_type | message                   |
+      | discount_code | id                                   | payment_type | message                   |
       |               | 9c28f4ff-5798-43db-ba4a-f24a29919b4a | RECURRING    | discount code is required |
       | Seifuebs@2f   | 00000000-0000-0000-0000-000000000000 | RECURRING    | id is required            |
       | Seifuebs@2f   | 9c28f4ff-5798-43db-ba4a-f24a29919b4a |              | payment_type is required  |

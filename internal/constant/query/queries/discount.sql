@@ -2,7 +2,7 @@
 WITH inserted_discount_codes AS (
   INSERT INTO "discount_codes" ("code", "merchant_id","status")
   VALUES ($1, $2,'ACTIVE') ON CONFLICT ("code", "merchant_id") where (deleted_at is null)
-  DO nothing RETURNING *
+  DO UPDATE SET "updated_at" = now() RETURNING *
 ),
 inserted_discount AS (
   INSERT INTO "discounts" ("discount_codes_id","payment_type","price_ids","payment_method_ids",

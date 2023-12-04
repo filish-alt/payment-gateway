@@ -50,7 +50,7 @@ type ValidateDiscount struct {
 func (v ValidateDiscount) Validate() error {
 	return validation.ValidateStruct(&v,
 		validation.Field(&v.DiscountCode, validation.Required.Error("discount code is required")),
-		validation.Field(&v.PaymentType, validation.Required.Error("PaymentType is required"),
+		validation.Field(&v.PaymentType, validation.Required.Error("payment_type is required"),
 			validation.In(constant.PaymentTypeRecurring,
 				constant.PaymentTypeOneTime).Error("PaymentType should be either ONETIME or RECURRING")),
 		validation.Field(&v.ID, validation.By(func(value interface{}) error {
