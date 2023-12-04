@@ -168,4 +168,6 @@ type Transfer interface {
 
 type Config interface {
 	AddConfig(ctx context.Context, param dto.CreateConfig) (*dto.Config, error)
+	GetConfigs(ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.Config, *response.MetaData, error)
 }
