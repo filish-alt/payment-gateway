@@ -113,4 +113,5 @@ type Transfer interface {
 
 type Config interface {
 	AddConfig(ctx *gin.Context)
+	GetConfigs(ctx *gin.Context)
 }

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
@@ -62,4 +63,38 @@ func (c *config) AddConfig(ctx *gin.Context) {
 	}
 
 	response.SendSuccessResponse(ctx, http.StatusCreated, config, nil)
+}
+
+// GetConfigs
+//
+//	@Summary		Get Configs
+//	@Description	Get all configs.
+//	@Tags			configs
+//	@Accept			json
+//	@Produce		json
+//	@param			filter_param	query		doc.PgnFltQueryParams	false	"filters"
+//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.Config,meta_data=doc.MetaData}
+//	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
+//	@Router			/system/configs [get]
+//	@security		BearerAuth
+func (c *config) GetConfigs(ctx *gin.Context) {
+	ctX, cancel := context.WithTimeout(ctx.Request.Context(), c.contextTimeout)
+	defer cancel()
+
+	param := pagewave.PgnFltQueryParams{}
+	err := ctx.ShouldBindQuery(&param)
+	if err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind filter param data")
+		c.log.Info(ctx, "unable to bind filter param data", zap.Error(err))
+		_ = ctx.Error(er)
+		return
+	}
+
+	configs, metadata, err := c.configModule.GetConfigs(ctX, param)
+	if err != nil {
+		_ = ctx.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(ctx, http.StatusOK, configs, metadata)
 }
