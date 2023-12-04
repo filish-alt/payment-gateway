@@ -78,10 +78,12 @@ service:
         cbe_account:
           cbe_birr_cash_in: "1000-4ab9ea3a-9139-4a24-982a-fcff429e877f"
           cbe_mobile_cash_in: "1000-0096bdf4-bb3c-4748-898b-52c4e31cb8fd"
+        mpesa_account:
+          in: "1000-988ffb66-c2b5-481e-b10f-7a3560761093"
         amhara_bank_account:
           in: "1000-f73377b4-9f55-43bd-b8dc-bc49cf35e169"
         zemen_bank_account:
-          in: "1000-6d234ec9-4811-430d-b946-9a819e3fa520"
+          in: "1000-7428e9d2-3025-45c8-a0a4-c35449000314"
 
       # Equity Accounts
       retained_earnings_account: "3000-0a77e575-d083-4e99-9bfd-5d554f8b5332"

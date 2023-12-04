@@ -12,7 +12,6 @@ import (
 	"paymentgateway/internal/module/customer"
 	"paymentgateway/internal/module/discount"
 	"paymentgateway/internal/module/merchant"
-	"paymentgateway/internal/module/mpesa"
 	paymentintent "paymentgateway/internal/module/payment_intent"
 	paymentmethods "paymentgateway/internal/module/payment_methods"
 	"paymentgateway/internal/module/payout"
@@ -32,7 +31,6 @@ import (
 type Module struct {
 	UserSubscription module.UserSubscription
 	priceConfig      module.PriceConfig
-	mpesa            module.MPesa
 	merchant         module.Merchant
 	product          module.Product
 	paymentMethod    module.PaymentMethod
@@ -88,7 +86,6 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			state.AccountingParams,
 			persistence.paymentMethod,
 		),
-		mpesa: mpesa.Init(log.Named("mpesa-module"), persistence.mpesa, platform.MPesa),
 		product: product.Init(log.Named("product-module"), persistence.product,
 			persistence.userSubscription),
 		paymentMethod: paymentmethods.Init(persistence.paymentMethod,
@@ -128,6 +125,7 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			persistence.merchant,
 			persistence.callback,
 			platform.HTTPClient,
+			state.Mpesa,
 			viper.GetString("payments.one_time_checkout_page"),
 		),
 		asset: asset.Init(log.Named("asset-module"), platform.Asset, state.UploadParams),

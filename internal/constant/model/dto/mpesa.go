@@ -1,6 +1,9 @@
 package dto
 
-import "github.com/shopspring/decimal"
+import (
+	validation "github.com/go-ozzo/ozzo-validation/v4"
+	"github.com/shopspring/decimal"
+)
 
 type MpesaPaymentInitiate struct {
 	CommandID     string `json:"CommandID"`     //nolint:tagliatelle //required by the payment provider
@@ -54,6 +57,16 @@ type MpesaOcInitiate struct {
 	CallBackURL       string          `json:"CallBackURL"`       //nolint:tagliatelle
 	AccountReference  string          `json:"AccountReference"`  //nolint:tagliatelle
 	TransactionDesc   string          `json:"TransactionDesc"`   //nolint:tagliatelle
+}
+
+func (c MpesaOcInitiate) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.Amount, validation.Required.Error("amount is required")),
+		validation.Field(&c.PhoneNumber, validation.Required.Error("phone-number is required")),
+		validation.Field(&c.PartyA, validation.Required.Error("Pparty-A is required")),
+		validation.Field(&c.AccountReference, validation.Required.Error("account-reference is required")),
+		validation.Field(&c.TransactionDesc, validation.Required.Error("transaction-desc is required")),
+	)
 }
 
 type MpesaOcInitiateResponse struct {
