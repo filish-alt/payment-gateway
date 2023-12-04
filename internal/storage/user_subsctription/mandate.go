@@ -56,9 +56,9 @@ func (p *userSubscriptionPersistance) UpdateUserMandateStatus(ctx context.Contex
 			)
 			return nil, err
 		}
-		err = errors.ErrUnableToUpdate.Wrap(err, "unable to create user mandate")
+		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update user mandate")
 		p.logger.Error(ctx,
-			"unable to create user mandate", zap.Error(err))
+			"unable to update user mandate", zap.Error(err))
 		return nil, err
 	}
 

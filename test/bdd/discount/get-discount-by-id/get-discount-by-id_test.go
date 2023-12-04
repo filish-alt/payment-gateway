@@ -14,17 +14,13 @@ import (
 	"testing"
 
 	"dev.azure.com/2f-capital/go-packages/opa.git"
+	"dev.azure.com/2f-capital/go-packages/utils.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
 	"github.com/google/uuid"
-	"go.uber.org/zap"
 )
-
-type discountWrap struct {
-	Discount dto.Discount `json:"discount,omitempty"`
-}
 
 type GetDiscountByID struct {
 	test.Instance
@@ -35,7 +31,7 @@ type GetDiscountByID struct {
 	price           []dto.Price
 	currency        dto.Currency
 	paymentMethod   dto.PaymentMethod
-	discountCreated discountWrap
+	discountCreated db.CreateMerchantDiscountnewRow
 	Discount        dto.CreateDiscountParams
 	user            map[string]any
 	acc             string
@@ -144,7 +140,7 @@ func (g *GetDiscountByID) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 		return err
 	}
 	g.Discount.CurrencyID = g.currency.ID
-	discountCreated, err := g.PersistDB.Queries.CreateMerchantDiscountnew(context.Background(),
+	g.discountCreated, err = g.PersistDB.Queries.CreateMerchantDiscountnew(context.Background(),
 		db.CreateMerchantDiscountnewParams{
 			Code:                 g.Discount.DiscountCode,
 			MerchantID:           g.merchant.ID,
@@ -163,36 +159,9 @@ func (g *GetDiscountByID) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 			PaymentType:          string(constant.PaymentTypeRecurring),
 		})
 	if err != nil {
-		g.Instance.Logger.Error(context.Background(),
-			"error unable to seed discount_codes", zap.Error(err))
 		return err
 	}
-	g.discountCreated = discountWrap{dto.Discount{
-		MerchantDiscount: dto.MerchantDiscount{
-			ID:         discountCreated.DiscountCodesID,
-			Code:       discountCreated.MerchantDiscountCode,
-			MerchantID: discountCreated.MerchantID,
-			Status:     constant.Status(discountCreated.MerchantDiscountStatus),
-			CreatedAt:  discountCreated.MerchantDiscountCreatedAt,
-			UpdatedAt:  discountCreated.MerchantDiscountUpdatedAt,
-		},
-		ID:                   discountCreated.ID,
-		PriceIds:             discountCreated.PriceIds,
-		PaymentMethodIds:     discountCreated.PaymentMethodIds,
-		MaxBudget:            discountCreated.MaxBudget.Int64,
-		MaxRedemption:        discountCreated.MaxRedemption.Int64,
-		MaxRedemptionPerUser: discountCreated.MaxRedemptionPerUser,
-		EffectiveTo:          discountCreated.EffectiveTo,
-		EffectiveFrom:        discountCreated.EffectiveFrom,
-		Duration:             constant.Duration(discountCreated.Duration),
-		NumberOfCycles:       discountCreated.NumberOfCycles.Int64,
-		DiscountType:         constant.DiscountType(discountCreated.DiscountType),
-		Amount:               discountCreated.Amount,
-		CurrencyID:           discountCreated.CurrencyID,
-		Status:               constant.Status(discountCreated.Status),
-		CreatedAt:            discountCreated.CreatedAt,
-		UpdatedAt:            discountCreated.UpdatedAt,
-	}}
+
 	g.paymentMethod = dto.PaymentMethod{
 		ID:                       uuid.New(),
 		Label:                    "telebirrWallet",
@@ -211,8 +180,6 @@ func (g *GetDiscountByID) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 		},
 	})
 	if err != nil {
-		g.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
-			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
 
@@ -268,8 +235,6 @@ func (g *GetDiscountByID) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 		Data:           g.merchant,
 	})
 	if err != nil {
-		g.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
-			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
 	err = g.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
@@ -296,8 +261,6 @@ func (g *GetDiscountByID) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 		},
 	})
 	if err != nil {
-		g.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
-			"error unable to seed test product", zap.Error(err))
 		return err
 	}
 	g.currency = dto.Currency{
@@ -312,8 +275,6 @@ func (g *GetDiscountByID) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 		Data:           g.currency,
 	})
 	if err != nil {
-		g.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
-			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
 	for i := range g.price {
@@ -340,8 +301,6 @@ func (g *GetDiscountByID) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 			},
 		})
 		if err != nil {
-			g.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
-				"error unable to seed test prices", zap.Error(err))
 			return err
 		}
 	}
@@ -363,8 +322,6 @@ func (g *GetDiscountByID) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 		},
 	})
 	if err != nil {
-		g.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
-			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
 	return nil
@@ -382,7 +339,7 @@ func (g *GetDiscountByID) theMerchantRequestsADiscountInformationWithUnknownID()
 
 func (g *GetDiscountByID) theMerchantSendsGetDiscountRequest() error {
 	g.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/discount/%v",
-		g.merchant.ID, g.discountCreated.Discount.ID)
+		g.merchant.ID, g.discountCreated.ID)
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SetHeader("Content-Type", "application/json")
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
@@ -398,8 +355,27 @@ func (g *GetDiscountByID) theMerchantShouldGetTheDiscountInformation() error {
 	if err != nil {
 		return err
 	}
-	return g.apiTest.AssertPathValueInResponse(string(data), "discount", "data")
 
+	res := db.Discount{}
+	if err := json.Unmarshal(data, &res); err != nil {
+		return err
+	}
+
+	return utils.StructEqual(res, g.discountCreated, []string{
+		"ID",
+		"PriceIds",
+		"PaymentMethodIds",
+		"MaxBudget",
+		"MaxRedemption",
+		"MaxRedemptionPerUser",
+		"EffectiveTo",
+		"EffectiveFrom",
+		"Duration",
+		"NumberOfCycles",
+		"DiscountType",
+		"CurrencyID",
+		"Status",
+	})
 }
 
 func (g *GetDiscountByID) theSystemShouldRespondStatusNotFound() error {
