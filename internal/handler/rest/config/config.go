@@ -92,7 +92,6 @@ func (c *config) GetConfigs(ctx *gin.Context) {
 
 	configs, metadata, err := c.configModule.GetConfigs(ctX, param)
 	if err != nil {
-		c.log.Error(ctx, "unable to get configs", zap.Error(err))
 		_ = ctx.Error(err)
 		return
 	}
