@@ -126,6 +126,7 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			persistence.callback,
 			platform.HTTPClient,
 			state.Mpesa,
+			persistence.Discount,
 			viper.GetString("payments.one_time_checkout_page"),
 		),
 		asset: asset.Init(log.Named("asset-module"), platform.Asset, state.UploadParams),

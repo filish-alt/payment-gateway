@@ -68,6 +68,7 @@ func Init(logger logit.Logger,
 	callBack storage.CallBack,
 	httpClinet platform.HTTPClient,
 	mpesaParams state.MPesaConfig,
+	discount storage.Discount,
 	topayURL string,
 ) module.PaymentIntent {
 	return &paymentintent{
@@ -88,6 +89,7 @@ func Init(logger logit.Logger,
 		httpClinet:               httpClinet,
 		mpesaParams:              mpesaParams,
 		topayURL:                 topayURL,
+		discount:                 discount,
 	}
 }
 
@@ -257,13 +259,16 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 		return nil, err
 	}
 
-	// TODO: add discount logic
-	discountValue, err := p.calculateDiscounteWeb(ctx, param.DiscountCode,
-		paymentMethod.ID, *checkPayment)
-	if err != nil {
-		return nil, err
+	discountvalue := decimal.NewFromInt(0)
+	if param.DiscountCode != "" {
+		discountvalue, err = p.calculateDiscounteWeb(ctx, param.DiscountCode,
+			paymentMethod.ID, *checkPayment)
+		if err != nil {
+			return nil, err
+		}
 	}
-	return py(ctx, *checkPayment, *paymentMethod, customerConsent, discountValue)
+
+	return py(ctx, *checkPayment, *paymentMethod, customerConsent, discountvalue)
 }
 
 func (p *paymentintent) ValidateCustomer(ctx context.Context,
@@ -488,8 +493,8 @@ func (p *paymentintent) calculateDiscounteWeb(ctx context.Context,
 		return decimal.NewFromInt(0), err
 	}
 	if !ok {
-		err := errors.ErrInvalidUserInput.New("At present, this discount code is inactive")
-		p.logger.Info(ctx, "At present, this discount code is inactive",
+		err := errors.ErrInvalidUserInput.New("The discount is not currently active")
+		p.logger.Info(ctx, "The discount is not currently active",
 			zap.Error(err), zap.String("discount_code", discountCode))
 		return decimal.NewFromInt(0), err
 	}

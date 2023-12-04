@@ -170,8 +170,8 @@ func (s *userSubscription) calculateDiscountesubscription(ctx context.Context,
 		return decimal.NewFromInt(0), err
 	}
 	if !oK {
-		err := errors.ErrInvalidUserInput.New("At present, this discount code is inactive")
-		s.logger.Info(ctx, "At present, this discount code is inactive",
+		err := errors.ErrInvalidUserInput.New("The discount is not currently active")
+		s.logger.Info(ctx, "The discount is not currently active",
 			zap.Error(err), zap.String("discount_code", discountCode))
 		return decimal.NewFromInt(0), err
 	}

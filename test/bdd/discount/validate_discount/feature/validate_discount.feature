@@ -36,8 +36,8 @@ Feature: Validate Discount Code
   @fail
   Scenario: Validating a Discount Code That Is Not Active
     When the merchant sends a discount code that is not currently active
-    Then the system should return a message saying "At present, this discount code is inactive"
+    Then the system should return a message saying "The discount is not currently active"
   @fail
   Scenario: Validating a Discount Code with subscriptionplan price not included in the discount code
     When the merchant sends a discount code that with subscription plan that does not include discount
-    Then the system should return a message saying "At present, this discount code is inactive"
+    Then the system should return a message saying "The discount is not currently active"

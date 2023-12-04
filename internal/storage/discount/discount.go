@@ -152,8 +152,8 @@ func (d *discount) GetActiveSubscriptionDiscount(ctx context.Context, req dto.Fe
 		})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			d.logger.Info(ctx,
-				"there is not Active discount",
+			d.logger.Error(ctx,
+				"discount not found",
 				zap.String("discount-code", req.DiscountCode),
 			)
 			return nil, false, nil
@@ -201,8 +201,8 @@ func (d *discount) GetActivePaymentDiscount(ctx context.Context, req dto.FetchAc
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			d.logger.Info(ctx,
-				"there is not Active discount",
+			d.logger.Error(ctx,
+				"discount not found",
 				zap.String("discount-code", req.DiscountCode),
 			)
 			return nil, false, nil
@@ -250,8 +250,8 @@ func (d *discount) GetDiscountByID(ctx context.Context, merchantID, discountID u
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "discount is not found")
-			d.logger.Info(ctx,
-				"there is not Active discount",
+			d.logger.Error(ctx,
+				"discount not found",
 				zap.String("discount-id", discountID.String()),
 			)
 			return nil, err
@@ -311,7 +311,7 @@ func (d *discount) UpdateDiscount(ctx context.Context, req dto.UpdateDiscountPar
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "discount not found")
-			d.logger.Info(ctx,
+			d.logger.Error(ctx,
 				"discount not found",
 				zap.String("discount-id", discountID.String()),
 			)

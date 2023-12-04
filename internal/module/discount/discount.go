@@ -246,8 +246,8 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 		return nil, err
 	}
 	if !ok {
-		err := errors.ErrInvalidUserInput.New("At present, this discount code is inactive")
-		d.logger.Info(ctx, "At present, this discount code is inactive",
+		err := errors.ErrInvalidUserInput.New("The discount is not currently active")
+		d.logger.Info(ctx, "The discount is not currently active",
 			zap.Error(err), zap.String("discount_code", req.DiscountCode))
 		return nil, err
 	}
@@ -290,8 +290,8 @@ func (d *discount) ValidateWebDiscount(ctx context.Context, req dto.ValidateDisc
 		return nil, err
 	}
 	if !ok {
-		err := errors.ErrInvalidUserInput.New("At present, this discount code is inactive")
-		d.logger.Info(ctx, "At present, this discount code is inactive",
+		err := errors.ErrInvalidUserInput.New("The discount is not currently active")
+		d.logger.Info(ctx, "The discount is not currently active",
 			zap.Error(err), zap.String("discount_code", req.DiscountCode))
 		return nil, err
 	}
