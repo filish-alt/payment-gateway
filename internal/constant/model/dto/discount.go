@@ -52,7 +52,8 @@ func (v ValidateDiscount) Validate() error {
 		validation.Field(&v.DiscountCode, validation.Required.Error("discount code is required")),
 		validation.Field(&v.PaymentType, validation.Required.Error("PaymentType is required"),
 			validation.In(constant.PaymentTypeRecurring,
-				constant.PaymentTypeOneTime).Error("PaymentType must be ONETIME or RECURRING")), validation.Field(&v.ID, validation.By(func(value interface{}) error {
+				constant.PaymentTypeOneTime).Error("PaymentType must be ONETIME or RECURRING")),
+		validation.Field(&v.ID, validation.By(func(value interface{}) error {
 			id, ok := value.(uuid.UUID)
 			if !ok {
 				return fmt.Errorf("id should be UUID type")

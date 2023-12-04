@@ -7898,7 +7898,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "id": {
-                    "description": "SubscriptionID is unique identifier for user subscription",
+                    "description": "ID is unique identifier for user subscription",
                     "type": "string"
                 },
                 "payment_type": {

@@ -1936,7 +1936,7 @@ definitions:
         description: Code is the discount code visible to end users
         type: string
       id:
-        description: SubscriptionID is unique identifier for user subscription
+        description: ID is unique identifier for user subscription
         type: string
       payment_type:
         allOf:
