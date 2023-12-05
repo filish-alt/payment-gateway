@@ -69,6 +69,14 @@ func InitRoute(grp *gin.RouterGroup,
 		},
 		{
 			Method:  http.MethodGet,
+			Path:    "payment-intents/:id",
+			Handler: handler.GetPaymentIntentDetailByID,
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+		},
+		{
+			Method:  http.MethodGet,
 			Path:    "payment-intents",
 			Handler: handler.GetPaymentList,
 			Domain: []state.Domain{
