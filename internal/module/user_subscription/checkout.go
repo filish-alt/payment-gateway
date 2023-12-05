@@ -311,7 +311,7 @@ func (s *userSubscription) telebirrCheckout(
 		Frequency:            string(subscription.Price.Frequency),
 		ExpiredDate:          constant.DateString(time.Now().AddDate(20, 0, 0))[:8],
 	})
-	if err != nil {
+	if err != nil { //nolint:nestif
 		if _, err := s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
 			ID:     mandate.ID,
 			Status: constant.StatusFailed,

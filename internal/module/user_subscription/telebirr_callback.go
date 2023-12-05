@@ -23,7 +23,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 			cDDM.Header.OriginatorConversationID), zap.Error(err))
 		return err
 	}
-
+	//nolint:nestif
 	if cDDM.Body.ResultCode != "0" {
 		/*
 			************************************************************************************************
@@ -126,6 +126,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		}
 	}
 	//Send InitTransaction request to telebirr
+	//nolint:nestif
 	if _, errT := s.telebirrPlatform.InitTransDDMRequest(ctx, telebirr.DDMInitTransDDMRequest{
 		ID:         paymentIntent.ID,                   // make this payment intent ID
 		PayerRefNo: mandate.PayerRefID.String(),        // mandate payerRefNumber
