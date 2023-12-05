@@ -15,6 +15,7 @@ import (
 type PaymentIntent struct {
 	ID                       uuid.UUID              `json:"id,omitempty"`
 	ThirdPartyPaymentID      string                 `json:"third_party_payment_id,omitempty"`
+	DiscountID               uuid.UUID              `json:"discount_id,omitempty"`
 	UserSubscriptionMethodID uuid.UUID              `json:"user_subscription_method_id,omitempty"`
 	PaymentType              constant.PaymentType   `json:"payment_type,omitempty"`
 	Amount                   decimal.Decimal        `json:"amount,omitempty"`
@@ -34,10 +35,12 @@ type PaymentIntent struct {
 	CreatedAt                time.Time              `json:"created_at,omitempty"`
 	UpdatedAt                time.Time              `json:"updated_at,omitempty"`
 	TransactionIDS           []string               `json:"transaction_ids"`
+	TopayURL                 string                 `json:"topay_url,omitempty"`
 }
 
 type CreatePaymentIntent struct {
 	ID                       uuid.UUID              `json:"id,omitempty"`
+	DiscountID               uuid.UUID              `json:"discount_id,omitempty"`
 	ThirdPartyPaymentID      string                 `json:"third_party_payment_id,omitempty"`
 	UserSubscriptionMethodID uuid.UUID              `json:"user_subscription_method_id,omitempty"`
 	PaymentType              constant.PaymentType   `json:"payment_type,omitempty"`

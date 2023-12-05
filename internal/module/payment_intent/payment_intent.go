@@ -2,6 +2,7 @@ package paymentintent
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"paymentgateway/internal/constant"
@@ -47,6 +48,8 @@ type paymentintent struct {
 		DriverPhone string
 		Amount      float64
 	}
+	discount storage.Discount
+	topayURL string
 }
 
 func Init(logger logit.Logger,
@@ -65,6 +68,8 @@ func Init(logger logit.Logger,
 	callBack storage.CallBack,
 	httpClinet platform.HTTPClient,
 	mpesaParams state.MPesaConfig,
+	discount storage.Discount,
+	topayURL string,
 ) module.PaymentIntent {
 	return &paymentintent{
 		logger:                   logger,
@@ -83,6 +88,8 @@ func Init(logger logit.Logger,
 		callBack:                 callBack,
 		httpClinet:               httpClinet,
 		mpesaParams:              mpesaParams,
+		topayURL:                 topayURL,
+		discount:                 discount,
 	}
 }
 
@@ -143,7 +150,7 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 		param.ReturnURL = merchant.ReturnURL
 	}
 
-	return p.paymentPersistance.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
+	pay, err := p.paymentPersistance.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ThirdPartyPaymentID: param.ThirdPartyPaymentID,
 		PaymentType:         constant.PaymentTypeOneTime,
 		Status:              constant.StatusPending,
@@ -159,6 +166,9 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 		CurrencyID:          param.CurrencyID,
 		CustomerID:          customer.ID,
 	})
+
+	pay.TopayURL = fmt.Sprintf(p.topayURL, pay.ID.String())
+	return pay, err
 }
 
 func (p *paymentintent) EnatBankWebPaymentConfirmation(_ context.Context, _ enatbank.WebPayConfirmation) error {
@@ -249,10 +259,16 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 		return nil, err
 	}
 
-	// TODO: add discount logic
-	discountValue := decimal.NewFromInt(0)
+	discountvalue := decimal.NewFromInt(0)
+	if param.DiscountCode != "" {
+		discountvalue, err = p.calculateDiscounteWeb(ctx, param.DiscountCode,
+			paymentMethod.ID, *checkPayment)
+		if err != nil {
+			return nil, err
+		}
+	}
 
-	return py(ctx, *checkPayment, *paymentMethod, customerConsent, discountValue)
+	return py(ctx, *checkPayment, *paymentMethod, customerConsent, discountvalue)
 }
 
 func (p *paymentintent) ValidateCustomer(ctx context.Context,
@@ -464,4 +480,43 @@ func (p *paymentintent) GetPaymentIntentDetailByID(ctx context.Context, paymentI
 
 	}
 	return p.paymentPersistance.GetPaymentIntentDetail(ctx, pID, mID)
+}
+func (p *paymentintent) calculateDiscounteWeb(ctx context.Context,
+	discountCode string, paymentMethodID uuid.UUID,
+	pi dto.PaymentIntent) (decimal.Decimal, error) {
+	// Validate Discount
+	discount, ok, err := p.discount.GetActivePaymentDiscount(ctx, dto.FetchActiveDiscountParams{
+		DiscountCode:    discountCode,
+		PaymentMethodID: paymentMethodID,
+	})
+	if err != nil {
+		return decimal.NewFromInt(0), err
+	}
+	if !ok {
+		err := errors.ErrInvalidUserInput.New("The discount is not currently active")
+		p.logger.Info(ctx, "The discount is not currently active",
+			zap.Error(err), zap.String("discount_code", discountCode))
+		return decimal.NewFromInt(0), err
+	}
+	err = p.paymentPersistance.CheckWebDiscountUsage(ctx, dto.CheckDiscountUsageParams{
+		DiscountID: discount.ID,
+		CustomerID: pi.Customer.ID,
+	})
+	if err != nil {
+		return decimal.NewFromInt(0), err
+	}
+	discountvalue := discount.Amount
+	if discount.DiscountType == constant.DiscountTypePERCENT {
+		discountvalue = pi.Amount.Mul(
+			discount.Amount.Div(decimal.NewFromInt(100)))
+	}
+	// Add discount Code to UserSubscriptions
+	if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		ID:         pi.ID,
+		DiscountID: discount.ID,
+	}); err != nil {
+		return decimal.NewFromInt(0), err
+	}
+	return discountvalue, nil
+
 }

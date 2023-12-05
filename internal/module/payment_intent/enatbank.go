@@ -17,9 +17,12 @@ func (p *paymentintent) confirmPaymentWithEnatBank(
 	paymentIntent dto.PaymentIntent,
 	_ dto.PaymentMethod,
 	_ dto.CustomerConsent,
-	_ decimal.Decimal,
+	discount decimal.Decimal,
 ) (interface{}, error) {
 
+	p.logger.Info(ctx, "Confirm payment with enat bank",
+		zap.Any("Payment Data:", paymentIntent))
+	amount := paymentIntent.Amount.Sub(discount)
 	currency, err := p.currencyPersistance.GetCurrenciesByID(ctx, paymentIntent.CurrencyID)
 	if err != nil {
 		return nil, err
@@ -29,7 +32,7 @@ func (p *paymentintent) confirmPaymentWithEnatBank(
 		TransactionID:   paymentIntent.ID,
 		OrderID:         paymentIntent.ID,
 		PhoneNumber:     paymentIntent.Customer.PhoneNumber,
-		Amount:          paymentIntent.Amount,
+		Amount:          amount,
 		Currency:        currency.Code,
 		TransDateTime:   time.Now().String(),
 		TransactionType: string(paymentIntent.PaymentType),

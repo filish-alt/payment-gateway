@@ -20,7 +20,7 @@ func (t *TeleBirr) ToTradeWeb(ctx context.Context,
 	payload.AppKey = t.paymentConfig.TradeWeb.AppKey
 	payload.AppID = t.paymentConfig.TradeWeb.AppID
 	payload.ShortCode = t.paymentConfig.TradeWeb.ShortCode
-	payload.NotifyURL = t.paymentConfig.TradeWeb.ToTradeResultURL
+	payload.NotifyURL = fmt.Sprintf(t.paymentConfig.TradeWeb.ToTradeResultURL, payload.OutTradeNo)
 	payload.ReceiveName = t.paymentConfig.TradeWeb.MerchantName
 	payload.TimeoutExpress = t.paymentConfig.TradeWeb.WebTimeOut
 	sign, err := t.sign(payload)

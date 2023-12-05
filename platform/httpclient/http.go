@@ -98,10 +98,12 @@ func (c *client) DoRequest(
 		return nil, err
 	}
 
-	if response != nil && contentTypeAccept == "text/json" ||
-		contentTypeAccept == "" || contentTypeAccept == "application/json" {
+	if response != nil &&
+		contentTypeAccept == "text/json" ||
+		contentTypeAccept == "" ||
+		contentTypeAccept == "application/json" {
 		err = json.Unmarshal(respBody, response)
-	} else {
+	} else if response != nil {
 		err = xml.Unmarshal(respBody, response)
 	}
 

@@ -106,6 +106,7 @@ type PaymentIntent interface {
 	CheckTransactionExists(ctx context.Context, param dto.CreateTransaction) (bool, error)
 	GetPaymentList(ctx context.Context, param pagewave.FilterParams, merchantID uuid.UUID) ([]dto.PaymentIntent,
 		*response.MetaData, error)
+	CheckWebDiscountUsage(ctx context.Context, req dto.CheckDiscountUsageParams) error
 	GetTransactionByProviderTransID(ctx context.Context,
 		id string) (*dto.CreateTransaction, error)
 }
@@ -166,10 +167,11 @@ type Discount interface {
 		merchanID uuid.UUID) ([]dto.MerchantDiscount, *response.MetaData, error)
 	CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams, MerchantID uuid.UUID) (
 		*dto.Discount, error)
-	FetchActiveDiscountByCode(ctx context.Context, req dto.FetchActiveDiscountParams) (
+	GetActiveSubscriptionDiscount(ctx context.Context, req dto.FetchActiveDiscountParams) (
 		*dto.Discount, bool, error)
 	GetDiscountByID(ctx context.Context, merchantID, DiscountID uuid.UUID) (*dto.Discount, error)
 	UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams, discountID uuid.UUID) (*dto.Discount, error)
+	GetActivePaymentDiscount(ctx context.Context, req dto.FetchActiveDiscountParams) (*dto.Discount, bool, error)
 }
 
 type Transfer interface {

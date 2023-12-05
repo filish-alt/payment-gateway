@@ -39,6 +39,9 @@ type userSubscription struct {
 
 	// Clients
 	acc accounting_client.AccountingClient
+
+	// TopayURl string
+	topayURL string
 }
 
 func InitUserSubscription(
@@ -58,7 +61,9 @@ func InitUserSubscription(
 	enatBankParams state.EnatBankConfig,
 	cbs storage.CallBack,
 	Discount storage.Discount,
-	hc platform.HTTPClient) module.UserSubscription {
+	hc platform.HTTPClient,
+	topayURL string,
+) module.UserSubscription {
 	return &userSubscription{
 		teleBirrConfig:              teleBirrConfig,
 		userSubscriptionPersistance: userSubscriptionPersistance,
@@ -77,5 +82,6 @@ func InitUserSubscription(
 		httpClient:                  hc,
 		Discount:                    Discount,
 		enatBankParams:              enatBankParams,
+		topayURL:                    topayURL,
 	}
 }

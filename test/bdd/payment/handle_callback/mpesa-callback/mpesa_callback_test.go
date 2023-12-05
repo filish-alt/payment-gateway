@@ -32,7 +32,7 @@ type mpesaCallBack struct {
 	paymentMethod dto.PaymentMethod
 }
 
-func TestTelebirrCallBack(t *testing.T) {
+func TestMpesaCallBack(t *testing.T) {
 	p := &mpesaCallBack{}
 	instance, cleanDB := test.Initiate("../../../../../")
 	p.Instance = instance

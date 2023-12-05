@@ -5331,7 +5331,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/telebirr/web/CallBack/:payment_intent_id": {
+        "/telebirr/web/callBack/:payment_intent_id": {
             "post": {
                 "description": "Telebirr Web Payment Notification",
                 "consumes": [
@@ -6071,6 +6071,14 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "payment_type": {
+                    "description": "PaymentType is either RECURRING OR ONETIME",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.PaymentType"
+                        }
+                    ]
+                },
                 "price_ids": {
                     "description": "PriceIds refer subscription plans selected to apply the discount",
                     "type": "array",
@@ -6476,6 +6484,14 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "payment_type": {
+                    "description": "PaymentType is either RECURRING OR ONETIME",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.PaymentType"
+                        }
+                    ]
+                },
                 "price_ids": {
                     "description": "PriceIds refer subscription plans selected to apply the discount",
                     "type": "array",
@@ -6582,6 +6598,14 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "payment_type": {
+                    "description": "PaymentType is either RECURRING OR ONETIME",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.PaymentType"
+                        }
+                    ]
                 },
                 "price_ids": {
                     "description": "PriceIds refer subscription plans selected to apply the discount",
@@ -6883,6 +6907,9 @@ const docTemplate = `{
                 "description": {
                     "type": "string"
                 },
+                "discount_id": {
+                    "type": "string"
+                },
                 "extra": {
                     "type": "object",
                     "additionalProperties": true
@@ -6912,6 +6939,9 @@ const docTemplate = `{
                     "$ref": "#/definitions/constant.Status"
                 },
                 "third_party_payment_id": {
+                    "type": "string"
+                },
+                "topay_url": {
                     "type": "string"
                 },
                 "transaction_ids": {
@@ -7757,6 +7787,10 @@ const docTemplate = `{
                     "type": "string",
                     "example": "123456789"
                 },
+                "topay_url": {
+                    "description": "TopayURL is the URL for the checkout page",
+                    "type": "string"
+                },
                 "total_cycles_paid": {
                     "description": "Total cycles paid for the subscription.",
                     "type": "integer",
@@ -7970,9 +8004,17 @@ const docTemplate = `{
                     "description": "Code is the discount code visible to end users",
                     "type": "string"
                 },
-                "subscription_id": {
-                    "description": "SubscriptionID is unique identifier for user subscription",
+                "id": {
+                    "description": "ID is unique identifier for user subscription",
                     "type": "string"
+                },
+                "payment_type": {
+                    "description": "PaymentType is either RECURRING OR ONETIME",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.PaymentType"
+                        }
+                    ]
                 }
             }
         },

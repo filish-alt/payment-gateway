@@ -16,21 +16,20 @@ import (
 
 const createMerchantDiscountnew = `-- name: CreateMerchantDiscountnew :one
 WITH inserted_discount_codes AS (
-  INSERT INTO "discount_codes" ("code", "merchant_id")
-  VALUES ($1, $2) ON CONFLICT ("code", "merchant_id") where (deleted_at is null)
-  DO
-  UPDATE SET "updated_at" = now() RETURNING id, code, merchant_id, status, created_at, updated_at, deleted_at
+  INSERT INTO "discount_codes" ("code", "merchant_id","status")
+  VALUES ($1, $2,'ACTIVE') ON CONFLICT ("code", "merchant_id") where (deleted_at is null)
+  DO UPDATE SET "updated_at" = now() RETURNING id, code, merchant_id, status, created_at, updated_at, deleted_at
 ),
 inserted_discount AS (
-  INSERT INTO "discounts" ("discount_codes_id","price_ids","payment_method_ids",
+  INSERT INTO "discounts" ("discount_codes_id","payment_type","price_ids","payment_method_ids",
   "max_budget","max_redemption","max_redemption_per_user","effective_to",
   "effective_from","duration","number_of_cycles","discount_type","amount","currency_id")
   VALUES (
     (SELECT id FROM inserted_discount_codes),
-    $3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14
+    $3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15
   ) 
   RETURNING 
-  "id","discount_codes_id","price_ids","payment_method_ids",
+  "id","payment_type","discount_codes_id","price_ids","payment_method_ids",
   "max_budget","max_redemption","max_redemption_per_user","effective_to",
   "effective_from","duration","number_of_cycles","discount_type","amount",
   "currency_id","status","created_at","updated_at"
@@ -43,6 +42,7 @@ SELECT
   md.created_at AS merchant_discount_created_at,
   md.updated_at AS merchant_discount_updated_at,
   d.id,
+  d.payment_type,
   d.price_ids,
   d.payment_method_ids,
   d.max_budget,
@@ -65,6 +65,7 @@ INNER JOIN inserted_discount_codes AS md ON d.discount_codes_id = md.id
 type CreateMerchantDiscountnewParams struct {
 	Code                 string
 	MerchantID           uuid.UUID
+	PaymentType          string
 	PriceIds             []uuid.UUID
 	PaymentMethodIds     []uuid.UUID
 	MaxBudget            sql.NullInt64
@@ -87,6 +88,7 @@ type CreateMerchantDiscountnewRow struct {
 	MerchantDiscountCreatedAt time.Time
 	MerchantDiscountUpdatedAt time.Time
 	ID                        uuid.UUID
+	PaymentType               string
 	PriceIds                  []uuid.UUID
 	PaymentMethodIds          []uuid.UUID
 	MaxBudget                 sql.NullInt64
@@ -108,6 +110,7 @@ func (q *Queries) CreateMerchantDiscountnew(ctx context.Context, arg CreateMerch
 	row := q.db.QueryRow(ctx, createMerchantDiscountnew,
 		arg.Code,
 		arg.MerchantID,
+		arg.PaymentType,
 		arg.PriceIds,
 		arg.PaymentMethodIds,
 		arg.MaxBudget,
@@ -130,6 +133,7 @@ func (q *Queries) CreateMerchantDiscountnew(ctx context.Context, arg CreateMerch
 		&i.MerchantDiscountCreatedAt,
 		&i.MerchantDiscountUpdatedAt,
 		&i.ID,
+		&i.PaymentType,
 		&i.PriceIds,
 		&i.PaymentMethodIds,
 		&i.MaxBudget,
@@ -149,7 +153,7 @@ func (q *Queries) CreateMerchantDiscountnew(ctx context.Context, arg CreateMerch
 	return i, err
 }
 
-const fetchActiveDiscountByCode = `-- name: FetchActiveDiscountByCode :one
+const getActivePaymentDiscount = `-- name: GetActivePaymentDiscount :one
   SELECT
   md.id AS discount_codes_id,
   md.code AS merchant_discount_code,
@@ -158,6 +162,7 @@ const fetchActiveDiscountByCode = `-- name: FetchActiveDiscountByCode :one
   md.created_at AS merchant_discount_created_at,
   md.updated_at AS merchant_discount_updated_at,
   d.id,
+  d.payment_type,
   d.price_ids,
   d.payment_method_ids,
   d.max_budget,
@@ -176,23 +181,20 @@ const fetchActiveDiscountByCode = `-- name: FetchActiveDiscountByCode :one
 FROM discount_codes md 
 JOIN discounts d ON md.id = d.discount_codes_id
 WHERE md.code = $1
-  AND d.status = 'ACTIVE'
+  AND d.status = 'ACTIVE' and md.status='ACTIVE'
+  AND d.price_ids IS NULL  And d.payment_type='ONETIME'
   AND (
-    (d.price_ids IS NULL AND EXISTS (SELECT 1 FROM prices pr WHERE pr.id = $2 AND pr.currency_id = d.currency_id)) OR ($2::uuid) = ANY(d.price_ids)
-  )
-  AND (
-    (d.payment_method_ids IS NULL) OR ($3::uuid IS NULL) OR $3::uuid = ANY(d.payment_method_ids)
+    (d.payment_method_ids IS NULL) OR ($2::uuid IS NULL) OR $2::uuid = ANY(d.payment_method_ids)
   )
   AND d.effective_from<now() And d.effective_to>now()
 `
 
-type FetchActiveDiscountByCodeParams struct {
+type GetActivePaymentDiscountParams struct {
 	Code             string
-	PriceIds         uuid.UUID
 	PaymentMethodIds uuid.NullUUID
 }
 
-type FetchActiveDiscountByCodeRow struct {
+type GetActivePaymentDiscountRow struct {
 	DiscountCodesID           uuid.UUID
 	MerchantDiscountCode      string
 	MerchantID                uuid.UUID
@@ -200,6 +202,7 @@ type FetchActiveDiscountByCodeRow struct {
 	MerchantDiscountCreatedAt time.Time
 	MerchantDiscountUpdatedAt time.Time
 	ID                        uuid.UUID
+	PaymentType               string
 	PriceIds                  []uuid.UUID
 	PaymentMethodIds          []uuid.UUID
 	MaxBudget                 sql.NullInt64
@@ -217,9 +220,9 @@ type FetchActiveDiscountByCodeRow struct {
 	UpdatedAt                 time.Time
 }
 
-func (q *Queries) FetchActiveDiscountByCode(ctx context.Context, arg FetchActiveDiscountByCodeParams) (FetchActiveDiscountByCodeRow, error) {
-	row := q.db.QueryRow(ctx, fetchActiveDiscountByCode, arg.Code, arg.PriceIds, arg.PaymentMethodIds)
-	var i FetchActiveDiscountByCodeRow
+func (q *Queries) GetActivePaymentDiscount(ctx context.Context, arg GetActivePaymentDiscountParams) (GetActivePaymentDiscountRow, error) {
+	row := q.db.QueryRow(ctx, getActivePaymentDiscount, arg.Code, arg.PaymentMethodIds)
+	var i GetActivePaymentDiscountRow
 	err := row.Scan(
 		&i.DiscountCodesID,
 		&i.MerchantDiscountCode,
@@ -228,6 +231,108 @@ func (q *Queries) FetchActiveDiscountByCode(ctx context.Context, arg FetchActive
 		&i.MerchantDiscountCreatedAt,
 		&i.MerchantDiscountUpdatedAt,
 		&i.ID,
+		&i.PaymentType,
+		&i.PriceIds,
+		&i.PaymentMethodIds,
+		&i.MaxBudget,
+		&i.MaxRedemption,
+		&i.MaxRedemptionPerUser,
+		&i.EffectiveTo,
+		&i.EffectiveFrom,
+		&i.Duration,
+		&i.NumberOfCycles,
+		&i.DiscountType,
+		&i.Amount,
+		&i.CurrencyID,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getActiveSubscriptionDiscount = `-- name: GetActiveSubscriptionDiscount :one
+  SELECT
+  md.id AS discount_codes_id,
+  md.code AS merchant_discount_code,
+  md.merchant_id As merchant_id,
+  md.status AS merchant_discount_Status,
+  md.created_at AS merchant_discount_created_at,
+  md.updated_at AS merchant_discount_updated_at,
+  d.id,
+  d.payment_type,
+  d.price_ids,
+  d.payment_method_ids,
+  d.max_budget,
+  d.max_redemption,
+  d.max_redemption_per_user,
+  d.effective_to,
+  d.effective_from,
+  d.duration,
+  d.number_of_cycles,
+  d.discount_type,
+  d.amount,
+  d.currency_id,
+  d.status,
+  d.created_at,
+  d.updated_at
+FROM discount_codes md 
+JOIN discounts d ON md.id = d.discount_codes_id
+WHERE md.code = $1
+  AND d.status = 'ACTIVE' and md.status='ACTIVE' And d.payment_type='RECURRING'
+  AND (
+    (d.price_ids IS NULL AND EXISTS (SELECT 1 FROM prices pr WHERE pr.id = $2 AND pr.currency_id = d.currency_id)) OR ($2::uuid) = ANY(d.price_ids)
+  )
+  AND (
+    (d.payment_method_ids IS NULL) OR ($3::uuid IS NULL) OR $3::uuid = ANY(d.payment_method_ids)
+  )
+  AND d.effective_from<now() And d.effective_to>now()
+`
+
+type GetActiveSubscriptionDiscountParams struct {
+	Code             string
+	PriceIds         uuid.UUID
+	PaymentMethodIds uuid.NullUUID
+}
+
+type GetActiveSubscriptionDiscountRow struct {
+	DiscountCodesID           uuid.UUID
+	MerchantDiscountCode      string
+	MerchantID                uuid.UUID
+	MerchantDiscountStatus    Status
+	MerchantDiscountCreatedAt time.Time
+	MerchantDiscountUpdatedAt time.Time
+	ID                        uuid.UUID
+	PaymentType               string
+	PriceIds                  []uuid.UUID
+	PaymentMethodIds          []uuid.UUID
+	MaxBudget                 sql.NullInt64
+	MaxRedemption             sql.NullInt64
+	MaxRedemptionPerUser      int64
+	EffectiveTo               time.Time
+	EffectiveFrom             time.Time
+	Duration                  DurationEnum
+	NumberOfCycles            sql.NullInt64
+	DiscountType              DiscountType
+	Amount                    decimal.Decimal
+	CurrencyID                uuid.UUID
+	Status                    Status
+	CreatedAt                 time.Time
+	UpdatedAt                 time.Time
+}
+
+func (q *Queries) GetActiveSubscriptionDiscount(ctx context.Context, arg GetActiveSubscriptionDiscountParams) (GetActiveSubscriptionDiscountRow, error) {
+	row := q.db.QueryRow(ctx, getActiveSubscriptionDiscount, arg.Code, arg.PriceIds, arg.PaymentMethodIds)
+	var i GetActiveSubscriptionDiscountRow
+	err := row.Scan(
+		&i.DiscountCodesID,
+		&i.MerchantDiscountCode,
+		&i.MerchantID,
+		&i.MerchantDiscountStatus,
+		&i.MerchantDiscountCreatedAt,
+		&i.MerchantDiscountUpdatedAt,
+		&i.ID,
+		&i.PaymentType,
 		&i.PriceIds,
 		&i.PaymentMethodIds,
 		&i.MaxBudget,
@@ -256,6 +361,7 @@ select
   md.created_at AS merchant_discount_created_at,
   md.updated_at AS merchant_discount_updated_at,
   d.id,
+  d.payment_type,
   d.price_ids,
   d.payment_method_ids,
   d.max_budget,
@@ -289,6 +395,7 @@ type GetDiscountByIDRow struct {
 	MerchantDiscountCreatedAt time.Time
 	MerchantDiscountUpdatedAt time.Time
 	ID                        uuid.UUID
+	PaymentType               string
 	PriceIds                  []uuid.UUID
 	PaymentMethodIds          []uuid.UUID
 	MaxBudget                 sql.NullInt64
@@ -317,6 +424,7 @@ func (q *Queries) GetDiscountByID(ctx context.Context, arg GetDiscountByIDParams
 		&i.MerchantDiscountCreatedAt,
 		&i.MerchantDiscountUpdatedAt,
 		&i.ID,
+		&i.PaymentType,
 		&i.PriceIds,
 		&i.PaymentMethodIds,
 		&i.MaxBudget,
@@ -350,6 +458,7 @@ UPDATE discounts d SET
 WHERE id = $1
 RETURNING
   d.id,
+  d.payment_type,
   d.price_ids,
   d.payment_method_ids,
   d.max_budget,
@@ -381,6 +490,7 @@ type UpdateDiscountParams struct {
 
 type UpdateDiscountRow struct {
 	ID                   uuid.UUID
+	PaymentType          string
 	PriceIds             []uuid.UUID
 	PaymentMethodIds     []uuid.UUID
 	MaxBudget            sql.NullInt64
@@ -413,6 +523,7 @@ func (q *Queries) UpdateDiscount(ctx context.Context, arg UpdateDiscountParams) 
 	var i UpdateDiscountRow
 	err := row.Scan(
 		&i.ID,
+		&i.PaymentType,
 		&i.PriceIds,
 		&i.PaymentMethodIds,
 		&i.MaxBudget,
