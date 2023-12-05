@@ -46,13 +46,21 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		if err != nil {
 			return err
 		}
-		if _, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-			ID:     updateUserSubPaymentMethod.UserSubscriptionID,
-			Status: constant.StatusPending,
-		}); err != nil {
+		us, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
+			ThirdPartyID: "",
+			ID:           updateUserSubPaymentMethod.UserSubscriptionID,
+		})
+		if err != nil {
 			return err
 		}
-
+		if us.Status != constant.StatusActive {
+			if _, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+				ID:     updateUserSubPaymentMethod.UserSubscriptionID,
+				Status: constant.StatusPending,
+			}); err != nil {
+				return err
+			}
+		}
 		err = errors.ErrTelebirrError.New(cDDM.Body.ResultDesc)
 		s.logger.Error(ctx,
 			cDDM.Body.ResultDesc,
@@ -148,13 +156,21 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		}); err != nil {
 			return err
 		}
-		if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-			ID:     updateUserSubPaymentMethod.UserSubscriptionID,
-			Status: constant.StatusPending,
-		}); err != nil {
+		us, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
+			ThirdPartyID: "",
+			ID:           updateUserSubPaymentMethod.UserSubscriptionID,
+		})
+		if err != nil {
 			return err
 		}
-
+		if us.Status != constant.StatusActive {
+			if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+				ID:     updateUserSubPaymentMethod.UserSubscriptionID,
+				Status: constant.StatusPending,
+			}); err != nil {
+				return err
+			}
+		}
 		return errT
 	}
 

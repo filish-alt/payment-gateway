@@ -79,6 +79,25 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 			zap.Any("subscription-id", userSubscription.ID), zap.Error(err))
 		return nil, err
 	}
+	if userSubscription.Status == constant.StatusActive {
+		uspm, err = s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(
+			ctx,
+			dto.GetusersubscriptionMethodsParams{
+				UserSubscriptionID: userSubscription.ID,
+				Status:             constant.StatusProcessing,
+			},
+		)
+		if err != nil && !errorx.IsOfType(err, errors.ErrNoRecordFound) {
+			return nil, err
+		}
+
+		if uspm != nil {
+			err := errors.ErrBadRequest.New("your request is being processed")
+			s.logger.Error(ctx, "userSubscription is on process",
+				zap.Any("subscription-id", userSubscription.ID), zap.Error(err))
+			return nil, err
+		}
+	}
 
 	// Check if the price plan is not active
 	if userSubscription.Price.Status != constant.StatusActive {
@@ -141,11 +160,13 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 	}
 
 	//update UserSubscription status to processing
-	if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-		ID:     userSubscription.ID,
-		Status: constant.StatusProcessing,
-	}); err != nil {
-		return nil, err
+	if userSubscription.Status != constant.StatusActive {
+		if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+			ID:     userSubscription.ID,
+			Status: constant.StatusProcessing,
+		}); err != nil {
+			return nil, err
+		}
 	}
 	discountvalue := decimal.NewFromInt(0)
 	if param.DiscountCode != "" {
@@ -212,14 +233,6 @@ func (s *userSubscription) enatBankCheckout(
 	if err != nil {
 		return nil, err
 	}
-
-	//update UserSubscription status to processing
-	if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-		ID:     subscription.ID,
-		Status: constant.StatusProcessing,
-	}); err != nil {
-		return nil, err
-	}
 	param := enatbank.SubscriptionRequest{
 		PhoneNumber:       subscription.Customer.PhoneNumber,
 		SubscriptionID:    subscriptionMethod.ID.String(),
@@ -259,12 +272,13 @@ func (s *userSubscription) enatBankCheckout(
 			}); err != nil {
 			return nil, err
 		}
-
-		if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-			ID:     subscription.ID,
-			Status: constant.StatusPending,
-		}); err != nil {
-			return nil, err
+		if subscription.Status != constant.StatusActive {
+			if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+				ID:     subscription.ID,
+				Status: constant.StatusPending,
+			}); err != nil {
+				return nil, err
+			}
 		}
 		return nil, err
 	}
@@ -313,14 +327,14 @@ func (s *userSubscription) telebirrCheckout(
 			}); err != nil {
 			return nil, err
 		}
-
-		if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-			ID:     subscription.ID,
-			Status: constant.StatusPending,
-		}); err != nil {
-			return nil, err
+		if subscription.Status != constant.StatusActive {
+			if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+				ID:     subscription.ID,
+				Status: constant.StatusPending,
+			}); err != nil {
+				return nil, err
+			}
 		}
-
 		return nil, err
 	}
 

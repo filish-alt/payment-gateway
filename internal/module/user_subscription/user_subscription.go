@@ -350,7 +350,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		}
 
 		if us.TotalCyclesPaid == 0 {
-			err = s.RevertUserSubscriptionStatus(ctx, sc.Payment.UserSubscriptionMethodID, us.ID, sc.ReasonFailed)
+			err = s.RevertUserSubscriptionStatus(ctx, sc.Payment.UserSubscriptionMethodID, *us, sc.ReasonFailed)
 			if err != nil {
 				return nil, err
 			}
@@ -575,7 +575,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 
 func (s *userSubscription) RevertUserSubscriptionStatus(
 	ctx context.Context,
-	usmID, usID uuid.UUID, reasonFailed string) error {
+	usmID uuid.UUID, us dto.UserSubscription, reasonFailed string) error {
 
 	_, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 		dto.UpdateUserSubscriptionMethodsParams{
@@ -586,14 +586,15 @@ func (s *userSubscription) RevertUserSubscriptionStatus(
 	if err != nil {
 		return err
 	}
+	if us.Status != constant.StatusActive {
+		_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+			ID:     us.ID,
+			Status: constant.StatusPending,
+		})
 
-	_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-		ID:     usID,
-		Status: constant.StatusPending,
-	})
-
-	if err != nil {
-		return err
+		if err != nil {
+			return err
+		}
 	}
 
 	return nil
