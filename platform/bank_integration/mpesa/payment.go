@@ -2,6 +2,7 @@ package mpesa
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"paymentgateway/internal/constant/errors"
 	dto "paymentgateway/internal/constant/model/dto"
@@ -12,11 +13,17 @@ import (
 	"go.uber.org/zap"
 )
 
-func (m *mpesa) InitiateOC(ctx context.Context, param dto.MpesaOcInitiate) (*dto.MpesaOcInitiateResponse, error) {
+func (m *mpesa) InitiateOC(ctx context.Context, param dto.MpesaOcInitiate,
+	paymentID string) (*dto.MpesaOcInitiateResponse, error) {
 	if m.isExpired() {
 		if err := m.refresh(ctx); err != nil {
 			return nil, err
 		}
+	}
+	if err := param.Validate(); err != nil {
+		err := errors.ErrMpesaInvalidRequest.Wrap(err, "required fields missing")
+		m.log.Error(ctx, "required fields missing", zap.Error(err))
+		return nil, err
 	}
 
 	hash, err := utils.GenerateHash(uuid.NewString()+time.Now().String(), 12)
@@ -31,6 +38,8 @@ func (m *mpesa) InitiateOC(ctx context.Context, param dto.MpesaOcInitiate) (*dto
 	param.Timestamp = utils.GenerateTimestamp(time.Now())
 	param.TransactionType = m.config.TransactionType
 	param.TransactionDesc = m.config.TransactionDesc
+	param.CallBackURL = fmt.Sprintf(m.config.OnlineCheckoutCallbackURL,
+		paymentID)
 
 	response := dto.MpesaOcInitiateResponse{}
 

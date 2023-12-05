@@ -404,7 +404,7 @@ func (s *enatbankSubscriptionTest) theMerchantHasDiscountsWithTheFollowingDetail
 	}
 	s.Discount.CurrencyID = s.currency.ID
 	s.Discount.PriceIds = append(s.Discount.PriceIds, s.price[0].ID)
-	s.discountCreated, err = s.PersistDB.Queries.CreateMerchantDiscountnew(context.Background(),
+	s.discountCreated, err = s.PersistDB.CreateMerchantDiscountnew(context.Background(),
 		db.CreateMerchantDiscountnewParams{
 			Code:                 s.Discount.DiscountCode,
 			MerchantID:           s.merchant.ID,
@@ -420,10 +420,9 @@ func (s *enatbankSubscriptionTest) theMerchantHasDiscountsWithTheFollowingDetail
 			DiscountType:         db.DiscountType(s.Discount.DiscountType),
 			Amount:               s.Discount.Amount,
 			CurrencyID:           s.Discount.CurrencyID,
+			PaymentType:          string(constant.PaymentTypeRecurring),
 		})
 	if err != nil {
-		s.Instance.Logger.Error(context.Background(),
-			"error unable to seed discount_codes", zap.Error(err))
 		return err
 	}
 	return nil

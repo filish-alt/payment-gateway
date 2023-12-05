@@ -46,9 +46,6 @@ type UserSubscription interface {
 type Auth interface {
 	Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*dto.SSOTokenResponse, bool, error)
 }
-type MPesa interface {
-	Validate(ctx context.Context, param dto.ValidationTransaction) error
-}
 
 type Product interface {
 	CreateProduct(ctx context.Context, id string, param dto.CreateProduct) (*dto.Product, error)
@@ -120,6 +117,8 @@ type Discount interface {
 		*dto.DiscountedSubscriptionDetail, error)
 	GetDiscountByID(ctx context.Context, discountID, merchantID string) (*dto.Discount, error)
 	UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams, discountID, merchantID string) (*dto.Discount, error)
+	ValidateWebDiscount(ctx context.Context, req dto.ValidateDiscount) (
+		*dto.DiscountedSubscriptionDetail, error)
 }
 type Role interface {
 	CreateRole(ctx context.Context, authParam opa.Request, role opa.CreateRole) (*opa.Role, error)
@@ -153,6 +152,8 @@ type PaymentIntent interface {
 	TeleBirrWebNotification(ctx context.Context, outTradeNo string, payload []byte) error
 	ValidateCustomer(ctx context.Context, paymentID string, param dto.ValidateCustomerConsent) error
 	AddWebPaymentEvent(ctx context.Context, paymentIntentID uuid.UUID) error
+	Validate(ctx context.Context, param dto.ValidationTransaction) error
+	MpesaCallback(ctx context.Context, param dto.Envelope, paymentID string) error
 	EnatbankCallBackNotification(ctx context.Context,
 		param enatbank.WebPayConfirmation) (*enatbank.WebPayConfirmationResponse, error)
 }
@@ -169,4 +170,6 @@ type Transfer interface {
 
 type Config interface {
 	AddConfig(ctx context.Context, param dto.CreateConfig) (*dto.Config, error)
+	GetConfigs(ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.Config, *response.MetaData, error)
 }

@@ -19,11 +19,12 @@ func (p *paymentintent) confirmPaymentWithTeleBirr(
 	paymentIntent dto.PaymentIntent,
 	_ dto.PaymentMethod,
 	_ dto.CustomerConsent,
-	_ decimal.Decimal,
+	discount decimal.Decimal,
 ) (interface{}, error) {
 
 	p.logger.Info(ctx, "Confirm payment with tele birr",
 		zap.Any("Payment Data:", paymentIntent))
+	amount := paymentIntent.Amount.Sub(discount)
 	res, err := p.telebirrPlatform.ToTradeWeb(ctx, telebirr.ToTradeWebData{
 		Nonce:      uuid.NewString(),
 		OutTradeNo: paymentIntent.ID.String(),
@@ -31,7 +32,7 @@ func (p *paymentintent) confirmPaymentWithTeleBirr(
 		// the description must not include special characters
 		Subject:     paymentIntent.Description,
 		Timestamp:   fmt.Sprintf("%d", (time.Now().UnixMilli())),
-		TotalAmount: paymentIntent.Amount.String(),
+		TotalAmount: amount.String(),
 	})
 	if err != nil {
 		if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{

@@ -91,8 +91,32 @@ func InitRoute(grp *gin.RouterGroup,
 		},
 		{
 			Method:  http.MethodPost,
-			Path:    "/telebirr/web/CallBack/:payment_intent_id",
+			Path:    "/telebirr/web/callBack/:payment_intent_id",
 			Handler: handler.TelebirrWebPaymentNotification,
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+		},
+		{
+			Method:  http.MethodPost,
+			Path:    "mpesa/validation",
+			Handler: handler.MpesaValidate,
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+		},
+		{
+			Method:  http.MethodPost,
+			Path:    "mpesa/confirmation",
+			Handler: handler.MpesaConfirm,
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+		},
+		{
+			Method:  http.MethodPost,
+			Path:    "mpesa/callback/:payment_id",
+			Handler: handler.MpesaCallback,
 			Domain: []state.Domain{
 				authDomains.User,
 			},

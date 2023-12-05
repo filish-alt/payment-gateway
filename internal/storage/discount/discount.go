@@ -46,6 +46,7 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 			Duration:             db.DurationEnum(req.Duration),
 			NumberOfCycles:       sql.Int64OrNull(req.NumberOfCycles),
 			DiscountType:         db.DiscountType(req.DiscountType),
+			PaymentType:          string(req.PaymentType),
 			Amount:               req.Amount,
 			CurrencyID:           req.CurrencyID,
 		})
@@ -55,6 +56,7 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 			zap.String("merchant_id", merchantID.String()), zap.String("discount_code", req.DiscountCode))
 		return nil, err
 	}
+
 	return &dto.Discount{
 		MerchantDiscount: dto.MerchantDiscount{
 			ID:         discount.DiscountCodesID,
@@ -78,6 +80,7 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 		Amount:               discount.Amount,
 		CurrencyID:           discount.CurrencyID,
 		Status:               constant.Status(discount.Status),
+		PaymentType:          constant.PaymentType(discount.PaymentType),
 		CreatedAt:            discount.CreatedAt,
 		UpdatedAt:            discount.UpdatedAt,
 	}, nil
@@ -108,6 +111,7 @@ func (d *discount) GetDiscountlistByCodes(ctx context.Context, param pagewave.Fi
 			Amount:               discount.Amount,
 			CurrencyID:           discount.CurrencyID,
 			Status:               discount.Status,
+			PaymentType:          discount.PaymentType,
 			CreatedAt:            discount.CreatedAt,
 			UpdatedAt:            discount.UpdatedAt,
 		})
@@ -137,17 +141,19 @@ func (d *discount) GetDiscountCodesList(ctx context.Context, param pagewave.Filt
 	return discountlist, metadate, nil
 }
 
-func (d *discount) FetchActiveDiscountByCode(ctx context.Context, req dto.FetchActiveDiscountParams) (
+func (d *discount) GetActiveSubscriptionDiscount(ctx context.Context, req dto.FetchActiveDiscountParams) (
 	*dto.Discount, bool, error) {
-	discount, err := d.persistenceQueries.Queries.FetchActiveDiscountByCode(ctx, db.FetchActiveDiscountByCodeParams{
-		Code:             req.DiscountCode,
-		PriceIds:         req.PriceID,
-		PaymentMethodIds: sql.UUIDOrNull(req.PaymentMethodID),
-	})
+	discount, err := d.persistenceQueries.Queries.GetActiveSubscriptionDiscount(
+		ctx,
+		db.GetActiveSubscriptionDiscountParams{
+			Code:             req.DiscountCode,
+			PriceIds:         req.PriceID,
+			PaymentMethodIds: sql.UUIDOrNull(req.PaymentMethodID),
+		})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			d.logger.Info(ctx,
-				"there is not Active discount",
+			d.logger.Error(ctx,
+				"discount not found",
 				zap.String("discount-code", req.DiscountCode),
 			)
 			return nil, false, nil
@@ -182,6 +188,56 @@ func (d *discount) FetchActiveDiscountByCode(ctx context.Context, req dto.FetchA
 		Amount:               discount.Amount,
 		CurrencyID:           discount.CurrencyID,
 		Status:               constant.Status(discount.Status),
+		PaymentType:          constant.PaymentType(discount.PaymentType),
+		CreatedAt:            discount.CreatedAt,
+		UpdatedAt:            discount.UpdatedAt,
+	}, true, nil
+}
+func (d *discount) GetActivePaymentDiscount(ctx context.Context, req dto.FetchActiveDiscountParams) (
+	*dto.Discount, bool, error) {
+	discount, err := d.persistenceQueries.Queries.GetActivePaymentDiscount(ctx, db.GetActivePaymentDiscountParams{
+		Code:             req.DiscountCode,
+		PaymentMethodIds: sql.UUIDOrNull(req.PaymentMethodID),
+	})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			d.logger.Error(ctx,
+				"discount not found",
+				zap.String("discount-code", req.DiscountCode),
+			)
+			return nil, false, nil
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get discount")
+		d.logger.Error(ctx,
+			"unable to get the discount",
+			zap.String("discount-code", req.DiscountCode),
+			zap.Error(err))
+		return nil, false, err
+	}
+	return &dto.Discount{
+		MerchantDiscount: dto.MerchantDiscount{
+			ID:         discount.DiscountCodesID,
+			Code:       discount.MerchantDiscountCode,
+			MerchantID: discount.MerchantID,
+			Status:     constant.Status(discount.MerchantDiscountStatus),
+			CreatedAt:  discount.MerchantDiscountCreatedAt,
+			UpdatedAt:  discount.MerchantDiscountUpdatedAt,
+		},
+		ID:                   discount.ID,
+		PriceIds:             discount.PriceIds,
+		PaymentMethodIds:     discount.PaymentMethodIds,
+		MaxBudget:            discount.MaxBudget.Int64,
+		MaxRedemption:        discount.MaxRedemption.Int64,
+		MaxRedemptionPerUser: discount.MaxRedemptionPerUser,
+		EffectiveTo:          discount.EffectiveTo,
+		EffectiveFrom:        discount.EffectiveFrom,
+		Duration:             constant.Duration(discount.Duration),
+		NumberOfCycles:       discount.NumberOfCycles.Int64,
+		DiscountType:         constant.DiscountType(discount.DiscountType),
+		Amount:               discount.Amount,
+		CurrencyID:           discount.CurrencyID,
+		Status:               constant.Status(discount.Status),
+		PaymentType:          constant.PaymentType(discount.PaymentType),
 		CreatedAt:            discount.CreatedAt,
 		UpdatedAt:            discount.UpdatedAt,
 	}, true, nil
@@ -194,8 +250,8 @@ func (d *discount) GetDiscountByID(ctx context.Context, merchantID, discountID u
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "discount is not found")
-			d.logger.Info(ctx,
-				"there is not Active discount",
+			d.logger.Error(ctx,
+				"discount not found",
 				zap.String("discount-id", discountID.String()),
 			)
 			return nil, err
@@ -230,6 +286,7 @@ func (d *discount) GetDiscountByID(ctx context.Context, merchantID, discountID u
 		Amount:               discount.Amount,
 		CurrencyID:           discount.CurrencyID,
 		Status:               constant.Status(discount.Status),
+		PaymentType:          constant.PaymentType(discount.PaymentType),
 		CreatedAt:            discount.CreatedAt,
 		UpdatedAt:            discount.UpdatedAt,
 	}, nil
@@ -254,7 +311,7 @@ func (d *discount) UpdateDiscount(ctx context.Context, req dto.UpdateDiscountPar
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "discount not found")
-			d.logger.Info(ctx,
+			d.logger.Error(ctx,
 				"discount not found",
 				zap.String("discount-id", discountID.String()),
 			)
@@ -280,6 +337,7 @@ func (d *discount) UpdateDiscount(ctx context.Context, req dto.UpdateDiscountPar
 		Amount:               discount.Amount,
 		CurrencyID:           discount.CurrencyID,
 		Status:               constant.Status(discount.Status),
+		PaymentType:          constant.PaymentType(discount.PaymentType),
 		CreatedAt:            discount.CreatedAt,
 		UpdatedAt:            discount.UpdatedAt,
 	}, nil

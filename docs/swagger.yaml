@@ -58,6 +58,7 @@ definitions:
     - CANCELLING
     - PASSDUE
     - ACC_TX_PENDING
+    - WEBHOOK_PENDING
     type: string
     x-enum-varnames:
     - StatusPending
@@ -71,6 +72,7 @@ definitions:
     - StatusCancelling
     - StatusPassDue
     - StatusAccountingTransactionPending
+    - StatusWebHookPending
   constant.StatusBool:
     enum:
     - "YES"
@@ -244,6 +246,49 @@ definitions:
           * WEB
         example: WEB
     type: object
+  dto.Config:
+    properties:
+      created_at:
+        description: CreatedAt is the timestamp indicating when the configuration
+          was created.
+        example: "2023-09-11T14:30:00Z"
+        format: date-time
+        type: string
+      id:
+        description: ID is a unique identifier for the configuration.
+        example: 550e8400-e29b-41d4-a716-446655440001
+        format: uuid
+        type: string
+      max_payout:
+        description: MaxPayout defines the maximum payout amount allowed.
+        type: number
+      min_payout:
+        description: MinPayout defines the minimum payout amount allowed.
+        type: number
+      service_fee:
+        description: ServiceFee is the fee charged for the service.
+        type: number
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: Status indicates the status of the configuration (e.g., ACTIVE,
+          INACTIVE).
+      tax:
+        description: Tax represents the tax applied to transactions.
+        type: number
+      updated_at:
+        description: UpdatedAt is the timestamp indicating when the configuration
+          was updated.
+        example: "2023-09-11T14:30:00Z"
+        format: date-time
+        type: string
+      vat:
+        description: Vat represents the value-added tax applied to transactions.
+        type: number
+      version:
+        description: Version is the version number of the configuration.
+        type: integer
+    type: object
   dto.ConfirmPaymentIntent:
     properties:
       account_number:
@@ -282,6 +327,24 @@ definitions:
         description: BankID is the ID of the bank where the account should be created.
         example: 550e8400-e29b-41d4-a716-446655440000
         type: string
+    type: object
+  dto.CreateConfig:
+    properties:
+      max_payout:
+        description: MaxPayout defines the maximum payout amount allowed.
+        type: number
+      min_payout:
+        description: MinPayout defines the minimum payout amount allowed.
+        type: number
+      service_fee:
+        description: ServiceFee is the fee charged for the service.
+        type: number
+      tax:
+        description: Tax represents the tax applied to transactions.
+        type: number
+      vat:
+        description: Vat represents the value-added tax applied to transactions.
+        type: number
     type: object
   dto.CreateDiscountParams:
     properties:
@@ -336,6 +399,10 @@ definitions:
         items:
           type: string
         type: array
+      payment_type:
+        allOf:
+        - $ref: '#/definitions/constant.PaymentType'
+        description: PaymentType is either RECURRING OR ONETIME
       price_ids:
         description: PriceIds refer subscription plans selected to apply the discount
         items:
@@ -661,6 +728,10 @@ definitions:
         items:
           type: string
         type: array
+      payment_type:
+        allOf:
+        - $ref: '#/definitions/constant.PaymentType'
+        description: PaymentType is either RECURRING OR ONETIME
       price_ids:
         description: PriceIds refer subscription plans selected to apply the discount
         items:
@@ -753,6 +824,10 @@ definitions:
         items:
           type: string
         type: array
+      payment_type:
+        allOf:
+        - $ref: '#/definitions/constant.PaymentType'
+        description: PaymentType is either RECURRING OR ONETIME
       price_ids:
         description: PriceIds refer subscription plans selected to apply the discount
         items:
@@ -982,6 +1057,8 @@ definitions:
         $ref: '#/definitions/dto.Customer'
       description:
         type: string
+      discount_id:
+        type: string
       extra:
         additionalProperties: true
         type: object
@@ -1002,6 +1079,8 @@ definitions:
       status:
         $ref: '#/definitions/constant.Status'
       third_party_payment_id:
+        type: string
+      topay_url:
         type: string
       transaction_ids:
         items:
@@ -1339,7 +1418,7 @@ definitions:
         description: Extra is additional extra information associated with the price.
         type: object
       id:
-        description: ID is a Unique identifier for the price configuration
+        description: ID is a Unique identifier for the transfer operation
         example: 550e8400-e29b-41d4-a716-446655440001
         type: string
       merchant_id:
@@ -1697,6 +1776,9 @@ definitions:
         description: Third-party identifier for the subscription.
         example: "123456789"
         type: string
+      topay_url:
+        description: TopayURL is the URL for the checkout page
+        type: string
       total_cycles_paid:
         description: Total cycles paid for the subscription.
         example: 5
@@ -1858,9 +1940,13 @@ definitions:
       discount_code:
         description: Code is the discount code visible to end users
         type: string
-      subscription_id:
-        description: SubscriptionID is unique identifier for user subscription
+      id:
+        description: ID is unique identifier for user subscription
         type: string
+      payment_type:
+        allOf:
+        - $ref: '#/definitions/constant.PaymentType'
+        description: PaymentType is either RECURRING OR ONETIME
     type: object
   enatbank.WebPayConfirmation:
     properties:
@@ -4430,6 +4516,111 @@ paths:
       summary: Checkout Subscription
       tags:
       - user-subscriptions
+  /system/configs:
+    get:
+      consumes:
+      - application/json
+      description: Get all configs.
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.Config'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get Configs
+      tags:
+      - configs
+    post:
+      consumes:
+      - application/json
+      description: Create a new config.
+      parameters:
+      - description: config detail
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateConfig'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Config'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create Config
+      tags:
+      - configs
   /system/currencies:
     get:
       consumes:
@@ -5115,7 +5306,7 @@ paths:
       summary: assign a role
       tags:
       - roles
-  /telebirr/web/CallBack/:payment_intent_id:
+  /telebirr/web/callBack/:payment_intent_id:
     post:
       consumes:
       - application/json

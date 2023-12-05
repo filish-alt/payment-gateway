@@ -12,7 +12,6 @@ import (
 	"paymentgateway/internal/module/customer"
 	"paymentgateway/internal/module/discount"
 	"paymentgateway/internal/module/merchant"
-	"paymentgateway/internal/module/mpesa"
 	paymentintent "paymentgateway/internal/module/payment_intent"
 	paymentmethods "paymentgateway/internal/module/payment_methods"
 	"paymentgateway/internal/module/payout"
@@ -26,12 +25,12 @@ import (
 	zemenbank "paymentgateway/internal/module/zemen_bank"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"github.com/spf13/viper"
 )
 
 type Module struct {
 	UserSubscription module.UserSubscription
 	priceConfig      module.PriceConfig
-	mpesa            module.MPesa
 	merchant         module.Merchant
 	product          module.Product
 	paymentMethod    module.PaymentMethod
@@ -72,6 +71,7 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			persistence.callback,
 			persistence.Discount,
 			platform.HTTPClient,
+			viper.GetString("payments.recurring_checkout_page"),
 		),
 		priceConfig: price.InitPrice(persistence.price, persistence.currency,
 			persistence.product,
@@ -86,7 +86,6 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			state.AccountingParams,
 			persistence.paymentMethod,
 		),
-		mpesa: mpesa.Init(log.Named("mpesa-module"), persistence.mpesa, platform.MPesa),
 		product: product.Init(log.Named("product-module"), persistence.product,
 			persistence.userSubscription),
 		paymentMethod: paymentmethods.Init(persistence.paymentMethod,
@@ -107,7 +106,7 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 		),
 		Auth: auth.Init(log.Named("auth-module"), platform.SSO, persistence.Users),
 		Discount: discount.INIT(persistence.Discount, persistence.price,
-			persistence.userSubscription, log.Named("discount-module")),
+			persistence.userSubscription, persistence.PaymentIntent, log.Named("discount-module")),
 		role:       role.Init(log.Named("role-module"), platform.Opa),
 		user:       user.Init(log.Named("user-module"), platform.Opa, persistence.Users),
 		Permission: permission.Init(log.Named("permission-module"), platform.Opa),
@@ -125,7 +124,11 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			platform.ZemenBank,
 			persistence.merchant,
 			persistence.callback,
-			platform.HTTPClient),
+			platform.HTTPClient,
+			state.Mpesa,
+			persistence.Discount,
+			viper.GetString("payments.one_time_checkout_page"),
+		),
 		asset: asset.Init(log.Named("asset-module"), platform.Asset, state.UploadParams),
 		transfer: transfer.Init(
 			persistence.transfer,

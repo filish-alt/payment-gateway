@@ -544,6 +544,7 @@ type Discount struct {
 	CreatedAt            time.Time
 	UpdatedAt            time.Time
 	DeletedAt            sql.NullTime
+	PaymentType          string
 }
 
 type DiscountCode struct {
@@ -624,6 +625,7 @@ type PaymentIntent struct {
 	UserSubscriptionMethodID uuid.NullUUID
 	CustomerID               uuid.UUID
 	MerchantID               uuid.UUID
+	DiscountID               uuid.NullUUID
 }
 
 type PaymentMethod struct {

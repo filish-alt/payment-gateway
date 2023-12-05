@@ -55,6 +55,7 @@ var (
 	ErrInsufficientBalance           = errorx.NewType(badRequest, "account insufficient balance error")
 	ErrAmharaBankClientError         = errorx.NewType(serverError, "amhara bank client error")
 	ErrZemenBankError                = errorx.NewType(zemenBankServiceError, "zemen bank service failed")
+	ErrMpesaInvalidRequest           = errorx.NewType(badRequest, "parsing service failed")
 )
 
 type ErrorType struct {
@@ -150,6 +151,10 @@ var Error = []ErrorType{
 	{
 		StatusCode: http.StatusBadRequest,
 		ErrorType:  ErrTelebirrInvalidRequest,
+	},
+	{
+		StatusCode: http.StatusBadRequest,
+		ErrorType:  ErrMpesaInvalidRequest,
 	},
 	{
 		StatusCode: http.StatusInternalServerError,
