@@ -58,6 +58,7 @@ definitions:
     - CANCELLING
     - PASSDUE
     - ACC_TX_PENDING
+    - WEBHOOK_PENDING
     type: string
     x-enum-varnames:
     - StatusPending
@@ -71,6 +72,7 @@ definitions:
     - StatusCancelling
     - StatusPassDue
     - StatusAccountingTransactionPending
+    - StatusWebHookPending
   constant.StatusBool:
     enum:
     - "YES"
@@ -244,6 +246,49 @@ definitions:
           * WEB
         example: WEB
     type: object
+  dto.Config:
+    properties:
+      created_at:
+        description: CreatedAt is the timestamp indicating when the configuration
+          was created.
+        example: "2023-09-11T14:30:00Z"
+        format: date-time
+        type: string
+      id:
+        description: ID is a unique identifier for the configuration.
+        example: 550e8400-e29b-41d4-a716-446655440001
+        format: uuid
+        type: string
+      max_payout:
+        description: MaxPayout defines the maximum payout amount allowed.
+        type: number
+      min_payout:
+        description: MinPayout defines the minimum payout amount allowed.
+        type: number
+      service_fee:
+        description: ServiceFee is the fee charged for the service.
+        type: number
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: Status indicates the status of the configuration (e.g., ACTIVE,
+          INACTIVE).
+      tax:
+        description: Tax represents the tax applied to transactions.
+        type: number
+      updated_at:
+        description: UpdatedAt is the timestamp indicating when the configuration
+          was updated.
+        example: "2023-09-11T14:30:00Z"
+        format: date-time
+        type: string
+      vat:
+        description: Vat represents the value-added tax applied to transactions.
+        type: number
+      version:
+        description: Version is the version number of the configuration.
+        type: integer
+    type: object
   dto.ConfirmPaymentIntent:
     properties:
       account_number:
@@ -282,6 +327,24 @@ definitions:
         description: BankID is the ID of the bank where the account should be created.
         example: 550e8400-e29b-41d4-a716-446655440000
         type: string
+    type: object
+  dto.CreateConfig:
+    properties:
+      max_payout:
+        description: MaxPayout defines the maximum payout amount allowed.
+        type: number
+      min_payout:
+        description: MinPayout defines the minimum payout amount allowed.
+        type: number
+      service_fee:
+        description: ServiceFee is the fee charged for the service.
+        type: number
+      tax:
+        description: Tax represents the tax applied to transactions.
+        type: number
+      vat:
+        description: Vat represents the value-added tax applied to transactions.
+        type: number
     type: object
   dto.CreateDiscountParams:
     properties:
@@ -1339,7 +1402,7 @@ definitions:
         description: Extra is additional extra information associated with the price.
         type: object
       id:
-        description: ID is a Unique identifier for the price configuration
+        description: ID is a Unique identifier for the transfer operation
         example: 550e8400-e29b-41d4-a716-446655440001
         type: string
       merchant_id:
@@ -3937,6 +4000,52 @@ paths:
       summary: Initiate payment
       tags:
       - payments
+  /payment-intents/{id}:
+    get:
+      consumes:
+      - application/json
+      description: get payment intent Detail information by ID
+      parameters:
+      - description: Payment Intent id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payment Intent Details
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PaymentIntent'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: get payment intent detail
+      tags:
+      - payments
   /payment-intents/{id}/confirm:
     post:
       consumes:
@@ -4430,6 +4539,49 @@ paths:
       summary: Checkout Subscription
       tags:
       - user-subscriptions
+  /system/configs:
+    post:
+      consumes:
+      - application/json
+      description: Create a new config.
+      parameters:
+      - description: config detail
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateConfig'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Config'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create Config
+      tags:
+      - configs
   /system/currencies:
     get:
       consumes:
