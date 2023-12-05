@@ -5306,7 +5306,7 @@ paths:
       summary: assign a role
       tags:
       - roles
-  /telebirr/web/CallBack/:payment_intent_id:
+  /telebirr/web/callBack/:payment_intent_id:
     post:
       consumes:
       - application/json

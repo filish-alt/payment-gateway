@@ -5331,7 +5331,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/telebirr/web/CallBack/:payment_intent_id": {
+        "/telebirr/web/callBack/:payment_intent_id": {
             "post": {
                 "description": "Telebirr Web Payment Notification",
                 "consumes": [

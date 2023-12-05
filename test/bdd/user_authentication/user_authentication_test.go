@@ -28,7 +28,7 @@ type userAuthenticationTest struct {
 	}
 }
 
-func TestMerchantRegistration(t *testing.T) {
+func TestUserAuthentication(t *testing.T) {
 	m := &userAuthenticationTest{}
 	instance, cleanDB := test.Initiate("../../../")
 	m.Instance = instance

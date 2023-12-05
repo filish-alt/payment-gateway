@@ -50,9 +50,9 @@ func (s *userSubscriptionPersistance) UpdateUserSubscriptionPaymentMethod(ctx co
 		})
 	if err != nil {
 
-		err = errors.ErrUnableToUpdate.Wrap(err, "unable to the update user subscription")
+		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update the user subscription")
 		s.logger.Error(ctx,
-			"una theble to update user subscrip", zap.Error(err))
+			"unable to update the user subscription", zap.Error(err))
 		return nil, err
 	}
 

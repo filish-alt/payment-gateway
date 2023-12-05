@@ -14,7 +14,6 @@ import (
 	"testing"
 
 	"dev.azure.com/2f-capital/go-packages/opa.git"
-	"dev.azure.com/2f-capital/go-packages/utils.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
@@ -351,31 +350,47 @@ func (g *GetDiscountByID) theMerchantShouldGetTheDiscountInformation() error {
 	if err := g.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
-	data, err := json.Marshal(g.discountCreated)
+
+	res := &dto.Discount{}
+	err := g.apiTest.UnmarshalJSONAt(g.apiTest.ResponseBody, "data", res)
 	if err != nil {
 		return err
 	}
 
-	res := db.Discount{}
-	if err := json.Unmarshal(data, &res); err != nil {
+	if !res.Amount.Equal(g.discountCreated.Amount) {
+		return fmt.Errorf("amount mismatch")
+	}
+	if err := g.apiTest.AssertEqual(res.MaxBudget, g.discountCreated.MaxBudget.Int64); err != nil {
 		return err
 	}
-
-	return utils.StructEqual(res, g.discountCreated, []string{
-		"ID",
-		"PriceIds",
-		"PaymentMethodIds",
-		"MaxBudget",
-		"MaxRedemption",
-		"MaxRedemptionPerUser",
-		"EffectiveTo",
-		"EffectiveFrom",
-		"Duration",
-		"NumberOfCycles",
-		"DiscountType",
-		"CurrencyID",
-		"Status",
-	})
+	if err := g.apiTest.AssertEqual(res.MaxRedemption, g.discountCreated.MaxRedemption.Int64); err != nil {
+		return err
+	}
+	if err := g.apiTest.AssertEqual(res.MaxRedemptionPerUser, g.discountCreated.MaxRedemptionPerUser); err != nil {
+		return err
+	}
+	if err := g.apiTest.AssertEqual(db.DurationEnum(res.Duration), g.discountCreated.Duration); err != nil {
+		return err
+	}
+	if err := g.apiTest.AssertEqual(db.DiscountType(res.DiscountType), g.discountCreated.DiscountType); err != nil {
+		return err
+	}
+	if err := g.apiTest.AssertEqual(res.CurrencyID.String(), g.discountCreated.CurrencyID.String()); err != nil {
+		return err
+	}
+	if err := g.apiTest.AssertEqual(db.Status(res.Status), g.discountCreated.Status); err != nil {
+		return err
+	}
+	if err := g.apiTest.AssertEqual(res.NumberOfCycles, g.discountCreated.NumberOfCycles.Int64); err != nil {
+		return err
+	}
+	if !res.EffectiveFrom.Equal(g.discountCreated.EffectiveFrom) {
+		return fmt.Errorf("mismatch effective from value")
+	}
+	if !res.EffectiveTo.Equal(g.discountCreated.EffectiveTo) {
+		return fmt.Errorf("mismatch effective from value")
+	}
+	return nil
 }
 
 func (g *GetDiscountByID) theSystemShouldRespondStatusNotFound() error {
