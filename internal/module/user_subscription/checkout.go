@@ -79,7 +79,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 			zap.Any("subscription-id", userSubscription.ID), zap.Error(err))
 		return nil, err
 	}
-	if userSubscription.Status == constant.StatusActive {
+	if userSubscription.TotalCyclesPaid == 0 {
 		uspm, err = s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(
 			ctx,
 			dto.GetusersubscriptionMethodsParams{
