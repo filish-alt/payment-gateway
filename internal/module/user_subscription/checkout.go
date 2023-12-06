@@ -136,6 +136,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 			dto.CreateUserSubscriptionMethodsParams{
 				UserSubscriptionID: userSubscription.ID,
 				PaymentMethodID:    param.PaymentMethod,
+				Status:             constant.StatusProcessing,
 			})
 	if err != nil {
 		return nil, err
@@ -264,22 +265,26 @@ func (s *userSubscription) enatBankCheckout(
 
 	result, err := s.enatBankPlatform.CreateMandate(ctx, param)
 	if err != nil {
-		if _, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
-			dto.UpdateUserSubscriptionMethodsParams{
-				ID:           subscriptionMethod.ID,
-				Status:       constant.StatusFailed,
-				ReasonFailed: err.Error(),
-			}); err != nil {
+		if err = s.RevertUserSubscriptionStatus(ctx, subscriptionMethod.ID,
+			subscription, err.Error()); err != nil {
 			return nil, err
 		}
-		if subscription.Status != constant.StatusActive {
-			if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-				ID:     subscription.ID,
-				Status: constant.StatusPending,
-			}); err != nil {
-				return nil, err
-			}
-		}
+		// if _, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+		// 	dto.UpdateUserSubscriptionMethodsParams{
+		// 		ID:           subscriptionMethod.ID,
+		// 		Status:       constant.StatusFailed,
+		// 		ReasonFailed: err.Error(),
+		// 	}); err != nil {
+		// 	return nil, err
+		// }
+		// if subscription.Status != constant.StatusActive {
+		// 	if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+		// 		ID:     subscription.ID,
+		// 		Status: constant.StatusPending,
+		// 	}); err != nil {
+		// 		return nil, err
+		// 	}
+		// }
 		return nil, err
 	}
 
@@ -311,29 +316,16 @@ func (s *userSubscription) telebirrCheckout(
 		Frequency:            string(subscription.Price.Frequency),
 		ExpiredDate:          constant.DateString(time.Now().AddDate(20, 0, 0))[:8],
 	})
-	if err != nil { //nolint:nestif
+	if err != nil {
 		if _, err := s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
 			ID:     mandate.ID,
 			Status: constant.StatusFailed,
 		}); err != nil {
 			return nil, err
 		}
-
-		if _, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
-			dto.UpdateUserSubscriptionMethodsParams{
-				ID:           subscriptionMethod.ID,
-				Status:       constant.StatusFailed,
-				ReasonFailed: err.Error(),
-			}); err != nil {
+		if err = s.RevertUserSubscriptionStatus(ctx, subscriptionMethod.ID,
+			subscription, err.Error()); err != nil {
 			return nil, err
-		}
-		if subscription.Status != constant.StatusActive {
-			if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-				ID:     subscription.ID,
-				Status: constant.StatusPending,
-			}); err != nil {
-				return nil, err
-			}
 		}
 		return nil, err
 	}
