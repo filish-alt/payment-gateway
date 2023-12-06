@@ -35,10 +35,14 @@ func (p *paymentintent) confirmPaymentWithTeleBirr(
 		TotalAmount: amount.String(),
 	})
 	if err != nil {
+		reasonFailed := "Null resonse"
+		if res != nil {
+			reasonFailed = res.Message
+		}
 		if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ID:           paymentIntent.ID,
 			Status:       constant.StatusFailed,
-			ReasonFailed: "tradeweb error: " + res.Message,
+			ReasonFailed: "tradeweb error: " + reasonFailed,
 		}); err != nil {
 			return nil, err
 		}
