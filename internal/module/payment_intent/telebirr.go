@@ -39,7 +39,7 @@ func (p *paymentintent) confirmPaymentWithTeleBirr(
 		if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ID:           paymentIntent.ID,
 			Status:       constant.StatusFailed,
-			ReasonFailed: "tradeweb error: " + reasonFailed,
+			ReasonFailed: err.Error(),
 		}); err != nil {
 			return nil, err
 		}
