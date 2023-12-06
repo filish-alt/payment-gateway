@@ -336,7 +336,7 @@ func (t *TelebirrSubscription) theUserShouldCompleteTheMandateCorrectlyAndTheMan
 	if err != nil {
 		return err
 	}
-	if userSubMethod.Status != db.SubscriptionStatusPENDING {
+	if userSubMethod.Status != db.SubscriptionStatusPROCESSING {
 		return fmt.Errorf("user subscription status mismatch: got %v want:%v",
 			userSubMethod.Status, db.SubscriptionStatusPROCESSING)
 	}
