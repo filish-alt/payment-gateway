@@ -84,7 +84,7 @@ func (p *paymentintent) EnatBankWebPaymentNotification(c *gin.Context) {
 		return
 	}
 
-	err = p.module.EnatBankWebPaymentConfirmation(ctx, *enatResponse)
+	_, err = p.module.EnatbankCallBackNotification(ctx, *enatResponse)
 	if err != nil {
 		_ = c.Error(err)
 		return

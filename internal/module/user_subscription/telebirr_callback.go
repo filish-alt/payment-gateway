@@ -23,7 +23,6 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 			cDDM.Header.OriginatorConversationID), zap.Error(err))
 		return err
 	}
-	//nolint:nestif
 	if cDDM.Body.ResultCode != "0" {
 		/*
 			************************************************************************************************
@@ -37,35 +36,26 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		if err != nil {
 			return err
 		}
-		updateUserSubPaymentMethod, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
-			dto.UpdateUserSubscriptionMethodsParams{
-				ID:           mandate.PaymentMethodID,
-				Status:       constant.StatusFailed,
-				ReasonFailed: cDDM.Body.ResultDesc,
-			})
+		uspm, err := s.userSubscriptionPersistance.GetUserSubscriptionPaymentMethodByID(ctx, mandate.PaymentMethodID)
 		if err != nil {
 			return err
 		}
 		us, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
 			ThirdPartyID: "",
-			ID:           updateUserSubPaymentMethod.UserSubscriptionID,
+			ID:           uspm.UserSubscriptionID,
 		})
 		if err != nil {
 			return err
 		}
-		if us.Status != constant.StatusActive {
-			if _, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-				ID:     updateUserSubPaymentMethod.UserSubscriptionID,
-				Status: constant.StatusPending,
-			}); err != nil {
-				return err
-			}
+		if err := s.RevertUserSubscriptionStatus(ctx, uspm.ID,
+			*us, cDDM.Body.ResultDesc); err != nil {
+			return err
 		}
 		err = errors.ErrTelebirrError.New(cDDM.Body.ResultDesc)
 		s.logger.Error(ctx,
 			cDDM.Body.ResultDesc,
 			zap.Error(err),
-			zap.String("subscription-method-id", updateUserSubPaymentMethod.ID.String()))
+			zap.String("subscription-method-id", uspm.ID.String()))
 		return nil
 	}
 	/*
@@ -140,16 +130,6 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		}); err != nil {
 			return err
 		}
-
-		updateUserSubPaymentMethod, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
-			dto.UpdateUserSubscriptionMethodsParams{
-				ID:           mandate.PaymentMethodID,
-				Status:       constant.StatusFailed,
-				ReasonFailed: errT.Error(),
-			})
-		if err != nil {
-			return err
-		}
 		if _, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ID:           paymentIntent.ID,
 			Status:       constant.StatusFailed,
@@ -157,20 +137,20 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		}); err != nil {
 			return err
 		}
+		uspm, err := s.userSubscriptionPersistance.GetUserSubscriptionPaymentMethodByID(ctx, mandate.PaymentMethodID)
+		if err != nil {
+			return err
+		}
 		us, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
 			ThirdPartyID: "",
-			ID:           updateUserSubPaymentMethod.UserSubscriptionID,
+			ID:           uspm.UserSubscriptionID,
 		})
 		if err != nil {
 			return err
 		}
-		if us.Status != constant.StatusActive {
-			if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-				ID:     updateUserSubPaymentMethod.UserSubscriptionID,
-				Status: constant.StatusPending,
-			}); err != nil {
-				return err
-			}
+		if err := s.RevertUserSubscriptionStatus(ctx, uspm.ID,
+			*us, cDDM.Body.ResultDesc); err != nil {
+			return err
 		}
 		return errT
 	}

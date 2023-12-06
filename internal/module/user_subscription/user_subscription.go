@@ -99,6 +99,17 @@ func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
 			DBName: "us.status",
 		},
 		{
+			Name: "uspm_status",
+			Type: pagewave.Enum,
+			Values: []string{string(constant.StatusActive),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+				string(constant.StatusProcessing),
+				string(constant.StatusCancelled),
+			},
+			DBName: "uspm.status",
+		},
+		{
 			Name:   "cancelled_at",
 			Type:   pagewave.Date,
 			DBName: "us.cancelled_at",
@@ -253,24 +264,14 @@ func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
 			DBName: "pm.id",
 		},
 		{
-			Name:   "payment_method_web_support",
+			Name:   "payment_method_name",
 			Type:   pagewave.String,
-			DBName: "pm.web_support",
+			DBName: "pm.name",
 		},
 		{
-			Name:   "payment_method_bill_support",
+			Name:   "payment_method_label",
 			Type:   pagewave.String,
-			DBName: "pm.bill_support",
-		},
-		{
-			Name:   "payment_method_recurring_support",
-			Type:   pagewave.String,
-			DBName: "pm.recurring_support",
-		},
-		{
-			Name:   "payment_method_payout_support",
-			Type:   pagewave.String,
-			DBName: "pm.payout_support",
+			DBName: "pm.label",
 		},
 		{
 			Name:   "payment_method_require_payment_initiation",
@@ -591,7 +592,7 @@ func (s *userSubscription) RevertUserSubscriptionStatus(
 	if err != nil {
 		return err
 	}
-	if us.Status != constant.StatusActive {
+	if us.TotalCyclesPaid == 0 {
 		_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
 			ID:     us.ID,
 			Status: constant.StatusPending,

@@ -330,7 +330,7 @@ func (t *TelebirrSubscription) theUserShouldCompleteTheMandateCorrectlyAndTheMan
 	userSubMethod, err := t.Instance.PersistDB.GetusersubscriptionMethods(context.Background(),
 		db.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: t.userSubscription.ID,
-			Status:             db.SubscriptionStatusPENDING,
+			Status:             db.SubscriptionStatusPROCESSING,
 		},
 	)
 	if err != nil {
@@ -338,15 +338,8 @@ func (t *TelebirrSubscription) theUserShouldCompleteTheMandateCorrectlyAndTheMan
 	}
 	if userSubMethod.Status != db.SubscriptionStatusPENDING {
 		return fmt.Errorf("user subscription status mismatch: got %v want:%v",
-			userSubMethod.Status, db.SubscriptionStatusPENDING)
+			userSubMethod.Status, db.SubscriptionStatusPROCESSING)
 	}
-	// usermandate, err := t.Instance.PersistDB.Queries.GetuserMandateByID(context.Background(), t.usermandate.ID)
-	// if err != nil {
-	// 	return err
-	// }
-	// if usermandate.Status != db.SubscriptionStatusPENDING {
-	// 	return fmt.Errorf("user Mandate status mismatch: got %v want:%v", usermandate.Status, db.SubscriptionStatusPENDING)
-	// }
 	return nil
 }
 

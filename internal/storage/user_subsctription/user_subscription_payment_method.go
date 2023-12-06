@@ -22,6 +22,7 @@ func (s *userSubscriptionPersistance) CreateUserSubscriptionPaymentMethod(ctx co
 		db.CreateUserSubscriptionMethodsParams{
 			UserSubscriptionID: req.UserSubscriptionID,
 			PaymentMethodID:    req.PaymentMethodID,
+			Status:             db.SubscriptionStatus(req.Status),
 		})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create the user subscription")
