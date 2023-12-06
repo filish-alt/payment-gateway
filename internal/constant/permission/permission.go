@@ -47,6 +47,7 @@ const (
 	InitiateTransferRequest   Permissions = "initiate-transfer-request"
 	ConfirmTransferRequest    Permissions = "confirm-transfer-request"
 	AddConfig                 Permissions = "add-config"
+	GetConfigs                Permissions = "get-configs"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -614,6 +615,22 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Effect:   opa.Allow,
 					Resource: "payment-gateway:configs:add-config",
 					Action:   http.MethodPost,
+					Fields:   []string{"*"},
+				},
+				Domains: []string{
+					authDomains.System.ID,
+				},
+			},
+		},
+
+		GetConfigs: {
+			{
+				Name:        "get Configs",
+				Description: "Allows you to get a configs",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Resource: "payment-gateway:configs:get-configs",
+					Action:   http.MethodGet,
 					Fields:   []string{"*"},
 				},
 				Domains: []string{

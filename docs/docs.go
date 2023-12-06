@@ -4135,6 +4135,106 @@ const docTemplate = `{
             }
         },
         "/system/configs": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get all configs.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "configs"
+                ],
+                "summary": "Get Configs",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filter holds an array of object of type Filter",
+                        "name": "filter",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "LinkOperator is the operator used to link multiple filters",
+                        "name": "link_operator",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page is the page number to return",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "PerPage is the number of values per page",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search holds a search string",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sort holds an object string of type Sort",
+                        "name": "sort",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.Config"
+                                            }
+                                        },
+                                        "meta_data": {
+                                            "$ref": "#/definitions/doc.MetaData"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            },
             "post": {
                 "security": [
                     {
@@ -5307,7 +5407,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/telebirr/web/CallBack/:payment_intent_id": {
+        "/telebirr/web/callBack/:payment_intent_id": {
             "post": {
                 "description": "Telebirr Web Payment Notification",
                 "consumes": [
@@ -6047,6 +6147,14 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "payment_type": {
+                    "description": "PaymentType is either RECURRING OR ONETIME",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.PaymentType"
+                        }
+                    ]
+                },
                 "price_ids": {
                     "description": "PriceIds refer subscription plans selected to apply the discount",
                     "type": "array",
@@ -6452,6 +6560,14 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "payment_type": {
+                    "description": "PaymentType is either RECURRING OR ONETIME",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.PaymentType"
+                        }
+                    ]
+                },
                 "price_ids": {
                     "description": "PriceIds refer subscription plans selected to apply the discount",
                     "type": "array",
@@ -6558,6 +6674,14 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "payment_type": {
+                    "description": "PaymentType is either RECURRING OR ONETIME",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.PaymentType"
+                        }
+                    ]
                 },
                 "price_ids": {
                     "description": "PriceIds refer subscription plans selected to apply the discount",
@@ -6859,6 +6983,9 @@ const docTemplate = `{
                 "description": {
                     "type": "string"
                 },
+                "discount_id": {
+                    "type": "string"
+                },
                 "extra": {
                     "type": "object",
                     "additionalProperties": true
@@ -6888,6 +7015,9 @@ const docTemplate = `{
                     "$ref": "#/definitions/constant.Status"
                 },
                 "third_party_payment_id": {
+                    "type": "string"
+                },
+                "topay_url": {
                     "type": "string"
                 },
                 "transaction_ids": {
@@ -7733,6 +7863,10 @@ const docTemplate = `{
                     "type": "string",
                     "example": "123456789"
                 },
+                "topay_url": {
+                    "description": "TopayURL is the URL for the checkout page",
+                    "type": "string"
+                },
                 "total_cycles_paid": {
                     "description": "Total cycles paid for the subscription.",
                     "type": "integer",
@@ -7946,9 +8080,17 @@ const docTemplate = `{
                     "description": "Code is the discount code visible to end users",
                     "type": "string"
                 },
-                "subscription_id": {
-                    "description": "SubscriptionID is unique identifier for user subscription",
+                "id": {
+                    "description": "ID is unique identifier for user subscription",
                     "type": "string"
+                },
+                "payment_type": {
+                    "description": "PaymentType is either RECURRING OR ONETIME",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.PaymentType"
+                        }
+                    ]
                 }
             }
         },

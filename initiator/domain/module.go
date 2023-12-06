@@ -25,6 +25,7 @@ import (
 	zemenbank "paymentgateway/internal/module/zemen_bank"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"github.com/spf13/viper"
 )
 
 type Module struct {
@@ -70,6 +71,7 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			persistence.callback,
 			persistence.Discount,
 			platform.HTTPClient,
+			viper.GetString("payments.recurring_checkout_page"),
 		),
 		priceConfig: price.InitPrice(persistence.price, persistence.currency,
 			persistence.product,
@@ -104,7 +106,7 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 		),
 		Auth: auth.Init(log.Named("auth-module"), platform.SSO, persistence.Users),
 		Discount: discount.INIT(persistence.Discount, persistence.price,
-			persistence.userSubscription, log.Named("discount-module")),
+			persistence.userSubscription, persistence.PaymentIntent, log.Named("discount-module")),
 		role:       role.Init(log.Named("role-module"), platform.Opa),
 		user:       user.Init(log.Named("user-module"), platform.Opa, persistence.Users),
 		Permission: permission.Init(log.Named("permission-module"), platform.Opa),
@@ -123,7 +125,10 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			persistence.merchant,
 			persistence.callback,
 			platform.HTTPClient,
-			state.Mpesa),
+			state.Mpesa,
+			persistence.Discount,
+			viper.GetString("payments.one_time_checkout_page"),
+		),
 		asset: asset.Init(log.Named("asset-module"), platform.Asset, state.UploadParams),
 		transfer: transfer.Init(
 			persistence.transfer,

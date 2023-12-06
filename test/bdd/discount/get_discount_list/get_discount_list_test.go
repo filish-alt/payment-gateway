@@ -178,6 +178,7 @@ func (g *GetDiscountList) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 				DiscountType:         db.DiscountType(d.DiscountType),
 				Amount:               d.Amount,
 				CurrencyID:           d.CurrencyID,
+				PaymentType:          string(constant.PaymentTypeRecurring),
 			})
 		if err != nil {
 			g.Instance.Logger.Error(context.Background(),

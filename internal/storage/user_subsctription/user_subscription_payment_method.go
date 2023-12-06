@@ -24,9 +24,9 @@ func (s *userSubscriptionPersistance) CreateUserSubscriptionPaymentMethod(ctx co
 			PaymentMethodID:    req.PaymentMethodID,
 		})
 	if err != nil {
-		err = errors.ErrUnableToCreate.Wrap(err, "unable to create user mandate")
+		err = errors.ErrUnableToCreate.Wrap(err, "unable to create the user subscription")
 		s.logger.Error(ctx,
-			"unable to create user mandate", zap.Error(err))
+			"unable to create the user subscription", zap.Error(err))
 		return nil, err
 	}
 
@@ -50,9 +50,9 @@ func (s *userSubscriptionPersistance) UpdateUserSubscriptionPaymentMethod(ctx co
 		})
 	if err != nil {
 
-		err = errors.ErrUnableToUpdate.Wrap(err, "unable to create user mandate")
+		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update the user subscription")
 		s.logger.Error(ctx,
-			"unable to create user mandate", zap.Error(err))
+			"unable to update the user subscription", zap.Error(err))
 		return nil, err
 	}
 
@@ -74,17 +74,20 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionMethodByUserSubIDandSta
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "user subscription method is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "user subscription with the specified status is not found")
 			s.logger.Warn(ctx,
-				"user subscription method is not found",
+				"user subscription with the specified status is not found",
 				zap.Error(err),
 				zap.Any("user_subscription_id", req.UserSubscriptionID),
+				zap.Any("status", req.Status),
 			)
 			return nil, err
 		}
-		err = errors.ErrUnableToGet.Wrap(err, "Unable to get usersubscription methods")
-		s.logger.Error(ctx, "Unable to get usersubscription methods", zap.Any("userSubscriptionID",
-			req.UserSubscriptionID), zap.Any("status", req.Status), zap.Error(err))
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get the user subscription with the specified status")
+		s.logger.Error(ctx, "unable to get the user subscription with the specified status",
+			zap.Any("userSubscriptionID", req.UserSubscriptionID),
+			zap.Any("status", req.Status),
+			zap.Error(err))
 	}
 	return &dto.UserSubscriptionPaymentMethod{
 		ID:                 usermethod.ID,

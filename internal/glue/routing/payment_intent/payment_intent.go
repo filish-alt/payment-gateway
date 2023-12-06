@@ -99,7 +99,7 @@ func InitRoute(grp *gin.RouterGroup,
 		},
 		{
 			Method:  http.MethodPost,
-			Path:    "/telebirr/web/CallBack/:payment_intent_id",
+			Path:    "/telebirr/web/callBack/:payment_intent_id",
 			Handler: handler.TelebirrWebPaymentNotification,
 			Domain: []state.Domain{
 				authDomains.User,

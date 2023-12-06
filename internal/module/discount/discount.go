@@ -18,21 +18,24 @@ import (
 )
 
 type discount struct {
-	discountpersistance     storage.Discount
-	pricePersistance        storage.Price
-	subscriptionPersistance storage.UserSubscription
-	logger                  logit.Logger
+	discountpersistance      storage.Discount
+	pricePersistance         storage.Price
+	subscriptionPersistance  storage.UserSubscription
+	logger                   logit.Logger
+	paymentIntentPersistance storage.PaymentIntent
 }
 
 func INIT(persistence storage.Discount,
 	pricePersistance storage.Price,
 	subscriptionPersistance storage.UserSubscription,
+	paymentIntentPersistance storage.PaymentIntent,
 	logger logit.Logger) module.Discount {
 	return &discount{
-		discountpersistance:     persistence,
-		logger:                  logger,
-		pricePersistance:        pricePersistance,
-		subscriptionPersistance: subscriptionPersistance,
+		discountpersistance:      persistence,
+		logger:                   logger,
+		pricePersistance:         pricePersistance,
+		subscriptionPersistance:  subscriptionPersistance,
+		paymentIntentPersistance: paymentIntentPersistance,
 	}
 }
 func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams) (*dto.Discount, error) {
@@ -226,16 +229,16 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		d.logger.Error(ctx,
 			"Invalid Input", zap.Error(err), zap.String("subscription-id",
-				req.SubscriptionID.String()), zap.String("discount-code", req.DiscountCode))
+				req.ID.String()), zap.String("discount-code", req.DiscountCode))
 		return nil, err
 	}
 	userSubscription, err := d.subscriptionPersistance.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
-		ID: req.SubscriptionID,
+		ID: req.ID,
 	})
 	if err != nil {
 		return nil, err
 	}
-	discount, ok, err := d.discountpersistance.FetchActiveDiscountByCode(ctx, dto.FetchActiveDiscountParams{
+	discount, ok, err := d.discountpersistance.GetActiveSubscriptionDiscount(ctx, dto.FetchActiveDiscountParams{
 		DiscountCode: req.DiscountCode,
 		PriceID:      userSubscription.Price.ID,
 	})
@@ -243,8 +246,8 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 		return nil, err
 	}
 	if !ok {
-		err := errors.ErrInvalidUserInput.New("At present, this discount code is inactive")
-		d.logger.Info(ctx, "At present, this discount code is inactive",
+		err := errors.ErrInvalidUserInput.New("The discount is not currently active")
+		d.logger.Info(ctx, "The discount is not currently active",
 			zap.Error(err), zap.String("discount_code", req.DiscountCode))
 		return nil, err
 	}
@@ -264,6 +267,46 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 		Discount:  *discount,
 		OldAmount: userSubscription.Price.Amount,
 		DiscountedAmount: userSubscription.Price.
+			Amount.Sub(discountvalue),
+	}, nil
+}
+func (d *discount) ValidateWebDiscount(ctx context.Context, req dto.ValidateDiscount) (
+	*dto.DiscountedSubscriptionDetail, error) {
+	if err := validation.Validate(req); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		d.logger.Error(ctx,
+			"Invalid Input", zap.Error(err), zap.String("subscription-id",
+				req.ID.String()), zap.String("discount-code", req.DiscountCode))
+		return nil, err
+	}
+	pi, err := d.paymentIntentPersistance.GetPaymentIntentDetail(ctx, req.ID, uuid.Nil)
+	if err != nil {
+		return nil, err
+	}
+	discount, ok, err := d.discountpersistance.GetActivePaymentDiscount(ctx, dto.FetchActiveDiscountParams{
+		DiscountCode: req.DiscountCode,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		err := errors.ErrInvalidUserInput.New("The discount is not currently active")
+		d.logger.Info(ctx, "The discount is not currently active",
+			zap.Error(err), zap.String("discount_code", req.DiscountCode))
+		return nil, err
+	}
+	err = d.paymentIntentPersistance.CheckWebDiscountUsage(ctx, dto.CheckDiscountUsageParams{
+		DiscountID: discount.ID,
+		CustomerID: pi.Customer.ID,
+	})
+	if err != nil {
+		return nil, err
+	}
+	discountvalue := discount.Amount
+	return &dto.DiscountedSubscriptionDetail{
+		Discount:  *discount,
+		OldAmount: pi.Amount,
+		DiscountedAmount: pi.
 			Amount.Sub(discountvalue),
 	}, nil
 }

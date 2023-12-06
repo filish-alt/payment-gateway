@@ -2,6 +2,7 @@ package usersubscription
 
 import (
 	"context"
+	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -66,9 +67,13 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 			"unable to create customer", zap.Error(err))
 		return nil, err
 	}
+
 	param.Customer.ID = customer.ID
-	return s.userSubscriptionPersistance.CreateUserSubscription(ctx, param)
+	sub, err := s.userSubscriptionPersistance.CreateUserSubscription(ctx, param)
+	sub.TopayURL = fmt.Sprintf(s.topayURL, sub.ID.String())
+	return sub, err
 }
+
 func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscriptionDetail, error) {
 	userSubsID, err := uuid.Parse(id)
 	if err != nil {
