@@ -356,12 +356,10 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		}
 
 		if us.TotalCyclesPaid == 0 {
-			err = s.RevertUserSubscriptionStatus(ctx, sc.Payment.UserSubscriptionMethodID, *us, sc.ReasonFailed)
-			if err != nil {
+			if err = s.RevertUserSubscriptionStatus(ctx, sc.Payment.UserSubscriptionMethodID, *us, sc.ReasonFailed); err != nil {
 				return nil, err
 			}
 		}
-
 		return p, nil
 	}
 
@@ -523,12 +521,16 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			Note:                   us.Price.Description,
 			PaymentReferenceNumber: trx.ID.String(),
 			Detail: map[string]interface{}{
-				"customer_id":          us.Customer.ID,
-				"customer_phone":       us.Customer.PhoneNumber,
-				"user_subscription_id": us.ID,
-				"merchant_id":          merchant.ID,
-				"amount":               paymentIntent.Amount,
-				"payment_method":       uspm.ID,
+				"customer_id":                 us.Customer.ID,
+				"customer_phone":              us.Customer.PhoneNumber,
+				"user_subscription_id":        us.ID,
+				"merchant_id":                 merchant.ID,
+				"amount":                      paymentIntent.Amount,
+				"subscription_payment_method": uspm.ID,
+				"payment_intent_id":           paymentIntent.ID,
+				"payment_method_type":         sc.PaymentMethodName,
+				"id":                          us.ID,
+				"type":                        constant.PaymentTypeRecurring,
 			},
 		},
 		Ledgers: []accounting_client.Ledgers{
@@ -583,22 +585,20 @@ func (s *userSubscription) RevertUserSubscriptionStatus(
 	ctx context.Context,
 	usmID uuid.UUID, us dto.UserSubscription, reasonFailed string) error {
 
-	_, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+	if _, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 		dto.UpdateUserSubscriptionMethodsParams{
 			ID:           usmID,
 			Status:       constant.StatusFailed,
 			ReasonFailed: reasonFailed,
-		})
-	if err != nil {
+		}); err != nil {
 		return err
 	}
+
 	if us.TotalCyclesPaid == 0 {
-		_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+		if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
 			ID:     us.ID,
 			Status: constant.StatusPending,
-		})
-
-		if err != nil {
+		}); err != nil {
 			return err
 		}
 	}

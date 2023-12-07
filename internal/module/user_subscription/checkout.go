@@ -79,7 +79,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 			zap.Any("subscription-id", userSubscription.ID), zap.Error(err))
 		return nil, err
 	}
-	if userSubscription.TotalCyclesPaid == 0 {
+	if userSubscription.TotalCyclesPaid != 0 {
 		uspm, err = s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(
 			ctx,
 			dto.GetusersubscriptionMethodsParams{
@@ -161,7 +161,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 	}
 
 	//update UserSubscription status to processing
-	if userSubscription.Status != constant.StatusActive {
+	if userSubscription.TotalCyclesPaid == 0 {
 		if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
 			ID:     userSubscription.ID,
 			Status: constant.StatusProcessing,
@@ -169,6 +169,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 			return nil, err
 		}
 	}
+
 	discountvalue := decimal.NewFromInt(0)
 	if param.DiscountCode != "" {
 		discountvalue, err = s.calculateDiscountesubscription(ctx, param.DiscountCode, param.PaymentMethod, *userSubscription)
@@ -265,26 +266,13 @@ func (s *userSubscription) enatBankCheckout(
 
 	result, err := s.enatBankPlatform.CreateMandate(ctx, param)
 	if err != nil {
-		if err = s.RevertUserSubscriptionStatus(ctx, subscriptionMethod.ID,
-			subscription, err.Error()); err != nil {
+		if err := s.RevertUserSubscriptionStatus(ctx,
+			subscriptionMethod.ID,
+			subscription,
+			err.Error()); err != nil {
 			return nil, err
 		}
-		// if _, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
-		// 	dto.UpdateUserSubscriptionMethodsParams{
-		// 		ID:           subscriptionMethod.ID,
-		// 		Status:       constant.StatusFailed,
-		// 		ReasonFailed: err.Error(),
-		// 	}); err != nil {
-		// 	return nil, err
-		// }
-		// if subscription.Status != constant.StatusActive {
-		// 	if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-		// 		ID:     subscription.ID,
-		// 		Status: constant.StatusPending,
-		// 	}); err != nil {
-		// 		return nil, err
-		// 	}
-		// }
+
 		return nil, err
 	}
 
@@ -296,7 +284,7 @@ func (s *userSubscription) telebirrCheckout(
 	subscriptionMethod dto.UserSubscriptionPaymentMethod,
 	subscription dto.UserSubscription,
 	// flat discount value
-	discountValue decimal.Decimal,
+	_ decimal.Decimal,
 ) (interface{}, error) {
 
 	//Create mandate
@@ -304,7 +292,7 @@ func (s *userSubscription) telebirrCheckout(
 	if err != nil {
 		return nil, err
 	}
-	s.logger.Info(ctx, "consider DiscountValue", zap.String("discount_value", discountValue.String()))
+
 	//Send CreateMandate Request
 	timestamp := constant.DateString(time.Now())
 	cm, err := s.telebirrPlatform.CreateDDM(ctx, telebirr.CreateDDMRequest{
@@ -323,7 +311,7 @@ func (s *userSubscription) telebirrCheckout(
 		}); err != nil {
 			return nil, err
 		}
-		if err = s.RevertUserSubscriptionStatus(ctx, subscriptionMethod.ID,
+		if err := s.RevertUserSubscriptionStatus(ctx, subscriptionMethod.ID,
 			subscription, err.Error()); err != nil {
 			return nil, err
 		}
