@@ -294,6 +294,7 @@ type GetusersubscriptionMethodsParams struct {
 type CreateUserSubscriptionMethodsParams struct {
 	UserSubscriptionID uuid.UUID
 	PaymentMethodID    uuid.UUID
+	Status             constant.Status
 }
 type UpdateUserSubscriptionMethodsParams struct {
 	Status       constant.Status

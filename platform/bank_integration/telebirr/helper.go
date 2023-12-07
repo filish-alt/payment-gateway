@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"log"
 	"math/big"
 	"paymentgateway/internal/constant/errors"
@@ -23,26 +24,16 @@ const (
 	ErrPublicKey       = "get public key error"
 )
 
-func (c *TeleBirr) sign(opt interface{}) (string, error) {
-	stringA := ""
-
-	switch v := opt.(type) {
-	case telebirr.ToTradeMobileData:
-		stringA = v.String()
-
-	case telebirr.ToTradeWebData:
-		stringA = v.String()
-	default:
-		return "", errors.ErrTelebirrInvalidRequest.New("Invalid data to be signed")
-	}
+func (c *TeleBirr) sign(opt telebirr.ToTradeWebData) (string, error) {
+	stringA := opt.String()
 	var hs string
-
 	h := sha256.New()
 	_, err := h.Write([]byte(stringA))
 	if err != nil {
 		return "", errors.ErrTelebirrInvalidRequest.Wrap(err,
 			"failed to write signature")
 	}
+	hs = fmt.Sprintf("%x", h.Sum(nil))
 	hs = strings.ToUpper(hs)
 	return hs, nil
 }

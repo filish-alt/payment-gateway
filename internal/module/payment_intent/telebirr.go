@@ -24,7 +24,6 @@ func (p *paymentintent) confirmPaymentWithTeleBirr(
 
 	p.logger.Info(ctx, "Confirm payment with tele birr",
 		zap.Any("Payment Data:", paymentIntent))
-	amount := paymentIntent.Amount.Sub(discount)
 	res, err := p.telebirrPlatform.ToTradeWeb(ctx, telebirr.ToTradeWebData{
 		Nonce:      uuid.NewString(),
 		OutTradeNo: paymentIntent.ID.String(),
@@ -32,18 +31,19 @@ func (p *paymentintent) confirmPaymentWithTeleBirr(
 		// the description must not include special characters
 		Subject:     paymentIntent.Description,
 		Timestamp:   fmt.Sprintf("%d", (time.Now().UnixMilli())),
-		TotalAmount: amount.String(),
+		TotalAmount: paymentIntent.Amount.Sub(discount).String(),
 	})
 	if err != nil {
 		if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ID:           paymentIntent.ID,
 			Status:       constant.StatusFailed,
-			ReasonFailed: "tradeweb error: " + res.Message,
+			ReasonFailed: err.Error(),
 		}); err != nil {
 			return nil, err
 		}
 		return nil, err
 	}
+
 	return res.Data.ToPayURL, nil
 }
 

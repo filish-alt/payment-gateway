@@ -8,7 +8,6 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
-	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/module"
@@ -169,10 +168,6 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 
 	pay.TopayURL = fmt.Sprintf(p.topayURL, pay.ID.String())
 	return pay, err
-}
-
-func (p *paymentintent) EnatBankWebPaymentConfirmation(_ context.Context, _ enatbank.WebPayConfirmation) error {
-	return nil
 }
 
 func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,

@@ -84,7 +84,7 @@ func (p *paymentintent) EnatBankWebPaymentNotification(c *gin.Context) {
 		return
 	}
 
-	err = p.module.EnatBankWebPaymentConfirmation(ctx, *enatResponse)
+	_, err = p.module.EnatbankCallBackNotification(ctx, *enatResponse)
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -142,6 +142,7 @@ func (p *paymentintent) ConfirmPaymentIntent(c *gin.Context) {
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.PaymentIntent,meta_data=interface{}}	"Payment Intent Details"
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse													"bad request"
 //	@Router			/merchants/{merchant_id}/payment-intents/{id} [get]
+//	@Router			/payment-intents/{id} [get]
 //	@security		BearerAuth
 func (p *paymentintent) GetPaymentIntentDetailByID(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)

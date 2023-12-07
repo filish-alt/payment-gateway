@@ -99,6 +99,17 @@ func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
 			DBName: "us.status",
 		},
 		{
+			Name: "uspm_status",
+			Type: pagewave.Enum,
+			Values: []string{string(constant.StatusActive),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+				string(constant.StatusProcessing),
+				string(constant.StatusCancelled),
+			},
+			DBName: "uspm.status",
+		},
+		{
 			Name:   "cancelled_at",
 			Type:   pagewave.Date,
 			DBName: "us.cancelled_at",
@@ -253,24 +264,14 @@ func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
 			DBName: "pm.id",
 		},
 		{
-			Name:   "payment_method_web_support",
+			Name:   "payment_method_name",
 			Type:   pagewave.String,
-			DBName: "pm.web_support",
+			DBName: "pm.name",
 		},
 		{
-			Name:   "payment_method_bill_support",
+			Name:   "payment_method_label",
 			Type:   pagewave.String,
-			DBName: "pm.bill_support",
-		},
-		{
-			Name:   "payment_method_recurring_support",
-			Type:   pagewave.String,
-			DBName: "pm.recurring_support",
-		},
-		{
-			Name:   "payment_method_payout_support",
-			Type:   pagewave.String,
-			DBName: "pm.payout_support",
+			DBName: "pm.label",
 		},
 		{
 			Name:   "payment_method_require_payment_initiation",
@@ -355,12 +356,10 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		}
 
 		if us.TotalCyclesPaid == 0 {
-			err = s.RevertUserSubscriptionStatus(ctx, sc.Payment.UserSubscriptionMethodID, us.ID, sc.ReasonFailed)
-			if err != nil {
+			if err = s.RevertUserSubscriptionStatus(ctx, sc.Payment.UserSubscriptionMethodID, *us, sc.ReasonFailed); err != nil {
 				return nil, err
 			}
 		}
-
 		return p, nil
 	}
 
@@ -522,12 +521,16 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			Note:                   us.Price.Description,
 			PaymentReferenceNumber: trx.ID.String(),
 			Detail: map[string]interface{}{
-				"customer_id":          us.Customer.ID,
-				"customer_phone":       us.Customer.PhoneNumber,
-				"user_subscription_id": us.ID,
-				"merchant_id":          merchant.ID,
-				"amount":               paymentIntent.Amount,
-				"payment_method":       uspm.ID,
+				"customer_id":                 us.Customer.ID,
+				"customer_phone":              us.Customer.PhoneNumber,
+				"user_subscription_id":        us.ID,
+				"merchant_id":                 merchant.ID,
+				"amount":                      paymentIntent.Amount,
+				"subscription_payment_method": uspm.ID,
+				"payment_intent_id":           paymentIntent.ID,
+				"payment_method_type":         sc.PaymentMethodName,
+				"id":                          us.ID,
+				"type":                        constant.PaymentTypeRecurring,
 			},
 		},
 		Ledgers: []accounting_client.Ledgers{
@@ -580,25 +583,24 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 
 func (s *userSubscription) RevertUserSubscriptionStatus(
 	ctx context.Context,
-	usmID, usID uuid.UUID, reasonFailed string) error {
+	usmID uuid.UUID, us dto.UserSubscription, reasonFailed string) error {
 
-	_, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+	if _, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 		dto.UpdateUserSubscriptionMethodsParams{
 			ID:           usmID,
 			Status:       constant.StatusFailed,
 			ReasonFailed: reasonFailed,
-		})
-	if err != nil {
+		}); err != nil {
 		return err
 	}
 
-	_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-		ID:     usID,
-		Status: constant.StatusPending,
-	})
-
-	if err != nil {
-		return err
+	if us.TotalCyclesPaid == 0 {
+		if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+			ID:     us.ID,
+			Status: constant.StatusPending,
+		}); err != nil {
+			return err
+		}
 	}
 
 	return nil
