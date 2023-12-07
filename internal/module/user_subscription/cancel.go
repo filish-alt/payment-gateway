@@ -18,13 +18,6 @@ import (
 func (s *userSubscription) CancelUserSubscriptionByID(ctx context.Context,
 	userSubscriptionDetail dto.UserSubscription, cancellationDetail dto.CancellationDetailsFromUser) (
 	*dto.UserSubscription, error) {
-	if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx,
-		dto.UserSubscription{
-			ID:                 userSubscriptionDetail.ID,
-			CancellationDetail: cancellationDetail,
-		}); err != nil {
-		return nil, err
-	}
 	userPaymentMethod, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
 		dto.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: userSubscriptionDetail.ID,
@@ -82,17 +75,19 @@ func (s *userSubscription) CancelUserSubscriptionByID(ctx context.Context,
 	if userSubscriptionDetail.Price.ImmediateCancelRequire == constant.StatusBoolNO {
 		return s.userSubscriptionPersistance.UpdateUserSubscription(ctx,
 			dto.UserSubscription{
-				ID:                userSubscriptionDetail.ID,
-				CancelAtPeriodEnd: constant.StatusBoolYes,
-				CancelledAt:       time.Now(),
+				ID:                 userSubscriptionDetail.ID,
+				CancelAtPeriodEnd:  constant.StatusBoolYes,
+				CancelledAt:        time.Now(),
+				CancellationDetail: cancellationDetail,
 			})
 	}
 
 	us, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx,
 		dto.UserSubscription{
-			ID:          userSubscriptionDetail.ID,
-			Status:      constant.StatusCancelled,
-			CancelledAt: time.Now(),
+			ID:                 userSubscriptionDetail.ID,
+			Status:             constant.StatusCancelled,
+			CancelledAt:        time.Now(),
+			CancellationDetail: cancellationDetail,
 		})
 	if err != nil {
 		return nil, err

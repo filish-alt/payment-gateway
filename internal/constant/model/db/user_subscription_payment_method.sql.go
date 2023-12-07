@@ -14,8 +14,8 @@ import (
 )
 
 const createUserSubscriptionMethods = `-- name: CreateUserSubscriptionMethods :one
-INSERT INTO "user_subscription_payment_methods" ("user_subscription_id", "payment_method_id")
-VALUES ($1, $2)
+INSERT INTO "user_subscription_payment_methods" ("status","user_subscription_id", "payment_method_id")
+VALUES ($1,$2, $3)
 RETURNING "id",
     "user_subscription_id",
     "payment_method_id",
@@ -25,6 +25,7 @@ RETURNING "id",
 `
 
 type CreateUserSubscriptionMethodsParams struct {
+	Status             SubscriptionStatus
 	UserSubscriptionID uuid.UUID
 	PaymentMethodID    uuid.UUID
 }
@@ -38,9 +39,8 @@ type CreateUserSubscriptionMethodsRow struct {
 	UpdatedAt          time.Time
 }
 
-// This query inserts a new entry into the "user_subscription_payment_methods" table.
 func (q *Queries) CreateUserSubscriptionMethods(ctx context.Context, arg CreateUserSubscriptionMethodsParams) (CreateUserSubscriptionMethodsRow, error) {
-	row := q.db.QueryRow(ctx, createUserSubscriptionMethods, arg.UserSubscriptionID, arg.PaymentMethodID)
+	row := q.db.QueryRow(ctx, createUserSubscriptionMethods, arg.Status, arg.UserSubscriptionID, arg.PaymentMethodID)
 	var i CreateUserSubscriptionMethodsRow
 	err := row.Scan(
 		&i.ID,
@@ -159,7 +159,6 @@ type UpdateUserSubscriptionMethodsRow struct {
 	UpdatedAt          time.Time
 }
 
-// This query updates the status of a subscription payment method in the "user_subscription_payment_methods" table.
 func (q *Queries) UpdateUserSubscriptionMethods(ctx context.Context, arg UpdateUserSubscriptionMethodsParams) (UpdateUserSubscriptionMethodsRow, error) {
 	row := q.db.QueryRow(ctx, updateUserSubscriptionMethods, arg.Status, arg.ReasonFailed, arg.ID)
 	var i UpdateUserSubscriptionMethodsRow

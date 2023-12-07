@@ -45,7 +45,6 @@ type Telebirr interface {
 
 	PayOut(ctx context.Context, req telebirr.PayOut) (*telebirr.Response, error)
 	ToTradeWeb(ctx context.Context, payload telebirr.ToTradeWebData) (*telebirr.ToTradeWebResponse, error)
-	ToTradeMobile(ctx context.Context, payload telebirr.ToTradeMobileData) (*telebirr.ToTradeMobileResponse, error)
 	Decrypt(s []byte) (*telebirr.CallbackNotificationData, error)
 	Encrypt(v interface{}) (string, error)
 }

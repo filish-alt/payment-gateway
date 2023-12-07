@@ -4023,6 +4023,52 @@ paths:
       summary: Initiate payment
       tags:
       - payments
+  /payment-intents/{id}:
+    get:
+      consumes:
+      - application/json
+      description: get payment intent Detail information by ID
+      parameters:
+      - description: Payment Intent id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payment Intent Details
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PaymentIntent'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: get payment intent detail
+      tags:
+      - payments
   /payment-intents/{id}/confirm:
     post:
       consumes:
