@@ -36,6 +36,8 @@ type PaymentIntent struct {
 	UpdatedAt                time.Time              `json:"updated_at,omitempty"`
 	TransactionIDS           []string               `json:"transaction_ids"`
 	TopayURL                 string                 `json:"topay_url,omitempty"`
+	Merchant                 Merchant
+	Currency                 Currency
 }
 
 type CreatePaymentIntent struct {

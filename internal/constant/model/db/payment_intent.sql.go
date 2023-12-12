@@ -189,10 +189,31 @@ SELECT
   "cu"."status" AS customer_status,
   "cu"."created_at" AS customer_created_at,
   "cu"."updated_at" AS customer_updated_at,
- string_to_array(string_agg(t.id::string,','),',')::string[] AS transaction_ids
+  string_to_array(string_agg(t.id::string,','),',')::string[] AS transaction_ids,
+  json_build_object(
+       'id', c.id,
+       'name', c.name,
+       'code', c.code,
+       'created_at',c.created_at,
+       'status',c.status
+    ) AS currency,
+    json_build_object(
+      'id',m.id,
+      'name',m.name,
+      'status',m.status,
+      'email',m.email,
+      'phone_number',m.phone_number,
+      'address',m.address,
+      'merchant_name',m.merchant_name,
+      'logo',m.logo,
+      'created_at',m.created_at
+    ) as merchant
+ 
 FROM payment_intents p
 LEFT JOIN transactions t ON t.payment_id = p.id
 Join customers cu ON p.customer_id=cu.id
+JOIN currencies c ON p.currency_id=c.id
+Join merchants m ON p.merchant_id=m.id
 WHERE p.id = $1 and p.merchant_id=COALESCE($2,p.merchant_id)
 GROUP BY "p"."id",
   "p"."third_party_payment_id",
@@ -258,6 +279,8 @@ type GetPaymentIntentDetailRow struct {
 	CustomerCreatedAt        time.Time
 	CustomerUpdatedAt        time.Time
 	TransactionIds           []string
+	Currency                 pgtype.JSON
+	Merchant                 pgtype.JSON
 }
 
 func (q *Queries) GetPaymentIntentDetail(ctx context.Context, arg GetPaymentIntentDetailParams) (GetPaymentIntentDetailRow, error) {
@@ -293,6 +316,8 @@ func (q *Queries) GetPaymentIntentDetail(ctx context.Context, arg GetPaymentInte
 		&i.CustomerCreatedAt,
 		&i.CustomerUpdatedAt,
 		&i.TransactionIds,
+		&i.Currency,
+		&i.Merchant,
 	)
 	return i, err
 }
