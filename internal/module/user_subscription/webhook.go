@@ -169,7 +169,6 @@ func (s *userSubscription) GenerateUserSubscriptionEvent(
 				ThirdPartyRefID:    pi.ThirdPartyPaymentID,
 				PaymentIntentID:    pi.ID.String(),
 				UserSubscriptionID: us.ID.String(),
-				TransactionRefID:   pi.TransactionIDS,
 				Status:             string(pi.Status),
 				// TODO - add invoice ID here
 				ReceiptID:    "",

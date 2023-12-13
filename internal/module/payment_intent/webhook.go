@@ -86,10 +86,9 @@ func (p *paymentintent) GenerateWebEvent(
 			Metadata: dto.Metadata{},
 			Customer: c,
 			Confirmation: &dto.Confirmation{
-				ThirdPartyRefID:  pi.ThirdPartyPaymentID,
-				PaymentIntentID:  pi.ID.String(),
-				TransactionRefID: pi.TransactionIDS,
-				Status:           string(pi.Status),
+				ThirdPartyRefID: pi.ThirdPartyPaymentID,
+				PaymentIntentID: pi.ID.String(),
+				Status:          string(pi.Status),
 				// TODO - add invoice ID here
 				ReceiptID:    "",
 				Amount:       pi.Amount,

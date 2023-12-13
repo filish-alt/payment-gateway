@@ -34,7 +34,6 @@ type PaymentIntent struct {
 	SplitBill                constant.StatusBool    `json:"split_bill,omitempty"`
 	CreatedAt                time.Time              `json:"created_at,omitempty"`
 	UpdatedAt                time.Time              `json:"updated_at,omitempty"`
-	TransactionIDS           []string               `json:"transaction_ids"`
 	TopayURL                 string                 `json:"topay_url,omitempty"`
 	Merchant                 Merchant               `json:"merchant"`
 	Currency                 Currency               `json:"currency"`
