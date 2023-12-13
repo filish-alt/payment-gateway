@@ -284,6 +284,9 @@ func (g *getPaymentList) theMerchantShouldSeeThePaymentListSuccessfully() error 
 	if len(g.payment) != len(resp) {
 		return fmt.Errorf("length of created payment must be equal to the length of the response")
 	}
+	if resp[0].Merchant.ID == uuid.Nil || resp[0].Currency.ID == uuid.Nil {
+		return fmt.Errorf("merchant and currency must be fetched")
+	}
 	return nil
 }
 
