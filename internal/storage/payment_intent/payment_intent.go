@@ -245,9 +245,8 @@ func (p *paymentIntentPersistance) GetPaymentIntentDetail(ctx context.Context,
 		CreatedAt:  paymentIntent.CreatedAt,
 		UpdatedAt:  paymentIntent.UpdatedAt,
 		MerchantID: paymentIntent.MerchantID,
-		// TransactionIDS: paymentIntent.TransactionIds,
-		Merchant: merchant,
-		Currency: currency,
+		Merchant:   merchant,
+		Currency:   currency,
 	}, nil
 }
 
