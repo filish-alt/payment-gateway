@@ -124,8 +124,8 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 	})
 	if err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update payment intent")
-		p.logger.Named("Update Payment Intent Storage").Error(ctx,
-			"unable to create payment payment intent", zap.Error(err))
+		p.logger.Error(ctx,
+			"unable to update payment intent", zap.Error(err))
 		return nil, err
 	}
 

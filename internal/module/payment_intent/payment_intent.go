@@ -49,6 +49,7 @@ type paymentintent struct {
 	}
 	discount storage.Discount
 	topayURL string
+	etswitch platform.EtSwitch
 }
 
 func Init(logger logit.Logger,
@@ -68,6 +69,7 @@ func Init(logger logit.Logger,
 	httpClinet platform.HTTPClient,
 	mpesaParams state.MPesaConfig,
 	discount storage.Discount,
+	etswitch platform.EtSwitch,
 	topayURL string,
 ) module.PaymentIntent {
 	return &paymentintent{
@@ -89,6 +91,7 @@ func Init(logger logit.Logger,
 		mpesaParams:              mpesaParams,
 		topayURL:                 topayURL,
 		discount:                 discount,
+		etswitch:                 etswitch,
 	}
 }
 
@@ -165,9 +168,11 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 		CurrencyID:          param.CurrencyID,
 		CustomerID:          customer.ID,
 	})
-
+	if err != nil {
+		return nil, err
+	}
 	pay.TopayURL = fmt.Sprintf(p.topayURL, pay.ID.String())
-	return pay, err
+	return pay, nil
 }
 
 func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
@@ -238,6 +243,7 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 		constant.Zemen:      p.confirmPaymentWithZemenBank,
 		constant.MPesa:      p.confirmPaymentWithMpesa,
 		constant.Amharabank: p.confirmPaymentWithAmharaBank,
+		constant.EtSwitch:   p.confirmPaymentWithEtSwitch,
 	}
 	py, ok := method[paymentMethod.Name]
 	if !ok {

@@ -21,7 +21,7 @@ func (m *mpesa) InitiateOC(ctx context.Context, param dto.MpesaOcInitiate,
 		}
 	}
 	if err := param.Validate(); err != nil {
-		err := errors.ErrMpesaInvalidRequest.Wrap(err, "required fields missing")
+		err := errors.ErrMpesaConn.Wrap(err, "required fields missing")
 		m.log.Error(ctx, "required fields missing", zap.Error(err))
 		return nil, err
 	}

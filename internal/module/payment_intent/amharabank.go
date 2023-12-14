@@ -34,14 +34,6 @@ func (p *paymentintent) confirmPaymentWithAmharaBank(
 		return nil, err
 	}
 
-	sc := dto.WebPaymentConfirmation{
-		PaymentID:              paymentIntent.ID,
-		PaymentMethodName:      constant.Amharabank,
-		PaymentProviderAccount: p.accountingParams.AmharaBankCashInAccount,
-		PaymentSucceeded:       constant.StatusBoolYes,
-		TransTime:              time.Now().Format(time.RFC3339),
-	}
-
 	paymentResult, err := p.ahmaraBankPlatform.MakeTransaction(ctx, paymentIntent, dto.CustomerPayment{
 		ID:                      paymentIntent.Customer.ID,
 		CustomerPaymentMethodID: paymentMethod.ID,
@@ -54,6 +46,13 @@ func (p *paymentintent) confirmPaymentWithAmharaBank(
 		acc,
 	)
 
+	sc := dto.WebPaymentConfirmation{
+		PaymentID:              paymentIntent.ID,
+		PaymentMethodName:      constant.Amharabank,
+		PaymentProviderAccount: p.accountingParams.AmharaBankCashInAccount,
+		PaymentSucceeded:       constant.StatusBoolYes,
+		TransTime:              time.Now().Format(time.RFC3339),
+	}
 	if err != nil {
 		sc.PaymentSucceeded = constant.StatusBoolNO
 		sc.ReasonFailed = err.Error()

@@ -8,6 +8,7 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	amharabank "paymentgateway/internal/constant/model/dto/BankIntegration/amhara_bank"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"paymentgateway/internal/constant/model/dto/BankIntegration/etswitch"
 
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	zemenbank "paymentgateway/internal/constant/model/dto/BankIntegration/zemen_bank"
@@ -78,4 +79,15 @@ type AmharaBank interface {
 type ZemenBank interface {
 	ValidateCustomer(context.Context, zemenbank.ValidateCustomer) error
 	MakeTransaction(context.Context, zemenbank.RequestPayment) (*zemenbank.PaymentResponse, error)
+}
+
+type EtSwitch interface {
+	GetOrderStatus(
+		ctx context.Context,
+		ep etswitch.GetStatusRequest,
+	) (*etswitch.GetStatusResponse, error)
+	InitPayment(ctx context.Context, ep etswitch.PaymentRequest) (*etswitch.Response, error)
+	RequestPayment(ctx context.Context, recurrenceID string) (*etswitch.RecurreResponse, error)
+	GetMdOrder(ctx context.Context, orderID string) (*etswitch.Transaction, error)
+	Cancel(ctx context.Context, orderID string) error
 }

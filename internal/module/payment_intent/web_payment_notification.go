@@ -33,8 +33,7 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 		return nil, err
 	}
 
-	if checkPayment.Status != constant.StatusProcessing &&
-		checkPayment.Status != constant.StatusWebHookPending {
+	if checkPayment.Status != constant.StatusProcessing {
 		err := errors.ErrBadRequest.New("payment is not on processing")
 		p.logger.Error(ctx,
 			"payment is not on processing",
@@ -43,13 +42,11 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 		return nil, err
 	}
 
-	if checkPayment.Status == constant.StatusProcessing {
-		if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-			ID:     checkPayment.ID,
-			Status: constant.StatusAccountingTransactionPending,
-		}); err != nil {
-			return nil, err
-		}
+	if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		ID:     checkPayment.ID,
+		Status: constant.StatusAccountingTransactionPending,
+	}); err != nil {
+		return nil, err
 	}
 
 	pm, err := p.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, sc.PaymentMethodName)
