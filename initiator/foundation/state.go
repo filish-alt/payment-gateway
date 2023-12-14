@@ -24,7 +24,6 @@ type State struct {
 	TelebirrConfig   telebirr.TLConfig
 	HTTPConfig       state.HTTPTransport
 	EnatbankConfig   state.EnatBankConfig
-	PaymentProviders map[string]interface{}
 	AmharaBankConfig state.AmharaBankConfig
 	ZemenBankConfig  state.Zemen
 	TokenConfig      state.TokenKey
@@ -33,6 +32,7 @@ type State struct {
 	SSOConfig        state.SSOConfig
 	OpaConfig        state.OpaConfigs
 	UploadParams     state.UploadParams
+	EtSwitch         state.EtSwitchConfig
 }
 
 func InitState(logger logit.Logger, publicKeyPath string) State {
@@ -242,14 +242,16 @@ func InitState(logger logit.Logger, publicKeyPath string) State {
 		ZemenBankBankCashInAccount: viper.GetString(
 			"service.accounting.chart_of_account.bank.zemen_bank_account.in",
 		),
+		EtSwitchCashInAccount: viper.GetString(
+			"service.accounting.chart_of_account.bank.etswitch_account.in",
+		),
 	}
-
 	if err := coa.Validate(); err != nil {
-		err := errors.ErrInvalidUserInput.Wrap(err, "missing some account values")
 		logger.Fatal(context.Background(), "missing some account values",
 			zap.Error(err),
 		)
 	}
+
 	SSOConfig := state.SSOConfig{
 		AccessToken:     viper.GetString("service.sso.access_token_url"),
 		UserInfoURL:     viper.GetString("service.sso.user_info_url"),
@@ -263,16 +265,21 @@ func InitState(logger logit.Logger, publicKeyPath string) State {
 		UsersByIDURL:    viper.GetString("service.sso.data_urls.users_by_id_url"),
 	}
 	if err := SSOConfig.Validate(); err != nil {
-		err := errors.ErrInvalidUserInput.Wrap(err, "missing some sso values")
 		logger.Fatal(context.Background(), "missing some sso values",
 			zap.Error(err),
 		)
 	}
+
 	opa := state.OpaConfigs{
 		ServiceID: viper.GetString("service.authorization.service_id"),
 		Password:  viper.GetString("service.authorization.password"),
 		Host:      viper.GetString("service.authorization.host"),
 		Admin:     viper.GetString("service.authorization.admin"),
+	}
+	if err := opa.Validate(); err != nil {
+		logger.Fatal(context.Background(), "missing some opa configs",
+			zap.Error(err),
+		)
 	}
 
 	assets := GetMapSlice("assets")
@@ -283,6 +290,23 @@ func InitState(logger logit.Logger, publicKeyPath string) State {
 
 		fileType.SetValues(v)
 		fileTypes = append(fileTypes, fileType)
+	}
+
+	etswitchConfig := state.EtSwitchConfig{
+		UserName:               viper.GetString("platforms.banks.etswitch.user_name"),
+		Password:               viper.GetString("platforms.banks.etswitch.password"),
+		BaseURL:                viper.GetString("platforms.banks.etswitch.base_url"),
+		RegisterOrderPath:      viper.GetString("platforms.banks.etswitch.register_order_path"),
+		GetOrderStatusPath:     viper.GetString("platforms.banks.etswitch.get_order_status_path"),
+		RecurrenceType:         viper.GetString("platforms.banks.etswitch.recurrence_type"),
+		RecurringRequestPath:   viper.GetString("platforms.banks.etswitch.recurring_request_path"),
+		UpdateRecurringPath:    viper.GetString("platforms.banks.etswitch.update_recurring_path"),
+		GetRecurringReportPath: viper.GetString("platforms.banks.etswitch.get_recurrent_report_path"),
+	}
+	if err := etswitchConfig.Validate(); err != nil {
+		logger.Fatal(context.Background(), "missing some etswitch configs",
+			zap.Error(err),
+		)
 	}
 
 	return State{
@@ -300,6 +324,8 @@ func InitState(logger logit.Logger, publicKeyPath string) State {
 		UploadParams: asset.SetParams(logger, state.UploadParams{
 			FileTypes: fileTypes,
 		}),
+		EtSwitch:        etswitchConfig,
+		ZemenBankConfig: zemen,
 	}
 }
 

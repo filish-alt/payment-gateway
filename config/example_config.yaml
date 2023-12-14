@@ -95,8 +95,10 @@ service:
       operational_cost_account: "5000-98bcbc64-5416-46a4-9b60-5536affca223"
 cron:
   spec:
-    recurring_payment: "@daily"
-    cancelusersubscription: "@every 30m10s"
+    recurring_payment: "@every 1m"
+    cancelusersubscription: "@every 30m"
+    payout: "@daily"
+    cancelusersubscriptionatperiodend: "@every 30m"
 cors:
   origin:
     - http://localhost:8000
@@ -158,6 +160,16 @@ payments:
       to_trade_web_result_url: "/v2/telebirr/web/callback/%v"
       merchant_name: "inverse"
       web_time_out: "50"
+    etswitch:
+      user_name: rideuser
+      password: ridepass
+      base_url: https://epg.ethswitch.et:9443
+      register_order_path: /epg/rest/register.do
+      get_order_status_path: /epg/rest/getOrderStatus.do
+      recurring_request_path: /epg/rest/recurrentPayment.do
+      update_recurring_path: /epg/rest/updateRecurrent.do
+      get_recurrent_report_path: /epg/rest/getRecurrentReport.do
+      recurrence_type : MANUAL
 http:
   max_idle_conns_per_host: 100
   max_idle_conns: 100
