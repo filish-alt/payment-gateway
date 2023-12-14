@@ -49,7 +49,7 @@ func (u *Users) CheckIfUserExists(ctx context.Context, SSOID string) (bool, erro
 	_, err := u.db.Queries.GetUsersBySSOID(ctx, SSOID)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			u.logger.Info(ctx,
+			u.logger.Error(ctx,
 				"user is not found",
 				zap.String("user-id", SSOID),
 			)
@@ -69,7 +69,7 @@ func (u *Users) GetUserByID(ctx context.Context, SSOID string) (*dto.Users, erro
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "user is not found")
-			u.logger.Warn(ctx,
+			u.logger.Error(ctx,
 				"user is not found",
 				zap.Error(err),
 				zap.String("sso-id", SSOID),

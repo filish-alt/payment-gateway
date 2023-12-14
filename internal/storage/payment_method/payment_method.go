@@ -38,7 +38,7 @@ func (p *paymentMethodPersistance) GetPaymentMethodByID(ctx context.Context,
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "payment method is not found")
-			p.logger.Warn(ctx,
+			p.logger.Error(ctx,
 				"payment method is not found",
 				zap.Error(err),
 				zap.String("payment-method-id", id.String()),
@@ -53,7 +53,7 @@ func (p *paymentMethodPersistance) GetPaymentMethodByID(ctx context.Context,
 
 	return &dto.PaymentMethod{
 		ID:                       paymentMethod.ID,
-		Name:                     paymentMethod.Name,
+		Name:                     constant.PaymentProvider(paymentMethod.Name),
 		Logo:                     paymentMethod.Logo,
 		Status:                   constant.Status(paymentMethod.Status),
 		WebSupport:               constant.StatusBool(paymentMethod.WebSupport),
@@ -74,7 +74,7 @@ func (p *paymentMethodPersistance) GetPaymentMethodByDetail(ctx context.Context,
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "payment method is not found")
-			p.logger.Warn(ctx,
+			p.logger.Error(ctx,
 				"payment method is not found",
 				zap.Error(err),
 				zap.String("payment-method-name", string(name)),
@@ -89,7 +89,7 @@ func (p *paymentMethodPersistance) GetPaymentMethodByDetail(ctx context.Context,
 
 	return &dto.PaymentMethod{
 		ID:                       paymentMethod.ID,
-		Name:                     paymentMethod.Name,
+		Name:                     constant.PaymentProvider(paymentMethod.Name),
 		Logo:                     paymentMethod.Logo,
 		Status:                   constant.Status(paymentMethod.Status),
 		WebSupport:               constant.StatusBool(paymentMethod.WebSupport),
@@ -109,7 +109,7 @@ func (p *paymentMethodPersistance) CreatePaymentMethod(ctx context.Context,
 
 	paymentMethod, err := p.persistenceQueries.CreatePaymentMethod(ctx, db.CreatePaymentMethodParams{
 		Label:                    param.Label,
-		Name:                     param.Name,
+		Name:                     string(param.Name),
 		Logo:                     param.Logo,
 		Status:                   db.Status(param.Status),
 		WebSupport:               db.StatusBool(param.WebSupport),
@@ -127,7 +127,7 @@ func (p *paymentMethodPersistance) CreatePaymentMethod(ctx context.Context,
 
 	return &dto.PaymentMethod{
 		ID:                       paymentMethod.ID,
-		Name:                     paymentMethod.Name,
+		Name:                     constant.PaymentProvider(paymentMethod.Name),
 		Logo:                     paymentMethod.Logo,
 		Status:                   constant.Status(paymentMethod.Status),
 		WebSupport:               constant.StatusBool(paymentMethod.WebSupport),
@@ -146,7 +146,7 @@ func (p *paymentMethodPersistance) UpdatePaymentMethod(ctx context.Context,
 	paymentMethod, err := p.persistenceQueries.UpdatePaymentMethod(ctx, db.UpdatePaymentMethodParams{
 		ID:         param.ID,
 		Label:      sql.StringOrNull(param.Label),
-		Name:       sql.StringOrNull(param.Name),
+		Name:       sql.StringOrNull(string(param.Name)),
 		Logo:       sql.StringOrNull(param.Logo),
 		Status:     db.NullStatus{Status: db.Status(param.Status), Valid: param.Status != ""},
 		WebSupport: db.NullStatusBool{StatusBool: db.StatusBool(param.WebSupport), Valid: param.WebSupport != ""},
@@ -172,7 +172,7 @@ func (p *paymentMethodPersistance) UpdatePaymentMethod(ctx context.Context,
 
 	return &dto.PaymentMethod{
 		ID:                       paymentMethod.ID,
-		Name:                     paymentMethod.Name,
+		Name:                     constant.PaymentProvider(paymentMethod.Name),
 		Logo:                     paymentMethod.Logo,
 		Status:                   constant.Status(paymentMethod.Status),
 		WebSupport:               constant.StatusBool(paymentMethod.WebSupport),

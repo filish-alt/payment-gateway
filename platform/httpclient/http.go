@@ -78,7 +78,7 @@ func (c *client) DoRequest(
 	defer func() {
 		err := resp.Body.Close()
 		if err != nil {
-			c.log.Warn(ctx, "Failed to close the response body", zap.Error(err))
+			c.log.Error(ctx, "Failed to close the response body", zap.Error(err))
 		}
 	}()
 

@@ -28,7 +28,7 @@ func (u *userSubscription) etSwitchCheckout(
 	if err != nil {
 		return nil, err
 	}
-	hash, err := utils.GenerateHash("1234567890", 12)
+	hash, err := utils.GenerateHash("1234567890"+utils.GenerateTimestamp(subscriptionMethod.CreatedAt), 12)
 	if err != nil {
 		return nil, err
 	}
@@ -105,7 +105,7 @@ func (u *userSubscription) etSwitchCheckout(
 				}
 				if res.OrderStatus == 1 || res.OrderStatus == 0 {
 					err := errors.ErrEtSwitchClient.New("order is not done")
-					u.logger.Info(ctx, "order is not done")
+					u.logger.Error(ctx, "order is not done")
 					return nil, err
 				} else if res.ErrorCode != "0" {
 					sc.PaymentSucceeded = constant.StatusBoolNO

@@ -32,7 +32,7 @@ func (p *paymentintent) TelebirrWebPaymentNotification(c *gin.Context) {
 		p.logger.Warn(c, err.Error())
 	}
 
-	p.logger.Info(c.Request.Context(), "telebirr response", zap.Any("telebirr response body", string(b)))
+	p.logger.Error(ctx, "telebirr response", zap.Any("telebirr response body", string(b)))
 
 	outTradeNo := c.Param("payment_intent_id")
 	data, err := io.ReadAll(c.Request.Body)

@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"net/http"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -38,21 +39,23 @@ func Init(logger logit.Logger, authModule module.Auth, contextTimeout time.Durat
 // @Success		201				{object}	dto.SSOTokenResponse
 // @Success		200				{object}	dto.SSOTokenResponse
 // @Router			/auth/token [post]
-func (a *auth) Token(ctx *gin.Context) {
-	// validate request
+func (a *auth) Token(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), a.contextTimeout)
+	defer cancel()
+
 	var authRequest dto.SSOTokenRequest
-	err := ctx.ShouldBind(&authRequest)
+	err := c.ShouldBind(&authRequest)
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
-		a.logger.Info(ctx, "failed to bind auth request")
-		_ = ctx.Error(err)
+		a.logger.Error(ctx, "failed to bind auth request")
+		_ = c.Error(err)
 		return
 	}
 
 	// call auth module to get access token
 	token, isNew, err := a.authModule.Token(ctx, &authRequest)
 	if err != nil {
-		_ = ctx.Error(err)
+		_ = c.Error(err)
 		return
 	}
 
@@ -61,5 +64,5 @@ func (a *auth) Token(ctx *gin.Context) {
 	if isNew {
 		statusCode = http.StatusCreated
 	}
-	response.SendSuccessResponse(ctx, statusCode, token, nil)
+	response.SendSuccessResponse(c, statusCode, token, nil)
 }

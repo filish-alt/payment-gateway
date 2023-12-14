@@ -118,7 +118,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionByID(ctx context.Contex
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "user subscription is not found")
-			u.logger.Warn(ctx,
+			u.logger.Error(ctx,
 				"user subscription is not found",
 				zap.Error(err),
 				zap.String("user-subscription-id", req.ID.String()),
@@ -498,7 +498,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionDetailByID(
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "user subscription is not found")
-			u.logger.Warn(ctx,
+			u.logger.Error(ctx,
 				"user subscription is not found",
 				zap.Error(err),
 				zap.String("user-subscription-id", ID.String()),
@@ -658,7 +658,7 @@ func (u *userSubscriptionPersistance) CheckIfCustomerHaveActiveSubscription(ctx 
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "user subscription is not found")
-			u.logger.Warn(ctx,
+			u.logger.Error(ctx,
 				"user subscription is not found",
 				zap.Error(err),
 				zap.String("customer-id", param.CustomerID.String()),
@@ -874,7 +874,7 @@ func (u *userSubscriptionPersistance) CheckDiscountUsage(ctx context.Context, re
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err,
 				"Discount may not be applicable due to expiration or reaching maximum usage")
-			u.logger.Info(ctx,
+			u.logger.Error(ctx,
 				"Discount may not be applicable due to expiration or reaching maximum usage",
 				zap.Error(err),
 				zap.String("discount-id", req.DiscountID.String()))

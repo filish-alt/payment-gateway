@@ -73,7 +73,7 @@ func (s *mockSSO) Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) 
 				}, nil
 			}
 		}
-		s.log.Warn(ctx, "invalid authorization code", zap.Any("token-request", tokenRequest))
+		s.log.Error(ctx, "invalid authorization code", zap.Any("token-request", tokenRequest))
 		return nil, errors.ErrSSOAuthenticationFailed.New("invalid authorization code")
 	case "refresh_token":
 		for _, v := range s.validUsers {
@@ -85,10 +85,10 @@ func (s *mockSSO) Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) 
 				}, nil
 			}
 		}
-		s.log.Warn(ctx, "invalid refresh token", zap.Any("token-request", tokenRequest))
+		s.log.Error(ctx, "invalid refresh token", zap.Any("token-request", tokenRequest))
 		return nil, errors.ErrSSOAuthenticationFailed.New("invalid refresh token")
 	}
-	s.log.Warn(ctx, "invalid grant type", zap.Any("token-request", tokenRequest))
+	s.log.Error(ctx, "invalid grant type", zap.Any("token-request", tokenRequest))
 	return nil, errors.ErrSSOAuthenticationFailed.New("invalid grant type")
 }
 
@@ -98,7 +98,7 @@ func (s *mockSSO) UserInfo(ctx context.Context, accessToken string) (*dto.UserIn
 			return &v.UserInfo, nil
 		}
 	}
-	s.log.Warn(ctx, "access token not found", zap.String("access-token", accessToken))
+	s.log.Error(ctx, "access token not found", zap.String("access-token", accessToken))
 	return nil, errors.ErrSSOAuthenticationFailed.New("access token not found")
 }
 

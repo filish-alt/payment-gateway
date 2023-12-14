@@ -54,7 +54,7 @@ func (t *transfer) CreateTransfer(c *gin.Context) {
 	err := c.ShouldBindJSON(&body)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind create transfer data")
-		t.log.Info(c, "unable to bind create transfer data", zap.Error(err))
+		t.log.Error(ctx, "unable to bind create transfer data", zap.Error(err))
 		_ = c.Error(er)
 		return
 	}

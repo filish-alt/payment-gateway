@@ -32,20 +32,20 @@ func (a *amharaBank) Authenticate(context.Context) error {
 
 func (a *amharaBank) ValidateTransaction(_ context.Context,
 	_ dto.PaymentIntent,
-	_ dto.CustomerPayment) error {
+	_ dto.ValidateCustomerConsent) error {
 	return nil
 }
 
 func (a *amharaBank) MakeTransaction(_ context.Context,
 	pi dto.PaymentIntent,
-	_ dto.CustomerPayment,
-	_ dto.CustomerConsent) (*amharabank.MakeTransactionResponseData, error) {
+	concent dto.CustomerConsent) (*amharabank.MakeTransactionResponseData, error) {
 
 	return &amharabank.MakeTransactionResponseData{
-		OrderID:           pi.ID.String(),
-		TransactionID:     "1234567890",
-		TransactionDate:   time.Now().Format("2006-01-02 15:04:05"),
-		TransactionAmount: int(pi.Amount.InexactFloat64()),
+		OrderID:               pi.ID.String(),
+		TransactionID:         "1234567890",
+		TransactionDate:       time.Now().Format("2006-01-02 15:04:05"),
+		TransactionAmount:     int(pi.Amount.InexactFloat64()),
+		CustomerAccountNumber: concent.AccountNumber,
 	}, nil
 
 }

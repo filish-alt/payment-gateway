@@ -54,7 +54,7 @@ func (r *role) CreateRole(c *gin.Context) {
 	err := c.ShouldBindJSON(&role)
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid role input")
-		r.logger.Info(ctx, "unable to bind role data", zap.Error(err))
+		r.logger.Error(ctx, "unable to bind role data", zap.Error(err))
 		_ = c.Error(err)
 
 		return
@@ -129,7 +129,7 @@ func (r *role) UpdateRole(c *gin.Context) {
 	err := c.ShouldBindJSON(&body)
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid role input")
-		r.logger.Info(ctx, "unable to bind role data", zap.Error(err))
+		r.logger.Error(ctx, "unable to bind role data", zap.Error(err))
 		_ = c.Error(err)
 
 		return

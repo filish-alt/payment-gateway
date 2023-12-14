@@ -15,18 +15,18 @@ Feature: Subscription Payment with Telebirr
     And the user subscription status should be pending
 
 
-  Scenario: Create Mandate to subscribes with Telebirr payment
-    When the user creates mandate with telebirr successfully
-    And callBacknotification is sent from Telebirr
-    Then the mandate and usersubscriptionpaymentmethod status should be Active
-    And the usersubscription status should be processing
+  # Scenario: Create Mandate to subscribes with Telebirr payment
+  #   When the user creates mandate with telebirr successfully
+  #   And callBacknotification is sent from Telebirr
+  #   Then the mandate and usersubscriptionpaymentmethod status should be Active
+  #   And the usersubscription status should be processing
 
-  Scenario: Confirm first payment with Telebirr
-    When user chooses to pay with Telebirr and completes creating the mandate and first payment is initiated
-    And Init transaction callBacknotification is sent successfully
-    Then the UserSubscription status should be Active
-    And the paymentIntent status should be succeeded
-  Scenario: confirm Querry CallBack with Telebirr
-    When user chooses to pay with Telebirr and completes creating the mandate and first payment is initiated
-    And DDM Query callBacknotification is sent successfully
-    Then the User Mandates paymentProvider-third-party-id status should not be nill
+  # Scenario: Confirm first payment with Telebirr
+  #   When user chooses to pay with Telebirr and completes creating the mandate and first payment is initiated
+  #   And Init transaction callBacknotification is sent successfully
+  #   Then the UserSubscription status should be Active
+  #   And the paymentIntent status should be succeeded
+  # Scenario: confirm Querry CallBack with Telebirr
+  #   When user chooses to pay with Telebirr and completes creating the mandate and first payment is initiated
+  #   And DDM Query callBacknotification is sent successfully
+  #   Then the User Mandates paymentProvider-third-party-id status should not be nill

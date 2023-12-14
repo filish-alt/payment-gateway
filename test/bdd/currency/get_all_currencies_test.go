@@ -103,7 +103,7 @@ func (c *getListofCurrencies) InitializeScenario(ctx *godog.ScenarioContext) {
 		err := c.Instance.PersistDB.TruncateTable(context.Background(), c.Instance.Logger,
 			[]string{"currencies"})
 		if err != nil {
-			c.Instance.Logger.Warn(ctx, "error while truncating tables")
+			c.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

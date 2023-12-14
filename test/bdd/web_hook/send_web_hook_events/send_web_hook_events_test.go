@@ -706,7 +706,7 @@ func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
 				"prices", "currencies", "products", "branches",
 				"customers", "merchant_keys", "merchants"})
 		if err != nil {
-			s.instance.Logger.Warn(ctx, "error while truncating tables")
+			s.instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 

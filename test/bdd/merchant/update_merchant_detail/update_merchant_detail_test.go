@@ -119,7 +119,7 @@ func (m *merchantUpdateTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		err := m.Instance.PersistDB.TruncateTable(context.Background(), m.Instance.Logger,
 			[]string{"merchant_keys", "merchants"})
 		if err != nil {
-			m.Instance.Logger.Warn(ctx, "error while truncating tables")
+			m.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

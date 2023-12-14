@@ -87,7 +87,7 @@ func (s *userSubscription) CancelSubscription(
 	var err error
 	if err := req.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid Cancel subscription request data")
-		s.logger.Info(ctx, "invalid Cancel subscription request data", zap.Any("cancel-subscription-Request-Body",
+		s.logger.Error(ctx, "invalid Cancel subscription request data", zap.Any("cancel-subscription-Request-Body",
 			req), zap.Error(err))
 		return nil, err
 	}
@@ -152,7 +152,7 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 	)
 	if err != nil {
 		if errorx.IsOfType(err, errors.ErrNoRecordFound) {
-			s.logger.Warn(ctx,
+			s.logger.Error(ctx,
 				"no other active user subscription payment found",
 				zap.String("user_subscription_payment_id", subPaymentMethod.ID.String()),
 			)

@@ -1,6 +1,7 @@
 package asset
 
 import (
+	"context"
 	"net/http"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -39,23 +40,25 @@ func Init(log logit.Logger, assetModule module.Asset, timeout time.Duration) res
 //	@param			asset	body		string	true	"asset"
 //	@Success		200		{object}	doc.SuccessResponse{data=string,meta_data=interface{}}
 //	@Router			/assets [post]
-func (a *asset) UploadAsset(ctx *gin.Context) {
+func (a *asset) UploadAsset(c *gin.Context) {
 	var uploadRequest dto.UploadAssetRequest
+	ctx, cancel := context.WithTimeout(c.Request.Context(), a.timeout)
+	defer cancel()
 
-	err := ctx.ShouldBind(&uploadRequest)
+	err := c.ShouldBind(&uploadRequest)
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
-		a.log.Info(ctx, "failed to bind asset upload request", zap.Error(err))
-		_ = ctx.Error(err)
+		a.log.Error(ctx, "failed to bind asset upload request", zap.Error(err))
+		_ = c.Error(err)
 
 		return
 	}
 
 	fileName, err := a.asset.UploadAsset(ctx, uploadRequest)
 	if err != nil {
-		_ = ctx.Error(err)
+		_ = c.Error(err)
 		return
 	}
 
-	response.SendSuccessResponse(ctx, http.StatusCreated, fileName, nil)
+	response.SendSuccessResponse(c, http.StatusCreated, fileName, nil)
 }

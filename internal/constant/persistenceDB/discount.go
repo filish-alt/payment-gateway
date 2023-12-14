@@ -48,7 +48,6 @@ func (q *PersistenceDB) GetAllDiscounts(ctx context.Context,
 		"md.deleted_at IS NULL and d.deleted_at IS NULL and md.merchant_id='%v' and md.code='%v'",
 		merchanID, discountCode,
 	), param)
-	q.log.Info(ctx, fmt.Sprintf("filter query:%v", filter))
 	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{
 		`
 			d.id,
@@ -125,7 +124,6 @@ func (q *PersistenceDB) GetAllDiscountCodes(ctx context.Context,
 		"md.deleted_at IS NULL and md.merchant_id='%v'",
 		merchanID,
 	), param)
-	q.log.Info(ctx, fmt.Sprintf("filter query:%v", filter))
 	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{
 		`
 			md.id AS discount_codes_id,

@@ -19,7 +19,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 	id string, param dto.CheckoutSubscription) (interface{}, error) {
 	if err := param.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid checkout subscription data")
-		s.logger.Info(ctx, "invalid checkout subscription data",
+		s.logger.Error(ctx, "invalid checkout subscription data",
 			zap.Any("checkout subscription data", param), zap.Error(err))
 		return nil, err
 	}
@@ -27,7 +27,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 	sID, err := uuid.Parse(id)
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid subscription id")
-		s.logger.Info(ctx, "invalid subscription id",
+		s.logger.Error(ctx, "invalid subscription id",
 			zap.Error(err),
 			zap.String("subscription-id", id))
 		return nil, err
@@ -142,7 +142,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 		return nil, err
 	}
 
-	method := map[string]func(
+	method := map[constant.PaymentProvider]func(
 		ctx context.Context,
 		param dto.UserSubscriptionPaymentMethod,
 		subscription dto.UserSubscription,
@@ -195,7 +195,7 @@ func (s *userSubscription) calculateDiscountesubscription(ctx context.Context,
 	}
 	if !oK {
 		err := errors.ErrInvalidUserInput.New("The discount is not currently active")
-		s.logger.Info(ctx, "The discount is not currently active",
+		s.logger.Error(ctx, "The discount is not currently active",
 			zap.Error(err), zap.String("discount_code", discountCode))
 		return decimal.NewFromInt(0), err
 	}

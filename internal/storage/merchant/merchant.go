@@ -101,7 +101,7 @@ func (m *merchantPersistance) GetMerchantByID(ctx context.Context, merchantID uu
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "merchant is not found")
-			m.logger.Warn(ctx,
+			m.logger.Error(ctx,
 				"merchant is not found",
 				zap.Error(err),
 				zap.String("merchant-id", merchantID.String()),
@@ -155,7 +155,7 @@ func (m *merchantPersistance) UpdateMerchant(ctx context.Context, param dto.Merc
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "merchant is not found")
-			m.logger.Warn(ctx,
+			m.logger.Error(ctx,
 				"merchant is not found",
 				zap.Error(err),
 				zap.String("merchant-id", param.ID.String()),
@@ -217,7 +217,7 @@ func (m *merchantPersistance) GetMerchantKeyByMerchantID(ctx context.Context, me
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "merchant-key is not found")
-			m.logger.Warn(ctx,
+			m.logger.Error(ctx,
 				"merchant-key is not found",
 				zap.Error(err),
 				zap.String("merchant-id", merchantID.String()),
@@ -262,7 +262,7 @@ func (m *merchantPersistance) GetActiveMerchantBankAccount(
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "merchant account is not found")
-			m.logger.Warn(ctx,
+			m.logger.Error(ctx,
 				"merchant account is not found",
 				zap.Error(err),
 				zap.String("merchant-id", merchantID.String()),
@@ -377,7 +377,7 @@ func (m *merchantPersistance) CheckBankAccount(
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "bank account is not found")
-			m.logger.Warn(ctx,
+			m.logger.Error(ctx,
 				"bank account is not found",
 				zap.Error(err),
 				zap.String("bank-id", bankID.String()),
@@ -425,7 +425,7 @@ func (m *merchantPersistance) UpdateMerchantBankAccount(
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "bank account is not found")
-			m.logger.Warn(ctx,
+			m.logger.Error(ctx,
 				"bank account is not found",
 				zap.Error(err),
 				zap.String("account-id", ID.String()),

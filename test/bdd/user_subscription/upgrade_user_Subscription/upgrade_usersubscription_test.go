@@ -591,7 +591,7 @@ func (t *UpgradeSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 				"user_subscription_payment_methods", "user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchant_keys", "merchants"})
 		if err != nil {
-			t.Instance.Logger.Warn(ctx, "error while truncating tables")
+			t.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 

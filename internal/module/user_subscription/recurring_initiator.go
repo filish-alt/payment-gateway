@@ -16,7 +16,7 @@ import (
 func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 	userSubscriptions, err := s.userSubscriptionPersistance.GetActiveUserSubscriptions(ctx)
 	if err != nil {
-		s.logger.Warn(ctx, "Recurring Payment Not proceeding")
+		s.logger.Error(ctx, "Recurring Payment Not proceeding")
 	}
 	for i := range userSubscriptions {
 		subscription := userSubscriptions[i]
@@ -24,7 +24,7 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 		currentGraceperiodInterval := time.Since(subscription.NextPaymentExpected).Hours()
 		expectedGracePeriodInterval, err := utils.ParseMixedDuration(subscription.Price.GracePeriod)
 		if err != nil {
-			s.logger.Warn(ctx, "failed to parse grace period")
+			s.logger.Error(ctx, "failed to parse grace period")
 			continue
 		}
 
@@ -114,7 +114,7 @@ func (s *userSubscription) handleSubscriptionStatusAndWebhook(
 func (s *userSubscription) CancelUserSubscriptionWithStatusCancelling(ctx context.Context) {
 	userSubscriptions, err := s.userSubscriptionPersistance.GetCancellingUserSubscriptions(ctx)
 	if err != nil {
-		s.logger.Warn(ctx, "Cancellation cron Not proceeding")
+		s.logger.Error(ctx, "Cancellation cron Not proceeding")
 		return
 	}
 
@@ -137,7 +137,7 @@ func (s *userSubscription) CancelUserSubscriptionWithStatusCancelling(ctx contex
 				}
 			},
 			OnCancelled: func(ctx context.Context, log logit.Logger) {
-				s.logger.Warn(ctx, "cancel operation failed", zap.String("subscription-id", subscription.ID.String()))
+				s.logger.Error(ctx, "cancel operation failed", zap.String("subscription-id", subscription.ID.String()))
 			},
 		}, s.logger)
 	}
@@ -145,7 +145,7 @@ func (s *userSubscription) CancelUserSubscriptionWithStatusCancelling(ctx contex
 func (s *userSubscription) InitiateRecurringCancellSubscription(ctx context.Context) {
 	uscancell, err := s.userSubscriptionPersistance.GetUserSubscriptionsToBeCancelled(ctx)
 	if err != nil {
-		s.logger.Warn(ctx, "Recurring Payment to cancell Not proceeding")
+		s.logger.Error(ctx, "Recurring Payment to cancell Not proceeding")
 	}
 	for _, subscription := range uscancell {
 		s.handleSubscriptionStatusAndWebhook(ctx, subscription.ID, constant.StatusCancelled)

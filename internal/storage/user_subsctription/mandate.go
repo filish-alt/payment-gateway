@@ -17,8 +17,11 @@ import (
 func (p *userSubscriptionPersistance) CreateUserMandate(ctx context.Context, param dto.Mandate) (
 	*dto.Mandate, error) {
 	mandate, err := p.persistenceQueries.CreateUserMandate(ctx, db.CreateUserMandateParams{
-		PaymentMethodID:          param.PaymentMethodID,
-		Status:                   db.SubscriptionStatus(param.Status),
+		PaymentMethodID: param.PaymentMethodID,
+		Status: db.NullSubscriptionStatus{
+			SubscriptionStatus: db.SubscriptionStatus(param.Status),
+			Valid:              param.Status != constant.Status(""),
+		},
 		PaymentProviderMandateID: sql.StringOrNull(param.PaymentProviderMandateID),
 	})
 	if err != nil {
@@ -53,7 +56,7 @@ func (p *userSubscriptionPersistance) UpdateUserMandateStatus(ctx context.Contex
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "user mandate is not found")
-			p.logger.Warn(ctx,
+			p.logger.Error(ctx,
 				"user mandate is not found",
 				zap.Error(err),
 				zap.Any("mandate-id", req.ID),
@@ -82,7 +85,7 @@ func (p *userSubscriptionPersistance) GetUserMandateByID(ctx context.Context, ma
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "user mandate is not found")
-			p.logger.Warn(ctx,
+			p.logger.Error(ctx,
 				"user mandate is not found",
 				zap.Error(err),
 				zap.Any("mandate-id", mandateID),
@@ -110,7 +113,7 @@ func (p *userSubscriptionPersistance) GetUserMandateBySubscriptionPaymnetMethodI
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "user mandate is not found")
-			p.logger.Warn(ctx,
+			p.logger.Error(ctx,
 				"user mandate is not found",
 				zap.Error(err),
 				zap.Any("subscription-payment-method-id", subscriptionPaymentMethodID),

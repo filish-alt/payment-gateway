@@ -65,7 +65,6 @@ func (c MpesaOcInitiate) Validate() error {
 		validation.Field(&c.PhoneNumber, validation.Required.Error("phone-number is required")),
 		validation.Field(&c.PartyA, validation.Required.Error("Pparty-A is required")),
 		validation.Field(&c.AccountReference, validation.Required.Error("account-reference is required")),
-		validation.Field(&c.TransactionDesc, validation.Required.Error("transaction-desc is required")),
 	)
 }
 

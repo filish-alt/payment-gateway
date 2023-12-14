@@ -64,23 +64,25 @@ func InitAuthMiddleware(
 
 func (a *authMiddleware) BasicAuth() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
+		c := ctx.Request.Context()
+
 		ID, secret, ok := ctx.Request.BasicAuth()
 		if !ok {
 			err := errors.ErrInternalServerError.Wrap(nil, "could not extract service credentials")
-			a.logger.Error(ctx, "extract error", zap.Error(err))
+			a.logger.Error(c, "extract error", zap.Error(err))
 			_ = ctx.Error(err)
 			ctx.Abort()
 			return
 		}
 
 		ppbc := state.Biller{}
-		if strings.Contains(ctx.Request.URL.Path, strings.ToLower(constant.Zemen)) {
+		if strings.Contains(ctx.Request.URL.Path, strings.ToLower(string(constant.Zemen))) {
 			ppbc = a.biller[constant.PaymentProvider(constant.Zemen)]
 		}
 
 		if ID != ppbc.Username {
 			err := errors.ErrAuthError.New("not able to identify the third-party")
-			a.logger.Warn(ctx,
+			a.logger.Warn(c,
 				"not able to identify the third-party",
 				zap.Error(err),
 				zap.String("payment-provider-id", ID),
@@ -94,7 +96,7 @@ func (a *authMiddleware) BasicAuth() gin.HandlerFunc {
 		ok, err := argon.ComparePasswordAndHash(secret, ppbc.Password)
 		if err != nil {
 			err = errors.ErrAuthError.Wrap(err, "unable to identify third party")
-			a.logger.Warn(ctx,
+			a.logger.Warn(c,
 				"unable to identify third party",
 				zap.Error(err),
 				zap.String("payment-provider-id", ID),
@@ -108,7 +110,7 @@ func (a *authMiddleware) BasicAuth() gin.HandlerFunc {
 
 		if !ok {
 			err = errors.ErrAuthError.New("unauthorized_service")
-			a.logger.Warn(ctx,
+			a.logger.Error(c,
 				"unauthorized_service",
 				zap.Error(err),
 				zap.String("payment-provider-id", ID),
@@ -131,11 +133,12 @@ func (a *authMiddleware) BasicAuth() gin.HandlerFunc {
 
 func (a *authMiddleware) AuthenticateMerchant() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
+		c := ctx.Request.Context()
 		// TODO: authenticate merchant
 		authorizationHeader := ctx.GetHeader(constant.AuthorizationHeaderkey)
 		if len(authorizationHeader) == 0 {
 			err := errors.ErrAuthError.New("authorization Header is not provided")
-			a.logger.Error(ctx, "authorization Header is not provided")
+			a.logger.Error(c, "authorization Header is not provided")
 			_ = ctx.Error(err)
 			ctx.Abort()
 
@@ -145,7 +148,7 @@ func (a *authMiddleware) AuthenticateMerchant() gin.HandlerFunc {
 		fields := strings.Fields(authorizationHeader)
 		if len(fields) < 2 {
 			err := errors.ErrAuthError.New("invalid authorization header format")
-			a.logger.Error(ctx, "invalid authorization header format")
+			a.logger.Error(c, "invalid authorization header format")
 			_ = ctx.Error(err)
 			ctx.Abort()
 
@@ -154,7 +157,7 @@ func (a *authMiddleware) AuthenticateMerchant() gin.HandlerFunc {
 		authorizationType := fields[0]
 		if authorizationType != constant.AuthorizationTypeBearer {
 			err := errors.ErrAuthError.New(fmt.Sprintf("unsupported authorization type: %s", authorizationType))
-			a.logger.Error(ctx, fmt.Sprintf("unsupported authorization type: %s", authorizationType), zap.Error(err))
+			a.logger.Error(c, fmt.Sprintf("unsupported authorization type: %s", authorizationType), zap.Error(err))
 			_ = ctx.Error(err)
 			ctx.Abort()
 
@@ -171,7 +174,7 @@ func (a *authMiddleware) AuthenticateMerchant() gin.HandlerFunc {
 		}
 		if err != nil {
 			err = errors.ErrAuthError.Wrap(err, "unsupported authorization type")
-			a.logger.Error(ctx, "unsupported authorization type", zap.Error(err))
+			a.logger.Error(c, "unsupported authorization type", zap.Error(err))
 			_ = ctx.Error(err)
 			ctx.Abort()
 
@@ -186,7 +189,7 @@ func (a *authMiddleware) AuthenticateMerchant() gin.HandlerFunc {
 		}
 		if merchantKey.TokenID != payload.TokenID {
 			err := errors.ErrAuthError.New("merchant unauthorized")
-			a.logger.Error(ctx, "merchant unauthorized", zap.Error(err))
+			a.logger.Error(c, "merchant unauthorized", zap.Error(err))
 			_ = ctx.Error(err)
 			ctx.Abort()
 
@@ -194,12 +197,11 @@ func (a *authMiddleware) AuthenticateMerchant() gin.HandlerFunc {
 		}
 		if merchantKey.Merchant.Status != constant.StatusActive {
 			err := errors.ErrInvalidAccessToken.New(
-				fmt.Sprintf(
-					"unable to proced with the request, merchant status is %v",
+				fmt.Sprintf("unable to proced with the request, merchant status is %v",
 					merchantKey.Merchant.Status))
-			a.logger.Info(ctx, fmt.Sprintf(
-				"unable to proced with the request, merchant status is %v",
-				merchantKey.Merchant.Status),
+			a.logger.Error(c,
+				fmt.Sprintf("unable to proced with the request, merchant status is %v",
+					merchantKey.Merchant.Status),
 				zap.Error(err))
 			_ = ctx.Error(err)
 			ctx.Abort()
@@ -245,11 +247,13 @@ func AddDomainAndTenantInfo(domain state.Domain) gin.HandlerFunc {
 
 func (a *authMiddleware) Authorize() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
+		c := ctx.Request.Context()
+
 		request := utils.GetAuthParameters(ctx.Request.Context())
 
 		if err := request.Validate(); err != nil {
 			err := errors.ErrInvalidUserInput.Wrap(err, "invalid permission parameter")
-			a.logger.Info(ctx, "invalid input", zap.Error(err))
+			a.logger.Error(c, "invalid input", zap.Error(err))
 			_ = ctx.Error(err)
 			ctx.Abort()
 
@@ -259,7 +263,7 @@ func (a *authMiddleware) Authorize() gin.HandlerFunc {
 		allow, err := a.opa.Authorize(ctx, request)
 		if err != nil {
 			Err := errors.ErrAcessError.Wrap(err, "Access denied")
-			a.logger.Error(ctx, "error while authorizing the user",
+			a.logger.Error(c, "error while authorizing the user",
 				zap.Error(err),
 				zap.String("user-id", ctx.GetString("x-user")))
 			_ = ctx.Error(Err)
@@ -270,7 +274,8 @@ func (a *authMiddleware) Authorize() gin.HandlerFunc {
 
 		if !allow {
 			Err := errors.ErrAcessError.Wrap(err, "Access denied")
-			a.logger.Info(ctx, "access denied",
+			a.logger.Error(c,
+				"access denied",
 				zap.Error(err),
 				zap.String("user-id", ctx.GetString("x-user")))
 			_ = ctx.Error(Err)
@@ -335,12 +340,14 @@ func (a *authMiddleware) ExtractsResource(param, resource string) gin.HandlerFun
 
 func (a *authMiddleware) ExtractFields() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
+		c := ctx.Request.Context()
+
 		var input map[string]interface{}
 
 		err := ctx.ShouldBindBodyWith(&input, binding.JSON)
 		if err != nil {
 			err := errors.ErrInvalidUserInput.Wrap(err, "unable to bind input")
-			a.logger.Info(ctx, "unable to bind input", zap.Error(err))
+			a.logger.Error(c, "unable to bind input", zap.Error(err))
 			_ = ctx.Error(err)
 			ctx.Abort()
 			return
@@ -370,12 +377,14 @@ func (a *authMiddleware) ExtractFields() gin.HandlerFunc {
 
 func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
+		c := ctx.Request.Context()
+
 		bearer := "Bearer "
 		authHeader := ctx.GetHeader("Authorization")
 
 		if !strings.HasPrefix(authHeader, bearer) {
 			err := errors.ErrInvalidAccessToken.New("Unauthorized")
-			a.logger.Warn(ctx, "invalid token was tried", zap.String("invalid-token", authHeader), zap.Error(err))
+			a.logger.Warn(c, "invalid token was tried", zap.String("invalid-token", authHeader), zap.Error(err))
 
 			_ = ctx.Error(err)
 			ctx.Abort()
@@ -387,7 +396,7 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 		valid, claims := a.maker.VerifyJwtToken(jwt.SigningMethodPS512, tokenString)
 		if !valid {
 			err := errors.ErrInvalidAccessToken.New("Unauthorized")
-			a.logger.Error(ctx, "invalid token was tried", zap.String("invalid-token", tokenString), zap.Error(err))
+			a.logger.Error(c, "invalid token was tried", zap.String("invalid-token", tokenString), zap.Error(err))
 
 			_ = ctx.Error(err)
 			ctx.Abort()
@@ -400,7 +409,7 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 			if !util.Contains(a.clientID, claims.Audience) { // if this token is not for us
 				// TODO: check scope
 				err := errors.ErrInvalidAccessToken.New("Unauthorized")
-				a.logger.Warn(ctx, "token didn't have the required scope",
+				a.logger.Error(c, "token didn't have the required scope",
 					zap.Any("claims", claims),
 					zap.Error(err))
 
@@ -411,7 +420,7 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 			}
 		} else {
 			err := errors.ErrInvalidAccessToken.New("Unauthorized")
-			a.logger.Warn(ctx, "token without an audience was used!",
+			a.logger.Warn(c, "token without an audience was used!",
 				zap.Any("claims", claims),
 				zap.Error(err))
 
@@ -423,7 +432,7 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 
 		userStatus, err := a.user.GetUserByID(ctx.Request.Context(), claims.Subject)
 		if err != nil {
-			a.logger.Warn(ctx, "error while getting user status",
+			a.logger.Warn(c, "error while getting user status",
 				zap.Any("claims", claims),
 				zap.Error(err))
 			_ = ctx.Error(err)
@@ -435,7 +444,7 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 		if userStatus.Status != constant.StatusActive {
 			err := errors.ErrInvalidAccessToken.New(
 				"Your account has been deactivated, Please activate your account.")
-			a.logger.Info(ctx, "user is deactivated!",
+			a.logger.Error(c, "user is deactivated!",
 				zap.Any("claims", claims),
 				zap.Error(err))
 			_ = ctx.Error(err)

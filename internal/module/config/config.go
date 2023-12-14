@@ -30,7 +30,7 @@ func (c *config) AddConfig(ctx context.Context, param dto.CreateConfig) (*dto.Co
 	err := param.Validate()
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
-		c.log.Info(ctx, "invalid user input", zap.Error(err))
+		c.log.Error(ctx, "invalid user input", zap.Error(err))
 		return nil, err
 	}
 	return c.configStorage.AddConfig(ctx, param)

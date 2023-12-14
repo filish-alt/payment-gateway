@@ -55,7 +55,7 @@ func (u *user) AssignRole(c *gin.Context) {
 	err := c.ShouldBindJSON(&role)
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
-		u.logger.Info(ctx, "unable to bind permission data", zap.Error(err))
+		u.logger.Error(ctx, "unable to bind permission data", zap.Error(err))
 		_ = c.Error(err)
 
 		return
@@ -100,7 +100,7 @@ func (u *user) RevokeRole(c *gin.Context) {
 	err := c.ShouldBindJSON(&role)
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid role id")
-		u.logger.Info(ctx, "unable to bind role data", zap.Error(err))
+		u.logger.Error(ctx, "unable to bind role data", zap.Error(err))
 		_ = c.Error(err)
 
 		return
@@ -141,7 +141,7 @@ func (u *user) GetUsers(c *gin.Context) {
 	err := c.BindQuery(&param)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
-		u.logger.Info(c, "unable to bind driver data", zap.Error(err))
+		u.logger.Error(ctx, "unable to bind driver data", zap.Error(err))
 		_ = c.Error(err)
 		return
 	}

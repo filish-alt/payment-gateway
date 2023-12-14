@@ -17,20 +17,19 @@ import (
 
 func (p *paymentintent) confirmPaymentWithEtSwitch(ctx context.Context,
 	paymentIntent dto.PaymentIntent,
-	_ dto.PaymentMethod,
-	_ dto.CustomerConsent,
-	_ decimal.Decimal,
+	_ dto.ConfirmPaymentIntent,
+	discount decimal.Decimal,
 ) (interface{}, error) {
 	p.logger.Info(ctx, "Confirm payment with etswitch",
 		zap.Any("Payment Data:", paymentIntent))
-	hash, err := utils.GenerateHash("1234567890", 12)
+	hash, err := utils.GenerateHash("1234567890"+utils.GenerateTimestamp(paymentIntent.CreatedAt), 12)
 	if err != nil {
 		return nil, err
 	}
 
 	res, err := p.etswitch.InitPayment(ctx, etswitch.PaymentRequest{
 		OrderNumber: hash,
-		Amount:      paymentIntent.Amount,
+		Amount:      paymentIntent.Amount.Sub(discount),
 		Currency:    "230",
 		ReturnURL:   "http://www.ashewa.com",
 		Description: paymentIntent.Description,
@@ -75,7 +74,7 @@ func (p *paymentintent) confirmPaymentWithEtSwitch(ctx context.Context,
 				}
 				if res.OrderStatus == 1 || res.OrderStatus == 0 {
 					err := errors.ErrEtSwitchClient.New("order is not done")
-					p.logger.Info(ctx, "order is not done")
+					p.logger.Error(ctx, "order is not done")
 					return nil, err
 				} else if res.ErrorCode != "0" {
 					sc.PaymentSucceeded = constant.StatusBoolNO

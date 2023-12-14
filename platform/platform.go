@@ -71,9 +71,12 @@ type Asset interface {
 
 type AmharaBank interface {
 	Authenticate(context.Context) error
-	ValidateTransaction(context.Context, dto.PaymentIntent, dto.CustomerPayment) error
-	MakeTransaction(context.Context, dto.PaymentIntent,
-		dto.CustomerPayment, dto.CustomerConsent) (*amharabank.MakeTransactionResponseData, error)
+	ValidateTransaction(context.Context, dto.PaymentIntent, dto.ValidateCustomerConsent) error
+	MakeTransaction(
+		context.Context,
+		dto.PaymentIntent,
+		dto.CustomerConsent,
+	) (*amharabank.MakeTransactionResponseData, error)
 }
 
 type ZemenBank interface {

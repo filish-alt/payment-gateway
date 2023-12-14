@@ -22,11 +22,6 @@ type zemenBank struct {
 }
 
 func Init(client platform.HTTPClient, log logit.Logger, config state.Zemen) platform.ZemenBank {
-	t := http.DefaultTransport.(*http.Transport).Clone()
-	t.MaxIdleConns = 100
-	t.MaxConnsPerHost = 100
-	t.MaxIdleConnsPerHost = 100
-
 	return &zemenBank{
 		config: config,
 		log:    log,
@@ -42,8 +37,6 @@ func (z *zemenBank) ValidateCustomer(ctx context.Context,
 
 	validateCustomer.Type.Type = constant.ZemenBankTypeAuthenticate
 
-	url := z.config.BaseURL + z.config.ValidateCustomerPath
-
 	p, err := json.Marshal(&validateCustomer)
 	if err != nil {
 		err := errors.ErrZemenBankError.Wrap(err,
@@ -54,15 +47,13 @@ func (z *zemenBank) ValidateCustomer(ctx context.Context,
 	}
 
 	validateCustomerResponse := zb.ValidateCustomerResponse{}
-	resp, err := z.client.DoRequest(
+	_, err = z.client.DoRequest(
 		ctx, http.MethodPost,
-		url,
+		z.config.BaseURL+z.config.ValidateCustomerPath,
 		"application/json",
-		func(r *http.Request) {
-			r.Header.Set("Content-Type", "application/json")
-		},
+		nil,
 		bytes.NewBuffer(p),
-		validateCustomerResponse,
+		&validateCustomerResponse,
 	)
 	if err != nil {
 		err := errors.ErrZemenBankError.Wrap(err,
@@ -72,16 +63,10 @@ func (z *zemenBank) ValidateCustomer(ctx context.Context,
 		return err
 	}
 
-	if err := json.NewDecoder(resp.Body).Decode(&validateCustomerResponse); err != nil {
-		z.log.Error(ctx,
-			"error occurred on zemen bank validate customer response decoding", zap.Error(err))
-		return err
-	}
-
 	if validateCustomerResponse.Authenticate != nil {
 
-		err := errors.ErrZemenBankError.New("error zemen bank reject customer validation request")
-		z.log.Warn(ctx,
+		err := errors.ErrZemenBankError.New(validateCustomerResponse.Authenticate.Error)
+		z.log.Error(ctx,
 			"zemen bank reject validate customer request",
 			zap.String("Status", validateCustomerResponse.Authenticate.Status),
 			zap.String("Error", validateCustomerResponse.Authenticate.Error))
@@ -97,10 +82,7 @@ func (z *zemenBank) MakeTransaction(ctx context.Context,
 	zPReq.User.Username = z.config.Biller.Username
 	zPReq.User.Password = z.config.Password
 	zPReq.User.ID = z.config.ID
-
 	zPReq.Type.Type = constant.ZemenBankTypePayment
-
-	url := z.config.BaseURL + z.config.ValidateCustomerPath
 
 	p, err := json.Marshal(&zPReq)
 	if err != nil {
@@ -114,13 +96,11 @@ func (z *zemenBank) MakeTransaction(ctx context.Context,
 	zPres := zb.PaymentResponse{}
 	_, err = z.client.DoRequest(
 		ctx, http.MethodPost,
-		url,
+		z.config.BaseURL+z.config.ValidateCustomerPath,
 		"application/json",
-		func(r *http.Request) {
-			r.Header.Set("Content-Type", "application/json")
-		},
+		nil,
 		bytes.NewBuffer(p),
-		zPres,
+		&zPres,
 	)
 
 	if err != nil {
@@ -133,7 +113,7 @@ func (z *zemenBank) MakeTransaction(ctx context.Context,
 
 	if zPres.PaymentInfo.Status != constant.ZemenBankSuccess {
 		err := errors.ErrZemenBankError.New("zemen bank payment request rejected")
-		z.log.Warn(ctx, "zemen bank payment request rejected",
+		z.log.Error(ctx, "zemen bank payment request rejected",
 			zap.Any("response", zPres), zap.String("payload", string(p)))
 		return nil, err
 	}

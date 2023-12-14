@@ -1,10 +1,7 @@
 -- name: CreateUserMandate :one
-WITH ins AS (
-  INSERT INTO "user_mandate" ("payment_method_id", "status","payment_provider_mandate_id")
-  VALUES ($1, $2,$3)
-  RETURNING "id","payment_method_id","payer_ref_id","status","payment_provider_mandate_id","created_at","updated_at"
-)
-SELECT * FROM ins;
+  INSERT INTO "user_mandate" ("payment_method_id","payment_provider_mandate_id", "status")
+  VALUES ($1,$2,  COALESCE(sqlc.narg('status')::subscription_status, 'PENDING'))
+  RETURNING "id","payment_method_id","payer_ref_id","status","payment_provider_mandate_id","created_at","updated_at";
 
 -- name: UpdateUserMandateStatus :one
 UPDATE "user_mandate"

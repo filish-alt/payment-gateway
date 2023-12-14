@@ -11,7 +11,6 @@ import (
 )
 
 func (a *amharaBank) Authenticate(ctx context.Context) error {
-	a.log.Info(ctx, "calling amhara bank authenticate")
 
 	lrq := amharabank.LoginRequest{
 		Username: a.config.UserName,
@@ -19,31 +18,24 @@ func (a *amharaBank) Authenticate(ctx context.Context) error {
 	}
 
 	lres := &amharabank.LoginResponse{}
-
-	url := a.config.BaseURL + a.config.AuthenticatePath
-
-	_, err := a.httpClient.DoRequest(
+	if _, err := a.httpClient.DoRequest(
 		ctx, http.MethodPost,
-		url,
+		a.config.BaseURL+a.config.AuthenticatePath,
 		"application/json",
-		func(r *http.Request) {
-			r.Header.Set("Content-Type", "application/json")
-		},
+		nil,
 		lrq,
 		lres,
-	)
-	if err != nil {
+	); err != nil {
 		err = errors.ErrAmharaBankClientError.Wrap(err,
-			"unable to initiate payment process",
+			"unable to send authentication request",
 		)
 		a.log.Error(ctx, "unable to build auth request", zap.Error(err))
-
 		return err
 	}
 
 	if lres.ResponseCode != http.StatusOK {
 		err := errors.ErrAmharaBankClientError.New(lres.Status)
-		a.log.Warn(ctx,
+		a.log.Error(ctx,
 			lres.Message,
 			zap.Any("response", lres),
 			zap.Any("request", lrq),

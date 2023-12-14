@@ -67,7 +67,7 @@ func (c *customerPersistance) GetCustomerByID(ctx context.Context,
 	if err != nil {
 		if sqlcerr.ErrNoRows == err {
 			err = errors.ErrNoRecordFound.Wrap(err, "customer not found")
-			c.logger.Warn(ctx, "customer not found with this ID", zap.Error(err))
+			c.logger.Error(ctx, "customer not found with this ID", zap.Error(err))
 			return nil, err
 		}
 
