@@ -32,6 +32,7 @@ type Layer struct {
 	ZemenBank  platform.ZemenBank
 	Opa        opa.Client
 	Asset      platform.Asset
+	EtSwitch   platform.EtSwitch
 }
 
 func InitPlatform(log logit.Logger, state foundation.State, publicKeyPath string) Layer {
@@ -53,6 +54,7 @@ func InitPlatform(log logit.Logger, state foundation.State, publicKeyPath string
 		// 	viper.GetString("digital_ocean.space.url"),
 		// 	viper.GetString("digital_ocean.space.bucket"),
 		// ),
+		EtSwitch: InitEtSwitch(httpClient, log, state.EtSwitch),
 	}
 }
 func InitPlatformMock(

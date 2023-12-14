@@ -107,6 +107,7 @@ const (
 	Zemen      = "ZEMEN"
 	MPesa      = "MPESA"
 	Amharabank = "AMHARA_BANK"
+	EtSwitch   = "ETSWITCH"
 )
 
 type IDType string
