@@ -71,7 +71,7 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			persistence.callback,
 			persistence.Discount,
 			platform.HTTPClient,
-			viper.GetString("payments.recurring_checkout_page"),
+			viper.GetString("platforms.recurring_checkout_page"),
 			platform.EtSwitch,
 		),
 		priceConfig: price.InitPrice(persistence.price, persistence.currency,
@@ -129,7 +129,7 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			state.Mpesa,
 			persistence.Discount,
 			platform.EtSwitch,
-			viper.GetString("payments.one_time_checkout_page"),
+			viper.GetString("platforms.one_time_checkout_page"),
 		),
 		asset: asset.Init(log.Named("asset-module"), platform.Asset, state.UploadParams),
 		transfer: transfer.Init(

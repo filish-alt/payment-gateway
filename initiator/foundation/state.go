@@ -109,53 +109,53 @@ func InitState(logger logit.Logger, publicKeyPath string) State {
 
 	telebirrconfig := telebirr.TLConfig{
 		Caller: telebirr.Caller{
-			CallerType:   viper.GetInt("payments.telebirr.ddm.caller.caller_type"),
-			ThirdPartyID: viper.GetString("payments.telebirr.ddm.caller.third_party_id"),
-			Password:     viper.GetString("payments.telebirr.ddm.caller.password"),
+			CallerType:   viper.GetInt("platforms.banks.telebirr.ddm.caller.caller_type"),
+			ThirdPartyID: viper.GetString("platforms.banks.telebirr.ddm.caller.third_party_id"),
+			Password:     viper.GetString("platforms.banks.telebirr.ddm.caller.password"),
 		},
 		SPInitiator: telebirr.SPInitiator{
-			IdentifierType:    viper.GetInt("payments.telebirr.ddm.sp_initiator.identifier_type"),
-			Identifier:        viper.GetString("payments.telebirr.ddm.sp_initiator.identifier"),
-			SecurityCredentia: viper.GetString("payments.telebirr.ddm.sp_initiator.security_credential"), // Corrected field name
+			IdentifierType:     viper.GetInt("platforms.banks.telebirr.ddm.sp_initiator.identifier_type"),
+			Identifier:         viper.GetString("platforms.banks.telebirr.ddm.sp_initiator.identifier"),
+			SecurityCredential: viper.GetString("platforms.banks.telebirr.ddm.sp_initiator.security_credential"),
 		},
 		OpInitiator: telebirr.OpInitiator{
-			IdentifierType:    viper.GetInt("payments.telebirr.ddm.op_initiator.identifier_type"),
-			Identifier:        viper.GetString("payments.telebirr.ddm.op_initiator.identifier"),
-			SecurityCredentia: viper.GetString("payments.telebirr.ddm.op_initiator.security_credential"), // Corrected field name
-			ShortCode:         viper.GetString("payments.telebirr.ddm.op_initiator.short_code"),          // Added line
+			IdentifierType:     viper.GetInt("platforms.banks.telebirr.ddm.op_initiator.identifier_type"),
+			Identifier:         viper.GetString("platforms.banks.telebirr.ddm.op_initiator.identifier"),
+			SecurityCredential: viper.GetString("platforms.banks.telebirr.ddm.op_initiator.security_credential"),
+			ShortCode:          viper.GetString("platforms.banks.telebirr.ddm.op_initiator.short_code"), // Added line
 		},
 		Payee: telebirr.Payee{
-			PayeeName:       viper.GetString("payments.telebirr.ddm.create.payee.payee_name"),
-			IdentifierType:  viper.GetInt("payments.telebirr.ddm.create.payee.identifier_type"),
-			IdentifierValue: viper.GetString("payments.telebirr.ddm.create.payee.identifier_value"),
+			PayeeName:       viper.GetString("platforms.banks.telebirr.ddm.create.payee.payee_name"),
+			IdentifierType:  viper.GetInt("platforms.banks.telebirr.ddm.create.payee.identifier_type"),
+			IdentifierValue: viper.GetString("platforms.banks.telebirr.ddm.create.payee.identifier_value"),
 		},
 		DDMUrl: telebirr.DDMUrl{
-			DDMURL:             viper.GetString("payments.telebirr.ddm.url"),
-			DDMHost:            viper.GetString("payments.telebirr.ddm.host"),
-			CreateResultURL:    viper.GetString("payments.telebirr.ddm.create.result_url"),
-			CancelResultURL:    viper.GetString("payments.telebirr.ddm.cancel.result_url"),
-			QueryResultURL:     viper.GetString("payments.telebirr.ddm.query.result_url"),
-			InitTransResultURL: viper.GetString("payments.telebirr.ddm.init_trans.result_url"),
-			B2CResultURL:       viper.GetString("payments.telebirr.ddm.b2cRequest.result_url"),
+			DDMURL:             viper.GetString("platforms.banks.telebirr.ddm.url"),
+			DDMHost:            viper.GetString("platforms.banks.telebirr.ddm.host"),
+			CreateResultURL:    viper.GetString("platforms.banks.telebirr.ddm.create.result_url"),
+			CancelResultURL:    viper.GetString("platforms.banks.telebirr.ddm.cancel.result_url"),
+			QueryResultURL:     viper.GetString("platforms.banks.telebirr.ddm.query.result_url"),
+			InitTransResultURL: viper.GetString("platforms.banks.telebirr.ddm.init_trans.result_url"),
+			B2CResultURL:       viper.GetString("platforms.banks.telebirr.ddm.b2cRequest.result_url"),
 		},
 		B2CRequestTemplate: telebirr.B2CRequestTemplate{
-			Password:          viper.GetString("payments.telebirr.ddm.b2cRequest.password"),
-			ShortCode:         viper.GetString("payments.telebirr.ddm.b2cRequest.short_code"),
-			IdentifierType:    viper.GetInt("payments.telebirr.ddm.b2cRequest.identifier_type"),
-			Identifier:        viper.GetString("payments.telebirr.ddm.b2cRequest.identifier"),
-			SecurityCredentia: viper.GetString("payments.telebirr.ddm.b2cRequest.security_credential"), // Corrected field name
+			Password:           viper.GetString("platforms.banks.telebirr.ddm.b2cRequest.password"),
+			ShortCode:          viper.GetString("platforms.banks.telebirr.ddm.b2cRequest.short_code"),
+			IdentifierType:     viper.GetInt("platforms.banks.telebirr.ddm.b2cRequest.identifier_type"),
+			Identifier:         viper.GetString("platforms.banks.telebirr.ddm.b2cRequest.identifier"),
+			SecurityCredential: viper.GetString("platforms.banks.telebirr.ddm.b2cRequest.security_credential"),
 		},
 		TradeWeb: telebirr.TradeWeb{
-			ShortCode:        viper.GetString("payments.telebirr.web.short_code"),
-			AppKey:           viper.GetString("payments.telebirr.web.app_key"),
-			AppID:            viper.GetString("payments.telebirr.web.app_id"),
+			ShortCode:        viper.GetString("platforms.banks.telebirr.web.short_code"),
+			AppKey:           viper.GetString("platforms.banks.telebirr.web.app_key"),
+			AppID:            viper.GetString("platforms.banks.telebirr.web.app_id"),
 			PublicKey:        publicKey(publicKeyPath),
-			BaseURL:          viper.GetString("payments.telebirr.web.base_url"),
-			ToTradeWebPay:    viper.GetString("payments.telebirr.web.to_trade_web_pay"),
-			ToTradeMobilepay: viper.GetString("payments.telebirr.web.to_trade_mobile_pay"),
-			ToTradeResultURL: viper.GetString("payments.telebirr.web.to_trade_web_result_url"),
-			MerchantName:     viper.GetString("payments.telebirr.web.merchant_name"),
-			WebTimeOut:       viper.GetString("payments.telebirr.web.web_time_out"),
+			BaseURL:          viper.GetString("platforms.banks.telebirr.web.base_url"),
+			ToTradeWebPay:    viper.GetString("platforms.banks.telebirr.web.to_trade_web_pay"),
+			ToTradeMobilepay: viper.GetString("platforms.banks.telebirr.web.to_trade_mobile_pay"),
+			ToTradeResultURL: viper.GetString("platforms.banks.telebirr.web.to_trade_web_result_url"),
+			MerchantName:     viper.GetString("platforms.banks.telebirr.web.merchant_name"),
+			WebTimeOut:       viper.GetString("platforms.banks.telebirr.web.web_time_out"),
 		},
 	}
 	if err := telebirr.ValidateTelebirrConfig(telebirrconfig); err != nil {
@@ -349,11 +349,11 @@ func GetMapSlice(path string) []map[string]any {
 func publicKey(publicKeyPath string) *rsa.PublicKey {
 	certificate, err := os.ReadFile(publicKeyPath)
 	if err != nil {
-		log.Fatal(context.Background(), "Error reading own certificate : \n", zap.Error(err))
+		log.Fatal(context.Background(), "Error reading own certificate : ", zap.Error(err))
 	}
 	ssoPublicKey, err := jwt.ParseRSAPublicKeyFromPEM(certificate)
 	if err != nil {
-		log.Fatal(context.Background(), "Error parsing own certificate : \n", zap.Error(err))
+		log.Fatal(context.Background(), "Error parsing own certificate : ", zap.Error(err))
 	}
 	return ssoPublicKey
 }
