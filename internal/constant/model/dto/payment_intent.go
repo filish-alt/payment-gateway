@@ -93,16 +93,6 @@ func (c InitPaymentIntent) Validate() error {
 			},
 			),
 		),
-		validation.Field(&c.BranchID,
-			validation.By(func(value interface{}) error {
-				_, ok := value.(uuid.UUID)
-				if !ok {
-					return fmt.Errorf("branch id must be uuid")
-				}
-				return nil
-			},
-			),
-		),
 		validation.Field(&c.SplitBill,
 			validation.In(constant.StatusBoolYes, constant.StatusBoolNO).Error("split bill must be YES or NO"),
 		),

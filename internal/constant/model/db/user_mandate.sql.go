@@ -15,12 +15,18 @@ import (
 
 const createUserMandate = `-- name: CreateUserMandate :one
 WITH ins AS (
-  INSERT INTO "user_mandate" ("payment_method_id", "status")
-  VALUES ($1, 'PENDING')
+  INSERT INTO "user_mandate" ("payment_method_id", "status","payment_provider_mandate_id")
+  VALUES ($1, $2,$3)
   RETURNING "id","payment_method_id","payer_ref_id","status","payment_provider_mandate_id","created_at","updated_at"
 )
 SELECT id, payment_method_id, payer_ref_id, status, payment_provider_mandate_id, created_at, updated_at FROM ins
 `
+
+type CreateUserMandateParams struct {
+	PaymentMethodID          uuid.UUID
+	Status                   SubscriptionStatus
+	PaymentProviderMandateID sql.NullString
+}
 
 type CreateUserMandateRow struct {
 	ID                       uuid.UUID
@@ -32,8 +38,8 @@ type CreateUserMandateRow struct {
 	UpdatedAt                time.Time
 }
 
-func (q *Queries) CreateUserMandate(ctx context.Context, paymentMethodID uuid.UUID) (CreateUserMandateRow, error) {
-	row := q.db.QueryRow(ctx, createUserMandate, paymentMethodID)
+func (q *Queries) CreateUserMandate(ctx context.Context, arg CreateUserMandateParams) (CreateUserMandateRow, error) {
+	row := q.db.QueryRow(ctx, createUserMandate, arg.PaymentMethodID, arg.Status, arg.PaymentProviderMandateID)
 	var i CreateUserMandateRow
 	err := row.Scan(
 		&i.ID,

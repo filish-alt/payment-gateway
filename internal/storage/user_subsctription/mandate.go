@@ -14,9 +14,13 @@ import (
 	"go.uber.org/zap"
 )
 
-func (p *userSubscriptionPersistance) CreateUserMandate(ctx context.Context, paymentMethodID uuid.UUID) (
+func (p *userSubscriptionPersistance) CreateUserMandate(ctx context.Context, param dto.Mandate) (
 	*dto.Mandate, error) {
-	mandate, err := p.persistenceQueries.CreateUserMandate(ctx, paymentMethodID)
+	mandate, err := p.persistenceQueries.CreateUserMandate(ctx, db.CreateUserMandateParams{
+		PaymentMethodID:          param.PaymentMethodID,
+		Status:                   db.SubscriptionStatus(param.Status),
+		PaymentProviderMandateID: sql.StringOrNull(param.PaymentProviderMandateID),
+	})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create user mandate")
 		p.logger.Error(ctx,

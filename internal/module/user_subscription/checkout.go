@@ -151,6 +151,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 	) (interface{}, error){
 		constant.EnatBank: s.enatBankCheckout,
 		constant.Telebirr: s.telebirrCheckout,
+		constant.EtSwitch: s.etSwitchCheckout,
 	}
 	py, ok := method[paymentMethod.Name]
 	if !ok {
@@ -288,7 +289,9 @@ func (s *userSubscription) telebirrCheckout(
 ) (interface{}, error) {
 
 	//Create mandate
-	mandate, err := s.userSubscriptionPersistance.CreateUserMandate(ctx, subscriptionMethod.ID)
+	mandate, err := s.userSubscriptionPersistance.CreateUserMandate(ctx, dto.Mandate{
+		PaymentMethodID: subscriptionMethod.ID,
+	})
 	if err != nil {
 		return nil, err
 	}

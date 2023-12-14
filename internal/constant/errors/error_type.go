@@ -21,6 +21,7 @@ var (
 	unauthorized            = errorx.NewNamespace("unauthorized").ApplyModifiers(errorx.TypeModifierOmitStackTrace)
 	authoriztionClientError = errorx.NewNamespace("authorization client error")
 	zemenBankServiceError   = errorx.NewNamespace("zemen bank service error")
+	etSwitchServiceError    = errorx.NewNamespace("etswitch service error")
 )
 
 var (
@@ -55,7 +56,7 @@ var (
 	ErrInsufficientBalance           = errorx.NewType(badRequest, "account insufficient balance error")
 	ErrAmharaBankClientError         = errorx.NewType(serverError, "amhara bank client error")
 	ErrZemenBankError                = errorx.NewType(zemenBankServiceError, "zemen bank service failed")
-	ErrMpesaInvalidRequest           = errorx.NewType(badRequest, "parsing service failed")
+	ErrEtSwitchClient                = errorx.NewType(etSwitchServiceError, "etswitch client error")
 )
 
 type ErrorType struct {
@@ -154,7 +155,7 @@ var Error = []ErrorType{
 	},
 	{
 		StatusCode: http.StatusBadRequest,
-		ErrorType:  ErrMpesaInvalidRequest,
+		ErrorType:  ErrEtSwitchClient,
 	},
 	{
 		StatusCode: http.StatusInternalServerError,

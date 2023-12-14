@@ -28,7 +28,7 @@ type UserSubscription interface {
 	ConfirmCreateDDMCallback(ctx context.Context, cDDM telebirr.Result) error
 	ConfirmInitTransDDMCallback(ctx context.Context, res *telebirr.InitTransactionResult) error
 	InitiateRecurringPayment(ctx context.Context)
-	ConfirmCancelDDMCallback(ctx context.Context, req telebirr.Result) (interface{}, error)
+	ConfirmCancelDDMCallback(ctx context.Context, req telebirr.Result) error
 	ConfirmQueryDDMCallBack(ctx context.Context, req telebirr.DDMQueryResult) error
 	CancelSubscription(ctx context.Context, req dto.CancelUserSubscriptions,
 		id string) (interface{}, error)

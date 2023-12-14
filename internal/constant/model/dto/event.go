@@ -80,11 +80,11 @@ type CancellationDetails struct {
 	// or when the user subscription current end date is reached
 	CancelAtPeriodEnd string `json:"cancel_at_period_end"`
 	// CancellationDetails represents the customer reason on why he cancelled the subscription
-	CancellationDetails CancellationDetailsFromUser `json:"cancellation_details"`
+	CancellationDetails FeedBack `json:"cancellation_details"`
 }
 
-// CancellationDetailsFromUser represents the cancellation details provided by the user.
-type CancellationDetailsFromUser struct {
+// FeedBack represents the cancellation details provided by the user.
+type FeedBack struct {
 	// Feedback regarding the cancellation.
 	Feedback string `json:"feedback" example:"Cancellation feedback from the user"`
 	// Reason for the cancellation.

@@ -209,7 +209,7 @@ func (s *userSubscription) GenerateCancelUserSubscriptionEvent(
 			CancellationDetails: &dto.CancellationDetails{
 				CancelAt:          us.CancelledAt,
 				CancelAtPeriodEnd: string(us.CancelAtPeriodEnd),
-				CancellationDetails: dto.CancellationDetailsFromUser{
+				CancellationDetails: dto.FeedBack{
 					Feedback: us.CancellationDetail.Feedback,
 					Reason:   us.CancellationDetail.Reason,
 				},
@@ -280,10 +280,12 @@ func (s *userSubscription) SendWebhookEvent(
 		},
 
 		OnSuccess: func(ctx context.Context, result *string) error {
-			cb.Trials++
-			cb.Status = *result
-			cb.Locked = false
-			_, err := s.callBack.UpdateCallBackStatus(ctx, cb)
+			_, err := s.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
+				Trials: cb.Trials + 1,
+				ID:     cb.ID,
+				Locked: false,
+				Status: *result,
+			})
 			if err != nil {
 				return err
 			}
