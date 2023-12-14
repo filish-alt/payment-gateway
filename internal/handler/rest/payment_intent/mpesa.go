@@ -19,7 +19,7 @@ func (m *paymentintent) MpesaValidate(c *gin.Context) {
 	err := c.ShouldBind(&payment)
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid payment input")
-		m.logger.Info(ctx, "unable to bind payment data", zap.Error(err))
+		m.logger.Error(ctx, "unable to bind payment data", zap.Error(err))
 		_ = c.Error(err)
 		return
 	}
@@ -51,7 +51,7 @@ func (m *paymentintent) MpesaConfirm(c *gin.Context) {
 	err := c.ShouldBind(&payment)
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid payment confirmation")
-		m.logger.Info(ctx, "unable to bind payment data", zap.Error(err))
+		m.logger.Error(ctx, "unable to bind payment data", zap.Error(err))
 		_ = c.Error(err)
 		return
 	}
@@ -78,7 +78,7 @@ func (m *paymentintent) MpesaCallback(c *gin.Context) {
 	err := c.ShouldBind(&payment)
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid payment callback")
-		m.logger.Info(ctx, "unable to bind payment callback", zap.Error(err))
+		m.logger.Error(ctx, "unable to bind payment callback", zap.Error(err))
 		_ = c.Error(err)
 		return
 	}

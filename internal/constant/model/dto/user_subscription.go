@@ -80,7 +80,7 @@ type UserSubscriptionDetail struct {
 	// Timestamp when the subscription was last updated.
 	UpdatedAt time.Time `json:"updated_at" example:"2023-09-25T10:00:00Z" format:"date-time"`
 	// Cancellation details from the user.
-	CancellationDetail CancellationDetailsFromUser `json:"cancellation_detail,omitempty"`
+	CancellationDetail FeedBack `json:"cancellation_detail,omitempty"`
 }
 
 // UserSubscription represents a user's subscription details.
@@ -138,7 +138,7 @@ type UserSubscription struct {
 	// Timestamp when the subscription was last updated.
 	UpdatedAt time.Time `json:"updated_at" example:"2023-09-25T10:00:00Z" format:"date-time"`
 	// Cancellation details from the user.
-	CancellationDetail CancellationDetailsFromUser `json:"cancellation_detail,omitempty"`
+	CancellationDetail FeedBack `json:"cancellation_detail,omitempty"`
 	// DiscountID is unique identifier for discounts
 	DiscountID uuid.UUID
 	// TopayURL is the URL for the checkout page
@@ -161,7 +161,7 @@ type CancelUserSubscriptions struct {
 
 func (c CancelUserSubscriptions) Validate() error {
 	return validation.ValidateStruct(&c,
-		validation.Field(&c.Remark, validation.Required.Error("ID is required")),
+		validation.Field(&c.Remark, validation.Required.Error("remark is required")),
 		validation.Field(&c.IDType, validation.Required.Error("IDType is required"),
 			validation.In(constant.IDTypeSubscriptionID, constant.IDTypeThirdPartyID).Error(
 				fmt.Sprintf(

@@ -253,14 +253,14 @@ func ValidateTelebirrConfig(config TLConfig) error {
 		validation.Field(&config.SPInitiator.Identifier, validation.Required.Error("sp_initiator indentfier is required")),
 		validation.Field(&config.SPInitiator.IdentifierType,
 			validation.Required.Error("sp_initiator identifiertype is required")),
-		validation.Field(&config.SPInitiator.SecurityCredentia,
+		validation.Field(&config.SPInitiator.SecurityCredential,
 			validation.Required.Error("sp_initiator security credential is required")),
 	)
 
 	errOpInitiator := validation.ValidateStruct(&config.OpInitiator,
 		validation.Field(&config.OpInitiator.Identifier, validation.Required.Error("op_initiator is required")),
 		validation.Field(&config.OpInitiator.IdentifierType, validation.Required.Error("op_initiator identifiertype is")),
-		validation.Field(&config.OpInitiator.SecurityCredentia,
+		validation.Field(&config.OpInitiator.SecurityCredential,
 			validation.Required.Error("op_initiator securitycredential is required")),
 		validation.Field(&config.OpInitiator.ShortCode, validation.Required.Error("op_initiator shortcode is required")),
 	)
@@ -287,7 +287,7 @@ func ValidateTelebirrConfig(config TLConfig) error {
 		validation.Field(&config.B2CRequestTemplate.Identifier, validation.Required.Error("b2c identifier is required")),
 		validation.Field(&config.B2CRequestTemplate.IdentifierType,
 			validation.Required.Error("b2c identifier type is required")),
-		validation.Field(&config.B2CRequestTemplate.SecurityCredentia,
+		validation.Field(&config.B2CRequestTemplate.SecurityCredential,
 			validation.Required.Error("b2c security credential is required")),
 		validation.Field(&config.B2CRequestTemplate.ShortCode, validation.Required.Error("b2c shortcode is required")),
 	)
@@ -333,15 +333,15 @@ type Caller struct {
 }
 
 type SPInitiator struct {
-	IdentifierType    int    `mapstructure:"identifier_type"`
-	Identifier        string `mapstructure:"identifier"`
-	SecurityCredentia string `mapstructure:"security_credential"`
+	IdentifierType     int    `mapstructure:"identifier_type"`
+	Identifier         string `mapstructure:"identifier"`
+	SecurityCredential string `mapstructure:"security_credential"`
 }
 type OpInitiator struct {
-	IdentifierType    int    `mapstructure:"identifier_type"`
-	Identifier        string `mapstructure:"identifier"`
-	SecurityCredentia string `mapstructure:"security_credential"`
-	ShortCode         string `mapstructure:"short_code"`
+	IdentifierType     int    `mapstructure:"identifier_type"`
+	Identifier         string `mapstructure:"identifier"`
+	SecurityCredential string `mapstructure:"security_credential"`
+	ShortCode          string `mapstructure:"short_code"`
 }
 type Payee struct {
 	PayeeName       string `json:"payee_name"`
@@ -358,11 +358,11 @@ type DDMUrl struct {
 	DDMHost            string `mapstructure:"host"`
 }
 type B2CRequestTemplate struct {
-	Password          string
-	IdentifierType    int
-	Identifier        string
-	SecurityCredentia string
-	ShortCode         string
+	Password           string
+	IdentifierType     int
+	Identifier         string
+	SecurityCredential string
+	ShortCode          string
 }
 
 /*
@@ -480,7 +480,7 @@ func (c *CreateDDMRequest) String(t TLConfig) string {
 		c.TimeStamp,
 		tostr(spInitiator.IdentifierType),
 		spInitiator.Identifier,
-		spInitiator.SecurityCredentia,
+		spInitiator.SecurityCredential,
 		c.ReceiverParty,
 		tostr(payee.IdentifierType),
 		payee.IdentifierValue,
@@ -594,7 +594,7 @@ func (c *DDMInitTransDDMRequest) String(t TLConfig) string {
 		constant.DateString(time.Now())[:8],
 		tostr(opInitiator.IdentifierType),
 		opInitiator.Identifier,
-		opInitiator.SecurityCredentia,
+		opInitiator.SecurityCredential,
 		opInitiator.ShortCode,
 		c.PayerRefNo,
 		c.Amount.String(),
@@ -717,7 +717,7 @@ func (c *CancelDDMRequest) String(t TLConfig) string {
 		constant.DateString(time.Now()),
 		tostr(spInitiator.IdentifierType),
 		spInitiator.Identifier,
-		spInitiator.SecurityCredentia,
+		spInitiator.SecurityCredential,
 		c.ReceiverParty,
 		c.MandateID,
 	)
@@ -818,7 +818,7 @@ func (c *QueryDDMRequest) String(t TLConfig) string {
 		constant.DateString(time.Now()),
 		tostr(opInitiator.IdentifierType),
 		opInitiator.Identifier,
-		opInitiator.SecurityCredentia,
+		opInitiator.SecurityCredential,
 		opInitiator.ShortCode,
 		c.ReceiverParty,
 	)
@@ -997,7 +997,7 @@ func (p *PayOut) String(t TLConfig) string {
 		constant.DateString(time.Now()),
 		tostr(b2cRequestTemplate.IdentifierType),
 		b2cRequestTemplate.Identifier,
-		opInitiator.SecurityCredentia,
+		opInitiator.SecurityCredential,
 		opInitiator.ShortCode,
 		p.ReceiverParty,
 		p.Amount,

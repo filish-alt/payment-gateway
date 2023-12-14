@@ -158,7 +158,7 @@ func (p *paymentIntentPersistance) GetTransactionByProviderTransID(ctx context.C
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "transaction not found")
-			p.logger.Warn(ctx,
+			p.logger.Error(ctx,
 				"transaction is not found",
 				zap.Error(err),
 				zap.String("provider trans id", id),

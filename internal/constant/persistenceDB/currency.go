@@ -2,7 +2,6 @@ package persistencedb
 
 import (
 	"context"
-	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/response"
 	"time"
@@ -23,7 +22,7 @@ type Currencies struct {
 func (q *PersistenceDB) GetAllCurrencies(ctx context.Context,
 	param pagewave.FilterParams) ([]Currencies, *response.MetaData, error) {
 	filter := pagewave.GetFilterSQLWithCustomWhere("deleted_at IS NULL", param)
-	q.log.Info(ctx, fmt.Sprintf("filter query:%v", filter))
+
 	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{
 		"id",
 		"name",

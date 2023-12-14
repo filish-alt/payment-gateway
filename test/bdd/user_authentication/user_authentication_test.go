@@ -147,7 +147,7 @@ func (u *userAuthenticationTest) InitializeScenario(ctx *godog.ScenarioContext) 
 		err := u.Instance.PersistDB.TruncateTable(context.Background(), u.Instance.Logger,
 			[]string{"users"})
 		if err != nil {
-			u.Instance.Logger.Warn(ctx, "error while truncating tables")
+			u.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

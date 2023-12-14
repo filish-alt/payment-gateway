@@ -218,7 +218,7 @@ func (l *listRole) iRequestTheRolesFor(_ string) error {
 func (l *listRole) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, err error) (context.Context, error) {
 		if err != nil {
-			l.Logger.Warn(ctx, "error after scenario", zap.Error(err))
+			l.Logger.Error(ctx, "error after scenario", zap.Error(err))
 			return ctx, nil
 		}
 		return ctx, seed.StarveSeeds([]seed.Seed{

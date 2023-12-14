@@ -391,7 +391,7 @@ func (s *listUserSubscriptionsTest) InitializeScenario(ctx *godog.ScenarioContex
 			[]string{"user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
-			s.Instance.Logger.Warn(ctx, "error while truncating tables")
+			s.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

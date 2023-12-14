@@ -35,7 +35,7 @@ func Init(log logit.Logger, fileManager platform.Asset, options state.UploadPara
 func (a *asset) UploadAsset(ctx context.Context, param dto.UploadAssetRequest) (string, error) {
 	if err := param.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
-		a.log.Info(ctx, "invalid input for upload asset", zap.Error(err))
+		a.log.Error(ctx, "invalid input for upload asset", zap.Error(err))
 		return "", err
 	}
 
@@ -49,14 +49,14 @@ func (a *asset) UploadAsset(ctx context.Context, param dto.UploadAssetRequest) (
 	}
 	if fileType == nil {
 		err := errors.ErrInvalidUserInput.New(fmt.Sprintf("type %s does not exist", param.Type))
-		a.log.Info(ctx, "invalid upload with non-existing upload type", zap.String("type", param.Type))
+		a.log.Error(ctx, "invalid upload with non-existing upload type", zap.String("type", param.Type))
 		return "", err
 	}
 
 	src, err := param.Asset.Open()
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "couldn't open asset")
-		a.log.Warn(ctx, "invalid file input for uploading asset", zap.Error(err))
+		a.log.Error(ctx, "invalid file input for uploading asset", zap.Error(err))
 		return "", err
 	}
 
@@ -64,14 +64,14 @@ func (a *asset) UploadAsset(ctx context.Context, param dto.UploadAssetRequest) (
 		err := errors.ErrInvalidUserInput.New(
 			fmt.Sprintf("%s size must be less than %dMB",
 				fileType.Name, fileType.MaxSize/1024/1024))
-		a.log.Info(ctx, "asset upload greater than allowed size", zap.Error(err))
+		a.log.Error(ctx, "asset upload greater than allowed size", zap.Error(err))
 		return "", err
 	}
 
 	temp := strings.Split(param.Asset.Filename, ".")
 	if len(temp) < 2 {
 		err := errors.ErrInvalidUserInput.New("asset has no file type")
-		a.log.Info(ctx, "asset upload with no extension", zap.Error(err))
+		a.log.Error(ctx, "asset upload with no extension", zap.Error(err))
 		return "", err
 	}
 

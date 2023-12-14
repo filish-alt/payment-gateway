@@ -265,7 +265,7 @@ func (p *GetPricesList) InitializeScenario(ctx *godog.ScenarioContext) {
 		err := p.Instance.PersistDB.TruncateTable(context.Background(), p.Instance.Logger,
 			[]string{"prices", "products", "user_subscriptions"})
 		if err != nil {
-			p.Instance.Logger.Warn(ctx, "error while truncating tables")
+			p.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

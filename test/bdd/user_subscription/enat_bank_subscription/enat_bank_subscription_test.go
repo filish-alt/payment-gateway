@@ -478,7 +478,7 @@ func (s *enatbankSubscriptionTest) InitializeScenario(ctx *godog.ScenarioContext
 				"user_subscriptions", "discounts", "discount_codes", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
-			s.Instance.Logger.Warn(ctx, "error while truncating tables")
+			s.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

@@ -50,7 +50,7 @@ func (c *config) AddConfig(ctx *gin.Context) {
 	err := ctx.ShouldBindJSON(&param)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind data")
-		c.log.Info(ctx, "unable to bind data", zap.Error(err))
+		c.log.Error(ctx, "unable to bind data", zap.Error(err))
 		_ = ctx.Error(er)
 		return
 	}
@@ -85,7 +85,7 @@ func (c *config) GetConfigs(ctx *gin.Context) {
 	err := ctx.ShouldBindQuery(&param)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind filter param data")
-		c.log.Info(ctx, "unable to bind filter param data", zap.Error(err))
+		c.log.Error(ctx, "unable to bind filter param data", zap.Error(err))
 		_ = ctx.Error(er)
 		return
 	}

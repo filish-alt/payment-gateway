@@ -57,7 +57,7 @@ func (p *paymentintent) InitPaymentIntent(c *gin.Context) {
 	err := c.ShouldBindJSON(&paymentIntent)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
-		p.logger.Info(c, "unable to bind payment intent", zap.Error(err))
+		p.logger.Error(ctx, "unable to bind payment intent", zap.Error(err))
 
 		_ = c.Error(er)
 		return
@@ -79,7 +79,7 @@ func (p *paymentintent) EnatBankWebPaymentNotification(c *gin.Context) {
 	err := c.ShouldBindJSON(enatResponse)
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "EnatBankWebPaymentNotification Invalid Binding Error")
-		p.logger.Info(ctx, "error reading enat bank request body", zap.Error(err))
+		p.logger.Error(ctx, "error reading enat bank request body", zap.Error(err))
 		_ = c.Error(err)
 		return
 	}
@@ -115,7 +115,7 @@ func (p *paymentintent) ConfirmPaymentIntent(c *gin.Context) {
 	err := c.ShouldBindJSON(&confirmPayment)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
-		p.logger.Info(c, "unable to bind payment intent", zap.Error(err))
+		p.logger.Error(ctx, "unable to bind payment intent", zap.Error(err))
 
 		_ = c.Error(er)
 		return
@@ -187,8 +187,8 @@ func (p *paymentintent) GetPaymentList(c *gin.Context) {
 	param := pagewave.PgnFltQueryParams{}
 	err := c.ShouldBindQuery(&param)
 	if err != nil {
-		er := errors.ErrBadRequest.Wrap(err, "unable to bind price filter param data")
-		p.logger.Info(c, "unable to bind price filter param data", zap.Error(err))
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind payment filter param data")
+		p.logger.Error(ctx, "unable to bind payment filter param data", zap.Error(err))
 		_ = c.Error(er)
 		return
 	}
@@ -222,7 +222,7 @@ func (p *paymentintent) ValidateCustomer(c *gin.Context) {
 	err := c.ShouldBindJSON(&customerConsent)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
-		p.logger.Info(c, "unable to bind payment intent", zap.Error(err))
+		p.logger.Error(ctx, "unable to bind payment intent", zap.Error(err))
 
 		_ = c.Error(er)
 		return

@@ -35,7 +35,7 @@ func (c *currenciesPersistance) GetCurrenciesByID(ctx context.Context, id uuid.U
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "currency is not found")
-			c.logger.Warn(ctx,
+			c.logger.Error(ctx,
 				"currency is not found",
 				zap.Error(err),
 				zap.String("currency-id", id.String()),

@@ -75,7 +75,7 @@ func (p *payOut) Payout(ctx context.Context) {
 	mc, err := p.acc.GetAccounts(ctx, param)
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, err.Error())
-		p.log.Warn(ctx,
+		p.log.Error(ctx,
 			"error occurred getting user personal account",
 			zap.Error(err),
 		)
@@ -170,7 +170,7 @@ func (p *payOut) Payout(ctx context.Context) {
 			}
 
 			err := errors.ErrAccountingClientError.Wrap(err, err.Error())
-			p.log.Warn(ctx, "error occurred processing payout in accounting", zap.Error(err))
+			p.log.Error(ctx, "error occurred processing payout in accounting", zap.Error(err))
 			continue
 		}
 
@@ -235,7 +235,7 @@ func (p *payOut) reverseTransaction(ctx context.Context, payout dto.PayOut, err 
 	tx, er := p.acc.Reverse(ctx, payout.TransactionID)
 	if er != nil {
 		err := errors.ErrAccountingClientError.Wrap(er, er.Error())
-		p.log.Warn(ctx, "error occurred reverting cash out in accounting", zap.Error(err))
+		p.log.Error(ctx, "error occurred reverting cash out in accounting", zap.Error(err))
 		return
 	}
 
@@ -271,7 +271,7 @@ func (p *payOut) PayOutCallBack(ctx context.Context, req telebirr.InitTransactio
 
 	if payout.ProviderTransID != "" && payout.ProviderTransID == req.Body.TransactionResult.TransactionID {
 		err := errors.ErrTelebirrError.New("provider transaction id already exist")
-		p.log.Warn(ctx, "provider exists", zap.Error(err))
+		p.log.Error(ctx, "provider exists", zap.Error(err))
 		return payout, nil
 	}
 
@@ -283,7 +283,7 @@ func (p *payOut) PayOutCallBack(ctx context.Context, req telebirr.InitTransactio
 		p.reverseTransaction(ctx, *payout, fmt.Errorf(req.Body.ResultDesc))
 
 		err = errors.ErrBadRequest.New(req.Body.ResultDesc)
-		p.log.Warn(ctx, req.Body.ResultDesc, zap.Error(err))
+		p.log.Error(ctx, req.Body.ResultDesc, zap.Error(err))
 		return payout, nil
 	}
 

@@ -449,7 +449,7 @@ func (r *RecurringSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 			[]string{"user_mandate", "payment_intents", "user_subscription_payment_methods", "user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
-			r.Instance.Logger.Warn(ctx, "error while truncating tables")
+			r.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		r.price = []dto.Price{}

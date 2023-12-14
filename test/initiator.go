@@ -127,7 +127,7 @@ func Initiate(path string) (Instance, func() error) {
 	log.Info(context.Background(), "config initialized")
 
 	log.Info(context.Background(), "initializing state")
-	state := foundation.InitState(log, path+viper.GetString("payments.telebirr.web.public_key"))
+	state := foundation.InitState(log, path+viper.GetString("platforms.banks.telebirr.web.public_key"))
 	log.Info(context.Background(), "state initialized")
 
 	log.Info(context.Background(), "initializing database")

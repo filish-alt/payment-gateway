@@ -4,7 +4,6 @@ import (
 	"context"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
-	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/platform/utils"
 	"time"
 
@@ -17,7 +16,7 @@ import (
 func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 	userSubscriptions, err := s.userSubscriptionPersistance.GetActiveUserSubscriptions(ctx)
 	if err != nil {
-		s.logger.Warn(ctx, "Recurring Payment Not proceeding")
+		s.logger.Error(ctx, "Recurring Payment Not proceeding")
 	}
 	for i := range userSubscriptions {
 		subscription := userSubscriptions[i]
@@ -25,13 +24,13 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 		currentGraceperiodInterval := time.Since(subscription.NextPaymentExpected).Hours()
 		expectedGracePeriodInterval, err := utils.ParseMixedDuration(subscription.Price.GracePeriod)
 		if err != nil {
-			s.logger.Warn(ctx, "failed to parse grace period")
+			s.logger.Error(ctx, "failed to parse grace period")
 			continue
 		}
 
 		if currentGraceperiodInterval > expectedGracePeriodInterval.Hours() &&
 			subscription.Status == constant.StatusActive {
-			s.handleSubscriptionStatusAndWebhook(ctx, userSubscriptions[i].ID, constant.StatusPassDue)
+			s.handleSubscriptionStatusAndWebhook(ctx, subscription.ID, constant.StatusPassDue)
 		}
 
 		userSubscriptionPaymentMethod, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
@@ -43,14 +42,13 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 			continue
 		}
 
-		paymentMethods, err := s.paymentMethodPersistance.GetPaymentMethodByID(
+		paymentMethod, err := s.paymentMethodPersistance.GetPaymentMethodByID(
 			ctx, userSubscriptionPaymentMethod.PaymentMethodID)
 		if err != nil {
 			continue
 		}
 
-		// TODO: check if paymentInitiation require is true
-		if paymentMethods.RequirePaymentInitiation != constant.StatusBoolYes {
+		if paymentMethod.RequirePaymentInitiation != constant.StatusBoolYes {
 			s.logger.Info(ctx, "it does not require paymentInitiation")
 			continue
 		}
@@ -85,39 +83,11 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 		if err != nil {
 			continue
 		}
-
-		if paymentMethods.Name == constant.Telebirr {
-			promise.ExecuteRoutine(ctx, promise.Routine{
-				Name: paymentIntent.ID.String(),
-				Operation: func(ctx context.Context, log logit.Logger) {
-					if _, err = s.telebirrPlatform.InitTransDDMRequest(ctx, telebirr.DDMInitTransDDMRequest{
-						ID:         paymentIntent.ID,
-						PayerRefNo: mandate.PayerRefID.String(),
-						Amount:     subscription.Price.Amount,
-						Remark:     subscription.Remark,
-					},
-					); err != nil {
-						if _, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-							ID:           paymentIntent.ID,
-							Status:       constant.StatusFailed,
-							ReasonFailed: err.Error(),
-						}); err != nil {
-							log.Error(ctx, "unsuccessful update of payment intent")
-						}
-						log.Error(ctx, "unsuccessful sending inittransaction to telebirr")
-					}
-				},
-				OnCancelled: func(ctx context.Context, log logit.Logger) {
-					_, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-						ID:           paymentIntent.ID,
-						Status:       constant.StatusFailed,
-						ReasonFailed: "job cancelled",
-					})
-					if err != nil {
-						log.Error(ctx, "unsuccessful update of payment intent")
-					}
-				},
-			}, s.logger)
+		switch paymentMethod.Name {
+		case constant.Telebirr:
+			s.InitiateRecurringPaymentsWithTeleBirr(ctx, *paymentIntent, *mandate, subscription)
+		case constant.EtSwitch:
+			s.InitiateRecurringPaymentsWithETSwitch(ctx, *paymentIntent, *mandate)
 		}
 	}
 }
@@ -144,7 +114,7 @@ func (s *userSubscription) handleSubscriptionStatusAndWebhook(
 func (s *userSubscription) CancelUserSubscriptionWithStatusCancelling(ctx context.Context) {
 	userSubscriptions, err := s.userSubscriptionPersistance.GetCancellingUserSubscriptions(ctx)
 	if err != nil {
-		s.logger.Warn(ctx, "Cancellation cron Not proceeding")
+		s.logger.Error(ctx, "Cancellation cron Not proceeding")
 		return
 	}
 
@@ -154,7 +124,7 @@ func (s *userSubscription) CancelUserSubscriptionWithStatusCancelling(ctx contex
 		promise.ExecuteRoutine(ctx, promise.Routine{
 			Name: subscription.ID.String(),
 			Operation: func(ctx context.Context, log logit.Logger) {
-				_, err := s.CancelUserSubscriptionByID(ctx, subscription, dto.CancellationDetailsFromUser{
+				_, err := s.CancelUserSubscriptionByID(ctx, subscription, dto.FeedBack{
 					Feedback: "Subscription cancellation for user subscriptions with status cancelling",
 					Reason:   "Cancelled user subscription on product, price, and merchant deletion",
 				})
@@ -167,7 +137,7 @@ func (s *userSubscription) CancelUserSubscriptionWithStatusCancelling(ctx contex
 				}
 			},
 			OnCancelled: func(ctx context.Context, log logit.Logger) {
-				s.logger.Warn(ctx, "cancel operation failed", zap.String("subscription-id", subscription.ID.String()))
+				s.logger.Error(ctx, "cancel operation failed", zap.String("subscription-id", subscription.ID.String()))
 			},
 		}, s.logger)
 	}
@@ -175,7 +145,7 @@ func (s *userSubscription) CancelUserSubscriptionWithStatusCancelling(ctx contex
 func (s *userSubscription) InitiateRecurringCancellSubscription(ctx context.Context) {
 	uscancell, err := s.userSubscriptionPersistance.GetUserSubscriptionsToBeCancelled(ctx)
 	if err != nil {
-		s.logger.Warn(ctx, "Recurring Payment to cancell Not proceeding")
+		s.logger.Error(ctx, "Recurring Payment to cancell Not proceeding")
 	}
 	for _, subscription := range uscancell {
 		s.handleSubscriptionStatusAndWebhook(ctx, subscription.ID, constant.StatusCancelled)

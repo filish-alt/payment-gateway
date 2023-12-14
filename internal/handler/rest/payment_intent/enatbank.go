@@ -30,7 +30,7 @@ func (p *paymentintent) EnatbankCallBackNotification(c *gin.Context) {
 	err := c.ShouldBindJSON(&confirmPayment)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "Error while binding enat bank callback request body")
-		p.logger.Info(c, "Error while binding enat bank callback request body", zap.Error(err))
+		p.logger.Error(ctx, "Error while binding enat bank callback request body", zap.Error(err))
 		_ = c.Error(er)
 		return
 	}

@@ -70,8 +70,12 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 
 	param.Customer.ID = customer.ID
 	sub, err := s.userSubscriptionPersistance.CreateUserSubscription(ctx, param)
+	if err != nil {
+		return nil, err
+	}
+
 	sub.TopayURL = fmt.Sprintf(s.topayURL, sub.ID.String())
-	return sub, err
+	return sub, nil
 }
 
 func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscriptionDetail, error) {
@@ -332,15 +336,9 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		return nil, err
 	}
 
-	uspm, err := s.userSubscriptionPersistance.
-		GetUserSubscriptionPaymentMethodByID(ctx, sc.Payment.UserSubscriptionMethodID)
-	if err != nil {
-		return nil, err
-	}
-
 	// failure payment path
 	if sc.PaymentSucceeded != constant.StatusBoolYes {
-		s.logger.Warn(ctx,
+		s.logger.Error(ctx,
 			"subscription payment failed",
 			zap.String("user_subscription_id", us.ID.String()),
 			zap.String("user_subscription_payment_method_id", sc.Payment.UserSubscriptionMethodID.String()))
@@ -361,6 +359,12 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			}
 		}
 		return p, nil
+	}
+
+	uspm, err := s.userSubscriptionPersistance.
+		GetUserSubscriptionPaymentMethodByID(ctx, sc.Payment.UserSubscriptionMethodID)
+	if err != nil {
+		return nil, err
 	}
 
 	//check if transaction already exist
@@ -397,7 +401,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	}
 
 	if ok {
-		_, err := s.CancelUserSubscriptionByID(ctx, *existingSubscription, dto.CancellationDetailsFromUser{
+		_, err := s.CancelUserSubscriptionByID(ctx, *existingSubscription, dto.FeedBack{
 			Feedback: "request a subscription modification",
 			Reason:   "upgrade or downgrade user subscription",
 		})

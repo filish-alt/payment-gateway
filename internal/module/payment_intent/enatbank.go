@@ -15,14 +15,12 @@ import (
 func (p *paymentintent) confirmPaymentWithEnatBank(
 	ctx context.Context,
 	paymentIntent dto.PaymentIntent,
-	_ dto.PaymentMethod,
-	_ dto.CustomerConsent,
+	_ dto.ConfirmPaymentIntent,
 	discount decimal.Decimal,
 ) (interface{}, error) {
 
 	p.logger.Info(ctx, "Confirm payment with enat bank",
 		zap.Any("Payment Data:", paymentIntent))
-	amount := paymentIntent.Amount.Sub(discount)
 	currency, err := p.currencyPersistance.GetCurrenciesByID(ctx, paymentIntent.CurrencyID)
 	if err != nil {
 		return nil, err
@@ -32,7 +30,7 @@ func (p *paymentintent) confirmPaymentWithEnatBank(
 		TransactionID:   paymentIntent.ID,
 		OrderID:         paymentIntent.ID,
 		PhoneNumber:     paymentIntent.Customer.PhoneNumber,
-		Amount:          amount,
+		Amount:          paymentIntent.Amount.Sub(discount),
 		Currency:        currency.Code,
 		TransDateTime:   time.Now().String(),
 		TransactionType: string(paymentIntent.PaymentType),
@@ -41,12 +39,7 @@ func (p *paymentintent) confirmPaymentWithEnatBank(
 		Status:          string(paymentIntent.Status),
 	}
 
-	paymentResult, err := p.enatBankPlatform.WebPay(ctx, param)
-	if err != nil {
-		return nil, err
-	}
-
-	return paymentResult, nil
+	return p.enatBankPlatform.WebPay(ctx, param)
 }
 
 func (p *paymentintent) EnatbankCallBackNotification(ctx context.Context,
@@ -56,7 +49,6 @@ func (p *paymentintent) EnatbankCallBackNotification(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-	p.logger.Info(ctx, "EnatbankCallBackNotification", zap.Any("param", param), zap.Any("PaymentID", pID))
 
 	sc := dto.WebPaymentConfirmation{
 		PaymentID:              pID,

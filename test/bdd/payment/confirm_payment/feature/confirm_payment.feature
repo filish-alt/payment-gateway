@@ -40,7 +40,6 @@ Feature: Confirm Payment
         Then The payment request should be Failed
         And I should get error message "<message>"
 
-
         Examples:
             | payment_method | payment_platform | otp  | account_number | method_type | amount | currency | merchant            | bill_ref_no | return_url                 | call_back_url                | status  | split_bill | description         | full_name    | phone_number | email           | message                           |
             |                | WEB              |      |                | BANK        | 100    | ETB      | sewasew multi midia | 123123      | https://example.com/return | https://example.com/callback | PENDING | YES        | test payment intent | abebe kebede | 251951109000 | abebe@gmail.com | payment method cannot be null     |

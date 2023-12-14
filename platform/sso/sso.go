@@ -48,7 +48,7 @@ func (s *sso) Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*dt
 	}
 
 	if res.StatusCode != http.StatusOK {
-		s.log.Warn(ctx,
+		s.log.Error(ctx,
 			"sso returned non-ok status for access token request",
 			zap.Any("token-request", tokenRequest),
 			zap.Int("status-code", res.StatusCode))
@@ -77,7 +77,7 @@ func (s *sso) UserInfo(ctx context.Context, accessToken string) (*dto.UserInfo, 
 	}
 
 	if res.StatusCode != http.StatusOK {
-		s.log.Warn(ctx,
+		s.log.Error(ctx,
 			"sso returned non-ok status for user-info request",
 			zap.Any("access-token", accessToken),
 			zap.Int("status-code", res.StatusCode))
@@ -111,7 +111,7 @@ func (s *sso) GetUserByID(ctx context.Context, userID uuid.UUID) (*dto.UserInfo,
 	if res.StatusCode != http.StatusOK {
 		if res.StatusCode == http.StatusNotFound {
 			err := errors.ErrResourceNotFound.New("user not found")
-			s.log.Info(ctx, "user not found", zap.Error(err), zap.Any("user-id", userID))
+			s.log.Error(ctx, "user not found", zap.Error(err), zap.Any("user-id", userID))
 			return nil, err
 		}
 
@@ -150,7 +150,7 @@ func (s *sso) GetUserByPhone(ctx context.Context, phone string) (*dto.UserInfo, 
 	if res.StatusCode != http.StatusOK {
 		if res.StatusCode == http.StatusNotFound {
 			err := errors.ErrResourceNotFound.New("user not found")
-			s.log.Info(ctx, "user not found", zap.Error(err), zap.Any("phone", phone))
+			s.log.Error(ctx, "user not found", zap.Error(err), zap.Any("phone", phone))
 			return nil, err
 		}
 
@@ -190,7 +190,7 @@ func (s *sso) GetUsersByID(ctx context.Context, ids []uuid.UUID) ([]dto.UserInfo
 	if res.StatusCode != http.StatusOK {
 		if res.StatusCode == http.StatusNotFound {
 			err := errors.ErrResourceNotFound.New("user not found")
-			s.log.Info(ctx, "user not found", zap.Error(err), zap.Any("ids", ids))
+			s.log.Error(ctx, "user not found", zap.Error(err), zap.Any("ids", ids))
 			return nil, err
 		}
 
@@ -230,7 +230,7 @@ func (s *sso) GetUsersByPhone(ctx context.Context, phones []string) ([]dto.UserI
 	if res.StatusCode != http.StatusOK {
 		if res.StatusCode == http.StatusNotFound {
 			err := errors.ErrResourceNotFound.New("users not found")
-			s.log.Info(ctx, "users not found", zap.Error(err), zap.Any("phones", phones))
+			s.log.Error(ctx, "users not found", zap.Error(err), zap.Any("phones", phones))
 			return nil, err
 		}
 

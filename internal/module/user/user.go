@@ -33,21 +33,21 @@ func (u *user) AssignRole(ctx context.Context, authParam opa.Request, role opa.A
 	err := role.Validate()
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid role input")
-		u.log.Info(ctx, "invalid input", zap.Error(err))
+		u.log.Error(ctx, "invalid input", zap.Error(err))
 
 		return err
 	}
 
 	if err := authParam.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid authorization inputs")
-		u.log.Info(ctx, "invalid input", zap.Error(err))
+		u.log.Error(ctx, "invalid input", zap.Error(err))
 
 		return err
 	}
 
 	if err := u.opa.AssignRole(ctx, authParam, role); err != nil {
 		err := errors.ErrAuthClient.Wrap(err, err.Error())
-		u.log.Warn(ctx, "error assigning role", zap.Error(err))
+		u.log.Error(ctx, "error assigning role", zap.Error(err))
 
 		return err
 	}
@@ -61,21 +61,21 @@ func (u *user) RevokeUserRole(
 	role opa.RevokeUserRole) error {
 	if err := role.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
-		u.log.Info(ctx, "invalid input", zap.Error(err))
+		u.log.Error(ctx, "invalid input", zap.Error(err))
 
 		return err
 	}
 
 	if err := authParams.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid authorization inputs")
-		u.log.Info(ctx, "invalid input", zap.Error(err))
+		u.log.Error(ctx, "invalid input", zap.Error(err))
 
 		return err
 	}
 
 	if err := u.opa.RevokeRole(ctx, authParams, role); err != nil {
 		err := errors.ErrAuthClient.Wrap(err, err.Error())
-		u.log.Warn(ctx, "error revoking role", zap.Error(err))
+		u.log.Error(ctx, "error revoking role", zap.Error(err))
 
 		return err
 	}
@@ -163,7 +163,7 @@ func (u *user) GetUsers(
 		PerPage: 10,
 	})
 	if err != nil {
-		u.log.Info(ctx, "invalid fields provided for filter param", zap.Error(err))
+		u.log.Error(ctx, "invalid fields provided for filter param", zap.Error(err))
 		return nil, nil, errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 	}
 

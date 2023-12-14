@@ -199,7 +199,7 @@ func (i *initiateTransferRequest) iWantInitiateATransferRequest(arg1 *godog.Tabl
 			return fmt.Errorf("%v is not a valid supported bank", b.Data)
 		}
 
-		if bank.Name == requestBody.BankIdentifier {
+		if string(bank.Name) == requestBody.BankIdentifier {
 			ID = bank.ID
 		}
 	}
@@ -238,7 +238,7 @@ func (i *initiateTransferRequest) thereAreMultipleBankOptionsAvailable(arg1 *god
 				Data: dto.PaymentMethod{
 					ID:                       uuid.New(),
 					Label:                    bank,
-					Name:                     bank,
+					Name:                     constant.PaymentProvider(bank),
 					Status:                   constant.StatusActive,
 					WebSupport:               constant.StatusBoolYes,
 					BillSupport:              constant.StatusBoolYes,
@@ -270,7 +270,7 @@ func (i *initiateTransferRequest) theRequestShouldBeFailWithErrorMessage(message
 func (i *initiateTransferRequest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, err error) (context.Context, error) {
 		if err != nil {
-			i.Logger.Warn(ctx, "error after scenario", zap.Error(err))
+			i.Logger.Error(ctx, "error after scenario", zap.Error(err))
 		}
 
 		if err := i.PersistDB.TruncateTable(ctx, i.Logger, []string{"merchant_bank_accounts", "transfers"}); err != nil {

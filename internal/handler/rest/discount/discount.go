@@ -49,8 +49,7 @@ func (d *discount) CreateDiscount(c *gin.Context) {
 	req := dto.CreateDiscountParams{}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input to create discount")
-		d.logger.Info(c,
-			"invalid input to create discount", zap.Error(err))
+		d.logger.Error(ctx, "invalid input to create discount", zap.Error(err))
 
 		_ = c.Error(err)
 		return
@@ -83,8 +82,8 @@ func (d *discount) GetDiscountlistByCodes(c *gin.Context) {
 	param := pagewave.PgnFltQueryParams{}
 	err := c.ShouldBindQuery(&param)
 	if err != nil {
-		er := errors.ErrBadRequest.Wrap(err, "unable to bind price filter param data")
-		d.logger.Info(c, "unable to bind price filter param data", zap.Error(err))
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind discount filter param data")
+		d.logger.Error(ctx, "unable to bind discount filter param data", zap.Error(err))
 		_ = c.Error(er)
 		return
 	}
@@ -114,9 +113,8 @@ func (d *discount) ValidateDiscount(c *gin.Context) {
 	defer cancel()
 	req := dto.ValidateDiscount{}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input to Validate discount")
-		d.logger.Info(c,
-			"invalid input to Validate discount", zap.Error(err))
+		err := errors.ErrInvalidUserInput.Wrap(err, "unable to bind validate disount params")
+		d.logger.Error(ctx, "unable to bind validate disount params", zap.Error(err))
 
 		_ = c.Error(err)
 		return
@@ -158,8 +156,8 @@ func (d *discount) GetDiscountCodesList(c *gin.Context) {
 	param := pagewave.PgnFltQueryParams{}
 	err := c.ShouldBindQuery(&param)
 	if err != nil {
-		er := errors.ErrBadRequest.Wrap(err, "unable to bind price filter param data")
-		d.logger.Info(c, "unable to bind price filter param data", zap.Error(err))
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind discount filter param data")
+		d.logger.Error(ctx, "unable to bind discount filter param data", zap.Error(err))
 		_ = c.Error(er)
 		return
 	}
@@ -191,9 +189,8 @@ func (d *discount) UpdateDiscount(c *gin.Context) {
 	req := dto.UpdateDiscountParams{}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err,
-			"invalid input to update discount")
-		d.logger.Info(c,
-			"invalid input to Update discount",
+			"unable to bind new discount details")
+		d.logger.Error(ctx, "unable to bind new discount details",
 			zap.Error(err))
 
 		_ = c.Error(err)

@@ -52,7 +52,7 @@ func (p *paymentMethod) GetAllPaymentMethods(c *gin.Context) {
 	err := c.ShouldBindQuery(&param)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
-		p.logger.Info(c, "unable to bind filter params", zap.Error(err))
+		p.logger.Error(ctx, "unable to bind filter params", zap.Error(err))
 
 		_ = c.Error(er)
 		return

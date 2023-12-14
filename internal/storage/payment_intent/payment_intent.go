@@ -124,8 +124,8 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 	})
 	if err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update payment intent")
-		p.logger.Named("Update Payment Intent Storage").Error(ctx,
-			"unable to create payment payment intent", zap.Error(err))
+		p.logger.Error(ctx,
+			"unable to update payment intent", zap.Error(err))
 		return nil, err
 	}
 
@@ -173,7 +173,7 @@ func (p *paymentIntentPersistance) GetPaymentIntentDetail(ctx context.Context,
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "payment intent is not found")
-			p.logger.Warn(ctx,
+			p.logger.Error(ctx,
 				"payment intent is not found",
 				zap.Error(err),
 				zap.String("payment_intent_id", id.String()),
@@ -335,7 +335,7 @@ func (p *paymentIntentPersistance) CheckWebDiscountUsage(ctx context.Context, re
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err,
 				"Discount may not be applicable due to expiration or reaching maximum usage")
-			p.logger.Info(ctx,
+			p.logger.Error(ctx,
 				"Discount may not be applicable due to expiration or reaching maximum usage",
 				zap.Error(err),
 				zap.String("discount-id", req.DiscountID.String()))

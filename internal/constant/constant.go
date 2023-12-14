@@ -102,11 +102,12 @@ const (
 type PaymentProvider string
 
 const (
-	Telebirr   = "TELEBIRR"
-	EnatBank   = "ENAT_BANK"
-	Zemen      = "ZEMEN"
-	MPesa      = "MPESA"
-	Amharabank = "AMHARA_BANK"
+	Telebirr   PaymentProvider = "TELEBIRR"
+	EnatBank   PaymentProvider = "ENAT_BANK"
+	Zemen      PaymentProvider = "ZEMEN"
+	MPesa      PaymentProvider = "MPESA"
+	Amharabank PaymentProvider = "AMHARA_BANK"
+	EtSwitch   PaymentProvider = "ETSWITCH"
 )
 
 type IDType string

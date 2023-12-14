@@ -9,6 +9,7 @@ import (
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"time"
 
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/promise.git"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
@@ -30,7 +31,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 	}
 
 	if mandate.Status == constant.StatusActive {
-		s.logger.Warn(ctx, "received create DDM notification for active user mandate",
+		s.logger.Error(ctx, "received create DDM notification for active user mandate",
 			zap.String("mandate_id", mandate.ID.String()))
 		return nil
 	}
@@ -203,25 +204,24 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	return nil
 }
 
-func (s *userSubscription) ConfirmCancelDDMCallback(ctx context.Context, req telebirr.Result) (
-	interface{}, error) {
+func (s *userSubscription) ConfirmCancelDDMCallback(ctx context.Context, req telebirr.Result) error {
 	subscriptionPaymentMethodID, err := uuid.Parse(req.Header.OriginatorConversationID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "error parsing Originator ConversationID")
 		s.logger.Error(ctx, "error parsing Originator ConversationID", zap.Any("OriginatorConversation_id",
 			req.Header.OriginatorConversationID), zap.Error(err))
-		return nil, err
+		return err
 	}
 	// TODO: What We should do if cancel request is failed
 	if req.Body.ResultCode != "0" {
 		err := errors.ErrTelebirrError.New("canceled subscription request failed")
 		s.logger.Error(ctx, "canceled subscription request failed", zap.Error(err))
-		return nil, err
+		return err
 	}
 	mandate, err := s.userSubscriptionPersistance.GetUserMandateBySubscriptionPaymnetMethodID(ctx,
 		subscriptionPaymentMethodID)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
 	if _, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
@@ -229,13 +229,15 @@ func (s *userSubscription) ConfirmCancelDDMCallback(ctx context.Context, req tel
 			ID:     subscriptionPaymentMethodID,
 			Status: constant.StatusCancelled,
 		}); err != nil {
-		return nil, err
+		return err
 	}
 
-	return s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
+	_, err = s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
 		ID:     mandate.ID,
 		Status: constant.StatusCancelled,
 	})
+
+	return err
 }
 func (s *userSubscription) ConfirmQueryDDMCallBack(ctx context.Context, req telebirr.DDMQueryResult) error {
 	mandateID, err := uuid.Parse(req.Header.OriginatorConversationID)
@@ -275,5 +277,72 @@ func (s *userSubscription) ConfirmQueryDDMCallBack(ctx context.Context, req tele
 			}
 		}
 	}
+	return nil
+}
+
+func (s *userSubscription) InitiateRecurringPaymentsWithTeleBirr(
+	ctx context.Context,
+	paymentIntent dto.PaymentIntent,
+	mandate dto.Mandate,
+	subscription dto.UserSubscription,
+) {
+	promise.ExecuteRoutine(ctx, promise.Routine{
+		Name: paymentIntent.ID.String(),
+		Operation: func(ctx context.Context, log logit.Logger) {
+			if _, err := s.telebirrPlatform.InitTransDDMRequest(ctx, telebirr.DDMInitTransDDMRequest{
+				ID:         paymentIntent.ID,
+				PayerRefNo: mandate.PayerRefID.String(),
+				Amount:     subscription.Price.Amount,
+				Remark:     subscription.Remark,
+			},
+			); err != nil {
+				if _, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+					ID:           paymentIntent.ID,
+					Status:       constant.StatusFailed,
+					ReasonFailed: err.Error(),
+				}); err != nil {
+					log.Error(ctx, "unsuccessful update of payment intent")
+				}
+				log.Error(ctx, "unsuccessful sending inittransaction to telebirr")
+			}
+		},
+		OnCancelled: func(ctx context.Context, log logit.Logger) {
+			_, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+				ID:           paymentIntent.ID,
+				Status:       constant.StatusFailed,
+				ReasonFailed: "job cancelled",
+			})
+			if err != nil {
+				log.Error(ctx, "unsuccessful update of payment intent")
+			}
+		},
+	}, s.logger)
+
+}
+
+func (s *userSubscription) telebirrCancelUserSubscription(
+	ctx context.Context,
+	uspm *dto.UserSubscriptionPaymentMethod,
+	us dto.UserSubscription) error {
+	mandate, err := s.userSubscriptionPersistance.GetUserMandateBySubscriptionPaymnetMethodID(ctx,
+		uspm.ID)
+	if err != nil {
+		return err
+	}
+
+	if mandate.PaymentProviderMandateID == "" {
+		err = errors.ErrUnableToGet.New("unable to cancel user subscription")
+		s.logger.Error(ctx, "unable to cancel user subscription", zap.Any("user-mandate-id", mandate.ID), zap.Error(err))
+		return err
+	}
+
+	if _, err = s.telebirrPlatform.CancelDDMSubscription(ctx, telebirr.CancelDDMRequest{
+		ID:            uspm.ID,
+		ReceiverParty: us.Customer.PhoneNumber,
+		MandateID:     mandate.PaymentProviderMandateID,
+	}); err != nil {
+		return err
+	}
+
 	return nil
 }

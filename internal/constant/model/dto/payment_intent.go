@@ -94,16 +94,6 @@ func (c InitPaymentIntent) Validate() error {
 			},
 			),
 		),
-		validation.Field(&c.BranchID,
-			validation.By(func(value interface{}) error {
-				_, ok := value.(uuid.UUID)
-				if !ok {
-					return fmt.Errorf("branch id must be uuid")
-				}
-				return nil
-			},
-			),
-		),
 		validation.Field(&c.SplitBill,
 			validation.In(constant.StatusBoolYes, constant.StatusBoolNO).Error("split bill must be YES or NO"),
 		),
@@ -145,7 +135,7 @@ type ConfirmPaymentIntent struct {
 	OTP string `json:"otp,omitempty" example:"123456"`
 }
 
-func (c ConfirmPaymentIntent) Validate() error {
+func (c ConfirmPaymentIntent) Validate(pm PaymentMethod) error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.PaymentMethod,
 			validation.Required.Error("payment method is required"),
@@ -160,6 +150,14 @@ func (c ConfirmPaymentIntent) Validate() error {
 		validation.Field(&c.PaymentPlatform,
 			validation.Required.Error("payment platform is required"),
 			validation.In(PaymentPlatformWEB, PaymentPlatformSDK).Error("invalid payment platform provided"),
+		),
+		validation.Field(&c.OTP,
+			validation.When(pm.Name == constant.Zemen || pm.Name == constant.Amharabank,
+				validation.Required.Error("otp is required")),
+		),
+		validation.Field(&c.AccountNumber,
+			validation.When(pm.Name == constant.Zemen || pm.Name == constant.Amharabank,
+				validation.Required.Error("account number is required")),
 		),
 	)
 }

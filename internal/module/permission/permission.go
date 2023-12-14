@@ -26,7 +26,7 @@ func (p *permission) GetAllPermissions(ctx context.Context, authParam opa.Reques
 	err := authParam.Validate()
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid authorization inputs")
-		p.log.Info(ctx, "invalid input", zap.Error(err))
+		p.log.Error(ctx, "invalid input", zap.Error(err))
 
 		return nil, err
 	}
@@ -34,7 +34,7 @@ func (p *permission) GetAllPermissions(ctx context.Context, authParam opa.Reques
 	permission, err := p.opa.GetPermissions(ctx, authParam)
 	if err != nil {
 		err := errors.ErrAuthClient.Wrap(err, err.Error())
-		p.log.Warn(ctx, "error getting the permissions list", zap.Error(err))
+		p.log.Error(ctx, "error getting the permissions list", zap.Error(err))
 
 		return nil, err
 	}

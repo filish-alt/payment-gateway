@@ -34,8 +34,7 @@ func (s *userSubscription) CreateUserSubscription(c *gin.Context) {
 	err := c.ShouldBind(&userSubscription)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
-		s.logger.Info(c,
-			"unable to bind user subscription data", zap.Error(err))
+		s.logger.Error(ctx, "unable to bind user subscription data", zap.Error(err))
 
 		_ = c.Error(er)
 		return
@@ -70,8 +69,7 @@ func (s *userSubscription) CheckoutSubscription(c *gin.Context) {
 	err := c.ShouldBind(&param)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
-		s.logger.Info(c,
-			"unable to bind user subscription data", zap.Error(err))
+		s.logger.Error(ctx, "unable to bind user subscription data", zap.Error(err))
 
 		_ = c.Error(er)
 		return
@@ -93,7 +91,7 @@ func (s *userSubscription) EnatbankCallBackNotification(c *gin.Context) {
 	err := c.ShouldBindJSON(&subPayment)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "Enat bank Error parsing subscription confirmation")
-		s.logger.Info(c, "Error parsing subscription confirmation", zap.Error(err))
+		s.logger.Error(ctx, "Error parsing subscription confirmation", zap.Error(err))
 		_ = c.Error(er)
 		return
 	}
@@ -147,7 +145,7 @@ func (s *userSubscription) CancelUserSubscription(c *gin.Context) {
 	err := c.ShouldBindJSON(req)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "Error parsing cancel subscription request body")
-		s.logger.Info(c, "Error parsing cancel subscription request body", zap.Error(err))
+		s.logger.Error(ctx, "Error parsing cancel subscription request body", zap.Error(err))
 		_ = c.Error(er)
 		return
 	}
@@ -184,7 +182,7 @@ func (s *userSubscription) GetListOfUserSubscriptions(c *gin.Context) {
 	err := c.ShouldBindQuery(&param)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind filter param data")
-		s.logger.Info(c, "unable to bind filter param data", zap.Error(err))
+		s.logger.Error(ctx, "unable to bind filter param data", zap.Error(err))
 		_ = c.Error(er)
 		return
 	}

@@ -75,7 +75,7 @@ func (p *payout) theMerchantHasAnActiveAccountAndABalance(account *godog.Table) 
 	p.paymentMethod = dto.PaymentMethod{
 		ID:                       uuid.New(),
 		Label:                    pm,
-		Name:                     pm,
+		Name:                     constant.PaymentProvider(pm),
 		Logo:                     pm + "LOGO",
 		RequirePaymentInitiation: constant.StatusBoolNO,
 	}
@@ -263,7 +263,7 @@ func (p *payout) InitializeScenario(ctx *godog.ScenarioContext) {
 			[]string{"payouts",
 				"merchant_bank_accounts", "merchants"})
 		if err != nil {
-			p.Instance.Logger.Warn(ctx, "error while truncating tables")
+			p.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

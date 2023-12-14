@@ -33,6 +33,7 @@ type userSubscription struct {
 	telebirrPlatform platform.Telebirr
 	enatBankPlatform platform.EnatBank
 	httpClient       platform.HTTPClient
+	etswitch         platform.EtSwitch
 
 	// logger
 	logger logit.Logger
@@ -63,6 +64,7 @@ func InitUserSubscription(
 	Discount storage.Discount,
 	hc platform.HTTPClient,
 	topayURL string,
+	etswitch platform.EtSwitch,
 ) module.UserSubscription {
 	return &userSubscription{
 		teleBirrConfig:              teleBirrConfig,
@@ -83,5 +85,6 @@ func InitUserSubscription(
 		Discount:                    Discount,
 		enatBankParams:              enatBankParams,
 		topayURL:                    topayURL,
+		etswitch:                    etswitch,
 	}
 }
