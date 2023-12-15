@@ -176,7 +176,7 @@ func (c *confirmTransferRequest) aRegisteredTranferIsAvailable(arg1 *godog.Table
 				return fmt.Errorf("%v is not a valid supported bank", b.Data)
 			}
 
-			if bank.Name == v.BankIdentifier {
+			if string(bank.Name) == v.BankIdentifier {
 
 				transfer := seed.Seed{
 					Name: "transfer",
@@ -205,7 +205,7 @@ func (c *confirmTransferRequest) aRegisteredTranferIsAvailable(arg1 *godog.Table
 					Method string
 					seed   seed.Seed
 				}{
-					Method: bank.Name,
+					Method: string(bank.Name),
 					seed:   transfer,
 				})
 				break
@@ -312,7 +312,7 @@ func (c *confirmTransferRequest) thereAreMultipleBankOptionsAvailable(arg1 *godo
 				Data: dto.PaymentMethod{
 					ID:                       uuid.New(),
 					Label:                    bank,
-					Name:                     bank,
+					Name:                     constant.PaymentProvider(bank),
 					Status:                   constant.StatusActive,
 					WebSupport:               constant.StatusBoolYes,
 					BillSupport:              constant.StatusBoolYes,
@@ -409,7 +409,7 @@ func (c *confirmTransferRequest) theTransferIsFailedToBeProcessedByThePaymentPro
 func (c *confirmTransferRequest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, err error) (context.Context, error) {
 		if err != nil {
-			c.Logger.Warn(ctx, "error after scenario", zap.Error(err))
+			c.Logger.Error(ctx, "error after scenario", zap.Error(err))
 		}
 
 		if err := c.PersistDB.TruncateTable(ctx, c.Logger, []string{"merchant_bank_accounts", "transfers"}); err != nil {

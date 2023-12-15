@@ -284,6 +284,9 @@ func (g *getPaymentList) theMerchantShouldSeeThePaymentListSuccessfully() error 
 	if len(g.payment) != len(resp) {
 		return fmt.Errorf("length of created payment must be equal to the length of the response")
 	}
+	if resp[0].Merchant.ID == uuid.Nil || resp[0].Currency.ID == uuid.Nil {
+		return fmt.Errorf("merchant and currency must be fetched")
+	}
 	return nil
 }
 
@@ -304,7 +307,7 @@ func (g *getPaymentList) InitializeScenario(ctx *godog.ScenarioContext) {
 		err := g.Instance.PersistDB.TruncateTable(context.Background(), g.Instance.Logger,
 			[]string{"users", "payment_intents", "currencies", "branches", "merchant_keys", "customers", "merchants"})
 		if err != nil {
-			g.Instance.Logger.Warn(ctx, "error while truncating tables")
+			g.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		g.payment = nil

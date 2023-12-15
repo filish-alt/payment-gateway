@@ -211,13 +211,13 @@ func (d *deleteRoleTest) InitializeScenario(ctx *godog.ScenarioContext) {
 
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, err error) (context.Context, error) {
 		if err != nil {
-			d.Logger.Warn(ctx, "error after scenario", zap.Error(err))
+			d.Logger.Error(ctx, "error after scenario", zap.Error(err))
 			return ctx, nil
 		}
 		err = d.Instance.PersistDB.TruncateTable(context.Background(), d.Instance.Logger,
 			[]string{"users"})
 		if err != nil {
-			d.Instance.Logger.Warn(ctx, "error while truncating tables")
+			d.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

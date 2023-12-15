@@ -2,6 +2,7 @@ package foundation
 
 import (
 	"context"
+	"fmt"
 
 	"paymentgateway/internal/constant/query/seed/seeds"
 
@@ -17,12 +18,12 @@ func SeedDB(conn *pgxpool.Pool) error {
 			// seed table
 			err := seed.Run(conn)
 			if err != nil {
-				return err
+				return fmt.Errorf(err.Error(), seed.Name)
 			}
 			// create seed record
 			err = CreateSeed(conn, seed.Name)
 			if err != nil {
-				return err
+				return fmt.Errorf(err.Error(), seed.Name)
 			}
 		}
 	}

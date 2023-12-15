@@ -55,7 +55,25 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
         'status', cu.status,
         'created_at', cu.created_at,
         'updated_at', cu.updated_at
-    ) AS customer
+    ) AS customer,
+	json_build_object(
+		'id', c.id,
+		'name', c.name,
+		'code', c.code,
+		'created_at',c.created_at,
+		'status',c.status
+	 ) AS currency,
+	 json_build_object(
+	   'id',m.id,
+	   'name',m.name,
+	   'status',m.status,
+	   'email',m.email,
+	   'phone_number',m.phone_number,
+	   'address',m.address,
+	   'merchant_name',m.merchant_name,
+	   'logo',m.logo,
+	   'created_at',m.created_at
+	 ) as merchant
 `,
 	}, pagewave.Table{
 		Name:  "payment_intents",
@@ -68,6 +86,22 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
 			},
 			JoinType: "JOIN",
 			On:       "p.customer_id=cu.id",
+		},
+		{
+			Table: pagewave.Table{
+				Name:  "currencies",
+				Alias: "c",
+			},
+			JoinType: "JOIN",
+			On:       "p.currency_id=c.id",
+		},
+		{
+			Table: pagewave.Table{
+				Name:  "merchants",
+				Alias: "m",
+			},
+			JoinType: "JOIN",
+			On:       "p.merchant_id=m.id",
 		}}, filterParam)
 	rows, err := q.pool.Query(ctx, sql)
 	if err != nil {
@@ -99,6 +133,8 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Customer,
+			&i.Currency,
+			&i.Merchant,
 			&count,
 		); err != nil {
 			return nil, nil, err
@@ -132,4 +168,6 @@ type GetPaymentListRow struct {
 	CreatedAt                time.Time
 	UpdatedAt                time.Time
 	Customer                 pgtype.JSONB
+	Currency                 pgtype.JSONB
+	Merchant                 pgtype.JSONB
 }

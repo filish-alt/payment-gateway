@@ -317,7 +317,7 @@ func (p *enatbankCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
 				"currencies",
 				"branches", "customers", "merchants"})
 		if err != nil {
-			p.Instance.Logger.Warn(ctx, "error while truncating tables")
+			p.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

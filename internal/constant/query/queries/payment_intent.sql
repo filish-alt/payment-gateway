@@ -95,38 +95,30 @@ SELECT
   "cu"."status" AS customer_status,
   "cu"."created_at" AS customer_created_at,
   "cu"."updated_at" AS customer_updated_at,
- string_to_array(string_agg(t.id::string,','),',')::string[] AS transaction_ids
+  json_build_object(
+       'id', c.id,
+       'name', c.name,
+       'code', c.code,
+       'created_at',c.created_at,
+       'status',c.status
+    ) AS currency,
+    json_build_object(
+      'id',m.id,
+      'name',m.name,
+      'status',m.status,
+      'email',m.email,
+      'phone_number',m.phone_number,
+      'address',m.address,
+      'merchant_name',m.merchant_name,
+      'logo',m.logo,
+      'created_at',m.created_at
+    ) as merchant
+ 
 FROM payment_intents p
-LEFT JOIN transactions t ON t.payment_id = p.id
 Join customers cu ON p.customer_id=cu.id
-WHERE p.id = $1 and p.merchant_id=COALESCE(sqlc.narg('merchant_id'),p.merchant_id)
-GROUP BY "p"."id",
-  "p"."third_party_payment_id",
-  "p"."user_subscription_method_id",
-  "p"."payment_type",
-  "p"."amount",
-  "p"."status",
-  "p"."reason_failed",
-  "p"."currency_id",
-  "p"."callback_url",
-  "p"."return_url",
-  "p"."branch_id",
-  "p"."description",
-  "p"."merchant_id",
-  "p"."extra",
-  "p"."customer_id",
-  "p"."split_bill",
-  "p"."bill_ref_no",
-  "p"."created_at",
-  "p"."updated_at",
-  "cu"."id",
-"cu"."full_name",
-"cu"."merchant_id",
-"cu"."phone_number",
-"cu"."email",
-"cu"."status",
-"cu"."created_at",
-"cu"."updated_at";
+JOIN currencies c ON p.currency_id=c.id
+Join merchants m ON p.merchant_id=m.id
+WHERE p.id = $1 and p.merchant_id=COALESCE(sqlc.narg('merchant_id'),p.merchant_id);
 
 
 -- name: CheckWebDiscountUsage :exec

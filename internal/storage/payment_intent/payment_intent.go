@@ -124,8 +124,8 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 	})
 	if err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update payment intent")
-		p.logger.Named("Update Payment Intent Storage").Error(ctx,
-			"unable to create payment payment intent", zap.Error(err))
+		p.logger.Error(ctx,
+			"unable to update payment intent", zap.Error(err))
 		return nil, err
 	}
 
@@ -173,7 +173,7 @@ func (p *paymentIntentPersistance) GetPaymentIntentDetail(ctx context.Context,
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "payment intent is not found")
-			p.logger.Warn(ctx,
+			p.logger.Error(ctx,
 				"payment intent is not found",
 				zap.Error(err),
 				zap.String("payment_intent_id", id.String()),
@@ -192,6 +192,26 @@ func (p *paymentIntentPersistance) GetPaymentIntentDetail(ctx context.Context,
 			p.logger.Error(ctx,
 				"unable to unmarshal extra fields", zap.Error(err),
 				zap.String("extra", string(paymentIntent.Extra.Bytes)))
+			return nil, err
+		}
+	}
+	currency := dto.Currency{}
+	if paymentIntent.Currency.Bytes != nil {
+		if err := json.Unmarshal(paymentIntent.Currency.Bytes, &currency); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal currency fields")
+			p.logger.Error(ctx,
+				"unable to unmarshal currency fields", zap.Error(err),
+				zap.String("currency", string(paymentIntent.Currency.Bytes)))
+			return nil, err
+		}
+	}
+	merchant := dto.Merchant{}
+	if paymentIntent.Currency.Bytes != nil {
+		if err := json.Unmarshal(paymentIntent.Merchant.Bytes, &merchant); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal merchant fields")
+			p.logger.Error(ctx,
+				"unable to unmarshal merchant fields", zap.Error(err),
+				zap.String("merchant", string(paymentIntent.Merchant.Bytes)))
 			return nil, err
 		}
 	}
@@ -220,12 +240,13 @@ func (p *paymentIntentPersistance) GetPaymentIntentDetail(ctx context.Context,
 			CreatedAt:   paymentIntent.CustomerCreatedAt,
 			UpdatedAt:   paymentIntent.CustomerUpdatedAt,
 		},
-		BillRefNO:      paymentIntent.BillRefNo.String,
-		SplitBill:      constant.StatusBool(paymentIntent.SplitBill),
-		CreatedAt:      paymentIntent.CreatedAt,
-		UpdatedAt:      paymentIntent.UpdatedAt,
-		MerchantID:     paymentIntent.MerchantID,
-		TransactionIDS: paymentIntent.TransactionIds,
+		BillRefNO:  paymentIntent.BillRefNo.String,
+		SplitBill:  constant.StatusBool(paymentIntent.SplitBill),
+		CreatedAt:  paymentIntent.CreatedAt,
+		UpdatedAt:  paymentIntent.UpdatedAt,
+		MerchantID: paymentIntent.MerchantID,
+		Merchant:   merchant,
+		Currency:   currency,
 	}, nil
 }
 
@@ -245,6 +266,26 @@ func (p *paymentIntentPersistance) GetPaymentList(ctx context.Context, param pag
 				p.logger.Error(ctx,
 					"unable to unmarshal customer fields", zap.Error(err),
 					zap.String("extra", string(payment.Customer.Bytes)))
+				return nil, nil, err
+			}
+		}
+		currency := dto.Currency{}
+		if payment.Currency.Bytes != nil {
+			if err := json.Unmarshal(payment.Currency.Bytes, &currency); err != nil {
+				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal currency fields")
+				p.logger.Error(ctx,
+					"unable to unmarshal currency fields", zap.Error(err),
+					zap.String("currency", string(payment.Currency.Bytes)))
+				return nil, nil, err
+			}
+		}
+		merchant := dto.Merchant{}
+		if payment.Currency.Bytes != nil {
+			if err := json.Unmarshal(payment.Merchant.Bytes, &merchant); err != nil {
+				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal merchant fields")
+				p.logger.Error(ctx,
+					"unable to unmarshal merchant fields", zap.Error(err),
+					zap.String("merchant", string(payment.Merchant.Bytes)))
 				return nil, nil, err
 			}
 		}
@@ -279,6 +320,8 @@ func (p *paymentIntentPersistance) GetPaymentList(ctx context.Context, param pag
 			SplitBill:                constant.StatusBool(payment.SplitBill),
 			CreatedAt:                payment.CreatedAt,
 			UpdatedAt:                payment.UpdatedAt,
+			Merchant:                 merchant,
+			Currency:                 currency,
 		})
 	}
 	return res, metadat, nil
@@ -292,7 +335,7 @@ func (p *paymentIntentPersistance) CheckWebDiscountUsage(ctx context.Context, re
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err,
 				"Discount may not be applicable due to expiration or reaching maximum usage")
-			p.logger.Info(ctx,
+			p.logger.Error(ctx,
 				"Discount may not be applicable due to expiration or reaching maximum usage",
 				zap.Error(err),
 				zap.String("discount-id", req.DiscountID.String()))

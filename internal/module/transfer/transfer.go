@@ -195,7 +195,7 @@ func (t *transfer) Confirm(ctx context.Context, param string) (*dto.Transfer, er
 		return nil, err
 	}
 
-	method := map[string]func(
+	method := map[constant.PaymentProvider]func(
 		ctx context.Context,
 		transfer dto.Transfer,
 	) error{
@@ -208,7 +208,7 @@ func (t *transfer) Confirm(ctx context.Context, param string) (*dto.Transfer, er
 		err := errors.ErrBadRequest.New("unsupported payment method provided")
 		t.log.Error(ctx,
 			"unsupported payment method provided",
-			zap.String("payment-method", paymentMethod.Name),
+			zap.String("payment-method", string(paymentMethod.Name)),
 			zap.Error(err))
 		return nil, err
 	}
@@ -279,7 +279,7 @@ func (t *transfer) Confirm(ctx context.Context, param string) (*dto.Transfer, er
 		}
 
 		err = errors.ErrAccountingClientError.Wrap(err, err.Error())
-		t.log.Warn(ctx, "error occurred processing payout in accounting", zap.Error(err))
+		t.log.Error(ctx, "error occurred processing payout in accounting", zap.Error(err))
 		return nil, err
 	}
 
@@ -345,7 +345,7 @@ func (t *transfer) reverseTransaction(ctx context.Context, transfer dto.Transfer
 	tx, er := t.acc.Reverse(ctx, transfer.TransactionID)
 	if er != nil {
 		err := errors.ErrAccountingClientError.Wrap(er, er.Error())
-		t.log.Warn(ctx, "error occurred reverting cash out in accounting", zap.Error(err))
+		t.log.Error(ctx, "error occurred reverting cash out in accounting", zap.Error(err))
 		return
 	}
 
@@ -382,7 +382,7 @@ func (t *transfer) PayOutCallBack(ctx context.Context,
 
 	if transfer.ProviderTransID != "" && transfer.ProviderTransID == req.Body.TransactionResult.TransactionID {
 		err := errors.ErrTelebirrError.New("provider transaction id already exist")
-		t.log.Warn(ctx, "provider exists", zap.Error(err))
+		t.log.Error(ctx, "provider exists", zap.Error(err))
 		return transfer, nil
 	}
 
@@ -394,7 +394,7 @@ func (t *transfer) PayOutCallBack(ctx context.Context,
 		t.reverseTransaction(ctx, *transfer, fmt.Errorf(req.Body.ResultDesc))
 
 		err = errors.ErrBadRequest.New(req.Body.ResultDesc)
-		t.log.Warn(ctx, req.Body.ResultDesc, zap.Error(err))
+		t.log.Error(ctx, req.Body.ResultDesc, zap.Error(err))
 		return transfer, nil
 	}
 

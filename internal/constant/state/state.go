@@ -90,6 +90,7 @@ type AccountingParams struct {
 	MpesaCashInAccount         string
 	AmharaBankCashInAccount    string
 	ZemenBankBankCashInAccount string
+	EtSwitchCashInAccount      string
 
 	// Liability 2000
 	MerchantsAccountParentID string
@@ -123,6 +124,7 @@ func (a AccountingParams) Validate() error {
 		a.Gift,
 		a.AmharaBankCashInAccount,
 		a.ZemenBankBankCashInAccount,
+		a.EtSwitchCashInAccount,
 	}, validation.Each(validation.Required))
 }
 
@@ -177,4 +179,30 @@ func (f *FileType) SetValues(values map[string]any) {
 	if ok {
 		f.AllowCustomName = allowCustomName
 	}
+}
+
+type EtSwitchConfig struct {
+	UserName               string
+	Password               string
+	BaseURL                string
+	RegisterOrderPath      string
+	GetOrderStatusPath     string
+	RecurringRequestPath   string
+	RecurrenceType         string
+	UpdateRecurringPath    string
+	GetRecurringReportPath string
+}
+
+func (e EtSwitchConfig) Validate() error {
+	return validation.ValidateStruct(&e,
+		validation.Field(&e.BaseURL, validation.Required.Error("Base URL is required")),
+		validation.Field(&e.GetOrderStatusPath, validation.Required.Error("Get order status path is required")),
+		validation.Field(&e.RegisterOrderPath, validation.Required.Error("Register order path is required")),
+		validation.Field(&e.Password, validation.Required.Error("Password is required")),
+		validation.Field(&e.UserName, validation.Required.Error("Username is required")),
+		validation.Field(&e.RecurrenceType, validation.Required.Error("recurrence type is required")),
+		validation.Field(&e.RecurringRequestPath, validation.Required.Error("recurrencing request is required")),
+		validation.Field(&e.UpdateRecurringPath, validation.Required.Error("update recurrencing path is required")),
+		validation.Field(&e.GetRecurringReportPath, validation.Required.Error("get recurrencing report path is required")),
+	)
 }

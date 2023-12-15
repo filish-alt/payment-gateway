@@ -467,7 +467,7 @@ func (u *updateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 			[]string{"users", "discounts", "discount_codes", "user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
-			u.Instance.Logger.Warn(ctx, "error while truncating tables")
+			u.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		u.UpdateDiscountparam.PriceIds = nil

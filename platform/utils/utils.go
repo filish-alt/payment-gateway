@@ -17,6 +17,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git"
@@ -140,6 +141,7 @@ func GenerateBase64EncodedString(input string) string {
 }
 
 func GenerateHash(input string, length int) (string, error) {
+
 	// Create a new SHA-256 hash instance
 	hash := sha256.New()
 
@@ -155,13 +157,53 @@ func GenerateHash(input string, length int) (string, error) {
 	// Convert the byte slice to a hexadecimal string
 	hashString := hex.EncodeToString(hashBytes)
 
-	// Take the first 12 characters from the hash string
+	// Determine if the input contains alphabets, numbers, or both
+	hasAlphabets := false
+	hasNumbers := false
+	for _, char := range input {
+		if unicode.IsLetter(char) {
+			hasAlphabets = true
+		} else if unicode.IsDigit(char) {
+			hasNumbers = true
+		}
+	}
+
+	// Filter out non-alphabetic characters if input has only alphabets
+	// Filter out non-numeric characters if input has only numbers
+	if hasAlphabets && !hasNumbers {
+		hashString = filterNonAlphabetic(hashString)
+	} else if !hasAlphabets && hasNumbers {
+		hashString = filterNonNumeric(hashString)
+	}
+
+	// Take the first 'length' characters from the hash string
 	if len(hashString) > length {
 		hashString = hashString[:length]
 	}
 
 	return hashString, nil
 }
+
+func filterNonAlphabetic(s string) string {
+	result := ""
+	for _, char := range s {
+		if unicode.IsLetter(char) {
+			result += string(char)
+		}
+	}
+	return result
+}
+
+func filterNonNumeric(s string) string {
+	result := ""
+	for _, char := range s {
+		if unicode.IsDigit(char) {
+			result += string(char)
+		}
+	}
+	return result
+}
+
 func ParseMixedDuration(input string) (time.Duration, error) {
 	parts := strings.Fields(input)
 	var days, hours, minutes, seconds int

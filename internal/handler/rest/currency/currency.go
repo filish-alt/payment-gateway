@@ -51,7 +51,7 @@ func (cr *currency) GetAllCurrencies(c *gin.Context) {
 	err := c.ShouldBindQuery(&param)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind currency filter param data")
-		cr.logger.Info(c, "unable to bind currency filter param data", zap.Error(err))
+		cr.logger.Error(ctx, "unable to bind currency filter param data", zap.Error(err))
 		_ = c.Error(er)
 		return
 	}

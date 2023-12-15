@@ -9,7 +9,6 @@ import (
 	"paymentgateway/platform/utils"
 	"time"
 
-	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -20,35 +19,28 @@ func (m *mpesa) InitiateOC(ctx context.Context, param dto.MpesaOcInitiate,
 			return nil, err
 		}
 	}
+
 	if err := param.Validate(); err != nil {
-		err := errors.ErrMpesaInvalidRequest.Wrap(err, "required fields missing")
+		err := errors.ErrMpesaConn.Wrap(err, "required fields missing")
 		m.log.Error(ctx, "required fields missing", zap.Error(err))
 		return nil, err
 	}
 
-	hash, err := utils.GenerateHash(uuid.NewString()+time.Now().String(), 12)
-	if err != nil {
-		return nil, err
-	}
-
-	param.AccountReference = hash
 	param.BusinessShortCode = m.config.BusinessShortCode
 	param.PartyB = m.config.BusinessShortCode
 	param.Password = m.config.Passkey
 	param.Timestamp = utils.GenerateTimestamp(time.Now())
 	param.TransactionType = m.config.TransactionType
-	param.TransactionDesc = m.config.TransactionDesc
 	param.CallBackURL = fmt.Sprintf(m.config.OnlineCheckoutCallbackURL,
 		paymentID)
 
 	response := dto.MpesaOcInitiateResponse{}
 
-	_, err = m.httpClient.DoRequest(
+	_, err := m.httpClient.DoRequest(
 		ctx, http.MethodPost,
 		m.config.OnlineCheckoutInitiateURL,
 		"application/json",
 		func(r *http.Request) {
-			r.Header.Set("Content-Type", "application/json")
 			r.Header.Set("Authorization", "Bearer "+m.AuthToken.Token)
 		},
 		param,

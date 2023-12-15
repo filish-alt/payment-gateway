@@ -5,6 +5,7 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/platform/utils"
 	"strconv"
 	"time"
 
@@ -16,27 +17,26 @@ import (
 func (m *paymentintent) confirmPaymentWithMpesa(
 	ctx context.Context,
 	paymentIntent dto.PaymentIntent,
-	_ dto.PaymentMethod,
-	_ dto.CustomerConsent,
+	_ dto.ConfirmPaymentIntent,
 	discount decimal.Decimal,
 ) (interface{}, error) {
 
 	m.logger.Info(ctx, "Confirm payment with mpesa",
 		zap.Any("Payment Data:", paymentIntent))
-	amount := paymentIntent.Amount.Sub(discount)
-	param := dto.MpesaOcInitiate{
-		Amount:      amount,
-		PartyA:      paymentIntent.Customer.PhoneNumber,
-		PhoneNumber: paymentIntent.Customer.PhoneNumber,
-	}
 
-	paymentResult, err := m.mpesaPlatform.InitiateOC(ctx, param,
-		paymentIntent.ID.String())
+	hash, err := utils.GenerateHash(paymentIntent.ID.String()+paymentIntent.CreatedAt.String(), 12)
 	if err != nil {
 		return nil, err
 	}
 
-	return paymentResult, nil
+	return m.mpesaPlatform.InitiateOC(ctx, dto.MpesaOcInitiate{
+		Amount:           paymentIntent.Amount.Sub(discount),
+		PartyA:           paymentIntent.Customer.PhoneNumber,
+		PhoneNumber:      paymentIntent.Customer.PhoneNumber,
+		AccountReference: hash,
+		TransactionDesc:  paymentIntent.Description,
+	},
+		paymentIntent.ID.String())
 }
 
 func (m *paymentintent) Validate(ctx context.Context, param dto.ValidationTransaction) error {

@@ -52,7 +52,7 @@ func (cu *customer) GetAllCustomers(c *gin.Context) {
 	err := c.ShouldBindQuery(&param)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind filter param data")
-		cu.log.Info(c, "unable to bind filter param data", zap.Error(err))
+		cu.log.Error(ctx, "unable to bind filter param data", zap.Error(err))
 		_ = c.Error(er)
 		return
 	}

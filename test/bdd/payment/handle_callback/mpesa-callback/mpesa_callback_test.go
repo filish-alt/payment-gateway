@@ -309,7 +309,7 @@ func (t *mpesaCallBack) InitializeScenario(ctx *godog.ScenarioContext) {
 		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
 			[]string{"transactions", "payment_intents", "currencies", "branches", "merchant_keys", "customers", "merchants"})
 		if err != nil {
-			t.Instance.Logger.Warn(ctx, "error while truncating tables")
+			t.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

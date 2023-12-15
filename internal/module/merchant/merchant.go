@@ -162,7 +162,7 @@ func (m *merchant) GetMerchantByID(ctx context.Context,
 	merchantID, err := uuid.Parse(mID1)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "unable to parse merchant id to uuid")
-		m.logger.Info(ctx, "unable to parse merchant id to uuid", zap.Error(err))
+		m.logger.Error(ctx, "unable to parse merchant id to uuid", zap.Error(err))
 		return nil, err
 	}
 	return m.merchantPersistance.GetMerchantByID(ctx, merchantID)
@@ -273,7 +273,7 @@ func (m *merchant) GetListOfMerchants(ctx context.Context,
 
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
-		m.logger.Info(ctx, "invalid filed provided for filter param", zap.Error(err))
+		m.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
 		return nil, nil, err
 	}
 	return m.merchantPersistance.GetListOfMerchants(ctx, filter)
@@ -303,7 +303,7 @@ func (m *merchant) AddMerchantBankAccount(
 		return nil, err
 	} else if account != nil {
 		err := errors.ErrBadRequest.New("duplicated bank account")
-		m.logger.Warn(ctx, "account already exists")
+		m.logger.Error(ctx, "account already exists")
 		return nil, err
 	}
 
@@ -323,21 +323,21 @@ func (m *merchant) UpdateMerchantBankAccount(
 	param dto.UpdateMerchantBankAccount) (*dto.MerchantBankAccount, error) {
 	if err := param.Validate(); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input for update merchant bank account")
-		m.logger.Info(ctx, "invalid user input for update merchant bank account", zap.Error(err))
+		m.logger.Error(ctx, "invalid user input for update merchant bank account", zap.Error(err))
 		return nil, err
 	}
 
 	merchantID, err := uuid.Parse(ctx.Value("x-tenant").(string))
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "unable to parse merchant id to uuid")
-		m.logger.Info(ctx, "unable to parse merchant id to uuid", zap.Error(err))
+		m.logger.Error(ctx, "unable to parse merchant id to uuid", zap.Error(err))
 		return nil, err
 	}
 
 	aID, err := uuid.Parse(id)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid account id")
-		m.logger.Info(ctx, "unable to parse account id to uuid", zap.Error(err))
+		m.logger.Error(ctx, "unable to parse account id to uuid", zap.Error(err))
 		return nil, err
 	}
 

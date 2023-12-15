@@ -52,7 +52,7 @@ func (p *product) CreateProduct(c *gin.Context) {
 	err := c.ShouldBind(&product)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind create product data")
-		p.log.Info(c, "unable to bind create product data", zap.Error(err))
+		p.log.Error(ctx, "unable to bind create product data", zap.Error(err))
 		_ = c.Error(er)
 		return
 	}
@@ -88,7 +88,7 @@ func (p *product) GetAllProducts(c *gin.Context) {
 	err := c.ShouldBindQuery(&param)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind filter param data")
-		p.log.Info(c, "unable to bind filter param data", zap.Error(err))
+		p.log.Error(ctx, "unable to bind filter param data", zap.Error(err))
 		_ = c.Error(er)
 		return
 	}
@@ -158,7 +158,7 @@ func (p *product) GetProductPriceslist(c *gin.Context) {
 	err := c.ShouldBindQuery(&param)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind price filter param data")
-		p.log.Info(c, "unable to bind price filter param data", zap.Error(err))
+		p.log.Error(ctx, "unable to bind price filter param data", zap.Error(err))
 		_ = c.Error(er)
 		return
 	}
@@ -210,7 +210,7 @@ func (p *product) UpdateProduct(c *gin.Context) {
 	err := c.ShouldBind(&product)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind product data")
-		p.log.Info(c, "unable to bind product data", zap.Error(err))
+		p.log.Error(ctx, "unable to bind product data", zap.Error(err))
 		_ = c.Error(er)
 		return
 	}

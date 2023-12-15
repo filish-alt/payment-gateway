@@ -25,14 +25,14 @@ func Init(log logit.Logger, opa opa.Client) module.Role {
 func (r *role) CreateRole(ctx context.Context, authParam opa.Request, param opa.CreateRole) (*opa.Role, error) {
 	if err := param.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input for role")
-		r.log.Info(ctx, "invalid input for role", zap.Error(err))
+		r.log.Error(ctx, "invalid input for role", zap.Error(err))
 
 		return nil, err
 	}
 
 	if err := authParam.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid inputs for authorization")
-		r.log.Info(ctx, "invalid input", zap.Error(err))
+		r.log.Error(ctx, "invalid input", zap.Error(err))
 
 		return nil, err
 	}
@@ -40,7 +40,7 @@ func (r *role) CreateRole(ctx context.Context, authParam opa.Request, param opa.
 	role, err := r.opa.CreateRole(ctx, authParam, param)
 	if err != nil {
 		err := errors.ErrAuthClient.Wrap(err, err.Error())
-		r.log.Warn(ctx, "error creating the role", zap.Error(err))
+		r.log.Error(ctx, "error creating the role", zap.Error(err))
 
 		return nil, err
 	}
@@ -52,7 +52,7 @@ func (r *role) List(ctx context.Context, authParam opa.Request, filter string) (
 	err := authParam.Validate()
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid inputs for authorization")
-		r.log.Info(ctx, "invalid input", zap.Error(err))
+		r.log.Error(ctx, "invalid input", zap.Error(err))
 
 		return nil, err
 	}
@@ -60,7 +60,7 @@ func (r *role) List(ctx context.Context, authParam opa.Request, filter string) (
 	list, err := r.opa.GetRoles(ctx, authParam, filter)
 	if err != nil {
 		err := errors.ErrAuthClient.Wrap(err, err.Error())
-		r.log.Warn(ctx, "error getting the roles list", zap.Error(err))
+		r.log.Error(ctx, "error getting the roles list", zap.Error(err))
 
 		return nil, err
 	}
@@ -71,21 +71,21 @@ func (r *role) List(ctx context.Context, authParam opa.Request, filter string) (
 func (r *role) UpdateRole(ctx context.Context, authParam opa.Request, role opa.UpdateRole) error {
 	if err := role.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
-		r.log.Info(ctx, "invalid input", zap.Error(err))
+		r.log.Error(ctx, "invalid input", zap.Error(err))
 
 		return err
 	}
 
 	if err := authParam.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid authorization inputs")
-		r.log.Info(ctx, "invalid input", zap.Error(err))
+		r.log.Error(ctx, "invalid input", zap.Error(err))
 
 		return err
 	}
 
 	if err := r.opa.UpdateRole(ctx, authParam, role); err != nil {
 		err := errors.ErrAuthClient.Wrap(err, err.Error())
-		r.log.Warn(ctx, "error updating role", zap.Error(err))
+		r.log.Error(ctx, "error updating role", zap.Error(err))
 
 		return err
 	}
@@ -97,7 +97,7 @@ func (r *role) GetRole(ctx context.Context, authParam opa.Request, roleID string
 	err := authParam.Validate()
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid inputs for authorization")
-		r.log.Info(ctx, "invalid input", zap.Error(err))
+		r.log.Error(ctx, "invalid input", zap.Error(err))
 
 		return nil, err
 	}
@@ -105,7 +105,7 @@ func (r *role) GetRole(ctx context.Context, authParam opa.Request, roleID string
 	role, err := r.opa.GetRole(ctx, authParam, roleID)
 	if err != nil {
 		err := errors.ErrAuthClient.Wrap(err, err.Error())
-		r.log.Warn(ctx, "error getting the role detail", zap.Error(err))
+		r.log.Error(ctx, "error getting the role detail", zap.Error(err))
 
 		return nil, err
 	}
@@ -117,7 +117,7 @@ func (r *role) Delete(ctx context.Context, authParam opa.Request, roleID string)
 	err := authParam.Validate()
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid inputs for authorization")
-		r.log.Info(ctx, "invalid input", zap.Error(err))
+		r.log.Error(ctx, "invalid input", zap.Error(err))
 
 		return err
 	}
@@ -125,7 +125,7 @@ func (r *role) Delete(ctx context.Context, authParam opa.Request, roleID string)
 	err = r.opa.DeleteRole(ctx, authParam, roleID)
 	if err != nil {
 		err := errors.ErrAuthClient.Wrap(err, err.Error())
-		r.log.Warn(ctx, "error deleting the role", zap.Error(err))
+		r.log.Error(ctx, "error deleting the role", zap.Error(err))
 
 		return err
 	}

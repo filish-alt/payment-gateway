@@ -203,7 +203,7 @@ func (m *addConfigTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		err := m.Instance.PersistDB.TruncateTable(context.Background(), m.Instance.Logger,
 			[]string{"configs", "users"})
 		if err != nil {
-			m.Instance.Logger.Warn(ctx, "error while truncating tables")
+			m.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 

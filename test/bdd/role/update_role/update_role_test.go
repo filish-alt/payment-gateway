@@ -211,7 +211,7 @@ func (u *updateRole) theRequestShouldBeSuccessful() error {
 func (u *updateRole) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, err error) (context.Context, error) {
 		if err != nil {
-			u.Logger.Warn(ctx, "error after scenario", zap.Error(err))
+			u.Logger.Error(ctx, "error after scenario", zap.Error(err))
 		}
 
 		err = u.pgxSeeder.Starve(
@@ -222,7 +222,7 @@ func (u *updateRole) InitializeScenario(ctx *godog.ScenarioContext) {
 			},
 		)
 		if err != nil {
-			u.Logger.Warn(ctx, "error after scenario", zap.Error(err))
+			u.Logger.Error(ctx, "error after scenario", zap.Error(err))
 			return ctx, err
 		}
 		return ctx, seed.StarveSeeds([]seed.Seed{

@@ -192,7 +192,7 @@ func (q *PersistenceDB) GetAllProductPrices(ctx context.Context,
 			productID)
 	}
 	filter := pagewave.GetFilterSQLWithCustomWhere(query, param)
-	q.log.Info(ctx, fmt.Sprintf("filter query:%v", filter))
+
 	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{
 		"pr.id",
 		"pr.name",

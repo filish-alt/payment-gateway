@@ -153,7 +153,7 @@ func (a *addMerchantBankAccount) iWantToAddANew(account *godog.Table) error {
 			return fmt.Errorf("%v is not a valid payment method", b.Data)
 		}
 
-		if bank.Name == newBank.Bank {
+		if string(bank.Name) == newBank.Bank {
 			ID = bank.ID
 		}
 	}
@@ -197,7 +197,7 @@ func (a *addMerchantBankAccount) thereAreMultipleBankOptionsAvailable(args *godo
 				Data: dto.PaymentMethod{
 					ID:                       uuid.New(),
 					Label:                    bank,
-					Name:                     bank,
+					Name:                     constant.PaymentProvider(bank),
 					Status:                   constant.StatusActive,
 					WebSupport:               constant.StatusBoolYes,
 					BillSupport:              constant.StatusBoolYes,
@@ -251,7 +251,7 @@ func (a *addMerchantBankAccount) theRequestShouldBeFailWithErrorMessage(message 
 func (a *addMerchantBankAccount) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, err error) (context.Context, error) {
 		if err != nil {
-			a.Logger.Warn(ctx, "error after scenario", zap.Error(err))
+			a.Logger.Error(ctx, "error after scenario", zap.Error(err))
 		}
 
 		if err := a.PersistDB.TruncateTable(ctx, a.Logger, []string{"merchant_bank_accounts"}); err != nil {

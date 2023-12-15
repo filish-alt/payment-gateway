@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/platform/utils"
 
 	amharabank "paymentgateway/internal/constant/model/dto/BankIntegration/amhara_bank"
 
@@ -15,23 +16,25 @@ import (
 
 func (a *amharaBank) MakeTransaction(ctx context.Context,
 	pi dto.PaymentIntent,
-	cpm dto.CustomerPayment,
 	cc dto.CustomerConsent) (*amharabank.MakeTransactionResponseData, error) {
 
 	if err := a.Authenticate(ctx); err != nil {
 		return nil, err
 	}
 
+	hash, err := utils.GenerateHash(pi.ID.String()+pi.CreatedAt.String(), 12)
+	if err != nil {
+		return nil, err
+	}
+
 	mrq := amharabank.MakeTransactionRequest{
 		OTP:                   cc.OTP,
-		OrderID:               cpm.OrderID,
-		CustomerAccountNumber: cpm.CustomerPaymentMethod.AccountNumber,
+		OrderID:               hash,
+		CustomerAccountNumber: cc.AccountNumber,
 		OrderAmount:           pi.Amount.InexactFloat64(),
 		CustomerPhoneNumber:   pi.Customer.PhoneNumber,
 		Token:                 a.token,
 	}
-
-	mres := &amharabank.MakeTransactionResponse{}
 
 	p, err := json.Marshal(&mrq)
 	if err != nil {
@@ -41,13 +44,12 @@ func (a *amharaBank) MakeTransaction(ctx context.Context,
 		return nil, err
 	}
 
+	mres := &amharabank.MakeTransactionResponse{}
 	_, err = a.httpClient.DoRequest(
 		ctx, http.MethodPost,
 		a.config.BaseURL+a.config.MakeTransactionPath,
 		"application/json",
-		func(r *http.Request) {
-			r.Header.Set("Content-Type", "application/json")
-		},
+		nil,
 		bytes.NewBuffer([]byte(p)),
 		mres,
 	)
@@ -75,23 +77,24 @@ func (a *amharaBank) MakeTransaction(ctx context.Context,
 
 func (a *amharaBank) ValidateTransaction(ctx context.Context,
 	pi dto.PaymentIntent,
-	cpm dto.CustomerPayment) error {
+	concent dto.ValidateCustomerConsent) error {
 
 	if err := a.Authenticate(ctx); err != nil {
 		return err
 	}
 
+	hash, err := utils.GenerateHash(pi.ID.String()+pi.CreatedAt.String(), 12)
+	if err != nil {
+		return err
+	}
+
 	vrq := amharabank.ValidateTransactionRequest{
-		OrderID:               cpm.OrderID,
-		CustomerAccountNumber: cpm.CustomerPaymentMethod.AccountNumber,
+		OrderID:               hash,
+		CustomerAccountNumber: concent.AccountNumber,
 		OrderAmount:           pi.Amount.InexactFloat64(),
 		CustomerPhoneNumber:   pi.Customer.PhoneNumber,
 		Token:                 a.token,
 	}
-
-	vres := &amharabank.ValidateTransactionResponse{}
-
-	url := a.config.BaseURL + a.config.ValidateTransactionPath
 
 	p, err := json.Marshal(&vrq)
 	if err != nil {
@@ -100,15 +103,14 @@ func (a *amharaBank) ValidateTransaction(ctx context.Context,
 		return err
 	}
 
+	vres := &amharabank.ValidateTransactionResponse{}
 	payload := bytes.NewBuffer([]byte(p))
 	_, err = a.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
-		url,
+		a.config.BaseURL+a.config.ValidateTransactionPath,
 		"application/json",
-		func(r *http.Request) {
-			r.Header.Set("Content-Type", "application/json")
-		},
+		nil,
 		payload,
 		vres,
 	)

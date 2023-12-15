@@ -159,7 +159,7 @@ func (d *discount) GetDiscountlistByCodes(ctx context.Context, param pagewave.Pg
 
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
-		d.logger.Info(ctx, "invalid filed provided for filter param", zap.Error(err))
+		d.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
 		return nil, nil, err
 	}
 	mID, err := uuid.Parse(merchantID)
@@ -211,7 +211,7 @@ func (d *discount) GetDiscountCodesList(ctx context.Context, param pagewave.PgnF
 
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
-		d.logger.Info(ctx, "invalid filed provided for filter param", zap.Error(err))
+		d.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
 		return nil, nil, err
 	}
 	mID, err := uuid.Parse(merchantID)
@@ -247,7 +247,7 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 	}
 	if !ok {
 		err := errors.ErrInvalidUserInput.New("The discount is not currently active")
-		d.logger.Info(ctx, "The discount is not currently active",
+		d.logger.Error(ctx, "The discount is not currently active",
 			zap.Error(err), zap.String("discount_code", req.DiscountCode))
 		return nil, err
 	}
@@ -291,7 +291,7 @@ func (d *discount) ValidateWebDiscount(ctx context.Context, req dto.ValidateDisc
 	}
 	if !ok {
 		err := errors.ErrInvalidUserInput.New("The discount is not currently active")
-		d.logger.Info(ctx, "The discount is not currently active",
+		d.logger.Error(ctx, "The discount is not currently active",
 			zap.Error(err), zap.String("discount_code", req.DiscountCode))
 		return nil, err
 	}

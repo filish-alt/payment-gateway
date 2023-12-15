@@ -118,7 +118,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionByID(ctx context.Contex
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "user subscription is not found")
-			u.logger.Warn(ctx,
+			u.logger.Error(ctx,
 				"user subscription is not found",
 				zap.Error(err),
 				zap.String("user-subscription-id", req.ID.String()),
@@ -141,7 +141,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionByID(ctx context.Contex
 			return nil, err
 		}
 	}
-	cancellationDetailMap := dto.CancellationDetailsFromUser{}
+	cancellationDetailMap := dto.FeedBack{}
 	if userSubscription.CancellationDetail.Bytes != nil {
 		if err := json.Unmarshal(userSubscription.CancellationDetail.Bytes, &cancellationDetailMap); err != nil {
 			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal cancellationDetail fields")
@@ -263,7 +263,7 @@ func (u *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context
 			return nil, err
 		}
 	}
-	cancellationDetailMap := dto.CancellationDetailsFromUser{}
+	cancellationDetailMap := dto.FeedBack{}
 	if updatedUserSubscription.CancellationDetail.Bytes != nil {
 		if err := json.Unmarshal(updatedUserSubscription.CancellationDetail.Bytes, &cancellationDetailMap); err != nil {
 			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
@@ -328,7 +328,7 @@ func (u *userSubscriptionPersistance) GetActiveUserSubscriptions(ctx context.Con
 			}
 		}
 
-		cancellationDetailMap := dto.CancellationDetailsFromUser{}
+		cancellationDetailMap := dto.FeedBack{}
 		if userSubscription.CancellationDetail.Bytes != nil {
 			if err := json.Unmarshal(userSubscription.CancellationDetail.Bytes,
 				&cancellationDetailMap); err != nil {
@@ -427,7 +427,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionsToBeCancelled(ctx cont
 			}
 		}
 
-		cancellationDetailMap := dto.CancellationDetailsFromUser{}
+		cancellationDetailMap := dto.FeedBack{}
 		if userSubscription.CancellationDetail.Bytes != nil {
 			if err := json.Unmarshal(userSubscription.CancellationDetail.Bytes, &cancellationDetailMap); err != nil {
 				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
@@ -498,7 +498,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionDetailByID(
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "user subscription is not found")
-			u.logger.Warn(ctx,
+			u.logger.Error(ctx,
 				"user subscription is not found",
 				zap.Error(err),
 				zap.String("user-subscription-id", ID.String()),
@@ -566,7 +566,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionDetailByID(
 			return nil, err
 		}
 	}
-	cancellationDetailMap := dto.CancellationDetailsFromUser{}
+	cancellationDetailMap := dto.FeedBack{}
 	if sub.CancellationDetail.Bytes != nil {
 		if err := json.Unmarshal(sub.CancellationDetail.Bytes, &cancellationDetailMap); err != nil {
 			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
@@ -606,7 +606,7 @@ func (u *userSubscriptionPersistance) GetListOfUserSubscriptions(
 	}
 	userSubscriptionList := []dto.UserSubscriptionList{}
 	for _, v := range data {
-		cancellationDetailMap := dto.CancellationDetailsFromUser{}
+		cancellationDetailMap := dto.FeedBack{}
 		if v.CancellationDetail.Bytes != nil {
 			if err := json.Unmarshal(v.CancellationDetail.Bytes, &cancellationDetailMap); err != nil {
 				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
@@ -658,7 +658,7 @@ func (u *userSubscriptionPersistance) CheckIfCustomerHaveActiveSubscription(ctx 
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "user subscription is not found")
-			u.logger.Warn(ctx,
+			u.logger.Error(ctx,
 				"user subscription is not found",
 				zap.Error(err),
 				zap.String("customer-id", param.CustomerID.String()),
@@ -802,7 +802,7 @@ func (u *userSubscriptionPersistance) GetCancellingUserSubscriptions(
 			}
 		}
 
-		cancellationDetailMap := dto.CancellationDetailsFromUser{}
+		cancellationDetailMap := dto.FeedBack{}
 		if userSubscription.CancellationDetail.Bytes != nil {
 			if err := json.Unmarshal(userSubscription.CancellationDetail.Bytes, &cancellationDetailMap); err != nil {
 				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
@@ -874,7 +874,7 @@ func (u *userSubscriptionPersistance) CheckDiscountUsage(ctx context.Context, re
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err,
 				"Discount may not be applicable due to expiration or reaching maximum usage")
-			u.logger.Info(ctx,
+			u.logger.Error(ctx,
 				"Discount may not be applicable due to expiration or reaching maximum usage",
 				zap.Error(err),
 				zap.String("discount-id", req.DiscountID.String()))

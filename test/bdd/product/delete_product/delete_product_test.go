@@ -400,7 +400,7 @@ func (d *deleteProduct) InitializeScenario(ctx *godog.ScenarioContext) {
 				"user_subscription_payment_methods", "user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
-			d.Instance.Logger.Warn(ctx, "error while truncating tables")
+			d.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		d.merchant = nil

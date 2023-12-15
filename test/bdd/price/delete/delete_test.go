@@ -261,7 +261,7 @@ func (d *deletePriceConfig) InitializeScenario(ctx *godog.ScenarioContext) {
 		err := d.Instance.PersistDB.TruncateTable(context.Background(), d.Instance.Logger,
 			[]string{"prices", "currencies", "products", "branches", "merchants"})
 		if err != nil {
-			d.Instance.Logger.Warn(ctx, "error while truncating tables")
+			d.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

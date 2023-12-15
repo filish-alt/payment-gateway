@@ -329,7 +329,7 @@ func (l *listUsers) theUsersHasRole(user, role string) error {
 func (l *listUsers) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, err error) (context.Context, error) {
 		if err != nil {
-			l.Logger.Warn(ctx, "error after scenario", zap.Error(err))
+			l.Logger.Error(ctx, "error after scenario", zap.Error(err))
 		}
 		err = l.Instance.PersistDB.TruncateTable(
 			context.Background(),
@@ -337,7 +337,7 @@ func (l *listUsers) InitializeScenario(ctx *godog.ScenarioContext) {
 			[]string{"authz.users", "authz.permissions", "authz.roles", "authz.tenants", "authz.services"},
 		)
 		if err != nil {
-			l.Logger.Warn(ctx, "error while truncating tables")
+			l.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		if err := l.pgxSeeder.Starve(

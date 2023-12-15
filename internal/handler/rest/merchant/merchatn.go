@@ -52,8 +52,7 @@ func (m merchant) CreateMerchant(c *gin.Context) {
 	err := c.ShouldBind(&merchant)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
-		m.logger.Info(c,
-			"unable to bind merchant data", zap.Error(err))
+		m.logger.Error(ctx, "unable to bind merchant data", zap.Error(err))
 
 		_ = c.Error(er)
 		return
@@ -88,8 +87,7 @@ func (m *merchant) UpdateMerchantDetails(c *gin.Context) {
 	err := c.ShouldBind(&merchant)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
-		m.logger.Info(c,
-			"unable to bind Update merchant params", zap.Error(err))
+		m.logger.Error(ctx, "unable to bind Update merchant params", zap.Error(err))
 
 		_ = c.Error(er)
 		return
@@ -147,7 +145,7 @@ func (m merchant) GetListOfMerchants(c *gin.Context) {
 	err := c.ShouldBindQuery(&param)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind filter param data")
-		m.logger.Info(c, "unable to bind filter param data", zap.Error(err))
+		m.logger.Error(ctx, "unable to bind filter param data", zap.Error(err))
 		_ = c.Error(er)
 		return
 	}
@@ -182,7 +180,7 @@ func (m *merchant) AddMerchantBankAccountAccount(c *gin.Context) {
 	err := c.ShouldBind(&payment)
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid payment confirmation body")
-		m.logger.Info(ctx, "invalid payment confirmation body", zap.Error(err))
+		m.logger.Error(ctx, "invalid payment confirmation body", zap.Error(err))
 		_ = c.Error(err)
 		return
 	}
@@ -218,7 +216,7 @@ func (m *merchant) UpdateMerchantBankAccount(c *gin.Context) {
 	err := c.ShouldBind(&body)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to account data")
-		m.logger.Info(c, "unable to account data", zap.Error(err))
+		m.logger.Error(ctx, "unable to account data", zap.Error(err))
 		_ = c.Error(er)
 		return
 	}
@@ -252,8 +250,7 @@ func (m *merchant) MerchantSelfRegister(c *gin.Context) {
 	err := c.ShouldBind(&merchant)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
-		m.logger.Info(c,
-			"unable to bind merchant data", zap.Error(err))
+		m.logger.Error(ctx, "unable to bind merchant data", zap.Error(err))
 
 		_ = c.Error(er)
 		return

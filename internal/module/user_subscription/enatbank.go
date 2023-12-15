@@ -6,6 +6,7 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"time"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -54,7 +55,6 @@ func (s *userSubscription) ConfirmCallBack(
 		CustomerID:               subscription.Customer.ID,
 		SplitBill:                constant.StatusBoolNO,
 		MerchantID:               product.MerchantID,
-		BillRefNO:                param.BillRefNo,
 		ReasonFailed:             param.ErrorDescription,
 	})
 	if err != nil {
@@ -83,4 +83,31 @@ func (s *userSubscription) ConfirmCallBack(
 	return &enatbank.EBSubscriptionConfirmationForSystem{
 		AcknowledgementID: p.ID,
 	}, nil
+}
+
+func (s *userSubscription) enatBankCancelUserSubscription(
+	ctx context.Context,
+	uspm *dto.UserSubscriptionPaymentMethod,
+	us dto.UserSubscription,
+	feedback dto.FeedBack,
+) error {
+	if _, err := s.enatBankPlatform.CancelSubscriptionEnatBank(ctx, enatbank.EBcancelSubscriptionRequest{
+		PhoneNumber:       us.Customer.PhoneNumber,
+		SubscriptionID:    uspm.ID.String(),
+		ConversationID:    uspm.ID.String(),
+		TerminationRemark: feedback.Reason,
+		TerminationDate:   time.Now(),
+	}); err != nil {
+		return err
+	}
+
+	if _, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+		dto.UpdateUserSubscriptionMethodsParams{
+			ID:     uspm.ID,
+			Status: constant.StatusCancelled,
+		}); err != nil {
+		return err
+	}
+
+	return nil
 }

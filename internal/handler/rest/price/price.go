@@ -52,8 +52,7 @@ func (p *prices) CreatePriceConfig(c *gin.Context) {
 	err := c.ShouldBindJSON(&priceConfig)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input to create price config")
-		p.logger.Error(c,
-			"unable to bind price config data", zap.Error(err))
+		p.logger.Error(ctx, "unable to bind price config data", zap.Error(err))
 		_ = c.Error(er)
 		return
 	}
@@ -113,8 +112,7 @@ func (p *prices) UpdatePriceConfig(c *gin.Context) {
 	err := c.ShouldBindJSON(&priceConfig)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input to create price config")
-		p.logger.Error(c,
-			"unable to bind price config data", zap.Error(err))
+		p.logger.Error(ctx, "unable to bind price config data", zap.Error(err))
 		_ = c.Error(er)
 		return
 	}

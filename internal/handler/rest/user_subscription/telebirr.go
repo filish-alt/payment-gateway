@@ -65,8 +65,7 @@ func (s *userSubscription) TeleDDMCancelSubscriptionCallback(c *gin.Context) {
 		c.XML(http.StatusBadRequest, nil)
 		return
 	}
-	_, err := s.module.ConfirmCancelDDMCallback(ctx, *req.Body.Result)
-	if err != nil {
+	if err := s.module.ConfirmCancelDDMCallback(ctx, *req.Body.Result); err != nil {
 		s.logger.Error(ctx, "Error while updating user mandate")
 	}
 	c.Header("Content-Type", "text/plain;charset=UTF-8")
@@ -74,7 +73,7 @@ func (s *userSubscription) TeleDDMCancelSubscriptionCallback(c *gin.Context) {
 	c.Header("Connection", "keep-alive")
 	c.Header("Vary", "Origin, Access-Control-Request-Method,Access-Control-Request-Headers,Origin,Access-Control-Request-Method,Access-Control-Request-Headers") //nolint:all
 
-	_, err = c.Writer.Write([]byte(telebirr.DDMCallbackResponse))
+	_, err := c.Writer.Write([]byte(telebirr.DDMCallbackResponse))
 	if err != nil {
 		s.logger.Error(ctx, "error writing response")
 	}

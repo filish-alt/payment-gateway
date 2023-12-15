@@ -3,8 +3,9 @@ package seeds
 import (
 	"context"
 
-	"github.com/jackc/pgx/v4/pgxpool"
 	"paymentgateway/internal/constant/model/dto"
+
+	"github.com/jackc/pgx/v4/pgxpool"
 )
 
 func CreatePrice(db *pgxpool.Pool, param *dto.Price) error {
@@ -18,8 +19,9 @@ func CreatePrice(db *pgxpool.Pool, param *dto.Price) error {
 			expiration,
 			status,
 			frequency,
-			recurring_cycle
-			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8,$9)`,
+			recurring_cycle,
+			frequency_interval
+			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8,$9, $10)`,
 		param.Name,
 		param.ProductID,
 		param.CurrencyID,
@@ -29,6 +31,7 @@ func CreatePrice(db *pgxpool.Pool, param *dto.Price) error {
 		param.Status,
 		param.Frequency,
 		param.RecurringCycle,
+		param.FrequencyInterval,
 	)
 	return err
 }

@@ -6974,6 +6974,9 @@ const docTemplate = `{
                 "created_at": {
                     "type": "string"
                 },
+                "currency": {
+                    "$ref": "#/definitions/dto.Currency"
+                },
                 "currency_id": {
                     "type": "string"
                 },
@@ -6992,6 +6995,9 @@ const docTemplate = `{
                 },
                 "id": {
                     "type": "string"
+                },
+                "merchant": {
+                    "$ref": "#/definitions/dto.Merchant"
                 },
                 "merchant_id": {
                     "type": "string"
@@ -7019,12 +7025,6 @@ const docTemplate = `{
                 },
                 "topay_url": {
                     "type": "string"
-                },
-                "transaction_ids": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
                 },
                 "updated_at": {
                     "type": "string"

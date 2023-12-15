@@ -99,15 +99,16 @@ func All() []seed.Seed {
 			Name: "Create Price",
 			Run: func(c *pgxpool.Pool) error {
 				return CreatePrice(c, &dto.Price{
-					Name:           "Weekly Subscription",
-					CurrencyID:     CurrencyID,
-					ProductID:      serviceID,
-					Description:    "sewasew multimedia weekly subscription",
-					Expiration:     time.Now().AddDate(1, 1, 30),
-					RecurringCycle: 10,
-					Amount:         decimal.NewFromInt(10),
-					Status:         constant.StatusActive,
-					Frequency:      constant.Frequency(constant.FrequencyMonthly),
+					Name:              "Weekly Subscription",
+					CurrencyID:        CurrencyID,
+					ProductID:         serviceID,
+					Description:       "sewasew multimedia weekly subscription",
+					Expiration:        time.Now().AddDate(1, 1, 30),
+					RecurringCycle:    10,
+					Amount:            decimal.NewFromInt(10),
+					Status:            constant.StatusActive,
+					Frequency:         constant.Frequency(constant.FrequencyWeekly),
+					FrequencyInterval: 1,
 				})
 
 			},
