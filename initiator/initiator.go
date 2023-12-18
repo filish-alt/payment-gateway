@@ -125,6 +125,10 @@ func Initiate() {
 	server := gin.New()
 	gin.SetMode(gin.ReleaseMode)
 
+	log.Info(context.Background(), "initializing metrics route")
+	foundation.InitMetricsRoute(server, log)
+	log.Info(context.Background(), "metrics route initialized")
+
 	server.Use(middleware.GinLogger(log.Named("gin")))
 	server.Use(ginzap.RecoveryWithZap(log.GetZapLogger().Named("gin.recovery"), true))
 
