@@ -642,6 +642,7 @@ type PaymentMethod struct {
 	CreatedAt                time.Time
 	DeletedAt                sql.NullTime
 	RequirePaymentInitiation StatusBool
+	RequireAccount           StatusBool
 }
 
 type Payout struct {

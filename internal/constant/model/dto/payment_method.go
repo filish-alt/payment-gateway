@@ -18,6 +18,7 @@ type PaymentMethod struct {
 	RecurringSupport         constant.StatusBool      `json:"recurring_support"`
 	RequirePaymentInitiation constant.StatusBool      `json:"require_payment_initiation"`
 	PayoutSupport            constant.StatusBool      `json:"payout_support"`
+	RequireAccount           constant.StatusBool      `json:"require_account"`
 	UpdatedAt                time.Time                `json:"updated_at"`
 	CreatedAt                time.Time                `json:"created_at"`
 }
