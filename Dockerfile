@@ -11,4 +11,6 @@ COPY --from=builder /config/example_config.yaml /config/config.yaml
 COPY --from=builder /internal/constant/query/schemas /internal/constant/query/schemas
 COPY --from=builder /bin/merchant_portal .
 
+HEALTHCHECK --timeout=3s CMD curl --fail http://localhost:8000/metrics || exit 1
+
 ENTRYPOINT [ "./merchant_portal" ]
