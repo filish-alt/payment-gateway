@@ -225,6 +225,20 @@ SELECT
    us.return_url,
    us.extra,
    us.cancellation_detail,
+   (
+        SELECT JSON_AGG(
+            json_build_object(
+              'id',  uspm.id,
+              'user_subscription_id',  uspm.user_subscription_id,
+              'payment_method_id',  uspm.payment_method_id,
+              'status',  uspm.status,
+              'created_at',  uspm.created_at,
+              'updated_at',  uspm.updated_at
+            )
+        )
+        FROM user_subscription_payment_methods uspm
+        WHERE us.ID = uspm.user_subscription_id
+    ) AS uspm,
  json_build_object(
  'id', pr.id,
     'name',pr.name,

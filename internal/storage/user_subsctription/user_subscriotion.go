@@ -546,15 +546,28 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionDetailByID(
 
 	//bind prices data to dto
 	currency := dto.Currency{}
-	err = json.Unmarshal(sub.Currency.Bytes, &currency)
-	if err != nil {
-		err = errors.ErrUnableToGet.Wrap(err,
-			"unable to bind currency json to currency dto")
-		u.logger.Error(ctx,
-			"unable to bind currency json to currency dto", zap.Error(err))
-		return nil, err
+	if sub.Currency.Bytes != nil {
+		err = json.Unmarshal(sub.Currency.Bytes, &currency)
+		if err != nil {
+			err = errors.ErrUnableToGet.Wrap(err,
+				"unable to bind currency json to currency dto")
+			u.logger.Error(ctx,
+				"unable to bind currency json to currency dto", zap.Error(err))
+			return nil, err
+		}
 	}
-
+	//bind prices data to dto
+	uspm := []dto.UserSubscriptionPaymentMethod{}
+	if sub.Uspm.Bytes != nil {
+		err = json.Unmarshal(sub.Uspm.Bytes, &uspm)
+		if err != nil {
+			err = errors.ErrUnableToGet.Wrap(err,
+				"unable to bind uspm json to currency dto")
+			u.logger.Error(ctx,
+				"unable to bind uspm json to array of uspm dto", zap.Error(err))
+			return nil, err
+		}
+	}
 	extraMap := make(map[string]any)
 	if sub.Extra.Bytes != nil {
 
@@ -590,6 +603,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionDetailByID(
 		ReturnURL:          sub.ReturnUrl,
 		Extra:              extraMap,
 		CancellationDetail: cancellationDetailMap,
+		USPM:               uspm,
 	}, nil
 }
 

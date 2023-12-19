@@ -80,7 +80,8 @@ type UserSubscriptionDetail struct {
 	// Timestamp when the subscription was last updated.
 	UpdatedAt time.Time `json:"updated_at" example:"2023-09-25T10:00:00Z" format:"date-time"`
 	// Cancellation details from the user.
-	CancellationDetail FeedBack `json:"cancellation_detail,omitempty"`
+	CancellationDetail FeedBack                        `json:"cancellation_detail,omitempty"`
+	USPM               []UserSubscriptionPaymentMethod `json:"uspm,omitempty"`
 }
 
 // UserSubscription represents a user's subscription details.
