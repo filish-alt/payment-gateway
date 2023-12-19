@@ -50,43 +50,43 @@ INSERT INTO prices (
     extra,
     recurring_cycle,
     grace_period,
-    immediate_cancell_require,
+    immediate_cancel_require,
     frequency_interval
     )  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) 
-RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency,status,recurring_cycle,grace_period::string,created_at,immediate_cancell_require,frequency_interval,extra
+RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency,status,recurring_cycle,grace_period::string,created_at,immediate_cancel_require,frequency_interval,extra
 `
 
 type CreatePriceConfigParams struct {
-	Name                    string
-	ProductID               uuid.UUID
-	CurrencyID              uuid.UUID
-	Description             sql.NullString
-	Amount                  decimal.Decimal
-	Expiration              sql.NullTime
-	Frequency               Frequency
-	Extra                   pgtype.JSON
-	RecurringCycle          int64
-	GracePeriod             string
-	ImmediateCancellRequire StatusBool
-	FrequencyInterval       int64
+	Name                   string
+	ProductID              uuid.UUID
+	CurrencyID             uuid.UUID
+	Description            sql.NullString
+	Amount                 decimal.Decimal
+	Expiration             sql.NullTime
+	Frequency              Frequency
+	Extra                  pgtype.JSON
+	RecurringCycle         int64
+	GracePeriod            string
+	ImmediateCancelRequire StatusBool
+	FrequencyInterval      int64
 }
 
 type CreatePriceConfigRow struct {
-	ID                      uuid.UUID
-	Name                    string
-	ProductID               uuid.UUID
-	CurrencyID              uuid.UUID
-	Description             sql.NullString
-	Amount                  decimal.Decimal
-	Expiration              sql.NullTime
-	Frequency               Frequency
-	Status                  Status
-	RecurringCycle          int64
-	GracePeriod             string
-	CreatedAt               time.Time
-	ImmediateCancellRequire StatusBool
-	FrequencyInterval       int64
-	Extra                   pgtype.JSON
+	ID                     uuid.UUID
+	Name                   string
+	ProductID              uuid.UUID
+	CurrencyID             uuid.UUID
+	Description            sql.NullString
+	Amount                 decimal.Decimal
+	Expiration             sql.NullTime
+	Frequency              Frequency
+	Status                 Status
+	RecurringCycle         int64
+	GracePeriod            string
+	CreatedAt              time.Time
+	ImmediateCancelRequire StatusBool
+	FrequencyInterval      int64
+	Extra                  pgtype.JSON
 }
 
 func (q *Queries) CreatePriceConfig(ctx context.Context, arg CreatePriceConfigParams) (CreatePriceConfigRow, error) {
@@ -101,7 +101,7 @@ func (q *Queries) CreatePriceConfig(ctx context.Context, arg CreatePriceConfigPa
 		arg.Extra,
 		arg.RecurringCycle,
 		arg.GracePeriod,
-		arg.ImmediateCancellRequire,
+		arg.ImmediateCancelRequire,
 		arg.FrequencyInterval,
 	)
 	var i CreatePriceConfigRow
@@ -118,7 +118,7 @@ func (q *Queries) CreatePriceConfig(ctx context.Context, arg CreatePriceConfigPa
 		&i.RecurringCycle,
 		&i.GracePeriod,
 		&i.CreatedAt,
-		&i.ImmediateCancellRequire,
+		&i.ImmediateCancelRequire,
 		&i.FrequencyInterval,
 		&i.Extra,
 	)
@@ -150,7 +150,7 @@ SELECT
     pr.status,
     pr.recurring_cycle,
     pr.grace_period::string,
-    pr.immediate_cancell_require,
+    pr.immediate_cancel_require,
     pr.created_at,
     json_build_object(
          'id', p.id,
@@ -181,23 +181,23 @@ type GetPriceByIDParams struct {
 }
 
 type GetPriceByIDRow struct {
-	ID                      uuid.UUID
-	Name                    string
-	ProductID               uuid.UUID
-	CurrencyID              uuid.UUID
-	Description             sql.NullString
-	Extra                   pgtype.JSON
-	Amount                  decimal.Decimal
-	Expiration              sql.NullTime
-	Frequency               Frequency
-	FrequencyInterval       int64
-	Status                  Status
-	RecurringCycle          int64
-	PrGracePeriod           string
-	ImmediateCancellRequire StatusBool
-	CreatedAt               time.Time
-	Product                 pgtype.JSON
-	Currency                pgtype.JSON
+	ID                     uuid.UUID
+	Name                   string
+	ProductID              uuid.UUID
+	CurrencyID             uuid.UUID
+	Description            sql.NullString
+	Extra                  pgtype.JSON
+	Amount                 decimal.Decimal
+	Expiration             sql.NullTime
+	Frequency              Frequency
+	FrequencyInterval      int64
+	Status                 Status
+	RecurringCycle         int64
+	PrGracePeriod          string
+	ImmediateCancelRequire StatusBool
+	CreatedAt              time.Time
+	Product                pgtype.JSON
+	Currency               pgtype.JSON
 }
 
 func (q *Queries) GetPriceByID(ctx context.Context, arg GetPriceByIDParams) (GetPriceByIDRow, error) {
@@ -217,7 +217,7 @@ func (q *Queries) GetPriceByID(ctx context.Context, arg GetPriceByIDParams) (Get
 		&i.Status,
 		&i.RecurringCycle,
 		&i.PrGracePeriod,
-		&i.ImmediateCancellRequire,
+		&i.ImmediateCancelRequire,
 		&i.CreatedAt,
 		&i.Product,
 		&i.Currency,
@@ -235,7 +235,7 @@ UPDATE prices SET
 "frequency" = COALESCE($7, prices.frequency),
 "extra" = COALESCE($8, prices.extra),
 "recurring_cycle" = COALESCE($9, prices.recurring_cycle),
-"immediate_cancell_require" = COALESCE($10, prices.immediate_cancell_require),
+"immediate_cancel_require" = COALESCE($10, prices.immediate_cancel_require),
 "frequency_interval" = COALESCE($11, prices.frequency_interval),
 grace_period =case
 when $12::string!='' then $12::interval else grace_period end,
@@ -256,7 +256,7 @@ RETURNING
     prices.frequency,
     prices.extra,
     prices.recurring_cycle,
-    prices.immediate_cancell_require,
+    prices.immediate_cancel_require,
     prices.created_at,
 	prices.updated_at,
 	prices.frequency_interval,
@@ -265,38 +265,38 @@ RETURNING
 `
 
 type UpdatePriceConfigParams struct {
-	ID                      uuid.UUID
-	Name                    sql.NullString
-	CurrencyID              uuid.NullUUID
-	Description             sql.NullString
-	Amount                  decimal.NullDecimal
-	Expiration              sql.NullTime
-	Frequency               NullFrequency
-	Extra                   pgtype.JSON
-	RecurringCycle          sql.NullInt64
-	ImmediateCancellRequire NullStatusBool
-	FrequencyInterval       sql.NullInt64
-	GracePeriod             string
-	Status                  NullStatus
+	ID                     uuid.UUID
+	Name                   sql.NullString
+	CurrencyID             uuid.NullUUID
+	Description            sql.NullString
+	Amount                 decimal.NullDecimal
+	Expiration             sql.NullTime
+	Frequency              NullFrequency
+	Extra                  pgtype.JSON
+	RecurringCycle         sql.NullInt64
+	ImmediateCancelRequire NullStatusBool
+	FrequencyInterval      sql.NullInt64
+	GracePeriod            string
+	Status                 NullStatus
 }
 
 type UpdatePriceConfigRow struct {
-	ID                      uuid.UUID
-	Name                    string
-	ProductID               uuid.UUID
-	CurrencyID              uuid.UUID
-	Description             sql.NullString
-	Amount                  decimal.Decimal
-	Expiration              sql.NullTime
-	Frequency               Frequency
-	Extra                   pgtype.JSON
-	RecurringCycle          int64
-	ImmediateCancellRequire StatusBool
-	CreatedAt               time.Time
-	UpdatedAt               time.Time
-	FrequencyInterval       int64
-	PricesGracePeriod       string
-	Status                  Status
+	ID                     uuid.UUID
+	Name                   string
+	ProductID              uuid.UUID
+	CurrencyID             uuid.UUID
+	Description            sql.NullString
+	Amount                 decimal.Decimal
+	Expiration             sql.NullTime
+	Frequency              Frequency
+	Extra                  pgtype.JSON
+	RecurringCycle         int64
+	ImmediateCancelRequire StatusBool
+	CreatedAt              time.Time
+	UpdatedAt              time.Time
+	FrequencyInterval      int64
+	PricesGracePeriod      string
+	Status                 Status
 }
 
 func (q *Queries) UpdatePriceConfig(ctx context.Context, arg UpdatePriceConfigParams) (UpdatePriceConfigRow, error) {
@@ -310,7 +310,7 @@ func (q *Queries) UpdatePriceConfig(ctx context.Context, arg UpdatePriceConfigPa
 		arg.Frequency,
 		arg.Extra,
 		arg.RecurringCycle,
-		arg.ImmediateCancellRequire,
+		arg.ImmediateCancelRequire,
 		arg.FrequencyInterval,
 		arg.GracePeriod,
 		arg.Status,
@@ -327,7 +327,7 @@ func (q *Queries) UpdatePriceConfig(ctx context.Context, arg UpdatePriceConfigPa
 		&i.Frequency,
 		&i.Extra,
 		&i.RecurringCycle,
-		&i.ImmediateCancellRequire,
+		&i.ImmediateCancelRequire,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.FrequencyInterval,

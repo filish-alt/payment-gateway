@@ -1,2 +1,0 @@
-ALTER TABLE prices
-    ADD COLUMN "grace_period" INTERVAL NOT NULL DEFAULT INTERVAL '2 hours';

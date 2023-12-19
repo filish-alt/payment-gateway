@@ -213,17 +213,17 @@ func (c *CancelSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *god
 			TableName:      "prices",
 			PrimaryKeyName: "id",
 			Data: map[string]interface{}{
-				"id":                        c.price[i].ID,
-				"name":                      c.price[i].Name,
-				"product_id":                c.price[i].ProductID,
-				"currency_id":               c.price[i].CurrencyID,
-				"description":               c.price[i].Description,
-				"amount":                    c.price[i].Amount,
-				"expiration":                c.price[i].Expiration,
-				"frequency":                 c.price[i].Frequency,
-				"recurring_cycle":           c.price[i].RecurringCycle,
-				"frequency_interval":        1,
-				"immediate_cancell_require": c.price[i].ImmediateCancelRequire,
+				"id":                       c.price[i].ID,
+				"name":                     c.price[i].Name,
+				"product_id":               c.price[i].ProductID,
+				"currency_id":              c.price[i].CurrencyID,
+				"description":              c.price[i].Description,
+				"amount":                   c.price[i].Amount,
+				"expiration":               c.price[i].Expiration,
+				"frequency":                c.price[i].Frequency,
+				"recurring_cycle":          c.price[i].RecurringCycle,
+				"frequency_interval":       1,
+				"immediate_cancel_require": c.price[i].ImmediateCancelRequire,
 			},
 		})
 		if err != nil {
@@ -277,7 +277,7 @@ func (c *CancelSubscription) subscriptonsUnderTheFirstPlanCouldBeCancelledSucces
 	if userSub.CancellationDetail.Bytes == nil {
 		return fmt.Errorf("feedback and reason cannot be empty")
 	}
-	if userSub.PriceImmediateCancellRequire != db.StatusBoolYES {
+	if userSub.PriceImmediateCancelRequire != db.StatusBoolYES {
 		if userSub.CancelAtPeriodEnd.StatusBool != db.StatusBool(constant.StatusBoolYes) {
 			return fmt.Errorf("user Subscription status mismatch: got %v, want %v",
 				userSub.Status, db.SubscriptionStatus(constant.StatusCancelled))
