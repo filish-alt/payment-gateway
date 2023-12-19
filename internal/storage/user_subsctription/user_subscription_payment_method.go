@@ -169,7 +169,7 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionsByMethodID(ctx context
 			FrequencyInterval:      userSubscription.PriceFrequencyInterval,
 			Extra:                  priceExtraMap,
 			GracePeriod:            userSubscription.PriceGracePeriod,
-			ImmediateCancelRequire: constant.StatusBool(userSubscription.PriceImmediateCancellRequire),
+			ImmediateCancelRequire: constant.StatusBool(userSubscription.PriceImmediateCancelRequire),
 		},
 		ThirdPartyID:        userSubscription.ThirdPartyID,
 		Status:              constant.Status(userSubscription.Status),

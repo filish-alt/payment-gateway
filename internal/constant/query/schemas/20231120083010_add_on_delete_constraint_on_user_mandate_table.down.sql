@@ -1,5 +1,0 @@
-ALTER TABLE user_mandate
-DROP CONSTRAINT user_mandate_payment_method_id_fkey,
-ADD CONSTRAINT user_mandate_payment_method_id_fkey
-FOREIGN KEY (payment_method_id)
-REFERENCES user_subscription_payment_methods (id);

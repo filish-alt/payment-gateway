@@ -32,7 +32,7 @@ SELECT
   prices.created_at AS price_created_at,
   prices.updated_at AS price_updated_at,
   prices.extra as price_extra,
-  prices.immediate_cancell_require as price_immediate_cancell_require
+  prices.immediate_cancel_require as price_immediate_cancel_require
 FROM
   inserted
   JOIN customers ON inserted.customer_id = customers.id
@@ -102,7 +102,7 @@ pr.product_id AS price_product_id,
 pr.description AS price_description,
 pr.grace_period::string As price_grace_period,
 pr.created_at AS price_created_at,
-pr.immediate_cancell_require AS price_immediate_cancell_require,
+pr.immediate_cancel_require AS price_immediate_cancel_require,
 pr.updated_at AS price_updated_at
 from user_subscriptions us
 JOIN customers cu ON us.customer_id = cu.id
@@ -134,7 +134,7 @@ SELECT us.*,
   pr.created_at AS price_created_at,
   pr.updated_at AS price_updated_at,
   pr.extra as price_extra,
-  pr.immediate_cancell_require as price_immediate_cancell_require
+  pr.immediate_cancel_require as price_immediate_cancel_require
 FROM user_subscriptions us
 JOIN user_subscription_payment_methods uspm ON uspm.user_subscription_id = us.id
 JOIN customers cu ON us.customer_id = cu.id
@@ -167,7 +167,7 @@ SELECT us.*,
   pr.created_at AS price_created_at,
   pr.updated_at AS price_updated_at,
   pr.extra as price_extra,
-  pr.immediate_cancell_require as price_immediate_cancell_require
+  pr.immediate_cancel_require as price_immediate_cancel_require
 FROM user_subscriptions us
 JOIN user_subscription_payment_methods uspm ON uspm.user_subscription_id = us.id
 JOIN customers cu ON us.customer_id = cu.id
@@ -198,7 +198,7 @@ pr.description AS price_description,
 pr.grace_period::string AS price_grace_period,
 pr.created_at AS price_created_at,
 pr.extra as price_extra,
-pr.immediate_cancell_require AS price_immediate_cancell_require,
+pr.immediate_cancel_require AS price_immediate_cancel_require,
 pr.updated_at AS price_updated_at
 FROM user_subscriptions us
 JOIN customers cu ON us.customer_id = cu.id AND cu.deleted_at IS NULL
@@ -238,7 +238,7 @@ SELECT
     'status',pr.status,
     'recurring_cycle',pr.recurring_cycle,
     'grace_period',pr.grace_period::string,
-    'immediate_cancell_require',pr.immediate_cancell_require,
+    'immediate_cancel_require',pr.immediate_cancel_require,
     'created_at',pr.created_at,
     'extra',pr.extra
     ) as price,
@@ -303,7 +303,7 @@ pr.product_id AS price_product_id,
 pr.description AS price_description,
 pr.grace_period::string As price_grace_period,
 pr.created_at AS price_created_at,
-pr.immediate_cancell_require AS price_immediate_cancell_require,
+pr.immediate_cancel_require AS price_immediate_cancel_require,
 pr.updated_at AS price_updated_at,
 pr.extra as price_extra
 from user_subscriptions us
@@ -358,7 +358,7 @@ SELECT
     pr.grace_period::string AS price_grace_period,
     pr.created_at AS price_created_at,
     pr.extra as price_extra,
-    pr.immediate_cancell_require AS price_immediate_cancell_require,
+    pr.immediate_cancel_require AS price_immediate_cancel_require,
     pr.updated_at AS price_updated_at
 FROM
     user_subscriptions us

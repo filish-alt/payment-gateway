@@ -1,2 +1,0 @@
-ALTER TABLE user_subscription_payment_methods
-ADD COLUMN reason_failed varchar;

@@ -1,0 +1,1 @@
+CREATE TYPE call_back_statuses AS ENUM ('PROCESSING', 'SUCCEEDED', 'FAILED');

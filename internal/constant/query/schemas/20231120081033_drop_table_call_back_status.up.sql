@@ -1,1 +1,0 @@
-DROP TABLE  "call_back_status" CASCADE;
