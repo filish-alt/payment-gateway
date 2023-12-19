@@ -298,9 +298,10 @@ type CreateUserSubscriptionMethodsParams struct {
 	Status             constant.Status
 }
 type UpdateUserSubscriptionMethodsParams struct {
-	Status       constant.Status
-	ReasonFailed string
-	ID           uuid.UUID
+	Status          constant.Status
+	ReasonFailed    string
+	ID              uuid.UUID
+	TotalCyclesPaid int64
 }
 
 type UserSubscriptionPaymentMethod struct {

@@ -45,9 +45,13 @@ func (s *userSubscriptionPersistance) UpdateUserSubscriptionPaymentMethod(ctx co
 	*dto.UserSubscriptionPaymentMethod, error) {
 	userPaymentMethod, err := s.persistenceQueries.UpdateUserSubscriptionMethods(ctx,
 		db.UpdateUserSubscriptionMethodsParams{
-			Status:       db.SubscriptionStatus(req.Status),
-			ID:           req.ID,
-			ReasonFailed: sql.StringOrNull(req.ReasonFailed),
+			ID: req.ID,
+			Status: db.NullSubscriptionStatus{
+				SubscriptionStatus: db.SubscriptionStatus(req.Status),
+				Valid:              req.Status != "",
+			},
+			ReasonFailed:    sql.StringOrNull(req.ReasonFailed),
+			TotalCyclesPaid: sql.Int64OrNull(req.TotalCyclesPaid),
 		})
 	if err != nil {
 

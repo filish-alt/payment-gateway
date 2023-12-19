@@ -792,4 +792,5 @@ type UserSubscriptionPaymentMethod struct {
 	UpdatedAt          time.Time
 	DeletedAt          sql.NullTime
 	ReasonFailed       sql.NullString
+	TotalCyclesPaid    sql.NullInt64
 }
