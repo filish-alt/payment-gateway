@@ -160,23 +160,23 @@ type Productrow struct {
 	DeletedAt     time.Time
 }
 type Prices struct {
-	ID                      uuid.UUID
-	Name                    string
-	ProductID               uuid.UUID
-	CurrencyID              uuid.UUID
-	Description             sql.NullString
-	Amount                  decimal.NullDecimal
-	Expiration              sql.NullTime
-	Frequency               constant.Frequency
-	FrequencyInterval       sql.NullInt64
-	Status                  constant.Status
-	RecurringCycle          sql.NullInt64
-	GracePeriod             string
-	ImmediateCancellRequire constant.StatusBool
-	CreatedAt               time.Time
-	UpdatedAt               time.Time
-	Product                 Productrow
-	Currency                db.Currency
+	ID                     uuid.UUID
+	Name                   string
+	ProductID              uuid.UUID
+	CurrencyID             uuid.UUID
+	Description            sql.NullString
+	Amount                 decimal.NullDecimal
+	Expiration             sql.NullTime
+	Frequency              constant.Frequency
+	FrequencyInterval      sql.NullInt64
+	Status                 constant.Status
+	RecurringCycle         sql.NullInt64
+	GracePeriod            string
+	ImmediateCancelRequire constant.StatusBool
+	CreatedAt              time.Time
+	UpdatedAt              time.Time
+	Product                Productrow
+	Currency               db.Currency
 }
 
 func (q *PersistenceDB) GetAllProductPrices(ctx context.Context,
@@ -206,7 +206,7 @@ func (q *PersistenceDB) GetAllProductPrices(ctx context.Context,
 		"pr.status",
 		"pr.recurring_cycle",
 		"pr.grace_period::string",
-		"pr.immediate_cancell_require",
+		"pr.immediate_cancel_require",
 		"pr.created_at",
 		"pr.updated_at",
 		`json_build_object(
@@ -269,7 +269,7 @@ func (q *PersistenceDB) GetAllProductPrices(ctx context.Context,
 			&i.Status,
 			&i.RecurringCycle,
 			&i.GracePeriod,
-			&i.ImmediateCancellRequire,
+			&i.ImmediateCancelRequire,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Currency,
