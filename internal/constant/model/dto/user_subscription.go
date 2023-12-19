@@ -309,6 +309,7 @@ type UserSubscriptionPaymentMethod struct {
 	UserSubscriptionID uuid.UUID       `json:"user_subscription_id"`
 	PaymentMethodID    uuid.UUID       `json:"payment_method_id"`
 	Status             constant.Status `json:"status"`
+	TotalCyclesPaid    int64           `json:"total_cycles_paid"`
 	CreatedAt          time.Time       `json:"created_at"`
 	UpdatedAt          time.Time       `json:"updated_at"`
 }

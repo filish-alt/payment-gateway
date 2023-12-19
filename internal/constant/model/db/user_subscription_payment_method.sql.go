@@ -20,6 +20,7 @@ RETURNING "id",
     "user_subscription_id",
     "payment_method_id",
     "status",
+    "total_cycles_paid",
     "created_at",
     "updated_at"
 `
@@ -35,6 +36,7 @@ type CreateUserSubscriptionMethodsRow struct {
 	UserSubscriptionID uuid.UUID
 	PaymentMethodID    uuid.UUID
 	Status             SubscriptionStatus
+	TotalCyclesPaid    sql.NullInt64
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
 }
@@ -47,6 +49,7 @@ func (q *Queries) CreateUserSubscriptionMethods(ctx context.Context, arg CreateU
 		&i.UserSubscriptionID,
 		&i.PaymentMethodID,
 		&i.Status,
+		&i.TotalCyclesPaid,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -58,6 +61,7 @@ select "id",
     "user_subscription_id",
     "payment_method_id",
     "status",
+    "total_cycles_paid",
     "created_at",
     "updated_at"
 from user_subscription_payment_methods
@@ -70,6 +74,7 @@ type GetUserSubscriptionPaymentMethodByIDRow struct {
 	UserSubscriptionID uuid.UUID
 	PaymentMethodID    uuid.UUID
 	Status             SubscriptionStatus
+	TotalCyclesPaid    sql.NullInt64
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
 }
@@ -82,6 +87,7 @@ func (q *Queries) GetUserSubscriptionPaymentMethodByID(ctx context.Context, id u
 		&i.UserSubscriptionID,
 		&i.PaymentMethodID,
 		&i.Status,
+		&i.TotalCyclesPaid,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -93,6 +99,7 @@ select "id",
     "user_subscription_id",
     "payment_method_id",
     "status",
+    "total_cycles_paid",
     "created_at",
     "updated_at"
 from user_subscription_payment_methods
@@ -111,6 +118,7 @@ type GetusersubscriptionMethodsRow struct {
 	UserSubscriptionID uuid.UUID
 	PaymentMethodID    uuid.UUID
 	Status             SubscriptionStatus
+	TotalCyclesPaid    sql.NullInt64
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
 }
@@ -123,6 +131,7 @@ func (q *Queries) GetusersubscriptionMethods(ctx context.Context, arg Getusersub
 		&i.UserSubscriptionID,
 		&i.PaymentMethodID,
 		&i.Status,
+		&i.TotalCyclesPaid,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -130,8 +139,6 @@ func (q *Queries) GetusersubscriptionMethods(ctx context.Context, arg Getusersub
 }
 
 const updateUserSubscriptionMethods = `-- name: UpdateUserSubscriptionMethods :one
-
-
 UPDATE "user_subscription_payment_methods" as uspm
 SET
 "status" = COALESCE($2, status),
@@ -145,6 +152,7 @@ RETURNING
     "user_subscription_id",
     "payment_method_id",
     "status",
+    "total_cycles_paid",
     "created_at",
     "updated_at"
 `
@@ -161,27 +169,11 @@ type UpdateUserSubscriptionMethodsRow struct {
 	UserSubscriptionID uuid.UUID
 	PaymentMethodID    uuid.UUID
 	Status             SubscriptionStatus
+	TotalCyclesPaid    sql.NullInt64
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
 }
 
-// UPDATE "user_subscription_payment_methods"
-// SET "status" = $1,
-//
-//	"updated_at" = now(),
-//	"reason_failed" = $2
-//
-// WHERE "id" = $3
-//
-//	AND "deleted_at" IS NULL
-//
-// RETURNING "id",
-//
-//	"user_subscription_id",
-//	"payment_method_id",
-//	"status",
-//	"created_at",
-//	"updated_at";
 func (q *Queries) UpdateUserSubscriptionMethods(ctx context.Context, arg UpdateUserSubscriptionMethodsParams) (UpdateUserSubscriptionMethodsRow, error) {
 	row := q.db.QueryRow(ctx, updateUserSubscriptionMethods,
 		arg.ID,
@@ -195,6 +187,7 @@ func (q *Queries) UpdateUserSubscriptionMethods(ctx context.Context, arg UpdateU
 		&i.UserSubscriptionID,
 		&i.PaymentMethodID,
 		&i.Status,
+		&i.TotalCyclesPaid,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)

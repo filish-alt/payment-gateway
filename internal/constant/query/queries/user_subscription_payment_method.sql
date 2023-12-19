@@ -5,22 +5,9 @@ RETURNING "id",
     "user_subscription_id",
     "payment_method_id",
     "status",
+    "total_cycles_paid",
     "created_at",
     "updated_at";
-
--- UPDATE "user_subscription_payment_methods"
--- SET "status" = $1,
---     "updated_at" = now(),
---     "reason_failed" = $2
--- WHERE "id" = $3
---     AND "deleted_at" IS NULL
--- RETURNING "id",
---     "user_subscription_id",
---     "payment_method_id",
---     "status",
---     "created_at",
---     "updated_at";
-
 
 -- name: UpdateUserSubscriptionMethods :one
 UPDATE "user_subscription_payment_methods" as uspm
@@ -36,6 +23,7 @@ RETURNING
     "user_subscription_id",
     "payment_method_id",
     "status",
+    "total_cycles_paid",
     "created_at",
     "updated_at";
 -- name: GetusersubscriptionMethods :one
@@ -43,6 +31,7 @@ select "id",
     "user_subscription_id",
     "payment_method_id",
     "status",
+    "total_cycles_paid",
     "created_at",
     "updated_at"
 from user_subscription_payment_methods
@@ -54,6 +43,7 @@ select "id",
     "user_subscription_id",
     "payment_method_id",
     "status",
+    "total_cycles_paid",
     "created_at",
     "updated_at"
 from user_subscription_payment_methods
