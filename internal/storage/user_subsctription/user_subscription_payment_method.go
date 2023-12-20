@@ -45,9 +45,13 @@ func (s *userSubscriptionPersistance) UpdateUserSubscriptionPaymentMethod(ctx co
 	*dto.UserSubscriptionPaymentMethod, error) {
 	userPaymentMethod, err := s.persistenceQueries.UpdateUserSubscriptionMethods(ctx,
 		db.UpdateUserSubscriptionMethodsParams{
-			Status:       db.SubscriptionStatus(req.Status),
-			ID:           req.ID,
-			ReasonFailed: sql.StringOrNull(req.ReasonFailed),
+			ID: req.ID,
+			Status: db.NullSubscriptionStatus{
+				SubscriptionStatus: db.SubscriptionStatus(req.Status),
+				Valid:              req.Status != "",
+			},
+			ReasonFailed:    sql.StringOrNull(req.ReasonFailed),
+			TotalCyclesPaid: sql.Int64OrNull(req.TotalCyclesPaid),
 		})
 	if err != nil {
 
@@ -62,6 +66,7 @@ func (s *userSubscriptionPersistance) UpdateUserSubscriptionPaymentMethod(ctx co
 		UserSubscriptionID: userPaymentMethod.UserSubscriptionID,
 		PaymentMethodID:    userPaymentMethod.PaymentMethodID,
 		Status:             constant.Status(userPaymentMethod.Status),
+		TotalCyclesPaid:    userPaymentMethod.TotalCyclesPaid.Int64,
 		CreatedAt:          userPaymentMethod.CreatedAt,
 		UpdatedAt:          userPaymentMethod.UpdatedAt,
 	}, nil
@@ -95,6 +100,7 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionMethodByUserSubIDandSta
 		UserSubscriptionID: usermethod.UserSubscriptionID,
 		PaymentMethodID:    usermethod.PaymentMethodID,
 		Status:             constant.Status(usermethod.Status),
+		TotalCyclesPaid:    usermethod.TotalCyclesPaid.Int64,
 		CreatedAt:          usermethod.CreatedAt,
 		UpdatedAt:          usermethod.UpdatedAt,
 	}, nil
@@ -216,6 +222,7 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionPaymentMethodByID(ctx c
 		UserSubscriptionID: usermethod.UserSubscriptionID,
 		PaymentMethodID:    usermethod.PaymentMethodID,
 		Status:             constant.Status(usermethod.Status),
+		TotalCyclesPaid:    usermethod.TotalCyclesPaid.Int64,
 		CreatedAt:          usermethod.CreatedAt,
 		UpdatedAt:          usermethod.UpdatedAt,
 	}, nil

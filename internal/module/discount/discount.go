@@ -52,7 +52,7 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 		return nil, err
 	}
 
-	if req.PriceIds != nil {
+	if req.PriceIds != nil && len(req.PriceIds) != 0 {
 		if err := d.pricePersistance.CheckIfAllPricesAreValid(ctx,
 			dto.CheckIfAllPricesAreValidParams{
 				MerchantID: merchantID,

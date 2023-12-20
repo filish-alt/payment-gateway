@@ -201,6 +201,7 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 		RecurringSupport:         constant.StatusBoolYes,
 		RequirePaymentInitiation: constant.StatusBoolNO,
 		PayoutSupport:            constant.StatusBoolYes,
+		RequireAccount:           constant.StatusBoolYes,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",

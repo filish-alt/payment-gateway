@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"net/http"
 	"paymentgateway/internal/constant"
-	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/test"
 	"testing"
+	"time"
 
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
@@ -29,6 +29,8 @@ type createUserSubscriptionTest struct {
 	customer         dto.Customer
 	currency         dto.Currency
 	userSubscription dto.UserSubscription
+	uspm             []dto.UserSubscriptionPaymentMethod
+	paymentMethod    dto.PaymentMethod
 }
 
 func TestCreateUserSubscription(t *testing.T) {
@@ -227,6 +229,26 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 			return err
 		}
 	}
+	s.paymentMethod = dto.PaymentMethod{
+		ID:    uuid.New(),
+		Label: "telebirrWallet",
+		Name:  constant.Telebirr,
+		Logo:  "tele",
+		// Status: dto.StatusBoolYES,
+	}
+	err = s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "payment_methods",
+		PrimaryKeyName: "id",
+		Data: map[string]interface{}{
+			"id":    s.paymentMethod.ID,
+			"label": s.paymentMethod.Label,
+			"name":  s.paymentMethod.Name,
+			"logo":  s.paymentMethod.Logo,
+		},
+	})
+	if err != nil {
+		return err
+	}
 	s.userSubscription = dto.UserSubscription{
 		ID:           uuid.New(),
 		ThirdPartyID: uuid.NewString(),
@@ -249,10 +271,33 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 	})
 
 	if err != nil {
-		er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
-		s.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
-			"unable to create user subscription", zap.Error(er))
 		return err
+	}
+
+	for i := 0; i < 5; i++ {
+		s.uspm = append(s.uspm, dto.UserSubscriptionPaymentMethod{
+			ID:                 uuid.New(),
+			UserSubscriptionID: s.userSubscription.ID,
+			PaymentMethodID:    s.paymentMethod.ID,
+			Status:             constant.StatusPending,
+			CreatedAt:          time.Time{},
+			UpdatedAt:          time.Time{},
+		})
+	}
+	for _, uspm := range s.uspm {
+		err = s.pgxSeeder.Feed(test.PgxSeederTable{
+			TableName:      "user_subscription_payment_methods",
+			PrimaryKeyName: "id",
+			Data: map[string]interface{}{
+				"id":                   uspm.ID,
+				"user_subscription_id": uspm.UserSubscriptionID,
+				"payment_method_id":    uspm.PaymentMethodID,
+				"status":               uspm.Status,
+			},
+		})
+		if err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -283,6 +328,13 @@ func (s *createUserSubscriptionTest) theSystemShouldReturnTheSubscriptionDetails
 	if err = s.apiTest.AssertStringValueOnPathInResponse("data.third_party_id",
 		s.userSubscription.ThirdPartyID); err != nil {
 		return err
+	}
+	uspayment := []dto.UserSubscriptionPaymentMethod{}
+	if err := s.apiTest.UnmarshalResponseBodyPath("data.uspm", &uspayment); err != nil {
+		return err
+	}
+	if len(uspayment) != len(s.uspm) {
+		return fmt.Errorf("uspm must have equal length")
 	}
 	return s.apiTest.AssertStringValueOnPathInResponse("data.product.id", s.product.ID.String())
 }
@@ -333,6 +385,8 @@ func (s *createUserSubscriptionTest) InitializeScenario(ctx *godog.ScenarioConte
 			s.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+		s.price = nil
+		s.uspm = nil
 		return ctx, nil
 	})
 }

@@ -12,6 +12,11 @@ COPY --from=builder /internal/constant/query/schemas /internal/constant/query/sc
 COPY --from=builder /tradeweb.public.example.pem /tradeweb.public.example.pem
 COPY --from=builder /bin/merchant_portal .
 
+RUN ["apk","update"]
+RUN ["apk","add","bash"]
+RUN ["apk","add","lsof"]
+RUN ["apk","add","curl"]
+
 HEALTHCHECK --timeout=3s CMD curl --fail http://localhost:8000/metrics || exit 1
 
 ENTRYPOINT [ "./merchant_portal" ]

@@ -23,10 +23,11 @@ INSERT INTO "payment_methods" (
   "bill_support",
   "recurring_support",
   "payout_support",
-  "require_payment_initiation"
+  "require_payment_initiation",
+  "require_account"
 ) VALUES (
-  $1,$2,$3,$4,$5,$6,$7,$8,$9)
-  RETURNING id, label, name, logo, status, web_support, bill_support, recurring_support, payout_support, updated_at, created_at, deleted_at, require_payment_initiation
+  $1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+  RETURNING id, label, name, logo, status, web_support, bill_support, recurring_support, payout_support, updated_at, created_at, deleted_at, require_payment_initiation, require_account
 `
 
 type CreatePaymentMethodParams struct {
@@ -39,6 +40,7 @@ type CreatePaymentMethodParams struct {
 	RecurringSupport         StatusBool
 	PayoutSupport            StatusBool
 	RequirePaymentInitiation StatusBool
+	RequireAccount           StatusBool
 }
 
 func (q *Queries) CreatePaymentMethod(ctx context.Context, arg CreatePaymentMethodParams) (PaymentMethod, error) {
@@ -52,6 +54,7 @@ func (q *Queries) CreatePaymentMethod(ctx context.Context, arg CreatePaymentMeth
 		arg.RecurringSupport,
 		arg.PayoutSupport,
 		arg.RequirePaymentInitiation,
+		arg.RequireAccount,
 	)
 	var i PaymentMethod
 	err := row.Scan(
@@ -68,12 +71,13 @@ func (q *Queries) CreatePaymentMethod(ctx context.Context, arg CreatePaymentMeth
 		&i.CreatedAt,
 		&i.DeletedAt,
 		&i.RequirePaymentInitiation,
+		&i.RequireAccount,
 	)
 	return i, err
 }
 
 const getPaymentMethodByID = `-- name: GetPaymentMethodByID :one
-SELECT id, label, name, logo, status, web_support, bill_support, recurring_support, payout_support, updated_at, created_at, deleted_at, require_payment_initiation from payment_methods where id =$1 and deleted_at is null
+SELECT id, label, name, logo, status, web_support, bill_support, recurring_support, payout_support, updated_at, created_at, deleted_at, require_payment_initiation, require_account from payment_methods where id =$1 and deleted_at is null
 `
 
 func (q *Queries) GetPaymentMethodByID(ctx context.Context, id uuid.UUID) (PaymentMethod, error) {
@@ -93,6 +97,7 @@ func (q *Queries) GetPaymentMethodByID(ctx context.Context, id uuid.UUID) (Payme
 		&i.CreatedAt,
 		&i.DeletedAt,
 		&i.RequirePaymentInitiation,
+		&i.RequireAccount,
 	)
 	return i, err
 }
@@ -109,6 +114,7 @@ SELECT
   "recurring_support",
   "payout_support",
   "require_payment_initiation",
+  "require_account",
   "created_at",
   "updated_at"
   FROM payment_methods
@@ -126,6 +132,7 @@ type GetPaymentMethodDetailRow struct {
 	RecurringSupport         StatusBool
 	PayoutSupport            StatusBool
 	RequirePaymentInitiation StatusBool
+	RequireAccount           StatusBool
 	CreatedAt                time.Time
 	UpdatedAt                time.Time
 }
@@ -144,6 +151,7 @@ func (q *Queries) GetPaymentMethodDetail(ctx context.Context, name string) (GetP
 		&i.RecurringSupport,
 		&i.PayoutSupport,
 		&i.RequirePaymentInitiation,
+		&i.RequireAccount,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -161,10 +169,11 @@ SET
   "bill_support" = COALESCE($7, bill_support),
   "recurring_support" = COALESCE($8, recurring_support),
   "payout_support" = COALESCE($9, payout_support),
-  "require_payment_initiation" = COALESCE($10,require_payment_initiation),
+  "require_account" = COALESCE($10, require_account),
+  "require_payment_initiation" = COALESCE($11,require_payment_initiation),
   "updated_at"=now()
 WHERE id = $1 and deleted_at is null
-RETURNING id, label, name, logo, status, web_support, bill_support, recurring_support, payout_support, updated_at, created_at, deleted_at, require_payment_initiation
+RETURNING id, label, name, logo, status, web_support, bill_support, recurring_support, payout_support, updated_at, created_at, deleted_at, require_payment_initiation, require_account
 `
 
 type UpdatePaymentMethodParams struct {
@@ -177,6 +186,7 @@ type UpdatePaymentMethodParams struct {
 	BillSupport              NullStatusBool
 	RecurringSupport         NullStatusBool
 	PayoutSupport            NullStatusBool
+	RequireAccount           NullStatusBool
 	RequirePaymentInitiation NullStatusBool
 }
 
@@ -191,6 +201,7 @@ func (q *Queries) UpdatePaymentMethod(ctx context.Context, arg UpdatePaymentMeth
 		arg.BillSupport,
 		arg.RecurringSupport,
 		arg.PayoutSupport,
+		arg.RequireAccount,
 		arg.RequirePaymentInitiation,
 	)
 	var i PaymentMethod
@@ -208,6 +219,7 @@ func (q *Queries) UpdatePaymentMethod(ctx context.Context, arg UpdatePaymentMeth
 		&i.CreatedAt,
 		&i.DeletedAt,
 		&i.RequirePaymentInitiation,
+		&i.RequireAccount,
 	)
 	return i, err
 }

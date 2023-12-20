@@ -11,9 +11,10 @@ INSERT INTO "payment_methods" (
   "bill_support",
   "recurring_support",
   "payout_support",
-  "require_payment_initiation"
+  "require_payment_initiation",
+  "require_account"
 ) VALUES (
-  $1,$2,$3,$4,$5,$6,$7,$8,$9)
+  $1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
   RETURNING *;
 
 
@@ -28,6 +29,7 @@ SET
   "bill_support" = COALESCE(sqlc.narg('bill_support'), bill_support),
   "recurring_support" = COALESCE(sqlc.narg('recurring_support'), recurring_support),
   "payout_support" = COALESCE(sqlc.narg('payout_support'), payout_support),
+  "require_account" = COALESCE(sqlc.narg('require_account'), require_account),
   "require_payment_initiation" = COALESCE(sqlc.narg('require_payment_initiation'),require_payment_initiation),
   "updated_at"=now()
 WHERE id = $1 and deleted_at is null
@@ -45,6 +47,7 @@ SELECT
   "recurring_support",
   "payout_support",
   "require_payment_initiation",
+  "require_account",
   "created_at",
   "updated_at"
   FROM payment_methods

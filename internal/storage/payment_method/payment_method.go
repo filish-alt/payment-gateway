@@ -64,6 +64,7 @@ func (p *paymentMethodPersistance) GetPaymentMethodByID(ctx context.Context,
 		CreatedAt:                paymentMethod.CreatedAt,
 		UpdatedAt:                paymentMethod.UpdatedAt,
 		Label:                    paymentMethod.Label,
+		RequireAccount:           constant.StatusBool(paymentMethod.RequireAccount),
 	}, nil
 
 }
@@ -100,6 +101,7 @@ func (p *paymentMethodPersistance) GetPaymentMethodByDetail(ctx context.Context,
 		CreatedAt:                paymentMethod.CreatedAt,
 		UpdatedAt:                paymentMethod.UpdatedAt,
 		Label:                    paymentMethod.Label,
+		RequireAccount:           constant.StatusBool(paymentMethod.RequireAccount),
 	}, nil
 
 }
@@ -117,6 +119,7 @@ func (p *paymentMethodPersistance) CreatePaymentMethod(ctx context.Context,
 		RecurringSupport:         db.StatusBool(param.RecurringSupport),
 		RequirePaymentInitiation: db.StatusBool(param.RequirePaymentInitiation),
 		PayoutSupport:            db.StatusBool(param.PayoutSupport),
+		RequireAccount:           db.StatusBool(param.RequireAccount),
 	})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create payment method")
@@ -137,6 +140,7 @@ func (p *paymentMethodPersistance) CreatePaymentMethod(ctx context.Context,
 		PayoutSupport:            constant.StatusBool(paymentMethod.PayoutSupport),
 		CreatedAt:                paymentMethod.CreatedAt,
 		UpdatedAt:                paymentMethod.UpdatedAt,
+		RequireAccount:           constant.StatusBool(paymentMethod.RequireAccount),
 	}, nil
 }
 
@@ -180,6 +184,7 @@ func (p *paymentMethodPersistance) UpdatePaymentMethod(ctx context.Context,
 		RecurringSupport:         constant.StatusBool(paymentMethod.RecurringSupport),
 		RequirePaymentInitiation: constant.StatusBool(paymentMethod.RequirePaymentInitiation),
 		PayoutSupport:            constant.StatusBool(paymentMethod.PayoutSupport),
+		RequireAccount:           constant.StatusBool(paymentMethod.RequireAccount),
 		CreatedAt:                paymentMethod.CreatedAt,
 		UpdatedAt:                paymentMethod.UpdatedAt,
 	}, nil

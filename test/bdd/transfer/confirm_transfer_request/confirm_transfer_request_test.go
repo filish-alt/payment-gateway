@@ -319,6 +319,7 @@ func (c *confirmTransferRequest) thereAreMultipleBankOptionsAvailable(arg1 *godo
 					RecurringSupport:         constant.StatusBoolYes,
 					RequirePaymentInitiation: constant.StatusBoolNO,
 					PayoutSupport:            constant.StatusBoolYes,
+					RequireAccount:           constant.StatusBoolYes,
 				},
 			},
 		}

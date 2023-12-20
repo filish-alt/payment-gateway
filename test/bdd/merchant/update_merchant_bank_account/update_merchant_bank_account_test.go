@@ -289,6 +289,7 @@ func (u *updateMerchantBankAccount) thereAreMultipleBankOptionsAvailable(arg1 *g
 					RecurringSupport:         constant.StatusBoolYes,
 					RequirePaymentInitiation: constant.StatusBoolNO,
 					PayoutSupport:            constant.StatusBoolYes,
+					RequireAccount:           constant.StatusBoolYes,
 				},
 			},
 		}

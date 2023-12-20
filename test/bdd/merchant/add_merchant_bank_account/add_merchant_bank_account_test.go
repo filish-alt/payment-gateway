@@ -204,6 +204,7 @@ func (a *addMerchantBankAccount) thereAreMultipleBankOptionsAvailable(args *godo
 					RecurringSupport:         constant.StatusBoolYes,
 					RequirePaymentInitiation: constant.StatusBoolNO,
 					PayoutSupport:            constant.StatusBoolYes,
+					RequireAccount:           constant.StatusBoolYes,
 				},
 			},
 		}
