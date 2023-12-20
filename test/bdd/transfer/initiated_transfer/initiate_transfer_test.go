@@ -245,6 +245,7 @@ func (i *initiateTransferRequest) thereAreMultipleBankOptionsAvailable(arg1 *god
 					RecurringSupport:         constant.StatusBoolYes,
 					RequirePaymentInitiation: constant.StatusBoolNO,
 					PayoutSupport:            constant.StatusBoolYes,
+					RequireAccount:           constant.StatusBoolYes,
 				},
 			},
 		}

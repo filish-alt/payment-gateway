@@ -440,8 +440,9 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	// Update user SubscriptionMethod to Active After first payment
 	if _, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
 		dto.UpdateUserSubscriptionMethodsParams{
-			ID:     paymentIntent.UserSubscriptionMethodID,
-			Status: constant.StatusActive,
+			ID:              paymentIntent.UserSubscriptionMethodID,
+			Status:          constant.StatusActive,
+			TotalCyclesPaid: uspm.TotalCyclesPaid + 1,
 		}); err != nil {
 		return nil, err
 	}
