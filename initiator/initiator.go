@@ -15,6 +15,7 @@ import (
 	"syscall"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/nexus.git"
 	"dev.azure.com/2f-capital/go-packages/promise.git"
 	ginzap "github.com/gin-contrib/zap"
 	"github.com/gin-gonic/gin"
@@ -133,9 +134,17 @@ func Initiate() {
 	log.Info(context.Background(), "server initialized")
 
 	log.Info(context.Background(), "initializing router")
-
+	wsManager, err := nexus.NewManager(nexus.ManagerConfig{
+		Logger: &zap.Logger{},
+	}, nexus.ManagerOptions{
+		AcknowledgeSentMessages:     false,
+		AcknowledgeRecievedMessages: false,
+	})
+	if err != nil {
+		log.Warn(context.Background(), "the nexus manager is not initialized")
+	}
 	// Initiate Routing
-	domain.InitRouter(server.Group("/v2"), handler, persistence, log, state, platform.Token, platform)
+	domain.InitRouter(server.Group("/v2"), handler, persistence, log, state, platform.Token, platform, wsManager)
 	log.Info(context.Background(), "router initialized")
 
 	// http server configuration

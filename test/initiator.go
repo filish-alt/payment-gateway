@@ -23,6 +23,7 @@ import (
 	"strings"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/nexus.git"
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git"
 )
@@ -102,6 +103,7 @@ type Instance struct {
 	DBName    string
 	Server    *gin.Engine
 	Module    domain.Module
+	Handler   domain.Handler
 	Logger    logit.Logger
 	Conn      *pgxpool.Pool
 	PersistDB persistencedb.PersistenceDB
@@ -203,14 +205,24 @@ func Initiate(path string) (Instance, func() error) {
 	log.Info(context.Background(), "server initialized")
 
 	log.Info(context.Background(), "initializing router")
+	wsManager, err := nexus.NewManager(nexus.ManagerConfig{
+		Logger: &zap.Logger{},
+	}, nexus.ManagerOptions{
+		AcknowledgeSentMessages:     false,
+		AcknowledgeRecievedMessages: false,
+	})
+	if err != nil {
+		log.Warn(context.Background(), "the nexus manager is not initialized")
+	}
 	v2 := server.Group("/v2")
-	domain.InitRouter(v2, handler, persistence, log, state, platform.Token, platform)
+	domain.InitRouter(v2, handler, persistence, log, state, platform.Token, platform, wsManager)
 	log.Info(context.Background(), "router initialized")
 
 	return Instance{
 			DBName:    dbName,
 			Server:    server,
 			Module:    module,
+			Handler:   handler,
 			Logger:    log,
 			Conn:      testConn,
 			PersistDB: persistDB,
