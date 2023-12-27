@@ -10,7 +10,7 @@ import (
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/test"
-	usersubscription "paymentgateway/test/bdd/user_subscription"
+	"paymentgateway/test/bdd"
 	"testing"
 
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
@@ -467,7 +467,7 @@ func (t *TelebirrSubscription) aUserSendsCancelRequestToHisSubscriptionSuccessfu
 }
 
 func (t *TelebirrSubscription) cancelSabscriptionCallBacknotificationIsSentWith(statusCode string) error {
-	createDDMRes := usersubscription.BindCreateDDMCallBack(t.userSubscriptionPaymentMethod.ID.String(),
+	createDDMRes := bdd.BindCreateDDMCallBack(t.userSubscriptionPaymentMethod.ID.String(),
 		"telebirr.DDMResult", statusCode, "Test successful")
 	t.apiTest.Body = createDDMRes
 	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/telebirrddm/callbacks/%v/cancel", t.userSubscription.ID)

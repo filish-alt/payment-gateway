@@ -20,8 +20,6 @@ import (
 	"paymentgateway/internal/handler/rest/user"
 	usersubscription "paymentgateway/internal/handler/rest/user_subscription"
 	zemenbank "paymentgateway/internal/handler/rest/zemen_bank"
-	"paymentgateway/internal/handler/ws"
-	paymentverifier "paymentgateway/internal/handler/ws/Payment_verifier"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -46,7 +44,6 @@ type Handler struct {
 	asset            rest.Asset
 	transfer         rest.Transfer
 	config           rest.Config
-	WsHandler        ws.PaymentVerification
 }
 
 func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler {
@@ -71,7 +68,5 @@ func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler
 		asset:         asset.Init(log.Named("asset-handler"), module.asset, timeout),
 		transfer:      transfer.Init(module.transfer, log.Named("transfer-handler"), timeout),
 		config:        config.Init(log.Named("config-handler"), module.config, timeout),
-		WsHandler: paymentverifier.InitStreetPickUpWs(log.Named("ws-handler"),
-			module.PaymentIntent, module.UserSubscription, timeout),
 	}
 }

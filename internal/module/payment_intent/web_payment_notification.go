@@ -2,11 +2,14 @@ package paymentintent
 
 import (
 	"context"
+	"encoding/json"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
+	"dev.azure.com/2f-capital/go-packages/nexus.git"
 	"github.com/google/uuid"
 	"github.com/joomcode/errorx"
 	"go.uber.org/zap"
@@ -24,6 +27,13 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 			ID:           sc.PaymentID,
 			Status:       constant.StatusFailed,
 			ReasonFailed: sc.ReasonFailed,
+		})
+		if err != nil {
+			return nil, err
+		}
+		err = p.WsMessage(dto.PaymentIntent{
+			ID:     sc.PaymentID,
+			Status: constant.StatusFailed,
 		})
 		return payment, err
 	}
@@ -153,11 +163,37 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-
+	err = p.WsMessage(dto.PaymentIntent{
+		ID:     checkPayment.ID,
+		Status: constant.StatusActive,
+	})
+	if err != nil {
+		return nil, err
+	}
 	err = p.AddWebPaymentEvent(ctx, payment.ID)
 	if err != nil {
 		return nil, err
 	}
 
 	return payment, nil
+}
+func (p *paymentintent) WsMessage(sc dto.PaymentIntent) error {
+	res := dto.PaymentVerificationRespnse{
+		PaymentVerification: dto.PaymentVerification{
+			ID:          sc.ID.String(),
+			PaymentType: constant.PaymentTypeRecurring,
+		},
+		Status: sc.Status,
+	}
+	data, err := json.Marshal(res)
+	if err != nil {
+		return err
+	}
+	response.SendWsSuccessResponse(p.manager, sc.ID.String(),
+		nexus.Message{
+			ID:   uuid.Nil,
+			Type: "checkout:payment_verifier",
+			Data: data,
+		}, nil, uuid.Nil)
+	return nil
 }

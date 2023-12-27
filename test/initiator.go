@@ -23,7 +23,6 @@ import (
 	"strings"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
-	"dev.azure.com/2f-capital/go-packages/nexus.git"
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git"
 )
@@ -175,7 +174,8 @@ func Initiate(path string) (Instance, func() error) {
 	if err != nil {
 		log.Error(context.Background(), "failed to seed sso mock data", zap.Error(err))
 	}
-
+	//initiate nexuses
+	wsManager := foundation.INITNexus(log)
 	//initiate Platform
 	log.Info(context.Background(), "initializing platform")
 	platform := platform.InitPlatformMock(state, path+viper.GetString("public_key"),
@@ -189,7 +189,7 @@ func Initiate(path string) (Instance, func() error) {
 
 	//Initiate Module
 	log.Info(context.Background(), "initializing module")
-	module := domain.InitModule(persistence, log, platform, state)
+	module := domain.InitModule(persistence, wsManager, log, platform, state)
 	log.Info(context.Background(), "module initialized")
 
 	log.Info(context.Background(), "initializing handler")
@@ -205,15 +205,6 @@ func Initiate(path string) (Instance, func() error) {
 	log.Info(context.Background(), "server initialized")
 
 	log.Info(context.Background(), "initializing router")
-	wsManager, err := nexus.NewManager(nexus.ManagerConfig{
-		Logger: &zap.Logger{},
-	}, nexus.ManagerOptions{
-		AcknowledgeSentMessages:     false,
-		AcknowledgeRecievedMessages: false,
-	})
-	if err != nil {
-		log.Warn(context.Background(), "the nexus manager is not initialized")
-	}
 	v2 := server.Group("/v2")
 	domain.InitRouter(v2, handler, persistence, log, state, platform.Token, platform, wsManager)
 	log.Info(context.Background(), "router initialized")

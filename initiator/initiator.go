@@ -15,7 +15,6 @@ import (
 	"syscall"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
-	"dev.azure.com/2f-capital/go-packages/nexus.git"
 	"dev.azure.com/2f-capital/go-packages/promise.git"
 	ginzap "github.com/gin-contrib/zap"
 	"github.com/gin-gonic/gin"
@@ -84,7 +83,8 @@ func Initiate() {
 			log.Fatal(context.Background(), "failed to seed database", zap.Error(err))
 		}
 	}
-
+	//initiate Nexus
+	wsManager := foundation.INITNexus(log)
 	//initiate Platform
 	log.Info(context.Background(), "initializing platform")
 	platform := platform.InitPlatform(log, state,
@@ -98,7 +98,7 @@ func Initiate() {
 
 	//Initiate Module
 	log.Info(context.Background(), "initializing module")
-	module := domain.InitModule(persistence, log, platform, state)
+	module := domain.InitModule(persistence, wsManager, log, platform, state)
 	log.Info(context.Background(), "module initialized")
 
 	// Initiate Handler
@@ -134,15 +134,7 @@ func Initiate() {
 	log.Info(context.Background(), "server initialized")
 
 	log.Info(context.Background(), "initializing router")
-	wsManager, err := nexus.NewManager(nexus.ManagerConfig{
-		Logger: &zap.Logger{},
-	}, nexus.ManagerOptions{
-		AcknowledgeSentMessages:     false,
-		AcknowledgeRecievedMessages: false,
-	})
-	if err != nil {
-		log.Warn(context.Background(), "the nexus manager is not initialized")
-	}
+
 	// Initiate Routing
 	domain.InitRouter(server.Group("/v2"), handler, persistence, log, state, platform.Token, platform, wsManager)
 	log.Info(context.Background(), "router initialized")

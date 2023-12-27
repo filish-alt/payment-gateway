@@ -27,7 +27,6 @@ import (
 	"paymentgateway/internal/glue/routing/user"
 	usersubscription "paymentgateway/internal/glue/routing/user_subscription"
 	zemenbank "paymentgateway/internal/glue/routing/zemen_bank"
-	"paymentgateway/internal/glue/ws_routing/router"
 	"paymentgateway/internal/handler/middleware"
 	"paymentgateway/platform/token"
 
@@ -138,13 +137,12 @@ func InitRouter(
 		state.AuthDomains,
 		permissions,
 		authMiddleware)
-	router.InitWSRoute(wsManager, handler.WsHandler)
 	var x []opa.RegisterPermission
 	for _, v := range permissions {
 		x = append(x, v...)
 	}
 	paymentverification.InitRoute(group, wsManager,
-		log.Named("paymentverification"), state.AuthDomains)
+		log.Named("paymentverification"), state.AuthDomains, authMiddleware)
 	if err := platformLayer.Opa.BulkCreatePermission(context.Background(), x); err != nil {
 		log.Fatal(context.Background(), "unable to register permissions", zap.Error(err))
 	}

@@ -46,34 +46,31 @@ type FieldError struct {
 	Description string `json:"description"`
 }
 
-func SendWsSuccessResponse(client *nexus.Client, data nexus.Message,
-	metaData *nexus.MetaData, broadcast bool, ack uuid.UUID) {
+func SendWsSuccessResponse(m nexus.NexusManager, room string, data nexus.Message,
+	metaData *nexus.MetaData, ack uuid.UUID) {
 	if ack != uuid.Nil {
 		data.ID = ack
 	}
-	client.Manager.SendSingle(nexus.Response{
+	m.Send(nexus.Response{
 		OK:       true,
 		Data:     data,
 		MetaData: metaData,
-	}, client)
+	}, room)
 }
 
-func SendWsErrorResponse(client *nexus.Client, err error, ack uuid.UUID) {
+func SendWsErrorResponse(m nexus.NexusManager, room string, err error, ack uuid.UUID) {
 	data := nexus.Message{}
 	if ack != uuid.Nil {
 		data.ID = ack
 	}
-	client.Manager.SendSingle(nexus.Response{
+	m.Send(nexus.Response{
 		ID:       [16]byte{},
 		OK:       false,
 		MetaData: &nexus.MetaData{},
 		Data:     data,
 		Error: &nexus.ErrorResponse{
-			Code:        0,
-			Message:     "",
-			Description: "",
-			StackTrace:  "",
-			FieldError:  []nexus.FieldError{},
+			Code:    0,
+			Message: err.Error(),
 		},
-	}, client)
+	}, room)
 }
