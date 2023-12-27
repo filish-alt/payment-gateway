@@ -5675,6 +5675,25 @@
                 "IDTypeThirdPartyID"
             ]
         },
+        "constant.PaymentProvider": {
+            "type": "string",
+            "enum": [
+                "TELEBIRR",
+                "ENAT_BANK",
+                "ZEMEN",
+                "MPESA",
+                "AMHARA_BANK",
+                "ETSWITCH"
+            ],
+            "x-enum-varnames": [
+                "Telebirr",
+                "EnatBank",
+                "Zemen",
+                "MPesa",
+                "Amharabank",
+                "EtSwitch"
+            ]
+        },
         "constant.PaymentType": {
             "type": "string",
             "enum": [
@@ -5904,21 +5923,6 @@
                 },
                 "remark": {
                     "type": "string"
-                }
-            }
-        },
-        "dto.CancellationDetailsFromUser": {
-            "type": "object",
-            "properties": {
-                "feedback": {
-                    "description": "Feedback regarding the cancellation.",
-                    "type": "string",
-                    "example": "Cancellation feedback from the user"
-                },
-                "reason": {
-                    "description": "Reason for the cancellation.",
-                    "type": "string",
-                    "example": "Product no longer needed"
                 }
             }
         },
@@ -6698,6 +6702,21 @@
                 }
             }
         },
+        "dto.FeedBack": {
+            "type": "object",
+            "properties": {
+                "feedback": {
+                    "description": "Feedback regarding the cancellation.",
+                    "type": "string",
+                    "example": "Cancellation feedback from the user"
+                },
+                "reason": {
+                    "description": "Reason for the cancellation.",
+                    "type": "string",
+                    "example": "Product no longer needed"
+                }
+            }
+        },
         "dto.InitPaymentIntent": {
             "type": "object",
             "properties": {
@@ -7045,7 +7064,7 @@
                     "type": "string"
                 },
                 "name": {
-                    "type": "string"
+                    "$ref": "#/definitions/constant.PaymentProvider"
                 },
                 "payout_support": {
                     "$ref": "#/definitions/constant.StatusBool"
@@ -7751,7 +7770,7 @@
                     "description": "Cancellation details from the user.",
                     "allOf": [
                         {
-                            "$ref": "#/definitions/dto.CancellationDetailsFromUser"
+                            "$ref": "#/definitions/dto.FeedBack"
                         }
                     ]
                 },
@@ -7905,7 +7924,7 @@
                     "description": "Cancellation details from the user.",
                     "allOf": [
                         {
-                            "$ref": "#/definitions/dto.CancellationDetailsFromUser"
+                            "$ref": "#/definitions/dto.FeedBack"
                         }
                     ]
                 },
