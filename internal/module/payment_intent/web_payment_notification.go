@@ -158,14 +158,14 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 
 	payment, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ID:     checkPayment.ID,
-		Status: constant.StatusWebHookPending,
+		Status: constant.StatusSucceeded,
 	})
 	if err != nil {
 		return nil, err
 	}
 	err = p.WsMessage(dto.PaymentIntent{
 		ID:     checkPayment.ID,
-		Status: constant.StatusActive,
+		Status: constant.StatusSucceeded,
 	})
 	if err != nil {
 		return nil, err
@@ -181,7 +181,7 @@ func (p *paymentintent) WsMessage(sc dto.PaymentIntent) error {
 	res := dto.PaymentVerificationRespnse{
 		PaymentVerification: dto.PaymentVerification{
 			ID:          sc.ID.String(),
-			PaymentType: constant.PaymentTypeRecurring,
+			PaymentType: constant.PaymentTypeOneTime,
 		},
 		Status: sc.Status,
 	}
