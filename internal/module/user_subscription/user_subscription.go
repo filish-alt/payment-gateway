@@ -14,6 +14,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/dongri/phonenumber"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
@@ -503,6 +504,17 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		return nil, err
 	}
 
+	pi := paymentIntent.Amount.Sub(paymentIntent.ProviderCut)
+
+	config, err := s.config.GetConfigByVersion(ctx, paymentIntent.ConfigVersion)
+	if err != nil {
+		return nil, err
+	}
+
+	serviceFee := us.Price.Amount.
+		Mul(config.ServiceFee.
+			Div(decimal.NewFromFloat(100)))
+
 	//make local the transaction
 	trx, err := s.paymentIntent.CreateTransaction(ctx, dto.CreateTransaction{
 		ProviderTransID: sc.UniqueRefNo,
@@ -521,7 +533,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	// make transaction
 	accTransaction, err := s.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 		Transaction: accounting_client.Transaction{
-			Type:                   accounting_client.TransactionTypeTransfer,
+			Type:                   accounting_client.TransactionTypeDeposit,
 			ProductPaymentID:       paymentIntent.ID.String(),
 			Note:                   us.Price.Description,
 			PaymentReferenceNumber: trx.ID.String(),
@@ -542,12 +554,17 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			{
 				AccountID:            merchant.WalletID,
 				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
-				Amount:               paymentIntent.Amount,
+				Amount:               pi.Sub(serviceFee),
 			},
 			{
 				AccountID:            sc.PaymentProviderAccount,
 				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
-				Amount:               paymentIntent.Amount,
+				Amount:               pi,
+			},
+			{
+				AccountID:            s.accountingParams.ServiceCharge,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               serviceFee,
 			},
 		},
 	})

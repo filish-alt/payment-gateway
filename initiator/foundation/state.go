@@ -71,6 +71,7 @@ func InitState(logger logit.Logger, publicKeyPath string) State {
 		WebPath:                    viper.GetString("platforms.banks.enatbank.web_payment_path"),
 		FacilitationFee:            viper.GetString("platforms.banks.enatbank.facilitation_fee"),
 		SourceAccount:              viper.GetString("platforms.banks.enatbank.source_account"),
+		RecurringCut:               viper.GetInt64("platforms.banks.enatbank.recurring_cut"),
 	}
 	if err := enatbankConfig.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid enat bank configuration")
@@ -108,6 +109,7 @@ func InitState(logger logit.Logger, publicKeyPath string) State {
 	}
 
 	telebirrconfig := telebirr.TLConfig{
+		RecurringCut: viper.GetInt64("platforms.banks.telebirr.recurring_cut"),
 		Caller: telebirr.Caller{
 			CallerType:   viper.GetInt("platforms.banks.telebirr.ddm.caller.caller_type"),
 			ThirdPartyID: viper.GetString("platforms.banks.telebirr.ddm.caller.third_party_id"),
@@ -301,6 +303,8 @@ func InitState(logger logit.Logger, publicKeyPath string) State {
 		RecurringRequestPath:   viper.GetString("platforms.banks.etswitch.recurring_request_path"),
 		UpdateRecurringPath:    viper.GetString("platforms.banks.etswitch.update_recurring_path"),
 		GetRecurringReportPath: viper.GetString("platforms.banks.etswitch.get_recurrent_report_path"),
+		RecurringCut:           viper.GetInt64("platforms.banks.etswitch.recurring_cut"),
+		ReturnURL:              viper.GetString("platforms.checkout_base_url") + viper.GetString("platforms.return_url"),
 	}
 	if err := etswitchConfig.Validate(); err != nil {
 		logger.Fatal(context.Background(), "missing some etswitch configs",

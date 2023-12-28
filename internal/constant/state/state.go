@@ -60,6 +60,7 @@ type EnatBankConfig struct {
 	WebPath                    string `json:"web_path"`
 	FacilitationFee            string `json:"facilitation_fee"`
 	SourceAccount              string `json:"source_account"`
+	RecurringCut               int64  `json:"recurring_cut"`
 }
 
 func (c EnatBankConfig) Validate() error {
@@ -191,6 +192,8 @@ type EtSwitchConfig struct {
 	RecurrenceType         string
 	UpdateRecurringPath    string
 	GetRecurringReportPath string
+	RecurringCut           int64
+	ReturnURL              string
 }
 
 func (e EtSwitchConfig) Validate() error {
@@ -201,8 +204,9 @@ func (e EtSwitchConfig) Validate() error {
 		validation.Field(&e.Password, validation.Required.Error("Password is required")),
 		validation.Field(&e.UserName, validation.Required.Error("Username is required")),
 		validation.Field(&e.RecurrenceType, validation.Required.Error("recurrence type is required")),
-		validation.Field(&e.RecurringRequestPath, validation.Required.Error("recurrencing request is required")),
-		validation.Field(&e.UpdateRecurringPath, validation.Required.Error("update recurrencing path is required")),
-		validation.Field(&e.GetRecurringReportPath, validation.Required.Error("get recurrencing report path is required")),
+		validation.Field(&e.RecurringRequestPath, validation.Required.Error("recurring request path is required")),
+		validation.Field(&e.UpdateRecurringPath, validation.Required.Error("update recurring path is required")),
+		validation.Field(&e.GetRecurringReportPath, validation.Required.Error("get recurring report path is required")),
+		validation.Field(&e.ReturnURL, validation.Required.Error("return url is required")),
 	)
 }

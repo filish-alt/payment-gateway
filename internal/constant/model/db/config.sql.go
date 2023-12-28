@@ -74,6 +74,52 @@ func (q *Queries) AddConfig(ctx context.Context, arg AddConfigParams) (AddConfig
 	return i, err
 }
 
+const getConfig = `-- name: GetConfig :one
+select  id, max_payout, min_payout, tax, vat, service_fee, version, status, created_at, updated_at, deleted_at from configs where status = 'ACTIVE'
+`
+
+func (q *Queries) GetConfig(ctx context.Context) (Config, error) {
+	row := q.db.QueryRow(ctx, getConfig)
+	var i Config
+	err := row.Scan(
+		&i.ID,
+		&i.MaxPayout,
+		&i.MinPayout,
+		&i.Tax,
+		&i.Vat,
+		&i.ServiceFee,
+		&i.Version,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
+const getConfigByVersion = `-- name: GetConfigByVersion :one
+select  id, max_payout, min_payout, tax, vat, service_fee, version, status, created_at, updated_at, deleted_at from configs where version = $1
+`
+
+func (q *Queries) GetConfigByVersion(ctx context.Context, version int32) (Config, error) {
+	row := q.db.QueryRow(ctx, getConfigByVersion, version)
+	var i Config
+	err := row.Scan(
+		&i.ID,
+		&i.MaxPayout,
+		&i.MinPayout,
+		&i.Tax,
+		&i.Vat,
+		&i.ServiceFee,
+		&i.Version,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
 const updateConfig = `-- name: UpdateConfig :exec
 UPDATE configs
 SET deleted_at = now(), status = 'INACTIVE'

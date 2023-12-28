@@ -15,8 +15,8 @@ type userSubscription struct {
 	// States
 	accountingParams state.AccountingParams
 	enatBankParams   state.EnatBankConfig
-
-	teleBirrConfig telebirr.TLConfig
+	etSwitchConfig   state.EtSwitchConfig
+	teleBirrConfig   telebirr.TLConfig
 
 	// Storage
 	userSubscriptionPersistance storage.UserSubscription
@@ -28,6 +28,7 @@ type userSubscription struct {
 	paymentIntent               storage.PaymentIntent
 	callBack                    storage.CallBack
 	Discount                    storage.Discount
+	config                      storage.Config
 
 	// Platform
 	telebirrPlatform platform.Telebirr
@@ -65,6 +66,8 @@ func InitUserSubscription(
 	hc platform.HTTPClient,
 	topayURL string,
 	etswitch platform.EtSwitch,
+	etSwitchConfig state.EtSwitchConfig,
+	config storage.Config,
 ) module.UserSubscription {
 	return &userSubscription{
 		teleBirrConfig:              teleBirrConfig,
@@ -86,5 +89,7 @@ func InitUserSubscription(
 		enatBankParams:              enatBankParams,
 		topayURL:                    topayURL,
 		etswitch:                    etswitch,
+		etSwitchConfig:              etSwitchConfig,
+		config:                      config,
 	}
 }

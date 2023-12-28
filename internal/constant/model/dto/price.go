@@ -50,8 +50,8 @@ type Price struct {
 	//  2 the next payment expected date is after TWO MONTH
 	FrequencyInterval int64 `json:"frequency_interval,omitempty" example:"1"`
 	// Indicates if immediate cancellation is required for the price configuration
-	// * YES - if yes the subscription is cancled right after the user cancels the subscription
-	// * NO - if no the subscription is cancled after using the next payment expected date
+	// * YES - if yes the subscription is canceled right after the user cancels the subscription
+	// * NO - if no the subscription is canceled after using the next payment expected date
 	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancel_require,omitempty" example:"true"`
 	// Timestamp when the price configuration was created.
 	CreatedAt time.Time `json:"created_at,omitempty" example:"2023-09-11T14:30:00Z" format:"date-time"`
@@ -59,6 +59,10 @@ type Price struct {
 	UpdatedAt time.Time `json:"updated_at,omitempty" example:"2023-09-12T10:15:00Z" format:"date-time"`
 	// Additional extra information associated with the price.
 	Extra map[string]interface{} `json:"extra,omitempty"`
+	// SurchargeMerchant is a boolean flag indicating whether to apply a surcharge to the merchant
+	// * YES - if yes the surcharge is applied to the merchant
+	// * NO - if no the surcharge is not applied to the merchant
+	SurchargeMerchant constant.StatusBool `json:"surcharge_merchant,omitempty"`
 }
 
 func ValidateAfterCurrentTime(timeval interface{}) error {
@@ -132,6 +136,10 @@ type CreatePriceConfigParams struct {
 	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancel_require" example:"true"`
 	// Additional extra information associated with the price.
 	Extra map[string]interface{} `json:"extra,omitempty"`
+	// SurchargeMerchant is a boolean flag indicating whether to apply a surcharge to the merchant
+	// * YES - if yes the surcharge is applied to the merchant
+	// * NO - if no the surcharge is not applied to the merchant
+	SurchargeMerchant constant.StatusBool `json:"surcharge_merchant,omitempty"`
 }
 
 type PriceConfig struct {
@@ -167,13 +175,17 @@ type PriceConfig struct {
 	//  2 the next payment expected date is after TWO MONTH
 	FrequencyInterval int64 `json:"frequency_interval,omitempty" example:"1" `
 	// Indicates if immediate cancellation is required for the price configuration
-	// * YES - if yes the subscription is cancled right after the user cancels the subscription
-	// * NO - if no the subscription is cancled after using the next payment expected date
+	// * YES - if yes the subscription is canceled right after the user cancels the subscription
+	// * NO - if no the subscription is canceled after using the next payment expected date
 	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancel_require,omitempty" example:"false" `
 	// Timestamp when the price configuration was created
 	CreatedAt time.Time `json:"created_at,omitempty" example:"2023-09-11T14:30:00Z" `
 	// Additional extra information associated with the price.
 	Extra map[string]interface{} `json:"extra,omitempty"`
+	// SurchargeMerchant is a boolean flag indicating whether to apply a surcharge to the merchant
+	// * YES - if yes the surcharge is applied to the merchant
+	// * NO - if no the surcharge is not applied to the merchant
+	SurchargeMerchant constant.StatusBool `json:"surcharge_merchant,omitempty"`
 }
 
 func (c CreatePriceConfigParams) Validate() error {
@@ -195,10 +207,17 @@ func (c CreatePriceConfigParams) Validate() error {
 		validation.Field(&c.GracePeriod, validation.Required.Error("grace-period is required"),
 			validation.By(ValidateIntervaltime)),
 		validation.Field(&c.ImmediateCancelRequire, validation.Required.Error("immediate-cancel-require time is required")),
+		validation.Field(&c.SurchargeMerchant,
+			validation.When(
+				c.SurchargeMerchant != constant.StatusBool(""),
+				validation.In(
+					constant.StatusBoolYes,
+					constant.StatusBoolNO,
+				).Error("surcharge_merchant can be either YES or NO"))),
 	)
 }
 
-// prameters needed to check the prices are under the give merchant
+// parameters needed to check the prices are under the give merchant
 type CheckIfAllPricesAreValidParams struct {
 	// Authorized merchant ID
 	MerchantID uuid.UUID
@@ -235,13 +254,17 @@ type UpdatePriceConfigParams struct {
 	// Grace period for the price configuration.
 	GracePeriod string `json:"grace_period,omitempty" example:"7h"`
 	// Indicates if immediate cancellation is required for the price configuration
-	// * YES - if yes the subscription is cancled right after the user cancels the subscription
-	// * NO - if no the subscription is cancled after using the next payment expected date
+	// * YES - if yes the subscription is canceled right after the user cancels the subscription
+	// * NO - if no the subscription is canceled after using the next payment expected date
 	ImmediateCancelRequire constant.StatusBool `json:"immediate_cancel_require,omitempty" example:"YES"`
 	// Additional extra information associated with the price.
 	Extra map[string]interface{} `json:"extra,omitempty"`
 	// Status of the price configuration (e.g., active, inactive)
 	Status constant.Status `json:"status,omitempty" example:"active"`
+	// SurchargeMerchant is a boolean flag indicating whether to apply a surcharge to the merchant
+	// * YES - if yes the surcharge is applied to the merchant
+	// * NO - if no the surcharge is not applied to the merchant
+	SurchargeMerchant constant.StatusBool `json:"sur_charge_merchant,omitempty"`
 }
 
 func (c UpdatePriceConfigParams) Validate() error {
@@ -275,5 +298,12 @@ func (c UpdatePriceConfigParams) Validate() error {
 			).Error("immediate cancel require must be among YES,NO"))),
 
 		validation.Field(&c.GracePeriod, validation.When(c.GracePeriod != "", validation.By(ValidateIntervaltime))),
+		validation.Field(&c.SurchargeMerchant,
+			validation.When(
+				c.SurchargeMerchant != constant.StatusBool(""),
+				validation.In(
+					constant.StatusBoolYes,
+					constant.StatusBoolNO,
+				).Error("surcharge_merchant can be either YES or NO"))),
 	)
 }

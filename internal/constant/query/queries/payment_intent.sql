@@ -15,7 +15,9 @@ INSERT INTO "payment_intents" (
     "customer_id",
     "split_bill",
     "bill_ref_no",
-    "merchant_id"
+    "merchant_id",
+    "config_version",
+    "provider_cut"
   )
 VALUES (
     $1,
@@ -33,7 +35,9 @@ VALUES (
     $13,
     $14,
     $15,
-    $16
+    $16,
+    $17,
+    $18
   )
 RETURNING *;
 -- name: UpdatePaymentIntent :one
@@ -60,6 +64,8 @@ SET "third_party_payment_id" = COALESCE(
   "split_bill" = COALESCE(sqlc.narg('split_bill'), split_bill),
   "bill_ref_no" = COALESCE(sqlc.narg('bill_ref_no'), bill_ref_no),
   "discount_id" = COALESCE(sqlc.narg('discount_id'),discount_id),
+  "config_version" = COALESCE(sqlc.narg('config_version'),config_version),
+  "provider_cut" = COALESCE(sqlc.narg('provider_cut'),provider_cut),
   "updated_at" = now()
 WHERE id = $1
   and deleted_at is null
@@ -87,6 +93,8 @@ SELECT
   "p"."created_at",
   "p"."merchant_id",
   "p"."updated_at",
+  "p"."config_version",
+  "p"."provider_cut",
   "cu"."id" AS customer_id,
   "cu"."full_name" AS customer_full_name,
   "cu"."merchant_id" AS merchant_id,

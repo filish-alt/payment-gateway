@@ -60,6 +60,8 @@ func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
 		SplitBill:                db.StatusBool(param.SplitBill),
 		BillRefNo:                sql.StringOrNull(param.BillRefNO),
 		MerchantID:               param.MerchantID,
+		ConfigVersion:            sql.PositiveInt32OrNull(param.ConfigVersion),
+		ProviderCut:              sql.DecimalOrNull(param.ProviderCut),
 	})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create payment intent")
@@ -99,6 +101,8 @@ func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
 		CreatedAt:                paymentIntent.CreatedAt,
 		UpdatedAt:                paymentIntent.UpdatedAt,
 		MerchantID:               paymentIntent.MerchantID,
+		ConfigVersion:            paymentIntent.ConfigVersion.Int32,
+		ProviderCut:              paymentIntent.ProviderCut.Decimal,
 	}, nil
 }
 
@@ -118,9 +122,11 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 			PaymentStatus: db.PaymentStatus(param.Status),
 			Valid:         param.Status != constant.Status(""),
 		},
-		ReasonFailed: sql.StringOrNull(param.ReasonFailed),
-		Description:  sql.StringOrNull(param.Description),
-		Extra:        sql.MapJSONOrNull(extra),
+		ReasonFailed:  sql.StringOrNull(param.ReasonFailed),
+		Description:   sql.StringOrNull(param.Description),
+		Extra:         sql.MapJSONOrNull(extra),
+		ConfigVersion: sql.PositiveInt32OrNull(param.ConfigVersion),
+		ProviderCut:   sql.DecimalOrNull(param.ProviderCut),
 	})
 	if err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update payment intent")
@@ -160,6 +166,8 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 		CreatedAt:                paymentIntent.CreatedAt,
 		UpdatedAt:                paymentIntent.UpdatedAt,
 		MerchantID:               paymentIntent.MerchantID,
+		ConfigVersion:            paymentIntent.ConfigVersion.Int32,
+		ProviderCut:              paymentIntent.ProviderCut.Decimal,
 	}, nil
 }
 
@@ -240,13 +248,15 @@ func (p *paymentIntentPersistance) GetPaymentIntentDetail(ctx context.Context,
 			CreatedAt:   paymentIntent.CustomerCreatedAt,
 			UpdatedAt:   paymentIntent.CustomerUpdatedAt,
 		},
-		BillRefNO:  paymentIntent.BillRefNo.String,
-		SplitBill:  constant.StatusBool(paymentIntent.SplitBill),
-		CreatedAt:  paymentIntent.CreatedAt,
-		UpdatedAt:  paymentIntent.UpdatedAt,
-		MerchantID: paymentIntent.MerchantID,
-		Merchant:   merchant,
-		Currency:   currency,
+		BillRefNO:     paymentIntent.BillRefNo.String,
+		SplitBill:     constant.StatusBool(paymentIntent.SplitBill),
+		CreatedAt:     paymentIntent.CreatedAt,
+		UpdatedAt:     paymentIntent.UpdatedAt,
+		MerchantID:    paymentIntent.MerchantID,
+		Merchant:      merchant,
+		Currency:      currency,
+		ConfigVersion: paymentIntent.ConfigVersion.Int32,
+		ProviderCut:   paymentIntent.ProviderCut.Decimal,
 	}, nil
 }
 
@@ -322,6 +332,8 @@ func (p *paymentIntentPersistance) GetPaymentList(ctx context.Context, param pag
 			UpdatedAt:                payment.UpdatedAt,
 			Merchant:                 merchant,
 			Currency:                 currency,
+			ConfigVersion:            payment.ConfigVersion.Int32,
+			ProviderCut:              payment.ProviderCut.Decimal,
 		})
 	}
 	return res, metadat, nil

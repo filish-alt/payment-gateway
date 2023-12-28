@@ -219,6 +219,7 @@ config models for telebirr Subscription Management
 */
 //nolint:all
 type TLConfig struct {
+	RecurringCut       int64
 	Caller             Caller             `json:"caller,omitempty"`
 	SPInitiator        SPInitiator        `json:"sp_initiator,omitempty"`
 	OpInitiator        OpInitiator        `json:"op_initiator,omitempty"`
