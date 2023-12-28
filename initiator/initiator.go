@@ -83,7 +83,8 @@ func Initiate() {
 			log.Fatal(context.Background(), "failed to seed database", zap.Error(err))
 		}
 	}
-
+	//initiate Nexus
+	wsManager := foundation.INITNexus(log)
 	//initiate Platform
 	log.Info(context.Background(), "initializing platform")
 	platform := platform.InitPlatform(log, state,
@@ -97,7 +98,7 @@ func Initiate() {
 
 	//Initiate Module
 	log.Info(context.Background(), "initializing module")
-	module := domain.InitModule(persistence, log, platform, state)
+	module := domain.InitModule(persistence, wsManager, log, platform, state)
 	log.Info(context.Background(), "module initialized")
 
 	// Initiate Handler
@@ -139,7 +140,7 @@ func Initiate() {
 	log.Info(context.Background(), "initializing router")
 
 	// Initiate Routing
-	domain.InitRouter(server.Group("/v2"), handler, persistence, log, state, platform.Token, platform)
+	domain.InitRouter(server.Group("/v2"), handler, persistence, log, state, platform.Token, platform, wsManager)
 	log.Info(context.Background(), "router initialized")
 
 	// http server configuration

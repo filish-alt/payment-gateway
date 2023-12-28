@@ -1,7 +1,9 @@
 package response
 
 import (
+	"dev.azure.com/2f-capital/go-packages/nexus.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+	"github.com/google/uuid"
 )
 
 type Response struct {
@@ -42,4 +44,33 @@ type FieldError struct {
 	Name string `json:"name"`
 	// Description is the error description for this field.
 	Description string `json:"description"`
+}
+
+func SendWsSuccessResponse(m nexus.NexusManager, room string, data nexus.Message,
+	metaData *nexus.MetaData, ack uuid.UUID) {
+	if ack != uuid.Nil {
+		data.ID = ack
+	}
+	m.Send(nexus.Response{
+		OK:       true,
+		Data:     data,
+		MetaData: metaData,
+	}, room)
+}
+
+func SendWsErrorResponse(m nexus.NexusManager, room string, err error, ack uuid.UUID) {
+	data := nexus.Message{}
+	if ack != uuid.Nil {
+		data.ID = ack
+	}
+	m.Send(nexus.Response{
+		ID:       [16]byte{},
+		OK:       false,
+		MetaData: &nexus.MetaData{},
+		Data:     data,
+		Error: &nexus.ErrorResponse{
+			Code:    0,
+			Message: err.Error(),
+		},
+	}, room)
 }
