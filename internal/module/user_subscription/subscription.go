@@ -9,6 +9,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/nexus.git"
 )
 
 type userSubscription struct {
@@ -43,6 +44,7 @@ type userSubscription struct {
 
 	// TopayURl string
 	topayURL string
+	manager  nexus.NexusManager
 }
 
 func InitUserSubscription(
@@ -65,6 +67,7 @@ func InitUserSubscription(
 	hc platform.HTTPClient,
 	topayURL string,
 	etswitch platform.EtSwitch,
+	manager nexus.NexusManager,
 ) module.UserSubscription {
 	return &userSubscription{
 		teleBirrConfig:              teleBirrConfig,
@@ -86,5 +89,6 @@ func InitUserSubscription(
 		enatBankParams:              enatBankParams,
 		topayURL:                    topayURL,
 		etswitch:                    etswitch,
+		manager:                     manager,
 	}
 }

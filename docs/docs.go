@@ -5683,6 +5683,25 @@ const docTemplate = `{
                 "IDTypeThirdPartyID"
             ]
         },
+        "constant.PaymentProvider": {
+            "type": "string",
+            "enum": [
+                "TELEBIRR",
+                "ENAT_BANK",
+                "ZEMEN",
+                "MPESA",
+                "AMHARA_BANK",
+                "ETSWITCH"
+            ],
+            "x-enum-varnames": [
+                "Telebirr",
+                "EnatBank",
+                "Zemen",
+                "MPesa",
+                "Amharabank",
+                "EtSwitch"
+            ]
+        },
         "constant.PaymentType": {
             "type": "string",
             "enum": [
@@ -5912,21 +5931,6 @@ const docTemplate = `{
                 },
                 "remark": {
                     "type": "string"
-                }
-            }
-        },
-        "dto.CancellationDetailsFromUser": {
-            "type": "object",
-            "properties": {
-                "feedback": {
-                    "description": "Feedback regarding the cancellation.",
-                    "type": "string",
-                    "example": "Cancellation feedback from the user"
-                },
-                "reason": {
-                    "description": "Reason for the cancellation.",
-                    "type": "string",
-                    "example": "Product no longer needed"
                 }
             }
         },
@@ -6706,6 +6710,21 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.FeedBack": {
+            "type": "object",
+            "properties": {
+                "feedback": {
+                    "description": "Feedback regarding the cancellation.",
+                    "type": "string",
+                    "example": "Cancellation feedback from the user"
+                },
+                "reason": {
+                    "description": "Reason for the cancellation.",
+                    "type": "string",
+                    "example": "Product no longer needed"
+                }
+            }
+        },
         "dto.InitPaymentIntent": {
             "type": "object",
             "properties": {
@@ -7053,7 +7072,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "name": {
-                    "type": "string"
+                    "$ref": "#/definitions/constant.PaymentProvider"
                 },
                 "payout_support": {
                     "$ref": "#/definitions/constant.StatusBool"
@@ -7759,7 +7778,7 @@ const docTemplate = `{
                     "description": "Cancellation details from the user.",
                     "allOf": [
                         {
-                            "$ref": "#/definitions/dto.CancellationDetailsFromUser"
+                            "$ref": "#/definitions/dto.FeedBack"
                         }
                     ]
                 },
@@ -7913,7 +7932,7 @@ const docTemplate = `{
                     "description": "Cancellation details from the user.",
                     "allOf": [
                         {
-                            "$ref": "#/definitions/dto.CancellationDetailsFromUser"
+                            "$ref": "#/definitions/dto.FeedBack"
                         }
                     ]
                 },

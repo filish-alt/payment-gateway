@@ -25,6 +25,7 @@ import (
 	zemenbank "paymentgateway/internal/module/zemen_bank"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/nexus.git"
 	"github.com/spf13/viper"
 )
 
@@ -50,7 +51,7 @@ type Module struct {
 	config           module.Config
 }
 
-func InitModule(persistence PersistenceLayer, log logit.Logger, platform platform.Layer,
+func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log logit.Logger, platform platform.Layer,
 	state foundation.State) Module {
 	return Module{
 		UserSubscription: usersubscription.InitUserSubscription(
@@ -72,7 +73,7 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			persistence.Discount,
 			platform.HTTPClient,
 			viper.GetString("platforms.recurring_checkout_page"),
-			platform.EtSwitch,
+			platform.EtSwitch, manager,
 		),
 		priceConfig: price.InitPrice(persistence.price, persistence.currency,
 			persistence.product,
@@ -130,6 +131,7 @@ func InitModule(persistence PersistenceLayer, log logit.Logger, platform platfor
 			persistence.Discount,
 			platform.EtSwitch,
 			viper.GetString("platforms.one_time_checkout_page"),
+			manager,
 		),
 		asset: asset.Init(log.Named("asset-module"), platform.Asset, state.UploadParams),
 		transfer: transfer.Init(

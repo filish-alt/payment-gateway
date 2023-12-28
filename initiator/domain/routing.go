@@ -17,6 +17,7 @@ import (
 	"paymentgateway/internal/glue/routing/merchant"
 	paymentintent "paymentgateway/internal/glue/routing/payment_intent"
 	paymentmethod "paymentgateway/internal/glue/routing/payment_method"
+	paymentverification "paymentgateway/internal/glue/routing/payment_verification"
 	"paymentgateway/internal/glue/routing/payout"
 	"paymentgateway/internal/glue/routing/permission"
 	"paymentgateway/internal/glue/routing/price"
@@ -32,6 +33,7 @@ import (
 	"paymentgateway/docs"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/nexus.git"
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
@@ -48,6 +50,7 @@ func InitRouter(
 	state foundation.State,
 	tokenmaker token.Maker,
 	platformLayer platform.Layer,
+	wsManager nexus.NexusManager,
 ) {
 	authMiddleware := middleware.InitAuthMiddleware(
 		log.Named("auth-middleware"),
@@ -134,12 +137,12 @@ func InitRouter(
 		state.AuthDomains,
 		permissions,
 		authMiddleware)
-
 	var x []opa.RegisterPermission
 	for _, v := range permissions {
 		x = append(x, v...)
 	}
-
+	paymentverification.InitRoute(group, wsManager,
+		log.Named("paymentverification"), state.AuthDomains, authMiddleware)
 	if err := platformLayer.Opa.BulkCreatePermission(context.Background(), x); err != nil {
 		log.Fatal(context.Background(), "unable to register permissions", zap.Error(err))
 	}

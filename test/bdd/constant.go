@@ -1,4 +1,4 @@
-package usersubscription
+package bdd
 
 import (
 	"fmt"
