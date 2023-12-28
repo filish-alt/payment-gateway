@@ -532,6 +532,7 @@ type Discount struct {
 	PaymentMethodIds     []uuid.UUID
 	MaxBudget            sql.NullInt64
 	MaxRedemption        sql.NullInt64
+	PaymentType          string
 	MaxRedemptionPerUser int64
 	EffectiveTo          time.Time
 	EffectiveFrom        time.Time
@@ -544,7 +545,6 @@ type Discount struct {
 	CreatedAt            time.Time
 	UpdatedAt            time.Time
 	DeletedAt            sql.NullTime
-	PaymentType          string
 }
 
 type DiscountCode struct {
@@ -585,8 +585,8 @@ type MerchantBankAccount struct {
 	MerchantID     uuid.UUID
 	AccountNumber  string
 	Status         Status
-	DefaultAccount StatusBool
 	BankID         uuid.UUID
+	DefaultAccount StatusBool
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 	DeletedAt      sql.NullTime
@@ -642,6 +642,7 @@ type PaymentMethod struct {
 	CreatedAt                time.Time
 	DeletedAt                sql.NullTime
 	RequirePaymentInitiation StatusBool
+	RequireAccount           StatusBool
 }
 
 type Payout struct {
@@ -660,23 +661,23 @@ type Payout struct {
 }
 
 type Price struct {
-	ID                      uuid.UUID
-	Name                    string
-	ProductID               uuid.UUID
-	CurrencyID              uuid.UUID
-	Description             sql.NullString
-	Amount                  decimal.Decimal
-	Expiration              sql.NullTime
-	Frequency               Frequency
-	Status                  Status
-	RecurringCycle          int64
-	FrequencyInterval       int64
-	CreatedAt               time.Time
-	UpdatedAt               time.Time
-	DeletedAt               sql.NullTime
-	ImmediateCancellRequire StatusBool
-	GracePeriod             string
-	Extra                   pgtype.JSON
+	ID                     uuid.UUID
+	Name                   string
+	ProductID              uuid.UUID
+	CurrencyID             uuid.UUID
+	Description            sql.NullString
+	Amount                 decimal.Decimal
+	Expiration             sql.NullTime
+	Frequency              Frequency
+	Status                 Status
+	RecurringCycle         int64
+	FrequencyInterval      int64
+	CreatedAt              time.Time
+	UpdatedAt              time.Time
+	DeletedAt              sql.NullTime
+	ImmediateCancelRequire StatusBool
+	GracePeriod            string
+	Extra                  pgtype.JSON
 }
 
 type Product struct {
@@ -791,4 +792,5 @@ type UserSubscriptionPaymentMethod struct {
 	UpdatedAt          time.Time
 	DeletedAt          sql.NullTime
 	ReasonFailed       sql.NullString
+	TotalCyclesPaid    sql.NullInt64
 }

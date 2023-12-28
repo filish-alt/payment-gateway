@@ -201,6 +201,7 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 		RecurringSupport:         constant.StatusBoolYes,
 		RequirePaymentInitiation: constant.StatusBoolNO,
 		PayoutSupport:            constant.StatusBoolYes,
+		RequireAccount:           constant.StatusBoolYes,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
@@ -244,18 +245,18 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 			TableName:      "prices",
 			PrimaryKeyName: "id",
 			Data: map[string]any{
-				"id":                        s.price[i].ID,
-				"name":                      s.price[i].Name,
-				"product_id":                s.price[i].ProductID,
-				"currency_id":               s.price[i].CurrencyID,
-				"description":               s.price[i].Description,
-				"amount":                    s.price[i].Amount,
-				"expiration":                s.price[i].Expiration,
-				"frequency":                 s.price[i].Frequency,
-				"recurring_cycle":           s.price[i].RecurringCycle,
-				"frequency_interval":        1,
-				"grace_period":              s.price[i].GracePeriod,
-				"immediate_cancell_require": s.price[i].ImmediateCancelRequire,
+				"id":                       s.price[i].ID,
+				"name":                     s.price[i].Name,
+				"product_id":               s.price[i].ProductID,
+				"currency_id":              s.price[i].CurrencyID,
+				"description":              s.price[i].Description,
+				"amount":                   s.price[i].Amount,
+				"expiration":               s.price[i].Expiration,
+				"frequency":                s.price[i].Frequency,
+				"recurring_cycle":          s.price[i].RecurringCycle,
+				"frequency_interval":       1,
+				"grace_period":             s.price[i].GracePeriod,
+				"immediate_cancel_require": s.price[i].ImmediateCancelRequire,
 			},
 		})
 		if err != nil {

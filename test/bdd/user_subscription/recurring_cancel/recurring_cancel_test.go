@@ -192,18 +192,18 @@ func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans
 			TableName:      "prices",
 			PrimaryKeyName: "id",
 			Data: map[string]interface{}{
-				"id":                        r.price[i].ID,
-				"name":                      r.price[i].Name,
-				"product_id":                r.price[i].ProductID,
-				"currency_id":               r.price[i].CurrencyID,
-				"description":               r.price[i].Description,
-				"amount":                    r.price[i].Amount,
-				"expiration":                r.price[i].Expiration,
-				"frequency":                 r.price[i].Frequency,
-				"recurring_cycle":           r.price[i].RecurringCycle,
-				"grace_period":              r.price[i].GracePeriod,
-				"frequency_interval":        1,
-				"immediate_cancell_require": r.price[i].ImmediateCancelRequire,
+				"id":                       r.price[i].ID,
+				"name":                     r.price[i].Name,
+				"product_id":               r.price[i].ProductID,
+				"currency_id":              r.price[i].CurrencyID,
+				"description":              r.price[i].Description,
+				"amount":                   r.price[i].Amount,
+				"expiration":               r.price[i].Expiration,
+				"frequency":                r.price[i].Frequency,
+				"recurring_cycle":          r.price[i].RecurringCycle,
+				"grace_period":             r.price[i].GracePeriod,
+				"frequency_interval":       1,
+				"immediate_cancel_require": r.price[i].ImmediateCancelRequire,
 			},
 		})
 		if err != nil {
@@ -278,8 +278,11 @@ func (r *RecurringSubscription) firstUserCancelsSubscriptionAndTheSubscriptionIg
 	}
 	_, err = r.PersistDB.Queries.UpdateUserSubscriptionMethods(context.Background(),
 		db.UpdateUserSubscriptionMethodsParams{
-			ID:     r.userSubscriptionPaymentMethod[0].ID,
-			Status: db.SubscriptionStatus(constant.StatusCancelled),
+			ID: r.userSubscriptionPaymentMethod[0].ID,
+			Status: db.NullSubscriptionStatus{
+				SubscriptionStatus: db.SubscriptionStatus(constant.StatusCancelled),
+				Valid:              true,
+			},
 		})
 	if err != nil {
 		return err

@@ -203,6 +203,7 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		RecurringSupport:         constant.StatusBoolYes,
 		RequirePaymentInitiation: constant.StatusBoolNO,
 		PayoutSupport:            constant.StatusBoolYes,
+		RequireAccount:           constant.StatusBoolYes,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
@@ -252,18 +253,18 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		TableName:      "prices",
 		PrimaryKeyName: "id",
 		Data: map[string]any{
-			"id":                        s.price.ID,
-			"name":                      s.price.Name,
-			"product_id":                s.price.ProductID,
-			"currency_id":               s.price.CurrencyID,
-			"description":               s.price.Description,
-			"amount":                    s.price.Amount,
-			"expiration":                s.price.Expiration,
-			"status":                    s.price.Status,
-			"frequency":                 s.price.Frequency,
-			"frequency_interval":        s.price.FrequencyInterval,
-			"recurring_cycle":           s.price.RecurringCycle,
-			"immediate_cancell_require": s.price.ImmediateCancelRequire,
+			"id":                       s.price.ID,
+			"name":                     s.price.Name,
+			"product_id":               s.price.ProductID,
+			"currency_id":              s.price.CurrencyID,
+			"description":              s.price.Description,
+			"amount":                   s.price.Amount,
+			"expiration":               s.price.Expiration,
+			"status":                   s.price.Status,
+			"frequency":                s.price.Frequency,
+			"frequency_interval":       s.price.FrequencyInterval,
+			"recurring_cycle":          s.price.RecurringCycle,
+			"immediate_cancel_require": s.price.ImmediateCancelRequire,
 		},
 	})
 	if err != nil {

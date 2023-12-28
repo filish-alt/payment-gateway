@@ -193,7 +193,7 @@ func (p *product) GetProductPriceslist(ctx context.Context, param pagewave.Filte
 			FrequencyInterval:      price.FrequencyInterval.Int64,
 			RecurringCycle:         price.RecurringCycle.Int64,
 			GracePeriod:            price.GracePeriod,
-			ImmediateCancelRequire: constant.StatusBool(price.ImmediateCancellRequire),
+			ImmediateCancelRequire: constant.StatusBool(price.ImmediateCancelRequire),
 			CreatedAt:              price.CreatedAt,
 			UpdatedAt:              price.UpdatedAt,
 			Product: &dto.Product{

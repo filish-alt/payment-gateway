@@ -1,0 +1,1 @@
+DROP SEQUENCE configs_version_seq;

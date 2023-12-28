@@ -1,9 +1,0 @@
-ALTER TABLE transfers
-DROP CONSTRAINT transfers_bank_identifier_fkey,
-ADD CONSTRAINT transfers_bank_identifier_fkey
-FOREIGN KEY (bank_identifier)
-REFERENCES payment_methods (id),
-DROP CONSTRAINT transfers_merchant_id_fkey,
-ADD CONSTRAINT transfers_merchant_id_fkey
-FOREIGN KEY (merchant_id)
-REFERENCES merchants (id);

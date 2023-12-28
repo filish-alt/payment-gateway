@@ -492,6 +492,7 @@ func (s *sendWebHookTest) Seed() error {
 		RecurringSupport:         constant.StatusBoolYes,
 		RequirePaymentInitiation: constant.StatusBoolNO,
 		PayoutSupport:            constant.StatusBoolYes,
+		RequireAccount:           constant.StatusBoolYes,
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
@@ -594,18 +595,18 @@ func (s *sendWebHookTest) Seed() error {
 		TableName:      "prices",
 		PrimaryKeyName: "id",
 		Data: map[string]any{
-			"id":                        price.ID,
-			"name":                      price.Name,
-			"product_id":                price.ProductID,
-			"currency_id":               price.CurrencyID,
-			"description":               price.Description,
-			"amount":                    price.Amount,
-			"expiration":                price.Expiration,
-			"frequency":                 price.Frequency,
-			"recurring_cycle":           price.RecurringCycle,
-			"grace_period":              price.GracePeriod,
-			"frequency_interval":        1,
-			"immediate_cancell_require": price.ImmediateCancelRequire,
+			"id":                       price.ID,
+			"name":                     price.Name,
+			"product_id":               price.ProductID,
+			"currency_id":              price.CurrencyID,
+			"description":              price.Description,
+			"amount":                   price.Amount,
+			"expiration":               price.Expiration,
+			"frequency":                price.Frequency,
+			"recurring_cycle":          price.RecurringCycle,
+			"grace_period":             price.GracePeriod,
+			"frequency_interval":       1,
+			"immediate_cancel_require": price.ImmediateCancelRequire,
 		},
 	})
 

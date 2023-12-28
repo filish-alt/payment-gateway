@@ -16,3 +16,6 @@ lint:
 	- golangci-lint run ./...
 startdocker:
 	sudo docker start stockshow2f
+
+
+	immediate_cancel_require
