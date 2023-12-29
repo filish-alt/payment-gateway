@@ -10,7 +10,7 @@ import (
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/test"
-	usersubscription "paymentgateway/test/bdd/user_subscription"
+	"paymentgateway/test/bdd"
 	"testing"
 
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
@@ -399,7 +399,7 @@ func (t *UpgradeSubscription) aUserSubscribesForFirstPlan() error {
 }
 
 func (t *UpgradeSubscription) theSystemShouldCancelTheUsersubscriptionForFirstPlan() error {
-	InitTransaction := usersubscription.BindInitTransactDDMCallBack(t.paymentIntent.ID.String(), "telebirr.InitResult",
+	InitTransaction := bdd.BindInitTransactDDMCallBack(t.paymentIntent.ID.String(), "telebirr.InitResult",
 		"0", "Test successful")
 	t.apiTest.Body = InitTransaction
 

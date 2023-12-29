@@ -17,6 +17,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/nexus.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
@@ -50,6 +51,7 @@ type paymentintent struct {
 	discount storage.Discount
 	topayURL string
 	etswitch platform.EtSwitch
+	manager  nexus.NexusManager
 }
 
 func Init(logger logit.Logger,
@@ -71,6 +73,7 @@ func Init(logger logit.Logger,
 	discount storage.Discount,
 	etswitch platform.EtSwitch,
 	topayURL string,
+	manager nexus.NexusManager,
 ) module.PaymentIntent {
 	return &paymentintent{
 		logger:                   logger,
@@ -92,6 +95,7 @@ func Init(logger logit.Logger,
 		topayURL:                 topayURL,
 		discount:                 discount,
 		etswitch:                 etswitch,
+		manager:                  manager,
 	}
 }
 

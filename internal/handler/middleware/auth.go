@@ -30,6 +30,7 @@ type AuthMiddleware interface {
 	ExtractsResource(param, resource string) gin.HandlerFunc
 	ExtractFields() gin.HandlerFunc
 	Authenticate() gin.HandlerFunc
+	AddPaymentVerificationID() gin.HandlerFunc
 }
 
 type authMiddleware struct {

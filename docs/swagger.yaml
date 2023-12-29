@@ -37,6 +37,22 @@ definitions:
     x-enum-varnames:
     - IDTypeSubscriptionID
     - IDTypeThirdPartyID
+  constant.PaymentProvider:
+    enum:
+    - TELEBIRR
+    - ENAT_BANK
+    - ZEMEN
+    - MPESA
+    - AMHARA_BANK
+    - ETSWITCH
+    type: string
+    x-enum-varnames:
+    - Telebirr
+    - EnatBank
+    - Zemen
+    - MPesa
+    - Amharabank
+    - EtSwitch
   constant.PaymentType:
     enum:
     - RECURRING
@@ -213,17 +229,6 @@ definitions:
       id_type:
         $ref: '#/definitions/constant.IDType'
       remark:
-        type: string
-    type: object
-  dto.CancellationDetailsFromUser:
-    properties:
-      feedback:
-        description: Feedback regarding the cancellation.
-        example: Cancellation feedback from the user
-        type: string
-      reason:
-        description: Reason for the cancellation.
-        example: Product no longer needed
         type: string
     type: object
   dto.CheckoutSubscription:
@@ -850,6 +855,17 @@ definitions:
         format: date-time
         type: string
     type: object
+  dto.FeedBack:
+    properties:
+      feedback:
+        description: Feedback regarding the cancellation.
+        example: Cancellation feedback from the user
+        type: string
+      reason:
+        description: Reason for the cancellation.
+        example: Product no longer needed
+        type: string
+    type: object
   dto.InitPaymentIntent:
     properties:
       amount:
@@ -1104,7 +1120,7 @@ definitions:
       logo:
         type: string
       name:
-        type: string
+        $ref: '#/definitions/constant.PaymentProvider'
       payout_support:
         $ref: '#/definitions/constant.StatusBool'
       recurring_support:
@@ -1692,7 +1708,7 @@ definitions:
         example: "true"
       cancellation_detail:
         allOf:
-        - $ref: '#/definitions/dto.CancellationDetailsFromUser'
+        - $ref: '#/definitions/dto.FeedBack'
         description: Cancellation details from the user.
       cancelled_at:
         description: Timestamp when the subscription was cancelled.
@@ -1815,7 +1831,7 @@ definitions:
         example: "true"
       cancellation_detail:
         allOf:
-        - $ref: '#/definitions/dto.CancellationDetailsFromUser'
+        - $ref: '#/definitions/dto.FeedBack'
         description: Cancellation details from the user.
       cancelled_at:
         description: Timestamp when the subscription was cancelled.
