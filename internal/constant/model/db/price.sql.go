@@ -51,9 +51,10 @@ INSERT INTO prices (
     recurring_cycle,
     grace_period,
     immediate_cancel_require,
-    frequency_interval
-    )  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) 
-RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency,status,recurring_cycle,grace_period::string,created_at,immediate_cancel_require,frequency_interval,extra
+    frequency_interval,
+    surcharge_merchant
+    )  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) 
+RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency,status,recurring_cycle,grace_period::string,created_at,immediate_cancel_require,frequency_interval,extra,surcharge_merchant
 `
 
 type CreatePriceConfigParams struct {
@@ -69,6 +70,7 @@ type CreatePriceConfigParams struct {
 	GracePeriod            string
 	ImmediateCancelRequire StatusBool
 	FrequencyInterval      int64
+	SurchargeMerchant      NullStatusBool
 }
 
 type CreatePriceConfigRow struct {
@@ -87,6 +89,7 @@ type CreatePriceConfigRow struct {
 	ImmediateCancelRequire StatusBool
 	FrequencyInterval      int64
 	Extra                  pgtype.JSON
+	SurchargeMerchant      NullStatusBool
 }
 
 func (q *Queries) CreatePriceConfig(ctx context.Context, arg CreatePriceConfigParams) (CreatePriceConfigRow, error) {
@@ -103,6 +106,7 @@ func (q *Queries) CreatePriceConfig(ctx context.Context, arg CreatePriceConfigPa
 		arg.GracePeriod,
 		arg.ImmediateCancelRequire,
 		arg.FrequencyInterval,
+		arg.SurchargeMerchant,
 	)
 	var i CreatePriceConfigRow
 	err := row.Scan(
@@ -121,6 +125,7 @@ func (q *Queries) CreatePriceConfig(ctx context.Context, arg CreatePriceConfigPa
 		&i.ImmediateCancelRequire,
 		&i.FrequencyInterval,
 		&i.Extra,
+		&i.SurchargeMerchant,
 	)
 	return i, err
 }
@@ -152,6 +157,7 @@ SELECT
     pr.grace_period::string,
     pr.immediate_cancel_require,
     pr.created_at,
+    pr.surcharge_merchant,
     json_build_object(
          'id', p.id,
         'name', p.name,
@@ -196,6 +202,7 @@ type GetPriceByIDRow struct {
 	PrGracePeriod          string
 	ImmediateCancelRequire StatusBool
 	CreatedAt              time.Time
+	SurchargeMerchant      NullStatusBool
 	Product                pgtype.JSON
 	Currency               pgtype.JSON
 }
@@ -219,6 +226,7 @@ func (q *Queries) GetPriceByID(ctx context.Context, arg GetPriceByIDParams) (Get
 		&i.PrGracePeriod,
 		&i.ImmediateCancelRequire,
 		&i.CreatedAt,
+		&i.SurchargeMerchant,
 		&i.Product,
 		&i.Currency,
 	)
@@ -234,12 +242,13 @@ UPDATE prices SET
 "expiration" = COALESCE($6, prices.expiration),
 "frequency" = COALESCE($7, prices.frequency),
 "extra" = COALESCE($8, prices.extra),
-"recurring_cycle" = COALESCE($9, prices.recurring_cycle),
-"immediate_cancel_require" = COALESCE($10, prices.immediate_cancel_require),
-"frequency_interval" = COALESCE($11, prices.frequency_interval),
+"surcharge_merchant" = COALESCE($9, prices.surcharge_merchant),
+"recurring_cycle" = COALESCE($10, prices.recurring_cycle),
+"immediate_cancel_require" = COALESCE($11, prices.immediate_cancel_require),
+"frequency_interval" = COALESCE($12, prices.frequency_interval),
 grace_period =case
-when $12::string!='' then $12::interval else grace_period end,
-"status" = COALESCE($13, prices.status),
+when $13::string!='' then $13::interval else grace_period end,
+"status" = COALESCE($14, prices.status),
 "updated_at"=now()
 From products, merchants
 WHERE prices.id = $1 AND prices.deleted_at IS NULL
@@ -254,6 +263,7 @@ RETURNING
     prices.amount,
     prices.expiration,
     prices.frequency,
+    prices.surcharge_merchant,
     prices.extra,
     prices.recurring_cycle,
     prices.immediate_cancel_require,
@@ -273,6 +283,7 @@ type UpdatePriceConfigParams struct {
 	Expiration             sql.NullTime
 	Frequency              NullFrequency
 	Extra                  pgtype.JSON
+	SurchargeMerchant      NullStatusBool
 	RecurringCycle         sql.NullInt64
 	ImmediateCancelRequire NullStatusBool
 	FrequencyInterval      sql.NullInt64
@@ -289,6 +300,7 @@ type UpdatePriceConfigRow struct {
 	Amount                 decimal.Decimal
 	Expiration             sql.NullTime
 	Frequency              Frequency
+	SurchargeMerchant      NullStatusBool
 	Extra                  pgtype.JSON
 	RecurringCycle         int64
 	ImmediateCancelRequire StatusBool
@@ -309,6 +321,7 @@ func (q *Queries) UpdatePriceConfig(ctx context.Context, arg UpdatePriceConfigPa
 		arg.Expiration,
 		arg.Frequency,
 		arg.Extra,
+		arg.SurchargeMerchant,
 		arg.RecurringCycle,
 		arg.ImmediateCancelRequire,
 		arg.FrequencyInterval,
@@ -325,6 +338,7 @@ func (q *Queries) UpdatePriceConfig(ctx context.Context, arg UpdatePriceConfigPa
 		&i.Amount,
 		&i.Expiration,
 		&i.Frequency,
+		&i.SurchargeMerchant,
 		&i.Extra,
 		&i.RecurringCycle,
 		&i.ImmediateCancelRequire,

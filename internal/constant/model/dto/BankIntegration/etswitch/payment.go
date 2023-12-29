@@ -10,7 +10,6 @@ type PaymentRequest struct {
 	OrderNumber string
 	Amount      decimal.Decimal
 	Currency    string
-	ReturnURL   string
 	Description string
 	PaymentType constant.PaymentType
 }
@@ -43,7 +42,7 @@ type GetStatusResponse struct {
 	Description             string          `json:"Description"`             //nolint:tagliatelle
 }
 
-type RecurreResponse struct {
+type RecurResponse struct {
 	ErrorCode    int    `json:"errorCode"`              //nolint:tagliatelle
 	Error        string `json:"error"`                  //nolint:tagliatelle
 	ErrorMessage string `json:"errorMessage,omitempty"` //nolint:tagliatelle

@@ -26,7 +26,7 @@ func (e *etSwitch) InitPayment(ctx context.Context, ep etswitch.PaymentRequest) 
 			q.Add("orderNumber", ep.OrderNumber)
 			q.Add("amount", ep.Amount.Mul(decimal.RequireFromString("100")).StringFixedBank(0))
 			q.Add("currency", ep.Currency)
-			q.Add("returnUrl", ep.ReturnURL)
+			q.Add("returnUrl", e.config.ReturnURL)
 			q.Add("description", ep.Description)
 			if ep.PaymentType == constant.PaymentTypeRecurring {
 				q.Add("recurrenceType", e.config.RecurrenceType)
@@ -82,9 +82,9 @@ func (e *etSwitch) GetOrderStatus(
 	return eres, nil
 }
 
-func (e *etSwitch) RequestPayment(ctx context.Context, recurrenceID string) (*etswitch.RecurreResponse, error) {
+func (e *etSwitch) RequestPayment(ctx context.Context, recurrenceID string) (*etswitch.RecurResponse, error) {
 
-	eres := &etswitch.RecurreResponse{}
+	eres := &etswitch.RecurResponse{}
 
 	if _, err := e.httpClient.DoRequest(
 		ctx, http.MethodGet,
