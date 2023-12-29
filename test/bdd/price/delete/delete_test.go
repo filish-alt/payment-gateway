@@ -229,6 +229,7 @@ func (d *deletePriceConfig) PriceConfigShouldBeDeleted() error {
 		&i.DeletedAt,
 		&i.ImmediateCancelRequire,
 		&GracePeriod,
+		&i.SurchargeMerchant,
 		&i.Extra,
 	)
 	if err != nil {

@@ -20,6 +20,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
 	"github.com/posener/wstest"
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
@@ -336,6 +337,16 @@ func (t *TelebirrSubscription,
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+	config, err := t.PersistDB.AddConfig(context.Background(), db.AddConfigParams{
+		MinPayout:  decimal.NewFromInt(10),
+		MaxPayout:  decimal.NewFromInt(1000000),
+		Tax:        decimal.NewFromInt(10),
+		Vat:        decimal.NewFromInt(10),
+		ServiceFee: decimal.NewFromInt(5),
+	})
+	if err != nil {
+		return err
+	}
 	t.paymentIntent = dto.CreatePaymentIntent{
 		ID:                       uuid.New(),
 		ThirdPartyPaymentID:      uuid.New().String(),
@@ -351,6 +362,8 @@ func (t *TelebirrSubscription,
 		CustomerID:               t.customer.ID,
 		SplitBill:                constant.StatusBoolNO,
 		MerchantID:               t.branch.MerchantID,
+		ConfigVersion:            config.Version,
+		ProviderCut:              decimal.NewFromInt(t.State.TelebirrConfig.RecurringCut),
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
@@ -370,6 +383,8 @@ func (t *TelebirrSubscription,
 			"customer_id":                 t.paymentIntent.CustomerID,
 			"merchant_id":                 t.paymentIntent.MerchantID,
 			"split_bill":                  t.paymentIntent.SplitBill,
+			"config_version":              t.paymentIntent.ConfigVersion,
+			"provider_cut":                t.paymentIntent.ProviderCut,
 		},
 	})
 	if err != nil {

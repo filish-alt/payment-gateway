@@ -31,7 +31,6 @@ func (p *paymentintent) confirmPaymentWithEtSwitch(ctx context.Context,
 		OrderNumber: hash,
 		Amount:      paymentIntent.Amount.Sub(discount),
 		Currency:    "230",
-		ReturnURL:   "http://www.ashewa.com",
 		Description: paymentIntent.Description,
 		PaymentType: constant.PaymentTypeOneTime,
 	})

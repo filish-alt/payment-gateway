@@ -13,7 +13,7 @@ import (
 func INITNexus(log logit.Logger) nexus.NexusManager {
 	//initiate nexuses
 	wsManager, err := nexus.NewManager(nexus.ManagerConfig{
-		Logger: &zap.Logger{},
+		Logger: log.GetZapLogger().Named("nexus"),
 	}, nexus.ManagerOptions{
 		AcknowledgeSentMessages:     false,
 		AcknowledgeRecievedMessages: false,

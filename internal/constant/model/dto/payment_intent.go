@@ -37,6 +37,8 @@ type PaymentIntent struct {
 	TopayURL                 string                 `json:"topay_url,omitempty"`
 	Merchant                 Merchant               `json:"merchant"`
 	Currency                 Currency               `json:"currency"`
+	ConfigVersion            int32                  `json:"config_version,omitempty"`
+	ProviderCut              decimal.Decimal        `json:"provider_cut,omitempty"`
 }
 
 type CreatePaymentIntent struct {
@@ -58,6 +60,8 @@ type CreatePaymentIntent struct {
 	CustomerID               uuid.UUID              `json:"customer_id,omitempty"`
 	BillRefNO                string                 `json:"bill_ref_no,omitempty"`
 	SplitBill                constant.StatusBool    `json:"split_bill,omitempty"`
+	ConfigVersion            int32                  `json:"config_version,omitempty"`
+	ProviderCut              decimal.Decimal        `json:"provider_cut,omitempty"`
 }
 
 type InitPaymentIntent struct {

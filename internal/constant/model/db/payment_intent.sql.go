@@ -70,7 +70,9 @@ INSERT INTO "payment_intents" (
     "customer_id",
     "split_bill",
     "bill_ref_no",
-    "merchant_id"
+    "merchant_id",
+    "config_version",
+    "provider_cut"
   )
 VALUES (
     $1,
@@ -88,9 +90,11 @@ VALUES (
     $13,
     $14,
     $15,
-    $16
+    $16,
+    $17,
+    $18
   )
-RETURNING id, third_party_payment_id, payment_type, amount, reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, status, split_bill, bill_ref_no, created_at, updated_at, deleted_at, expire_at, user_subscription_method_id, customer_id, merchant_id, discount_id
+RETURNING id, third_party_payment_id, payment_type, amount, reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, status, split_bill, bill_ref_no, created_at, updated_at, deleted_at, expire_at, user_subscription_method_id, customer_id, merchant_id, discount_id, config_version, provider_cut
 `
 
 type CreatePaymentIntentParams struct {
@@ -110,6 +114,8 @@ type CreatePaymentIntentParams struct {
 	SplitBill                StatusBool
 	BillRefNo                sql.NullString
 	MerchantID               uuid.UUID
+	ConfigVersion            sql.NullInt32
+	ProviderCut              decimal.NullDecimal
 }
 
 func (q *Queries) CreatePaymentIntent(ctx context.Context, arg CreatePaymentIntentParams) (PaymentIntent, error) {
@@ -130,6 +136,8 @@ func (q *Queries) CreatePaymentIntent(ctx context.Context, arg CreatePaymentInte
 		arg.SplitBill,
 		arg.BillRefNo,
 		arg.MerchantID,
+		arg.ConfigVersion,
+		arg.ProviderCut,
 	)
 	var i PaymentIntent
 	err := row.Scan(
@@ -155,6 +163,8 @@ func (q *Queries) CreatePaymentIntent(ctx context.Context, arg CreatePaymentInte
 		&i.CustomerID,
 		&i.MerchantID,
 		&i.DiscountID,
+		&i.ConfigVersion,
+		&i.ProviderCut,
 	)
 	return i, err
 }
@@ -181,6 +191,8 @@ SELECT
   "p"."created_at",
   "p"."merchant_id",
   "p"."updated_at",
+  "p"."config_version",
+  "p"."provider_cut",
   "cu"."id" AS customer_id,
   "cu"."full_name" AS customer_full_name,
   "cu"."merchant_id" AS merchant_id,
@@ -241,6 +253,8 @@ type GetPaymentIntentDetailRow struct {
 	CreatedAt                time.Time
 	MerchantID               uuid.UUID
 	UpdatedAt                time.Time
+	ConfigVersion            sql.NullInt32
+	ProviderCut              decimal.NullDecimal
 	CustomerID_2             uuid.UUID
 	CustomerFullName         sql.NullString
 	MerchantID_2             uuid.UUID
@@ -277,6 +291,8 @@ func (q *Queries) GetPaymentIntentDetail(ctx context.Context, arg GetPaymentInte
 		&i.CreatedAt,
 		&i.MerchantID,
 		&i.UpdatedAt,
+		&i.ConfigVersion,
+		&i.ProviderCut,
 		&i.CustomerID_2,
 		&i.CustomerFullName,
 		&i.MerchantID_2,
@@ -315,10 +331,12 @@ SET "third_party_payment_id" = COALESCE(
   "split_bill" = COALESCE($15, split_bill),
   "bill_ref_no" = COALESCE($16, bill_ref_no),
   "discount_id" = COALESCE($17,discount_id),
+  "config_version" = COALESCE($18,config_version),
+  "provider_cut" = COALESCE($19,provider_cut),
   "updated_at" = now()
 WHERE id = $1
   and deleted_at is null
-RETURNING id, third_party_payment_id, payment_type, amount, reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, status, split_bill, bill_ref_no, created_at, updated_at, deleted_at, expire_at, user_subscription_method_id, customer_id, merchant_id, discount_id
+RETURNING id, third_party_payment_id, payment_type, amount, reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, status, split_bill, bill_ref_no, created_at, updated_at, deleted_at, expire_at, user_subscription_method_id, customer_id, merchant_id, discount_id, config_version, provider_cut
 `
 
 type UpdatePaymentIntentParams struct {
@@ -339,6 +357,8 @@ type UpdatePaymentIntentParams struct {
 	SplitBill                NullStatusBool
 	BillRefNo                sql.NullString
 	DiscountID               uuid.NullUUID
+	ConfigVersion            sql.NullInt32
+	ProviderCut              decimal.NullDecimal
 }
 
 func (q *Queries) UpdatePaymentIntent(ctx context.Context, arg UpdatePaymentIntentParams) (PaymentIntent, error) {
@@ -360,6 +380,8 @@ func (q *Queries) UpdatePaymentIntent(ctx context.Context, arg UpdatePaymentInte
 		arg.SplitBill,
 		arg.BillRefNo,
 		arg.DiscountID,
+		arg.ConfigVersion,
+		arg.ProviderCut,
 	)
 	var i PaymentIntent
 	err := row.Scan(
@@ -385,6 +407,8 @@ func (q *Queries) UpdatePaymentIntent(ctx context.Context, arg UpdatePaymentInte
 		&i.CustomerID,
 		&i.MerchantID,
 		&i.DiscountID,
+		&i.ConfigVersion,
+		&i.ProviderCut,
 	)
 	return i, err
 }

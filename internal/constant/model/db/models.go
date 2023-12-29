@@ -626,6 +626,8 @@ type PaymentIntent struct {
 	CustomerID               uuid.UUID
 	MerchantID               uuid.UUID
 	DiscountID               uuid.NullUUID
+	ConfigVersion            sql.NullInt32
+	ProviderCut              decimal.NullDecimal
 }
 
 type PaymentMethod struct {
@@ -678,6 +680,7 @@ type Price struct {
 	ImmediateCancelRequire StatusBool
 	GracePeriod            string
 	Extra                  pgtype.JSON
+	SurchargeMerchant      NullStatusBool
 }
 
 type Product struct {

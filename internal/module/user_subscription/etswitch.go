@@ -24,20 +24,29 @@ func (u *userSubscription) etSwitchCheckout(
 ) (interface{}, error) {
 	u.logger.Info(ctx, "Checkout subscription with et switch",
 		zap.Any("Subscription Data:", subscription))
-	price, err := u.pricePersistance.GetPriceByID(ctx, subscription.Price.ID, subscription.Customer.MerchantID)
-	if err != nil {
-		return nil, err
-	}
+
 	hash, err := utils.GenerateHash("1234567890"+utils.GenerateTimestamp(subscriptionMethod.CreatedAt), 12)
 	if err != nil {
 		return nil, err
 	}
 
+	config, err := u.config.GetConfig(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	surCharge := decimal.Zero
+	if subscription.Price.SurchargeMerchant == constant.StatusBoolNO {
+		surCharge = subscription.Price.Amount.
+			Mul(config.ServiceFee.
+				Div(decimal.NewFromInt(100)),
+			)
+	}
+
 	res, err := u.etswitch.InitPayment(ctx, etswitch.PaymentRequest{
 		OrderNumber: hash,
-		Amount:      price.Amount,
+		Amount:      subscription.Price.Amount.Add(surCharge),
 		Currency:    "230",
-		ReturnURL:   "http://www.ashewa.com",
 		Description: subscription.Price.Description,
 		PaymentType: constant.PaymentTypeRecurring,
 	})
@@ -52,27 +61,23 @@ func (u *userSubscription) etSwitchCheckout(
 		return nil, err
 	}
 
-	product, err := u.productPersistance.GetProductByID(ctx, subscription.Price.ProductID,
-		subscription.Customer.MerchantID)
-	if err != nil {
-		return nil, err
-	}
-
 	paymentIntent, err := u.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		Status:                   constant.StatusProcessing,
 		ThirdPartyPaymentID:      subscription.ThirdPartyID,
 		UserSubscriptionMethodID: subscriptionMethod.ID,
 		PaymentType:              constant.PaymentTypeRecurring,
-		Amount:                   subscription.Price.Amount,
+		Amount:                   subscription.Price.Amount.Add(surCharge),
 		CurrencyID:               subscription.Price.CurrencyID,
 		CallBackURL:              subscription.CallBackURL,
 		ReturnURL:                subscription.ReturnURL,
-		BranchID:                 product.BranchID,
 		Extra:                    subscription.Extra,
 		CustomerID:               subscription.Customer.ID,
 		SplitBill:                constant.StatusBoolNO,
-		MerchantID:               product.MerchantID,
+		MerchantID:               subscription.Customer.MerchantID,
 		ReasonFailed:             res.ErrorMessage,
+		Description:              subscription.Price.Description,
+		ConfigVersion:            config.Version,
+		ProviderCut:              decimal.NewFromInt(u.etSwitchConfig.RecurringCut),
 	})
 	if err != nil {
 		return nil, err
@@ -159,12 +164,12 @@ func (u *userSubscription) InitiateRecurringPaymentsWithETSwitch(
 		MaxInterval:         time.Second * 10,
 		MaxElapsedTime:      time.Minute * 5,
 	},
-		promise.Job[*etswitch.RecurreResponse]{
+		promise.Job[*etswitch.RecurResponse]{
 			Name: fmt.Sprintf("recurrent payment:%v", paymentIntent.ID),
-			Operation: func(ctx context.Context) (*etswitch.RecurreResponse, error) {
+			Operation: func(ctx context.Context) (*etswitch.RecurResponse, error) {
 				return u.etswitch.RequestPayment(ctx, mandate.PaymentProviderMandateID)
 			},
-			OnSuccess: func(ctx context.Context, _ *etswitch.RecurreResponse) error {
+			OnSuccess: func(ctx context.Context, _ *etswitch.RecurResponse) error {
 				tr, err := u.etswitch.GetMdOrder(ctx, mandate.PaymentProviderMandateID)
 				if err != nil {
 					return err

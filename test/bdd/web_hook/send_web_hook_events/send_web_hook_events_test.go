@@ -220,6 +220,16 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEvent() error {
 		return err
 	}
 
+	if _, err := s.instance.PersistDB.AddConfig(context.Background(), db.AddConfigParams{
+		MinPayout:  decimal.NewFromInt(10),
+		MaxPayout:  decimal.NewFromInt(1000000),
+		Tax:        decimal.NewFromInt(10),
+		Vat:        decimal.NewFromInt(10),
+		ServiceFee: decimal.NewFromInt(5),
+	}); err != nil {
+		return err
+	}
+
 	userSubscriptionPaymentMethods := dto.UserSubscriptionPaymentMethod{}
 
 	userSubscriptionPaymentMethods.ID = uuid.New()
@@ -271,6 +281,16 @@ func (s *sendWebHookTest) thereIsASuccessfulOneTimeEvent() error {
 	if err := s.Seed(); err != nil {
 		return err
 	}
+	config, err := s.instance.PersistDB.AddConfig(context.Background(), db.AddConfigParams{
+		MinPayout:  decimal.NewFromInt(10),
+		MaxPayout:  decimal.NewFromInt(1000000),
+		Tax:        decimal.NewFromInt(10),
+		Vat:        decimal.NewFromInt(10),
+		ServiceFee: decimal.NewFromInt(5),
+	})
+	if err != nil {
+		return err
+	}
 	p, err := s.instance.PersistDB.Queries.CreatePaymentIntent(
 		context.Background(),
 		db.CreatePaymentIntentParams{
@@ -290,6 +310,8 @@ func (s *sendWebHookTest) thereIsASuccessfulOneTimeEvent() error {
 			CustomerID:               s.customer.ID,
 			SplitBill:                db.StatusBoolNO,
 			BillRefNo:                sql.StringOrNull(uuid.NewString()),
+			ConfigVersion:            sql.Int32OrNull(config.Version),
+			ProviderCut:              sql.DecimalOrNull(decimal.NewFromInt(s.instance.State.TelebirrConfig.RecurringCut)),
 		})
 	if err != nil {
 		return err
