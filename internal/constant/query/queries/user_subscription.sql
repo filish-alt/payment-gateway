@@ -236,6 +236,7 @@ SELECT
               'id',  uspm.id,
               'user_subscription_id',  uspm.user_subscription_id,
               'payment_method_id',  uspm.payment_method_id,
+              'total_cycles_paid', uspm.total_cycles_paid,
               'status',  uspm.status,
               'created_at',  uspm.created_at,
               'updated_at',  uspm.updated_at

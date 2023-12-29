@@ -102,6 +102,7 @@ type Instance struct {
 	DBName    string
 	Server    *gin.Engine
 	Module    domain.Module
+	Handler   domain.Handler
 	Logger    logit.Logger
 	Conn      *pgxpool.Pool
 	PersistDB persistencedb.PersistenceDB
@@ -173,7 +174,8 @@ func Initiate(path string) (Instance, func() error) {
 	if err != nil {
 		log.Error(context.Background(), "failed to seed sso mock data", zap.Error(err))
 	}
-
+	//initiate nexuses
+	wsManager := foundation.INITNexus(log)
 	//initiate Platform
 	log.Info(context.Background(), "initializing platform")
 	platform := platform.InitPlatformMock(state, path+viper.GetString("public_key"),
@@ -187,7 +189,7 @@ func Initiate(path string) (Instance, func() error) {
 
 	//Initiate Module
 	log.Info(context.Background(), "initializing module")
-	module := domain.InitModule(persistence, log, platform, state)
+	module := domain.InitModule(persistence, wsManager, log, platform, state)
 	log.Info(context.Background(), "module initialized")
 
 	log.Info(context.Background(), "initializing handler")
@@ -204,13 +206,14 @@ func Initiate(path string) (Instance, func() error) {
 
 	log.Info(context.Background(), "initializing router")
 	v2 := server.Group("/v2")
-	domain.InitRouter(v2, handler, persistence, log, state, platform.Token, platform)
+	domain.InitRouter(v2, handler, persistence, log, state, platform.Token, platform, wsManager)
 	log.Info(context.Background(), "router initialized")
 
 	return Instance{
 			DBName:    dbName,
 			Server:    server,
 			Module:    module,
+			Handler:   handler,
 			Logger:    log,
 			Conn:      testConn,
 			PersistDB: persistDB,

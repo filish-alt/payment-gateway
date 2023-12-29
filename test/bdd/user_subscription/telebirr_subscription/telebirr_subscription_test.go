@@ -10,7 +10,7 @@ import (
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/test"
-	usersubscription "paymentgateway/test/bdd/user_subscription"
+	"paymentgateway/test/bdd"
 	"testing"
 
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
@@ -369,7 +369,7 @@ func (t *TelebirrSubscription) theUserSubscriptionStatusShouldBePending() error 
 }
 
 func (t *TelebirrSubscription) callBacknotificationIsSentFromTelebirr() error {
-	createDDMRes := usersubscription.BindCreateDDMCallBack(t.usermandate.ID.String(),
+	createDDMRes := bdd.BindCreateDDMCallBack(t.usermandate.ID.String(),
 		"telebirr.DDMResult", "0", "Test successful")
 	t.apiTest.Body = createDDMRes
 
@@ -383,7 +383,7 @@ func (t *TelebirrSubscription) callBacknotificationIsSentFromTelebirr() error {
 }
 
 func (t *TelebirrSubscription) initTransactionCallBacknotificationIsSentSuccessfully() error {
-	InitTransaction := usersubscription.BindInitTransactDDMCallBack(t.paymentIntent.ID.String(), "telebirr.InitResult",
+	InitTransaction := bdd.BindInitTransactDDMCallBack(t.paymentIntent.ID.String(), "telebirr.InitResult",
 		"0", "Test successful")
 	t.apiTest.Body = InitTransaction
 
@@ -695,7 +695,7 @@ func (t *TelebirrSubscription,
 }
 func (t *TelebirrSubscription) dDMQueryCallBacknotificationIsSentSuccessfully() error {
 	t.usermandate.PaymentProviderMandateID = uuid.NewString()
-	QueryDDmCallback := usersubscription.BindQueryDDMCallBack(t.usermandate.ID.String(),
+	QueryDDmCallback := bdd.BindQueryDDMCallBack(t.usermandate.ID.String(),
 		"telebirr.DDMResult", "0", "Test successful", "sewasew_multimedia", t.usermandate.PayerRefID.String(),
 		t.usermandate.PaymentProviderMandateID)
 	t.apiTest.Body = QueryDDmCallback

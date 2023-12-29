@@ -264,7 +264,7 @@ type UpdatePriceConfigParams struct {
 	// SurchargeMerchant is a boolean flag indicating whether to apply a surcharge to the merchant
 	// * YES - if yes the surcharge is applied to the merchant
 	// * NO - if no the surcharge is not applied to the merchant
-	SurchargeMerchant constant.StatusBool `json:"sur_charge_merchant,omitempty"`
+	SurchargeMerchant constant.StatusBool `json:"surcharge_merchant,omitempty"`
 }
 
 func (c UpdatePriceConfigParams) Validate() error {

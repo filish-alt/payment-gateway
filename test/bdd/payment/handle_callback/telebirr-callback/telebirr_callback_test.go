@@ -295,7 +295,7 @@ func (t *telebirrCallBack) thePaymentIntentStatusShouldBeSuccededAndTransactionM
 		return err
 	}
 
-	if err := t.apiTest.AssertEqual(pi.Status, db.PaymentStatus(constant.StatusWebHookPending)); err != nil {
+	if err := t.apiTest.AssertEqual(pi.Status, db.PaymentStatus(constant.StatusSucceeded)); err != nil {
 		return err
 	}
 	return t.apiTest.AssertStatusCode(http.StatusOK)

@@ -290,7 +290,7 @@ func (t *mpesaCallBack) thePaymentIntentStatusCouldBeSuccededAndTransactionMustB
 	if err != nil {
 		return err
 	}
-	if constant.Status(pi.Status) != constant.StatusWebHookPending {
+	if constant.Status(pi.Status) != constant.StatusSucceeded {
 		return fmt.Errorf("payment status code should be %v", constant.StatusSucceeded)
 	}
 	return nil

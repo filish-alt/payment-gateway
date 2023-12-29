@@ -164,17 +164,11 @@ func (p *paymentintent) SendWebhookEvent(
 		},
 
 		OnSuccess: func(ctx context.Context, result *string) error {
-			if _, err := p.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
+			_, err := p.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
 				ID:     cb.ID,
 				Status: *result,
 				Locked: false,
 				Trials: cb.Trials + 1,
-			}); err != nil {
-				return err
-			}
-			_, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-				ID:     cb.PaymentIntentID,
-				Status: constant.StatusSucceeded,
 			})
 
 			return err
