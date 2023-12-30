@@ -10,13 +10,14 @@ import (
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/test"
-	usersubscription "paymentgateway/test/bdd/user_subscription"
+	"paymentgateway/test/bdd"
 	"testing"
 
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
@@ -35,6 +36,8 @@ type TelebirrSubscription struct {
 	usermandate                   dto.Mandate
 	paymentIntent                 dto.CreatePaymentIntent
 	userSubscriptionPaymentMethod dto.UserSubscriptionPaymentMethod
+	balance                       decimal.Decimal
+	config                        db.AddConfigRow
 }
 
 func TestCreateSubscription(t *testing.T) {
@@ -116,6 +119,12 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+	acc, err := t.Platform.Acc.GetAccount(context.Background(), t.merchant.WalletID)
+	if err != nil {
+		return err
+	}
+
+	t.balance = acc.Data.Balance
 
 	//seed test branch data
 	t.branch = dto.Branch{
@@ -210,7 +219,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		t.price[i].ProductID = t.product.ID
 		t.price[i].ID = uuid.New()
 		t.price[i].GracePeriod = "1 day 2 hour"
-
+		t.price[i].SurchargeMerchant = constant.StatusBoolNO
 		err = t.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "prices",
 			PrimaryKeyName: "id",
@@ -227,6 +236,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 				"frequency_interval":       1,
 				"grace_period":             t.price[i].GracePeriod,
 				"immediate_cancel_require": t.price[i].ImmediateCancelRequire,
+				"surcharge_merchant":       t.price[i].SurchargeMerchant,
 			},
 		})
 		if err != nil {
@@ -258,6 +268,17 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+
+	if t.config, err = t.PersistDB.AddConfig(context.Background(), db.AddConfigParams{
+		MinPayout:  decimal.NewFromInt(10),
+		MaxPayout:  decimal.NewFromInt(1000000),
+		Tax:        decimal.NewFromInt(10),
+		Vat:        decimal.NewFromInt(10),
+		ServiceFee: decimal.NewFromInt(5),
+	}); err != nil {
+		return err
+	}
+
 	return nil
 }
 
@@ -348,7 +369,7 @@ func (t *TelebirrSubscription) theUserSubscriptionStatusShouldBePending() error 
 }
 
 func (t *TelebirrSubscription) callBacknotificationIsSentFromTelebirr() error {
-	createDDMRes := usersubscription.BindCreateDDMCallBack(t.usermandate.ID.String(),
+	createDDMRes := bdd.BindCreateDDMCallBack(t.usermandate.ID.String(),
 		"telebirr.DDMResult", "0", "Test successful")
 	t.apiTest.Body = createDDMRes
 
@@ -362,7 +383,7 @@ func (t *TelebirrSubscription) callBacknotificationIsSentFromTelebirr() error {
 }
 
 func (t *TelebirrSubscription) initTransactionCallBacknotificationIsSentSuccessfully() error {
-	InitTransaction := usersubscription.BindInitTransactDDMCallBack(t.paymentIntent.ID.String(), "telebirr.InitResult",
+	InitTransaction := bdd.BindInitTransactDDMCallBack(t.paymentIntent.ID.String(), "telebirr.InitResult",
 		"0", "Test successful")
 	t.apiTest.Body = InitTransaction
 
@@ -411,6 +432,22 @@ func (t *TelebirrSubscription) thePaymentIntentStatusShouldBeSucceeded() error {
 	if usermandate.Status != db.SubscriptionStatusACTIVE {
 		return fmt.Errorf("user Mandate status mismatch: got %v want:%v", usermandate.Status, db.SubscriptionStatusACTIVE)
 	}
+
+	acc, err := t.Platform.Acc.GetAccount(context.Background(), t.merchant.WalletID)
+	if err != nil {
+		return err
+	}
+	fmt.Println("Account", acc.Data.Balance, t.balance.Add(t.paymentIntent.Amount.Sub(
+		t.userSubscription.Price.Amount.Mul(t.config.ServiceFee.Div(decimal.NewFromInt(100))))))
+	if !acc.Data.Balance.Equal(t.balance.Add(t.paymentIntent.Amount.Sub(
+		t.userSubscription.Price.Amount.Mul(t.config.ServiceFee.Div(decimal.NewFromInt(100)))))) {
+		return fmt.Errorf(
+			"merchant account balance mismatch want %v, got %v",
+			t.balance.Add(t.paymentIntent.Amount.Sub(
+				t.userSubscription.Price.Amount.Mul(t.config.ServiceFee.Div(decimal.NewFromInt(100))))), acc.Data.Balance,
+		)
+	}
+
 	return nil
 }
 
@@ -532,9 +569,13 @@ func (t *TelebirrSubscription,
 	t.userSubscription = dto.UserSubscription{
 		ID:           uuid.New(),
 		ThirdPartyID: uuid.NewString(),
-		Price:        dto.Price{ID: t.price[0].ID},
-		Customer:     dto.Customer{ID: t.customer.ID},
-		Status:       constant.StatusProcessing,
+		Price: dto.Price{
+			ID:                t.price[0].ID,
+			Amount:            t.price[0].Amount,
+			SurchargeMerchant: t.price[0].SurchargeMerchant,
+		},
+		Customer: dto.Customer{ID: t.customer.ID},
+		Status:   constant.StatusProcessing,
 	}
 	err := t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscriptions",
@@ -598,12 +639,18 @@ func (t *TelebirrSubscription,
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+
+	surCharge := decimal.Zero
+	if t.userSubscription.Price.SurchargeMerchant == constant.StatusBoolNO {
+		surCharge = t.userSubscription.Price.Amount.Mul(t.config.ServiceFee.Div(decimal.NewFromInt(100)))
+	}
+
 	t.paymentIntent = dto.CreatePaymentIntent{
 		ID:                       uuid.New(),
 		ThirdPartyPaymentID:      uuid.New().String(),
 		UserSubscriptionMethodID: t.userSubscriptionPaymentMethod.ID,
 		PaymentType:              constant.PaymentTypeRecurring,
-		Amount:                   t.price[0].Amount,
+		Amount:                   t.price[0].Amount.Add(surCharge),
 		CallBackURL:              t.merchant.CallbackURL,
 		ReturnURL:                t.merchant.ReturnURL,
 		CurrencyID:               t.price[0].CurrencyID,
@@ -613,6 +660,8 @@ func (t *TelebirrSubscription,
 		CustomerID:               t.customer.ID,
 		SplitBill:                constant.StatusBoolNO,
 		MerchantID:               t.branch.MerchantID,
+		ConfigVersion:            t.config.Version,
+		ProviderCut:              decimal.NewFromInt(t.State.TelebirrConfig.RecurringCut),
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
@@ -632,6 +681,8 @@ func (t *TelebirrSubscription,
 			"customer_id":                 t.paymentIntent.CustomerID,
 			"merchant_id":                 t.paymentIntent.MerchantID,
 			"split_bill":                  t.paymentIntent.SplitBill,
+			"config_version":              t.paymentIntent.ConfigVersion,
+			"provider_cut":                t.paymentIntent.ProviderCut,
 		},
 	})
 	if err != nil {
@@ -644,7 +695,7 @@ func (t *TelebirrSubscription,
 }
 func (t *TelebirrSubscription) dDMQueryCallBacknotificationIsSentSuccessfully() error {
 	t.usermandate.PaymentProviderMandateID = uuid.NewString()
-	QueryDDmCallback := usersubscription.BindQueryDDMCallBack(t.usermandate.ID.String(),
+	QueryDDmCallback := bdd.BindQueryDDMCallBack(t.usermandate.ID.String(),
 		"telebirr.DDMResult", "0", "Test successful", "sewasew_multimedia", t.usermandate.PayerRefID.String(),
 		t.usermandate.PaymentProviderMandateID)
 	t.apiTest.Body = QueryDDmCallback
@@ -697,7 +748,7 @@ func (t *TelebirrSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
 			[]string{"user_mandate", "transactions", "call_backs", "payment_intents",
 				"user_subscription_payment_methods", "user_subscriptions", "prices",
-				"currencies", "products", "branches", "customers", "merchants"})
+				"currencies", "products", "branches", "customers", "merchants", "configs"})
 		if err != nil {
 			t.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err

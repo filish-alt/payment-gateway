@@ -38,8 +38,8 @@ func (e *etSwitch) GetOrderStatus(
 	}, nil
 }
 
-func (e *etSwitch) RequestPayment(_ context.Context, _ string) (*etswitch.RecurreResponse, error) {
-	return &etswitch.RecurreResponse{
+func (e *etSwitch) RequestPayment(_ context.Context, _ string) (*etswitch.RecurResponse, error) {
+	return &etswitch.RecurResponse{
 		ErrorCode:    0,
 		Error:        "Successful recurring payment",
 		ErrorMessage: "Successful recurring payment",

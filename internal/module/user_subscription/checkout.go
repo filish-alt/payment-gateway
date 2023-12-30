@@ -236,11 +236,23 @@ func (s *userSubscription) enatBankCheckout(
 	if err != nil {
 		return nil, err
 	}
+
+	config, err := s.config.GetConfig(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	surCharge := decimal.Zero
+	if price.SurchargeMerchant == constant.StatusBoolNO {
+		surCharge = subscription.Price.Amount.Mul(
+			config.ServiceFee.Div(decimal.NewFromInt(100)))
+	}
+
 	param := enatbank.SubscriptionRequest{
 		PhoneNumber:       subscription.Customer.PhoneNumber,
 		SubscriptionID:    subscriptionMethod.ID.String(),
 		Frequency:         string(subscription.Price.Frequency),
-		Amount:            subscription.Price.Amount,
+		Amount:            subscription.Price.Amount.Add(surCharge),
 		Currency:          price.Currency.Code,
 		RequestDateTime:   time.Now().String(),
 		Remark:            subscription.Remark,

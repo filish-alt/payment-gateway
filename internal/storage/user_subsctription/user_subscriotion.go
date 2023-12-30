@@ -101,6 +101,7 @@ func (u *userSubscriptionPersistance) CreateUserSubscription(ctx context.Context
 			FrequencyInterval:      createdUserSubscription.PriceFrequencyInterval,
 			Extra:                  priceExtraMap,
 			ImmediateCancelRequire: constant.StatusBool(createdUserSubscription.PriceImmediateCancelRequire),
+			SurchargeMerchant:      constant.StatusBool(createdUserSubscription.PriceSurchargeMerchant.StatusBool),
 		},
 		ThirdPartyID: createdUserSubscription.ThirdPartyID,
 		Status:       constant.Status(createdUserSubscription.Status),
@@ -193,6 +194,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionByID(ctx context.Contex
 			UpdatedAt:              userSubscription.PriceUpdatedAt,
 			FrequencyInterval:      userSubscription.PriceFrequencyInterval,
 			Extra:                  priceExtraMap,
+			SurchargeMerchant:      constant.StatusBool(userSubscription.PriceSurchargeMerchant.StatusBool),
 		},
 		ThirdPartyID:        userSubscription.ThirdPartyID,
 		Status:              constant.Status(userSubscription.Status),
@@ -368,6 +370,7 @@ func (u *userSubscriptionPersistance) GetActiveUserSubscriptions(ctx context.Con
 				UpdatedAt:              userSubscription.PriceUpdatedAt,
 				FrequencyInterval:      userSubscription.PriceFrequencyInterval,
 				Extra:                  priceExtraMap,
+				SurchargeMerchant:      constant.StatusBool(userSubscription.PriceSurchargeMerchant.StatusBool),
 			},
 			ThirdPartyID:        userSubscription.ThirdPartyID,
 			Status:              constant.Status(userSubscription.Status),
@@ -466,6 +469,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionsToBeCancelled(ctx cont
 				UpdatedAt:              userSubscription.PriceUpdatedAt,
 				FrequencyInterval:      userSubscription.PriceFrequencyInterval,
 				Extra:                  priceExtraMap,
+				SurchargeMerchant:      constant.StatusBool(userSubscription.PriceSurchargeMerchant.StatusBool),
 			},
 			ThirdPartyID:        userSubscription.ThirdPartyID,
 			Status:              constant.Status(userSubscription.Status),
@@ -630,6 +634,18 @@ func (u *userSubscriptionPersistance) GetListOfUserSubscriptions(
 				return nil, nil, err
 			}
 		}
+		//bind prices data to dto
+		uspm := []dto.UserSubscriptionPaymentMethod{}
+		if v.Uspm.Bytes != nil {
+			err = json.Unmarshal(v.Uspm.Bytes, &uspm)
+			if err != nil {
+				err = errors.ErrUnableToGet.Wrap(err,
+					"unable to bind uspm json to currency dto")
+				u.logger.Error(ctx,
+					"unable to bind uspm json to array of uspm dto", zap.Error(err))
+				return nil, nil, err
+			}
+		}
 		userSubscriptionList = append(userSubscriptionList, dto.UserSubscriptionList{
 			PaymentMethod: v.PaymentMethod,
 			UserSubscriptionDetail: dto.UserSubscriptionDetail{
@@ -654,6 +670,7 @@ func (u *userSubscriptionPersistance) GetListOfUserSubscriptions(
 				Price:               v.Price,
 				Customer:            v.Customer,
 				Currency:            v.Currency,
+				USPM:                uspm,
 			},
 		},
 		)
@@ -737,6 +754,7 @@ func (u *userSubscriptionPersistance) CheckIfCustomerHaveActiveSubscription(ctx 
 			UpdatedAt:              userSubscription.PriceUpdatedAt,
 			FrequencyInterval:      userSubscription.PriceFrequencyInterval,
 			Extra:                  priceExtraMap,
+			SurchargeMerchant:      constant.StatusBool(userSubscription.PriceSurchargeMerchant.StatusBool),
 		},
 		ThirdPartyID:        userSubscription.ThirdPartyID,
 		Status:              constant.Status(userSubscription.Status),
@@ -855,6 +873,7 @@ func (u *userSubscriptionPersistance) GetCancellingUserSubscriptions(
 				UpdatedAt:              userSubscription.PriceUpdatedAt,
 				FrequencyInterval:      userSubscription.PriceFrequencyInterval,
 				Extra:                  priceExtraMap,
+				SurchargeMerchant:      constant.StatusBool(userSubscription.PriceSurchargeMerchant.StatusBool),
 			},
 			ThirdPartyID:        userSubscription.ThirdPartyID,
 			Status:              constant.Status(userSubscription.Status),

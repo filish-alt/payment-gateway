@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
@@ -41,12 +42,25 @@ func (s *userSubscription) ConfirmCallBack(
 		return nil, err
 	}
 
+	config, err := s.config.GetConfig(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	surCharge := decimal.Zero
+	if subscription.Price.SurchargeMerchant == constant.StatusBoolNO {
+		surCharge = subscription.Price.Amount.
+			Mul(config.ServiceFee.
+				Div(decimal.NewFromInt(100)),
+			)
+	}
+
 	paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		Status:                   constant.StatusProcessing,
 		ThirdPartyPaymentID:      subscription.ThirdPartyID,
 		UserSubscriptionMethodID: subscriptionMethodID,
 		PaymentType:              constant.PaymentTypeRecurring,
-		Amount:                   subscription.Price.Amount,
+		Amount:                   subscription.Price.Amount.Add(surCharge),
 		CurrencyID:               subscription.Price.CurrencyID,
 		CallBackURL:              subscription.CallBackURL,
 		ReturnURL:                subscription.ReturnURL,
@@ -56,6 +70,8 @@ func (s *userSubscription) ConfirmCallBack(
 		SplitBill:                constant.StatusBoolNO,
 		MerchantID:               product.MerchantID,
 		ReasonFailed:             param.ErrorDescription,
+		ConfigVersion:            config.Version,
+		ProviderCut:              decimal.NewFromInt(s.enatBankParams.RecurringCut),
 	})
 	if err != nil {
 		return nil, err

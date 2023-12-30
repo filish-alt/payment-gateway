@@ -46,6 +46,8 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
     p.merchant_id,
     p.created_at,
     p.updated_at,
+    p.provider_cut,
+	p.config_version,
     jsonb_build_object(
         'id', cu.id, 
         'full_name', cu.full_name,
@@ -132,6 +134,8 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
 			&i.MerchantID,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.ProviderCut,
+			&i.ConfigVersion,
 			&i.Customer,
 			&i.Currency,
 			&i.Merchant,
@@ -170,4 +174,6 @@ type GetPaymentListRow struct {
 	Customer                 pgtype.JSONB
 	Currency                 pgtype.JSONB
 	Merchant                 pgtype.JSONB
+	ConfigVersion            sql.NullInt32
+	ProviderCut              decimal.NullDecimal
 }

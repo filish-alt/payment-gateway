@@ -4,6 +4,7 @@ import (
 	"context"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
@@ -75,4 +76,55 @@ func (c *configPersistance) GetConfigs(ctx context.Context,
 	}
 
 	return config, metadata, nil
+}
+
+func (c *configPersistance) GetConfig(ctx context.Context) (*dto.Config, error) {
+	config, err := c.persistenceQueries.GetConfig(ctx)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get config")
+		c.logger.Error(ctx,
+			"unable to get config", zap.Error(err))
+		return nil, err
+	}
+
+	return &dto.Config{
+		ID:         config.ID,
+		MaxPayout:  config.MaxPayout,
+		MinPayout:  config.MinPayout,
+		Tax:        config.Tax,
+		Vat:        config.Vat,
+		ServiceFee: config.ServiceFee,
+		Version:    config.Version,
+		Status:     constant.Status(config.Status),
+		CreatedAt:  config.CreatedAt,
+		UpdatedAt:  config.UpdatedAt,
+	}, nil
+}
+func (c *configPersistance) GetConfigByVersion(ctx context.Context, version int32) (*dto.Config, error) {
+	config, err := c.persistenceQueries.GetConfigByVersion(ctx, version)
+	if err != nil {
+		if sqlcerr.ErrNoRows == err {
+			err = errors.ErrNoRecordFound.Wrap(err, "config not found")
+			c.logger.Error(ctx, "config not found with this version", zap.Error(err))
+			return nil, err
+		}
+
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get config")
+		c.logger.Error(ctx,
+			"unable to get config", zap.Error(err))
+		return nil, err
+	}
+
+	return &dto.Config{
+		ID:         config.ID,
+		MaxPayout:  config.MaxPayout,
+		MinPayout:  config.MinPayout,
+		Tax:        config.Tax,
+		Vat:        config.Vat,
+		ServiceFee: config.ServiceFee,
+		Version:    config.Version,
+		Status:     constant.Status(config.Status),
+		CreatedAt:  config.CreatedAt,
+		UpdatedAt:  config.UpdatedAt,
+	}, nil
 }

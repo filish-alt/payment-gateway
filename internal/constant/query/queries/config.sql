@@ -18,3 +18,8 @@ UPDATE configs
 SET deleted_at = now(), status = 'INACTIVE'
 WHERE version =$1;
 
+-- name: GetConfig :one
+select  * from configs where status = 'ACTIVE';
+
+-- name: GetConfigByVersion :one
+select  * from configs where version = $1;

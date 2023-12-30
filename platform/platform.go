@@ -90,7 +90,7 @@ type EtSwitch interface {
 		ep etswitch.GetStatusRequest,
 	) (*etswitch.GetStatusResponse, error)
 	InitPayment(ctx context.Context, ep etswitch.PaymentRequest) (*etswitch.Response, error)
-	RequestPayment(ctx context.Context, recurrenceID string) (*etswitch.RecurreResponse, error)
+	RequestPayment(ctx context.Context, recurrenceID string) (*etswitch.RecurResponse, error)
 	GetMdOrder(ctx context.Context, orderID string) (*etswitch.Transaction, error)
 	Cancel(ctx context.Context, orderID string) error
 }

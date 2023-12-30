@@ -105,6 +105,8 @@ func (p *pricePersistance) GetPriceByID(ctx context.Context,
 		Extra:                  extraMap,
 		Product:                &product,
 		Currency:               &currency,
+		CurrencyID:             price.CurrencyID,
+		SurchargeMerchant:      constant.StatusBool(price.SurchargeMerchant.StatusBool),
 	}, nil
 
 }
@@ -132,6 +134,10 @@ func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
 		ImmediateCancelRequire: db.StatusBool(req.ImmediateCancelRequire),
 		FrequencyInterval:      req.FrequencyInterval,
 		Extra:                  sql.MapJSONOrNull(extra),
+		SurchargeMerchant: db.NullStatusBool{
+			StatusBool: db.StatusBool(req.SurchargeMerchant),
+			Valid:      req.SurchargeMerchant != constant.StatusBool(""),
+		},
 	})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
@@ -155,6 +161,7 @@ func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
 		CreatedAt:              price.CreatedAt,
 		Extra:                  req.Extra,
 		FrequencyInterval:      price.FrequencyInterval,
+		SurchargeMerchant:      constant.StatusBool(price.SurchargeMerchant.StatusBool),
 	}, nil
 }
 
@@ -233,6 +240,10 @@ func (p *pricePersistance) UpdatePriceConfig(ctx context.Context,
 			Status: db.Status(price.Status),
 			Valid:  db.Status(price.Status) != db.Status(""),
 		},
+		SurchargeMerchant: db.NullStatusBool{
+			StatusBool: db.StatusBool(price.SurchargeMerchant),
+			Valid:      price.SurchargeMerchant != constant.StatusBool(""),
+		},
 	})
 
 	if err != nil {
@@ -269,6 +280,7 @@ func (p *pricePersistance) UpdatePriceConfig(ctx context.Context,
 		Extra:                  price.Extra,
 		GracePeriod:            priceDB.PricesGracePeriod,
 		FrequencyInterval:      priceDB.FrequencyInterval,
+		SurchargeMerchant:      constant.StatusBool(priceDB.SurchargeMerchant.StatusBool),
 	}, nil
 
 }

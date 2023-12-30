@@ -72,9 +72,16 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		************************************************************************************************
 	*/
 
-	price, err := s.pricePersistance.GetPriceByID(ctx, us.Price.ID, us.Customer.MerchantID)
+	config, err := s.config.GetConfig(ctx)
 	if err != nil {
 		return err
+	}
+
+	surCharge := decimal.Zero
+	if us.Price.SurchargeMerchant == constant.StatusBoolNO {
+		surCharge = us.Price.Amount.Mul(
+			config.ServiceFee.Div(decimal.NewFromInt(100)),
+		)
 	}
 
 	//Create payment intent with pending status
@@ -82,17 +89,18 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		ThirdPartyPaymentID:      us.ThirdPartyID,
 		UserSubscriptionMethodID: mandate.PaymentMethodID,
 		PaymentType:              constant.PaymentTypeRecurring,
-		Amount:                   price.Amount,
+		Amount:                   us.Price.Amount.Add(surCharge),
 		CallBackURL:              us.CallBackURL,
 		ReturnURL:                us.ReturnURL,
-		CurrencyID:               price.Currency.ID,
+		CurrencyID:               us.Price.CurrencyID,
 		Status:                   constant.StatusProcessing,
-		BranchID:                 price.Product.BranchID,
 		CustomerID:               us.Customer.ID,
 		SplitBill:                constant.StatusBoolNO,
 		Extra:                    us.Extra,
-		MerchantID:               price.Product.MerchantID,
-		Description:              price.Description,
+		MerchantID:               us.Customer.MerchantID,
+		Description:              us.Price.Description,
+		ProviderCut:              decimal.NewFromInt(s.teleBirrConfig.RecurringCut),
+		ConfigVersion:            config.Version,
 	})
 	if err != nil {
 		return err
@@ -100,7 +108,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 
 	discountvalue := decimal.NewFromInt(0)
 	if us.DiscountID != uuid.Nil {
-		discount, err := s.Discount.GetDiscountByID(ctx, price.Product.MerchantID, us.DiscountID)
+		discount, err := s.Discount.GetDiscountByID(ctx, us.Customer.MerchantID, us.DiscountID)
 		if err != nil {
 			return err
 		}
@@ -115,8 +123,8 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 	if _, errT := s.telebirrPlatform.InitTransDDMRequest(ctx, telebirr.DDMInitTransDDMRequest{
 		ID:         paymentIntent.ID,
 		PayerRefNo: mandate.PayerRefID.String(),
-		Amount:     price.Amount.Sub(discountvalue),
-		Remark:     price.Description,
+		Amount:     paymentIntent.Amount.Sub(discountvalue),
+		Remark:     us.Price.Description,
 	}); errT != nil {
 
 		if _, err := s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
@@ -292,7 +300,7 @@ func (s *userSubscription) InitiateRecurringPaymentsWithTeleBirr(
 			if _, err := s.telebirrPlatform.InitTransDDMRequest(ctx, telebirr.DDMInitTransDDMRequest{
 				ID:         paymentIntent.ID,
 				PayerRefNo: mandate.PayerRefID.String(),
-				Amount:     subscription.Price.Amount,
+				Amount:     paymentIntent.Amount,
 				Remark:     subscription.Remark,
 			},
 			); err != nil {

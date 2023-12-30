@@ -2,6 +2,7 @@ package usersubscription
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
@@ -11,9 +12,11 @@ import (
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
+	"dev.azure.com/2f-capital/go-packages/nexus.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/dongri/phonenumber"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
@@ -503,6 +506,17 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		return nil, err
 	}
 
+	pi := paymentIntent.Amount.Sub(paymentIntent.ProviderCut)
+
+	config, err := s.config.GetConfigByVersion(ctx, paymentIntent.ConfigVersion)
+	if err != nil {
+		return nil, err
+	}
+
+	serviceFee := us.Price.Amount.
+		Mul(config.ServiceFee.
+			Div(decimal.NewFromFloat(100)))
+
 	//make local the transaction
 	trx, err := s.paymentIntent.CreateTransaction(ctx, dto.CreateTransaction{
 		ProviderTransID: sc.UniqueRefNo,
@@ -521,7 +535,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	// make transaction
 	accTransaction, err := s.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 		Transaction: accounting_client.Transaction{
-			Type:                   accounting_client.TransactionTypeTransfer,
+			Type:                   accounting_client.TransactionTypeDeposit,
 			ProductPaymentID:       paymentIntent.ID.String(),
 			Note:                   us.Price.Description,
 			PaymentReferenceNumber: trx.ID.String(),
@@ -542,12 +556,17 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			{
 				AccountID:            merchant.WalletID,
 				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
-				Amount:               paymentIntent.Amount,
+				Amount:               pi.Sub(serviceFee),
 			},
 			{
 				AccountID:            sc.PaymentProviderAccount,
 				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
-				Amount:               paymentIntent.Amount,
+				Amount:               pi,
+			},
+			{
+				AccountID:            s.accountingParams.ServiceCharge,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               serviceFee,
 			},
 		},
 	})
@@ -577,7 +596,10 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	if err != nil {
 		return nil, err
 	}
-
+	err = s.WsMessage(updateSubscriptionParam)
+	if err != nil {
+		return nil, err
+	}
 	err = s.AddUserSubscriptionPaymentEvent(ctx, paymentIntent.ID)
 	if err != nil {
 		return nil, err
@@ -585,7 +607,26 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 
 	return paymentIntent, nil
 }
-
+func (s *userSubscription) WsMessage(sc dto.UserSubscription) error {
+	res := dto.PaymentVerificationRespnse{
+		PaymentVerification: dto.PaymentVerification{
+			ID:          sc.ID.String(),
+			PaymentType: constant.PaymentTypeRecurring,
+		},
+		Status: sc.Status,
+	}
+	data, err := json.Marshal(res)
+	if err != nil {
+		return err
+	}
+	response.SendWsSuccessResponse(s.manager, sc.ID.String(),
+		nexus.Message{
+			ID:   uuid.Nil,
+			Type: "checkout:payment_verifier",
+			Data: data,
+		}, nil, uuid.Nil)
+	return nil
+}
 func (s *userSubscription) RevertUserSubscriptionStatus(
 	ctx context.Context,
 	usmID uuid.UUID, us dto.UserSubscription, reasonFailed string) error {
@@ -606,6 +647,12 @@ func (s *userSubscription) RevertUserSubscriptionStatus(
 		}); err != nil {
 			return err
 		}
+	}
+
+	us.Status = constant.StatusFailed
+	err := s.WsMessage(us)
+	if err != nil {
+		return err
 	}
 
 	return nil

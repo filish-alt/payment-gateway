@@ -188,4 +188,6 @@ type Config interface {
 	AddConfig(ctx context.Context, param dto.CreateConfig) (*dto.Config, error)
 	GetConfigs(ctx context.Context,
 		param pagewave.FilterParams) ([]dto.Config, *response.MetaData, error)
+	GetConfig(ctx context.Context) (*dto.Config, error)
+	GetConfigByVersion(ctx context.Context, version int32) (*dto.Config, error)
 }

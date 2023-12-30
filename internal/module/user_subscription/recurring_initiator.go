@@ -10,6 +10,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/promise.git"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
@@ -59,11 +60,33 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 			continue
 		}
 
+		config, err := s.config.GetConfig(ctx)
+		if err != nil {
+			continue
+		}
+
+		surCharge := decimal.Zero
+		if subscription.Price.SurchargeMerchant == constant.StatusBoolNO {
+			surCharge =
+				subscription.Price.Amount.
+					Mul(config.ServiceFee.
+						Div(decimal.NewFromInt(100)),
+					)
+		}
+
+		providerCut := decimal.Zero
+		switch paymentMethod.Name {
+		case constant.Telebirr:
+			providerCut = decimal.NewFromInt(s.teleBirrConfig.RecurringCut)
+		case constant.EtSwitch:
+			providerCut = decimal.NewFromInt(s.etSwitchConfig.RecurringCut)
+		}
+
 		paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ThirdPartyPaymentID:      subscription.ThirdPartyID,
 			UserSubscriptionMethodID: userSubscriptionPaymentMethod.ID,
 			PaymentType:              constant.PaymentTypeRecurring,
-			Amount:                   subscription.Price.Amount,
+			Amount:                   subscription.Price.Amount.Add(surCharge),
 			CurrencyID:               subscription.Price.CurrencyID,
 			CallBackURL:              subscription.CallBackURL,
 			ReturnURL:                subscription.ReturnURL,
@@ -73,6 +96,8 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 			Status:                   constant.StatusProcessing,
 			Extra:                    subscription.Extra,
 			MerchantID:               product.MerchantID,
+			ConfigVersion:            config.Version,
+			ProviderCut:              providerCut,
 		})
 		if err != nil {
 			continue
