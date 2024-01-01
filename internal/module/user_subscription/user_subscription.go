@@ -341,10 +341,6 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 
 	// failure payment path
 	if sc.PaymentSucceeded != constant.StatusBoolYes {
-		s.logger.Error(ctx,
-			"subscription payment failed",
-			zap.String("user_subscription_id", us.ID.String()),
-			zap.String("user_subscription_payment_method_id", sc.Payment.UserSubscriptionMethodID.String()))
 
 		p, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ID:           sc.Payment.ID,

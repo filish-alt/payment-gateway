@@ -477,6 +477,13 @@ definitions:
         description: Recurring cycle for the price configuration.
         example: 1
         type: integer
+      surcharge_merchant:
+        allOf:
+        - $ref: '#/definitions/constant.StatusBool'
+        description: |-
+          SurchargeMerchant is a boolean flag indicating whether to apply a surcharge to the merchant
+          * YES - if yes the surcharge is applied to the merchant
+          * NO - if no the surcharge is not applied to the merchant
     type: object
   dto.CreateProduct:
     properties:
@@ -1065,6 +1072,8 @@ definitions:
         type: string
       call_back_url:
         type: string
+      config_version:
+        type: integer
       created_at:
         type: string
       currency:
@@ -1088,6 +1097,8 @@ definitions:
         type: string
       payment_type:
         $ref: '#/definitions/constant.PaymentType'
+      provider_cut:
+        type: number
       reason_failed:
         type: string
       recurring_cycle:
@@ -1124,6 +1135,8 @@ definitions:
       payout_support:
         $ref: '#/definitions/constant.StatusBool'
       recurring_support:
+        $ref: '#/definitions/constant.StatusBool'
+      require_account:
         $ref: '#/definitions/constant.StatusBool'
       require_payment_initiation:
         $ref: '#/definitions/constant.StatusBool'
@@ -1210,8 +1223,8 @@ definitions:
         - $ref: '#/definitions/constant.StatusBool'
         description: |-
           Indicates if immediate cancellation is required for the price configuration
-          * YES - if yes the subscription is cancled right after the user cancels the subscription
-          * NO - if no the subscription is cancled after using the next payment expected date
+          * YES - if yes the subscription is canceled right after the user cancels the subscription
+          * NO - if no the subscription is canceled after using the next payment expected date
         example: "true"
       name:
         description: Name of the price configuration.
@@ -1235,6 +1248,13 @@ definitions:
         - $ref: '#/definitions/constant.Status'
         description: Status of the price configuration (e.g., active, inactive).
         example: active
+      surcharge_merchant:
+        allOf:
+        - $ref: '#/definitions/constant.StatusBool'
+        description: |-
+          SurchargeMerchant is a boolean flag indicating whether to apply a surcharge to the merchant
+          * YES - if yes the surcharge is applied to the merchant
+          * NO - if no the surcharge is not applied to the merchant
       updated_at:
         description: Timestamp when the price configuration was last updated.
         example: "2023-09-12T10:15:00Z"
@@ -1299,8 +1319,8 @@ definitions:
         - $ref: '#/definitions/constant.StatusBool'
         description: |-
           Indicates if immediate cancellation is required for the price configuration
-          * YES - if yes the subscription is cancled right after the user cancels the subscription
-          * NO - if no the subscription is cancled after using the next payment expected date
+          * YES - if yes the subscription is canceled right after the user cancels the subscription
+          * NO - if no the subscription is canceled after using the next payment expected date
         example: "false"
       name:
         description: Name of the price configuration
@@ -1319,6 +1339,13 @@ definitions:
         - $ref: '#/definitions/constant.Status'
         description: Status of the price configuration (e.g., active, inactive)
         example: active
+      surcharge_merchant:
+        allOf:
+        - $ref: '#/definitions/constant.StatusBool'
+        description: |-
+          SurchargeMerchant is a boolean flag indicating whether to apply a surcharge to the merchant
+          * YES - if yes the surcharge is applied to the merchant
+          * NO - if no the surcharge is not applied to the merchant
     type: object
   dto.Product:
     properties:
@@ -1647,8 +1674,8 @@ definitions:
         - $ref: '#/definitions/constant.StatusBool'
         description: |-
           Indicates if immediate cancellation is required for the price configuration
-          * YES - if yes the subscription is cancled right after the user cancels the subscription
-          * NO - if no the subscription is cancled after using the next payment expected date
+          * YES - if yes the subscription is canceled right after the user cancels the subscription
+          * NO - if no the subscription is canceled after using the next payment expected date
         example: "YES"
       name:
         description: Name of the price configuration.
@@ -1663,6 +1690,13 @@ definitions:
         - $ref: '#/definitions/constant.Status'
         description: Status of the price configuration (e.g., active, inactive)
         example: active
+      surcharge_merchant:
+        allOf:
+        - $ref: '#/definitions/constant.StatusBool'
+        description: |-
+          SurchargeMerchant is a boolean flag indicating whether to apply a surcharge to the merchant
+          * YES - if yes the surcharge is applied to the merchant
+          * NO - if no the surcharge is not applied to the merchant
     type: object
   dto.UpdateProduct:
     properties:
@@ -1942,6 +1976,27 @@ definitions:
         description: Timestamp when the subscription was last updated.
         example: "2023-09-25T10:00:00Z"
         format: date-time
+        type: string
+      uspm:
+        items:
+          $ref: '#/definitions/dto.UserSubscriptionPaymentMethod'
+        type: array
+    type: object
+  dto.UserSubscriptionPaymentMethod:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: string
+      payment_method_id:
+        type: string
+      status:
+        $ref: '#/definitions/constant.Status'
+      total_cycles_paid:
+        type: integer
+      updated_at:
+        type: string
+      user_subscription_id:
         type: string
     type: object
   dto.ValidateCustomerConsent:

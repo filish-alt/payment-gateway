@@ -6235,6 +6235,14 @@ const docTemplate = `{
                     "description": "Recurring cycle for the price configuration.",
                     "type": "integer",
                     "example": 1
+                },
+                "surcharge_merchant": {
+                    "description": "SurchargeMerchant is a boolean flag indicating whether to apply a surcharge to the merchant\n* YES - if yes the surcharge is applied to the merchant\n* NO - if no the surcharge is not applied to the merchant",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ]
                 }
             }
         },
@@ -6990,6 +6998,9 @@ const docTemplate = `{
                 "call_back_url": {
                     "type": "string"
                 },
+                "config_version": {
+                    "type": "integer"
+                },
                 "created_at": {
                     "type": "string"
                 },
@@ -7023,6 +7034,9 @@ const docTemplate = `{
                 },
                 "payment_type": {
                     "$ref": "#/definitions/constant.PaymentType"
+                },
+                "provider_cut": {
+                    "type": "number"
                 },
                 "reason_failed": {
                     "type": "string"
@@ -7078,6 +7092,9 @@ const docTemplate = `{
                     "$ref": "#/definitions/constant.StatusBool"
                 },
                 "recurring_support": {
+                    "$ref": "#/definitions/constant.StatusBool"
+                },
+                "require_account": {
                     "$ref": "#/definitions/constant.StatusBool"
                 },
                 "require_payment_initiation": {
@@ -7175,7 +7192,7 @@ const docTemplate = `{
                     "example": "550e8400-e29b-41d4-a716-446655440001"
                 },
                 "immediate_cancel_require": {
-                    "description": "Indicates if immediate cancellation is required for the price configuration\n* YES - if yes the subscription is cancled right after the user cancels the subscription\n* NO - if no the subscription is cancled after using the next payment expected date",
+                    "description": "Indicates if immediate cancellation is required for the price configuration\n* YES - if yes the subscription is canceled right after the user cancels the subscription\n* NO - if no the subscription is canceled after using the next payment expected date",
                     "allOf": [
                         {
                             "$ref": "#/definitions/constant.StatusBool"
@@ -7215,6 +7232,14 @@ const docTemplate = `{
                         }
                     ],
                     "example": "active"
+                },
+                "surcharge_merchant": {
+                    "description": "SurchargeMerchant is a boolean flag indicating whether to apply a surcharge to the merchant\n* YES - if yes the surcharge is applied to the merchant\n* NO - if no the surcharge is not applied to the merchant",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ]
                 },
                 "updated_at": {
                     "description": "Timestamp when the price configuration was last updated.",
@@ -7282,7 +7307,7 @@ const docTemplate = `{
                     "example": "550e8400-e29b-41d4-a716-446655440001"
                 },
                 "immediate_cancel_require": {
-                    "description": "Indicates if immediate cancellation is required for the price configuration\n* YES - if yes the subscription is cancled right after the user cancels the subscription\n* NO - if no the subscription is cancled after using the next payment expected date",
+                    "description": "Indicates if immediate cancellation is required for the price configuration\n* YES - if yes the subscription is canceled right after the user cancels the subscription\n* NO - if no the subscription is canceled after using the next payment expected date",
                     "allOf": [
                         {
                             "$ref": "#/definitions/constant.StatusBool"
@@ -7313,6 +7338,14 @@ const docTemplate = `{
                         }
                     ],
                     "example": "active"
+                },
+                "surcharge_merchant": {
+                    "description": "SurchargeMerchant is a boolean flag indicating whether to apply a surcharge to the merchant\n* YES - if yes the surcharge is applied to the merchant\n* NO - if no the surcharge is not applied to the merchant",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ]
                 }
             }
         },
@@ -7699,7 +7732,7 @@ const docTemplate = `{
                     "example": "7h"
                 },
                 "immediate_cancel_require": {
-                    "description": "Indicates if immediate cancellation is required for the price configuration\n* YES - if yes the subscription is cancled right after the user cancels the subscription\n* NO - if no the subscription is cancled after using the next payment expected date",
+                    "description": "Indicates if immediate cancellation is required for the price configuration\n* YES - if yes the subscription is canceled right after the user cancels the subscription\n* NO - if no the subscription is canceled after using the next payment expected date",
                     "allOf": [
                         {
                             "$ref": "#/definitions/constant.StatusBool"
@@ -7725,6 +7758,14 @@ const docTemplate = `{
                         }
                     ],
                     "example": "active"
+                },
+                "surcharge_merchant": {
+                    "description": "SurchargeMerchant is a boolean flag indicating whether to apply a surcharge to the merchant\n* YES - if yes the surcharge is applied to the merchant\n* NO - if no the surcharge is not applied to the merchant",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ]
                 }
             }
         },
@@ -8078,6 +8119,38 @@ const docTemplate = `{
                     "type": "string",
                     "format": "date-time",
                     "example": "2023-09-25T10:00:00Z"
+                },
+                "uspm": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.UserSubscriptionPaymentMethod"
+                    }
+                }
+            }
+        },
+        "dto.UserSubscriptionPaymentMethod": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "payment_method_id": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/constant.Status"
+                },
+                "total_cycles_paid": {
+                    "type": "integer"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "user_subscription_id": {
+                    "type": "string"
                 }
             }
         },
