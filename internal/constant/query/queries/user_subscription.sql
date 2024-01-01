@@ -176,7 +176,7 @@ FROM user_subscriptions us
 JOIN user_subscription_payment_methods uspm ON uspm.user_subscription_id = us.id
 JOIN customers cu ON us.customer_id = cu.id
 JOIN prices pr ON us.price_id = pr.id WHERE
-    us.cancel_at_period_end = 'YES' and us.status='ACTIVE' and pr.deleted_at is null and cu.deleted_at is null  and us.deleted_at is null AND uspm.deleted_at IS NULL; 
+    us.cancel_at_period_end = 'YES' and us.status='ACTIVE' AND us.next_payment_expected < NOW() and pr.deleted_at is null and cu.deleted_at is null  and us.deleted_at is null AND uspm.deleted_at IS NULL; 
 
 -- name: GetActiveUserSubscriptions :many
 SELECT us.*,
