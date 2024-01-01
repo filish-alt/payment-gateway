@@ -17,3 +17,7 @@ type Users struct {
 	Roles     []opa.UserTenantRole `json:"roles,omitempty"`
 	UpdatedAt time.Time            `json:"updated_at,omitempty"`
 }
+type UserPermissions struct {
+	Merchant    Merchant         `json:"merchant"`
+	Permissions []opa.Permission `json:"permissions"`
+}
