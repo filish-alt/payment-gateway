@@ -3,22 +3,27 @@ package permission
 import (
 	"context"
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/module"
+	"paymentgateway/internal/storage"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/opa.git"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
 type permission struct {
-	log logit.Logger
-	opa opa.Client
+	log      logit.Logger
+	opa      opa.Client
+	merchant storage.Merchant
 }
 
-func Init(log logit.Logger, opa opa.Client) module.Permission {
+func Init(log logit.Logger, opa opa.Client, merchant storage.Merchant) module.Permission {
 	return &permission{
-		log: log,
-		opa: opa,
+		log:      log,
+		opa:      opa,
+		merchant: merchant,
 	}
 }
 
@@ -40,4 +45,53 @@ func (p *permission) GetAllPermissions(ctx context.Context, authParam opa.Reques
 	}
 
 	return permission, nil
+}
+func (p *permission) ListDomainPermissions(ctx context.Context) ([]dto.UserPermissions, error) {
+	userID, ok := ctx.Value("x-user").(string)
+	if userID == "" || !ok {
+		err := errors.ErrInvalidUserInput.New("unable to fetch user ID")
+		p.log.Error(ctx, "unable to fetch user ID", zap.Error(err),
+			zap.Any("user-id", userID))
+		return nil, err
+	}
+
+	domain, ok := ctx.Value("x-domain").(string)
+	if domain == "" || !ok {
+		err := errors.ErrInvalidUserInput.New("unable to fetch domain data")
+		p.log.Error(ctx, "unable to fetch domain data", zap.Error(err),
+			zap.Any("domain", domain))
+		return nil, err
+	}
+
+	permissions, err := p.opa.GetUserPermissionWithInTheDomain(ctx, userID, domain)
+	if err != nil {
+		err := errors.ErrAuthClient.Wrap(err, err.Error())
+		p.log.Error(ctx, "error during fetching user permission",
+			zap.Error(err),
+			zap.Any("user-id", userID))
+		return nil, err
+	}
+
+	var userPermissions = make([]dto.UserPermissions, 0, len(permissions))
+	for _, v := range permissions {
+		merchantID, err := uuid.Parse(v.Tenant)
+		if err != nil {
+			err := errors.ErrInvalidUserInput.Wrap(err, err.Error())
+			p.log.Warn(ctx, "invalid merchant ID", zap.Error(err),
+				zap.Any("user-id", merchantID.String()))
+			return nil, err
+		}
+
+		merchant, err := p.merchant.GetMerchantByID(ctx, merchantID)
+		if err != nil {
+			return nil, err
+		}
+
+		userPermissions = append(userPermissions, dto.UserPermissions{
+			Merchant:    *merchant,
+			Permissions: v.Permissions,
+		})
+	}
+
+	return userPermissions, nil
 }

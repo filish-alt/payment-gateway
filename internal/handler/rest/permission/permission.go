@@ -43,10 +43,10 @@ func Init(logger logit.Logger, permissionModule module.Permission, contextTimeou
 //	@Router			/merchants/{merchant_id}/permissions [get]
 //	@security		BearerAuth
 func (p *permission) GetAllPermissions(c *gin.Context) {
-	ctx, cancel := context.WithTimeout(c, p.contextTimeout)
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
 
-	permission, err := p.permissionModule.GetAllPermissions(ctx, utils.GetAuthParameters(c.Request.Context()))
+	permission, err := p.permissionModule.GetAllPermissions(ctx, utils.GetAuthParameters(ctx))
 	if err != nil {
 		_ = c.Error(err)
 
@@ -54,4 +54,29 @@ func (p *permission) GetAllPermissions(c *gin.Context) {
 	}
 
 	response.SendSuccessResponse(c, http.StatusOK, permission, nil)
+}
+
+// ListDomainPermissions is used to get the list of permissions a user has in a domain
+//
+//	@Summary		returns a list of permission.
+//	@Description	this function return a list of permissions.
+//	@Tags			permissions
+//	@Accept			json
+//	@Produce		json
+//	@Success		200			"{object}	doc.SuccessResponse{data=[]dto.UserPermissions,meta_data=interface{}}"
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/users/permissions [get]
+//	@security		BearerAuth
+func (p *permission) ListDomainPermissions(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
+	defer cancel()
+
+	permissions, err := p.permissionModule.ListDomainPermissions(ctx)
+	if err != nil {
+		_ = c.Error(err)
+
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, permissions, nil)
 }

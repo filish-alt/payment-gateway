@@ -15,6 +15,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"dev.azure.com/2f-capital/go-packages/promise.git"
 	"github.com/dongri/phonenumber"
@@ -32,6 +33,8 @@ type merchant struct {
 	tokenKeyconfig      state.TokenKey
 	pasetoToken         token.Maker
 	accConfig           state.AccountingParams
+	opa                 opa.Client
+	opaConfig           state.AuthDomains
 }
 
 func InitMerchant(
@@ -42,6 +45,8 @@ func InitMerchant(
 	pasetoToken token.Maker,
 	accConfig state.AccountingParams,
 	paymentMethod storage.PaymentMethod,
+	opa opa.Client,
+	opaConfig state.AuthDomains,
 ) module.Merchant {
 	return &merchant{
 		merchantPersistance: merchantPersistance,
@@ -51,6 +56,8 @@ func InitMerchant(
 		pasetoToken:         pasetoToken,
 		accConfig:           accConfig,
 		paymentMethod:       paymentMethod,
+		opa:                 opa,
+		opaConfig:           opaConfig,
 	}
 }
 
@@ -81,7 +88,30 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
+
 	//tenant creation via opaClient
+	promise.PushJob[any](ctx, m.logger, promise.SetParams(promise.RetryParams{
+		InitialInterval: 1 * time.Minute,
+	}), promise.Job[any]{
+		Name: fmt.Sprintf("create-merchant-tenant-%v", merchant.ID),
+		Operation: func(ctx context.Context) (any, error) {
+			err = m.opa.CreateTenant(ctx, opa.CreateTenant{
+				TenantName: merchant.ID.String(),
+				DomainID:   m.opaConfig.Merchant.ID,
+			})
+			if err != nil {
+				err = errors.ErrInternalServerError.Wrap(err, "unable to create merchant tenant")
+				m.logger.Error(ctx, "Invalid Input", zap.Error(err))
+				return nil, err
+			}
+
+			return merchant.ID, nil
+		},
+		OnSuccess: func(ctx context.Context, _ any) error {
+			return nil
+		},
+	})
+
 	promise.PushJob(ctx, m.logger, promise.SetParams(promise.RetryParams{
 		InitialInterval: 1 * time.Minute,
 	}), promise.Job[*accounting_client.AccountResponse]{
