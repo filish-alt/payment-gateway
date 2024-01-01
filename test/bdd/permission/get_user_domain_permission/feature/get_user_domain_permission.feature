@@ -21,5 +21,5 @@ Feature: Get Permission Details
 
   @success
   Scenario Outline: Successfully Get User's Specific Corporate Permissions List
-    Given I send request to get specific user corporates and the permissions list
-    Then I should Successfully get list of permissions with the corporates
+    Given I send request to get specific user corporate and the permissions list
+    Then I should Successfully get list of permissions with the corporate

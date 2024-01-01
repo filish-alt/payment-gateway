@@ -20,27 +20,21 @@ import (
 
 type getDomainPermissionList struct {
 	test.Instance
-	apiTest   src.ApiTest
-	tenant    opa.CreateTenant
-	authParam opa.Request
-	role      *opa.Role
-	uRole     struct {
-		Role string `json:"role"`
-	}
-	permissions        []opa.Permission
-	tenantPermission   opa.RegisterTenantPermission
-	domainPermission   opa.RegisterPermission
+	apiTest src.ApiTest
+
+	role *opa.Role
+
+	permissions []opa.Permission
+
 	incomingPermission struct {
 		OK   bool                  `json:"ok"`
 		Data []dto.UserPermissions `json:"data"`
 	}
 	dropDb    func() error
-	userRole  opa.AssignRole
 	pgxSeeder seed.DB
 	user      map[string]any
 	acc       string
 	merchant  seed.Seed
-	domain    dto.Merchant
 }
 
 func TestGetDomainPermissionDetail(t *testing.T) {
@@ -200,7 +194,7 @@ func (g *getDomainPermissionList) aMerchantIsRegisteredInTheSystem(merchant *god
 	})
 }
 
-func (g *getDomainPermissionList) iSendRequestToGetSpecificUserCorporatesAndThePermissionsList() error {
+func (g *getDomainPermissionList) iSendRequestToGetSpecificUserCorporateAndThePermissionsList() error {
 	g.apiTest.URL = "/v2/users/permissions"
 	g.apiTest.SetHeader("Content-Type", "application/json")
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
@@ -209,7 +203,7 @@ func (g *getDomainPermissionList) iSendRequestToGetSpecificUserCorporatesAndTheP
 	return nil
 }
 
-func (g *getDomainPermissionList) iShouldSuccessfullyGetListOfPermissionsWithTheCorporates() error {
+func (g *getDomainPermissionList) iShouldSuccessfullyGetListOfPermissionsWithTheCorporate() error {
 	if err := g.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
@@ -268,6 +262,8 @@ func (g *getDomainPermissionList) InitializeScenario(ctx *godog.ScenarioContext)
 	ctx.Step(`^I am logged in as a merchant user$`, g.iAmLoggedInAsAMerchantUser)
 	ctx.Step(`^I have the "([^"]*)" permission$`, g.iHaveThePermission)
 	ctx.Step(`^A merchant is registered in the system$`, g.aMerchantIsRegisteredInTheSystem)
-	ctx.Step(`^I send request to get specific user corporates and the permissions list$`, g.iSendRequestToGetSpecificUserCorporatesAndThePermissionsList)
-	ctx.Step(`^I should Successfully get list of permissions with the corporates$`, g.iShouldSuccessfullyGetListOfPermissionsWithTheCorporates)
+	ctx.Step(`^I send request to get specific user corporate and the permissions list$`,
+		g.iSendRequestToGetSpecificUserCorporateAndThePermissionsList)
+	ctx.Step(`^I should Successfully get list of permissions with the corporate$`,
+		g.iShouldSuccessfullyGetListOfPermissionsWithTheCorporate)
 }
