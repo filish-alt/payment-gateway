@@ -187,6 +187,8 @@ func (p *paymentintent) WsMessage(sc dto.PaymentIntent) error {
 	}
 	data, err := json.Marshal(res)
 	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "Error while marshaling payment verification response")
+		// p.logger.Error(ctx, "Error while marshaling payment verification response", zap.Error(err))
 		return err
 	}
 	response.SendWsSuccessResponse(p.manager, sc.ID.String(),
