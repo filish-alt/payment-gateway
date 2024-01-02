@@ -34,32 +34,35 @@ type AuthMiddleware interface {
 }
 
 type authMiddleware struct {
-	logger   logit.Logger
-	merchant storage.Merchant
-	user     storage.Users
-	maker    token.Maker
-	opa      opa.Client
-	biller   map[constant.PaymentProvider]state.Biller
-	clientID string
+	logger       logit.Logger
+	merchant     storage.Merchant
+	user         storage.Users
+	subscription storage.UserSubscription
+	maker        token.Maker
+	opa          opa.Client
+	biller       map[constant.PaymentProvider]state.Biller
+	clientID     string
 }
 
 func InitAuthMiddleware(
 	logger logit.Logger,
 	merchant storage.Merchant,
 	user storage.Users,
+	subscription storage.UserSubscription,
 	maker token.Maker,
 	opa opa.Client,
 	biller map[constant.PaymentProvider]state.Biller,
 	clientID string,
 ) AuthMiddleware {
 	return &authMiddleware{
-		logger:   logger,
-		merchant: merchant,
-		maker:    maker,
-		biller:   biller,
-		opa:      opa,
-		user:     user,
-		clientID: clientID,
+		logger:       logger,
+		merchant:     merchant,
+		maker:        maker,
+		biller:       biller,
+		opa:          opa,
+		user:         user,
+		subscription: subscription,
+		clientID:     clientID,
 	}
 }
 
