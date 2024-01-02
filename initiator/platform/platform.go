@@ -10,12 +10,14 @@ import (
 	"paymentgateway/platform"
 	"paymentgateway/platform/asset"
 	"paymentgateway/platform/httpclient"
+	"paymentgateway/platform/pubsub"
 	"paymentgateway/platform/token"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/opa.git/mock"
+	"github.com/go-redis/redis/v8"
 	"github.com/golang-jwt/jwt"
 	"go.uber.org/zap"
 )
@@ -33,20 +35,21 @@ type Layer struct {
 	Opa        opa.Client
 	Asset      platform.Asset
 	EtSwitch   platform.EtSwitch
+	pubsub     pubsub.PubSub
 }
 
-func InitPlatform(log logit.Logger, state foundation.State, publicKeyPath string) Layer {
+func InitPlatform(log logit.Logger, state foundation.State, publicKeyPath string, redisClient *redis.Client) Layer {
 	httpClient := InitHTTPClient(state.HTTPConfig, log)
 	return Layer{
-		Telebirr:   InitTelebirr(httpClient, log, state.TelebirrConfig),
-		MPesa:      InitMPesa(httpClient, log, state.Mpesa),
-		Enatbank:   InitEnatBank(httpClient, state.EnatbankConfig, log),
-		AmharaBank: InitAmharaBank(httpClient, state.AmharaBankConfig, log),
-		ZemenBank:  InitZemenBank(httpClient, state.Zemen, log),
+		Telebirr:   InitTelebirr(httpClient, log.Named("tellebirr"), state.TelebirrConfig),
+		MPesa:      InitMPesa(httpClient, log.Named("mpesa"), state.Mpesa),
+		Enatbank:   InitEnatBank(httpClient, state.EnatbankConfig, log.Named("enat-bank")),
+		AmharaBank: InitAmharaBank(httpClient, state.AmharaBankConfig, log.Named("amhara-bank")),
+		ZemenBank:  InitZemenBank(httpClient, state.Zemen, log.Named("zemen-bank")),
 		Acc:        InitAccounting(),
-		Token:      InitToken(state.TokenConfig, log, publicKey(publicKeyPath)),
-		HTTPClient: httpclient.Init(state.HTTPConfig, log),
-		SSO:        InitSSO(log, state.SSOConfig),
+		Token:      InitToken(state.TokenConfig, log.Named("token"), publicKey(publicKeyPath)),
+		HTTPClient: httpclient.Init(state.HTTPConfig, log.Named("httpclient")),
+		SSO:        InitSSO(log.Named("sso"), state.SSOConfig),
 		Opa:        opa.Init(state.OpaConfig.ServiceID, state.OpaConfig.Password, state.OpaConfig.Host),
 		// Asset: asset.InitDigitalOceanAsset(log.Named("asset-platform"),
 		// 	viper.GetString("digital_ocean.space.key"),
@@ -54,7 +57,8 @@ func InitPlatform(log logit.Logger, state foundation.State, publicKeyPath string
 		// 	viper.GetString("digital_ocean.space.url"),
 		// 	viper.GetString("digital_ocean.space.bucket"),
 		// ),
-		EtSwitch: InitEtSwitch(httpClient, log, state.EtSwitch),
+		EtSwitch: InitEtSwitch(httpClient, log.Named("etswith"), state.EtSwitch),
+		pubsub:   InitPubSub(redisClient, log.Named("pubsub-client")),
 	}
 }
 func InitPlatformMock(
