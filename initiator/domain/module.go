@@ -115,7 +115,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			persistence.userSubscription, persistence.PaymentIntent, log.Named("discount-module")),
 		role:       role.Init(log.Named("role-module"), platform.Opa),
 		user:       user.Init(log.Named("user-module"), platform.Opa, persistence.Users),
-		Permission: permission.Init(log.Named("permission-module"), platform.Opa, persistence.merchant),
+		Permission: permission.Init(log.Named("permission-module"), platform.Opa, persistence.merchant, state.AuthDomains),
 		PaymentIntent: paymentintent.Init(log.Named("payment-intent-module"),
 			persistence.PaymentIntent,
 			persistence.paymentMethod,
