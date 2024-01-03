@@ -8,6 +8,7 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
+	"paymentgateway/platform/pubsub"
 	"paymentgateway/platform/utils"
 	"time"
 
@@ -606,11 +607,9 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 }
 func (s *userSubscription) WsMessage(ctx context.Context, sc dto.UserSubscription) error {
 	res := dto.PaymentVerificationRespnse{
-		PaymentVerification: dto.PaymentVerification{
-			ID:          sc.ID.String(),
-			PaymentType: constant.PaymentTypeRecurring,
-		},
-		Status: sc.Status,
+		ID:          sc.ID.String(),
+		PaymentType: constant.PaymentTypeRecurring,
+		Status:      sc.Status,
 	}
 	data, err := json.Marshal(res)
 	if err != nil {
@@ -620,12 +619,16 @@ func (s *userSubscription) WsMessage(ctx context.Context, sc dto.UserSubscriptio
 			"Error while marshaling payment verification response", zap.Error(err))
 		return err
 	}
-	response.SendWsSuccessResponse(s.manager, sc.ID.String(),
-		nexus.Message{
-			ID:   uuid.Nil,
-			Type: "checkout:payment_verifier",
-			Data: data,
-		}, nil, uuid.Nil)
+	_, err = s.pubsub.SendMessage(ctx, pubsub.Event{
+		Type: s.eventType,
+		Data: data,
+	})
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "Error while writing to redis server")
+		s.logger.Error(ctx, "Error while writing to redis server",
+			zap.Error(err))
+		return err
+	}
 	return nil
 }
 func (s *userSubscription) RevertUserSubscriptionStatus(
@@ -658,4 +661,21 @@ func (s *userSubscription) RevertUserSubscriptionStatus(
 	}
 
 	return nil
+}
+func (s *userSubscription) WritePaymentVerification(ctx context.Context, payload []byte) {
+	res := dto.PaymentVerificationRespnse{}
+	err := json.Unmarshal(payload, &res)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err,
+			"Error while marshaling payment verification response")
+		s.logger.Error(ctx,
+			"Error while marshaling payment verification response", zap.Error(err))
+		return
+	}
+	response.SendWsSuccessResponse(s.manager, res.ID,
+		nexus.Message{
+			ID:   uuid.Nil,
+			Type: "checkout:payment_verifier",
+			Data: payload,
+		}, nil, uuid.Nil)
 }

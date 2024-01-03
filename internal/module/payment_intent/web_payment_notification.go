@@ -6,10 +6,9 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
-	"paymentgateway/internal/constant/model/response"
+	"paymentgateway/platform/pubsub"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
-	"dev.azure.com/2f-capital/go-packages/nexus.git"
 	"github.com/google/uuid"
 	"github.com/joomcode/errorx"
 	"go.uber.org/zap"
@@ -180,11 +179,9 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 }
 func (p *paymentintent) WsMessage(ctx context.Context, sc dto.PaymentIntent) error {
 	res := dto.PaymentVerificationRespnse{
-		PaymentVerification: dto.PaymentVerification{
-			ID:          sc.ID.String(),
-			PaymentType: constant.PaymentTypeOneTime,
-		},
-		Status: sc.Status,
+		ID:          sc.ID.String(),
+		PaymentType: constant.PaymentTypeOneTime,
+		Status:      sc.Status,
 	}
 	data, err := json.Marshal(res)
 	if err != nil {
@@ -192,11 +189,16 @@ func (p *paymentintent) WsMessage(ctx context.Context, sc dto.PaymentIntent) err
 		p.logger.Error(ctx, "Error while marshaling payment verification response", zap.Error(err))
 		return err
 	}
-	response.SendWsSuccessResponse(p.manager, sc.ID.String(),
-		nexus.Message{
-			ID:   uuid.Nil,
-			Type: "checkout:payment_verifier",
+	_, err = p.pubsub.SendMessage(ctx,
+		pubsub.Event{
+			Type: p.EventType,
 			Data: data,
-		}, nil, uuid.Nil)
+		})
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "Error while writing to redis server")
+		p.logger.Error(ctx, "Error while writing to redis server",
+			zap.Error(err))
+		return err
+	}
 	return nil
 }

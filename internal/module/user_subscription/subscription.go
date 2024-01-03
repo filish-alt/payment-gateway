@@ -6,6 +6,7 @@ import (
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
+	"paymentgateway/platform/pubsub"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -44,8 +45,10 @@ type userSubscription struct {
 	acc accounting_client.AccountingClient
 
 	// TopayURl string
-	topayURL string
-	manager  nexus.NexusManager
+	topayURL  string
+	eventType string
+	manager   nexus.NexusManager
+	pubsub    pubsub.PubSub
 }
 
 func InitUserSubscription(
@@ -71,6 +74,8 @@ func InitUserSubscription(
 	manager nexus.NexusManager,
 	etSwitchConfig state.EtSwitchConfig,
 	config storage.Config,
+	pubsub pubsub.PubSub,
+	eventType string,
 ) module.UserSubscription {
 	return &userSubscription{
 		teleBirrConfig:              teleBirrConfig,
@@ -95,5 +100,7 @@ func InitUserSubscription(
 		manager:                     manager,
 		etSwitchConfig:              etSwitchConfig,
 		config:                      config,
+		pubsub:                      pubsub,
+		eventType:                   eventType,
 	}
 }
