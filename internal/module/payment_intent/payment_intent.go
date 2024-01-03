@@ -13,6 +13,7 @@ import (
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
+	"paymentgateway/platform/pubsub"
 	"paymentgateway/platform/utils"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
@@ -48,10 +49,12 @@ type paymentintent struct {
 		DriverPhone string
 		Amount      float64
 	}
-	discount storage.Discount
-	topayURL string
-	etswitch platform.EtSwitch
-	manager  nexus.NexusManager
+	discount  storage.Discount
+	topayURL  string
+	etswitch  platform.EtSwitch
+	manager   nexus.NexusManager
+	pubsub    pubsub.PubSub
+	EventType string
 }
 
 func Init(logger logit.Logger,
@@ -74,6 +77,8 @@ func Init(logger logit.Logger,
 	etswitch platform.EtSwitch,
 	topayURL string,
 	manager nexus.NexusManager,
+	pubsub pubsub.PubSub,
+	EventType string,
 ) module.PaymentIntent {
 	return &paymentintent{
 		logger:                   logger,
@@ -96,6 +101,8 @@ func Init(logger logit.Logger,
 		discount:                 discount,
 		etswitch:                 etswitch,
 		manager:                  manager,
+		pubsub:                   pubsub,
+		EventType:                EventType,
 	}
 }
 

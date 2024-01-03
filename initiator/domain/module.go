@@ -76,6 +76,8 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			platform.EtSwitch, manager,
 			state.EtSwitch,
 			persistence.config,
+			platform.Pubsub,
+			state.RedisConfig.EventType,
 		),
 		priceConfig: price.InitPrice(persistence.price, persistence.currency,
 			persistence.product,
@@ -136,6 +138,8 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			platform.EtSwitch,
 			viper.GetString("platforms.checkout_base_url")+viper.GetString("platforms.one_time_checkout_page"),
 			manager,
+			platform.Pubsub,
+			state.RedisConfig.EventType,
 		),
 		asset: asset.Init(log.Named("asset-module"), platform.Asset, state.UploadParams),
 		transfer: transfer.Init(
