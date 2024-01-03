@@ -69,8 +69,9 @@ func SendWsErrorResponse(m nexus.NexusManager, room string, err error, ack uuid.
 		MetaData: &nexus.MetaData{},
 		Data:     data,
 		Error: &nexus.ErrorResponse{
-			Code:    0,
-			Message: err.Error(),
+			Code:        0,
+			Message:     err.Error(),
+			Description: "nexus error response",
 		},
 	}, room)
 }
