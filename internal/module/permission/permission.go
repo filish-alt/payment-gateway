@@ -4,6 +4,7 @@ import (
 	"context"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 
@@ -14,16 +15,23 @@ import (
 )
 
 type permission struct {
-	log      logit.Logger
-	opa      opa.Client
-	merchant storage.Merchant
+	log         logit.Logger
+	opa         opa.Client
+	merchant    storage.Merchant
+	authDomains state.AuthDomains
 }
 
-func Init(log logit.Logger, opa opa.Client, merchant storage.Merchant) module.Permission {
+func Init(
+	log logit.Logger,
+	opa opa.Client,
+	merchant storage.Merchant,
+	authDomains state.AuthDomains,
+) module.Permission {
 	return &permission{
-		log:      log,
-		opa:      opa,
-		merchant: merchant,
+		log:         log,
+		opa:         opa,
+		merchant:    merchant,
+		authDomains: authDomains,
 	}
 }
 
@@ -55,15 +63,15 @@ func (p *permission) ListDomainPermissions(ctx context.Context) ([]dto.UserPermi
 		return nil, err
 	}
 
-	domain, ok := ctx.Value("x-domain").(string)
-	if domain == "" || !ok {
-		err := errors.ErrInvalidUserInput.New("unable to fetch domain data")
-		p.log.Error(ctx, "unable to fetch domain data", zap.Error(err),
-			zap.Any("domain", domain))
-		return nil, err
-	}
+	// domain, ok := ctx.Value("x-domain").(string)
+	// if domain == "" || !ok {
+	// 	err := errors.ErrInvalidUserInput.New("unable to fetch domain data")
+	// 	p.log.Error(ctx, "unable to fetch domain data", zap.Error(err),
+	// 		zap.Any("domain", domain))
+	// 	return nil, err
+	// }
 
-	permissions, err := p.opa.GetUserPermissionWithInTheDomain(ctx, userID, domain)
+	permissions, err := p.opa.GetUserPermissionWithInTheDomain(ctx, userID, p.authDomains.Merchant.ID)
 	if err != nil {
 		err := errors.ErrAuthClient.Wrap(err, err.Error())
 		p.log.Error(ctx, "error during fetching user permission",
