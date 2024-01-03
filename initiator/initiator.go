@@ -74,9 +74,6 @@ func Initiate() {
 		foundation.UpMigration(m, log)
 		log.Info(context.Background(), "migration initialized")
 	}
-
-	// initialize redis connection
-	redisClient := foundation.InitRedis(log)
 	// Seed tables if they are not seeded. And create a seed record.
 	if viper.GetBool("migration.seed_active") {
 		log.Info(context.Background(), "seeding database")
@@ -85,6 +82,8 @@ func Initiate() {
 			log.Fatal(context.Background(), "failed to seed database", zap.Error(err))
 		}
 	}
+	// initialize redis connection
+	redisClient := foundation.InitRedis(log, state.RedisConfig)
 	//initiate Nexus
 	wsManager := foundation.INITNexus(log)
 	//initiate Platform
@@ -103,8 +102,7 @@ func Initiate() {
 	module := domain.InitModule(persistence, wsManager, log, platform, state)
 	log.Info(context.Background(), "module initialized")
 	//Register handler for pubsub
-	platform.Pubsub.RegisterHandler(module.UserSubscription.WritePaymentVerification,
-		viper.GetString("redis.payment_verification"))
+	platform.Pubsub.RegisterHandler(module.UserSubscription.WritePaymentVerification, state.RedisConfig.EventType)
 	// Initiate Handler
 	log.Info(context.Background(), "initializing handler")
 	handler := domain.InitHandler(module, log, viper.GetDuration("server.timeout"))

@@ -2,27 +2,28 @@ package foundation
 
 import (
 	"context"
-	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/state"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/go-redis/redis/v8"
-	"github.com/spf13/viper"
+	"go.uber.org/zap"
 )
 
-func InitRedis(log logit.Logger) *redis.Client {
+func InitRedis(log logit.Logger, config state.RedisConfig) *redis.Client {
 	//url := "redis://user:password@localhost:6379/0?protocol=3"
-	url := viper.GetString("redis.redis_url")
-	opts, err := redis.ParseURL(url)
+	opts, err := redis.ParseURL(config.RedisURL)
 	if err != nil {
-		panic(err)
+		log.Fatal(context.Background(), "unable to parse redis url",
+			zap.Error(err))
+		return nil
 	}
 	client := redis.NewClient(opts)
 
 	// Ping the Redis server to check the connection
 	_, err = client.Ping(context.Background()).Result()
 	if err != nil {
-		errors.ErrInternalServerError.Wrap(err, "unable to connect to Redis server")
-		log.Fatal(context.Background(), "unable to connect to Redis server")
+		log.Fatal(context.Background(), "unable to connect to Redis server",
+			zap.Error(err))
 		return nil
 	}
 	return client

@@ -58,14 +58,15 @@ func InitPlatform(log logit.Logger, state foundation.State, publicKeyPath string
 		// 	viper.GetString("digital_ocean.space.bucket"),
 		// ),
 		EtSwitch: InitEtSwitch(httpClient, log.Named("etswith"), state.EtSwitch),
-		Pubsub:   InitPubSub(redisClient, log.Named("pubsub-client")),
+		Pubsub:   InitPubSub(redisClient, log.Named("pubsub-client"), state.RedisConfig),
 	}
 }
 func InitPlatformMock(
 	state foundation.State,
 	publicKeyPath,
 	privateKeyPath string,
-	log logit.Logger) Layer {
+	log logit.Logger,
+	redisClient *redis.Client) Layer {
 	httpClient := InitHTTPClient(state.HTTPConfig, log)
 	return Layer{
 		Telebirr:   telebirr.InitTelebirrTest(httpClient, state.TelebirrConfig, log),
@@ -81,7 +82,8 @@ func InitPlatformMock(
 			state.AuthDomains.Merchant.ID,
 			state.AuthDomains.System.ID,
 		}, state.OpaConfig.Admin),
-		Asset: asset.Init(log.Named("asset-platform"), "../../../../assets"),
+		Asset:  asset.Init(log.Named("asset-platform"), "../../../../assets"),
+		Pubsub: InitPubSub(redisClient, log.Named("pubsub-client"), state.RedisConfig),
 	}
 }
 
