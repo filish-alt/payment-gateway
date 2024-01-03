@@ -35,7 +35,7 @@ type Layer struct {
 	Opa        opa.Client
 	Asset      platform.Asset
 	EtSwitch   platform.EtSwitch
-	pubsub     pubsub.PubSub
+	Pubsub     pubsub.PubSub
 }
 
 func InitPlatform(log logit.Logger, state foundation.State, publicKeyPath string, redisClient *redis.Client) Layer {
@@ -58,7 +58,7 @@ func InitPlatform(log logit.Logger, state foundation.State, publicKeyPath string
 		// 	viper.GetString("digital_ocean.space.bucket"),
 		// ),
 		EtSwitch: InitEtSwitch(httpClient, log.Named("etswith"), state.EtSwitch),
-		pubsub:   InitPubSub(redisClient, log.Named("pubsub-client")),
+		Pubsub:   InitPubSub(redisClient, log.Named("pubsub-client")),
 	}
 }
 func InitPlatformMock(

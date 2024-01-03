@@ -659,3 +659,20 @@ func (s *userSubscription) RevertUserSubscriptionStatus(
 
 	return nil
 }
+func (s *userSubscription) WritePaymentVerification(ctx context.Context, payload []byte) {
+	res := dto.PaymentVerificationRespnse{}
+	err := json.Unmarshal(payload, &res)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err,
+			"Error while marshaling payment verification response")
+		s.logger.Error(ctx,
+			"Error while marshaling payment verification response", zap.Error(err))
+		return
+	}
+	response.SendWsSuccessResponse(s.manager, res.ID,
+		nexus.Message{
+			ID:   uuid.Nil,
+			Type: "checkout:payment_verifier",
+			Data: payload,
+		}, nil, uuid.Nil)
+}

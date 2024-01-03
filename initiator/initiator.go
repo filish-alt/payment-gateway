@@ -102,7 +102,9 @@ func Initiate() {
 	log.Info(context.Background(), "initializing module")
 	module := domain.InitModule(persistence, wsManager, log, platform, state)
 	log.Info(context.Background(), "module initialized")
-
+	//Register handler for pubsub
+	platform.Pubsub.RegisterHandler(module.UserSubscription.WritePaymentVerification,
+		viper.GetString("redis.payment_verification"))
 	// Initiate Handler
 	log.Info(context.Background(), "initializing handler")
 	handler := domain.InitHandler(module, log, viper.GetDuration("server.timeout"))
