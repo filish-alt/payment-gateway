@@ -174,12 +174,14 @@ func Initiate(path string) (Instance, func() error) {
 	if err != nil {
 		log.Error(context.Background(), "failed to seed sso mock data", zap.Error(err))
 	}
+	// initialize redis connection
+	redisClient := foundation.InitRedis(log, state.RedisConfig)
 	//initiate nexuses
 	wsManager := foundation.INITNexus(log)
 	//initiate Platform
 	log.Info(context.Background(), "initializing platform")
 	platform := platform.InitPlatformMock(state, path+viper.GetString("public_key"),
-		path+viper.GetString("private_key"), log)
+		path+viper.GetString("private_key"), log, redisClient)
 	log.Info(context.Background(), "initialized platform")
 
 	log.Info(context.Background(), "initializing persistence layer")
@@ -192,6 +194,9 @@ func Initiate(path string) (Instance, func() error) {
 	module := domain.InitModule(persistence, wsManager, log, platform, state)
 	log.Info(context.Background(), "module initialized")
 
+	//Register handler for pubsub
+	platform.Pubsub.RegisterHandler(module.UserSubscription.WritePaymentVerification, state.RedisConfig.EventType)
+	// initiate Handler
 	log.Info(context.Background(), "initializing handler")
 	handler := domain.InitHandler(module, log, viper.GetDuration("server.timeout"))
 	log.Info(context.Background(), "handler initialized")

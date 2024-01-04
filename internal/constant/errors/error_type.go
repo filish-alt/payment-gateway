@@ -22,6 +22,7 @@ var (
 	authoriztionClientError = errorx.NewNamespace("authorization client error")
 	zemenBankServiceError   = errorx.NewNamespace("zemen bank service error")
 	etSwitchServiceError    = errorx.NewNamespace("etswitch service error")
+	redisServerError        = errorx.NewNamespace("redis service error")
 )
 
 var (
@@ -57,6 +58,9 @@ var (
 	ErrAmharaBankClientError         = errorx.NewType(serverError, "amhara bank client error")
 	ErrZemenBankError                = errorx.NewType(zemenBankServiceError, "zemen bank service failed")
 	ErrEtSwitchClient                = errorx.NewType(etSwitchServiceError, "etswitch client error")
+	ErrRedisPubSubUnableToGetRoute   = errorx.NewType(redisServerError, "redis pubsub error")
+	ErrReadError                     = errorx.NewType(redisServerError, "redis read message error")
+	ErrRedisPubSubBadEvent           = errorx.NewType(redisServerError, "redis read message error")
 )
 
 type ErrorType struct {
@@ -68,6 +72,18 @@ var Error = []ErrorType{
 	{
 		StatusCode: http.StatusBadRequest,
 		ErrorType:  ErrAuthClient,
+	},
+	{
+		StatusCode: http.StatusBadRequest,
+		ErrorType:  ErrReadError,
+	},
+	{
+		StatusCode: http.StatusBadRequest,
+		ErrorType:  ErrRedisPubSubBadEvent,
+	},
+	{
+		StatusCode: http.StatusInternalServerError,
+		ErrorType:  ErrRedisPubSubUnableToGetRoute,
 	},
 	{
 		StatusCode: http.StatusForbidden,

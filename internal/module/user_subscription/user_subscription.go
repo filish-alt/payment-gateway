@@ -8,6 +8,7 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
+	"paymentgateway/platform/pubsub"
 	"paymentgateway/platform/utils"
 	"time"
 
@@ -341,10 +342,6 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 
 	// failure payment path
 	if sc.PaymentSucceeded != constant.StatusBoolYes {
-		s.logger.Error(ctx,
-			"subscription payment failed",
-			zap.String("user_subscription_id", us.ID.String()),
-			zap.String("user_subscription_payment_method_id", sc.Payment.UserSubscriptionMethodID.String()))
 
 		p, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ID:           sc.Payment.ID,
@@ -596,9 +593,10 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	if err != nil {
 		return nil, err
 	}
-	err = s.WsMessage(updateSubscriptionParam)
+	err = s.WsMessage(ctx, updateSubscriptionParam)
 	if err != nil {
-		return nil, err
+		s.logger.Warn(ctx, "error Sending websocket message",
+			zap.String("subscription-id", us.ID.String()))
 	}
 	err = s.AddUserSubscriptionPaymentEvent(ctx, paymentIntent.ID)
 	if err != nil {
@@ -607,24 +605,30 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 
 	return paymentIntent, nil
 }
-func (s *userSubscription) WsMessage(sc dto.UserSubscription) error {
+func (s *userSubscription) WsMessage(ctx context.Context, sc dto.UserSubscription) error {
 	res := dto.PaymentVerificationRespnse{
-		PaymentVerification: dto.PaymentVerification{
-			ID:          sc.ID.String(),
-			PaymentType: constant.PaymentTypeRecurring,
-		},
-		Status: sc.Status,
+		ID:          sc.ID.String(),
+		PaymentType: constant.PaymentTypeRecurring,
+		Status:      sc.Status,
 	}
 	data, err := json.Marshal(res)
 	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err,
+			"Error while marshaling payment verification response")
+		s.logger.Error(ctx,
+			"Error while marshaling payment verification response", zap.Error(err))
 		return err
 	}
-	response.SendWsSuccessResponse(s.manager, sc.ID.String(),
-		nexus.Message{
-			ID:   uuid.Nil,
-			Type: "checkout:payment_verifier",
-			Data: data,
-		}, nil, uuid.Nil)
+	_, err = s.pubsub.SendMessage(ctx, pubsub.Event{
+		Type: s.eventType,
+		Data: data,
+	})
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "Error while writing to redis server")
+		s.logger.Error(ctx, "Error while writing to redis server",
+			zap.Error(err))
+		return err
+	}
 	return nil
 }
 func (s *userSubscription) RevertUserSubscriptionStatus(
@@ -650,10 +654,28 @@ func (s *userSubscription) RevertUserSubscriptionStatus(
 	}
 
 	us.Status = constant.StatusFailed
-	err := s.WsMessage(us)
+	err := s.WsMessage(ctx, us)
 	if err != nil {
-		return err
+		s.logger.Warn(ctx, "error Sending websocket message",
+			zap.String("subscription-id", us.ID.String()))
 	}
 
 	return nil
+}
+func (s *userSubscription) WritePaymentVerification(ctx context.Context, payload []byte) {
+	res := dto.PaymentVerificationRespnse{}
+	err := json.Unmarshal(payload, &res)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err,
+			"Error while marshaling payment verification response")
+		s.logger.Error(ctx,
+			"Error while marshaling payment verification response", zap.Error(err))
+		return
+	}
+	response.SendWsSuccessResponse(s.manager, res.ID,
+		nexus.Message{
+			ID:   uuid.Nil,
+			Type: "checkout:payment_verifier",
+			Data: payload,
+		}, nil, uuid.Nil)
 }

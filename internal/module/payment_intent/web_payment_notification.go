@@ -6,10 +6,9 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
-	"paymentgateway/internal/constant/model/response"
+	"paymentgateway/platform/pubsub"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
-	"dev.azure.com/2f-capital/go-packages/nexus.git"
 	"github.com/google/uuid"
 	"github.com/joomcode/errorx"
 	"go.uber.org/zap"
@@ -19,10 +18,6 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 	sc dto.WebPaymentConfirmation) (*dto.PaymentIntent, error) {
 
 	if sc.PaymentSucceeded != constant.StatusBoolYes {
-		p.logger.Error(ctx,
-			"web payment notification failed",
-			zap.String("payment-intent-id", sc.PaymentID.String()))
-
 		payment, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ID:           sc.PaymentID,
 			Status:       constant.StatusFailed,
@@ -31,11 +26,15 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 		if err != nil {
 			return nil, err
 		}
-		err = p.WsMessage(dto.PaymentIntent{
+		err = p.WsMessage(ctx, dto.PaymentIntent{
 			ID:     sc.PaymentID,
 			Status: constant.StatusFailed,
 		})
-		return payment, err
+		if err != nil {
+			p.logger.Warn(ctx, "error Sending websocket message",
+				zap.String("payment-intent-id", payment.ID.String()))
+		}
+		return payment, nil
 	}
 
 	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetail(ctx, sc.PaymentID, uuid.Nil)
@@ -163,12 +162,13 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-	err = p.WsMessage(dto.PaymentIntent{
+	err = p.WsMessage(ctx, dto.PaymentIntent{
 		ID:     checkPayment.ID,
 		Status: constant.StatusSucceeded,
 	})
 	if err != nil {
-		return nil, err
+		p.logger.Warn(ctx, "error Sending websocket message",
+			zap.String("payment-intent-id", payment.ID.String()))
 	}
 	err = p.AddWebPaymentEvent(ctx, payment.ID)
 	if err != nil {
@@ -177,23 +177,28 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 
 	return payment, nil
 }
-func (p *paymentintent) WsMessage(sc dto.PaymentIntent) error {
+func (p *paymentintent) WsMessage(ctx context.Context, sc dto.PaymentIntent) error {
 	res := dto.PaymentVerificationRespnse{
-		PaymentVerification: dto.PaymentVerification{
-			ID:          sc.ID.String(),
-			PaymentType: constant.PaymentTypeOneTime,
-		},
-		Status: sc.Status,
+		ID:          sc.ID.String(),
+		PaymentType: constant.PaymentTypeOneTime,
+		Status:      sc.Status,
 	}
 	data, err := json.Marshal(res)
 	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "Error while marshaling payment verification response")
+		p.logger.Error(ctx, "Error while marshaling payment verification response", zap.Error(err))
 		return err
 	}
-	response.SendWsSuccessResponse(p.manager, sc.ID.String(),
-		nexus.Message{
-			ID:   uuid.Nil,
-			Type: "checkout:payment_verifier",
+	_, err = p.pubsub.SendMessage(ctx,
+		pubsub.Event{
+			Type: p.EventType,
 			Data: data,
-		}, nil, uuid.Nil)
+		})
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "Error while writing to redis server")
+		p.logger.Error(ctx, "Error while writing to redis server",
+			zap.Error(err))
+		return err
+	}
 	return nil
 }

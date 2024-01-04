@@ -33,6 +33,7 @@ type State struct {
 	OpaConfig        state.OpaConfigs
 	UploadParams     state.UploadParams
 	EtSwitch         state.EtSwitchConfig
+	RedisConfig      state.RedisConfig
 }
 
 func InitState(logger logit.Logger, publicKeyPath string) State {
@@ -311,7 +312,15 @@ func InitState(logger logit.Logger, publicKeyPath string) State {
 			zap.Error(err),
 		)
 	}
-
+	redisConfig := state.RedisConfig{
+		EventType: viper.GetString("redis.subscriber"),
+		RedisURL:  viper.GetString("redis.redis_url"),
+	}
+	if err := redisConfig.Validate(); err != nil {
+		logger.Fatal(context.Background(), "missing some redis configs",
+			zap.Error(err),
+		)
+	}
 	return State{
 		AuthDomains:      authDomains,
 		Mpesa:            MPesaConfig,
@@ -329,6 +338,7 @@ func InitState(logger logit.Logger, publicKeyPath string) State {
 		}),
 		EtSwitch:        etswitchConfig,
 		ZemenBankConfig: zemen,
+		RedisConfig:     redisConfig,
 	}
 }
 
