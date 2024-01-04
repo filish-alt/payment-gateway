@@ -253,6 +253,172 @@ func (q *Queries) CreateUserSubscription(ctx context.Context, arg CreateUserSubs
 	return i, err
 }
 
+const expireSubscriptions = `-- name: ExpireSubscriptions :exec
+UPDATE user_subscriptions
+SET status = 'EXPIRED'
+WHERE status IN ('PROCESSING', 'PENDING')
+AND "updated_at" < now() - $1::INTERVAL
+`
+
+func (q *Queries) ExpireSubscriptions(ctx context.Context, waitingTime string) error {
+	_, err := q.db.Exec(ctx, expireSubscriptions, waitingTime)
+	return err
+}
+
+const getActiveUserSubscriptionByCustomerIDandProductID = `-- name: GetActiveUserSubscriptionByCustomerIDandProductID :one
+SELECT us.id, us.customer_id, us.price_id, us.status, us.last_paid, us.next_payment_expected, us.total_cycles_paid, us.remark, us.processor_initiated, us.trial_start, us.trial_end, us.current_period_start, us.current_period_end, us.cancelled_at, us.third_party_id, us.cancel_at_period_end, us.created_at, us.updated_at, us.deleted_at, us.call_back_url, us.return_url, us.extra, us.cancellation_detail, us.discount_id,
+cu.id AS customer_id,
+cu.full_name AS customer_full_name,
+cu.merchant_id AS merchant_id,
+cu.phone_number AS customer_phone,
+cu.email AS customer_email,
+cu.status AS customer_status,
+cu.created_at AS customer_created_at,
+cu.updated_at AS customer_updated_at,
+pr.id AS price_id,
+pr.name AS price_name,
+pr.currency_id AS price_currency_id,
+pr.amount AS price_amount,
+pr.expiration AS price_expiration,
+pr.status AS price_status,
+pr.frequency AS price_frequency,
+pr.frequency_interval AS price_frequency_interval,
+pr.recurring_cycle AS price_recurring_cycle,
+pr.product_id AS price_product_id,
+pr.description AS price_description,
+pr.grace_period::string As price_grace_period,
+pr.created_at AS price_created_at,
+pr.immediate_cancel_require AS price_immediate_cancel_require,
+pr.surcharge_merchant AS price_surcharge_merchant,
+pr.updated_at AS price_updated_at,
+pr.extra as price_extra
+from user_subscriptions us
+JOIN customers cu ON us.customer_id = cu.id
+JOIN prices pr ON us.price_id = pr.id
+WHERE us.customer_id = $1 AND pr.product_id = $2 and pr.id!=$3 and us.status=$4 and us.cancel_at_period_end = 'NO' and pr.deleted_at is null and cu.deleted_at is null and us.deleted_at is null
+`
+
+type GetActiveUserSubscriptionByCustomerIDandProductIDParams struct {
+	CustomerID uuid.UUID
+	ProductID  uuid.UUID
+	ID         uuid.UUID
+	Status     SubscriptionStatus
+}
+
+type GetActiveUserSubscriptionByCustomerIDandProductIDRow struct {
+	ID                          uuid.UUID
+	CustomerID                  uuid.UUID
+	PriceID                     uuid.UUID
+	Status                      SubscriptionStatus
+	LastPaid                    sql.NullTime
+	NextPaymentExpected         sql.NullTime
+	TotalCyclesPaid             sql.NullInt64
+	Remark                      sql.NullString
+	ProcessorInitiated          NullStatusBool
+	TrialStart                  sql.NullTime
+	TrialEnd                    sql.NullTime
+	CurrentPeriodStart          sql.NullTime
+	CurrentPeriodEnd            sql.NullTime
+	CancelledAt                 sql.NullTime
+	ThirdPartyID                string
+	CancelAtPeriodEnd           NullStatusBool
+	CreatedAt                   time.Time
+	UpdatedAt                   time.Time
+	DeletedAt                   sql.NullTime
+	CallBackUrl                 string
+	ReturnUrl                   string
+	Extra                       pgtype.JSON
+	CancellationDetail          pgtype.JSON
+	DiscountID                  uuid.NullUUID
+	CustomerID_2                uuid.UUID
+	CustomerFullName            sql.NullString
+	MerchantID                  uuid.UUID
+	CustomerPhone               string
+	CustomerEmail               sql.NullString
+	CustomerStatus              Status
+	CustomerCreatedAt           time.Time
+	CustomerUpdatedAt           time.Time
+	PriceID_2                   uuid.UUID
+	PriceName                   string
+	PriceCurrencyID             uuid.UUID
+	PriceAmount                 decimal.Decimal
+	PriceExpiration             sql.NullTime
+	PriceStatus                 Status
+	PriceFrequency              Frequency
+	PriceFrequencyInterval      int64
+	PriceRecurringCycle         int64
+	PriceProductID              uuid.UUID
+	PriceDescription            sql.NullString
+	PriceGracePeriod            string
+	PriceCreatedAt              time.Time
+	PriceImmediateCancelRequire StatusBool
+	PriceSurchargeMerchant      NullStatusBool
+	PriceUpdatedAt              time.Time
+	PriceExtra                  pgtype.JSON
+}
+
+func (q *Queries) GetActiveUserSubscriptionByCustomerIDandProductID(ctx context.Context, arg GetActiveUserSubscriptionByCustomerIDandProductIDParams) (GetActiveUserSubscriptionByCustomerIDandProductIDRow, error) {
+	row := q.db.QueryRow(ctx, getActiveUserSubscriptionByCustomerIDandProductID,
+		arg.CustomerID,
+		arg.ProductID,
+		arg.ID,
+		arg.Status,
+	)
+	var i GetActiveUserSubscriptionByCustomerIDandProductIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.CustomerID,
+		&i.PriceID,
+		&i.Status,
+		&i.LastPaid,
+		&i.NextPaymentExpected,
+		&i.TotalCyclesPaid,
+		&i.Remark,
+		&i.ProcessorInitiated,
+		&i.TrialStart,
+		&i.TrialEnd,
+		&i.CurrentPeriodStart,
+		&i.CurrentPeriodEnd,
+		&i.CancelledAt,
+		&i.ThirdPartyID,
+		&i.CancelAtPeriodEnd,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.CallBackUrl,
+		&i.ReturnUrl,
+		&i.Extra,
+		&i.CancellationDetail,
+		&i.DiscountID,
+		&i.CustomerID_2,
+		&i.CustomerFullName,
+		&i.MerchantID,
+		&i.CustomerPhone,
+		&i.CustomerEmail,
+		&i.CustomerStatus,
+		&i.CustomerCreatedAt,
+		&i.CustomerUpdatedAt,
+		&i.PriceID_2,
+		&i.PriceName,
+		&i.PriceCurrencyID,
+		&i.PriceAmount,
+		&i.PriceExpiration,
+		&i.PriceStatus,
+		&i.PriceFrequency,
+		&i.PriceFrequencyInterval,
+		&i.PriceRecurringCycle,
+		&i.PriceProductID,
+		&i.PriceDescription,
+		&i.PriceGracePeriod,
+		&i.PriceCreatedAt,
+		&i.PriceImmediateCancelRequire,
+		&i.PriceSurchargeMerchant,
+		&i.PriceUpdatedAt,
+		&i.PriceExtra,
+	)
+	return i, err
+}
+
 const getActiveUserSubscriptions = `-- name: GetActiveUserSubscriptions :many
 SELECT us.id, us.customer_id, us.price_id, us.status, us.last_paid, us.next_payment_expected, us.total_cycles_paid, us.remark, us.processor_initiated, us.trial_start, us.trial_end, us.current_period_start, us.current_period_end, us.cancelled_at, us.third_party_id, us.cancel_at_period_end, us.created_at, us.updated_at, us.deleted_at, us.call_back_url, us.return_url, us.extra, us.cancellation_detail, us.discount_id,
 cu.id AS customer_id,
@@ -415,154 +581,6 @@ func (q *Queries) GetActiveUserSubscriptions(ctx context.Context) ([]GetActiveUs
 		return nil, err
 	}
 	return items, nil
-}
-
-const getUserSubscriptionByCustomerIDandProductID = `-- name: GetUserSubscriptionByCustomerIDandProductID :one
-SELECT us.id, us.customer_id, us.price_id, us.status, us.last_paid, us.next_payment_expected, us.total_cycles_paid, us.remark, us.processor_initiated, us.trial_start, us.trial_end, us.current_period_start, us.current_period_end, us.cancelled_at, us.third_party_id, us.cancel_at_period_end, us.created_at, us.updated_at, us.deleted_at, us.call_back_url, us.return_url, us.extra, us.cancellation_detail, us.discount_id,
-cu.id AS customer_id,
-cu.full_name AS customer_full_name,
-cu.merchant_id AS merchant_id,
-cu.phone_number AS customer_phone,
-cu.email AS customer_email,
-cu.status AS customer_status,
-cu.created_at AS customer_created_at,
-cu.updated_at AS customer_updated_at,
-pr.id AS price_id,
-pr.name AS price_name,
-pr.currency_id AS price_currency_id,
-pr.amount AS price_amount,
-pr.expiration AS price_expiration,
-pr.status AS price_status,
-pr.frequency AS price_frequency,
-pr.frequency_interval AS price_frequency_interval,
-pr.recurring_cycle AS price_recurring_cycle,
-pr.product_id AS price_product_id,
-pr.description AS price_description,
-pr.grace_period::string As price_grace_period,
-pr.created_at AS price_created_at,
-pr.immediate_cancel_require AS price_immediate_cancel_require,
-pr.surcharge_merchant AS price_surcharge_merchant,
-pr.updated_at AS price_updated_at,
-pr.extra as price_extra
-from user_subscriptions us
-JOIN customers cu ON us.customer_id = cu.id
-JOIN prices pr ON us.price_id = pr.id
-WHERE us.customer_id = $1 AND pr.product_id = $2 and pr.id!=$3 and us.status='ACTIVE' and us.cancel_at_period_end = 'NO' and pr.deleted_at is null and cu.deleted_at is null and us.deleted_at is null
-`
-
-type GetUserSubscriptionByCustomerIDandProductIDParams struct {
-	CustomerID uuid.UUID
-	ProductID  uuid.UUID
-	ID         uuid.UUID
-}
-
-type GetUserSubscriptionByCustomerIDandProductIDRow struct {
-	ID                          uuid.UUID
-	CustomerID                  uuid.UUID
-	PriceID                     uuid.UUID
-	Status                      SubscriptionStatus
-	LastPaid                    sql.NullTime
-	NextPaymentExpected         sql.NullTime
-	TotalCyclesPaid             sql.NullInt64
-	Remark                      sql.NullString
-	ProcessorInitiated          NullStatusBool
-	TrialStart                  sql.NullTime
-	TrialEnd                    sql.NullTime
-	CurrentPeriodStart          sql.NullTime
-	CurrentPeriodEnd            sql.NullTime
-	CancelledAt                 sql.NullTime
-	ThirdPartyID                string
-	CancelAtPeriodEnd           NullStatusBool
-	CreatedAt                   time.Time
-	UpdatedAt                   time.Time
-	DeletedAt                   sql.NullTime
-	CallBackUrl                 string
-	ReturnUrl                   string
-	Extra                       pgtype.JSON
-	CancellationDetail          pgtype.JSON
-	DiscountID                  uuid.NullUUID
-	CustomerID_2                uuid.UUID
-	CustomerFullName            sql.NullString
-	MerchantID                  uuid.UUID
-	CustomerPhone               string
-	CustomerEmail               sql.NullString
-	CustomerStatus              Status
-	CustomerCreatedAt           time.Time
-	CustomerUpdatedAt           time.Time
-	PriceID_2                   uuid.UUID
-	PriceName                   string
-	PriceCurrencyID             uuid.UUID
-	PriceAmount                 decimal.Decimal
-	PriceExpiration             sql.NullTime
-	PriceStatus                 Status
-	PriceFrequency              Frequency
-	PriceFrequencyInterval      int64
-	PriceRecurringCycle         int64
-	PriceProductID              uuid.UUID
-	PriceDescription            sql.NullString
-	PriceGracePeriod            string
-	PriceCreatedAt              time.Time
-	PriceImmediateCancelRequire StatusBool
-	PriceSurchargeMerchant      NullStatusBool
-	PriceUpdatedAt              time.Time
-	PriceExtra                  pgtype.JSON
-}
-
-func (q *Queries) GetUserSubscriptionByCustomerIDandProductID(ctx context.Context, arg GetUserSubscriptionByCustomerIDandProductIDParams) (GetUserSubscriptionByCustomerIDandProductIDRow, error) {
-	row := q.db.QueryRow(ctx, getUserSubscriptionByCustomerIDandProductID, arg.CustomerID, arg.ProductID, arg.ID)
-	var i GetUserSubscriptionByCustomerIDandProductIDRow
-	err := row.Scan(
-		&i.ID,
-		&i.CustomerID,
-		&i.PriceID,
-		&i.Status,
-		&i.LastPaid,
-		&i.NextPaymentExpected,
-		&i.TotalCyclesPaid,
-		&i.Remark,
-		&i.ProcessorInitiated,
-		&i.TrialStart,
-		&i.TrialEnd,
-		&i.CurrentPeriodStart,
-		&i.CurrentPeriodEnd,
-		&i.CancelledAt,
-		&i.ThirdPartyID,
-		&i.CancelAtPeriodEnd,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.DeletedAt,
-		&i.CallBackUrl,
-		&i.ReturnUrl,
-		&i.Extra,
-		&i.CancellationDetail,
-		&i.DiscountID,
-		&i.CustomerID_2,
-		&i.CustomerFullName,
-		&i.MerchantID,
-		&i.CustomerPhone,
-		&i.CustomerEmail,
-		&i.CustomerStatus,
-		&i.CustomerCreatedAt,
-		&i.CustomerUpdatedAt,
-		&i.PriceID_2,
-		&i.PriceName,
-		&i.PriceCurrencyID,
-		&i.PriceAmount,
-		&i.PriceExpiration,
-		&i.PriceStatus,
-		&i.PriceFrequency,
-		&i.PriceFrequencyInterval,
-		&i.PriceRecurringCycle,
-		&i.PriceProductID,
-		&i.PriceDescription,
-		&i.PriceGracePeriod,
-		&i.PriceCreatedAt,
-		&i.PriceImmediateCancelRequire,
-		&i.PriceSurchargeMerchant,
-		&i.PriceUpdatedAt,
-		&i.PriceExtra,
-	)
-	return i, err
 }
 
 const getUserSubscriptionByID = `-- name: GetUserSubscriptionByID :one
@@ -1007,7 +1025,7 @@ FROM user_subscriptions us
 JOIN user_subscription_payment_methods uspm ON uspm.user_subscription_id = us.id
 JOIN customers cu ON us.customer_id = cu.id
 JOIN prices pr ON us.price_id = pr.id WHERE
-    us.cancel_at_period_end = 'YES' and us.status='ACTIVE' and pr.deleted_at is null and cu.deleted_at is null  and us.deleted_at is null AND uspm.deleted_at IS NULL
+    us.cancel_at_period_end = 'YES' and us.status='ACTIVE' AND us.next_payment_expected < NOW() and pr.deleted_at is null and cu.deleted_at is null  and us.deleted_at is null AND uspm.deleted_at IS NULL
 `
 
 type GetUserSubscriptionsToBeCancelledRow struct {

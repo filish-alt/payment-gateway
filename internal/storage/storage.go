@@ -36,7 +36,7 @@ type UserSubscription interface {
 		ctx context.Context,
 		param pagewave.FilterParams,
 		merchantID uuid.UUID) ([]dto.UserSubscriptionList, *response.MetaData, error)
-	CheckIfCustomerHaveActiveSubscription(ctx context.Context,
+	CheckIfCustomerHaveSubscription(ctx context.Context,
 		param dto.GetUserSubscriptionByCustomerIDandProductIDParams) (*dto.UserSubscription, bool, error)
 	GetUserSubscriptionPaymentMethodByID(ctx context.Context,
 		id uuid.UUID) (*dto.UserSubscriptionPaymentMethod, error)
@@ -46,8 +46,8 @@ type UserSubscription interface {
 	GetCancellingUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error)
 	CheckDiscountUsage(ctx context.Context, req dto.CheckDiscountUsageParams) error
 	GetUserSubscriptionsToBeCancelled(ctx context.Context) ([]dto.UserSubscription, error)
+	ExpireSubscription(ctx context.Context, waitingTime string) error
 }
-
 type Price interface {
 	GetPriceByID(ctx context.Context, id, merchantID uuid.UUID) (*dto.Price, error)
 	CreatePriceConfig(ctx context.Context, productID uuid.UUID, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)

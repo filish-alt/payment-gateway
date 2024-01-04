@@ -678,13 +678,14 @@ func (u *userSubscriptionPersistance) GetListOfUserSubscriptions(
 
 	return userSubscriptionList, metadata, nil
 }
-func (u *userSubscriptionPersistance) CheckIfCustomerHaveActiveSubscription(ctx context.Context,
+func (u *userSubscriptionPersistance) CheckIfCustomerHaveSubscription(ctx context.Context,
 	param dto.GetUserSubscriptionByCustomerIDandProductIDParams) (*dto.UserSubscription, bool, error) {
-	userSubscription, err := u.persistenceQueries.Queries.GetUserSubscriptionByCustomerIDandProductID(ctx,
-		db.GetUserSubscriptionByCustomerIDandProductIDParams{
+	userSubscription, err := u.persistenceQueries.Queries.GetActiveUserSubscriptionByCustomerIDandProductID(ctx,
+		db.GetActiveUserSubscriptionByCustomerIDandProductIDParams{
 			CustomerID: param.CustomerID,
 			ProductID:  param.ProductID,
 			ID:         param.PriceID,
+			Status:     db.SubscriptionStatus(param.Status),
 		})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
@@ -918,6 +919,16 @@ func (u *userSubscriptionPersistance) CheckDiscountUsage(ctx context.Context, re
 			"unable to check discount usage",
 			zap.String("discount-id", req.DiscountID.String()),
 			zap.Error(err))
+		return err
+	}
+	return nil
+}
+
+func (u *userSubscriptionPersistance) ExpireSubscription(ctx context.Context, waitingTime string) error {
+	err := u.persistenceQueries.ExpireSubscriptions(ctx, waitingTime)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to expire subscription")
+		u.logger.Error(ctx, "unable to expire subscription", zap.Error(err))
 		return err
 	}
 	return nil
