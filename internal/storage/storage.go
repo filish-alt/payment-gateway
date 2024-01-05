@@ -47,6 +47,7 @@ type UserSubscription interface {
 	CheckDiscountUsage(ctx context.Context, req dto.CheckDiscountUsageParams) error
 	GetUserSubscriptionsToBeCancelled(ctx context.Context) ([]dto.UserSubscription, error)
 	ExpireSubscription(ctx context.Context, waitingTime string) error
+	CheckIfCustomerHaveInProcessSubscriptions(ctx context.Context, customerID uuid.UUID) (bool, error)
 }
 type Price interface {
 	GetPriceByID(ctx context.Context, id, merchantID uuid.UUID) (*dto.Price, error)

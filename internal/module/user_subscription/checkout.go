@@ -268,7 +268,6 @@ func (s *userSubscription) enatBankCheckout(
 			CustomerID: subscription.Customer.ID,
 			ProductID:  subscription.Price.ProductID,
 			PriceID:    subscription.Price.ID,
-			Status:     constant.StatusActive,
 		})
 	if err != nil {
 		return nil, err

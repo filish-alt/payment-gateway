@@ -72,19 +72,14 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 		return nil, err
 	}
 	//check if there is existing subscripition
-	existingSubscription, ok, err := s.userSubscriptionPersistance.CheckIfCustomerHaveSubscription(ctx, dto.GetUserSubscriptionByCustomerIDandProductIDParams{
-		CustomerID: customer.ID,
-		ProductID:  price.ProductID,
-		PriceID:    price.ID,
-		Status:     constant.StatusProcessing,
-	})
+	exisrtst, err := s.userSubscriptionPersistance.CheckIfCustomerHaveInProcessSubscriptions(ctx, customer.ID)
 	if err != nil {
 		return nil, err
 	}
-	if ok {
-		err := errors.ErrBadRequest.New("your have subscription in progress")
+	if exisrtst {
+		err := errors.ErrBadRequest.New("you have subscription in progres")
 		s.logger.Error(ctx, "userSubscription is on process",
-			zap.Any("subscription-id", existingSubscription.ID), zap.Error(err))
+			zap.Any("customer-id", customer.ID), zap.Error(err))
 		return nil, err
 	}
 	param.Customer.ID = customer.ID
@@ -410,7 +405,6 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			CustomerID: us.Customer.ID,
 			ProductID:  us.Price.ProductID,
 			PriceID:    us.Price.ID,
-			Status:     constant.StatusActive,
 		})
 	if err != nil {
 		return nil, err

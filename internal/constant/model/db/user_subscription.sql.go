@@ -86,6 +86,23 @@ func (q *Queries) CheckDiscountUsage(ctx context.Context, arg CheckDiscountUsage
 	return err
 }
 
+const checkIfCustomerHaveInProcessSubscriptions = `-- name: CheckIfCustomerHaveInProcessSubscriptions :one
+SELECT EXISTS (
+    SELECT 1 
+    FROM user_subscriptions us 
+    WHERE customer_id = $1 
+        AND status = 'PROCESSING' 
+        AND deleted_at IS NULL
+)
+`
+
+func (q *Queries) CheckIfCustomerHaveInProcessSubscriptions(ctx context.Context, customerID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, checkIfCustomerHaveInProcessSubscriptions, customerID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const createUserSubscription = `-- name: CreateUserSubscription :one
 WITH inserted AS (
   INSERT INTO
@@ -295,14 +312,17 @@ pr.extra as price_extra
 from user_subscriptions us
 JOIN customers cu ON us.customer_id = cu.id
 JOIN prices pr ON us.price_id = pr.id
-WHERE us.customer_id = $1 AND pr.product_id = $2 and pr.id!=$3 and us.status=$4 and us.cancel_at_period_end = 'NO' and pr.deleted_at is null and cu.deleted_at is null and us.deleted_at is null
+WHERE us.customer_id = $1 AND pr.product_id = $2 
+and pr.id!=$3 
+and us.status='ACTIVE' and us.cancel_at_period_end = 'NO' 
+and pr.deleted_at is null and cu.deleted_at is null 
+and us.deleted_at is null
 `
 
 type GetActiveUserSubscriptionByCustomerIDandProductIDParams struct {
 	CustomerID uuid.UUID
 	ProductID  uuid.UUID
 	ID         uuid.UUID
-	Status     SubscriptionStatus
 }
 
 type GetActiveUserSubscriptionByCustomerIDandProductIDRow struct {
@@ -358,12 +378,7 @@ type GetActiveUserSubscriptionByCustomerIDandProductIDRow struct {
 }
 
 func (q *Queries) GetActiveUserSubscriptionByCustomerIDandProductID(ctx context.Context, arg GetActiveUserSubscriptionByCustomerIDandProductIDParams) (GetActiveUserSubscriptionByCustomerIDandProductIDRow, error) {
-	row := q.db.QueryRow(ctx, getActiveUserSubscriptionByCustomerIDandProductID,
-		arg.CustomerID,
-		arg.ProductID,
-		arg.ID,
-		arg.Status,
-	)
+	row := q.db.QueryRow(ctx, getActiveUserSubscriptionByCustomerIDandProductID, arg.CustomerID, arg.ProductID, arg.ID)
 	var i GetActiveUserSubscriptionByCustomerIDandProductIDRow
 	err := row.Scan(
 		&i.ID,

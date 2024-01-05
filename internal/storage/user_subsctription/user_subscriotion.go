@@ -685,7 +685,6 @@ func (u *userSubscriptionPersistance) CheckIfCustomerHaveSubscription(ctx contex
 			CustomerID: param.CustomerID,
 			ProductID:  param.ProductID,
 			ID:         param.PriceID,
-			Status:     db.SubscriptionStatus(param.Status),
 		})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
@@ -932,4 +931,17 @@ func (u *userSubscriptionPersistance) ExpireSubscription(ctx context.Context, wa
 		return err
 	}
 	return nil
+}
+func (u *userSubscriptionPersistance) CheckIfCustomerHaveInProcessSubscriptions(ctx context.Context,
+	customerID uuid.UUID) (bool, error) {
+	Yes, err := u.persistenceQueries.CheckIfCustomerHaveInProcessSubscriptions(ctx, customerID)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to check subscription for customer")
+		u.logger.Error(ctx, "unable to check subscription for customer",
+			zap.Error(err),
+			zap.String("customer_id", customerID.String()),
+		)
+		return false, err
+	}
+	return Yes, nil
 }
