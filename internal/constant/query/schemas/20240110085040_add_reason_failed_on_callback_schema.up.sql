@@ -1,0 +1,1 @@
+ALTER TABLE call_backs ADD COlUMN reason_failed varchar;

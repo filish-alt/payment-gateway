@@ -24,6 +24,7 @@ RETURNING "id",
 UPDATE call_backs
 set status = COALESCE(sqlc.narg('status'), status),
     trials = COALESCE(sqlc.narg('trials'), trials),
+    reason_failed = COALESCE(sqlc.narg('reason_failed'), reason_failed),
     updated_at = now(),
     locked = COALESCE(sqlc.narg('locked'), locked)
 where id = $1
