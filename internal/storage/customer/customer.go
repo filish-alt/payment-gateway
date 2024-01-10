@@ -35,7 +35,6 @@ func InitCustomer(persistenceQueries persistencedb.PersistenceDB,
 
 func (c *customerPersistance) CreateCustomer(ctx context.Context,
 	param dto.Customer) (*dto.Customer, error) {
-
 	createdCustomer, err := c.persistenceQueries.CreateCustomer(ctx,
 		db.CreateCustomerParams{
 			MerchantID:  param.MerchantID,

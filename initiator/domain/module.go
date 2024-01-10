@@ -78,6 +78,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			persistence.config,
 			platform.Pubsub,
 			state.RedisConfig.EventType,
+			viper.GetString("cron.expire_time"),
 		),
 		priceConfig: price.InitPrice(persistence.price, persistence.currency,
 			persistence.product,
