@@ -17,6 +17,7 @@ type CallBack struct {
 	PaymentIntentID    uuid.UUID `json:"payment_intent_id"`
 	UserSubscriptionID uuid.UUID `json:"user_subscription_id"`
 	Locked             bool      `json:"locked"`
+	ReasonFailed       string    `json:"reason_failed"`
 	CreatedAt          time.Time `json:"created_at"`
 	UpdatedAt          time.Time `json:"updated_at"`
 }

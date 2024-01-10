@@ -290,21 +290,26 @@ func (s *userSubscription) SendWebhookEvent(
 			}
 			return nil
 		},
-		OnFailure: func(ctx context.Context, _ error) error {
+		OnFailure: func(ctx context.Context, er error) error {
+			cb.Trials++
 			_, err := s.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
-				ID:     cb.ID,
-				Status: string(constant.StatusFailed),
-				Trials: cb.Trials + 1,
-				Locked: false,
+				ID:           cb.ID,
+				Status:       string(constant.StatusFailed),
+				Trials:       cb.Trials,
+				Locked:       false,
+				ReasonFailed: er.Error(),
 			})
+
 			return err
 		},
 
-		OnRetry: func(ctx context.Context, _ error) {
+		OnRetry: func(ctx context.Context, er error) {
+			cb.Trials++
 			_, err := s.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
-				ID:     cb.ID,
-				Status: string(constant.StatusFailed),
-				Trials: cb.Trials + 1,
+				ID:           cb.ID,
+				Status:       string(constant.StatusFailed),
+				Trials:       cb.Trials,
+				ReasonFailed: er.Error(),
 			})
 			if err != nil {
 				return

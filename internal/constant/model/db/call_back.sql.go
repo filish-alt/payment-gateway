@@ -149,8 +149,9 @@ const updateCallBack = `-- name: UpdateCallBack :one
 UPDATE call_backs
 set status = COALESCE($2, status),
     trials = COALESCE($3, trials),
+    reason_failed = COALESCE($4, reason_failed),
     updated_at = now(),
-    locked = COALESCE($4, locked)
+    locked = COALESCE($5, locked)
 where id = $1
 RETURNING "id",
     "trials",
@@ -165,10 +166,11 @@ RETURNING "id",
 `
 
 type UpdateCallBackParams struct {
-	ID     uuid.UUID
-	Status NullCallBackStatuses
-	Trials sql.NullInt64
-	Locked sql.NullBool
+	ID           uuid.UUID
+	Status       NullCallBackStatuses
+	Trials       sql.NullInt64
+	ReasonFailed sql.NullString
+	Locked       sql.NullBool
 }
 
 type UpdateCallBackRow struct {
@@ -189,6 +191,7 @@ func (q *Queries) UpdateCallBack(ctx context.Context, arg UpdateCallBackParams) 
 		arg.ID,
 		arg.Status,
 		arg.Trials,
+		arg.ReasonFailed,
 		arg.Locked,
 	)
 	var i UpdateCallBackRow

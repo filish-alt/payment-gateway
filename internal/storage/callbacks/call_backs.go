@@ -68,9 +68,10 @@ func (c *callbacks) UpdateCallBackStatus(ctx context.Context, param dto.CallBack
 			CallBackStatuses: db.CallBackStatuses(param.Status),
 			Valid:            param.Status != "",
 		},
-		Trials: sql.PositiveInt64OrNull(param.Trials),
-		ID:     param.ID,
-		Locked: sql.BoolOrNull(param.Locked),
+		Trials:       sql.PositiveInt64OrNull(param.Trials),
+		ID:           param.ID,
+		Locked:       sql.BoolOrNull(param.Locked),
+		ReasonFailed: sql.StringOrNull(param.ReasonFailed),
 	})
 
 	if err != nil {
