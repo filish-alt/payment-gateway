@@ -176,3 +176,9 @@ func (s *userSubscription) InitiateRecurringCancellSubscription(ctx context.Cont
 		s.handleSubscriptionStatusAndWebhook(ctx, subscription.ID, constant.StatusCancelled)
 	}
 }
+func (s *userSubscription) ExpireSubscription(ctx context.Context) {
+	err := s.userSubscriptionPersistance.ExpireSubscription(ctx, s.ExpireTime)
+	if err != nil {
+		s.logger.Error(ctx, "Expiresubscription failed", zap.Error(err))
+	}
+}

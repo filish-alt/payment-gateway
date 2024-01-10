@@ -263,7 +263,7 @@ func (s *userSubscription) enatBankCheckout(
 		Discount:          discountValue,
 	}
 
-	existingSubscription, ok, err := s.userSubscriptionPersistance.CheckIfCustomerHaveActiveSubscription(ctx,
+	existingSubscription, ok, err := s.userSubscriptionPersistance.CheckIfCustomerHaveSubscription(ctx,
 		dto.GetUserSubscriptionByCustomerIDandProductIDParams{
 			CustomerID: subscription.Customer.ID,
 			ProductID:  subscription.Price.ProductID,

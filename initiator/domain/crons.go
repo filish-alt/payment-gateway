@@ -118,6 +118,10 @@ func (j *Job) InitiateCronJobsFromModule() error {
 	if cancelusersubscriptionatperiodend == "" {
 		cancelusersubscriptionatperiodend = "0 0 * * *"
 	}
+	var expireusersubscriptionatperiodend = viper.GetString("cron.spec.expireusersubscriptionatperiodend")
+	if expireusersubscriptionatperiodend == "" {
+		expireusersubscriptionatperiodend = "@every 30m"
+	}
 
 	err := j.RegisterJobs([]jobsOption{
 		// initiate jobs
@@ -142,6 +146,12 @@ func (j *Job) InitiateCronJobsFromModule() error {
 			name:          "cancel-user-subscriptions-with-cancel-at-period-end",
 			spec:          cancelusersubscriptionatperiodend,
 			scheduledFunc: j.Module.UserSubscription.InitiateRecurringCancellSubscription,
+			delay:         5 * time.Millisecond,
+		},
+		{
+			name:          "Expire-timed-out-subscriptions",
+			spec:          expireusersubscriptionatperiodend,
+			scheduledFunc: j.Module.UserSubscription.ExpireSubscription,
 			delay:         5 * time.Millisecond,
 		},
 	})

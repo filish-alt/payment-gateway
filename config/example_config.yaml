@@ -104,6 +104,8 @@ cron:
     cancelusersubscription: "@every 30m"
     payout: "@daily"
     cancelusersubscriptionatperiodend: "@every 30m"
+    expireusersubscriptionatperiodend: "@every 30m"
+  expire_time: "30m"
 cors:
   origin:
     - http://localhost:8000
