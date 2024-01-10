@@ -19,6 +19,7 @@ func (t *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRe
 	}
 	createReq.Frequency = DDMFrequency(createReq.Frequency)
 	payload := []byte(createReq.String(t.paymentConfig))
+	t.log.Info(ctx, "payload sent to telebirr", zap.Any("payload", payload))
 	createDDMRes := telebirr.ResponseBody{}
 	_, err := t.httpClient.DoRequest(
 		ctx, http.MethodPost,
@@ -30,7 +31,6 @@ func (t *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRe
 		payload,
 		&createDDMRes,
 	)
-
 	if err != nil {
 		err := errors.ErrTelebirrError.Wrap(err, "unable to send create DDM request")
 		t.log.Error(ctx, "unable to send create DDM request", zap.Error(err))
@@ -54,7 +54,7 @@ func (t *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans telebirr.D
 	}
 	payload := []byte(initTrans.String(t.paymentConfig))
 	initTransRes := telebirr.DDMInitTransactionResponse{}
-
+	t.log.Info(ctx, "payload sent to telebirr", zap.Any("payload", payload))
 	_, err := t.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,

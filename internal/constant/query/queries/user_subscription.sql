@@ -301,7 +301,7 @@ WHERE
  and us.deleted_at is null AND c.deleted_at IS NULL;                                                                                                                                                           
 
 
--- name: GetUserSubscriptionByCustomerIDandProductID :one
+-- name: GetActiveUserSubscriptionByCustomerIDandProductID :one
 SELECT us.*,
 cu.id AS customer_id,
 cu.full_name AS customer_full_name,
@@ -331,9 +331,20 @@ pr.extra as price_extra
 from user_subscriptions us
 JOIN customers cu ON us.customer_id = cu.id
 JOIN prices pr ON us.price_id = pr.id
-WHERE us.customer_id = $1 AND pr.product_id = $2 and pr.id!=$3 and us.status='ACTIVE' and us.cancel_at_period_end = 'NO' and pr.deleted_at is null and cu.deleted_at is null and us.deleted_at is null;
+WHERE us.customer_id = $1 AND pr.product_id = $2 
+and pr.id!=$3 
+and us.status='ACTIVE' and us.cancel_at_period_end = 'NO' 
+and pr.deleted_at is null and cu.deleted_at is null 
+and us.deleted_at is null;
 
-
+-- name: CheckIfCustomerHaveInProcessSubscriptions :one
+SELECT EXISTS (
+    SELECT 1 
+    FROM user_subscriptions us 
+    WHERE customer_id = $1 
+        AND status = 'PROCESSING' 
+        AND deleted_at IS NULL
+);
 -- name: CancelSubscriptionsOnPlanDeletion :exec
 UPDATE user_subscriptions AS us
 SET status = 'CANCELLING'
@@ -429,3 +440,10 @@ WHERE
         OR
         (d.discount_type = 'PERCENT' AND d.max_budget IS NOT NULL AND d.max_budget > ((pr.amount * d.amount / 100) * (SELECT count FROM total_usage)) + (pr.amount * d.amount / 100))
     );
+
+
+-- name: ExpireSubscriptions :exec
+UPDATE user_subscriptions
+SET status = 'EXPIRED'
+WHERE status IN ('PROCESSING', 'PENDING')
+AND "updated_at" < now() - @waiting_time::INTERVAL;
