@@ -481,6 +481,7 @@ type CallBack struct {
 	Source             sql.NullString
 	Locked             bool
 	UserSubscriptionID uuid.NullUUID
+	ReasonFailed       sql.NullString
 }
 
 type Config struct {
