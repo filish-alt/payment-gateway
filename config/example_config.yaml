@@ -89,7 +89,7 @@ service:
           in: "1000-7428e9d2-3025-45c8-a0a4-c35449000314"
         etswitch_account:
           in: "1000-988ffb66-c2b5-481e-b10f-7a3560761093"
-          
+
       # Equity Accounts
       retained_earnings_account: "3000-0a77e575-d083-4e99-9bfd-5d554f8b5332"
 
@@ -100,11 +100,11 @@ service:
       operational_cost_account: "5000-98bcbc64-5416-46a4-9b60-5536affca223"
 cron:
   spec:
-    recurring_payment: "@every 1m"
-    cancelusersubscription: "@every 30m"
+    recurring_payment: "@every 30s"
+    cancel_user_subscription: "@every 30m"
     payout: "@daily"
-    cancelusersubscriptionatperiodend: "@every 30m"
-    expireusersubscriptionatperiodend: "@every 30m"
+    cancel_user_subscription_at_period_end: "@every 30m"
+    expire_user_subscription: "@every 30m"
   expire_time: "30m"
 cors:
   origin:
@@ -224,7 +224,7 @@ platforms:
       recurring_request_path: /epg/rest/recurrentPayment.do
       update_recurring_path: /epg/rest/updateRecurrent.do
       get_recurrent_report_path: /epg/rest/getRecurrentReport.do
-      recurrence_type : MANUAL
+      recurrence_type: MANUAL
 security_credential:
   symmetric_key: "abcdefghijklmnopqrstuvwxwz123456"
   issuer: "2fCapital-payment-gatewey"

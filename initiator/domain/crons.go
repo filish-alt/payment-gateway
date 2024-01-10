@@ -106,21 +106,21 @@ func (j *Job) InitiateCronJobsFromModule() error {
 	if recurringPaymentSchedule == "" {
 		recurringPaymentSchedule = "@every 30m"
 	}
-	var cancelusersubscription = viper.GetString("cron.spec.cancelusersubscription")
-	if cancelusersubscription == "" {
-		cancelusersubscription = "@every 5m"
+	var cancelUserSubscription = viper.GetString("cron.spec.cancel_user_subscription")
+	if cancelUserSubscription == "" {
+		cancelUserSubscription = "@every 5m"
 	}
 	var payOutSchedule = viper.GetString("cron.spec.payout")
 	if payOutSchedule == "" {
 		payOutSchedule = "0 0 * * *"
 	}
-	var cancelusersubscriptionatperiodend = viper.GetString("cron.spec.cancelusersubscriptionatperiodend")
-	if cancelusersubscriptionatperiodend == "" {
-		cancelusersubscriptionatperiodend = "0 0 * * *"
+	var cancelUserSubscriptionAtPeriodEnd = viper.GetString("cron.spec.cancel_user_subscription_at_period_end")
+	if cancelUserSubscriptionAtPeriodEnd == "" {
+		cancelUserSubscriptionAtPeriodEnd = "0 0 * * *"
 	}
-	var expireusersubscriptionatperiodend = viper.GetString("cron.spec.expireusersubscriptionatperiodend")
-	if expireusersubscriptionatperiodend == "" {
-		expireusersubscriptionatperiodend = "@every 30m"
+	var expireUserSubscription = viper.GetString("cron.spec.expire_user_subscription")
+	if expireUserSubscription == "" {
+		expireUserSubscription = "@every 30m"
 	}
 
 	err := j.RegisterJobs([]jobsOption{
@@ -133,7 +133,7 @@ func (j *Job) InitiateCronJobsFromModule() error {
 		},
 		{
 			name:          "cancel-user-subscriptions-with-status-cancelling",
-			spec:          cancelusersubscription,
+			spec:          cancelUserSubscription,
 			scheduledFunc: j.Module.UserSubscription.CancelUserSubscriptionWithStatusCancelling,
 		},
 		{
@@ -144,13 +144,13 @@ func (j *Job) InitiateCronJobsFromModule() error {
 		},
 		{
 			name:          "cancel-user-subscriptions-with-cancel-at-period-end",
-			spec:          cancelusersubscriptionatperiodend,
+			spec:          cancelUserSubscriptionAtPeriodEnd,
 			scheduledFunc: j.Module.UserSubscription.InitiateRecurringCancellSubscription,
 			delay:         5 * time.Millisecond,
 		},
 		{
 			name:          "Expire-timed-out-subscriptions",
-			spec:          expireusersubscriptionatperiodend,
+			spec:          expireUserSubscription,
 			scheduledFunc: j.Module.UserSubscription.ExpireSubscription,
 			delay:         5 * time.Millisecond,
 		},
