@@ -170,7 +170,7 @@ func (s *userSubscription) CancelUserSubscriptionWithStatusCancelling(ctx contex
 func (s *userSubscription) InitiateRecurringCancellSubscription(ctx context.Context) {
 	uscancell, err := s.userSubscriptionPersistance.GetUserSubscriptionsToBeCancelled(ctx)
 	if err != nil {
-		s.logger.Error(ctx, "Recurring Payment to cancell Not proceeding")
+		s.logger.Error(ctx, "Recurring Payment to cancel Not proceeding")
 	}
 	for _, subscription := range uscancell {
 		s.handleSubscriptionStatusAndWebhook(ctx, subscription.ID, constant.StatusCancelled)
@@ -179,6 +179,6 @@ func (s *userSubscription) InitiateRecurringCancellSubscription(ctx context.Cont
 func (s *userSubscription) ExpireSubscription(ctx context.Context) {
 	err := s.userSubscriptionPersistance.ExpireSubscription(ctx, s.ExpireTime)
 	if err != nil {
-		s.logger.Error(ctx, "Expiresubscription failed", zap.Error(err))
+		s.logger.Error(ctx, "expiring subscription failed", zap.Error(err))
 	}
 }

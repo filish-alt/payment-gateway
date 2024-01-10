@@ -19,7 +19,7 @@ func (t *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRe
 	}
 	createReq.Frequency = DDMFrequency(createReq.Frequency)
 	payload := []byte(createReq.String(t.paymentConfig))
-	t.log.Info(ctx, "payload sent to telebirr", zap.Any("payload", payload))
+	t.log.Info(ctx, "payload sent to telebirr", zap.Any("payload", string(payload)))
 	createDDMRes := telebirr.ResponseBody{}
 	_, err := t.httpClient.DoRequest(
 		ctx, http.MethodPost,
@@ -54,7 +54,7 @@ func (t *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans telebirr.D
 	}
 	payload := []byte(initTrans.String(t.paymentConfig))
 	initTransRes := telebirr.DDMInitTransactionResponse{}
-	t.log.Info(ctx, "payload sent to telebirr", zap.Any("payload", payload))
+	t.log.Info(ctx, "payload sent to telebirr", zap.Any("payload", string(payload)))
 	_, err := t.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
@@ -89,6 +89,7 @@ func (t *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq telebirr
 	}
 	payload := []byte(cancelReq.String(t.paymentConfig))
 	res := telebirr.ResponseBody{}
+	t.log.Info(ctx, "payload sent to telebirr", zap.Any("payload", string(payload)))
 	_, err := t.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
@@ -122,6 +123,7 @@ func (t *TeleBirr) QueryDDMSubscription(ctx context.Context, query telebirr.Quer
 	}
 	payload := []byte(query.String(t.paymentConfig))
 	res := telebirr.DDMQueryResponse{}
+	t.log.Info(ctx, "payload sent to telebirr", zap.Any("payload", string(payload)))
 	_, err := t.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
