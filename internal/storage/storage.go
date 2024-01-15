@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"time"
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
@@ -46,7 +47,7 @@ type UserSubscription interface {
 	GetCancellingUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error)
 	CheckDiscountUsage(ctx context.Context, req dto.CheckDiscountUsageParams) error
 	GetUserSubscriptionsToBeCancelled(ctx context.Context) ([]dto.UserSubscription, error)
-	ExpireSubscription(ctx context.Context, waitingTime string) error
+	ExpireSubscription(ctx context.Context, upperLimit, lowerLimit time.Duration) error
 	CheckIfCustomerHaveInProcessSubscriptions(ctx context.Context, customerID uuid.UUID) (bool, error)
 }
 type Price interface {
@@ -147,6 +148,7 @@ type CallBack interface {
 	AddCallBack(ctx context.Context, c dto.CallBack) (dto.CallBack, error)
 	UpdateCallBackStatus(ctx context.Context, c dto.CallBack) (dto.CallBack, error)
 	GetCallBack(ctx context.Context, c dto.CallBack) (dto.CallBack, error)
+	GetFailedCallbacks(ctx context.Context) ([]dto.CallBack, error)
 }
 
 type PayOut interface {

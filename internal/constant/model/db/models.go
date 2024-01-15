@@ -479,9 +479,9 @@ type CallBack struct {
 	UpdatedAt          time.Time
 	DeletedAt          sql.NullTime
 	Source             sql.NullString
-	Locked             bool
 	UserSubscriptionID uuid.NullUUID
 	ReasonFailed       sql.NullString
+	Locked             StatusBool
 }
 
 type Config struct {

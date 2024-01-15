@@ -266,3 +266,15 @@ func (q *PersistenceDB) GetAllUserSubscriptions(ctx context.Context,
 	}
 	return result, &response.MetaData{Total: count, FilterParams: param}, nil
 }
+
+const expireSubscriptions = `-- name: CleanUpExpireSubscriptions :exec
+UPDATE user_subscriptions
+SET status = 'EXPIRED'
+WHERE status IN ('PROCESSING', 'PENDING')
+ and updated_at between now()- $1::INTERVAL and now()- $2::INTERVAL
+`
+
+func (q *PersistenceDB) CleanUpExpireSubscriptions(ctx context.Context, upperLimit, lowerLimit time.Duration) error {
+	_, err := q.pool.Exec(ctx, expireSubscriptions, upperLimit, lowerLimit)
+	return err
+}
