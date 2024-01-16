@@ -16,6 +16,92 @@ import (
 	"go.uber.org/zap"
 )
 
+func (s *userSubscription) RetryFailedCallBacks(ctx context.Context) {
+	callbacks, err := s.callBack.GetFailedCallbacks(ctx)
+	if err != nil {
+		s.logger.Error(ctx, "error getting failed callbacks", zap.Error(err))
+	}
+
+	for _, cb := range callbacks {
+		c, err := s.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
+			ID:     cb.ID,
+			Locked: constant.StatusBoolYes,
+		})
+		if err != nil {
+			continue
+		}
+		if c.Status == string(constant.StatusSucceeded) {
+			continue
+		}
+
+		switch cb.Source {
+		case string(constant.ChargeSuccess):
+			pd, err := s.paymentIntent.GetPaymentIntentDetail(ctx, cb.PaymentIntentID, uuid.Nil)
+			if err != nil {
+				s.handleCallbackError(ctx, cb.ID)
+				continue
+			}
+
+			us, err := s.userSubscriptionPersistance.GetUserSubscriptionsByMethodID(ctx, pd.UserSubscriptionMethodID)
+			if err != nil {
+				s.handleCallbackError(ctx, cb.ID)
+				continue
+			}
+			e := s.GenerateUserSubscriptionEvent(cb, pd, us, pd.Customer)
+
+			m, err := s.merchantPersistance.GetMerchantKeyByMerchantID(ctx, pd.MerchantID)
+			if err != nil {
+				s.handleCallbackError(ctx, cb.ID)
+				continue
+			}
+
+			payload, err := json.Marshal(&e)
+			if err != nil {
+				err := errors.ErrInternalServerError.Wrap(err, "error marshalling webhook event")
+				s.logger.Error(ctx, "error marshalling webhook event", zap.Error(err))
+				s.handleCallbackError(ctx, cb.ID)
+				continue
+			}
+
+			s.SendWebhookEvent(ctx, payload, cb, m)
+
+		case string(constant.SubscriptionSuspended), string(constant.SubscriptionCancelled):
+			us, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
+				ID: cb.UserSubscriptionID,
+			})
+			if err != nil {
+				s.handleCallbackError(ctx, cb.ID)
+				continue
+			}
+
+			e := s.GenerateCancelUserSubscriptionEvent(cb, &us.Customer, us, &us.Price)
+
+			m, err := s.merchantPersistance.GetMerchantKeyByMerchantID(ctx, us.Customer.MerchantID)
+			if err != nil {
+				s.handleCallbackError(ctx, cb.ID)
+				continue
+			}
+
+			payload, err := json.Marshal(&e)
+			if err != nil {
+				s.handleCallbackError(ctx, cb.ID)
+				continue
+			}
+
+			s.SendWebhookEvent(ctx, payload, cb, m)
+		}
+	}
+}
+
+func (s *userSubscription) handleCallbackError(ctx context.Context, ID uuid.UUID) {
+	if _, err := s.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
+		Locked: constant.StatusBoolNO,
+		ID:     ID,
+	}); err != nil {
+		s.logger.Error(ctx, "error updating callback status", zap.Error(err))
+	}
+}
+
 func (s *userSubscription) AddUserSubscriptionPaymentEvent(
 	ctx context.Context,
 	paymentIntentID uuid.UUID) error {
@@ -38,7 +124,7 @@ func (s *userSubscription) AddUserSubscriptionPaymentEvent(
 		CallBackAction:  cbs.Type,
 		Source:          cbs.Source,
 		PaymentIntentID: pd.ID,
-		Locked:          true,
+		Locked:          constant.StatusBoolYes,
 	})
 
 	if err != nil {
@@ -86,7 +172,7 @@ func (s *userSubscription) AddCancelUserSubscriptionWebhook(ctx context.Context,
 		URL:                us.CallBackURL,
 		CallBackAction:     sr.Type,
 		Source:             sr.Source,
-		Locked:             true,
+		Locked:             constant.StatusBoolYes,
 		UserSubscriptionID: userSubscriptionID,
 	})
 
@@ -282,7 +368,7 @@ func (s *userSubscription) SendWebhookEvent(
 			_, err := s.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
 				Trials: cb.Trials + 1,
 				ID:     cb.ID,
-				Locked: false,
+				Locked: constant.StatusBoolNO,
 				Status: *result,
 			})
 			if err != nil {
@@ -296,7 +382,7 @@ func (s *userSubscription) SendWebhookEvent(
 				ID:           cb.ID,
 				Status:       string(constant.StatusFailed),
 				Trials:       cb.Trials,
-				Locked:       false,
+				Locked:       constant.StatusBoolNO,
 				ReasonFailed: er.Error(),
 			})
 

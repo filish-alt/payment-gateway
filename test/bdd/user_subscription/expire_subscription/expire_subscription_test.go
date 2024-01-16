@@ -86,7 +86,7 @@ func (e *expireUserSubscriptionTest) aCustomerHaveSubscriptionsOnProcess() error
 			"third_party_id": e.userSubscription.ThirdPartyID,
 			"call_back_url":  e.merchant.CallbackURL,
 			"return_url":     e.merchant.ReturnURL,
-			"updated_at":     time.Now().Add(-24 * time.Hour),
+			"updated_at":     time.Now().Add(-34 * time.Minute),
 		},
 	})
 

@@ -177,7 +177,10 @@ func (s *userSubscription) InitiateRecurringCancellSubscription(ctx context.Cont
 	}
 }
 func (s *userSubscription) ExpireSubscription(ctx context.Context) {
-	err := s.userSubscriptionPersistance.ExpireSubscription(ctx, s.ExpireTime)
+	err := s.userSubscriptionPersistance.ExpireSubscription(
+		ctx,
+		s.cleanUp.ExpiredSubscriptions.UpperLimit,
+		s.cleanUp.ExpiredSubscriptions.LowerLimit)
 	if err != nil {
 		s.logger.Error(ctx, "expiring subscription failed", zap.Error(err))
 	}
