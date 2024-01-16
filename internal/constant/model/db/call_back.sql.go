@@ -34,6 +34,7 @@ RETURNING "id",
     "source",
     "payment_intent_id",
     "user_subscription_id",
+    "locked",
     "created_at"
 `
 
@@ -46,7 +47,7 @@ type CreateCallbackParams struct {
 	PaymentIntentID    uuid.NullUUID
 	UserSubscriptionID uuid.NullUUID
 	CreatedAt          time.Time
-	Locked             bool
+	Locked             StatusBool
 }
 
 type CreateCallbackRow struct {
@@ -58,6 +59,7 @@ type CreateCallbackRow struct {
 	Source             sql.NullString
 	PaymentIntentID    uuid.NullUUID
 	UserSubscriptionID uuid.NullUUID
+	Locked             StatusBool
 	CreatedAt          time.Time
 }
 
@@ -83,6 +85,7 @@ func (q *Queries) CreateCallback(ctx context.Context, arg CreateCallbackParams) 
 		&i.Source,
 		&i.PaymentIntentID,
 		&i.UserSubscriptionID,
+		&i.Locked,
 		&i.CreatedAt,
 	)
 	return i, err
@@ -123,7 +126,7 @@ type GetCallBackByIDRow struct {
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
 	Source             sql.NullString
-	Locked             bool
+	Locked             StatusBool
 }
 
 func (q *Queries) GetCallBackByID(ctx context.Context, arg GetCallBackByIDParams) (GetCallBackByIDRow, error) {
@@ -145,6 +148,73 @@ func (q *Queries) GetCallBackByID(ctx context.Context, arg GetCallBackByIDParams
 	return i, err
 }
 
+const getFailedCallBacks = `-- name: GetFailedCallBacks :many
+SELECT
+    id,
+    trials,
+    status,
+    url,
+    call_back_action,
+    payment_intent_id,
+    user_subscription_id,
+    created_at,
+    updated_at,
+    source,
+    locked
+FROM
+    call_backs
+WHERE
+    status = 'FAILED'
+    AND locked = 'NO'
+    AND updated_at < NOW() - trials * INTERVAL '1 minute'
+`
+
+type GetFailedCallBacksRow struct {
+	ID                 uuid.UUID
+	Trials             int64
+	Status             CallBackStatuses
+	Url                sql.NullString
+	CallBackAction     sql.NullString
+	PaymentIntentID    uuid.NullUUID
+	UserSubscriptionID uuid.NullUUID
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+	Source             sql.NullString
+	Locked             StatusBool
+}
+
+func (q *Queries) GetFailedCallBacks(ctx context.Context) ([]GetFailedCallBacksRow, error) {
+	rows, err := q.db.Query(ctx, getFailedCallBacks)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetFailedCallBacksRow
+	for rows.Next() {
+		var i GetFailedCallBacksRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Trials,
+			&i.Status,
+			&i.Url,
+			&i.CallBackAction,
+			&i.PaymentIntentID,
+			&i.UserSubscriptionID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Source,
+			&i.Locked,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const updateCallBack = `-- name: UpdateCallBack :one
 UPDATE call_backs
 set status = COALESCE($2, status),
@@ -162,6 +232,7 @@ RETURNING "id",
     "payment_intent_id",
     "user_subscription_id",
     "created_at",
+    "locked",
     "updated_at"
 `
 
@@ -170,7 +241,7 @@ type UpdateCallBackParams struct {
 	Status       NullCallBackStatuses
 	Trials       sql.NullInt64
 	ReasonFailed sql.NullString
-	Locked       sql.NullBool
+	Locked       NullStatusBool
 }
 
 type UpdateCallBackRow struct {
@@ -183,6 +254,7 @@ type UpdateCallBackRow struct {
 	PaymentIntentID    uuid.NullUUID
 	UserSubscriptionID uuid.NullUUID
 	CreatedAt          time.Time
+	Locked             StatusBool
 	UpdatedAt          time.Time
 }
 
@@ -205,6 +277,7 @@ func (q *Queries) UpdateCallBack(ctx context.Context, arg UpdateCallBackParams) 
 		&i.PaymentIntentID,
 		&i.UserSubscriptionID,
 		&i.CreatedAt,
+		&i.Locked,
 		&i.UpdatedAt,
 	)
 	return i, err

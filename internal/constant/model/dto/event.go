@@ -1,6 +1,7 @@
 package dto
 
 import (
+	"paymentgateway/internal/constant"
 	"time"
 
 	"github.com/google/uuid"
@@ -8,18 +9,18 @@ import (
 )
 
 type CallBack struct {
-	ID                 uuid.UUID `json:"id"`
-	Trials             int64     `json:"trials"`
-	Status             string    `json:"status"`
-	URL                string    `json:"url"`
-	CallBackAction     string    `json:"call_back_action"`
-	Source             string    `json:"source"`
-	PaymentIntentID    uuid.UUID `json:"payment_intent_id"`
-	UserSubscriptionID uuid.UUID `json:"user_subscription_id"`
-	Locked             bool      `json:"locked"`
-	ReasonFailed       string    `json:"reason_failed"`
-	CreatedAt          time.Time `json:"created_at"`
-	UpdatedAt          time.Time `json:"updated_at"`
+	ID                 uuid.UUID           `json:"id"`
+	Trials             int64               `json:"trials"`
+	Status             string              `json:"status"`
+	URL                string              `json:"url"`
+	CallBackAction     string              `json:"call_back_action"`
+	Source             string              `json:"source"`
+	PaymentIntentID    uuid.UUID           `json:"payment_intent_id"`
+	UserSubscriptionID uuid.UUID           `json:"user_subscription_id"`
+	Locked             constant.StatusBool `json:"locked"`
+	ReasonFailed       string              `json:"reason_failed"`
+	CreatedAt          time.Time           `json:"created_at"`
+	UpdatedAt          time.Time           `json:"updated_at"`
 }
 
 type StatusResult struct {

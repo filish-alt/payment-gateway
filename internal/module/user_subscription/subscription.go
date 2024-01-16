@@ -7,6 +7,7 @@ import (
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
 	"paymentgateway/platform/pubsub"
+	"time"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -45,11 +46,19 @@ type userSubscription struct {
 	acc accounting_client.AccountingClient
 
 	// TopayURl string
-	topayURL   string
-	eventType  string
-	manager    nexus.NexusManager
-	pubsub     pubsub.PubSub
-	ExpireTime string
+	topayURL  string
+	eventType string
+	manager   nexus.NexusManager
+	pubsub    pubsub.PubSub
+	cleanUp   CleanUpDurationsOptions
+}
+type CleanUpDurationsOptions struct {
+	ExpiredSubscriptions Boundaries
+}
+
+type Boundaries struct {
+	UpperLimit time.Duration
+	LowerLimit time.Duration
 }
 
 func InitUserSubscription(
@@ -77,7 +86,7 @@ func InitUserSubscription(
 	config storage.Config,
 	pubsub pubsub.PubSub,
 	eventType string,
-	ExpireTime string,
+	cleanUp CleanUpDurationsOptions,
 ) module.UserSubscription {
 	return &userSubscription{
 		teleBirrConfig:              teleBirrConfig,
@@ -104,6 +113,6 @@ func InitUserSubscription(
 		config:                      config,
 		pubsub:                      pubsub,
 		eventType:                   eventType,
-		ExpireTime:                  ExpireTime,
+		cleanUp:                     cleanUp,
 	}
 }
