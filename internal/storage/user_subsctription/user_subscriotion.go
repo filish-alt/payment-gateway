@@ -3,6 +3,7 @@ package usersubsctription
 import (
 	"context"
 	"encoding/json"
+	"time"
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
@@ -689,7 +690,7 @@ func (u *userSubscriptionPersistance) CheckIfCustomerHaveSubscription(ctx contex
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "user subscription is not found")
-			u.logger.Error(ctx,
+			u.logger.Warn(ctx,
 				"user subscription is not found",
 				zap.Error(err),
 				zap.String("customer-id", param.CustomerID.String()),
@@ -697,7 +698,7 @@ func (u *userSubscriptionPersistance) CheckIfCustomerHaveSubscription(ctx contex
 			return nil, false, nil
 		}
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get user subscription")
-		u.logger.Error(ctx,
+		u.logger.Warn(ctx,
 			"unable to get user subscription", zap.Error(err))
 		return nil, false, err
 	}
@@ -923,8 +924,11 @@ func (u *userSubscriptionPersistance) CheckDiscountUsage(ctx context.Context, re
 	return nil
 }
 
-func (u *userSubscriptionPersistance) ExpireSubscription(ctx context.Context, waitingTime string) error {
-	err := u.persistenceQueries.ExpireSubscriptions(ctx, waitingTime)
+func (u *userSubscriptionPersistance) ExpireSubscription(
+	ctx context.Context,
+	upperLimit,
+	lowerLimit time.Duration) error {
+	err := u.persistenceQueries.CleanUpExpireSubscriptions(ctx, upperLimit, lowerLimit)
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "unable to expire subscription")
 		u.logger.Error(ctx, "unable to expire subscription", zap.Error(err))
@@ -932,6 +936,7 @@ func (u *userSubscriptionPersistance) ExpireSubscription(ctx context.Context, wa
 	}
 	return nil
 }
+
 func (u *userSubscriptionPersistance) CheckIfCustomerHaveInProcessSubscriptions(ctx context.Context,
 	customerID uuid.UUID) (bool, error) {
 	Yes, err := u.persistenceQueries.CheckIfCustomerHaveInProcessSubscriptions(ctx, customerID)
