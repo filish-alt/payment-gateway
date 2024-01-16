@@ -106,8 +106,8 @@ cron:
     cancel_user_subscription_at_period_end: "@every 30m"
     call_back_timer: "*/5 * * * *"
     expire_user_subscription:
-      upper_limit: 14m
-      lower_limit: 10m
+      upper_limit: 1h
+      lower_limit: 30m
       timer: "*/5 * * * *"
 cors:
   origin:
