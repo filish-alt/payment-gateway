@@ -102,7 +102,7 @@ type PaymentProviderConfig struct {
 	ID              uuid.UUID
 	MerchantID      uuid.UUID
 	PaymentMethodID uuid.UUID
-	Config          map[string]any
+	Config          interface{}
 	Status          constant.Status
 	CreatedAt       time.Time
 	UpdatedAt       time.Time

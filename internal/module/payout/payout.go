@@ -7,6 +7,7 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	paymentproviderconfig "paymentgateway/internal/constant/model/dto/BankIntegration/paymentProviderConfig"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/module"
@@ -33,6 +34,7 @@ type payOut struct {
 	merchant                 storage.Merchant
 	telebirrPlatform         platform.Telebirr
 	enatBankPlatform         platform.EnatBank
+	paymenProvider           storage.PaymentProvider
 }
 
 func Init(
@@ -44,6 +46,7 @@ func Init(
 	telebirrPlatform platform.Telebirr,
 	enatBankPlatform platform.EnatBank,
 	paymentMethodPersistance storage.PaymentMethod,
+	paymenProvider storage.PaymentProvider,
 ) module.PayOut {
 	return &payOut{
 		payOutPersistance:        payOutPersistance,
@@ -54,6 +57,7 @@ func Init(
 		telebirrPlatform:         telebirrPlatform,
 		enatBankPlatform:         enatBankPlatform,
 		paymentMethodPersistance: paymentMethodPersistance,
+		paymenProvider:           paymenProvider,
 	}
 }
 
@@ -191,12 +195,34 @@ func (p *payOut) Payout(ctx context.Context) {
 }
 
 func (p *payOut) processTelebirrPayout(ctx context.Context, acc dto.MerchantBankAccount, payout dto.PayOut) {
+	paymentMethod, err := p.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.Telebirr)
+	if err != nil {
+		return
+	}
+	tlconfig, Ok, err := p.paymenProvider.CheckPaymentProvider(ctx, paymentproviderconfig.CheckMerchantProviderConfig{
+		MerchantID:      acc.Merchant.ID,
+		PaymentMethodID: paymentMethod.ID,
+	})
+	if err != nil {
+		return
+	}
+	var config *telebirr.TLConfig
+	if Ok {
+		configCheck, Ok := tlconfig.Config.(telebirr.TLConfig)
+		if Ok {
+			config = &configCheck
+		} else {
+			err = errors.ErrBadRequest.New(
+				"invalid payment provider configuration")
+			return
+		}
+	}
 	if _, err := p.telebirrPlatform.PayOut(ctx, telebirr.PayOut{
 		ID:              payout.ID,
 		ReceiverParty:   acc.Merchant.PhoneNumber,
 		Amount:          payout.Amount,
 		TransactionName: string(constant.Payout),
-	}); err != nil {
+	}, config); err != nil {
 
 		p.reverseTransaction(ctx, payout, err)
 	}

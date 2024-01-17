@@ -9,20 +9,24 @@ import (
 	"go.uber.org/zap"
 )
 
-func (t *TeleBirr) PayOut(ctx context.Context, req telebirr.PayOut) (*telebirr.Response, error) {
+func (t *TeleBirr) PayOut(ctx context.Context, req telebirr.PayOut, tl *telebirr.TLConfig) (*telebirr.Response, error) {
 	if err := req.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "payout fields are required")
 		t.log.Error(ctx, "payout fields are required", zap.Error(err))
 		return nil, err
 	}
+	tlconfig := t.paymentConfig
+	if tl != nil {
+		tlconfig = *tl
+	}
 
-	payload := []byte(req.String(t.paymentConfig))
+	payload := []byte(req.String(tlconfig))
 	res := telebirr.ResponseBody{}
 
 	_, err := t.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
-		t.paymentConfig.DDMUrl.DDMURL,
+		tlconfig.DDMUrl.DDMURL,
 		"text/xml",
 		func(r *http.Request) {
 			r.Header.Set("Content-Type", "text/xml")

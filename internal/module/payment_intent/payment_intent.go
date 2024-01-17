@@ -49,12 +49,13 @@ type paymentintent struct {
 		DriverPhone string
 		Amount      float64
 	}
-	discount  storage.Discount
-	topayURL  string
-	etswitch  platform.EtSwitch
-	manager   nexus.NexusManager
-	pubsub    pubsub.PubSub
-	EventType string
+	discount       storage.Discount
+	topayURL       string
+	etswitch       platform.EtSwitch
+	manager        nexus.NexusManager
+	pubsub         pubsub.PubSub
+	EventType      string
+	paymenProvider storage.PaymentProvider
 }
 
 func Init(logger logit.Logger,
@@ -79,6 +80,7 @@ func Init(logger logit.Logger,
 	manager nexus.NexusManager,
 	pubsub pubsub.PubSub,
 	EventType string,
+	paymenProvider storage.PaymentProvider,
 ) module.PaymentIntent {
 	return &paymentintent{
 		logger:                   logger,
@@ -103,6 +105,7 @@ func Init(logger logit.Logger,
 		manager:                  manager,
 		pubsub:                   pubsub,
 		EventType:                EventType,
+		paymenProvider:           paymenProvider,
 	}
 }
 
@@ -251,6 +254,7 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 		paymentIntent dto.PaymentIntent,
 		param dto.ConfirmPaymentIntent,
 		discountValue decimal.Decimal,
+		paymentMethod dto.PaymentMethod,
 	) (interface{}, error){
 		constant.EnatBank:   p.confirmPaymentWithEnatBank,
 		constant.Telebirr:   p.confirmPaymentWithTeleBirr,
@@ -283,7 +287,7 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 		}
 	}
 
-	return py(ctx, *payment, param, discountvalue)
+	return py(ctx, *payment, param, discountvalue, *paymentMethod)
 }
 
 func (p *paymentintent) ValidateCustomer(ctx context.Context,

@@ -11,28 +11,32 @@ import (
 )
 
 func (t *TeleBirr) ToTradeWeb(ctx context.Context,
-	payload telebirr.ToTradeWebData) (*telebirr.ToTradeWebResponse, error) {
+	payload telebirr.ToTradeWebData, tl *telebirr.TLConfig) (*telebirr.ToTradeWebResponse, error) {
 	if err := payload.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "required fields missing")
 		t.log.Error(ctx, "required fields missing", zap.Error(err))
 		return nil, err
 	}
-	payload.AppKey = t.paymentConfig.TradeWeb.AppKey
-	payload.AppID = t.paymentConfig.TradeWeb.AppID
-	payload.ShortCode = t.paymentConfig.TradeWeb.ShortCode
-	payload.NotifyURL = fmt.Sprintf(t.paymentConfig.TradeWeb.ToTradeResultURL, payload.OutTradeNo)
-	payload.ReceiveName = t.paymentConfig.TradeWeb.MerchantName
-	payload.TimeoutExpress = t.paymentConfig.TradeWeb.WebTimeOut
+	tlconfig := t.paymentConfig
+	if tl != nil {
+		tlconfig = *tl
+	}
+	payload.AppKey = tlconfig.TradeWeb.AppKey
+	payload.AppID = tlconfig.TradeWeb.AppID
+	payload.ShortCode = tlconfig.TradeWeb.ShortCode
+	payload.NotifyURL = fmt.Sprintf(tlconfig.TradeWeb.ToTradeResultURL, payload.OutTradeNo)
+	payload.ReceiveName = tlconfig.TradeWeb.MerchantName
+	payload.TimeoutExpress = tlconfig.TradeWeb.WebTimeOut
 	sign, err := t.sign(payload)
 	if err != nil {
 		return nil, err
 	}
-	ussd, err := t.Encrypt(payload)
+	ussd, err := t.Encrypt(payload, tl)
 	if err != nil {
 		return nil, errors.ErrTelebirrInvalidRequest.Wrap(err, "to trade web:")
 	}
 	req := telebirr.Request{
-		AppID: t.paymentConfig.TradeWeb.AppID,
+		AppID: tlconfig.TradeWeb.AppID,
 		Sign:  sign,
 		USSD:  ussd,
 	}
@@ -40,8 +44,8 @@ func (t *TeleBirr) ToTradeWeb(ctx context.Context,
 	_, err = t.httpClient.DoRequest(
 		context.Background(),
 		http.MethodPost,
-		fmt.Sprintf("%s%s", t.paymentConfig.TradeWeb.BaseURL,
-			t.paymentConfig.TradeWeb.ToTradeWebPay),
+		fmt.Sprintf("%s%s", tlconfig.TradeWeb.BaseURL,
+			tlconfig.TradeWeb.ToTradeWebPay),
 		"application/json",
 		nil,
 		req,

@@ -7,6 +7,8 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	paymentproviderconfig "paymentgateway/internal/constant/model/dto/BankIntegration/paymentProviderConfig"
+	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/platform/pubsub"
 	"paymentgateway/platform/utils"
@@ -370,7 +372,6 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		}
 		return p, nil
 	}
-
 	uspm, err := s.userSubscriptionPersistance.
 		GetUserSubscriptionPaymentMethodByID(ctx, sc.Payment.UserSubscriptionMethodID)
 	if err != nil {
@@ -442,9 +443,34 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	if err != nil {
 		return nil, err
 	}
-
+	tlconfig := s.teleBirrConfig
+	paymentMethod, err := s.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, sc.PaymentMethodName)
+	if err != nil {
+		return nil, err
+	}
+	tleconfig, Ok, err := s.paymentProvider.CheckPaymentProvider(ctx, paymentproviderconfig.CheckMerchantProviderConfig{
+		MerchantID:      us.Customer.MerchantID,
+		PaymentMethodID: paymentMethod.ID,
+	})
+	if err != nil {
+		return nil, err
+	}
+	var pconfig *telebirr.TLConfig
+	if Ok {
+		configCheck, Ok := tleconfig.Config.(telebirr.TLConfig)
+		if Ok {
+			pconfig = &configCheck
+		} else {
+			err = errors.ErrBadRequest.New(
+				"invalid payment provider configuration")
+			return nil, err
+		}
+	}
+	if pconfig != nil {
+		tlconfig = *pconfig
+	}
 	if us.TotalCyclesPaid != 0 {
-		s.cancelDuplicatedSubscriptions(ctx, *us, *uspm)
+		s.cancelDuplicatedSubscriptions(ctx, *us, *uspm, &tlconfig)
 	}
 
 	// Update user SubscriptionMethod to Active After first payment

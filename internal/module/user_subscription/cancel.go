@@ -6,6 +6,7 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	paymentproviderconfig "paymentgateway/internal/constant/model/dto/BankIntegration/paymentProviderConfig"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/platform/utils"
 	"time"
@@ -34,10 +35,34 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 	if err != nil {
 		return nil, err
 	}
-
+	tlconfig := s.teleBirrConfig
+	tleconfig, Ok, err := s.paymentProvider.CheckPaymentProvider(ctx, paymentproviderconfig.CheckMerchantProviderConfig{
+		MerchantID:      userSub.Customer.MerchantID,
+		PaymentMethodID: paymentMethod.ID,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if paymentMethod.Name == constant.Telebirr {
+		var pconfig *telebirr.TLConfig
+		if Ok {
+			configCheck, Ok := tleconfig.Config.(telebirr.TLConfig)
+			if Ok {
+				pconfig = &configCheck
+			} else {
+				err = errors.ErrBadRequest.New(
+					"invalid payment provider configuration")
+				s.logger.Error(ctx, "invalid payment provider configuration",
+					zap.Error(err))
+			}
+		}
+		if pconfig != nil {
+			tlconfig = *pconfig
+		}
+	}
 	switch paymentMethod.Name {
 	case constant.Telebirr:
-		if err := s.telebirrCancelUserSubscription(ctx, userPaymentMethod, userSub); err != nil {
+		if err := s.telebirrCancelUserSubscription(ctx, userPaymentMethod, userSub, &tlconfig); err != nil {
 			return nil, err
 		}
 	case constant.EnatBank:
@@ -143,6 +168,7 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 	ctx context.Context,
 	userSubscription dto.UserSubscription,
 	subPaymentMethod dto.UserSubscriptionPaymentMethod,
+	tlconfig *telebirr.TLConfig,
 ) {
 	uspm, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(
 		ctx, dto.GetusersubscriptionMethodsParams{
@@ -195,7 +221,7 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 				ID:            uspm.ID,
 				ReceiverParty: userSubscription.Customer.PhoneNumber,
 				MandateID:     userMandate.PaymentProviderMandateID,
-			}); err != nil {
+			}, tlconfig); err != nil {
 				return
 			}
 

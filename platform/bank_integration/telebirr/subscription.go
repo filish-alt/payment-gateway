@@ -10,20 +10,24 @@ import (
 	"go.uber.org/zap"
 )
 
-func (t *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRequest) (
+func (t *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRequest, tl *telebirr.TLConfig) (
 	*telebirr.Response, error) {
 	if err := createReq.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
 		t.log.Error(ctx, "All fields are required", zap.Error(err))
 		return nil, err
 	}
+	tlconfig := t.paymentConfig
+	if tl != nil {
+		tlconfig = *tl
+	}
 	createReq.Frequency = DDMFrequency(createReq.Frequency)
-	payload := []byte(createReq.String(t.paymentConfig))
+	payload := []byte(createReq.String(tlconfig))
 	t.log.Info(ctx, "payload sent to telebirr", zap.Any("payload", string(payload)))
 	createDDMRes := telebirr.ResponseBody{}
 	_, err := t.httpClient.DoRequest(
 		ctx, http.MethodPost,
-		t.paymentConfig.DDMUrl.DDMURL,
+		tlconfig.DDMUrl.DDMURL,
 		"text/xml",
 		func(r *http.Request) {
 			r.Header.Set("Content-Type", "text/xml")
@@ -45,20 +49,24 @@ func (t *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRe
 	return createDDMRes.Body.Response, nil
 }
 
-func (t *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans telebirr.DDMInitTransDDMRequest) (
+func (t *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans telebirr.DDMInitTransDDMRequest, tl *telebirr.TLConfig) (
 	*telebirr.Response, error) {
 	if err := initTrans.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
 		t.log.Error(ctx, "All fields are required", zap.Error(err))
 		return nil, err
 	}
-	payload := []byte(initTrans.String(t.paymentConfig))
+	tlconfig := t.paymentConfig
+	if tl != nil {
+		tlconfig = *tl
+	}
+	payload := []byte(initTrans.String(tlconfig))
 	initTransRes := telebirr.DDMInitTransactionResponse{}
 	t.log.Info(ctx, "payload sent to telebirr", zap.Any("payload", string(payload)))
 	_, err := t.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
-		t.paymentConfig.DDMUrl.DDMURL,
+		tlconfig.DDMUrl.DDMURL,
 		"text/xml",
 		func(r *http.Request) {
 			r.Header.Set("Content-Type", "text/xml")
@@ -80,20 +88,24 @@ func (t *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans telebirr.D
 	return initTransRes.Body.Response, nil
 }
 
-func (t *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq telebirr.CancelDDMRequest) (
+func (t *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq telebirr.CancelDDMRequest, tl *telebirr.TLConfig) (
 	*telebirr.Response, error) {
 	if err := cancelReq.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
 		t.log.Error(ctx, "All fields are required", zap.Error(err))
 		return nil, err
 	}
-	payload := []byte(cancelReq.String(t.paymentConfig))
+	tlconfig := t.paymentConfig
+	if tl != nil {
+		tlconfig = *tl
+	}
+	payload := []byte(cancelReq.String(tlconfig))
 	res := telebirr.ResponseBody{}
 	t.log.Info(ctx, "payload sent to telebirr", zap.Any("payload", string(payload)))
 	_, err := t.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
-		t.paymentConfig.DDMUrl.DDMURL,
+		tlconfig.DDMUrl.DDMURL,
 		"text/xml",
 		func(r *http.Request) {
 			r.Header.Set("Content-Type", "text/xml")
@@ -114,20 +126,24 @@ func (t *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq telebirr
 	return res.Body.Response, nil
 }
 
-func (t *TeleBirr) QueryDDMSubscription(ctx context.Context, query telebirr.QueryDDMRequest) (
+func (t *TeleBirr) QueryDDMSubscription(ctx context.Context, query telebirr.QueryDDMRequest, tl *telebirr.TLConfig) (
 	*telebirr.Response, error) {
 	if err := query.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
 		t.log.Error(ctx, "All fields are required", zap.Error(err))
 		return nil, err
 	}
-	payload := []byte(query.String(t.paymentConfig))
+	tlconfig := t.paymentConfig
+	if tl != nil {
+		tlconfig = *tl
+	}
+	payload := []byte(query.String(tlconfig))
 	res := telebirr.DDMQueryResponse{}
 	t.log.Info(ctx, "payload sent to telebirr", zap.Any("payload", string(payload)))
 	_, err := t.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
-		t.paymentConfig.DDMUrl.DDMURL,
+		tlconfig.DDMUrl.DDMURL,
 		"text/xml",
 		func(r *http.Request) {
 			r.Header.Set("Content-Type", "text/xml")

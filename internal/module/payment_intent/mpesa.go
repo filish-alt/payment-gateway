@@ -19,6 +19,7 @@ func (m *paymentintent) confirmPaymentWithMpesa(
 	paymentIntent dto.PaymentIntent,
 	_ dto.ConfirmPaymentIntent,
 	discount decimal.Decimal,
+	paymentMethod dto.PaymentMethod,
 ) (interface{}, error) {
 
 	m.logger.Info(ctx, "Confirm payment with mpesa",

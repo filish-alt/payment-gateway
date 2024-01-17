@@ -26,28 +26,28 @@ type SSO interface {
 }
 type Telebirr interface {
 	// this create Direct Debit Mandate among Telebir and Customer
-	CreateDDM(ctx context.Context, req telebirr.CreateDDMRequest) (*telebirr.Response, error)
+	CreateDDM(ctx context.Context, req telebirr.CreateDDMRequest, tl *telebirr.TLConfig) (*telebirr.Response, error)
 	// this method facilitates call back  and respond the data incoming as a handler for CreateDDM call back request
 	//CreateDDM CallBack(ctx context.Context) (DDMCreateResponse, error)
 	// this method called when DDM is successful to initialize the first payment for the subscription
-	InitTransDDMRequest(ctx context.Context, req telebirr.DDMInitTransDDMRequest) (
+	InitTransDDMRequest(ctx context.Context, req telebirr.DDMInitTransDDMRequest, tl *telebirr.TLConfig) (
 		*telebirr.Response, error)
 	// this method facilitates call back and respond the data incoming as a handler for
 	//InitTransDDMRequest call back request
 	//InitDDMCallBack(ctx context.Context) (DDMInitTransactionResponse, error)
 	// method to cancel user subscriptions
-	CancelDDMSubscription(ctx context.Context, req telebirr.CancelDDMRequest) (
+	CancelDDMSubscription(ctx context.Context, req telebirr.CancelDDMRequest, tl *telebirr.TLConfig) (
 		*telebirr.Response, error)
 	// this method facilitates call back and respond the data incoming as a
 	//handler for CancelSubscription call back request
 	//cancelDDMCallBack(ctx context.Context) (DDMCancelResponse, error)
 	// method to Quey up subscription
-	QueryDDMSubscription(ctx context.Context, req telebirr.QueryDDMRequest) (*telebirr.Response, error)
+	QueryDDMSubscription(ctx context.Context, req telebirr.QueryDDMRequest, tl *telebirr.TLConfig) (*telebirr.Response, error)
 
-	PayOut(ctx context.Context, req telebirr.PayOut) (*telebirr.Response, error)
-	ToTradeWeb(ctx context.Context, payload telebirr.ToTradeWebData) (*telebirr.ToTradeWebResponse, error)
-	Decrypt(s []byte) (*telebirr.CallbackNotificationData, error)
-	Encrypt(v interface{}) (string, error)
+	PayOut(ctx context.Context, req telebirr.PayOut, tl *telebirr.TLConfig) (*telebirr.Response, error)
+	ToTradeWeb(ctx context.Context, payload telebirr.ToTradeWebData, tl *telebirr.TLConfig) (*telebirr.ToTradeWebResponse, error)
+	Decrypt(s []byte, tl *telebirr.TLConfig) (*telebirr.CallbackNotificationData, error)
+	Encrypt(v interface{}, tl *telebirr.TLConfig) (string, error)
 }
 type HTTPClient interface {
 	DoRequest(ctx context.Context, method, url string, contentTypeAccept string, modifyRequest func(*http.Request),

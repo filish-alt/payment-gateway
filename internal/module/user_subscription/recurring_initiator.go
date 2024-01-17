@@ -3,7 +3,10 @@ package usersubscription
 import (
 	"context"
 	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	paymentproviderconfig "paymentgateway/internal/constant/model/dto/BankIntegration/paymentProviderConfig"
+	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/platform/utils"
 	"time"
 
@@ -73,11 +76,35 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 						Div(decimal.NewFromInt(100)),
 					)
 		}
-
+		tlconfig := s.teleBirrConfig
+		tleconfig, Ok, err := s.paymentProvider.CheckPaymentProvider(ctx, paymentproviderconfig.CheckMerchantProviderConfig{
+			MerchantID:      userSubscriptions[i].Customer.MerchantID,
+			PaymentMethodID: paymentMethod.ID,
+		})
+		if err != nil {
+			continue
+		}
+		if paymentMethod.Name == constant.Telebirr {
+			var pconfig *telebirr.TLConfig
+			if Ok {
+				configCheck, Ok := tleconfig.Config.(telebirr.TLConfig)
+				if Ok {
+					pconfig = &configCheck
+				} else {
+					err = errors.ErrBadRequest.New(
+						"invalid payment provider configuration")
+					s.logger.Error(ctx, "invalid payment provider configuration",
+						zap.Error(err))
+				}
+			}
+			if pconfig != nil {
+				tlconfig = *pconfig
+			}
+		}
 		providerCut := decimal.Zero
 		switch paymentMethod.Name {
 		case constant.Telebirr:
-			providerCut = decimal.NewFromInt(s.teleBirrConfig.RecurringCut)
+			providerCut = decimal.NewFromInt(tlconfig.RecurringCut)
 		case constant.EtSwitch:
 			providerCut = decimal.NewFromInt(s.etSwitchConfig.RecurringCut)
 		}
@@ -110,7 +137,7 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 		}
 		switch paymentMethod.Name {
 		case constant.Telebirr:
-			s.InitiateRecurringPaymentsWithTeleBirr(ctx, *paymentIntent, *mandate, subscription)
+			s.InitiateRecurringPaymentsWithTeleBirr(ctx, *paymentIntent, *mandate, subscription, &tlconfig)
 		case constant.EtSwitch:
 			s.InitiateRecurringPaymentsWithETSwitch(ctx, *paymentIntent, *mandate)
 		}

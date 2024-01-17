@@ -16,7 +16,7 @@ const (
 	ErrPublicKey       = "get public key error"
 )
 
-func (c *TeleBirr) Decrypt(s []byte) (*telebirr.CallbackNotificationData, error) {
+func (c *TeleBirr) Decrypt(s []byte, tl *telebirr.TLConfig) (*telebirr.CallbackNotificationData, error) {
 	if s == nil {
 		return nil, errors.ErrTelebirrInvalidRequest.New("missing signature")
 	}

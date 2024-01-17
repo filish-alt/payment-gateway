@@ -7,6 +7,7 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	paymentproviderconfig "paymentgateway/internal/constant/model/dto/BankIntegration/paymentProviderConfig"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/module"
@@ -32,6 +33,7 @@ type transfer struct {
 	enatBankPlatform         platform.EnatBank
 	acc                      accounting_client.AccountingClient
 	accountingParams         state.AccountingParams
+	paymentProvider          storage.PaymentProvider
 }
 
 func Init(transferStorage storage.Transfer,
@@ -43,6 +45,7 @@ func Init(transferStorage storage.Transfer,
 	accountingParams state.AccountingParams,
 	telebirrPlatform platform.Telebirr,
 	enatBankPlatform platform.EnatBank,
+	paymentProvider storage.PaymentProvider,
 ) module.Transfer {
 	return &transfer{
 		transferStorage:          transferStorage,
@@ -54,6 +57,7 @@ func Init(transferStorage storage.Transfer,
 		accountingParams:         accountingParams,
 		telebirrPlatform:         telebirrPlatform,
 		enatBankPlatform:         enatBankPlatform,
+		paymentProvider:          paymentProvider,
 	}
 }
 
@@ -299,12 +303,35 @@ func (t *transfer) Confirm(ctx context.Context, param string) (*dto.Transfer, er
 }
 
 func (t *transfer) processTelebirrPayout(ctx context.Context, transafer dto.Transfer) error {
+	paymentMethod, err := t.paymentMethodStorage.GetPaymentMethodByDetail(ctx, constant.Telebirr)
+	if err != nil {
+		return err
+	}
+
+	tlconfig, Ok, err := t.paymentProvider.CheckPaymentProvider(ctx, paymentproviderconfig.CheckMerchantProviderConfig{
+		MerchantID:      transafer.MerchantID,
+		PaymentMethodID: paymentMethod.ID,
+	})
+	if err != nil {
+		return err
+	}
+	var config *telebirr.TLConfig
+	if Ok {
+		configCheck, Ok := tlconfig.Config.(telebirr.TLConfig)
+		if Ok {
+			config = &configCheck
+		} else {
+			err = errors.ErrBadRequest.New(
+				"invalid payment provider configuration")
+			return err
+		}
+	}
 	if _, err := t.telebirrPlatform.PayOut(ctx, telebirr.PayOut{
 		ID:              transafer.ID,
 		ReceiverParty:   phonenumber.Parse(transafer.RecipientAccount, "ET"),
 		Amount:          transafer.TransferAmount,
 		TransactionName: string(constant.Payout),
-	}); err != nil {
+	}, config); err != nil {
 		t.reverseTransaction(ctx, transafer, err)
 		return err
 	}

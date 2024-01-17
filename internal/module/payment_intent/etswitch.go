@@ -19,6 +19,7 @@ func (p *paymentintent) confirmPaymentWithEtSwitch(ctx context.Context,
 	paymentIntent dto.PaymentIntent,
 	_ dto.ConfirmPaymentIntent,
 	discount decimal.Decimal,
+	paymentMethod dto.PaymentMethod,
 ) (interface{}, error) {
 	p.logger.Info(ctx, "Confirm payment with etswitch",
 		zap.Any("Payment Data:", paymentIntent))

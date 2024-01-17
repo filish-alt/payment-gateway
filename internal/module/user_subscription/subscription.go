@@ -45,11 +45,12 @@ type userSubscription struct {
 	acc accounting_client.AccountingClient
 
 	// TopayURl string
-	topayURL   string
-	eventType  string
-	manager    nexus.NexusManager
-	pubsub     pubsub.PubSub
-	ExpireTime string
+	topayURL        string
+	eventType       string
+	manager         nexus.NexusManager
+	pubsub          pubsub.PubSub
+	ExpireTime      string
+	paymentProvider storage.PaymentProvider
 }
 
 func InitUserSubscription(
@@ -78,6 +79,7 @@ func InitUserSubscription(
 	pubsub pubsub.PubSub,
 	eventType string,
 	ExpireTime string,
+	paymentProvider storage.PaymentProvider,
 ) module.UserSubscription {
 	return &userSubscription{
 		teleBirrConfig:              teleBirrConfig,
@@ -105,5 +107,6 @@ func InitUserSubscription(
 		pubsub:                      pubsub,
 		eventType:                   eventType,
 		ExpireTime:                  ExpireTime,
+		paymentProvider:             paymentProvider,
 	}
 }
