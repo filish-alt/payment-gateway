@@ -7,6 +7,7 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
 
+	paymentproviderconfig "paymentgateway/internal/constant/model/dto/BankIntegration/paymentProviderConfig"
 	zemenbankDto "paymentgateway/internal/constant/model/dto/BankIntegration/zemen_bank"
 
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
@@ -191,4 +192,8 @@ type Config interface {
 		param pagewave.FilterParams) ([]dto.Config, *response.MetaData, error)
 	GetConfig(ctx context.Context) (*dto.Config, error)
 	GetConfigByVersion(ctx context.Context, version int32) (*dto.Config, error)
+}
+type PaymentProvider interface {
+	CreatePaymentProvider(ctx context.Context, req paymentproviderconfig.CreatePaymentProvider) (*paymentproviderconfig.PaymentProviderConfig, error)
+	CheckPaymentProvider(ctx context.Context, req paymentproviderconfig.CheckMerchantProviderConfig) (*paymentproviderconfig.PaymentProviderConfig, bool, error)
 }

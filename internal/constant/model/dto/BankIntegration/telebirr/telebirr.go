@@ -219,7 +219,7 @@ config models for telebirr Subscription Management
 */
 //nolint:all
 type TLConfig struct {
-	RecurringCut       int64
+	RecurringCut       int64              `json:"recurring_cut"`
 	Caller             Caller             `json:"caller,omitempty"`
 	SPInitiator        SPInitiator        `json:"sp_initiator,omitempty"`
 	OpInitiator        OpInitiator        `json:"op_initiator,omitempty"`
@@ -230,16 +230,16 @@ type TLConfig struct {
 }
 
 type TradeWeb struct {
-	ShortCode        string
-	AppKey           string
-	AppID            string
-	PublicKey        *rsa.PublicKey
-	BaseURL          string
-	ToTradeWebPay    string
-	ToTradeMobilepay string
-	ToTradeResultURL string
-	WebTimeOut       string
-	MerchantName     string
+	ShortCode        string         `json:"short_code"`
+	AppKey           string         `json:"app_key"`
+	AppID            string         `json:"app_id"`
+	PublicKey        *rsa.PublicKey `json:"public_key"`
+	BaseURL          string         `json:"base_url"`
+	ToTradeWebPay    string         `json:"to_trade_web_pay"`
+	ToTradeMobilepay string         `json:"to_trade_mobilepay"`
+	ToTradeResultURL string         `json:"to_trade_result_url"`
+	WebTimeOut       string         `json:"web_time_out"`
+	MerchantName     string         `json:"merchant_name"`
 }
 
 // Telebirr Config Validator
@@ -328,42 +328,42 @@ func ValidateTelebirrConfig(config TLConfig) error {
 }
 
 type Caller struct {
-	CallerType   int    `mapstructure:"caller_type"`
-	ThirdPartyID string `mapstructure:"third_party_id"`
-	Password     string `mapstructure:"password"`
+	CallerType   int    `mapstructure:"caller_type" json:"caller_type"`
+	ThirdPartyID string `mapstructure:"third_party_id" json:"third_party_id"`
+	Password     string `mapstructure:"password" json:"password"`
 }
 
 type SPInitiator struct {
-	IdentifierType     int    `mapstructure:"identifier_type"`
-	Identifier         string `mapstructure:"identifier"`
-	SecurityCredential string `mapstructure:"security_credential"`
+	IdentifierType     int    `mapstructure:"identifier_type" json:"identifier_type"`
+	Identifier         string `mapstructure:"identifier" json:"identifier"`
+	SecurityCredential string `mapstructure:"security_credential" json:"security_credential"`
 }
 type OpInitiator struct {
-	IdentifierType     int    `mapstructure:"identifier_type"`
-	Identifier         string `mapstructure:"identifier"`
-	SecurityCredential string `mapstructure:"security_credential"`
-	ShortCode          string `mapstructure:"short_code"`
+	IdentifierType     int    `mapstructure:"identifier_type" json:"identifier_type"`
+	Identifier         string `mapstructure:"identifier" json:"identifier"`
+	SecurityCredential string `mapstructure:"security_credential" json:"security_credential"`
+	ShortCode          string `mapstructure:"short_code" json:"short_code"`
 }
 type Payee struct {
 	PayeeName       string `json:"payee_name"`
-	IdentifierType  int    `mapstructure:"identifier_type"`
-	IdentifierValue string `mapstructure:"identifier_value"`
+	IdentifierType  int    `mapstructure:"identifier_type" json:"identifier_type"`
+	IdentifierValue string `mapstructure:"identifier_value" json:"identifier_value"`
 }
 type DDMUrl struct {
-	InitTransResultURL string `mapstructure:"result_url"`
-	QueryResultURL     string `mapstructure:"result_url"`
-	CancelResultURL    string `mapstructure:"result_url"`
-	CreateResultURL    string `mapstructure:"result_url"`
-	B2CResultURL       string
-	DDMURL             string `mapstructure:"url"`
-	DDMHost            string `mapstructure:"host"`
+	InitTransResultURL string `mapstructure:"result_url" json:"result_url"`
+	QueryResultURL     string `mapstructure:"result_url" json:"query_url"`
+	CancelResultURL    string `mapstructure:"result_url" json:"cancel_url"`
+	CreateResultURL    string `mapstructure:"result_url" json:"create_url"`
+	B2CResultURL       string `json:"b2c_result_url"`
+	DDMURL             string `mapstructure:"url" json:"url"`
+	DDMHost            string `mapstructure:"host" json:"host"`
 }
 type B2CRequestTemplate struct {
-	Password           string
-	IdentifierType     int
-	Identifier         string
-	SecurityCredential string
-	ShortCode          string
+	Password           string `json:"pasword"`
+	IdentifierType     int    `json:"identifier_type"`
+	Identifier         string `json:"identifier"`
+	SecurityCredential string `json:"security_credential"`
+	ShortCode          string `json:"short_code"`
 }
 
 /*

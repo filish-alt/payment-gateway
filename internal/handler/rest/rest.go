@@ -116,3 +116,6 @@ type Config interface {
 	AddConfig(ctx *gin.Context)
 	GetConfigs(ctx *gin.Context)
 }
+type PaymentProvider interface {
+	CreatePaymentProvider(c *gin.Context)
+}

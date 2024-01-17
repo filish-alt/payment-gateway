@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"paymentgateway/internal/constant/model/dto"
+	paymentproviderconfig "paymentgateway/internal/constant/model/dto/BankIntegration/paymentProviderConfig"
 	zemenbankDto "paymentgateway/internal/constant/model/dto/BankIntegration/zemen_bank"
 
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
@@ -174,4 +175,8 @@ type Config interface {
 	AddConfig(ctx context.Context, param dto.CreateConfig) (*dto.Config, error)
 	GetConfigs(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.Config, *response.MetaData, error)
+}
+type PaymentProvider interface {
+	CreatePaymentProvider(ctx context.Context, merchantID, paymentMethodID string,
+		req []byte) (*paymentproviderconfig.PaymentProviderConfig, error)
 }
