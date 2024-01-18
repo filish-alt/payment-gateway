@@ -2,6 +2,10 @@ Feature: Get the merchant detail
   As a  User
   I want to Get The the merchant detail
   So that I can have detail information about the merchant
+  
+  Background:
+    Given I am logged in as a merchant user
+    And I have the "get-merchant-detail" permission
 
   # Scenario to get mercnaht detail information
   Scenario: Get The merchant detail informaiton

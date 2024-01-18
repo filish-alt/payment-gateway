@@ -9,8 +9,11 @@ import (
 
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/permission"
+	"paymentgateway/mock/platform/sso"
 	"paymentgateway/test"
 
+	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
@@ -25,10 +28,17 @@ type getMerchantDetailTest struct {
 	apiTest   src.ApiTest
 	pgxSeeder seed.DB
 	merchant  dto.Merchant
+	user      map[string]any
+	acc       string
 }
 
 func TestGetMerchantDetail(t *testing.T) {
-	p := &getMerchantDetailTest{}
+	p := &getMerchantDetailTest{
+		user: map[string]any{
+			"id":     uuid.NewString(),
+			"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
+		},
+	}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
 	p.Instance.Logger.Named("get-merchant-detail-test")
@@ -51,6 +61,45 @@ func TestGetMerchantDetail(t *testing.T) {
 			})
 		})
 
+}
+
+func (s *getMerchantDetailTest) iAmLoggedInAsAMerchantUser() error {
+	err := s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "users",
+		PrimaryKeyName: "id",
+		Data:           s.user,
+	})
+	if err != nil {
+		return err
+	}
+	user, ok := s.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
+
+	s.acc, err = sso.GetAccessTokenFor(user, &s.Platform.SSO)
+	return err
+}
+
+func (s *getMerchantDetailTest) iHaveThePermission(perm string) error {
+
+	if err := s.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
+		TenantName: "system",
+		DomainID:   s.State.AuthDomains.System.ID,
+	}); err != nil {
+		s.Logger.Error(context.Background(), "unable to create tenant", zap.Error(err))
+	}
+
+	user, ok := s.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
+
+	_, err := s.AssignRole(user, "system", "mod", []permission.Permissions{permission.Permissions(perm)})
+	if err != nil {
+		return err
+	}
+	return nil
 }
 func (s *getMerchantDetailTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Table) error {
 	body, err := s.apiTest.ReadRow(merchant, nil, true)
@@ -75,7 +124,7 @@ func (s *getMerchantDetailTest) theUserSendsGetMerchantDetailRequest() error {
 
 	s.apiTest.URL = fmt.Sprintf("/v2/system/merchants/%s", s.merchant.ID.String())
 	s.apiTest.Method = http.MethodGet
-
+	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SendRequest()
 	return nil
@@ -119,9 +168,11 @@ func (s *getMerchantDetailTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^a merchant has been registered in the system:$`, s.aMerchantHasBeenRegisteredInTheSystem)
 	ctx.Step(`^the user sends get merchant detail request "([^"]*)"$`, s.theUserSendsGetMerchantDetailRequest)
 	ctx.Step(`^the user should get the merchant detail information$`, s.theUserShouldGetTheMerchantDetailInformation)
+	ctx.Step(`^I am logged in as a merchant user$`, s.iAmLoggedInAsAMerchantUser)
+	ctx.Step(`^I have the "([^"]*)" permission$`, s.iHaveThePermission)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Instance.Logger,
-			[]string{"merchants"})
+			[]string{"merchants", "users"})
 		if err != nil {
 			s.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
