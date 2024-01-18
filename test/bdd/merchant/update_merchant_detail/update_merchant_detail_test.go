@@ -146,14 +146,10 @@ func (m *merchantUpdateTest) theUserRegistersWithFollowingInformation(merchant *
 		return err
 	}
 
-	if err := m.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
+	return m.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
 		TenantName: m.merchant.ID.String(),
 		DomainID:   m.State.AuthDomains.Merchant.ID,
-	}); err != nil {
-		return err
-	}
-
-	return nil
+	})
 }
 func (m *merchantUpdateTest) theSystemShouldDisplayError(message string) error {
 	if err := m.apiTest.AssertStatusCode(http.StatusBadRequest); err != nil {
