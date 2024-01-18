@@ -13,6 +13,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
 	"go.uber.org/zap"
 )
 
@@ -84,7 +85,7 @@ func (m *merchant) UpdateMerchantDetails(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
 	merchant := dto.UpdateMerchantParams{}
-	err := c.ShouldBind(&merchant)
+	err := c.ShouldBindBodyWith(&merchant, binding.JSON)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
 		m.logger.Error(ctx, "unable to bind Update merchant params", zap.Error(err))

@@ -263,7 +263,6 @@ func (a *authMiddleware) Authorize() gin.HandlerFunc {
 
 			return
 		}
-
 		allow, err := a.opa.Authorize(ctx, request)
 		if err != nil {
 			Err := errors.ErrAcessError.Wrap(err, "Access denied")

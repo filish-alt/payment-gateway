@@ -3,6 +3,8 @@ Feature: Merchant Registration
     As Auser
     I want to register a merchant
     SO That Merchants Can get Access to the system
+    Background:
+        Given I am logged in as a user
 
     @Successful
     Scenario: Successful merchant self registration
