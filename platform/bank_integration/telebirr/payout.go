@@ -9,7 +9,8 @@ import (
 	"go.uber.org/zap"
 )
 
-func (t *TeleBirr) PayOut(ctx context.Context, req telebirr.PayOut, tl *telebirr.TLConfig) (*telebirr.Response, error) {
+func (t *TeleBirr) PayOut(ctx context.Context, req telebirr.PayOut,
+	tl *telebirr.TLConfig) (*telebirr.Response, error) {
 	if err := req.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "payout fields are required")
 		t.log.Error(ctx, "payout fields are required", zap.Error(err))
@@ -35,7 +36,8 @@ func (t *TeleBirr) PayOut(ctx context.Context, req telebirr.PayOut, tl *telebirr
 		&res,
 	)
 	if err != nil {
-		err := errors.ErrTelebirrError.Wrap(err, "unable to send cancel ddm request")
+		err := errors.ErrTelebirrError.Wrap(err,
+			"unable to send cancel ddm request")
 		t.log.Error(ctx, "unable to send cancel ddm request", zap.Error(err))
 		return nil, err
 	}

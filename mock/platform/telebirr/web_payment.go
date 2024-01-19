@@ -10,7 +10,7 @@ import (
 )
 
 func (t *TeleBirr) ToTradeWeb(ctx context.Context,
-	payload telebirr.ToTradeWebData, tl *telebirr.TLConfig) (*telebirr.ToTradeWebResponse, error) {
+	payload telebirr.ToTradeWebData, _ *telebirr.TLConfig) (*telebirr.ToTradeWebResponse, error) {
 	if err := payload.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "required fields missing")
 		t.log.Error(ctx, "required fields missing", zap.Error(err))
@@ -29,7 +29,7 @@ func (t *TeleBirr) ToTradeWeb(ctx context.Context,
 }
 
 func (t *TeleBirr) ToTradeMobile(ctx context.Context,
-	payload telebirr.ToTradeMobileData, tl *telebirr.TLConfig) (*telebirr.ToTradeMobileResponse, error) {
+	payload telebirr.ToTradeMobileData, _ *telebirr.TLConfig) (*telebirr.ToTradeMobileResponse, error) {
 	if err := payload.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "required fields missing")
 		t.log.Error(ctx, "required fields missing", zap.Error(err))

@@ -214,6 +214,8 @@ func (p *payOut) processTelebirrPayout(ctx context.Context, acc dto.MerchantBank
 		} else {
 			err = errors.ErrBadRequest.New(
 				"invalid payment provider configuration")
+			p.log.Error(ctx, "invalid payment provider configuration",
+				zap.Error(err))
 			return
 		}
 	}

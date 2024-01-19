@@ -15,7 +15,7 @@ func (p *paymentintent) confirmPaymentWithAmharaBank(
 	paymentIntent dto.PaymentIntent,
 	param dto.ConfirmPaymentIntent,
 	discount decimal.Decimal,
-	paymentMethod dto.PaymentMethod,
+	_ dto.PaymentMethod,
 ) (interface{}, error) {
 
 	p.logger.Info(ctx, "Confirm payment with mpesa",

@@ -16,7 +16,6 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
-	"github.com/gofrs/uuid"
 	"go.uber.org/zap"
 )
 
@@ -32,12 +31,15 @@ func Init(db persistencedb.PersistenceDB, log logit.Logger) storage.PaymentProvi
 	}
 }
 
-func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context, req paymentproviderconfig.CreatePaymentProvider) (*paymentproviderconfig.PaymentProviderConfig, error) {
-	pr, err := p.db.Queries.CreatePaymentProvider(ctx, db.CreatePaymentProviderParams{
-		MerchantID:      req.MerchantID,
-		PaymentMethodID: req.PaymentMethodID,
-		Config:          sql.MapJSONOrNull(req.Config),
-	})
+func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context,
+	req paymentproviderconfig.CreatePaymentProvider) (
+	*paymentproviderconfig.PaymentProviderConfig, error) {
+	pr, err := p.db.Queries.CreatePaymentProvider(ctx,
+		db.CreatePaymentProviderParams{
+			MerchantID:      req.MerchantID,
+			PaymentMethodID: req.PaymentMethodID,
+			Config:          sql.MapJSONOrNull(req.Config),
+		})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err,
 			"unable to create payment provider configuration")
@@ -58,8 +60,7 @@ func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context, req payment
 		return nil, err
 	}
 	config, err := p.FindConfig(pr.Config.Bytes,
-		constant.PaymentProvider(paymentMethod.Name),
-		uuid.UUID(req.MerchantID))
+		constant.PaymentProvider(paymentMethod.Name))
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err,
 			"error marshalint payment provider configuration")
@@ -79,7 +80,9 @@ func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context, req payment
 		UpdatedAt:       pr.UpdatedAt,
 	}, nil
 }
-func (p *PaymentProvider) GetPaymentProvider(ctx context.Context, req paymentproviderconfig.CheckMerchantProviderConfig) (*paymentproviderconfig.PaymentProviderConfig, error) {
+func (p *PaymentProvider) GetPaymentProvider(ctx context.Context,
+	req paymentproviderconfig.CheckMerchantProviderConfig) (
+	*paymentproviderconfig.PaymentProviderConfig, error) {
 	pr, err := p.db.Queries.CheckMerchantProviderConfig(ctx,
 		db.CheckMerchantProviderConfigParams{
 			MerchantID:      req.MerchantID,
@@ -93,7 +96,7 @@ func (p *PaymentProvider) GetPaymentProvider(ctx context.Context, req paymentpro
 				zap.Error(err),
 				zap.String("payment-method-id", req.PaymentMethodID.String()),
 			)
-			return nil, nil
+			return nil, err
 		}
 		err = errors.ErrUnableToGet.Wrap(err,
 			"unable to get merchant payment provider configuration")
@@ -116,8 +119,7 @@ func (p *PaymentProvider) GetPaymentProvider(ctx context.Context, req paymentpro
 		return nil, err
 	}
 	config, err := p.FindConfig(pr.Config.Bytes,
-		constant.PaymentProvider(paymentMethod.Name),
-		uuid.UUID(req.MerchantID))
+		constant.PaymentProvider(paymentMethod.Name))
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err,
 			"error marshalint payment provider configuration")
@@ -136,7 +138,9 @@ func (p *PaymentProvider) GetPaymentProvider(ctx context.Context, req paymentpro
 		UpdatedAt:       pr.UpdatedAt,
 	}, nil
 }
-func (p *PaymentProvider) CheckPaymentProvider(ctx context.Context, req paymentproviderconfig.CheckMerchantProviderConfig) (*paymentproviderconfig.PaymentProviderConfig, bool, error) {
+func (p *PaymentProvider) CheckPaymentProvider(ctx context.Context,
+	req paymentproviderconfig.CheckMerchantProviderConfig) (
+	*paymentproviderconfig.PaymentProviderConfig, bool, error) {
 	pr, err := p.db.Queries.CheckMerchantProviderConfig(ctx,
 		db.CheckMerchantProviderConfigParams{
 			MerchantID:      req.MerchantID,
@@ -167,8 +171,7 @@ func (p *PaymentProvider) CheckPaymentProvider(ctx context.Context, req paymentp
 		return nil, false, err
 	}
 	config, err := p.FindConfig(pr.Config.Bytes,
-		constant.PaymentProvider(paymentMethod.Name),
-		uuid.UUID(req.MerchantID))
+		constant.PaymentProvider(paymentMethod.Name))
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err,
 			"error marshalint payment provider configuration")
@@ -188,8 +191,7 @@ func (p *PaymentProvider) CheckPaymentProvider(ctx context.Context, req paymentp
 	}, true, nil
 }
 func (p *PaymentProvider) FindConfig(config []byte,
-	paymentMethodName constant.PaymentProvider,
-	MercahantID uuid.UUID) (interface{}, error) {
+	paymentMethodName constant.PaymentProvider) (interface{}, error) {
 	switch paymentMethodName {
 	case constant.Telebirr:
 		values := telebirr.TLConfig{}

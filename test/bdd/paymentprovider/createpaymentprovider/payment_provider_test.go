@@ -143,7 +143,7 @@ func (a *addpaymentProviderConfig) iSendARequestToAddPrivateTelebirrConfiguratio
 	if err != nil {
 		return err
 	}
-	pub, err := extractPublicKey(priv)
+	pub := &priv.PublicKey
 	if err != nil {
 		return err
 	}
@@ -223,7 +223,7 @@ func (a *addpaymentProviderConfig) theRequestShouldBeSuccessful() error {
 	return a.apiTest.AssertBodyColumnsMatch()
 }
 
-func (a *addpaymentProviderConfig) thereAreMultipleBankOptionsAvailable(args *godog.Table) error {
+func (a *addpaymentProviderConfig) thereAreMultipleBankOptionsAvailable(_ *godog.Table) error {
 	return nil
 }
 
@@ -250,8 +250,4 @@ func generateRSAKeyPair(bits int) (*rsa.PrivateKey, error) {
 		return nil, err
 	}
 	return privateKey, nil
-}
-
-func extractPublicKey(privateKey *rsa.PrivateKey) (*rsa.PublicKey, error) {
-	return &privateKey.PublicKey, nil
 }

@@ -80,7 +80,8 @@ func (c *TeleBirr) Encrypt(v interface{}, tl *telebirr.TLConfig) (string, error)
 	return s, nil
 }
 
-func (c *TeleBirr) Decrypt(s []byte, tl *telebirr.TLConfig) (*telebirr.CallbackNotificationData, error) {
+func (c *TeleBirr) Decrypt(s []byte,
+	tl *telebirr.TLConfig) (*telebirr.CallbackNotificationData, error) {
 	tlconfig := c.paymentConfig
 	if tl != nil {
 		tlconfig = *tl

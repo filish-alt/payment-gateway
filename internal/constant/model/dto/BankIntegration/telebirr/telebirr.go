@@ -338,17 +338,21 @@ type SPInitiator struct {
 	Identifier         string `mapstructure:"identifier" json:"identifier"`
 	SecurityCredential string `mapstructure:"security_credential" json:"security_credential"`
 }
+
 type OpInitiator struct {
 	IdentifierType     int    `mapstructure:"identifier_type" json:"identifier_type"`
 	Identifier         string `mapstructure:"identifier" json:"identifier"`
 	SecurityCredential string `mapstructure:"security_credential" json:"security_credential"`
 	ShortCode          string `mapstructure:"short_code" json:"short_code"`
 }
+
 type Payee struct {
 	PayeeName       string `json:"payee_name"`
 	IdentifierType  int    `mapstructure:"identifier_type" json:"identifier_type"`
 	IdentifierValue string `mapstructure:"identifier_value" json:"identifier_value"`
 }
+
+//nolint:all
 type DDMUrl struct {
 	InitTransResultURL string `mapstructure:"result_url" json:"result_url"`
 	QueryResultURL     string `mapstructure:"result_url" json:"query_url"`
@@ -358,6 +362,8 @@ type DDMUrl struct {
 	DDMURL             string `mapstructure:"url" json:"url"`
 	DDMHost            string `mapstructure:"host" json:"host"`
 }
+
+//nolint:all
 type B2CRequestTemplate struct {
 	Password           string `json:"pasword"`
 	IdentifierType     int    `json:"identifier_type"`

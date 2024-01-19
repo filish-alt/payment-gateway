@@ -22,7 +22,7 @@ func (u *userSubscription) etSwitchCheckout(
 	subscription dto.UserSubscription,
 	// flat discount value
 	_ decimal.Decimal,
-	tlconfig *telebirr.TLConfig,
+	_ *telebirr.TLConfig,
 ) (interface{}, error) {
 	u.logger.Info(ctx, "Checkout subscription with et switch",
 		zap.Any("Subscription Data:", subscription))

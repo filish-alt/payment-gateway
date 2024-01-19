@@ -14,20 +14,21 @@ import (
 
 type PaymentProvider struct {
 	logger        logit.Logger
-	persistance   storage.PaymentProvider
+	persistence   storage.PaymentProvider
 	paymentMethod storage.PaymentMethod
 }
 
-func Init(log logit.Logger, persistance storage.PaymentProvider,
+func Init(log logit.Logger, persistence storage.PaymentProvider,
 	paymentMethod storage.PaymentMethod) module.PaymentProvider {
 	return &PaymentProvider{
 		logger:        log,
-		persistance:   persistance,
+		persistence:   persistence,
 		paymentMethod: paymentMethod,
 	}
 }
 
-func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context, merchantID, paymentMethodID string, req []byte) (*paymentproviderconfig.PaymentProviderConfig, error) {
+func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context, merchantID,
+	paymentMethodID string, req []byte) (*paymentproviderconfig.PaymentProviderConfig, error) {
 
 	merchantIDUUID, err := uuid.Parse(merchantID)
 	if err != nil {
@@ -52,7 +53,7 @@ func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context, merchantID,
 			"invalid user input for creating payment provider config", zap.Error(err))
 		return nil, err
 	}
-	return p.persistance.CreatePaymentProvider(ctx, paymentproviderconfig.CreatePaymentProvider{
+	return p.persistence.CreatePaymentProvider(ctx, paymentproviderconfig.CreatePaymentProvider{
 		MerchantID:      merchantIDUUID,
 		PaymentMethodID: paymentMethodIDUUID,
 		Config:          req,

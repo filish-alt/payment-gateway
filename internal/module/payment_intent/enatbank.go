@@ -17,7 +17,7 @@ func (p *paymentintent) confirmPaymentWithEnatBank(
 	paymentIntent dto.PaymentIntent,
 	_ dto.ConfirmPaymentIntent,
 	discount decimal.Decimal,
-	paymentMethod dto.PaymentMethod,
+	_ dto.PaymentMethod,
 ) (interface{}, error) {
 
 	p.logger.Info(ctx, "Confirm payment with enat bank",

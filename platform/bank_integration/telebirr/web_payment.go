@@ -11,7 +11,8 @@ import (
 )
 
 func (t *TeleBirr) ToTradeWeb(ctx context.Context,
-	payload telebirr.ToTradeWebData, tl *telebirr.TLConfig) (*telebirr.ToTradeWebResponse, error) {
+	payload telebirr.ToTradeWebData,
+	tl *telebirr.TLConfig) (*telebirr.ToTradeWebResponse, error) {
 	if err := payload.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "required fields missing")
 		t.log.Error(ctx, "required fields missing", zap.Error(err))
@@ -24,7 +25,8 @@ func (t *TeleBirr) ToTradeWeb(ctx context.Context,
 	payload.AppKey = tlconfig.TradeWeb.AppKey
 	payload.AppID = tlconfig.TradeWeb.AppID
 	payload.ShortCode = tlconfig.TradeWeb.ShortCode
-	payload.NotifyURL = fmt.Sprintf(tlconfig.TradeWeb.ToTradeResultURL, payload.OutTradeNo)
+	payload.NotifyURL = fmt.Sprintf(tlconfig.TradeWeb.ToTradeResultURL,
+		payload.OutTradeNo)
 	payload.ReceiveName = tlconfig.TradeWeb.MerchantName
 	payload.TimeoutExpress = tlconfig.TradeWeb.WebTimeOut
 	sign, err := t.sign(payload)
@@ -52,7 +54,8 @@ func (t *TeleBirr) ToTradeWeb(ctx context.Context,
 		response,
 	)
 	if err != nil {
-		err := errors.ErrTelebirrError.Wrap(err, "unable to send trade web request")
+		err := errors.ErrTelebirrError.Wrap(err,
+			"unable to send trade web request")
 		t.log.Error(ctx, "unable to send trade web request", zap.Error(err))
 		return nil, err
 	}

@@ -84,6 +84,7 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 		if err != nil {
 			continue
 		}
+		//nolint:all
 		if paymentMethod.Name == constant.Telebirr {
 			var pconfig *telebirr.TLConfig
 			if Ok {

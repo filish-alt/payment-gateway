@@ -10,10 +10,12 @@ import (
 	"go.uber.org/zap"
 )
 
-func (t *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRequest, tl *telebirr.TLConfig) (
+func (t *TeleBirr) CreateDDM(ctx context.Context,
+	createReq telebirr.CreateDDMRequest, tl *telebirr.TLConfig) (
 	*telebirr.Response, error) {
 	if err := createReq.Validate(); err != nil {
-		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
+		err := errors.ErrTelebirrInvalidRequest.Wrap(err,
+			"All fields are required")
 		t.log.Error(ctx, "All fields are required", zap.Error(err))
 		return nil, err
 	}
@@ -23,7 +25,8 @@ func (t *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRe
 	}
 	createReq.Frequency = DDMFrequency(createReq.Frequency)
 	payload := []byte(createReq.String(tlconfig))
-	t.log.Info(ctx, "payload sent to telebirr", zap.Any("payload", string(payload)))
+	t.log.Info(ctx, "payload sent to telebirr",
+		zap.Any("payload", string(payload)))
 	createDDMRes := telebirr.ResponseBody{}
 	_, err := t.httpClient.DoRequest(
 		ctx, http.MethodPost,
@@ -36,7 +39,8 @@ func (t *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRe
 		&createDDMRes,
 	)
 	if err != nil {
-		err := errors.ErrTelebirrError.Wrap(err, "unable to send create DDM request")
+		err := errors.ErrTelebirrError.Wrap(err,
+			"unable to send create DDM request")
 		t.log.Error(ctx, "unable to send create DDM request", zap.Error(err))
 		return nil, err
 	}
@@ -49,7 +53,8 @@ func (t *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRe
 	return createDDMRes.Body.Response, nil
 }
 
-func (t *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans telebirr.DDMInitTransDDMRequest, tl *telebirr.TLConfig) (
+func (t *TeleBirr) InitTransDDMRequest(ctx context.Context,
+	initTrans telebirr.DDMInitTransDDMRequest, tl *telebirr.TLConfig) (
 	*telebirr.Response, error) {
 	if err := initTrans.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
@@ -62,7 +67,8 @@ func (t *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans telebirr.D
 	}
 	payload := []byte(initTrans.String(tlconfig))
 	initTransRes := telebirr.DDMInitTransactionResponse{}
-	t.log.Info(ctx, "payload sent to telebirr", zap.Any("payload", string(payload)))
+	t.log.Info(ctx, "payload sent to telebirr",
+		zap.Any("payload", string(payload)))
 	_, err := t.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
@@ -88,7 +94,8 @@ func (t *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans telebirr.D
 	return initTransRes.Body.Response, nil
 }
 
-func (t *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq telebirr.CancelDDMRequest, tl *telebirr.TLConfig) (
+func (t *TeleBirr) CancelDDMSubscription(ctx context.Context,
+	cancelReq telebirr.CancelDDMRequest, tl *telebirr.TLConfig) (
 	*telebirr.Response, error) {
 	if err := cancelReq.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
@@ -126,7 +133,8 @@ func (t *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq telebirr
 	return res.Body.Response, nil
 }
 
-func (t *TeleBirr) QueryDDMSubscription(ctx context.Context, query telebirr.QueryDDMRequest, tl *telebirr.TLConfig) (
+func (t *TeleBirr) QueryDDMSubscription(ctx context.Context,
+	query telebirr.QueryDDMRequest, tl *telebirr.TLConfig) (
 	*telebirr.Response, error) {
 	if err := query.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")

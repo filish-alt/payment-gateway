@@ -194,6 +194,8 @@ type Config interface {
 	GetConfigByVersion(ctx context.Context, version int32) (*dto.Config, error)
 }
 type PaymentProvider interface {
-	CreatePaymentProvider(ctx context.Context, req paymentproviderconfig.CreatePaymentProvider) (*paymentproviderconfig.PaymentProviderConfig, error)
-	CheckPaymentProvider(ctx context.Context, req paymentproviderconfig.CheckMerchantProviderConfig) (*paymentproviderconfig.PaymentProviderConfig, bool, error)
+	CreatePaymentProvider(ctx context.Context, req paymentproviderconfig.CreatePaymentProvider) (
+		*paymentproviderconfig.PaymentProviderConfig, error)
+	CheckPaymentProvider(ctx context.Context, req paymentproviderconfig.CheckMerchantProviderConfig) (
+		*paymentproviderconfig.PaymentProviderConfig, bool, error)
 }

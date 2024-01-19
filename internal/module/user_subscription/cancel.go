@@ -43,6 +43,7 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 	if err != nil {
 		return nil, err
 	}
+	//nolint:all
 	if paymentMethod.Name == constant.Telebirr {
 		var pconfig *telebirr.TLConfig
 		if Ok {

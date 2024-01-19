@@ -250,7 +250,7 @@ func (s *userSubscription) enatBankCheckout(
 	subscription dto.UserSubscription,
 	// flat discount value
 	discountValue decimal.Decimal,
-	tlconfig *telebirr.TLConfig,
+	_ *telebirr.TLConfig,
 ) (interface{}, error) {
 
 	s.logger.Info(ctx, "Checkout subscription with enat bank",
