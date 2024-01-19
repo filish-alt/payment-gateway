@@ -44,7 +44,6 @@ func (s *userSubscription) TeleDDMInitTransCallback(c *gin.Context) {
 	err := s.module.ConfirmInitTransDDMCallback(ctx, trans.Body.Result)
 	if err != nil {
 		s.logger.Error(context.Background(), "Error in inittrans callback module")
-		return
 	}
 
 	c.Header("Content-Type", "text/plain;charset=UTF-8")
