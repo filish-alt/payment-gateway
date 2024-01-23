@@ -112,6 +112,37 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 		},
 	})
 
+	if domain, ok := ctx.Value("x-domain").(string); ok && domain == string(constant.User) {
+		promise.PushJob[any](ctx, m.logger, promise.SetParams(promise.RetryParams{
+			InitialInterval: 1 * time.Minute,
+		}), promise.Job[any]{
+			Name: fmt.Sprintf("assign-merchant-admin-%v", merchant.ID),
+			Operation: func(ctx context.Context) (any, error) {
+				userID, ok := ctx.Value("x-user").(string)
+				if userID == "" || !ok {
+					err := errors.ErrInvalidUserInput.New("unable to fetch user ID")
+					m.logger.Error(ctx, "unable to fetch user ID", zap.Error(err),
+						zap.Any("user-id", userID))
+					return nil, err
+				}
+
+				if err := m.opa.SystemAssignRole(ctx, opa.TenantUsersRole{
+					RoleTenant: opa.RoleTenant{
+						RoleName:   "admin",
+						TenantName: merchant.ID.String(),
+					},
+					UserID: userID,
+				}); err != nil {
+					return nil, err
+				}
+				return userID, nil
+			},
+			OnSuccess: func(ctx context.Context, _ any) error {
+				return nil
+			},
+		})
+	}
+
 	promise.PushJob(ctx, m.logger, promise.SetParams(promise.RetryParams{
 		InitialInterval: 1 * time.Minute,
 	}), promise.Job[*accounting_client.AccountResponse]{

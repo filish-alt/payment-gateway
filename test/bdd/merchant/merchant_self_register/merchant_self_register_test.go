@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/mock/platform/sso"
 	"paymentgateway/test"
 	"testing"
 
@@ -23,10 +24,17 @@ type merchantRegistrationTest struct {
 	apiTest   src.ApiTest
 	pgxSeeder seed.DB
 	merchant  dto.Merchant
+	user      map[string]any
+	acc       string
 }
 
 func TestMerchantRegistration(t *testing.T) {
-	m := &merchantRegistrationTest{}
+	m := &merchantRegistrationTest{
+		user: map[string]any{
+			"id":     uuid.NewString(),
+			"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
+		},
+	}
 	instance, cleanDB := test.Initiate("../../../../")
 	m.Instance = instance
 	m.Instance.Logger.Named("merchant-self-registration-test")
@@ -68,6 +76,7 @@ func (m *merchantRegistrationTest) theUserProvideTheFollowingInformation(merchan
 
 func (m *merchantRegistrationTest) theUserSendsTheMerchantRegistrationRequest() error {
 	m.apiTest.URL = "/v2/merchants"
+	m.apiTest.SetHeader("Authorization", "Bearer "+m.acc)
 	m.apiTest.SetHeader("Content-Type", "application/json")
 	m.apiTest.SendRequest()
 	return nil
@@ -115,6 +124,24 @@ func (m *merchantRegistrationTest) theRegisteredMerchantInformationShouldBeTheSa
 	})
 }
 
+func (m *merchantRegistrationTest) iAmLoggedInAsAUser() error {
+	err := m.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "users",
+		PrimaryKeyName: "id",
+		Data:           m.user,
+	})
+	if err != nil {
+		return err
+	}
+	user, ok := m.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
+
+	m.acc, err = sso.GetAccessTokenFor(user, &m.Platform.SSO)
+	return err
+}
+
 func (m *merchantRegistrationTest) theSystemShouldDisplayError(errMsg string) error {
 	return m.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", errMsg)
 }
@@ -132,10 +159,11 @@ func (m *merchantRegistrationTest) InitializeScenario(ctx *godog.ScenarioContext
 	ctx.Step(`^the system should display error "([^"]*)"$`, m.theSystemShouldDisplayError)
 	ctx.Step(`^the user provide the following information:$`, m.theUserProvideTheFollowingInformation)
 	ctx.Step(`^the user sends the merchant registration request$`, m.theUserSendsTheMerchantRegistrationRequest)
+	ctx.Step(`^I am logged in as a user$`, m.iAmLoggedInAsAUser)
 
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
 		err := m.Instance.PersistDB.TruncateTable(context.Background(), m.Instance.Logger,
-			[]string{"merchant_keys", "merchants"})
+			[]string{"merchant_keys", "users", "merchants"})
 		if err != nil {
 			m.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
