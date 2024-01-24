@@ -162,6 +162,7 @@ type Users interface {
 	GetUserByID(ctx context.Context, SSOID string) (*dto.Users, error)
 	GetUsers(ctx context.Context, param pagewave.FilterParams, tenant string) ([]dto.Users,
 		*response.MetaData, error)
+	UserExists(ctx context.Context, userID uuid.UUID) (bool, error)
 }
 type Discount interface {
 	GetDiscountlistByCodes(ctx context.Context, param pagewave.FilterParams,

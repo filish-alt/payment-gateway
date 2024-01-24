@@ -48,6 +48,7 @@ const (
 	ConfirmTransferRequest    Permissions = "confirm-transfer-request"
 	AddConfig                 Permissions = "add-config"
 	GetConfigs                Permissions = "get-configs"
+	GetUserByPhone            Permissions = "get-user-by-phone"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -636,6 +637,19 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Domains: []string{
 					authDomains.System.ID,
 				},
+			},
+		},
+		GetUserByPhone: {
+			{
+				Name:        "get user by phone",
+				Description: "Allows to search a user using his/her phone number.",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:users:get-user-by-phone",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID, authDomains.System.ID},
 			},
 		},
 	}

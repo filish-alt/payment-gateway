@@ -50,7 +50,7 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 		}
 	}
 
-	if userSub.Price.ImmediateCancelRequire == constant.StatusBoolNO {
+	if userSub.Price.ImmediateCancelRequire == constant.StatusBoolNO && userSub.Status == constant.StatusActive {
 		return s.userSubscriptionPersistance.UpdateUserSubscription(ctx,
 			dto.UserSubscription{
 				ID:                 userSub.ID,
