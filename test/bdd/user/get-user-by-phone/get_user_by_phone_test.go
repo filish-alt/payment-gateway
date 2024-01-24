@@ -116,7 +116,7 @@ func (g *getUserByPhone) iShouldGetTheUserDetails() error {
 		return err
 	}
 
-	if err := utils.StructEqual(*want, got, []string{
+	return utils.StructEqual(*want, got, []string{
 		"ID",
 		"FirstName",
 		"MiddleName",
@@ -124,11 +124,7 @@ func (g *getUserByPhone) iShouldGetTheUserDetails() error {
 		"Email",
 		"Phone",
 		"Gender",
-		"ProfilePicture"}); err != nil {
-		return err
-	}
-
-	return nil
+		"ProfilePicture"})
 }
 
 func (g *getUserByPhone) myRequestShouldFailWithMessage(message string) error {
