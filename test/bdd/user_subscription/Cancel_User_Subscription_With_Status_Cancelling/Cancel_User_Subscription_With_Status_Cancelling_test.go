@@ -274,30 +274,24 @@ func (c *CancelSubscription) subscriptonsUnderTheFirstPlanCouldBeCancelledSucces
 	if err != nil {
 		return err
 	}
+
 	if userSub.CancellationDetail.Bytes == nil {
 		return fmt.Errorf("feedback and reason cannot be empty")
 	}
-	if userSub.PriceImmediateCancelRequire != db.StatusBoolYES {
-		if userSub.CancelAtPeriodEnd.StatusBool != db.StatusBool(constant.StatusBoolYes) {
-			return fmt.Errorf("user Subscription status mismatch: got %v, want %v",
-				userSub.Status, db.SubscriptionStatus(constant.StatusCancelled))
-		}
-	} else {
-		if userSub.Status != db.SubscriptionStatusCANCELED {
-			return fmt.Errorf("user Subscription status mismatch: got %v, want %v",
-				userSub.Status, db.SubscriptionStatus(constant.StatusCancelled))
-		}
+
+	if userSub.Status != db.SubscriptionStatusCANCELED {
+		return fmt.Errorf("user Subscription status mismatch: got %v, want %v",
+			userSub.Status, db.SubscriptionStatus(constant.StatusCancelled))
 	}
+
 	_, err = c.Instance.PersistDB.GetusersubscriptionMethods(context.Background(),
 		db.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: c.userSubscription.ID,
 			Status:             db.SubscriptionStatusACTIVE,
 		},
 	)
-	if err != nil {
-		return err
-	}
-	return nil
+
+	return err
 }
 
 func (c *CancelSubscription,
