@@ -45,7 +45,7 @@ func Init(logger logit.Logger, userModule module.User, contextTimeout time.Durat
 //	@Failure		401			{object}	response.ErrorResponse	"unauthorized"
 //	@Failure		403			{object}	response.ErrorResponse	"access denied"
 //	@Router			/system/users/:id/roles [post]
-//	@Router			/merchants/users/:id/{merchant_id}/roles [post]
+//	@Router			/merchants/{merchant_id}/users/{id}/roles [post]
 //	@security		BearerAuth
 func (u *user) AssignRole(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, u.contextTimeout)
@@ -90,7 +90,7 @@ func (u *user) AssignRole(c *gin.Context) {
 //	@Failure		401			{object}	response.ErrorResponse	"unauthorized"
 //	@Failure		403			{object}	response.ErrorResponse	"access denied"
 //	@Router			/system/users/:id/roles [patch]
-//	@Router			/merchants/users/:id/{merchant_id}/roles [patch]
+//	@Router			/merchants/{merchant_id}/users/{id}/roles [patch]
 //	@security		BearerAuth
 func (u *user) RevokeRole(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, u.contextTimeout)
@@ -153,4 +153,34 @@ func (u *user) GetUsers(c *gin.Context) {
 	}
 
 	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
+}
+
+// GetUserByPhone is used to get user details with phone number.
+// @Summary      used to get user details with phone number.
+// @Description  This function is used to get a user's detailed information based on their phone number.
+// @Tags         users
+// @Accept       json
+// @Produce      json
+// @param 		 phone path string true "phone"
+// @param 		company_id path string false "corporate id"
+// @Success      200  {object} dto.UserInfo "successfully returns user's detail"
+// @Failure      400  {object}  response.ErrorResponse "required field error"
+// @Failure      401  {object}  response.ErrorResponse "unauthorized"
+// @Failure      403  {object}  response.ErrorResponse "access denied"
+// @Router       /system/users/phone/:phone [get]
+// @Router       /corporate/{company_id}/users/phone/:phone [get]
+// @Router       /users/phone/:phone [get]
+// @security 	 BearerAuth
+func (u *user) GetUserByPhone(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c, u.contextTimeout)
+	defer cancel()
+
+	userDetail, err := u.userModule.GetUserByPhone(ctx, c.Param("phone"))
+	if err != nil {
+		_ = c.Error(err)
+
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, userDetail, nil)
 }
