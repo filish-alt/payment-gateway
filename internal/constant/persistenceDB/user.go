@@ -13,21 +13,34 @@ import (
 )
 
 type SystemUsers struct {
-	ID                uuid.UUID            `json:"id,omitempty"`
-	SsoID             uuid.UUID            `json:"sso_id,omitempty"`
-	Pin               sql.NullString       `json:"pin,omitempty"`
-	PersonalAccountID string               `json:"personal_account_id,omitempty"`
-	FirstName         sql.NullString       `json:"first_name,omitempty"`
-	MiddleName        sql.NullString       `json:"middle_name,omitempty"`
-	LastName          sql.NullString       `json:"last_name,omitempty"`
-	Phone             sql.NullString       `json:"phone,omitempty"`
-	Email             sql.NullString       `json:"email,omitempty"`
-	Gender            sql.NullString       `json:"gender,omitempty"`
-	ProfilePicture    sql.NullString       `json:"profile_picture,omitempty"`
-	Status            string               `json:"status,omitempty"`
-	CreatedAt         time.Time            `json:"created_at,omitempty"`
-	Roles             []opa.UserTenantRole `json:"roles,omitempty"`
-	UpdatedAt         sql.NullTime         `json:"updated_at,omitempty"`
+	ID             uuid.UUID            `json:"id,omitempty"`
+	SsoID          uuid.UUID            `json:"sso_id,omitempty"`
+	Pin            sql.NullString       `json:"pin,omitempty"`
+	FirstName      sql.NullString       `json:"first_name,omitempty"`
+	MiddleName     sql.NullString       `json:"middle_name,omitempty"`
+	LastName       sql.NullString       `json:"last_name,omitempty"`
+	Phone          sql.NullString       `json:"phone,omitempty"`
+	Email          sql.NullString       `json:"email,omitempty"`
+	Gender         sql.NullString       `json:"gender,omitempty"`
+	ProfilePicture sql.NullString       `json:"profile_picture,omitempty"`
+	Status         string               `json:"status,omitempty"`
+	CreatedAt      time.Time            `json:"created_at,omitempty"`
+	Roles          []opa.UserTenantRole `json:"roles,omitempty"`
+	UpdatedAt      sql.NullTime         `json:"updated_at,omitempty"`
+}
+
+type UserWithInfo struct {
+	ID             uuid.UUID      `json:"id,omitempty"`
+	FirstName      sql.NullString `json:"first_name,omitempty"`
+	MiddleName     sql.NullString `json:"middle_name,omitempty"`
+	LastName       sql.NullString `json:"last_name,omitempty"`
+	Phone          sql.NullString `json:"phone,omitempty"`
+	Email          sql.NullString `json:"email,omitempty"`
+	Gender         sql.NullString `json:"gender,omitempty"`
+	ProfilePicture sql.NullString `json:"profile_picture,omitempty"`
+	Status         string         `json:"status,omitempty"`
+	CreatedAt      time.Time      `json:"created_at,omitempty"`
+	UpdatedAt      sql.NullTime   `json:"updated_at,omitempty"`
 }
 
 func (q *PersistenceDB) GetUsers(
@@ -152,4 +165,38 @@ func (q *PersistenceDB) GetUsers(
 		Total:        count,
 		FilterParams: param,
 	}, nil
+}
+
+func (q *PersistenceDB) GetUserByID(ctx context.Context, id uuid.UUID) (UserWithInfo, error) {
+	var getUserByID = `
+	SELECT 
+	u.id,
+	u.status, 
+	u.created_at, 
+	ssou.first_name as first_name,
+	ssou.middle_name as middle_name,
+	ssou.last_name as last_name,
+	ssou.phone as phone,
+	ssou.email as email,
+	ssou.gender as gender,
+	ssou.profile_picture as profile_picture
+	FROM users u
+	JOIN  ` + fmt.Sprintf("%s.users", q.options.SSODB) + ` ssou ON u.sso_id = ssou.id::string
+	WHERE u.sso_id = $1 and u.deleted_at is null
+	`
+	row := q.pool.QueryRow(ctx, getUserByID, id)
+	var i UserWithInfo
+	err := row.Scan(
+		&i.ID,
+		&i.Status,
+		&i.CreatedAt,
+		&i.FirstName,
+		&i.MiddleName,
+		&i.LastName,
+		&i.Phone,
+		&i.Email,
+		&i.Gender,
+		&i.ProfilePicture,
+	)
+	return i, err
 }
