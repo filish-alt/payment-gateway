@@ -36,8 +36,8 @@ func InitSSOMock(log logit.Logger, privateKeyPath string) platform.SSO {
 		},
 		{
 			UserInfo: dto.UserInfo{
-				Sub:            "9c175888-d898-4761-b7eb-3bf3ab6a22ea",
-				ID:             "9c175888-d898-4761-b7eb-3bf3ab6a22ea",
+				Sub:            "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
+				ID:             "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
 				FirstName:      "John",
 				MiddleName:     "Junior",
 				LastName:       "Dough",

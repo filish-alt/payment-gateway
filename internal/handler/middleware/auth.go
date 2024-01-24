@@ -268,7 +268,7 @@ func (a *authMiddleware) Authorize() gin.HandlerFunc {
 			Err := errors.ErrAcessError.Wrap(err, "Access denied")
 			a.logger.Error(c, "error while authorizing the user",
 				zap.Error(err),
-				zap.String("user-id", ctx.GetString("x-user")))
+				zap.String("user-id", ctx.Request.Context().Value("x-user").(string)))
 			_ = ctx.Error(Err)
 			ctx.Abort()
 
@@ -280,7 +280,7 @@ func (a *authMiddleware) Authorize() gin.HandlerFunc {
 			a.logger.Error(c,
 				"access denied",
 				zap.Error(err),
-				zap.String("user-id", ctx.GetString("x-user")))
+				zap.String("user-id", ctx.Request.Context().Value("x-user").(string)))
 			_ = ctx.Error(Err)
 			ctx.Abort()
 
