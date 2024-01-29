@@ -12,6 +12,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -120,4 +121,21 @@ func (u *Users) GetUsers(ctx context.Context, param pagewave.FilterParams, tenan
 		})
 	}
 	return users, metadata, nil
+}
+
+func (u *Users) UserExists(ctx context.Context, userID uuid.UUID) (bool, error) {
+	_, err := u.db.GetUserByID(ctx, userID)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			return false, nil
+		}
+
+		err := errors.ErrUnableToGet.Wrap(err, "error while getting user")
+		u.logger.Error(ctx, "error while getting a user by id",
+			zap.Error(err),
+			zap.String("user-id", userID.String()))
+		return false, err
+	}
+
+	return true, nil
 }

@@ -506,7 +506,8 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		return nil, err
 	}
 
-	if product.UpgradePolicy == constant.UpgradePolicyAdded && ok {
+	if product.UpgradePolicy == constant.UpgradePolicyAdded && ok &&
+		existingSubscription.Status == constant.StatusActive {
 		updateSubscriptionParam.CurrentPeriodEnd = time.Now().Add(utils.CalculateDurationInHour(
 			us.Price.Frequency, us.Price.FrequencyInterval)).
 			Add(time.Until(existingSubscription.CurrentPeriodEnd))

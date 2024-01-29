@@ -8,10 +8,13 @@ import (
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
+	"paymentgateway/platform"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+	validation "github.com/go-ozzo/ozzo-validation/v4"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -19,13 +22,15 @@ type user struct {
 	log             logit.Logger
 	opa             opa.Client
 	userPersistence storage.Users
+	sso             platform.SSO
 }
 
-func Init(logger logit.Logger, opa opa.Client, userPersistence storage.Users) module.User {
+func Init(logger logit.Logger, opa opa.Client, userPersistence storage.Users, sso platform.SSO) module.User {
 	return &user{
 		log:             logger,
 		opa:             opa,
 		userPersistence: userPersistence,
+		sso:             sso,
 	}
 }
 
@@ -174,4 +179,46 @@ func (u *user) GetUsers(
 		return nil, nil, err
 	}
 	return u.userPersistence.GetUsers(ctx, filter, tenant)
+}
+
+func (u *user) GetUserByPhone(ctx context.Context, phone string) (*dto.UserInfo, error) {
+	if err := validation.Validate(phone,
+		validation.Required.Error("phone is required"),
+		validation.By(dto.ValidatePhone)); err != nil {
+		err := errors.ErrInvalidUserInput.New(err.Error())
+		u.log.Info(ctx, "invalid phone number", zap.Error(err))
+
+		return nil, err
+	}
+
+	userInfo, err := u.sso.GetUserByPhone(ctx, phone)
+	if err != nil {
+		return nil, err
+	}
+
+	userID, err := uuid.Parse(userInfo.ID)
+	if err != nil {
+		err := errors.ErrInternalServerError.Wrap(err, "invalid user id from sso")
+		u.log.Error(ctx, "invalid id was found from sso response",
+			zap.Error(err),
+			zap.Any("user-id", userInfo.Sub))
+
+		return nil, err
+	}
+
+	ok, err := u.userPersistence.UserExists(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	if !ok {
+		err := errors.ErrResourceNotFound.New("user not found")
+		u.log.Info(ctx, "local user data not found for a valid sso user",
+			zap.Error(err),
+			zap.Any("user-id", userInfo.ID))
+
+		return nil, err
+	}
+
+	return userInfo, nil
 }

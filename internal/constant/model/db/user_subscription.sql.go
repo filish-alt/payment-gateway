@@ -108,7 +108,7 @@ WITH inserted AS (
   INSERT INTO
     "user_subscriptions" ("customer_id", "price_id","third_party_id","call_back_url","return_url","extra")
   VALUES
-    ($1, $2,$3,$4,$5,$6) ON CONFLICT ("customer_id", "price_id") where status='PENDING' or (status='ACTIVE'and cancel_at_period_end = 'NO')
+    ($1, $2,$3,$4,$5,$6) ON CONFLICT ("customer_id", "price_id") where status='PENDING' or (status IN ('ACTIVE','PASSDUE') and cancel_at_period_end = 'NO')
   DO
   UPDATE SET "updated_at" = now() RETURNING id, customer_id, price_id, status, last_paid, next_payment_expected, total_cycles_paid, remark, processor_initiated, trial_start, trial_end, current_period_start, current_period_end, cancelled_at, third_party_id, cancel_at_period_end, created_at, updated_at, deleted_at, call_back_url, return_url, extra, cancellation_detail, discount_id
 )
@@ -314,7 +314,7 @@ JOIN customers cu ON us.customer_id = cu.id
 JOIN prices pr ON us.price_id = pr.id
 WHERE us.customer_id = $1 AND pr.product_id = $2 
 and pr.id!=$3 
-and us.status='ACTIVE' and us.cancel_at_period_end = 'NO' 
+and (us.status in ('PASSDUE','ACTIVE') and us.cancel_at_period_end = 'NO') 
 and pr.deleted_at is null and cu.deleted_at is null 
 and us.deleted_at is null
 `
