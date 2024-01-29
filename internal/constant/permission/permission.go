@@ -647,7 +647,7 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Statement: opa.Statement{
 					Effect:   opa.Allow,
 					Resource: "payment-gateway:merchants:add-payment-provider-configs",
-					Action:   http.MethodGet,
+					Action:   http.MethodPost,
 					Fields:   []string{"*"},
 				},
 				Domains: []string{

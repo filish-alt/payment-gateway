@@ -150,7 +150,4 @@ func InitRouter(
 	}
 	paymentprovider.InitRoute(group, handler.paymentProvider,
 		log.Named("paymentProvider-config-routing"), state.AuthDomains, permissions)
-	if err := platformLayer.Opa.BulkCreatePermission(context.Background(), x); err != nil {
-		log.Fatal(context.Background(), "unable to register permissions", zap.Error(err))
-	}
 }

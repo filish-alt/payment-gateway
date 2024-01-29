@@ -23,7 +23,6 @@ type CreatePaymentProviderParam struct {
 }
 
 func Validate(config []byte, name constant.PaymentProvider) error {
-	fmt.Printf("config: %v", config)
 	return validation.Validate(
 		validation.Field(&config, validation.Required.Error("config value is required"),
 			validation.By(func(value interface{}) error {
