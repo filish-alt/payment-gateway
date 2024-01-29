@@ -60,11 +60,11 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 			*us, cDDM.Body.ResultDesc); err != nil {
 			return err
 		}
-		err = errors.ErrTelebirrError.New(cDDM.Body.ResultDesc)
-		s.logger.Error(ctx,
-			cDDM.Body.ResultDesc,
-			zap.Error(err),
-			zap.String("subscription-method-id", mandate.PaymentMethodID.String()))
+		// err = errors.ErrTelebirrError.New(cDDM.Body.ResultDesc)
+		// s.logger.Error(ctx,
+		// 	cDDM.Body.ResultDesc,
+		// 	zap.Error(err),
+		// 	zap.String("subscription-method-id", mandate.PaymentMethodID.String()))
 		return nil
 	}
 	/*

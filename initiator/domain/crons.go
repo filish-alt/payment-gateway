@@ -118,9 +118,14 @@ func (j *Job) InitiateCronJobsFromModule() error {
 	if cancelUserSubscriptionAtPeriodEnd == "" {
 		cancelUserSubscriptionAtPeriodEnd = "0 0 * * *"
 	}
-	var expireUserSubscription = viper.GetString("cron.spec.expire_user_subscription")
+	var expireUserSubscription = viper.GetString("cron.spec.expire_user_subscription.timer")
 	if expireUserSubscription == "" {
 		expireUserSubscription = "@every 30m"
+	}
+
+	var callback = viper.GetString("cron.spec.call_back_timer")
+	if callback == "" {
+		callback = "@every 30m"
 	}
 
 	err := j.RegisterJobs([]jobsOption{
@@ -152,6 +157,12 @@ func (j *Job) InitiateCronJobsFromModule() error {
 			name:          "Expire-timed-out-subscriptions",
 			spec:          expireUserSubscription,
 			scheduledFunc: j.Module.UserSubscription.ExpireSubscription,
+			delay:         5 * time.Millisecond,
+		},
+		{
+			name:          "retry-failed-callbacks",
+			spec:          callback,
+			scheduledFunc: j.Module.UserSubscription.RetryFailedCallBacks,
 			delay:         5 * time.Millisecond,
 		},
 	})

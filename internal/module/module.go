@@ -45,6 +45,7 @@ type UserSubscription interface {
 	InitiateRecurringCancellSubscription(ctx context.Context)
 	WritePaymentVerification(ctx context.Context, response []byte)
 	ExpireSubscription(ctx context.Context)
+	RetryFailedCallBacks(ctx context.Context)
 }
 type Auth interface {
 	Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*dto.SSOTokenResponse, bool, error)

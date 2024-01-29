@@ -82,6 +82,13 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			state.RedisConfig.EventType,
 			viper.GetString("cron.expire_time"),
 			persistence.paymentProvider,
+			usersubscription.CleanUpDurationsOptions{
+
+				ExpiredSubscriptions: usersubscription.Boundaries{
+					UpperLimit: viper.GetDuration("cron.spec.expire_user_subscription.upper_limit"),
+					LowerLimit: viper.GetDuration("cron.spec.expire_user_subscription.lower_limit"),
+				},
+			},
 		),
 		priceConfig: price.InitPrice(persistence.price, persistence.currency,
 			persistence.product,

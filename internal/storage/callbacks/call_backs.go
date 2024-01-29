@@ -2,6 +2,7 @@ package callbacks
 
 import (
 	"context"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
@@ -40,7 +41,7 @@ func (c *callbacks) AddCallBack(ctx context.Context, param dto.CallBack) (dto.Ca
 		PaymentIntentID:    sql.UUIDOrNull(param.PaymentIntentID),
 		UserSubscriptionID: sql.UUIDOrNull(param.UserSubscriptionID),
 		CreatedAt:          time.Now(),
-		Locked:             param.Locked,
+		Locked:             db.StatusBool(param.Locked),
 	})
 
 	if err != nil {
@@ -59,6 +60,7 @@ func (c *callbacks) AddCallBack(ctx context.Context, param dto.CallBack) (dto.Ca
 		PaymentIntentID: cbdb.PaymentIntentID.UUID,
 		Source:          cbdb.Source.String,
 		CreatedAt:       cbdb.CreatedAt,
+		Locked:          constant.StatusBool(cbdb.Locked),
 	}, nil
 }
 
@@ -68,9 +70,12 @@ func (c *callbacks) UpdateCallBackStatus(ctx context.Context, param dto.CallBack
 			CallBackStatuses: db.CallBackStatuses(param.Status),
 			Valid:            param.Status != "",
 		},
-		Trials:       sql.PositiveInt64OrNull(param.Trials),
-		ID:           param.ID,
-		Locked:       sql.BoolOrNull(param.Locked),
+		Trials: sql.PositiveInt64OrNull(param.Trials),
+		ID:     param.ID,
+		Locked: db.NullStatusBool{
+			StatusBool: db.StatusBool(param.Locked),
+			Valid:      param.Locked != constant.StatusBool(""),
+		},
 		ReasonFailed: sql.StringOrNull(param.ReasonFailed),
 	})
 
@@ -102,6 +107,7 @@ func (c *callbacks) UpdateCallBackStatus(ctx context.Context, param dto.CallBack
 		UserSubscriptionID: cbdb.UserSubscriptionID.UUID,
 		CreatedAt:          cbdb.CreatedAt,
 		UpdatedAt:          cbdb.UpdatedAt,
+		Locked:             constant.StatusBool(cbdb.Locked),
 	}, nil
 }
 
@@ -141,8 +147,41 @@ func (c *callbacks) GetCallBack(ctx context.Context, cb dto.CallBack) (dto.CallB
 		Source:             cbdb.Source.String,
 		PaymentIntentID:    cbdb.PaymentIntentID.UUID,
 		UserSubscriptionID: cbdb.UserSubscriptionID.UUID,
-		Locked:             cbdb.Locked,
+		Locked:             constant.StatusBool(cbdb.Locked),
 		CreatedAt:          cbdb.CreatedAt,
 		UpdatedAt:          cbdb.UpdatedAt,
 	}, nil
+}
+
+func (c *callbacks) GetFailedCallbacks(
+	ctx context.Context) ([]dto.CallBack, error) {
+	cb, err := c.persistenceQueries.GetFailedCallBacks(ctx)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get call back")
+		c.logger.Error(
+			ctx,
+			"unable to get failed call back records",
+			zap.Error(err))
+
+		return nil, err
+	}
+
+	result := make([]dto.CallBack, 0, len(cb))
+	for _, v := range cb {
+		result = append(result, dto.CallBack{
+			ID:                 v.ID,
+			Trials:             v.Trials,
+			Status:             string(v.Status),
+			URL:                v.Url.String,
+			CallBackAction:     v.CallBackAction.String,
+			Source:             v.Source.String,
+			PaymentIntentID:    v.PaymentIntentID.UUID,
+			UserSubscriptionID: v.UserSubscriptionID.UUID,
+			Locked:             constant.StatusBool(v.Locked),
+			CreatedAt:          v.CreatedAt,
+			UpdatedAt:          v.UpdatedAt,
+		})
+	}
+
+	return result, nil
 }

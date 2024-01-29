@@ -31,7 +31,7 @@ func (p *paymentintent) AddWebPaymentEvent(
 		CallBackAction:  cbs.Type,
 		Source:          cbs.Source,
 		PaymentIntentID: pd.ID,
-		Locked:          true,
+		Locked:          constant.StatusBoolYes,
 	})
 
 	if err != nil {
@@ -167,7 +167,7 @@ func (p *paymentintent) SendWebhookEvent(
 			_, err := p.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
 				ID:     cb.ID,
 				Status: *result,
-				Locked: false,
+				Locked: constant.StatusBoolNO,
 				Trials: cb.Trials + 1,
 			})
 
@@ -178,7 +178,7 @@ func (p *paymentintent) SendWebhookEvent(
 				ID:     cb.ID,
 				Status: string(constant.StatusFailed),
 				Trials: cb.Trials + 1,
-				Locked: false,
+				Locked: constant.StatusBoolNO,
 			})
 			return err
 		},

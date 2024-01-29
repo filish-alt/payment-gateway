@@ -143,7 +143,7 @@ func (u *userSubscription) etSwitchCheckout(
 			},
 		})
 
-	return res.FormURL, nil
+	return map[string]string{"url": res.FormURL}, nil
 }
 
 func (u *userSubscription) InitiateRecurringPaymentsWithETSwitch(
