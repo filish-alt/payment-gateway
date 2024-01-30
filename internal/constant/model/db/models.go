@@ -579,6 +579,8 @@ type Merchant struct {
 	UpdatedAt       time.Time
 	DeletedAt       sql.NullTime
 	WalletID        sql.NullString
+	CustomWalletID  string
+	DebitWalletID   string
 }
 
 type MerchantBankAccount struct {

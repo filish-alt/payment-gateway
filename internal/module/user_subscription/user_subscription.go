@@ -443,6 +443,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	if err != nil {
 		return nil, err
 	}
+	customedUsed := false
 	tlconfig := s.teleBirrConfig
 	paymentMethod, err := s.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, sc.PaymentMethodName)
 	if err != nil {
@@ -460,6 +461,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		configCheck, Ok := tleconfig.Config.(telebirr.TLConfig)
 		if Ok {
 			pconfig = &configCheck
+			customedUsed = true
 		} else {
 			err = errors.ErrBadRequest.New(
 				"invalid payment provider configuration")
@@ -565,52 +567,99 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	if err != nil {
 		return nil, err
 	}
+	accTransaction := &accounting_client.MakeTransactionResponse{}
+	if !customedUsed {
+		accTransaction, err = s.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
+			Transaction: accounting_client.Transaction{
+				Type:                   accounting_client.TransactionTypeDeposit,
+				ProductPaymentID:       paymentIntent.ID.String(),
+				Note:                   us.Price.Description,
+				PaymentReferenceNumber: trx.ID.String(),
+				Detail: map[string]interface{}{
+					"customer_id":                 us.Customer.ID,
+					"customer_phone":              us.Customer.PhoneNumber,
+					"user_subscription_id":        us.ID,
+					"merchant_id":                 merchant.ID,
+					"amount":                      paymentIntent.Amount,
+					"subscription_payment_method": uspm.ID,
+					"payment_intent_id":           paymentIntent.ID,
+					"payment_method_type":         sc.PaymentMethodName,
+					"id":                          us.ID,
+					"type":                        constant.PaymentTypeRecurring,
+				},
+			},
+			Ledgers: []accounting_client.Ledgers{
+				{
+					AccountID:            merchant.WalletID,
+					CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+					Amount:               pi.Sub(serviceFee),
+				},
+				{
+					AccountID:            sc.PaymentProviderAccount,
+					CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+					Amount:               pi,
+				},
+				{
+					AccountID:            s.accountingParams.ServiceCharge,
+					CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+					Amount:               serviceFee,
+				},
+			},
+		})
 
-	// make transaction
-	accTransaction, err := s.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
-		Transaction: accounting_client.Transaction{
-			Type:                   accounting_client.TransactionTypeDeposit,
-			ProductPaymentID:       paymentIntent.ID.String(),
-			Note:                   us.Price.Description,
-			PaymentReferenceNumber: trx.ID.String(),
-			Detail: map[string]interface{}{
-				"customer_id":                 us.Customer.ID,
-				"customer_phone":              us.Customer.PhoneNumber,
-				"user_subscription_id":        us.ID,
-				"merchant_id":                 merchant.ID,
-				"amount":                      paymentIntent.Amount,
-				"subscription_payment_method": uspm.ID,
-				"payment_intent_id":           paymentIntent.ID,
-				"payment_method_type":         sc.PaymentMethodName,
-				"id":                          us.ID,
-				"type":                        constant.PaymentTypeRecurring,
-			},
-		},
-		Ledgers: []accounting_client.Ledgers{
-			{
-				AccountID:            merchant.WalletID,
-				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
-				Amount:               pi.Sub(serviceFee),
-			},
-			{
-				AccountID:            sc.PaymentProviderAccount,
-				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
-				Amount:               pi,
-			},
-			{
-				AccountID:            s.accountingParams.ServiceCharge,
-				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
-				Amount:               serviceFee,
-			},
-		},
-	})
+		if err != nil {
+			err = errors.ErrAccountingClientError.Wrap(err, "unable to make transaction on accounting system")
+			s.logger.Error(ctx, "unable to make transaction on accounting system", zap.Error(err))
+			return nil, err
+		}
 
-	if err != nil {
-		err = errors.ErrAccountingClientError.Wrap(err, "unable to make transaction on accounting system")
-		s.logger.Error(ctx, "unable to make transaction on accounting system", zap.Error(err))
-		return nil, err
+	} else {
+
+		// make transaction
+		accTransaction, err = s.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
+			Transaction: accounting_client.Transaction{
+				Type:                   accounting_client.TransactionTypeDeposit,
+				ProductPaymentID:       paymentIntent.ID.String(),
+				Note:                   us.Price.Description,
+				PaymentReferenceNumber: trx.ID.String(),
+				Detail: map[string]interface{}{
+					"customer_id":                 us.Customer.ID,
+					"customer_phone":              us.Customer.PhoneNumber,
+					"user_subscription_id":        us.ID,
+					"merchant_id":                 merchant.ID,
+					"amount":                      paymentIntent.Amount,
+					"subscription_payment_method": uspm.ID,
+					"payment_intent_id":           paymentIntent.ID,
+					"payment_method_type":         sc.PaymentMethodName,
+					"id":                          us.ID,
+					"type":                        constant.PaymentTypeRecurring,
+				},
+			},
+			Ledgers: []accounting_client.Ledgers{
+				{
+					AccountID:            merchant.CustomWalletID,
+					CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+					Amount:               pi.Sub(serviceFee),
+				},
+				{
+					AccountID:            sc.PaymentProviderAccount,
+					CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+					Amount:               pi,
+				},
+				{
+					AccountID:            s.accountingParams.ServiceChargeCustom,
+					CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+					Amount:               serviceFee,
+				},
+			},
+		})
+
+		if err != nil {
+			err = errors.ErrAccountingClientError.Wrap(err, "unable to make transaction on accounting system")
+			s.logger.Error(ctx, "unable to make transaction on accounting system", zap.Error(err))
+			return nil, err
+		}
 	}
-
 	// update local the transaction
 	_, err = s.paymentIntent.UpdateTransaction(ctx, dto.CreateTransaction{
 		ID:               trx.ID,
