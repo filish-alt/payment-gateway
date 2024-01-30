@@ -26,71 +26,86 @@ func Validate(config []byte, name constant.PaymentProvider) error {
 	return validation.Validate(
 		validation.Field(&config, validation.Required.Error("config value is required"),
 			validation.By(func(value interface{}) error {
-				switch name {
-				case constant.Telebirr:
-					values := telebirr.TLConfig{}
-					err := json.Unmarshal(config, &values)
-					if err != nil {
-						return fmt.Errorf("invalid config value")
-					}
-					err = telebirr.ValidateTelebirrConfig(values)
-					if err != nil {
-						return err
-					}
-				case constant.EnatBank:
-					values := state.EnatBankConfig{}
-					err := json.Unmarshal(config, &values)
-					if err != nil {
-						return fmt.Errorf("invalid config value")
-					}
-					err = values.Validate()
-					if err != nil {
-						return err
-					}
-				case constant.Amharabank:
-					values := telebirr.TLConfig{}
-					err := json.Unmarshal(config, &values)
-					if err != nil {
-						return fmt.Errorf("invalid config value")
-					}
-					err = telebirr.ValidateTelebirrConfig(values)
-					if err != nil {
-						return err
-					}
-				case constant.EtSwitch:
-					values := telebirr.TLConfig{}
-					err := json.Unmarshal(config, &values)
-					if err != nil {
-						return fmt.Errorf("invalid config value")
-					}
-					err = telebirr.ValidateTelebirrConfig(values)
-					if err != nil {
-						return err
-					}
-				case constant.Zemen:
-					values := telebirr.TLConfig{}
-					err := json.Unmarshal(config, &values)
-					if err != nil {
-						return fmt.Errorf("invalid config value")
-					}
-					err = telebirr.ValidateTelebirrConfig(values)
-					if err != nil {
-						return err
-					}
-				case constant.MPesa:
-					values := telebirr.TLConfig{}
-					err := json.Unmarshal(config, &values)
-					if err != nil {
-						return fmt.Errorf("invalid config value")
-					}
-					err = telebirr.ValidateTelebirrConfig(values)
-					if err != nil {
-						return err
-					}
+				_, err := FindConfig(config, name)
+				if err != nil {
+					return err
 				}
 				return nil
 			}),
 		))
+}
+func FindConfig(config []byte,
+	paymentMethodName constant.PaymentProvider) (interface{}, error) {
+	switch paymentMethodName {
+	case constant.Telebirr:
+		values := telebirr.TLConfig{}
+		err := json.Unmarshal(config, &values)
+		if err != nil {
+			return nil, fmt.Errorf("invalid config value")
+		}
+		err = telebirr.ValidateTelebirrConfig(values)
+		if err != nil {
+			return nil, err
+		}
+		return values, nil
+	case constant.EnatBank:
+		values := state.EnatBankConfig{}
+		err := json.Unmarshal(config, &values)
+		if err != nil {
+			return nil, fmt.Errorf("invalid config value")
+		}
+		err = values.Validate()
+		if err != nil {
+			return nil, err
+		}
+		return values, nil
+	case constant.Amharabank:
+		values := state.AmharaBankConfig{}
+		err := json.Unmarshal(config, &values)
+		if err != nil {
+			return nil, fmt.Errorf("invalid config value")
+		}
+		err = values.Validate()
+		if err != nil {
+			return nil, err
+		}
+		return values, nil
+	case constant.EtSwitch:
+		values := state.EtSwitchConfig{}
+		err := json.Unmarshal(nil, &values)
+		if err != nil {
+			return nil, fmt.Errorf("invalid config value")
+		}
+		err = values.Validate()
+		if err != nil {
+			return nil, err
+		}
+		return values, nil
+	case constant.Zemen:
+		values := state.Zemen{}
+		err := json.Unmarshal(config, &values)
+		if err != nil {
+			return nil, fmt.Errorf("invalid config value")
+		}
+		err = values.Validate()
+		if err != nil {
+			return nil, err
+		}
+		return values, nil
+	case constant.MPesa:
+		values := state.MPesaConfig{}
+		err := json.Unmarshal(config, &values)
+		if err != nil {
+			return nil, fmt.Errorf("invalid config value")
+		}
+		err = values.Validate()
+		if err != nil {
+			return nil, err
+		}
+		return values, nil
+	default:
+		return nil, fmt.Errorf("payment method not supported")
+	}
 }
 
 type CheckMerchantProviderConfig struct {

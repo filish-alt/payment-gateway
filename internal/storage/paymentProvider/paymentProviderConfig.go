@@ -2,16 +2,12 @@ package paymentprovider
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
 	paymentproviderconfig "paymentgateway/internal/constant/model/dto/BankIntegration/paymentProviderConfig"
-	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
-	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/storage"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -59,7 +55,7 @@ func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context,
 			zap.Error(err))
 		return nil, err
 	}
-	config, err := p.FindConfig(pr.Config.Bytes,
+	config, err := paymentproviderconfig.FindConfig(pr.Config.Bytes,
 		constant.PaymentProvider(paymentMethod.Name))
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err,
@@ -118,7 +114,7 @@ func (p *PaymentProvider) GetPaymentProvider(ctx context.Context,
 			zap.Error(err))
 		return nil, err
 	}
-	config, err := p.FindConfig(pr.Config.Bytes,
+	config, err := paymentproviderconfig.FindConfig(pr.Config.Bytes,
 		constant.PaymentProvider(paymentMethod.Name))
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err,
@@ -170,7 +166,7 @@ func (p *PaymentProvider) CheckPaymentProvider(ctx context.Context,
 			zap.Error(err))
 		return nil, false, err
 	}
-	config, err := p.FindConfig(pr.Config.Bytes,
+	config, err := paymentproviderconfig.FindConfig(pr.Config.Bytes,
 		constant.PaymentProvider(paymentMethod.Name))
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err,
@@ -189,77 +185,4 @@ func (p *PaymentProvider) CheckPaymentProvider(ctx context.Context,
 		CreatedAt:       pr.CreatedAt,
 		UpdatedAt:       pr.UpdatedAt,
 	}, true, nil
-}
-func (p *PaymentProvider) FindConfig(config []byte,
-	paymentMethodName constant.PaymentProvider) (interface{}, error) {
-	switch paymentMethodName {
-	case constant.Telebirr:
-		values := telebirr.TLConfig{}
-		err := json.Unmarshal(config, &values)
-		if err != nil {
-			return nil, fmt.Errorf("invalid config value")
-		}
-		err = telebirr.ValidateTelebirrConfig(values)
-		if err != nil {
-			return nil, err
-		}
-		return values, nil
-	case constant.EnatBank:
-		values := state.EnatBankConfig{}
-		err := json.Unmarshal(config, &values)
-		if err != nil {
-			return nil, fmt.Errorf("invalid config value")
-		}
-		err = values.Validate()
-		if err != nil {
-			return nil, err
-		}
-		return values, nil
-	case constant.Amharabank:
-		values := state.AmharaBankConfig{}
-		err := json.Unmarshal(config, &values)
-		if err != nil {
-			return nil, fmt.Errorf("invalid config value")
-		}
-		err = values.Validate()
-		if err != nil {
-			return nil, err
-		}
-		return values, nil
-	case constant.EtSwitch:
-		values := state.EtSwitchConfig{}
-		err := json.Unmarshal(nil, &values)
-		if err != nil {
-			return nil, fmt.Errorf("invalid config value")
-		}
-		err = values.Validate()
-		if err != nil {
-			return nil, err
-		}
-		return values, nil
-	case constant.Zemen:
-		values := state.Zemen{}
-		err := json.Unmarshal(config, &values)
-		if err != nil {
-			return nil, fmt.Errorf("invalid config value")
-		}
-		err = values.Validate()
-		if err != nil {
-			return nil, err
-		}
-		return values, nil
-	case constant.MPesa:
-		values := state.MPesaConfig{}
-		err := json.Unmarshal(config, &values)
-		if err != nil {
-			return nil, fmt.Errorf("invalid config value")
-		}
-		err = values.Validate()
-		if err != nil {
-			return nil, err
-		}
-		return values, nil
-	default:
-		return nil, fmt.Errorf("payment method not supported")
-	}
 }
