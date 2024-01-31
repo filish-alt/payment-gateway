@@ -15,6 +15,7 @@ const (
 	GetMerchantDetail         Permissions = "get-merchant-detail"
 	GetListOfMerchants        Permissions = "get-list-of-merchants"
 	UpdateMerchant            Permissions = "update-merchant-detail"
+	UpdateMerchantSystem      Permissions = "system-update-merchant-detail"
 	UpdateDiscount            Permissions = "update-discounts"
 	CreatePriceConfig         Permissions = "create-price-config"
 	DeletePriceConfig         Permissions = "delete-price-config"
@@ -127,6 +128,23 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				},
 				Domains: []string{
 					authDomains.Merchant.ID,
+					authDomains.System.ID,
+				},
+			},
+		},
+		UpdateMerchantSystem: {
+			{
+				Name:        "Update Merchant Details",
+				Description: "Allows updating details of a specific merchant",
+				Statement: opa.Statement{
+					Action:   http.MethodPatch,
+					Resource: "payment-gateway:merchants:update",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+					authDomains.System.ID,
 				},
 			},
 		},
