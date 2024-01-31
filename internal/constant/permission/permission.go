@@ -123,8 +123,11 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Statement: opa.Statement{
 					Action:   http.MethodPatch,
 					Resource: "payment-gateway:merchants:update",
-					Fields:   []string{"name", "email", "phone_number", "address"},
-					Effect:   opa.Allow,
+					Fields: []string{"name", "email", "phone_number",
+						"address", "merchant_name", "license_document", "license_number",
+						"tin_number", "logo", "recurring", "callback_url", "detail",
+						"return_url", "callback_url", "wallet_id"},
+					Effect: opa.Allow,
 				},
 				Domains: []string{
 					authDomains.Merchant.ID,
