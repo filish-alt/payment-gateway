@@ -1,4 +1,4 @@
-Feature: Add merchant bank account
+Feature: Create Provider configuration
     As a merchant
     I want to add private paymentProvider configuration
     So that a merchant can deal with any paymentProvider

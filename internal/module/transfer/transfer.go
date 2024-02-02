@@ -315,12 +315,10 @@ func (t *transfer) processTelebirrPayout(ctx context.Context, transafer dto.Tran
 	if err != nil {
 		return err
 	}
-	var config *telebirr.TLConfig
+	var config telebirr.TLConfig
 	if Ok {
-		configCheck, Ok := tlconfig.Config.(telebirr.TLConfig)
-		if Ok {
-			config = &configCheck
-		} else {
+		config, Ok = tlconfig.Config.(telebirr.TLConfig)
+		if !Ok {
 			err = errors.ErrBadRequest.New(
 				"invalid payment provider configuration")
 			return err
@@ -331,7 +329,7 @@ func (t *transfer) processTelebirrPayout(ctx context.Context, transafer dto.Tran
 		ReceiverParty:   phonenumber.Parse(transafer.RecipientAccount, "ET"),
 		Amount:          transafer.TransferAmount,
 		TransactionName: string(constant.Payout),
-	}, config); err != nil {
+	}, &config); err != nil {
 		t.reverseTransaction(ctx, transafer, err)
 		return err
 	}
