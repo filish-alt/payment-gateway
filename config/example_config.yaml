@@ -57,7 +57,6 @@ service:
       system: 107250ac-4ab3-4afc-9730-8a2f33a41930
       merchant: 51ec08bd-88ab-4a53-a342-825445c7597a
   accounting:
-   accounting:
     db_name: "accounting"
     url: "http://206.189.21.34"
     product_id: "b7a45a93-7efe-460c-8cbf-730cbe3bfbf0"
@@ -110,7 +109,8 @@ service:
       service_charge_account: "4000-5e41ba89-16e7-4015-9785-8c42563a46b4"
       reimbursement_account: "5000-e2cc0a83-fde9-4711-8f7a-49a903c72804"
       gift_account: "5000-ca100ec1-3ff9-433a-84de-8b26540cebc1"
-      operational_cost_account: "5000-98bcbc64-5416-46a4-9b60-5536affca223"
+      operational_cost_account:
+        "5000-98bcbc64-5416-46a4-9b60-5536affca223"
 
         # Equity Accounts
       retained_earnings_account_custom: "3000-0a77e575-d083-4e99-9bfd-5d554f8b5332"

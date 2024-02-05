@@ -88,7 +88,6 @@ func InitUserSubscription(
 	config storage.Config,
 	pubsub pubsub.PubSub,
 	eventType string,
-	ExpireTime string,
 	paymentProvider storage.PaymentProvider,
 	cleanUp CleanUpDurationsOptions,
 ) module.UserSubscription {
@@ -117,7 +116,6 @@ func InitUserSubscription(
 		config:                      config,
 		pubsub:                      pubsub,
 		eventType:                   eventType,
-		ExpireTime:                  ExpireTime,
 		paymentProvider:             paymentProvider,
 		cleanUp:                     cleanUp,
 	}
