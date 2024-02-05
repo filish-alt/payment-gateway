@@ -184,8 +184,8 @@ select
     'callback_url',m.callback_url,
     'created_at',m.created_at,
     'updated_at',m.updated_at,
-    'wallet_id',m.wallet_id
-    'custom_wallet_id',m.custom_wallet_id
+    'wallet_id',m.wallet_id,
+    'custom_wallet_id',m.custom_wallet_id,
     'debit_wallet_id',m.debit_wallet_id) as merchant
 from merchant_bank_accounts mbc
 JOIN merchants m on m.id=mbc.merchant_id

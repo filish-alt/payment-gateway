@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
-	paymentproviderconfig "paymentgateway/internal/constant/model/dto/BankIntegration/paymentProviderConfig"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/permission"
 	"paymentgateway/mock/platform/sso"
@@ -199,10 +198,7 @@ func (a *addpaymentProviderConfig) iSendARequestToAddPrivateTelebirrConfiguratio
 			MerchantName:     "vugjjv",
 		},
 	}
-	payload := paymentproviderconfig.CreatePaymentProviderParam{
-		Config: tlconfig,
-	}
-	body, err := json.Marshal(payload)
+	body, err := json.Marshal(tlconfig)
 	if err != nil {
 		return err
 	}
