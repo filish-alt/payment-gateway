@@ -136,8 +136,8 @@ type CreateMerchantParams struct {
 	ReturnUrl       sql.NullString
 	CallbackUrl     sql.NullString
 	WalletID        sql.NullString
-	CustomWalletID  string
-	DebitWalletID   string
+	CustomWalletID  sql.NullString
+	DebitWalletID   sql.NullString
 }
 
 type CreateMerchantRow struct {
@@ -160,8 +160,8 @@ type CreateMerchantRow struct {
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 	WalletID        sql.NullString
-	CustomWalletID  string
-	DebitWalletID   string
+	CustomWalletID  sql.NullString
+	DebitWalletID   sql.NullString
 }
 
 func (q *Queries) CreateMerchant(ctx context.Context, arg CreateMerchantParams) (CreateMerchantRow, error) {
@@ -331,8 +331,8 @@ select
     'callback_url',m.callback_url,
     'created_at',m.created_at,
     'updated_at',m.updated_at,
-    'wallet_id',m.wallet_id,
-    'custom_wallet_id',m.custom_wallet_id,
+    'wallet_id',m.wallet_id
+    'custom_wallet_id',m.custom_wallet_id
     'debit_wallet_id',m.debit_wallet_id) as merchant
 from merchant_bank_accounts mbc
 JOIN merchants m on m.id=mbc.merchant_id
@@ -434,8 +434,8 @@ type GetMerchantByIDRow struct {
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 	WalletID        sql.NullString
-	CustomWalletID  string
-	DebitWalletID   string
+	CustomWalletID  sql.NullString
+	DebitWalletID   sql.NullString
 }
 
 func (q *Queries) GetMerchantByID(ctx context.Context, id uuid.UUID) (GetMerchantByIDRow, error) {
@@ -516,8 +516,8 @@ type GetMerchantByPriceIDRow struct {
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 	WalletID        sql.NullString
-	CustomWalletID  string
-	DebitWalletID   string
+	CustomWalletID  sql.NullString
+	DebitWalletID   sql.NullString
 }
 
 func (q *Queries) GetMerchantByPriceID(ctx context.Context, id uuid.UUID) (GetMerchantByPriceIDRow, error) {
@@ -629,8 +629,8 @@ type UpdateMerchantRow struct {
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 	WalletID        sql.NullString
-	CustomWalletID  string
-	DebitWalletID   string
+	CustomWalletID  sql.NullString
+	DebitWalletID   sql.NullString
 }
 
 func (q *Queries) UpdateMerchant(ctx context.Context, arg UpdateMerchantParams) (UpdateMerchantRow, error) {
