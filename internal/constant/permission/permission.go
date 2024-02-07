@@ -126,12 +126,11 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Fields: []string{"name", "email", "phone_number",
 						"address", "merchant_name", "license_document", "license_number",
 						"tin_number", "logo", "recurring", "callback_url", "detail",
-						"return_url", "callback_url", "wallet_id"},
+						"return_url", "callback_url"},
 					Effect: opa.Allow,
 				},
 				Domains: []string{
 					authDomains.Merchant.ID,
-					authDomains.System.ID,
 				},
 			},
 		},
@@ -146,7 +145,6 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Effect:   opa.Allow,
 				},
 				Domains: []string{
-					authDomains.Merchant.ID,
 					authDomains.System.ID,
 				},
 			},
