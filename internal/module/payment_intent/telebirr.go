@@ -6,8 +6,8 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
-	paymentproviderconfig "paymentgateway/internal/constant/model/dto/BankIntegration/paymentProviderConfig"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"paymentgateway/internal/constant/state"
 	"time"
 
 	"github.com/google/uuid"
@@ -24,19 +24,27 @@ func (p *paymentintent) confirmPaymentWithTeleBirr(
 ) (interface{}, error) {
 	p.logger.Info(ctx, "Confirm payment with tele birr",
 		zap.Any("Payment Data:", paymentIntent))
-	tlconfig, Ok, err := p.paymenProvider.CheckPaymentProvider(ctx, paymentproviderconfig.CheckMerchantProviderConfig{
-		MerchantID:      paymentIntent.Merchant.ID,
-		PaymentMethodID: paymentMethod.ID,
+	providerConfig, ok, err := p.paymenProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        paymentIntent.Merchant.ID,
+		PaymentMethodID:   paymentMethod.ID,
+		PaymentMethodName: paymentMethod.Name,
 	})
 	if err != nil {
 		return nil, err
 	}
-	var config telebirr.TLConfig
-	if Ok {
-		config, Ok = tlconfig.Config.(telebirr.TLConfig)
-		if !Ok {
+
+	var config *state.TLConfig
+	if ok {
+		config, ok = providerConfig.Config.(*state.TLConfig)
+		if !ok {
 			err = errors.ErrBadRequest.New(
 				"invalid payment provider configuration")
+			p.logger.Error(ctx,
+				"invalid payment provider configuration",
+				zap.String("payment_method", string(paymentMethod.Name)),
+				zap.String("merchant_id", paymentIntent.MerchantID.String()),
+				zap.Error(err),
+			)
 			return nil, err
 		}
 	}
@@ -48,7 +56,7 @@ func (p *paymentintent) confirmPaymentWithTeleBirr(
 		Subject:     paymentIntent.Description,
 		Timestamp:   fmt.Sprintf("%d", (time.Now().UnixMilli())),
 		TotalAmount: paymentIntent.Amount.Sub(discount).String(),
-	}, &config)
+	}, config)
 	if err != nil {
 		if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ID:           paymentIntent.ID,
@@ -81,23 +89,32 @@ func (p *paymentintent) TeleBirrWebNotification(ctx context.Context, outTradeNo 
 		return err
 	}
 
-	tlconfig, Ok, err := p.paymenProvider.CheckPaymentProvider(ctx, paymentproviderconfig.CheckMerchantProviderConfig{
-		MerchantID:      paymentIntent.Merchant.ID,
-		PaymentMethodID: paymentMethod.ID,
+	providerConfig, Ok, err := p.paymenProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        paymentIntent.Merchant.ID,
+		PaymentMethodID:   paymentMethod.ID,
+		PaymentMethodName: paymentMethod.Name,
 	})
 	if err != nil {
 		return err
 	}
-	var config telebirr.TLConfig
+
+	var config *state.TLConfig
 	if Ok {
-		config, Ok = tlconfig.Config.(telebirr.TLConfig)
+		config, Ok = providerConfig.Config.(*state.TLConfig)
 		if !Ok {
 			err = errors.ErrBadRequest.New(
 				"invalid payment provider configuration")
+			p.logger.Error(ctx,
+				"invalid payment provider configuration",
+				zap.String("payment_method", string(paymentMethod.Name)),
+				zap.String("merchant_id", paymentIntent.MerchantID.String()),
+				zap.Error(err),
+			)
 			return err
 		}
 	}
-	callback, err := p.telebirrPlatform.Decrypt(payload, &config)
+
+	callback, err := p.telebirrPlatform.Decrypt(payload, config)
 	if err != nil {
 		p.logger.Error(ctx, "error decrypting telebirr payload", zap.Error(err), zap.String("payment_id", outTradeNo))
 		return err

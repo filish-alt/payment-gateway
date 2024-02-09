@@ -7,7 +7,6 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
-	paymentproviderconfig "paymentgateway/internal/constant/model/dto/BankIntegration/paymentProviderConfig"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/module"
@@ -302,35 +301,42 @@ func (t *transfer) Confirm(ctx context.Context, param string) (*dto.Transfer, er
 	return request, nil
 }
 
-func (t *transfer) processTelebirrPayout(ctx context.Context, transafer dto.Transfer) error {
+func (t *transfer) processTelebirrPayout(ctx context.Context, trans dto.Transfer) error {
 	paymentMethod, err := t.paymentMethodStorage.GetPaymentMethodByDetail(ctx, constant.Telebirr)
 	if err != nil {
 		return err
 	}
 
-	tlconfig, Ok, err := t.paymentProvider.CheckPaymentProvider(ctx, paymentproviderconfig.CheckMerchantProviderConfig{
-		MerchantID:      transafer.MerchantID,
-		PaymentMethodID: paymentMethod.ID,
+	providerConfig, Ok, err := t.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        trans.MerchantID,
+		PaymentMethodID:   paymentMethod.ID,
+		PaymentMethodName: paymentMethod.Name,
 	})
 	if err != nil {
 		return err
 	}
-	var config telebirr.TLConfig
+	var config *state.TLConfig
 	if Ok {
-		config, Ok = tlconfig.Config.(telebirr.TLConfig)
+		config, Ok = providerConfig.Config.(*state.TLConfig)
 		if !Ok {
 			err = errors.ErrBadRequest.New(
 				"invalid payment provider configuration")
+			t.log.Error(ctx,
+				"invalid payment provider configuration",
+				zap.String("payment_method", string(paymentMethod.Name)),
+				zap.String("merchant_id", trans.MerchantID.String()),
+				zap.Error(err),
+			)
 			return err
 		}
 	}
 	if _, err := t.telebirrPlatform.PayOut(ctx, telebirr.PayOut{
-		ID:              transafer.ID,
-		ReceiverParty:   phonenumber.Parse(transafer.RecipientAccount, "ET"),
-		Amount:          transafer.TransferAmount,
+		ID:              trans.ID,
+		ReceiverParty:   phonenumber.Parse(trans.RecipientAccount, "ET"),
+		Amount:          trans.TransferAmount,
 		TransactionName: string(constant.Payout),
-	}, &config); err != nil {
-		t.reverseTransaction(ctx, transafer, err)
+	}, config); err != nil {
+		t.reverseTransaction(ctx, trans, err)
 		return err
 	}
 

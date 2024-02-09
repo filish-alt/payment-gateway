@@ -7,7 +7,6 @@ import (
 	"os"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
-	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform/asset"
 
@@ -21,7 +20,7 @@ import (
 type State struct {
 	AuthDomains      state.AuthDomains
 	Mpesa            state.MPesaConfig
-	TelebirrConfig   telebirr.TLConfig
+	TelebirrConfig   state.TLConfig
 	HTTPConfig       state.HTTPTransport
 	EnatbankConfig   state.EnatBankConfig
 	AmharaBankConfig state.AmharaBankConfig
@@ -109,30 +108,30 @@ func InitState(logger logit.Logger, publicKeyPath string) State {
 		logger.Fatal(context.Background(), "missing configs", zap.Error(err))
 	}
 
-	telebirrconfig := telebirr.TLConfig{
+	telebirrconfig := state.TLConfig{
 		RecurringCut: viper.GetInt64("platforms.banks.telebirr.recurring_cut"),
-		Caller: telebirr.Caller{
+		Caller: state.Caller{
 			CallerType:   viper.GetInt("platforms.banks.telebirr.ddm.caller.caller_type"),
 			ThirdPartyID: viper.GetString("platforms.banks.telebirr.ddm.caller.third_party_id"),
 			Password:     viper.GetString("platforms.banks.telebirr.ddm.caller.password"),
 		},
-		SPInitiator: telebirr.SPInitiator{
+		SPInitiator: state.SPInitiator{
 			IdentifierType:     viper.GetInt("platforms.banks.telebirr.ddm.sp_initiator.identifier_type"),
 			Identifier:         viper.GetString("platforms.banks.telebirr.ddm.sp_initiator.identifier"),
 			SecurityCredential: viper.GetString("platforms.banks.telebirr.ddm.sp_initiator.security_credential"),
 		},
-		OpInitiator: telebirr.OpInitiator{
+		OpInitiator: state.OpInitiator{
 			IdentifierType:     viper.GetInt("platforms.banks.telebirr.ddm.op_initiator.identifier_type"),
 			Identifier:         viper.GetString("platforms.banks.telebirr.ddm.op_initiator.identifier"),
 			SecurityCredential: viper.GetString("platforms.banks.telebirr.ddm.op_initiator.security_credential"),
 			ShortCode:          viper.GetString("platforms.banks.telebirr.ddm.op_initiator.short_code"), // Added line
 		},
-		Payee: telebirr.Payee{
+		Payee: state.Payee{
 			PayeeName:       viper.GetString("platforms.banks.telebirr.ddm.create.payee.payee_name"),
 			IdentifierType:  viper.GetInt("platforms.banks.telebirr.ddm.create.payee.identifier_type"),
 			IdentifierValue: viper.GetString("platforms.banks.telebirr.ddm.create.payee.identifier_value"),
 		},
-		DDMUrl: telebirr.DDMUrl{
+		DDMUrl: state.DDMUrl{
 			DDMURL:             viper.GetString("platforms.banks.telebirr.ddm.url"),
 			DDMHost:            viper.GetString("platforms.banks.telebirr.ddm.host"),
 			CreateResultURL:    viper.GetString("platforms.banks.telebirr.ddm.create.result_url"),
@@ -141,14 +140,14 @@ func InitState(logger logit.Logger, publicKeyPath string) State {
 			InitTransResultURL: viper.GetString("platforms.banks.telebirr.ddm.init_trans.result_url"),
 			B2CResultURL:       viper.GetString("platforms.banks.telebirr.ddm.b2cRequest.result_url"),
 		},
-		B2CRequestTemplate: telebirr.B2CRequestTemplate{
+		B2CRequestTemplate: state.B2CRequestTemplate{
 			Password:           viper.GetString("platforms.banks.telebirr.ddm.b2cRequest.password"),
 			ShortCode:          viper.GetString("platforms.banks.telebirr.ddm.b2cRequest.short_code"),
 			IdentifierType:     viper.GetInt("platforms.banks.telebirr.ddm.b2cRequest.identifier_type"),
 			Identifier:         viper.GetString("platforms.banks.telebirr.ddm.b2cRequest.identifier"),
 			SecurityCredential: viper.GetString("platforms.banks.telebirr.ddm.b2cRequest.security_credential"),
 		},
-		TradeWeb: telebirr.TradeWeb{
+		TradeWeb: state.TradeWeb{
 			ShortCode:        viper.GetString("platforms.banks.telebirr.web.short_code"),
 			AppKey:           viper.GetString("platforms.banks.telebirr.web.app_key"),
 			AppID:            viper.GetString("platforms.banks.telebirr.web.app_id"),
@@ -161,7 +160,7 @@ func InitState(logger logit.Logger, publicKeyPath string) State {
 			WebTimeOut:       viper.GetString("platforms.banks.telebirr.web.web_time_out"),
 		},
 	}
-	if err := telebirr.ValidateTelebirrConfig(telebirrconfig); err != nil {
+	if err := telebirrconfig.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid telebirr configuration")
 		log.Fatal(context.Background(), "all fields are required", zap.Error(err))
 	}

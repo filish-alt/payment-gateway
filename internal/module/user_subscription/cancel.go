@@ -6,13 +6,12 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
-	paymentproviderconfig "paymentgateway/internal/constant/model/dto/BankIntegration/paymentProviderConfig"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform/utils"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/joomcode/errorx"
 	"go.uber.org/zap"
 )
 
@@ -35,42 +34,48 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 	if err != nil {
 		return nil, err
 	}
-	tlconfig := s.teleBirrConfig
-	tleconfig, Ok, err := s.paymentProvider.CheckPaymentProvider(ctx, paymentproviderconfig.CheckMerchantProviderConfig{
-		MerchantID:      userSub.Customer.MerchantID,
-		PaymentMethodID: paymentMethod.ID,
+
+	paymentProviderConfig, ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        userSub.Customer.MerchantID,
+		PaymentMethodID:   paymentMethod.ID,
+		PaymentMethodName: paymentMethod.Name,
 	})
 	if err != nil {
 		return nil, err
 	}
-	//nolint:all
-	if paymentMethod.Name == constant.Telebirr {
-		var pconfig *telebirr.TLConfig
-		if Ok {
-			configCheck, Ok := tleconfig.Config.(telebirr.TLConfig)
-			if Ok {
-				pconfig = &configCheck
-			} else {
-				err = errors.ErrBadRequest.New(
-					"invalid payment provider configuration")
-				s.logger.Error(ctx, "invalid payment provider configuration",
-					zap.Error(err))
-			}
+
+	var providerConfig any
+	if ok {
+		switch paymentMethod.Name {
+		case constant.Telebirr:
+			providerConfig, ok = paymentProviderConfig.Config.(*state.TLConfig)
+		case constant.EtSwitch:
+			providerConfig, ok = paymentProviderConfig.Config.(*state.EtSwitchConfig)
 		}
-		if pconfig != nil {
-			tlconfig = *pconfig
-		}
-	}
-	switch paymentMethod.Name {
-	case constant.Telebirr:
-		if err := s.telebirrCancelUserSubscription(ctx, userPaymentMethod, userSub, &tlconfig); err != nil {
+
+		if !ok {
+			err := errors.ErrBadRequest.New("invalid payment provider configuration")
+			s.logger.Error(ctx,
+				"invalid payment provider configuration",
+				zap.String("payment_method", string(paymentMethod.Name)),
+				zap.String("merchant_id", userSub.Customer.MerchantID.String()),
+				zap.Error(err),
+			)
 			return nil, err
 		}
-	case constant.EnatBank:
+
+	}
+
+	switch c := providerConfig.(type) {
+	case *state.TLConfig:
+		if err := s.telebirrCancelUserSubscription(ctx, userPaymentMethod, userSub, c); err != nil {
+			return nil, err
+		}
+	case *state.EnatBankConfig:
 		if err := s.enatBankCancelUserSubscription(ctx, userPaymentMethod, userSub, feedback); err != nil {
 			return nil, err
 		}
-	case constant.EtSwitch:
+	case *state.EtSwitchConfig:
 		if err := s.etSwitchCancelUserSubscription(ctx, userPaymentMethod); err != nil {
 			return nil, err
 		}
@@ -169,7 +174,7 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 	ctx context.Context,
 	userSubscription dto.UserSubscription,
 	subPaymentMethod dto.UserSubscriptionPaymentMethod,
-	tlconfig *telebirr.TLConfig,
+	providerConfig any,
 ) {
 	uspm, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(
 		ctx, dto.GetusersubscriptionMethodsParams{
@@ -178,12 +183,10 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 		},
 	)
 	if err != nil {
-		if errorx.IsOfType(err, errors.ErrNoRecordFound) {
-			s.logger.Error(ctx,
-				"no other active user subscription payment found",
-				zap.String("user_subscription_payment_id", subPaymentMethod.ID.String()),
-			)
-		}
+		return
+	}
+
+	if uspm.ID == subPaymentMethod.ID {
 		return
 	}
 
@@ -200,52 +203,88 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 		return
 	}
 
+	if subPaymentMethod.PaymentMethodID != uspm.PaymentMethodID {
+		paymentProviderConfig, ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+			MerchantID:        userSubscription.Customer.MerchantID,
+			PaymentMethodID:   paymentMethod.ID,
+			PaymentMethodName: paymentMethod.Name,
+		})
+		if err != nil {
+			return
+		}
+
+		if ok {
+			providerConfig = paymentProviderConfig.Config
+		}
+	}
+
 	switch paymentMethod.Name {
 	case constant.Telebirr:
-		if uspm.ID != subPaymentMethod.ID {
-			userMandate, err := s.userSubscriptionPersistance.GetUserMandateBySubscriptionPaymnetMethodID(
-				ctx,
-				uspm.ID)
-			if err != nil {
-				return
-			}
-			if userMandate.PaymentProviderMandateID == "" {
-				err := errors.ErrBadRequest.New("unable to cancel user subscription")
-				s.logger.Error(ctx,
-					"unable to cancel user subscription",
-					zap.String("user-mandate-id", userMandate.ID.String()),
-					zap.Error(err),
-				)
-				return
-			}
-			if _, err = s.telebirrPlatform.CancelDDMSubscription(ctx, telebirr.CancelDDMRequest{
-				ID:            uspm.ID,
-				ReceiverParty: userSubscription.Customer.PhoneNumber,
-				MandateID:     userMandate.PaymentProviderMandateID,
-			}, tlconfig); err != nil {
-				return
-			}
+		userMandate, err := s.userSubscriptionPersistance.GetUserMandateBySubscriptionPaymnetMethodID(
+			ctx,
+			uspm.ID)
+		if err != nil {
+			return
+		}
+		if userMandate.PaymentProviderMandateID == "" {
+			err := errors.ErrBadRequest.New("unable to cancel user subscription")
+			s.logger.Error(ctx,
+				"unable to cancel user subscription",
+				zap.String("user-mandate-id", userMandate.ID.String()),
+				zap.Error(err),
+			)
+			return
+		}
 
+		config, ok := providerConfig.(*state.TLConfig)
+		if !ok {
+			err = errors.ErrBadRequest.New("invalid payment provider configuration")
+			s.logger.Error(ctx,
+				"invalid payment provider configuration",
+				zap.String("payment_method", string(paymentMethod.Name)),
+				zap.String("merchant_id", userSubscription.Customer.MerchantID.String()),
+				zap.Error(err),
+			)
+			return
+		}
+		if _, err = s.telebirrPlatform.CancelDDMSubscription(ctx, telebirr.CancelDDMRequest{
+			ID:            uspm.ID,
+			ReceiverParty: userSubscription.Customer.PhoneNumber,
+			MandateID:     userMandate.PaymentProviderMandateID,
+		}, config); err != nil {
+			return
 		}
 
 	case constant.EnatBank:
-		if uspm.ID != subPaymentMethod.ID {
-			if _, err := s.enatBankPlatform.CancelSubscriptionEnatBank(ctx, enatbank.EBcancelSubscriptionRequest{
-				PhoneNumber:       userSubscription.Customer.PhoneNumber,
-				SubscriptionID:    uspm.ID.String(),
-				ConversationID:    utils.GenerateConversationID(),
-				TerminationRemark: userSubscription.Remark,
-				TerminationDate:   time.Now(),
+		// TODO: Add enatbank cancel subscription
+		_, ok := providerConfig.(*state.EnatBankConfig)
+		if !ok {
+			err = errors.ErrBadRequest.New("invalid payment provider configuration")
+			s.logger.Error(ctx,
+				"invalid payment provider configuration",
+				zap.String("payment_method", string(paymentMethod.Name)),
+				zap.String("merchant_id", userSubscription.Customer.MerchantID.String()),
+				zap.Error(err),
+			)
+			return
+		}
+
+		if _, err := s.enatBankPlatform.CancelSubscriptionEnatBank(ctx, enatbank.EBcancelSubscriptionRequest{
+			PhoneNumber:       userSubscription.Customer.PhoneNumber,
+			SubscriptionID:    uspm.ID.String(),
+			ConversationID:    utils.GenerateConversationID(),
+			TerminationRemark: userSubscription.Remark,
+			TerminationDate:   time.Now(),
+		}); err != nil {
+			return
+		}
+		if _, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+			dto.UpdateUserSubscriptionMethodsParams{
+				ID:     uspm.ID,
+				Status: constant.StatusCancelled,
 			}); err != nil {
-				return
-			}
-			if _, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
-				dto.UpdateUserSubscriptionMethodsParams{
-					ID:     uspm.ID,
-					Status: constant.StatusCancelled,
-				}); err != nil {
-				return
-			}
+			return
 		}
 	}
+
 }

@@ -5,29 +5,37 @@ import (
 	"net/http"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"paymentgateway/internal/constant/state"
 
 	"go.uber.org/zap"
 )
 
 func (t *TeleBirr) PayOut(ctx context.Context, req telebirr.PayOut,
-	tl *telebirr.TLConfig) (*telebirr.Response, error) {
+	providerConfig *state.TLConfig) (*telebirr.Response, error) {
 	if err := req.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "payout fields are required")
 		t.log.Error(ctx, "payout fields are required", zap.Error(err))
 		return nil, err
 	}
-	tlconfig := t.paymentConfig
-	if tl != nil {
-		tlconfig = *tl
+
+	if providerConfig == nil {
+		providerConfig = &t.paymentConfig
 	}
 
-	payload := []byte(req.String(tlconfig))
+	t.log.Info(ctx,
+		"payload sent to telebirr",
+		zap.String("payload-action", "Payout"),
+		zap.String("payload-id", req.ID.String()),
+		zap.String("payload", req.String(*providerConfig)),
+	)
+
+	payload := []byte(req.String(*providerConfig))
 	res := telebirr.ResponseBody{}
 
 	_, err := t.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
-		tlconfig.DDMUrl.DDMURL,
+		providerConfig.DDMUrl.DDMURL,
 		"text/xml",
 		func(r *http.Request) {
 			r.Header.Set("Content-Type", "text/xml")

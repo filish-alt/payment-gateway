@@ -7,7 +7,6 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
-	paymentproviderconfig "paymentgateway/internal/constant/model/dto/BankIntegration/paymentProviderConfig"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/module"
@@ -199,31 +198,37 @@ func (p *payOut) processTelebirrPayout(ctx context.Context, acc dto.MerchantBank
 	if err != nil {
 		return
 	}
-	tlconfig, Ok, err := p.paymenProvider.CheckPaymentProvider(ctx, paymentproviderconfig.CheckMerchantProviderConfig{
-		MerchantID:      acc.Merchant.ID,
-		PaymentMethodID: paymentMethod.ID,
+
+	providerConfig, Ok, err := p.paymenProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        acc.Merchant.ID,
+		PaymentMethodID:   paymentMethod.ID,
+		PaymentMethodName: paymentMethod.Name,
 	})
 	if err != nil {
 		return
 	}
-	var config telebirr.TLConfig
+	var config *state.TLConfig
 	if Ok {
-		config, Ok = tlconfig.Config.(telebirr.TLConfig)
+		config, Ok = providerConfig.Config.(*state.TLConfig)
 		if !Ok {
 			err = errors.ErrBadRequest.New(
 				"invalid payment provider configuration")
-			p.log.Error(ctx, "invalid payment provider configuration",
-				zap.Error(err))
+			p.log.Error(ctx,
+				"invalid payment provider configuration",
+				zap.String("payment_method", string(constant.Telebirr)),
+				zap.String("merchant_id", acc.MerchantID.String()),
+				zap.Error(err),
+			)
 			return
 		}
 	}
+
 	if _, err := p.telebirrPlatform.PayOut(ctx, telebirr.PayOut{
 		ID:              payout.ID,
 		ReceiverParty:   acc.Merchant.PhoneNumber,
 		Amount:          payout.Amount,
 		TransactionName: string(constant.Payout),
-	}, &config); err != nil {
-
+	}, config); err != nil {
 		p.reverseTransaction(ctx, payout, err)
 	}
 }

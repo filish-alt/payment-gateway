@@ -6,51 +6,62 @@ import (
 	"net/http"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"paymentgateway/internal/constant/state"
 
 	"go.uber.org/zap"
 )
 
 func (t *TeleBirr) ToTradeWeb(ctx context.Context,
 	payload telebirr.ToTradeWebData,
-	tl *telebirr.TLConfig) (*telebirr.ToTradeWebResponse, error) {
+	providerConfig *state.TLConfig) (*telebirr.ToTradeWebResponse, error) {
 	if err := payload.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "required fields missing")
 		t.log.Error(ctx, "required fields missing", zap.Error(err))
 		return nil, err
 	}
-	tlconfig := t.paymentConfig
-	if tl != nil {
-		tlconfig = *tl
+
+	t.log.Info(ctx,
+		"payload sent to telebirr",
+		zap.String("payload-action", "ToTradeWeb"),
+		zap.String("payload-id", payload.OutTradeNo),
+		zap.String("payload", payload.String()),
+	)
+
+	if providerConfig == nil {
+		providerConfig = &t.paymentConfig
 	}
-	payload.AppKey = tlconfig.TradeWeb.AppKey
-	payload.AppID = tlconfig.TradeWeb.AppID
-	payload.ShortCode = tlconfig.TradeWeb.ShortCode
-	payload.NotifyURL = fmt.Sprintf(tlconfig.TradeWeb.ToTradeResultURL,
+
+	payload.AppKey = providerConfig.TradeWeb.AppKey
+	payload.AppID = providerConfig.TradeWeb.AppID
+	payload.ShortCode = providerConfig.TradeWeb.ShortCode
+	payload.NotifyURL = fmt.Sprintf(providerConfig.TradeWeb.ToTradeResultURL,
 		payload.OutTradeNo)
-	payload.ReceiveName = tlconfig.TradeWeb.MerchantName
-	payload.TimeoutExpress = tlconfig.TradeWeb.WebTimeOut
+	payload.ReceiveName = providerConfig.TradeWeb.MerchantName
+	payload.TimeoutExpress = providerConfig.TradeWeb.WebTimeOut
 	sign, err := t.sign(payload)
 	if err != nil {
 		return nil, err
 	}
-	ussd, err := t.Encrypt(payload, tl)
+	ussd, err := t.Encrypt(payload, providerConfig)
 	if err != nil {
-		return nil, errors.ErrTelebirrInvalidRequest.Wrap(err, "to trade web:")
+		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "unable to encrypt payload")
+		t.log.Error(ctx, "unable to encrypt payload", zap.Error(err))
+		return nil, err
 	}
-	req := telebirr.Request{
-		AppID: tlconfig.TradeWeb.AppID,
-		Sign:  sign,
-		USSD:  ussd,
-	}
+
 	response := &telebirr.ToTradeWebResponse{}
 	_, err = t.httpClient.DoRequest(
 		context.Background(),
 		http.MethodPost,
-		fmt.Sprintf("%s%s", tlconfig.TradeWeb.BaseURL,
-			tlconfig.TradeWeb.ToTradeWebPay),
+		fmt.Sprintf("%s%s", providerConfig.TradeWeb.BaseURL,
+			providerConfig.TradeWeb.ToTradeWebPay),
 		"application/json",
 		nil,
-		req,
+		telebirr.Request{
+			AppID: providerConfig.TradeWeb.AppID,
+			Sign:  sign,
+			USSD:  ussd,
+		},
 		response,
 	)
 	if err != nil {

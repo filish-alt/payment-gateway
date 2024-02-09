@@ -6,8 +6,8 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
-	paymentproviderconfig "paymentgateway/internal/constant/model/dto/BankIntegration/paymentProviderConfig"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"paymentgateway/internal/constant/state"
 	"time"
 
 	"github.com/google/uuid"
@@ -142,35 +142,13 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-	tlconfig := s.teleBirrConfig
-	tleconfig, Ok, err := s.paymentProvider.CheckPaymentProvider(ctx, paymentproviderconfig.CheckMerchantProviderConfig{
-		MerchantID:      userSubscription.Customer.MerchantID,
-		PaymentMethodID: paymentMethod.ID,
-	})
-	if err != nil {
-		return nil, err
-	}
-	var pconfig *telebirr.TLConfig
-	if Ok {
-		configCheck, Ok := tleconfig.Config.(telebirr.TLConfig)
-		if Ok {
-			pconfig = &configCheck
-		} else {
-			err = errors.ErrBadRequest.New(
-				"invalid payment provider configuration")
-			return nil, err
-		}
-	}
-	if pconfig != nil {
-		tlconfig = *pconfig
-	}
+
 	method := map[constant.PaymentProvider]func(
 		ctx context.Context,
 		param dto.UserSubscriptionPaymentMethod,
 		subscription dto.UserSubscription,
 		// flat discount value
 		discountValue decimal.Decimal,
-		tlconfig *telebirr.TLConfig,
 	) (interface{}, error){
 		constant.EnatBank: s.enatBankCheckout,
 		constant.Telebirr: s.telebirrCheckout,
@@ -202,7 +180,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 		}
 	}
 
-	return py(ctx, *userSubscriptionPaymentMethod, *userSubscription, discountvalue, &tlconfig)
+	return py(ctx, *userSubscriptionPaymentMethod, *userSubscription, discountvalue)
 }
 func (s *userSubscription) calculateDiscountesubscription(ctx context.Context,
 	discountCode string, paymentMethodID uuid.UUID,
@@ -250,7 +228,6 @@ func (s *userSubscription) enatBankCheckout(
 	subscription dto.UserSubscription,
 	// flat discount value
 	discountValue decimal.Decimal,
-	_ *telebirr.TLConfig,
 ) (interface{}, error) {
 
 	s.logger.Info(ctx, "Checkout subscription with enat bank",
@@ -322,9 +299,31 @@ func (s *userSubscription) telebirrCheckout(
 	subscription dto.UserSubscription,
 	// flat discount value
 	_ decimal.Decimal,
-	tlconfig *telebirr.TLConfig,
 ) (interface{}, error) {
 
+	providerConfig, ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        subscription.Customer.MerchantID,
+		PaymentMethodID:   subscriptionMethod.PaymentMethodID,
+		PaymentMethodName: constant.Telebirr,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	var config *state.TLConfig
+	if ok {
+		config, ok = providerConfig.Config.(*state.TLConfig)
+		if !ok {
+			err = errors.ErrBadRequest.New(
+				"invalid payment provider configuration")
+			s.logger.Error(ctx,
+				"invalid payment provider configuration",
+				zap.String("payment_method", string(constant.Telebirr)),
+				zap.String("merchant_id", subscription.Customer.MerchantID.String()),
+				zap.Error(err),
+			)
+		}
+	}
 	//Create mandate
 	mandate, err := s.userSubscriptionPersistance.CreateUserMandate(ctx, dto.Mandate{
 		PaymentMethodID: subscriptionMethod.ID,
@@ -343,7 +342,7 @@ func (s *userSubscription) telebirrCheckout(
 		FirstPaymentDate:     timestamp[:8],
 		Frequency:            string(subscription.Price.Frequency),
 		ExpiredDate:          constant.DateString(time.Now().AddDate(20, 0, 0))[:8],
-	}, tlconfig)
+	}, config)
 	if err != nil {
 		if _, err := s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
 			ID:     mandate.ID,

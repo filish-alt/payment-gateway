@@ -6,7 +6,7 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
-	paymentproviderconfig "paymentgateway/internal/constant/model/dto/BankIntegration/paymentProviderConfig"
+	"paymentgateway/internal/constant/model/dto"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
 
@@ -28,8 +28,8 @@ func Init(db persistencedb.PersistenceDB, log logit.Logger) storage.PaymentProvi
 }
 
 func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context,
-	req paymentproviderconfig.CreatePaymentProvider) (
-	*paymentproviderconfig.PaymentProviderConfig, error) {
+	req dto.CreatePaymentProvider) (
+	*dto.PaymentProviderConfig, error) {
 	pr, err := p.db.Queries.CreatePaymentProvider(ctx,
 		db.CreatePaymentProviderParams{
 			MerchantID:      req.MerchantID,
@@ -43,30 +43,19 @@ func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context,
 			"unable to create payment provider configuration", zap.Error(err))
 		return nil, err
 	}
-	paymentMethod, err := p.db.Queries.GetPaymentMethodByID(ctx,
-		req.PaymentMethodID)
+
+	config, err := dto.FindConfig(pr.Config.Bytes,
+		constant.PaymentProvider(req.PaymentMethodName))
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err,
-			"error getting payment method")
+			"error marshalling payment provider configuration")
 		p.logger.Error(ctx,
-			"error getting payment method",
-			zap.String("payment-method-id",
-				req.PaymentMethodID.String()),
-			zap.Error(err))
-		return nil, err
-	}
-	config, err := paymentproviderconfig.FindConfig(pr.Config.Bytes,
-		constant.PaymentProvider(paymentMethod.Name))
-	if err != nil {
-		err = errors.ErrUnableToGet.Wrap(err,
-			"error marshalint payment provider configuration")
-		p.logger.Error(ctx,
-			"error marshalint payment provider configuration",
+			"error marshalling payment provider configuration",
 			zap.Error(err))
 		return nil, err
 	}
 
-	return &paymentproviderconfig.PaymentProviderConfig{
+	return &dto.PaymentProviderConfig{
 		ID:              pr.ID,
 		MerchantID:      pr.MerchantID,
 		PaymentMethodID: pr.PaymentMethodID,
@@ -77,8 +66,8 @@ func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context,
 	}, nil
 }
 func (p *PaymentProvider) GetPaymentProvider(ctx context.Context,
-	req paymentproviderconfig.CheckMerchantProviderConfig) (
-	*paymentproviderconfig.PaymentProviderConfig, error) {
+	req dto.CheckMerchantProviderConfig) (
+	*dto.PaymentProviderConfig, error) {
 	pr, err := p.db.Queries.CheckMerchantProviderConfig(ctx,
 		db.CheckMerchantProviderConfigParams{
 			MerchantID:      req.MerchantID,
@@ -102,29 +91,18 @@ func (p *PaymentProvider) GetPaymentProvider(ctx context.Context,
 			zap.Error(err))
 		return nil, err
 	}
-	paymentMethod, err := p.db.Queries.GetPaymentMethodByID(ctx,
-		req.PaymentMethodID)
+
+	config, err := dto.FindConfig(pr.Config.Bytes,
+		constant.PaymentProvider(req.PaymentMethodName))
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err,
-			"error getting payment method")
+			"error marshalling payment provider configuration")
 		p.logger.Error(ctx,
-			"error getting payment method",
-			zap.String("payment-method-id",
-				req.PaymentMethodID.String()),
+			"error marshalling payment provider configuration",
 			zap.Error(err))
 		return nil, err
 	}
-	config, err := paymentproviderconfig.FindConfig(pr.Config.Bytes,
-		constant.PaymentProvider(paymentMethod.Name))
-	if err != nil {
-		err = errors.ErrUnableToGet.Wrap(err,
-			"error marshalint payment provider configuration")
-		p.logger.Error(ctx,
-			"error marshalint payment provider configuration",
-			zap.Error(err))
-		return nil, err
-	}
-	return &paymentproviderconfig.PaymentProviderConfig{
+	return &dto.PaymentProviderConfig{
 		ID:              pr.ID,
 		MerchantID:      pr.MerchantID,
 		PaymentMethodID: pr.PaymentMethodID,
@@ -135,8 +113,8 @@ func (p *PaymentProvider) GetPaymentProvider(ctx context.Context,
 	}, nil
 }
 func (p *PaymentProvider) CheckPaymentProvider(ctx context.Context,
-	req paymentproviderconfig.CheckMerchantProviderConfig) (
-	*paymentproviderconfig.PaymentProviderConfig, bool, error) {
+	req dto.CheckMerchantProviderConfig) (
+	*dto.PaymentProviderConfig, bool, error) {
 	pr, err := p.db.Queries.CheckMerchantProviderConfig(ctx,
 		db.CheckMerchantProviderConfigParams{
 			MerchantID:      req.MerchantID,
@@ -154,29 +132,17 @@ func (p *PaymentProvider) CheckPaymentProvider(ctx context.Context,
 			zap.Error(err))
 		return nil, false, err
 	}
-	paymentMethod, err := p.db.Queries.GetPaymentMethodByID(ctx,
-		req.PaymentMethodID)
+
+	config, err := dto.FindConfig(pr.Config.Bytes, req.PaymentMethodName)
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err,
-			"error getting payment method")
+			"error marshalling payment provider configuration")
 		p.logger.Error(ctx,
-			"error getting payment method",
-			zap.String("payment-method-id",
-				req.PaymentMethodID.String()),
+			"error marshalling payment provider configuration",
 			zap.Error(err))
 		return nil, false, err
 	}
-	config, err := paymentproviderconfig.FindConfig(pr.Config.Bytes,
-		constant.PaymentProvider(paymentMethod.Name))
-	if err != nil {
-		err = errors.ErrUnableToGet.Wrap(err,
-			"error marshalint payment provider configuration")
-		p.logger.Error(ctx,
-			"error marshalint payment provider configuration",
-			zap.Error(err))
-		return nil, false, err
-	}
-	return &paymentproviderconfig.PaymentProviderConfig{
+	return &dto.PaymentProviderConfig{
 		ID:              pr.ID,
 		MerchantID:      pr.MerchantID,
 		PaymentMethodID: pr.PaymentMethodID,

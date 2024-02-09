@@ -1,7 +1,6 @@
 package usersubscription
 
 import (
-	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
@@ -19,7 +18,7 @@ type userSubscription struct {
 	accountingParams state.AccountingParams
 	enatBankParams   state.EnatBankConfig
 	etSwitchConfig   state.EtSwitchConfig
-	teleBirrConfig   telebirr.TLConfig
+	teleBirrConfig   state.TLConfig
 
 	// Storage
 	userSubscriptionPersistance storage.UserSubscription
@@ -64,7 +63,7 @@ type Boundaries struct {
 }
 
 func InitUserSubscription(
-	teleBirrConfig telebirr.TLConfig,
+	teleBirrConfig state.TLConfig,
 	pricePersistance storage.Price,
 	merchantPersistance storage.Merchant,
 	productPersistance storage.Product,

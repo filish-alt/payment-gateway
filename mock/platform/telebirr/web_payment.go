@@ -5,12 +5,13 @@ import (
 	"fmt"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"paymentgateway/internal/constant/state"
 
 	"go.uber.org/zap"
 )
 
 func (t *TeleBirr) ToTradeWeb(ctx context.Context,
-	payload telebirr.ToTradeWebData, _ *telebirr.TLConfig) (*telebirr.ToTradeWebResponse, error) {
+	payload telebirr.ToTradeWebData, _ *state.TLConfig) (*telebirr.ToTradeWebResponse, error) {
 	if err := payload.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "required fields missing")
 		t.log.Error(ctx, "required fields missing", zap.Error(err))
@@ -29,7 +30,7 @@ func (t *TeleBirr) ToTradeWeb(ctx context.Context,
 }
 
 func (t *TeleBirr) ToTradeMobile(ctx context.Context,
-	payload telebirr.ToTradeMobileData, _ *telebirr.TLConfig) (*telebirr.ToTradeMobileResponse, error) {
+	payload telebirr.ToTradeMobileData, _ *state.TLConfig) (*telebirr.ToTradeMobileResponse, error) {
 	if err := payload.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "required fields missing")
 		t.log.Error(ctx, "required fields missing", zap.Error(err))

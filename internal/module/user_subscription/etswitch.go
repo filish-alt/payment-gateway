@@ -7,7 +7,7 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/etswitch"
-	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform/utils"
 	"time"
 
@@ -22,7 +22,6 @@ func (u *userSubscription) etSwitchCheckout(
 	subscription dto.UserSubscription,
 	// flat discount value
 	_ decimal.Decimal,
-	_ *telebirr.TLConfig,
 ) (interface{}, error) {
 	u.logger.Info(ctx, "Checkout subscription with et switch",
 		zap.Any("Subscription Data:", subscription))
@@ -150,6 +149,7 @@ func (u *userSubscription) InitiateRecurringPaymentsWithETSwitch(
 	ctx context.Context,
 	paymentIntent dto.PaymentIntent,
 	mandate dto.Mandate,
+	_ *state.EtSwitchConfig,
 ) {
 	sc := dto.SubscriptionPaymentConfirmation{
 		Payment:                paymentIntent,

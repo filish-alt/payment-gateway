@@ -9,8 +9,8 @@ import (
 	"net/http"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
-	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/permission"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/mock/platform/sso"
 	"paymentgateway/test"
 	"testing"
@@ -146,30 +146,30 @@ func (a *addpaymentProviderConfig) iSendARequestToAddPrivateTelebirrConfiguratio
 	if err != nil {
 		return err
 	}
-	tlconfig := telebirr.TLConfig{
+	providerConfig := state.TLConfig{
 		RecurringCut: 4,
-		Caller: telebirr.Caller{
+		Caller: state.Caller{
 			CallerType:   4,
 			ThirdPartyID: uuid.NewString(),
 			Password:     uuid.NewString(),
 		},
-		SPInitiator: telebirr.SPInitiator{
+		SPInitiator: state.SPInitiator{
 			IdentifierType:     4,
 			Identifier:         "code123",
 			SecurityCredential: uuid.NewString(),
 		},
-		OpInitiator: telebirr.OpInitiator{
+		OpInitiator: state.OpInitiator{
 			IdentifierType:     4,
 			Identifier:         "code123",
 			SecurityCredential: uuid.NewString(),
 			ShortCode:          "1234",
 		},
-		Payee: telebirr.Payee{
+		Payee: state.Payee{
 			PayeeName:       "SewasewMultimedia",
 			IdentifierType:  4,
 			IdentifierValue: "123456",
 		},
-		DDMUrl: telebirr.DDMUrl{
+		DDMUrl: state.DDMUrl{
 			InitTransResultURL: "https//:init",
 			QueryResultURL:     "https//:init",
 			CancelResultURL:    "https//:init",
@@ -178,14 +178,14 @@ func (a *addpaymentProviderConfig) iSendARequestToAddPrivateTelebirrConfiguratio
 			DDMURL:             "https//:init",
 			DDMHost:            "https//:init",
 		},
-		B2CRequestTemplate: telebirr.B2CRequestTemplate{
+		B2CRequestTemplate: state.B2CRequestTemplate{
 			Password:           uuid.NewString(),
 			IdentifierType:     4,
 			Identifier:         uuid.NewString(),
 			SecurityCredential: uuid.NewString(),
 			ShortCode:          uuid.NewString(),
 		},
-		TradeWeb: telebirr.TradeWeb{
+		TradeWeb: state.TradeWeb{
 			ShortCode:        "code123",
 			AppKey:           uuid.NewString(),
 			AppID:            uuid.NewString(),
@@ -198,7 +198,7 @@ func (a *addpaymentProviderConfig) iSendARequestToAddPrivateTelebirrConfiguratio
 			MerchantName:     "vugjjv",
 		},
 	}
-	body, err := json.Marshal(tlconfig)
+	body, err := json.Marshal(providerConfig)
 	if err != nil {
 		return err
 	}

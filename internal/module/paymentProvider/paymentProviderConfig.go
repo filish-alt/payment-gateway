@@ -3,7 +3,7 @@ package paymentprovider
 import (
 	"context"
 	"paymentgateway/internal/constant/errors"
-	paymentproviderconfig "paymentgateway/internal/constant/model/dto/BankIntegration/paymentProviderConfig"
+	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 
@@ -28,7 +28,7 @@ func Init(log logit.Logger, persistence storage.PaymentProvider,
 }
 
 func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context, merchantID,
-	paymentMethodID string, req []byte) (*paymentproviderconfig.PaymentProviderConfig, error) {
+	paymentMethodID string, req []byte) (*dto.PaymentProviderConfig, error) {
 
 	merchantIDUUID, err := uuid.Parse(merchantID)
 	if err != nil {
@@ -47,15 +47,17 @@ func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context, merchantID,
 	if err != nil {
 		return nil, err
 	}
-	if err := paymentproviderconfig.Validate(req, paymentMethod.Name); err != nil {
+
+	if err := dto.Validate(req, paymentMethod.Name); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input for creating payment provider config")
 		p.logger.Error(ctx,
 			"invalid user input for creating payment provider config", zap.Error(err))
 		return nil, err
 	}
-	return p.persistence.CreatePaymentProvider(ctx, paymentproviderconfig.CreatePaymentProvider{
-		MerchantID:      merchantIDUUID,
-		PaymentMethodID: paymentMethodIDUUID,
-		Config:          req,
+	return p.persistence.CreatePaymentProvider(ctx, dto.CreatePaymentProvider{
+		MerchantID:        merchantIDUUID,
+		PaymentMethodID:   paymentMethodIDUUID,
+		Config:            req,
+		PaymentMethodName: paymentMethod.Name,
 	})
 }

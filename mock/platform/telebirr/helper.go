@@ -3,6 +3,7 @@ package telebirr
 import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"paymentgateway/internal/constant/state"
 
 	"github.com/google/uuid"
 )
@@ -17,7 +18,7 @@ const (
 )
 
 func (c *TeleBirr) Decrypt(s []byte,
-	_ *telebirr.TLConfig) (*telebirr.CallbackNotificationData, error) {
+	_ *state.TLConfig) (*telebirr.CallbackNotificationData, error) {
 	if s == nil {
 		return nil, errors.ErrTelebirrInvalidRequest.New("missing signature")
 	}
