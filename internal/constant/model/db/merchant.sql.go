@@ -558,14 +558,16 @@ set "name" = COALESCE($2, name),
     "address" = COALESCE($6, address),
     "merchant_name" = COALESCE($7, merchant_name),
     "license_document" = COALESCE($8, license_document),
-    "logo" = COALESCE($9, logo),
-    "recurring" = COALESCE($10, recurring),
-    "detail" = COALESCE($11, detail),
-    "wallet_id" = COALESCE($12, wallet_id),
-    "custom_wallet_id" = COALESCE($13, custom_wallet_id),
-    "debit_wallet_id" = COALESCE($14, debit_wallet_id),
-    "return_url" = COALESCE($15, return_url),
-    "callback_url" = COALESCE($16, callback_url),
+    "license_number" = COALESCE($9, license_number),
+    "tin_number" = COALESCE($10, tin_number),
+    "logo" = COALESCE($11, logo),
+    "recurring" = COALESCE($12, recurring),
+    "detail" = COALESCE($13, detail),
+    "wallet_id" = COALESCE($14, wallet_id),
+    "custom_wallet_id" = COALESCE($15, custom_wallet_id),
+    "debit_wallet_id" = COALESCE($16, debit_wallet_id),
+    "return_url" = COALESCE($17, return_url),
+    "callback_url" = COALESCE($18, callback_url),
     "updated_at" = now()
 where id = $1
     and deleted_at is null
@@ -600,6 +602,8 @@ type UpdateMerchantParams struct {
 	Address         sql.NullString
 	MerchantName    sql.NullString
 	LicenseDocument sql.NullString
+	LicenseNumber   sql.NullString
+	TinNumber       sql.NullString
 	Logo            sql.NullString
 	Recurring       sql.NullString
 	Detail          sql.NullString
@@ -643,6 +647,8 @@ func (q *Queries) UpdateMerchant(ctx context.Context, arg UpdateMerchantParams) 
 		arg.Address,
 		arg.MerchantName,
 		arg.LicenseDocument,
+		arg.LicenseNumber,
+		arg.TinNumber,
 		arg.Logo,
 		arg.Recurring,
 		arg.Detail,

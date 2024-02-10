@@ -66,6 +66,17 @@ func InitRoute(grp *gin.RouterGroup,
 			Permission: permissions[prm.UpdateMerchant],
 		},
 		{
+			Method:  http.MethodPatch,
+			Handler: handler.UpdateMerchantDetails,
+			Domain:  []state.Domain{authDomains.System},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.ExtractFields(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.UpdateMerchantSystem],
+		},
+		{
 			Method:  http.MethodPost,
 			Handler: handler.AddMerchantBankAccountAccount,
 			Domain: []state.Domain{
