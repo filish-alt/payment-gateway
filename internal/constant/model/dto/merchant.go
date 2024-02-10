@@ -83,6 +83,10 @@ type Merchant struct {
 	Status constant.Status `json:"status,omitempty" example:"active"`
 	// Wallet ID for the merchant
 	WalletID string `json:"wallet_id,omitempty" example:"wallet_123"`
+	// Wallet ID for the merchant
+	CustomWalletID string `json:"custom_wallet_id,omitempty" example:"wallet_123"`
+	// Wallet ID for the merchant
+	DebitWalletID string `json:"debit_wallet_id,omitempty" example:"wallet_123"`
 	// Timestamp when the merchant was created
 	CreatedAt time.Time `json:"created_at,omitempty" example:"2023-09-11T14:30:00Z"`
 	// Timestamp when the merchant was last updated

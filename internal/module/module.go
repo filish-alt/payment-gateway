@@ -177,3 +177,7 @@ type Config interface {
 	GetConfigs(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.Config, *response.MetaData, error)
 }
+type PaymentProvider interface {
+	CreatePaymentProvider(ctx context.Context, merchantID, paymentMethodID string,
+		req []byte) (*dto.PaymentProviderConfig, error)
+}

@@ -579,6 +579,8 @@ type Merchant struct {
 	UpdatedAt       time.Time
 	DeletedAt       sql.NullTime
 	WalletID        sql.NullString
+	CustomWalletID  sql.NullString
+	DebitWalletID   sql.NullString
 }
 
 type MerchantBankAccount struct {
@@ -646,6 +648,17 @@ type PaymentMethod struct {
 	DeletedAt                sql.NullTime
 	RequirePaymentInitiation StatusBool
 	RequireAccount           StatusBool
+}
+
+type PaymentProviderConfig struct {
+	ID              uuid.UUID
+	MerchantID      uuid.UUID
+	PaymentMethodID uuid.UUID
+	Config          pgtype.JSON
+	Status          Status
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	DeletedAt       sql.NullTime
 }
 
 type Payout struct {

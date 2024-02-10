@@ -1,7 +1,6 @@
 package usersubscription
 
 import (
-	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
@@ -19,7 +18,7 @@ type userSubscription struct {
 	accountingParams state.AccountingParams
 	enatBankParams   state.EnatBankConfig
 	etSwitchConfig   state.EtSwitchConfig
-	teleBirrConfig   telebirr.TLConfig
+	teleBirrConfig   state.TLConfig
 
 	// Storage
 	userSubscriptionPersistance storage.UserSubscription
@@ -46,11 +45,13 @@ type userSubscription struct {
 	acc accounting_client.AccountingClient
 
 	// TopayURl string
-	topayURL  string
-	eventType string
-	manager   nexus.NexusManager
-	pubsub    pubsub.PubSub
-	cleanUp   CleanUpDurationsOptions
+	topayURL        string
+	eventType       string
+	manager         nexus.NexusManager
+	pubsub          pubsub.PubSub
+	ExpireTime      string
+	paymentProvider storage.PaymentProvider
+	cleanUp         CleanUpDurationsOptions
 }
 type CleanUpDurationsOptions struct {
 	ExpiredSubscriptions Boundaries
@@ -62,7 +63,7 @@ type Boundaries struct {
 }
 
 func InitUserSubscription(
-	teleBirrConfig telebirr.TLConfig,
+	teleBirrConfig state.TLConfig,
 	pricePersistance storage.Price,
 	merchantPersistance storage.Merchant,
 	productPersistance storage.Product,
@@ -86,6 +87,7 @@ func InitUserSubscription(
 	config storage.Config,
 	pubsub pubsub.PubSub,
 	eventType string,
+	paymentProvider storage.PaymentProvider,
 	cleanUp CleanUpDurationsOptions,
 ) module.UserSubscription {
 	return &userSubscription{
@@ -113,6 +115,7 @@ func InitUserSubscription(
 		config:                      config,
 		pubsub:                      pubsub,
 		eventType:                   eventType,
+		paymentProvider:             paymentProvider,
 		cleanUp:                     cleanUp,
 	}
 }

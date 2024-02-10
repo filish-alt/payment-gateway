@@ -12,6 +12,7 @@ import (
 	"paymentgateway/internal/module/customer"
 	"paymentgateway/internal/module/discount"
 	"paymentgateway/internal/module/merchant"
+	paymentprovider "paymentgateway/internal/module/paymentProvider"
 	paymentintent "paymentgateway/internal/module/payment_intent"
 	paymentmethods "paymentgateway/internal/module/payment_methods"
 	"paymentgateway/internal/module/payout"
@@ -49,6 +50,7 @@ type Module struct {
 	asset            module.Asset
 	transfer         module.Transfer
 	config           module.Config
+	paymentProvider  module.PaymentProvider
 }
 
 func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log logit.Logger, platform platform.Layer,
@@ -78,6 +80,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			persistence.config,
 			platform.Pubsub,
 			state.RedisConfig.EventType,
+			persistence.paymentProvider,
 			usersubscription.CleanUpDurationsOptions{
 
 				ExpiredSubscriptions: usersubscription.Boundaries{
@@ -118,6 +121,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			platform.Telebirr,
 			platform.Enatbank,
 			persistence.paymentMethod,
+			persistence.paymentProvider,
 		),
 		Auth: auth.Init(log.Named("auth-module"), platform.SSO, persistence.Users),
 		Discount: discount.INIT(persistence.Discount, persistence.price,
@@ -147,6 +151,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			manager,
 			platform.Pubsub,
 			state.RedisConfig.EventType,
+			persistence.paymentProvider,
 		),
 		asset: asset.Init(log.Named("asset-module"), platform.Asset, state.UploadParams),
 		transfer: transfer.Init(
@@ -159,7 +164,10 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			state.AccountingParams,
 			platform.Telebirr,
 			platform.Enatbank,
+			persistence.paymentProvider,
 		),
 		config: config.Init(log.Named("config-module"), persistence.config),
+		paymentProvider: paymentprovider.Init(log.Named("payment-provider-module"),
+			persistence.paymentProvider, persistence.paymentMethod),
 	}
 }

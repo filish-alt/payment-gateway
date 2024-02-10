@@ -33,6 +33,7 @@ type payOut struct {
 	merchant                 storage.Merchant
 	telebirrPlatform         platform.Telebirr
 	enatBankPlatform         platform.EnatBank
+	paymenProvider           storage.PaymentProvider
 }
 
 func Init(
@@ -44,6 +45,7 @@ func Init(
 	telebirrPlatform platform.Telebirr,
 	enatBankPlatform platform.EnatBank,
 	paymentMethodPersistance storage.PaymentMethod,
+	paymenProvider storage.PaymentProvider,
 ) module.PayOut {
 	return &payOut{
 		payOutPersistance:        payOutPersistance,
@@ -54,6 +56,7 @@ func Init(
 		telebirrPlatform:         telebirrPlatform,
 		enatBankPlatform:         enatBankPlatform,
 		paymentMethodPersistance: paymentMethodPersistance,
+		paymenProvider:           paymenProvider,
 	}
 }
 
@@ -191,13 +194,41 @@ func (p *payOut) Payout(ctx context.Context) {
 }
 
 func (p *payOut) processTelebirrPayout(ctx context.Context, acc dto.MerchantBankAccount, payout dto.PayOut) {
+	paymentMethod, err := p.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.Telebirr)
+	if err != nil {
+		return
+	}
+
+	providerConfig, Ok, err := p.paymenProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        acc.Merchant.ID,
+		PaymentMethodID:   paymentMethod.ID,
+		PaymentMethodName: paymentMethod.Name,
+	})
+	if err != nil {
+		return
+	}
+	var config *state.TLConfig
+	if Ok {
+		config, Ok = providerConfig.Config.(*state.TLConfig)
+		if !Ok {
+			err = errors.ErrBadRequest.New(
+				"invalid payment provider configuration")
+			p.log.Error(ctx,
+				"invalid payment provider configuration",
+				zap.String("payment_method", string(constant.Telebirr)),
+				zap.String("merchant_id", acc.MerchantID.String()),
+				zap.Error(err),
+			)
+			return
+		}
+	}
+
 	if _, err := p.telebirrPlatform.PayOut(ctx, telebirr.PayOut{
 		ID:              payout.ID,
 		ReceiverParty:   acc.Merchant.PhoneNumber,
 		Amount:          payout.Amount,
 		TransactionName: string(constant.Payout),
-	}); err != nil {
-
+	}, config); err != nil {
 		p.reverseTransaction(ctx, payout, err)
 	}
 }

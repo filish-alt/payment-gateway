@@ -8,6 +8,7 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform/pubsub"
 	"paymentgateway/platform/utils"
 	"time"
@@ -370,7 +371,6 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		}
 		return p, nil
 	}
-
 	uspm, err := s.userSubscriptionPersistance.
 		GetUserSubscriptionPaymentMethodByID(ctx, sc.Payment.UserSubscriptionMethodID)
 	if err != nil {
@@ -443,8 +443,46 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		return nil, err
 	}
 
+	paymentMethod, err := s.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, sc.PaymentMethodName)
+	if err != nil {
+		return nil, err
+	}
+
+	custom := false
+	var providerConfig any
+	paymentProviderConfig, Ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        us.Customer.MerchantID,
+		PaymentMethodID:   paymentMethod.ID,
+		PaymentMethodName: paymentMethod.Name,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if Ok {
+
+		switch paymentMethod.Name {
+		case constant.Telebirr:
+			providerConfig, ok = paymentProviderConfig.Config.(*state.TLConfig)
+		case constant.EtSwitch:
+			providerConfig, ok = paymentProviderConfig.Config.(*state.EtSwitchConfig)
+		}
+
+		if !ok {
+			err := errors.ErrBadRequest.New("invalid payment provider configuration")
+			s.logger.Error(ctx,
+				"invalid payment provider configuration",
+				zap.String("payment_method", string(paymentMethod.Name)),
+				zap.String("merchant_id", us.Customer.MerchantID.String()),
+				zap.Error(err),
+			)
+			return nil, err
+		}
+
+		custom = true
+	}
+
 	if us.TotalCyclesPaid != 0 {
-		s.cancelDuplicatedSubscriptions(ctx, *us, *uspm)
+		s.cancelDuplicatedSubscriptions(ctx, *us, *uspm, providerConfig)
 	}
 
 	// Update user SubscriptionMethod to Active After first payment
@@ -540,7 +578,45 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		return nil, err
 	}
 
-	// make transaction
+	ledgers := []accounting_client.Ledgers{}
+	if !custom {
+		ledgers = append(ledgers, []accounting_client.Ledgers{
+			{
+				AccountID:            merchant.WalletID,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               pi.Sub(serviceFee),
+			},
+			{
+				AccountID:            sc.PaymentProviderAccount,
+				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+				Amount:               pi,
+			},
+			{
+				AccountID:            s.accountingParams.ServiceCharge,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               serviceFee,
+			},
+		}...)
+	} else {
+		ledgers = append(ledgers, []accounting_client.Ledgers{
+			{
+				AccountID:            merchant.CustomWalletID,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               pi.Sub(serviceFee),
+			},
+			{
+				AccountID:            sc.PaymentProviderAccount,
+				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+				Amount:               pi,
+			},
+			{
+				AccountID:            s.accountingParams.ServiceChargeCustom,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               serviceFee,
+			},
+		}...)
+	}
+
 	accTransaction, err := s.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 		Transaction: accounting_client.Transaction{
 			Type:                   accounting_client.TransactionTypeDeposit,
@@ -560,23 +636,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 				"type":                        constant.PaymentTypeRecurring,
 			},
 		},
-		Ledgers: []accounting_client.Ledgers{
-			{
-				AccountID:            merchant.WalletID,
-				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
-				Amount:               pi.Sub(serviceFee),
-			},
-			{
-				AccountID:            sc.PaymentProviderAccount,
-				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
-				Amount:               pi,
-			},
-			{
-				AccountID:            s.accountingParams.ServiceCharge,
-				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
-				Amount:               serviceFee,
-			},
-		},
+		Ledgers: ledgers,
 	})
 
 	if err != nil {
@@ -585,7 +645,6 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		return nil, err
 	}
 
-	// update local the transaction
 	_, err = s.paymentIntent.UpdateTransaction(ctx, dto.CreateTransaction{
 		ID:               trx.ID,
 		Status:           constant.StatusSucceeded,

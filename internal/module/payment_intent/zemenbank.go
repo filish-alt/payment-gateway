@@ -14,6 +14,7 @@ func (p *paymentintent) confirmPaymentWithZemenBank(
 	paymentIntent dto.PaymentIntent,
 	param dto.ConfirmPaymentIntent,
 	discount decimal.Decimal,
+	_ dto.PaymentMethod,
 ) (interface{}, error) {
 
 	p.logger.Info(ctx, "Confirm payment with zemen bank",
