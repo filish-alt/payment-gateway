@@ -92,20 +92,37 @@ type AccountingParams struct {
 	AmharaBankCashInAccount    string
 	ZemenBankBankCashInAccount string
 	EtSwitchCashInAccount      string
+	// custome Asset 1000
+	TelebirrCashInAccountCustom      string
+	TelebirrCashOutAccountCustom     string
+	EnatBankCashInAccountCustom      string
+	EnatBankCashOutAccountCustom     string
+	CBEBirrCashInAccountCustom       string
+	CBEMobileCashInAccountCustom     string
+	MpesaCashInAccountCustom         string
+	AmharaBankCashInAccountCustom    string
+	ZemenBankBankCashInAccountCustom string
+	EtSwitchCashInAccountCustom      string
 
 	// Liability 2000
-	MerchantsAccountParentID string
+	MerchantsAccountParentID       string
+	MerchantsAccountParentIDCustom string
 
 	// Equity 3000
-	RetainedBalance string
+	RetainedBalance       string
+	RetainedBalanceCustom string
 
 	//Revenue 4000
-	ServiceCharge string
+	ServiceCharge       string
+	ServiceChargeCustom string
 
 	// Expense 5000
-	OperationalCost string
-	Reimbursement   string
-	Gift            string
+	OperationalCost       string
+	Reimbursement         string
+	Gift                  string
+	OperationalCostCustom string
+	ReimbursementCustom   string
+	GiftCustom            string
 }
 
 func (a AccountingParams) Validate() error {

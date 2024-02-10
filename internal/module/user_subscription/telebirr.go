@@ -7,6 +7,7 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"paymentgateway/internal/constant/state"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -83,6 +84,35 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 			config.ServiceFee.Div(decimal.NewFromInt(100)),
 		)
 	}
+	paymentMethod, err := s.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.Telebirr)
+	if err != nil {
+		return err
+	}
+
+	providerConfig := &s.teleBirrConfig
+	paymentProviderConfig, Ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        us.Customer.MerchantID,
+		PaymentMethodID:   paymentMethod.ID,
+		PaymentMethodName: constant.Telebirr,
+	})
+	if err != nil {
+		return err
+	}
+
+	if Ok {
+		providerConfig, Ok = paymentProviderConfig.Config.(*state.TLConfig)
+		if !Ok {
+			err = errors.ErrBadRequest.New(
+				"invalid payment provider configuration")
+			s.logger.Error(ctx,
+				"invalid payment provider configuration",
+				zap.String("payment_method", string(constant.Telebirr)),
+				zap.String("merchant_id", us.Customer.MerchantID.String()),
+				zap.Error(err),
+			)
+			return err
+		}
+	}
 
 	//Create payment intent with pending status
 	paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
@@ -99,7 +129,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		Extra:                    us.Extra,
 		MerchantID:               us.Customer.MerchantID,
 		Description:              us.Price.Description,
-		ProviderCut:              decimal.NewFromInt(s.teleBirrConfig.RecurringCut),
+		ProviderCut:              decimal.NewFromInt(providerConfig.RecurringCut),
 		ConfigVersion:            config.Version,
 	})
 	if err != nil {
@@ -118,14 +148,13 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 				discount.Amount.Div(decimal.NewFromInt(100)))
 		}
 	}
-
 	//Send InitTransaction request to telebirr
 	if _, errT := s.telebirrPlatform.InitTransDDMRequest(ctx, telebirr.DDMInitTransDDMRequest{
 		ID:         paymentIntent.ID,
 		PayerRefNo: mandate.PayerRefID.String(),
 		Amount:     paymentIntent.Amount.Sub(discountvalue),
 		Remark:     us.Price.Description,
-	}); errT != nil {
+	}, providerConfig); errT != nil {
 
 		if _, err := s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
 			ID:     ddmID,
@@ -168,7 +197,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 				return s.telebirrPlatform.QueryDDMSubscription(ctx, telebirr.QueryDDMRequest{
 					ID:            ddmID,
 					ReceiverParty: us.Customer.PhoneNumber,
-				})
+				}, providerConfig)
 			},
 			OnSuccess: func(ctx context.Context, result *telebirr.Response) error {
 				return nil
@@ -265,8 +294,40 @@ func (s *userSubscription) ConfirmQueryDDMCallBack(ctx context.Context, req tele
 	if err != nil {
 		return err
 	}
-	payeeName := s.teleBirrConfig.Payee.PayeeName
+	paymentMethod, err := s.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.Telebirr)
+	if err != nil {
+		return err
+	}
+	us, err := s.userSubscriptionPersistance.GetUserSubscriptionsByMethodID(ctx, mandate.PaymentMethodID)
+	if err != nil {
+		return err
+	}
 
+	providerConfig := s.teleBirrConfig
+	paymentProviderConfig, Ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        us.Customer.MerchantID,
+		PaymentMethodID:   paymentMethod.ID,
+		PaymentMethodName: constant.Telebirr,
+	})
+	if err != nil {
+		return err
+	}
+	if Ok {
+		providerConfig, Ok = paymentProviderConfig.Config.(state.TLConfig)
+		if !Ok {
+			err = errors.ErrBadRequest.New(
+				"invalid payment provider configuration")
+			s.logger.Error(ctx,
+				"invalid payment provider configuration",
+				zap.String("payment_method", string(constant.Telebirr)),
+				zap.String("merchant_id", us.Customer.MerchantID.String()),
+				zap.Error(err),
+			)
+			return err
+		}
+	}
+
+	payeeName := providerConfig.Payee.PayeeName
 	for i := 0; i < len(ddms); i++ {
 		if ddms[i].PayeeName == payeeName {
 			payerRefID, err := uuid.Parse(ddms[i].DirectDebitMandateInfo.PayerReferenceNumber)
@@ -293,6 +354,7 @@ func (s *userSubscription) InitiateRecurringPaymentsWithTeleBirr(
 	paymentIntent dto.PaymentIntent,
 	mandate dto.Mandate,
 	subscription dto.UserSubscription,
+	providerConfig *state.TLConfig,
 ) {
 	promise.ExecuteRoutine(ctx, promise.Routine{
 		Name: paymentIntent.ID.String(),
@@ -302,8 +364,7 @@ func (s *userSubscription) InitiateRecurringPaymentsWithTeleBirr(
 				PayerRefNo: mandate.PayerRefID.String(),
 				Amount:     paymentIntent.Amount,
 				Remark:     subscription.Remark,
-			},
-			); err != nil {
+			}, providerConfig); err != nil {
 				if _, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 					ID:           paymentIntent.ID,
 					Status:       constant.StatusFailed,
@@ -331,7 +392,8 @@ func (s *userSubscription) InitiateRecurringPaymentsWithTeleBirr(
 func (s *userSubscription) telebirrCancelUserSubscription(
 	ctx context.Context,
 	uspm *dto.UserSubscriptionPaymentMethod,
-	us dto.UserSubscription) error {
+	us dto.UserSubscription,
+	config *state.TLConfig) error {
 	mandate, err := s.userSubscriptionPersistance.GetUserMandateBySubscriptionPaymnetMethodID(ctx,
 		uspm.ID)
 	if err != nil {
@@ -348,7 +410,7 @@ func (s *userSubscription) telebirrCancelUserSubscription(
 		ID:            uspm.ID,
 		ReceiverParty: us.Customer.PhoneNumber,
 		MandateID:     mandate.PaymentProviderMandateID,
-	}); err != nil {
+	}, config); err != nil {
 		return err
 	}
 

@@ -15,6 +15,7 @@ import (
 	"paymentgateway/internal/glue/routing/customer"
 	"paymentgateway/internal/glue/routing/discount"
 	"paymentgateway/internal/glue/routing/merchant"
+	paymentprovider "paymentgateway/internal/glue/routing/paymentProvider"
 	paymentintent "paymentgateway/internal/glue/routing/payment_intent"
 	paymentmethod "paymentgateway/internal/glue/routing/payment_method"
 	paymentverification "paymentgateway/internal/glue/routing/payment_verification"
@@ -122,11 +123,14 @@ func InitRouter(
 
 	role.InitRoute(group, handler.role, log.Named("role-route"), authMiddleware, permissions, state.AuthDomains)
 	user.InitRoute(group, handler.user, log.Named("user-route"), authMiddleware, permissions, state.AuthDomains)
+	paymentverification.InitRoute(group, wsManager,
+		log.Named("paymentverification"), state.AuthDomains, authMiddleware)
 	paymentintent.InitRoute(group, handler.paymentintent,
 		log.Named("payment-intent-routes"), state.AuthDomains, authMiddleware, permissions)
 
 	asset.InitRoute(group, handler.asset, log.Named("asset-routes"), authMiddleware, state.AuthDomains)
-
+	paymentprovider.InitRoute(group, handler.paymentProvider,
+		log.Named("paymentProvider-config-routing"), state.AuthDomains, permissions)
 	transfer.InitRoute(group,
 		handler.transfer,
 		log.Named("transfer-routes"),
@@ -142,8 +146,6 @@ func InitRouter(
 	for _, v := range permissions {
 		x = append(x, v...)
 	}
-	paymentverification.InitRoute(group, wsManager,
-		log.Named("paymentverification"), state.AuthDomains, authMiddleware)
 	if err := platformLayer.Opa.BulkCreatePermission(context.Background(), x); err != nil {
 		log.Fatal(context.Background(), "unable to register permissions", zap.Error(err))
 	}
