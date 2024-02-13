@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -21,13 +22,13 @@ import (
 
 type TeleBirr struct {
 	httpClient    platform.HTTPClient
-	paymentConfig telebirr.TLConfig
+	paymentConfig state.TLConfig
 	log           logit.Logger
 }
 
 func InitTelebirrTest(
 	httpClient platform.HTTPClient,
-	paymentConfig telebirr.TLConfig,
+	paymentConfig state.TLConfig,
 	log logit.Logger) platform.Telebirr {
 	return &TeleBirr{
 		httpClient:    httpClient,
@@ -35,7 +36,7 @@ func InitTelebirrTest(
 		log:           log,
 	}
 }
-func (t *TeleBirr) Encrypt(v interface{}) (string, error) {
+func (t *TeleBirr) Encrypt(v interface{}, _ *state.TLConfig) (string, error) {
 	ussdjson, err := json.Marshal(v)
 	if err != nil {
 		return "", errors.ErrTelebirrInvalidRequest.Wrap(err, "encrypt:")
@@ -71,7 +72,8 @@ func (t *TeleBirr) Encrypt(v interface{}) (string, error) {
 
 	return s, nil
 }
-func (t *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRequest) (
+func (t *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRequest,
+	tl *state.TLConfig) (
 	*telebirr.Response, error) {
 	if err := createReq.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
@@ -94,11 +96,12 @@ func (t *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRe
 			},
 		},
 	}
-	t.CreateMandateCallBackConfirmation(ctx, createReq.ID.String())
+	t.CreateMandateCallBackConfirmation(ctx, createReq.ID.String(), tl)
 	return createDDMRes.Body.Response, nil
 }
 
-func (t *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans telebirr.DDMInitTransDDMRequest) (
+func (t *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans telebirr.DDMInitTransDDMRequest,
+	_ *state.TLConfig) (
 	*telebirr.Response, error) {
 	if err := initTrans.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
@@ -124,7 +127,8 @@ func (t *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans telebirr.D
 	return InitDDMRes.Body.Response, nil
 }
 
-func (t *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq telebirr.CancelDDMRequest) (
+func (t *TeleBirr) CancelDDMSubscription(ctx context.Context,
+	cancelReq telebirr.CancelDDMRequest, _ *state.TLConfig) (
 	*telebirr.Response, error) {
 	if err := cancelReq.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
@@ -151,7 +155,8 @@ func (t *TeleBirr) CancelDDMSubscription(ctx context.Context, cancelReq telebirr
 	return res.Body.Response, nil
 }
 
-func (t *TeleBirr) QueryDDMSubscription(ctx context.Context, query telebirr.QueryDDMRequest) (
+func (t *TeleBirr) QueryDDMSubscription(ctx context.Context,
+	query telebirr.QueryDDMRequest, _ *state.TLConfig) (
 	*telebirr.Response, error) {
 	if err := query.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
@@ -177,7 +182,8 @@ func (t *TeleBirr) QueryDDMSubscription(ctx context.Context, query telebirr.Quer
 	return res.Body.Response, nil
 }
 
-func (t *TeleBirr) CreateMandateCallBackConfirmation(_ context.Context, mandateID string) {
+func (t *TeleBirr) CreateMandateCallBackConfirmation(_ context.Context,
+	mandateID string, _ *state.TLConfig) {
 	createDDMRes := &telebirr.ResponseBody{
 		Body: &telebirr.Body{
 			Result: &telebirr.Result{
@@ -209,7 +215,8 @@ func (t *TeleBirr) CreateMandateCallBackConfirmation(_ context.Context, mandateI
 	router.ServeHTTP(Response, req)
 }
 
-func (t *TeleBirr) InitTransCallBackConfirmation(_ context.Context, paymentIntentID string) {
+func (t *TeleBirr) InitTransCallBackConfirmation(ctx context.Context,
+	paymentIntentID string, _ *state.TLConfig) {
 	InitDDMRes := &telebirr.DDMInitTransactionResponse{
 		Body: &telebirr.InitTransaction{
 			Result: &telebirr.InitTransactionResult{
@@ -231,7 +238,9 @@ func (t *TeleBirr) InitTransCallBackConfirmation(_ context.Context, paymentInten
 	router := gin.Default()
 	body, err := json.Marshal(InitDDMRes)
 	if err != nil {
-		panic("failed to marshal when sending createDDMResponse body callback Notification: " + err.Error())
+		t.log.Error(ctx,
+			"failed to marshal when sending createDDMResponse body callback Notification: ",
+			zap.Error(err))
 	}
 	// Create an io.Reader from the JSON bytes using bytes.Reader
 	reader := bytes.NewReader(body)
@@ -241,7 +250,8 @@ func (t *TeleBirr) InitTransCallBackConfirmation(_ context.Context, paymentInten
 	router.ServeHTTP(Response, req)
 }
 
-func (t *TeleBirr) PayOut(_ context.Context, req telebirr.PayOut) (*telebirr.Response, error) {
+func (t *TeleBirr) PayOut(_ context.Context, req telebirr.PayOut,
+	_ *state.TLConfig) (*telebirr.Response, error) {
 	return &telebirr.Response{
 		Header: &telebirr.DDMResponseHeader{
 			OriginatorConversationID: req.ID.String(),

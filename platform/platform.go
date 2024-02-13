@@ -9,6 +9,7 @@ import (
 	amharabank "paymentgateway/internal/constant/model/dto/BankIntegration/amhara_bank"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/etswitch"
+	"paymentgateway/internal/constant/state"
 
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	zemenbank "paymentgateway/internal/constant/model/dto/BankIntegration/zemen_bank"
@@ -26,40 +27,49 @@ type SSO interface {
 }
 type Telebirr interface {
 	// this create Direct Debit Mandate among Telebir and Customer
-	CreateDDM(ctx context.Context, req telebirr.CreateDDMRequest) (*telebirr.Response, error)
+	CreateDDM(ctx context.Context,
+		req telebirr.CreateDDMRequest, tl *state.TLConfig) (*telebirr.Response, error)
 	// this method facilitates call back  and respond the data incoming as a handler for CreateDDM call back request
 	//CreateDDM CallBack(ctx context.Context) (DDMCreateResponse, error)
 	// this method called when DDM is successful to initialize the first payment for the subscription
-	InitTransDDMRequest(ctx context.Context, req telebirr.DDMInitTransDDMRequest) (
+	InitTransDDMRequest(ctx context.Context,
+		req telebirr.DDMInitTransDDMRequest, tl *state.TLConfig) (
 		*telebirr.Response, error)
 	// this method facilitates call back and respond the data incoming as a handler for
 	//InitTransDDMRequest call back request
 	//InitDDMCallBack(ctx context.Context) (DDMInitTransactionResponse, error)
 	// method to cancel user subscriptions
-	CancelDDMSubscription(ctx context.Context, req telebirr.CancelDDMRequest) (
+	CancelDDMSubscription(ctx context.Context, req telebirr.CancelDDMRequest, tl *state.TLConfig) (
 		*telebirr.Response, error)
 	// this method facilitates call back and respond the data incoming as a
 	//handler for CancelSubscription call back request
 	//cancelDDMCallBack(ctx context.Context) (DDMCancelResponse, error)
 	// method to Quey up subscription
-	QueryDDMSubscription(ctx context.Context, req telebirr.QueryDDMRequest) (*telebirr.Response, error)
+	QueryDDMSubscription(ctx context.Context,
+		req telebirr.QueryDDMRequest, tl *state.TLConfig) (*telebirr.Response, error)
 
-	PayOut(ctx context.Context, req telebirr.PayOut) (*telebirr.Response, error)
-	ToTradeWeb(ctx context.Context, payload telebirr.ToTradeWebData) (*telebirr.ToTradeWebResponse, error)
-	Decrypt(s []byte) (*telebirr.CallbackNotificationData, error)
-	Encrypt(v interface{}) (string, error)
+	PayOut(ctx context.Context, req telebirr.PayOut,
+		tl *state.TLConfig) (*telebirr.Response, error)
+	ToTradeWeb(ctx context.Context, payload telebirr.ToTradeWebData,
+		tl *state.TLConfig) (*telebirr.ToTradeWebResponse, error)
+	Decrypt(s []byte, tl *state.TLConfig) (*telebirr.CallbackNotificationData, error)
+	Encrypt(v interface{}, tl *state.TLConfig) (string, error)
 }
 type HTTPClient interface {
-	DoRequest(ctx context.Context, method, url string, contentTypeAccept string, modifyRequest func(*http.Request),
+	DoRequest(ctx context.Context, method, url string,
+		contentTypeAccept string, modifyRequest func(*http.Request),
 		body interface{}, response interface{}) (*http.Response, error)
 }
 
 type MPesa interface {
-	InitiateOC(ctx context.Context, param dto.MpesaOcInitiate, paymentID string) (*dto.MpesaOcInitiateResponse, error)
+	InitiateOC(ctx context.Context,
+		param dto.MpesaOcInitiate, paymentID string) (*dto.MpesaOcInitiateResponse, error)
 }
 type EnatBank interface {
-	CreateMandate(ctx context.Context, param enatbank.SubscriptionRequest) (*enatbank.EBSubscriptionRespone, error)
-	CancelSubscriptionEnatBank(ctx context.Context, stopRequest enatbank.EBcancelSubscriptionRequest) (
+	CreateMandate(ctx context.Context,
+		param enatbank.SubscriptionRequest) (*enatbank.EBSubscriptionRespone, error)
+	CancelSubscriptionEnatBank(ctx context.Context,
+		stopRequest enatbank.EBcancelSubscriptionRequest) (
 		*enatbank.SubscriptionStopResponse, error)
 	Payout(ctx context.Context, param enatbank.PayOut) (*enatbank.CashoutRequestResponse, error)
 	WebPay(ctx context.Context, param enatbank.WebPay) (*enatbank.WebPayResponse, error)

@@ -12,6 +12,7 @@ import (
 	"math/big"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"paymentgateway/internal/constant/state"
 	"strings"
 )
 
@@ -38,7 +39,10 @@ func (c *TeleBirr) sign(opt telebirr.ToTradeWebData) (string, error) {
 	return hs, nil
 }
 
-func (c *TeleBirr) Encrypt(v interface{}) (string, error) {
+func (c *TeleBirr) Encrypt(v interface{}, providerConfig *state.TLConfig) (string, error) {
+	if providerConfig == nil {
+		providerConfig = &c.paymentConfig
+	}
 	ussdjson, err := json.Marshal(v)
 	if err != nil {
 		return "", errors.ErrTelebirrInvalidRequest.Wrap(err, "encrypt:")
@@ -62,7 +66,7 @@ func (c *TeleBirr) Encrypt(v interface{}) (string, error) {
 		}
 
 		cache, err = rsa.EncryptPKCS1v15(rnd,
-			c.paymentConfig.TradeWeb.PublicKey, data)
+			providerConfig.TradeWeb.PublicKey, data)
 		if err != nil {
 			return "", errors.ErrTelebirrInvalidRequest.Wrap(err, "encrypt:")
 		}
@@ -76,8 +80,11 @@ func (c *TeleBirr) Encrypt(v interface{}) (string, error) {
 	return s, nil
 }
 
-func (c *TeleBirr) Decrypt(s []byte) (*telebirr.CallbackNotificationData, error) {
-
+func (c *TeleBirr) Decrypt(s []byte,
+	providerConfig *state.TLConfig) (*telebirr.CallbackNotificationData, error) {
+	if providerConfig == nil {
+		providerConfig = &c.paymentConfig
+	}
 	s = bytes.TrimRight(s, "=")
 	byt := make([]byte, len(s))
 	_, err := base64.RawStdEncoding.Decode(byt, s)
@@ -102,7 +109,7 @@ func (c *TeleBirr) Decrypt(s []byte) (*telebirr.CallbackNotificationData, error)
 			data = byt[offset:inputLen]
 		}
 
-		cache, err = pubKeyDecrypt(c.paymentConfig.TradeWeb.PublicKey, data)
+		cache, err = pubKeyDecrypt(providerConfig.TradeWeb.PublicKey, data)
 		if err != nil {
 			log.Println("------ ERROR PUB KEY DECRYPT ------")
 			log.Println("errr", err)

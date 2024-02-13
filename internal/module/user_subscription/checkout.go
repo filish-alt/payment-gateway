@@ -7,6 +7,7 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"paymentgateway/internal/constant/state"
 	"time"
 
 	"github.com/google/uuid"
@@ -300,6 +301,29 @@ func (s *userSubscription) telebirrCheckout(
 	_ decimal.Decimal,
 ) (interface{}, error) {
 
+	providerConfig, ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        subscription.Customer.MerchantID,
+		PaymentMethodID:   subscriptionMethod.PaymentMethodID,
+		PaymentMethodName: constant.Telebirr,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	var config *state.TLConfig
+	if ok {
+		config, ok = providerConfig.Config.(*state.TLConfig)
+		if !ok {
+			err = errors.ErrBadRequest.New(
+				"invalid payment provider configuration")
+			s.logger.Error(ctx,
+				"invalid payment provider configuration",
+				zap.String("payment_method", string(constant.Telebirr)),
+				zap.String("merchant_id", subscription.Customer.MerchantID.String()),
+				zap.Error(err),
+			)
+		}
+	}
 	//Create mandate
 	mandate, err := s.userSubscriptionPersistance.CreateUserMandate(ctx, dto.Mandate{
 		PaymentMethodID: subscriptionMethod.ID,
@@ -318,7 +342,7 @@ func (s *userSubscription) telebirrCheckout(
 		FirstPaymentDate:     timestamp[:8],
 		Frequency:            string(subscription.Price.Frequency),
 		ExpiredDate:          constant.DateString(time.Now().AddDate(20, 0, 0))[:8],
-	})
+	}, config)
 	if err != nil {
 		if _, err := s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
 			ID:     mandate.ID,

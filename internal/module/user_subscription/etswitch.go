@@ -7,6 +7,7 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/etswitch"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform/utils"
 	"time"
 
@@ -148,6 +149,7 @@ func (u *userSubscription) InitiateRecurringPaymentsWithETSwitch(
 	ctx context.Context,
 	paymentIntent dto.PaymentIntent,
 	mandate dto.Mandate,
+	_ *state.EtSwitchConfig,
 ) {
 	sc := dto.SubscriptionPaymentConfirmation{
 		Payment:                paymentIntent,
