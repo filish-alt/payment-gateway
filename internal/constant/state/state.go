@@ -107,6 +107,7 @@ type AccountingParams struct {
 	// Liability 2000
 	MerchantsAccountParentID       string
 	MerchantsAccountParentIDCustom string
+	VatAccount                     string
 
 	// Equity 3000
 	RetainedBalance       string
@@ -143,6 +144,7 @@ func (a AccountingParams) Validate() error {
 		a.AmharaBankCashInAccount,
 		a.ZemenBankBankCashInAccount,
 		a.EtSwitchCashInAccount,
+		a.VatAccount,
 	}, validation.Each(validation.Required))
 }
 

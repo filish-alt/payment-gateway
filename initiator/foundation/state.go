@@ -209,6 +209,7 @@ func InitState(logger logit.Logger, publicKeyPath string) State {
 	}
 
 	coa := state.AccountingParams{
+		VatAccount:             viper.GetString("service.accounting.chart_of_account.bank.vat_account"),
 		TelebirrCashInAccount:  viper.GetString("service.accounting.chart_of_account.bank.telebirr_account.in"),
 		TelebirrCashOutAccount: viper.GetString("service.accounting.chart_of_account.bank.telebirr_account.out"),
 		EnatBankCashInAccount:  viper.GetString("service.accounting.chart_of_account.bank.enat_bank_account.in"),

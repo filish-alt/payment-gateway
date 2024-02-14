@@ -24,6 +24,8 @@ type Config struct {
 	Vat decimal.Decimal `json:"vat,omitempty"`
 	// ServiceFee is the fee charged for the service.
 	ServiceFee decimal.Decimal `json:"service_fee,omitempty"`
+	// CustomServiceFee is the fee charged for the service when the merchant have aggrement with payment provider.
+	CustomServiceFee decimal.Decimal
 	// Version is the version number of the configuration.
 	Version int32 `json:"version,omitempty"`
 	// Status indicates the status of the configuration (e.g., ACTIVE, INACTIVE).
@@ -46,6 +48,8 @@ type CreateConfig struct {
 	Vat decimal.Decimal `json:"vat,omitempty"`
 	// ServiceFee is the fee charged for the service.
 	ServiceFee decimal.Decimal `json:"service_fee,omitempty"`
+	// CustomServiceFee is the fee charged for the service when the merchant have aggrement with payment provider.
+	CustomServiceFee decimal.Decimal
 }
 
 func (c CreateConfig) Validate() error {
@@ -74,5 +78,8 @@ func (c CreateConfig) Validate() error {
 		validation.Field(&c.ServiceFee, validation.Required.Error("service fee is required"),
 			validation.By(ValidateDecimalMin(decimal.NewFromInt(1),
 				fmt.Sprintf("service fee percent must be greater than or equal to %v", 1)))),
+		validation.Field(&c.CustomServiceFee, validation.Required.Error("custom service fee is required"),
+			validation.By(ValidateDecimalMin(decimal.NewFromInt(1),
+				fmt.Sprintf("custom service fee percent must be greater than or equal to %v", 1)))),
 	)
 }

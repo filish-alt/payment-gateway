@@ -1,6 +1,6 @@
 -- name: AddConfig :one
-INSERT INTO configs (max_payout, min_payout, tax, vat, service_fee)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO configs (max_payout, min_payout, tax, vat, service_fee,custom_service_fee)
+VALUES ($1, $2, $3, $4, $5,$6)
 RETURNING
     id,
     version,
@@ -11,6 +11,7 @@ RETURNING
     tax,
     vat,
     service_fee,
+    custom_service_fee,
     status;
 
 -- name: UpdateConfig :exec
