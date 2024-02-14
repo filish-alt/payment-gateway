@@ -116,6 +116,8 @@ type AccountingParams struct {
 	//Revenue 4000
 	ServiceCharge       string
 	ServiceChargeCustom string
+	// receivable Account
+	ReceivableAccount string
 
 	// Expense 5000
 	OperationalCost       string
@@ -145,6 +147,7 @@ func (a AccountingParams) Validate() error {
 		a.ZemenBankBankCashInAccount,
 		a.EtSwitchCashInAccount,
 		a.VatAccount,
+		a.ReceivableAccount,
 	}, validation.Each(validation.Required))
 }
 

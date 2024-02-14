@@ -213,6 +213,9 @@ func InitState(logger logit.Logger, publicKeyPath string) State {
 		TelebirrCashInAccount:  viper.GetString("service.accounting.chart_of_account.bank.telebirr_account.in"),
 		TelebirrCashOutAccount: viper.GetString("service.accounting.chart_of_account.bank.telebirr_account.out"),
 		EnatBankCashInAccount:  viper.GetString("service.accounting.chart_of_account.bank.enat_bank_account.in"),
+		ReceivableAccount: viper.GetString(
+			"service.accounting.chart_of_account.receivable_account",
+		),
 		EnatBankCashOutAccount: viper.GetString(
 			"service.accounting.chart_of_account.bank.enat_bank_account.out",
 		),

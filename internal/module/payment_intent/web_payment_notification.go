@@ -6,17 +6,18 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform/pubsub"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"github.com/google/uuid"
 	"github.com/joomcode/errorx"
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
 func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 	sc dto.WebPaymentConfirmation) (*dto.PaymentIntent, error) {
-
 	if sc.PaymentSucceeded != constant.StatusBoolYes {
 		payment, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ID:           sc.PaymentID,
@@ -96,10 +97,151 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 		)
 		return nil, err
 	}
-
 	merchant, err := p.merchantPersistance.GetMerchantByID(ctx, checkPayment.MerchantID)
 	if err != nil {
 		return nil, err
+	}
+	custom := false
+	// var providerConfig any
+	var ok bool
+	paymentProviderConfig, Ok, err := p.paymenProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        merchant.ID,
+		PaymentMethodID:   pm.ID,
+		PaymentMethodName: pm.Name,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if Ok {
+
+		switch pm.Name {
+		case constant.Telebirr:
+			_, ok = paymentProviderConfig.Config.(*state.TLConfig)
+		case constant.EtSwitch:
+			_, ok = paymentProviderConfig.Config.(*state.EtSwitchConfig)
+		}
+
+		if !ok {
+			err := errors.ErrBadRequest.New("invalid payment provider configuration")
+			p.logger.Error(ctx,
+				"invalid payment provider configuration",
+				zap.String("payment_method", string(pm.Name)),
+				zap.String("merchant_id", merchant.ID.String()),
+				zap.Error(err),
+			)
+			return nil, err
+		}
+
+		custom = true
+	}
+	config, err := p.config.GetConfigByVersion(ctx, checkPayment.ConfigVersion)
+	if err != nil {
+		return nil, err
+	}
+	discountvalue := decimal.NewFromInt(0)
+	if checkPayment.DiscountID != uuid.Nil {
+		discount, err := p.discount.GetDiscountByID(ctx, merchant.ID, checkPayment.DiscountID)
+		if err != nil {
+			return nil, err
+		}
+		discountvalue = discount.Amount
+		if discount.DiscountType == constant.DiscountTypePERCENT {
+			discountvalue = checkPayment.Amount.Mul(
+				discount.Amount.Div(decimal.NewFromInt(100)))
+		}
+	}
+	ProviderCut := checkPayment.Amount.Sub(discountvalue).
+		Mul(checkPayment.ProviderCut.
+			Div(decimal.NewFromFloat(100)))
+	cash := checkPayment.Amount.Sub(discountvalue).Sub(ProviderCut)
+	Vat := checkPayment.Amount.Sub(discountvalue).
+		Mul(config.ServiceFee.
+			Div(decimal.NewFromFloat(100))).
+		Mul(config.Vat.
+			Div(decimal.NewFromFloat(100)))
+	// this service fee does not include vat
+	serviceFee := checkPayment.Amount.Sub(discountvalue).
+		Mul(config.ServiceFee.
+			Div(decimal.NewFromFloat(100))).Sub(Vat)
+	MerchantPayment := checkPayment.Amount.Sub(discountvalue).Sub(serviceFee).Sub(Vat)
+	ledgers := []accounting_client.Ledgers{}
+	if !custom {
+		ledgers = append(ledgers, []accounting_client.Ledgers{
+			{
+				AccountID:            sc.PaymentProviderAccount,
+				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+				Amount:               cash,
+			},
+			{
+				AccountID:            p.accountingParams.OperationalCost,
+				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+				Amount:               ProviderCut,
+			},
+			{
+				AccountID:            merchant.WalletID,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               MerchantPayment,
+			},
+			{
+				AccountID:            p.accountingParams.ServiceCharge,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               serviceFee,
+			},
+			{
+				AccountID:            p.accountingParams.VatAccount,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               Vat,
+			},
+		}...)
+	} else {
+		cash := checkPayment.Amount.Sub(discountvalue)
+		Vat := checkPayment.Amount.Sub(discountvalue).
+			Mul(config.CustomServiceFee.
+				Div(decimal.NewFromFloat(100))).
+			Mul(config.Vat.
+				Div(decimal.NewFromFloat(100)))
+		// this service fee does not include vat
+		serviceFee := checkPayment.Amount.Sub(discountvalue).
+			Mul(config.CustomServiceFee.
+				Div(decimal.NewFromFloat(100))).Sub(Vat)
+		MerchantPayment := checkPayment.Amount.Sub(discountvalue)
+		ledgers = append(ledgers, []accounting_client.Ledgers{
+			{
+				AccountID:            sc.PaymentProviderAccount,
+				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+				Amount:               cash,
+			},
+			{
+				AccountID:            merchant.WalletID,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               MerchantPayment,
+			},
+			{
+				AccountID:            sc.PaymentProviderAccount,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               cash,
+			},
+			{
+				AccountID:            merchant.WalletID,
+				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+				Amount:               MerchantPayment,
+			},
+			{
+				AccountID:            p.accountingParams.ReceivableAccount,
+				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+				Amount:               serviceFee.Add(Vat),
+			},
+			{
+				AccountID:            p.accountingParams.ServiceChargeCustom,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               serviceFee,
+			},
+			{
+				AccountID:            p.accountingParams.VatAccount,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               Vat,
+			},
+		}...)
 	}
 
 	accTransaction := &accounting_client.MakeTransactionResponse{}
@@ -124,18 +266,7 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 					"type":                constant.PaymentTypeOneTime,
 				},
 			},
-			Ledgers: []accounting_client.Ledgers{
-				{
-					AccountID:            merchant.WalletID,
-					CreditDebitIndicator: accounting_client.BalanceTypeCredit,
-					Amount:               checkPayment.Amount,
-				},
-				{
-					AccountID:            sc.PaymentProviderAccount,
-					CreditDebitIndicator: accounting_client.BalanceTypeDebit,
-					Amount:               checkPayment.Amount,
-				},
-			},
+			Ledgers: ledgers,
 		})
 
 		if err != nil {

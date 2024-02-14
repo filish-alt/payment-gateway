@@ -585,16 +585,30 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	ProviderCut := us.Price.Amount.Sub(discountvalue).
 		Mul(sc.Payment.ProviderCut.
 			Div(decimal.NewFromFloat(100)))
-	serviceFee := us.Price.Amount.Sub(discountvalue).
+	cash := us.Price.Amount.Sub(discountvalue).Sub(ProviderCut)
+	Vat := us.Price.Amount.Sub(discountvalue).
 		Mul(config.ServiceFee.
-			Div(decimal.NewFromFloat(100)))
-	MerchantPayment := us.Price.Amount.Sub(discountvalue).Sub(serviceFee)
-	Vat := serviceFee.
+			Div(decimal.NewFromFloat(100))).
 		Mul(config.Vat.
 			Div(decimal.NewFromFloat(100)))
+	// this service fee does not include vat
+	serviceFee := us.Price.Amount.Sub(discountvalue).
+		Mul(config.ServiceFee.
+			Div(decimal.NewFromFloat(100))).Sub(Vat)
+	MerchantPayment := us.Price.Amount.Sub(discountvalue).Sub(serviceFee).Sub(Vat)
 	ledgers := []accounting_client.Ledgers{}
 	if !custom {
 		ledgers = append(ledgers, []accounting_client.Ledgers{
+			{
+				AccountID:            sc.PaymentProviderAccount,
+				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+				Amount:               cash,
+			},
+			{
+				AccountID:            s.accountingParams.OperationalCost,
+				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+				Amount:               ProviderCut,
+			},
 			{
 				AccountID:            merchant.WalletID,
 				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
@@ -603,46 +617,51 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			{
 				AccountID:            s.accountingParams.ServiceCharge,
 				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
-				Amount:               serviceFee.Sub(Vat),
+				Amount:               serviceFee,
 			},
 			{
 				AccountID:            s.accountingParams.VatAccount,
 				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
 				Amount:               Vat,
 			},
+		}...)
+	} else {
+		cash := us.Price.Amount.Sub(discountvalue)
+		Vat := us.Price.Amount.Sub(discountvalue).
+			Mul(config.CustomServiceFee.
+				Div(decimal.NewFromFloat(100))).
+			Mul(config.Vat.
+				Div(decimal.NewFromFloat(100)))
+		// this service fee does not include vat
+		serviceFee := us.Price.Amount.Sub(discountvalue).
+			Mul(config.CustomServiceFee.
+				Div(decimal.NewFromFloat(100))).Sub(Vat)
+		MerchantPayment := us.Price.Amount.Sub(discountvalue)
+		ledgers = append(ledgers, []accounting_client.Ledgers{
 			{
 				AccountID:            sc.PaymentProviderAccount,
 				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
-				Amount:               us.Price.Amount.Sub(discountvalue).Sub(ProviderCut),
+				Amount:               cash,
 			},
 			{
-				AccountID:            s.accountingParams.OperationalCost,
-				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
-				Amount:               ProviderCut,
-			},
-		}...)
-	} else {
-		ProviderCut := us.Price.Amount.Sub(discountvalue).
-			Mul(sc.Payment.ProviderCut.
-				Div(decimal.NewFromFloat(100)))
-		serviceFee := us.Price.Amount.Sub(discountvalue).
-			Mul(config.ServiceFee.
-				Div(decimal.NewFromFloat(100)))
-		MerchantPayment := us.Price.Amount.Sub(discountvalue).
-			Sub(ProviderCut).Sub(serviceFee)
-		Vat := serviceFee.
-			Mul(config.Vat.
-				Div(decimal.NewFromFloat(100)))
-		ledgers = append(ledgers, []accounting_client.Ledgers{
-			{
-				AccountID:            merchant.CustomWalletID,
+				AccountID:            merchant.WalletID,
 				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
 				Amount:               MerchantPayment,
 			},
 			{
-				AccountID:            merchant.DebitWalletID,
+				AccountID:            sc.PaymentProviderAccount,
 				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
-				Amount:               serviceFee,
+				Amount:               cash,
+			},
+			{
+				AccountID:            merchant.WalletID,
+				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+				Amount:               MerchantPayment,
+			},
+			{
+				AccountID:            s.accountingParams.ReceivableAccount,
+				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+				Amount:               serviceFee.Add(Vat),
 			},
 			{
 				AccountID:            s.accountingParams.ServiceChargeCustom,
@@ -653,16 +672,6 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 				AccountID:            s.accountingParams.VatAccount,
 				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
 				Amount:               Vat,
-			},
-			{
-				AccountID:            sc.PaymentProviderAccount,
-				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
-				Amount:               us.Price.Amount.Sub(discountvalue).Sub(ProviderCut),
-			},
-			{
-				AccountID:            s.accountingParams.OperationalCostCustom,
-				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
-				Amount:               ProviderCut,
 			},
 		}...)
 	}

@@ -56,6 +56,7 @@ type paymentintent struct {
 	pubsub         pubsub.PubSub
 	EventType      string
 	paymenProvider storage.PaymentProvider
+	config         storage.Config
 }
 
 func Init(logger logit.Logger,
@@ -81,6 +82,7 @@ func Init(logger logit.Logger,
 	pubsub pubsub.PubSub,
 	EventType string,
 	paymenProvider storage.PaymentProvider,
+	config storage.Config,
 ) module.PaymentIntent {
 	return &paymentintent{
 		logger:                   logger,
@@ -106,6 +108,7 @@ func Init(logger logit.Logger,
 		pubsub:                   pubsub,
 		EventType:                EventType,
 		paymenProvider:           paymenProvider,
+		config:                   config,
 	}
 }
 
