@@ -104,8 +104,6 @@ service:
           in_custom: "1000-988ffb66-c2b5-481e-b10f-7a3560761093"
       # Equity Accounts
       retained_earnings_account: "3000-0a77e575-d083-4e99-9bfd-5d554f8b5332"
-      #Receivable Accounts
-      receivable_account: "4000-5e41ba89-16e7-4015-9785-8c42563a46b4"
       # Expense Accounts
       service_charge_account: "4000-5e41ba89-16e7-4015-9785-8c42563a46b4"
       reimbursement_account: "5000-e2cc0a83-fde9-4711-8f7a-49a903c72804"
@@ -115,7 +113,8 @@ service:
 
         # Equity Accounts
       retained_earnings_account_custom: "3000-0a77e575-d083-4e99-9bfd-5d554f8b5332"
-
+      #Receivable Accounts
+      receivable_account: "4000-5e41ba89-16e7-4015-9785-8c42563a46b4"
       # Expense Accounts
       service_charge_account_custom: "4000-5e41ba89-16e7-4015-9785-8c42563a46b4"
       reimbursement_account_custom: "5000-e2cc0a83-fde9-4711-8f7a-49a903c72804"
