@@ -66,6 +66,7 @@ service:
     chart_of_account:
       #Liability Accounts
       merchant_account: "2000-121c6671-fb0b-418b-8a8b-22972c535d9e"
+      merchant_account_custom: "2000-121c6671-fb0b-418b-8a8b-22972c535d9e"
       vat_account: "2000-67d3f3d0-5cf2-4852-a2ca-7437d84909cc"
       tax_account: "1000-feab249f-35b7-47d0-8637-363add8c6768"
       bank:
@@ -113,6 +114,8 @@ service:
 
         # Equity Accounts
       retained_earnings_account_custom: "3000-0a77e575-d083-4e99-9bfd-5d554f8b5332"
+      # Receivable Accounts
+      receivable_account: "2000-121c6671-fb0b-418b-8a8b-22972c535d9e"
 
       # Expense Accounts
       service_charge_account_custom: "4000-5e41ba89-16e7-4015-9785-8c42563a46b4"
