@@ -582,22 +582,27 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 				discount.Amount.Div(decimal.NewFromInt(100)))
 		}
 	}
-	ProviderCut := us.Price.Amount.Sub(discountvalue).
-		Mul(sc.Payment.ProviderCut.
-			Div(decimal.NewFromFloat(100)))
-	cash := us.Price.Amount.Sub(discountvalue).Sub(ProviderCut)
-	Vat := us.Price.Amount.Sub(discountvalue).
-		Mul(config.ServiceFee.
-			Div(decimal.NewFromFloat(100))).
-		Mul(config.Vat.
-			Div(decimal.NewFromFloat(100)))
-	// this service fee does not include vat
-	serviceFee := us.Price.Amount.Sub(discountvalue).
-		Mul(config.ServiceFee.
-			Div(decimal.NewFromFloat(100))).Sub(Vat)
-	MerchantPayment := us.Price.Amount.Sub(discountvalue).Sub(serviceFee).Sub(Vat)
+	amount := paymentIntent.Amount.Sub(discountvalue)
 	ledgers := []accounting_client.Ledgers{}
 	if !custom {
+		ProviderCut := amount.
+			Mul(sc.Payment.ProviderCut.
+				Div(decimal.NewFromFloat(100))).Round(4)
+		cash := amount
+		if !ProviderCut.IsZero() {
+			cash = amount.Sub(ProviderCut)
+		}
+
+		Vat := amount.
+			Mul(config.ServiceFee.
+				Div(decimal.NewFromFloat(100))).
+			Mul(config.Vat.
+				Div(decimal.NewFromFloat(100))).Round(4)
+		// this service fee does not include vat
+		serviceFee := amount.
+			Mul(config.ServiceFee.
+				Div(decimal.NewFromFloat(100))).Sub(Vat).Round(4)
+		MerchantPayment := amount.Sub(serviceFee).Sub(Vat)
 		ledgers = append(ledgers, []accounting_client.Ledgers{
 			{
 				AccountID:            sc.PaymentProviderAccount,
@@ -626,17 +631,17 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			},
 		}...)
 	} else {
-		cash := us.Price.Amount.Sub(discountvalue)
-		Vat := us.Price.Amount.Sub(discountvalue).
+		cash := amount.Sub(discountvalue)
+		Vat := amount.Sub(discountvalue).
 			Mul(config.CustomServiceFee.
 				Div(decimal.NewFromFloat(100))).
 			Mul(config.Vat.
 				Div(decimal.NewFromFloat(100)))
 		// this service fee does not include vat
-		serviceFee := us.Price.Amount.Sub(discountvalue).
+		serviceFee := amount.Sub(discountvalue).
 			Mul(config.CustomServiceFee.
 				Div(decimal.NewFromFloat(100))).Sub(Vat)
-		MerchantPayment := us.Price.Amount.Sub(discountvalue)
+		MerchantPayment := amount.Sub(discountvalue)
 		ledgers = append(ledgers, []accounting_client.Ledgers{
 			{
 				AccountID:            sc.PaymentProviderAccount,

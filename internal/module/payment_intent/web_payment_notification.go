@@ -102,7 +102,6 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 		return nil, err
 	}
 	custom := false
-	// var providerConfig any
 	var ok bool
 	paymentProviderConfig, Ok, err := p.paymenProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
 		MerchantID:        merchant.ID,

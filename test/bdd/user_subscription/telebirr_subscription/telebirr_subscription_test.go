@@ -437,10 +437,10 @@ func (t *TelebirrSubscription) thePaymentIntentStatusShouldBeSucceeded() error {
 	if err != nil {
 		return err
 	}
-	fmt.Println("Account", acc.Data.Balance, t.balance.Add(t.paymentIntent.Amount.Sub(
-		t.userSubscription.Price.Amount.Mul(t.config.ServiceFee.Div(decimal.NewFromInt(100))))))
+	fmt.Println("Account", acc.Data.Balance, t.balance.Add(t.paymentIntent.Amount.Round(4).Sub(
+		t.paymentIntent.Amount.Mul(t.config.ServiceFee.Div(decimal.NewFromInt(100))))))
 	if !acc.Data.Balance.Equal(t.balance.Add(t.paymentIntent.Amount.Sub(
-		t.userSubscription.Price.Amount.Mul(t.config.ServiceFee.Div(decimal.NewFromInt(100)))))) {
+		t.paymentIntent.Amount.Mul(t.config.ServiceFee.Div(decimal.NewFromInt(100)))))) {
 		return fmt.Errorf(
 			"merchant account balance mismatch want %v, got %v",
 			t.balance.Add(t.paymentIntent.Amount.Sub(
