@@ -118,6 +118,10 @@ func (m *addConfigTest) theUserProvideTheFollowingInformation(conf *godog.Table)
 			Column: "service_fee",
 			Kind:   src.Number,
 		},
+		{
+			Column: "custom_service_fee",
+			Kind:   src.Number,
+		},
 	}, true)
 	if err != nil {
 		return err

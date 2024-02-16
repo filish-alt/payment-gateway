@@ -23,6 +23,7 @@ import (
 	"github.com/cucumber/godog"
 	"github.com/golang-jwt/jwt"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
@@ -36,6 +37,7 @@ type telebirrCallBack struct {
 	branch        dto.Branch
 	paymentID     uuid.UUID
 	paymentMethod dto.PaymentMethod
+	config        db.AddConfigRow
 }
 
 func TestTelebirrCallBack(t *testing.T) {
@@ -175,6 +177,15 @@ func (t *telebirrCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+	if t.config, err = t.PersistDB.AddConfig(context.Background(), db.AddConfigParams{
+		MinPayout:  decimal.NewFromInt(10),
+		MaxPayout:  decimal.NewFromInt(1000000),
+		Tax:        decimal.NewFromInt(10),
+		Vat:        decimal.NewFromInt(10),
+		ServiceFee: decimal.NewFromInt(5),
+	}); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -277,6 +288,7 @@ func (t *telebirrCallBack) theMerchantCreatesPaymentWithTheFollowingDetails(paym
 			"callback_url":           t.payment.CallBackURL,
 			"payment_type":           constant.PaymentTypeOneTime,
 			"third_party_payment_id": uuid.NewString(),
+			"config_version":         1,
 		},
 	})
 	if err != nil {

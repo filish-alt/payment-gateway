@@ -17,6 +17,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
@@ -30,6 +31,7 @@ type mpesaCallBack struct {
 	branch        dto.Branch
 	paymentID     uuid.UUID
 	paymentMethod dto.PaymentMethod
+	config        db.AddConfigRow
 }
 
 func TestMpesaCallBack(t *testing.T) {
@@ -168,6 +170,15 @@ func (t *mpesaCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Ta
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+	if t.config, err = t.PersistDB.AddConfig(context.Background(), db.AddConfigParams{
+		MinPayout:  decimal.NewFromInt(10),
+		MaxPayout:  decimal.NewFromInt(1000000),
+		Tax:        decimal.NewFromInt(10),
+		Vat:        decimal.NewFromInt(10),
+		ServiceFee: decimal.NewFromInt(5),
+	}); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -270,6 +281,7 @@ func (t *mpesaCallBack) theMerchantCreatesPaymentWithTheFollowingDetails(payment
 			"callback_url":           t.payment.CallBackURL,
 			"payment_type":           constant.PaymentTypeOneTime,
 			"third_party_payment_id": uuid.NewString(),
+			"config_version":         1,
 		},
 	})
 	if err != nil {

@@ -16,6 +16,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 
 	"go.uber.org/zap"
 )
@@ -30,6 +31,7 @@ type enatbankCallbackTest struct {
 	merchant  dto.Merchant
 	paymentID uuid.UUID
 	request   enatbank.WebPayConfirmation
+	config    db.AddConfigRow
 }
 
 func TestEnatbankCallback(t *testing.T) {
@@ -162,6 +164,15 @@ func (p *enatbankCallbackTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 	if err != nil {
 		return err
 	}
+	if p.config, err = p.PersistDB.AddConfig(context.Background(), db.AddConfigParams{
+		MinPayout:  decimal.NewFromInt(10),
+		MaxPayout:  decimal.NewFromInt(1000000),
+		Tax:        decimal.NewFromInt(10),
+		Vat:        decimal.NewFromInt(10),
+		ServiceFee: decimal.NewFromInt(5),
+	}); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -238,6 +249,7 @@ func (p *enatbankCallbackTest) thereIsAProcessingPayment(paymentData *godog.Tabl
 			"callback_url":           p.payment.CallBackURL,
 			"payment_type":           constant.PaymentTypeOneTime,
 			"third_party_payment_id": uuid.NewString(),
+			"config_version":         1,
 		},
 	})
 	if err != nil {

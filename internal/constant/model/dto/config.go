@@ -25,7 +25,7 @@ type Config struct {
 	// ServiceFee is the fee charged for the service.
 	ServiceFee decimal.Decimal `json:"service_fee,omitempty"`
 	// CustomServiceFee is the fee charged for the service when the merchant have aggrement with payment provider.
-	CustomServiceFee decimal.Decimal
+	CustomServiceFee decimal.Decimal `json:"custom_service_fee,omitempty"`
 	// Version is the version number of the configuration.
 	Version int32 `json:"version,omitempty"`
 	// Status indicates the status of the configuration (e.g., ACTIVE, INACTIVE).
@@ -49,7 +49,7 @@ type CreateConfig struct {
 	// ServiceFee is the fee charged for the service.
 	ServiceFee decimal.Decimal `json:"service_fee,omitempty"`
 	// CustomServiceFee is the fee charged for the service when the merchant have aggrement with payment provider.
-	CustomServiceFee decimal.Decimal
+	CustomServiceFee decimal.Decimal `json:"custom_service_fee,omitempty"`
 }
 
 func (c CreateConfig) Validate() error {

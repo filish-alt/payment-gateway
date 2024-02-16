@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/test"
 
@@ -14,6 +15,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
@@ -26,6 +28,7 @@ type confirmPaymentTest struct {
 	currency  dto.Currency
 	merchant  dto.Merchant
 	paymentID uuid.UUID
+	config    db.AddConfigRow
 }
 
 type selectedMethod struct {
@@ -149,6 +152,15 @@ func (p *confirmPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Ta
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+	if p.config, err = p.PersistDB.AddConfig(context.Background(), db.AddConfigParams{
+		MinPayout:  decimal.NewFromInt(10),
+		MaxPayout:  decimal.NewFromInt(1000000),
+		Tax:        decimal.NewFromInt(10),
+		Vat:        decimal.NewFromInt(10),
+		ServiceFee: decimal.NewFromInt(5),
+	}); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -224,6 +236,7 @@ func (p *confirmPaymentTest) iHaveFilledPaymentRequestForm(priceDetail *godog.Ta
 			"callback_url":           p.payment.CallBackURL,
 			"payment_type":           constant.PaymentTypeOneTime,
 			"third_party_payment_id": uuid.NewString(),
+			"config_version":         1,
 		},
 	})
 	if err != nil {
