@@ -201,3 +201,8 @@ type PaymentProvider interface {
 	CheckPaymentProvider(ctx context.Context, req dto.CheckMerchantProviderConfig) (
 		*dto.PaymentProviderConfig, bool, error)
 }
+type Accounts interface {
+	CreateAccount(ctx context.Context, req dto.CreateAccountsParams) (*dto.Account, error)
+	UpdateAccount(ctx context.Context, req dto.UpdateAccountsParams) (*dto.Account, error)
+	GetAccount(ctx context.Context, merchantID uuid.UUID) (*dto.Account, error)
+}

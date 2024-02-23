@@ -103,6 +103,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			persistence.paymentMethod,
 			platform.Opa,
 			state.AuthDomains,
+			persistence.accounts,
 		),
 		product: product.Init(log.Named("product-module"), persistence.product,
 			persistence.userSubscription),
@@ -169,6 +170,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 		),
 		config: config.Init(log.Named("config-module"), persistence.config),
 		paymentProvider: paymentprovider.Init(log.Named("payment-provider-module"),
-			persistence.paymentProvider, persistence.paymentMethod),
+			persistence.paymentProvider, persistence.paymentMethod,
+			persistence.merchant, persistence.accounts, platform.Acc),
 	}
 }

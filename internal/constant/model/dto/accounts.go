@@ -1,0 +1,73 @@
+package dto
+
+import (
+	"database/sql"
+	"time"
+
+	"github.com/google/uuid"
+)
+
+type Account struct {
+	ID                        int32
+	MerchantID                uuid.UUID
+	AssetAccountID            string
+	LiabilityAccountID        string
+	EquityAccountID           string
+	RevenueAccountID          string
+	ExpenseAccountID          string
+	BankAccounts              string
+	BankIn                    string
+	BankOut                   string
+	TelebirrAccountIn         string
+	TelebirrAccountOut        string
+	EnatBankAccountIn         string
+	EnatBankAccountOut        string
+	CbeAccountCbeBirrCashIn   string
+	CbeAccountCbeMobileCashIn string
+	MpesaAccountIn            string
+	AmharaBankAccountIn       string
+	ZemenBankAccountIn        string
+	EtswitchAccountIn         string
+	ReceivableAccount         string
+	VatAccount                string
+	RetainedEarningsAccount   string
+	MerchantRevenue           string
+	ReimbursementAccount      string
+	GiftAccount               string
+	OperationalCostAccount    string
+	CreatedAt                 time.Time
+	UpdatedAt                 time.Time
+	DeletedAt                 sql.NullTime
+}
+
+type CreateAccountsParams struct {
+	MerchantID              uuid.UUID
+	AssetAccountID          string
+	LiabilityAccountID      string
+	EquityAccountID         string
+	RevenueAccountID        string
+	ExpenseAccountID        string
+	BankAccounts            string
+	BankIn                  string
+	BankOut                 string
+	ReceivableAccount       string
+	VatAccount              string
+	RetainedEarningsAccount string
+	MerchantRevenue         string
+	ReimbursementAccount    string
+	GiftAccount             string
+	OperationalCostAccount  string
+}
+type UpdateAccountsParams struct {
+	ID                        int32
+	TelebirrAccountIn         string
+	TelebirrAccountOut        string
+	EnatBankAccountIn         string
+	EnatBankAccountOut        string
+	CbeAccountCbeBirrCashIn   string
+	CbeAccountCbeMobileCashIn string
+	MpesaAccountIn            string
+	AmharaBankAccountIn       string
+	ZemenBankAccountIn        string
+	EtswitchAccountIn         string
+}
