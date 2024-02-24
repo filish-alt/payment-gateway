@@ -106,6 +106,7 @@ func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context, merchantID,
 			if err != nil {
 				return nil, err
 			}
+			//nolint:all
 			if paymentMethod.Name == constant.Telebirr {
 				updateparam.TelebirrAccountIn = in.Data.ID
 				updateparam.TelebirrAccountOut = out.Data.ID
