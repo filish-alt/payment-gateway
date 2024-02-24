@@ -17,9 +17,10 @@ INSERT INTO
 accounts (merchant_id, asset_account_id, liability_account_id, equity_account_id, 
 Revenue_account_id, expense_account_id, bank_accounts, bank_in,
 bank_out, receivable_account,vat_account, retained_earnings_account, 
-merchant_revenue, reimbursement_account,gift_account, operational_cost_account)
-VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15, $16)
-RETURNING id, merchant_id, asset_account_id, liability_account_id, equity_account_id, revenue_account_id, expense_account_id, bank_accounts, bank_in, bank_out, telebirr_account_in, telebirr_account_out, enat_bank_account_in, enat_bank_account_out, cbe_account_cbe_birr_cash_in, cbe_account_cbe_mobile_cash_in, mpesa_account_in, amhara_bank_account_in, zemen_bank_account_in, etswitch_account_in, receivable_account, vat_account, retained_earnings_account, merchant_revenue, reimbursement_account, gift_account, operational_cost_account, created_at, updated_at, deleted_at
+merchant_revenue, reimbursement_account,gift_account, operational_cost_account,
+pg_payable)
+VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15, $16,$17)
+RETURNING id, merchant_id, asset_account_id, liability_account_id, equity_account_id, revenue_account_id, expense_account_id, bank_accounts, bank_in, bank_out, telebirr_account_in, telebirr_account_out, enat_bank_account_in, enat_bank_account_out, cbe_account_cbe_birr_cash_in, cbe_account_cbe_mobile_cash_in, mpesa_account_in, amhara_bank_account_in, zemen_bank_account_in, etswitch_account_in, receivable_account, vat_account, pg_payable, retained_earnings_account, merchant_revenue, reimbursement_account, gift_account, operational_cost_account, created_at, updated_at, deleted_at
 `
 
 type CreateAccountsParams struct {
@@ -39,6 +40,7 @@ type CreateAccountsParams struct {
 	ReimbursementAccount    string
 	GiftAccount             string
 	OperationalCostAccount  string
+	PgPayable               string
 }
 
 func (q *Queries) CreateAccounts(ctx context.Context, arg CreateAccountsParams) (Account, error) {
@@ -59,6 +61,7 @@ func (q *Queries) CreateAccounts(ctx context.Context, arg CreateAccountsParams) 
 		arg.ReimbursementAccount,
 		arg.GiftAccount,
 		arg.OperationalCostAccount,
+		arg.PgPayable,
 	)
 	var i Account
 	err := row.Scan(
@@ -84,6 +87,7 @@ func (q *Queries) CreateAccounts(ctx context.Context, arg CreateAccountsParams) 
 		&i.EtswitchAccountIn,
 		&i.ReceivableAccount,
 		&i.VatAccount,
+		&i.PgPayable,
 		&i.RetainedEarningsAccount,
 		&i.MerchantRevenue,
 		&i.ReimbursementAccount,
@@ -97,7 +101,7 @@ func (q *Queries) CreateAccounts(ctx context.Context, arg CreateAccountsParams) 
 }
 
 const getAccounts = `-- name: GetAccounts :one
-SELECT id, merchant_id, asset_account_id, liability_account_id, equity_account_id, revenue_account_id, expense_account_id, bank_accounts, bank_in, bank_out, telebirr_account_in, telebirr_account_out, enat_bank_account_in, enat_bank_account_out, cbe_account_cbe_birr_cash_in, cbe_account_cbe_mobile_cash_in, mpesa_account_in, amhara_bank_account_in, zemen_bank_account_in, etswitch_account_in, receivable_account, vat_account, retained_earnings_account, merchant_revenue, reimbursement_account, gift_account, operational_cost_account, created_at, updated_at, deleted_at
+SELECT id, merchant_id, asset_account_id, liability_account_id, equity_account_id, revenue_account_id, expense_account_id, bank_accounts, bank_in, bank_out, telebirr_account_in, telebirr_account_out, enat_bank_account_in, enat_bank_account_out, cbe_account_cbe_birr_cash_in, cbe_account_cbe_mobile_cash_in, mpesa_account_in, amhara_bank_account_in, zemen_bank_account_in, etswitch_account_in, receivable_account, vat_account, pg_payable, retained_earnings_account, merchant_revenue, reimbursement_account, gift_account, operational_cost_account, created_at, updated_at, deleted_at
 FROM accounts
 WHERE merchant_id = $1 AND deleted_at IS NULL
 `
@@ -128,6 +132,7 @@ func (q *Queries) GetAccounts(ctx context.Context, merchantID uuid.UUID) (Accoun
 		&i.EtswitchAccountIn,
 		&i.ReceivableAccount,
 		&i.VatAccount,
+		&i.PgPayable,
 		&i.RetainedEarningsAccount,
 		&i.MerchantRevenue,
 		&i.ReimbursementAccount,
@@ -157,7 +162,7 @@ SET
 WHERE
     id = $1
     AND deleted_at IS NULL
-RETURNING id, merchant_id, asset_account_id, liability_account_id, equity_account_id, revenue_account_id, expense_account_id, bank_accounts, bank_in, bank_out, telebirr_account_in, telebirr_account_out, enat_bank_account_in, enat_bank_account_out, cbe_account_cbe_birr_cash_in, cbe_account_cbe_mobile_cash_in, mpesa_account_in, amhara_bank_account_in, zemen_bank_account_in, etswitch_account_in, receivable_account, vat_account, retained_earnings_account, merchant_revenue, reimbursement_account, gift_account, operational_cost_account, created_at, updated_at, deleted_at
+RETURNING id, merchant_id, asset_account_id, liability_account_id, equity_account_id, revenue_account_id, expense_account_id, bank_accounts, bank_in, bank_out, telebirr_account_in, telebirr_account_out, enat_bank_account_in, enat_bank_account_out, cbe_account_cbe_birr_cash_in, cbe_account_cbe_mobile_cash_in, mpesa_account_in, amhara_bank_account_in, zemen_bank_account_in, etswitch_account_in, receivable_account, vat_account, pg_payable, retained_earnings_account, merchant_revenue, reimbursement_account, gift_account, operational_cost_account, created_at, updated_at, deleted_at
 `
 
 type UpdateAccountsParams struct {
@@ -212,6 +217,7 @@ func (q *Queries) UpdateAccounts(ctx context.Context, arg UpdateAccountsParams) 
 		&i.EtswitchAccountIn,
 		&i.ReceivableAccount,
 		&i.VatAccount,
+		&i.PgPayable,
 		&i.RetainedEarningsAccount,
 		&i.MerchantRevenue,
 		&i.ReimbursementAccount,

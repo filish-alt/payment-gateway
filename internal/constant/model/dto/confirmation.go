@@ -7,11 +7,12 @@ import (
 )
 
 type SubscriptionPaymentConfirmation struct {
-	Payment                PaymentIntent
-	PaymentMethodName      constant.PaymentProvider
-	UniqueRefNo            string
-	TransTime              string
-	PaymentProviderAccount string
+	Payment                 PaymentIntent
+	PaymentMethodName       constant.PaymentProvider
+	UniqueRefNo             string
+	TransTime               string
+	PaymentProviderAccount  string
+	MerchantProviderAccount string
 	// If the payment was successful then set to "Yes"
 	// otherwise set to "NO"
 	PaymentSucceeded constant.StatusBool

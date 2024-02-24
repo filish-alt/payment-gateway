@@ -23,6 +23,7 @@ CREATE TABLE accounts (
     receivable_account VARCHAR(255) NOT NULL,
     -- liabilit account
     vat_account VARCHAR(255)  NOT NULL,
+    pg_payable VARCHAR(255)  NOT NULL,
     -- equity account
     retained_earnings_account VARCHAR(255) NOT NULL,
     -- revenue account

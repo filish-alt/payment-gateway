@@ -35,6 +35,7 @@ type Account struct {
 	ReimbursementAccount      string
 	GiftAccount               string
 	OperationalCostAccount    string
+	PgPayable                 string
 	CreatedAt                 time.Time
 	UpdatedAt                 time.Time
 	DeletedAt                 sql.NullTime
@@ -57,6 +58,7 @@ type CreateAccountsParams struct {
 	ReimbursementAccount    string
 	GiftAccount             string
 	OperationalCostAccount  string
+	PgPayable               string
 }
 type UpdateAccountsParams struct {
 	ID                        int32

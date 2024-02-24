@@ -88,6 +88,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 					LowerLimit: viper.GetDuration("cron.spec.expire_user_subscription.lower_limit"),
 				},
 			},
+			persistence.accounts,
 		),
 		priceConfig: price.InitPrice(persistence.price, persistence.currency,
 			persistence.product,

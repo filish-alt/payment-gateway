@@ -228,7 +228,25 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		PaymentSucceeded:       constant.StatusBoolYes,
 		TransTime:              time.Now().Format(time.RFC3339),
 	}
-
+	paymentMethod, err := s.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.Telebirr)
+	if err != nil {
+		return err
+	}
+	_, Ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        pi.MerchantID,
+		PaymentMethodID:   paymentMethod.ID,
+		PaymentMethodName: paymentMethod.Name,
+	})
+	if err != nil {
+		return err
+	}
+	account, err := s.accounting.GetAccount(ctx, pi.MerchantID)
+	if err != nil {
+		return err
+	}
+	if Ok {
+		sc.MerchantProviderAccount = account.TelebirrAccountIn
+	}
 	if res.Body.ResultCode != "0" {
 		sc.PaymentSucceeded = constant.StatusBoolNO
 		sc.ReasonFailed = res.Body.ResultDesc

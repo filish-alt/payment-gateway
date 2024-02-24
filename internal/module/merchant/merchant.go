@@ -223,44 +223,50 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 				return nil, err
 			}
 			receivable, err := m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
-				ParentID: bankAccount.Data.ID, AccountHolder: merchant.ID.String(),
-				Name: fmt.Sprintf("%v_bank_account_out", merchant.Name), Balance: decimal.Zero})
+				ParentID: asset.Data.ID, AccountHolder: merchant.ID.String(),
+				Name: fmt.Sprintf("%v_receivable", merchant.Name), Balance: decimal.Zero})
 			if err != nil {
 				return nil, err
 			}
 			vat, err := m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
-				ParentID: bankAccount.Data.ID, AccountHolder: merchant.ID.String(),
-				Name: fmt.Sprintf("%v_bank_account_out", merchant.Name), Balance: decimal.Zero})
+				ParentID: liability.Data.ID, AccountHolder: merchant.ID.String(),
+				Name: fmt.Sprintf("%v_vat", merchant.Name), Balance: decimal.Zero})
+			if err != nil {
+				return nil, err
+			}
+			pgPayable, err := m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
+				ParentID: liability.Data.ID, AccountHolder: merchant.ID.String(),
+				Name: fmt.Sprintf("%v_pg_payable", merchant.Name), Balance: decimal.Zero})
 			if err != nil {
 				return nil, err
 			}
 			retained, err := m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
-				ParentID: bankAccount.Data.ID, AccountHolder: merchant.ID.String(),
-				Name: fmt.Sprintf("%v_bank_account_out", merchant.Name), Balance: decimal.Zero})
+				ParentID: equity.Data.ID, AccountHolder: merchant.ID.String(),
+				Name: fmt.Sprintf("%v_retained", merchant.Name), Balance: decimal.Zero})
 			if err != nil {
 				return nil, err
 			}
 			merchantRevenue, err := m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
-				ParentID: bankAccount.Data.ID, AccountHolder: merchant.ID.String(),
-				Name: fmt.Sprintf("%v_bank_account_out", merchant.Name), Balance: decimal.Zero})
+				ParentID: revenue.Data.ID, AccountHolder: merchant.ID.String(),
+				Name: fmt.Sprintf("%v_merchant_revenue", merchant.Name), Balance: decimal.Zero})
 			if err != nil {
 				return nil, err
 			}
 			reimbursment, err := m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
-				ParentID: bankAccount.Data.ID, AccountHolder: merchant.ID.String(),
-				Name: fmt.Sprintf("%v_bank_account_out", merchant.Name), Balance: decimal.Zero})
+				ParentID: expense.Data.ID, AccountHolder: merchant.ID.String(),
+				Name: fmt.Sprintf("%v_reimbursment", merchant.Name), Balance: decimal.Zero})
 			if err != nil {
 				return nil, err
 			}
 			gift, err := m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
-				ParentID: bankAccount.Data.ID, AccountHolder: merchant.ID.String(),
-				Name: fmt.Sprintf("%v_bank_account_out", merchant.Name), Balance: decimal.Zero})
+				ParentID: expense.Data.ID, AccountHolder: merchant.ID.String(),
+				Name: fmt.Sprintf("%v_gift", merchant.Name), Balance: decimal.Zero})
 			if err != nil {
 				return nil, err
 			}
 			operation, err := m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
-				ParentID: bankAccount.Data.ID, AccountHolder: merchant.ID.String(),
-				Name: fmt.Sprintf("%v_bank_account_out", merchant.Name), Balance: decimal.Zero})
+				ParentID: expense.Data.ID, AccountHolder: merchant.ID.String(),
+				Name: fmt.Sprintf("%v_operation", merchant.Name), Balance: decimal.Zero})
 
 			if err != nil {
 				return nil, err
@@ -282,6 +288,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 				ReimbursementAccount:    reimbursment.Data.ID,
 				GiftAccount:             gift.Data.ID,
 				OperationalCostAccount:  operation.Data.ID,
+				PgPayable:               pgPayable.Data.ID,
 			}, nil
 		},
 		OnSuccess: func(ctx context.Context, account *dto.CreateAccountsParams) error {

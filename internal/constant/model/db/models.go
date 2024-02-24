@@ -475,6 +475,7 @@ type Account struct {
 	EtswitchAccountIn         sql.NullString
 	ReceivableAccount         string
 	VatAccount                string
+	PgPayable                 string
 	RetainedEarningsAccount   string
 	MerchantRevenue           string
 	ReimbursementAccount      string

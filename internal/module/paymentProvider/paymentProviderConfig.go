@@ -109,6 +109,17 @@ func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context, merchantID,
 			if paymentMethod.Name == constant.Telebirr {
 				updateparam.TelebirrAccountIn = in.Data.ID
 				updateparam.TelebirrAccountOut = out.Data.ID
+			} else if paymentMethod.Name == constant.Amharabank {
+				updateparam.AmharaBankAccountIn = in.Data.ID
+			} else if paymentMethod.Name == constant.EnatBank {
+				updateparam.EnatBankAccountIn = in.Data.ID
+				updateparam.EnatBankAccountOut = out.Data.ID
+			} else if paymentMethod.Name == constant.EtSwitch {
+				updateparam.EtswitchAccountIn = in.Data.ID
+			} else if paymentMethod.Name == constant.MPesa {
+				updateparam.MpesaAccountIn = in.Data.ID
+			} else if paymentMethod.Name == constant.Zemen {
+				updateparam.ZemenBankAccountIn = in.Data.ID
 			}
 			return updateparam, nil
 		},

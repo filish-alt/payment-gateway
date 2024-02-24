@@ -45,6 +45,7 @@ func (a *account) CreateAccount(ctx context.Context, req dto.CreateAccountsParam
 		ReimbursementAccount:    req.ReimbursementAccount,
 		GiftAccount:             req.GiftAccount,
 		OperationalCostAccount:  req.OperationalCostAccount,
+		PgPayable:               req.PgPayable,
 	})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create account")
@@ -80,6 +81,7 @@ func (a *account) CreateAccount(ctx context.Context, req dto.CreateAccountsParam
 		ReimbursementAccount:      acc.ReimbursementAccount,
 		GiftAccount:               acc.GiftAccount,
 		OperationalCostAccount:    acc.OperationalCostAccount,
+		PgPayable:                 acc.PgPayable,
 		CreatedAt:                 acc.CreatedAt,
 		UpdatedAt:                 acc.UpdatedAt,
 	}, nil
@@ -129,6 +131,7 @@ func (a *account) UpdateAccount(ctx context.Context, req dto.UpdateAccountsParam
 		ReimbursementAccount:      acc.ReimbursementAccount,
 		GiftAccount:               acc.GiftAccount,
 		OperationalCostAccount:    acc.OperationalCostAccount,
+		PgPayable:                 acc.PgPayable,
 		CreatedAt:                 acc.CreatedAt,
 		UpdatedAt:                 acc.UpdatedAt,
 	}, nil
@@ -173,6 +176,7 @@ func (a *account) GetAccount(ctx context.Context, merchantID uuid.UUID) (*dto.Ac
 		ReimbursementAccount:      acc.ReimbursementAccount,
 		GiftAccount:               acc.GiftAccount,
 		OperationalCostAccount:    acc.OperationalCostAccount,
+		PgPayable:                 acc.PgPayable,
 		CreatedAt:                 acc.CreatedAt,
 		UpdatedAt:                 acc.UpdatedAt,
 	}, nil
