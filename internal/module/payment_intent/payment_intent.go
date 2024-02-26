@@ -49,14 +49,15 @@ type paymentintent struct {
 		DriverPhone string
 		Amount      float64
 	}
-	discount       storage.Discount
-	topayURL       string
-	etswitch       platform.EtSwitch
-	manager        nexus.NexusManager
-	pubsub         pubsub.PubSub
-	EventType      string
-	paymenProvider storage.PaymentProvider
-	config         storage.Config
+	discount        storage.Discount
+	topayURL        string
+	etswitch        platform.EtSwitch
+	manager         nexus.NexusManager
+	pubsub          pubsub.PubSub
+	EventType       string
+	paymentProvider storage.PaymentProvider
+	account         storage.Accounts
+	config          storage.Config
 }
 
 func Init(logger logit.Logger,
@@ -83,6 +84,7 @@ func Init(logger logit.Logger,
 	EventType string,
 	paymenProvider storage.PaymentProvider,
 	config storage.Config,
+	account storage.Accounts,
 ) module.PaymentIntent {
 	return &paymentintent{
 		logger:                   logger,
@@ -107,8 +109,9 @@ func Init(logger logit.Logger,
 		manager:                  manager,
 		pubsub:                   pubsub,
 		EventType:                EventType,
-		paymenProvider:           paymenProvider,
+		paymentProvider:          paymenProvider,
 		config:                   config,
+		account:                  account,
 	}
 }
 

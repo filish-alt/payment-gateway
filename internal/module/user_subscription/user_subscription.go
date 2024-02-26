@@ -589,7 +589,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	amount := paymentIntent.Amount.Sub(discountvalue)
 	ledgers := []accounting_client.Ledgers{}
 	//Ledgers
-	if !custom {
+	if !custom || sc.MerchantProviderAccount == sc.PaymentProviderAccount {
 		ProviderCut := amount.
 			Mul(sc.Payment.ProviderCut.
 				Div(decimal.NewFromFloat(100))).Round(4)

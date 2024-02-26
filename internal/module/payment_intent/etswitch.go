@@ -46,7 +46,10 @@ func (p *paymentintent) confirmPaymentWithEtSwitch(ctx context.Context,
 
 		return nil, err
 	}
-
+	paymentMethod, err := p.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.EtSwitch)
+	if err != nil {
+		return nil, err
+	}
 	sc := dto.WebPaymentConfirmation{
 		PaymentID:              paymentIntent.ID,
 		PaymentMethodName:      constant.EtSwitch,
@@ -55,7 +58,21 @@ func (p *paymentintent) confirmPaymentWithEtSwitch(ctx context.Context,
 		TransTime:              time.Now().Format(time.RFC3339),
 		UniqueRefNo:            res.OrderID,
 	}
-
+	_, Ok, err := p.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        paymentIntent.MerchantID,
+		PaymentMethodID:   paymentMethod.ID,
+		PaymentMethodName: paymentMethod.Name,
+	})
+	if err != nil {
+		return nil, err
+	}
+	account, err := p.account.GetAccount(ctx, paymentIntent.MerchantID)
+	if err != nil {
+		return nil, err
+	}
+	if Ok {
+		sc.MerchantProviderAccount = account.TelebirrAccountIn
+	}
 	promise.PushJob(ctx, p.logger, promise.RetryParams{
 		InitialInterval:     time.Second * 2,
 		RandomizationFactor: 0,

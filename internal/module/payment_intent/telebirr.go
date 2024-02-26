@@ -24,7 +24,7 @@ func (p *paymentintent) confirmPaymentWithTeleBirr(
 ) (interface{}, error) {
 	p.logger.Info(ctx, "Confirm payment with tele birr",
 		zap.Any("Payment Data:", paymentIntent))
-	providerConfig, ok, err := p.paymenProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+	providerConfig, ok, err := p.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
 		MerchantID:        paymentIntent.Merchant.ID,
 		PaymentMethodID:   paymentMethod.ID,
 		PaymentMethodName: paymentMethod.Name,
@@ -89,7 +89,7 @@ func (p *paymentintent) TeleBirrWebNotification(ctx context.Context, outTradeNo 
 		return err
 	}
 
-	providerConfig, Ok, err := p.paymenProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+	providerConfig, Ok, err := p.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
 		MerchantID:        paymentIntent.Merchant.ID,
 		PaymentMethodID:   paymentMethod.ID,
 		PaymentMethodName: paymentMethod.Name,
@@ -131,6 +131,21 @@ func (p *paymentintent) TeleBirrWebNotification(ctx context.Context, outTradeNo 
 	if callback.TradeStatus != 2 {
 		sc.PaymentSucceeded = constant.StatusBoolNO
 		sc.ReasonFailed = "telebirr payment failed"
+	}
+	_, Ok, err = p.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        paymentIntent.MerchantID,
+		PaymentMethodID:   paymentMethod.ID,
+		PaymentMethodName: paymentMethod.Name,
+	})
+	if err != nil {
+		return err
+	}
+	account, err := p.account.GetAccount(ctx, paymentIntent.MerchantID)
+	if err != nil {
+		return err
+	}
+	if Ok {
+		sc.MerchantProviderAccount = account.TelebirrAccountIn
 	}
 	_, err = p.webPaymentConfirmation(ctx, sc)
 

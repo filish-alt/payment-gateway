@@ -17,7 +17,10 @@ func (p *paymentintent) confirmPaymentWithAmharaBank(
 	discount decimal.Decimal,
 	_ dto.PaymentMethod,
 ) (interface{}, error) {
-
+	paymentMethod, err := p.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.Amharabank)
+	if err != nil {
+		return nil, err
+	}
 	p.logger.Info(ctx, "Confirm payment with mpesa",
 		zap.Any("Payment Data:", paymentIntent))
 
@@ -40,7 +43,21 @@ func (p *paymentintent) confirmPaymentWithAmharaBank(
 	} else {
 		sc.UniqueRefNo = paymentResult.TransactionID
 	}
-
+	_, Ok, err := p.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        paymentIntent.MerchantID,
+		PaymentMethodID:   paymentMethod.ID,
+		PaymentMethodName: paymentMethod.Name,
+	})
+	if err != nil {
+		return nil, err
+	}
+	account, err := p.account.GetAccount(ctx, paymentIntent.MerchantID)
+	if err != nil {
+		return nil, err
+	}
+	if Ok {
+		sc.MerchantProviderAccount = account.TelebirrAccountIn
+	}
 	return p.webPaymentConfirmation(ctx, sc)
 }
 

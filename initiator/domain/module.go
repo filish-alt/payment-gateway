@@ -155,6 +155,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			state.RedisConfig.EventType,
 			persistence.paymentProvider,
 			persistence.config,
+			persistence.accounts,
 		),
 		asset: asset.Init(log.Named("asset-module"), platform.Asset, state.UploadParams),
 		transfer: transfer.Init(

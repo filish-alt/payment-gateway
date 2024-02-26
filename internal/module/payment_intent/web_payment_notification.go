@@ -103,7 +103,7 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 	}
 	custom := false
 	var ok bool
-	paymentProviderConfig, Ok, err := p.paymenProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+	paymentProviderConfig, Ok, err := p.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
 		MerchantID:        merchant.ID,
 		PaymentMethodID:   pm.ID,
 		PaymentMethodName: pm.Name,
@@ -134,6 +134,10 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 		custom = true
 	}
 	config, err := p.config.GetConfigByVersion(ctx, checkPayment.ConfigVersion)
+	if err != nil {
+		return nil, err
+	}
+	account, err := p.account.GetAccount(ctx, merchant.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -203,28 +207,33 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 		serviceFee := checkPayment.Amount.Sub(discountvalue).
 			Mul(config.CustomServiceFee.
 				Div(decimal.NewFromFloat(100))).Sub(Vat)
-		MerchantPayment := checkPayment.Amount.Sub(discountvalue)
 		ledgers = append(ledgers, []accounting_client.Ledgers{
 			{
-				AccountID:            sc.PaymentProviderAccount,
+				AccountID:            sc.MerchantProviderAccount,
 				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
 				Amount:               cash,
 			},
 			{
-				AccountID:            merchant.WalletID,
-				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
-				Amount:               MerchantPayment,
-			},
-			{
-				AccountID:            sc.PaymentProviderAccount,
+				AccountID:            account.MerchantRevenue,
 				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
 				Amount:               cash,
 			},
 			{
-				AccountID:            merchant.WalletID,
+				AccountID:            account.OperationalCostAccount,
 				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
-				Amount:               MerchantPayment,
+				Amount:               serviceFee.Add(Vat).Add(ProviderCut),
 			},
+			{
+				AccountID:            account.PgPayable,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               serviceFee.Add(Vat),
+			},
+			{
+				AccountID:            sc.MerchantProviderAccount,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               ProviderCut,
+			},
+			// PG Side
 			{
 				AccountID:            p.accountingParams.ReceivableAccount,
 				CreditDebitIndicator: accounting_client.BalanceTypeDebit,

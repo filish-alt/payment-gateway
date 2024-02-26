@@ -20,11 +20,12 @@ type SubscriptionPaymentConfirmation struct {
 }
 
 type WebPaymentConfirmation struct {
-	PaymentID              uuid.UUID
-	PaymentMethodName      constant.PaymentProvider
-	UniqueRefNo            string
-	TransTime              string
-	PaymentProviderAccount string
-	PaymentSucceeded       constant.StatusBool
-	ReasonFailed           string
+	PaymentID               uuid.UUID
+	PaymentMethodName       constant.PaymentProvider
+	UniqueRefNo             string
+	TransTime               string
+	PaymentProviderAccount  string
+	MerchantProviderAccount string
+	PaymentSucceeded        constant.StatusBool
+	ReasonFailed            string
 }
