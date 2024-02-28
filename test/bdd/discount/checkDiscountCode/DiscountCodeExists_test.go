@@ -352,9 +352,11 @@ func (c *CheckDiscountCode) theMerchantNeedsToCreateDiscountWithTheFollowingDeta
 	return nil
 }
 func (c *CheckDiscountCode) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.Step(`^the merchant sends a request to check if discount code exists$`, c.theMerchantSendsARequestToCheckIfDiscountCodeExists)
+	ctx.Step(`^the merchant sends a request to check if discount code exists$`,
+		c.theMerchantSendsARequestToCheckIfDiscountCodeExists)
 	ctx.Step(`^the system should return true\.$`, c.theSystemShouldReturnTrue)
-	ctx.Step(`^the merchant has the following subscription plans:$`, c.theMerchantHasTheFollowingSubscriptionPlans)
+	ctx.Step(`^the merchant has the following subscription plans:$`,
+		c.theMerchantHasTheFollowingSubscriptionPlans)
 	ctx.Step(`^the merchant needs to create discount with the following details:$`,
 		c.theMerchantNeedsToCreateDiscountWithTheFollowingDetails)
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
