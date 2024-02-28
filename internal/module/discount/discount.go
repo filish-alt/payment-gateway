@@ -378,7 +378,9 @@ func (d *discount) UpdateDiscount(ctx context.Context,
 			EffectiveFrom:        req.EffectiveFrom,
 		}, dID)
 }
-
+func (d *discount) DiscountCodeExists(ctx context.Context, code string) (constant.StatusBool, error) {
+	return d.discountpersistance.DiscountCodeExists(ctx, code)
+}
 func AppendUniqueUUIDs(destination, source []uuid.UUID) []uuid.UUID {
 	destMap := make(map[uuid.UUID]bool)
 	for _, v := range destination {

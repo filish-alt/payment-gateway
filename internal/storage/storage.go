@@ -176,6 +176,7 @@ type Discount interface {
 	GetDiscountByID(ctx context.Context, merchantID, DiscountID uuid.UUID) (*dto.Discount, error)
 	UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams, discountID uuid.UUID) (*dto.Discount, error)
 	GetActivePaymentDiscount(ctx context.Context, req dto.FetchActiveDiscountParams) (*dto.Discount, bool, error)
+	DiscountCodeExists(ctx context.Context, code string) (constant.StatusBool, error)
 }
 
 type Transfer interface {
