@@ -11,7 +11,7 @@ type Account struct {
 	ID                        uuid.UUID    `json:"id"`
 	MerchantID                uuid.UUID    `json:"merchant_id"`
 	AssetAccountID            string       `json:"asset_account_id"`
-	LiabilityAccountID        string       `json:"iability_account_id"`
+	LiabilityAccountID        string       `json:"liability_account_id"`
 	EquityAccountID           string       `json:"equity_account_id"`
 	RevenueAccountID          string       `json:"revenue_account_id"`
 	ExpenseAccountID          string       `json:"expense_account_id"`
@@ -30,7 +30,7 @@ type Account struct {
 	EtswitchAccountIn         string       `json:"etswitch_account_in"`
 	ReceivableAccount         string       `json:"receivable_account"`
 	VatAccount                string       `json:"vat_account"`
-	RetainedEarningsAccount   string       `json:"retained_losses_account"`
+	RetainedEarningsAccount   string       `json:"retained_earnings_account"`
 	MerchantRevenue           string       `json:"merchant_revenue"`
 	ReimbursementAccount      string       `json:"reimbursement_account"`
 	GiftAccount               string       `json:"gift_account"`
@@ -44,7 +44,7 @@ type Account struct {
 type CreateAccountsParams struct {
 	MerchantID              uuid.UUID `json:"merchant_id"`
 	AssetAccountID          string    `json:"asset_account_id"`
-	LiabilityAccountID      string    `json:"iability_account_id"`
+	LiabilityAccountID      string    `json:"liability_account_id"`
 	EquityAccountID         string    `json:"equity_account_id"`
 	RevenueAccountID        string    `json:"revenue_account_id"`
 	ExpenseAccountID        string    `json:"expense_account_id"`
@@ -53,7 +53,7 @@ type CreateAccountsParams struct {
 	BankOut                 string    `json:"bank_out"`
 	ReceivableAccount       string    `json:"receivable_account"`
 	VatAccount              string    `json:"vat_account"`
-	RetainedEarningsAccount string    `json:"retained_losses_account"`
+	RetainedEarningsAccount string    `json:"retained_earnings_account"`
 	MerchantRevenue         string    `json:"merchant_revenue"`
 	ReimbursementAccount    string    `json:"reimbursement_account"`
 	GiftAccount             string    `json:"gift_account"`
