@@ -453,7 +453,7 @@ func (ns NullUpgradePolicy) Value() (driver.Value, error) {
 }
 
 type Account struct {
-	ID                        int32
+	ID                        uuid.UUID
 	MerchantID                uuid.UUID
 	AssetAccountID            string
 	LiabilityAccountID        string

@@ -166,7 +166,7 @@ RETURNING id, merchant_id, asset_account_id, liability_account_id, equity_accoun
 `
 
 type UpdateAccountsParams struct {
-	ID                        int32
+	ID                        uuid.UUID
 	TelebirrAccountIn         sql.NullString
 	TelebirrAccountOut        sql.NullString
 	EnatBankAccountIn         sql.NullString

@@ -8,7 +8,7 @@ import (
 )
 
 type Account struct {
-	ID                        int32
+	ID                        uuid.UUID
 	MerchantID                uuid.UUID
 	AssetAccountID            string
 	LiabilityAccountID        string
@@ -61,7 +61,7 @@ type CreateAccountsParams struct {
 	PgPayable               string
 }
 type UpdateAccountsParams struct {
-	ID                        int32
+	ID                        uuid.UUID
 	TelebirrAccountIn         string
 	TelebirrAccountOut        string
 	EnatBankAccountIn         string

@@ -78,11 +78,11 @@ func (p *paymentintent) EnatbankCallBackNotification(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-	account, err := p.account.GetAccount(ctx, pi.MerchantID)
-	if err != nil {
-		return nil, err
-	}
 	if Ok {
+		account, err := p.account.GetAccount(ctx, pi.MerchantID)
+		if err != nil {
+			return nil, err
+		}
 		sc.MerchantProviderAccount = account.TelebirrAccountIn
 	}
 	confirmation, err := p.webPaymentConfirmation(ctx, sc)

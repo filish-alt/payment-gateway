@@ -104,11 +104,11 @@ func (u *userSubscription) etSwitchCheckout(
 	if err != nil {
 		return nil, err
 	}
-	account, err := u.accounting.GetAccount(ctx, paymentIntent.MerchantID)
-	if err != nil {
-		return nil, err
-	}
 	if Ok {
+		account, err := u.accounting.GetAccount(ctx, paymentIntent.MerchantID)
+		if err != nil {
+			return nil, err
+		}
 		sc.MerchantProviderAccount = account.TelebirrAccountIn
 	}
 	promise.PushJob(ctx, u.logger, promise.RetryParams{
@@ -188,11 +188,11 @@ func (u *userSubscription) InitiateRecurringPaymentsWithETSwitch(
 	if err != nil {
 		return
 	}
-	account, err := u.accounting.GetAccount(ctx, paymentIntent.MerchantID)
-	if err != nil {
-		return
-	}
 	if Ok {
+		account, err := u.accounting.GetAccount(ctx, paymentIntent.MerchantID)
+		if err != nil {
+			return
+		}
 		sc.MerchantProviderAccount = account.TelebirrAccountIn
 	}
 

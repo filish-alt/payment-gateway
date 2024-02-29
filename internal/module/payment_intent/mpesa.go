@@ -111,11 +111,11 @@ func (m *paymentintent) MpesaCallback(ctx context.Context, param dto.Envelope, p
 	if err != nil {
 		return err
 	}
-	account, err := m.account.GetAccount(ctx, pi.MerchantID)
-	if err != nil {
-		return err
-	}
 	if Ok {
+		account, err := m.account.GetAccount(ctx, pi.MerchantID)
+		if err != nil {
+			return err
+		}
 		sc.MerchantProviderAccount = account.TelebirrAccountIn
 	}
 	_, err = m.webPaymentConfirmation(ctx, sc)

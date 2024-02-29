@@ -140,11 +140,11 @@ func (p *paymentintent) TeleBirrWebNotification(ctx context.Context, outTradeNo 
 	if err != nil {
 		return err
 	}
-	account, err := p.account.GetAccount(ctx, paymentIntent.MerchantID)
-	if err != nil {
-		return err
-	}
 	if Ok {
+		account, err := p.account.GetAccount(ctx, paymentIntent.MerchantID)
+		if err != nil {
+			return err
+		}
 		sc.MerchantProviderAccount = account.TelebirrAccountIn
 	}
 	_, err = p.webPaymentConfirmation(ctx, sc)

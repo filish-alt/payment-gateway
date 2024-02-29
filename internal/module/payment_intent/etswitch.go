@@ -66,11 +66,11 @@ func (p *paymentintent) confirmPaymentWithEtSwitch(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-	account, err := p.account.GetAccount(ctx, paymentIntent.MerchantID)
-	if err != nil {
-		return nil, err
-	}
 	if Ok {
+		account, err := p.account.GetAccount(ctx, paymentIntent.MerchantID)
+		if err != nil {
+			return nil, err
+		}
 		sc.MerchantProviderAccount = account.TelebirrAccountIn
 	}
 	promise.PushJob(ctx, p.logger, promise.RetryParams{

@@ -85,7 +85,7 @@ func (s *userSubscription) ConfirmCallBack(
 		PaymentProviderAccount: s.accountingParams.EnatBankCashInAccount,
 		PaymentSucceeded:       constant.StatusBoolYes,
 	}
-	paymentMethod, err := s.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.Telebirr)
+	paymentMethod, err := s.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.EnatBank)
 	if err != nil {
 		return nil, err
 	}
@@ -97,11 +97,11 @@ func (s *userSubscription) ConfirmCallBack(
 	if err != nil {
 		return nil, err
 	}
-	account, err := s.accounting.GetAccount(ctx, paymentIntent.MerchantID)
-	if err != nil {
-		return nil, err
-	}
 	if Ok {
+		account, err := s.accounting.GetAccount(ctx, paymentIntent.MerchantID)
+		if err != nil {
+			return nil, err
+		}
 		sc.MerchantProviderAccount = account.TelebirrAccountIn
 	}
 	if param.ErrorCode != "0" {

@@ -1,5 +1,5 @@
 CREATE TABLE accounts (
-    id SERIAL PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     merchant_id uuid NOT NULL,
     asset_account_id VARCHAR(255) NOT NULL,
     liability_account_id VARCHAR(255) NOT NULL,

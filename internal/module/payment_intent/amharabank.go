@@ -51,11 +51,11 @@ func (p *paymentintent) confirmPaymentWithAmharaBank(
 	if err != nil {
 		return nil, err
 	}
-	account, err := p.account.GetAccount(ctx, paymentIntent.MerchantID)
-	if err != nil {
-		return nil, err
-	}
 	if Ok {
+		account, err := p.account.GetAccount(ctx, paymentIntent.MerchantID)
+		if err != nil {
+			return nil, err
+		}
 		sc.MerchantProviderAccount = account.TelebirrAccountIn
 	}
 	return p.webPaymentConfirmation(ctx, sc)

@@ -240,11 +240,12 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	if err != nil {
 		return err
 	}
-	account, err := s.accounting.GetAccount(ctx, pi.MerchantID)
-	if err != nil {
-		return err
-	}
+
 	if Ok {
+		account, err := s.accounting.GetAccount(ctx, pi.MerchantID)
+		if err != nil {
+			return err
+		}
 		sc.MerchantProviderAccount = account.TelebirrAccountIn
 	}
 	if res.Body.ResultCode != "0" {
