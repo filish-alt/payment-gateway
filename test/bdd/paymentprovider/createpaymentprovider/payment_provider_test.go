@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/permission"
 	"paymentgateway/internal/constant/state"
@@ -78,7 +79,28 @@ func (a *addpaymentProviderConfig) aMerchantIsRegisteredInTheSystem(merchant *go
 	if err != nil {
 		return err
 	}
-
+	_, err = a.PersistDB.Queries.CreateAccounts(context.Background(), db.CreateAccountsParams{
+		MerchantID:              a.merchant.ID,
+		AssetAccountID:          "10001",
+		LiabilityAccountID:      "20001",
+		EquityAccountID:         "30001",
+		RevenueAccountID:        "40001",
+		ExpenseAccountID:        "50001",
+		BankAccounts:            "10000023256",
+		BankIn:                  "10000456477",
+		BankOut:                 "10000w2345678",
+		ReceivableAccount:       "100000647889",
+		VatAccount:              "2000000145657",
+		RetainedEarningsAccount: "4000036478",
+		MerchantRevenue:         "400002354676",
+		ReimbursementAccount:    "500000243545",
+		GiftAccount:             "500002345678",
+		OperationalCostAccount:  "500003245678",
+		PgPayable:               "204567895678",
+	})
+	if err != nil {
+		return err
+	}
 	if err := a.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
 		TenantName: a.merchant.ID.String(),
 		DomainID:   a.State.AuthDomains.Merchant.ID,
