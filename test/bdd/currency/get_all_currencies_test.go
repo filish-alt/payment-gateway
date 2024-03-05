@@ -99,7 +99,7 @@ func (c *getListofCurrencies) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the user or merchant send request to get all currencies$`,
 		c.theUserOrMerchantSendRequestToGetAllCurrencies)
 	ctx.Step(`^there are currency with the following details:$`, c.thereAreCurrencyWithTheFollowingDetails)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := c.Instance.PersistDB.TruncateTable(context.Background(), c.Instance.Logger,
 			[]string{"currencies"})
 		if err != nil {

@@ -160,12 +160,12 @@ func (u *updateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discount
 		return err
 	}
 	u.Discount.CurrencyID = u.currency.ID
-	u.Discount.PriceIds = append(u.Discount.PriceIds, u.price[0].ID)
+	u.Discount.PriceIDs = append(u.Discount.PriceIDs, u.price[0].ID)
 	u.discountCreated, err = u.PersistDB.Queries.CreateMerchantDiscountnew(context.Background(),
 		db.CreateMerchantDiscountnewParams{
 			Code:                 u.Discount.DiscountCode,
 			MerchantID:           u.merchant.ID,
-			PriceIds:             u.Discount.PriceIds,
+			PriceIds:             u.Discount.PriceIDs,
 			PaymentMethodIds:     nil,
 			MaxBudget:            sql.Int64OrNull(u.Discount.MaxBudget),
 			MaxRedemption:        sql.Int64OrNull(u.Discount.MaxRedemption),
@@ -462,7 +462,7 @@ func (u *updateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 		u.theMerchantNeedsToUpdateDiscountWithTheFollowingDetails)
 	ctx.Step(`^the discount failed to update with error message "([^"]*)"$`,
 		u.theDiscountFailedToUpdateWithErrorMessage)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := u.Instance.PersistDB.TruncateTable(context.Background(), u.Instance.Logger,
 			[]string{"users", "discounts", "discount_codes", "user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})
@@ -470,8 +470,8 @@ func (u *updateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 			u.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
-		u.UpdateDiscountparam.PriceIds = nil
-		u.UpdateDiscountparam.PaymentMethodIds = nil
+		u.UpdateDiscountparam.PriceIDs = nil
+		u.UpdateDiscountparam.PaymentMethodIDs = nil
 		u.price = nil
 		u.Discount = dto.CreateDiscountParams{}
 		return ctx, nil

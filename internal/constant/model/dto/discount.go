@@ -69,10 +69,10 @@ func (v ValidateDiscount) Validate() error {
 type CreateDiscountParams struct {
 	// DiscountCode code to be viewed by the end user
 	DiscountCode string `json:"discount_code,omitempty"`
-	// PriceIds refer subscription plans selected to apply the discount
-	PriceIds []uuid.UUID `json:"price_ids,omitempty"`
-	//PaymentMethodIds refer payment methods selected to apply the discount eg. CBE,TELEBIRR
-	PaymentMethodIds []uuid.UUID `json:"payment_method_ids,omitempty"`
+	// PriceIDs refer subscription plans selected to apply the discount
+	PriceIDs []uuid.UUID `json:"price_ids,omitempty"` //nolint:tagliatelle
+	//PaymentMethodIDs refer payment methods selected to apply the discount eg. CBE,TELEBIRR
+	PaymentMethodIDs []uuid.UUID `json:"payment_method_ids,omitempty"` //nolint:tagliatelle
 	//MaxBudget refers maximum_budget to apply to the discount
 	MaxBudget int64 `json:"max_budget,omitempty"`
 	// MaxRedemption refers maximum number of customers to reedem the discount
@@ -106,10 +106,10 @@ type Discount struct {
 	MerchantDiscount
 	// ID is unique identifier for the Discount
 	ID uuid.UUID `json:"id"`
-	// PriceIds refer subscription plans selected to apply the discount
-	PriceIds []uuid.UUID `json:"price_ids,omitempty"`
-	//PaymentMethodIds refer payment methods selected to apply the discount eg. CBE,TELEBIRR
-	PaymentMethodIds []uuid.UUID `json:"payment_method_ids,omitempty"`
+	// PriceIDs refer subscription plans selected to apply the discount
+	PriceIDs []uuid.UUID `json:"price_ids,omitempty"` //nolint:tagliatelle
+	//PaymentMethodIDs refer payment methods selected to apply the discount eg. CBE,TELEBIRR
+	PaymentMethodIDs []uuid.UUID `json:"payment_method_ids,omitempty"` //nolint:tagliatelle
 	//MaxBudget refers maximum_budget to apply to the discount
 	MaxBudget int64 `json:"max_budget,omitempty"`
 	// MaxRedemption refers maximum number of customers to reedem the discount
@@ -246,11 +246,11 @@ func (c CreateDiscountParams) Validate() error {
 type UpdateDiscountParams struct {
 	// Status is the status of the discount
 	Status constant.Status `json:"status,omitempty"`
-	// priceIds is a list of subscription plans able to apply the discount
+	// priceIDs is a list of subscription plans able to apply the discount
 	// if nil all subscription plans can apply the discount
-	PriceIds []uuid.UUID `json:"price_ids,omitempty"`
+	PriceIDs []uuid.UUID `json:"price_ids,omitempty"` //nolint:tagliatelle
 	// payment Methods is a list of payment methods able to apply the discount
-	PaymentMethodIds []uuid.UUID `json:"payment_method_ids,omitempty"`
+	PaymentMethodIDs []uuid.UUID `json:"payment_method_ids,omitempty"` //nolint:tagliatelle
 	MaxBudget        int64       `json:"max_budget,omitempty"`
 	// MaxRedemption refers maximum number of customers to reedem the discount
 	MaxRedemption int64 `json:"max_redemption,omitempty"`

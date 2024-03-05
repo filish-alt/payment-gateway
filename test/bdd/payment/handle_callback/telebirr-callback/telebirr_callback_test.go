@@ -23,6 +23,7 @@ import (
 	"github.com/cucumber/godog"
 	"github.com/golang-jwt/jwt"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
@@ -36,6 +37,7 @@ type telebirrCallBack struct {
 	branch        dto.Branch
 	paymentID     uuid.UUID
 	paymentMethod dto.PaymentMethod
+	config        db.AddConfigRow
 }
 
 func TestTelebirrCallBack(t *testing.T) {
@@ -82,6 +84,28 @@ func (t *telebirrCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog
 		PrimaryKeyName: "id",
 		Data:           t.merchant,
 	}); err != nil {
+		return err
+	}
+	_, err = t.PersistDB.Queries.CreateAccounts(context.Background(), db.CreateAccountsParams{
+		MerchantID:              t.merchant.ID,
+		AssetAccountID:          "10001",
+		LiabilityAccountID:      "20001",
+		EquityAccountID:         "30001",
+		RevenueAccountID:        "40001",
+		ExpenseAccountID:        "50001",
+		BankAccounts:            "10000023256",
+		BankIn:                  "10000456477",
+		BankOut:                 "10000w2345678",
+		ReceivableAccount:       "100000647889",
+		VatAccount:              "2000000145657",
+		RetainedEarningsAccount: "4000036478",
+		MerchantRevenue:         "400002354676",
+		ReimbursementAccount:    "500000243545",
+		GiftAccount:             "500002345678",
+		OperationalCostAccount:  "500003245678",
+		PgPayable:               "204567895678",
+	})
+	if err != nil {
 		return err
 	}
 
@@ -173,6 +197,15 @@ func (t *telebirrCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
+		return err
+	}
+	if t.config, err = t.PersistDB.AddConfig(context.Background(), db.AddConfigParams{
+		MinPayout:  decimal.NewFromInt(10),
+		MaxPayout:  decimal.NewFromInt(1000000),
+		Tax:        decimal.NewFromInt(10),
+		Vat:        decimal.NewFromInt(10),
+		ServiceFee: decimal.NewFromInt(5),
+	}); err != nil {
 		return err
 	}
 	return nil
@@ -277,6 +310,7 @@ func (t *telebirrCallBack) theMerchantCreatesPaymentWithTheFollowingDetails(paym
 			"callback_url":           t.payment.CallBackURL,
 			"payment_type":           constant.PaymentTypeOneTime,
 			"third_party_payment_id": uuid.NewString(),
+			"config_version":         1,
 		},
 	})
 	if err != nil {
@@ -310,7 +344,7 @@ func (t *telebirrCallBack) InitializeScenario(ctx *godog.ScenarioContext) {
 		t.theMerchantCreatesPaymentWithTheFollowingDetails)
 	ctx.Step(`^the payment intent Status should be succeeded and transaction must be completed$`,
 		t.thePaymentIntentStatusShouldBeSuccededAndTransactionMustBeCompleted)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
 			[]string{"transactions", "payment_intents", "currencies", "branches", "merchant_keys", "customers", "merchants"})
 		if err != nil {

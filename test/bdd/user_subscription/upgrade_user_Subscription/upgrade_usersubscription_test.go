@@ -585,7 +585,7 @@ func (t *UpgradeSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the user_subscription for third plan should be ACTIVE$`,
 		t.theUsersubscriptionForThirdPlanShouldBeACTIVE)
 	ctx.Step(`^user needs to upgrade to third plan$`, t.userNeedsToUpgradeToThirdPlan)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
 			[]string{"user_mandate", "transactions", "call_backs", "payment_intents",
 				"user_subscription_payment_methods", "user_subscriptions", "prices",

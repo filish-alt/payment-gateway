@@ -14,8 +14,8 @@ import (
 )
 
 const addConfig = `-- name: AddConfig :one
-INSERT INTO configs (max_payout, min_payout, tax, vat, service_fee)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO configs (max_payout, min_payout, tax, vat, service_fee,custom_service_fee)
+VALUES ($1, $2, $3, $4, $5,$6)
 RETURNING
     id,
     version,
@@ -26,28 +26,31 @@ RETURNING
     tax,
     vat,
     service_fee,
+    custom_service_fee,
     status
 `
 
 type AddConfigParams struct {
-	MaxPayout  decimal.Decimal
-	MinPayout  decimal.Decimal
-	Tax        decimal.Decimal
-	Vat        decimal.Decimal
-	ServiceFee decimal.Decimal
+	MaxPayout        decimal.Decimal
+	MinPayout        decimal.Decimal
+	Tax              decimal.Decimal
+	Vat              decimal.Decimal
+	ServiceFee       decimal.Decimal
+	CustomServiceFee decimal.Decimal
 }
 
 type AddConfigRow struct {
-	ID         uuid.UUID
-	Version    int32
-	CreatedAt  time.Time
-	UpdatedAt  time.Time
-	MaxPayout  decimal.Decimal
-	MinPayout  decimal.Decimal
-	Tax        decimal.Decimal
-	Vat        decimal.Decimal
-	ServiceFee decimal.Decimal
-	Status     Status
+	ID               uuid.UUID
+	Version          int32
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	MaxPayout        decimal.Decimal
+	MinPayout        decimal.Decimal
+	Tax              decimal.Decimal
+	Vat              decimal.Decimal
+	ServiceFee       decimal.Decimal
+	CustomServiceFee decimal.Decimal
+	Status           Status
 }
 
 func (q *Queries) AddConfig(ctx context.Context, arg AddConfigParams) (AddConfigRow, error) {
@@ -57,6 +60,7 @@ func (q *Queries) AddConfig(ctx context.Context, arg AddConfigParams) (AddConfig
 		arg.Tax,
 		arg.Vat,
 		arg.ServiceFee,
+		arg.CustomServiceFee,
 	)
 	var i AddConfigRow
 	err := row.Scan(
@@ -69,13 +73,14 @@ func (q *Queries) AddConfig(ctx context.Context, arg AddConfigParams) (AddConfig
 		&i.Tax,
 		&i.Vat,
 		&i.ServiceFee,
+		&i.CustomServiceFee,
 		&i.Status,
 	)
 	return i, err
 }
 
 const getConfig = `-- name: GetConfig :one
-select  id, max_payout, min_payout, tax, vat, service_fee, version, status, created_at, updated_at, deleted_at from configs where status = 'ACTIVE'
+select  id, max_payout, min_payout, tax, vat, service_fee, version, status, created_at, updated_at, deleted_at, custom_service_fee from configs where status = 'ACTIVE'
 `
 
 func (q *Queries) GetConfig(ctx context.Context) (Config, error) {
@@ -93,12 +98,13 @@ func (q *Queries) GetConfig(ctx context.Context) (Config, error) {
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.CustomServiceFee,
 	)
 	return i, err
 }
 
 const getConfigByVersion = `-- name: GetConfigByVersion :one
-select  id, max_payout, min_payout, tax, vat, service_fee, version, status, created_at, updated_at, deleted_at from configs where version = $1
+select  id, max_payout, min_payout, tax, vat, service_fee, version, status, created_at, updated_at, deleted_at, custom_service_fee from configs where version = $1
 `
 
 func (q *Queries) GetConfigByVersion(ctx context.Context, version int32) (Config, error) {
@@ -116,6 +122,7 @@ func (q *Queries) GetConfigByVersion(ctx context.Context, version int32) (Config
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.CustomServiceFee,
 	)
 	return i, err
 }

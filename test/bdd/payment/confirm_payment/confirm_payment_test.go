@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/test"
 
@@ -14,6 +15,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
@@ -26,6 +28,7 @@ type confirmPaymentTest struct {
 	currency  dto.Currency
 	merchant  dto.Merchant
 	paymentID uuid.UUID
+	config    db.AddConfigRow
 }
 
 type selectedMethod struct {
@@ -108,6 +111,28 @@ func (p *confirmPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Ta
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+	_, err = p.PersistDB.Queries.CreateAccounts(context.Background(), db.CreateAccountsParams{
+		MerchantID:              p.merchant.ID,
+		AssetAccountID:          "10001",
+		LiabilityAccountID:      "20001",
+		EquityAccountID:         "30001",
+		RevenueAccountID:        "40001",
+		ExpenseAccountID:        "50001",
+		BankAccounts:            "10000023256",
+		BankIn:                  "10000456477",
+		BankOut:                 "10000w2345678",
+		ReceivableAccount:       "100000647889",
+		VatAccount:              "2000000145657",
+		RetainedEarningsAccount: "4000036478",
+		MerchantRevenue:         "400002354676",
+		ReimbursementAccount:    "500000243545",
+		GiftAccount:             "500002345678",
+		OperationalCostAccount:  "500003245678",
+		PgPayable:               "204567895678",
+	})
+	if err != nil {
+		return err
+	}
 
 	//seed test branch data
 	p.branch = dto.Branch{
@@ -147,6 +172,15 @@ func (p *confirmPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Ta
 	if err != nil {
 		p.Instance.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+		return err
+	}
+	if p.config, err = p.PersistDB.AddConfig(context.Background(), db.AddConfigParams{
+		MinPayout:  decimal.NewFromInt(10),
+		MaxPayout:  decimal.NewFromInt(1000000),
+		Tax:        decimal.NewFromInt(10),
+		Vat:        decimal.NewFromInt(10),
+		ServiceFee: decimal.NewFromInt(5),
+	}); err != nil {
 		return err
 	}
 	return nil
@@ -224,6 +258,7 @@ func (p *confirmPaymentTest) iHaveFilledPaymentRequestForm(priceDetail *godog.Ta
 			"callback_url":           p.payment.CallBackURL,
 			"payment_type":           constant.PaymentTypeOneTime,
 			"third_party_payment_id": uuid.NewString(),
+			"config_version":         1,
 		},
 	})
 	if err != nil {
@@ -319,7 +354,7 @@ func (p *confirmPaymentTest) thePaymentRequestShouldBeFailed() error {
 }
 
 func (p *confirmPaymentTest) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.Before(func(ctx context.Context, sc *godog.Scenario) (context.Context, error) {
+	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		p.apiTest.Method = http.MethodPost
 		p.apiTest.SetHeader("Content-Type", "application/json")
 		return ctx, nil
@@ -333,7 +368,7 @@ func (p *confirmPaymentTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I should get error message "([^"]*)"$`, p.iShouldGetErrorMessage)
 	ctx.Step(`^The payment request should be Failed$`, p.thePaymentRequestShouldBeFailed)
 
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := p.Instance.PersistDB.TruncateTable(context.Background(), p.Instance.Logger,
 			[]string{"payment_intents",
 				"currencies", "branches", "merchant_keys", "customers", "merchants"})

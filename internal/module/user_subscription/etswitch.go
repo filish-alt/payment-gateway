@@ -93,6 +93,21 @@ func (u *userSubscription) etSwitchCheckout(
 		UniqueRefNo:            res.OrderID,
 	}
 
+	_, Ok, err := u.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        paymentIntent.MerchantID,
+		PaymentMethodID:   subscriptionMethod.PaymentMethodID,
+		PaymentMethodName: constant.EtSwitch,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if Ok {
+		account, err := u.accounting.GetAccount(ctx, paymentIntent.MerchantID)
+		if err != nil {
+			return nil, err
+		}
+		sc.MerchantProviderAccount = account.EtswitchAccountIn
+	}
 	promise.PushJob(ctx, u.logger, promise.RetryParams{
 		InitialInterval:     time.Second * 2,
 		RandomizationFactor: 0,
@@ -149,7 +164,7 @@ func (u *userSubscription) InitiateRecurringPaymentsWithETSwitch(
 	ctx context.Context,
 	paymentIntent dto.PaymentIntent,
 	mandate dto.Mandate,
-	_ *state.EtSwitchConfig,
+	config *state.EtSwitchConfig,
 ) {
 	sc := dto.SubscriptionPaymentConfirmation{
 		Payment:                paymentIntent,
@@ -157,6 +172,14 @@ func (u *userSubscription) InitiateRecurringPaymentsWithETSwitch(
 		PaymentProviderAccount: u.accountingParams.EtSwitchCashInAccount,
 		PaymentSucceeded:       constant.StatusBoolYes,
 		TransTime:              time.Now().Format(time.RFC3339),
+	}
+
+	if config != nil {
+		account, err := u.accounting.GetAccount(ctx, paymentIntent.MerchantID)
+		if err != nil {
+			return
+		}
+		sc.MerchantProviderAccount = account.TelebirrAccountIn
 	}
 
 	promise.PushJob(ctx, u.logger, promise.RetryParams{

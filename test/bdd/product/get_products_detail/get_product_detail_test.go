@@ -154,7 +154,7 @@ func (s *getProductDetailTest) theUserShouldGetTheProductDetail() error {
 	return nil
 }
 func (s *getProductDetailTest) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.Before(func(ctx context.Context, sc *godog.Scenario) (context.Context, error) {
+	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		s.apiTest.Method = http.MethodGet
 		s.apiTest.SetHeader("Content-Type", "application/json")
 		return ctx, nil
@@ -164,7 +164,7 @@ func (s *getProductDetailTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		s.thereAreAListOfRegisteredProducts)
 	ctx.Step(`^the user sends get product detail request "([^"]*)"$`, s.theUserSendsGetProductDetailRequest)
 	ctx.Step(`^the user should get the product detail information$`, s.theUserShouldGetTheProductDetail)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Instance.Logger,
 			[]string{"products", "merchants"})
 		if err != nil {

@@ -177,7 +177,7 @@ func (c *updateProduct) TheSystemShouldReturnErrorMessage(errMsg string) error {
 	return c.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", errMsg)
 }
 func (c *updateProduct) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := c.PersistDB.TruncateTable(ctx, c.Logger.Named("create product test"), []string{
 			"products", "branches", "merchants",
 		})

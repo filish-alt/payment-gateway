@@ -43,9 +43,9 @@ func (c *customerPersistance) CreateCustomer(ctx context.Context,
 			Email:       sql.StringOrNull(param.Email),
 		})
 	if err != nil {
-		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update customer")
+		err = errors.ErrUnableToCreate.Wrap(err, "unable to create customer")
 		c.logger.Error(ctx,
-			"unable to update customer", zap.Error(err))
+			"unable to create customer", zap.Error(err))
 		return nil, err
 	}
 
@@ -64,7 +64,7 @@ func (c *customerPersistance) GetCustomerByID(ctx context.Context,
 	param uuid.UUID) (*dto.Customer, error) {
 	cDB, err := c.persistenceQueries.Queries.GetCustomerByID(ctx, param)
 	if err != nil {
-		if sqlcerr.ErrNoRows == err {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err = errors.ErrNoRecordFound.Wrap(err, "customer not found")
 			c.logger.Error(ctx, "customer not found with this ID", zap.Error(err))
 			return nil, err

@@ -452,6 +452,40 @@ func (ns NullUpgradePolicy) Value() (driver.Value, error) {
 	return string(ns.UpgradePolicy), nil
 }
 
+type Account struct {
+	ID                        uuid.UUID
+	MerchantID                uuid.UUID
+	AssetAccountID            string
+	LiabilityAccountID        string
+	EquityAccountID           string
+	RevenueAccountID          string
+	ExpenseAccountID          string
+	BankAccounts              string
+	BankIn                    string
+	BankOut                   string
+	TelebirrAccountIn         sql.NullString
+	TelebirrAccountOut        sql.NullString
+	EnatBankAccountIn         sql.NullString
+	EnatBankAccountOut        sql.NullString
+	CbeAccountCbeBirrCashIn   sql.NullString
+	CbeAccountCbeMobileCashIn sql.NullString
+	MpesaAccountIn            sql.NullString
+	AmharaBankAccountIn       sql.NullString
+	ZemenBankAccountIn        sql.NullString
+	EtswitchAccountIn         sql.NullString
+	ReceivableAccount         string
+	VatAccount                string
+	PgPayable                 string
+	RetainedEarningsAccount   string
+	MerchantRevenue           string
+	ReimbursementAccount      string
+	GiftAccount               string
+	OperationalCostAccount    string
+	CreatedAt                 time.Time
+	UpdatedAt                 time.Time
+	DeletedAt                 sql.NullTime
+}
+
 type Branch struct {
 	ID                 uuid.UUID
 	MerchantID         uuid.UUID
@@ -485,17 +519,18 @@ type CallBack struct {
 }
 
 type Config struct {
-	ID         uuid.UUID
-	MaxPayout  decimal.Decimal
-	MinPayout  decimal.Decimal
-	Tax        decimal.Decimal
-	Vat        decimal.Decimal
-	ServiceFee decimal.Decimal
-	Version    int32
-	Status     Status
-	CreatedAt  time.Time
-	UpdatedAt  time.Time
-	DeletedAt  sql.NullTime
+	ID               uuid.UUID
+	MaxPayout        decimal.Decimal
+	MinPayout        decimal.Decimal
+	Tax              decimal.Decimal
+	Vat              decimal.Decimal
+	ServiceFee       decimal.Decimal
+	Version          int32
+	Status           Status
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	DeletedAt        sql.NullTime
+	CustomServiceFee decimal.Decimal
 }
 
 type CronLock struct {

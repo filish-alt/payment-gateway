@@ -430,7 +430,7 @@ func (d *updatePriceConfig) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the request should be failed with status code$`, d.theRequestShouldBeFailedWithStatusCode)
 	ctx.Step(`^the system should display error "([^"]*)"$`, d.theSystemShouldDisplayError)
 
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := d.Instance.PersistDB.TruncateTable(context.Background(), d.Instance.Logger,
 			[]string{"prices", "currencies", "products", "branches", "merchant_keys", "merchants", "users"})
 		if err != nil {
