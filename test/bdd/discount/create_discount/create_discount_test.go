@@ -319,7 +319,7 @@ func (c *CreateDiscount) theMerchantNeedsToCreateDiscountWithTheFollowingDetails
 		if i == 1 {
 			continue
 		}
-		c.Discount.PriceIds = append(c.Discount.PriceIds, v.ID)
+		c.Discount.PriceIDs = append(c.Discount.PriceIDs, v.ID)
 	}
 	reqbody, err := json.Marshal(c.Discount)
 	if err != nil {
@@ -353,7 +353,7 @@ func (c *CreateDiscount) creatingDiscountMustBeFailedWithMessage(message string)
 }
 func (c *CreateDiscount) theMerchantAddsSubscriptionPlansOfOtherMerchant() error {
 	for _, v := range c.price {
-		c.Discount.PriceIds = append(c.Discount.PriceIds, v.ID)
+		c.Discount.PriceIDs = append(c.Discount.PriceIDs, v.ID)
 	}
 	reqbody, err := json.Marshal(c.Discount)
 	if err != nil {

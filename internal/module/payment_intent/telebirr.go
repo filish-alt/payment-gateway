@@ -99,6 +99,7 @@ func (p *paymentintent) TeleBirrWebNotification(ctx context.Context, outTradeNo 
 	}
 
 	var config *state.TLConfig
+	var account *dto.Account
 	if Ok {
 		config, Ok = providerConfig.Config.(*state.TLConfig)
 		if !Ok {
@@ -110,6 +111,11 @@ func (p *paymentintent) TeleBirrWebNotification(ctx context.Context, outTradeNo 
 				zap.String("merchant_id", paymentIntent.MerchantID.String()),
 				zap.Error(err),
 			)
+			return err
+		}
+
+		account, err = p.account.GetAccount(ctx, paymentIntent.MerchantID)
+		if err != nil {
 			return err
 		}
 	}
@@ -132,21 +138,11 @@ func (p *paymentintent) TeleBirrWebNotification(ctx context.Context, outTradeNo 
 		sc.PaymentSucceeded = constant.StatusBoolNO
 		sc.ReasonFailed = "telebirr payment failed"
 	}
-	_, Ok, err = p.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
-		MerchantID:        paymentIntent.MerchantID,
-		PaymentMethodID:   paymentMethod.ID,
-		PaymentMethodName: paymentMethod.Name,
-	})
-	if err != nil {
-		return err
-	}
-	if Ok {
-		account, err := p.account.GetAccount(ctx, paymentIntent.MerchantID)
-		if err != nil {
-			return err
-		}
+
+	if account != nil {
 		sc.MerchantProviderAccount = account.TelebirrAccountIn
 	}
+
 	_, err = p.webPaymentConfirmation(ctx, sc)
 
 	return err

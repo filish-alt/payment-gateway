@@ -11,6 +11,7 @@ import (
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform/token"
+	"sync"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
@@ -35,7 +36,7 @@ type merchant struct {
 	accConfig           state.AccountingParams
 	opa                 opa.Client
 	opaConfig           state.AuthDomains
-	accoount            storage.Accounts
+	account             storage.Accounts
 }
 
 func InitMerchant(
@@ -60,7 +61,7 @@ func InitMerchant(
 		paymentMethod:       paymentMethod,
 		opa:                 opa,
 		opaConfig:           opaConfig,
-		accoount:            account,
+		account:             account,
 	}
 }
 
@@ -110,7 +111,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 
 			return merchant.ID, nil
 		},
-		OnSuccess: func(ctx context.Context, _ any) error {
+		OnSuccess: func(_ context.Context, _ any) error {
 			return nil
 		},
 	})
@@ -140,7 +141,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 				}
 				return userID, nil
 			},
-			OnSuccess: func(ctx context.Context, _ any) error {
+			OnSuccess: func(_ context.Context, _ any) error {
 				return nil
 			},
 		})
@@ -174,125 +175,167 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 	}), promise.Job[*dto.CreateAccountsParams]{
 		Name: fmt.Sprintf("create-merchant-wallet-%v", merchant.ID),
 		Operation: func(ctx context.Context) (*dto.CreateAccountsParams, error) {
-			asset, err := m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
-				ParentID: "1000", AccountHolder: merchant.ID.String(),
-				Name: fmt.Sprintf("%v_asset", merchant.Name), Balance: decimal.Zero})
-			if err != nil {
-				return nil, err
-			}
-			liability, err := m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
-				ParentID: "2000", AccountHolder: merchant.ID.String(),
-				Name: fmt.Sprintf("%v_liability", merchant.Name), Balance: decimal.Zero})
-			if err != nil {
-				return nil, err
-			}
-			equity, err := m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
-				ParentID: "3000", AccountHolder: merchant.ID.String(),
-				Name: fmt.Sprintf("%v_equity", merchant.Name), Balance: decimal.Zero})
-			if err != nil {
-				return nil, err
-			}
-			revenue, err := m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
-				ParentID: "4000", AccountHolder: merchant.ID.String(),
-				Name: fmt.Sprintf("%v_revenue", merchant.Name), Balance: decimal.Zero})
-			if err != nil {
-				return nil, err
-			}
-			expense, err := m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
-				ParentID: "5000", AccountHolder: merchant.ID.String(),
-				Name: fmt.Sprintf("%v_expense", merchant.Name), Balance: decimal.Zero})
-			if err != nil {
-				return nil, err
-			}
-			bankAccount, err := m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
-				ParentID: asset.Data.ID, AccountHolder: merchant.ID.String(),
-				Name: fmt.Sprintf("%v_bank_account", merchant.Name), Balance: decimal.Zero})
-			if err != nil {
-				return nil, err
-			}
-			bankAccountIn, err := m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
-				ParentID: bankAccount.Data.ID, AccountHolder: merchant.ID.String(),
-				Name: fmt.Sprintf("%v_bank_account_in", merchant.Name), Balance: decimal.Zero})
-			if err != nil {
-				return nil, err
-			}
-			bankAccountOut, err := m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
-				ParentID: bankAccount.Data.ID, AccountHolder: merchant.ID.String(),
-				Name: fmt.Sprintf("%v_bank_account_out", merchant.Name), Balance: decimal.Zero})
-			if err != nil {
-				return nil, err
-			}
-			receivable, err := m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
-				ParentID: asset.Data.ID, AccountHolder: merchant.ID.String(),
-				Name: fmt.Sprintf("%v_receivable", merchant.Name), Balance: decimal.Zero})
-			if err != nil {
-				return nil, err
-			}
-			vat, err := m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
-				ParentID: liability.Data.ID, AccountHolder: merchant.ID.String(),
-				Name: fmt.Sprintf("%v_vat", merchant.Name), Balance: decimal.Zero})
-			if err != nil {
-				return nil, err
-			}
-			pgPayable, err := m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
-				ParentID: liability.Data.ID, AccountHolder: merchant.ID.String(),
-				Name: fmt.Sprintf("%v_pg_payable", merchant.Name), Balance: decimal.Zero})
-			if err != nil {
-				return nil, err
-			}
-			retained, err := m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
-				ParentID: equity.Data.ID, AccountHolder: merchant.ID.String(),
-				Name: fmt.Sprintf("%v_retained", merchant.Name), Balance: decimal.Zero})
-			if err != nil {
-				return nil, err
-			}
-			merchantRevenue, err := m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
-				ParentID: revenue.Data.ID, AccountHolder: merchant.ID.String(),
-				Name: fmt.Sprintf("%v_merchant_revenue", merchant.Name), Balance: decimal.Zero})
-			if err != nil {
-				return nil, err
-			}
-			reimbursment, err := m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
-				ParentID: expense.Data.ID, AccountHolder: merchant.ID.String(),
-				Name: fmt.Sprintf("%v_reimbursment", merchant.Name), Balance: decimal.Zero})
-			if err != nil {
-				return nil, err
-			}
-			gift, err := m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
-				ParentID: expense.Data.ID, AccountHolder: merchant.ID.String(),
-				Name: fmt.Sprintf("%v_gift", merchant.Name), Balance: decimal.Zero})
-			if err != nil {
-				return nil, err
-			}
-			operation, err := m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
-				ParentID: expense.Data.ID, AccountHolder: merchant.ID.String(),
-				Name: fmt.Sprintf("%v_operation", merchant.Name), Balance: decimal.Zero})
 
-			if err != nil {
-				return nil, err
+			type AccountRequest struct {
+				ParentID      string
+				AccountHolder string
+				Name          string
+				ChildAccounts map[string]AccountRequest
 			}
-			return &dto.CreateAccountsParams{
-				MerchantID:              merchant.ID,
-				AssetAccountID:          asset.Data.ID,
-				LiabilityAccountID:      liability.Data.ID,
-				EquityAccountID:         equity.Data.ID,
-				RevenueAccountID:        revenue.Data.ID,
-				ExpenseAccountID:        expense.Data.ID,
-				BankAccounts:            bankAccount.Data.ID,
-				BankIn:                  bankAccountIn.Data.ID,
-				BankOut:                 bankAccountOut.Data.ID,
-				ReceivableAccount:       receivable.Data.ID,
-				VatAccount:              vat.Data.ID,
-				RetainedEarningsAccount: retained.Data.ID,
-				MerchantRevenue:         merchantRevenue.Data.ID,
-				ReimbursementAccount:    reimbursment.Data.ID,
-				GiftAccount:             gift.Data.ID,
-				OperationalCostAccount:  operation.Data.ID,
-				PgPayable:               pgPayable.Data.ID,
-			}, nil
+
+			accounts := map[string]AccountRequest{
+				"asset": {
+					ParentID:      "1000",
+					Name:          fmt.Sprintf("%v_asset", merchant.Name),
+					AccountHolder: merchant.ID.String(),
+					ChildAccounts: map[string]AccountRequest{
+						"bank_account": {
+							Name:          fmt.Sprintf("%v_bank_account", merchant.Name),
+							AccountHolder: merchant.ID.String(),
+							ChildAccounts: map[string]AccountRequest{
+								"bank_account_in": {
+									AccountHolder: merchant.ID.String(),
+									Name:          fmt.Sprintf("%v_bank_account_in", merchant.Name),
+								},
+								"bank_account_out": {
+									AccountHolder: merchant.ID.String(),
+									Name:          fmt.Sprintf("%v_bank_account_out", merchant.Name),
+								},
+							},
+						},
+						"receivable": {
+							AccountHolder: merchant.ID.String(),
+							Name:          fmt.Sprintf("%v_receivable", merchant.Name),
+						},
+					},
+				},
+				"liability": {
+					ParentID:      "2000",
+					AccountHolder: merchant.ID.String(),
+					Name:          fmt.Sprintf("%v_liability", merchant.Name),
+					ChildAccounts: map[string]AccountRequest{
+						"vat": {
+							AccountHolder: merchant.ID.String(),
+							Name:          fmt.Sprintf("%v_vat", merchant.Name),
+						},
+						"pgPayable": {
+							AccountHolder: merchant.ID.String(),
+							Name:          fmt.Sprintf("%v_pg_payable", merchant.Name),
+						},
+					},
+				},
+				"equity": {
+					ParentID:      "3000",
+					AccountHolder: merchant.ID.String(),
+					Name:          fmt.Sprintf("%v_equity", merchant.Name),
+					ChildAccounts: map[string]AccountRequest{
+						"retained": {
+							AccountHolder: merchant.ID.String(),
+							Name:          fmt.Sprintf("%v_retained", merchant.Name),
+						},
+					},
+				},
+				"revenue": {
+					ParentID:      "4000",
+					AccountHolder: merchant.ID.String(),
+					Name:          fmt.Sprintf("%v_revenue", merchant.Name),
+					ChildAccounts: map[string]AccountRequest{
+						"merchantRevenue": {
+							AccountHolder: merchant.ID.String(),
+							Name:          fmt.Sprintf("%v_merchant_revenue", merchant.Name),
+						},
+					},
+				},
+				"expense": {
+					ParentID:      "5000",
+					AccountHolder: merchant.ID.String(),
+					Name:          fmt.Sprintf("%v_expense", merchant.Name),
+					ChildAccounts: map[string]AccountRequest{
+						"reimbursement": {
+							AccountHolder: merchant.ID.String(),
+							Name:          fmt.Sprintf("%v_reimbursement", merchant.Name),
+						},
+						"gift": {
+							AccountHolder: merchant.ID.String(),
+							Name:          fmt.Sprintf("%v_gift", merchant.Name),
+						},
+						"operation": {
+							AccountHolder: merchant.ID.String(),
+							Name:          fmt.Sprintf("%v_operation", merchant.Name),
+						},
+					},
+				},
+			}
+
+			var wg sync.WaitGroup
+			errCh := make(chan error, len(accounts))
+			createdAccounts := make(map[string]string)
+			for i := range accounts {
+				wg.Add(1)
+				go func(i string) {
+					defer wg.Done()
+					account, err := m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
+						ParentID:      accounts[i].ParentID,
+						AccountHolder: accounts[i].AccountHolder,
+						Name:          accounts[i].Name,
+						Balance:       decimal.Zero,
+					})
+					if err != nil {
+						errCh <- err
+						return
+					}
+
+					for j := range accounts[i].ChildAccounts {
+						wg.Add(1)
+						go func(j string) {
+							defer wg.Done()
+							childAccount, err := m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
+								ParentID:      account.Data.ID,
+								AccountHolder: accounts[i].ChildAccounts[j].AccountHolder,
+								Name:          accounts[i].ChildAccounts[j].Name,
+								Balance:       decimal.Zero,
+							})
+							if err != nil {
+								errCh <- err
+								return
+							}
+							createdAccounts[j] = childAccount.Data.ID
+						}(j)
+					}
+					createdAccounts[i] = account.Data.ID
+				}(i)
+			}
+
+			wg.Wait()
+			close(errCh)
+
+			select {
+			case err := <-errCh:
+				return nil, err
+			default:
+				return &dto.CreateAccountsParams{
+					MerchantID:              merchant.ID,
+					AssetAccountID:          createdAccounts["asset"],
+					LiabilityAccountID:      createdAccounts["liability"],
+					EquityAccountID:         createdAccounts["equity"],
+					RevenueAccountID:        createdAccounts["revenue"],
+					ExpenseAccountID:        createdAccounts["expense"],
+					BankAccounts:            createdAccounts["bank_account"],
+					BankIn:                  createdAccounts["bank_account_in"],
+					BankOut:                 createdAccounts["bank_account_out"],
+					ReceivableAccount:       createdAccounts["receivable"],
+					VatAccount:              createdAccounts["vat"],
+					RetainedEarningsAccount: createdAccounts["retained"],
+					MerchantRevenue:         createdAccounts["merchantRevenue"],
+					ReimbursementAccount:    createdAccounts["reimbursement"],
+					GiftAccount:             createdAccounts["gift"],
+					OperationalCostAccount:  createdAccounts["operation"],
+					PgPayable:               createdAccounts["pgPayable"],
+				}, nil
+			}
 		},
 		OnSuccess: func(ctx context.Context, account *dto.CreateAccountsParams) error {
-			if _, err := m.accoount.CreateAccount(ctx, *account); err != nil {
+			if _, err := m.account.CreateAccount(ctx, *account); err != nil {
 				return err
 			}
 			return nil

@@ -6,6 +6,7 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"paymentgateway/internal/constant/state"
 	"time"
 
 	"github.com/google/uuid"
@@ -55,6 +56,35 @@ func (s *userSubscription) ConfirmCallBack(
 			)
 	}
 
+	paymentMethod, err := s.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.EnatBank)
+	if err != nil {
+		return nil, err
+	}
+
+	paymentProviderConfig := &s.enatBankParams
+	providerConfig, Ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        product.MerchantID,
+		PaymentMethodID:   paymentMethod.ID,
+		PaymentMethodName: paymentMethod.Name,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	if Ok {
+		paymentProviderConfig, Ok = providerConfig.Config.(*state.EnatBankConfig)
+		if !Ok {
+			err = errors.ErrBadRequest.New("invalid payment provider configuration")
+			s.logger.Error(ctx,
+				"invalid payment provider configuration",
+				zap.String("payment_method", string(paymentMethod.Name)),
+				zap.String("merchant_id", product.MerchantID.String()),
+				zap.Error(err),
+			)
+			return nil, err
+		}
+	}
+
 	paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		Status:                   constant.StatusProcessing,
 		ThirdPartyPaymentID:      subscription.ThirdPartyID,
@@ -71,7 +101,7 @@ func (s *userSubscription) ConfirmCallBack(
 		MerchantID:               product.MerchantID,
 		ReasonFailed:             param.ErrorDescription,
 		ConfigVersion:            config.Version,
-		ProviderCut:              decimal.NewFromInt(s.enatBankParams.RecurringCut),
+		ProviderCut:              decimal.NewFromInt(paymentProviderConfig.RecurringCut),
 	})
 	if err != nil {
 		return nil, err
@@ -85,25 +115,15 @@ func (s *userSubscription) ConfirmCallBack(
 		PaymentProviderAccount: s.accountingParams.EnatBankCashInAccount,
 		PaymentSucceeded:       constant.StatusBoolYes,
 	}
-	paymentMethod, err := s.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.EnatBank)
-	if err != nil {
-		return nil, err
-	}
-	_, Ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
-		MerchantID:        paymentIntent.MerchantID,
-		PaymentMethodID:   paymentMethod.ID,
-		PaymentMethodName: paymentMethod.Name,
-	})
-	if err != nil {
-		return nil, err
-	}
+
 	if Ok {
-		account, err := s.accounting.GetAccount(ctx, paymentIntent.MerchantID)
+		account, err := s.accounting.GetAccount(ctx, product.MerchantID)
 		if err != nil {
 			return nil, err
 		}
-		sc.MerchantProviderAccount = account.TelebirrAccountIn
+		sc.MerchantProviderAccount = account.EnatBankAccountIn
 	}
+
 	if param.ErrorCode != "0" {
 		sc.ReasonFailed = param.ErrorDescription
 		sc.PaymentSucceeded = constant.StatusBoolNO

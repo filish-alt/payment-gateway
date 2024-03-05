@@ -64,7 +64,7 @@ func (c *customerPersistance) GetCustomerByID(ctx context.Context,
 	param uuid.UUID) (*dto.Customer, error) {
 	cDB, err := c.persistenceQueries.Queries.GetCustomerByID(ctx, param)
 	if err != nil {
-		if sqlcerr.ErrNoRows == err {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err = errors.ErrNoRecordFound.Wrap(err, "customer not found")
 			c.logger.Error(ctx, "customer not found with this ID", zap.Error(err))
 			return nil, err

@@ -15,18 +15,14 @@ func (p *paymentintent) confirmPaymentWithAmharaBank(
 	paymentIntent dto.PaymentIntent,
 	param dto.ConfirmPaymentIntent,
 	discount decimal.Decimal,
-	_ dto.PaymentMethod,
+	paymentMethod dto.PaymentMethod,
 ) (interface{}, error) {
-	paymentMethod, err := p.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.Amharabank)
-	if err != nil {
-		return nil, err
-	}
 	p.logger.Info(ctx, "Confirm payment with mpesa",
 		zap.Any("Payment Data:", paymentIntent))
 
 	sc := dto.WebPaymentConfirmation{
 		PaymentID:              paymentIntent.ID,
-		PaymentMethodName:      constant.Amharabank,
+		PaymentMethodName:      constant.AmharaBank,
 		PaymentProviderAccount: p.accountingParams.AmharaBankCashInAccount,
 		PaymentSucceeded:       constant.StatusBoolYes,
 		TransTime:              time.Now().Format(time.RFC3339),
@@ -43,10 +39,11 @@ func (p *paymentintent) confirmPaymentWithAmharaBank(
 	} else {
 		sc.UniqueRefNo = paymentResult.TransactionID
 	}
+
 	_, Ok, err := p.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
 		MerchantID:        paymentIntent.MerchantID,
 		PaymentMethodID:   paymentMethod.ID,
-		PaymentMethodName: paymentMethod.Name,
+		PaymentMethodName: constant.AmharaBank,
 	})
 	if err != nil {
 		return nil, err
@@ -56,8 +53,9 @@ func (p *paymentintent) confirmPaymentWithAmharaBank(
 		if err != nil {
 			return nil, err
 		}
-		sc.MerchantProviderAccount = account.TelebirrAccountIn
+		sc.MerchantProviderAccount = account.AmharaBankAccountIn
 	}
+
 	return p.webPaymentConfirmation(ctx, sc)
 }
 

@@ -91,7 +91,7 @@ func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context, merchantID,
 	}), promise.Job[*dto.UpdateAccountsParams]{
 		Name: fmt.Sprintf("create-merchant-wallet-%v", merchant.ID),
 		Operation: func(ctx context.Context) (*dto.UpdateAccountsParams, error) {
-			updateparam := &dto.UpdateAccountsParams{
+			updateParam := &dto.UpdateAccountsParams{
 				ID: account.ID,
 			}
 			in, err := p.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
@@ -101,28 +101,29 @@ func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context, merchantID,
 				return nil, err
 			}
 			out, err := p.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
-				ParentID: "2000", AccountHolder: merchant.ID.String(),
+				ParentID: account.BankOut, AccountHolder: merchant.ID.String(),
 				Name: fmt.Sprintf("%v_%v_cash_out", merchant.Name, paymentMethod.Name), Balance: decimal.Zero})
 			if err != nil {
 				return nil, err
 			}
-			//nolint:all
-			if paymentMethod.Name == constant.Telebirr {
-				updateparam.TelebirrAccountIn = in.Data.ID
-				updateparam.TelebirrAccountOut = out.Data.ID
-			} else if paymentMethod.Name == constant.Amharabank {
-				updateparam.AmharaBankAccountIn = in.Data.ID
-			} else if paymentMethod.Name == constant.EnatBank {
-				updateparam.EnatBankAccountIn = in.Data.ID
-				updateparam.EnatBankAccountOut = out.Data.ID
-			} else if paymentMethod.Name == constant.EtSwitch {
-				updateparam.EtswitchAccountIn = in.Data.ID
-			} else if paymentMethod.Name == constant.MPesa {
-				updateparam.MpesaAccountIn = in.Data.ID
-			} else if paymentMethod.Name == constant.Zemen {
-				updateparam.ZemenBankAccountIn = in.Data.ID
+
+			switch paymentMethod.Name {
+			case constant.Telebirr:
+				updateParam.TelebirrAccountIn = in.Data.ID
+				updateParam.TelebirrAccountOut = out.Data.ID
+			case constant.AmharaBank:
+				updateParam.AmharaBankAccountIn = in.Data.ID
+			case constant.EnatBank:
+				updateParam.EnatBankAccountIn = in.Data.ID
+				updateParam.EnatBankAccountOut = out.Data.ID
+			case constant.EtSwitch:
+				updateParam.EtswitchAccountIn = in.Data.ID
+			case constant.MPesa:
+				updateParam.MpesaAccountIn = in.Data.ID
+			case constant.Zemen:
+				updateParam.ZemenBankAccountIn = in.Data.ID
 			}
-			return updateparam, nil
+			return updateParam, nil
 		},
 		OnSuccess: func(ctx context.Context, account *dto.UpdateAccountsParams) error {
 			if _, err := p.account.UpdateAccount(ctx, *account); err != nil {

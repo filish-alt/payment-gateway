@@ -404,12 +404,12 @@ func (s *enatbankSubscriptionTest) theMerchantHasDiscountsWithTheFollowingDetail
 		return err
 	}
 	s.Discount.CurrencyID = s.currency.ID
-	s.Discount.PriceIds = append(s.Discount.PriceIds, s.price[0].ID)
+	s.Discount.PriceIDs = append(s.Discount.PriceIDs, s.price[0].ID)
 	s.discountCreated, err = s.PersistDB.CreateMerchantDiscountnew(context.Background(),
 		db.CreateMerchantDiscountnewParams{
 			Code:                 s.Discount.DiscountCode,
 			MerchantID:           s.merchant.ID,
-			PriceIds:             s.Discount.PriceIds,
+			PriceIds:             s.Discount.PriceIDs,
 			PaymentMethodIds:     nil,
 			MaxBudget:            sql.Int64OrNull(s.Discount.MaxBudget),
 			MaxRedemption:        sql.Int64OrNull(s.Discount.MaxRedemption),

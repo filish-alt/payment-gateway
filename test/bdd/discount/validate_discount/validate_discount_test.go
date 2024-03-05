@@ -108,15 +108,15 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 	}
 	for i, d := range v.Discount {
 		d.CurrencyID = v.currency.ID
-		d.PriceIds = append(d.PriceIds, v.price[0].ID)
+		d.PriceIDs = append(d.PriceIDs, v.price[0].ID)
 		if i == 1 {
-			d.PriceIds = nil
+			d.PriceIDs = nil
 		}
 		discountCreated, err := v.PersistDB.Queries.CreateMerchantDiscountnew(context.Background(),
 			db.CreateMerchantDiscountnewParams{
 				Code:                 d.DiscountCode,
 				MerchantID:           v.merchant.ID,
-				PriceIds:             d.PriceIds,
+				PriceIds:             d.PriceIDs,
 				PaymentMethodIds:     nil,
 				MaxBudget:            sql.Int64OrNull(d.MaxBudget),
 				MaxRedemption:        sql.Int64OrNull(d.MaxRedemption),

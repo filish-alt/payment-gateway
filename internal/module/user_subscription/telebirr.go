@@ -199,7 +199,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 					ReceiverParty: us.Customer.PhoneNumber,
 				}, providerConfig)
 			},
-			OnSuccess: func(ctx context.Context, result *telebirr.Response) error {
+			OnSuccess: func(_ context.Context, _ *telebirr.Response) error {
 				return nil
 			},
 		}, 3)

@@ -139,7 +139,7 @@ func (a *account) UpdateAccount(ctx context.Context, req dto.UpdateAccountsParam
 func (a *account) GetAccount(ctx context.Context, merchantID uuid.UUID) (*dto.Account, error) {
 	acc, err := a.persistenceQueries.Queries.GetAccounts(ctx, merchantID)
 	if err != nil {
-		if sqlcerr.ErrNoRows == err {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err = errors.ErrNoRecordFound.Wrap(err, "account not found for given merchant")
 			a.logger.Error(ctx, "account not found for given merchant", zap.Error(err))
 			return nil, err

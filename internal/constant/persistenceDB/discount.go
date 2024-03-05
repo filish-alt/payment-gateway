@@ -15,8 +15,8 @@ import (
 
 type GetDiscountListRow struct {
 	ID                   uuid.UUID
-	PriceIds             []uuid.UUID
-	PaymentMethodIds     []uuid.UUID
+	PriceIDs             []uuid.UUID
+	PaymentMethodIDs     []uuid.UUID
 	MaxBudget            sql.NullInt64
 	MaxRedemption        sql.NullInt64
 	MaxRedemptionPerUser int64
@@ -92,8 +92,8 @@ func (q *PersistenceDB) GetAllDiscounts(ctx context.Context,
 		if err := rows.Scan(
 			&i.ID,
 			&i.PaymentType,
-			&i.PriceIds,
-			&i.PaymentMethodIds,
+			&i.PriceIDs,
+			&i.PaymentMethodIDs,
 			&i.MaxBudget,
 			&i.MaxRedemption,
 			&i.MaxRedemptionPerUser,

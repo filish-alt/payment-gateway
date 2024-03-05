@@ -448,9 +448,18 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		return nil, err
 	}
 
-	custom := false
 	var providerConfig any
-	paymentProviderConfig, Ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+
+	switch paymentMethod.Name {
+	case constant.Telebirr:
+		providerConfig = &s.teleBirrConfig
+	case constant.EnatBank:
+		providerConfig = &s.enatBankParams
+	case constant.EtSwitch:
+		providerConfig = &s.etSwitchConfig
+	}
+
+	paymentProviderConfig, custom, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
 		MerchantID:        us.Customer.MerchantID,
 		PaymentMethodID:   paymentMethod.ID,
 		PaymentMethodName: paymentMethod.Name,
@@ -458,13 +467,15 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	if err != nil {
 		return nil, err
 	}
-	if Ok {
+	if custom {
 
 		switch paymentMethod.Name {
 		case constant.Telebirr:
 			providerConfig, ok = paymentProviderConfig.Config.(*state.TLConfig)
 		case constant.EtSwitch:
 			providerConfig, ok = paymentProviderConfig.Config.(*state.EtSwitchConfig)
+		case constant.EnatBank:
+			providerConfig, ok = paymentProviderConfig.Config.(*state.EnatBankConfig)
 		}
 
 		if !ok {
@@ -478,7 +489,6 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			return nil, err
 		}
 
-		custom = true
 	}
 
 	if us.TotalCyclesPaid != 0 {
@@ -593,10 +603,8 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		ProviderCut := amount.
 			Mul(sc.Payment.ProviderCut.
 				Div(decimal.NewFromFloat(100))).Round(4)
-		cash := amount
-		if !ProviderCut.IsZero() {
-			cash = amount.Sub(ProviderCut)
-		}
+
+		cash := amount.Sub(ProviderCut)
 
 		Vat := amount.
 			Mul(config.ServiceFee.

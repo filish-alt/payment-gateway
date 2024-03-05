@@ -6,7 +6,6 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
-	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform/pubsub"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
@@ -101,9 +100,8 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-	custom := false
-	var ok bool
-	paymentProviderConfig, Ok, err := p.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+
+	_, custom, err := p.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
 		MerchantID:        merchant.ID,
 		PaymentMethodID:   pm.ID,
 		PaymentMethodName: pm.Name,
@@ -111,64 +109,43 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-	if Ok {
 
-		switch pm.Name {
-		case constant.Telebirr:
-			_, ok = paymentProviderConfig.Config.(*state.TLConfig)
-		case constant.EtSwitch:
-			_, ok = paymentProviderConfig.Config.(*state.EtSwitchConfig)
-		}
-
-		if !ok {
-			err := errors.ErrBadRequest.New("invalid payment provider configuration")
-			p.logger.Error(ctx,
-				"invalid payment provider configuration",
-				zap.String("payment_method", string(pm.Name)),
-				zap.String("merchant_id", merchant.ID.String()),
-				zap.Error(err),
-			)
-			return nil, err
-		}
-
-		custom = true
-	}
 	config, err := p.config.GetConfigByVersion(ctx, checkPayment.ConfigVersion)
 	if err != nil {
 		return nil, err
 	}
-	account, err := p.account.GetAccount(ctx, merchant.ID)
-	if err != nil {
-		return nil, err
-	}
-	discountvalue := decimal.NewFromInt(0)
+
+	discountValue := decimal.NewFromInt(0)
 	if checkPayment.DiscountID != uuid.Nil {
 		discount, err := p.discount.GetDiscountByID(ctx, merchant.ID, checkPayment.DiscountID)
 		if err != nil {
 			return nil, err
 		}
-		discountvalue = discount.Amount
+		discountValue = discount.Amount
 		if discount.DiscountType == constant.DiscountTypePERCENT {
-			discountvalue = checkPayment.Amount.Mul(
+			discountValue = checkPayment.Amount.Mul(
 				discount.Amount.Div(decimal.NewFromInt(100)))
 		}
 	}
-	ProviderCut := checkPayment.Amount.Sub(discountvalue).
+
+	ProviderCut := checkPayment.Amount.Sub(discountValue).
 		Mul(checkPayment.ProviderCut.
 			Div(decimal.NewFromFloat(100)))
-	cash := checkPayment.Amount.Sub(discountvalue).Sub(ProviderCut)
-	Vat := checkPayment.Amount.Sub(discountvalue).
-		Mul(config.ServiceFee.
-			Div(decimal.NewFromFloat(100))).
-		Mul(config.Vat.
-			Div(decimal.NewFromFloat(100)))
-	// this service fee does not include vat
-	serviceFee := checkPayment.Amount.Sub(discountvalue).
-		Mul(config.ServiceFee.
-			Div(decimal.NewFromFloat(100))).Sub(Vat)
-	MerchantPayment := checkPayment.Amount.Sub(discountvalue).Sub(serviceFee).Sub(Vat)
+
 	ledgers := []accounting_client.Ledgers{}
 	if !custom {
+		cash := checkPayment.Amount.Sub(discountValue).Sub(ProviderCut)
+		Vat := checkPayment.Amount.Sub(discountValue).
+			Mul(config.ServiceFee.
+				Div(decimal.NewFromFloat(100))).
+			Mul(config.Vat.
+				Div(decimal.NewFromFloat(100)))
+		// this service fee does not include vat
+		serviceFee := checkPayment.Amount.Sub(discountValue).
+			Mul(config.ServiceFee.
+				Div(decimal.NewFromFloat(100))).Sub(Vat)
+		MerchantPayment := checkPayment.Amount.Sub(discountValue).Sub(serviceFee).Sub(Vat)
+
 		ledgers = append(ledgers, []accounting_client.Ledgers{
 			{
 				AccountID:            sc.PaymentProviderAccount,
@@ -197,14 +174,18 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 			},
 		}...)
 	} else {
-		cash := checkPayment.Amount.Sub(discountvalue)
-		Vat := checkPayment.Amount.Sub(discountvalue).
+		account, err := p.account.GetAccount(ctx, merchant.ID)
+		if err != nil {
+			return nil, err
+		}
+		cash := checkPayment.Amount.Sub(discountValue)
+		Vat := checkPayment.Amount.Sub(discountValue).
 			Mul(config.CustomServiceFee.
 				Div(decimal.NewFromFloat(100))).
 			Mul(config.Vat.
 				Div(decimal.NewFromFloat(100)))
 		// this service fee does not include vat
-		serviceFee := checkPayment.Amount.Sub(discountvalue).
+		serviceFee := checkPayment.Amount.Sub(discountValue).
 			Mul(config.CustomServiceFee.
 				Div(decimal.NewFromFloat(100))).Sub(Vat)
 		ledgers = append(ledgers, []accounting_client.Ledgers{

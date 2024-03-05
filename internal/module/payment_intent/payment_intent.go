@@ -266,7 +266,7 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 		constant.Telebirr:   p.confirmPaymentWithTeleBirr,
 		constant.Zemen:      p.confirmPaymentWithZemenBank,
 		constant.MPesa:      p.confirmPaymentWithMpesa,
-		constant.Amharabank: p.confirmPaymentWithAmharaBank,
+		constant.AmharaBank: p.confirmPaymentWithAmharaBank,
 		constant.EtSwitch:   p.confirmPaymentWithEtSwitch,
 	}
 	py, ok := method[paymentMethod.Name]
@@ -359,7 +359,7 @@ func (p *paymentintent) ValidateCustomer(ctx context.Context,
 		paymentIntent dto.PaymentIntent,
 		customerConsent dto.ValidateCustomerConsent,
 	) error{
-		constant.Amharabank: p.validateAmharaBankCustomer,
+		constant.AmharaBank: p.validateAmharaBankCustomer,
 		constant.Zemen:      p.validateZemenBankCustomer,
 	}
 	py, ok := method[paymentMethod.Name]

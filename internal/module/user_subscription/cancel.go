@@ -44,38 +44,31 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 		return nil, err
 	}
 
-	var providerConfig any
-	if ok {
-		switch paymentMethod.Name {
-		case constant.Telebirr:
-			providerConfig, ok = paymentProviderConfig.Config.(*state.TLConfig)
-		case constant.EtSwitch:
-			providerConfig, ok = paymentProviderConfig.Config.(*state.EtSwitchConfig)
+	switch paymentMethod.Name {
+	case constant.Telebirr:
+		c := &s.teleBirrConfig
+		if ok {
+			c, ok = paymentProviderConfig.Config.(*state.TLConfig)
+			if !ok {
+				err = errors.ErrBadRequest.New("invalid payment provider configuration")
+				s.logger.Error(ctx,
+					"invalid payment provider configuration",
+					zap.String("payment_method", string(paymentMethod.Name)),
+					zap.String("merchant_id", userSub.Customer.MerchantID.String()),
+					zap.Error(err),
+				)
+				return nil, err
+			}
 		}
 
-		if !ok {
-			err := errors.ErrBadRequest.New("invalid payment provider configuration")
-			s.logger.Error(ctx,
-				"invalid payment provider configuration",
-				zap.String("payment_method", string(paymentMethod.Name)),
-				zap.String("merchant_id", userSub.Customer.MerchantID.String()),
-				zap.Error(err),
-			)
-			return nil, err
-		}
-
-	}
-
-	switch c := providerConfig.(type) {
-	case *state.TLConfig:
 		if err := s.telebirrCancelUserSubscription(ctx, userPaymentMethod, userSub, c); err != nil {
 			return nil, err
 		}
-	case *state.EnatBankConfig:
+	case constant.EnatBank:
 		if err := s.enatBankCancelUserSubscription(ctx, userPaymentMethod, userSub, feedback); err != nil {
 			return nil, err
 		}
-	case *state.EtSwitchConfig:
+	case constant.EtSwitch:
 		if err := s.etSwitchCancelUserSubscription(ctx, userPaymentMethod); err != nil {
 			return nil, err
 		}

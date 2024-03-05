@@ -143,7 +143,7 @@ func (g *GetDiscountByID) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 		db.CreateMerchantDiscountnewParams{
 			Code:                 g.Discount.DiscountCode,
 			MerchantID:           g.merchant.ID,
-			PriceIds:             g.Discount.PriceIds,
+			PriceIds:             g.Discount.PriceIDs,
 			PaymentMethodIds:     nil,
 			MaxBudget:            sql.Int64OrNull(g.Discount.MaxBudget),
 			MaxRedemption:        sql.Int64OrNull(g.Discount.MaxRedemption),

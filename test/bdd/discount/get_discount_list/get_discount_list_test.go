@@ -155,7 +155,7 @@ func (g *GetDiscountList) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 			prid = g.price[1].ID
 		}
 		g.Discount[i].CurrencyID = g.currency.ID
-		g.Discount[i].PriceIds = append(g.Discount[i].PriceIds, prid)
+		g.Discount[i].PriceIDs = append(g.Discount[i].PriceIDs, prid)
 	}
 	for i, d := range g.Discount {
 		mid := g.merchant.ID
@@ -166,7 +166,7 @@ func (g *GetDiscountList) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 			db.CreateMerchantDiscountnewParams{
 				Code:                 d.DiscountCode,
 				MerchantID:           mid,
-				PriceIds:             d.PriceIds,
+				PriceIds:             d.PriceIDs,
 				PaymentMethodIds:     nil,
 				MaxBudget:            sql.Int64OrNull(d.MaxBudget),
 				MaxRedemption:        sql.Int64OrNull(d.MaxRedemption),

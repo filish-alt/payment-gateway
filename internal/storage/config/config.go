@@ -106,7 +106,7 @@ func (c *configPersistance) GetConfig(ctx context.Context) (*dto.Config, error) 
 func (c *configPersistance) GetConfigByVersion(ctx context.Context, version int32) (*dto.Config, error) {
 	config, err := c.persistenceQueries.GetConfigByVersion(ctx, version)
 	if err != nil {
-		if sqlcerr.ErrNoRows == err {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err = errors.ErrNoRecordFound.Wrap(err, "config not found")
 			c.logger.Error(ctx, "config not found with this version", zap.Error(err))
 			return nil, err

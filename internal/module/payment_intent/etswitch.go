@@ -19,7 +19,7 @@ func (p *paymentintent) confirmPaymentWithEtSwitch(ctx context.Context,
 	paymentIntent dto.PaymentIntent,
 	_ dto.ConfirmPaymentIntent,
 	discount decimal.Decimal,
-	_ dto.PaymentMethod,
+	paymentMethod dto.PaymentMethod,
 ) (interface{}, error) {
 	p.logger.Info(ctx, "Confirm payment with etswitch",
 		zap.Any("Payment Data:", paymentIntent))
@@ -46,10 +46,7 @@ func (p *paymentintent) confirmPaymentWithEtSwitch(ctx context.Context,
 
 		return nil, err
 	}
-	paymentMethod, err := p.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.EtSwitch)
-	if err != nil {
-		return nil, err
-	}
+
 	sc := dto.WebPaymentConfirmation{
 		PaymentID:              paymentIntent.ID,
 		PaymentMethodName:      constant.EtSwitch,
@@ -61,7 +58,7 @@ func (p *paymentintent) confirmPaymentWithEtSwitch(ctx context.Context,
 	_, Ok, err := p.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
 		MerchantID:        paymentIntent.MerchantID,
 		PaymentMethodID:   paymentMethod.ID,
-		PaymentMethodName: paymentMethod.Name,
+		PaymentMethodName: constant.EtSwitch,
 	})
 	if err != nil {
 		return nil, err
@@ -71,7 +68,7 @@ func (p *paymentintent) confirmPaymentWithEtSwitch(ctx context.Context,
 		if err != nil {
 			return nil, err
 		}
-		sc.MerchantProviderAccount = account.TelebirrAccountIn
+		sc.MerchantProviderAccount = account.EtswitchAccountIn
 	}
 	promise.PushJob(ctx, p.logger, promise.RetryParams{
 		InitialInterval:     time.Second * 2,
@@ -100,7 +97,7 @@ func (p *paymentintent) confirmPaymentWithEtSwitch(ctx context.Context,
 
 				return res, nil
 			},
-			OnSuccess: func(ctx context.Context, res *etswitch.GetStatusResponse) error {
+			OnSuccess: func(ctx context.Context, _ *etswitch.GetStatusResponse) error {
 				_, err := p.webPaymentConfirmation(ctx, sc)
 				return err
 			},
