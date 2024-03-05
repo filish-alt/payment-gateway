@@ -303,7 +303,7 @@ func (g *getPaymentList) InitializeScenario(ctx *godog.ScenarioContext) {
 		g.theMerchantSendsGetPaymentListRequest)
 	ctx.Step(`^the merchant should see the payment list successfully$`,
 		g.theMerchantShouldSeeThePaymentListSuccessfully)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := g.Instance.PersistDB.TruncateTable(context.Background(), g.Instance.Logger,
 			[]string{"users", "payment_intents", "currencies", "branches", "merchant_keys", "customers", "merchants"})
 		if err != nil {

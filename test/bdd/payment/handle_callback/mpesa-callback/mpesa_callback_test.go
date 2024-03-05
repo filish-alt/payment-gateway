@@ -339,7 +339,7 @@ func (t *mpesaCallBack) InitializeScenario(ctx *godog.ScenarioContext) {
 		t.theMerchantCreatesPaymentWithTheFollowingDetails)
 	ctx.Step(`^the payment intent Status could be succeeded and transaction must be completed$`,
 		t.thePaymentIntentStatusCouldBeSuccededAndTransactionMustBeCompleted)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
 			[]string{"transactions", "payment_intents", "currencies", "branches", "merchant_keys", "customers", "merchants"})
 		if err != nil {

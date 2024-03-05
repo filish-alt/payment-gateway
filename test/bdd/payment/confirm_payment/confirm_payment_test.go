@@ -354,7 +354,7 @@ func (p *confirmPaymentTest) thePaymentRequestShouldBeFailed() error {
 }
 
 func (p *confirmPaymentTest) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.Before(func(ctx context.Context, sc *godog.Scenario) (context.Context, error) {
+	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		p.apiTest.Method = http.MethodPost
 		p.apiTest.SetHeader("Content-Type", "application/json")
 		return ctx, nil
@@ -368,7 +368,7 @@ func (p *confirmPaymentTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I should get error message "([^"]*)"$`, p.iShouldGetErrorMessage)
 	ctx.Step(`^The payment request should be Failed$`, p.thePaymentRequestShouldBeFailed)
 
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := p.Instance.PersistDB.TruncateTable(context.Background(), p.Instance.Logger,
 			[]string{"payment_intents",
 				"currencies", "branches", "merchant_keys", "customers", "merchants"})

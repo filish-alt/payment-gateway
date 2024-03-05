@@ -180,7 +180,7 @@ func (m *merchantRegistrationTest) theSystemShouldDisplayError(errMsg string) er
 }
 func (m *merchantRegistrationTest) InitializeScenario(ctx *godog.ScenarioContext) {
 
-	ctx.Before(func(ctx context.Context, sc *godog.Scenario) (context.Context, error) {
+	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		m.apiTest.Method = http.MethodPost
 		m.apiTest.SetHeader("Content-Type", "application/json")
 		return ctx, nil
@@ -194,7 +194,7 @@ func (m *merchantRegistrationTest) InitializeScenario(ctx *godog.ScenarioContext
 	ctx.Step(`^the user sends the merchant registration request$`, m.theUserSendsTheMerchantRegistrationRequest)
 	ctx.Step(`^I am logged in as a merchant user$`, m.iAmLoggedInAsAMerchantUser)
 	ctx.Step(`^I have the "([^"]*)" permission$`, m.iHaveThePermission)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := m.Instance.PersistDB.TruncateTable(context.Background(), m.Instance.Logger,
 			[]string{"users", "merchant_keys", "merchants"})
 		if err != nil {

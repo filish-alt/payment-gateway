@@ -721,7 +721,7 @@ func (s *sendWebHookTest) theWebHookEventProcessingStarts() error {
 	return s.instance.Module.PaymentIntent.AddWebPaymentEvent(context.Background(), s.paymentID)
 }
 func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.Before(func(ctx context.Context, sc *godog.Scenario) (context.Context, error) {
+	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		err := s.Seed()
 		if err != nil {
 			return nil, err
@@ -744,7 +744,7 @@ func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^there is user subscription with "([^"]*)"$`, s.thereIsUserSubscriptionWith)
 	ctx.Step(`^there is a successful one time event$`,
 		s.thereIsASuccessfulOneTimeEvent)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := s.instance.PersistDB.TruncateTable(context.Background(), s.instance.Logger,
 			[]string{"user_mandate", "transactions", "call_backs", "payment_intents",
 				"user_subscription_payment_methods", "user_subscriptions",

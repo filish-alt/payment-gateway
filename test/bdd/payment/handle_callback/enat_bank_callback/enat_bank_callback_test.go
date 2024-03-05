@@ -331,7 +331,7 @@ func (p *enatbankCallbackTest) thePaymentShouldBe(PaymentStatus string) error {
 }
 
 func (p *enatbankCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.Before(func(ctx context.Context, sc *godog.Scenario) (context.Context, error) {
+	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		p.apiTest.Method = http.MethodPost
 		p.apiTest.SetHeader("Content-Type", "application/json")
 		return ctx, nil
@@ -344,7 +344,7 @@ func (p *enatbankCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the callback should successful$`, p.theCallbackShouldSuccessful)
 	ctx.Step(`^the callback should failed$`, p.theCallbackShouldFailed)
 	ctx.Step(`^the payment should be "([^"]*)"$`, p.thePaymentShouldBe)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := p.Instance.PersistDB.TruncateTable(context.Background(), p.Instance.Logger,
 			[]string{"call_backs", "transactions", "payment_intents",
 				"currencies",

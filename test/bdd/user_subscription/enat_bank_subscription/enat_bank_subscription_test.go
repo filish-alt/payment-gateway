@@ -459,7 +459,7 @@ func (s *enatbankSubscriptionTest) theUserSendsCheckoutSubscriptionRequestWithEn
 	return nil
 }
 func (s *enatbankSubscriptionTest) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.Before(func(ctx context.Context, sc *godog.Scenario) (context.Context, error) {
+	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		s.apiTest.Method = http.MethodPost
 		s.apiTest.SetHeader("Content-Type", "application/json")
 		return ctx, nil
@@ -473,7 +473,7 @@ func (s *enatbankSubscriptionTest) InitializeScenario(ctx *godog.ScenarioContext
 		s.theMerchantHasDiscountsWithTheFollowingDetails)
 	ctx.Step(`^the user sends checkout subscription request with enatbank including discountCode$`,
 		s.theUserSendsCheckoutSubscriptionRequestWithEnatbankIncludingDiscountCode)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Instance.Logger,
 			[]string{"user_subscription_payment_methods", "payment_intents",
 				"user_subscriptions", "discounts", "discount_codes", "prices",

@@ -167,7 +167,7 @@ func (m *merchantUpdateTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I have the "([^"]*)" permission$`, m.iHaveThePermission)
 	ctx.Step(`^the user registers with following information:$`, m.theUserRegistersWithFollowingInformation)
 	ctx.Step(`^the system should display error "([^"]*)"$`, m.theSystemShouldDisplayError)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := m.Instance.PersistDB.TruncateTable(context.Background(), m.Instance.Logger,
 			[]string{"merchant_keys", "users", "merchants"})
 		if err != nil {

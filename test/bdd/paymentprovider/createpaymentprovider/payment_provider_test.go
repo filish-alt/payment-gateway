@@ -252,7 +252,7 @@ func (a *addpaymentProviderConfig) InitializeScenario(ctx *godog.ScenarioContext
 	ctx.Step(`^I send a request to add private Telebirr configuration$`, a.iSendARequestToAddPrivateTelebirrConfiguration)
 	ctx.Step(`^the request should be Successful$`, a.theRequestShouldBeSuccessful)
 	ctx.Step(`^there are multiple bank options available$`, a.thereAreMultipleBankOptionsAvailable)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := a.Instance.PersistDB.TruncateTable(context.Background(), a.Instance.Logger,
 			[]string{"merchants", "payment_methods", "payment_provider_configs"})
 		if err != nil {

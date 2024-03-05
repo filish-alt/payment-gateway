@@ -422,7 +422,7 @@ func (s *enatbankCallbackTest) theErrorMessageShouldBe(errMsg string) error {
 	return s.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", errMsg)
 }
 func (s *enatbankCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.Before(func(ctx context.Context, sc *godog.Scenario) (context.Context, error) {
+	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		s.apiTest.Method = http.MethodPost
 		s.apiTest.SetHeader("Content-Type", "application/json")
 		return ctx, nil
@@ -435,7 +435,7 @@ func (s *enatbankCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^user subscription should be "([^"]*)"$`, s.UserSubscriptionShouldBe)
 	ctx.Step(`^the callback should failed$`, s.theCallbackShouldFailed)
 	ctx.Step(`^the error message should be "([^"]*)"$`, s.theErrorMessageShouldBe)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Instance.Logger,
 			[]string{"call_backs", "transactions", "payment_intents",
 				"user_subscription_payment_methods",

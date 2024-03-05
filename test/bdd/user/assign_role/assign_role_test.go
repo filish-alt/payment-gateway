@@ -238,7 +238,7 @@ func (a *assignRole) userShouldHaveTheRole(_, _ string) error {
 }
 
 func (a *assignRole) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, err error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, err error) (context.Context, error) {
 		if err != nil {
 			a.Logger.Error(ctx, "error after scenario", zap.Error(err))
 			return ctx, nil

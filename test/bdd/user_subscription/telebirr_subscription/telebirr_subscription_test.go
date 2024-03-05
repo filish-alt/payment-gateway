@@ -766,7 +766,7 @@ func (t *TelebirrSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^DDM Query callBacknotification is sent successfully$`, t.dDMQueryCallBacknotificationIsSentSuccessfully)
 	ctx.Step(`^the User Mandates paymentProvider-third-party-id status should not be nill$`,
 		t.theUserMandatesPaymentProviderthirdpartyidStatusShouldNotBeNill)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
 			[]string{"user_mandate", "transactions", "call_backs", "payment_intents",
 				"user_subscription_payment_methods", "user_subscriptions", "prices",

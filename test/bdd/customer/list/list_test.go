@@ -161,7 +161,7 @@ func (s *getCustomersTest) theUserShouldGetTheListOfCustomers() error {
 	return nil
 }
 func (s *getCustomersTest) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.Before(func(ctx context.Context, sc *godog.Scenario) (context.Context, error) {
+	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		s.apiTest.SetHeader("Content-Type", "application/json")
 		return ctx, nil
 	})
@@ -170,7 +170,7 @@ func (s *getCustomersTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		s.thereAreAListOfRegisteredCustomers)
 	ctx.Step(`^the user sends get customers list request$`, s.theUserSendsGetCustomersListRequest)
 	ctx.Step(`^the user should get the list of customers$`, s.theUserShouldGetTheListOfCustomers)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Instance.Logger,
 			[]string{"customers", "merchants"})
 		if err != nil {

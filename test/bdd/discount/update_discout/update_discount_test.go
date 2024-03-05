@@ -462,7 +462,7 @@ func (u *updateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 		u.theMerchantNeedsToUpdateDiscountWithTheFollowingDetails)
 	ctx.Step(`^the discount failed to update with error message "([^"]*)"$`,
 		u.theDiscountFailedToUpdateWithErrorMessage)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := u.Instance.PersistDB.TruncateTable(context.Background(), u.Instance.Logger,
 			[]string{"users", "discounts", "discount_codes", "user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})

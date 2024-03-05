@@ -595,7 +595,7 @@ func (r *RecurringSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^(\d+) subscribers subscribe from the above given plans and the grace_period is passed$`,
 		r.subscribersSubscribeFromTheAboveGivenPlansAndTheGraceperiodIsPassed)
 	ctx.Step(`^the user subscription status should be "([^"]*)"$`, r.theUserSubscriptionStatusShouldBe)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := r.Instance.PersistDB.TruncateTable(context.Background(), r.Instance.Logger,
 			[]string{"user_mandate", "payment_intents", "user_subscription_payment_methods", "user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})

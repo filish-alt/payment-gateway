@@ -414,7 +414,7 @@ func (g *GetDiscountByID) InitializeScenario(ctx *godog.ScenarioContext) {
 		g.theMerchantShouldGetTheDiscountInformation)
 	ctx.Step(`^the system should respond status Not Found$`,
 		g.theSystemShouldRespondStatusNotFound)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := g.Instance.PersistDB.TruncateTable(context.Background(), g.Instance.Logger,
 			[]string{"users", "discounts", "discount_codes", "user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})

@@ -187,7 +187,7 @@ func (m *addConfigTest) theSystemShouldReturn(errMsg string) error {
 
 func (m *addConfigTest) InitializeScenario(ctx *godog.ScenarioContext) {
 
-	ctx.Before(func(ctx context.Context, sc *godog.Scenario) (context.Context, error) {
+	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		m.apiTest.Method = http.MethodPost
 		m.apiTest.SetHeader("Content-Type", "application/json")
 		return ctx, nil
@@ -203,7 +203,7 @@ func (m *addConfigTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^add config request should fail$`, m.addConfigRequestShouldFail)
 	ctx.Step(`^the system should return "([^"]*)"$`, m.theSystemShouldReturn)
 
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := m.Instance.PersistDB.TruncateTable(context.Background(), m.Instance.Logger,
 			[]string{"configs", "users"})
 		if err != nil {
