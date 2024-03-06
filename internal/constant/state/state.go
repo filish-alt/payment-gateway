@@ -132,6 +132,7 @@ func (a AccountingParams) Validate() error {
 		a.EtSwitchCashInAccount,
 		a.VatAccount,
 		a.ReceivableAccount,
+		a.ServiceChargeCustom,
 	}, validation.Each(validation.Required))
 }
 
