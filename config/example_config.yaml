@@ -66,43 +66,29 @@ service:
     chart_of_account:
       #Liability Accounts
       merchant_account: "2000-121c6671-fb0b-418b-8a8b-22972c535d9e"
-      merchant_account_custom: "2000-121c6671-fb0b-418b-8a8b-22972c535d9e"
       vat_account: "2000-67d3f3d0-5cf2-4852-a2ca-7437d84909cc"
       tax_account: "1000-feab249f-35b7-47d0-8637-363add8c6768"
       bank:
         in: "1000-770f5b7d-ecf0-4c71-a876-6fb9a836e058"
         out: "1000-143049da-27d6-469b-84bd-19e57b601e1e"
         bank_accounts: "1000-fabcc3fe-2531-45af-a97a-e69bbee8602a"
-        in_custom: "1000-770f5b7d-ecf0-4c71-a876-6fb9a836e058"
-        out_custom: "1000-143049da-27d6-469b-84bd-19e57b601e1e"
-        bank_accounts_custom: "1000-fabcc3fe-2531-45af-a97a-e69bbee8602a"
         telebirr_account:
           in: "1000-988ffb66-c2b5-481e-b10f-7a3560761093"
           out: "1000-c78d5359-a57c-48ab-8896-4db720a821f7"
-          in_custom: "1000-988ffb66-c2b5-481e-b10f-7a3560761093"
-          out_custom: "1000-c78d5359-a57c-48ab-8896-4db720a821f7"
         enat_bank_account:
           in: "1000-61900526-bdfc-4ed1-a059-5a86aa259f67"
           out: "1000-dd63fb93-77dc-4381-89df-aced09d44ff3"
-          in_custom: "1000-61900526-bdfc-4ed1-a059-5a86aa259f67"
-          out_custom: "1000-dd63fb93-77dc-4381-89df-aced09d44ff3"
         cbe_account:
           cbe_birr_cash_in: "1000-4ab9ea3a-9139-4a24-982a-fcff429e877f"
           cbe_mobile_cash_in: "1000-0096bdf4-bb3c-4748-898b-52c4e31cb8fd"
-          cbe_birr_cash_in_custom: "1000-4ab9ea3a-9139-4a24-982a-fcff429e877f"
-          cbe_mobile_cash_in_custom: "1000-0096bdf4-bb3c-4748-898b-52c4e31cb8fd"
         mpesa_account:
           in: "1000-988ffb66-c2b5-481e-b10f-7a3560761093"
-          in_custom: "1000-988ffb66-c2b5-481e-b10f-7a3560761093"
         amhara_bank_account:
           in: "1000-f73377b4-9f55-43bd-b8dc-bc49cf35e169"
-          in_custom: "1000-f73377b4-9f55-43bd-b8dc-bc49cf35e169"
         zemen_bank_account:
           in: "1000-7428e9d2-3025-45c8-a0a4-c35449000314"
-          in_custom: "1000-7428e9d2-3025-45c8-a0a4-c35449000314"
         etswitch_account:
           in: "1000-988ffb66-c2b5-481e-b10f-7a3560761093"
-          in_custom: "1000-988ffb66-c2b5-481e-b10f-7a3560761093"
       # Equity Accounts
       retained_earnings_account: "3000-0a77e575-d083-4e99-9bfd-5d554f8b5332"
 
@@ -112,16 +98,11 @@ service:
       gift_account: "5000-ca100ec1-3ff9-433a-84de-8b26540cebc1"
       operational_cost_account: "5000"
 
-        # Equity Accounts
-      retained_earnings_account_custom: "3000-0a77e575-d083-4e99-9bfd-5d554f8b5332"
-      # Receivable Accounts
-      receivable_account: "2000-121c6671-fb0b-418b-8a8b-22972c535d9e"
-
       # Expense Accounts
       service_charge_account_custom: "4000-5e41ba89-16e7-4015-9785-8c42563a46b4"
-      reimbursement_account_custom: "5000-e2cc0a83-fde9-4711-8f7a-49a903c72804"
-      gift_account_custom: "5000-ca100ec1-3ff9-433a-84de-8b26540cebc1"
-      operational_cost_account_custom: "5000"
+
+      # Receivable Accounts
+      receivable_account: "2000-121c6671-fb0b-418b-8a8b-22972c535d9e"
 cron:
   spec:
     recurring_payment: "@every 30s"
