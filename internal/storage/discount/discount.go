@@ -342,3 +342,16 @@ func (d *discount) UpdateDiscount(ctx context.Context, req dto.UpdateDiscountPar
 		UpdatedAt:            discount.UpdatedAt,
 	}, nil
 }
+func (d *discount) DiscountCodeExists(ctx context.Context, code string) (constant.StatusBool, error) {
+	_, err := d.persistenceQueries.ValidateDiscountCode(ctx, code)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			return constant.StatusBoolNO, nil
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get discount code")
+		d.logger.Error(ctx, "unable to get discount code", zap.Error(err),
+			zap.String("discount_code", code))
+		return constant.StatusBoolNO, err
+	}
+	return constant.StatusBoolYes, nil
+}
