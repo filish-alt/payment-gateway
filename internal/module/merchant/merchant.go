@@ -11,6 +11,7 @@ import (
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform/token"
+	"sync"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
@@ -35,6 +36,9 @@ type merchant struct {
 	accConfig           state.AccountingParams
 	opa                 opa.Client
 	opaConfig           state.AuthDomains
+	account             storage.Accounts
+	wg                  *sync.WaitGroup
+	mu                  *sync.Mutex
 }
 
 func InitMerchant(
@@ -47,6 +51,7 @@ func InitMerchant(
 	paymentMethod storage.PaymentMethod,
 	opa opa.Client,
 	opaConfig state.AuthDomains,
+	account storage.Accounts,
 ) module.Merchant {
 	return &merchant{
 		merchantPersistance: merchantPersistance,
@@ -58,7 +63,17 @@ func InitMerchant(
 		paymentMethod:       paymentMethod,
 		opa:                 opa,
 		opaConfig:           opaConfig,
+		account:             account,
+		wg:                  &sync.WaitGroup{},
+		mu:                  &sync.Mutex{},
 	}
+}
+
+type AccountRequest struct {
+	ParentID      string
+	AccountHolder string
+	Name          string
+	ChildAccounts map[string]AccountRequest
 }
 
 func (m *merchant) CreateMerchant(ctx context.Context,
@@ -107,24 +122,25 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 
 			return merchant.ID, nil
 		},
-		OnSuccess: func(ctx context.Context, _ any) error {
+		OnSuccess: func(_ context.Context, _ any) error {
 			return nil
 		},
 	})
 
 	if domain, ok := ctx.Value("x-domain").(string); ok && domain == string(constant.User) {
+		userID, ok := ctx.Value("x-user").(string)
+		if userID == "" || !ok {
+			err := errors.ErrInvalidUserInput.New("unable to fetch user ID")
+			m.logger.Error(ctx, "unable to fetch user ID", zap.Error(err),
+				zap.Any("user-id", userID))
+			return nil, err
+		}
+
 		promise.PushJob[any](ctx, m.logger, promise.SetParams(promise.RetryParams{
 			InitialInterval: 1 * time.Minute,
 		}), promise.Job[any]{
 			Name: fmt.Sprintf("assign-merchant-admin-%v", merchant.ID),
 			Operation: func(ctx context.Context) (any, error) {
-				userID, ok := ctx.Value("x-user").(string)
-				if userID == "" || !ok {
-					err := errors.ErrInvalidUserInput.New("unable to fetch user ID")
-					m.logger.Error(ctx, "unable to fetch user ID", zap.Error(err),
-						zap.Any("user-id", userID))
-					return nil, err
-				}
 
 				if err := m.opa.SystemAssignRole(ctx, opa.TenantUsersRole{
 					RoleTenant: opa.RoleTenant{
@@ -137,7 +153,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 				}
 				return userID, nil
 			},
-			OnSuccess: func(ctx context.Context, _ any) error {
+			OnSuccess: func(_ context.Context, _ any) error {
 				return nil
 			},
 		})
@@ -166,6 +182,137 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 			return nil
 		},
 	})
+	promise.PushJob(ctx, m.logger, promise.SetParams(promise.RetryParams{
+		InitialInterval: 1 * time.Minute,
+	}), promise.Job[*dto.CreateAccountsParams]{
+		Name: fmt.Sprintf("create-merchant-wallet-%v", merchant.ID),
+		Operation: func(ctx context.Context) (*dto.CreateAccountsParams, error) {
+
+			accounts := map[string]AccountRequest{
+				"asset": {
+					ParentID:      "1000",
+					Name:          fmt.Sprintf("%v_asset", merchant.Name),
+					AccountHolder: merchant.ID.String(),
+					ChildAccounts: map[string]AccountRequest{
+						"bank_account": {
+							Name:          fmt.Sprintf("%v_bank_account", merchant.Name),
+							AccountHolder: merchant.ID.String(),
+							ChildAccounts: map[string]AccountRequest{
+								"bank_account_in": {
+									AccountHolder: merchant.ID.String(),
+									Name:          fmt.Sprintf("%v_bank_account_in", merchant.Name),
+								},
+								"bank_account_out": {
+									AccountHolder: merchant.ID.String(),
+									Name:          fmt.Sprintf("%v_bank_account_out", merchant.Name),
+								},
+							},
+						},
+						"receivable": {
+							AccountHolder: merchant.ID.String(),
+							Name:          fmt.Sprintf("%v_receivable", merchant.Name),
+						},
+					},
+				},
+				"liability": {
+					ParentID:      "2000",
+					AccountHolder: merchant.ID.String(),
+					Name:          fmt.Sprintf("%v_liability", merchant.Name),
+					ChildAccounts: map[string]AccountRequest{
+						"vat": {
+							AccountHolder: merchant.ID.String(),
+							Name:          fmt.Sprintf("%v_vat", merchant.Name),
+						},
+						"pgPayable": {
+							AccountHolder: merchant.ID.String(),
+							Name:          fmt.Sprintf("%v_pg_payable", merchant.Name),
+						},
+					},
+				},
+				"equity": {
+					ParentID:      "3000",
+					AccountHolder: merchant.ID.String(),
+					Name:          fmt.Sprintf("%v_equity", merchant.Name),
+					ChildAccounts: map[string]AccountRequest{
+						"retained": {
+							AccountHolder: merchant.ID.String(),
+							Name:          fmt.Sprintf("%v_retained", merchant.Name),
+						},
+					},
+				},
+				"revenue": {
+					ParentID:      "4000",
+					AccountHolder: merchant.ID.String(),
+					Name:          fmt.Sprintf("%v_revenue", merchant.Name),
+					ChildAccounts: map[string]AccountRequest{
+						"merchantRevenue": {
+							AccountHolder: merchant.ID.String(),
+							Name:          fmt.Sprintf("%v_merchant_revenue", merchant.Name),
+						},
+					},
+				},
+				"expense": {
+					ParentID:      "5000",
+					AccountHolder: merchant.ID.String(),
+					Name:          fmt.Sprintf("%v_expense", merchant.Name),
+					ChildAccounts: map[string]AccountRequest{
+						"reimbursement": {
+							AccountHolder: merchant.ID.String(),
+							Name:          fmt.Sprintf("%v_reimbursement", merchant.Name),
+						},
+						"gift": {
+							AccountHolder: merchant.ID.String(),
+							Name:          fmt.Sprintf("%v_gift", merchant.Name),
+						},
+						"operation": {
+							AccountHolder: merchant.ID.String(),
+							Name:          fmt.Sprintf("%v_operation", merchant.Name),
+						},
+					},
+				},
+			}
+
+			errCh := make(chan error)
+			createdAccounts := make(map[string]string)
+
+			m.AccountRegister(ctx, accounts, createdAccounts, errCh, "")
+
+			go func() {
+				m.wg.Wait()
+			}()
+
+			if err := <-errCh; err != nil {
+				return nil, err
+			}
+
+			return &dto.CreateAccountsParams{
+				MerchantID:              merchant.ID,
+				AssetAccountID:          createdAccounts["asset"],
+				LiabilityAccountID:      createdAccounts["liability"],
+				EquityAccountID:         createdAccounts["equity"],
+				RevenueAccountID:        createdAccounts["revenue"],
+				ExpenseAccountID:        createdAccounts["expense"],
+				BankAccounts:            createdAccounts["bank_account"],
+				BankIn:                  createdAccounts["bank_account_in"],
+				BankOut:                 createdAccounts["bank_account_out"],
+				ReceivableAccount:       createdAccounts["receivable"],
+				VatAccount:              createdAccounts["vat"],
+				RetainedEarningsAccount: createdAccounts["retained"],
+				MerchantRevenue:         createdAccounts["merchantRevenue"],
+				ReimbursementAccount:    createdAccounts["reimbursement"],
+				GiftAccount:             createdAccounts["gift"],
+				OperationalCostAccount:  createdAccounts["operation"],
+				PgPayable:               createdAccounts["pgPayable"],
+			}, nil
+
+		},
+		OnSuccess: func(ctx context.Context, account *dto.CreateAccountsParams) error {
+			if _, err := m.account.CreateAccount(ctx, *account); err != nil {
+				return err
+			}
+			return nil
+		},
+	})
 
 	// generate Merchant key
 
@@ -184,6 +331,41 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 	}
 	merchant.SecretToken = secretToken
 	return merchant, nil
+}
+
+func (m *merchant) AccountRegister(
+	ctx context.Context,
+	accounts map[string]AccountRequest,
+	createdAccounts map[string]string,
+	errCh chan error,
+	parentID string,
+) {
+	for i := range accounts {
+		m.wg.Add(1)
+		go func(i string) {
+			acc := accounts[i].ParentID
+			if acc == "" {
+				acc = parentID
+			}
+
+			account, err := m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
+				ParentID:      acc,
+				AccountHolder: accounts[i].AccountHolder,
+				Name:          accounts[i].Name,
+				Balance:       decimal.Zero,
+			})
+			if err != nil {
+				errCh <- err
+				return
+			}
+
+			m.mu.Lock()
+			defer m.mu.Unlock()
+			createdAccounts[i] = account.Data.ID
+			m.AccountRegister(ctx, accounts[i].ChildAccounts, createdAccounts, errCh, account.Data.ID)
+			m.wg.Done()
+		}(i)
+	}
 }
 
 func (m *merchant) UpdateMerchantDetails(

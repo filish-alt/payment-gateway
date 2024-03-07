@@ -258,7 +258,7 @@ func (d *deletePriceConfig) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the request for delete price config should be failed$`, d.theRequestForDeletePriceConfigShouldBeFailed)
 	ctx.Step(`^The price is not registered in the system$`, d.thePriceIsNotRegisteredInTheSystem)
 
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := d.Instance.PersistDB.TruncateTable(context.Background(), d.Instance.Logger,
 			[]string{"prices", "currencies", "products", "branches", "merchants"})
 		if err != nil {

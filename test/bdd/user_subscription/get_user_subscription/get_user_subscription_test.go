@@ -377,7 +377,7 @@ func (s *createUserSubscriptionTest) InitializeScenario(ctx *godog.ScenarioConte
 	ctx.Step(`^the user requests their subscription with the valid ID$`, s.theUserRequestsTheirSubscriptionWithTheValidID)
 	ctx.Step(`^the user requests their subscription with an invalid ID: "([^"]*)"$`,
 		s.theUserRequestsTheirSubscriptionWithAnInvalid)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Instance.Logger,
 			[]string{"user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})

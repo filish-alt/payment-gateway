@@ -219,7 +219,7 @@ func (c *createSubscriptionPriceConfig) InitializeScenario(ctx *godog.ScenarioCo
 
 	ctx.Step(`^there is a merchant in the system$`, c.thereIsAMerchantInTheSystem)
 	ctx.Step(`^user fills in the data and hits submit$`, c.userFillsInTheDataAndHitsSubmit)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := c.Instance.PersistDB.TruncateTable(context.Background(), c.Instance.Logger,
 			[]string{"user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})

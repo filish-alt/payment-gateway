@@ -446,7 +446,7 @@ func (e *expireUserSubscriptionTest) InitializeScenario(ctx *godog.ScenarioConte
 		e.theTimeToProcessIsTimedOutTheSubscriptionSouldExpire)
 	ctx.Step(`^there must be error with message "([^"]*)"$`,
 		e.thereMustBeErrorWithMessage)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := e.Instance.PersistDB.TruncateTable(context.Background(), e.Instance.Logger,
 			[]string{"user_mandate", "payment_intents", "user_subscription_payment_methods",
 				"user_subscriptions", "prices", "currencies", "products", "branches", "customers", "merchants"})

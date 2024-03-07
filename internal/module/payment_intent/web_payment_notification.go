@@ -11,12 +11,12 @@ import (
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"github.com/google/uuid"
 	"github.com/joomcode/errorx"
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
 func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 	sc dto.WebPaymentConfirmation) (*dto.PaymentIntent, error) {
-
 	if sc.PaymentSucceeded != constant.StatusBoolYes {
 		payment, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ID:           sc.PaymentID,
@@ -96,10 +96,141 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 		)
 		return nil, err
 	}
-
 	merchant, err := p.merchantPersistance.GetMerchantByID(ctx, checkPayment.MerchantID)
 	if err != nil {
 		return nil, err
+	}
+
+	_, custom, err := p.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        merchant.ID,
+		PaymentMethodID:   pm.ID,
+		PaymentMethodName: pm.Name,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	config, err := p.config.GetConfigByVersion(ctx, checkPayment.ConfigVersion)
+	if err != nil {
+		return nil, err
+	}
+
+	discountValue := decimal.NewFromInt(0)
+	if checkPayment.DiscountID != uuid.Nil {
+		discount, err := p.discount.GetDiscountByID(ctx, merchant.ID, checkPayment.DiscountID)
+		if err != nil {
+			return nil, err
+		}
+		discountValue = discount.Amount
+		if discount.DiscountType == constant.DiscountTypePERCENT {
+			discountValue = checkPayment.Amount.Mul(
+				discount.Amount.Div(decimal.NewFromInt(100)))
+		}
+	}
+
+	ProviderCut := checkPayment.Amount.Sub(discountValue).
+		Mul(checkPayment.ProviderCut.
+			Div(decimal.NewFromFloat(100)))
+
+	ledgers := []accounting_client.Ledgers{}
+	if !custom {
+		cash := checkPayment.Amount.Sub(discountValue).Sub(ProviderCut)
+		Vat := checkPayment.Amount.Sub(discountValue).
+			Mul(config.ServiceFee.
+				Div(decimal.NewFromFloat(100))).
+			Mul(config.Vat.
+				Div(decimal.NewFromFloat(100)))
+		// this service fee does not include vat
+		serviceFee := checkPayment.Amount.Sub(discountValue).
+			Mul(config.ServiceFee.
+				Div(decimal.NewFromFloat(100))).Sub(Vat)
+		MerchantPayment := checkPayment.Amount.Sub(discountValue).Sub(serviceFee).Sub(Vat)
+
+		ledgers = append(ledgers, []accounting_client.Ledgers{
+			{
+				AccountID:            sc.PaymentProviderAccount,
+				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+				Amount:               cash,
+			},
+			{
+				AccountID:            p.accountingParams.OperationalCost,
+				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+				Amount:               ProviderCut,
+			},
+			{
+				AccountID:            merchant.WalletID,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               MerchantPayment,
+			},
+			{
+				AccountID:            p.accountingParams.ServiceCharge,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               serviceFee,
+			},
+			{
+				AccountID:            p.accountingParams.VatAccount,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               Vat,
+			},
+		}...)
+	} else {
+		account, err := p.account.GetAccount(ctx, merchant.ID)
+		if err != nil {
+			return nil, err
+		}
+		cash := checkPayment.Amount.Sub(discountValue)
+		Vat := checkPayment.Amount.Sub(discountValue).
+			Mul(config.CustomServiceFee.
+				Div(decimal.NewFromFloat(100))).
+			Mul(config.Vat.
+				Div(decimal.NewFromFloat(100)))
+		// this service fee does not include vat
+		serviceFee := checkPayment.Amount.Sub(discountValue).
+			Mul(config.CustomServiceFee.
+				Div(decimal.NewFromFloat(100))).Sub(Vat)
+		ledgers = append(ledgers, []accounting_client.Ledgers{
+			{
+				AccountID:            sc.MerchantProviderAccount,
+				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+				Amount:               cash,
+			},
+			{
+				AccountID:            account.MerchantRevenue,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               cash,
+			},
+			{
+				AccountID:            account.OperationalCostAccount,
+				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+				Amount:               serviceFee.Add(Vat).Add(ProviderCut),
+			},
+			{
+				AccountID:            account.PgPayable,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               serviceFee.Add(Vat),
+			},
+			{
+				AccountID:            sc.MerchantProviderAccount,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               ProviderCut,
+			},
+			// PG Side
+			{
+				AccountID:            p.accountingParams.ReceivableAccount,
+				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+				Amount:               serviceFee.Add(Vat),
+			},
+			{
+				AccountID:            p.accountingParams.ServiceChargeCustom,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               serviceFee,
+			},
+			{
+				AccountID:            p.accountingParams.VatAccount,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               Vat,
+			},
+		}...)
 	}
 
 	accTransaction := &accounting_client.MakeTransactionResponse{}
@@ -124,18 +255,7 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 					"type":                constant.PaymentTypeOneTime,
 				},
 			},
-			Ledgers: []accounting_client.Ledgers{
-				{
-					AccountID:            merchant.WalletID,
-					CreditDebitIndicator: accounting_client.BalanceTypeCredit,
-					Amount:               checkPayment.Amount,
-				},
-				{
-					AccountID:            sc.PaymentProviderAccount,
-					CreditDebitIndicator: accounting_client.BalanceTypeDebit,
-					Amount:               checkPayment.Amount,
-				},
-			},
+			Ledgers: ledgers,
 		})
 
 		if err != nil {

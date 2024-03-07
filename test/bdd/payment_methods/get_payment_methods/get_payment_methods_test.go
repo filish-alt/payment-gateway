@@ -127,7 +127,7 @@ func (s *getPaymentMethodsTest) theUserShouldGetTheListOfPaymentMethods() error 
 	return nil
 }
 func (s *getPaymentMethodsTest) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.Before(func(ctx context.Context, sc *godog.Scenario) (context.Context, error) {
+	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		s.apiTest.Method = http.MethodGet
 		s.apiTest.SetHeader("Content-Type", "application/json")
 		return ctx, nil
@@ -136,7 +136,7 @@ func (s *getPaymentMethodsTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		s.thereAreAListOfPaymentMethods)
 	ctx.Step(`^the user sends get payment methods request$`, s.theUserSendsGetPaymentMethodsRequest)
 	ctx.Step(`^the user should get the list of payment methods$`, s.theUserShouldGetTheListOfPaymentMethods)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Instance.Logger,
 			[]string{"payment_methods"})
 		if err != nil {

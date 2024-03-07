@@ -204,7 +204,7 @@ func (m *listConfigsTest) theConfigsListShouldMatchWithTheListOfConfigsInTheSyst
 
 func (m *listConfigsTest) InitializeScenario(ctx *godog.ScenarioContext) {
 
-	ctx.Before(func(ctx context.Context, sc *godog.Scenario) (context.Context, error) {
+	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		m.apiTest.Method = http.MethodGet
 		m.apiTest.SetHeader("Content-Type", "application/json")
 		return ctx, nil
@@ -218,7 +218,7 @@ func (m *listConfigsTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		m.theConfigsListShouldMatchWithTheListOfConfigsInTheSystem)
 	ctx.Step(`^the user sends get configs list request$`, m.theUserSendsGetConfigsListRequest)
 
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := m.Instance.PersistDB.TruncateTable(context.Background(), m.Instance.Logger,
 			[]string{"configs", "users"})
 		if err != nil {

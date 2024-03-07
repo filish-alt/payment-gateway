@@ -208,7 +208,7 @@ func (c *createRole) aRegisteredMerchant(merchant *godog.Table) error {
 }
 
 func (c *createRole) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := c.pgxSeeder.Starve(test.PgxSeederTable{
 			TableName:      "users",
 			PrimaryKeyName: "id",

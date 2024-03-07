@@ -50,7 +50,14 @@ func (p *paymentintent) EnatbankCallBackNotification(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-
+	pi, err := p.paymentPersistance.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
+	if err != nil {
+		return nil, err
+	}
+	paymentMethod, err := p.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.EnatBank)
+	if err != nil {
+		return nil, err
+	}
 	sc := dto.WebPaymentConfirmation{
 		PaymentID:              pID,
 		PaymentMethodName:      constant.EnatBank,
@@ -63,7 +70,21 @@ func (p *paymentintent) EnatbankCallBackNotification(ctx context.Context,
 		sc.PaymentSucceeded = constant.StatusBoolNO
 		sc.ReasonFailed = param.ErrorDescription
 	}
-
+	_, Ok, err := p.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        pi.MerchantID,
+		PaymentMethodID:   paymentMethod.ID,
+		PaymentMethodName: paymentMethod.Name,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if Ok {
+		account, err := p.account.GetAccount(ctx, pi.MerchantID)
+		if err != nil {
+			return nil, err
+		}
+		sc.MerchantProviderAccount = account.EnatBankAccountIn
+	}
 	confirmation, err := p.webPaymentConfirmation(ctx, sc)
 	if err != nil {
 		return nil, err

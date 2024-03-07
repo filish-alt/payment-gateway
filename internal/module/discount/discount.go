@@ -52,11 +52,11 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 		return nil, err
 	}
 
-	if req.PriceIds != nil && len(req.PriceIds) != 0 {
+	if req.PriceIDs != nil && len(req.PriceIDs) != 0 {
 		if err := d.pricePersistance.CheckIfAllPricesAreValid(ctx,
 			dto.CheckIfAllPricesAreValidParams{
 				MerchantID: merchantID,
-				PricesID:   req.PriceIds,
+				PricesID:   req.PriceIDs,
 				CurrencyID: req.CurrencyID,
 			}); err != nil {
 			return nil, err
@@ -354,9 +354,9 @@ func (d *discount) UpdateDiscount(ctx context.Context,
 				discountID))
 		return nil, err
 	}
-	priceid := AppendUniqueUUIDs(discount.PriceIds, req.PriceIds)
-	req.PaymentMethodIds = AppendUniqueUUIDs(discount.PaymentMethodIds, req.PaymentMethodIds)
-	if req.PriceIds != nil {
+	priceid := AppendUniqueUUIDs(discount.PriceIDs, req.PriceIDs)
+	req.PaymentMethodIDs = AppendUniqueUUIDs(discount.PaymentMethodIDs, req.PaymentMethodIDs)
+	if req.PriceIDs != nil {
 		if err := d.pricePersistance.CheckIfAllPricesAreValid(ctx,
 			dto.CheckIfAllPricesAreValidParams{
 				MerchantID: discount.MerchantID,
@@ -369,8 +369,8 @@ func (d *discount) UpdateDiscount(ctx context.Context,
 	return d.discountpersistance.UpdateDiscount(ctx,
 		dto.UpdateDiscountParams{
 			Status:               req.Status,
-			PriceIds:             priceid,
-			PaymentMethodIds:     req.PaymentMethodIds,
+			PriceIDs:             priceid,
+			PaymentMethodIDs:     req.PaymentMethodIDs,
 			MaxBudget:            req.MaxBudget,
 			MaxRedemption:        req.MaxRedemption,
 			MaxRedemptionPerUser: req.MaxRedemptionPerUser,

@@ -143,7 +143,7 @@ func (u *userAuthenticationTest) InitializeScenario(ctx *godog.ScenarioContext) 
 	ctx.Step(`^I try to login with my sso account$`, u.iTryToLoginWithMySsoAccount)
 	ctx.Step(`^my account does not exist on payment gateway$`, u.myAccountDoesNotExistOnPaymentGateway)
 	ctx.Step(`^My account exists on payment gateway$`, u.myAccountExistsOnPaymentGateway)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := u.Instance.PersistDB.TruncateTable(context.Background(), u.Instance.Logger,
 			[]string{"users"})
 		if err != nil {

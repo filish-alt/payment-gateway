@@ -85,8 +85,8 @@ func (p *pubsub) startPubSub() {
 	sub := p.client.Subscribe(context.Background(), p.subscriber)
 	promise.ExecuteRoutine(context.Background(), promise.Routine{
 		Name: "redis-handle-response-from-servers",
-		Operation: func(ctx context.Context, log logit.Logger) {
-			p.handleSubscription(context.Background(), sub)
+		Operation: func(ctx context.Context, _ logit.Logger) {
+			p.handleSubscription(ctx, sub)
 		},
 		NoWait: true,
 	}, p.logger)

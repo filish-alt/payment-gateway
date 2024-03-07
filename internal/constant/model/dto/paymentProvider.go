@@ -25,7 +25,7 @@ type CreatePaymentProviderParam struct {
 func Validate(config []byte, name constant.PaymentProvider) error {
 	return validation.Validate(
 		&config, validation.Required.Error("config value is required"),
-		validation.By(func(value interface{}) error {
+		validation.By(func(_ interface{}) error {
 			_, err := FindConfig(config, name)
 			return err
 		}),
@@ -36,7 +36,7 @@ func FindConfig(config []byte, paymentMethodName constant.PaymentProvider) (inte
 	provider, ok := map[constant.PaymentProvider]interface{}{
 		constant.Telebirr:   &state.TLConfig{},
 		constant.EnatBank:   &state.EnatBankConfig{},
-		constant.Amharabank: &state.AmharaBankConfig{},
+		constant.AmharaBank: &state.AmharaBankConfig{},
 		constant.EtSwitch:   &state.EtSwitchConfig{},
 		constant.Zemen:      &state.Zemen{},
 		constant.MPesa:      &state.MPesaConfig{},

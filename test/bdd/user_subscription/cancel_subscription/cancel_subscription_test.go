@@ -539,7 +539,7 @@ func (t *TelebirrSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 	//nolint:lll
 	ctx.Step(`^the UserSubscription and subscriptionPaymentMethod status should be canceled and mandate status would be "([^"]*)"$`,
 		t.theUserSubscriptionAndSubscriptionPaymentMethodStatusShouldBeCanceledAndMandateStatusWouldBe)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
 			[]string{"user_mandate", "transactions", "payment_intents", "user_subscription_payment_methods",
 				"user_subscriptions", "prices", "currencies", "products", "branches", "customers", "merchants"})

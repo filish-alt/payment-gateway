@@ -209,7 +209,7 @@ func (d *deleteRoleTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the role should be deleted$`, d.theRoleShouldBeDeleted)
 	ctx.Step(`^A merchant is registered in the system$`, d.aMerchantIsRegisteredInTheSystem)
 
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, err error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, err error) (context.Context, error) {
 		if err != nil {
 			d.Logger.Error(ctx, "error after scenario", zap.Error(err))
 			return ctx, nil

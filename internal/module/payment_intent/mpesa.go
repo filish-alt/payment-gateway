@@ -87,7 +87,10 @@ func (m *paymentintent) MpesaCallback(ctx context.Context, param dto.Envelope, p
 	if err != nil {
 		return err
 	}
-
+	paymentMethod, err := m.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.MPesa)
+	if err != nil {
+		return err
+	}
 	sc := dto.WebPaymentConfirmation{
 		PaymentID:              pi.ID,
 		PaymentMethodName:      constant.MPesa,
@@ -99,6 +102,21 @@ func (m *paymentintent) MpesaCallback(ctx context.Context, param dto.Envelope, p
 	if param.Envelope.Body.StkCallback.ResultCode != 0 {
 		sc.PaymentSucceeded = constant.StatusBoolNO
 		sc.ReasonFailed = param.Envelope.Body.StkCallback.ResultDesc
+	}
+	_, Ok, err := m.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        pi.MerchantID,
+		PaymentMethodID:   paymentMethod.ID,
+		PaymentMethodName: constant.MPesa,
+	})
+	if err != nil {
+		return err
+	}
+	if Ok {
+		account, err := m.account.GetAccount(ctx, pi.MerchantID)
+		if err != nil {
+			return err
+		}
+		sc.MerchantProviderAccount = account.MpesaAccountIn
 	}
 	_, err = m.webPaymentConfirmation(ctx, sc)
 	return err

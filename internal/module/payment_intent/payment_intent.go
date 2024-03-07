@@ -49,13 +49,15 @@ type paymentintent struct {
 		DriverPhone string
 		Amount      float64
 	}
-	discount       storage.Discount
-	topayURL       string
-	etswitch       platform.EtSwitch
-	manager        nexus.NexusManager
-	pubsub         pubsub.PubSub
-	EventType      string
-	paymenProvider storage.PaymentProvider
+	discount        storage.Discount
+	topayURL        string
+	etswitch        platform.EtSwitch
+	manager         nexus.NexusManager
+	pubsub          pubsub.PubSub
+	EventType       string
+	paymentProvider storage.PaymentProvider
+	account         storage.Accounts
+	config          storage.Config
 }
 
 func Init(logger logit.Logger,
@@ -81,6 +83,8 @@ func Init(logger logit.Logger,
 	pubsub pubsub.PubSub,
 	EventType string,
 	paymenProvider storage.PaymentProvider,
+	config storage.Config,
+	account storage.Accounts,
 ) module.PaymentIntent {
 	return &paymentintent{
 		logger:                   logger,
@@ -105,7 +109,9 @@ func Init(logger logit.Logger,
 		manager:                  manager,
 		pubsub:                   pubsub,
 		EventType:                EventType,
-		paymenProvider:           paymenProvider,
+		paymentProvider:          paymenProvider,
+		config:                   config,
+		account:                  account,
 	}
 }
 
@@ -260,7 +266,7 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 		constant.Telebirr:   p.confirmPaymentWithTeleBirr,
 		constant.Zemen:      p.confirmPaymentWithZemenBank,
 		constant.MPesa:      p.confirmPaymentWithMpesa,
-		constant.Amharabank: p.confirmPaymentWithAmharaBank,
+		constant.AmharaBank: p.confirmPaymentWithAmharaBank,
 		constant.EtSwitch:   p.confirmPaymentWithEtSwitch,
 	}
 	py, ok := method[paymentMethod.Name]
@@ -353,7 +359,7 @@ func (p *paymentintent) ValidateCustomer(ctx context.Context,
 		paymentIntent dto.PaymentIntent,
 		customerConsent dto.ValidateCustomerConsent,
 	) error{
-		constant.Amharabank: p.validateAmharaBankCustomer,
+		constant.AmharaBank: p.validateAmharaBankCustomer,
 		constant.Zemen:      p.validateZemenBankCustomer,
 	}
 	py, ok := method[paymentMethod.Name]

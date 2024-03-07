@@ -269,7 +269,7 @@ func (i *initiateTransferRequest) theRequestShouldBeFailWithErrorMessage(message
 }
 
 func (i *initiateTransferRequest) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, err error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, err error) (context.Context, error) {
 		if err != nil {
 			i.Logger.Error(ctx, "error after scenario", zap.Error(err))
 		}

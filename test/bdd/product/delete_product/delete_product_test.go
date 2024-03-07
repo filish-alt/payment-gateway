@@ -394,7 +394,7 @@ func (d *deleteProduct) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^product should not be deleted with field error message "([^"]*)"$`,
 		d.productShouldNotBeDeletedWithFieldErrorMessage)
 	ctx.Step(`^I have products with the following details:$`, d.iHaveProductsWithTheFollowingDetails)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := d.Instance.PersistDB.TruncateTable(context.Background(), d.Instance.Logger,
 			[]string{"user_mandate", "transactions", "payment_intents",
 				"user_subscription_payment_methods", "user_subscriptions", "prices",

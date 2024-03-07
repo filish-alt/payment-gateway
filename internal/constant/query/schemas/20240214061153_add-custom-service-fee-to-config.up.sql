@@ -1,0 +1,1 @@
+Alter table configs add column custom_service_fee DECIMAL NOT NULL DEFAULT 500;
