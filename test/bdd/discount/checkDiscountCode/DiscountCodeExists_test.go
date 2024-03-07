@@ -142,13 +142,6 @@ func (c *CheckDiscountCode) theMerchantHasTheFollowingSubscriptionPlans(plans *g
 			Data:           m,
 		})
 		if err != nil {
-			c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
-				"error unable to seed test merchant", zap.Error(err))
-			return err
-		}
-		if err != nil {
-			c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
-				"error unable to seed test branch", zap.Error(err))
 			return err
 		}
 	}
@@ -322,14 +315,14 @@ func (c *CheckDiscountCode) theMerchantNeedsToCreateDiscountWithTheFollowingDeta
 		if i == 1 {
 			continue
 		}
-		c.Discount.PriceIds = append(c.Discount.PriceIds, v.ID)
+		c.Discount.PriceIDs = append(c.Discount.PriceIDs, v.ID)
 	}
 	_, err = c.PersistDB.Queries.CreateMerchantDiscountnew(context.Background(), db.CreateMerchantDiscountnewParams{
 		Code:                 c.Discount.DiscountCode,
 		MerchantID:           c.merchant[0].ID,
 		PaymentType:          string(c.Discount.PaymentType),
-		PriceIds:             c.Discount.PriceIds,
-		PaymentMethodIds:     c.Discount.PaymentMethodIds,
+		PriceIds:             c.Discount.PriceIDs,
+		PaymentMethodIds:     c.Discount.PaymentMethodIDs,
 		MaxBudget:            sql.Int64OrNull(c.Discount.MaxBudget),
 		MaxRedemption:        sql.Int64OrNull(c.Discount.MaxRedemption),
 		MaxRedemptionPerUser: c.Discount.MaxRedemptionPerUser,
