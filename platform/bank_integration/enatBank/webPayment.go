@@ -7,18 +7,22 @@ import (
 	"net/http"
 	"paymentgateway/internal/constant/errors"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform/utils"
 
 	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
-func (e *enatBank) WebPay(ctx context.Context, param enatbank.WebPay) (*enatbank.WebPayResponse, error) {
-
-	param.MerchantCode = e.paymentConfig.MerchantCode
+func (e *enatBank) WebPay(ctx context.Context, param enatbank.WebPay,
+	providerConfig *state.EnatBankConfig) (*enatbank.WebPayResponse, error) {
+	if providerConfig == nil {
+		providerConfig = &e.paymentConfig
+	}
+	param.MerchantCode = providerConfig.MerchantCode
 	param.ConversationID = utils.GenerateConversationID()
 
-	facilitationFee, err := decimal.NewFromString(e.paymentConfig.FacilitationFee)
+	facilitationFee, err := decimal.NewFromString(providerConfig.FacilitationFee)
 	if err != nil || !facilitationFee.IsPositive() {
 		err = errors.ErrEnatBankError.Wrap(err, "invalid facilitation fee")
 		e.log.Error(ctx, "invalid facilitation fee", zap.Error(err))
@@ -32,7 +36,7 @@ func (e *enatBank) WebPay(ctx context.Context, param enatbank.WebPay) (*enatbank
 	}
 
 	// add merchant Code tp payload
-	param.MerchantCode = e.paymentConfig.MerchantCode
+	param.MerchantCode = providerConfig.MerchantCode
 	payload, err := json.Marshal(param)
 	if err != nil {
 		err = errors.ErrEnatBankError.Wrap(err, "invalid json marshal input")
@@ -44,12 +48,12 @@ func (e *enatBank) WebPay(ctx context.Context, param enatbank.WebPay) (*enatbank
 	if _, err := e.httpclient.DoRequest(
 		ctx,
 		http.MethodPost,
-		fmt.Sprintf("%s/%s", e.paymentConfig.BaseURL, e.paymentConfig.WebPath),
+		fmt.Sprintf("%s/%s", providerConfig.BaseURL, providerConfig.WebPath),
 		"",
 		func(r *http.Request) {
-			r.Header.Add("Authorization", e.paymentConfig.TransactionAuthorization)
+			r.Header.Add("Authorization", providerConfig.TransactionAuthorization)
 			r.Header.Set("Content-Type", "application/json")
-			r.Header["MCODE"] = []string{e.paymentConfig.MerchantCode}
+			r.Header["MCODE"] = []string{providerConfig.MerchantCode}
 		},
 		payload,
 		webPayres,

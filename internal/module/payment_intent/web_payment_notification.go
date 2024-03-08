@@ -133,16 +133,20 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 			Div(decimal.NewFromFloat(100)))
 
 	ledgers := []accounting_client.Ledgers{}
+	serviceFee := config.ServiceFee
+	if !merchant.ServiceFee.IsZero() {
+		serviceFee = merchant.ServiceFee
+	}
 	if !custom {
 		cash := checkPayment.Amount.Sub(discountValue).Sub(ProviderCut)
 		Vat := checkPayment.Amount.Sub(discountValue).
-			Mul(config.ServiceFee.
+			Mul(serviceFee.
 				Div(decimal.NewFromFloat(100))).
 			Mul(config.Vat.
 				Div(decimal.NewFromFloat(100)))
 		// this service fee does not include vat
 		serviceFee := checkPayment.Amount.Sub(discountValue).
-			Mul(config.ServiceFee.
+			Mul(serviceFee.
 				Div(decimal.NewFromFloat(100))).Sub(Vat)
 		MerchantPayment := checkPayment.Amount.Sub(discountValue).Sub(serviceFee).Sub(Vat)
 
@@ -180,13 +184,13 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 		}
 		cash := checkPayment.Amount.Sub(discountValue)
 		Vat := checkPayment.Amount.Sub(discountValue).
-			Mul(config.CustomServiceFee.
+			Mul(serviceFee.
 				Div(decimal.NewFromFloat(100))).
 			Mul(config.Vat.
 				Div(decimal.NewFromFloat(100)))
 		// this service fee does not include vat
 		serviceFee := checkPayment.Amount.Sub(discountValue).
-			Mul(config.CustomServiceFee.
+			Mul(serviceFee.
 				Div(decimal.NewFromFloat(100))).Sub(Vat)
 		ledgers = append(ledgers, []accounting_client.Ledgers{
 			{

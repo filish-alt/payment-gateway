@@ -1,0 +1,1 @@
+Alter table merchants drop column service_fee;

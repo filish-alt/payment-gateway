@@ -65,12 +65,20 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 		if err != nil {
 			continue
 		}
-
+		merchant, err := s.merchantPersistance.GetMerchantByID(ctx, product.MerchantID)
+		if err != nil {
+			s.logger.Warn(ctx, err.Error(), zap.Error(err))
+			continue
+		}
+		serviceFee := config.ServiceFee
+		if !merchant.ServiceFee.IsZero() {
+			serviceFee = merchant.ServiceFee
+		}
 		surCharge := decimal.Zero
 		if subscription.Price.SurchargeMerchant == constant.StatusBoolNO {
 			surCharge =
 				subscription.Price.Amount.
-					Mul(config.ServiceFee.
+					Mul(serviceFee.
 						Div(decimal.NewFromInt(100)),
 					)
 		}

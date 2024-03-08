@@ -29,7 +29,8 @@ func InitEnatBankMock(httpclient platform.HTTPClient,
 	}
 }
 
-func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.SubscriptionRequest) (
+func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.SubscriptionRequest,
+	_ *state.EnatBankConfig) (
 	*enatbank.EBSubscriptionRespone, error) {
 
 	payload := enatbank.SubscriptionRequestPayload{
@@ -67,7 +68,8 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 		ErrorDescription: "Successfully created a new Enat BankSubscription",
 	}, nil
 }
-func (e *enatBank) CancelSubscriptionEnatBank(ctx context.Context, stopRequest enatbank.EBcancelSubscriptionRequest) (
+func (e *enatBank) CancelSubscriptionEnatBank(ctx context.Context,
+	stopRequest enatbank.EBcancelSubscriptionRequest, _ *state.EnatBankConfig) (
 	*enatbank.SubscriptionStopResponse, error) {
 	// validate input data
 	stopRequest.MerchantCode = e.paymentConfig.MerchantCode
@@ -95,6 +97,7 @@ func (e *enatBank) CancelSubscriptionEnatBank(ctx context.Context, stopRequest e
 func (e *enatBank) Payout(
 	_ context.Context,
 	param enatbank.PayOut,
+	_ *state.EnatBankConfig,
 ) (*enatbank.CashoutRequestResponse, error) {
 	return &enatbank.CashoutRequestResponse{
 		RequestID: param.ID.String(),
@@ -104,7 +107,8 @@ func (e *enatBank) Payout(
 	}, nil
 }
 
-func (e *enatBank) WebPay(_ context.Context, _ enatbank.WebPay) (*enatbank.WebPayResponse, error) {
+func (e *enatBank) WebPay(_ context.Context,
+	_ enatbank.WebPay, _ *state.EnatBankConfig) (*enatbank.WebPayResponse, error) {
 	return &enatbank.WebPayResponse{
 		URL:              "https://enatbanksubscription",
 		ErrorCode:        0,

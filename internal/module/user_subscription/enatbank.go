@@ -47,11 +47,18 @@ func (s *userSubscription) ConfirmCallBack(
 	if err != nil {
 		return nil, err
 	}
-
+	merchant, err := s.merchantPersistance.GetMerchantByID(ctx, subscription.Customer.MerchantID)
+	if err != nil {
+		return nil, err
+	}
+	serviceFee := config.ServiceFee
+	if !merchant.ServiceFee.IsZero() {
+		serviceFee = merchant.ServiceFee
+	}
 	surCharge := decimal.Zero
 	if subscription.Price.SurchargeMerchant == constant.StatusBoolNO {
 		surCharge = subscription.Price.Amount.
-			Mul(config.ServiceFee.
+			Mul(serviceFee.
 				Div(decimal.NewFromInt(100)),
 			)
 	}
@@ -144,6 +151,7 @@ func (s *userSubscription) enatBankCancelUserSubscription(
 	uspm *dto.UserSubscriptionPaymentMethod,
 	us dto.UserSubscription,
 	feedback dto.FeedBack,
+	providerConfig *state.EnatBankConfig,
 ) error {
 	if _, err := s.enatBankPlatform.CancelSubscriptionEnatBank(ctx, enatbank.EBcancelSubscriptionRequest{
 		PhoneNumber:       us.Customer.PhoneNumber,
@@ -151,7 +159,7 @@ func (s *userSubscription) enatBankCancelUserSubscription(
 		ConversationID:    uspm.ID.String(),
 		TerminationRemark: feedback.Reason,
 		TerminationDate:   time.Now(),
-	}); err != nil {
+	}, providerConfig); err != nil {
 		return err
 	}
 
