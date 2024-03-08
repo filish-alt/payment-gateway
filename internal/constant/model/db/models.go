@@ -616,6 +616,7 @@ type Merchant struct {
 	WalletID        sql.NullString
 	CustomWalletID  sql.NullString
 	DebitWalletID   sql.NullString
+	ServiceFee      decimal.NullDecimal
 }
 
 type MerchantBankAccount struct {

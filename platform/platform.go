@@ -67,12 +67,16 @@ type MPesa interface {
 }
 type EnatBank interface {
 	CreateMandate(ctx context.Context,
-		param enatbank.SubscriptionRequest) (*enatbank.EBSubscriptionRespone, error)
+		param enatbank.SubscriptionRequest,
+		providerConfig *state.EnatBankConfig) (*enatbank.EBSubscriptionRespone, error)
 	CancelSubscriptionEnatBank(ctx context.Context,
-		stopRequest enatbank.EBcancelSubscriptionRequest) (
+		stopRequest enatbank.EBcancelSubscriptionRequest,
+		providerConfig *state.EnatBankConfig) (
 		*enatbank.SubscriptionStopResponse, error)
-	Payout(ctx context.Context, param enatbank.PayOut) (*enatbank.CashoutRequestResponse, error)
-	WebPay(ctx context.Context, param enatbank.WebPay) (*enatbank.WebPayResponse, error)
+	Payout(ctx context.Context, param enatbank.PayOut,
+		providerConfig *state.EnatBankConfig) (*enatbank.CashoutRequestResponse, error)
+	WebPay(ctx context.Context, param enatbank.WebPay,
+		providerConfig *state.EnatBankConfig) (*enatbank.WebPayResponse, error)
 }
 
 type Asset interface {

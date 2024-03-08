@@ -9,14 +9,18 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform/utils"
 
 	"go.uber.org/zap"
 )
 
-func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.SubscriptionRequest) (
+func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.SubscriptionRequest,
+	providerConfig *state.EnatBankConfig) (
 	*enatbank.EBSubscriptionRespone, error) {
-
+	if providerConfig == nil {
+		providerConfig = &e.paymentConfig
+	}
 	payload := enatbank.SubscriptionRequestPayload{
 		PhoneNumber:      param.PhoneNumber,
 		SubscriptionID:   param.SubscriptionID,
@@ -29,9 +33,9 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 		SubscriptionType: param.SubscriptionType,
 		EffectiveDate:    param.EffectiveDate,
 		NumberOfCycles:   param.NumberOfCycles,
-		MerchantCode:     e.paymentConfig.MerchantCode,
-		ReturnURL:        e.paymentConfig.ReturnURL,
-		ServiceCode:      e.paymentConfig.ServiceCode,
+		MerchantCode:     providerConfig.MerchantCode,
+		ReturnURL:        providerConfig.ReturnURL,
+		ServiceCode:      providerConfig.ServiceCode,
 		Discount:         param.Discount,
 	}
 	numberOfDays, err := GetDuration(param.Frequency, param.FrequencyInterval)
@@ -51,12 +55,12 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 	_, err = e.httpclient.DoRequest(
 		ctx,
 		http.MethodPost,
-		fmt.Sprintf("%s/%s", e.paymentConfig.BaseURL, e.paymentConfig.SubscriptionPath),
+		fmt.Sprintf("%s/%s", providerConfig.BaseURL, providerConfig.SubscriptionPath),
 		"",
 		func(r *http.Request) {
-			r.Header.Set("Authorization", e.paymentConfig.TransactionAuthorization)
+			r.Header.Set("Authorization", providerConfig.TransactionAuthorization)
 			r.Header.Set("Content-Type", "application/json")
-			r.Header["MCODE"] = []string{e.paymentConfig.MerchantCode}
+			r.Header["MCODE"] = []string{providerConfig.MerchantCode}
 		},
 		payload,
 		&createMandateRes,
@@ -90,10 +94,14 @@ func GetDuration(frequency string, duration int64) (string, error) {
 		return "", errors.ErrEnatBankInvalidRequest.New("invalid frequency provided")
 	}
 }
-func (e *enatBank) CancelSubscriptionEnatBank(ctx context.Context, stopRequest enatbank.EBcancelSubscriptionRequest) (
+func (e *enatBank) CancelSubscriptionEnatBank(ctx context.Context, stopRequest enatbank.EBcancelSubscriptionRequest,
+	providerConfig *state.EnatBankConfig) (
 	*enatbank.SubscriptionStopResponse, error) {
+	if providerConfig == nil {
+		providerConfig = &e.paymentConfig
+	}
 	// validate input data
-	stopRequest.MerchantCode = e.paymentConfig.MerchantCode
+	stopRequest.MerchantCode = providerConfig.MerchantCode
 	if err := stopRequest.Validate(); err != nil {
 		err := errors.ErrEnatBankInvalidRequest.Wrap(err,
 			"All fields are required to Cancel Subscription in Enat Bank")
@@ -104,12 +112,12 @@ func (e *enatBank) CancelSubscriptionEnatBank(ctx context.Context, stopRequest e
 	_, err := e.httpclient.DoRequest(
 		ctx,
 		http.MethodPost,
-		fmt.Sprintf("%s/%s", e.paymentConfig.BaseURL, e.paymentConfig.CancellationPath),
+		fmt.Sprintf("%s/%s", providerConfig.BaseURL, providerConfig.CancellationPath),
 		"",
 		func(r *http.Request) {
-			r.Header.Add("Authorization", e.paymentConfig.TransactionAuthorization)
+			r.Header.Add("Authorization", providerConfig.TransactionAuthorization)
 			r.Header.Set("Content-Type", "application/json")
-			r.Header["MCODE"] = []string{e.paymentConfig.MerchantCode}
+			r.Header["MCODE"] = []string{providerConfig.MerchantCode}
 		},
 		stopRequest,
 		resp,

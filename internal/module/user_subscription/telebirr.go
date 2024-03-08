@@ -77,11 +77,18 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 	if err != nil {
 		return err
 	}
-
+	merchant, err := s.merchantPersistance.GetMerchantByID(ctx, us.Customer.MerchantID)
+	if err != nil {
+		return err
+	}
+	serviceFee := config.ServiceFee
+	if !merchant.ServiceFee.IsZero() {
+		serviceFee = merchant.ServiceFee
+	}
 	surCharge := decimal.Zero
 	if us.Price.SurchargeMerchant == constant.StatusBoolNO {
 		surCharge = us.Price.Amount.Mul(
-			config.ServiceFee.Div(decimal.NewFromInt(100)),
+			serviceFee.Div(decimal.NewFromInt(100)),
 		)
 	}
 	paymentMethod, err := s.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.Telebirr)

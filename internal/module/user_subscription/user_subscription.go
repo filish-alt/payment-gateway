@@ -598,6 +598,10 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	}
 	amount := paymentIntent.Amount.Sub(discountvalue)
 	ledgers := []accounting_client.Ledgers{}
+	serviceFee := config.ServiceFee
+	if !merchant.ServiceFee.IsZero() {
+		serviceFee = merchant.ServiceFee
+	}
 	//Ledgers
 	if !custom || sc.MerchantProviderAccount == sc.PaymentProviderAccount {
 		ProviderCut := amount.
@@ -607,13 +611,13 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		cash := amount.Sub(ProviderCut)
 
 		Vat := amount.
-			Mul(config.ServiceFee.
+			Mul(serviceFee.
 				Div(decimal.NewFromFloat(100))).
 			Mul(config.Vat.
 				Div(decimal.NewFromFloat(100))).Round(4)
 		// this service fee does not include vat
 		serviceFee := amount.
-			Mul(config.ServiceFee.
+			Mul(serviceFee.
 				Div(decimal.NewFromFloat(100))).Sub(Vat).Round(4)
 		MerchantPayment := amount.Sub(serviceFee).Sub(Vat)
 		ledgers = append(ledgers, []accounting_client.Ledgers{
@@ -649,13 +653,13 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 				Div(decimal.NewFromFloat(100))).Round(4)
 		cash := amount.Sub(discountvalue)
 		Vat := amount.Sub(discountvalue).
-			Mul(config.CustomServiceFee.
+			Mul(serviceFee.
 				Div(decimal.NewFromFloat(100))).
 			Mul(config.Vat.
 				Div(decimal.NewFromFloat(100)))
 		// this service fee does not include vat
 		serviceFee := amount.Sub(discountvalue).
-			Mul(config.CustomServiceFee.
+			Mul(serviceFee.
 				Div(decimal.NewFromFloat(100))).Sub(Vat)
 		ledgers = append(ledgers, []accounting_client.Ledgers{
 			{

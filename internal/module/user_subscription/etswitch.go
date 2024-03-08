@@ -35,11 +35,18 @@ func (u *userSubscription) etSwitchCheckout(
 	if err != nil {
 		return nil, err
 	}
-
+	merchant, err := u.merchantPersistance.GetMerchantByID(ctx, subscription.Customer.MerchantID)
+	if err != nil {
+		return nil, err
+	}
+	serviceFee := config.ServiceFee
+	if !merchant.ServiceFee.IsZero() {
+		serviceFee = merchant.ServiceFee
+	}
 	surCharge := decimal.Zero
 	if subscription.Price.SurchargeMerchant == constant.StatusBoolNO {
 		surCharge = subscription.Price.Amount.
-			Mul(config.ServiceFee.
+			Mul(serviceFee.
 				Div(decimal.NewFromInt(100)),
 			)
 	}
