@@ -448,9 +448,18 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		return nil, err
 	}
 
-	custom := false
 	var providerConfig any
-	paymentProviderConfig, Ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+
+	switch paymentMethod.Name {
+	case constant.Telebirr:
+		providerConfig = &s.teleBirrConfig
+	case constant.EnatBank:
+		providerConfig = &s.enatBankParams
+	case constant.EtSwitch:
+		providerConfig = &s.etSwitchConfig
+	}
+
+	paymentProviderConfig, custom, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
 		MerchantID:        us.Customer.MerchantID,
 		PaymentMethodID:   paymentMethod.ID,
 		PaymentMethodName: paymentMethod.Name,
@@ -458,13 +467,15 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	if err != nil {
 		return nil, err
 	}
-	if Ok {
+	if custom {
 
 		switch paymentMethod.Name {
 		case constant.Telebirr:
 			providerConfig, ok = paymentProviderConfig.Config.(*state.TLConfig)
 		case constant.EtSwitch:
 			providerConfig, ok = paymentProviderConfig.Config.(*state.EtSwitchConfig)
+		case constant.EnatBank:
+			providerConfig, ok = paymentProviderConfig.Config.(*state.EnatBankConfig)
 		}
 
 		if !ok {
@@ -478,7 +489,6 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			return nil, err
 		}
 
-		custom = true
 	}
 
 	if us.TotalCyclesPaid != 0 {
@@ -552,17 +562,14 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		return nil, err
 	}
 
-	pi := paymentIntent.Amount.Sub(paymentIntent.ProviderCut)
-
 	config, err := s.config.GetConfigByVersion(ctx, paymentIntent.ConfigVersion)
 	if err != nil {
 		return nil, err
 	}
-
-	serviceFee := us.Price.Amount.
-		Mul(config.ServiceFee.
-			Div(decimal.NewFromFloat(100)))
-
+	account, err := s.accounting.GetAccount(ctx, merchant.ID)
+	if err != nil {
+		return nil, err
+	}
 	//make local the transaction
 	trx, err := s.paymentIntent.CreateTransaction(ctx, dto.CreateTransaction{
 		ProviderTransID: sc.UniqueRefNo,
@@ -577,42 +584,124 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	if err != nil {
 		return nil, err
 	}
-
+	discountvalue := decimal.NewFromInt(0)
+	if us.DiscountID != uuid.Nil {
+		discount, err := s.Discount.GetDiscountByID(ctx, us.Customer.MerchantID, us.DiscountID)
+		if err != nil {
+			return nil, err
+		}
+		discountvalue = discount.Amount
+		if discount.DiscountType == constant.DiscountTypePERCENT {
+			discountvalue = us.Price.Amount.Mul(
+				discount.Amount.Div(decimal.NewFromInt(100)))
+		}
+	}
+	amount := paymentIntent.Amount.Sub(discountvalue)
 	ledgers := []accounting_client.Ledgers{}
-	if !custom {
+	serviceFee := config.ServiceFee
+	if !merchant.ServiceFee.IsZero() {
+		serviceFee = merchant.ServiceFee
+	}
+	//Ledgers
+	if !custom || sc.MerchantProviderAccount == sc.PaymentProviderAccount {
+		ProviderCut := amount.
+			Mul(sc.Payment.ProviderCut.
+				Div(decimal.NewFromFloat(100))).Round(4)
+
+		cash := amount.Sub(ProviderCut)
+
+		Vat := amount.
+			Mul(serviceFee.
+				Div(decimal.NewFromFloat(100))).
+			Mul(config.Vat.
+				Div(decimal.NewFromFloat(100))).Round(4)
+		// this service fee does not include vat
+		serviceFee := amount.
+			Mul(serviceFee.
+				Div(decimal.NewFromFloat(100))).Sub(Vat).Round(4)
+		MerchantPayment := amount.Sub(serviceFee).Sub(Vat)
 		ledgers = append(ledgers, []accounting_client.Ledgers{
-			{
-				AccountID:            merchant.WalletID,
-				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
-				Amount:               pi.Sub(serviceFee),
-			},
 			{
 				AccountID:            sc.PaymentProviderAccount,
 				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
-				Amount:               pi,
+				Amount:               cash,
+			},
+			{
+				AccountID:            s.accountingParams.OperationalCost,
+				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+				Amount:               ProviderCut,
+			},
+			{
+				AccountID:            merchant.WalletID,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               MerchantPayment,
 			},
 			{
 				AccountID:            s.accountingParams.ServiceCharge,
 				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
 				Amount:               serviceFee,
 			},
+			{
+				AccountID:            s.accountingParams.VatAccount,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               Vat,
+			},
 		}...)
 	} else {
+		ProviderCut := amount.
+			Mul(sc.Payment.ProviderCut.
+				Div(decimal.NewFromFloat(100))).Round(4)
+		cash := amount.Sub(discountvalue)
+		Vat := amount.Sub(discountvalue).
+			Mul(serviceFee.
+				Div(decimal.NewFromFloat(100))).
+			Mul(config.Vat.
+				Div(decimal.NewFromFloat(100)))
+		// this service fee does not include vat
+		serviceFee := amount.Sub(discountvalue).
+			Mul(serviceFee.
+				Div(decimal.NewFromFloat(100))).Sub(Vat)
 		ledgers = append(ledgers, []accounting_client.Ledgers{
 			{
-				AccountID:            merchant.CustomWalletID,
-				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
-				Amount:               pi.Sub(serviceFee),
+				AccountID:            sc.MerchantProviderAccount,
+				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+				Amount:               cash,
 			},
 			{
-				AccountID:            sc.PaymentProviderAccount,
+				AccountID:            account.MerchantRevenue,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               cash,
+			},
+			{
+				AccountID:            account.OperationalCostAccount,
 				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
-				Amount:               pi,
+				Amount:               serviceFee.Add(Vat).Add(ProviderCut),
+			},
+			{
+				AccountID:            account.PgPayable,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               serviceFee.Add(Vat),
+			},
+			{
+				AccountID:            sc.MerchantProviderAccount,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               ProviderCut,
+			},
+			// PG Side
+			{
+				AccountID:            s.accountingParams.ReceivableAccount,
+				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+				Amount:               serviceFee.Add(Vat),
 			},
 			{
 				AccountID:            s.accountingParams.ServiceChargeCustom,
 				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
 				Amount:               serviceFee,
+			},
+			{
+				AccountID:            s.accountingParams.VatAccount,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               Vat,
 			},
 		}...)
 	}

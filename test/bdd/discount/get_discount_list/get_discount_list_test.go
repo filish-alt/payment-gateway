@@ -155,7 +155,7 @@ func (g *GetDiscountList) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 			prid = g.price[1].ID
 		}
 		g.Discount[i].CurrencyID = g.currency.ID
-		g.Discount[i].PriceIds = append(g.Discount[i].PriceIds, prid)
+		g.Discount[i].PriceIDs = append(g.Discount[i].PriceIDs, prid)
 	}
 	for i, d := range g.Discount {
 		mid := g.merchant.ID
@@ -166,7 +166,7 @@ func (g *GetDiscountList) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 			db.CreateMerchantDiscountnewParams{
 				Code:                 d.DiscountCode,
 				MerchantID:           mid,
-				PriceIds:             d.PriceIds,
+				PriceIds:             d.PriceIDs,
 				PaymentMethodIds:     nil,
 				MaxBudget:            sql.Int64OrNull(d.MaxBudget),
 				MaxRedemption:        sql.Int64OrNull(d.MaxRedemption),
@@ -423,7 +423,7 @@ func (g *GetDiscountList) InitializeScenario(ctx *godog.ScenarioContext) {
 		g.merchantNeedsToGetTheDiscountcodesList)
 	ctx.Step(`^the system should respond all discount_codes of the merchant$`,
 		g.theSystemShouldRespondAllDiscountcodesOfTheMerchant)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := g.Instance.PersistDB.TruncateTable(context.Background(), g.Instance.Logger,
 			[]string{"users", "discounts", "discount_codes", "user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})

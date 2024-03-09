@@ -74,6 +74,7 @@ func (m *merchantPersistance) CreateMerchant(ctx context.Context,
 		ReturnURL:       createdMerchant.ReturnUrl.String,
 		CallbackURL:     createdMerchant.CallbackUrl.String,
 		Status:          constant.Status(createdMerchant.Status),
+		ServiceFee:      createdMerchant.ServiceFee.Decimal,
 		CreatedAt:       createdMerchant.CreatedAt,
 		UpdatedAt:       createdMerchant.UpdatedAt,
 		WalletID:        createdMerchant.WalletID.String,
@@ -130,6 +131,7 @@ func (m *merchantPersistance) GetMerchantByID(ctx context.Context, merchantID uu
 		Status:          constant.Status(merchant.Status),
 		CallbackURL:     merchant.CallbackUrl.String,
 		ReturnURL:       merchant.Recurring.String,
+		ServiceFee:      merchant.ServiceFee.Decimal,
 		CreatedAt:       merchant.CreatedAt,
 		UpdatedAt:       merchant.UpdatedAt,
 		WalletID:        merchant.WalletID.String,
@@ -155,6 +157,7 @@ func (m *merchantPersistance) UpdateMerchant(ctx context.Context, param dto.Merc
 		ReturnUrl:       sql.StringOrNull(param.ReturnURL),
 		CallbackUrl:     sql.StringOrNull(param.CallbackURL),
 		WalletID:        sql.StringOrNull(param.WalletID),
+		ServiceFee:      sql.DecimalOrNull(param.ServiceFee),
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
@@ -188,9 +191,11 @@ func (m *merchantPersistance) UpdateMerchant(ctx context.Context, param dto.Merc
 		Status:          constant.Status(merchant.Status),
 		CallbackURL:     merchant.CallbackUrl.String,
 		ReturnURL:       merchant.Recurring.String,
+		ServiceFee:      merchant.ServiceFee.Decimal,
 		CreatedAt:       merchant.CreatedAt,
 		UpdatedAt:       merchant.UpdatedAt,
 		WalletID:        merchant.WalletID.String,
+		MerchantName:    merchant.MerchantName.String,
 	}, nil
 }
 
@@ -253,6 +258,7 @@ func (m *merchantPersistance) GetMerchantKeyByMerchantID(ctx context.Context, me
 			Status:       constant.Status(merchantkey.MerchantStatus),
 			Recurring:    constant.StatusBool(merchantkey.MerchantRecurring.String),
 			CallbackURL:  merchantkey.MerchantCallbackUrl.String,
+			ServiceFee:   merchantkey.MerchantServiceFee.Decimal,
 			UpdatedAt:    merchantkey.MerchantUpdatedAt,
 		},
 	}, nil
@@ -328,6 +334,7 @@ func (m *merchantPersistance) GetListOfMerchants(ctx context.Context,
 			CallbackURL:     v.CallbackUrl.String,
 			Status:          constant.Status(v.Status),
 			WalletID:        v.WalletID.String,
+			ServiceFee:      v.ServiceFee.Decimal,
 			CreatedAt:       v.CreatedAt,
 			UpdatedAt:       v.UpdatedAt,
 		})

@@ -6,6 +6,7 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"paymentgateway/internal/constant/state"
 	"time"
 
 	"github.com/google/uuid"
@@ -46,13 +47,49 @@ func (s *userSubscription) ConfirmCallBack(
 	if err != nil {
 		return nil, err
 	}
-
+	merchant, err := s.merchantPersistance.GetMerchantByID(ctx, subscription.Customer.MerchantID)
+	if err != nil {
+		return nil, err
+	}
+	serviceFee := config.ServiceFee
+	if !merchant.ServiceFee.IsZero() {
+		serviceFee = merchant.ServiceFee
+	}
 	surCharge := decimal.Zero
 	if subscription.Price.SurchargeMerchant == constant.StatusBoolNO {
 		surCharge = subscription.Price.Amount.
-			Mul(config.ServiceFee.
+			Mul(serviceFee.
 				Div(decimal.NewFromInt(100)),
 			)
+	}
+
+	paymentMethod, err := s.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.EnatBank)
+	if err != nil {
+		return nil, err
+	}
+
+	paymentProviderConfig := &s.enatBankParams
+	providerConfig, Ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        product.MerchantID,
+		PaymentMethodID:   paymentMethod.ID,
+		PaymentMethodName: paymentMethod.Name,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	if Ok {
+		paymentProviderConfig, Ok = providerConfig.Config.(*state.EnatBankConfig)
+		if !Ok {
+			err = errors.ErrBadRequest.New("invalid payment provider configuration")
+			s.logger.Error(ctx,
+				"invalid payment provider configuration",
+				zap.String("payment_method", string(paymentMethod.Name)),
+				zap.String("merchant_id", product.MerchantID.String()),
+				zap.Error(err),
+			)
+			return nil, err
+		}
 	}
 
 	paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
@@ -71,7 +108,7 @@ func (s *userSubscription) ConfirmCallBack(
 		MerchantID:               product.MerchantID,
 		ReasonFailed:             param.ErrorDescription,
 		ConfigVersion:            config.Version,
-		ProviderCut:              decimal.NewFromInt(s.enatBankParams.RecurringCut),
+		ProviderCut:              decimal.NewFromInt(paymentProviderConfig.RecurringCut),
 	})
 	if err != nil {
 		return nil, err
@@ -84,6 +121,14 @@ func (s *userSubscription) ConfirmCallBack(
 		TransTime:              param.SubscriptionRequest.RequestDateTime,
 		PaymentProviderAccount: s.accountingParams.EnatBankCashInAccount,
 		PaymentSucceeded:       constant.StatusBoolYes,
+	}
+
+	if Ok {
+		account, err := s.accounting.GetAccount(ctx, product.MerchantID)
+		if err != nil {
+			return nil, err
+		}
+		sc.MerchantProviderAccount = account.EnatBankAccountIn
 	}
 
 	if param.ErrorCode != "0" {
@@ -106,6 +151,7 @@ func (s *userSubscription) enatBankCancelUserSubscription(
 	uspm *dto.UserSubscriptionPaymentMethod,
 	us dto.UserSubscription,
 	feedback dto.FeedBack,
+	providerConfig *state.EnatBankConfig,
 ) error {
 	if _, err := s.enatBankPlatform.CancelSubscriptionEnatBank(ctx, enatbank.EBcancelSubscriptionRequest{
 		PhoneNumber:       us.Customer.PhoneNumber,
@@ -113,7 +159,7 @@ func (s *userSubscription) enatBankCancelUserSubscription(
 		ConversationID:    uspm.ID.String(),
 		TerminationRemark: feedback.Reason,
 		TerminationDate:   time.Now(),
-	}); err != nil {
+	}, providerConfig); err != nil {
 		return err
 	}
 

@@ -65,12 +65,20 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 		if err != nil {
 			continue
 		}
-
+		merchant, err := s.merchantPersistance.GetMerchantByID(ctx, product.MerchantID)
+		if err != nil {
+			s.logger.Warn(ctx, err.Error(), zap.Error(err))
+			continue
+		}
+		serviceFee := config.ServiceFee
+		if !merchant.ServiceFee.IsZero() {
+			serviceFee = merchant.ServiceFee
+		}
 		surCharge := decimal.Zero
 		if subscription.Price.SurchargeMerchant == constant.StatusBoolNO {
 			surCharge =
 				subscription.Price.Amount.
-					Mul(config.ServiceFee.
+					Mul(serviceFee.
 						Div(decimal.NewFromInt(100)),
 					)
 		}
@@ -82,11 +90,15 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 		}
 
 		var providerCut decimal.Decimal
+		var providerConfig any
+
 		switch paymentMethod.Name {
 		case constant.Telebirr:
 			providerCut = decimal.NewFromInt(s.teleBirrConfig.RecurringCut)
+			providerConfig = &s.teleBirrConfig
 		case constant.EtSwitch:
 			providerCut = decimal.NewFromInt(s.etSwitchConfig.RecurringCut)
+			providerConfig = &s.etSwitchConfig
 		}
 
 		paymentProviderConfig, ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
@@ -98,7 +110,6 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 			continue
 		}
 
-		var providerConfig any
 		if ok {
 			switch paymentMethod.Name {
 			case constant.Telebirr:
@@ -118,9 +129,9 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 			}
 
 			switch c := providerConfig.(type) {
-			case state.TLConfig:
+			case *state.TLConfig:
 				providerCut = decimal.NewFromInt(c.RecurringCut)
-			case state.EtSwitchConfig:
+			case *state.EtSwitchConfig:
 				providerCut = decimal.NewFromInt(c.RecurringCut)
 			default:
 				s.logger.Error(ctx, "Unknown provider configuration type")
@@ -211,7 +222,7 @@ func (s *userSubscription) CancelUserSubscriptionWithStatusCancelling(ctx contex
 				}
 			},
 			OnCancelled: func(ctx context.Context, log logit.Logger) {
-				s.logger.Error(ctx, "cancel operation failed", zap.String("subscription-id", subscription.ID.String()))
+				log.Error(ctx, "cancel operation failed", zap.String("subscription-id", subscription.ID.String()))
 			},
 		}, s.logger)
 	}

@@ -451,6 +451,28 @@ func (s *sendWebHookTest) Seed() error {
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+	_, err = s.instance.PersistDB.Queries.CreateAccounts(context.Background(), db.CreateAccountsParams{
+		MerchantID:              merchant.ID,
+		AssetAccountID:          "10001",
+		LiabilityAccountID:      "20001",
+		EquityAccountID:         "30001",
+		RevenueAccountID:        "40001",
+		ExpenseAccountID:        "50001",
+		BankAccounts:            "10000023256",
+		BankIn:                  "10000456477",
+		BankOut:                 "10000w2345678",
+		ReceivableAccount:       "100000647889",
+		VatAccount:              "2000000145657",
+		RetainedEarningsAccount: "4000036478",
+		MerchantRevenue:         "400002354676",
+		ReimbursementAccount:    "500000243545",
+		GiftAccount:             "500002345678",
+		OperationalCostAccount:  "500003245678",
+		PgPayable:               "204567895678",
+	})
+	if err != nil {
+		return err
+	}
 
 	_, tokenID, err := s.instance.Platform.Token.CreatePasetoToken(merchant.ID)
 	if err != nil {
@@ -699,7 +721,7 @@ func (s *sendWebHookTest) theWebHookEventProcessingStarts() error {
 	return s.instance.Module.PaymentIntent.AddWebPaymentEvent(context.Background(), s.paymentID)
 }
 func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.Before(func(ctx context.Context, sc *godog.Scenario) (context.Context, error) {
+	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		err := s.Seed()
 		if err != nil {
 			return nil, err
@@ -722,7 +744,7 @@ func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^there is user subscription with "([^"]*)"$`, s.thereIsUserSubscriptionWith)
 	ctx.Step(`^there is a successful one time event$`,
 		s.thereIsASuccessfulOneTimeEvent)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := s.instance.PersistDB.TruncateTable(context.Background(), s.instance.Logger,
 			[]string{"user_mandate", "transactions", "call_backs", "payment_intents",
 				"user_subscription_payment_methods", "user_subscriptions",

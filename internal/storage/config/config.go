@@ -32,11 +32,12 @@ func Init(persistenceQueries persistencedb.PersistenceDB,
 func (c *configPersistance) AddConfig(ctx context.Context, param dto.CreateConfig) (*dto.Config, error) {
 
 	createdConfig, err := c.persistenceQueries.AddConfig(ctx, db.AddConfigParams{
-		MaxPayout:  param.MaxPayout,
-		MinPayout:  param.MinPayout,
-		Tax:        param.Tax,
-		Vat:        param.Vat,
-		ServiceFee: param.ServiceFee,
+		MaxPayout:        param.MaxPayout,
+		MinPayout:        param.MinPayout,
+		Tax:              param.Tax,
+		Vat:              param.Vat,
+		ServiceFee:       param.ServiceFee,
+		CustomServiceFee: param.CustomServiceFee,
 	})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create config")
@@ -53,15 +54,16 @@ func (c *configPersistance) AddConfig(ctx context.Context, param dto.CreateConfi
 	}
 
 	return &dto.Config{
-		ID:         createdConfig.ID,
-		MaxPayout:  createdConfig.MaxPayout,
-		MinPayout:  createdConfig.MinPayout,
-		Tax:        createdConfig.Tax,
-		Vat:        createdConfig.Vat,
-		ServiceFee: createdConfig.ServiceFee,
-		CreatedAt:  createdConfig.CreatedAt,
-		Version:    createdConfig.Version,
-		Status:     constant.Status(createdConfig.Status),
+		ID:               createdConfig.ID,
+		MaxPayout:        createdConfig.MaxPayout,
+		MinPayout:        createdConfig.MinPayout,
+		Tax:              createdConfig.Tax,
+		Vat:              createdConfig.Vat,
+		ServiceFee:       createdConfig.ServiceFee,
+		CustomServiceFee: createdConfig.CustomServiceFee,
+		CreatedAt:        createdConfig.CreatedAt,
+		Version:          createdConfig.Version,
+		Status:           constant.Status(createdConfig.Status),
 	}, nil
 }
 
@@ -88,22 +90,23 @@ func (c *configPersistance) GetConfig(ctx context.Context) (*dto.Config, error) 
 	}
 
 	return &dto.Config{
-		ID:         config.ID,
-		MaxPayout:  config.MaxPayout,
-		MinPayout:  config.MinPayout,
-		Tax:        config.Tax,
-		Vat:        config.Vat,
-		ServiceFee: config.ServiceFee,
-		Version:    config.Version,
-		Status:     constant.Status(config.Status),
-		CreatedAt:  config.CreatedAt,
-		UpdatedAt:  config.UpdatedAt,
+		ID:               config.ID,
+		MaxPayout:        config.MaxPayout,
+		MinPayout:        config.MinPayout,
+		Tax:              config.Tax,
+		Vat:              config.Vat,
+		ServiceFee:       config.ServiceFee,
+		CustomServiceFee: config.CustomServiceFee,
+		Version:          config.Version,
+		Status:           constant.Status(config.Status),
+		CreatedAt:        config.CreatedAt,
+		UpdatedAt:        config.UpdatedAt,
 	}, nil
 }
 func (c *configPersistance) GetConfigByVersion(ctx context.Context, version int32) (*dto.Config, error) {
 	config, err := c.persistenceQueries.GetConfigByVersion(ctx, version)
 	if err != nil {
-		if sqlcerr.ErrNoRows == err {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err = errors.ErrNoRecordFound.Wrap(err, "config not found")
 			c.logger.Error(ctx, "config not found with this version", zap.Error(err))
 			return nil, err
@@ -116,15 +119,16 @@ func (c *configPersistance) GetConfigByVersion(ctx context.Context, version int3
 	}
 
 	return &dto.Config{
-		ID:         config.ID,
-		MaxPayout:  config.MaxPayout,
-		MinPayout:  config.MinPayout,
-		Tax:        config.Tax,
-		Vat:        config.Vat,
-		ServiceFee: config.ServiceFee,
-		Version:    config.Version,
-		Status:     constant.Status(config.Status),
-		CreatedAt:  config.CreatedAt,
-		UpdatedAt:  config.UpdatedAt,
+		ID:               config.ID,
+		MaxPayout:        config.MaxPayout,
+		MinPayout:        config.MinPayout,
+		Tax:              config.Tax,
+		Vat:              config.Vat,
+		ServiceFee:       config.ServiceFee,
+		CustomServiceFee: config.CustomServiceFee,
+		Version:          config.Version,
+		Status:           constant.Status(config.Status),
+		CreatedAt:        config.CreatedAt,
+		UpdatedAt:        config.UpdatedAt,
 	}, nil
 }

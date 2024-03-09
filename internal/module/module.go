@@ -3,6 +3,7 @@ package module
 import (
 	"context"
 
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
 	zemenbankDto "paymentgateway/internal/constant/model/dto/BankIntegration/zemen_bank"
 
@@ -122,6 +123,7 @@ type Discount interface {
 	UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams, discountID, merchantID string) (*dto.Discount, error)
 	ValidateWebDiscount(ctx context.Context, req dto.ValidateDiscount) (
 		*dto.DiscountedSubscriptionDetail, error)
+	DiscountCodeExists(ctx context.Context, code string) (constant.StatusBool, error)
 }
 type Role interface {
 	CreateRole(ctx context.Context, authParam opa.Request, role opa.CreateRole) (*opa.Role, error)

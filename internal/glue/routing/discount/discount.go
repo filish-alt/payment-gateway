@@ -40,6 +40,14 @@ func InitRoute(grp *gin.RouterGroup,
 			},
 		},
 		{
+			Method:  http.MethodPatch,
+			Handler: handler.DiscountCodeExists,
+			Path:    "discounts/exists/:discount_code",
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+		},
+		{
 			Method:  http.MethodGet,
 			Handler: handler.GetDiscountlistByCodes,
 			Path:    "discounts/:discount_code",

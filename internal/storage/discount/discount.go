@@ -35,9 +35,9 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 	discount, err := d.persistenceQueries.Queries.CreateMerchantDiscountnew(ctx,
 		db.CreateMerchantDiscountnewParams{
 			Code:                 req.DiscountCode,
-			PriceIds:             req.PriceIds,
+			PriceIds:             req.PriceIDs,
 			MerchantID:           merchantID,
-			PaymentMethodIds:     req.PaymentMethodIds,
+			PaymentMethodIds:     req.PaymentMethodIDs,
 			MaxBudget:            sql.Int64OrNull(req.MaxBudget),
 			MaxRedemption:        sql.Int64OrNull(req.MaxRedemption),
 			MaxRedemptionPerUser: req.MaxRedemptionPerUser,
@@ -67,8 +67,8 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 			UpdatedAt:  discount.MerchantDiscountUpdatedAt,
 		},
 		ID:                   discount.ID,
-		PriceIds:             discount.PriceIds,
-		PaymentMethodIds:     discount.PaymentMethodIds,
+		PriceIDs:             discount.PriceIds,
+		PaymentMethodIDs:     discount.PaymentMethodIds,
 		MaxBudget:            req.MaxBudget,
 		MaxRedemption:        req.MaxRedemption,
 		MaxRedemptionPerUser: req.MaxRedemptionPerUser,
@@ -98,8 +98,8 @@ func (d *discount) GetDiscountlistByCodes(ctx context.Context, param pagewave.Fi
 	for _, discount := range discounts {
 		discountlist = append(discountlist, dto.Discount{
 			ID:                   discount.ID,
-			PriceIds:             discount.PriceIds,
-			PaymentMethodIds:     discount.PaymentMethodIds,
+			PriceIDs:             discount.PriceIDs,
+			PaymentMethodIDs:     discount.PaymentMethodIDs,
 			MaxBudget:            discount.MaxBudget.Int64,
 			MaxRedemption:        discount.MaxRedemption.Int64,
 			MaxRedemptionPerUser: discount.MaxRedemptionPerUser,
@@ -175,8 +175,8 @@ func (d *discount) GetActiveSubscriptionDiscount(ctx context.Context, req dto.Fe
 			UpdatedAt:  discount.MerchantDiscountUpdatedAt,
 		},
 		ID:                   discount.ID,
-		PriceIds:             discount.PriceIds,
-		PaymentMethodIds:     discount.PaymentMethodIds,
+		PriceIDs:             discount.PriceIds,
+		PaymentMethodIDs:     discount.PaymentMethodIds,
 		MaxBudget:            discount.MaxBudget.Int64,
 		MaxRedemption:        discount.MaxRedemption.Int64,
 		MaxRedemptionPerUser: discount.MaxRedemptionPerUser,
@@ -224,8 +224,8 @@ func (d *discount) GetActivePaymentDiscount(ctx context.Context, req dto.FetchAc
 			UpdatedAt:  discount.MerchantDiscountUpdatedAt,
 		},
 		ID:                   discount.ID,
-		PriceIds:             discount.PriceIds,
-		PaymentMethodIds:     discount.PaymentMethodIds,
+		PriceIDs:             discount.PriceIds,
+		PaymentMethodIDs:     discount.PaymentMethodIds,
 		MaxBudget:            discount.MaxBudget.Int64,
 		MaxRedemption:        discount.MaxRedemption.Int64,
 		MaxRedemptionPerUser: discount.MaxRedemptionPerUser,
@@ -273,8 +273,8 @@ func (d *discount) GetDiscountByID(ctx context.Context, merchantID, discountID u
 			UpdatedAt:  discount.MerchantDiscountUpdatedAt,
 		},
 		ID:                   discount.ID,
-		PriceIds:             discount.PriceIds,
-		PaymentMethodIds:     discount.PaymentMethodIds,
+		PriceIDs:             discount.PriceIds,
+		PaymentMethodIDs:     discount.PaymentMethodIds,
 		MaxBudget:            discount.MaxBudget.Int64,
 		MaxRedemption:        discount.MaxRedemption.Int64,
 		MaxRedemptionPerUser: discount.MaxRedemptionPerUser,
@@ -303,8 +303,8 @@ func (d *discount) UpdateDiscount(ctx context.Context, req dto.UpdateDiscountPar
 		MaxBudget:            sql.Int64OrNull(req.MaxBudget),
 		MaxRedemption:        sql.Int64OrNull(req.MaxRedemption),
 		MaxRedemptionPerUser: sql.Int64OrNull(req.MaxRedemptionPerUser),
-		PriceIds:             req.PriceIds,
-		PaymentMethodIds:     req.PaymentMethodIds,
+		PriceIds:             req.PriceIDs,
+		PaymentMethodIds:     req.PaymentMethodIDs,
 		EffectiveTo:          sql.TimeOrNull(req.EffectiveTo),
 		EffectiveFrom:        sql.TimeOrNull(req.EffectiveFrom),
 	})
@@ -324,8 +324,8 @@ func (d *discount) UpdateDiscount(ctx context.Context, req dto.UpdateDiscountPar
 	}
 	return &dto.Discount{
 		ID:                   discount.ID,
-		PriceIds:             discount.PriceIds,
-		PaymentMethodIds:     discount.PaymentMethodIds,
+		PriceIDs:             discount.PriceIds,
+		PaymentMethodIDs:     discount.PaymentMethodIds,
 		MaxBudget:            discount.MaxBudget.Int64,
 		MaxRedemption:        discount.MaxRedemption.Int64,
 		MaxRedemptionPerUser: discount.MaxRedemptionPerUser,
@@ -341,4 +341,17 @@ func (d *discount) UpdateDiscount(ctx context.Context, req dto.UpdateDiscountPar
 		CreatedAt:            discount.CreatedAt,
 		UpdatedAt:            discount.UpdatedAt,
 	}, nil
+}
+func (d *discount) DiscountCodeExists(ctx context.Context, code string) (constant.StatusBool, error) {
+	_, err := d.persistenceQueries.ValidateDiscountCode(ctx, code)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			return constant.StatusBoolNO, nil
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get discount code")
+		d.logger.Error(ctx, "unable to get discount code", zap.Error(err),
+			zap.String("discount_code", code))
+		return constant.StatusBoolNO, err
+	}
+	return constant.StatusBoolYes, nil
 }

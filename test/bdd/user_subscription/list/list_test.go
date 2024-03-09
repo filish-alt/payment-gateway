@@ -386,7 +386,7 @@ func (s *listUserSubscriptionsTest) InitializeScenario(ctx *godog.ScenarioContex
 	ctx.Step(`^the system should return User subscriptions list$`, s.theSystemShouldReturnUserSubscriptionsList)
 	ctx.Step(`^the response status code should be (\d+)$`, s.theResponseStatusCodeShouldBe)
 	ctx.Step(`^the user send get list of user subscriptions request$`, s.theUserSendGetListOfUserSubscriptionsRequest)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Instance.Logger,
 			[]string{"user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})

@@ -201,6 +201,7 @@ func (t *transfer) Confirm(ctx context.Context, param string) (*dto.Transfer, er
 	method := map[constant.PaymentProvider]func(
 		ctx context.Context,
 		transfer dto.Transfer,
+		pm dto.PaymentMethod,
 	) error{
 		constant.EnatBank: t.processEnatBankPayout,
 		constant.Telebirr: t.processTelebirrPayout,
@@ -294,24 +295,21 @@ func (t *transfer) Confirm(ctx context.Context, param string) (*dto.Transfer, er
 		return nil, err
 	}
 
-	if err := py(ctx, *request); err != nil {
+	if err := py(ctx, *request, *paymentMethod); err != nil {
 		return nil, err
 	}
 
 	return request, nil
 }
 
-func (t *transfer) processTelebirrPayout(ctx context.Context, trans dto.Transfer) error {
-	paymentMethod, err := t.paymentMethodStorage.GetPaymentMethodByDetail(ctx, constant.Telebirr)
-	if err != nil {
-		return err
-	}
-
-	providerConfig, Ok, err := t.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
-		MerchantID:        trans.MerchantID,
-		PaymentMethodID:   paymentMethod.ID,
-		PaymentMethodName: paymentMethod.Name,
-	})
+func (t *transfer) processTelebirrPayout(ctx context.Context,
+	trans dto.Transfer, pm dto.PaymentMethod) error {
+	providerConfig, Ok, err := t.paymentProvider.CheckPaymentProvider(ctx,
+		dto.CheckMerchantProviderConfig{
+			MerchantID:        trans.MerchantID,
+			PaymentMethodID:   pm.ID,
+			PaymentMethodName: pm.Name,
+		})
 	if err != nil {
 		return err
 	}
@@ -323,7 +321,7 @@ func (t *transfer) processTelebirrPayout(ctx context.Context, trans dto.Transfer
 				"invalid payment provider configuration")
 			t.log.Error(ctx,
 				"invalid payment provider configuration",
-				zap.String("payment_method", string(paymentMethod.Name)),
+				zap.String("payment_method", string(pm.Name)),
 				zap.String("merchant_id", trans.MerchantID.String()),
 				zap.Error(err),
 			)
@@ -345,15 +343,39 @@ func (t *transfer) processTelebirrPayout(ctx context.Context, trans dto.Transfer
 
 func (t *transfer) processEnatBankPayout(
 	ctx context.Context,
-	transfer dto.Transfer) error {
+	transfer dto.Transfer, pm dto.PaymentMethod) error {
+	providerConfig, ok, err := t.paymentProvider.CheckPaymentProvider(ctx,
+		dto.CheckMerchantProviderConfig{
+			MerchantID:        transfer.MerchantID,
+			PaymentMethodID:   pm.ID,
+			PaymentMethodName: pm.Name,
+		})
+	if err != nil {
+		return err
+	}
 
+	var config *state.EnatBankConfig
+	if ok {
+		config, ok = providerConfig.Config.(*state.EnatBankConfig)
+		if !ok {
+			err = errors.ErrBadRequest.New(
+				"invalid payment provider configuration")
+			t.log.Error(ctx,
+				"invalid payment provider configuration",
+				zap.String("payment_method", string(pm.Name)),
+				zap.String("merchant_id", transfer.MerchantID.String()),
+				zap.Error(err),
+			)
+			return err
+		}
+	}
 	resp, err := t.enatBankPlatform.Payout(ctx, enatbank.PayOut{
 		ID:            transfer.ID,
 		ReceiverParty: transfer.RecipientAccount,
 		TransactionID: transfer.TransactionID,
 		Amount:        transfer.TransferAmount,
 		Narration:     fmt.Sprintf("B2C payment with ID %s", transfer.ID.String()),
-	})
+	}, config)
 	if err != nil {
 		t.reverseTransaction(ctx, transfer, err)
 		return err

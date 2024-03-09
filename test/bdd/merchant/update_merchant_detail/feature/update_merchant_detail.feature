@@ -13,8 +13,8 @@ Feature: Update Merchant Information
     @Successful
     Scenario: Successful Update Merchant Information
         When the merchant updates the following detail:
-            | email           | phone_number | address           |
-            | tes@example.com | 251944444444 | 545 Main St, Adig |
+            | email           | phone_number | address           | detail |
+            | tes@example.com | 251944444444 | 545 Main St, Adig |   test tedt merchant     |
         Then the system should update a merchant Detail with the provided information
         And the Updated merchant information should be the same as the given information
     @faild

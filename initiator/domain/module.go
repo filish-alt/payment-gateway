@@ -88,6 +88,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 					LowerLimit: viper.GetDuration("cron.spec.expire_user_subscription.lower_limit"),
 				},
 			},
+			persistence.accounts,
 		),
 		priceConfig: price.InitPrice(persistence.price, persistence.currency,
 			persistence.product,
@@ -103,6 +104,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			persistence.paymentMethod,
 			platform.Opa,
 			state.AuthDomains,
+			persistence.accounts,
 		),
 		product: product.Init(log.Named("product-module"), persistence.product,
 			persistence.userSubscription),
@@ -152,6 +154,8 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			platform.Pubsub,
 			state.RedisConfig.EventType,
 			persistence.paymentProvider,
+			persistence.config,
+			persistence.accounts,
 		),
 		asset: asset.Init(log.Named("asset-module"), platform.Asset, state.UploadParams),
 		transfer: transfer.Init(
@@ -168,6 +172,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 		),
 		config: config.Init(log.Named("config-module"), persistence.config),
 		paymentProvider: paymentprovider.Init(log.Named("payment-provider-module"),
-			persistence.paymentProvider, persistence.paymentMethod),
+			persistence.paymentProvider, persistence.paymentMethod,
+			persistence.merchant, persistence.accounts, platform.Acc),
 	}
 }

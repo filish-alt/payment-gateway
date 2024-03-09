@@ -124,7 +124,28 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
-
+	_, err = s.PersistDB.Queries.CreateAccounts(context.Background(), db.CreateAccountsParams{
+		MerchantID:              s.merchant.ID,
+		AssetAccountID:          "10001",
+		LiabilityAccountID:      "20001",
+		EquityAccountID:         "30001",
+		RevenueAccountID:        "40001",
+		ExpenseAccountID:        "50001",
+		BankAccounts:            "10000023256",
+		BankIn:                  "10000456477",
+		BankOut:                 "10000w2345678",
+		ReceivableAccount:       "100000647889",
+		VatAccount:              "2000000145657",
+		RetainedEarningsAccount: "4000036478",
+		MerchantRevenue:         "400002354676",
+		ReimbursementAccount:    "500000243545",
+		GiftAccount:             "500002345678",
+		OperationalCostAccount:  "500003245678",
+		PgPayable:               "204567895678",
+	})
+	if err != nil {
+		return err
+	}
 	//seed test branch data
 	s.branch = dto.Branch{
 		ID:                 uuid.New(),
@@ -401,7 +422,7 @@ func (s *enatbankCallbackTest) theErrorMessageShouldBe(errMsg string) error {
 	return s.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", errMsg)
 }
 func (s *enatbankCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.Before(func(ctx context.Context, sc *godog.Scenario) (context.Context, error) {
+	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		s.apiTest.Method = http.MethodPost
 		s.apiTest.SetHeader("Content-Type", "application/json")
 		return ctx, nil
@@ -414,7 +435,7 @@ func (s *enatbankCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^user subscription should be "([^"]*)"$`, s.UserSubscriptionShouldBe)
 	ctx.Step(`^the callback should failed$`, s.theCallbackShouldFailed)
 	ctx.Step(`^the error message should be "([^"]*)"$`, s.theErrorMessageShouldBe)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Instance.Logger,
 			[]string{"call_backs", "transactions", "payment_intents",
 				"user_subscription_payment_methods",

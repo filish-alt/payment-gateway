@@ -229,7 +229,29 @@ func (s *userSubscription) enatBankCheckout(
 	// flat discount value
 	discountValue decimal.Decimal,
 ) (interface{}, error) {
-
+	// get provider config
+	providerConfig, ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        subscription.Customer.MerchantID,
+		PaymentMethodID:   subscriptionMethod.PaymentMethodID,
+		PaymentMethodName: constant.EnatBank,
+	})
+	if err != nil {
+		return nil, err
+	}
+	var pConfig *state.EnatBankConfig
+	if ok {
+		pConfig, ok = providerConfig.Config.(*state.EnatBankConfig)
+		if !ok {
+			err = errors.ErrBadRequest.New(
+				"invalid payment provider configuration")
+			s.logger.Error(ctx,
+				"invalid payment provider configuration",
+				zap.String("payment_method", string(constant.Telebirr)),
+				zap.String("merchant_id", subscription.Customer.MerchantID.String()),
+				zap.Error(err),
+			)
+		}
+	}
 	s.logger.Info(ctx, "Checkout subscription with enat bank",
 		zap.Any("Subscription Data:", subscription))
 	// get price config
@@ -242,11 +264,18 @@ func (s *userSubscription) enatBankCheckout(
 	if err != nil {
 		return nil, err
 	}
-
+	merchant, err := s.merchantPersistance.GetMerchantByID(ctx, subscription.Customer.MerchantID)
+	if err != nil {
+		return nil, err
+	}
+	serviceFee := config.ServiceFee
+	if !merchant.ServiceFee.IsZero() {
+		serviceFee = merchant.ServiceFee
+	}
 	surCharge := decimal.Zero
 	if price.SurchargeMerchant == constant.StatusBoolNO {
 		surCharge = subscription.Price.Amount.Mul(
-			config.ServiceFee.Div(decimal.NewFromInt(100)))
+			serviceFee.Div(decimal.NewFromInt(100)))
 	}
 
 	param := enatbank.SubscriptionRequest{
@@ -278,7 +307,7 @@ func (s *userSubscription) enatBankCheckout(
 		param.EffectiveDate = existingSubscription.CurrentPeriodEnd
 	}
 
-	result, err := s.enatBankPlatform.CreateMandate(ctx, param)
+	result, err := s.enatBankPlatform.CreateMandate(ctx, param, pConfig)
 	if err != nil {
 		if err := s.RevertUserSubscriptionStatus(ctx,
 			subscriptionMethod.ID,
@@ -300,7 +329,7 @@ func (s *userSubscription) telebirrCheckout(
 	// flat discount value
 	_ decimal.Decimal,
 ) (interface{}, error) {
-
+	// get provider config
 	providerConfig, ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
 		MerchantID:        subscription.Customer.MerchantID,
 		PaymentMethodID:   subscriptionMethod.PaymentMethodID,

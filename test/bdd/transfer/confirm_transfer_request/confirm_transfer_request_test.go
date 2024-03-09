@@ -408,7 +408,7 @@ func (c *confirmTransferRequest) theTransferIsFailedToBeProcessedByThePaymentPro
 }
 
 func (c *confirmTransferRequest) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, err error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, err error) (context.Context, error) {
 		if err != nil {
 			c.Logger.Error(ctx, "error after scenario", zap.Error(err))
 		}

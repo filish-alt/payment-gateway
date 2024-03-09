@@ -209,9 +209,13 @@ func InitState(logger logit.Logger, publicKeyPath string) State {
 	}
 
 	coa := state.AccountingParams{
+		VatAccount:             viper.GetString("service.accounting.chart_of_account.vat_account"),
 		TelebirrCashInAccount:  viper.GetString("service.accounting.chart_of_account.bank.telebirr_account.in"),
 		TelebirrCashOutAccount: viper.GetString("service.accounting.chart_of_account.bank.telebirr_account.out"),
 		EnatBankCashInAccount:  viper.GetString("service.accounting.chart_of_account.bank.enat_bank_account.in"),
+		ReceivableAccount: viper.GetString(
+			"service.accounting.chart_of_account.receivable_account",
+		),
 		EnatBankCashOutAccount: viper.GetString(
 			"service.accounting.chart_of_account.bank.enat_bank_account.out",
 		),
@@ -246,55 +250,9 @@ func InitState(logger logit.Logger, publicKeyPath string) State {
 		EtSwitchCashInAccount: viper.GetString(
 			"service.accounting.chart_of_account.bank.etswitch_account.in",
 		),
-		// TODO: config for custom account
-		TelebirrCashInAccountCustom: viper.GetString(
-			"service.accounting.chart_of_account.bank.telebirr_account.in_custom",
-		),
-		TelebirrCashOutAccountCustom: viper.GetString(
-			"service.accounting.chart_of_account.bank.telebirr_account.out_custom",
-		),
-		EnatBankCashInAccountCustom: viper.GetString(
-			"service.accounting.chart_of_account.bank.enat_bank_account.in_custom",
-		),
-		EnatBankCashOutAccountCustom: viper.GetString(
-			"service.accounting.chart_of_account.bank.enat_bank_account.out_custom",
-		),
-		CBEBirrCashInAccountCustom: viper.GetString(
-			"service.accounting.chart_of_account.bank.cbe_account.cbe_birr_cash_in_custom",
-		),
-		CBEMobileCashInAccountCustom: viper.GetString(
-			"service.accounting.chart_of_account.bank.cbe_account.cbe_mobile_cash_in_custom",
-		),
-		MpesaCashInAccountCustom: viper.GetString(
-			"service.accounting.chart_of_account.bank.mpesa_account.in_custom",
-		),
-		MerchantsAccountParentIDCustom: viper.GetString(
-			"service.accounting.chart_of_account.merchant_account_custom",
-		),
-		RetainedBalanceCustom: viper.GetString(
-			"service.accounting.chart_of_account.retained_earnings_account_custom",
-		),
-		OperationalCostCustom: viper.GetString(
-			"service.accounting.chart_of_account.operational_cost_account_custom",
-		),
-		GiftCustom: viper.GetString(
-			"service.accounting.chart_of_account.gift_accoun_customt",
-		),
-		ReimbursementCustom: viper.GetString(
-			"service.accounting.chart_of_account.reimbursement_account_custom",
-		),
 
 		ServiceChargeCustom: viper.GetString(
 			"service.accounting.chart_of_account.service_charge_account_custom",
-		),
-		AmharaBankCashInAccountCustom: viper.GetString(
-			"service.accounting.chart_of_account.bank.amhara_bank_account.in_custom",
-		),
-		ZemenBankBankCashInAccountCustom: viper.GetString(
-			"service.accounting.chart_of_account.bank.zemen_bank_account.in_custom",
-		),
-		EtSwitchCashInAccountCustom: viper.GetString(
-			"service.accounting.chart_of_account.bank.etswitch_account.in_custom",
 		),
 	}
 	if err := coa.Validate(); err != nil {

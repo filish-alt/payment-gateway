@@ -288,7 +288,7 @@ func (p *validateCustomerTest) myConsentShouldNotBeValidatedSuccessfully() error
 }
 
 func (p *validateCustomerTest) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.Before(func(ctx context.Context, sc *godog.Scenario) (context.Context, error) {
+	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		p.apiTest.Method = http.MethodPost
 		p.apiTest.SetHeader("Content-Type", "application/json")
 		return ctx, nil
@@ -302,7 +302,7 @@ func (p *validateCustomerTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I should see error message "([^"]*)"$`, p.iShouldSeeErrorMessage)
 	ctx.Step(`^My Consent should not be validated successfully$`, p.myConsentShouldNotBeValidatedSuccessfully)
 
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := p.Instance.PersistDB.TruncateTable(context.Background(), p.Instance.Logger,
 			[]string{"payment_intents",
 				"currencies", "branches", "merchant_keys", "customers", "merchants"})

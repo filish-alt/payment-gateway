@@ -156,11 +156,11 @@ func (c ConfirmPaymentIntent) Validate(pm PaymentMethod) error {
 			validation.In(PaymentPlatformWEB, PaymentPlatformSDK).Error("invalid payment platform provided"),
 		),
 		validation.Field(&c.OTP,
-			validation.When(pm.Name == constant.Zemen || pm.Name == constant.Amharabank,
+			validation.When(pm.Name == constant.Zemen || pm.Name == constant.AmharaBank,
 				validation.Required.Error("otp is required")),
 		),
 		validation.Field(&c.AccountNumber,
-			validation.When(pm.Name == constant.Zemen || pm.Name == constant.Amharabank,
+			validation.When(pm.Name == constant.Zemen || pm.Name == constant.AmharaBank,
 				validation.Required.Error("account number is required")),
 		),
 	)

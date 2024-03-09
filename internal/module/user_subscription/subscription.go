@@ -52,6 +52,7 @@ type userSubscription struct {
 	ExpireTime      string
 	paymentProvider storage.PaymentProvider
 	cleanUp         CleanUpDurationsOptions
+	accounting      storage.Accounts
 }
 type CleanUpDurationsOptions struct {
 	ExpiredSubscriptions Boundaries
@@ -89,6 +90,7 @@ func InitUserSubscription(
 	eventType string,
 	paymentProvider storage.PaymentProvider,
 	cleanUp CleanUpDurationsOptions,
+	accounting storage.Accounts,
 ) module.UserSubscription {
 	return &userSubscription{
 		teleBirrConfig:              teleBirrConfig,
@@ -117,5 +119,6 @@ func InitUserSubscription(
 		eventType:                   eventType,
 		paymentProvider:             paymentProvider,
 		cleanUp:                     cleanUp,
+		accounting:                  accounting,
 	}
 }

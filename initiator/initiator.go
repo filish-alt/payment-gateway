@@ -119,7 +119,7 @@ func Initiate() {
 	promise.ExecuteRoutine(context.Background(), promise.Routine{
 		Name:   "cron",
 		NoWait: true,
-		Operation: func(ctx context.Context, log logit.Logger) {
+		Operation: func(_ context.Context, _ logit.Logger) {
 			cronWorker.Cron.Run()
 		},
 	}, log)

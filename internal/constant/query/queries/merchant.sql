@@ -57,6 +57,7 @@ RETURNING "id",
     "updated_at",
     "wallet_id",
     "custom_wallet_id",
+    "service_fee",
     "debit_wallet_id";
 -- name: GetMerchantBYLicense :one
 SELECT COUNT(license_number) AS count
@@ -83,6 +84,7 @@ select "id",
     "updated_at",
     "wallet_id",
     "custom_wallet_id",
+    "service_fee",
     "debit_wallet_id"
 from merchants
 where id = $1
@@ -106,6 +108,7 @@ set "name" = COALESCE(sqlc.narg('name'), name),
     "debit_wallet_id" = COALESCE(sqlc.narg('debit_wallet_id'), debit_wallet_id),
     "return_url" = COALESCE(sqlc.narg('return_url'), return_url),
     "callback_url" = COALESCE(sqlc.narg('callback_url'), callback_url),
+    "service_fee" = COALESCE(sqlc.narg('service_fee'), service_fee),
     "updated_at" = now()
 where id = $1
     and deleted_at is null
@@ -128,6 +131,7 @@ RETURNING "id",
     "updated_at",
     "wallet_id",
     "custom_wallet_id",
+    "service_fee",
     "debit_wallet_id";
 -- name: GetMerchantByPriceID :one
 select "m"."id",
@@ -150,6 +154,7 @@ select "m"."id",
     "m"."updated_at",
     "m"."wallet_id",
     "m"."custom_wallet_id",
+    "m"."service_fee",
     "m"."debit_wallet_id"
 from merchants m
     JOIN products p on p.merchant_id = m.id
@@ -188,6 +193,7 @@ select
     'updated_at',m.updated_at,
     'wallet_id',m.wallet_id,
     'custom_wallet_id',m.custom_wallet_id,
+    "service_fee",m.service_fee,
     'debit_wallet_id',m.debit_wallet_id) as merchant
 from merchant_bank_accounts mbc
 JOIN merchants m on m.id=mbc.merchant_id

@@ -183,46 +183,56 @@ func (p *payOut) Payout(ctx context.Context) {
 		}); err != nil {
 			continue
 		}
-
+		providerConfig, Ok, err := p.paymenProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+			MerchantID:        acc.Merchant.ID,
+			PaymentMethodID:   pm.ID,
+			PaymentMethodName: pm.Name,
+		})
+		if err != nil {
+			return
+		}
 		switch pm.Name {
 		case constant.Telebirr:
-			p.processTelebirrPayout(ctx, *acc, *payout)
+			var config *state.TLConfig
+			if Ok {
+				config, Ok = providerConfig.Config.(*state.TLConfig)
+				if !Ok {
+					err = errors.ErrBadRequest.New(
+						"invalid payment provider configuration")
+					p.log.Error(ctx,
+						"invalid payment provider configuration",
+						zap.String("payment_method", string(constant.Telebirr)),
+						zap.String("merchant_id", acc.MerchantID.String()),
+						zap.Error(err),
+					)
+					return
+				}
+			}
+			p.processTelebirrPayout(ctx, *acc, *payout, config)
 		case constant.EnatBank:
-			p.processEnatBankPayout(ctx, *acc, *payout, tx.Data.Transaction.ID)
+			var config *state.EnatBankConfig
+			if Ok {
+				config, Ok = providerConfig.Config.(*state.EnatBankConfig)
+				if !Ok {
+					err = errors.ErrBadRequest.New(
+						"invalid payment provider configuration")
+					p.log.Error(ctx,
+						"invalid payment provider configuration",
+						zap.String("payment_method", string(pm.Name)),
+						zap.String("merchant_id", acc.Merchant.ID.String()),
+						zap.Error(err),
+					)
+					return
+				}
+			}
+			p.processEnatBankPayout(ctx, *acc, *payout, tx.Data.Transaction.ID, config)
 		}
 	}
 }
 
-func (p *payOut) processTelebirrPayout(ctx context.Context, acc dto.MerchantBankAccount, payout dto.PayOut) {
-	paymentMethod, err := p.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.Telebirr)
-	if err != nil {
-		return
-	}
-
-	providerConfig, Ok, err := p.paymenProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
-		MerchantID:        acc.Merchant.ID,
-		PaymentMethodID:   paymentMethod.ID,
-		PaymentMethodName: paymentMethod.Name,
-	})
-	if err != nil {
-		return
-	}
-	var config *state.TLConfig
-	if Ok {
-		config, Ok = providerConfig.Config.(*state.TLConfig)
-		if !Ok {
-			err = errors.ErrBadRequest.New(
-				"invalid payment provider configuration")
-			p.log.Error(ctx,
-				"invalid payment provider configuration",
-				zap.String("payment_method", string(constant.Telebirr)),
-				zap.String("merchant_id", acc.MerchantID.String()),
-				zap.Error(err),
-			)
-			return
-		}
-	}
-
+func (p *payOut) processTelebirrPayout(ctx context.Context,
+	acc dto.MerchantBankAccount, payout dto.PayOut,
+	config *state.TLConfig) {
 	if _, err := p.telebirrPlatform.PayOut(ctx, telebirr.PayOut{
 		ID:              payout.ID,
 		ReceiverParty:   acc.Merchant.PhoneNumber,
@@ -237,15 +247,15 @@ func (p *payOut) processEnatBankPayout(
 	ctx context.Context,
 	acc dto.MerchantBankAccount,
 	payout dto.PayOut,
-	transID uuid.UUID) {
-
+	transID uuid.UUID,
+	config *state.EnatBankConfig) {
 	resp, err := p.enatBankPlatform.Payout(ctx, enatbank.PayOut{
 		ID:            payout.ID,
 		ReceiverParty: acc.AccountNumber,
 		TransactionID: transID,
 		Amount:        payout.Amount,
 		Narration:     fmt.Sprintf("B2C payment with ID %s", payout.ID.String()),
-	})
+	}, config)
 	if err != nil {
 		p.reverseTransaction(ctx, payout, err)
 		return

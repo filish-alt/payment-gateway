@@ -106,7 +106,7 @@ const (
 	EnatBank   PaymentProvider = "ENAT_BANK"
 	Zemen      PaymentProvider = "ZEMEN"
 	MPesa      PaymentProvider = "MPESA"
-	Amharabank PaymentProvider = "AMHARA_BANK"
+	AmharaBank PaymentProvider = "AMHARA_BANK"
 	EtSwitch   PaymentProvider = "ETSWITCH"
 )
 

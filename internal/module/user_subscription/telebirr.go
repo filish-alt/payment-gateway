@@ -77,11 +77,18 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 	if err != nil {
 		return err
 	}
-
+	merchant, err := s.merchantPersistance.GetMerchantByID(ctx, us.Customer.MerchantID)
+	if err != nil {
+		return err
+	}
+	serviceFee := config.ServiceFee
+	if !merchant.ServiceFee.IsZero() {
+		serviceFee = merchant.ServiceFee
+	}
 	surCharge := decimal.Zero
 	if us.Price.SurchargeMerchant == constant.StatusBoolNO {
 		surCharge = us.Price.Amount.Mul(
-			config.ServiceFee.Div(decimal.NewFromInt(100)),
+			serviceFee.Div(decimal.NewFromInt(100)),
 		)
 	}
 	paymentMethod, err := s.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.Telebirr)
@@ -199,7 +206,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 					ReceiverParty: us.Customer.PhoneNumber,
 				}, providerConfig)
 			},
-			OnSuccess: func(ctx context.Context, result *telebirr.Response) error {
+			OnSuccess: func(_ context.Context, _ *telebirr.Response) error {
 				return nil
 			},
 		}, 3)
@@ -228,7 +235,26 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		PaymentSucceeded:       constant.StatusBoolYes,
 		TransTime:              time.Now().Format(time.RFC3339),
 	}
+	paymentMethod, err := s.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.Telebirr)
+	if err != nil {
+		return err
+	}
+	_, Ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        pi.MerchantID,
+		PaymentMethodID:   paymentMethod.ID,
+		PaymentMethodName: paymentMethod.Name,
+	})
+	if err != nil {
+		return err
+	}
 
+	if Ok {
+		account, err := s.accounting.GetAccount(ctx, pi.MerchantID)
+		if err != nil {
+			return err
+		}
+		sc.MerchantProviderAccount = account.TelebirrAccountIn
+	}
 	if res.Body.ResultCode != "0" {
 		sc.PaymentSucceeded = constant.StatusBoolNO
 		sc.ReasonFailed = res.Body.ResultDesc
