@@ -14,6 +14,7 @@ import (
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform"
+	"paymentgateway/platform/utils"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/gin-gonic/gin"
@@ -58,8 +59,11 @@ func (t *TeleBirr) Encrypt(v interface{}, _ *state.TLConfig) (string, error) {
 		} else {
 			data = ussdjson[offset:inputLen]
 		}
-
-		cache, err = rsa.EncryptPKCS1v15(rnd, t.paymentConfig.TradeWeb.PublicKey, data)
+		key, err := utils.PublicKey(t.paymentConfig.TradeWeb.PublicKey)
+		if err != nil {
+			return "", err
+		}
+		cache, err = rsa.EncryptPKCS1v15(rnd, key, data)
 		if err != nil {
 			return "", errors.ErrTelebirrInvalidRequest.Wrap(err, "encrypt:")
 		}

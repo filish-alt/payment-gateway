@@ -2,15 +2,14 @@ package foundation
 
 import (
 	"context"
-	"crypto/rsa"
 	"log"
 	"os"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform/asset"
+	"paymentgateway/platform/utils"
 
-	"github.com/golang-jwt/jwt"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
 
@@ -367,14 +366,14 @@ func GetMapSlice(path string) []map[string]any {
 	return mapStringAny
 }
 
-func publicKey(publicKeyPath string) *rsa.PublicKey {
+func publicKey(publicKeyPath string) string {
 	certificate, err := os.ReadFile(publicKeyPath)
 	if err != nil {
 		log.Fatal(context.Background(), "Error reading own certificate : ", zap.Error(err))
 	}
-	ssoPublicKey, err := jwt.ParseRSAPublicKeyFromPEM(certificate)
+	_, err = utils.PublicKey(string(certificate))
 	if err != nil {
-		log.Fatal(context.Background(), "Error parsing own certificate : ", zap.Error(err))
+		log.Fatal("Error reading public key : ", zap.Error(err))
 	}
-	return ssoPublicKey
+	return string(certificate)
 }
