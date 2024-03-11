@@ -61,6 +61,7 @@ var (
 	ErrRedisPubSubUnableToGetRoute   = errorx.NewType(redisServerError, "redis pubsub error")
 	ErrReadError                     = errorx.NewType(redisServerError, "redis read message error")
 	ErrRedisPubSubBadEvent           = errorx.NewType(redisServerError, "redis read message error")
+	ErrUnsupportedPublicKeyFormat    = errorx.NewType(invalidInput, "unsupported public key format")
 )
 
 type ErrorType struct {

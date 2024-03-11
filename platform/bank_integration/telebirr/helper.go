@@ -13,6 +13,7 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/state"
+	"paymentgateway/platform/utils"
 	"strings"
 )
 
@@ -64,9 +65,12 @@ func (c *TeleBirr) Encrypt(v interface{}, providerConfig *state.TLConfig) (strin
 		} else {
 			data = ussdjson[offset:inputLen]
 		}
-
+		key, err := utils.PublicKey(providerConfig.TradeWeb.PublicKey)
+		if err != nil {
+			return "", err
+		}
 		cache, err = rsa.EncryptPKCS1v15(rnd,
-			providerConfig.TradeWeb.PublicKey, data)
+			key, data)
 		if err != nil {
 			return "", errors.ErrTelebirrInvalidRequest.Wrap(err, "encrypt:")
 		}
@@ -108,8 +112,11 @@ func (c *TeleBirr) Decrypt(s []byte,
 		} else {
 			data = byt[offset:inputLen]
 		}
-
-		cache, err = pubKeyDecrypt(providerConfig.TradeWeb.PublicKey, data)
+		key, err := utils.PublicKey(providerConfig.TradeWeb.PublicKey)
+		if err != nil {
+			return nil, err
+		}
+		cache, err = pubKeyDecrypt(key, data)
 		if err != nil {
 			log.Println("------ ERROR PUB KEY DECRYPT ------")
 			log.Println("errr", err)

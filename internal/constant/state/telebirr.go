@@ -1,7 +1,7 @@
 package state
 
 import (
-	"crypto/rsa"
+	"paymentgateway/platform/utils"
 
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -81,7 +81,14 @@ func (config TLConfig) Validate() error {
 		validation.Field(&config.TradeWeb.ShortCode,
 			validation.Required.Error("tradeWeb shortcode is required")),
 		validation.Field(&config.TradeWeb.PublicKey,
-			validation.Required.Error("tradeWeb publicKey is required")),
+			validation.Required.Error("tradeWeb publicKey is required"),
+			validation.By(func(value interface{}) error {
+				_, err := utils.PublicKey(value.(string))
+				if err != nil {
+					return err
+				}
+				return nil
+			})),
 		validation.Field(&config.TradeWeb.BaseURL,
 			validation.Required.Error("tradeWeb BaseURL is required")),
 		validation.Field(&config.TradeWeb.ToTradeWebPay,
@@ -154,14 +161,14 @@ type B2CRequestTemplate struct {
 }
 
 type TradeWeb struct {
-	ShortCode        string         `json:"short_code"`
-	AppKey           string         `json:"app_key"`
-	AppID            string         `json:"app_id"`
-	PublicKey        *rsa.PublicKey `json:"public_key"`
-	BaseURL          string         `json:"base_url"`
-	ToTradeWebPay    string         `json:"to_trade_web_pay"`
-	ToTradeMobilepay string         `json:"to_trade_mobilepay"`
-	ToTradeResultURL string         `json:"to_trade_result_url"`
-	WebTimeOut       string         `json:"web_time_out"`
-	MerchantName     string         `json:"merchant_name"`
+	ShortCode        string `json:"short_code"`
+	AppKey           string `json:"app_key"`
+	AppID            string `json:"app_id"`
+	PublicKey        string `json:"public_key"`
+	BaseURL          string `json:"base_url"`
+	ToTradeWebPay    string `json:"to_trade_web_pay"`
+	ToTradeMobilepay string `json:"to_trade_mobilepay"`
+	ToTradeResultURL string `json:"to_trade_result_url"`
+	WebTimeOut       string `json:"web_time_out"`
+	MerchantName     string `json:"merchant_name"`
 }
