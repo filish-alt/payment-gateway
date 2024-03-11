@@ -164,10 +164,9 @@ func (a *addpaymentProviderConfig) iSendARequestToAddPrivateTelebirrConfiguratio
 	if err != nil {
 		return err
 	}
-	pub := &priv.PublicKey
-	if err != nil {
-		return err
-	}
+	//nolint: all
+	key := "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArpyZb3gVPXE+5Uj42HhW\neakfL6v6hw7IWkhx6fqp/dWEGGk2pHLRugPiU6uhqPIxbbQXQaBbYO0aoqrNUAqQ\nt42kulsA75grdlFC9Cqb58uEKy+gTCER3FnVa/ZGCucEBKl+9gJvRKFqwLVMDKeX\n4mFqhGDlnPAZYeBQR0nn/r5z19E4udFnrHhhwaF/XOsb16kfZalS9mx6C/fuKG38\nXy6pb8QaGR5b9rbQ59bUvUp/n+wrInhwWGfbcbJvGPiXicA++oE6dHuK8tovTRVx\npo2EU+2Vaps9sP9MA1mB+OgAagitOIlyocBhynK/MD0d8mKHIr5jbWf2jdhYWg0/\ndQIDAQAB\n-----END PUBLIC KEY-----"
+	_ = &priv.PublicKey
 	providerConfig := state.TLConfig{
 		RecurringCut: 4,
 		Caller: state.Caller{
@@ -211,7 +210,7 @@ func (a *addpaymentProviderConfig) iSendARequestToAddPrivateTelebirrConfiguratio
 			ShortCode:        "code123",
 			AppKey:           uuid.NewString(),
 			AppID:            uuid.NewString(),
-			PublicKey:        pub,
+			PublicKey:        key,
 			BaseURL:          "https//:base",
 			ToTradeWebPay:    "edrgc",
 			ToTradeMobilepay: "vjvuhvyu",
