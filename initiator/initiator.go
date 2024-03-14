@@ -103,6 +103,7 @@ func Initiate() {
 	log.Info(context.Background(), "module initialized")
 	//Register handler for pubsub
 	platform.Pubsub.RegisterHandler(module.UserSubscription.WritePaymentVerification, state.RedisConfig.EventType)
+
 	// Initiate Handler
 	log.Info(context.Background(), "initializing handler")
 	handler := domain.InitHandler(module, log, viper.GetDuration("server.timeout"))
