@@ -351,6 +351,11 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		return nil, err
 	}
 
+	uspm, err := s.userSubscriptionPersistance.
+		GetUserSubscriptionPaymentMethodByID(ctx, sc.Payment.UserSubscriptionMethodID)
+	if err != nil {
+		return nil, err
+	}
 	// failure payment path
 	if sc.PaymentSucceeded != constant.StatusBoolYes {
 
@@ -364,17 +369,12 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			return nil, err
 		}
 
-		if us.TotalCyclesPaid == 0 {
+		if uspm.TotalCyclesPaid == 0 {
 			if err = s.RevertUserSubscriptionStatus(ctx, sc.Payment.UserSubscriptionMethodID, *us, sc.ReasonFailed); err != nil {
 				return nil, err
 			}
 		}
 		return p, nil
-	}
-	uspm, err := s.userSubscriptionPersistance.
-		GetUserSubscriptionPaymentMethodByID(ctx, sc.Payment.UserSubscriptionMethodID)
-	if err != nil {
-		return nil, err
 	}
 
 	//check if transaction already exist
@@ -748,10 +748,13 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	if err != nil {
 		return nil, err
 	}
-	err = s.WsMessage(ctx, updateSubscriptionParam)
-	if err != nil {
-		s.logger.Warn(ctx, "error Sending websocket message",
-			zap.String("subscription-id", us.ID.String()))
+
+	if uspm.TotalCyclesPaid == 0 {
+		err = s.WsMessage(ctx, updateSubscriptionParam)
+		if err != nil {
+			s.logger.Warn(ctx, "error Sending websocket message",
+				zap.String("subscription-id", us.ID.String()))
+		}
 	}
 	err = s.AddUserSubscriptionPaymentEvent(ctx, paymentIntent.ID)
 	if err != nil {
@@ -817,6 +820,7 @@ func (s *userSubscription) RevertUserSubscriptionStatus(
 
 	return nil
 }
+
 func (s *userSubscription) WritePaymentVerification(ctx context.Context, payload []byte) {
 	res := dto.PaymentVerificationRespnse{}
 	err := json.Unmarshal(payload, &res)
