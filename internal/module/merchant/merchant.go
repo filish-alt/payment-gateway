@@ -182,12 +182,12 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 			return nil
 		},
 	})
+
 	promise.PushJob(ctx, m.logger, promise.SetParams(promise.RetryParams{
 		InitialInterval: 1 * time.Minute,
 	}), promise.Job[*dto.CreateAccountsParams]{
 		Name: fmt.Sprintf("create-merchant-wallet-%v", merchant.ID),
 		Operation: func(ctx context.Context) (*dto.CreateAccountsParams, error) {
-
 			accounts := map[string]AccountRequest{
 				"asset": {
 					ParentID:      "1000",
@@ -271,20 +271,10 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 					},
 				},
 			}
-
-			errCh := make(chan error)
 			createdAccounts := make(map[string]string)
 
-			m.AccountRegister(ctx, accounts, createdAccounts, errCh, "")
-
-			go func() {
-				m.wg.Wait()
-			}()
-
-			if err := <-errCh; err != nil {
-				return nil, err
-			}
-
+			m.AccountRegister(ctx, accounts, createdAccounts, "")
+			m.wg.Wait()
 			return &dto.CreateAccountsParams{
 				MerchantID:              merchant.ID,
 				AssetAccountID:          createdAccounts["asset"],
@@ -307,10 +297,13 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 
 		},
 		OnSuccess: func(ctx context.Context, account *dto.CreateAccountsParams) error {
-			if _, err := m.account.CreateAccount(ctx, *account); err != nil {
-				return err
+			fmt.Println("Create account start execution")
+			if err := account.Validate(); err != nil {
+				return errors.ErrUnableToCreate.Wrap(err,
+					"Incomplete account creation params")
 			}
-			return nil
+			_, err := m.account.CreateAccount(ctx, *account)
+			return err
 		},
 	})
 
@@ -337,12 +330,12 @@ func (m *merchant) AccountRegister(
 	ctx context.Context,
 	accounts map[string]AccountRequest,
 	createdAccounts map[string]string,
-	errCh chan error,
 	parentID string,
 ) {
 	for i := range accounts {
 		m.wg.Add(1)
 		go func(i string) {
+			defer m.wg.Done()
 			acc := accounts[i].ParentID
 			if acc == "" {
 				acc = parentID
@@ -355,15 +348,13 @@ func (m *merchant) AccountRegister(
 				Balance:       decimal.Zero,
 			})
 			if err != nil {
-				errCh <- err
 				return
 			}
 
 			m.mu.Lock()
 			defer m.mu.Unlock()
 			createdAccounts[i] = account.Data.ID
-			m.AccountRegister(ctx, accounts[i].ChildAccounts, createdAccounts, errCh, account.Data.ID)
-			m.wg.Done()
+			m.AccountRegister(ctx, accounts[i].ChildAccounts, createdAccounts, account.Data.ID)
 		}(i)
 	}
 }
