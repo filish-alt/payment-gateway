@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"time"
 
+	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/google/uuid"
 )
 
@@ -60,6 +61,29 @@ type CreateAccountsParams struct {
 	OperationalCostAccount  string    `json:"operational_cost_account"`
 	PgPayable               string    `json:"pg_payable"`
 }
+
+func (v CreateAccountsParams) Validate() error {
+	return validation.ValidateStruct(&v,
+		validation.Field(&v.MerchantID, validation.Required.Error("discount code is required")),
+		validation.Field(&v.AssetAccountID, validation.Required.Error("discount code is required")),
+		validation.Field(&v.LiabilityAccountID, validation.Required.Error("discount code is required")),
+		validation.Field(&v.EquityAccountID, validation.Required.Error("discount code is required")),
+		validation.Field(&v.RevenueAccountID, validation.Required.Error("discount code is required")),
+		validation.Field(&v.ExpenseAccountID, validation.Required.Error("discount code is required")),
+		validation.Field(&v.BankAccounts, validation.Required.Error("discount code is required")),
+		validation.Field(&v.BankIn, validation.Required.Error("discount code is required")),
+		validation.Field(&v.BankOut, validation.Required.Error("discount code is required")),
+		validation.Field(&v.ReceivableAccount, validation.Required.Error("discount code is required")),
+		validation.Field(&v.VatAccount, validation.Required.Error("discount code is required")),
+		validation.Field(&v.RetainedEarningsAccount, validation.Required.Error("discount code is required")),
+		validation.Field(&v.MerchantRevenue, validation.Required.Error("discount code is required")),
+		validation.Field(&v.ReimbursementAccount, validation.Required.Error("discount code is required")),
+		validation.Field(&v.GiftAccount, validation.Required.Error("discount code is required")),
+		validation.Field(&v.OperationalCostAccount, validation.Required.Error("discount code is required")),
+		validation.Field(&v.PgPayable, validation.Required.Error("discount code is required")),
+	)
+}
+
 type UpdateAccountsParams struct {
 	ID                        uuid.UUID `json:"id"`
 	TelebirrAccountIn         string    `json:"telebirr_account_in"`

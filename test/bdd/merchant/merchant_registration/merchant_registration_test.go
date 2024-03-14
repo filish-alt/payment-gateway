@@ -11,6 +11,7 @@ import (
 	"paymentgateway/mock/platform/sso"
 	"paymentgateway/test"
 	"testing"
+	"time"
 
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git"
@@ -33,10 +34,7 @@ type merchantRegistrationTest struct {
 
 func TestMerchantRegistration(t *testing.T) {
 	m := &merchantRegistrationTest{
-		user: map[string]any{
-			"id":     uuid.NewString(),
-			"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
-		},
+		user: make(map[string]any),
 	}
 	instance, cleanDB := test.Initiate("../../../../")
 	m.Instance = instance
@@ -71,6 +69,10 @@ func TestMerchantRegistration(t *testing.T) {
 }
 
 func (m *merchantRegistrationTest) iAmLoggedInAsAMerchantUser() error {
+	m.user = map[string]any{
+		"id":     uuid.NewString(),
+		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
+	}
 	err := m.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "users",
 		PrimaryKeyName: "id",
@@ -126,6 +128,7 @@ func (m *merchantRegistrationTest) theUserSendsTheMerchantRegistrationRequest() 
 }
 
 func (m *merchantRegistrationTest) theSystemShouldCreateAMerchantWithTheProvidedInformation() error {
+	time.Sleep(30 * time.Second)
 	if err := m.apiTest.AssertStatusCode(http.StatusCreated); err != nil {
 		return err
 	}
@@ -142,6 +145,13 @@ func (m *merchantRegistrationTest) theSystemShouldCreateAMerchantWithTheProvided
 	}
 	if merchantKey.WebhookSecret == "" {
 		return fmt.Errorf("Webhook Secret should not be nil")
+	}
+	acc, err := m.PersistDB.GetAccounts(context.Background(), merchant.ID)
+	if err != nil {
+		return err
+	}
+	if acc.AssetAccountID == "" {
+		return fmt.Errorf("account should not be empty")
 	}
 	return nil
 }
@@ -207,6 +217,7 @@ func (m *merchantRegistrationTest) InitializeScenario(ctx *godog.ScenarioContext
 			}, m.role.ID); err != nil {
 				return ctx, err
 			}
+			m.role = nil
 		}
 		return ctx, nil
 	})

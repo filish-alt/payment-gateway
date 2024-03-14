@@ -17,7 +17,7 @@ Feature: Merchant Registration
         And the registered merchant information should be the same as the given information
 
 # @faild
-# Scenario: Merchant Registration Should failed
+# Scenario Outline: Merchant Registration Should failed
 #     Given the user provide the following information:
 #         | name   | email   | phone_number   | address   | merchant_name   | license_document   | license_number   | tin_number   | secret   | logo   | recurring   | detail   | return_url   | callback_url   |
 #         | <name> | <email> | <phone_number> | <address> | <merchant_name> | <license_document> | <license_number> | <tin_number> | <secret> | <logo> | <recurring> | <detail> | <return_url> | <callback_url> |
@@ -28,5 +28,5 @@ Feature: Merchant Registration
 #         | name                | merchant_name | email            | phone_number | address                     | license_document | license_number | tin_number | secret          | logo     | recurring | detail             | return_url                 | callback_url                 | message                  |
 #         |                     | abebe         | john@example.com | 251955555555 | Bole, Addis Ababa, Ethiopia | license.pdf      | LIC12345       | TIN67890   | merchant_secret | logo.png | yes       | Small retail store | https://example.com/return | https://example.com/callback | name is required         |
 #         | abebe               | abebe         | johnexample.com  | 251955555555 | Bole, Addis Ababa, Ethiopia | license.pdf      | LIC12345       | TIN67890   | merchant_secret | logo.png | yes       | Small retail store | https://example.com/return | https://example.com/callback | invalid email provided   |
-#         | sewasew multi midia | abebe         |                  | 251955555555 | Bole, Addis Ababa, Ethiopia | license.pdf      | LIC12345       | TIN67890   | merchant_secret | logo.png | yes       | Small retail store | https://example.com/return | https://example.com/callback | email is required        |
-#         | sewasew multi midia | abebe         | john@example.com |              | Bole, Addis Ababa, Ethiopia | license.pdf      | LIC12345       | TIN67890   | merchant_secret | logo.png | yes       | Small retail store | https://example.com/return | https://example.com/callback | phone number is required |
+#         # | sewasew multi midia | abebe         |                  | 251955555555 | Bole, Addis Ababa, Ethiopia | license.pdf      | LIC12345       | TIN67890   | merchant_secret | logo.png | yes       | Small retail store | https://example.com/return | https://example.com/callback | email is required        |
+#         # | sewasew multi midia | abebe         | john@example.com |              | Bole, Addis Ababa, Ethiopia | license.pdf      | LIC12345       | TIN67890   | merchant_secret | logo.png | yes       | Small retail store | https://example.com/return | https://example.com/callback | phone number is required |
