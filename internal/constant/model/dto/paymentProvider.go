@@ -1,7 +1,6 @@
 package dto
 
 import (
-	"database/sql"
 	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/state"
@@ -81,5 +80,4 @@ type PaymentProviderConfig struct {
 	Status          constant.Status
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
-	DeletedAt       sql.NullTime
 }

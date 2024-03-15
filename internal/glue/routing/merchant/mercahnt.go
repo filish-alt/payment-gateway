@@ -69,6 +69,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Method:  http.MethodPatch,
 			Handler: handler.UpdateMerchantDetails,
 			Domain:  []state.Domain{authDomains.System},
+			Path:    "/merchants/:merchant_id",
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.Authenticate(),
 				authMiddleware.ExtractFields(),

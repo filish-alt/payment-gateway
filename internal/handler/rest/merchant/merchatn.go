@@ -80,6 +80,7 @@ func (m merchant) CreateMerchant(c *gin.Context) {
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.Merchant,meta_data=interface{}}
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse	"bad request"
 //	@Router			/merchants/{merchant_id} [patch]
+//	@Router			/system/merchants/{merchant_id} [patch]
 //	@security		BearerAuth
 func (m *merchant) UpdateMerchantDetails(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)

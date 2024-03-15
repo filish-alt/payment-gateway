@@ -156,21 +156,22 @@ func (u *user) GetUsers(c *gin.Context) {
 }
 
 // GetUserByPhone is used to get user details with phone number.
-// @Summary      used to get user details with phone number.
-// @Description  This function is used to get a user's detailed information based on their phone number.
-// @Tags         users
-// @Accept       json
-// @Produce      json
-// @param 		 phone path string true "phone"
-// @param 		company_id path string false "corporate id"
-// @Success      200  {object} dto.UserInfo "successfully returns user's detail"
-// @Failure      400  {object}  response.ErrorResponse "required field error"
-// @Failure      401  {object}  response.ErrorResponse "unauthorized"
-// @Failure      403  {object}  response.ErrorResponse "access denied"
-// @Router       /system/users/phone/:phone [get]
-// @Router       /corporate/{company_id}/users/phone/:phone [get]
-// @Router       /users/phone/:phone [get]
-// @security 	 BearerAuth
+//
+//	@Summary		used to get user details with phone number.
+//	@Description	This function is used to get a user's detailed information based on their phone number.
+//	@Tags			users
+//	@Accept			json
+//	@Produce		json
+//	@param			phone		path		string					true	"phone"
+//	@param			company_id	path		string					false	"corporate id"
+//	@Success		200			{object}	dto.UserInfo			"successfully returns user's detail"
+//	@Failure		400			{object}	response.ErrorResponse	"required field error"
+//	@Failure		401			{object}	response.ErrorResponse	"unauthorized"
+//	@Failure		403			{object}	response.ErrorResponse	"access denied"
+//	@Router			/system/users/phone/:phone [get]
+//	@Router			/corporate/{company_id}/users/phone/:phone [get]
+//	@Router			/users/phone/:phone [get]
+//	@security		BearerAuth
 func (u *user) GetUserByPhone(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, u.contextTimeout)
 	defer cancel()
