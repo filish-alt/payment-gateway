@@ -37,11 +37,11 @@ func Init(module module.PaymentProvider,
 //	@Tags			paymentProviderConfig
 //	@Accept			json
 //	@Produce		json
-//	@Param			payment_method_id		path		string				true	"payment method id"
-//	@param			merchant_id		path		string						true	"merchant id"
-//	@param			price			body		dto.CreatePaymentProvider	true	"price config detail"
-//	@Success		201				{object}	doc.SuccessResponse{data=dto.PaymentProviderConfig,meta_data=interface{}}
-//	@Failure		400,401,500,404	{object}	doc.ErrorResponse	"bad request"
+//	@Param			payment_method_id	path		string						true	"payment method id"
+//	@param			merchant_id			path		string						true	"merchant id"
+//	@param			price				body		dto.CreatePaymentProvider	true	"price config detail"
+//	@Success		201					{object}	doc.SuccessResponse{data=dto.PaymentProviderConfig,meta_data=interface{}}
+//	@Failure		400,401,500,404		{object}	doc.ErrorResponse	"bad request"
 //	@Router			/merchants/{merchant_id}/paymentMethods/{payment_method_id}/config [post]
 //	@security		BearerAuth
 func (p *PaymentProvider) CreatePaymentProvider(c *gin.Context) {
