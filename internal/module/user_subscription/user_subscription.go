@@ -557,6 +557,14 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		return nil, err
 	}
 
+	if uspm.TotalCyclesPaid == 0 {
+		err = s.WsMessage(ctx, updateSubscriptionParam)
+		if err != nil {
+			s.logger.Warn(ctx, "error Sending websocket message",
+				zap.String("subscription-id", us.ID.String()))
+		}
+	}
+
 	merchant, err := s.merchantPersistance.GetMerchantByID(ctx, product.MerchantID)
 	if err != nil {
 		return nil, err
@@ -665,7 +673,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			{
 				AccountID:            sc.MerchantProviderAccount,
 				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
-				Amount:               cash,
+				Amount:               cash.Sub(ProviderCut),
 			},
 			{
 				AccountID:            account.MerchantRevenue,
@@ -681,11 +689,6 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 				AccountID:            account.PgPayable,
 				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
 				Amount:               serviceFee.Add(Vat),
-			},
-			{
-				AccountID:            sc.MerchantProviderAccount,
-				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
-				Amount:               ProviderCut,
 			},
 			// PG Side
 			{
@@ -753,13 +756,6 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		return nil, err
 	}
 
-	if uspm.TotalCyclesPaid == 0 {
-		err = s.WsMessage(ctx, updateSubscriptionParam)
-		if err != nil {
-			s.logger.Warn(ctx, "error Sending websocket message",
-				zap.String("subscription-id", us.ID.String()))
-		}
-	}
 	err = s.AddUserSubscriptionPaymentEvent(ctx, paymentIntent.ID)
 	if err != nil {
 		return nil, err
