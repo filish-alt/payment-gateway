@@ -329,7 +329,7 @@ func (s *userSubscription) ConfirmQueryDDMCallBack(ctx context.Context, req tele
 		return err
 	}
 
-	providerConfig := s.teleBirrConfig
+	providerConfig := &s.teleBirrConfig
 	paymentProviderConfig, Ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
 		MerchantID:        us.Customer.MerchantID,
 		PaymentMethodID:   paymentMethod.ID,
@@ -339,7 +339,7 @@ func (s *userSubscription) ConfirmQueryDDMCallBack(ctx context.Context, req tele
 		return err
 	}
 	if Ok {
-		providerConfig, Ok = paymentProviderConfig.Config.(state.TLConfig)
+		providerConfig, Ok = paymentProviderConfig.Config.(*state.TLConfig)
 		if !Ok {
 			err = errors.ErrBadRequest.New(
 				"invalid payment provider configuration")
