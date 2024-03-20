@@ -44,6 +44,7 @@ var (
 	ErrEnatBankError            = errorx.NewType(serverError, "error from enat bank")
 	ErrEnatBankInvalidRequest   = errorx.NewType(badRequest, "parsing service failed")
 	ErrTelebirrError            = errorx.NewType(serverError, "error from telebirr")
+	ErrAirtimeError             = errorx.NewType(serverError, "error from airtime")
 
 	ErrInvalidAccessToken = errorx.NewType(Unauthenticated, "invalid token").
 				ApplyModifiers(errorx.TypeModifierOmitStackTrace)
@@ -186,6 +187,11 @@ var Error = []ErrorType{
 		StatusCode: http.StatusInternalServerError,
 		ErrorType:  ErrTelebirrError,
 	},
+	{
+		StatusCode: http.StatusInternalServerError,
+		ErrorType:  ErrAirtimeError,
+	},
+
 	{
 		StatusCode: http.StatusInternalServerError,
 		ErrorType:  ErrEnatBankInvalidRequest,

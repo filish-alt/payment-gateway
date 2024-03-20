@@ -321,3 +321,7 @@ func GetAuthParameters(c context.Context) opa.Request {
 
 	return req
 }
+func GenerateTime() string {
+	t := time.Now()
+	return fmt.Sprintf("%4d%02d%02v%02v%02v%02v", t.Year(), t.Month(), t.Day(), t.Hour(), t.Minute(), t.Second())
+}

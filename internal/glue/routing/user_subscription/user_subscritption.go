@@ -117,6 +117,14 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.AuthenticateMerchant(),
 			},
 		},
+		{
+			Method:  http.MethodGet,
+			Path:    "/subscriptions/airtime/confirm",
+			Handler: handler.AirtimeSubscription,
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+		},
 	}
 	routing.RegisterRoute(grp, userSubscriptionRoutes, zapLogger, authDomains)
 
