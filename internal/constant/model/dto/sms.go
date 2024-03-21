@@ -1,6 +1,7 @@
 package dto
 
 import (
+	"paymentgateway/internal/constant"
 	"time"
 
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -8,17 +9,16 @@ import (
 )
 
 type SMS struct {
-	To          string `json:"to"`
-	Text        string `json:"text"`
-	DLRURL      string `json:"dlr_url"`
-	Description string `json:"-"`
+	To          string       `json:"to"`
+	Text        string       `json:"text"`
+	DLRURL      string       `json:"dlr_url"`
+	Description constant.SMS `json:"-"`
 }
 
 func (s SMS) Validate() error {
 	return validation.ValidateStruct(&s,
 		validation.Field(&s.To, validation.Required.Error("to is required")),
 		validation.Field(&s.Text, validation.Required.Error("text is required")),
-		validation.Field(&s.DLRURL, validation.Required.Error("dlr_url is required")),
 	)
 }
 

@@ -111,6 +111,17 @@ const (
 	Airtime    PaymentProvider = "AIRTIME"
 )
 
+type SMS string
+
+const (
+	AIRTIMERecurringPaymentSMSNotification SMS = "recurring_payment_sms_notification"
+	AIRTIMEFirstPaymentSMSNotification     SMS = "first_time_payment_sms_notification"
+	AIRTIMEGracePeriodSMS                  SMS = "grace_period_sms"
+	AIRTIMEAlreadyActiveSubscriptionSMS    SMS = "already_active_subscription_sms"
+	AIRTIMEUnsubscriptionSMS               SMS = "unsubscription_sms"
+	AIRTIMEFailedPaymentSMS                SMS = "failed_payment_sms"
+)
+
 type IDType string
 
 const (

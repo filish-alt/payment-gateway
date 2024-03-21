@@ -92,6 +92,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			state.AirtimeConfig,
 			platform.Airtime,
 			platform.SMS,
+			state.SMSCred,
 		),
 		priceConfig: price.InitPrice(persistence.price, persistence.currency,
 			persistence.product,

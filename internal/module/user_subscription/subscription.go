@@ -20,6 +20,7 @@ type userSubscription struct {
 	etSwitchConfig   state.EtSwitchConfig
 	teleBirrConfig   state.TLConfig
 	airtimeConfig    state.AirtimeConfig
+	smsConfig        state.SMSCred
 
 	// Storage
 	userSubscriptionPersistance storage.UserSubscription
@@ -97,6 +98,7 @@ func InitUserSubscription(
 	airtimeConfig state.AirtimeConfig,
 	airtimeplatform platform.Airtime,
 	sms platform.SMS,
+	smsConfig state.SMSCred,
 ) module.UserSubscription {
 	return &userSubscription{
 		teleBirrConfig:              teleBirrConfig,
@@ -129,5 +131,6 @@ func InitUserSubscription(
 		airtimeConfig:               airtimeConfig,
 		airtimeplatform:             airtimeplatform,
 		sms:                         sms,
+		smsConfig:                   smsConfig,
 	}
 }
