@@ -84,6 +84,8 @@ type AccountingParams struct {
 	// Asset 1000
 	TelebirrCashInAccount      string
 	TelebirrCashOutAccount     string
+	AirtimeCashInAccount       string
+	AirtimeCashOutAccount      string
 	EnatBankCashInAccount      string
 	EnatBankCashOutAccount     string
 	CBEBirrCashInAccount       string

@@ -20,7 +20,7 @@ bank_out, receivable_account,vat_account, retained_earnings_account,
 merchant_revenue, reimbursement_account,gift_account, operational_cost_account,
 pg_payable)
 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15, $16,$17)
-RETURNING id, merchant_id, asset_account_id, liability_account_id, equity_account_id, revenue_account_id, expense_account_id, bank_accounts, bank_in, bank_out, telebirr_account_in, telebirr_account_out, enat_bank_account_in, enat_bank_account_out, cbe_account_cbe_birr_cash_in, cbe_account_cbe_mobile_cash_in, mpesa_account_in, amhara_bank_account_in, zemen_bank_account_in, etswitch_account_in, receivable_account, vat_account, pg_payable, retained_earnings_account, merchant_revenue, reimbursement_account, gift_account, operational_cost_account, created_at, updated_at, deleted_at
+RETURNING id, merchant_id, asset_account_id, liability_account_id, equity_account_id, revenue_account_id, expense_account_id, bank_accounts, bank_in, bank_out, telebirr_account_in, telebirr_account_out, enat_bank_account_in, enat_bank_account_out, cbe_account_cbe_birr_cash_in, cbe_account_cbe_mobile_cash_in, mpesa_account_in, amhara_bank_account_in, zemen_bank_account_in, etswitch_account_in, receivable_account, vat_account, pg_payable, retained_earnings_account, merchant_revenue, reimbursement_account, gift_account, operational_cost_account, created_at, updated_at, deleted_at, airtime_account_in, airtime_account_out
 `
 
 type CreateAccountsParams struct {
@@ -96,12 +96,14 @@ func (q *Queries) CreateAccounts(ctx context.Context, arg CreateAccountsParams) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.AirtimeAccountIn,
+		&i.AirtimeAccountOut,
 	)
 	return i, err
 }
 
 const getAccounts = `-- name: GetAccounts :one
-SELECT id, merchant_id, asset_account_id, liability_account_id, equity_account_id, revenue_account_id, expense_account_id, bank_accounts, bank_in, bank_out, telebirr_account_in, telebirr_account_out, enat_bank_account_in, enat_bank_account_out, cbe_account_cbe_birr_cash_in, cbe_account_cbe_mobile_cash_in, mpesa_account_in, amhara_bank_account_in, zemen_bank_account_in, etswitch_account_in, receivable_account, vat_account, pg_payable, retained_earnings_account, merchant_revenue, reimbursement_account, gift_account, operational_cost_account, created_at, updated_at, deleted_at
+SELECT id, merchant_id, asset_account_id, liability_account_id, equity_account_id, revenue_account_id, expense_account_id, bank_accounts, bank_in, bank_out, telebirr_account_in, telebirr_account_out, enat_bank_account_in, enat_bank_account_out, cbe_account_cbe_birr_cash_in, cbe_account_cbe_mobile_cash_in, mpesa_account_in, amhara_bank_account_in, zemen_bank_account_in, etswitch_account_in, receivable_account, vat_account, pg_payable, retained_earnings_account, merchant_revenue, reimbursement_account, gift_account, operational_cost_account, created_at, updated_at, deleted_at, airtime_account_in, airtime_account_out
 FROM accounts
 WHERE merchant_id = $1 AND deleted_at IS NULL
 `
@@ -141,6 +143,8 @@ func (q *Queries) GetAccounts(ctx context.Context, merchantID uuid.UUID) (Accoun
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.AirtimeAccountIn,
+		&i.AirtimeAccountOut,
 	)
 	return i, err
 }
@@ -150,25 +154,29 @@ UPDATE accounts
 SET
     telebirr_account_in = COALESCE($2, telebirr_account_in),
     telebirr_account_out = COALESCE($3, telebirr_account_out),
-    enat_bank_account_in = COALESCE($4, enat_bank_account_in),
-    enat_bank_account_out = COALESCE($5, enat_bank_account_out),
-    cbe_account_cbe_birr_cash_in = COALESCE($6, cbe_account_cbe_birr_cash_in),
-    cbe_account_cbe_mobile_cash_in = COALESCE($7, cbe_account_cbe_mobile_cash_in),
-    mpesa_account_in = COALESCE($8, mpesa_account_in),
-    amhara_bank_account_in = COALESCE($9, amhara_bank_account_in),
-    zemen_bank_account_in = COALESCE($10, zemen_bank_account_in),
-    etswitch_account_in = COALESCE($11, etswitch_account_in),
+    telebirr_account_in = COALESCE($4, telebirr_account_in),
+    telebirr_account_out = COALESCE($5, telebirr_account_out),
+    enat_bank_account_in = COALESCE($6, enat_bank_account_in),
+    enat_bank_account_out = COALESCE($7, enat_bank_account_out),
+    cbe_account_cbe_birr_cash_in = COALESCE($8, cbe_account_cbe_birr_cash_in),
+    cbe_account_cbe_mobile_cash_in = COALESCE($9, cbe_account_cbe_mobile_cash_in),
+    mpesa_account_in = COALESCE($10, mpesa_account_in),
+    amhara_bank_account_in = COALESCE($11, amhara_bank_account_in),
+    zemen_bank_account_in = COALESCE($12, zemen_bank_account_in),
+    etswitch_account_in = COALESCE($13, etswitch_account_in),
     updated_at = now()
 WHERE
     id = $1
     AND deleted_at IS NULL
-RETURNING id, merchant_id, asset_account_id, liability_account_id, equity_account_id, revenue_account_id, expense_account_id, bank_accounts, bank_in, bank_out, telebirr_account_in, telebirr_account_out, enat_bank_account_in, enat_bank_account_out, cbe_account_cbe_birr_cash_in, cbe_account_cbe_mobile_cash_in, mpesa_account_in, amhara_bank_account_in, zemen_bank_account_in, etswitch_account_in, receivable_account, vat_account, pg_payable, retained_earnings_account, merchant_revenue, reimbursement_account, gift_account, operational_cost_account, created_at, updated_at, deleted_at
+RETURNING id, merchant_id, asset_account_id, liability_account_id, equity_account_id, revenue_account_id, expense_account_id, bank_accounts, bank_in, bank_out, telebirr_account_in, telebirr_account_out, enat_bank_account_in, enat_bank_account_out, cbe_account_cbe_birr_cash_in, cbe_account_cbe_mobile_cash_in, mpesa_account_in, amhara_bank_account_in, zemen_bank_account_in, etswitch_account_in, receivable_account, vat_account, pg_payable, retained_earnings_account, merchant_revenue, reimbursement_account, gift_account, operational_cost_account, created_at, updated_at, deleted_at, airtime_account_in, airtime_account_out
 `
 
 type UpdateAccountsParams struct {
 	ID                        uuid.UUID
 	TelebirrAccountIn         sql.NullString
 	TelebirrAccountOut        sql.NullString
+	AirtimeAccountIn          sql.NullString
+	AirtimeAccountOut         sql.NullString
 	EnatBankAccountIn         sql.NullString
 	EnatBankAccountOut        sql.NullString
 	CbeAccountCbeBirrCashIn   sql.NullString
@@ -184,6 +192,8 @@ func (q *Queries) UpdateAccounts(ctx context.Context, arg UpdateAccountsParams) 
 		arg.ID,
 		arg.TelebirrAccountIn,
 		arg.TelebirrAccountOut,
+		arg.AirtimeAccountIn,
+		arg.AirtimeAccountOut,
 		arg.EnatBankAccountIn,
 		arg.EnatBankAccountOut,
 		arg.CbeAccountCbeBirrCashIn,
@@ -226,6 +236,8 @@ func (q *Queries) UpdateAccounts(ctx context.Context, arg UpdateAccountsParams) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.AirtimeAccountIn,
+		&i.AirtimeAccountOut,
 	)
 	return i, err
 }

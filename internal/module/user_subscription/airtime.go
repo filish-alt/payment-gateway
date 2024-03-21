@@ -215,7 +215,7 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 		if err != nil {
 			return err
 		}
-		sc.MerchantProviderAccount = account.TelebirrAccountIn
+		sc.MerchantProviderAccount = account.AirtimeAccountIn
 	}
 
 	if _, err = s.ConfirmUserSubscriptionPaymentCallBack(ctx, sc); err != nil {

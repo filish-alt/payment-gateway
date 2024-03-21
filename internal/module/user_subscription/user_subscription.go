@@ -460,6 +460,8 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		providerConfig = &s.enatBankParams
 	case constant.EtSwitch:
 		providerConfig = &s.etSwitchConfig
+	case constant.Airtime:
+		providerConfig = &s.airtimeConfig
 	}
 
 	paymentProviderConfig, custom, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
@@ -479,6 +481,8 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			providerConfig, ok = paymentProviderConfig.Config.(*state.EtSwitchConfig)
 		case constant.EnatBank:
 			providerConfig, ok = paymentProviderConfig.Config.(*state.EnatBankConfig)
+		case constant.Airtime:
+			providerConfig, ok = paymentProviderConfig.Config.(*state.AirtimeConfig)
 		}
 
 		if !ok {
