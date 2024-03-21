@@ -89,8 +89,8 @@ func InitPlatformMock(
 		}, state.OpaConfig.Admin),
 		Asset:   asset.Init(log.Named("asset-platform"), "../../../../assets"),
 		Pubsub:  InitPubSub(redisClient, log.Named("pubsub-client"), state.RedisConfig),
-		Airtime: InitAirtime(httpClient, log.Named("airtime"), state.AirtimeConfig),
-		SMS:     InitSMS(httpClient, log.Named("sms"), state.SMSCred),
+		Airtime: InitAirtimeMock(httpClient, log.Named("airtime"), state.AirtimeConfig),
+		SMS:     InitSMSMock(httpClient, log.Named("sms"), state.SMSCred),
 	}
 }
 
