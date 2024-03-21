@@ -1,6 +1,7 @@
 package usersubscription
 
 import (
+	"context"
 	"encoding/json"
 	"encoding/xml"
 	"io"
@@ -14,6 +15,8 @@ import (
 
 func (a *userSubscription) AirtimeSubscription(c *gin.Context) {
 	var err error
+	ctx, cancel := context.WithTimeout(c.Request.Context(), a.contextTimeout)
+	defer cancel()
 	body, er := io.ReadAll(c.Request.Body)
 	if er != nil {
 		a.logger.Error(c, "error reading airtime payload", zap.Error(er))
@@ -57,6 +60,12 @@ func (a *userSubscription) AirtimeSubscription(c *gin.Context) {
 	if _, err := file.Write(jsonData); err != nil {
 		a.logger.Error(c, "error writing JSON to file", zap.Error(err))
 		s := airtime.GenerateErrorResponse("1211", "error writing JSON to file")
+		c.Writer.Write([]byte(s))
+		return
+	}
+	if err = a.module.AirtimeDataSync(ctx, *e); err != nil {
+		a.logger.Error(c, "error syncing airtime data", zap.Error(err))
+		s := airtime.GenerateErrorResponse("1211", "error syncing airtime data")
 		c.Writer.Write([]byte(s))
 		return
 	}

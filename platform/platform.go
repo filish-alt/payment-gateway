@@ -110,6 +110,10 @@ type EtSwitch interface {
 	Cancel(ctx context.Context, orderID string) error
 }
 type Airtime interface {
-	AirtimeChargeRequest(ctx context.Context, conf state.AirtimeConfig) (
-		*airtime.AirtimeChargeResponse, error)
+	AirtimeChargeRequest(ctx context.Context,
+		req airtime.AirtimeChargeRequest,
+		conf *state.AirtimeConfig) (*airtime.AirtimeChargeResponse, error)
+}
+type SMS interface {
+	Send(context.Context, dto.SMS, *state.SMSCred) error
 }

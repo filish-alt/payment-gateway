@@ -37,6 +37,8 @@ type Layer struct {
 	Asset      platform.Asset
 	EtSwitch   platform.EtSwitch
 	Pubsub     pubsub.PubSub
+	Airtime    platform.Airtime
+	SMS        platform.SMS
 }
 
 func InitPlatform(log logit.Logger, state foundation.State, publicKeyPath string, redisClient *redis.Client) Layer {
@@ -60,6 +62,8 @@ func InitPlatform(log logit.Logger, state foundation.State, publicKeyPath string
 		),
 		EtSwitch: InitEtSwitch(httpClient, log.Named("etswith"), state.EtSwitch),
 		Pubsub:   InitPubSub(redisClient, log.Named("pubsub-client"), state.RedisConfig),
+		Airtime:  InitAirtime(httpClient, log.Named("airtime"), state.AirtimeConfig),
+		SMS:      InitSMS(httpClient, log.Named("sms"), state.SMSCred),
 	}
 }
 func InitPlatformMock(
@@ -83,8 +87,10 @@ func InitPlatformMock(
 			state.AuthDomains.Merchant.ID,
 			state.AuthDomains.System.ID,
 		}, state.OpaConfig.Admin),
-		Asset:  asset.Init(log.Named("asset-platform"), "../../../../assets"),
-		Pubsub: InitPubSub(redisClient, log.Named("pubsub-client"), state.RedisConfig),
+		Asset:   asset.Init(log.Named("asset-platform"), "../../../../assets"),
+		Pubsub:  InitPubSub(redisClient, log.Named("pubsub-client"), state.RedisConfig),
+		Airtime: InitAirtime(httpClient, log.Named("airtime"), state.AirtimeConfig),
+		SMS:     InitSMS(httpClient, log.Named("sms"), state.SMSCred),
 	}
 }
 

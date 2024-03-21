@@ -39,7 +39,10 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 	}
 
 	//check it the price exist and its status
-	price, err := s.pricePersistance.GetPriceByID(ctx, param.PriceID, merchant.ID)
+	price, err := s.pricePersistance.GetPriceByID(ctx, dto.GetPriceParams{
+		ID:         param.PriceID,
+		MerchantID: merchant.ID,
+	})
 	if err != nil {
 		err = errors.ErrBadRequest.Wrap(err, "unable to get price")
 		s.logger.Error(ctx, "unable to get price", zap.Error(err))

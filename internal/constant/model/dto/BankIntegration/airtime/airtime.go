@@ -3,7 +3,28 @@ package airtime
 import (
 	"encoding/xml"
 	"fmt"
+
+	validation "github.com/go-ozzo/ozzo-validation/v4"
+	"github.com/shopspring/decimal"
 )
+
+type AirtimeChargeRequest struct {
+	ServiceID        string          `json:"service_id"`
+	MSISDN           string          `json:"customer_phone_number"`
+	Currency         string          `json:"currency"`
+	Amount           decimal.Decimal `json:"amount"`
+	AcknowledgmentID string          `json:"acknowledgment_id"`
+}
+
+func (s AirtimeChargeRequest) Validate() error {
+	return validation.ValidateStruct(&s,
+		validation.Field(&s.ServiceID, validation.Required.Error("service_id is required")),
+		validation.Field(&s.MSISDN, validation.Required.Error("client_secret is required")),
+		validation.Field(&s.Currency, validation.Required.Error("rs_id is required")),
+		validation.Field(&s.Amount, validation.Required.Error("rs_secret is required")),
+		validation.Field(&s.AcknowledgmentID, validation.Required.Error("user_by_id_url is required")),
+	)
+}
 
 type Envelope struct {
 	XMLName xml.Name     `xml:"Envelope"`
@@ -24,7 +45,7 @@ type SyncOrderRelation struct {
 	ProductID     string         `xml:"productID"`
 	ServiceID     string         `xml:"serviceID"`
 	ServiceList   string         `xml:"serviceList"`
-	UpdateType    string         `xml:"updateType"`
+	UpdateType    int            `xml:"updateType"`
 	UpdateTime    string         `xml:"updateTime"`
 	UpdateDesc    string         `xml:"updateDesc"`
 	EffectiveTime string         `xml:"effectiveTime"`
@@ -34,7 +55,7 @@ type SyncOrderRelation struct {
 type AirtimeUser struct {
 	Text string `xml:",chardata"`
 	ID   string `xml:"ID"`
-	Type string `xml:"type"`
+	Type int    `xml:"type"`
 }
 type ExtensionInfo struct {
 	Text  string              `xml:",chardata"`
@@ -102,7 +123,7 @@ const ChargeRequest = `<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.o
 		 <amount>%s</amount> 
 		 <code>%s</code> 
 	  </loc:charge> 
-	  <loc:referenceCode>%s</loc:referenceCode> 
+	  <loc:referenceCode></loc:referenceCode> 
    </loc:chargeAmount> 
 </soapenv:Body> 
 </soapenv:Envelope>`

@@ -108,6 +108,7 @@ const (
 	MPesa      PaymentProvider = "MPESA"
 	AmharaBank PaymentProvider = "AMHARA_BANK"
 	EtSwitch   PaymentProvider = "ETSWITCH"
+	Airtime    PaymentProvider = "AIRTIME"
 )
 
 type IDType string

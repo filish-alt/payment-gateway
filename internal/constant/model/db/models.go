@@ -731,6 +731,7 @@ type Price struct {
 	GracePeriod            string
 	Extra                  pgtype.JSON
 	SurchargeMerchant      NullStatusBool
+	ServiceID              sql.NullString
 }
 
 type Product struct {

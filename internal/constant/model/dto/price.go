@@ -63,6 +63,8 @@ type Price struct {
 	// * YES - if yes the surcharge is applied to the merchant
 	// * NO - if no the surcharge is not applied to the merchant
 	SurchargeMerchant constant.StatusBool `json:"surcharge_merchant,omitempty"`
+	// Unique identifier for the price configuration Given By MA works only for Airtime.
+	ServiceID string `json:"service_id,omitempty" example:"0003042000001075" format:"uuid"`
 }
 
 func ValidateAfterCurrentTime(timeval interface{}) error {
@@ -140,6 +142,8 @@ type CreatePriceConfigParams struct {
 	// * YES - if yes the surcharge is applied to the merchant
 	// * NO - if no the surcharge is not applied to the merchant
 	SurchargeMerchant constant.StatusBool `json:"surcharge_merchant,omitempty"`
+	// Unique identifier for the price configuration Given By MA works only for Airtime.
+	ServiceID string `json:"service_id,omitempty" example:"0003042000001075" format:"uuid"`
 }
 
 type PriceConfig struct {
@@ -186,6 +190,8 @@ type PriceConfig struct {
 	// * YES - if yes the surcharge is applied to the merchant
 	// * NO - if no the surcharge is not applied to the merchant
 	SurchargeMerchant constant.StatusBool `json:"surcharge_merchant,omitempty"`
+	// Unique identifier for the price configuration Given By MA works only for Airtime.
+	ServiceID string `json:"service_id,omitempty" example:"0003042000001075" format:"uuid"`
 }
 
 func (c CreatePriceConfigParams) Validate() error {
@@ -265,6 +271,8 @@ type UpdatePriceConfigParams struct {
 	// * YES - if yes the surcharge is applied to the merchant
 	// * NO - if no the surcharge is not applied to the merchant
 	SurchargeMerchant constant.StatusBool `json:"surcharge_merchant,omitempty"`
+	// Unique identifier for the price configuration Given By MA works only for Airtime.
+	ServiceID string `json:"service_id,omitempty" example:"0003042000001075" format:"uuid"`
 }
 
 func (c UpdatePriceConfigParams) Validate() error {
@@ -306,4 +314,10 @@ func (c UpdatePriceConfigParams) Validate() error {
 					constant.StatusBoolNO,
 				).Error("surcharge_merchant can be either YES or NO"))),
 	)
+}
+
+type GetPriceParams struct {
+	ID         uuid.UUID
+	ServiceID  string
+	MerchantID uuid.UUID
 }

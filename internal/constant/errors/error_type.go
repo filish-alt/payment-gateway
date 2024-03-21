@@ -41,6 +41,8 @@ var (
 	ErrSSOAuthenticationFailed  = errorx.NewType(Unauthenticated, "user authentication failed")
 	ErrSSOError                 = errorx.NewType(serverError, "sso communication failed")
 	ErrTelebirrInvalidRequest   = errorx.NewType(badRequest, "parsing service failed")
+	ErrAirtimeInvalidRequest    = errorx.NewType(badRequest, "parsing service failed")
+	ErrSMSInvalidRequest        = errorx.NewType(badRequest, "parsing service failed")
 	ErrEnatBankError            = errorx.NewType(serverError, "error from enat bank")
 	ErrEnatBankInvalidRequest   = errorx.NewType(badRequest, "parsing service failed")
 	ErrTelebirrError            = errorx.NewType(serverError, "error from telebirr")
@@ -171,6 +173,16 @@ var Error = []ErrorType{
 		StatusCode: http.StatusBadRequest,
 		ErrorType:  ErrTelebirrInvalidRequest,
 	},
+	{
+		StatusCode: http.StatusBadRequest,
+		ErrorType:  ErrSMSInvalidRequest,
+	},
+
+	{
+		StatusCode: http.StatusBadRequest,
+		ErrorType:  ErrAirtimeInvalidRequest,
+	},
+
 	{
 		StatusCode: http.StatusBadRequest,
 		ErrorType:  ErrEtSwitchClient,
