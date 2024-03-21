@@ -39,6 +39,7 @@ type userSubscription struct {
 	httpClient       platform.HTTPClient
 	etswitch         platform.EtSwitch
 	airtimeplatform  platform.Airtime
+	sms              platform.SMS
 
 	// logger
 	logger logit.Logger
@@ -95,6 +96,7 @@ func InitUserSubscription(
 	accounting storage.Accounts,
 	airtimeConfig state.AirtimeConfig,
 	airtimeplatform platform.Airtime,
+	sms platform.SMS,
 ) module.UserSubscription {
 	return &userSubscription{
 		teleBirrConfig:              teleBirrConfig,
@@ -126,5 +128,6 @@ func InitUserSubscription(
 		accounting:                  accounting,
 		airtimeConfig:               airtimeConfig,
 		airtimeplatform:             airtimeplatform,
+		sms:                         sms,
 	}
 }

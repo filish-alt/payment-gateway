@@ -119,7 +119,7 @@ func InitRoute(grp *gin.RouterGroup,
 		},
 		{
 			Method:  http.MethodGet,
-			Path:    "/subscriptions/airtime/confirm",
+			Path:    "/airtime/confirm",
 			Handler: handler.AirtimeSubscription,
 			Domain: []state.Domain{
 				authDomains.User,

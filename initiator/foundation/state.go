@@ -330,11 +330,11 @@ func InitState(logger logit.Logger, publicKeyPath string) State {
 		)
 	}
 	airtimeconf := state.AirtimeConfig{
-		SpID:         viper.GetString("platforms.banks.airtime.sp_id"),
-		SpPassword:   viper.GetString("platforms.banks.airtime.sp_password"),
-		ChargeCode:   viper.GetString("platforms.banks.airtime.charge_code"),
-		SDPChargeURL: viper.GetString("platforms.banks.airtime.sdp_charge_url"),
-		RecurringCut: viper.GetInt64("platforms.banks.airtime.recurring_cut"),
+		SpID:         viper.GetString("platforms.airtime.sp_id"),
+		SpPassword:   viper.GetString("platforms.airtime.sp_password"),
+		ChargeCode:   viper.GetString("platforms.airtime.charge_code"),
+		SDPChargeURL: viper.GetString("platforms.airtime.sdp_charge_url"),
+		RecurringCut: viper.GetInt64("platforms.airtime.recurring_cut"),
 	}
 	if err := airtimeconf.Validate(); err != nil {
 		logger.Fatal(context.Background(), "missing some airtime configs",
@@ -342,9 +342,9 @@ func InitState(logger logit.Logger, publicKeyPath string) State {
 		)
 	}
 	smsCred := state.SMSCred{
-		Username: viper.GetString("platforms.banks.sms.username"),
-		Password: viper.GetString("platforms.banks.sms.password"),
-		SMSHost:  viper.GetString("platforms.banks.sms.sms_host"),
+		Username: viper.GetString("platforms.sms.username"),
+		Password: viper.GetString("platforms.sms.password"),
+		SMSHost:  viper.GetString("platforms.sms.sms_host"),
 	}
 	if err := smsCred.Validate(); err != nil {
 		logger.Fatal(context.Background(), "missing some sms configs",
