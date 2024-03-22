@@ -8,15 +8,15 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-type AirtimeChargeRequest struct {
+type ChargeRequestparam struct {
 	ServiceID        string          `json:"service_id"`
-	MSISDN           string          `json:"customer_phone_number"`
+	MSISDN           string          `json:"msisdn"`
 	Currency         string          `json:"currency"`
 	Amount           decimal.Decimal `json:"amount"`
 	AcknowledgmentID string          `json:"acknowledgment_id"`
 }
 
-func (s AirtimeChargeRequest) Validate() error {
+func (s ChargeRequestparam) Validate() error {
 	return validation.ValidateStruct(&s,
 		validation.Field(&s.ServiceID, validation.Required.Error("service_id is required")),
 		validation.Field(&s.MSISDN, validation.Required.Error("client_secret is required")),
@@ -27,20 +27,20 @@ func (s AirtimeChargeRequest) Validate() error {
 }
 
 type Envelope struct {
-	XMLName xml.Name     `xml:"Envelope"`
-	Text    string       `xml:",chardata"`
-	Soapenv string       `xml:"soapenv,attr"`
-	Xsi     string       `xml:"xsi,attr"`
-	Body    *AirtimeBody `xml:"Body"`
+	XMLName xml.Name `xml:"Envelope"`
+	Text    string   `xml:",chardata"`
+	Soapenv string   `xml:"soapenv,attr"`
+	Xsi     string   `xml:"xsi,attr"`
+	Body    *Body    `xml:"Body"`
 }
-type AirtimeBody struct {
+type Body struct {
 	Text              string             `xml:",chardata"`
 	SyncOrderRelation *SyncOrderRelation `xml:"syncOrderRelation"`
 }
 type SyncOrderRelation struct {
 	Text          string         `xml:",chardata"`
 	Ns1           string         `xml:"ns1,attr"`
-	UserID        *AirtimeUser   `xml:"userID"`
+	UserID        *User          `xml:"userID"`
 	SpID          string         `xml:"spID"`
 	ProductID     string         `xml:"productID"`
 	ServiceID     string         `xml:"serviceID"`
@@ -52,7 +52,7 @@ type SyncOrderRelation struct {
 	ExpiryTime    string         `xml:"expiryTime"`
 	ExtensionInfo *ExtensionInfo `xml:"extensionInfo"`
 }
-type AirtimeUser struct {
+type User struct {
 	Text string `xml:",chardata"`
 	ID   string `xml:"ID"`
 	Type int    `xml:"type"`
@@ -102,6 +102,7 @@ func GenerateSuccessResponse() string {
 	return successResponse
 }
 
+//nolint:all
 const ChargeRequest = `<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:loc="http://www.csapi.org/schema/parlayx/payment/amount_charging/v3_1/local">
 <soapenv:Header> 
 	<tns:RequestSOAPHeader xmlns:tns='http://www.huawei.com.cn/schema/common/v2_1'>
@@ -128,44 +129,44 @@ const ChargeRequest = `<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.o
 </soapenv:Body> 
 </soapenv:Envelope>`
 
-type AirtimeChargeResponse struct {
-	XMLName xml.Name             `xml:"Envelope"`
-	Text    string               `xml:",chardata"`
-	Soapenv string               `xml:"soapenv,attr"`
-	Xsi     string               `xml:"xsi,attr"`
-	Body    *AirtimeResponseBody `xml:"Body"`
+type ChargeResponse struct {
+	XMLName xml.Name      `xml:"Envelope"`
+	Text    string        `xml:",chardata"`
+	Soapenv string        `xml:"soapenv,attr"`
+	Xsi     string        `xml:"xsi,attr"`
+	Body    *ResponseBody `xml:"Body"`
 }
 
-type AirtimeResponseBody struct {
-	Text  string                `xml:",chardata"`
-	Fault *AirtimeResponseFault `xml:"Fault"`
+type ResponseBody struct {
+	Text  string         `xml:",chardata"`
+	Fault *ResponseFault `xml:"Fault"`
 }
 
-type AirtimeResponseFault struct {
-	Text        string                 `xml:",chardata"`
-	Faultcode   string                 `xml:"faultcode"`
-	Faultstring string                 `xml:"faultstring"`
-	Detail      *AirtimeResponseDetail `xml:"detail"`
+type ResponseFault struct {
+	Text        string          `xml:",chardata"`
+	Faultcode   string          `xml:"faultcode"`
+	Faultstring string          `xml:"faultstring"`
+	Detail      *ResponseDetail `xml:"detail"`
 }
 
-type AirtimeResponseDetail struct {
-	Text             string                   `xml:",chardata"`
-	ServiceException *AirtimeServiceException `xml:"ServiceException"`
-	PolicyException  *AirtimePolicyException  `xml:"PolicyException"`
+type ResponseDetail struct {
+	Text             string            `xml:",chardata"`
+	ServiceException *ServiceException `xml:"ServiceException"`
+	PolicyException  *PolicyException  `xml:"PolicyException"`
 }
 
-type AirtimeServiceException struct {
+type ServiceException struct {
 	Chardata  string `xml:",chardata"`
 	Ns1       string `xml:"ns1,attr"`
-	MessageId string `xml:"messageId"`
+	MessageId string `xml:"messageId"` //nolint:all
 	Text      string `xml:"text"`
 	Variables string `xml:"variables"`
 }
 
-type AirtimePolicyException struct {
+type PolicyException struct {
 	Chardata  string `xml:",chardata"`
 	Ns1       string `xml:"ns1,attr"`
-	MessageId string `xml:"messageId"`
+	MessageId string `xml:"messageId"` //nolint:all
 	Text      string `xml:"text"`
 	Variables string `xml:"variables"`
 }

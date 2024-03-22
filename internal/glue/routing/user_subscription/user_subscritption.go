@@ -118,7 +118,7 @@ func InitRoute(grp *gin.RouterGroup,
 			},
 		},
 		{
-			Method:  http.MethodGet,
+			Method:  http.MethodPost,
 			Path:    "/airtime/confirm",
 			Handler: handler.AirtimeSubscription,
 			Domain: []state.Domain{

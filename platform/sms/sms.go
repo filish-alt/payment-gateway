@@ -10,7 +10,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func (s *sms) Send(ctx context.Context, msg dto.SMS, cred *state.SMSCred) error {
+func (s *sms) Send(ctx context.Context, msg dto.Message, cred *state.SMSCred) error {
 	providerConfig := s.config
 	if cred != nil {
 		providerConfig = *cred
@@ -21,10 +21,11 @@ func (s *sms) Send(ctx context.Context, msg dto.SMS, cred *state.SMSCred) error 
 		s.log.Error(ctx, "All fields are required", zap.Error(err))
 		return err
 	}
-	_, err := s.httpClient.DoRequest(ctx, http.MethodPost, providerConfig.SMSHost, "Application/json", func(r *http.Request) {
-		r.SetBasicAuth(providerConfig.Username, providerConfig.Password)
-		r.Header.Set("Content-Type", "Application/json")
-	}, msg, nil)
+	_, err := s.httpClient.DoRequest(ctx, http.MethodPost, providerConfig.SMSHost,
+		"Application/json", func(r *http.Request) {
+			r.SetBasicAuth(providerConfig.Username, providerConfig.Password)
+			r.Header.Set("Content-Type", "Application/json")
+		}, msg, nil)
 	if err != nil {
 		s.log.Error(ctx, "Failed to send SMS", zap.Error(err))
 		return err

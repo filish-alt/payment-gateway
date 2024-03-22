@@ -2,11 +2,9 @@ package usersubscription
 
 import (
 	"context"
-	"encoding/json"
 	"encoding/xml"
 	"io"
 	"net/http"
-	"os"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/airtime"
 
 	"github.com/gin-gonic/gin"
@@ -31,45 +29,27 @@ func (a *userSubscription) AirtimeSubscription(c *gin.Context) {
 	e := &airtime.Envelope{}
 	if err := xml.Unmarshal(body, e); err != nil {
 		s := airtime.GenerateErrorResponse("1211", err.Error())
-		c.Writer.Write([]byte(s))
+		_, err := c.Writer.Write([]byte(s))
+		if err != nil {
+			a.logger.Error(ctx, "error writing response")
+		}
 		return
 	}
 
 	c.Set("x-request-payload", body)
-
-	// Open a new file for writing
-	file, err := os.Create("response.json")
-	if err != nil {
-		a.logger.Error(c, "error creating file", zap.Error(err))
-		s := airtime.GenerateErrorResponse("1211", "error creating file")
-		c.Writer.Write([]byte(s))
-		return
-	}
-	defer file.Close()
-
-	// Convert the e struct to JSON
-	jsonData, err := json.Marshal(e)
-	if err != nil {
-		a.logger.Error(c, "error converting struct to JSON", zap.Error(err))
-		s := airtime.GenerateErrorResponse("1211", "error converting struct to JSON")
-		c.Writer.Write([]byte(s))
-		return
-	}
-
-	// Write the JSON data to the file
-	if _, err := file.Write(jsonData); err != nil {
-		a.logger.Error(c, "error writing JSON to file", zap.Error(err))
-		s := airtime.GenerateErrorResponse("1211", "error writing JSON to file")
-		c.Writer.Write([]byte(s))
-		return
-	}
 	if err = a.module.AirtimeDataSync(ctx, *e); err != nil {
 		a.logger.Error(c, "error syncing airtime data", zap.Error(err))
 		s := airtime.GenerateErrorResponse("1211", "error syncing airtime data")
-		c.Writer.Write([]byte(s))
+		_, err = c.Writer.Write([]byte(s))
+		if err != nil {
+			a.logger.Error(ctx, "error writing response")
+		}
 		return
 	}
 
 	// Write a success response
-	c.Writer.Write([]byte(airtime.GenerateSuccessResponse()))
+	_, err = c.Writer.Write([]byte(airtime.GenerateSuccessResponse()))
+	if err != nil {
+		a.logger.Error(ctx, "error writing response")
+	}
 }

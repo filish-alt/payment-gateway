@@ -18,8 +18,6 @@ import (
 
 func (s *userSubscription) AirtimeDataSync(ctx context.Context,
 	req airtime.Envelope) error {
-	// get price using the serviceID
-
 	//check if it is subscription or unsubscription
 	if req.Body.SyncOrderRelation.UpdateType == 1 {
 		//subscription
@@ -32,7 +30,6 @@ func (s *userSubscription) AirtimeDataSync(ctx context.Context,
 }
 func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 	req airtime.Envelope) error {
-	//Todo: get price using its serviceID
 	pr, err := s.pricePersistance.GetPriceByID(ctx, dto.GetPriceParams{
 		ServiceID: req.Body.SyncOrderRelation.ServiceID,
 	})
@@ -120,7 +117,6 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 			serviceFee.Div(decimal.NewFromInt(100)),
 		)
 	}
-	//Create payment intent with pending status
 	paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx,
 		dto.CreatePaymentIntent{
 			ThirdPartyPaymentID:      us.ThirdPartyID,
@@ -168,18 +164,18 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 	}
 	sc := dto.SubscriptionPaymentConfirmation{
 		Payment:                *paymentIntent,
-		PaymentMethodName:      constant.Telebirr,
+		PaymentMethodName:      constant.Airtime,
 		UniqueRefNo:            uuid.NewString(),
-		PaymentProviderAccount: s.accountingParams.TelebirrCashInAccount,
+		PaymentProviderAccount: s.accountingParams.AirtimeCashInAccount,
 		PaymentSucceeded:       constant.StatusBoolYes,
 		TransTime:              time.Now().Format(time.RFC3339),
 	}
-	MSISDN := cust.PhoneNumber
+	MSISDN := cu.PhoneNumber
 	if MSISDN == "" {
 		MSISDN = cust.Email
 	}
 	res, err := s.airtimeplatform.AirtimeChargeRequest(ctx,
-		airtime.AirtimeChargeRequest{
+		airtime.ChargeRequestparam{
 			ServiceID:        pr.ServiceID,
 			MSISDN:           MSISDN,
 			Currency:         pr.Currency.Code,
@@ -189,7 +185,7 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 	if err != nil {
 		sc.PaymentSucceeded = constant.StatusBoolNO
 		sc.ReasonFailed = res.Body.Text
-		sms := dto.SMS{
+		sms := dto.Message{
 			To: us.Customer.PhoneNumber,
 			Text: fmt.Sprintf(`Dear Customer, your payment is not successful for %s`,
 				pr.Name),
@@ -221,8 +217,7 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 	if _, err = s.ConfirmUserSubscriptionPaymentCallBack(ctx, sc); err != nil {
 		return err
 	}
-	//Todo: send a notification to the MSISDN and the merchant to update the subscription status
-	sms := dto.SMS{
+	sms := dto.Message{
 		To: us.Customer.PhoneNumber,
 		Text: fmt.Sprintf(`Dear Customer, you have successfully subscribed to %s, 
 		effective from %s. The price of the service will be %s birr`,
@@ -270,15 +265,22 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 	if err != nil {
 		return err
 	}
-	s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx, dto.UpdateUserSubscriptionMethodsParams{
-		ID:           uspm.ID,
-		Status:       constant.StatusCancelled,
-		ReasonFailed: req.Body.SyncOrderRelation.Text,
-	})
-	s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+	_, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+		dto.UpdateUserSubscriptionMethodsParams{
+			ID:           uspm.ID,
+			Status:       constant.StatusCancelled,
+			ReasonFailed: req.Body.SyncOrderRelation.Text,
+		})
+	if err != nil {
+		return err
+	}
+	_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
 		ID:     us.ID,
 		Status: constant.StatusCancelled,
 	})
+	if err != nil {
+		return err
+	}
 	smsProviderConfig, ok, err := s.paymentProvider.CheckPaymentProvider(ctx,
 		dto.CheckMerchantProviderConfig{
 			MerchantID:        pr.Product.MerchantID,
@@ -303,12 +305,14 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 			return err
 		}
 	}
-	sms := dto.SMS{
+	sms := dto.Message{
 		To: cu.PhoneNumber,
 		Text: fmt.Sprintf(`Dear Customer, you have successfully unsubscribed from %s.
 		 No more service will be delivered via our portal. Thank You!`, pr.Name),
 		Description: constant.AIRTIMEUnsubscriptionSMS,
 	}
-	s.sms.Send(ctx, sms, smsConfig)
+	if err := s.sms.Send(ctx, sms, smsConfig); err != nil {
+		return err
+	}
 	return nil
 }

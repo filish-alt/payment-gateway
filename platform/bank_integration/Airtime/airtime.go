@@ -2,7 +2,7 @@ package airtime
 
 import (
 	"context"
-	"crypto/md5"
+	"crypto/md5" //nolint:gosec
 	"fmt"
 	"net/http"
 	"paymentgateway/internal/constant/errors"
@@ -16,8 +16,8 @@ import (
 )
 
 func (a *airtime) AirtimeChargeRequest(ctx context.Context,
-	req airtimedto.AirtimeChargeRequest,
-	conf *state.AirtimeConfig) (*airtimedto.AirtimeChargeResponse, error) {
+	req airtimedto.ChargeRequestparam,
+	conf *state.AirtimeConfig) (*airtimedto.ChargeResponse, error) {
 	if err := req.Validate(); err != nil {
 		err := errors.ErrAirtimeInvalidRequest.Wrap(err,
 			"All fields are required")
@@ -31,6 +31,7 @@ func (a *airtime) AirtimeChargeRequest(ctx context.Context,
 	ackString := strings.ReplaceAll(req.AcknowledgmentID, "-", "")[:30]
 	t := utils.GenerateTime()
 	password := providerConfig.SpID + providerConfig.SpPassword + t
+	//nolint:gosec
 	md5p := fmt.Sprintf("%+x", md5.Sum([]byte(password)))
 	p := fmt.Sprintf(airtimedto.ChargeRequest,
 		providerConfig.SpID,
@@ -54,7 +55,7 @@ func (a *airtime) AirtimeChargeRequest(ctx context.Context,
 		zap.Any("payload", p),
 	)
 
-	res := &airtimedto.AirtimeChargeResponse{}
+	res := &airtimedto.ChargeResponse{}
 	_, err := a.httpClient.DoRequest(
 		ctx, http.MethodPost,
 		providerConfig.SDPChargeURL,

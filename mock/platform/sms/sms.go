@@ -9,7 +9,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func (s *sms) Send(ctx context.Context, msg dto.SMS, _ *state.SMSCred) error {
+func (s *sms) Send(ctx context.Context, msg dto.Message, _ *state.SMSCred) error {
 	if err := msg.Validate(); err != nil {
 		err := errors.ErrAirtimeInvalidRequest.Wrap(err,
 			"All fields are required")

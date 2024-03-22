@@ -111,9 +111,9 @@ type EtSwitch interface {
 }
 type Airtime interface {
 	AirtimeChargeRequest(ctx context.Context,
-		req airtime.AirtimeChargeRequest,
-		conf *state.AirtimeConfig) (*airtime.AirtimeChargeResponse, error)
+		req airtime.ChargeRequestparam,
+		conf *state.AirtimeConfig) (*airtime.ChargeResponse, error)
 }
 type SMS interface {
-	Send(context.Context, dto.SMS, *state.SMSCred) error
+	Send(context.Context, dto.Message, *state.SMSCred) error
 }

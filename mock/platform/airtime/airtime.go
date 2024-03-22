@@ -10,14 +10,14 @@ import (
 )
 
 func (a *airtime) AirtimeChargeRequest(ctx context.Context,
-	req airtimedto.AirtimeChargeRequest,
-	_ *state.AirtimeConfig) (*airtimedto.AirtimeChargeResponse, error) {
+	req airtimedto.ChargeRequestparam,
+	_ *state.AirtimeConfig) (*airtimedto.ChargeResponse, error) {
 	if err := req.Validate(); err != nil {
 		err := errors.ErrAirtimeInvalidRequest.Wrap(err,
 			"All fields are required")
 		a.log.Error(ctx, "All fields are required", zap.Error(err))
 		return nil, err
 	}
-	res := &airtimedto.AirtimeChargeResponse{}
+	res := &airtimedto.ChargeResponse{}
 	return res, nil
 }
