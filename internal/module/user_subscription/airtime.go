@@ -224,11 +224,8 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 			pr.Name, us.TrialStart, pr.Amount),
 		Description: constant.AIRTIMEFirstPaymentSMSNotification,
 	}
-	err = s.sms.Send(ctx, sms, smsConfig)
-	if err != nil {
-		return err
-	}
-	return nil
+	return s.sms.Send(ctx, sms, smsConfig)
+
 }
 func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.Envelope) error {
 	pr, err := s.pricePersistance.GetPriceByID(ctx, dto.GetPriceParams{
@@ -311,8 +308,5 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 		 No more service will be delivered via our portal. Thank You!`, pr.Name),
 		Description: constant.AIRTIMEUnsubscriptionSMS,
 	}
-	if err := s.sms.Send(ctx, sms, smsConfig); err != nil {
-		return err
-	}
-	return nil
+	return s.sms.Send(ctx, sms, smsConfig)
 }
