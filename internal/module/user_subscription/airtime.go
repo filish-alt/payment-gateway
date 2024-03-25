@@ -70,6 +70,7 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 	if err != nil {
 		return err
 	}
+	custom := false
 	paymentProviderConfig, ok, err := s.paymentProvider.CheckPaymentProvider(ctx,
 		dto.CheckMerchantProviderConfig{
 			MerchantID:        merchant.ID,
@@ -93,6 +94,7 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 			)
 			return err
 		}
+		custom = true
 	}
 	uspm, err := s.userSubscriptionPersistance.CreateUserSubscriptionPaymentMethod(ctx,
 		dto.CreateUserSubscriptionMethodsParams{
@@ -196,17 +198,8 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 			return err
 		}
 	}
-	_, Ok, err := s.paymentProvider.CheckPaymentProvider(ctx,
-		dto.CheckMerchantProviderConfig{
-			MerchantID:        merchant.ID,
-			PaymentMethodID:   paymentMethod.ID,
-			PaymentMethodName: paymentMethod.Name,
-		})
-	if err != nil {
-		return err
-	}
 
-	if Ok {
+	if custom {
 		account, err := s.accounting.GetAccount(ctx, paymentIntent.MerchantID)
 		if err != nil {
 			return err
