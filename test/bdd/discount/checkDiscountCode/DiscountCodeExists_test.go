@@ -352,7 +352,7 @@ func (c *CheckDiscountCode) InitializeScenario(ctx *godog.ScenarioContext) {
 		c.theMerchantHasTheFollowingSubscriptionPlans)
 	ctx.Step(`^the merchant needs to create discount with the following details:$`,
 		c.theMerchantNeedsToCreateDiscountWithTheFollowingDetails)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := c.Instance.PersistDB.TruncateTable(context.Background(), c.Instance.Logger,
 			[]string{"discounts", "discount_codes", "user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})

@@ -138,11 +138,12 @@ func (p *paymentintent) ConfirmPaymentIntent(c *gin.Context) {
 //	@Accept			json
 //	@Produce		json
 //	@param			id				path		string																true	"Payment Intent id"
-//	@param			merchant_id		path		string																true	"merchant id"
+//	@param			merchant_id		path		string																false	"merchant id"
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.PaymentIntent,meta_data=interface{}}	"Payment Intent Details"
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse													"bad request"
 //	@Router			/merchants/{merchant_id}/payment-intents/{id} [get]
 //	@Router			/payment-intents/{id} [get]
+//	@Router			/system/payment-intents/{id} [get]
 //	@security		BearerAuth
 func (p *paymentintent) GetPaymentIntentDetailByID(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
@@ -158,8 +159,18 @@ func (p *paymentintent) GetPaymentIntentDetailByID(c *gin.Context) {
 				_ = c.Error(err)
 				return
 			}
+		case string(constant.User):
+			merchant, ok := ctx.Value("x-merchant").(dto.Merchant)
+			if !ok {
+				err := errors.ErrInvalidUserInput.New("invalid merchant id, it should be type of dto.Merchant")
+				_ = c.Error(err)
+				return
+			}
+
+			mID = merchant.ID.String()
 		}
 	}
+
 	payment, err := p.module.GetPaymentIntentDetailByID(ctx, c.Param("id"), mID)
 	if err != nil {
 		_ = c.Error(err)
@@ -175,11 +186,12 @@ func (p *paymentintent) GetPaymentIntentDetailByID(c *gin.Context) {
 //	@Tags			payments
 //	@Accept			json
 //	@Produce		json
-//	@param			merchant_id		path		string																	true	"merchant id"
+//	@param			merchant_id		path		string																	false	"merchant id"
 //	@param			filter_param	query		doc.PgnFltQueryParams													false	"filters"
 //	@Success		200				{object}	doc.SuccessResponse{data=[]dto.PaymentIntent,meta_data=doc.MetaData}	//nolint:lll
 //	@Failure		400,401,500		{object}	doc.ErrorResponse														"bad request"
 //	@Router			/merchants/{merchant_id}/payment-intents  [get]
+//	@Router			/system/payment-intents  [get]
 //	@security		BearerAuth
 func (p *paymentintent) GetPaymentList(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
@@ -192,8 +204,20 @@ func (p *paymentintent) GetPaymentList(c *gin.Context) {
 		_ = c.Error(er)
 		return
 	}
-	data, metadata, err := p.module.GetPaymentList(ctx, param,
-		c.Param("merchant_id"))
+
+	if domain, ok := ctx.Value("x-domain").(string); ok {
+		switch domain {
+		case string(constant.Merchant):
+			id := c.Param("merchant_id")
+			if param.Filter != "" {
+				param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+id+`"`)
+			} else {
+				param.Filter = pagewave.CreateFilter("merchant_id", "=", id)
+			}
+		}
+	}
+
+	data, metadata, err := p.module.GetPaymentList(ctx, param)
 	if err != nil {
 		_ = c.Error(err)
 		return

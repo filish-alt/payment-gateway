@@ -34,6 +34,7 @@ const (
 	CreateRole                  Permissions = "create-role"
 	ListRoles                   Permissions = "list-role"
 	AssignRole                  Permissions = "assign-role"
+	AssignAdminRole             Permissions = "assign-admin-role"
 	GetAllPermissions           Permissions = "get-permissions"
 	RevokeRole                  Permissions = "revoke-role"
 	UpdateRoles                 Permissions = "update-role"
@@ -43,7 +44,7 @@ const (
 	CreatePaymentIntents        Permissions = "create-payment-intent"
 	AddMerchantBankAccount      Permissions = "add-merchant-bank-account"
 	UpdateMerchantBankAccount   Permissions = "update-merchant-bank-account"
-	GetpaymentList              Permissions = "list-payments"
+	GetPaymentList              Permissions = "list-payments"
 	GetPaymentIntentsDetail     Permissions = "get-payment-intent-detail"
 	InitiateTransferRequest     Permissions = "initiate-transfer-request"
 	ConfirmTransferRequest      Permissions = "confirm-transfer-request"
@@ -99,6 +100,7 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				},
 				Domains: []string{
 					authDomains.System.ID,
+					authDomains.Merchant.ID,
 				},
 			},
 		},
@@ -243,7 +245,7 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				},
 			},
 		},
-		GetpaymentList: {
+		GetPaymentList: {
 			{
 				Name:        "List All payments",
 				Description: "Allows listing all payments",
@@ -255,6 +257,7 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				},
 				Domains: []string{
 					authDomains.Merchant.ID,
+					authDomains.System.ID,
 				},
 			},
 		},
@@ -270,6 +273,7 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				},
 				Domains: []string{
 					authDomains.Merchant.ID,
+					authDomains.System.ID,
 				},
 			},
 		},
@@ -285,6 +289,7 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				},
 				Domains: []string{
 					authDomains.Merchant.ID,
+					authDomains.System.ID,
 				},
 			},
 		},
@@ -300,6 +305,7 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				},
 				Domains: []string{
 					authDomains.Merchant.ID,
+					authDomains.System.ID,
 				},
 			},
 		},
@@ -442,6 +448,21 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				},
 			},
 		},
+		AssignAdminRole: {
+			{
+				Name:        "assign admin role",
+				Description: "Allows assigning an admin to a merchant",
+				Domains: []string{
+					authDomains.System.ID,
+				},
+				Statement: opa.Statement{
+					Action:   http.MethodPost,
+					Resource: "payment-gateway:roles:assign-admin-role",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+			},
+		},
 		GetAllPermissions: {
 			{
 				Name:        "get all permissions",
@@ -564,6 +585,7 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				},
 				Domains: []string{
 					authDomains.Merchant.ID,
+					authDomains.System.ID,
 				},
 			},
 		},

@@ -35,12 +35,13 @@ type Merchant interface {
 	AddMerchantBankAccountAccount(ctx *gin.Context)
 	UpdateMerchantBankAccount(c *gin.Context)
 	MerchantSelfRegister(c *gin.Context)
+	AssignAdminRole(ctx *gin.Context)
 }
 type Product interface {
 	CreateProduct(ctx *gin.Context)
 	GetAllProducts(ctx *gin.Context)
 	GetProductByID(c *gin.Context)
-	GetProductPriceslist(c *gin.Context)
+	GetProductPricesList(c *gin.Context)
 	UpdateProduct(c *gin.Context)
 	DeleteProduct(ctx *gin.Context)
 }
@@ -64,7 +65,7 @@ type PayOut interface {
 }
 type Discount interface {
 	CreateDiscount(ctx *gin.Context)
-	GetDiscountlistByCodes(ctx *gin.Context)
+	GetDiscountListByCodes(ctx *gin.Context)
 	GetDiscountCodesList(ctx *gin.Context)
 	ValidateDiscount(ctx *gin.Context)
 	DiscountCodeExists(ctx *gin.Context)
