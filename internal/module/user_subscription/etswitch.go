@@ -186,7 +186,7 @@ func (u *userSubscription) InitiateRecurringPaymentsWithETSwitch(
 		if err != nil {
 			return
 		}
-		sc.MerchantProviderAccount = account.TelebirrAccountIn
+		sc.MerchantProviderAccount = account.EtswitchAccountIn
 	}
 
 	promise.PushJob(ctx, u.logger, promise.RetryParams{
