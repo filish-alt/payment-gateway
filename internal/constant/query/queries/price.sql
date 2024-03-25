@@ -16,6 +16,7 @@ SELECT
     pr.immediate_cancel_require,
     pr.created_at,
     pr.surcharge_merchant,
+    pr.service_id,
     json_build_object(
          'id', p.id,
         'name', p.name,
@@ -36,7 +37,7 @@ SELECT
 FROM prices pr
 JOIN products p ON pr.product_id = p.id
 JOIN currencies c ON pr.currency_id = c.id
-WHERE pr.id = $1 and p.merchant_id=$2 and pr.deleted_at is null;
+WHERE ((pr.id = $1 and p.merchant_id=$2) or pr.service_id=$3) and pr.deleted_at is null;
 
 -- name: CreatePriceConfig :one
 INSERT INTO prices (
@@ -52,9 +53,10 @@ INSERT INTO prices (
     grace_period,
     immediate_cancel_require,
     frequency_interval,
+    service_id,
     surcharge_merchant
-    )  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) 
-RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency,status,recurring_cycle,grace_period::string,created_at,immediate_cancel_require,frequency_interval,extra,surcharge_merchant;
+    )  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+RETURNING id,name,product_id,currency_id,description,amount,expiration,frequency,status,recurring_cycle,grace_period::string,created_at,immediate_cancel_require,frequency_interval,extra,surcharge_merchant,service_id;
 
 -- name: DeletePriceConfig :exec
 UPDATE prices set deleted_at = now() 
@@ -82,6 +84,7 @@ UPDATE prices SET
 "recurring_cycle" = COALESCE(sqlc.narg('recurring_cycle'), prices.recurring_cycle),
 "immediate_cancel_require" = COALESCE(sqlc.narg('immediate_cancel_require'), prices.immediate_cancel_require),
 "frequency_interval" = COALESCE(sqlc.narg('frequency_interval'), prices.frequency_interval),
+"service_id" = COALESCE(sqlc.narg('service_id'), prices.service_id),
 grace_period =case
 when @grace_period::string!='' then @grace_period::interval else grace_period end,
 "status" = COALESCE(sqlc.narg('status'), prices.status),
@@ -107,4 +110,5 @@ RETURNING
 	prices.updated_at,
 	prices.frequency_interval,
     prices.grace_period::string,
+    prices.service_id,
     prices.status;

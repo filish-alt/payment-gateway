@@ -29,7 +29,6 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 			s.logger.Error(ctx, "failed to parse grace period")
 			continue
 		}
-
 		if currentGracePeriodInterval > expectedGracePeriodInterval.Hours() &&
 			subscription.Status == constant.StatusActive {
 			s.handleSubscriptionStatusAndWebhook(ctx, subscription.ID, constant.StatusPassDue)
@@ -99,6 +98,9 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 		case constant.EtSwitch:
 			providerCut = decimal.NewFromInt(s.etSwitchConfig.RecurringCut)
 			providerConfig = &s.etSwitchConfig
+		case constant.Airtime:
+			providerCut = decimal.NewFromInt(s.airtimeConfig.RecurringCut)
+			providerConfig = &s.airtimeConfig
 		}
 
 		paymentProviderConfig, ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
@@ -116,6 +118,8 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 				providerConfig, ok = paymentProviderConfig.Config.(*state.TLConfig)
 			case constant.EtSwitch:
 				providerConfig, ok = paymentProviderConfig.Config.(*state.EtSwitchConfig)
+			case constant.Airtime:
+				providerConfig, ok = paymentProviderConfig.Config.(*state.AirtimeConfig)
 			}
 
 			if !ok {
@@ -132,6 +136,8 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 			case *state.TLConfig:
 				providerCut = decimal.NewFromInt(c.RecurringCut)
 			case *state.EtSwitchConfig:
+				providerCut = decimal.NewFromInt(c.RecurringCut)
+			case *state.AirtimeConfig:
 				providerCut = decimal.NewFromInt(c.RecurringCut)
 			default:
 				s.logger.Error(ctx, "Unknown provider configuration type")
@@ -170,6 +176,9 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 			)
 		case *state.EtSwitchConfig:
 			s.InitiateRecurringPaymentsWithETSwitch(ctx, *paymentIntent, *mandate, c)
+		case *state.AirtimeConfig:
+			s.InitiateRecurringPaymentsWithAirtime(ctx, userSubscriptions[i],
+				*paymentIntent, c)
 		default:
 			s.logger.Error(ctx, "unsupported payment provider", zap.String("payment-method", string(paymentMethod.Name)))
 			continue

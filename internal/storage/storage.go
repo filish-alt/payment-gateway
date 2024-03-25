@@ -51,7 +51,7 @@ type UserSubscription interface {
 	CheckIfCustomerHaveInProcessSubscriptions(ctx context.Context, customerID uuid.UUID) (bool, error)
 }
 type Price interface {
-	GetPriceByID(ctx context.Context, id, merchantID uuid.UUID) (*dto.Price, error)
+	GetPriceByID(ctx context.Context, req dto.GetPriceParams) (*dto.Price, error)
 	CreatePriceConfig(ctx context.Context, productID uuid.UUID, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)
 	DeletePriceConfig(ctx context.Context, priceID uuid.UUID) error
 	CheckIfAllPricesAreValid(ctx context.Context, req dto.CheckIfAllPricesAreValidParams) error
@@ -64,6 +64,8 @@ type Customer interface {
 	GetCustomerByID(ctx context.Context, param uuid.UUID) (*dto.Customer, error)
 	GetAllCustomers(ctx context.Context,
 		param pagewave.FilterParams) ([]dto.CustomerList, *response.MetaData, error)
+	GetCustomerByPhoneNum(ctx context.Context,
+		phone string, merchantID uuid.UUID) (*dto.Customer, error)
 }
 
 type Merchant interface {

@@ -111,6 +111,9 @@ func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context, merchantID,
 			case constant.Telebirr:
 				updateParam.TelebirrAccountIn = in.Data.ID
 				updateParam.TelebirrAccountOut = out.Data.ID
+			case constant.Airtime:
+				updateParam.AirtimeAccountIn = in.Data.ID
+				updateParam.AirtimeAccountOut = out.Data.ID
 			case constant.AmharaBank:
 				updateParam.AmharaBankAccountIn = in.Data.ID
 			case constant.EnatBank:

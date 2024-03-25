@@ -75,6 +75,9 @@ service:
         telebirr_account:
           in: "1000-988ffb66-c2b5-481e-b10f-7a3560761093"
           out: "1000-c78d5359-a57c-48ab-8896-4db720a821f7"
+        airtime_account:
+          in: "1000-988ffb66-c2b5-481e-b10f-7a3560761093"
+          out: "1000-c78d5359-a57c-48ab-8896-4db720a821f7"
         enat_bank_account:
           in: "1000-61900526-bdfc-4ed1-a059-5a86aa259f67"
           out: "1000-dd63fb93-77dc-4381-89df-aced09d44ff3"
@@ -233,6 +236,16 @@ platforms:
       update_recurring_path: /epg/rest/updateRecurrent.do
       get_recurrent_report_path: /epg/rest/getRecurrentReport.do
       recurrence_type: MANUAL
+  airtime:
+    sp_id: rideuser
+    sp_password: sp_password
+    charge_code: https://epg.ethswitch.et:9443
+    sdp_charge_url: /epg/rest/register.do
+    recurring_cut: 5
+  sms:
+    username: rideuser
+    password: sp_password
+    sms_host: https://epg.ethswitch.et:9443
 security_credential:
   symmetric_key: "abcdefghijklmnopqrstuvwxwz123456"
   issuer: "2fCapital-payment-gatewey"

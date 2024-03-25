@@ -138,7 +138,8 @@ SELECT
   prices.updated_at AS price_updated_at,
   prices.extra as price_extra,
   prices.immediate_cancel_require as price_immediate_cancel_require,
-  prices.surcharge_merchant as price_surcharge_merchant
+  prices.surcharge_merchant as price_surcharge_merchant,
+  prices.service_id as price_service_id
 FROM
   inserted
   JOIN customers ON inserted.customer_id = customers.id
@@ -204,6 +205,7 @@ type CreateUserSubscriptionRow struct {
 	PriceExtra                  pgtype.JSON
 	PriceImmediateCancelRequire StatusBool
 	PriceSurchargeMerchant      NullStatusBool
+	PriceServiceID              sql.NullString
 }
 
 func (q *Queries) CreateUserSubscription(ctx context.Context, arg CreateUserSubscriptionParams) (CreateUserSubscriptionRow, error) {
@@ -266,6 +268,7 @@ func (q *Queries) CreateUserSubscription(ctx context.Context, arg CreateUserSubs
 		&i.PriceExtra,
 		&i.PriceImmediateCancelRequire,
 		&i.PriceSurchargeMerchant,
+		&i.PriceServiceID,
 	)
 	return i, err
 }
@@ -307,6 +310,7 @@ pr.grace_period::string As price_grace_period,
 pr.created_at AS price_created_at,
 pr.immediate_cancel_require AS price_immediate_cancel_require,
 pr.surcharge_merchant AS price_surcharge_merchant,
+pr.service_id AS price_service_id,
 pr.updated_at AS price_updated_at,
 pr.extra as price_extra
 from user_subscriptions us
@@ -373,6 +377,7 @@ type GetActiveUserSubscriptionByCustomerIDandProductIDRow struct {
 	PriceCreatedAt              time.Time
 	PriceImmediateCancelRequire StatusBool
 	PriceSurchargeMerchant      NullStatusBool
+	PriceServiceID              sql.NullString
 	PriceUpdatedAt              time.Time
 	PriceExtra                  pgtype.JSON
 }
@@ -428,6 +433,7 @@ func (q *Queries) GetActiveUserSubscriptionByCustomerIDandProductID(ctx context.
 		&i.PriceCreatedAt,
 		&i.PriceImmediateCancelRequire,
 		&i.PriceSurchargeMerchant,
+		&i.PriceServiceID,
 		&i.PriceUpdatedAt,
 		&i.PriceExtra,
 	)
@@ -460,6 +466,7 @@ pr.created_at AS price_created_at,
 pr.extra as price_extra,
 pr.immediate_cancel_require AS price_immediate_cancel_require,
 pr.surcharge_merchant AS price_surcharge_merchant,
+pr.service_id as price_service_id,
 pr.updated_at AS price_updated_at
 FROM user_subscriptions us
 JOIN customers cu ON us.customer_id = cu.id AND cu.deleted_at IS NULL
@@ -525,6 +532,7 @@ type GetActiveUserSubscriptionsRow struct {
 	PriceExtra                  pgtype.JSON
 	PriceImmediateCancelRequire StatusBool
 	PriceSurchargeMerchant      NullStatusBool
+	PriceServiceID              sql.NullString
 	PriceUpdatedAt              time.Time
 }
 
@@ -586,6 +594,7 @@ func (q *Queries) GetActiveUserSubscriptions(ctx context.Context) ([]GetActiveUs
 			&i.PriceExtra,
 			&i.PriceImmediateCancelRequire,
 			&i.PriceSurchargeMerchant,
+			&i.PriceServiceID,
 			&i.PriceUpdatedAt,
 		); err != nil {
 			return nil, err
@@ -624,6 +633,7 @@ pr.grace_period::string As price_grace_period,
 pr.created_at AS price_created_at,
 pr.immediate_cancel_require AS price_immediate_cancel_require,
 pr.surcharge_merchant AS price_surcharge_merchant,
+pr.service_id as price_service_id,
 pr.updated_at AS price_updated_at
 from user_subscriptions us
 JOIN customers cu ON us.customer_id = cu.id
@@ -685,6 +695,7 @@ type GetUserSubscriptionByIDRow struct {
 	PriceCreatedAt              time.Time
 	PriceImmediateCancelRequire StatusBool
 	PriceSurchargeMerchant      NullStatusBool
+	PriceServiceID              sql.NullString
 	PriceUpdatedAt              time.Time
 }
 
@@ -740,6 +751,7 @@ func (q *Queries) GetUserSubscriptionByID(ctx context.Context, arg GetUserSubscr
 		&i.PriceCreatedAt,
 		&i.PriceImmediateCancelRequire,
 		&i.PriceSurchargeMerchant,
+		&i.PriceServiceID,
 		&i.PriceUpdatedAt,
 	)
 	return i, err
@@ -787,6 +799,7 @@ SELECT
     'immediate_cancel_require',pr.immediate_cancel_require,
     'created_at',pr.created_at,
     'surcharge_merchant',pr.surcharge_merchant,
+    'service_id',pr.service_id,
     'extra',pr.extra
     ) as price,
   json_build_object(
@@ -892,7 +905,8 @@ SELECT us.id, us.customer_id, us.price_id, us.status, us.last_paid, us.next_paym
   pr.updated_at AS price_updated_at,
   pr.extra as price_extra,
   pr.immediate_cancel_require as price_immediate_cancel_require,
-  pr.surcharge_merchant as price_surcharge_merchant
+  pr.surcharge_merchant as price_surcharge_merchant,
+  pr.service_id as price_service_id
 FROM user_subscriptions us
 JOIN user_subscription_payment_methods uspm ON uspm.user_subscription_id = us.id
 JOIN customers cu ON us.customer_id = cu.id
@@ -950,6 +964,7 @@ type GetUserSubscriptionsByMethodIDRow struct {
 	PriceExtra                  pgtype.JSON
 	PriceImmediateCancelRequire StatusBool
 	PriceSurchargeMerchant      NullStatusBool
+	PriceServiceID              sql.NullString
 }
 
 func (q *Queries) GetUserSubscriptionsByMethodID(ctx context.Context, id uuid.UUID) (GetUserSubscriptionsByMethodIDRow, error) {
@@ -1005,6 +1020,7 @@ func (q *Queries) GetUserSubscriptionsByMethodID(ctx context.Context, id uuid.UU
 		&i.PriceExtra,
 		&i.PriceImmediateCancelRequire,
 		&i.PriceSurchargeMerchant,
+		&i.PriceServiceID,
 	)
 	return i, err
 }
@@ -1035,6 +1051,7 @@ SELECT us.id, us.customer_id, us.price_id, us.status, us.last_paid, us.next_paym
   pr.updated_at AS price_updated_at,
   pr.extra as price_extra,
   pr.immediate_cancel_require as price_immediate_cancel_require,
+  pr.service_id as price_service_id,
   pr.surcharge_merchant as price_surcharge_merchant
 FROM user_subscriptions us
 JOIN customers cu ON us.customer_id = cu.id
@@ -1091,6 +1108,7 @@ type GetUserSubscriptionsToBeCancelledRow struct {
 	PriceUpdatedAt              time.Time
 	PriceExtra                  pgtype.JSON
 	PriceImmediateCancelRequire StatusBool
+	PriceServiceID              sql.NullString
 	PriceSurchargeMerchant      NullStatusBool
 }
 
@@ -1152,6 +1170,7 @@ func (q *Queries) GetUserSubscriptionsToBeCancelled(ctx context.Context) ([]GetU
 			&i.PriceUpdatedAt,
 			&i.PriceExtra,
 			&i.PriceImmediateCancelRequire,
+			&i.PriceServiceID,
 			&i.PriceSurchargeMerchant,
 		); err != nil {
 			return nil, err
@@ -1191,6 +1210,7 @@ SELECT
     pr.extra as price_extra,
     pr.immediate_cancel_require AS price_immediate_cancel_require,
     pr.surcharge_merchant AS price_surcharge_merchant,
+    pr.service_id AS price_service_id,
     pr.updated_at AS price_updated_at
 FROM
     user_subscriptions us
@@ -1260,6 +1280,7 @@ type GetUserSubscriptionsWithStatusCancellingRow struct {
 	PriceExtra                  pgtype.JSON
 	PriceImmediateCancelRequire StatusBool
 	PriceSurchargeMerchant      NullStatusBool
+	PriceServiceID              sql.NullString
 	PriceUpdatedAt              time.Time
 }
 
@@ -1321,6 +1342,7 @@ func (q *Queries) GetUserSubscriptionsWithStatusCancelling(ctx context.Context) 
 			&i.PriceExtra,
 			&i.PriceImmediateCancelRequire,
 			&i.PriceSurchargeMerchant,
+			&i.PriceServiceID,
 			&i.PriceUpdatedAt,
 		); err != nil {
 			return nil, err

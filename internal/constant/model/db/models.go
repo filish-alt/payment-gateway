@@ -484,6 +484,8 @@ type Account struct {
 	CreatedAt                 time.Time
 	UpdatedAt                 time.Time
 	DeletedAt                 sql.NullTime
+	AirtimeAccountIn          sql.NullString
+	AirtimeAccountOut         sql.NullString
 }
 
 type Branch struct {
@@ -731,6 +733,7 @@ type Price struct {
 	GracePeriod            string
 	Extra                  pgtype.JSON
 	SurchargeMerchant      NullStatusBool
+	ServiceID              sql.NullString
 }
 
 type Product struct {

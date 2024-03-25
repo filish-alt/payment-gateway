@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/dto/BankIntegration/airtime"
 	amharabank "paymentgateway/internal/constant/model/dto/BankIntegration/amhara_bank"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/etswitch"
@@ -107,4 +108,12 @@ type EtSwitch interface {
 	RequestPayment(ctx context.Context, recurrenceID string) (*etswitch.RecurResponse, error)
 	GetMdOrder(ctx context.Context, orderID string) (*etswitch.Transaction, error)
 	Cancel(ctx context.Context, orderID string) error
+}
+type Airtime interface {
+	AirtimeChargeRequest(ctx context.Context,
+		req airtime.ChargeRequestparam,
+		conf *state.AirtimeConfig) (*airtime.ChargeResponse, error)
+}
+type SMS interface {
+	Send(context.Context, dto.Message, *state.SMSCred) error
 }
