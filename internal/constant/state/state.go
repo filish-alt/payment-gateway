@@ -119,6 +119,8 @@ func (a AccountingParams) Validate() error {
 		a.MpesaCashInAccount,
 		a.TelebirrCashInAccount,
 		a.TelebirrCashOutAccount,
+		a.AirtimeCashInAccount,
+		a.AirtimeCashOutAccount,
 		a.EnatBankCashInAccount,
 		a.EnatBankCashOutAccount,
 		a.CBEBirrCashInAccount,

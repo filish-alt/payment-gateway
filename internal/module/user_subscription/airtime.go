@@ -234,7 +234,8 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 	if err != nil {
 		return err
 	}
-	cu, err := s.customerPersistance.GetCustomerByPhoneNum(ctx, req.Body.SyncOrderRelation.UserID.ID)
+	cu, err := s.customerPersistance.GetCustomerByPhoneNum(ctx, req.Body.SyncOrderRelation.UserID.ID,
+		pr.Product.MerchantID)
 	if err != nil {
 		return err
 	}

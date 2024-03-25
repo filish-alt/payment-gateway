@@ -71,11 +71,16 @@ func (q *Queries) GetCustomerByID(ctx context.Context, id uuid.UUID) (Customer, 
 }
 
 const getCustomerByPhoneNum = `-- name: GetCustomerByPhoneNum :one
-SELECT id, merchant_id, full_name, phone_number, email, status, created_at, updated_at, deleted_at from customers where phone_number = $1
+SELECT id, merchant_id, full_name, phone_number, email, status, created_at, updated_at, deleted_at from customers where phone_number = $1 and merchant_id=$2
 `
 
-func (q *Queries) GetCustomerByPhoneNum(ctx context.Context, phoneNumber string) (Customer, error) {
-	row := q.db.QueryRow(ctx, getCustomerByPhoneNum, phoneNumber)
+type GetCustomerByPhoneNumParams struct {
+	PhoneNumber string
+	MerchantID  uuid.UUID
+}
+
+func (q *Queries) GetCustomerByPhoneNum(ctx context.Context, arg GetCustomerByPhoneNumParams) (Customer, error) {
+	row := q.db.QueryRow(ctx, getCustomerByPhoneNum, arg.PhoneNumber, arg.MerchantID)
 	var i Customer
 	err := row.Scan(
 		&i.ID,

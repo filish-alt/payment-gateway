@@ -154,8 +154,8 @@ UPDATE accounts
 SET
     telebirr_account_in = COALESCE($2, telebirr_account_in),
     telebirr_account_out = COALESCE($3, telebirr_account_out),
-    telebirr_account_in = COALESCE($4, telebirr_account_in),
-    telebirr_account_out = COALESCE($5, telebirr_account_out),
+    airtime_account_in = COALESCE($4, airtime_account_in),
+    airtime_account_out = COALESCE($5, airtime_account_out),
     enat_bank_account_in = COALESCE($6, enat_bank_account_in),
     enat_bank_account_out = COALESCE($7, enat_bank_account_out),
     cbe_account_cbe_birr_cash_in = COALESCE($8, cbe_account_cbe_birr_cash_in),

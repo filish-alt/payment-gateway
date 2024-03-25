@@ -295,7 +295,10 @@ func (t *TestAirtimeSubscription) theUserSubscriptionStatusCouldBeACTIVEPaymentI
 	if err := t.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
-	cus, err := t.Instance.PersistDB.GetCustomerByPhoneNum(context.Background(), "251915297421")
+	cus, err := t.Instance.PersistDB.GetCustomerByPhoneNum(context.Background(), db.GetCustomerByPhoneNumParams{
+		PhoneNumber: "251915297421",
+		MerchantID:  t.merchant.ID,
+	})
 	if err != nil {
 		return err
 	}
