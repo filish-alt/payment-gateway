@@ -19,6 +19,8 @@ type userSubscription struct {
 	enatBankParams   state.EnatBankConfig
 	etSwitchConfig   state.EtSwitchConfig
 	teleBirrConfig   state.TLConfig
+	airtimeConfig    state.AirtimeConfig
+	smsConfig        state.SMSCred
 
 	// Storage
 	userSubscriptionPersistance storage.UserSubscription
@@ -37,6 +39,8 @@ type userSubscription struct {
 	enatBankPlatform platform.EnatBank
 	httpClient       platform.HTTPClient
 	etswitch         platform.EtSwitch
+	airtimeplatform  platform.Airtime
+	sms              platform.SMS
 
 	// logger
 	logger logit.Logger
@@ -91,6 +95,10 @@ func InitUserSubscription(
 	paymentProvider storage.PaymentProvider,
 	cleanUp CleanUpDurationsOptions,
 	accounting storage.Accounts,
+	airtimeConfig state.AirtimeConfig,
+	airtimeplatform platform.Airtime,
+	sms platform.SMS,
+	smsConfig state.SMSCred,
 ) module.UserSubscription {
 	return &userSubscription{
 		teleBirrConfig:              teleBirrConfig,
@@ -120,5 +128,9 @@ func InitUserSubscription(
 		paymentProvider:             paymentProvider,
 		cleanUp:                     cleanUp,
 		accounting:                  accounting,
+		airtimeConfig:               airtimeConfig,
+		airtimeplatform:             airtimeplatform,
+		sms:                         sms,
+		smsConfig:                   smsConfig,
 	}
 }

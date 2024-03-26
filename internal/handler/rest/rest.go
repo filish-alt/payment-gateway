@@ -15,6 +15,7 @@ type UserSubscription interface {
 	TeleDDMCancelSubscriptionCallback(ctx *gin.Context)
 	TeleDDMQueryCallback(ctx *gin.Context)
 	GetListOfUserSubscriptions(c *gin.Context)
+	AirtimeSubscription(c *gin.Context)
 }
 type Auth interface {
 	Token(ctx *gin.Context)

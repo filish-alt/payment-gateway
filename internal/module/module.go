@@ -5,6 +5,7 @@ import (
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/dto/BankIntegration/airtime"
 	zemenbankDto "paymentgateway/internal/constant/model/dto/BankIntegration/zemen_bank"
 
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
@@ -46,6 +47,7 @@ type UserSubscription interface {
 	WritePaymentVerification(ctx context.Context, response []byte)
 	ExpireSubscription(ctx context.Context)
 	RetryFailedCallBacks(ctx context.Context)
+	AirtimeDataSync(ctx context.Context, req airtime.Envelope) error
 }
 type Auth interface {
 	Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*dto.SSOTokenResponse, bool, error)

@@ -33,11 +33,12 @@ func InitPrice(persistenceQueries persistencedb.PersistenceDB,
 }
 
 func (p *pricePersistance) GetPriceByID(ctx context.Context,
-	id, merchantID uuid.UUID) (*dto.Price, error) {
+	req dto.GetPriceParams) (*dto.Price, error) {
 
 	price, err := p.persistenceQueries.GetPriceByID(ctx, db.GetPriceByIDParams{
-		ID:         id,
-		MerchantID: merchantID,
+		ID:         req.ID,
+		MerchantID: req.MerchantID,
+		ServiceID:  sql.StringOrNull(req.ServiceID),
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
@@ -45,14 +46,16 @@ func (p *pricePersistance) GetPriceByID(ctx context.Context,
 			p.logger.Error(ctx,
 				"price is not found",
 				zap.Error(err),
-				zap.String("price-id", id.String()),
+				zap.String("price-id", req.ID.String()),
+				zap.String("service-id", req.ServiceID),
 			)
 			return nil, err
 		}
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get product price")
 		p.logger.Error(ctx,
 			"unable to get product price",
-			zap.String("price-id", id.String()),
+			zap.String("price-id", req.ID.String()),
+			zap.String("service-id", req.ServiceID),
 			zap.Error(err))
 		return nil, err
 	}
@@ -107,10 +110,10 @@ func (p *pricePersistance) GetPriceByID(ctx context.Context,
 		Currency:               &currency,
 		CurrencyID:             price.CurrencyID,
 		SurchargeMerchant:      constant.StatusBool(price.SurchargeMerchant.StatusBool),
+		ServiceID:              price.ServiceID.String,
 	}, nil
 
 }
-
 func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
 	productID uuid.UUID,
 	req dto.CreatePriceConfigParams) (*dto.PriceConfig, error) {
@@ -138,6 +141,7 @@ func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
 			StatusBool: db.StatusBool(req.SurchargeMerchant),
 			Valid:      req.SurchargeMerchant != constant.StatusBool(""),
 		},
+		ServiceID: sql.StringOrNull(req.ServiceID),
 	})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
@@ -162,6 +166,7 @@ func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
 		Extra:                  req.Extra,
 		FrequencyInterval:      price.FrequencyInterval,
 		SurchargeMerchant:      constant.StatusBool(price.SurchargeMerchant.StatusBool),
+		ServiceID:              price.ServiceID.String,
 	}, nil
 }
 
@@ -244,6 +249,7 @@ func (p *pricePersistance) UpdatePriceConfig(ctx context.Context,
 			StatusBool: db.StatusBool(price.SurchargeMerchant),
 			Valid:      price.SurchargeMerchant != constant.StatusBool(""),
 		},
+		ServiceID: sql.StringOrNull(price.ServiceID),
 	})
 
 	if err != nil {
@@ -281,6 +287,7 @@ func (p *pricePersistance) UpdatePriceConfig(ctx context.Context,
 		GracePeriod:            priceDB.PricesGracePeriod,
 		FrequencyInterval:      priceDB.FrequencyInterval,
 		SurchargeMerchant:      constant.StatusBool(priceDB.SurchargeMerchant.StatusBool),
+		ServiceID:              priceDB.ServiceID.String,
 	}, nil
 
 }

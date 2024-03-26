@@ -104,7 +104,10 @@ func (p *prices) DeletePriceConfig(ctx context.Context, merchantID, ID string) e
 		return err
 	}
 
-	if _, err = p.price.GetPriceByID(ctx, pID, mID); err != nil {
+	if _, err = p.price.GetPriceByID(ctx, dto.GetPriceParams{
+		ID:         pID,
+		MerchantID: mID,
+	}); err != nil {
 		return err
 	}
 
