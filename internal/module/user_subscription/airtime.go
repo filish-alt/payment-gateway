@@ -84,7 +84,7 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 	if ok {
 		providerConfig, ok = paymentProviderConfig.Config.(*state.AirtimeConfig)
 		if !ok {
-			err = errors.ErrBadRequest.New(
+			err := errors.ErrBadRequest.New(
 				"invalid payment provider configuration")
 			s.logger.Error(ctx,
 				"invalid payment provider configuration",
@@ -96,6 +96,7 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 		}
 		custom = true
 	}
+
 	uspm, err := s.userSubscriptionPersistance.CreateUserSubscriptionPaymentMethod(ctx,
 		dto.CreateUserSubscriptionMethodsParams{
 			UserSubscriptionID: us.ID,
@@ -143,15 +144,24 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 	sc := dto.SubscriptionPaymentConfirmation{
 		Payment:                *paymentIntent,
 		PaymentMethodName:      constant.Airtime,
-		UniqueRefNo:            uuid.NewString(),
 		PaymentProviderAccount: s.accountingParams.AirtimeCashInAccount,
 		PaymentSucceeded:       constant.StatusBoolYes,
 		TransTime:              time.Now().Format(time.RFC3339),
 	}
+
+	if custom {
+		account, err := s.accounting.GetAccount(ctx, paymentIntent.MerchantID)
+		if err != nil {
+			return err
+		}
+		sc.MerchantProviderAccount = account.AirtimeAccountIn
+	}
+
 	MSISDN := cu.PhoneNumber
 	if MSISDN == "" {
 		MSISDN = cust.Email
 	}
+
 	res, err := s.airtimeplatform.AirtimeChargeRequest(ctx,
 		airtime.ChargeRequestparam{
 			ServiceID:        pr.ServiceID,
@@ -162,7 +172,7 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 		}, providerConfig)
 	if err != nil {
 		sc.PaymentSucceeded = constant.StatusBoolNO
-		sc.ReasonFailed = res.Body.Text
+		sc.ReasonFailed = err.Error()
 		sms := dto.Message{
 			To: us.Customer.PhoneNumber,
 			Text: fmt.Sprintf(`Dear Customer, your payment is not successful for %s`,
@@ -174,14 +184,7 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 			return err
 		}
 	}
-
-	if custom {
-		account, err := s.accounting.GetAccount(ctx, paymentIntent.MerchantID)
-		if err != nil {
-			return err
-		}
-		sc.MerchantProviderAccount = account.AirtimeAccountIn
-	}
+	sc.UniqueRefNo = res.Text
 
 	if _, err = s.ConfirmUserSubscriptionPaymentCallBack(ctx, sc); err != nil {
 		return err
@@ -290,7 +293,6 @@ func (s *userSubscription) InitiateRecurringPaymentsWithAirtime(
 	sc := dto.SubscriptionPaymentConfirmation{
 		Payment:                paymentIntent,
 		PaymentMethodName:      constant.Telebirr,
-		UniqueRefNo:            uuid.NewString(),
 		PaymentProviderAccount: s.accountingParams.TelebirrCashInAccount,
 		PaymentSucceeded:       constant.StatusBoolYes,
 		TransTime:              time.Now().Format(time.RFC3339),
@@ -304,6 +306,7 @@ func (s *userSubscription) InitiateRecurringPaymentsWithAirtime(
 	if MSISDN == "" {
 		MSISDN = us.Customer.Email
 	}
+
 	res, err := s.airtimeplatform.AirtimeChargeRequest(ctx,
 		airtime.ChargeRequestparam{
 			ServiceID:        us.Price.ServiceID,
@@ -314,7 +317,7 @@ func (s *userSubscription) InitiateRecurringPaymentsWithAirtime(
 		}, config)
 	if err != nil {
 		sc.PaymentSucceeded = constant.StatusBoolNO
-		sc.ReasonFailed = res.Body.Text
+		sc.ReasonFailed = err.Error()
 		sms := dto.Message{
 			To: us.Customer.PhoneNumber,
 			Text: fmt.Sprintf(`Dear Customer, your payment is not successful for %s`,
@@ -327,6 +330,8 @@ func (s *userSubscription) InitiateRecurringPaymentsWithAirtime(
 			return
 		}
 	}
+
+	sc.UniqueRefNo = res.Text
 	_, Ok, err := s.paymentProvider.CheckPaymentProvider(ctx,
 		dto.CheckMerchantProviderConfig{
 			MerchantID:        us.Customer.MerchantID,
