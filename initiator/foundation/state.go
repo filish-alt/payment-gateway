@@ -32,6 +32,8 @@ type State struct {
 	UploadParams     state.UploadParams
 	EtSwitch         state.EtSwitchConfig
 	RedisConfig      state.RedisConfig
+	AirtimeConfig    state.AirtimeConfig
+	SMSCred          state.SMSCred
 }
 
 func InitState(logger logit.Logger, publicKeyPath string) State {
@@ -211,6 +213,8 @@ func InitState(logger logit.Logger, publicKeyPath string) State {
 		VatAccount:             viper.GetString("service.accounting.chart_of_account.vat_account"),
 		TelebirrCashInAccount:  viper.GetString("service.accounting.chart_of_account.bank.telebirr_account.in"),
 		TelebirrCashOutAccount: viper.GetString("service.accounting.chart_of_account.bank.telebirr_account.out"),
+		AirtimeCashInAccount:   viper.GetString("service.accounting.chart_of_account.bank.airtime_account.in"),
+		AirtimeCashOutAccount:  viper.GetString("service.accounting.chart_of_account.bank.airtime_account.out"),
 		EnatBankCashInAccount:  viper.GetString("service.accounting.chart_of_account.bank.enat_bank_account.in"),
 		ReceivableAccount: viper.GetString(
 			"service.accounting.chart_of_account.receivable_account",
@@ -327,6 +331,28 @@ func InitState(logger logit.Logger, publicKeyPath string) State {
 			zap.Error(err),
 		)
 	}
+	airtimeconf := state.AirtimeConfig{
+		SpID:         viper.GetString("platforms.airtime.sp_id"),
+		SpPassword:   viper.GetString("platforms.airtime.sp_password"),
+		ChargeCode:   viper.GetString("platforms.airtime.charge_code"),
+		SDPChargeURL: viper.GetString("platforms.airtime.sdp_charge_url"),
+		RecurringCut: viper.GetInt64("platforms.airtime.recurring_cut"),
+	}
+	if err := airtimeconf.Validate(); err != nil {
+		logger.Fatal(context.Background(), "missing some airtime configs",
+			zap.Error(err),
+		)
+	}
+	smsCred := state.SMSCred{
+		Username: viper.GetString("platforms.sms.username"),
+		Password: viper.GetString("platforms.sms.password"),
+		SMSHost:  viper.GetString("platforms.sms.sms_host"),
+	}
+	if err := smsCred.Validate(); err != nil {
+		logger.Fatal(context.Background(), "missing some sms configs",
+			zap.Error(err),
+		)
+	}
 	return State{
 		AuthDomains:      authDomains,
 		Mpesa:            MPesaConfig,
@@ -345,6 +371,7 @@ func InitState(logger logit.Logger, publicKeyPath string) State {
 		EtSwitch:        etswitchConfig,
 		ZemenBankConfig: zemen,
 		RedisConfig:     redisConfig,
+		AirtimeConfig:   airtimeconf,
 	}
 }
 

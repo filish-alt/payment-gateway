@@ -21,6 +21,8 @@ type Account struct {
 	BankOut                   string       `json:"bank_out"`
 	TelebirrAccountIn         string       `json:"telebirr_account_in"`
 	TelebirrAccountOut        string       `json:"telebirr_account_out"`
+	AirtimeAccountIn          string       `json:"airtime_account_in"`
+	AirtimeAccountOut         string       `json:"airtime_account_out"`
 	EnatBankAccountIn         string       `json:"enat_bank_account_in"`
 	EnatBankAccountOut        string       `json:"enat_bank_account_out"`
 	CbeAccountCbeBirrCashIn   string       `json:"cbe_account_cbe_birr_cash_in"`
@@ -88,6 +90,8 @@ type UpdateAccountsParams struct {
 	ID                        uuid.UUID `json:"id"`
 	TelebirrAccountIn         string    `json:"telebirr_account_in"`
 	TelebirrAccountOut        string    `json:"telebirr_account_out"`
+	AirtimeAccountIn          string    `json:"airtime_account_in"`
+	AirtimeAccountOut         string    `json:"airtime_account_out"`
 	EnatBankAccountIn         string    `json:"enat_bank_account_in"`
 	EnatBankAccountOut        string    `json:"enat_bank_account_out"`
 	CbeAccountCbeBirrCashIn   string    `json:"cbe_account_cbe_birr_cash_in"`

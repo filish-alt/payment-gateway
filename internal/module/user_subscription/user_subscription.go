@@ -39,7 +39,10 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 	}
 
 	//check it the price exist and its status
-	price, err := s.pricePersistance.GetPriceByID(ctx, param.PriceID, merchant.ID)
+	price, err := s.pricePersistance.GetPriceByID(ctx, dto.GetPriceParams{
+		ID:         param.PriceID,
+		MerchantID: merchant.ID,
+	})
 	if err != nil {
 		err = errors.ErrBadRequest.Wrap(err, "unable to get price")
 		s.logger.Error(ctx, "unable to get price", zap.Error(err))
@@ -457,6 +460,8 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		providerConfig = &s.enatBankParams
 	case constant.EtSwitch:
 		providerConfig = &s.etSwitchConfig
+	case constant.Airtime:
+		providerConfig = &s.airtimeConfig
 	}
 
 	paymentProviderConfig, custom, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
@@ -476,6 +481,8 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			providerConfig, ok = paymentProviderConfig.Config.(*state.EtSwitchConfig)
 		case constant.EnatBank:
 			providerConfig, ok = paymentProviderConfig.Config.(*state.EnatBankConfig)
+		case constant.Airtime:
+			providerConfig, ok = paymentProviderConfig.Config.(*state.AirtimeConfig)
 		}
 
 		if !ok {

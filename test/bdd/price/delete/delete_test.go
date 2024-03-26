@@ -231,6 +231,7 @@ func (d *deletePriceConfig) PriceConfigShouldBeDeleted() error {
 		&GracePeriod,
 		&i.SurchargeMerchant,
 		&i.Extra,
+		&i.ServiceID,
 	)
 	if err != nil {
 		d.Instance.Logger.Error(context.Background(),

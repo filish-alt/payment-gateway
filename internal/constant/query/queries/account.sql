@@ -17,6 +17,8 @@ UPDATE accounts
 SET
     telebirr_account_in = COALESCE(sqlc.narg('telebirr_account_in'), telebirr_account_in),
     telebirr_account_out = COALESCE(sqlc.narg('telebirr_account_out'), telebirr_account_out),
+    airtime_account_in = COALESCE(sqlc.narg('airtime_account_in'), airtime_account_in),
+    airtime_account_out = COALESCE(sqlc.narg('airtime_account_out'), airtime_account_out),
     enat_bank_account_in = COALESCE(sqlc.narg('enat_bank_account_in'), enat_bank_account_in),
     enat_bank_account_out = COALESCE(sqlc.narg('enat_bank_account_out'), enat_bank_account_out),
     cbe_account_cbe_birr_cash_in = COALESCE(sqlc.narg('cbe_account_cbe_birr_cash_in'), cbe_account_cbe_birr_cash_in),
