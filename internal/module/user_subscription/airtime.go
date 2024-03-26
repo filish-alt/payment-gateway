@@ -184,7 +184,9 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 			return err
 		}
 	}
-	sc.UniqueRefNo = res.Text
+
+	fmt.Println("response body", res)
+	sc.UniqueRefNo = uuid.NewString()
 
 	if _, err = s.ConfirmUserSubscriptionPaymentCallBack(ctx, sc); err != nil {
 		return err
@@ -330,8 +332,8 @@ func (s *userSubscription) InitiateRecurringPaymentsWithAirtime(
 			return
 		}
 	}
-
-	sc.UniqueRefNo = res.Text
+	fmt.Println("response body", res)
+	sc.UniqueRefNo = uuid.NewString()
 	_, Ok, err := s.paymentProvider.CheckPaymentProvider(ctx,
 		dto.CheckMerchantProviderConfig{
 			MerchantID:        us.Customer.MerchantID,

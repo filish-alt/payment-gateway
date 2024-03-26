@@ -79,5 +79,7 @@ func (a *airtime) AirtimeChargeRequest(ctx context.Context,
 		a.log.Error(ctx, "airtime error", zap.Error(err))
 		return res, err
 	}
+
+	fmt.Println("Airtime Charge Response", res)
 	return res, nil
 }
