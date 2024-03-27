@@ -300,29 +300,11 @@ func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
 			Type:   pagewave.String,
 			DBName: "pm.require_payment_initiation",
 		},
-	}
-
-	merchantID := uuid.Nil
-	var err error
-	if domain, ok := ctx.Value("x-domain").(string); ok {
-		switch domain {
-		case string(constant.System):
-			params = append(params, pagewave.FieldType{
-				Name:   "merchant_id",
-				Type:   pagewave.String,
-				DBName: "m.id",
-			})
-		case string(constant.Merchant):
-			if merchantID, err = uuid.Parse(ctx.Value("x-tenant").(string)); err != nil {
-				err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
-				s.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
-				return nil, nil, err
-			}
-		case string(constant.User):
-			if merchant, ok := ctx.Value("x-merchant").(dto.Merchant); ok {
-				merchantID = merchant.ID
-			}
-		}
+		{
+			Name:   "merchant_id",
+			Type:   pagewave.String,
+			DBName: "m.id",
+		},
 	}
 
 	filter, err := param.ToFilterParams(params, pagewave.Defaults{
@@ -341,7 +323,7 @@ func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
 		return nil, nil, err
 	}
 
-	return s.userSubscriptionPersistance.GetListOfUserSubscriptions(ctx, filter, merchantID)
+	return s.userSubscriptionPersistance.GetListOfUserSubscriptions(ctx, filter)
 }
 func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	ctx context.Context,

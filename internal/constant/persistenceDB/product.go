@@ -48,16 +48,10 @@ type Price struct {
 }
 
 func (q *PersistenceDB) GetAllProducts(ctx context.Context,
-	param pagewave.FilterParams, merchanID uuid.UUID) ([]Product, *response.MetaData, error) {
-	query := ""
-	if merchanID != uuid.Nil {
-		query = fmt.Sprintf(
-			"p.deleted_at IS NULL and pr.deleted_at IS NULL and p.merchant_id='%v'", merchanID)
-	} else {
-		query = "p.deleted_at IS NULL and pr.deleted_at IS NULL"
-	}
+	param pagewave.FilterParams) ([]Product, *response.MetaData, error) {
+
 	//filter := pagewave.GetFilterSQLWithCustomWhere(query, param)
-	filterParam := pagewave.GetFilterSQLWithCustomWhere(query, param)
+	filterParam := pagewave.GetFilterSQLWithCustomWhere("p.deleted_at IS NULL and pr.deleted_at IS NULL", param)
 	filterParam.GroupBy = `p.id,total_count`
 
 	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{
@@ -180,18 +174,11 @@ type Prices struct {
 }
 
 func (q *PersistenceDB) GetAllProductPrices(ctx context.Context,
-	param pagewave.FilterParams, productID, merchanID uuid.UUID) ([]Prices, *response.MetaData, error) {
-	query := ""
-	if merchanID != uuid.Nil {
-		query = fmt.Sprintf(
-			"p.deleted_at IS NULL and pr.deleted_at IS NULL and pr.product_id='%v' and p.merchant_id='%v'",
-			productID, merchanID)
-	} else {
-		query = fmt.Sprintf(
-			"p.deleted_at IS NULL and pr.deleted_at IS NULL and pr.product_id='%v'",
-			productID)
-	}
-	filter := pagewave.GetFilterSQLWithCustomWhere(query, param)
+	param pagewave.FilterParams, productID uuid.UUID) ([]Prices, *response.MetaData, error) {
+
+	filter := pagewave.GetFilterSQLWithCustomWhere(fmt.Sprintf(
+		"p.deleted_at IS NULL and pr.deleted_at IS NULL and pr.product_id='%v'",
+		productID), param)
 
 	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{
 		"pr.id",

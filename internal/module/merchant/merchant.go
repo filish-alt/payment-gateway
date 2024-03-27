@@ -577,3 +577,24 @@ func (m *merchant) UpdateMerchantBankAccount(
 
 	return m.merchantPersistance.UpdateMerchantBankAccount(ctx, param, aID, merchantID)
 }
+
+func (m *merchant) AssignAdminRole(ctx context.Context, tenantUserRole opa.TenantUsersRole) error {
+	err := tenantUserRole.Validate()
+	if err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
+		m.logger.Info(ctx, "invalid input", zap.Error(err),
+			zap.String("user-id", ctx.Value("x-user").(string)),
+			zap.String("admin user-id", tenantUserRole.UserID),
+			zap.String("corporate-id", tenantUserRole.TenantName),
+		)
+		return err
+	}
+
+	if err := m.opa.SystemAssignRole(ctx, tenantUserRole); err != nil {
+		err := errors.ErrAuthClient.Wrap(err, err.Error())
+		m.logger.Warn(ctx, "error assigning role", zap.Error(err))
+		return err
+	}
+
+	return nil
+}

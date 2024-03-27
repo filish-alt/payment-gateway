@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
@@ -185,6 +186,37 @@ func (s *userSubscription) GetListOfUserSubscriptions(c *gin.Context) {
 		s.logger.Error(ctx, "unable to bind filter param data", zap.Error(err))
 		_ = c.Error(er)
 		return
+	}
+
+	mID := ""
+	if domain, ok := ctx.Value("x-domain").(string); ok {
+		switch domain {
+		case string(constant.Merchant):
+			mID, ok = ctx.Value("x-tenant").(string)
+			if !ok {
+				err = errors.ErrInvalidUserInput.New(
+					"invalid merchant id, it should be type of string")
+				_ = c.Error(err)
+				return
+			}
+		case string(constant.User):
+			merchant, ok := ctx.Value("x-merchant").(dto.Merchant)
+			if !ok {
+				err = errors.ErrInvalidUserInput.New("invalid merchant id, it should be type of dto.Merchant")
+				_ = c.Error(err)
+				return
+			}
+
+			mID = merchant.ID.String()
+		}
+	}
+
+	if mID != "" {
+		if param.Filter != "" {
+			param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+mID+`"`)
+		} else {
+			param.Filter = pagewave.CreateFilter("merchant_id", "=", mID)
+		}
 	}
 
 	result, metadata, err := s.module.GetListOfUserSubscriptions(ctx, param)

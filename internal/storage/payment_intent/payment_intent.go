@@ -260,9 +260,10 @@ func (p *paymentIntentPersistance) GetPaymentIntentDetail(ctx context.Context,
 	}, nil
 }
 
-func (p *paymentIntentPersistance) GetPaymentList(ctx context.Context, param pagewave.FilterParams,
-	merchantID uuid.UUID) ([]dto.PaymentIntent, *response.MetaData, error) {
-	payments, metadat, err := p.persistenceQueries.GetPaymentList(ctx, param, merchantID)
+func (p *paymentIntentPersistance) GetPaymentList(
+	ctx context.Context,
+	param pagewave.FilterParams) ([]dto.PaymentIntent, *response.MetaData, error) {
+	payments, metadat, err := p.persistenceQueries.GetPaymentList(ctx, param)
 	if err != nil {
 		return nil, nil, err
 	}

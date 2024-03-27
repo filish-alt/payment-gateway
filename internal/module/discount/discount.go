@@ -65,8 +65,8 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 	return d.discountpersistance.CreateDiscounts(ctx, req, merchantID)
 }
 
-func (d *discount) GetDiscountlistByCodes(ctx context.Context, param pagewave.PgnFltQueryParams,
-	merchantID, discountCode string) ([]dto.Discount, *response.MetaData, error) {
+func (d *discount) GetDiscountListByCodes(ctx context.Context, param pagewave.PgnFltQueryParams,
+	discountCode string) ([]dto.Discount, *response.MetaData, error) {
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
 			Name:   "updated_at",
@@ -147,6 +147,11 @@ func (d *discount) GetDiscountlistByCodes(ctx context.Context, param pagewave.Pg
 			Type:   pagewave.String,
 			DBName: "d.currency_id",
 		},
+		{
+			Name:   "merchant_id",
+			Type:   pagewave.String,
+			DBName: "md.merchant_id",
+		},
 	}, pagewave.Defaults{
 		Sort: []pagewave.Sort{
 			{
@@ -162,18 +167,13 @@ func (d *discount) GetDiscountlistByCodes(ctx context.Context, param pagewave.Pg
 		d.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
 		return nil, nil, err
 	}
-	mID, err := uuid.Parse(merchantID)
-	if err != nil {
-		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
-		d.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
-		return nil, nil, err
 
-	}
-	return d.discountpersistance.GetDiscountlistByCodes(ctx, filter, mID, discountCode)
+	return d.discountpersistance.GetDiscountListByCodes(ctx, filter, discountCode)
 }
 
-func (d *discount) GetDiscountCodesList(ctx context.Context, param pagewave.PgnFltQueryParams,
-	merchantID string) ([]dto.MerchantDiscount, *response.MetaData, error) {
+func (d *discount) GetDiscountCodesList(
+	ctx context.Context,
+	param pagewave.PgnFltQueryParams) ([]dto.MerchantDiscount, *response.MetaData, error) {
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
 			Name:   "code",
@@ -199,6 +199,11 @@ func (d *discount) GetDiscountCodesList(ctx context.Context, param pagewave.PgnF
 			Type:   pagewave.Date,
 			DBName: "md.created_at",
 		},
+		{
+			Name:   "merchant_id",
+			Type:   pagewave.String,
+			DBName: "md.merchant_id",
+		},
 	}, pagewave.Defaults{
 		Sort: []pagewave.Sort{
 			{
@@ -214,14 +219,8 @@ func (d *discount) GetDiscountCodesList(ctx context.Context, param pagewave.PgnF
 		d.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
 		return nil, nil, err
 	}
-	mID, err := uuid.Parse(merchantID)
-	if err != nil {
-		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
-		d.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
-		return nil, nil, err
 
-	}
-	return d.discountpersistance.GetDiscountCodesList(ctx, filter, mID)
+	return d.discountpersistance.GetDiscountCodesList(ctx, filter)
 }
 func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscount) (
 	*dto.DiscountedSubscriptionDetail, error) {
@@ -318,13 +317,19 @@ func (d *discount) GetDiscountByID(ctx context.Context, discountID, merchantID s
 		return nil, err
 
 	}
-	mID, err := uuid.Parse(merchantID)
-	if err != nil {
-		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
-		d.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
-		return nil, err
-
+	var mID uuid.UUID
+	if domain, ok := ctx.Value("x-domain").(string); ok {
+		switch domain {
+		case string(constant.Merchant):
+			mID, err = uuid.Parse(merchantID)
+			if err != nil {
+				err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
+				d.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
+				return nil, err
+			}
+		}
 	}
+
 	return d.discountpersistance.GetDiscountByID(ctx, mID, dID)
 }
 func (d *discount) UpdateDiscount(ctx context.Context,

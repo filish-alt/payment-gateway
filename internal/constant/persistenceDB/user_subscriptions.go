@@ -3,7 +3,6 @@ package persistencedb
 import (
 	"context"
 	"database/sql"
-	"fmt"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
@@ -45,14 +44,9 @@ type UserSubscription struct {
 }
 
 func (q *PersistenceDB) GetAllUserSubscriptions(ctx context.Context,
-	param pagewave.FilterParams, merchantID uuid.UUID) ([]UserSubscription, *response.MetaData, error) {
+	param pagewave.FilterParams) ([]UserSubscription, *response.MetaData, error) {
 
-	query := "us.deleted_at IS NULL"
-	if merchantID != uuid.Nil {
-		query = fmt.Sprintf("%s AND m.id='%v'", query, merchantID)
-	}
-
-	filterParam := pagewave.GetFilterSQLWithCustomWhere(query, param)
+	filterParam := pagewave.GetFilterSQLWithCustomWhere("us.deleted_at IS NULL", param)
 
 	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{
 		"us.id",

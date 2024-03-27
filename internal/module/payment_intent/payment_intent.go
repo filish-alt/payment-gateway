@@ -372,8 +372,9 @@ func (p *paymentintent) ValidateCustomer(ctx context.Context,
 	return py(ctx, *payment, param)
 }
 
-func (p *paymentintent) GetPaymentList(ctx context.Context, param pagewave.PgnFltQueryParams,
-	merchantID string) ([]dto.PaymentIntent, *response.MetaData, error) {
+func (p *paymentintent) GetPaymentList(
+	ctx context.Context,
+	param pagewave.PgnFltQueryParams) ([]dto.PaymentIntent, *response.MetaData, error) {
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
 			Name:   "third_party_payment_id",
@@ -411,7 +412,7 @@ func (p *paymentintent) GetPaymentList(ctx context.Context, param pagewave.PgnFl
 			DBName: "p.split_bill",
 		},
 		{
-			Name: "status_code",
+			Name: "status",
 			Type: pagewave.Enum,
 			Values: []string{
 				string(constant.StatusProcessing),
@@ -419,7 +420,7 @@ func (p *paymentintent) GetPaymentList(ctx context.Context, param pagewave.PgnFl
 				string(constant.StatusSucceeded),
 				string(constant.StatusFailed),
 			},
-			DBName: "p.status_code",
+			DBName: "p.status",
 		},
 		{
 			Name:   "updated_at",
@@ -465,6 +466,11 @@ func (p *paymentintent) GetPaymentList(ctx context.Context, param pagewave.PgnFl
 			Type:   pagewave.Date,
 			DBName: "cu.updated_at",
 		},
+		{
+			Name:   "merchant_id",
+			Type:   pagewave.String,
+			DBName: "p.merchant_id",
+		},
 	}, pagewave.Defaults{
 		Sort: []pagewave.Sort{
 			{
@@ -480,13 +486,8 @@ func (p *paymentintent) GetPaymentList(ctx context.Context, param pagewave.PgnFl
 		p.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
 		return nil, nil, err
 	}
-	mID, err := uuid.Parse(merchantID)
-	if err != nil {
-		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
-		p.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
-		return nil, nil, err
-	}
-	return p.paymentPersistance.GetPaymentList(ctx, filter, mID)
+
+	return p.paymentPersistance.GetPaymentList(ctx, filter)
 }
 func (p *paymentintent) GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID,
 	merchantID string) (*dto.PaymentIntent, error) {
