@@ -24,17 +24,17 @@ func (a *airtime) AirtimeChargeRequest(ctx context.Context,
 		a.log.Error(ctx, "All fields are required", zap.Error(err))
 		return nil, err
 	}
-	providerConfig := a.config
-	if conf != nil {
-		providerConfig = *conf
+	if conf == nil {
+		conf = &a.config
 	}
+
 	ackString := strings.ReplaceAll(req.AcknowledgmentID, "-", "")[:30]
 	t := utils.GenerateTime()
-	password := providerConfig.SpID + providerConfig.SpPassword + t
-	//nolint:gosec
-	md5p := fmt.Sprintf("%+x", md5.Sum([]byte(password)))
+	password := conf.SpID + conf.SpPassword + t
+
+	md5p := fmt.Sprintf("%+x", md5.Sum([]byte(password))) //nolint:gosec
 	p := fmt.Sprintf(airtimedto.ChargeRequest,
-		providerConfig.SpID,
+		conf.SpID,
 		md5p,
 		req.ServiceID,
 		t,
@@ -49,22 +49,23 @@ func (a *airtime) AirtimeChargeRequest(ctx context.Context,
 	payload := []byte(p)
 
 	a.log.Info(ctx,
-		"payload sent to telebirr",
-		zap.String("payload-action", "CreatDDM"),
+		"payload sent to airtime",
+		zap.String("payload-action", "CreateDDM"),
 		zap.String("service-id", req.ServiceID),
 		zap.Any("payload", p),
+		zap.Any("config", conf),
 	)
 
 	res := &airtimedto.ChargeResponse{}
 	_, err := a.httpClient.DoRequest(
 		ctx, http.MethodPost,
-		providerConfig.SDPChargeURL,
+		conf.SDPChargeURL,
 		"text/xml",
 		func(r *http.Request) {
 			r.Header.Set("Content-Type", "text/xml")
 		},
 		payload,
-		&res,
+		res,
 	)
 	if err != nil {
 		err := errors.ErrAirtimeError.Wrap(err,
@@ -73,10 +74,12 @@ func (a *airtime) AirtimeChargeRequest(ctx context.Context,
 		return nil, err
 	}
 
-	if res != nil && res.Body != nil && res.Body.Fault != nil {
+	if res.Body.Fault != nil {
 		err := errors.ErrAirtimeError.New(res.Body.Fault.Faultstring)
 		a.log.Error(ctx, "airtime error", zap.Error(err))
 		return res, err
 	}
+
+	fmt.Println("Airtime Charge Response", res)
 	return res, nil
 }
