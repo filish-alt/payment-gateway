@@ -198,7 +198,6 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 			pr.Name, us.TrialStart, pr.Amount),
 		Description: constant.AIRTIMEFirstPaymentSMSNotification,
 	}
-	//nolint:all
 	if err := s.sms.Send(ctx, sms, nil); err != nil {
 		s.logger.Warn(ctx, "failed to send sms", zap.Error(err))
 	}
