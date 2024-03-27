@@ -239,7 +239,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	if err != nil {
 		return err
 	}
-	_, Ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+	providerConfig, Ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
 		MerchantID:        pi.MerchantID,
 		PaymentMethodID:   paymentMethod.ID,
 		PaymentMethodName: paymentMethod.Name,
@@ -260,7 +260,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		sc.ReasonFailed = res.Body.ResultDesc
 	}
 
-	if _, err = s.ConfirmUserSubscriptionPaymentCallBack(ctx, sc); err != nil {
+	if _, err = s.ConfirmUserSubscriptionPaymentCallBack(ctx, sc, providerConfig, Ok); err != nil {
 		return err
 	}
 

@@ -175,10 +175,10 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 				c,
 			)
 		case *state.EtSwitchConfig:
-			s.InitiateRecurringPaymentsWithETSwitch(ctx, *paymentIntent, *mandate, c)
+			s.InitiateRecurringPaymentsWithETSwitch(ctx, *paymentIntent, *mandate, c, ok)
 		case *state.AirtimeConfig:
 			s.InitiateRecurringPaymentsWithAirtime(ctx, subscription,
-				*paymentIntent, c)
+				*paymentIntent, c, ok)
 		default:
 			s.logger.Error(ctx, "unsupported payment provider", zap.String("payment-method", string(paymentMethod.Name)))
 			continue

@@ -100,7 +100,7 @@ func (u *userSubscription) etSwitchCheckout(
 		UniqueRefNo:            res.OrderID,
 	}
 
-	_, Ok, err := u.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+	paymentConfig, Ok, err := u.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
 		MerchantID:        paymentIntent.MerchantID,
 		PaymentMethodID:   subscriptionMethod.PaymentMethodID,
 		PaymentMethodName: constant.EtSwitch,
@@ -153,13 +153,13 @@ func (u *userSubscription) etSwitchCheckout(
 					}
 				}
 
-				_, err := u.ConfirmUserSubscriptionPaymentCallBack(ctx, sc)
+				_, err := u.ConfirmUserSubscriptionPaymentCallBack(ctx, sc, paymentConfig, Ok)
 				return err
 			},
 			OnFailure: func(ctx context.Context, err error) error {
 				sc.ReasonFailed = err.Error()
 				sc.PaymentSucceeded = constant.StatusBoolNO
-				_, err = u.ConfirmUserSubscriptionPaymentCallBack(ctx, sc)
+				_, err = u.ConfirmUserSubscriptionPaymentCallBack(ctx, sc, paymentConfig, Ok)
 				return err
 			},
 		})
@@ -172,6 +172,7 @@ func (u *userSubscription) InitiateRecurringPaymentsWithETSwitch(
 	paymentIntent dto.PaymentIntent,
 	mandate dto.Mandate,
 	config *state.EtSwitchConfig,
+	custom bool,
 ) {
 	sc := dto.SubscriptionPaymentConfirmation{
 		Payment:                paymentIntent,
@@ -181,7 +182,7 @@ func (u *userSubscription) InitiateRecurringPaymentsWithETSwitch(
 		TransTime:              time.Now().Format(time.RFC3339),
 	}
 
-	if config != nil {
+	if custom {
 		account, err := u.accounting.GetAccount(ctx, paymentIntent.MerchantID)
 		if err != nil {
 			return
@@ -208,13 +209,13 @@ func (u *userSubscription) InitiateRecurringPaymentsWithETSwitch(
 				}
 
 				sc.UniqueRefNo = tr.MdOrder
-				_, err = u.ConfirmUserSubscriptionPaymentCallBack(ctx, sc)
+				_, err = u.ConfirmUserSubscriptionPaymentCallBack(ctx, sc, config, custom)
 				return err
 			},
 			OnFailure: func(ctx context.Context, err error) error {
 				sc.ReasonFailed = err.Error()
 				sc.PaymentSucceeded = constant.StatusBoolNO
-				_, err = u.ConfirmUserSubscriptionPaymentCallBack(ctx, sc)
+				_, err = u.ConfirmUserSubscriptionPaymentCallBack(ctx, sc, config, custom)
 				return err
 			},
 		})
