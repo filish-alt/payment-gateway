@@ -2,7 +2,6 @@ package sms
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -15,8 +14,6 @@ func (s *sms) Send(ctx context.Context, msg dto.Message, cred *state.SMSCred) er
 	if cred == nil {
 		cred = &s.config
 	}
-
-	fmt.Println("Sending SMS config", *cred)
 
 	if err := msg.Validate(); err != nil {
 		err := errors.ErrAirtimeInvalidRequest.Wrap(err,

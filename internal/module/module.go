@@ -41,7 +41,9 @@ type UserSubscription interface {
 		param pagewave.PgnFltQueryParams) ([]dto.UserSubscriptionList, *response.MetaData, error)
 	ConfirmUserSubscriptionPaymentCallBack(
 		ctx context.Context,
-		sc dto.SubscriptionPaymentConfirmation) (*dto.PaymentIntent, error)
+		sc dto.SubscriptionPaymentConfirmation,
+		providerConfig any,
+		custom bool) (*dto.PaymentIntent, error)
 	CancelUserSubscriptionWithStatusCancelling(ctx context.Context)
 	InitiateRecurringCancellSubscription(ctx context.Context)
 	WritePaymentVerification(ctx context.Context, response []byte)
