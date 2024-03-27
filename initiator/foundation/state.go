@@ -372,6 +372,7 @@ func InitState(logger logit.Logger, publicKeyPath string) State {
 		ZemenBankConfig: zemen,
 		RedisConfig:     redisConfig,
 		AirtimeConfig:   airtimeconf,
+		SMSCred:         smsCred,
 	}
 }
 
