@@ -181,7 +181,7 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 		}
 		err = s.sms.Send(ctx, sms, nil)
 		if err != nil {
-			s.logger.Warn(ctx, "failed to send sms", zap.Error(err))
+			return err
 		}
 	}
 
@@ -198,10 +198,8 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 			pr.Name, us.TrialStart, pr.Amount),
 		Description: constant.AIRTIMEFirstPaymentSMSNotification,
 	}
-	if err := s.sms.Send(ctx, sms, nil); err != nil {
-		s.logger.Warn(ctx, "failed to send sms", zap.Error(err))
-	}
-	return nil
+	return s.sms.Send(ctx, sms, nil)
+
 }
 func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.Envelope) error {
 	pr, err := s.pricePersistance.GetPriceByID(ctx, dto.GetPriceParams{
@@ -283,6 +281,7 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 	err = s.sms.Send(ctx, sms, nil)
 	if err != nil {
 		s.logger.Error(ctx, "failed to send sms", zap.Error(err))
+		return err
 	}
 	return s.AddCancelUserSubscriptionWebhook(ctx, us.ID)
 }
@@ -330,6 +329,7 @@ func (s *userSubscription) InitiateRecurringPaymentsWithAirtime(
 		err = s.sms.Send(ctx, sms, nil)
 		if err != nil {
 			s.logger.Error(ctx, "failed to send sms", zap.Error(err))
+			return
 		}
 	}
 	fmt.Println("response body", res)
@@ -368,5 +368,6 @@ func (s *userSubscription) InitiateRecurringPaymentsWithAirtime(
 	err = s.sms.Send(ctx, sms, nil)
 	if err != nil {
 		s.logger.Error(ctx, "failed to send sms", zap.Error(err))
+		return
 	}
 }

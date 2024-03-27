@@ -8,10 +8,12 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/permission"
+	"paymentgateway/mock/platform/sso"
 	"paymentgateway/test"
 	"testing"
-	"time"
 
+	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
@@ -25,7 +27,7 @@ type deleteProduct struct {
 	product                       []dto.Product
 	dropDb                        func() error
 	pgxSeeder                     seed.DB
-	merchant                      []dto.Merchant
+	merchant                      dto.Merchant
 	price                         []dto.Price
 	customer                      dto.Customer
 	currency                      dto.Currency
@@ -33,10 +35,15 @@ type deleteProduct struct {
 	userSubscription              []dto.UserSubscription
 	usermandate                   []dto.Mandate
 	userSubscriptionPaymentMethod []dto.UserSubscriptionPaymentMethod
+	user                          map[string]any
+	acc                           string
 }
 
 func TestDeleteProduct(t *testing.T) {
-	r := &deleteProduct{}
+	r := &deleteProduct{user: map[string]any{
+		"id":     uuid.NewString(),
+		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
+	}}
 	r.Instance, r.dropDb = test.Initiate("../../../../")
 	r.pgxSeeder = &test.PgxSeeder{
 		DB: r.Conn,
@@ -60,60 +67,28 @@ func (d *deleteProduct) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Ta
 		return err
 	}
 
-	merchantDetail := dto.Merchant{}
-	err = json.Unmarshal([]byte(body), &merchantDetail)
+	err = json.Unmarshal([]byte(body), &d.merchant)
 	if err != nil {
 		d.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
 		return err
 	}
 
-	merchantDetail.ID = uuid.New()
-	err = d.pgxSeeder.Feed(test.PgxSeederTable{
+	d.merchant.ID = uuid.New()
+	if err := d.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
-		Data:           merchantDetail,
-	})
-	if err != nil {
-		d.Instance.Logger.Error(context.Background(),
-			"error unable to seed test merchants", zap.Error(err))
+		Data:           d.merchant,
+	}); err != nil {
 		return err
 	}
-	merchantDetail1 := dto.Merchant{
-		ID:              uuid.New(),
-		Name:            "ADIU",
-		Email:           "test@test.com",
-		PhoneNumber:     "0973108683",
-		Address:         "bole",
-		MerchantName:    "ADIU Communication Services",
-		LicenseDocument: "test/.pdf",
-		LicenseNumber:   "1234769ru0tjlvnjfnx",
-		TINNumber:       "zbkxb750w048092592",
-		Secret:          "iszbcvc cxkh ",
-		Logo:            "@ADIU",
-		Recurring:       "YES",
-		Detail:          "ufzdvcksfvdfvjkd",
-		ReturnURL:       "test/home",
-		CallbackURL:     "test/callback",
-		Status:          "ACTIVE",
-		WalletID:        "1234567896543254657765456787654434467",
-		CreatedAt:       time.Time{},
-		UpdatedAt:       time.Time{},
-	}
-	err = d.pgxSeeder.Feed(test.PgxSeederTable{
-		TableName:      "merchants",
-		PrimaryKeyName: "id",
-		Data:           merchantDetail1,
-	})
-	if err != nil {
-		d.Instance.Logger.Error(context.Background(),
-			"error unable to seed test merchants", zap.Error(err))
-		return err
-	}
-	d.merchant = append(d.merchant, merchantDetail, merchantDetail1)
-	return nil
 
+	return d.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
+		TenantName: d.merchant.ID.String(),
+		DomainID:   d.State.AuthDomains.Merchant.ID,
+	})
 }
+
 func (d *deleteProduct) iHaveProductsWithTheFollowingDetails(products *godog.Table) error {
 	//seed test product data
 	body, err := d.apiTest.ReadRows(products, nil, true)
@@ -125,7 +100,7 @@ func (d *deleteProduct) iHaveProductsWithTheFollowingDetails(products *godog.Tab
 		return err
 	}
 	for i := 0; i < 2; i++ {
-		d.product[i].MerchantID = d.merchant[i].ID
+		d.product[i].MerchantID = d.merchant.ID
 		d.product[i].ID = uuid.New()
 		err := d.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "products",
@@ -173,7 +148,7 @@ func (d *deleteProduct,
 	//seed test currency data
 	d.customer = dto.Customer{
 		ID:          uuid.New(),
-		MerchantID:  d.merchant[0].ID,
+		MerchantID:  d.merchant.ID,
 		FullName:    "abebe kebede",
 		PhoneNumber: "0999999999",
 		Email:       "abebe@gmail.com",
@@ -280,8 +255,8 @@ func (d *deleteProduct,
 				"price_id":       d.userSubscription[i].Price.ID,
 				"status":         d.userSubscription[i].Status,
 				"third_party_id": d.userSubscription[i].ThirdPartyID,
-				"call_back_url":  d.merchant[i].CallbackURL,
-				"return_url":     d.merchant[i].ReturnURL,
+				"call_back_url":  d.merchant.CallbackURL,
+				"return_url":     d.merchant.ReturnURL,
 			},
 		})
 
@@ -336,17 +311,19 @@ func (d *deleteProduct,
 	return nil
 }
 func (d *deleteProduct) iSendARequestToDeleteTheProduct() error {
-	d.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/products/%v", d.merchant[0].ID, d.product[0].ID)
+	d.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/products/%v", d.merchant.ID, d.product[0].ID)
 	d.apiTest.Method = http.MethodDelete
 	d.apiTest.SetHeader("Content-Type", "application/json")
+	d.apiTest.SetHeader("Authorization", "Bearer "+d.acc)
 	d.apiTest.SendRequest()
 	return nil
 }
 
 func (d *deleteProduct) iSendARequestToDeleteTheProductOfOtherMerchant() error {
-	d.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/products/%v", d.merchant[0].ID, d.product[1].ID)
+	d.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/products/%v", uuid.NewString(), d.product[1].ID)
 	d.apiTest.Method = http.MethodDelete
 	d.apiTest.SetHeader("Content-Type", "application/json")
+	d.apiTest.SetHeader("Authorization", "Bearer "+d.acc)
 	d.apiTest.SendRequest()
 	return nil
 }
@@ -379,9 +356,37 @@ WHERE id = $1 AND status = $2
 }
 
 func (d *deleteProduct) productShouldNotBeDeletedWithFieldErrorMessage(_ string) error {
-	return d.apiTest.AssertStatusCode(http.StatusNotFound)
+	return d.apiTest.AssertStatusCode(http.StatusForbidden)
 }
 
+func (d *deleteProduct) iAmLoggedInAsAMerchantUser() error {
+	err := d.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "users",
+		PrimaryKeyName: "id",
+		Data:           d.user,
+	})
+	if err != nil {
+		return err
+	}
+	user, ok := d.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
+
+	d.acc, err = sso.GetAccessTokenFor(user, &d.Platform.SSO)
+	return err
+}
+
+func (d *deleteProduct) iHaveThePermission(perm string) error {
+	user, ok := d.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
+
+	tenant := d.merchant.ID.String()
+	_, err := d.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+	return err
+}
 func (d *deleteProduct) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^a merchant has been registered in the system$`, d.aMerchantHasBeenRegisteredInTheSystem)
 	ctx.Step(`^I have a permission and have existing registered product with the following subscription plan:$`,
@@ -394,16 +399,18 @@ func (d *deleteProduct) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^product should not be deleted with field error message "([^"]*)"$`,
 		d.productShouldNotBeDeletedWithFieldErrorMessage)
 	ctx.Step(`^I have products with the following details:$`, d.iHaveProductsWithTheFollowingDetails)
+	ctx.Step(`^I am logged in as a merchant user$`, d.iAmLoggedInAsAMerchantUser)
+	ctx.Step(`^I have the "([^"]*)" permission$`, d.iHaveThePermission)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := d.Instance.PersistDB.TruncateTable(context.Background(), d.Instance.Logger,
 			[]string{"user_mandate", "transactions", "payment_intents",
-				"user_subscription_payment_methods", "user_subscriptions", "prices",
+				"user_subscription_payment_methods", "user_subscriptions", "prices", "users",
 				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
 			d.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
-		d.merchant = nil
+		// d.merchant = nil
 		d.product = nil
 		d.price = nil
 		d.userSubscription = nil

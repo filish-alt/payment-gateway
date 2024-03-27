@@ -86,9 +86,9 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 	}, nil
 }
 
-func (d *discount) GetDiscountlistByCodes(ctx context.Context, param pagewave.FilterParams,
-	merchanID uuid.UUID, discountCode string) ([]dto.Discount, *response.MetaData, error) {
-	discounts, metadate, err := d.persistenceQueries.GetAllDiscounts(ctx, param, merchanID, discountCode)
+func (d *discount) GetDiscountListByCodes(ctx context.Context, param pagewave.FilterParams,
+	discountCode string) ([]dto.Discount, *response.MetaData, error) {
+	discounts, metadate, err := d.persistenceQueries.GetAllDiscounts(ctx, param, discountCode)
 	if err != nil {
 		err := errors.ErrUnableToGet.Wrap(err, "unable to get discount")
 		d.logger.Error(ctx, "unable to get discount", zap.Error(err))
@@ -120,8 +120,8 @@ func (d *discount) GetDiscountlistByCodes(ctx context.Context, param pagewave.Fi
 }
 
 func (d *discount) GetDiscountCodesList(ctx context.Context, param pagewave.FilterParams,
-	merchanID uuid.UUID) ([]dto.MerchantDiscount, *response.MetaData, error) {
-	discounts, metadate, err := d.persistenceQueries.GetAllDiscountCodes(ctx, param, merchanID)
+) ([]dto.MerchantDiscount, *response.MetaData, error) {
+	discounts, metadate, err := d.persistenceQueries.GetAllDiscountCodes(ctx, param)
 	if err != nil {
 		err := errors.ErrUnableToGet.Wrap(err, "unable to get discount_codes")
 		d.logger.Error(ctx, "unable to get discount_codes", zap.Error(err))
@@ -245,7 +245,7 @@ func (d *discount) GetActivePaymentDiscount(ctx context.Context, req dto.FetchAc
 func (d *discount) GetDiscountByID(ctx context.Context, merchantID, discountID uuid.UUID) (*dto.Discount, error) {
 	discount, err := d.persistenceQueries.Queries.GetDiscountByID(ctx, db.GetDiscountByIDParams{
 		ID:         discountID,
-		MerchantID: merchantID,
+		MerchantID: sql.UUIDOrNull(merchantID),
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {

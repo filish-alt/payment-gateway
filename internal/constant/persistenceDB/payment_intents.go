@@ -3,7 +3,6 @@ package persistencedb
 import (
 	"context"
 	"database/sql"
-	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/response"
 	"time"
@@ -15,15 +14,9 @@ import (
 )
 
 func (q *PersistenceDB) GetPaymentList(ctx context.Context,
-	param pagewave.FilterParams, merchanID uuid.UUID) ([]GetPaymentListRow, *response.MetaData, error) {
-	query := ""
-	if merchanID != uuid.Nil {
-		query = fmt.Sprintf(
-			"p.deleted_at IS NULL and p.merchant_id='%v'", merchanID)
-	} else {
-		query = "p.deleted_at IS NULL"
-	}
-	filterParam := pagewave.GetFilterSQLWithCustomWhere(query, param)
+	param pagewave.FilterParams) ([]GetPaymentListRow, *response.MetaData, error) {
+
+	filterParam := pagewave.GetFilterSQLWithCustomWhere("p.deleted_at IS NULL", param)
 
 	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{
 		`

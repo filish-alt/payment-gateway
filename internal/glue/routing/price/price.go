@@ -27,6 +27,10 @@ func InitRoute(grp *gin.RouterGroup,
 			Handler:    handler.CreatePriceConfig,
 			Domain:     []state.Domain{authDomains.Merchant},
 			Permission: permissions[prm.CreatePriceConfig],
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
 		},
 		{
 			Method:     http.MethodDelete,
@@ -34,6 +38,10 @@ func InitRoute(grp *gin.RouterGroup,
 			Handler:    handler.DeletePriceConfig,
 			Domain:     []state.Domain{authDomains.Merchant},
 			Permission: permissions[prm.DeletePriceConfig],
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
 		},
 		{
 			Method:  http.MethodPatch,

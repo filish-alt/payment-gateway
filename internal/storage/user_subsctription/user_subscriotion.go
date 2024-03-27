@@ -614,9 +614,8 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionDetailByID(
 
 func (u *userSubscriptionPersistance) GetListOfUserSubscriptions(
 	ctx context.Context,
-	param pagewave.FilterParams,
-	merchantID uuid.UUID) ([]dto.UserSubscriptionList, *response.MetaData, error) {
-	data, metadata, err := u.persistenceQueries.GetAllUserSubscriptions(ctx, param, merchantID)
+	param pagewave.FilterParams) ([]dto.UserSubscriptionList, *response.MetaData, error) {
+	data, metadata, err := u.persistenceQueries.GetAllUserSubscriptions(ctx, param)
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get user subscriptions list")
 		u.logger.Error(ctx,

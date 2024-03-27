@@ -4,6 +4,8 @@ Feature: Creating Product Price Configuration
   SO That User Can get Access to my services
   Background:
     Given there is a merchant in the system
+    And I am logged in as a merchant user
+    And I have the "create-price-config" permission
   Scenario: Creating a valid product price configuration
     And A Merchant needs to create Product price config with the following details:
       | name   | description                      | amount | expiration               | frequency | recurring_cycle | frequency_interval | immediate_cancel_require |

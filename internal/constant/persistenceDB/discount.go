@@ -41,13 +41,15 @@ type GetDiscountCodesListRow struct {
 	MerchantDiscountUpdatedAt time.Time
 }
 
-func (q *PersistenceDB) GetAllDiscounts(ctx context.Context,
-	param pagewave.FilterParams, merchanID uuid.UUID,
+func (q *PersistenceDB) GetAllDiscounts(
+	ctx context.Context,
+	param pagewave.FilterParams,
 	discountCode string) ([]GetDiscountListRow, *response.MetaData, error) {
-	filter := pagewave.GetFilterSQLWithCustomWhere(fmt.Sprintf(
-		"md.deleted_at IS NULL and d.deleted_at IS NULL and md.merchant_id='%v' and md.code='%v'",
-		merchanID, discountCode,
-	), param)
+
+	filter := pagewave.GetFilterSQLWithCustomWhere(
+		fmt.Sprintf("md.deleted_at IS NULL and d.deleted_at IS NULL and md.code='%v'", discountCode),
+		param)
+
 	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{
 		`
 			d.id,
@@ -119,11 +121,9 @@ func (q *PersistenceDB) GetAllDiscounts(ctx context.Context,
 	return items, &response.MetaData{Total: count, FilterParams: param}, nil
 }
 func (q *PersistenceDB) GetAllDiscountCodes(ctx context.Context,
-	param pagewave.FilterParams, merchanID uuid.UUID) ([]GetDiscountCodesListRow, *response.MetaData, error) {
-	filter := pagewave.GetFilterSQLWithCustomWhere(fmt.Sprintf(
-		"md.deleted_at IS NULL and md.merchant_id='%v'",
-		merchanID,
-	), param)
+	param pagewave.FilterParams) ([]GetDiscountCodesListRow, *response.MetaData, error) {
+
+	filter := pagewave.GetFilterSQLWithCustomWhere("md.deleted_at IS NULL", param)
 	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{
 		`
 			md.id AS discount_codes_id,

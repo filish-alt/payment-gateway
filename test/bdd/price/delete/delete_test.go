@@ -3,13 +3,17 @@ package creatpriceconfig_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/permission"
+	"paymentgateway/mock/platform/sso"
 	"paymentgateway/test"
 	"testing"
 
+	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
@@ -27,10 +31,15 @@ type deletePriceConfig struct {
 	product   dto.Product
 	price     dto.Price
 	currency  dto.Currency
+	user      map[string]any
+	acc       string
 }
 
 func TestDeletePriceConfig(t *testing.T) {
-	d := &deletePriceConfig{}
+	d := &deletePriceConfig{user: map[string]any{
+		"id":     uuid.NewString(),
+		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
+	}}
 	instance, cleanDB := test.Initiate("../../../../")
 	d.Instance = instance
 	d.Instance.Logger.Named("delete-price-config-test")
@@ -54,8 +63,8 @@ func TestDeletePriceConfig(t *testing.T) {
 		})
 
 }
-func (d *deletePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Table) error {
-	var err error
+
+func (d *deletePriceConfig) thereIsAMerchantInTheSystem() error {
 	// seed test merchant data
 	d.merchant = dto.Merchant{
 		ID:              uuid.New(),
@@ -75,7 +84,7 @@ func (d *deletePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 		CallbackURL:     "https://twofcapital.com",
 		Status:          constant.StatusActive,
 	}
-	err = d.pgxSeeder.Feed(test.PgxSeederTable{
+	err := d.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
 		Data:           d.merchant,
@@ -85,6 +94,16 @@ func (d *deletePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
+	return d.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
+		TenantName: d.merchant.ID.String(),
+		DomainID:   d.State.AuthDomains.Merchant.ID,
+	})
+}
+
+func (d *deletePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Table) error {
+	var err error
+
 	//seed test branch data
 	d.branch = dto.Branch{
 		ID:                 uuid.New(),
@@ -198,8 +217,38 @@ func (d *deletePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 func (d *deletePriceConfig) whenTheUserSendsDeletePriceConfigRequest() error {
 	d.apiTest.URL = "/v2/merchants/" + d.merchant.ID.String() + "/prices/" + d.price.ID.String()
 	d.apiTest.Method = http.MethodDelete
+	d.apiTest.SetHeader("Authorization", "Bearer "+d.acc)
 	d.apiTest.SendRequest()
 	return nil
+}
+
+func (d *deletePriceConfig) iAmLoggedInAsAMerchantUser() error {
+	err := d.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "users",
+		PrimaryKeyName: "id",
+		Data:           d.user,
+	})
+	if err != nil {
+		return err
+	}
+	user, ok := d.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
+
+	d.acc, err = sso.GetAccessTokenFor(user, &d.Platform.SSO)
+	return err
+}
+
+func (d *deletePriceConfig) iHaveThePermission(perm string) error {
+	user, ok := d.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
+
+	tenant := d.merchant.ID.String()
+	_, err := d.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+	return err
 }
 func (d *deletePriceConfig) PriceConfigShouldBeDeleted() error {
 	var err error
@@ -258,10 +307,12 @@ func (d *deletePriceConfig) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^price config should be deleted$`, d.PriceConfigShouldBeDeleted)
 	ctx.Step(`^the request for delete price config should be failed$`, d.theRequestForDeletePriceConfigShouldBeFailed)
 	ctx.Step(`^The price is not registered in the system$`, d.thePriceIsNotRegisteredInTheSystem)
-
+	ctx.Step(`^there is a merchant in the system$`, d.thereIsAMerchantInTheSystem)
+	ctx.Step(`^I am logged in as a merchant user$`, d.iAmLoggedInAsAMerchantUser)
+	ctx.Step(`^I have the "([^"]*)" permission$`, d.iHaveThePermission)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := d.Instance.PersistDB.TruncateTable(context.Background(), d.Instance.Logger,
-			[]string{"prices", "currencies", "products", "branches", "merchants"})
+			[]string{"prices", "currencies", "products", "branches", "merchants", "users"})
 		if err != nil {
 			d.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
