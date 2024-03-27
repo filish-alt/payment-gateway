@@ -346,7 +346,7 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Statement: opa.Statement{
 					Action:   http.MethodDelete,
 					Resource: "payment-gateway:products:delete",
-					Fields:   []string{},
+					Fields:   []string{"*"},
 					Effect:   opa.Allow,
 				},
 				Domains: []string{

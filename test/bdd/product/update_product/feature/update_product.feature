@@ -7,11 +7,11 @@ Feature: update product
         Given a product has been registered in the system
             | name                | status | upgrade_policy | description         |
             | sewasew multi midia | ACTIVE | ADDED          | sewasew multi midia |
-
+        And I am logged in as a merchant user
+        And I have the "update-product-detail" permission
     @success
     Scenario: successfuly update product
-        Given I am logged in and have a permission
-        And Fill out the following details about the product
+        Given I fill out the following details about the product
             | description                      | upgrade_policy |
             | sewasew multi midia music stream | OVERWRITE      |
         When I send a request to update the product
@@ -19,8 +19,7 @@ Feature: update product
 
     @failure
     Scenario Outline: update product should faild
-        Given I am logged in and have a permission
-        And Fill out the following details about the product
+        Given I fill out the following details about the product
             | name   | status   | upgrade_policy   |
             | <name> | <status> | <upgrade_policy> |
         When I send a request to update the product

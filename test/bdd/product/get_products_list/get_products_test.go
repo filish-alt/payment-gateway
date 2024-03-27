@@ -11,8 +11,11 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/permission"
+	"paymentgateway/mock/platform/sso"
 	"paymentgateway/test"
 
+	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
@@ -29,10 +32,15 @@ type getProductsTest struct {
 	products  []dto.Product
 	currency  dto.Currency
 	merchant  dto.Merchant
+	user      map[string]any
+	acc       string
 }
 
 func TestGetProducts(t *testing.T) {
-	p := &getProductsTest{}
+	p := &getProductsTest{user: map[string]any{
+		"id":     uuid.NewString(),
+		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
+	}}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
 	p.Instance.Logger.Named("get-payment-methods-list-test")
@@ -69,10 +77,17 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 	}
 
 	s.merchant.ID = uuid.New()
-	return s.pgxSeeder.Feed(test.PgxSeederTable{
+	if err := s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
 		Data:           s.merchant,
+	}); err != nil {
+		return err
+	}
+
+	return s.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
+		TenantName: s.merchant.ID.String(),
+		DomainID:   s.State.AuthDomains.Merchant.ID,
 	})
 }
 
@@ -156,6 +171,7 @@ func (s *getProductsTest) thereAreAListOfRegisteredProducts(products *godog.Tabl
 func (s *getProductsTest) theUserSendsGetProductsRequest() error {
 	s.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/products", s.merchant.ID)
 	s.apiTest.SetHeader("Content-Type", "application/json")
+	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)
 	s.apiTest.SendRequest()
 	return nil
 }
@@ -193,6 +209,35 @@ func (s *getProductsTest) theUserShouldGetTheListOfProducts() error {
 
 	return nil
 }
+
+func (s *getProductsTest) iAmLoggedInAsAMerchantUser() error {
+	err := s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "users",
+		PrimaryKeyName: "id",
+		Data:           s.user,
+	})
+	if err != nil {
+		return err
+	}
+	user, ok := s.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
+
+	s.acc, err = sso.GetAccessTokenFor(user, &s.Platform.SSO)
+	return err
+}
+
+func (s *getProductsTest) iHaveThePermission(perm string) error {
+	user, ok := s.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
+
+	tenant := s.merchant.ID.String()
+	_, err := s.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+	return err
+}
 func (s *getProductsTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		s.apiTest.Method = http.MethodGet
@@ -204,9 +249,11 @@ func (s *getProductsTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		s.thereAreAListOfRegisteredProducts)
 	ctx.Step(`^the user sends get products request$`, s.theUserSendsGetProductsRequest)
 	ctx.Step(`^the user should get the list of productd$`, s.theUserShouldGetTheListOfProducts)
+	ctx.Step(`^I am logged in as a merchant user$`, s.iAmLoggedInAsAMerchantUser)
+	ctx.Step(`^I have the "([^"]*)" permission$`, s.iHaveThePermission)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Instance.Logger,
-			[]string{"prices", "currencies", "products", "merchants"})
+			[]string{"prices", "currencies", "products", "merchants", "users"})
 		if err != nil {
 			s.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
