@@ -72,7 +72,7 @@ func (s *userSubscription) ConfirmCallBack(
 	providerConfig, Ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
 		MerchantID:        product.MerchantID,
 		PaymentMethodID:   paymentMethod.ID,
-		PaymentMethodName: paymentMethod.Name,
+		PaymentMethodName: constant.EnatBank,
 	})
 	if err != nil {
 		return nil, err
@@ -136,7 +136,7 @@ func (s *userSubscription) ConfirmCallBack(
 		sc.PaymentSucceeded = constant.StatusBoolNO
 	}
 
-	p, err := s.ConfirmUserSubscriptionPaymentCallBack(ctx, sc)
+	p, err := s.ConfirmUserSubscriptionPaymentCallBack(ctx, sc, paymentProviderConfig, Ok)
 	if err != nil {
 		return nil, err
 	}

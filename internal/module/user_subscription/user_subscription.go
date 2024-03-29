@@ -8,7 +8,6 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
-	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform/pubsub"
 	"paymentgateway/platform/utils"
 	"time"
@@ -327,7 +326,9 @@ func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
 }
 func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	ctx context.Context,
-	sc dto.SubscriptionPaymentConfirmation) (*dto.PaymentIntent, error) {
+	sc dto.SubscriptionPaymentConfirmation,
+	providerConfig any,
+	custom bool) (*dto.PaymentIntent, error) {
 
 	// Get user subscription
 	us, err := s.userSubscriptionPersistance.GetUserSubscriptionsByMethodID(ctx,
@@ -428,58 +429,6 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		return nil, err
 	}
 
-	paymentMethod, err := s.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, sc.PaymentMethodName)
-	if err != nil {
-		return nil, err
-	}
-
-	var providerConfig any
-
-	switch paymentMethod.Name {
-	case constant.Telebirr:
-		providerConfig = &s.teleBirrConfig
-	case constant.EnatBank:
-		providerConfig = &s.enatBankParams
-	case constant.EtSwitch:
-		providerConfig = &s.etSwitchConfig
-	case constant.Airtime:
-		providerConfig = &s.airtimeConfig
-	}
-
-	paymentProviderConfig, custom, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
-		MerchantID:        us.Customer.MerchantID,
-		PaymentMethodID:   paymentMethod.ID,
-		PaymentMethodName: paymentMethod.Name,
-	})
-	if err != nil {
-		return nil, err
-	}
-	if custom {
-
-		switch paymentMethod.Name {
-		case constant.Telebirr:
-			providerConfig, ok = paymentProviderConfig.Config.(*state.TLConfig)
-		case constant.EtSwitch:
-			providerConfig, ok = paymentProviderConfig.Config.(*state.EtSwitchConfig)
-		case constant.EnatBank:
-			providerConfig, ok = paymentProviderConfig.Config.(*state.EnatBankConfig)
-		case constant.Airtime:
-			providerConfig, ok = paymentProviderConfig.Config.(*state.AirtimeConfig)
-		}
-
-		if !ok {
-			err := errors.ErrBadRequest.New("invalid payment provider configuration")
-			s.logger.Error(ctx,
-				"invalid payment provider configuration",
-				zap.String("payment_method", string(paymentMethod.Name)),
-				zap.String("merchant_id", us.Customer.MerchantID.String()),
-				zap.Error(err),
-			)
-			return nil, err
-		}
-
-	}
-
 	if us.TotalCyclesPaid != 0 {
 		s.cancelDuplicatedSubscriptions(ctx, *us, *uspm, providerConfig)
 	}
@@ -563,10 +512,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	if err != nil {
 		return nil, err
 	}
-	account, err := s.accounting.GetAccount(ctx, merchant.ID)
-	if err != nil {
-		return nil, err
-	}
+
 	//make local the transaction
 	trx, err := s.paymentIntent.CreateTransaction(ctx, dto.CreateTransaction{
 		ProviderTransID: sc.UniqueRefNo,
@@ -599,11 +545,11 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	if !merchant.ServiceFee.IsZero() {
 		serviceFee = merchant.ServiceFee
 	}
+	ProviderCut := amount.
+		Mul(sc.Payment.ProviderCut.
+			Div(decimal.NewFromFloat(100))).Round(4)
 	//Ledgers
 	if !custom || sc.MerchantProviderAccount == sc.PaymentProviderAccount {
-		ProviderCut := amount.
-			Mul(sc.Payment.ProviderCut.
-				Div(decimal.NewFromFloat(100))).Round(4)
 
 		cash := amount.Sub(ProviderCut)
 
@@ -645,9 +591,11 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			},
 		}...)
 	} else {
-		ProviderCut := amount.
-			Mul(sc.Payment.ProviderCut.
-				Div(decimal.NewFromFloat(100))).Round(4)
+		account, err := s.accounting.GetAccount(ctx, merchant.ID)
+		if err != nil {
+			return nil, err
+		}
+
 		cash := amount.Sub(discountvalue)
 		Vat := amount.Sub(discountvalue).
 			Mul(serviceFee.

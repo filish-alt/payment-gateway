@@ -3,6 +3,7 @@ package etswitch
 import (
 	"context"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/etswitch"
+	"paymentgateway/internal/constant/state"
 	"time"
 
 	"github.com/shopspring/decimal"
@@ -46,7 +47,7 @@ func (e *etSwitch) RequestPayment(_ context.Context, _ string) (*etswitch.RecurR
 	}, nil
 }
 
-func (e *etSwitch) Cancel(_ context.Context, _ string) error {
+func (e *etSwitch) Cancel(_ context.Context, _ string, _ *state.EtSwitchConfig) error {
 	return nil
 }
 

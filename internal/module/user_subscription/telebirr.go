@@ -239,7 +239,9 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	if err != nil {
 		return err
 	}
-	_, Ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+
+	paymentProviderConfig := &s.teleBirrConfig
+	providerConfig, Ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
 		MerchantID:        pi.MerchantID,
 		PaymentMethodID:   paymentMethod.ID,
 		PaymentMethodName: paymentMethod.Name,
@@ -249,6 +251,18 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 	}
 
 	if Ok {
+		paymentProviderConfig, Ok = providerConfig.Config.(*state.TLConfig)
+		if !Ok {
+			err = errors.ErrBadRequest.New("invalid payment provider configuration")
+			s.logger.Error(ctx,
+				"invalid payment provider configuration",
+				zap.String("payment_method", string(constant.EtSwitch)),
+				zap.String("merchant_id", pi.MerchantID.String()),
+				zap.Error(err),
+			)
+			return err
+		}
+
 		account, err := s.accounting.GetAccount(ctx, pi.MerchantID)
 		if err != nil {
 			return err
@@ -260,7 +274,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 		sc.ReasonFailed = res.Body.ResultDesc
 	}
 
-	if _, err = s.ConfirmUserSubscriptionPaymentCallBack(ctx, sc); err != nil {
+	if _, err = s.ConfirmUserSubscriptionPaymentCallBack(ctx, sc, paymentProviderConfig, Ok); err != nil {
 		return err
 	}
 

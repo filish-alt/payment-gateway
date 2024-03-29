@@ -53,7 +53,6 @@ func (a *airtime) AirtimeChargeRequest(ctx context.Context,
 		zap.String("payload-action", "CreateDDM"),
 		zap.String("service-id", req.ServiceID),
 		zap.Any("payload", p),
-		zap.Any("config", conf),
 	)
 
 	res := &airtimedto.ChargeResponse{}
@@ -80,6 +79,5 @@ func (a *airtime) AirtimeChargeRequest(ctx context.Context,
 		return res, err
 	}
 
-	fmt.Println("Airtime Charge Response", res)
 	return res, nil
 }

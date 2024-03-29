@@ -107,7 +107,7 @@ type EtSwitch interface {
 	InitPayment(ctx context.Context, ep etswitch.PaymentRequest) (*etswitch.Response, error)
 	RequestPayment(ctx context.Context, recurrenceID string) (*etswitch.RecurResponse, error)
 	GetMdOrder(ctx context.Context, orderID string) (*etswitch.Transaction, error)
-	Cancel(ctx context.Context, orderID string) error
+	Cancel(ctx context.Context, orderID string, config *state.EtSwitchConfig) error
 }
 type Airtime interface {
 	AirtimeChargeRequest(ctx context.Context,
