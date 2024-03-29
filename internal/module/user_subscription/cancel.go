@@ -82,7 +82,22 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 			return nil, err
 		}
 	case constant.EtSwitch:
-		if err := s.etSwitchCancelUserSubscription(ctx, userPaymentMethod); err != nil {
+		c := &s.etSwitchConfig
+		if ok {
+			c, ok = paymentProviderConfig.Config.(*state.EtSwitchConfig)
+			if !ok {
+				err = errors.ErrBadRequest.New("invalid payment provider configuration")
+				s.logger.Error(ctx,
+					"invalid payment provider configuration",
+					zap.String("payment_method", string(paymentMethod.Name)),
+					zap.String("merchant_id", userSub.Customer.MerchantID.String()),
+					zap.Error(err),
+				)
+				return nil, err
+			}
+		}
+
+		if err := s.etSwitchCancelUserSubscription(ctx, userPaymentMethod, c); err != nil {
 			return nil, err
 		}
 	}
@@ -210,6 +225,16 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 	}
 
 	if subPaymentMethod.PaymentMethodID != uspm.PaymentMethodID {
+
+		switch paymentMethod.Name {
+		case constant.Telebirr:
+			providerConfig = &s.teleBirrConfig
+		case constant.EnatBank:
+			providerConfig = &s.enatBankParams
+		case constant.EtSwitch:
+			providerConfig = &s.etSwitchConfig
+		}
+
 		paymentProviderConfig, ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
 			MerchantID:        userSubscription.Customer.MerchantID,
 			PaymentMethodID:   paymentMethod.ID,
@@ -262,7 +287,6 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 		}
 
 	case constant.EnatBank:
-		// TODO: Add enatbank cancel subscription
 		pConfig, ok := providerConfig.(*state.EnatBankConfig)
 		if !ok {
 			err = errors.ErrBadRequest.New("invalid payment provider configuration")
@@ -291,6 +315,40 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 			}); err != nil {
 			return
 		}
+
+	case constant.EtSwitch:
+		userMandate, err := s.userSubscriptionPersistance.GetUserMandateBySubscriptionPaymnetMethodID(
+			ctx,
+			uspm.ID)
+		if err != nil {
+			return
+		}
+		if userMandate.PaymentProviderMandateID == "" {
+			err := errors.ErrBadRequest.New("unable to cancel user subscription")
+			s.logger.Error(ctx,
+				"unable to cancel user subscription",
+				zap.String("user-mandate-id", userMandate.ID.String()),
+				zap.Error(err),
+			)
+			return
+		}
+
+		config, ok := providerConfig.(*state.EtSwitchConfig)
+		if !ok {
+			err = errors.ErrBadRequest.New("invalid payment provider configuration")
+			s.logger.Error(ctx,
+				"invalid payment provider configuration",
+				zap.String("payment_method", string(paymentMethod.Name)),
+				zap.String("merchant_id", userSubscription.Customer.MerchantID.String()),
+				zap.Error(err),
+			)
+			return
+		}
+
+		if err := s.etswitch.Cancel(ctx, userMandate.PaymentProviderMandateID, config); err != nil {
+			return
+		}
+
 	}
 
 }
