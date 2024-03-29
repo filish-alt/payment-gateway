@@ -353,11 +353,12 @@ func (t *TestAirtimeSubscription) mASentsSubscriptionDataSyncAndTheUserSubscript
 	if err != nil {
 		return err
 	}
-	_, err = t.PersistDB.Queries.CreateUserSubscriptionMethods(context.Background(), db.CreateUserSubscriptionMethodsParams{
-		Status:             db.SubscriptionStatus(constant.StatusFailed),
-		UserSubscriptionID: us.ID,
-		PaymentMethodID:    t.paymentMethod.ID,
-	})
+	_, err = t.PersistDB.Queries.CreateUserSubscriptionMethods(context.Background(),
+		db.CreateUserSubscriptionMethodsParams{
+			Status:             db.SubscriptionStatus(constant.StatusFailed),
+			UserSubscriptionID: us.ID,
+			PaymentMethodID:    t.paymentMethod.ID,
+		})
 	return err
 }
 func (t *TestAirtimeSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
