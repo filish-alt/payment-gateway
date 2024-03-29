@@ -136,7 +136,7 @@ func (s *userSubscription) ConfirmCallBack(
 		sc.PaymentSucceeded = constant.StatusBoolNO
 	}
 
-	p, err := s.ConfirmUserSubscriptionPaymentCallBack(ctx, sc, providerConfig, Ok)
+	p, err := s.ConfirmUserSubscriptionPaymentCallBack(ctx, sc, paymentProviderConfig, Ok)
 	if err != nil {
 		return nil, err
 	}

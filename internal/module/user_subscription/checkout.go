@@ -238,7 +238,7 @@ func (s *userSubscription) enatBankCheckout(
 	if err != nil {
 		return nil, err
 	}
-	var pConfig *state.EnatBankConfig
+	pConfig := &s.enatBankParams
 	if ok {
 		pConfig, ok = providerConfig.Config.(*state.EnatBankConfig)
 		if !ok {
@@ -250,6 +250,7 @@ func (s *userSubscription) enatBankCheckout(
 				zap.String("merchant_id", subscription.Customer.MerchantID.String()),
 				zap.Error(err),
 			)
+			return nil, err
 		}
 	}
 	s.logger.Info(ctx, "Checkout subscription with enat bank",
@@ -342,7 +343,7 @@ func (s *userSubscription) telebirrCheckout(
 		return nil, err
 	}
 
-	var config *state.TLConfig
+	config := &s.teleBirrConfig
 	if ok {
 		config, ok = providerConfig.Config.(*state.TLConfig)
 		if !ok {
@@ -354,6 +355,7 @@ func (s *userSubscription) telebirrCheckout(
 				zap.String("merchant_id", subscription.Customer.MerchantID.String()),
 				zap.Error(err),
 			)
+			return nil, err
 		}
 	}
 	//Create mandate
