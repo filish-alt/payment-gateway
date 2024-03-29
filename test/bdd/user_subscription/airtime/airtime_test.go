@@ -11,7 +11,9 @@ import (
 	"paymentgateway/test"
 	"paymentgateway/test/bdd"
 	"testing"
+	"time"
 
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
@@ -291,10 +293,7 @@ func (t *TestAirtimeSubscription) mASentsSubscriptionDataSync() error {
 	return nil
 }
 
-func (t *TestAirtimeSubscription) theUserSubscriptionStatusCouldBeACTIVEPaymentIntentStatusShouldBeSucceeded() error {
-	if err := t.apiTest.AssertStatusCode(http.StatusOK); err != nil {
-		return err
-	}
+func (t *TestAirtimeSubscription) paymentIntentStatusShouldBeSucceeded() error {
 	cus, err := t.Instance.PersistDB.GetCustomerByPhoneNum(context.Background(), db.GetCustomerByPhoneNumParams{
 		PhoneNumber: "251915297421",
 		MerchantID:  t.merchant.ID,
@@ -324,12 +323,54 @@ func (t *TestAirtimeSubscription) theUserSubscriptionStatusCouldBeACTIVEPaymentI
 	}
 	return nil
 }
-
+func (t *TestAirtimeSubscription) cronInitiateAirtimeFirstTimeSubscriptionWithStatusPending() error {
+	t.Instance.Module.UserSubscription.AirtimeRecurringFirstPayment(context.Background())
+	time.Sleep(time.Second * 30)
+	return nil
+}
+func (t *TestAirtimeSubscription) theUserSubscriptionStatusCouldBeACTIVE() error {
+	return t.apiTest.AssertStatusCode(http.StatusOK)
+}
+func (t *TestAirtimeSubscription) mASentsSubscriptionDataSyncAndTheUserSubscriptionFailed() error {
+	cus, err := t.PersistDB.Queries.CreateCustomer(context.Background(), db.CreateCustomerParams{
+		MerchantID:  t.merchant.ID,
+		PhoneNumber: "251915297421",
+		FullName:    sql.StringOrNull("Tesfa"),
+		Email:       sql.StringOrNull("tesfa@gmail.com"),
+	})
+	if err != nil {
+		return err
+	}
+	us, err := t.PersistDB.CreateUserSubscription(context.Background(),
+		db.CreateUserSubscriptionParams{
+			CustomerID:   cus.ID,
+			PriceID:      t.price[0].ID,
+			ThirdPartyID: uuid.NewString(),
+			CallBackUrl:  t.merchant.CallbackURL,
+			ReturnUrl:    t.merchant.ReturnURL,
+			Extra:        sql.MapJSONOrNull(nil),
+		})
+	if err != nil {
+		return err
+	}
+	_, err = t.PersistDB.Queries.CreateUserSubscriptionMethods(context.Background(), db.CreateUserSubscriptionMethodsParams{
+		Status:             db.SubscriptionStatus(constant.StatusFailed),
+		UserSubscriptionID: us.ID,
+		PaymentMethodID:    t.paymentMethod.ID,
+	})
+	return err
+}
 func (t *TestAirtimeSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^a company has the following subscription plans:$`,
 		t.aCompanyHasTheFollowingSubscriptionPlans)
 	ctx.Step(`^MA sents subscription dataSync$`,
 		t.mASentsSubscriptionDataSync)
-	ctx.Step(`^the user subscription status could be \'ACTIVE\' paymentIntent status should be \'succeeded\'$`,
-		t.theUserSubscriptionStatusCouldBeACTIVEPaymentIntentStatusShouldBeSucceeded)
+	ctx.Step(`^cron initiate Airtime first time subscription with status pending$`,
+		t.cronInitiateAirtimeFirstTimeSubscriptionWithStatusPending)
+	ctx.Step(`^paymentIntent status should be \'succeeded\'$`,
+		t.paymentIntentStatusShouldBeSucceeded)
+	ctx.Step(`^MA sents subscription dataSync and the user subscription failed$`,
+		t.mASentsSubscriptionDataSyncAndTheUserSubscriptionFailed)
+	ctx.Step(`^the user subscription status could be \'ACTIVE\'$`,
+		t.theUserSubscriptionStatusCouldBeACTIVE)
 }

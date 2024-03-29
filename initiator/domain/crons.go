@@ -171,7 +171,7 @@ func (j *Job) InitiateCronJobsFromModule() error {
 		{
 			name:          "airtime-first-payment",
 			spec:          airtimeFirstpayment,
-			scheduledFunc: j.Module.UserSubscription.RetryFailedCallBacks,
+			scheduledFunc: j.Module.UserSubscription.AirtimeRecurringFirstPayment,
 			delay:         5 * time.Millisecond,
 		},
 	})

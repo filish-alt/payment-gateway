@@ -1565,19 +1565,14 @@ JOIN
     customers cu ON us.customer_id = cu.id
 JOIN
     prices pr ON us.price_id = pr.id
-JOIN
+Left JOIN
     user_subscription_payment_methods uspm ON uspm.user_subscription_id = us.id
-JOIN
-    payment_Methods pm ON uspm.payment_method_id = us.id
 WHERE
     pr.deleted_at IS NULL
     AND cu.deleted_at IS NULL
     AND us.deleted_at IS NULL
     AND us.status = 'PENDING'
-    AND pm.Name = $1
-ORDER BY
-    us.next_payment_expected,
-    pr.frequency
+    AND uspm.payment_method_id = $1
 `
 
 type GetUserSubscriptionsWithStatusPendingRow struct {
@@ -1633,8 +1628,8 @@ type GetUserSubscriptionsWithStatusPendingRow struct {
 	PriceUpdatedAt              time.Time
 }
 
-func (q *Queries) GetUserSubscriptionsWithStatusPending(ctx context.Context, name string) ([]GetUserSubscriptionsWithStatusPendingRow, error) {
-	rows, err := q.db.Query(ctx, getUserSubscriptionsWithStatusPending, name)
+func (q *Queries) GetUserSubscriptionsWithStatusPending(ctx context.Context, paymentMethodID uuid.UUID) ([]GetUserSubscriptionsWithStatusPendingRow, error) {
+	rows, err := q.db.Query(ctx, getUserSubscriptionsWithStatusPending, paymentMethodID)
 	if err != nil {
 		return nil, err
 	}

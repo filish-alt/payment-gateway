@@ -52,7 +52,7 @@ type UserSubscription interface {
 	GetUserSubscriptionByStatus(ctx context.Context,
 		param dto.GetUserSubscriptionsStatusPending) (*dto.UserSubscription, bool, error)
 	GetUserSubscriptionsWithStatusPending(
-		ctx context.Context, paymentName constant.PaymentProvider) ([]dto.UserSubscription, error)
+		ctx context.Context, paymentMethodID uuid.UUID) ([]dto.UserSubscription, error)
 }
 type Price interface {
 	GetPriceByID(ctx context.Context, req dto.GetPriceParams) (*dto.Price, error)

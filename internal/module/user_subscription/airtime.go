@@ -10,8 +10,6 @@ import (
 	"paymentgateway/internal/constant/state"
 	"time"
 
-	"dev.azure.com/2f-capital/go-packages/logit.git"
-	"dev.azure.com/2f-capital/go-packages/promise.git"
 	"github.com/dongri/phonenumber"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
@@ -176,7 +174,7 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context, us 
 	/*ToDo: check if a user with Airtime payment method has a subscription wiith status pending
 	if so initiate the first payment with airtime payment method
 	*/
-	merchant, err := s.merchantPersistance.GetMerchantByID(ctx, us.Price.Product.MerchantID)
+	merchant, err := s.merchantPersistance.GetMerchantByID(ctx, us.Customer.MerchantID)
 	if err != nil {
 		return err
 	}
@@ -330,21 +328,27 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context, us 
 	return nil
 }
 func (s *userSubscription) AirtimeRecurringFirstPayment(ctx context.Context) {
-	us, err := s.userSubscriptionPersistance.GetUserSubscriptionsWithStatusPending(ctx, constant.Airtime)
+	py, err := s.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.Airtime)
+	if err != nil {
+		s.logger.Error(ctx, "failed to get payment method by detail", zap.Error(err))
+		return
+	}
+	us, err := s.userSubscriptionPersistance.GetUserSubscriptionsWithStatusPending(ctx, py.ID)
 	if err != nil {
 		s.logger.Error(ctx, "failed to get user subscriptions with status pending", zap.Error(err))
 		return
 	}
 	for i := range us {
-		promise.ExecuteRoutine(ctx, promise.Routine{
-			Name: us[i].ID.String(),
-			Operation: func(ctx context.Context, log logit.Logger) {
-				err := s.AirtimeFirstPaymentInitiator(ctx, us[i])
-				if err != nil {
-					s.logger.Warn(ctx, "Airtime first time recurring failed", zap.Error(err))
-				}
-			},
-		}, s.logger)
+		// promise.ExecuteRoutine(ctx, promise.Routine{
+		// 	Name: us[i].ID.String(),
+		// 	Operation: func(ctx context.Context, log logit.Logger) {
+
+		// 	},
+		// }, s.logger)
+		err := s.AirtimeFirstPaymentInitiator(ctx, us[i])
+		if err != nil {
+			s.logger.Warn(ctx, "Airtime first time recurring failed", zap.Error(err))
+		}
 	}
 }
 

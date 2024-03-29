@@ -1049,8 +1049,8 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionByStatus(ctx context.Co
 	}, true, nil
 }
 func (u *userSubscriptionPersistance) GetUserSubscriptionsWithStatusPending(
-	ctx context.Context, paymentName constant.PaymentProvider) ([]dto.UserSubscription, error) {
-	usersub, err := u.persistenceQueries.GetUserSubscriptionsWithStatusPending(ctx, string(paymentName))
+	ctx context.Context, paymentMethodID uuid.UUID) ([]dto.UserSubscription, error) {
+	usersub, err := u.persistenceQueries.GetUserSubscriptionsWithStatusPending(ctx, paymentMethodID)
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get user subscription")
 		u.logger.Error(ctx,
