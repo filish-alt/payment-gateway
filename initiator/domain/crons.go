@@ -127,7 +127,10 @@ func (j *Job) InitiateCronJobsFromModule() error {
 	if callback == "" {
 		callback = "@every 30m"
 	}
-
+	var airtimeFirstpayment = viper.GetString("cron.spec.airtime_first_payment")
+	if airtimeFirstpayment == "" {
+		airtimeFirstpayment = "@every 30m"
+	}
 	err := j.RegisterJobs([]jobsOption{
 		// initiate jobs
 		{
@@ -163,6 +166,12 @@ func (j *Job) InitiateCronJobsFromModule() error {
 			name:          "retry-failed-callbacks",
 			spec:          callback,
 			scheduledFunc: j.Module.UserSubscription.RetryFailedCallBacks,
+			delay:         5 * time.Millisecond,
+		},
+		{
+			name:          "airtime-first-payment",
+			spec:          airtimeFirstpayment,
+			scheduledFunc: j.Module.UserSubscription.AirtimeRecurringFirstPayment,
 			delay:         5 * time.Millisecond,
 		},
 	})

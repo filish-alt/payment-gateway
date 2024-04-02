@@ -10,4 +10,9 @@ Feature: Subscription Payment with Airtime
       | Plan 3 | Premium Plan with all features   | 30     | 2022-11-25T12:02:02.898098Z | WEEK      | 6               | YES                      |
   Scenario: Confirm Subscription with Airtime
     When MA sents subscription dataSync
-    Then the user subscription status could be 'ACTIVE' paymentIntent status should be 'succeeded'
+    Then the user subscription status could be 'ACTIVE'
+    And paymentIntent status should be 'succeeded'
+  Scenario: Confirm Recurring First Time Subscription with Airtime
+    And MA sents subscription dataSync and the user subscription failed
+    When cron initiate Airtime first time subscription with status pending
+    Then paymentIntent status should be 'succeeded'
