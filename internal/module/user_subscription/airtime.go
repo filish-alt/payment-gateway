@@ -66,6 +66,126 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 	if err != nil {
 		return err
 	}
+	us.Price = *pr
+	return s.AirtimeFirstPaymentInitiator(ctx, *us)
+}
+func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.Envelope) error {
+	pr, err := s.pricePersistance.GetPriceByID(ctx, dto.GetPriceParams{
+		ServiceID: req.Body.SyncOrderRelation.ServiceID,
+	})
+	if err != nil {
+		return err
+	}
+	cu, err := s.customerPersistance.GetCustomerByPhoneNum(ctx, req.Body.SyncOrderRelation.UserID.ID,
+		pr.Product.MerchantID)
+	if err != nil {
+		return err
+	}
+	us, ok, err := s.userSubscriptionPersistance.GetUserSubscriptionByStatus(ctx,
+		dto.GetUserSubscriptionsStatusPending{
+			Status:      constant.StatusActive,
+			Name:        constant.Airtime,
+			PhoneNumber: cu.PhoneNumber,
+			PriceID:     pr.ID,
+		})
+	if err != nil {
+		return err
+	}
+	if !ok {
+		us, ok, err = s.userSubscriptionPersistance.GetUserSubscriptionByStatus(ctx,
+			dto.GetUserSubscriptionsStatusPending{
+				Status:      constant.StatusPending,
+				Name:        constant.Airtime,
+				PhoneNumber: cu.PhoneNumber,
+				PriceID:     pr.ID,
+			})
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return errors.ErrBadRequest.New("customer does not have subscription")
+		}
+		_, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+			ID:     us.ID,
+			Status: constant.StatusCancelled,
+		})
+		return err
+	}
+
+	uspm, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
+		dto.GetusersubscriptionMethodsParams{
+			UserSubscriptionID: us.ID,
+			Status:             constant.StatusActive,
+		})
+	if err != nil {
+		return err
+	}
+	if pr.ImmediateCancelRequire == constant.StatusBoolNO &&
+		us.Status == constant.StatusActive {
+		_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx,
+			dto.UserSubscription{
+				ID:                us.ID,
+				CancelAtPeriodEnd: constant.StatusBoolYes,
+				CancelledAt:       time.Now(),
+				CancellationDetail: dto.FeedBack{
+					Feedback: req.Body.SyncOrderRelation.Text,
+					Reason:   "User Unsubscribed",
+				},
+			})
+		if err != nil {
+			return err
+		}
+		_, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+			dto.UpdateUserSubscriptionMethodsParams{
+				ID:     uspm.ID,
+				Status: constant.StatusCancelled,
+			})
+		return err
+	}
+	_, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+		dto.UpdateUserSubscriptionMethodsParams{
+			ID:           uspm.ID,
+			Status:       constant.StatusCancelled,
+			ReasonFailed: req.Body.SyncOrderRelation.Text,
+		})
+	if err != nil {
+		return err
+	}
+	_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+		ID:     us.ID,
+		Status: constant.StatusCancelled,
+	})
+	if err != nil {
+		return err
+	}
+
+	sms := dto.Message{
+		To: cu.PhoneNumber,
+		Text: fmt.Sprintf(`Dear Customer, you have successfully unsubscribed from %s.
+		 No more service will be delivered via our portal. Thank You!`, pr.Name),
+		Description: constant.AIRTIMEUnsubscriptionSMS,
+	}
+	if err = s.sms.Send(ctx, sms, nil); err != nil {
+		s.logger.Error(ctx, "failed to send sms", zap.Error(err))
+	}
+	return s.AddCancelUserSubscriptionWebhook(ctx, us.ID)
+}
+func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context, us dto.UserSubscription) error {
+	/*ToDo: check if a user with Airtime payment method has a subscription wiith status pending
+	if so initiate the first payment with airtime payment method
+	*/
+	merchant, err := s.merchantPersistance.GetMerchantByID(ctx, us.Customer.MerchantID)
+	if err != nil {
+		return err
+	}
+	pr, err := s.pricePersistance.GetPriceByID(ctx, dto.GetPriceParams{
+		ID:         us.Price.ID,
+		ServiceID:  "",
+		MerchantID: merchant.ID,
+	})
+	if err != nil {
+		return err
+	}
 	paymentMethod, err := s.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.Airtime)
 	if err != nil {
 		return err
@@ -156,8 +276,11 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 		}
 		sc.MerchantProviderAccount = account.AirtimeAccountIn
 	}
-
-	MSISDN := cu.PhoneNumber
+	cust, err := s.customerPersistance.GetCustomerByID(ctx, us.Customer.ID)
+	if err != nil {
+		return err
+	}
+	MSISDN := cust.PhoneNumber
 	if MSISDN == "" {
 		MSISDN = cust.Email
 	}
@@ -202,92 +325,33 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 			s.logger.Error(ctx, "failed to send sms", zap.Error(err))
 		}
 	}
-
 	return nil
 }
-func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.Envelope) error {
-	pr, err := s.pricePersistance.GetPriceByID(ctx, dto.GetPriceParams{
-		ServiceID: req.Body.SyncOrderRelation.ServiceID,
-	})
+func (s *userSubscription) AirtimeRecurringFirstPayment(ctx context.Context) {
+	py, err := s.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.Airtime)
 	if err != nil {
-		return err
+		s.logger.Error(ctx, "failed to get payment method by detail", zap.Error(err))
+		return
 	}
-	cu, err := s.customerPersistance.GetCustomerByPhoneNum(ctx, req.Body.SyncOrderRelation.UserID.ID,
-		pr.Product.MerchantID)
+	us, err := s.userSubscriptionPersistance.GetUserSubscriptionsWithStatusPending(ctx, py.ID)
 	if err != nil {
-		return err
+		s.logger.Error(ctx, "failed to get user subscriptions with status pending", zap.Error(err))
+		return
 	}
-	us, ok, err := s.userSubscriptionPersistance.CheckIfCustomerHaveSubscription(ctx,
-		dto.GetUserSubscriptionByCustomerIDandProductIDParams{
-			CustomerID: cu.ID,
-			ProductID:  pr.ProductID,
-			PriceID:    pr.ID,
-		})
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return errors.ErrBadRequest.New("customer does not have subscription")
-	}
+	for i := range us {
+		// promise.ExecuteRoutine(ctx, promise.Routine{
+		// 	Name: us[i].ID.String(),
+		// 	Operation: func(ctx context.Context, log logit.Logger) {
 
-	uspm, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
-		dto.GetusersubscriptionMethodsParams{
-			UserSubscriptionID: us.ID,
-			Status:             constant.StatusActive,
-		})
-	if err != nil {
-		return err
-	}
-	if pr.ImmediateCancelRequire == constant.StatusBoolNO &&
-		us.Status == constant.StatusActive {
-		_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx,
-			dto.UserSubscription{
-				ID:                us.ID,
-				CancelAtPeriodEnd: constant.StatusBoolYes,
-				CancelledAt:       time.Now(),
-				CancellationDetail: dto.FeedBack{
-					Feedback: req.Body.SyncOrderRelation.Text,
-					Reason:   "User Unsubscribed",
-				},
-			})
+		// 	},
+		// }, s.logger)
+		err := s.AirtimeFirstPaymentInitiator(ctx, us[i])
 		if err != nil {
-			return err
+			s.logger.Warn(ctx, "Airtime first time recurring failed", zap.Error(err))
 		}
-		_, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
-			dto.UpdateUserSubscriptionMethodsParams{
-				ID:     uspm.ID,
-				Status: constant.StatusCancelled,
-			})
-		return err
 	}
-	_, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
-		dto.UpdateUserSubscriptionMethodsParams{
-			ID:           uspm.ID,
-			Status:       constant.StatusCancelled,
-			ReasonFailed: req.Body.SyncOrderRelation.Text,
-		})
-	if err != nil {
-		return err
-	}
-	_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-		ID:     us.ID,
-		Status: constant.StatusCancelled,
-	})
-	if err != nil {
-		return err
-	}
-
-	sms := dto.Message{
-		To: cu.PhoneNumber,
-		Text: fmt.Sprintf(`Dear Customer, you have successfully unsubscribed from %s.
-		 No more service will be delivered via our portal. Thank You!`, pr.Name),
-		Description: constant.AIRTIMEUnsubscriptionSMS,
-	}
-	if err = s.sms.Send(ctx, sms, nil); err != nil {
-		s.logger.Error(ctx, "failed to send sms", zap.Error(err))
-	}
-	return s.AddCancelUserSubscriptionWebhook(ctx, us.ID)
 }
+
 func (s *userSubscription) InitiateRecurringPaymentsWithAirtime(
 	ctx context.Context,
 	us dto.UserSubscription,
