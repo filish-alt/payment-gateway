@@ -128,7 +128,7 @@ func (j *Job) InitiateCronJobsFromModule() error {
 		callback = "@every 30m"
 	}
 	var airtimeFirstpayment = viper.GetString("cron.spec.airtime_first_payment")
-	if callback == "" {
+	if airtimeFirstpayment == "" {
 		callback = "@every 30m"
 	}
 	err := j.RegisterJobs([]jobsOption{
