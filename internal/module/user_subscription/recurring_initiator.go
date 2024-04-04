@@ -82,12 +82,6 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 					)
 		}
 
-		mandate, err := s.userSubscriptionPersistance.GetUserMandateBySubscriptionPaymnetMethodID(ctx,
-			userSubscriptionPaymentMethod.ID)
-		if err != nil {
-			continue
-		}
-
 		var providerCut decimal.Decimal
 		var providerConfig any
 
@@ -170,12 +164,11 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 		case *state.TLConfig:
 			s.InitiateRecurringPaymentsWithTeleBirr(ctx,
 				*paymentIntent,
-				*mandate,
 				subscription,
 				c,
 			)
 		case *state.EtSwitchConfig:
-			s.InitiateRecurringPaymentsWithETSwitch(ctx, *paymentIntent, *mandate, c, ok)
+			s.InitiateRecurringPaymentsWithETSwitch(ctx, *paymentIntent, c, ok)
 		case *state.AirtimeConfig:
 			s.InitiateRecurringPaymentsWithAirtime(ctx, subscription,
 				*paymentIntent, c, ok)
