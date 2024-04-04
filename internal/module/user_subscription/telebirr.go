@@ -392,10 +392,16 @@ func (s *userSubscription) ConfirmQueryDDMCallBack(ctx context.Context, req tele
 func (s *userSubscription) InitiateRecurringPaymentsWithTeleBirr(
 	ctx context.Context,
 	paymentIntent dto.PaymentIntent,
-	mandate dto.Mandate,
 	subscription dto.UserSubscription,
 	providerConfig *state.TLConfig,
 ) {
+
+	mandate, err := s.userSubscriptionPersistance.GetUserMandateBySubscriptionPaymnetMethodID(ctx,
+		paymentIntent.UserSubscriptionMethodID)
+	if err != nil {
+		return
+	}
+
 	promise.ExecuteRoutine(ctx, promise.Routine{
 		Name: paymentIntent.ID.String(),
 		Operation: func(ctx context.Context, log logit.Logger) {
