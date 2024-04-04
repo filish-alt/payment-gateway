@@ -339,12 +339,6 @@ func (s *userSubscription) AirtimeRecurringFirstPayment(ctx context.Context) {
 		return
 	}
 	for i := range us {
-		// promise.ExecuteRoutine(ctx, promise.Routine{
-		// 	Name: us[i].ID.String(),
-		// 	Operation: func(ctx context.Context, log logit.Logger) {
-
-		// 	},
-		// }, s.logger)
 		err := s.AirtimeFirstPaymentInitiator(ctx, us[i])
 		if err != nil {
 			s.logger.Warn(ctx, "Airtime first time recurring failed", zap.Error(err))
