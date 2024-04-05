@@ -185,10 +185,16 @@ func (u *userSubscription) etSwitchCheckout(
 func (u *userSubscription) InitiateRecurringPaymentsWithETSwitch(
 	ctx context.Context,
 	paymentIntent dto.PaymentIntent,
-	mandate dto.Mandate,
 	config *state.EtSwitchConfig,
 	custom bool,
 ) {
+
+	mandate, err := u.userSubscriptionPersistance.GetUserMandateBySubscriptionPaymnetMethodID(ctx,
+		paymentIntent.UserSubscriptionMethodID)
+	if err != nil {
+		return
+	}
+
 	sc := dto.SubscriptionPaymentConfirmation{
 		Payment:                paymentIntent,
 		PaymentMethodName:      constant.EtSwitch,
