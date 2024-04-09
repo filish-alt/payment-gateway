@@ -34,6 +34,7 @@ type TestAirtimeSubscription struct {
 	paymentMethod dto.PaymentMethod
 	balance       decimal.Decimal
 	config        db.AddConfigRow
+	merchantKey   map[string]any
 }
 
 func TestCreateAirtimeSubscription(t *testing.T) {
@@ -115,6 +116,31 @@ func (t *TestAirtimeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
+	_, tokenID, err := t.Platform.Token.CreatePasetoToken(t.merchant.ID)
+	if err != nil {
+		return err
+	}
+	webHookSecret := t.Platform.Token.GenerateRandomKey()
+
+	t.merchantKey = map[string]any{
+		"id":             uuid.New(),
+		"token_id":       tokenID,
+		"webhook_secret": webHookSecret,
+		"merchant_id":    t.merchant.ID,
+		"status":         constant.StatusActive,
+	}
+	err = t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "merchant_keys",
+		PrimaryKeyName: "id",
+		Data:           t.merchantKey,
+	})
+	if err != nil {
+		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
+			"error unable to seed test merchant key", zap.Error(err))
+		return err
+	}
+
 	_, err = t.PersistDB.Queries.CreateAccounts(context.Background(), db.CreateAccountsParams{
 		MerchantID:              t.merchant.ID,
 		AssetAccountID:          "10001",
@@ -376,8 +402,8 @@ func (t *TestAirtimeSubscription) InitializeScenario(ctx *godog.ScenarioContext)
 		t.theUserSubscriptionStatusCouldBeACTIVE)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
-			[]string{"user_mandate", "transactions", "payment_intents", "user_subscription_payment_methods",
-				"user_subscriptions", "prices", "currencies", "products", "branches", "customers", "merchants"})
+			[]string{"user_mandate", "merchant_keys", "transactions", "payment_intents", "user_subscription_payment_methods",
+				"user_subscriptions", "prices", "currencies", "products", "branches", "customers", "merchants", "call_backs"})
 		if err != nil {
 			t.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
