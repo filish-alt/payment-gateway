@@ -367,11 +367,19 @@ func (s *userSubscription) InitiateRecurringPaymentsWithAirtime(
 		MSISDN = us.Customer.Email
 	}
 
+	price, err := s.pricePersistance.GetPriceByID(ctx, dto.GetPriceParams{
+		ID:         us.Price.ID,
+		MerchantID: us.Customer.MerchantID,
+	})
+	if err != nil {
+		return
+	}
+
 	if _, err := s.airtimeplatform.AirtimeChargeRequest(ctx,
 		airtime.ChargeRequestparam{
 			ServiceID:        us.Price.ServiceID,
 			MSISDN:           MSISDN,
-			Currency:         us.Price.Currency.Code,
+			Currency:         price.Currency.Code,
 			Amount:           us.Price.Amount,
 			AcknowledgmentID: us.ThirdPartyID,
 		}, config); err != nil {
