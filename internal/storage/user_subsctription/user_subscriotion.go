@@ -950,13 +950,12 @@ func (u *userSubscriptionPersistance) CheckIfCustomerHaveInProcessSubscriptions(
 	return Yes, nil
 }
 func (u *userSubscriptionPersistance) GetUserSubscriptionByStatus(ctx context.Context,
-	param dto.GetUserSubscriptionsStatusPending) (*dto.UserSubscription, bool, error) {
+	param dto.GetUserSubscriptionsStatus) (*dto.UserSubscription, bool, error) {
 	userSubscription, err := u.persistenceQueries.Queries.GetUserSubscriptionByStatus(ctx,
 		db.GetUserSubscriptionByStatusParams{
-			Name:        string(param.Name),
-			PhoneNumber: param.PhoneNumber,
-			ID:          param.PriceID,
-			Status:      db.SubscriptionStatus(param.Status),
+			CustomerID: param.CustomerID,
+			PriceID:    param.PriceID,
+			Status:     db.SubscriptionStatus(param.Status),
 		})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
@@ -964,7 +963,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionByStatus(ctx context.Co
 			u.logger.Warn(ctx,
 				"user subscription is not found",
 				zap.Error(err),
-				zap.String("customer-phone-number", param.PhoneNumber),
+				zap.String("customer-id", param.CustomerID.String()),
 			)
 			return nil, false, nil
 		}
@@ -1049,8 +1048,8 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionByStatus(ctx context.Co
 	}, true, nil
 }
 func (u *userSubscriptionPersistance) GetUserSubscriptionsWithStatusPending(
-	ctx context.Context, paymentMethodID uuid.UUID) ([]dto.UserSubscription, error) {
-	usersub, err := u.persistenceQueries.GetUserSubscriptionsWithStatusPending(ctx, paymentMethodID)
+	ctx context.Context) ([]dto.UserSubscription, error) {
+	usersub, err := u.persistenceQueries.GetUserSubscriptionsWithStatusPending(ctx)
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get user subscription")
 		u.logger.Error(ctx,

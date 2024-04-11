@@ -82,22 +82,20 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 		return err
 	}
 	us, ok, err := s.userSubscriptionPersistance.GetUserSubscriptionByStatus(ctx,
-		dto.GetUserSubscriptionsStatusPending{
-			Status:      constant.StatusActive,
-			Name:        constant.Airtime,
-			PhoneNumber: cu.PhoneNumber,
-			PriceID:     pr.ID,
+		dto.GetUserSubscriptionsStatus{
+			Status:     constant.StatusActive,
+			CustomerID: cu.ID,
+			PriceID:    pr.ID,
 		})
 	if err != nil {
 		return err
 	}
 	if !ok {
 		us, ok, err = s.userSubscriptionPersistance.GetUserSubscriptionByStatus(ctx,
-			dto.GetUserSubscriptionsStatusPending{
-				Status:      constant.StatusPending,
-				Name:        constant.Airtime,
-				PhoneNumber: cu.PhoneNumber,
-				PriceID:     pr.ID,
+			dto.GetUserSubscriptionsStatus{
+				Status:     constant.StatusPending,
+				CustomerID: cu.ID,
+				PriceID:    pr.ID,
 			})
 		if err != nil {
 			return err
@@ -328,12 +326,7 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context, us 
 	return nil
 }
 func (s *userSubscription) AirtimeRecurringFirstPayment(ctx context.Context) {
-	py, err := s.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.Airtime)
-	if err != nil {
-		s.logger.Error(ctx, "failed to get payment method by detail", zap.Error(err))
-		return
-	}
-	us, err := s.userSubscriptionPersistance.GetUserSubscriptionsWithStatusPending(ctx, py.ID)
+	us, err := s.userSubscriptionPersistance.GetUserSubscriptionsWithStatusPending(ctx)
 	if err != nil {
 		s.logger.Error(ctx, "failed to get user subscriptions with status pending", zap.Error(err))
 		return
