@@ -171,8 +171,8 @@ func (e *etSwitch) Cancel(ctx context.Context, orderID string, config *state.EtS
 		nil,
 		eres,
 	); err != nil {
-		err := errors.ErrEtSwitchClient.Wrap(err, "error initiating the payment request")
-		e.log.Error(ctx, "error initiating the payment request", zap.Error(err))
+		err := errors.ErrEtSwitchClient.Wrap(err, "error canceling the recurring payment")
+		e.log.Error(ctx, "error canceling the recurring payment", zap.Error(err))
 		return err
 	}
 

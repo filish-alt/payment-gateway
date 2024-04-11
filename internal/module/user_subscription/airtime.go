@@ -332,12 +332,6 @@ func (s *userSubscription) AirtimeRecurringFirstPayment(ctx context.Context) {
 		return
 	}
 	for i := range us {
-		// promise.ExecuteRoutine(ctx, promise.Routine{
-		// 	Name: us[i].ID.String(),
-		// 	Operation: func(ctx context.Context, log logit.Logger) {
-
-		// 	},
-		// }, s.logger)
 		err := s.AirtimeFirstPaymentInitiator(ctx, us[i])
 		if err != nil {
 			s.logger.Warn(ctx, "Airtime first time recurring failed", zap.Error(err))
@@ -366,11 +360,19 @@ func (s *userSubscription) InitiateRecurringPaymentsWithAirtime(
 		MSISDN = us.Customer.Email
 	}
 
+	price, err := s.pricePersistance.GetPriceByID(ctx, dto.GetPriceParams{
+		ID:         us.Price.ID,
+		MerchantID: us.Customer.MerchantID,
+	})
+	if err != nil {
+		return
+	}
+
 	if _, err := s.airtimeplatform.AirtimeChargeRequest(ctx,
 		airtime.ChargeRequestparam{
-			ServiceID:        us.Price.ServiceID,
+			ServiceID:        price.ServiceID,
 			MSISDN:           MSISDN,
-			Currency:         us.Price.Currency.Code,
+			Currency:         price.Currency.Code,
 			Amount:           us.Price.Amount,
 			AcknowledgmentID: us.ThirdPartyID,
 		}, config); err != nil {
