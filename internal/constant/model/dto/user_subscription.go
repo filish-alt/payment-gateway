@@ -314,7 +314,6 @@ type UserSubscriptionPaymentMethod struct {
 	UpdatedAt          time.Time       `json:"updated_at"`
 }
 type GetUserSubscriptionsStatus struct {
-	Status     constant.Status `json:"status"`
-	CustomerID uuid.UUID       `json:"customer_id"`
-	PriceID    uuid.UUID       `json:"price_id"`
+	CustomerID uuid.UUID `json:"customer_id"`
+	PriceID    uuid.UUID `json:"price_id"`
 }

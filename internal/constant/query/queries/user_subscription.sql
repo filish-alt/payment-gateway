@@ -494,7 +494,7 @@ WHERE
     pr.deleted_at IS NULL
     AND cu.deleted_at IS NULL
     AND us.deleted_at IS NULL
-    AND us.status = @status
+    AND us.status in ('ACTIVE','PASSDUE','PENDING')
     AND cu.id = @customer_id
     AND pr.id = @price_id
 ORDER BY

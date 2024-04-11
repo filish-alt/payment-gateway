@@ -961,7 +961,6 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionByStatus(ctx context.Co
 		db.GetUserSubscriptionByStatusParams{
 			CustomerID: param.CustomerID,
 			PriceID:    param.PriceID,
-			Status:     db.SubscriptionStatus(param.Status),
 		})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {

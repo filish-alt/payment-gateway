@@ -796,16 +796,15 @@ WHERE
     pr.deleted_at IS NULL
     AND cu.deleted_at IS NULL
     AND us.deleted_at IS NULL
-    AND us.status = $1
-    AND cu.id = $2
-    AND pr.id = $3
+    AND us.status in ('ACTIVE','PASSDUE','PENDING')
+    AND cu.id = $1
+    AND pr.id = $2
 ORDER BY
     us.next_payment_expected,
     pr.frequency
 `
 
 type GetUserSubscriptionByStatusParams struct {
-	Status     SubscriptionStatus
 	CustomerID uuid.UUID
 	PriceID    uuid.UUID
 }
@@ -864,7 +863,7 @@ type GetUserSubscriptionByStatusRow struct {
 }
 
 func (q *Queries) GetUserSubscriptionByStatus(ctx context.Context, arg GetUserSubscriptionByStatusParams) (GetUserSubscriptionByStatusRow, error) {
-	row := q.db.QueryRow(ctx, getUserSubscriptionByStatus, arg.Status, arg.CustomerID, arg.PriceID)
+	row := q.db.QueryRow(ctx, getUserSubscriptionByStatus, arg.CustomerID, arg.PriceID)
 	var i GetUserSubscriptionByStatusRow
 	err := row.Scan(
 		&i.ID,

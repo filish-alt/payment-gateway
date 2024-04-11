@@ -83,7 +83,6 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 	}
 	us, ok, err := s.userSubscriptionPersistance.GetUserSubscriptionByStatus(ctx,
 		dto.GetUserSubscriptionsStatus{
-			Status:     constant.StatusActive,
 			CustomerID: cu.ID,
 			PriceID:    pr.ID,
 		})
@@ -91,31 +90,29 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 		return err
 	}
 	if !ok {
-		us, ok, err = s.userSubscriptionPersistance.GetUserSubscriptionByStatus(ctx,
-			dto.GetUserSubscriptionsStatus{
-				Status:     constant.StatusPending,
-				CustomerID: cu.ID,
-				PriceID:    pr.ID,
-			})
-		if err != nil {
-			return err
+		sms := dto.Message{
+			To:          cu.PhoneNumber,
+			Text:        fmt.Sprintf(`Dear Customer, you do not have subscription on %v. Thank You!`, pr.Name),
+			Description: constant.AIRTIMEUnsubscriptionSMS,
 		}
-		if !ok {
-			return errors.ErrBadRequest.New("customer does not have subscription")
+		if err = s.sms.Send(ctx, sms, nil); err != nil {
+			s.logger.Error(ctx, "failed to send sms", zap.Error(err))
 		}
-		_, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-			ID:     us.ID,
-			Status: constant.StatusCancelled,
-		})
-		return err
 	}
-
 	uspm, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
 		dto.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: us.ID,
 			Status:             constant.StatusActive,
 		})
 	if err != nil {
+		return err
+	}
+	if _, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+		dto.UpdateUserSubscriptionMethodsParams{
+			ID:           uspm.ID,
+			Status:       constant.StatusCancelled,
+			ReasonFailed: req.Body.SyncOrderRelation.Text,
+		}); err != nil {
 		return err
 	}
 	if pr.ImmediateCancelRequire == constant.StatusBoolNO &&
@@ -133,21 +130,16 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 		if err != nil {
 			return err
 		}
-		_, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
-			dto.UpdateUserSubscriptionMethodsParams{
-				ID:     uspm.ID,
-				Status: constant.StatusCancelled,
-			})
-		return err
-	}
-	_, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
-		dto.UpdateUserSubscriptionMethodsParams{
-			ID:           uspm.ID,
-			Status:       constant.StatusCancelled,
-			ReasonFailed: req.Body.SyncOrderRelation.Text,
-		})
-	if err != nil {
-		return err
+		sms := dto.Message{
+			To: cu.PhoneNumber,
+			Text: fmt.Sprintf(`Dear Customer, you have successfully unsubscribed from %s.
+			 No more service will be delivered via our portal. Thank You!`, pr.Name),
+			Description: constant.AIRTIMEUnsubscriptionSMS,
+		}
+		if err = s.sms.Send(ctx, sms, nil); err != nil {
+			s.logger.Error(ctx, "failed to send sms", zap.Error(err))
+		}
+		return nil
 	}
 	_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
 		ID:     us.ID,

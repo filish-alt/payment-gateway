@@ -329,7 +329,6 @@ func (t *TestAirtimeSubscription) paymentIntentStatusShouldBeSucceeded() error {
 	us, err := t.Instance.PersistDB.GetUserSubscriptionByStatus(context.Background(),
 		db.GetUserSubscriptionByStatusParams{
 			CustomerID: cus.ID,
-			Status:     db.SubscriptionStatus(constant.StatusActive),
 			PriceID:    t.price[0].ID,
 		})
 	if err != nil {
