@@ -377,7 +377,7 @@ func (s *userSubscription) InitiateRecurringPaymentsWithAirtime(
 
 	if _, err := s.airtimeplatform.AirtimeChargeRequest(ctx,
 		airtime.ChargeRequestparam{
-			ServiceID:        us.Price.ServiceID,
+			ServiceID:        price.ServiceID,
 			MSISDN:           MSISDN,
 			Currency:         price.Currency.Code,
 			Amount:           us.Price.Amount,
