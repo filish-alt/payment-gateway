@@ -956,13 +956,11 @@ func (u *userSubscriptionPersistance) CheckIfCustomerHaveInProcessSubscriptions(
 	return Yes, nil
 }
 func (u *userSubscriptionPersistance) GetUserSubscriptionByStatus(ctx context.Context,
-	param dto.GetUserSubscriptionsStatusPending) (*dto.UserSubscription, bool, error) {
+	param dto.GetUserSubscriptionsStatus) (*dto.UserSubscription, error) {
 	userSubscription, err := u.persistenceQueries.Queries.GetUserSubscriptionByStatus(ctx,
 		db.GetUserSubscriptionByStatusParams{
-			Name:        string(param.Name),
-			PhoneNumber: param.PhoneNumber,
-			ID:          param.PriceID,
-			Status:      db.SubscriptionStatus(param.Status),
+			CustomerID: param.CustomerID,
+			PriceID:    param.PriceID,
 		})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
@@ -970,14 +968,17 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionByStatus(ctx context.Co
 			u.logger.Warn(ctx,
 				"user subscription is not found",
 				zap.Error(err),
-				zap.String("customer-phone-number", param.PhoneNumber),
+				zap.String("customer-id", param.CustomerID.String()),
+				zap.String("price-id", param.PriceID.String()),
 			)
-			return nil, false, nil
+			return nil, err
 		}
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get user subscription")
 		u.logger.Warn(ctx,
-			"unable to get user subscription", zap.Error(err))
-		return nil, false, err
+			"unable to get user subscription", zap.Error(err),
+			zap.String("customer-id", param.CustomerID.String()),
+			zap.String("price-id", param.PriceID.String()))
+		return nil, err
 	}
 	extraMap := make(map[string]any)
 
@@ -987,7 +988,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionByStatus(ctx context.Co
 			u.logger.Error(ctx,
 				"unable to unmarshal extra fields", zap.Error(err),
 				zap.String("extra", string(userSubscription.Extra.Bytes)))
-			return nil, false, err
+			return nil, err
 		}
 	}
 
@@ -998,7 +999,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionByStatus(ctx context.Co
 			u.logger.Error(ctx,
 				"unable to unmarshal price extra fields", zap.Error(err),
 				zap.String("extra", string(userSubscription.PriceExtra.Bytes)))
-			return nil, false, err
+			return nil, err
 		}
 	}
 
@@ -1053,11 +1054,11 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionByStatus(ctx context.Co
 		CallBackURL:         userSubscription.CallBackUrl,
 		ReturnURL:           userSubscription.ReturnUrl,
 		Extra:               extraMap,
-	}, true, nil
+	}, nil
 }
 func (u *userSubscriptionPersistance) GetUserSubscriptionsWithStatusPending(
-	ctx context.Context, paymentMethodID uuid.UUID) ([]dto.UserSubscription, error) {
-	usersub, err := u.persistenceQueries.GetUserSubscriptionsWithStatusPending(ctx, paymentMethodID)
+	ctx context.Context) ([]dto.UserSubscription, error) {
+	usersub, err := u.persistenceQueries.GetUserSubscriptionsWithStatusPending(ctx)
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get user subscription")
 		u.logger.Error(ctx,

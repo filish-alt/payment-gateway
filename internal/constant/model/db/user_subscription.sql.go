@@ -792,28 +792,21 @@ JOIN
     customers cu ON us.customer_id = cu.id
 JOIN
     prices pr ON us.price_id = pr.id
-JOIN
-    user_subscription_payment_methods uspm ON uspm.user_subscription_id = us.id
-JOIN
-    payment_Methods pm ON uspm.payment_method_id = us.id
 WHERE
     pr.deleted_at IS NULL
     AND cu.deleted_at IS NULL
     AND us.deleted_at IS NULL
-    AND us.status = $1
-    AND pm.Name = $2
-    AND cu.phone_number = $3
-    AND pr.id = $4
+    AND us.status in ('ACTIVE','PASSDUE','PENDING')
+    AND cu.id = $1
+    AND pr.id = $2
 ORDER BY
     us.next_payment_expected,
     pr.frequency
 `
 
 type GetUserSubscriptionByStatusParams struct {
-	Status      SubscriptionStatus
-	Name        string
-	PhoneNumber string
-	ID          uuid.UUID
+	CustomerID uuid.UUID
+	PriceID    uuid.UUID
 }
 
 type GetUserSubscriptionByStatusRow struct {
@@ -870,12 +863,7 @@ type GetUserSubscriptionByStatusRow struct {
 }
 
 func (q *Queries) GetUserSubscriptionByStatus(ctx context.Context, arg GetUserSubscriptionByStatusParams) (GetUserSubscriptionByStatusRow, error) {
-	row := q.db.QueryRow(ctx, getUserSubscriptionByStatus,
-		arg.Status,
-		arg.Name,
-		arg.PhoneNumber,
-		arg.ID,
-	)
+	row := q.db.QueryRow(ctx, getUserSubscriptionByStatus, arg.CustomerID, arg.PriceID)
 	var i GetUserSubscriptionByStatusRow
 	err := row.Scan(
 		&i.ID,
@@ -1565,14 +1553,12 @@ JOIN
     customers cu ON us.customer_id = cu.id
 JOIN
     prices pr ON us.price_id = pr.id
-Left JOIN
-    user_subscription_payment_methods uspm ON uspm.user_subscription_id = us.id
 WHERE
     pr.deleted_at IS NULL
     AND cu.deleted_at IS NULL
     AND us.deleted_at IS NULL
     AND us.status = 'PENDING'
-    AND uspm.payment_method_id = $1
+    AND pr.service_id is not null
 `
 
 type GetUserSubscriptionsWithStatusPendingRow struct {
@@ -1628,8 +1614,8 @@ type GetUserSubscriptionsWithStatusPendingRow struct {
 	PriceUpdatedAt              time.Time
 }
 
-func (q *Queries) GetUserSubscriptionsWithStatusPending(ctx context.Context, paymentMethodID uuid.UUID) ([]GetUserSubscriptionsWithStatusPendingRow, error) {
-	rows, err := q.db.Query(ctx, getUserSubscriptionsWithStatusPending, paymentMethodID)
+func (q *Queries) GetUserSubscriptionsWithStatusPending(ctx context.Context) ([]GetUserSubscriptionsWithStatusPendingRow, error) {
+	rows, err := q.db.Query(ctx, getUserSubscriptionsWithStatusPending)
 	if err != nil {
 		return nil, err
 	}
