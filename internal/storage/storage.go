@@ -50,7 +50,7 @@ type UserSubscription interface {
 	ExpireSubscription(ctx context.Context, upperLimit, lowerLimit time.Duration) error
 	CheckIfCustomerHaveInProcessSubscriptions(ctx context.Context, customerID uuid.UUID) (bool, error)
 	GetUserSubscriptionByStatus(ctx context.Context,
-		param dto.GetUserSubscriptionsStatus) (*dto.UserSubscription, bool, error)
+		param dto.GetUserSubscriptionsStatus) (*dto.UserSubscription, error)
 	GetUserSubscriptionsWithStatusPending(
 		ctx context.Context) ([]dto.UserSubscription, error)
 }

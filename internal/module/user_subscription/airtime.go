@@ -12,6 +12,7 @@ import (
 
 	"github.com/dongri/phonenumber"
 	"github.com/google/uuid"
+	"github.com/joomcode/errorx"
 	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
@@ -81,24 +82,26 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 	if err != nil {
 		return err
 	}
-	us, ok, err := s.userSubscriptionPersistance.GetUserSubscriptionByStatus(ctx,
+	us, err := s.userSubscriptionPersistance.GetUserSubscriptionByStatus(ctx,
 		dto.GetUserSubscriptionsStatus{
 			CustomerID: cu.ID,
 			PriceID:    pr.ID,
 		})
 	if err != nil {
+		if errorx.IsOfType(err, errors.ErrNoRecordFound) {
+			sms := dto.Message{
+				To:          cu.PhoneNumber,
+				Text:        fmt.Sprintf(`Dear Customer, you do not have subscription on %v. Thank You!`, pr.Name),
+				Description: constant.AIRTIMEUnsubscribeSMS,
+			}
+			if err := s.sms.Send(ctx, sms, nil); err != nil {
+				s.logger.Error(ctx, "failed to send sms", zap.Error(err), zap.Any("sms", sms))
+			}
+		}
+
 		return err
 	}
-	if !ok {
-		sms := dto.Message{
-			To:          cu.PhoneNumber,
-			Text:        fmt.Sprintf(`Dear Customer, you do not have subscription on %v. Thank You!`, pr.Name),
-			Description: constant.AIRTIMEUnsubscriptionSMS,
-		}
-		if err = s.sms.Send(ctx, sms, nil); err != nil {
-			s.logger.Error(ctx, "failed to send sms", zap.Error(err))
-		}
-	}
+
 	uspm, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
 		dto.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: us.ID,
@@ -134,7 +137,7 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 			To: cu.PhoneNumber,
 			Text: fmt.Sprintf(`Dear Customer, you have successfully unsubscribed from %s.
 			 No more service will be delivered via our portal. Thank You!`, pr.Name),
-			Description: constant.AIRTIMEUnsubscriptionSMS,
+			Description: constant.AIRTIMEUnsubscribeSMS,
 		}
 		if err = s.sms.Send(ctx, sms, nil); err != nil {
 			s.logger.Error(ctx, "failed to send sms", zap.Error(err))
@@ -142,8 +145,13 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 		return nil
 	}
 	_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
-		ID:     us.ID,
-		Status: constant.StatusCancelled,
+		ID:          us.ID,
+		Status:      constant.StatusCancelled,
+		CancelledAt: time.Now(),
+		CancellationDetail: dto.FeedBack{
+			Feedback: req.Body.SyncOrderRelation.Text,
+			Reason:   "User Unsubscribed",
+		},
 	})
 	if err != nil {
 		return err
@@ -153,7 +161,7 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 		To: cu.PhoneNumber,
 		Text: fmt.Sprintf(`Dear Customer, you have successfully unsubscribed from %s.
 		 No more service will be delivered via our portal. Thank You!`, pr.Name),
-		Description: constant.AIRTIMEUnsubscriptionSMS,
+		Description: constant.AIRTIMEUnsubscribeSMS,
 	}
 	if err = s.sms.Send(ctx, sms, nil); err != nil {
 		s.logger.Error(ctx, "failed to send sms", zap.Error(err))

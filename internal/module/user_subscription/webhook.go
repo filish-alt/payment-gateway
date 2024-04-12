@@ -350,7 +350,7 @@ func (s *userSubscription) SendWebhookEvent(
 					zap.String("event_id", cb.ID.String()))
 				return nil, err
 			} else if res.StatusCode != http.StatusOK {
-				err := errors.ErrWebHookRejectedByMerchat.New(
+				err := errors.ErrWebHookRejectedByMerchant.New(
 					fmt.Sprintf("webhook rejected by merchant with status code %v", res.StatusCode))
 				s.logger.Error(ctx,
 					"merchant rejected web hook event",
