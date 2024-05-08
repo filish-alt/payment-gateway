@@ -1155,3 +1155,13 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionsWithStatusPending(
 	}
 	return result, nil
 }
+func (u *userSubscriptionPersistance) CheckFailedPaymentIntentToday(ctx context.Context,
+	userSubscriptionMethodID uuid.UUID) (bool, error) {
+	Yes, err := u.persistenceQueries.CheckFailedPaymentIntentToday(ctx, sql.UUIDOrNull(userSubscriptionMethodID))
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to check failed payment intent today")
+		u.logger.Error(ctx, "unable to check failed payment intent today", zap.Error(err))
+		return false, err
+	}
+	return Yes, nil
+}
