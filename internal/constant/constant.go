@@ -5,6 +5,8 @@ import (
 	"time"
 )
 
+const NoBalance = "NO_BALANCE"
+
 type ContextKey any
 
 type Domain string

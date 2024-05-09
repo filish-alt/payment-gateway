@@ -303,6 +303,9 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context, us 
 					pr.Name),
 				SmsType: "Unicode",
 			}
+			if cause := errorx.Cast(err).Cause().Error(); cause == constant.NoBalance {
+				sms.Body += fmt.Sprintf(`%v, Please recharge your account and try again`, cause)
+			}
 			err = s.sms.Send(ctx, sms, nil)
 			if err != nil {
 				s.logger.Error(ctx, "failed to send sms", zap.Error(err))
@@ -392,6 +395,9 @@ func (s *userSubscription) InitiateRecurringPaymentsWithAirtime(
 				Body: fmt.Sprintf(`Dear Customer, your payment is not successful for %s`,
 					us.Price.Name),
 				SmsType: "Unicode",
+			}
+			if cause := errorx.Cast(err).Cause().Error(); cause == constant.NoBalance {
+				sms.Body += fmt.Sprintf(`%v, Please recharge your account and try again`, cause)
 			}
 			if err = s.sms.Send(ctx, sms, nil); err != nil {
 				s.logger.Error(ctx, "failed to send sms", zap.Error(err))
