@@ -316,7 +316,7 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context, us 
 			To: us.Customer.PhoneNumber,
 			Text: fmt.Sprintf(`Dear Customer, you have successfully subscribed to %s, 
 		effective from %s. The price of the service will be %s birr`,
-				pr.Name, us.TrialStart, pr.Amount),
+				pr.Name, time.Now(), pr.Amount),
 			Description: constant.AIRTIMEFirstPaymentSMSNotification,
 		}
 		if err = s.sms.Send(ctx, sms, nil); err != nil {
@@ -410,7 +410,7 @@ func (s *userSubscription) InitiateRecurringPaymentsWithAirtime(
 			To: us.Customer.PhoneNumber,
 			Text: fmt.Sprintf(`Dear Customer, you have successfully subscribed to %s, 
 		effective from %s. The price of the service will be %s birr`,
-				us.Price.Name, us.CurrentPeriodStart, us.Price.Amount),
+				us.Price.Name, time.Now(), us.Price.Amount),
 			Description: constant.AIRTIMERecurringPaymentSMSNotification,
 		}
 		if err := s.sms.Send(ctx, sms, nil); err != nil {
