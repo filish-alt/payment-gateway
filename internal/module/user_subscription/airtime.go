@@ -282,10 +282,6 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context, us 
 	if MSISDN == "" {
 		MSISDN = cust.Email
 	}
-	exist, err := s.userSubscriptionPersistance.CheckFailedPaymentIntentToday(ctx, uspm.ID)
-	if err != nil {
-		return err
-	}
 	if _, err := s.airtimeplatform.AirtimeChargeRequest(ctx,
 		airtime.ChargeRequestparam{
 			ServiceID:        pr.ServiceID,
@@ -296,6 +292,10 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context, us 
 		}, providerConfig); err != nil {
 		sc.PaymentSucceeded = constant.StatusBoolNO
 		sc.ReasonFailed = err.Error()
+		exist, err := s.userSubscriptionPersistance.CheckFailedPaymentIntentToday(ctx, uspm.ID)
+		if err != nil {
+			return err
+		}
 		if !exist {
 			sms := dto.Message{
 				To: us.Customer.PhoneNumber,
@@ -375,10 +375,7 @@ func (s *userSubscription) InitiateRecurringPaymentsWithAirtime(
 	if err != nil {
 		return
 	}
-	exist, err := s.userSubscriptionPersistance.CheckFailedPaymentIntentToday(ctx, paymentIntent.UserSubscriptionMethodID)
-	if err != nil {
-		s.logger.Warn(ctx, "failed to check failed payment intent today", zap.Error(err))
-	}
+
 	if _, err := s.airtimeplatform.AirtimeChargeRequest(ctx,
 		airtime.ChargeRequestparam{
 			ServiceID:        price.ServiceID,
@@ -389,6 +386,10 @@ func (s *userSubscription) InitiateRecurringPaymentsWithAirtime(
 		}, config); err != nil {
 		sc.PaymentSucceeded = constant.StatusBoolNO
 		sc.ReasonFailed = err.Error()
+		exist, err := s.userSubscriptionPersistance.CheckFailedPaymentIntentToday(ctx, paymentIntent.UserSubscriptionMethodID)
+		if err != nil {
+			s.logger.Warn(ctx, "failed to check failed payment intent today", zap.Error(err))
+		}
 		if !exist {
 			sms := dto.Message{
 				To: us.Customer.PhoneNumber,

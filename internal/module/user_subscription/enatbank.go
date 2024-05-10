@@ -109,6 +109,7 @@ func (s *userSubscription) ConfirmCallBack(
 		ReasonFailed:             param.ErrorDescription,
 		ConfigVersion:            config.Version,
 		ProviderCut:              decimal.NewFromInt(paymentProviderConfig.RecurringCut),
+		Description:              subscription.Price.Description,
 	})
 	if err != nil {
 		return nil, err
