@@ -427,7 +427,6 @@ func (s *userSubscription) InitiateRecurringPaymentsWithAirtime(
 			Body: fmt.Sprintf(`Dear Customer, you have successfully subscribed to %s, 
 		effective from %s. The price of the service will be %s birr`,
 				us.Price.Name, us.CurrentPeriodStart, us.Price.Amount),
-			Description: constant.AIRTIMERecurringPaymentSMSNotification,
 		}
 		if err := s.sms.Send(ctx, sms, nil); err != nil {
 			s.logger.Error(ctx, "failed to send sms", zap.Error(err))
