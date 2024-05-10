@@ -455,7 +455,7 @@ SET status = 'EXPIRED'
 WHERE status IN ('PROCESSING', 'PENDING')
 AND "updated_at" < now() - @waiting_time::INTERVAL;
 
--- name: GetUserSubscriptionByStatus :one
+-- name: GetUserSubscriptionByToCancelled :one
 SELECT
     us.*,
     cu.id AS customer_id,
@@ -494,7 +494,7 @@ WHERE
     pr.deleted_at IS NULL
     AND cu.deleted_at IS NULL
     AND us.deleted_at IS NULL
-    AND us.status in ('ACTIVE','PASSDUE','PENDING')
+    AND us.status in ('ACTIVE','PASSDUE','PENDING','EXPIRED')
     AND cu.id = @customer_id
     AND pr.id = @price_id
 ORDER BY
