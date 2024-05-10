@@ -539,5 +539,5 @@ WHERE
     pr.deleted_at IS NULL
     AND cu.deleted_at IS NULL
     AND us.deleted_at IS NULL
-    AND us.status = 'PENDING'
+    AND us.status in ('PENDING','EXPIRED')
     AND pr.service_id is not null;
