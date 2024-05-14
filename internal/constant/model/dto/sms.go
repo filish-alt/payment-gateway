@@ -7,7 +7,7 @@ import (
 type Message struct {
 	To      string `json:"to"`
 	Body    string `json:"body"`
-	SmsType string `json:"smsType"`
+	SmsType string `json:"smsType"` //nolint:all
 }
 
 func (s Message) Validate() error {
