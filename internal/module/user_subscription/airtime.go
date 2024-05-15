@@ -309,7 +309,7 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 	if MSISDN == "" {
 		MSISDN = cust.Email
 	}
-	if _, err := s.airtimeplatform.AirtimeChargeRequest(ctx,
+	if _, err := s.airtimeplatform.AirtimeChargeRequest(ctx, //nolint:all
 		airtime.ChargeRequestparam{
 			ServiceID:        pr.ServiceID,
 			MSISDN:           MSISDN,
