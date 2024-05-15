@@ -54,6 +54,8 @@ type UserSubscription interface {
 	GetUserSubscriptionsWithStatusPending(
 		ctx context.Context) ([]dto.UserSubscription, error)
 	CheckFailedPaymentIntentToday(ctx context.Context, userSubscriptionMethodID uuid.UUID) (bool, error)
+	CheckIfCustomerHaveActiveSubscription(ctx context.Context,
+		customerID uuid.UUID) (*dto.UserSubscription, bool, error)
 }
 type Price interface {
 	GetPriceByID(ctx context.Context, req dto.GetPriceParams) (*dto.Price, error)
