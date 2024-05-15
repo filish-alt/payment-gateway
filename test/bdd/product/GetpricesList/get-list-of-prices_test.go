@@ -6,10 +6,12 @@ import (
 	"fmt"
 	"net/http"
 	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/test"
 	"testing"
 
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
@@ -205,7 +207,13 @@ func (p *GetPricesList) aCompanyHaveTheFollowingSubscriptions(plans *godog.Table
 		p.price[i].ProductID = p.product.ID
 		p.price[i].ID = uuid.New()
 		p.price[i].GracePeriod = "1 day 2 hour"
-
+		p.price[i].Extra = map[string]interface{}{
+			"extra": "extra info",
+		}
+		ext, err := json.Marshal(p.price[i].Extra)
+		if err != nil {
+			return err
+		}
 		err = p.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "prices",
 			PrimaryKeyName: "id",
@@ -227,6 +235,12 @@ func (p *GetPricesList) aCompanyHaveTheFollowingSubscriptions(plans *godog.Table
 		if err != nil {
 			p.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 				"error unable to seed test prices", zap.Error(err))
+			return err
+		}
+		if _, err = p.PersistDB.Queries.UpdatePriceConfig(context.Background(), db.UpdatePriceConfigParams{
+			ID:    p.price[i].ID,
+			Extra: sql.MapJSONOrNull(ext),
+		}); err != nil {
 			return err
 		}
 	}

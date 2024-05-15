@@ -180,6 +180,16 @@ func (p *product) GetProductPricesList(ctx context.Context, param pagewave.Filte
 	}
 	prices := []dto.Price{}
 	for _, price := range result {
+		extraMap := make(map[string]any)
+		if price.Extra.Bytes != nil {
+			if err := json.Unmarshal(price.Extra.Bytes, &extraMap); err != nil {
+				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+				p.log.Error(ctx,
+					"unable to unmarshal extra fields", zap.Error(err),
+					zap.String("extra", string(price.Extra.Bytes)))
+				return nil, nil, err
+			}
+		}
 		//bind product data to dto
 		prices = append(prices, dto.Price{
 			ID:                     price.ID,
@@ -194,6 +204,7 @@ func (p *product) GetProductPricesList(ctx context.Context, param pagewave.Filte
 			RecurringCycle:         price.RecurringCycle.Int64,
 			GracePeriod:            price.GracePeriod,
 			ImmediateCancelRequire: constant.StatusBool(price.ImmediateCancelRequire),
+			Extra:                  extraMap,
 			CreatedAt:              price.CreatedAt,
 			UpdatedAt:              price.UpdatedAt,
 			Product: &dto.Product{

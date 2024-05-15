@@ -155,6 +155,7 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 			MerchantID:               product.MerchantID,
 			ConfigVersion:            config.Version,
 			ProviderCut:              providerCut,
+			Description:              subscription.Price.Description,
 		})
 		if err != nil {
 			continue
