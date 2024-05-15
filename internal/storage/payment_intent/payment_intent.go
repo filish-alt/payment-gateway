@@ -339,11 +339,13 @@ func (p *paymentIntentPersistance) GetPaymentList(
 	}
 	return res, metadat, nil
 }
-func (p *paymentIntentPersistance) CheckWebDiscountUsage(ctx context.Context, req dto.CheckDiscountUsageParams) error {
-	err := p.persistenceQueries.Queries.CheckWebDiscountUsage(ctx, db.CheckWebDiscountUsageParams{
-		DiscountID: req.DiscountID,
-		CustomerID: req.CustomerID,
-	})
+func (p *paymentIntentPersistance) CheckWebDiscountUsage(ctx context.Context,
+	req dto.CheckDiscountUsageParams) error {
+	err := p.persistenceQueries.Queries.CheckWebDiscountUsage(ctx,
+		db.CheckWebDiscountUsageParams{
+			DiscountID: req.DiscountID,
+			CustomerID: req.CustomerID,
+		})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err,

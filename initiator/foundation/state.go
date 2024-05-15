@@ -344,9 +344,8 @@ func InitState(logger logit.Logger, publicKeyPath string) State {
 		)
 	}
 	smsCred := state.SMSCred{
-		Username: viper.GetString("platforms.sms.username"),
-		Password: viper.GetString("platforms.sms.password"),
-		SMSHost:  viper.GetString("platforms.sms.sms_host"),
+		Token: viper.GetString("platforms.sms.token"),
+		URL:   viper.GetString("platforms.sms.url"),
 	}
 	if err := smsCred.Validate(); err != nil {
 		logger.Fatal(context.Background(), "missing some sms configs",

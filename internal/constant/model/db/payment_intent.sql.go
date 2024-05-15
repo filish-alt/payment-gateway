@@ -15,6 +15,23 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+const checkFailedPaymentIntentToday = `-- name: CheckFailedPaymentIntentToday :one
+SELECT EXISTS (
+    SELECT 1 FROM payment_intents 
+    WHERE user_subscription_method_id=$1
+    AND status='FAILED' 
+    AND DATE_TRUNC('day', created_at) = DATE_TRUNC('day', now())
+    AND deleted_at is null
+) AS exists
+`
+
+func (q *Queries) CheckFailedPaymentIntentToday(ctx context.Context, userSubscriptionMethodID uuid.NullUUID) (bool, error) {
+	row := q.db.QueryRow(ctx, checkFailedPaymentIntentToday, userSubscriptionMethodID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const checkWebDiscountUsage = `-- name: CheckWebDiscountUsage :exec
 WITH customer_usage AS (
     SELECT COUNT(*) AS count

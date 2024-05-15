@@ -757,7 +757,7 @@ func (q *Queries) GetUserSubscriptionByID(ctx context.Context, arg GetUserSubscr
 	return i, err
 }
 
-const getUserSubscriptionByStatus = `-- name: GetUserSubscriptionByStatus :one
+const getUserSubscriptionByToCancelled = `-- name: GetUserSubscriptionByToCancelled :one
 SELECT
     us.id, us.customer_id, us.price_id, us.status, us.last_paid, us.next_payment_expected, us.total_cycles_paid, us.remark, us.processor_initiated, us.trial_start, us.trial_end, us.current_period_start, us.current_period_end, us.cancelled_at, us.third_party_id, us.cancel_at_period_end, us.created_at, us.updated_at, us.deleted_at, us.call_back_url, us.return_url, us.extra, us.cancellation_detail, us.discount_id,
     cu.id AS customer_id,
@@ -796,7 +796,7 @@ WHERE
     pr.deleted_at IS NULL
     AND cu.deleted_at IS NULL
     AND us.deleted_at IS NULL
-    AND us.status in ('ACTIVE','PASSDUE','PENDING')
+    AND us.status in ('ACTIVE','PASSDUE','PENDING','EXPIRED')
     AND cu.id = $1
     AND pr.id = $2
 ORDER BY
@@ -804,12 +804,12 @@ ORDER BY
     pr.frequency
 `
 
-type GetUserSubscriptionByStatusParams struct {
+type GetUserSubscriptionByToCancelledParams struct {
 	CustomerID uuid.UUID
 	PriceID    uuid.UUID
 }
 
-type GetUserSubscriptionByStatusRow struct {
+type GetUserSubscriptionByToCancelledRow struct {
 	ID                          uuid.UUID
 	CustomerID                  uuid.UUID
 	PriceID                     uuid.UUID
@@ -862,9 +862,9 @@ type GetUserSubscriptionByStatusRow struct {
 	PriceUpdatedAt              time.Time
 }
 
-func (q *Queries) GetUserSubscriptionByStatus(ctx context.Context, arg GetUserSubscriptionByStatusParams) (GetUserSubscriptionByStatusRow, error) {
-	row := q.db.QueryRow(ctx, getUserSubscriptionByStatus, arg.CustomerID, arg.PriceID)
-	var i GetUserSubscriptionByStatusRow
+func (q *Queries) GetUserSubscriptionByToCancelled(ctx context.Context, arg GetUserSubscriptionByToCancelledParams) (GetUserSubscriptionByToCancelledRow, error) {
+	row := q.db.QueryRow(ctx, getUserSubscriptionByToCancelled, arg.CustomerID, arg.PriceID)
+	var i GetUserSubscriptionByToCancelledRow
 	err := row.Scan(
 		&i.ID,
 		&i.CustomerID,
@@ -1557,7 +1557,7 @@ WHERE
     pr.deleted_at IS NULL
     AND cu.deleted_at IS NULL
     AND us.deleted_at IS NULL
-    AND us.status = 'PENDING'
+    AND us.status in ('PENDING','EXPIRED')
     AND pr.service_id is not null
 `
 

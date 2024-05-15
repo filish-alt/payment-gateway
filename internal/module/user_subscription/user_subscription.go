@@ -54,6 +54,14 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 			"the selected subscription plan is not active", zap.Error(err))
 		return nil, err
 	}
+	if price.ServiceID != "" {
+		err = errors.ErrBadRequest.Wrap(err,
+			"the plan selected is airtime plan, use message app to subscribe")
+		s.logger.Error(ctx,
+			"the plan selected is airtime plan, use message app to subscribe",
+			zap.Error(err))
+		return nil, err
+	}
 
 	param.Customer.MerchantID = merchant.ID
 

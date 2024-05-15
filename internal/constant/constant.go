@@ -5,6 +5,8 @@ import (
 	"time"
 )
 
+const NoBalance = "NO_BALANCE"
+
 type ContextKey any
 
 type Domain string
@@ -109,17 +111,6 @@ const (
 	AmharaBank PaymentProvider = "AMHARA_BANK"
 	EtSwitch   PaymentProvider = "ETSWITCH"
 	Airtime    PaymentProvider = "AIRTIME"
-)
-
-type SMS string
-
-const (
-	AIRTIMERecurringPaymentSMSNotification SMS = "recurring_payment_sms_notification"
-	AIRTIMEFirstPaymentSMSNotification     SMS = "first_time_payment_sms_notification"
-	AIRTIMEGracePeriodSMS                  SMS = "grace_period_sms"
-	AIRTIMEAlreadyActiveSubscriptionSMS    SMS = "already_active_subscription_sms"
-	AIRTIMEUnsubscribeSMS                  SMS = "unsubscribe_sms"
-	AIRTIMEFailedPaymentSMS                SMS = "failed_payment_sms"
 )
 
 type IDType string

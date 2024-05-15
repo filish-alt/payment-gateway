@@ -25,10 +25,10 @@ func (s *sms) Send(ctx context.Context, msg dto.Message, cred *state.SMSCred) er
 	_, err := s.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
-		cred.SMSHost,
+		cred.URL,
 		"Application/json",
 		func(r *http.Request) {
-			r.SetBasicAuth(cred.Username, cred.Password)
+			r.Header.Add("Authorization", "Bearer "+cred.Token)
 		},
 		msg,
 		nil,

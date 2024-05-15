@@ -90,9 +90,9 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 	if err != nil {
 		if errorx.IsOfType(err, errors.ErrNoRecordFound) {
 			sms := dto.Message{
-				To:          cu.PhoneNumber,
-				Text:        fmt.Sprintf(`Dear Customer, you do not have subscription on %v. Thank You!`, pr.Name),
-				Description: constant.AIRTIMEUnsubscribeSMS,
+				To:      cu.PhoneNumber,
+				Body:    fmt.Sprintf(`Dear Customer, you do not have subscription on %v. Thank You!`, pr.Name),
+				SmsType: "Unicode",
 			}
 			if err := s.sms.Send(ctx, sms, nil); err != nil {
 				s.logger.Error(ctx, "failed to send sms", zap.Error(err), zap.Any("sms", sms))
@@ -135,9 +135,9 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 		}
 		sms := dto.Message{
 			To: cu.PhoneNumber,
-			Text: fmt.Sprintf(`Dear Customer, you have successfully unsubscribed from %s.
+			Body: fmt.Sprintf(`Dear Customer, you have successfully unsubscribed from %s.
 			 No more service will be delivered via our portal. Thank You!`, pr.Name),
-			Description: constant.AIRTIMEUnsubscribeSMS,
+			SmsType: "Unicode",
 		}
 		if err = s.sms.Send(ctx, sms, nil); err != nil {
 			s.logger.Error(ctx, "failed to send sms", zap.Error(err))
@@ -159,9 +159,9 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 
 	sms := dto.Message{
 		To: cu.PhoneNumber,
-		Text: fmt.Sprintf(`Dear Customer, you have successfully unsubscribed from %s.
+		Body: fmt.Sprintf(`Dear Customer, you have successfully unsubscribed from %s.
 		 No more service will be delivered via our portal. Thank You!`, pr.Name),
-		Description: constant.AIRTIMEUnsubscribeSMS,
+		SmsType: "Unicode",
 	}
 	if err = s.sms.Send(ctx, sms, nil); err != nil {
 		s.logger.Error(ctx, "failed to send sms", zap.Error(err))
@@ -282,8 +282,7 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context, us 
 	if MSISDN == "" {
 		MSISDN = cust.Email
 	}
-
-	if _, err := s.airtimeplatform.AirtimeChargeRequest(ctx,
+	if _, err := s.airtimeplatform.AirtimeChargeRequest(ctx, //nolint:all
 		airtime.ChargeRequestparam{
 			ServiceID:        pr.ServiceID,
 			MSISDN:           MSISDN,
@@ -293,15 +292,24 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context, us 
 		}, providerConfig); err != nil {
 		sc.PaymentSucceeded = constant.StatusBoolNO
 		sc.ReasonFailed = err.Error()
-		sms := dto.Message{
-			To: us.Customer.PhoneNumber,
-			Text: fmt.Sprintf(`Dear Customer, your payment is not successful for %s`,
-				pr.Name),
-			Description: constant.AIRTIMEFailedPaymentSMS,
-		}
-		err = s.sms.Send(ctx, sms, nil)
+		exist, err := s.userSubscriptionPersistance.CheckFailedPaymentIntentToday(ctx, uspm.ID)
 		if err != nil {
-			s.logger.Error(ctx, "failed to send sms", zap.Error(err))
+			return err
+		}
+		if !exist {
+			sms := dto.Message{
+				To: us.Customer.PhoneNumber,
+				Body: fmt.Sprintf(`Dear Customer, your payment is not successful for %s`,
+					pr.Name),
+				SmsType: "Unicode",
+			}
+			if cause := errorx.Cast(err).Cause().Error(); cause == constant.NoBalance {
+				sms.Body += fmt.Sprintf(`%v, Please recharge your account and try again`, cause)
+			}
+			err = s.sms.Send(ctx, sms, nil)
+			if err != nil {
+				s.logger.Error(ctx, "failed to send sms", zap.Error(err))
+			}
 		}
 	}
 
@@ -314,10 +322,10 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context, us 
 	if sc.PaymentSucceeded == constant.StatusBoolYes {
 		sms := dto.Message{
 			To: us.Customer.PhoneNumber,
-			Text: fmt.Sprintf(`Dear Customer, you have successfully subscribed to %s, 
+			Body: fmt.Sprintf(`Dear Customer, you have successfully subscribed to %s, 
 		effective from %s. The price of the service will be %s birr`,
 				pr.Name, us.TrialStart, pr.Amount),
-			Description: constant.AIRTIMEFirstPaymentSMSNotification,
+			SmsType: "Unicode",
 		}
 		if err = s.sms.Send(ctx, sms, nil); err != nil {
 			s.logger.Error(ctx, "failed to send sms", zap.Error(err))
@@ -368,7 +376,7 @@ func (s *userSubscription) InitiateRecurringPaymentsWithAirtime(
 		return
 	}
 
-	if _, err := s.airtimeplatform.AirtimeChargeRequest(ctx,
+	if _, err := s.airtimeplatform.AirtimeChargeRequest(ctx, //nolint:all
 		airtime.ChargeRequestparam{
 			ServiceID:        price.ServiceID,
 			MSISDN:           MSISDN,
@@ -378,14 +386,23 @@ func (s *userSubscription) InitiateRecurringPaymentsWithAirtime(
 		}, config); err != nil {
 		sc.PaymentSucceeded = constant.StatusBoolNO
 		sc.ReasonFailed = err.Error()
-		sms := dto.Message{
-			To: us.Customer.PhoneNumber,
-			Text: fmt.Sprintf(`Dear Customer, your payment is not successful for %s`,
-				us.Price.Name),
-			Description: constant.AIRTIMEFailedPaymentSMS,
+		exist, err := s.userSubscriptionPersistance.CheckFailedPaymentIntentToday(ctx, paymentIntent.UserSubscriptionMethodID)
+		if err != nil {
+			s.logger.Warn(ctx, "failed to check failed payment intent today", zap.Error(err))
 		}
-		if err = s.sms.Send(ctx, sms, nil); err != nil {
-			s.logger.Error(ctx, "failed to send sms", zap.Error(err))
+		if !exist {
+			sms := dto.Message{
+				To: us.Customer.PhoneNumber,
+				Body: fmt.Sprintf(`Dear Customer, your payment is not successful for %s`,
+					us.Price.Name),
+				SmsType: "Unicode",
+			}
+			if cause := errorx.Cast(err).Cause().Error(); cause == constant.NoBalance {
+				sms.Body += fmt.Sprintf(`%v, Please recharge your account and try again`, cause)
+			}
+			if err = s.sms.Send(ctx, sms, nil); err != nil {
+				s.logger.Error(ctx, "failed to send sms", zap.Error(err))
+			}
 		}
 	}
 
@@ -408,10 +425,9 @@ func (s *userSubscription) InitiateRecurringPaymentsWithAirtime(
 	if sc.PaymentSucceeded == constant.StatusBoolYes {
 		sms := dto.Message{
 			To: us.Customer.PhoneNumber,
-			Text: fmt.Sprintf(`Dear Customer, you have successfully subscribed to %s, 
+			Body: fmt.Sprintf(`Dear Customer, you have successfully subscribed to %s, 
 		effective from %s. The price of the service will be %s birr`,
 				us.Price.Name, us.CurrentPeriodStart, us.Price.Amount),
-			Description: constant.AIRTIMERecurringPaymentSMSNotification,
 		}
 		if err := s.sms.Send(ctx, sms, nil); err != nil {
 			s.logger.Error(ctx, "failed to send sms", zap.Error(err))

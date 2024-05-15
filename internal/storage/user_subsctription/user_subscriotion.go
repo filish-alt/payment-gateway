@@ -957,8 +957,8 @@ func (u *userSubscriptionPersistance) CheckIfCustomerHaveInProcessSubscriptions(
 }
 func (u *userSubscriptionPersistance) GetUserSubscriptionByStatus(ctx context.Context,
 	param dto.GetUserSubscriptionsStatus) (*dto.UserSubscription, error) {
-	userSubscription, err := u.persistenceQueries.Queries.GetUserSubscriptionByStatus(ctx,
-		db.GetUserSubscriptionByStatusParams{
+	userSubscription, err := u.persistenceQueries.Queries.GetUserSubscriptionByToCancelled(ctx,
+		db.GetUserSubscriptionByToCancelledParams{
 			CustomerID: param.CustomerID,
 			PriceID:    param.PriceID,
 		})
@@ -1154,4 +1154,14 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionsWithStatusPending(
 		})
 	}
 	return result, nil
+}
+func (u *userSubscriptionPersistance) CheckFailedPaymentIntentToday(ctx context.Context,
+	userSubscriptionMethodID uuid.UUID) (bool, error) {
+	Yes, err := u.persistenceQueries.CheckFailedPaymentIntentToday(ctx, sql.UUIDOrNull(userSubscriptionMethodID))
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to check failed payment intent today")
+		u.logger.Error(ctx, "unable to check failed payment intent today", zap.Error(err))
+		return false, err
+	}
+	return Yes, nil
 }
