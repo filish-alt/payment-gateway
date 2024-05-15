@@ -957,8 +957,8 @@ func (u *userSubscriptionPersistance) CheckIfCustomerHaveInProcessSubscriptions(
 }
 func (u *userSubscriptionPersistance) GetUserSubscriptionByStatus(ctx context.Context,
 	param dto.GetUserSubscriptionsStatus) (*dto.UserSubscription, error) {
-	userSubscription, err := u.persistenceQueries.Queries.GetUserSubscriptionByStatus(ctx,
-		db.GetUserSubscriptionByStatusParams{
+	userSubscription, err := u.persistenceQueries.Queries.GetUserSubscriptionByToCancelled(ctx,
+		db.GetUserSubscriptionByToCancelledParams{
 			CustomerID: param.CustomerID,
 			PriceID:    param.PriceID,
 		})
