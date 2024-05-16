@@ -49,3 +49,12 @@ select "id",
 from user_subscription_payment_methods
 where id = $1
     and deleted_at is NULL;
+
+-- name: CheckExistedUSPMToday :one
+SELECT EXISTS (
+    SELECT 1 FROM
+    user_subscription_payment_methods uspm
+    WHERE uspm.user_subscription_id=$1
+    AND DATE_TRUNC('day', created_at) = DATE_TRUNC('day', now())
+    AND deleted_at is null
+) AS exists;
