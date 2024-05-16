@@ -309,16 +309,17 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 	if MSISDN == "" {
 		MSISDN = cust.Email
 	}
-	if _, err := s.airtimeplatform.AirtimeChargeRequest(ctx, //nolint:all
+	if _, errA := s.airtimeplatform.AirtimeChargeRequest(ctx, //nolint:all
 		airtime.ChargeRequestparam{
 			ServiceID:        pr.ServiceID,
 			MSISDN:           MSISDN,
 			Currency:         pr.Currency.Code,
 			Amount:           pr.Amount,
 			AcknowledgmentID: us.ThirdPartyID,
-		}, providerConfig); err != nil {
+		}, providerConfig); errA != nil {
+
 		sc.PaymentSucceeded = constant.StatusBoolNO
-		sc.ReasonFailed = err.Error()
+		sc.ReasonFailed = errA.Error()
 		exist, err := s.userSubscriptionPersistance.CheckFailedPaymentIntentToday(ctx, uspm.ID)
 		if err != nil {
 			return err
@@ -330,10 +331,10 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 					pr.Name),
 				SmsType: "Unicode",
 			}
-			if cause := errorx.Cast(err).Cause().Error(); cause == constant.NoBalance {
+			if errA.Error() == constant.NoBalance {
 				sms.Body = fmt.Sprintf(`Dear customer Your balance is insufficient to subscribe the 
-				service %v, when you recharge the balance, we will notify 
-				your subscription information.`, pr.Name)
+					service %v, when you recharge the balance, we will notify 
+					your subscription information.`, pr.Name)
 			}
 			err = s.sms.Send(ctx, sms, nil)
 			if err != nil {
