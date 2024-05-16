@@ -13,6 +13,23 @@ import (
 	"github.com/google/uuid"
 )
 
+const checkExistedUSPMToday = `-- name: CheckExistedUSPMToday :one
+SELECT EXISTS (
+    SELECT 1 FROM
+    user_subscription_payment_methods uspm
+    WHERE uspm.user_subscription_id=$1
+    AND DATE_TRUNC('day', created_at) = DATE_TRUNC('day', now())
+    AND deleted_at is null
+) AS exists
+`
+
+func (q *Queries) CheckExistedUSPMToday(ctx context.Context, userSubscriptionID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, checkExistedUSPMToday, userSubscriptionID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const createUserSubscriptionMethods = `-- name: CreateUserSubscriptionMethods :one
 INSERT INTO "user_subscription_payment_methods" ("status","user_subscription_id", "payment_method_id")
 VALUES ($1,$2, $3)

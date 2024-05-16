@@ -53,7 +53,7 @@ type UserSubscription interface {
 		param dto.GetUserSubscriptionsStatus) (*dto.UserSubscription, error)
 	GetUserSubscriptionsWithStatusPending(
 		ctx context.Context) ([]dto.UserSubscription, error)
-	CheckFailedPaymentIntentToday(ctx context.Context, userSubscriptionMethodID uuid.UUID) (bool, error)
+	CheckExistedUSPMToday(ctx context.Context, userSubscriptionMethodID uuid.UUID) (bool, error)
 	CheckIfCustomerHaveActiveSubscription(ctx context.Context,
 		customerID uuid.UUID) (*dto.UserSubscription, bool, error)
 }

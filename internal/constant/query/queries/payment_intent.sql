@@ -155,13 +155,3 @@ WHERE
         OR
         (d.discount_type = 'PERCENT' AND d.max_budget IS NOT NULL AND d.max_budget > ((p.amount * d.amount / 100) * (SELECT count FROM total_usage)) + (p.amount * d.amount / 100))
     );
-
-
--- name: CheckFailedPaymentIntentToday :one
-SELECT EXISTS (
-    SELECT 1 FROM payment_intents 
-    WHERE user_subscription_method_id=$1
-    AND status='FAILED' 
-    AND DATE_TRUNC('day', created_at) = DATE_TRUNC('day', now())
-    AND deleted_at is null
-) AS exists;

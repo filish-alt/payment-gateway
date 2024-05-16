@@ -52,6 +52,7 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 	if err != nil {
 		return err
 	}
+	//check if there is existing subscripition
 	activeUs, exist, err := s.userSubscriptionPersistance.CheckIfCustomerHaveActiveSubscription(ctx, cust.ID)
 	if err != nil {
 		return err
@@ -72,7 +73,6 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 		}
 		return err
 	}
-	//check if there is existing subscripition
 	exists, err := s.userSubscriptionPersistance.CheckIfCustomerHaveInProcessSubscriptions(ctx, cu.ID)
 	if err != nil {
 		return err
@@ -320,7 +320,7 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 
 		sc.PaymentSucceeded = constant.StatusBoolNO
 		sc.ReasonFailed = errA.Error()
-		exist, err := s.userSubscriptionPersistance.CheckFailedPaymentIntentToday(ctx, uspm.ID)
+		exist, err := s.userSubscriptionPersistance.CheckExistedUSPMToday(ctx, us.ID)
 		if err != nil {
 			return err
 		}
