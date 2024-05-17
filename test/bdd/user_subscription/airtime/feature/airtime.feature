@@ -12,7 +12,7 @@ Feature: Subscription Payment with Airtime
     When MA sents subscription dataSync
     Then the user subscription status could be 'ACTIVE'
     And paymentIntent status should be 'succeeded'
-Scenario: Confirm Recurring First Time Subscription with Airtime
-  And MA sents subscription dataSync and the user subscription failed
-  When cron initiate Airtime first time subscription with status pending
-  Then paymentIntent status should be 'succeeded'
+  Scenario: Confirm Recurring First Time Subscription with Airtime
+    And MA sents subscription dataSync and the user subscription failed
+    When cron initiate Airtime first time subscription with status pending
+    Then paymentIntent status should be 'succeeded'

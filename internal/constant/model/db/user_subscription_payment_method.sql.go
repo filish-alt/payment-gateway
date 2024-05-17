@@ -14,20 +14,18 @@ import (
 )
 
 const checkExistedUSPMToday = `-- name: CheckExistedUSPMToday :one
-SELECT EXISTS (
-    SELECT 1 FROM
-    user_subscription_payment_methods uspm
-    WHERE uspm.user_subscription_id=$1
-    AND DATE_TRUNC('day', created_at) = DATE_TRUNC('day', now())
-    AND deleted_at is null
-) AS exists
+SELECT COUNT(*) > 1 AS more_than_one
+FROM user_subscription_payment_methods uspm
+WHERE uspm.user_subscription_id=$1
+AND DATE_TRUNC('day', created_at) = DATE_TRUNC('day', now())
+AND deleted_at is null
 `
 
 func (q *Queries) CheckExistedUSPMToday(ctx context.Context, userSubscriptionID uuid.UUID) (bool, error) {
 	row := q.db.QueryRow(ctx, checkExistedUSPMToday, userSubscriptionID)
-	var exists bool
-	err := row.Scan(&exists)
-	return exists, err
+	var more_than_one bool
+	err := row.Scan(&more_than_one)
+	return more_than_one, err
 }
 
 const createUserSubscriptionMethods = `-- name: CreateUserSubscriptionMethods :one
