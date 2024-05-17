@@ -81,6 +81,16 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 		err := errors.ErrBadRequest.New("you have subscription in progres")
 		s.logger.Error(ctx, "userSubscription is on process",
 			zap.Any("customer-id", cu.ID), zap.Error(err))
+		sms := dto.Message{
+			To: cu.PhoneNumber,
+			Body: `Sorry, you have subscription in process.
+			 To subscribe other plan, please unsubscribe first.
+			`,
+			SmsType: "Unicode",
+		}
+		if err := s.sms.Send(ctx, sms, nil); err != nil {
+			s.logger.Error(ctx, "failed to send sms", zap.Error(err))
+		}
 		return err
 	}
 	merchant, err := s.merchantPersistance.GetMerchantByID(ctx, pr.Product.MerchantID)
@@ -135,22 +145,28 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 
 		return err
 	}
-
+	// haveUSPM := true
 	uspm, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
 		dto.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: us.ID,
 			Status:             constant.StatusActive,
 		})
 	if err != nil {
-		return err
-	}
-	if _, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
-		dto.UpdateUserSubscriptionMethodsParams{
-			ID:           uspm.ID,
-			Status:       constant.StatusCancelled,
-			ReasonFailed: req.Body.SyncOrderRelation.Text,
-		}); err != nil {
-		return err
+		if errorx.IsOfType(err, errors.ErrNoRecordFound) {
+			s.logger.Info(ctx, "User Subscription Method not found", zap.Error(err))
+		} else {
+			return err
+		}
+
+	} else {
+		if _, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+			dto.UpdateUserSubscriptionMethodsParams{
+				ID:           uspm.ID,
+				Status:       constant.StatusCancelled,
+				ReasonFailed: req.Body.SyncOrderRelation.Text,
+			}); err != nil {
+			return err
+		}
 	}
 	if pr.ImmediateCancelRequire == constant.StatusBoolNO &&
 		us.Status == constant.StatusActive {
