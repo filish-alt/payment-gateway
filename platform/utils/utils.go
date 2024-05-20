@@ -4,15 +4,17 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"crypto/rsa"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
-	"errors"
+	goerrors "errors"
 	"fmt"
 	"io"
 	"mime/multipart"
 	"os"
 	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
 	"strconv"
 	"strings"
@@ -22,6 +24,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
+	"github.com/golang-jwt/jwt"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 )
@@ -32,6 +35,13 @@ const (
 	Digits         = "0987654321"
 )
 
+func PublicKey(publicKey string) (*rsa.PublicKey, error) {
+	ssoPublicKey, err := jwt.ParseRSAPublicKeyFromPEM([]byte(publicKey))
+	if err != nil {
+		return nil, errors.ErrUnsupportedPublicKeyFormat.Wrap(err, "parsing rsa key error")
+	}
+	return ssoPublicKey, nil
+}
 func GenerateCustomRandomString(set string, length int) string {
 	randString := make([]byte, length)
 	_, _ = io.ReadAtLeast(rand.Reader, randString, length) //nolint:errcheck // since length = len(randString)
@@ -77,11 +87,11 @@ func CheckForNullUUID(errorMessage string) validation.RuleFunc {
 	return func(value interface{}) error {
 		s, ok := value.(uuid.UUID)
 		if !ok {
-			return errors.New("faild to parse value to uuid")
+			return goerrors.New("faild to parse value to uuid")
 		}
 		nuuid := uuid.NullUUID{}
 		if s == nuuid.UUID {
-			return errors.New(errorMessage)
+			return goerrors.New(errorMessage)
 		}
 		return nil
 	}
@@ -91,15 +101,15 @@ func CheckForNullUUIDString(errorMessage string) validation.RuleFunc {
 	return func(value interface{}) error {
 		s, ok := value.(string)
 		if !ok {
-			return errors.New("faild to parse value to uuid string")
+			return goerrors.New("faild to parse value to uuid string")
 		}
 		id, err := uuid.Parse(s)
 		if err != nil {
-			return errors.New("faild to parse value to uuid string")
+			return goerrors.New("faild to parse value to uuid string")
 		}
 		nuuid := uuid.NullUUID{}
 		if id == nuuid.UUID {
-			return errors.New(errorMessage)
+			return goerrors.New(errorMessage)
 		}
 		return nil
 	}
@@ -310,4 +320,8 @@ func GetAuthParameters(c context.Context) opa.Request {
 	}
 
 	return req
+}
+func GenerateTime() string {
+	t := time.Now()
+	return fmt.Sprintf("%4d%02d%02v%02v%02v%02v", t.Year(), t.Month(), t.Day(), t.Hour(), t.Minute(), t.Second())
 }

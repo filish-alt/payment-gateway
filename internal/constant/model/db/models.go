@@ -452,6 +452,42 @@ func (ns NullUpgradePolicy) Value() (driver.Value, error) {
 	return string(ns.UpgradePolicy), nil
 }
 
+type Account struct {
+	ID                        uuid.UUID
+	MerchantID                uuid.UUID
+	AssetAccountID            string
+	LiabilityAccountID        string
+	EquityAccountID           string
+	RevenueAccountID          string
+	ExpenseAccountID          string
+	BankAccounts              string
+	BankIn                    string
+	BankOut                   string
+	TelebirrAccountIn         sql.NullString
+	TelebirrAccountOut        sql.NullString
+	EnatBankAccountIn         sql.NullString
+	EnatBankAccountOut        sql.NullString
+	CbeAccountCbeBirrCashIn   sql.NullString
+	CbeAccountCbeMobileCashIn sql.NullString
+	MpesaAccountIn            sql.NullString
+	AmharaBankAccountIn       sql.NullString
+	ZemenBankAccountIn        sql.NullString
+	EtswitchAccountIn         sql.NullString
+	ReceivableAccount         string
+	VatAccount                string
+	PgPayable                 string
+	RetainedEarningsAccount   string
+	MerchantRevenue           string
+	ReimbursementAccount      string
+	GiftAccount               string
+	OperationalCostAccount    string
+	CreatedAt                 time.Time
+	UpdatedAt                 time.Time
+	DeletedAt                 sql.NullTime
+	AirtimeAccountIn          sql.NullString
+	AirtimeAccountOut         sql.NullString
+}
+
 type Branch struct {
 	ID                 uuid.UUID
 	MerchantID         uuid.UUID
@@ -485,17 +521,18 @@ type CallBack struct {
 }
 
 type Config struct {
-	ID         uuid.UUID
-	MaxPayout  decimal.Decimal
-	MinPayout  decimal.Decimal
-	Tax        decimal.Decimal
-	Vat        decimal.Decimal
-	ServiceFee decimal.Decimal
-	Version    int32
-	Status     Status
-	CreatedAt  time.Time
-	UpdatedAt  time.Time
-	DeletedAt  sql.NullTime
+	ID               uuid.UUID
+	MaxPayout        decimal.Decimal
+	MinPayout        decimal.Decimal
+	Tax              decimal.Decimal
+	Vat              decimal.Decimal
+	ServiceFee       decimal.Decimal
+	Version          int32
+	Status           Status
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	DeletedAt        sql.NullTime
+	CustomServiceFee decimal.Decimal
 }
 
 type CronLock struct {
@@ -579,6 +616,9 @@ type Merchant struct {
 	UpdatedAt       time.Time
 	DeletedAt       sql.NullTime
 	WalletID        sql.NullString
+	CustomWalletID  sql.NullString
+	DebitWalletID   sql.NullString
+	ServiceFee      decimal.NullDecimal
 }
 
 type MerchantBankAccount struct {
@@ -648,6 +688,17 @@ type PaymentMethod struct {
 	RequireAccount           StatusBool
 }
 
+type PaymentProviderConfig struct {
+	ID              uuid.UUID
+	MerchantID      uuid.UUID
+	PaymentMethodID uuid.UUID
+	Config          pgtype.JSON
+	Status          Status
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	DeletedAt       sql.NullTime
+}
+
 type Payout struct {
 	ID              uuid.UUID
 	PaidTo          uuid.UUID
@@ -682,6 +733,7 @@ type Price struct {
 	GracePeriod            string
 	Extra                  pgtype.JSON
 	SurchargeMerchant      NullStatusBool
+	ServiceID              sql.NullString
 }
 
 type Product struct {

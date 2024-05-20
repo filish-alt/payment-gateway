@@ -304,7 +304,7 @@ func (g *getPaymentDetail) InitializeScenario(ctx *godog.ScenarioContext) {
 		g.theMerchantShouldSeeThePaymentDetailsSuccessfully)
 	ctx.Step(`^the system should respond response with status not found$`,
 		g.theSystemShouldRespondResponseWithStatusNotFound)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := g.Instance.PersistDB.TruncateTable(context.Background(), g.Instance.Logger,
 			[]string{"users", "payment_intents", "currencies", "branches", "merchant_keys", "customers", "merchants"})
 		if err != nil {

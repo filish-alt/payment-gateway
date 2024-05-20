@@ -75,6 +75,9 @@ service:
         telebirr_account:
           in: "1000-988ffb66-c2b5-481e-b10f-7a3560761093"
           out: "1000-c78d5359-a57c-48ab-8896-4db720a821f7"
+        airtime_account:
+          in: "1000-988ffb66-c2b5-481e-b10f-7a3560761093"
+          out: "1000-c78d5359-a57c-48ab-8896-4db720a821f7"
         enat_bank_account:
           in: "1000-61900526-bdfc-4ed1-a059-5a86aa259f67"
           out: "1000-dd63fb93-77dc-4381-89df-aced09d44ff3"
@@ -89,7 +92,6 @@ service:
           in: "1000-7428e9d2-3025-45c8-a0a4-c35449000314"
         etswitch_account:
           in: "1000-988ffb66-c2b5-481e-b10f-7a3560761093"
-
       # Equity Accounts
       retained_earnings_account: "3000-0a77e575-d083-4e99-9bfd-5d554f8b5332"
 
@@ -97,7 +99,13 @@ service:
       service_charge_account: "4000-5e41ba89-16e7-4015-9785-8c42563a46b4"
       reimbursement_account: "5000-e2cc0a83-fde9-4711-8f7a-49a903c72804"
       gift_account: "5000-ca100ec1-3ff9-433a-84de-8b26540cebc1"
-      operational_cost_account: "5000-98bcbc64-5416-46a4-9b60-5536affca223"
+      operational_cost_account: "5000"
+
+      # Expense Accounts
+      service_charge_account_custom: "4000-5e41ba89-16e7-4015-9785-8c42563a46b4"
+
+      # Receivable Accounts
+      receivable_account: "2000-121c6671-fb0b-418b-8a8b-22972c535d9e"
 cron:
   spec:
     recurring_payment: "@every 30s"
@@ -228,6 +236,15 @@ platforms:
       update_recurring_path: /epg/rest/updateRecurrent.do
       get_recurrent_report_path: /epg/rest/getRecurrentReport.do
       recurrence_type: MANUAL
+  airtime:
+    sp_id: rideuser
+    sp_password: sp_password
+    charge_code: https://epg.ethswitch.et:9443
+    sdp_charge_url: /epg/rest/register.do
+    recurring_cut: 5
+  sms:
+    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzaG9ydENvZGUiOiI5MTA3IiwiY29uZmlnSWQiOiJmNjFmZDk1ZC04NTllLTQ0MDktODdjNS01ODdjNTVmYjJhYzAiLCJ1c2VySWQiOiI5NDE2OGEzOC02NGYyLTQ1ZmQtODYwMy04ZTdiODM0YWI4NmMiLCJpYXQiOjE3MTUyNTc5MjV9.eKfNFW2vmkyvUuAO4sgFNd4Jy1lbKE88rCcyyhA1Q9I
+    url: https://a2p.et/api/a2p
 security_credential:
   symmetric_key: "abcdefghijklmnopqrstuvwxwz123456"
   issuer: "2fCapital-payment-gatewey"

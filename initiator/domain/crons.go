@@ -41,7 +41,7 @@ func (j *Job) getCronJobRoutine(option jobsOption) promise.Routine {
 		Operation: func(ctx context.Context, log logit.Logger) {
 			locked, err := j.Module.cron.Lock(ctx, option.name)
 			if err != nil {
-				j.Log.Error(ctx, "error locking cron lock",
+				log.Error(ctx, "error locking cron lock",
 					zap.Error(err),
 					zap.String("cron-name", option.name))
 
@@ -50,19 +50,19 @@ func (j *Job) getCronJobRoutine(option jobsOption) promise.Routine {
 			if locked {
 				option.scheduledFunc(ctx)
 				if err := j.Module.cron.Unlock(ctx, option.name); err != nil {
-					j.Log.Error(ctx, "error unlocking cron lock",
+					log.Error(ctx, "error unlocking cron lock",
 						zap.Error(err),
 						zap.String("cron-name", option.name))
 				}
 			} else {
-				j.Log.Info(ctx, "cron job is already running",
+				log.Info(ctx, "cron job is already running",
 					zap.String("cron-name", option.name),
 				)
 			}
 		},
 		OnCancelled: func(ctx context.Context, log logit.Logger) {
 			if err := j.Module.cron.Unlock(ctx, option.name); err != nil {
-				j.Log.Error(ctx, "error unlocking cron lock on context cancellation",
+				log.Error(ctx, "error unlocking cron lock on context cancellation",
 					zap.Error(err),
 					zap.String("cron-name", option.name))
 			}
@@ -127,7 +127,10 @@ func (j *Job) InitiateCronJobsFromModule() error {
 	if callback == "" {
 		callback = "@every 30m"
 	}
-
+	var airtimeFirstpayment = viper.GetString("cron.spec.airtime_first_payment")
+	if airtimeFirstpayment == "" {
+		airtimeFirstpayment = "@every 30m"
+	}
 	err := j.RegisterJobs([]jobsOption{
 		// initiate jobs
 		{
@@ -163,6 +166,12 @@ func (j *Job) InitiateCronJobsFromModule() error {
 			name:          "retry-failed-callbacks",
 			spec:          callback,
 			scheduledFunc: j.Module.UserSubscription.RetryFailedCallBacks,
+			delay:         5 * time.Millisecond,
+		},
+		{
+			name:          "airtime-first-payment",
+			spec:          airtimeFirstpayment,
+			scheduledFunc: j.Module.UserSubscription.AirtimeRecurringFirstPayment,
 			delay:         5 * time.Millisecond,
 		},
 	})

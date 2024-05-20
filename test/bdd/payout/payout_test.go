@@ -258,7 +258,7 @@ func (p *payout) InitializeScenario(ctx *godog.ScenarioContext) {
 		p.thePayoutIsFailedToBeProcessedByThePaymentProvider)
 	ctx.Step(`^the payout is successfully processed by the payment provider$`,
 		p.thePayoutIsSuccessfullyProcessedByThePaymentProvider)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := p.Instance.PersistDB.TruncateTable(context.Background(), p.Instance.Logger,
 			[]string{"payouts",
 				"merchant_bank_accounts", "merchants"})

@@ -103,6 +103,7 @@ func (u *userSubscriptionPersistance) CreateUserSubscription(ctx context.Context
 			Extra:                  priceExtraMap,
 			ImmediateCancelRequire: constant.StatusBool(createdUserSubscription.PriceImmediateCancelRequire),
 			SurchargeMerchant:      constant.StatusBool(createdUserSubscription.PriceSurchargeMerchant.StatusBool),
+			ServiceID:              createdUserSubscription.PriceServiceID.String,
 		},
 		ThirdPartyID: createdUserSubscription.ThirdPartyID,
 		Status:       constant.Status(createdUserSubscription.Status),
@@ -196,6 +197,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionByID(ctx context.Contex
 			FrequencyInterval:      userSubscription.PriceFrequencyInterval,
 			Extra:                  priceExtraMap,
 			SurchargeMerchant:      constant.StatusBool(userSubscription.PriceSurchargeMerchant.StatusBool),
+			ServiceID:              userSubscription.PriceServiceID.String,
 		},
 		ThirdPartyID:        userSubscription.ThirdPartyID,
 		Status:              constant.Status(userSubscription.Status),
@@ -372,6 +374,7 @@ func (u *userSubscriptionPersistance) GetActiveUserSubscriptions(ctx context.Con
 				FrequencyInterval:      userSubscription.PriceFrequencyInterval,
 				Extra:                  priceExtraMap,
 				SurchargeMerchant:      constant.StatusBool(userSubscription.PriceSurchargeMerchant.StatusBool),
+				ServiceID:              userSubscription.PriceServiceID.String,
 			},
 			ThirdPartyID:        userSubscription.ThirdPartyID,
 			Status:              constant.Status(userSubscription.Status),
@@ -471,6 +474,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionsToBeCancelled(ctx cont
 				FrequencyInterval:      userSubscription.PriceFrequencyInterval,
 				Extra:                  priceExtraMap,
 				SurchargeMerchant:      constant.StatusBool(userSubscription.PriceSurchargeMerchant.StatusBool),
+				ServiceID:              userSubscription.PriceServiceID.String,
 			},
 			ThirdPartyID:        userSubscription.ThirdPartyID,
 			Status:              constant.Status(userSubscription.Status),
@@ -614,9 +618,8 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionDetailByID(
 
 func (u *userSubscriptionPersistance) GetListOfUserSubscriptions(
 	ctx context.Context,
-	param pagewave.FilterParams,
-	merchantID uuid.UUID) ([]dto.UserSubscriptionList, *response.MetaData, error) {
-	data, metadata, err := u.persistenceQueries.GetAllUserSubscriptions(ctx, param, merchantID)
+	param pagewave.FilterParams) ([]dto.UserSubscriptionList, *response.MetaData, error) {
+	data, metadata, err := u.persistenceQueries.GetAllUserSubscriptions(ctx, param)
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get user subscriptions list")
 		u.logger.Error(ctx,
@@ -756,6 +759,7 @@ func (u *userSubscriptionPersistance) CheckIfCustomerHaveSubscription(ctx contex
 			FrequencyInterval:      userSubscription.PriceFrequencyInterval,
 			Extra:                  priceExtraMap,
 			SurchargeMerchant:      constant.StatusBool(userSubscription.PriceSurchargeMerchant.StatusBool),
+			ServiceID:              userSubscription.PriceServiceID.String,
 		},
 		ThirdPartyID:        userSubscription.ThirdPartyID,
 		Status:              constant.Status(userSubscription.Status),
@@ -875,6 +879,7 @@ func (u *userSubscriptionPersistance) GetCancellingUserSubscriptions(
 				FrequencyInterval:      userSubscription.PriceFrequencyInterval,
 				Extra:                  priceExtraMap,
 				SurchargeMerchant:      constant.StatusBool(userSubscription.PriceSurchargeMerchant.StatusBool),
+				ServiceID:              userSubscription.PriceServiceID.String,
 			},
 			ThirdPartyID:        userSubscription.ThirdPartyID,
 			Status:              constant.Status(userSubscription.Status),
@@ -949,4 +954,303 @@ func (u *userSubscriptionPersistance) CheckIfCustomerHaveInProcessSubscriptions(
 		return false, err
 	}
 	return Yes, nil
+}
+func (u *userSubscriptionPersistance) GetUserSubscriptionByStatus(ctx context.Context,
+	param dto.GetUserSubscriptionsStatus) (*dto.UserSubscription, error) {
+	userSubscription, err := u.persistenceQueries.Queries.GetUserSubscriptionByToCancelled(ctx,
+		db.GetUserSubscriptionByToCancelledParams{
+			CustomerID: param.CustomerID,
+			PriceID:    param.PriceID,
+		})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "user subscription is not found")
+			u.logger.Warn(ctx,
+				"user subscription is not found",
+				zap.Error(err),
+				zap.String("customer-id", param.CustomerID.String()),
+				zap.String("price-id", param.PriceID.String()),
+			)
+			return nil, err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get user subscription")
+		u.logger.Warn(ctx,
+			"unable to get user subscription", zap.Error(err),
+			zap.String("customer-id", param.CustomerID.String()),
+			zap.String("price-id", param.PriceID.String()))
+		return nil, err
+	}
+	extraMap := make(map[string]any)
+
+	if userSubscription.Extra.Bytes != nil {
+		if err := json.Unmarshal(userSubscription.Extra.Bytes, &extraMap); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+			u.logger.Error(ctx,
+				"unable to unmarshal extra fields", zap.Error(err),
+				zap.String("extra", string(userSubscription.Extra.Bytes)))
+			return nil, err
+		}
+	}
+
+	priceExtraMap := make(map[string]any)
+	if userSubscription.PriceExtra.Bytes != nil {
+		if err := json.Unmarshal(userSubscription.PriceExtra.Bytes, &priceExtraMap); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal price extra fields")
+			u.logger.Error(ctx,
+				"unable to unmarshal price extra fields", zap.Error(err),
+				zap.String("extra", string(userSubscription.PriceExtra.Bytes)))
+			return nil, err
+		}
+	}
+
+	//map created user subscription value to user subscription dto
+	return &dto.UserSubscription{
+		ID: userSubscription.ID,
+		Customer: dto.Customer{
+			ID:          userSubscription.CustomerID,
+			FullName:    userSubscription.CustomerFullName.String,
+			PhoneNumber: userSubscription.CustomerPhone,
+			Email:       userSubscription.CustomerEmail.String,
+			MerchantID:  userSubscription.MerchantID,
+			Status:      constant.Status(userSubscription.CustomerStatus),
+			CreatedAt:   userSubscription.CustomerCreatedAt,
+			UpdatedAt:   userSubscription.CustomerUpdatedAt,
+		},
+		Price: dto.Price{
+			ID:                     userSubscription.PriceID,
+			Name:                   userSubscription.PriceName,
+			Amount:                 userSubscription.PriceAmount,
+			Description:            userSubscription.PriceDescription.String,
+			ProductID:              userSubscription.PriceProductID,
+			CurrencyID:             userSubscription.PriceCurrencyID,
+			Expiration:             userSubscription.PriceExpiration.Time,
+			Status:                 constant.Status(userSubscription.PriceStatus),
+			Frequency:              constant.Frequency(userSubscription.PriceFrequency),
+			RecurringCycle:         userSubscription.PriceRecurringCycle,
+			GracePeriod:            userSubscription.PriceGracePeriod,
+			ImmediateCancelRequire: constant.StatusBool(userSubscription.PriceImmediateCancelRequire),
+			CreatedAt:              userSubscription.PriceCreatedAt,
+			UpdatedAt:              userSubscription.PriceUpdatedAt,
+			FrequencyInterval:      userSubscription.PriceFrequencyInterval,
+			Extra:                  priceExtraMap,
+			SurchargeMerchant:      constant.StatusBool(userSubscription.PriceSurchargeMerchant.StatusBool),
+			ServiceID:              userSubscription.PriceServiceID.String,
+		},
+		ThirdPartyID:        userSubscription.ThirdPartyID,
+		Status:              constant.Status(userSubscription.Status),
+		CreatedAt:           userSubscription.CreatedAt,
+		UpdatedAt:           userSubscription.UpdatedAt,
+		LastPaid:            userSubscription.LastPaid.Time,
+		NextPaymentExpected: userSubscription.NextPaymentExpected.Time,
+		TotalCyclesPaid:     userSubscription.TotalCyclesPaid.Int64,
+		Remark:              userSubscription.Remark.String,
+		ProcessorInitiated:  constant.StatusBool(userSubscription.ProcessorInitiated.StatusBool),
+		TrialStart:          userSubscription.TrialStart.Time,
+		TrialEnd:            userSubscription.TrialEnd.Time,
+		CurrentPeriodStart:  userSubscription.CurrentPeriodStart.Time,
+		CurrentPeriodEnd:    userSubscription.CurrentPeriodEnd.Time,
+		CancelledAt:         userSubscription.CancelledAt.Time,
+		CancelAtPeriodEnd:   constant.StatusBool(userSubscription.CancelAtPeriodEnd.StatusBool),
+		CallBackURL:         userSubscription.CallBackUrl,
+		ReturnURL:           userSubscription.ReturnUrl,
+		Extra:               extraMap,
+	}, nil
+}
+func (u *userSubscriptionPersistance) GetUserSubscriptionsWithStatusPending(
+	ctx context.Context) ([]dto.UserSubscription, error) {
+	usersub, err := u.persistenceQueries.GetUserSubscriptionsWithStatusPending(ctx)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get user subscription")
+		u.logger.Error(ctx,
+			"unable to get user subscription", zap.Error(err))
+		return nil, err
+	}
+	result := []dto.UserSubscription{}
+	for _, userSubscription := range usersub {
+		extraMap := make(map[string]any)
+		if userSubscription.Extra.Bytes != nil {
+
+			if err := json.Unmarshal(userSubscription.Extra.Bytes, &extraMap); err != nil {
+				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+				u.logger.Error(ctx,
+					"unable to unmarshal extra fields", zap.Error(err),
+					zap.String("extra", string(userSubscription.Extra.Bytes)))
+				return nil, err
+			}
+		}
+
+		priceExtraMap := make(map[string]any)
+		if userSubscription.PriceExtra.Bytes != nil {
+			if err := json.Unmarshal(userSubscription.PriceExtra.Bytes, &priceExtraMap); err != nil {
+				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal price extra fields")
+				u.logger.Error(ctx,
+					"unable to unmarshal price extra fields", zap.Error(err),
+					zap.String("extra", string(userSubscription.PriceExtra.Bytes)))
+				return nil, err
+			}
+		}
+
+		cancellationDetailMap := dto.FeedBack{}
+		if userSubscription.CancellationDetail.Bytes != nil {
+			if err := json.Unmarshal(userSubscription.CancellationDetail.Bytes, &cancellationDetailMap); err != nil {
+				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+				u.logger.Error(ctx,
+					"unable to unmarshal extra fields", zap.Error(err),
+					zap.String("extra", string(userSubscription.CancellationDetail.Bytes)))
+				return nil, err
+			}
+		}
+		result = append(result, dto.UserSubscription{
+			ID: userSubscription.ID,
+			Customer: dto.Customer{
+				ID:          userSubscription.CustomerID,
+				FullName:    userSubscription.CustomerFullName.String,
+				PhoneNumber: userSubscription.CustomerPhone,
+				Email:       userSubscription.CustomerEmail.String,
+				MerchantID:  userSubscription.MerchantID,
+				Status:      constant.Status(userSubscription.CustomerStatus),
+				CreatedAt:   userSubscription.CustomerCreatedAt,
+				UpdatedAt:   userSubscription.CustomerUpdatedAt,
+			},
+			Price: dto.Price{
+				ID:                     userSubscription.PriceID,
+				Name:                   userSubscription.PriceName,
+				Amount:                 userSubscription.PriceAmount,
+				Description:            userSubscription.PriceDescription.String,
+				ProductID:              userSubscription.PriceProductID,
+				CurrencyID:             userSubscription.PriceCurrencyID,
+				Expiration:             userSubscription.PriceExpiration.Time,
+				Status:                 constant.Status(userSubscription.PriceStatus),
+				Frequency:              constant.Frequency(userSubscription.PriceFrequency),
+				RecurringCycle:         userSubscription.PriceRecurringCycle,
+				GracePeriod:            userSubscription.PriceGracePeriod,
+				ImmediateCancelRequire: constant.StatusBool(userSubscription.PriceImmediateCancelRequire),
+				CreatedAt:              userSubscription.PriceCreatedAt,
+				UpdatedAt:              userSubscription.PriceUpdatedAt,
+				FrequencyInterval:      userSubscription.PriceFrequencyInterval,
+				Extra:                  priceExtraMap,
+				SurchargeMerchant:      constant.StatusBool(userSubscription.PriceSurchargeMerchant.StatusBool),
+				ServiceID:              userSubscription.PriceServiceID.String,
+			},
+			ThirdPartyID:        userSubscription.ThirdPartyID,
+			Status:              constant.Status(userSubscription.Status),
+			CreatedAt:           userSubscription.CreatedAt,
+			UpdatedAt:           userSubscription.UpdatedAt,
+			LastPaid:            userSubscription.LastPaid.Time,
+			NextPaymentExpected: userSubscription.NextPaymentExpected.Time,
+			TotalCyclesPaid:     userSubscription.TotalCyclesPaid.Int64,
+			Remark:              userSubscription.Remark.String,
+			ProcessorInitiated:  constant.StatusBool(userSubscription.ProcessorInitiated.StatusBool),
+			TrialStart:          userSubscription.TrialStart.Time,
+			TrialEnd:            userSubscription.TrialEnd.Time,
+			CurrentPeriodStart:  userSubscription.CurrentPeriodStart.Time,
+			CurrentPeriodEnd:    userSubscription.CurrentPeriodEnd.Time,
+			CancelledAt:         userSubscription.CancelledAt.Time,
+			CancelAtPeriodEnd:   constant.StatusBool(userSubscription.CancelAtPeriodEnd.StatusBool),
+			CallBackURL:         userSubscription.CallBackUrl,
+			ReturnURL:           userSubscription.ReturnUrl,
+			Extra:               extraMap,
+			CancellationDetail:  cancellationDetailMap,
+		})
+	}
+	return result, nil
+}
+func (u *userSubscriptionPersistance) CheckExistedUSPMToday(ctx context.Context,
+	userSubscriptionID uuid.UUID) (bool, error) {
+	Yes, err := u.persistenceQueries.CheckExistedUSPMToday(ctx, userSubscriptionID)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to check failed payment intent today")
+		u.logger.Error(ctx, "unable to check failed payment intent today", zap.Error(err))
+		return false, err
+	}
+	return Yes, nil
+}
+func (u *userSubscriptionPersistance) CheckIfCustomerHaveActiveSubscription(ctx context.Context,
+	customerID uuid.UUID) (*dto.UserSubscription, bool, error) {
+	userSubscription, err := u.persistenceQueries.CheckIfCustomerHaveActiveSubscription(ctx, customerID)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			return nil, false, nil
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get Active user subscription")
+		u.logger.Warn(ctx,
+			"unable to get Active user subscription", zap.Error(err),
+			zap.String("customer-id", customerID.String()))
+		return nil, false, err
+	}
+	extraMap := make(map[string]any)
+
+	if userSubscription.Extra.Bytes != nil {
+		if err := json.Unmarshal(userSubscription.Extra.Bytes, &extraMap); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+			u.logger.Error(ctx,
+				"unable to unmarshal extra fields", zap.Error(err),
+				zap.String("extra", string(userSubscription.Extra.Bytes)))
+			return nil, false, err
+		}
+	}
+
+	priceExtraMap := make(map[string]any)
+	if userSubscription.PriceExtra.Bytes != nil {
+		if err := json.Unmarshal(userSubscription.PriceExtra.Bytes, &priceExtraMap); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal price extra fields")
+			u.logger.Error(ctx,
+				"unable to unmarshal price extra fields", zap.Error(err),
+				zap.String("extra", string(userSubscription.PriceExtra.Bytes)))
+			return nil, false, err
+		}
+	}
+
+	//map created user subscription value to user subscription dto
+	return &dto.UserSubscription{
+		ID: userSubscription.ID,
+		Customer: dto.Customer{
+			ID:          userSubscription.CustomerID,
+			FullName:    userSubscription.CustomerFullName.String,
+			PhoneNumber: userSubscription.CustomerPhone,
+			Email:       userSubscription.CustomerEmail.String,
+			MerchantID:  userSubscription.MerchantID,
+			Status:      constant.Status(userSubscription.CustomerStatus),
+			CreatedAt:   userSubscription.CustomerCreatedAt,
+			UpdatedAt:   userSubscription.CustomerUpdatedAt,
+		},
+		Price: dto.Price{
+			ID:                     userSubscription.PriceID,
+			Name:                   userSubscription.PriceName,
+			Amount:                 userSubscription.PriceAmount,
+			Description:            userSubscription.PriceDescription.String,
+			ProductID:              userSubscription.PriceProductID,
+			CurrencyID:             userSubscription.PriceCurrencyID,
+			Expiration:             userSubscription.PriceExpiration.Time,
+			Status:                 constant.Status(userSubscription.PriceStatus),
+			Frequency:              constant.Frequency(userSubscription.PriceFrequency),
+			RecurringCycle:         userSubscription.PriceRecurringCycle,
+			GracePeriod:            userSubscription.PriceGracePeriod,
+			ImmediateCancelRequire: constant.StatusBool(userSubscription.PriceImmediateCancelRequire),
+			CreatedAt:              userSubscription.PriceCreatedAt,
+			UpdatedAt:              userSubscription.PriceUpdatedAt,
+			FrequencyInterval:      userSubscription.PriceFrequencyInterval,
+			Extra:                  priceExtraMap,
+			SurchargeMerchant:      constant.StatusBool(userSubscription.PriceSurchargeMerchant.StatusBool),
+			ServiceID:              userSubscription.PriceServiceID.String,
+		},
+		ThirdPartyID:        userSubscription.ThirdPartyID,
+		Status:              constant.Status(userSubscription.Status),
+		CreatedAt:           userSubscription.CreatedAt,
+		UpdatedAt:           userSubscription.UpdatedAt,
+		LastPaid:            userSubscription.LastPaid.Time,
+		NextPaymentExpected: userSubscription.NextPaymentExpected.Time,
+		TotalCyclesPaid:     userSubscription.TotalCyclesPaid.Int64,
+		Remark:              userSubscription.Remark.String,
+		ProcessorInitiated:  constant.StatusBool(userSubscription.ProcessorInitiated.StatusBool),
+		TrialStart:          userSubscription.TrialStart.Time,
+		TrialEnd:            userSubscription.TrialEnd.Time,
+		CurrentPeriodStart:  userSubscription.CurrentPeriodStart.Time,
+		CurrentPeriodEnd:    userSubscription.CurrentPeriodEnd.Time,
+		CancelledAt:         userSubscription.CancelledAt.Time,
+		CancelAtPeriodEnd:   constant.StatusBool(userSubscription.CancelAtPeriodEnd.StatusBool),
+		CallBackURL:         userSubscription.CallBackUrl,
+		ReturnURL:           userSubscription.ReturnUrl,
+		Extra:               extraMap,
+	}, true, nil
 }

@@ -84,6 +84,8 @@ type AccountingParams struct {
 	// Asset 1000
 	TelebirrCashInAccount      string
 	TelebirrCashOutAccount     string
+	AirtimeCashInAccount       string
+	AirtimeCashOutAccount      string
 	EnatBankCashInAccount      string
 	EnatBankCashOutAccount     string
 	CBEBirrCashInAccount       string
@@ -95,12 +97,16 @@ type AccountingParams struct {
 
 	// Liability 2000
 	MerchantsAccountParentID string
+	VatAccount               string
 
 	// Equity 3000
 	RetainedBalance string
 
 	//Revenue 4000
-	ServiceCharge string
+	ServiceCharge       string
+	ServiceChargeCustom string
+	// receivable Account
+	ReceivableAccount string
 
 	// Expense 5000
 	OperationalCost string
@@ -113,6 +119,8 @@ func (a AccountingParams) Validate() error {
 		a.MpesaCashInAccount,
 		a.TelebirrCashInAccount,
 		a.TelebirrCashOutAccount,
+		a.AirtimeCashInAccount,
+		a.AirtimeCashOutAccount,
 		a.EnatBankCashInAccount,
 		a.EnatBankCashOutAccount,
 		a.CBEBirrCashInAccount,
@@ -126,6 +134,9 @@ func (a AccountingParams) Validate() error {
 		a.AmharaBankCashInAccount,
 		a.ZemenBankBankCashInAccount,
 		a.EtSwitchCashInAccount,
+		a.VatAccount,
+		a.ReceivableAccount,
+		a.ServiceChargeCustom,
 	}, validation.Each(validation.Required))
 }
 

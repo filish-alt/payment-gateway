@@ -260,9 +260,10 @@ func (p *paymentIntentPersistance) GetPaymentIntentDetail(ctx context.Context,
 	}, nil
 }
 
-func (p *paymentIntentPersistance) GetPaymentList(ctx context.Context, param pagewave.FilterParams,
-	merchantID uuid.UUID) ([]dto.PaymentIntent, *response.MetaData, error) {
-	payments, metadat, err := p.persistenceQueries.GetPaymentList(ctx, param, merchantID)
+func (p *paymentIntentPersistance) GetPaymentList(
+	ctx context.Context,
+	param pagewave.FilterParams) ([]dto.PaymentIntent, *response.MetaData, error) {
+	payments, metadat, err := p.persistenceQueries.GetPaymentList(ctx, param)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -338,11 +339,13 @@ func (p *paymentIntentPersistance) GetPaymentList(ctx context.Context, param pag
 	}
 	return res, metadat, nil
 }
-func (p *paymentIntentPersistance) CheckWebDiscountUsage(ctx context.Context, req dto.CheckDiscountUsageParams) error {
-	err := p.persistenceQueries.Queries.CheckWebDiscountUsage(ctx, db.CheckWebDiscountUsageParams{
-		DiscountID: req.DiscountID,
-		CustomerID: req.CustomerID,
-	})
+func (p *paymentIntentPersistance) CheckWebDiscountUsage(ctx context.Context,
+	req dto.CheckDiscountUsageParams) error {
+	err := p.persistenceQueries.Queries.CheckWebDiscountUsage(ctx,
+		db.CheckWebDiscountUsageParams{
+			DiscountID: req.DiscountID,
+			CustomerID: req.CustomerID,
+		})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err,

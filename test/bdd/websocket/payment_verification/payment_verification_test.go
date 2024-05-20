@@ -121,7 +121,28 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
-
+	_, err = t.PersistDB.Queries.CreateAccounts(context.Background(), db.CreateAccountsParams{
+		MerchantID:              t.merchant.ID,
+		AssetAccountID:          "10001",
+		LiabilityAccountID:      "20001",
+		EquityAccountID:         "30001",
+		RevenueAccountID:        "40001",
+		ExpenseAccountID:        "50001",
+		BankAccounts:            "10000023256",
+		BankIn:                  "10000456477",
+		BankOut:                 "10000w2345678",
+		ReceivableAccount:       "100000647889",
+		VatAccount:              "2000000145657",
+		RetainedEarningsAccount: "4000036478",
+		MerchantRevenue:         "400002354676",
+		ReimbursementAccount:    "500000243545",
+		GiftAccount:             "500002345678",
+		OperationalCostAccount:  "500003245678",
+		PgPayable:               "204567895678",
+	})
+	if err != nil {
+		return err
+	}
 	//seed test branch data
 	t.branch = dto.Branch{
 		ID:                 uuid.New(),
@@ -510,7 +531,7 @@ func (t *TelebirrSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 		t.theUserSubscriptionStatusShouldBeActive)
 	ctx.Step(`^user chooses to pay with Telebirr and completes creating the mandate and first payment is initiated$`,
 		t.userChoosesToPayWithTelebirrAndCompletesCreatingTheMandateAndFirstPaymentIsInitiated)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
 			[]string{"user_mandate", "transactions", "call_backs", "payment_intents",
 				"user_subscription_payment_methods", "user_subscriptions", "prices",

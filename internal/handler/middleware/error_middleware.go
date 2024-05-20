@@ -14,28 +14,13 @@ import (
 )
 
 func ErrorHandler() gin.HandlerFunc {
-	debugMode := viper.GetBool("debug")
 	return func(c *gin.Context) {
 		c.Next()
 		if len(c.Errors) > 0 {
 			e := c.Errors[0] // FIXME: how to handle multiple errors?
 			err := e.Unwrap()
 
-			response := CastErrorResponse(err)
-			if response != nil {
-				er := errorx.Cast(err)
-				if debugMode {
-					response.Description = fmt.Sprintf("Error: %v", er)
-					response.StackTrace = fmt.Sprintf("%+v", errorx.EnsureStackTrace(err))
-				}
-				response2.SendErrorResponse(c, response)
-				return
-			}
-
-			response2.SendErrorResponse(c, &response2.ErrorResponse{
-				Code:    http.StatusInternalServerError,
-				Message: "Unknown server error",
-			})
+			response2.SendErrorResponse(c, CastErrorResponse(err))
 			return
 		}
 	}
@@ -59,16 +44,34 @@ func ErrorFields(err error) []response2.FieldError {
 }
 
 func CastErrorResponse(err error) *response2.ErrorResponse {
-	for _, e := range errors.Error {
-		if errorx.IsOfType(err, e.ErrorType) {
-			er := errorx.Cast(err)
-			response := response2.ErrorResponse{
-				Code:       e.StatusCode,
-				Message:    er.Message(),
-				FieldError: ErrorFields(er.Cause()),
-			}
-			return &response
+	debugMode := viper.GetBool("debug")
+	er := errorx.Cast(err)
+	if er == nil {
+		return &response2.ErrorResponse{
+			Code:    http.StatusInternalServerError,
+			Message: "Unknown server error",
 		}
 	}
-	return nil
+
+	response := response2.ErrorResponse{}
+	code, ok := errors.ErrorMap[er.Type()]
+	if !ok {
+		response = response2.ErrorResponse{
+			Code:    http.StatusInternalServerError,
+			Message: "Unknown server error",
+		}
+	} else {
+		response = response2.ErrorResponse{
+			Code:       code,
+			Message:    er.Message(),
+			FieldError: ErrorFields(er.Cause()),
+		}
+	}
+
+	if debugMode {
+		response.Description = fmt.Sprintf("Error: %v", er)
+		response.StackTrace = fmt.Sprintf("%+v", errorx.EnsureStackTrace(err))
+	}
+
+	return &response
 }

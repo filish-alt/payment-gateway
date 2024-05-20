@@ -51,7 +51,7 @@ definitions:
     - EnatBank
     - Zemen
     - MPesa
-    - Amharabank
+    - AmharaBank
     - EtSwitch
   constant.PaymentType:
     enum:
@@ -259,6 +259,10 @@ definitions:
         example: "2023-09-11T14:30:00Z"
         format: date-time
         type: string
+      custom_service_fee:
+        description: CustomServiceFee is the fee charged for the service when the
+          merchant have aggrement with payment provider.
+        type: number
       id:
         description: ID is a unique identifier for the configuration.
         example: 550e8400-e29b-41d4-a716-446655440001
@@ -335,6 +339,10 @@ definitions:
     type: object
   dto.CreateConfig:
     properties:
+      custom_service_fee:
+        description: CustomServiceFee is the fee charged for the service when the
+          merchant have aggrement with payment provider.
+        type: number
       max_payout:
         description: MaxPayout defines the maximum payout amount allowed.
         type: number
@@ -399,7 +407,7 @@ definitions:
           to use the discount
         type: integer
       payment_method_ids:
-        description: PaymentMethodIds refer payment methods selected to apply the
+        description: PaymentMethodIDs refer payment methods selected to apply the
           discount eg. CBE,TELEBIRR
         items:
           type: string
@@ -409,10 +417,23 @@ definitions:
         - $ref: '#/definitions/constant.PaymentType'
         description: PaymentType is either RECURRING OR ONETIME
       price_ids:
-        description: PriceIds refer subscription plans selected to apply the discount
+        description: PriceIDs refer subscription plans selected to apply the discount
         items:
           type: string
         type: array
+    type: object
+  dto.CreatePaymentProvider:
+    properties:
+      config:
+        items:
+          type: integer
+        type: array
+      merchantID:
+        type: string
+      paymentMethodID:
+        type: string
+      paymentMethodName:
+        $ref: '#/definitions/constant.PaymentProvider'
     type: object
   dto.CreatePriceConfigParams:
     properties:
@@ -735,7 +756,7 @@ definitions:
           to use the discount
         type: integer
       payment_method_ids:
-        description: PaymentMethodIds refer payment methods selected to apply the
+        description: PaymentMethodIDs refer payment methods selected to apply the
           discount eg. CBE,TELEBIRR
         items:
           type: string
@@ -745,7 +766,7 @@ definitions:
         - $ref: '#/definitions/constant.PaymentType'
         description: PaymentType is either RECURRING OR ONETIME
       price_ids:
-        description: PriceIds refer subscription plans selected to apply the discount
+        description: PriceIDs refer subscription plans selected to apply the discount
         items:
           type: string
         type: array
@@ -831,7 +852,7 @@ definitions:
         description: OldAmount is Amount before Discount applied
         type: number
       payment_method_ids:
-        description: PaymentMethodIds refer payment methods selected to apply the
+        description: PaymentMethodIDs refer payment methods selected to apply the
           discount eg. CBE,TELEBIRR
         items:
           type: string
@@ -841,7 +862,7 @@ definitions:
         - $ref: '#/definitions/constant.PaymentType'
         description: PaymentType is either RECURRING OR ONETIME
       price_ids:
-        description: PriceIds refer subscription plans selected to apply the discount
+        description: PriceIDs refer subscription plans selected to apply the discount
         items:
           type: string
         type: array
@@ -912,8 +933,16 @@ definitions:
         example: https://merchant.com/callback
         type: string
       created_at:
-        description: Timestamp when the merchant was created
+        description: CreatedAt when the merchant was created
         example: "2023-09-11T14:30:00Z"
+        type: string
+      custom_wallet_id:
+        description: Wallet ID for the merchant
+        example: wallet_123
+        type: string
+      debit_wallet_id:
+        description: Wallet ID for the merchant
+        example: wallet_123
         type: string
       detail:
         description: Additional details about the merchant
@@ -952,13 +981,18 @@ definitions:
         description: Return URL for the merchant
         example: https://merchant.com/return
         type: string
+      service_fee:
+        description: ServiceFee is a fee the payment gatewey collects for the service
+          provided
+        example: 5
+        type: number
       status:
         allOf:
         - $ref: '#/definitions/constant.Status'
         description: Status of the merchant
         example: active
       updated_at:
-        description: Timestamp when the merchant was last updated
+        description: UpdatedAt when the merchant was last updated
         example: "2023-09-11T15:45:00Z"
         type: string
       wallet_id:
@@ -1155,6 +1189,22 @@ definitions:
     x-enum-varnames:
     - PaymentPlatformSDK
     - PaymentPlatformWEB
+  dto.PaymentProviderConfig:
+    properties:
+      config: {}
+      createdAt:
+        type: string
+      id:
+        type: string
+      merchantID:
+        type: string
+      paymentMethodID:
+        type: string
+      status:
+        $ref: '#/definitions/constant.Status'
+      updatedAt:
+        type: string
+    type: object
   dto.Price:
     properties:
       amount:
@@ -1542,7 +1592,7 @@ definitions:
         type: array
       price_ids:
         description: |-
-          priceIds is a list of subscription plans able to apply the discount
+          priceIDs is a list of subscription plans able to apply the discount
           if nil all subscription plans can apply the discount
         items:
           type: string
@@ -1616,6 +1666,11 @@ definitions:
         description: Return URL for the merchant
         example: https://updated-merchant.com/return
         type: string
+      service_fee:
+        description: ServiceFee is a fee the payment gatewey collects for the service
+          provided
+        example: 5
+        type: number
       status:
         allOf:
         - $ref: '#/definitions/constant.Status'
@@ -1725,6 +1780,40 @@ definitions:
           * ADDED
           * CANCELED
         example: ADDED
+    type: object
+  dto.UserInfo:
+    properties:
+      email:
+        description: Email is the email of the user.
+        type: string
+      first_name:
+        description: FirstName is the first name of the user.
+        type: string
+      gender:
+        description: Gender is the gender of the user.
+        type: string
+      id:
+        description: ID is the same as Sub
+        type: string
+      last_name:
+        description: LastName is the last name of the user.
+        type: string
+      middle_name:
+        description: MiddleName is the middle name of the user.
+        type: string
+      phone:
+        description: Phone is the phone of the user.
+        type: string
+      profile_picture:
+        description: ProfilePicture is the profile image url for the user
+        type: string
+      status:
+        description: status is the status of the user.
+        type: string
+      sub:
+        description: Sub is unique and never reassigned identifier within for the
+          End-User
+        type: string
     type: object
   dto.UserSubscription:
     properties:
@@ -2145,6 +2234,46 @@ paths:
       summary: fetches a new access token for a user
       tags:
       - auth
+  /corporate/{company_id}/users/phone/:phone:
+    get:
+      consumes:
+      - application/json
+      description: This function is used to get a user's detailed information based
+        on their phone number.
+      parameters:
+      - description: phone
+        in: path
+        name: phone
+        required: true
+        type: string
+      - description: corporate id
+        in: path
+        name: company_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: successfully returns user's detail
+          schema:
+            $ref: '#/definitions/dto.UserInfo'
+        "400":
+          description: required field error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: used to get user details with phone number.
+      tags:
+      - users
   /currencies:
     get:
       consumes:
@@ -2580,7 +2709,6 @@ paths:
       - description: merchant id
         in: path
         name: merchant_id
-        required: true
         type: string
       - description: discount id
         in: path
@@ -2627,7 +2755,6 @@ paths:
       - description: merchant id
         in: path
         name: merchant_id
-        required: true
         type: string
       - description: Filter holds an array of object of type Filter
         in: query
@@ -2737,7 +2864,6 @@ paths:
       - description: merchant id
         in: path
         name: merchant_id
-        required: true
         type: string
       - description: merchant id
         in: path
@@ -2863,7 +2989,6 @@ paths:
       - description: merchant id
         in: path
         name: merchant_id
-        required: true
         type: string
       - description: Filter holds an array of object of type Filter
         in: query
@@ -2986,7 +3111,6 @@ paths:
       - description: merchant id
         in: path
         name: merchant_id
-        required: true
         type: string
       produces:
       - application/json
@@ -3023,6 +3147,63 @@ paths:
       summary: get payment intent detail
       tags:
       - payments
+  /merchants/{merchant_id}/paymentMethods/{payment_method_id}/config:
+    post:
+      consumes:
+      - application/json
+      description: Create payment provider Configuration
+      parameters:
+      - description: payment method id
+        in: path
+        name: payment_method_id
+        required: true
+        type: string
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: price config detail
+        in: body
+        name: price
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreatePaymentProvider'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PaymentProviderConfig'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create payment provider Configuration
+      tags:
+      - paymentProviderConfig
   /merchants/{merchant_id}/permissions:
     get:
       consumes:
@@ -3974,7 +4155,7 @@ paths:
       summary: Get list of users with roles.
       tags:
       - users
-  /merchants/users/:id/{merchant_id}/roles:
+  /merchants/{merchant_id}/users/{id}/roles:
     patch:
       consumes:
       - application/json
@@ -4047,6 +4228,52 @@ paths:
       summary: assign a role
       tags:
       - roles
+  /merchants/merchants/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve details of a specific merchant.
+      parameters:
+      - description: merchant id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Merchant detail
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Merchant'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get Merchant Details
+      tags:
+      - merchants
   /payment-intents:
     post:
       consumes:
@@ -4862,6 +5089,179 @@ paths:
       summary: Get Customers List
       tags:
       - Customers
+  /system/discount/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of Discount Codess.
+      parameters:
+      - description: discount id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Discount'
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get Discount Details
+      tags:
+      - discounts
+  /system/discounts:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of Discount Codess.
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.MerchantDiscount'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: required field error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get List of Discount Codes
+      tags:
+      - discounts
+  /system/discounts/{discount_code}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of Discounts.
+      parameters:
+      - description: merchant id
+        in: path
+        name: discount_code
+        required: true
+        type: string
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.Discount'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get List of Discounts
+      tags:
+      - discounts
   /system/merchants:
     get:
       consumes:
@@ -5013,7 +5413,240 @@ paths:
       summary: Get Merchant Details
       tags:
       - merchants
-  /system/merchants/id/products:
+  /system/merchants/{merchant_id}:
+    patch:
+      consumes:
+      - application/json
+      description: Update an existing merchant with the provided parameters.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: merchant detail
+        in: body
+        name: merchant
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateMerchantParams'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Merchant'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update Merchant
+      tags:
+      - merchants
+  /system/merchants/{merchant_id}/users/{user_id}/roles:
+    post:
+      consumes:
+      - application/json
+      description: Assign an admin role to a merchant user
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: user id
+        in: path
+        name: user_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Assign Admin Role
+      tags:
+      - merchants
+  /system/payment-intents:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of payments.
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.PaymentIntent'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get List of payments
+      tags:
+      - payments
+  /system/payment-intents/{id}:
+    get:
+      consumes:
+      - application/json
+      description: get payment intent Detail information by ID
+      parameters:
+      - description: Payment Intent id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payment Intent Details
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PaymentIntent'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: get payment intent detail
+      tags:
+      - payments
+  /system/permissions:
+    get:
+      consumes:
+      - application/json
+      description: this function return a list of permissions.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: "{object}\t[]opa.Permission"
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: returns a list of permission.
+      tags:
+      - permissions
+  /system/products:
     get:
       consumes:
       - application/json
@@ -5076,33 +5709,6 @@ paths:
       summary: Get List of Products
       tags:
       - products
-  /system/permissions:
-    get:
-      consumes:
-      - application/json
-      description: this function return a list of permissions.
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: "{object}\t[]opa.Permission"
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-        "401":
-          description: unauthorized
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-        "403":
-          description: access denied
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: returns a list of permission.
-      tags:
-      - permissions
   /system/products/{id}:
     get:
       consumes:
@@ -5423,6 +6029,42 @@ paths:
       summary: assign a role
       tags:
       - roles
+  /system/users/phone/:phone:
+    get:
+      consumes:
+      - application/json
+      description: This function is used to get a user's detailed information based
+        on their phone number.
+      parameters:
+      - description: phone
+        in: path
+        name: phone
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: successfully returns user's detail
+          schema:
+            $ref: '#/definitions/dto.UserInfo'
+        "400":
+          description: required field error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: used to get user details with phone number.
+      tags:
+      - users
   /telebirr/web/callBack/:payment_intent_id:
     post:
       consumes:
@@ -5586,6 +6228,42 @@ paths:
       summary: returns a list of permission.
       tags:
       - permissions
+  /users/phone/:phone:
+    get:
+      consumes:
+      - application/json
+      description: This function is used to get a user's detailed information based
+        on their phone number.
+      parameters:
+      - description: phone
+        in: path
+        name: phone
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: successfully returns user's detail
+          schema:
+            $ref: '#/definitions/dto.UserInfo'
+        "400":
+          description: required field error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: used to get user details with phone number.
+      tags:
+      - users
 securityDefinitions:
   BasicAuth:
     type: basic

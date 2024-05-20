@@ -169,7 +169,7 @@ func (s *sso) GetUserByPhone(ctx context.Context, phone string) (*dto.UserInfo, 
 func (s *sso) GetUsersByID(ctx context.Context, ids []uuid.UUID) ([]dto.UserInfo, error) {
 	response := struct {
 		Data struct {
-			IDS []dto.UserInfo `json:"ids"`
+			IDs []dto.UserInfo `json:"ids"` //nolint:tagliatelle
 		} `json:"data"`
 	}{}
 
@@ -204,7 +204,7 @@ func (s *sso) GetUsersByID(ctx context.Context, ids []uuid.UUID) ([]dto.UserInfo
 		return nil, err
 	}
 
-	return response.Data.IDS, nil
+	return response.Data.IDs, nil
 }
 func (s *sso) GetUsersByPhone(ctx context.Context, phones []string) ([]dto.UserInfo, error) {
 	response := struct {

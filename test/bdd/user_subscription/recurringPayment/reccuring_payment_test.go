@@ -235,7 +235,28 @@ func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
-
+	_, err = r.PersistDB.Queries.CreateAccounts(context.Background(), db.CreateAccountsParams{
+		MerchantID:              r.merchant.ID,
+		AssetAccountID:          "10001",
+		LiabilityAccountID:      "20001",
+		EquityAccountID:         "30001",
+		RevenueAccountID:        "40001",
+		ExpenseAccountID:        "50001",
+		BankAccounts:            "10000023256",
+		BankIn:                  "10000456477",
+		BankOut:                 "10000w2345678",
+		ReceivableAccount:       "100000647889",
+		VatAccount:              "2000000145657",
+		RetainedEarningsAccount: "4000036478",
+		MerchantRevenue:         "400002354676",
+		ReimbursementAccount:    "500000243545",
+		GiftAccount:             "500002345678",
+		OperationalCostAccount:  "500003245678",
+		PgPayable:               "204567895678",
+	})
+	if err != nil {
+		return err
+	}
 	//seed test branch data
 	r.branch = dto.Branch{
 		ID:                 uuid.New(),
@@ -574,7 +595,7 @@ func (r *RecurringSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^(\d+) subscribers subscribe from the above given plans and the grace_period is passed$`,
 		r.subscribersSubscribeFromTheAboveGivenPlansAndTheGraceperiodIsPassed)
 	ctx.Step(`^the user subscription status should be "([^"]*)"$`, r.theUserSubscriptionStatusShouldBe)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := r.Instance.PersistDB.TruncateTable(context.Background(), r.Instance.Logger,
 			[]string{"user_mandate", "payment_intents", "user_subscription_payment_methods", "user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})

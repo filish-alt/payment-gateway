@@ -379,12 +379,12 @@ select
   d.updated_at
   from discounts d 
   join discount_codes md on md.id = d.discount_codes_id
-  where d.id=$1 and md.merchant_id=$2 and md.deleted_at is null and d.deleted_at is null
+  where d.id=$1 and md.merchant_id=COALESCE($2,md.merchant_id) and md.deleted_at is null and d.deleted_at is null
 `
 
 type GetDiscountByIDParams struct {
 	ID         uuid.UUID
-	MerchantID uuid.UUID
+	MerchantID uuid.NullUUID
 }
 
 type GetDiscountByIDRow struct {
@@ -539,6 +539,25 @@ func (q *Queries) UpdateDiscount(ctx context.Context, arg UpdateDiscountParams) 
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const validateDiscountCode = `-- name: ValidateDiscountCode :one
+select id, code, merchant_id, status, created_at, updated_at, deleted_at from discount_codes where code=$1
+`
+
+func (q *Queries) ValidateDiscountCode(ctx context.Context, code string) (DiscountCode, error) {
+	row := q.db.QueryRow(ctx, validateDiscountCode, code)
+	var i DiscountCode
+	err := row.Scan(
+		&i.ID,
+		&i.Code,
+		&i.MerchantID,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
 	)
 	return i, err
 }

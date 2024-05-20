@@ -41,9 +41,12 @@ var (
 	ErrSSOAuthenticationFailed  = errorx.NewType(Unauthenticated, "user authentication failed")
 	ErrSSOError                 = errorx.NewType(serverError, "sso communication failed")
 	ErrTelebirrInvalidRequest   = errorx.NewType(badRequest, "parsing service failed")
+	ErrAirtimeInvalidRequest    = errorx.NewType(badRequest, "parsing service failed")
+	ErrSMSInvalidRequest        = errorx.NewType(badRequest, "parsing service failed")
 	ErrEnatBankError            = errorx.NewType(serverError, "error from enat bank")
 	ErrEnatBankInvalidRequest   = errorx.NewType(badRequest, "parsing service failed")
 	ErrTelebirrError            = errorx.NewType(serverError, "error from telebirr")
+	ErrAirtimeError             = errorx.NewType(serverError, "error from airtime")
 
 	ErrInvalidAccessToken = errorx.NewType(Unauthenticated, "invalid token").
 				ApplyModifiers(errorx.TypeModifierOmitStackTrace)
@@ -52,7 +55,7 @@ var (
 	ErrAuthError                     = errorx.NewType(unauthorized, "you are not authorized.")
 	ErrHashError                     = errorx.NewType(serverError, "error generating hash")
 	ErrWebHookSendError              = errorx.NewType(httpError, "can't send webhook")
-	ErrWebHookRejectedByMerchat      = errorx.NewType(httpError, "merchant rejected the webhook request")
+	ErrWebHookRejectedByMerchant     = errorx.NewType(httpError, "merchant rejected the webhook request") // Fix typo
 	ErrInvalidUserSubscriptionStatus = errorx.NewType(badRequest, "invalid user subscription status")
 	ErrInsufficientBalance           = errorx.NewType(badRequest, "account insufficient balance error")
 	ErrAmharaBankClientError         = errorx.NewType(serverError, "amhara bank client error")
@@ -61,149 +64,45 @@ var (
 	ErrRedisPubSubUnableToGetRoute   = errorx.NewType(redisServerError, "redis pubsub error")
 	ErrReadError                     = errorx.NewType(redisServerError, "redis read message error")
 	ErrRedisPubSubBadEvent           = errorx.NewType(redisServerError, "redis read message error")
+	ErrUnsupportedPublicKeyFormat    = errorx.NewType(invalidInput, "unsupported public key format")
 )
 
-type ErrorType struct {
-	StatusCode int
-	ErrorType  *errorx.Type
-}
-
-var Error = []ErrorType{
-	{
-		StatusCode: http.StatusBadRequest,
-		ErrorType:  ErrAuthClient,
-	},
-	{
-		StatusCode: http.StatusBadRequest,
-		ErrorType:  ErrReadError,
-	},
-	{
-		StatusCode: http.StatusBadRequest,
-		ErrorType:  ErrRedisPubSubBadEvent,
-	},
-	{
-		StatusCode: http.StatusInternalServerError,
-		ErrorType:  ErrRedisPubSubUnableToGetRoute,
-	},
-	{
-		StatusCode: http.StatusForbidden,
-		ErrorType:  ErrAcessError,
-	},
-	{
-		StatusCode: http.StatusBadRequest,
-		ErrorType:  ErrInvalidUserInput,
-	},
-	{
-		StatusCode: http.StatusBadRequest,
-		ErrorType:  ErrMpesaConn,
-	},
-	{
-		StatusCode: http.StatusBadRequest,
-		ErrorType:  ErrInvalidUserSubscriptionStatus,
-	},
-	{
-		StatusCode: http.StatusBadRequest,
-		ErrorType:  ErrWebHookSendError,
-	},
-	{
-		StatusCode: http.StatusBadRequest,
-		ErrorType:  ErrWebHookRejectedByMerchat,
-	},
-	{
-		StatusCode: http.StatusBadRequest,
-		ErrorType:  ErrHashError,
-	},
-	{
-		StatusCode: http.StatusInternalServerError,
-		ErrorType:  ErrInternalServerError,
-	},
-	{
-		StatusCode: http.StatusInternalServerError,
-		ErrorType:  ErrUnableToGet,
-	},
-
-	{
-		StatusCode: http.StatusNotFound,
-		ErrorType:  ErrResourceNotFound,
-	},
-
-	{
-		StatusCode: http.StatusNotFound,
-		ErrorType:  ErrNoRecordFound,
-	},
-	{
-		StatusCode: http.StatusInternalServerError,
-		ErrorType:  ErrDBDelError,
-	},
-	{
-		StatusCode: http.StatusInternalServerError,
-		ErrorType:  ErrUnableToUpdate,
-	},
-	{
-		StatusCode: http.StatusInternalServerError,
-		ErrorType:  ErrUnableToCreate,
-	},
-	{
-		StatusCode: http.StatusInternalServerError,
-		ErrorType:  ErrHTTPRequestPrepareFailed,
-	},
-
-	{
-		StatusCode: http.StatusBadRequest,
-		ErrorType:  ErrBadRequest,
-	},
-	{
-		StatusCode: http.StatusUnauthorized,
-		ErrorType:  ErrSSOAuthenticationFailed,
-	},
-	{
-		StatusCode: http.StatusInternalServerError,
-		ErrorType:  ErrSSOError,
-	},
-	{
-		StatusCode: http.StatusUnauthorized,
-		ErrorType:  ErrInvalidAccessToken,
-	},
-
-	{
-		StatusCode: http.StatusBadRequest,
-		ErrorType:  ErrTelebirrInvalidRequest,
-	},
-	{
-		StatusCode: http.StatusBadRequest,
-		ErrorType:  ErrEtSwitchClient,
-	},
-	{
-		StatusCode: http.StatusInternalServerError,
-		ErrorType:  ErrEnatBankError,
-	},
-	{
-		StatusCode: http.StatusUnauthorized,
-		ErrorType:  ErrAuthError,
-	},
-	{
-		StatusCode: http.StatusInternalServerError,
-		ErrorType:  ErrTelebirrError,
-	},
-	{
-		StatusCode: http.StatusInternalServerError,
-		ErrorType:  ErrEnatBankInvalidRequest,
-	},
-	{
-		StatusCode: http.StatusInternalServerError,
-		ErrorType:  ErrAccountingClientError,
-	},
-	{
-		StatusCode: http.StatusBadRequest,
-		ErrorType:  ErrAmharaBankClientError,
-	},
-	{
-		StatusCode: http.StatusBadRequest,
-		ErrorType:  ErrInsufficientBalance,
-	},
-
-	{
-		StatusCode: http.StatusBadRequest,
-		ErrorType:  ErrZemenBankError,
-	},
+var ErrorMap = map[*errorx.Type]int{
+	ErrAuthClient:                    http.StatusBadRequest,
+	ErrReadError:                     http.StatusBadRequest,
+	ErrRedisPubSubBadEvent:           http.StatusBadRequest,
+	ErrRedisPubSubUnableToGetRoute:   http.StatusInternalServerError,
+	ErrAcessError:                    http.StatusForbidden,
+	ErrInvalidUserInput:              http.StatusBadRequest,
+	ErrMpesaConn:                     http.StatusBadRequest,
+	ErrInvalidUserSubscriptionStatus: http.StatusBadRequest,
+	ErrWebHookSendError:              http.StatusBadRequest,
+	ErrWebHookRejectedByMerchant:     http.StatusBadRequest,
+	ErrHashError:                     http.StatusInternalServerError,
+	ErrInternalServerError:           http.StatusInternalServerError,
+	ErrUnableToGet:                   http.StatusInternalServerError,
+	ErrResourceNotFound:              http.StatusNotFound,
+	ErrNoRecordFound:                 http.StatusNotFound,
+	ErrDBDelError:                    http.StatusInternalServerError,
+	ErrUnableToUpdate:                http.StatusInternalServerError,
+	ErrUnableToCreate:                http.StatusInternalServerError,
+	ErrHTTPRequestPrepareFailed:      http.StatusInternalServerError,
+	ErrBadRequest:                    http.StatusBadRequest,
+	ErrSSOAuthenticationFailed:       http.StatusUnauthorized,
+	ErrSSOError:                      http.StatusInternalServerError,
+	ErrInvalidAccessToken:            http.StatusUnauthorized,
+	ErrTelebirrInvalidRequest:        http.StatusBadRequest,
+	ErrSMSInvalidRequest:             http.StatusBadRequest,
+	ErrAirtimeInvalidRequest:         http.StatusBadRequest,
+	ErrEtSwitchClient:                http.StatusBadRequest,
+	ErrEnatBankError:                 http.StatusInternalServerError,
+	ErrAuthError:                     http.StatusUnauthorized,
+	ErrTelebirrError:                 http.StatusInternalServerError,
+	ErrAirtimeError:                  http.StatusInternalServerError,
+	ErrEnatBankInvalidRequest:        http.StatusInternalServerError,
+	ErrAccountingClientError:         http.StatusInternalServerError,
+	ErrAmharaBankClientError:         http.StatusBadRequest,
+	ErrInsufficientBalance:           http.StatusBadRequest,
+	ErrZemenBankError:                http.StatusBadRequest,
+	ErrUnsupportedPublicKeyFormat:    http.StatusBadRequest,
 }

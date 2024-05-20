@@ -3,12 +3,16 @@ package creatpriceconfig_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/permission"
+	"paymentgateway/mock/platform/sso"
 	"paymentgateway/test"
 	"testing"
 
+	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
@@ -25,10 +29,15 @@ type createSubscriptionPriceConfig struct {
 	product   dto.Product
 	price     dto.CreatePriceConfigParams
 	currency  dto.Currency
+	user      map[string]any
+	acc       string
 }
 
 func TestCreateSubscriptionPriceConfig(t *testing.T) {
-	p := &createSubscriptionPriceConfig{}
+	p := &createSubscriptionPriceConfig{user: map[string]any{
+		"id":     uuid.NewString(),
+		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
+	}}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
 	p.Instance.Logger.Named("create-user-subscription-test")
@@ -149,7 +158,11 @@ func (c *createSubscriptionPriceConfig) thereIsAMerchantInTheSystem() error {
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
-	return nil
+
+	return c.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
+		TenantName: c.merchant.ID.String(),
+		DomainID:   c.State.AuthDomains.Merchant.ID,
+	})
 }
 func (c *createSubscriptionPriceConfig) aMerchantNeedsToCreateProductPriceConfigWithTheFollowingDetails(
 	plans *godog.Table) error {
@@ -190,6 +203,8 @@ func (c *createSubscriptionPriceConfig) aMerchantNeedsToCreateProductPriceConfig
 }
 func (c *createSubscriptionPriceConfig) userFillsInTheDataAndHitsSubmit() error {
 	c.apiTest.URL = "/v2/merchants/" + c.merchant.ID.String() + "/products/" + c.product.ID.String() + "/prices"
+	c.apiTest.SetHeader("Content-Type", "application/json")
+	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.Method = http.MethodPost
 	c.apiTest.SendRequest()
 	return nil
@@ -211,6 +226,34 @@ func (c *createSubscriptionPriceConfig) priceconfigShouldNotBeCreated() error {
 
 }
 
+func (c *createSubscriptionPriceConfig) iAmLoggedInAsAMerchantUser() error {
+	err := c.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "users",
+		PrimaryKeyName: "id",
+		Data:           c.user,
+	})
+	if err != nil {
+		return err
+	}
+	user, ok := c.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
+
+	c.acc, err = sso.GetAccessTokenFor(user, &c.Platform.SSO)
+	return err
+}
+
+func (c *createSubscriptionPriceConfig) iHaveThePermission(perm string) error {
+	user, ok := c.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
+
+	tenant := c.merchant.ID.String()
+	_, err := c.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+	return err
+}
 func (c *createSubscriptionPriceConfig) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^A Merchant needs to create Product price config with the following details:$`,
 		c.aMerchantNeedsToCreateProductPriceConfigWithTheFollowingDetails)
@@ -219,10 +262,12 @@ func (c *createSubscriptionPriceConfig) InitializeScenario(ctx *godog.ScenarioCo
 
 	ctx.Step(`^there is a merchant in the system$`, c.thereIsAMerchantInTheSystem)
 	ctx.Step(`^user fills in the data and hits submit$`, c.userFillsInTheDataAndHitsSubmit)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.Step(`^I am logged in as a merchant user$`, c.iAmLoggedInAsAMerchantUser)
+	ctx.Step(`^I have the "([^"]*)" permission$`, c.iHaveThePermission)
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := c.Instance.PersistDB.TruncateTable(context.Background(), c.Instance.Logger,
 			[]string{"user_subscriptions", "prices",
-				"currencies", "products", "branches", "customers", "merchants"})
+				"currencies", "products", "branches", "customers", "merchants", "users"})
 		if err != nil {
 			c.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err

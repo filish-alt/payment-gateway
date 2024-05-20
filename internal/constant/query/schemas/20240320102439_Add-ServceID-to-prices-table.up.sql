@@ -1,0 +1,1 @@
+Alter table prices add column service_id varchar(255) default NULL;

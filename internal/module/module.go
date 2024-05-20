@@ -3,7 +3,9 @@ package module
 import (
 	"context"
 
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/dto/BankIntegration/airtime"
 	zemenbankDto "paymentgateway/internal/constant/model/dto/BankIntegration/zemen_bank"
 
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
@@ -39,12 +41,16 @@ type UserSubscription interface {
 		param pagewave.PgnFltQueryParams) ([]dto.UserSubscriptionList, *response.MetaData, error)
 	ConfirmUserSubscriptionPaymentCallBack(
 		ctx context.Context,
-		sc dto.SubscriptionPaymentConfirmation) (*dto.PaymentIntent, error)
+		sc dto.SubscriptionPaymentConfirmation,
+		providerConfig any,
+		custom bool) (*dto.PaymentIntent, error)
 	CancelUserSubscriptionWithStatusCancelling(ctx context.Context)
 	InitiateRecurringCancellSubscription(ctx context.Context)
 	WritePaymentVerification(ctx context.Context, response []byte)
 	ExpireSubscription(ctx context.Context)
 	RetryFailedCallBacks(ctx context.Context)
+	AirtimeDataSync(ctx context.Context, req airtime.Envelope) error
+	AirtimeRecurringFirstPayment(ctx context.Context)
 }
 type Auth interface {
 	Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*dto.SSOTokenResponse, bool, error)
@@ -52,12 +58,11 @@ type Auth interface {
 
 type Product interface {
 	CreateProduct(ctx context.Context, id string, param dto.CreateProduct) (*dto.Product, error)
-	GetAllProducts(ctx context.Context, merchantID string,
-		param pagewave.PgnFltQueryParams) ([]dto.Product, *response.MetaData, error)
+	GetAllProducts(ctx context.Context, param pagewave.PgnFltQueryParams) ([]dto.Product, *response.MetaData, error)
 	GetProductByID(ctx context.Context,
 		id, merchantID string) (*dto.Product, error)
-	GetProductPriceslist(ctx context.Context, param pagewave.PgnFltQueryParams,
-		productID, merchantID string) ([]dto.Price, *response.MetaData, error)
+	GetProductPricesList(ctx context.Context, param pagewave.PgnFltQueryParams,
+		productID string) ([]dto.Price, *response.MetaData, error)
 	UpdateProduct(ctx context.Context,
 		merchantID, productID string, param dto.UpdateProduct) (*dto.Product, error)
 	DeleteProduct(ctx context.Context, merchantID, productID string) (*dto.Product, error)
@@ -84,6 +89,7 @@ type Merchant interface {
 		ctx context.Context,
 		id string,
 		param dto.UpdateMerchantBankAccount) (*dto.MerchantBankAccount, error)
+	AssignAdminRole(ctx context.Context, param opa.TenantUsersRole) error
 }
 
 type PaymentMethod interface {
@@ -112,16 +118,21 @@ type PayOut interface {
 }
 type Discount interface {
 	CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams) (*dto.Discount, error)
-	GetDiscountlistByCodes(ctx context.Context, param pagewave.PgnFltQueryParams,
-		merchantID, discountCode string) ([]dto.Discount, *response.MetaData, error)
-	GetDiscountCodesList(ctx context.Context, param pagewave.PgnFltQueryParams,
-		merchantID string) ([]dto.MerchantDiscount, *response.MetaData, error)
+	GetDiscountListByCodes(
+		ctx context.Context,
+		param pagewave.PgnFltQueryParams,
+		discountCode string) ([]dto.Discount, *response.MetaData, error)
+	GetDiscountCodesList(
+		ctx context.Context,
+		param pagewave.PgnFltQueryParams,
+	) ([]dto.MerchantDiscount, *response.MetaData, error)
 	ValidateDiscount(ctx context.Context, req dto.ValidateDiscount) (
 		*dto.DiscountedSubscriptionDetail, error)
 	GetDiscountByID(ctx context.Context, discountID, merchantID string) (*dto.Discount, error)
 	UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams, discountID, merchantID string) (*dto.Discount, error)
 	ValidateWebDiscount(ctx context.Context, req dto.ValidateDiscount) (
 		*dto.DiscountedSubscriptionDetail, error)
+	DiscountCodeExists(ctx context.Context, code string) (constant.StatusBool, error)
 }
 type Role interface {
 	CreateRole(ctx context.Context, authParam opa.Request, role opa.CreateRole) (*opa.Role, error)
@@ -151,8 +162,7 @@ type PaymentIntent interface {
 	GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID, merchantID string) (*dto.PaymentIntent, error)
 	ConfirmPaymentIntent(ctx context.Context, paymentID string,
 		param dto.ConfirmPaymentIntent) (interface{}, error)
-	GetPaymentList(ctx context.Context, param pagewave.PgnFltQueryParams,
-		merchantID string) ([]dto.PaymentIntent, *response.MetaData, error)
+	GetPaymentList(ctx context.Context, param pagewave.PgnFltQueryParams) ([]dto.PaymentIntent, *response.MetaData, error)
 	TeleBirrWebNotification(ctx context.Context, outTradeNo string, payload []byte) error
 	ValidateCustomer(ctx context.Context, paymentID string, param dto.ValidateCustomerConsent) error
 	AddWebPaymentEvent(ctx context.Context, paymentIntentID uuid.UUID) error
@@ -176,4 +186,8 @@ type Config interface {
 	AddConfig(ctx context.Context, param dto.CreateConfig) (*dto.Config, error)
 	GetConfigs(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.Config, *response.MetaData, error)
+}
+type PaymentProvider interface {
+	CreatePaymentProvider(ctx context.Context, merchantID, paymentMethodID string,
+		req []byte) (*dto.PaymentProviderConfig, error)
 }

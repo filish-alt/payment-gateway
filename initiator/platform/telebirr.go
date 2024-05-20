@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform"
 	telebirrp "paymentgateway/platform/bank_integration/telebirr"
 
@@ -9,7 +9,7 @@ import (
 )
 
 func InitTelebirr(httpClient platform.HTTPClient, log logit.Logger,
-	telebirrConfig telebirr.TLConfig) platform.Telebirr {
+	telebirrConfig state.TLConfig) platform.Telebirr {
 	return telebirrp.Init(
 		httpClient,
 		telebirrConfig,

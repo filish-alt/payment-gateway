@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgtype"
+	"github.com/shopspring/decimal"
 )
 
 const checkMerchantBankAccount = `-- name: CheckMerchantBankAccount :one
@@ -74,7 +75,9 @@ INSERT INTO "merchants" (
         "detail",
         "return_url",
         "callback_url",
-        "wallet_id"
+        "wallet_id",
+        "custom_wallet_id",
+        "debit_wallet_id"
     )
 VALUES (
         $1,
@@ -91,7 +94,9 @@ VALUES (
         $12,
         $13,
         $14,
-        $15
+        $15,
+        $16,
+        $17
     )
 RETURNING "id",
     "name",
@@ -111,7 +116,10 @@ RETURNING "id",
     "callback_url",
     "created_at",
     "updated_at",
-    "wallet_id"
+    "wallet_id",
+    "custom_wallet_id",
+    "service_fee",
+    "debit_wallet_id"
 `
 
 type CreateMerchantParams struct {
@@ -130,6 +138,8 @@ type CreateMerchantParams struct {
 	ReturnUrl       sql.NullString
 	CallbackUrl     sql.NullString
 	WalletID        sql.NullString
+	CustomWalletID  sql.NullString
+	DebitWalletID   sql.NullString
 }
 
 type CreateMerchantRow struct {
@@ -152,6 +162,9 @@ type CreateMerchantRow struct {
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 	WalletID        sql.NullString
+	CustomWalletID  sql.NullString
+	ServiceFee      decimal.NullDecimal
+	DebitWalletID   sql.NullString
 }
 
 func (q *Queries) CreateMerchant(ctx context.Context, arg CreateMerchantParams) (CreateMerchantRow, error) {
@@ -171,6 +184,8 @@ func (q *Queries) CreateMerchant(ctx context.Context, arg CreateMerchantParams) 
 		arg.ReturnUrl,
 		arg.CallbackUrl,
 		arg.WalletID,
+		arg.CustomWalletID,
+		arg.DebitWalletID,
 	)
 	var i CreateMerchantRow
 	err := row.Scan(
@@ -193,6 +208,9 @@ func (q *Queries) CreateMerchant(ctx context.Context, arg CreateMerchantParams) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.WalletID,
+		&i.CustomWalletID,
+		&i.ServiceFee,
+		&i.DebitWalletID,
 	)
 	return i, err
 }
@@ -317,7 +335,10 @@ select
     'callback_url',m.callback_url,
     'created_at',m.created_at,
     'updated_at',m.updated_at,
-    'wallet_id',m.wallet_id) as merchant
+    'wallet_id',m.wallet_id,
+    'custom_wallet_id',m.custom_wallet_id,
+    "service_fee",m.service_fee,
+    'debit_wallet_id',m.debit_wallet_id) as merchant
 from merchant_bank_accounts mbc
 JOIN merchants m on m.id=mbc.merchant_id
 where 
@@ -390,7 +411,10 @@ select "id",
     "callback_url",
     "created_at",
     "updated_at",
-    "wallet_id"
+    "wallet_id",
+    "custom_wallet_id",
+    "service_fee",
+    "debit_wallet_id"
 from merchants
 where id = $1
     and deleted_at is null
@@ -416,6 +440,9 @@ type GetMerchantByIDRow struct {
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 	WalletID        sql.NullString
+	CustomWalletID  sql.NullString
+	ServiceFee      decimal.NullDecimal
+	DebitWalletID   sql.NullString
 }
 
 func (q *Queries) GetMerchantByID(ctx context.Context, id uuid.UUID) (GetMerchantByIDRow, error) {
@@ -441,6 +468,9 @@ func (q *Queries) GetMerchantByID(ctx context.Context, id uuid.UUID) (GetMerchan
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.WalletID,
+		&i.CustomWalletID,
+		&i.ServiceFee,
+		&i.DebitWalletID,
 	)
 	return i, err
 }
@@ -464,7 +494,10 @@ select "m"."id",
     "m"."callback_url",
     "m"."created_at",
     "m"."updated_at",
-    "m"."wallet_id"
+    "m"."wallet_id",
+    "m"."custom_wallet_id",
+    "m"."service_fee",
+    "m"."debit_wallet_id"
 from merchants m
     JOIN products p on p.merchant_id = m.id
     JOIN prices pr on pr.product_id = p.id
@@ -492,6 +525,9 @@ type GetMerchantByPriceIDRow struct {
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 	WalletID        sql.NullString
+	CustomWalletID  sql.NullString
+	ServiceFee      decimal.NullDecimal
+	DebitWalletID   sql.NullString
 }
 
 func (q *Queries) GetMerchantByPriceID(ctx context.Context, id uuid.UUID) (GetMerchantByPriceIDRow, error) {
@@ -517,6 +553,9 @@ func (q *Queries) GetMerchantByPriceID(ctx context.Context, id uuid.UUID) (GetMe
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.WalletID,
+		&i.CustomWalletID,
+		&i.ServiceFee,
+		&i.DebitWalletID,
 	)
 	return i, err
 }
@@ -530,12 +569,17 @@ set "name" = COALESCE($2, name),
     "address" = COALESCE($6, address),
     "merchant_name" = COALESCE($7, merchant_name),
     "license_document" = COALESCE($8, license_document),
-    "logo" = COALESCE($9, logo),
-    "recurring" = COALESCE($10, recurring),
-    "detail" = COALESCE($11, detail),
-    "wallet_id" = COALESCE($12, wallet_id),
-    "return_url" = COALESCE($13, return_url),
-    "callback_url" = COALESCE($14, callback_url),
+    "license_number" = COALESCE($9, license_number),
+    "tin_number" = COALESCE($10, tin_number),
+    "logo" = COALESCE($11, logo),
+    "recurring" = COALESCE($12, recurring),
+    "detail" = COALESCE($13, detail),
+    "wallet_id" = COALESCE($14, wallet_id),
+    "custom_wallet_id" = COALESCE($15, custom_wallet_id),
+    "debit_wallet_id" = COALESCE($16, debit_wallet_id),
+    "return_url" = COALESCE($17, return_url),
+    "callback_url" = COALESCE($18, callback_url),
+    "service_fee" = COALESCE($19, service_fee),
     "updated_at" = now()
 where id = $1
     and deleted_at is null
@@ -556,7 +600,10 @@ RETURNING "id",
     "callback_url",
     "created_at",
     "updated_at",
-    "wallet_id"
+    "wallet_id",
+    "custom_wallet_id",
+    "service_fee",
+    "debit_wallet_id"
 `
 
 type UpdateMerchantParams struct {
@@ -568,12 +615,17 @@ type UpdateMerchantParams struct {
 	Address         sql.NullString
 	MerchantName    sql.NullString
 	LicenseDocument sql.NullString
+	LicenseNumber   sql.NullString
+	TinNumber       sql.NullString
 	Logo            sql.NullString
 	Recurring       sql.NullString
 	Detail          sql.NullString
 	WalletID        sql.NullString
+	CustomWalletID  sql.NullString
+	DebitWalletID   sql.NullString
 	ReturnUrl       sql.NullString
 	CallbackUrl     sql.NullString
+	ServiceFee      decimal.NullDecimal
 }
 
 type UpdateMerchantRow struct {
@@ -595,6 +647,9 @@ type UpdateMerchantRow struct {
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 	WalletID        sql.NullString
+	CustomWalletID  sql.NullString
+	ServiceFee      decimal.NullDecimal
+	DebitWalletID   sql.NullString
 }
 
 func (q *Queries) UpdateMerchant(ctx context.Context, arg UpdateMerchantParams) (UpdateMerchantRow, error) {
@@ -607,12 +662,17 @@ func (q *Queries) UpdateMerchant(ctx context.Context, arg UpdateMerchantParams) 
 		arg.Address,
 		arg.MerchantName,
 		arg.LicenseDocument,
+		arg.LicenseNumber,
+		arg.TinNumber,
 		arg.Logo,
 		arg.Recurring,
 		arg.Detail,
 		arg.WalletID,
+		arg.CustomWalletID,
+		arg.DebitWalletID,
 		arg.ReturnUrl,
 		arg.CallbackUrl,
+		arg.ServiceFee,
 	)
 	var i UpdateMerchantRow
 	err := row.Scan(
@@ -634,6 +694,9 @@ func (q *Queries) UpdateMerchant(ctx context.Context, arg UpdateMerchantParams) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.WalletID,
+		&i.CustomWalletID,
+		&i.ServiceFee,
+		&i.DebitWalletID,
 	)
 	return i, err
 }

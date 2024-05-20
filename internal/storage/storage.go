@@ -36,7 +36,7 @@ type UserSubscription interface {
 	GetListOfUserSubscriptions(
 		ctx context.Context,
 		param pagewave.FilterParams,
-		merchantID uuid.UUID) ([]dto.UserSubscriptionList, *response.MetaData, error)
+	) ([]dto.UserSubscriptionList, *response.MetaData, error)
 	CheckIfCustomerHaveSubscription(ctx context.Context,
 		param dto.GetUserSubscriptionByCustomerIDandProductIDParams) (*dto.UserSubscription, bool, error)
 	GetUserSubscriptionPaymentMethodByID(ctx context.Context,
@@ -49,9 +49,16 @@ type UserSubscription interface {
 	GetUserSubscriptionsToBeCancelled(ctx context.Context) ([]dto.UserSubscription, error)
 	ExpireSubscription(ctx context.Context, upperLimit, lowerLimit time.Duration) error
 	CheckIfCustomerHaveInProcessSubscriptions(ctx context.Context, customerID uuid.UUID) (bool, error)
+	GetUserSubscriptionByStatus(ctx context.Context,
+		param dto.GetUserSubscriptionsStatus) (*dto.UserSubscription, error)
+	GetUserSubscriptionsWithStatusPending(
+		ctx context.Context) ([]dto.UserSubscription, error)
+	CheckExistedUSPMToday(ctx context.Context, userSubscriptionMethodID uuid.UUID) (bool, error)
+	CheckIfCustomerHaveActiveSubscription(ctx context.Context,
+		customerID uuid.UUID) (*dto.UserSubscription, bool, error)
 }
 type Price interface {
-	GetPriceByID(ctx context.Context, id, merchantID uuid.UUID) (*dto.Price, error)
+	GetPriceByID(ctx context.Context, req dto.GetPriceParams) (*dto.Price, error)
 	CreatePriceConfig(ctx context.Context, productID uuid.UUID, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)
 	DeletePriceConfig(ctx context.Context, priceID uuid.UUID) error
 	CheckIfAllPricesAreValid(ctx context.Context, req dto.CheckIfAllPricesAreValidParams) error
@@ -64,6 +71,8 @@ type Customer interface {
 	GetCustomerByID(ctx context.Context, param uuid.UUID) (*dto.Customer, error)
 	GetAllCustomers(ctx context.Context,
 		param pagewave.FilterParams) ([]dto.CustomerList, *response.MetaData, error)
+	GetCustomerByPhoneNum(ctx context.Context,
+		phone string, merchantID uuid.UUID) (*dto.Customer, error)
 }
 
 type Merchant interface {
@@ -106,7 +115,7 @@ type PaymentIntent interface {
 	GetTransactionByID(ctx context.Context, id uuid.UUID) (*dto.Transaction, error)
 	GetPaymentIntentDetail(ctx context.Context, id, merchanID uuid.UUID) (*dto.PaymentIntent, error)
 	CheckTransactionExists(ctx context.Context, param dto.CreateTransaction) (bool, error)
-	GetPaymentList(ctx context.Context, param pagewave.FilterParams, merchantID uuid.UUID) ([]dto.PaymentIntent,
+	GetPaymentList(ctx context.Context, param pagewave.FilterParams) ([]dto.PaymentIntent,
 		*response.MetaData, error)
 	CheckWebDiscountUsage(ctx context.Context, req dto.CheckDiscountUsageParams) error
 	GetTransactionByProviderTransID(ctx context.Context,
@@ -120,10 +129,9 @@ type Product interface {
 		merchantID, branchID uuid.UUID) (bool, error)
 	GetProductByID(ctx context.Context, productID,
 		merchantID uuid.UUID) (*dto.Product, error)
-	GetAllProducts(ctx context.Context, param pagewave.FilterParams,
-		merchantID uuid.UUID) ([]dto.Product, *response.MetaData, error)
-	GetProductPriceslist(ctx context.Context, param pagewave.FilterParams,
-		productID, merchanID uuid.UUID) ([]dto.Price, *response.MetaData, error)
+	GetAllProducts(ctx context.Context, param pagewave.FilterParams) ([]dto.Product, *response.MetaData, error)
+	GetProductPricesList(ctx context.Context, param pagewave.FilterParams,
+		productID uuid.UUID) ([]dto.Price, *response.MetaData, error)
 	UpdateProduct(ctx context.Context, productID, merchantID uuid.UUID,
 		param dto.UpdateProduct) (*dto.Product, error)
 	DeleteProduct(ctx context.Context, productID uuid.UUID) (*dto.Product, error)
@@ -165,10 +173,12 @@ type Users interface {
 	UserExists(ctx context.Context, userID uuid.UUID) (bool, error)
 }
 type Discount interface {
-	GetDiscountlistByCodes(ctx context.Context, param pagewave.FilterParams,
-		merchanID uuid.UUID, discountCode string) ([]dto.Discount, *response.MetaData, error)
-	GetDiscountCodesList(ctx context.Context, param pagewave.FilterParams,
-		merchanID uuid.UUID) ([]dto.MerchantDiscount, *response.MetaData, error)
+	GetDiscountListByCodes(ctx context.Context, param pagewave.FilterParams,
+		discountCode string) ([]dto.Discount, *response.MetaData, error)
+	GetDiscountCodesList(
+		ctx context.Context,
+		param pagewave.FilterParams,
+	) ([]dto.MerchantDiscount, *response.MetaData, error)
 	CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams, MerchantID uuid.UUID) (
 		*dto.Discount, error)
 	GetActiveSubscriptionDiscount(ctx context.Context, req dto.FetchActiveDiscountParams) (
@@ -176,6 +186,7 @@ type Discount interface {
 	GetDiscountByID(ctx context.Context, merchantID, DiscountID uuid.UUID) (*dto.Discount, error)
 	UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams, discountID uuid.UUID) (*dto.Discount, error)
 	GetActivePaymentDiscount(ctx context.Context, req dto.FetchActiveDiscountParams) (*dto.Discount, bool, error)
+	DiscountCodeExists(ctx context.Context, code string) (constant.StatusBool, error)
 }
 
 type Transfer interface {
@@ -194,4 +205,15 @@ type Config interface {
 		param pagewave.FilterParams) ([]dto.Config, *response.MetaData, error)
 	GetConfig(ctx context.Context) (*dto.Config, error)
 	GetConfigByVersion(ctx context.Context, version int32) (*dto.Config, error)
+}
+type PaymentProvider interface {
+	CreatePaymentProvider(ctx context.Context, req dto.CreatePaymentProvider) (
+		*dto.PaymentProviderConfig, error)
+	CheckPaymentProvider(ctx context.Context, req dto.CheckMerchantProviderConfig) (
+		*dto.PaymentProviderConfig, bool, error)
+}
+type Accounts interface {
+	CreateAccount(ctx context.Context, req dto.CreateAccountsParams) (*dto.Account, error)
+	UpdateAccount(ctx context.Context, req dto.UpdateAccountsParams) (*dto.Account, error)
+	GetAccount(ctx context.Context, merchantID uuid.UUID) (*dto.Account, error)
 }

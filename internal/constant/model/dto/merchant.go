@@ -8,8 +8,10 @@ import (
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/go-ozzo/ozzo-validation/v4/is"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 )
 
+// ServiceFee      decimal.NullDecimal
 type UpdateMerchantParams struct {
 	// Name of the merchant
 	Name string `json:"name,omitempty" example:"Updated Merchant"`
@@ -35,6 +37,8 @@ type UpdateMerchantParams struct {
 	ReturnURL string `json:"return_url,omitempty" example:"https://updated-merchant.com/return"`
 	// Callback URL for the merchant
 	CallbackURL string `json:"callback_url,omitempty" example:"https://updated-merchant.com/callback"`
+	// ServiceFee is a fee the payment gatewey collects for the service provided
+	ServiceFee decimal.Decimal `json:"service_fee,omitempty" example:"5"`
 }
 
 func (c UpdateMerchantParams) Validate() error {
@@ -83,9 +87,15 @@ type Merchant struct {
 	Status constant.Status `json:"status,omitempty" example:"active"`
 	// Wallet ID for the merchant
 	WalletID string `json:"wallet_id,omitempty" example:"wallet_123"`
-	// Timestamp when the merchant was created
+	// Wallet ID for the merchant
+	CustomWalletID string `json:"custom_wallet_id,omitempty" example:"wallet_123"`
+	// Wallet ID for the merchant
+	DebitWalletID string `json:"debit_wallet_id,omitempty" example:"wallet_123"`
+	// ServiceFee is a fee the payment gatewey collects for the service provided
+	ServiceFee decimal.Decimal `json:"service_fee,omitempty" example:"5"`
+	// CreatedAt when the merchant was created
 	CreatedAt time.Time `json:"created_at,omitempty" example:"2023-09-11T14:30:00Z"`
-	// Timestamp when the merchant was last updated
+	// UpdatedAt when the merchant was last updated
 	UpdatedAt time.Time `json:"updated_at,omitempty" example:"2023-09-11T15:45:00Z"`
 	// Secret token (omitted in Swagger)
 	SecretToken string `json:"secret_token,omitempty" swaggerignore:"true"`

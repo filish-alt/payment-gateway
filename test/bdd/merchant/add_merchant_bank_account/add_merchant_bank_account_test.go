@@ -250,7 +250,7 @@ func (a *addMerchantBankAccount) theRequestShouldBeFailWithErrorMessage(message 
 }
 
 func (a *addMerchantBankAccount) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, err error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, err error) (context.Context, error) {
 		if err != nil {
 			a.Logger.Error(ctx, "error after scenario", zap.Error(err))
 		}

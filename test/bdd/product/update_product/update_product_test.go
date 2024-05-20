@@ -7,9 +7,12 @@ import (
 	"net/http"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/permission"
+	"paymentgateway/mock/platform/sso"
 	"paymentgateway/test"
 	"testing"
 
+	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
@@ -27,10 +30,15 @@ type updateProduct struct {
 	pgxSeeder      seed.DB
 	merchant       dto.Merchant
 	branch         dto.Branch
+	user           map[string]any
+	acc            string
 }
 
 func TestUpdateProduct(t *testing.T) {
-	r := &updateProduct{}
+	r := &updateProduct{user: map[string]any{
+		"id":     uuid.NewString(),
+		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
+	}}
 	r.Instance, r.dropDb = test.Initiate("../../../../")
 	r.pgxSeeder = &test.PgxSeeder{
 		DB: r.Conn,
@@ -89,6 +97,13 @@ func (c *updateProduct) aProductHasBeenRegisteredInTheSystem(product *godog.Tabl
 		return err
 	}
 
+	if err := c.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
+		TenantName: c.merchant.ID.String(),
+		DomainID:   c.State.AuthDomains.Merchant.ID,
+	}); err != nil {
+		return err
+	}
+
 	//seed test branch data
 	c.branch = dto.Branch{
 		ID:                 uuid.New(),
@@ -123,7 +138,7 @@ func (c *updateProduct) aProductHasBeenRegisteredInTheSystem(product *godog.Tabl
 	})
 }
 
-func (c *updateProduct) fillOutTheFollowingDetailsAboutTheProduct(product *godog.Table) error {
+func (c *updateProduct) iFillOutTheFollowingDetailsAboutTheProduct(product *godog.Table) error {
 	body, err := c.apiTest.ReadRow(product, nil, true)
 	if err != nil {
 		return err
@@ -133,20 +148,44 @@ func (c *updateProduct) fillOutTheFollowingDetailsAboutTheProduct(product *godog
 	return c.apiTest.UnmarshalJSON([]byte(body), &c.updatedProduct)
 }
 
-func (c *updateProduct) iAmLoggedInAndHaveAPermission() error {
-	// TODO: to be implemented
-	return nil
-}
-
 func (c *updateProduct) iSendARequestToUpdateTheProduct() error {
 	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/products/%s",
 		c.merchant.ID.String(), c.product.ID.String())
 	c.apiTest.Method = http.MethodPatch
 	c.apiTest.SetHeader("Content-Type", "application/json")
+	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
 	return nil
 }
 
+func (c *updateProduct) iAmLoggedInAsAMerchantUser() error {
+	err := c.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "users",
+		PrimaryKeyName: "id",
+		Data:           c.user,
+	})
+	if err != nil {
+		return err
+	}
+	user, ok := c.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
+
+	c.acc, err = sso.GetAccessTokenFor(user, &c.Platform.SSO)
+	return err
+}
+
+func (c *updateProduct) iHaveThePermission(perm string) error {
+	user, ok := c.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
+
+	tenant := c.merchant.ID.String()
+	_, err := c.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+	return err
+}
 func (c *updateProduct) productShouldBeUpdatedSuccessfully() error {
 	if err := c.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
@@ -177,9 +216,9 @@ func (c *updateProduct) TheSystemShouldReturnErrorMessage(errMsg string) error {
 	return c.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", errMsg)
 }
 func (c *updateProduct) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := c.PersistDB.TruncateTable(ctx, c.Logger.Named("create product test"), []string{
-			"products", "branches", "merchants",
+			"products", "branches", "merchants", "users",
 		})
 		if err != nil {
 			return nil, err
@@ -187,10 +226,11 @@ func (c *updateProduct) InitializeScenario(ctx *godog.ScenarioContext) {
 		return ctx, nil
 	})
 	ctx.Step(`^a product has been registered in the system$`, c.aProductHasBeenRegisteredInTheSystem)
-	ctx.Step(`^Fill out the following details about the product$`, c.fillOutTheFollowingDetailsAboutTheProduct)
-	ctx.Step(`^I am logged in and have a permission$`, c.iAmLoggedInAndHaveAPermission)
+	ctx.Step(`^I fill out the following details about the product$`, c.iFillOutTheFollowingDetailsAboutTheProduct)
 	ctx.Step(`^I send a request to update the product$`, c.iSendARequestToUpdateTheProduct)
 	ctx.Step(`product should be updated successfully$`, c.productShouldBeUpdatedSuccessfully)
+	ctx.Step(`^I am logged in as a merchant user$`, c.iAmLoggedInAsAMerchantUser)
+	ctx.Step(`^I have the "([^"]*)" permission$`, c.iHaveThePermission)
 	ctx.Step(
 		`^the system should return error message "([^"]*)"$`,
 		c.TheSystemShouldReturnErrorMessage,

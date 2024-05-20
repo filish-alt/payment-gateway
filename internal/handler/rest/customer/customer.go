@@ -57,14 +57,18 @@ func (cu *customer) GetAllCustomers(c *gin.Context) {
 		return
 	}
 
-	if c.GetString("x-domain") == string(constant.Merchant) {
-		id := c.Param("merchant_id")
-		if param.Filter != "" {
-			param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+id+`"`)
-		} else {
-			param.Filter = pagewave.CreateFilter("merchant_id", "=", id)
+	if domain, ok := ctx.Value("x-domain").(string); ok {
+		switch domain {
+		case string(constant.Merchant):
+			id := c.Param("merchant_id")
+			if param.Filter != "" {
+				param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+id+`"`)
+			} else {
+				param.Filter = pagewave.CreateFilter("merchant_id", "=", id)
+			}
 		}
 	}
+
 	result, metadata, err := cu.customerModule.GetAllCustomers(ctx, param)
 	if err != nil {
 		_ = c.Error(err)

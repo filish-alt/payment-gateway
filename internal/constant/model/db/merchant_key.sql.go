@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 )
 
 const createMerchantKey = `-- name: CreateMerchantKey :one
@@ -65,6 +66,7 @@ m.logo as merchant_logo,
 m.recurring as merchant_recurring,
 m.return_url as merchant_return_url,
 m.callback_url as merchant_callback_url,
+m.service_fee as merchant_service_fee,
 m.created_at as merchant_created_at,
 m.updated_at as merchant_updated_at,
 m.wallet_id as merchant_wallet_id
@@ -90,6 +92,7 @@ type GetMerchantKeyByMerchantIDRow struct {
 	MerchantRecurring    sql.NullString
 	MerchantReturnUrl    sql.NullString
 	MerchantCallbackUrl  sql.NullString
+	MerchantServiceFee   decimal.NullDecimal
 	MerchantCreatedAt    time.Time
 	MerchantUpdatedAt    time.Time
 	MerchantWalletID     sql.NullString
@@ -115,6 +118,7 @@ func (q *Queries) GetMerchantKeyByMerchantID(ctx context.Context, merchantID uui
 		&i.MerchantRecurring,
 		&i.MerchantReturnUrl,
 		&i.MerchantCallbackUrl,
+		&i.MerchantServiceFee,
 		&i.MerchantCreatedAt,
 		&i.MerchantUpdatedAt,
 		&i.MerchantWalletID,

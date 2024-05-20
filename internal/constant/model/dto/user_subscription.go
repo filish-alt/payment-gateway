@@ -313,3 +313,7 @@ type UserSubscriptionPaymentMethod struct {
 	CreatedAt          time.Time       `json:"created_at"`
 	UpdatedAt          time.Time       `json:"updated_at"`
 }
+type GetUserSubscriptionsStatus struct {
+	CustomerID uuid.UUID `json:"customer_id"`
+	PriceID    uuid.UUID `json:"price_id"`
+}

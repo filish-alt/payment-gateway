@@ -63,7 +63,6 @@ func (p *pubsub) RouteEvent(ctx context.Context, msg Event) {
 
 // send message to  servers which subscribed to the server
 func (p *pubsub) SendMessage(ctx context.Context, eventMessage Event) (int64, error) {
-
 	message, err := json.Marshal(eventMessage)
 	if err != nil {
 		err = errors.ErrRedisPubSubUnableToGetRoute.Wrap(err, "unable to  publish payload")
@@ -85,7 +84,7 @@ func (p *pubsub) startPubSub() {
 	sub := p.client.Subscribe(context.Background(), p.subscriber)
 	promise.ExecuteRoutine(context.Background(), promise.Routine{
 		Name: "redis-handle-response-from-servers",
-		Operation: func(ctx context.Context, log logit.Logger) {
+		Operation: func(_ context.Context, _ logit.Logger) {
 			p.handleSubscription(context.Background(), sub)
 		},
 		NoWait: true,
@@ -109,6 +108,8 @@ func (p *pubsub) handleSubscription(ctx context.Context, sub *redis.PubSub) {
 			err = errors.ErrRedisPubSubBadEvent.Wrap(err, "unable to unmarshal event")
 			p.logger.Error(context.Background(), "unable to unmarshal event ", zap.Error(err), zap.Any("event", event))
 		}
+
+		fmt.Println("event", event.Type, string(event.Data))
 		p.RouteEvent(ctx, event)
 
 	}

@@ -49,12 +49,15 @@ type paymentintent struct {
 		DriverPhone string
 		Amount      float64
 	}
-	discount  storage.Discount
-	topayURL  string
-	etswitch  platform.EtSwitch
-	manager   nexus.NexusManager
-	pubsub    pubsub.PubSub
-	EventType string
+	discount        storage.Discount
+	topayURL        string
+	etswitch        platform.EtSwitch
+	manager         nexus.NexusManager
+	pubsub          pubsub.PubSub
+	EventType       string
+	paymentProvider storage.PaymentProvider
+	account         storage.Accounts
+	config          storage.Config
 }
 
 func Init(logger logit.Logger,
@@ -79,6 +82,9 @@ func Init(logger logit.Logger,
 	manager nexus.NexusManager,
 	pubsub pubsub.PubSub,
 	EventType string,
+	paymenProvider storage.PaymentProvider,
+	config storage.Config,
+	account storage.Accounts,
 ) module.PaymentIntent {
 	return &paymentintent{
 		logger:                   logger,
@@ -103,6 +109,9 @@ func Init(logger logit.Logger,
 		manager:                  manager,
 		pubsub:                   pubsub,
 		EventType:                EventType,
+		paymentProvider:          paymenProvider,
+		config:                   config,
+		account:                  account,
 	}
 }
 
@@ -251,12 +260,13 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 		paymentIntent dto.PaymentIntent,
 		param dto.ConfirmPaymentIntent,
 		discountValue decimal.Decimal,
+		paymentMethod dto.PaymentMethod,
 	) (interface{}, error){
 		constant.EnatBank:   p.confirmPaymentWithEnatBank,
 		constant.Telebirr:   p.confirmPaymentWithTeleBirr,
 		constant.Zemen:      p.confirmPaymentWithZemenBank,
 		constant.MPesa:      p.confirmPaymentWithMpesa,
-		constant.Amharabank: p.confirmPaymentWithAmharaBank,
+		constant.AmharaBank: p.confirmPaymentWithAmharaBank,
 		constant.EtSwitch:   p.confirmPaymentWithEtSwitch,
 	}
 	py, ok := method[paymentMethod.Name]
@@ -283,7 +293,7 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 		}
 	}
 
-	return py(ctx, *payment, param, discountvalue)
+	return py(ctx, *payment, param, discountvalue, *paymentMethod)
 }
 
 func (p *paymentintent) ValidateCustomer(ctx context.Context,
@@ -349,7 +359,7 @@ func (p *paymentintent) ValidateCustomer(ctx context.Context,
 		paymentIntent dto.PaymentIntent,
 		customerConsent dto.ValidateCustomerConsent,
 	) error{
-		constant.Amharabank: p.validateAmharaBankCustomer,
+		constant.AmharaBank: p.validateAmharaBankCustomer,
 		constant.Zemen:      p.validateZemenBankCustomer,
 	}
 	py, ok := method[paymentMethod.Name]
@@ -362,8 +372,9 @@ func (p *paymentintent) ValidateCustomer(ctx context.Context,
 	return py(ctx, *payment, param)
 }
 
-func (p *paymentintent) GetPaymentList(ctx context.Context, param pagewave.PgnFltQueryParams,
-	merchantID string) ([]dto.PaymentIntent, *response.MetaData, error) {
+func (p *paymentintent) GetPaymentList(
+	ctx context.Context,
+	param pagewave.PgnFltQueryParams) ([]dto.PaymentIntent, *response.MetaData, error) {
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
 			Name:   "third_party_payment_id",
@@ -401,7 +412,7 @@ func (p *paymentintent) GetPaymentList(ctx context.Context, param pagewave.PgnFl
 			DBName: "p.split_bill",
 		},
 		{
-			Name: "status_code",
+			Name: "status",
 			Type: pagewave.Enum,
 			Values: []string{
 				string(constant.StatusProcessing),
@@ -409,7 +420,7 @@ func (p *paymentintent) GetPaymentList(ctx context.Context, param pagewave.PgnFl
 				string(constant.StatusSucceeded),
 				string(constant.StatusFailed),
 			},
-			DBName: "p.status_code",
+			DBName: "p.status",
 		},
 		{
 			Name:   "updated_at",
@@ -455,6 +466,11 @@ func (p *paymentintent) GetPaymentList(ctx context.Context, param pagewave.PgnFl
 			Type:   pagewave.Date,
 			DBName: "cu.updated_at",
 		},
+		{
+			Name:   "merchant_id",
+			Type:   pagewave.String,
+			DBName: "p.merchant_id",
+		},
 	}, pagewave.Defaults{
 		Sort: []pagewave.Sort{
 			{
@@ -470,13 +486,8 @@ func (p *paymentintent) GetPaymentList(ctx context.Context, param pagewave.PgnFl
 		p.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
 		return nil, nil, err
 	}
-	mID, err := uuid.Parse(merchantID)
-	if err != nil {
-		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
-		p.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
-		return nil, nil, err
-	}
-	return p.paymentPersistance.GetPaymentList(ctx, filter, mID)
+
+	return p.paymentPersistance.GetPaymentList(ctx, filter)
 }
 func (p *paymentintent) GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID,
 	merchantID string) (*dto.PaymentIntent, error) {

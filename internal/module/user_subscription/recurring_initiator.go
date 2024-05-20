@@ -4,6 +4,7 @@ import (
 	"context"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform/utils"
 	"time"
 
@@ -22,14 +23,13 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 	for i := range userSubscriptions {
 		subscription := userSubscriptions[i]
 
-		currentGraceperiodInterval := time.Since(subscription.NextPaymentExpected).Hours()
+		currentGracePeriodInterval := time.Since(subscription.NextPaymentExpected).Hours()
 		expectedGracePeriodInterval, err := utils.ParseMixedDuration(subscription.Price.GracePeriod)
 		if err != nil {
 			s.logger.Error(ctx, "failed to parse grace period")
 			continue
 		}
-
-		if currentGraceperiodInterval > expectedGracePeriodInterval.Hours() &&
+		if currentGracePeriodInterval > expectedGracePeriodInterval.Hours() &&
 			subscription.Status == constant.StatusActive {
 			s.handleSubscriptionStatusAndWebhook(ctx, subscription.ID, constant.StatusPassDue)
 		}
@@ -64,22 +64,79 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 		if err != nil {
 			continue
 		}
-
+		merchant, err := s.merchantPersistance.GetMerchantByID(ctx, product.MerchantID)
+		if err != nil {
+			s.logger.Warn(ctx, err.Error(), zap.Error(err))
+			continue
+		}
+		serviceFee := config.ServiceFee
+		if !merchant.ServiceFee.IsZero() {
+			serviceFee = merchant.ServiceFee
+		}
 		surCharge := decimal.Zero
 		if subscription.Price.SurchargeMerchant == constant.StatusBoolNO {
 			surCharge =
 				subscription.Price.Amount.
-					Mul(config.ServiceFee.
+					Mul(serviceFee.
 						Div(decimal.NewFromInt(100)),
 					)
 		}
 
-		providerCut := decimal.Zero
+		var providerCut decimal.Decimal
+		var providerConfig any
+
 		switch paymentMethod.Name {
 		case constant.Telebirr:
 			providerCut = decimal.NewFromInt(s.teleBirrConfig.RecurringCut)
+			providerConfig = &s.teleBirrConfig
 		case constant.EtSwitch:
 			providerCut = decimal.NewFromInt(s.etSwitchConfig.RecurringCut)
+			providerConfig = &s.etSwitchConfig
+		case constant.Airtime:
+			providerCut = decimal.NewFromInt(s.airtimeConfig.RecurringCut)
+			providerConfig = &s.airtimeConfig
+		}
+
+		paymentProviderConfig, ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+			MerchantID:        subscription.Customer.MerchantID,
+			PaymentMethodID:   paymentMethod.ID,
+			PaymentMethodName: paymentMethod.Name,
+		})
+		if err != nil {
+			continue
+		}
+
+		if ok {
+			switch paymentMethod.Name {
+			case constant.Telebirr:
+				providerConfig, ok = paymentProviderConfig.Config.(*state.TLConfig)
+			case constant.EtSwitch:
+				providerConfig, ok = paymentProviderConfig.Config.(*state.EtSwitchConfig)
+			case constant.Airtime:
+				providerConfig, ok = paymentProviderConfig.Config.(*state.AirtimeConfig)
+			}
+
+			if !ok {
+				s.logger.Error(ctx,
+					"invalid payment provider configuration",
+					zap.String("payment_method", string(paymentMethod.Name)),
+					zap.String("merchant_id", subscription.Customer.MerchantID.String()),
+					zap.Error(err),
+				)
+				continue
+			}
+
+			switch c := providerConfig.(type) {
+			case *state.TLConfig:
+				providerCut = decimal.NewFromInt(c.RecurringCut)
+			case *state.EtSwitchConfig:
+				providerCut = decimal.NewFromInt(c.RecurringCut)
+			case *state.AirtimeConfig:
+				providerCut = decimal.NewFromInt(c.RecurringCut)
+			default:
+				s.logger.Error(ctx, "Unknown provider configuration type")
+				continue
+			}
 		}
 
 		paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
@@ -98,21 +155,27 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 			MerchantID:               product.MerchantID,
 			ConfigVersion:            config.Version,
 			ProviderCut:              providerCut,
+			Description:              subscription.Price.Description,
 		})
 		if err != nil {
 			continue
 		}
 
-		mandate, err := s.userSubscriptionPersistance.GetUserMandateBySubscriptionPaymnetMethodID(ctx,
-			userSubscriptionPaymentMethod.ID)
-		if err != nil {
+		switch c := providerConfig.(type) {
+		case *state.TLConfig:
+			s.InitiateRecurringPaymentsWithTeleBirr(ctx,
+				*paymentIntent,
+				subscription,
+				c,
+			)
+		case *state.EtSwitchConfig:
+			s.InitiateRecurringPaymentsWithETSwitch(ctx, *paymentIntent, c, ok)
+		case *state.AirtimeConfig:
+			s.InitiateRecurringPaymentsWithAirtime(ctx, subscription,
+				*paymentIntent, c, ok)
+		default:
+			s.logger.Error(ctx, "unsupported payment provider", zap.String("payment-method", string(paymentMethod.Name)))
 			continue
-		}
-		switch paymentMethod.Name {
-		case constant.Telebirr:
-			s.InitiateRecurringPaymentsWithTeleBirr(ctx, *paymentIntent, *mandate, subscription)
-		case constant.EtSwitch:
-			s.InitiateRecurringPaymentsWithETSwitch(ctx, *paymentIntent, *mandate)
 		}
 	}
 }
@@ -162,7 +225,7 @@ func (s *userSubscription) CancelUserSubscriptionWithStatusCancelling(ctx contex
 				}
 			},
 			OnCancelled: func(ctx context.Context, log logit.Logger) {
-				s.logger.Error(ctx, "cancel operation failed", zap.String("subscription-id", subscription.ID.String()))
+				log.Error(ctx, "cancel operation failed", zap.String("subscription-id", subscription.ID.String()))
 			},
 		}, s.logger)
 	}

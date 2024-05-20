@@ -1,11 +1,11 @@
 package telebirr
 
 import (
-	"crypto/rsa"
 	"encoding/xml"
 	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/state"
 	"reflect"
 	"sort"
 	"strconv"
@@ -214,160 +214,6 @@ func (c ToTradeWebData) String() string {
 
 /*
 *************************************************
-config models for telebirr Subscription Management
-*************************************************
-*/
-//nolint:all
-type TLConfig struct {
-	RecurringCut       int64
-	Caller             Caller             `json:"caller,omitempty"`
-	SPInitiator        SPInitiator        `json:"sp_initiator,omitempty"`
-	OpInitiator        OpInitiator        `json:"op_initiator,omitempty"`
-	Payee              Payee              `json:"payee,omitempty"`
-	DDMUrl             DDMUrl             `json:"ddm_url,omitempty"`
-	B2CRequestTemplate B2CRequestTemplate `json:"b2c_request_template,omitempty"`
-	TradeWeb           TradeWeb           `json:"trade_web"`
-}
-
-type TradeWeb struct {
-	ShortCode        string
-	AppKey           string
-	AppID            string
-	PublicKey        *rsa.PublicKey
-	BaseURL          string
-	ToTradeWebPay    string
-	ToTradeMobilepay string
-	ToTradeResultURL string
-	WebTimeOut       string
-	MerchantName     string
-}
-
-// Telebirr Config Validator
-func ValidateTelebirrConfig(config TLConfig) error {
-	// Validate each field in the nested structs
-	errCaller := validation.ValidateStruct(&config.Caller,
-		validation.Field(&config.Caller.CallerType, validation.Required.Error("Caller type is required")),
-		validation.Field(&config.Caller.Password, validation.Required.Error("Caller password is required")),
-		validation.Field(&config.Caller.ThirdPartyID, validation.Required.Error("caller thirdpartyID is required")),
-	)
-	errSPInitiator := validation.ValidateStruct(&config.SPInitiator,
-		validation.Field(&config.SPInitiator.Identifier, validation.Required.Error("sp_initiator indentfier is required")),
-		validation.Field(&config.SPInitiator.IdentifierType,
-			validation.Required.Error("sp_initiator identifiertype is required")),
-		validation.Field(&config.SPInitiator.SecurityCredential,
-			validation.Required.Error("sp_initiator security credential is required")),
-	)
-
-	errOpInitiator := validation.ValidateStruct(&config.OpInitiator,
-		validation.Field(&config.OpInitiator.Identifier, validation.Required.Error("op_initiator is required")),
-		validation.Field(&config.OpInitiator.IdentifierType, validation.Required.Error("op_initiator identifiertype is")),
-		validation.Field(&config.OpInitiator.SecurityCredential,
-			validation.Required.Error("op_initiator securitycredential is required")),
-		validation.Field(&config.OpInitiator.ShortCode, validation.Required.Error("op_initiator shortcode is required")),
-	)
-
-	errPayee := validation.ValidateStruct(&config.Payee,
-		validation.Field(&config.Payee.PayeeName, validation.Required.Error("payee-name is required")),
-		validation.Field(&config.Payee.IdentifierType, validation.Required.Error("payee is required")),
-		validation.Field(&config.Payee.IdentifierValue, validation.Required.Error("payee value is required")),
-	)
-
-	errDDMUrl := validation.ValidateStruct(&config.DDMUrl,
-		validation.Field(&config.DDMUrl.CancelResultURL, validation.Required.Error("CancelresultURL is required")),
-		validation.Field(&config.DDMUrl.CreateResultURL, validation.Required.Error("createresultURL is required")),
-		validation.Field(&config.DDMUrl.DDMHost, validation.Required.Error("telebirr DDM host is required")),
-		validation.Field(&config.DDMUrl.DDMURL, validation.Required.Error("telebirr DDM URL is required")),
-		validation.Field(&config.DDMUrl.InitTransResultURL,
-			validation.Required.Error("telebirr DDM inittransresultURL is required")),
-		validation.Field(&config.DDMUrl.QueryResultURL, validation.Required.Error("telebirr DDM queryresultURL is required")),
-		validation.Field(&config.DDMUrl.B2CResultURL, validation.Required.Error("b2cResultURL is required")),
-	)
-
-	b2cRequestTemplate := validation.ValidateStruct(&config.B2CRequestTemplate,
-		validation.Field(&config.B2CRequestTemplate.Password, validation.Required.Error("b2c password is required")),
-		validation.Field(&config.B2CRequestTemplate.Identifier, validation.Required.Error("b2c identifier is required")),
-		validation.Field(&config.B2CRequestTemplate.IdentifierType,
-			validation.Required.Error("b2c identifier type is required")),
-		validation.Field(&config.B2CRequestTemplate.SecurityCredential,
-			validation.Required.Error("b2c security credential is required")),
-		validation.Field(&config.B2CRequestTemplate.ShortCode, validation.Required.Error("b2c shortcode is required")),
-	)
-	errTradeweb := validation.ValidateStruct(&config.TradeWeb,
-		validation.Field(&config.TradeWeb.AppID,
-			validation.Required.Error("tradeWeb appID is required")),
-		validation.Field(&config.TradeWeb.AppKey,
-			validation.Required.Error("tradeWeb appKey is required")),
-		validation.Field(&config.TradeWeb.ShortCode,
-			validation.Required.Error("tradeWeb shortcode is required")),
-		validation.Field(&config.TradeWeb.PublicKey,
-			validation.Required.Error("tradeWeb publicKey is required")),
-		validation.Field(&config.TradeWeb.BaseURL,
-			validation.Required.Error("tradeWeb BaseURL is required")),
-		validation.Field(&config.TradeWeb.ToTradeWebPay,
-			validation.Required.Error("tradeWeb toTradeWebPay is required")),
-		validation.Field(&config.TradeWeb.ToTradeWebPay,
-			validation.Required.Error("tradeWeb toTradeWebPay is required")),
-		validation.Field(&config.TradeWeb.ToTradeResultURL,
-			validation.Required.Error("tradeWeb toTradeResultURL is required")),
-		validation.Field(&config.TradeWeb.MerchantName,
-			validation.Required.Error("tradeWeb MerchantName is required")),
-		validation.Field(&config.TradeWeb.WebTimeOut,
-			validation.Required.Error("tradeWeb WebTimeOut is required")),
-	)
-
-	// Combine all validation errors into one
-	return validation.Errors{
-		"caller":             errCaller,
-		"spinitiator":        errSPInitiator,
-		"opinitiator":        errOpInitiator,
-		"payee":              errPayee,
-		"ddmUrl":             errDDMUrl,
-		"b2cRequestTemplate": b2cRequestTemplate,
-		"tradeweb":           errTradeweb,
-	}.Filter()
-}
-
-type Caller struct {
-	CallerType   int    `mapstructure:"caller_type"`
-	ThirdPartyID string `mapstructure:"third_party_id"`
-	Password     string `mapstructure:"password"`
-}
-
-type SPInitiator struct {
-	IdentifierType     int    `mapstructure:"identifier_type"`
-	Identifier         string `mapstructure:"identifier"`
-	SecurityCredential string `mapstructure:"security_credential"`
-}
-type OpInitiator struct {
-	IdentifierType     int    `mapstructure:"identifier_type"`
-	Identifier         string `mapstructure:"identifier"`
-	SecurityCredential string `mapstructure:"security_credential"`
-	ShortCode          string `mapstructure:"short_code"`
-}
-type Payee struct {
-	PayeeName       string `json:"payee_name"`
-	IdentifierType  int    `mapstructure:"identifier_type"`
-	IdentifierValue string `mapstructure:"identifier_value"`
-}
-type DDMUrl struct {
-	InitTransResultURL string `mapstructure:"result_url"`
-	QueryResultURL     string `mapstructure:"result_url"`
-	CancelResultURL    string `mapstructure:"result_url"`
-	CreateResultURL    string `mapstructure:"result_url"`
-	B2CResultURL       string
-	DDMURL             string `mapstructure:"url"`
-	DDMHost            string `mapstructure:"host"`
-}
-type B2CRequestTemplate struct {
-	Password           string
-	IdentifierType     int
-	Identifier         string
-	SecurityCredential string
-	ShortCode          string
-}
-
-/*
-*************************************************
 CreatDDM Models
 ************************************************
 */
@@ -455,7 +301,7 @@ func (c CreateDDMRequest) Validate() error {
 		validation.Field(&c.ExpiredDate, validation.Required.Error("expired date is required")),
 	)
 }
-func (c *CreateDDMRequest) String(t TLConfig) string {
+func (c *CreateDDMRequest) String(t state.TLConfig) string {
 	var ddmInfo string
 	caller := t.Caller
 	spInitiator := t.SPInitiator
@@ -581,7 +427,7 @@ func (c DDMInitTransDDMRequest) Validate() error {
 		validation.Field(&c.Amount, validation.Required),
 	)
 }
-func (c *DDMInitTransDDMRequest) String(t TLConfig) string {
+func (c *DDMInitTransDDMRequest) String(t state.TLConfig) string {
 
 	caller := t.Caller
 	opInitiator := t.OpInitiator
@@ -705,7 +551,7 @@ func (c CancelDDMRequest) Validate() error {
 		validation.Field(&c.MandateID, validation.Required.Error("MandateID must be")),
 	)
 }
-func (c *CancelDDMRequest) String(t TLConfig) string {
+func (c *CancelDDMRequest) String(t state.TLConfig) string {
 	caller := t.Caller
 	spInitiator := t.SPInitiator
 	resultURL := fmt.Sprintf(t.DDMUrl.DDMHost+t.DDMUrl.CancelResultURL, c.ID.String())
@@ -804,7 +650,7 @@ func (c QueryDDMRequest) Validate() error {
 		validation.Field(&c.ReceiverParty, validation.Required.Error("Receiver Party must be")),
 	)
 }
-func (c *QueryDDMRequest) String(t TLConfig) string {
+func (c *QueryDDMRequest) String(t state.TLConfig) string {
 
 	caller := t.Caller
 	opInitiator := t.OpInitiator
@@ -984,7 +830,7 @@ func (p PayOut) Validate() error {
 			validation.By(dto.ValidatePhone),
 		))
 }
-func (p *PayOut) String(t TLConfig) string {
+func (p *PayOut) String(t state.TLConfig) string {
 	caller := t.Caller
 	opInitiator := t.OpInitiator
 	b2cRequestTemplate := t.B2CRequestTemplate

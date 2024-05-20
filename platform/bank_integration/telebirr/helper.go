@@ -12,6 +12,8 @@ import (
 	"math/big"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"paymentgateway/internal/constant/state"
+	"paymentgateway/platform/utils"
 	"strings"
 )
 
@@ -38,7 +40,10 @@ func (c *TeleBirr) sign(opt telebirr.ToTradeWebData) (string, error) {
 	return hs, nil
 }
 
-func (c *TeleBirr) Encrypt(v interface{}) (string, error) {
+func (c *TeleBirr) Encrypt(v interface{}, providerConfig *state.TLConfig) (string, error) {
+	if providerConfig == nil {
+		providerConfig = &c.paymentConfig
+	}
 	ussdjson, err := json.Marshal(v)
 	if err != nil {
 		return "", errors.ErrTelebirrInvalidRequest.Wrap(err, "encrypt:")
@@ -60,9 +65,12 @@ func (c *TeleBirr) Encrypt(v interface{}) (string, error) {
 		} else {
 			data = ussdjson[offset:inputLen]
 		}
-
+		key, err := utils.PublicKey(providerConfig.TradeWeb.PublicKey)
+		if err != nil {
+			return "", err
+		}
 		cache, err = rsa.EncryptPKCS1v15(rnd,
-			c.paymentConfig.TradeWeb.PublicKey, data)
+			key, data)
 		if err != nil {
 			return "", errors.ErrTelebirrInvalidRequest.Wrap(err, "encrypt:")
 		}
@@ -76,8 +84,11 @@ func (c *TeleBirr) Encrypt(v interface{}) (string, error) {
 	return s, nil
 }
 
-func (c *TeleBirr) Decrypt(s []byte) (*telebirr.CallbackNotificationData, error) {
-
+func (c *TeleBirr) Decrypt(s []byte,
+	providerConfig *state.TLConfig) (*telebirr.CallbackNotificationData, error) {
+	if providerConfig == nil {
+		providerConfig = &c.paymentConfig
+	}
 	s = bytes.TrimRight(s, "=")
 	byt := make([]byte, len(s))
 	_, err := base64.RawStdEncoding.Decode(byt, s)
@@ -101,8 +112,11 @@ func (c *TeleBirr) Decrypt(s []byte) (*telebirr.CallbackNotificationData, error)
 		} else {
 			data = byt[offset:inputLen]
 		}
-
-		cache, err = pubKeyDecrypt(c.paymentConfig.TradeWeb.PublicKey, data)
+		key, err := utils.PublicKey(providerConfig.TradeWeb.PublicKey)
+		if err != nil {
+			return nil, err
+		}
+		cache, err = pubKeyDecrypt(key, data)
 		if err != nil {
 			log.Println("------ ERROR PUB KEY DECRYPT ------")
 			log.Println("errr", err)

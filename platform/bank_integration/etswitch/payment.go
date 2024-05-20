@@ -6,6 +6,7 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/etswitch"
+	"paymentgateway/internal/constant/state"
 	"time"
 
 	"github.com/shopspring/decimal"
@@ -146,28 +147,32 @@ func (e *etSwitch) GetMdOrder(ctx context.Context, orderID string) (*etswitch.Tr
 
 	return e.filter(eres.Report), nil
 }
-func (e *etSwitch) Cancel(ctx context.Context, orderID string) error {
+func (e *etSwitch) Cancel(ctx context.Context, orderID string, config *state.EtSwitchConfig) error {
+
+	if config == nil {
+		config = &e.config
+	}
 
 	eres := &etswitch.CancelResponse{}
 	if _, err := e.httpClient.DoRequest(
 		ctx, http.MethodPost,
-		e.config.BaseURL+e.config.UpdateRecurringPath,
+		config.BaseURL+config.UpdateRecurringPath,
 		"",
 		func(r *http.Request) {
 			q := r.URL.Query()
-			q.Add("userName", e.config.UserName)
-			q.Add("password", e.config.Password)
+			q.Add("userName", config.UserName)
+			q.Add("password", config.Password)
 			q.Add("recurrenceId", orderID)
 			q.Add("recurrenceEndDate", "Now")
-			q.Add("recurrenceType", e.config.RecurrenceType)
+			q.Add("recurrenceType", config.RecurrenceType)
 
 			r.URL.RawQuery = q.Encode()
 		},
 		nil,
 		eres,
 	); err != nil {
-		err := errors.ErrEtSwitchClient.Wrap(err, "error initiating the payment request")
-		e.log.Error(ctx, "error initiating the payment request", zap.Error(err))
+		err := errors.ErrEtSwitchClient.Wrap(err, "error canceling the recurring payment")
+		e.log.Error(ctx, "error canceling the recurring payment", zap.Error(err))
 		return err
 	}
 

@@ -8,16 +8,21 @@ import (
 	"net/http"
 	"paymentgateway/internal/constant/errors"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"paymentgateway/internal/constant/state"
 	"strings"
 
 	"go.uber.org/zap"
 )
 
-func (e *enatBank) Payout(ctx context.Context, param enatbank.PayOut) (*enatbank.CashoutRequestResponse, error) {
+func (e *enatBank) Payout(ctx context.Context, param enatbank.PayOut,
+	providerConfig *state.EnatBankConfig) (*enatbank.CashoutRequestResponse, error) {
+	if providerConfig == nil {
+		providerConfig = &e.paymentConfig
+	}
 	payload := enatbank.CashOutRequest{
 		RequestID:     param.ID,
 		TransactionID: param.TransactionID,
-		SourceAccount: e.paymentConfig.SourceAccount,
+		SourceAccount: providerConfig.SourceAccount,
 		Amount:        param.Amount,
 		CreditLists: []enatbank.CreditList{
 			{
@@ -35,18 +40,18 @@ func (e *enatBank) Payout(ctx context.Context, param enatbank.PayOut) (*enatbank
 		return nil, err
 	}
 
-	h := strings.ToUpper(fmt.Sprintf("%x", md5.Sum([]byte(string(hash)+e.paymentConfig.SignKey)))) //nolint:gosec
+	h := strings.ToUpper(fmt.Sprintf("%x", md5.Sum([]byte(string(hash)+providerConfig.SignKey)))) //nolint:gosec
 
 	resp := enatbank.CashoutRequestResponse{}
 	_, err = e.httpclient.DoRequest(
 		ctx,
 		http.MethodPost,
-		fmt.Sprintf("%s/%s", e.paymentConfig.BaseURL, e.paymentConfig.PaymentRequestURL),
+		fmt.Sprintf("%s/%s", providerConfig.BaseURL, providerConfig.PaymentRequestURL),
 		"",
 		func(r *http.Request) {
-			r.Header.Set("Authorization", e.paymentConfig.CashoutAuthorization)
+			r.Header.Set("Authorization", providerConfig.CashoutAuthorization)
 			r.Header.Set("Content-Type", "application/json")
-			r.Header["MCODE"] = []string{e.paymentConfig.MerchantCode}
+			r.Header["MCODE"] = []string{providerConfig.MerchantCode}
 			r.Header["HMAC"] = []string{h}
 		},
 		payload,

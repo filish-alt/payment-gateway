@@ -265,7 +265,7 @@ func (p *initPaymentTest) iHaveThePermission(perm string) error {
 }
 
 func (p *initPaymentTest) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.Before(func(ctx context.Context, sc *godog.Scenario) (context.Context, error) {
+	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		p.apiTest.Method = http.MethodPost
 		p.apiTest.SetHeader("Content-Type", "application/json")
 		return ctx, nil
@@ -279,7 +279,7 @@ func (p *initPaymentTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^The error message should be "([^"]*)"$`, p.theErrorMessageShouldBe)
 	ctx.Step(`^I am logged in as a merchant user$`, p.iAmLoggedInAsAMerchantUser)
 	ctx.Step(`^I have the "([^"]*)" permission$`, p.iHaveThePermission)
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, _ error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		if err := p.pgxSeeder.Starve(test.PgxSeederTable{
 			TableName:      "users",
 			PrimaryKeyName: "id",

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
@@ -80,6 +81,7 @@ func (m merchant) CreateMerchant(c *gin.Context) {
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.Merchant,meta_data=interface{}}
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse	"bad request"
 //	@Router			/merchants/{merchant_id} [patch]
+//	@Router			/system/merchants/{merchant_id} [patch]
 //	@security		BearerAuth
 func (m *merchant) UpdateMerchantDetails(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
@@ -112,12 +114,13 @@ func (m *merchant) UpdateMerchantDetails(c *gin.Context) {
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.Merchant,meta_data=interface{}}	"Merchant detail"
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse												"bad request"
 //	@Router			/system/merchants/{id} [get]
+//	@Router			/merchants/merchants/{id} [get]
 //	@security		BearerAuth
 func (m merchant) GetMerchant(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
 
-	data, err := m.module.GetMerchantByID(ctx, c.Param("id"))
+	data, err := m.module.GetMerchantByID(ctx, c.Param("merchant_id"))
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -269,4 +272,45 @@ func (m *merchant) MerchantSelfRegister(c *gin.Context) {
 		return
 	}
 	response.SendSuccessResponse(c, http.StatusCreated, data, nil)
+}
+
+// AssignAdminRole
+//
+//	@Summary		Assign Admin Role
+//	@Description	Assign an admin role to a merchant user
+//	@Tags			merchants
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id	path		string	true	"merchant id"
+//	@param			user_id		path		string	true	"user id"
+//	@Success		200			{object}	doc.SuccessResponse{meta_data=interface{}}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/system/merchants/{merchant_id}/users/{user_id}/roles [post]
+//	@security		BearerAuth
+func (m *merchant) AssignAdminRole(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c, m.contextTimeout)
+	defer cancel()
+	role := opa.RoleBody{}
+	err := c.ShouldBind(&role)
+	if err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
+		m.logger.Info(ctx, "unable to bind role data", zap.Error(err))
+		_ = c.Error(err)
+
+		return
+	}
+	err = m.module.AssignAdminRole(ctx, opa.TenantUsersRole{
+		RoleTenant: opa.RoleTenant{
+			RoleName:   role.Role,
+			TenantName: c.Param("merchant_id"),
+		},
+		UserID: c.Param("user_id"),
+	})
+	if err != nil {
+		_ = c.Error(err)
+
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
 }

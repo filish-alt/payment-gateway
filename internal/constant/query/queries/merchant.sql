@@ -14,7 +14,9 @@ INSERT INTO "merchants" (
         "detail",
         "return_url",
         "callback_url",
-        "wallet_id"
+        "wallet_id",
+        "custom_wallet_id",
+        "debit_wallet_id"
     )
 VALUES (
         $1,
@@ -31,7 +33,9 @@ VALUES (
         $12,
         $13,
         $14,
-        $15
+        $15,
+        $16,
+        $17
     )
 RETURNING "id",
     "name",
@@ -51,7 +55,10 @@ RETURNING "id",
     "callback_url",
     "created_at",
     "updated_at",
-    "wallet_id";
+    "wallet_id",
+    "custom_wallet_id",
+    "service_fee",
+    "debit_wallet_id";
 -- name: GetMerchantBYLicense :one
 SELECT COUNT(license_number) AS count
 FROM merchants
@@ -75,7 +82,10 @@ select "id",
     "callback_url",
     "created_at",
     "updated_at",
-    "wallet_id"
+    "wallet_id",
+    "custom_wallet_id",
+    "service_fee",
+    "debit_wallet_id"
 from merchants
 where id = $1
     and deleted_at is null;
@@ -88,12 +98,17 @@ set "name" = COALESCE(sqlc.narg('name'), name),
     "address" = COALESCE(sqlc.narg('address'), address),
     "merchant_name" = COALESCE(sqlc.narg('merchant_name'), merchant_name),
     "license_document" = COALESCE(sqlc.narg('license_document'), license_document),
+    "license_number" = COALESCE(sqlc.narg('license_number'), license_number),
+    "tin_number" = COALESCE(sqlc.narg('tin_number'), tin_number),
     "logo" = COALESCE(sqlc.narg('logo'), logo),
     "recurring" = COALESCE(sqlc.narg('recurring'), recurring),
     "detail" = COALESCE(sqlc.narg('detail'), detail),
     "wallet_id" = COALESCE(sqlc.narg('wallet_id'), wallet_id),
+    "custom_wallet_id" = COALESCE(sqlc.narg('custom_wallet_id'), custom_wallet_id),
+    "debit_wallet_id" = COALESCE(sqlc.narg('debit_wallet_id'), debit_wallet_id),
     "return_url" = COALESCE(sqlc.narg('return_url'), return_url),
     "callback_url" = COALESCE(sqlc.narg('callback_url'), callback_url),
+    "service_fee" = COALESCE(sqlc.narg('service_fee'), service_fee),
     "updated_at" = now()
 where id = $1
     and deleted_at is null
@@ -114,7 +129,10 @@ RETURNING "id",
     "callback_url",
     "created_at",
     "updated_at",
-    "wallet_id";
+    "wallet_id",
+    "custom_wallet_id",
+    "service_fee",
+    "debit_wallet_id";
 -- name: GetMerchantByPriceID :one
 select "m"."id",
     "m"."name",
@@ -134,7 +152,10 @@ select "m"."id",
     "m"."callback_url",
     "m"."created_at",
     "m"."updated_at",
-    "m"."wallet_id"
+    "m"."wallet_id",
+    "m"."custom_wallet_id",
+    "m"."service_fee",
+    "m"."debit_wallet_id"
 from merchants m
     JOIN products p on p.merchant_id = m.id
     JOIN prices pr on pr.product_id = p.id
@@ -170,7 +191,10 @@ select
     'callback_url',m.callback_url,
     'created_at',m.created_at,
     'updated_at',m.updated_at,
-    'wallet_id',m.wallet_id) as merchant
+    'wallet_id',m.wallet_id,
+    'custom_wallet_id',m.custom_wallet_id,
+    "service_fee",m.service_fee,
+    'debit_wallet_id',m.debit_wallet_id) as merchant
 from merchant_bank_accounts mbc
 JOIN merchants m on m.id=mbc.merchant_id
 where 

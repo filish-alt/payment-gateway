@@ -116,8 +116,8 @@ func (p *product) GetProductByID(ctx context.Context, id, merchantID uuid.UUID) 
 }
 
 func (p *product) GetAllProducts(ctx context.Context,
-	param pagewave.FilterParams, merchantID uuid.UUID) ([]dto.Product, *response.MetaData, error) {
-	products, metadata, err := p.db.GetAllProducts(ctx, param, merchantID)
+	param pagewave.FilterParams) ([]dto.Product, *response.MetaData, error) {
+	products, metadata, err := p.db.GetAllProducts(ctx, param)
 
 	if err != nil {
 		err := errors.ErrUnableToGet.Wrap(err, "unable to get products")
@@ -169,10 +169,10 @@ func (p *product) GetAllProducts(ctx context.Context,
 	}
 	return productsResp, metadata, nil
 }
-func (p *product) GetProductPriceslist(ctx context.Context, param pagewave.FilterParams,
-	productID, merchanID uuid.UUID) (
+func (p *product) GetProductPricesList(ctx context.Context, param pagewave.FilterParams,
+	productID uuid.UUID) (
 	[]dto.Price, *response.MetaData, error) {
-	result, metadata, err := p.db.GetAllProductPrices(ctx, param, productID, merchanID)
+	result, metadata, err := p.db.GetAllProductPrices(ctx, param, productID)
 	if err != nil {
 		err := errors.ErrUnableToGet.Wrap(err, "unable to get prices")
 		p.log.Error(ctx, "unable to get prices", zap.Error(err))
@@ -180,6 +180,16 @@ func (p *product) GetProductPriceslist(ctx context.Context, param pagewave.Filte
 	}
 	prices := []dto.Price{}
 	for _, price := range result {
+		extraMap := make(map[string]any)
+		if price.Extra.Bytes != nil {
+			if err := json.Unmarshal(price.Extra.Bytes, &extraMap); err != nil {
+				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+				p.log.Error(ctx,
+					"unable to unmarshal extra fields", zap.Error(err),
+					zap.String("extra", string(price.Extra.Bytes)))
+				return nil, nil, err
+			}
+		}
 		//bind product data to dto
 		prices = append(prices, dto.Price{
 			ID:                     price.ID,
@@ -194,6 +204,7 @@ func (p *product) GetProductPriceslist(ctx context.Context, param pagewave.Filte
 			RecurringCycle:         price.RecurringCycle.Int64,
 			GracePeriod:            price.GracePeriod,
 			ImmediateCancelRequire: constant.StatusBool(price.ImmediateCancelRequire),
+			Extra:                  extraMap,
 			CreatedAt:              price.CreatedAt,
 			UpdatedAt:              price.UpdatedAt,
 			Product: &dto.Product{

@@ -32,6 +32,7 @@ type transfer struct {
 	enatBankPlatform         platform.EnatBank
 	acc                      accounting_client.AccountingClient
 	accountingParams         state.AccountingParams
+	paymentProvider          storage.PaymentProvider
 }
 
 func Init(transferStorage storage.Transfer,
@@ -43,6 +44,7 @@ func Init(transferStorage storage.Transfer,
 	accountingParams state.AccountingParams,
 	telebirrPlatform platform.Telebirr,
 	enatBankPlatform platform.EnatBank,
+	paymentProvider storage.PaymentProvider,
 ) module.Transfer {
 	return &transfer{
 		transferStorage:          transferStorage,
@@ -54,6 +56,7 @@ func Init(transferStorage storage.Transfer,
 		accountingParams:         accountingParams,
 		telebirrPlatform:         telebirrPlatform,
 		enatBankPlatform:         enatBankPlatform,
+		paymentProvider:          paymentProvider,
 	}
 }
 
@@ -198,6 +201,7 @@ func (t *transfer) Confirm(ctx context.Context, param string) (*dto.Transfer, er
 	method := map[constant.PaymentProvider]func(
 		ctx context.Context,
 		transfer dto.Transfer,
+		pm dto.PaymentMethod,
 	) error{
 		constant.EnatBank: t.processEnatBankPayout,
 		constant.Telebirr: t.processTelebirrPayout,
@@ -291,21 +295,46 @@ func (t *transfer) Confirm(ctx context.Context, param string) (*dto.Transfer, er
 		return nil, err
 	}
 
-	if err := py(ctx, *request); err != nil {
+	if err := py(ctx, *request, *paymentMethod); err != nil {
 		return nil, err
 	}
 
 	return request, nil
 }
 
-func (t *transfer) processTelebirrPayout(ctx context.Context, transafer dto.Transfer) error {
+func (t *transfer) processTelebirrPayout(ctx context.Context,
+	trans dto.Transfer, pm dto.PaymentMethod) error {
+	providerConfig, Ok, err := t.paymentProvider.CheckPaymentProvider(ctx,
+		dto.CheckMerchantProviderConfig{
+			MerchantID:        trans.MerchantID,
+			PaymentMethodID:   pm.ID,
+			PaymentMethodName: pm.Name,
+		})
+	if err != nil {
+		return err
+	}
+	var config *state.TLConfig
+	if Ok {
+		config, Ok = providerConfig.Config.(*state.TLConfig)
+		if !Ok {
+			err = errors.ErrBadRequest.New(
+				"invalid payment provider configuration")
+			t.log.Error(ctx,
+				"invalid payment provider configuration",
+				zap.String("payment_method", string(pm.Name)),
+				zap.String("merchant_id", trans.MerchantID.String()),
+				zap.Error(err),
+			)
+			return err
+		}
+	}
 	if _, err := t.telebirrPlatform.PayOut(ctx, telebirr.PayOut{
-		ID:              transafer.ID,
-		ReceiverParty:   phonenumber.Parse(transafer.RecipientAccount, "ET"),
-		Amount:          transafer.TransferAmount,
+		ID:              trans.ID,
+		ReceiverParty:   phonenumber.Parse(trans.RecipientAccount, "ET"),
+		Amount:          trans.TransferAmount,
 		TransactionName: string(constant.Payout),
-	}); err != nil {
-		t.reverseTransaction(ctx, transafer, err)
+	}, config); err != nil {
+		t.reverseTransaction(ctx, trans, err)
 		return err
 	}
 
@@ -314,15 +343,39 @@ func (t *transfer) processTelebirrPayout(ctx context.Context, transafer dto.Tran
 
 func (t *transfer) processEnatBankPayout(
 	ctx context.Context,
-	transfer dto.Transfer) error {
+	transfer dto.Transfer, pm dto.PaymentMethod) error {
+	providerConfig, ok, err := t.paymentProvider.CheckPaymentProvider(ctx,
+		dto.CheckMerchantProviderConfig{
+			MerchantID:        transfer.MerchantID,
+			PaymentMethodID:   pm.ID,
+			PaymentMethodName: pm.Name,
+		})
+	if err != nil {
+		return err
+	}
 
+	var config *state.EnatBankConfig
+	if ok {
+		config, ok = providerConfig.Config.(*state.EnatBankConfig)
+		if !ok {
+			err = errors.ErrBadRequest.New(
+				"invalid payment provider configuration")
+			t.log.Error(ctx,
+				"invalid payment provider configuration",
+				zap.String("payment_method", string(pm.Name)),
+				zap.String("merchant_id", transfer.MerchantID.String()),
+				zap.Error(err),
+			)
+			return err
+		}
+	}
 	resp, err := t.enatBankPlatform.Payout(ctx, enatbank.PayOut{
 		ID:            transfer.ID,
 		ReceiverParty: transfer.RecipientAccount,
 		TransactionID: transfer.TransactionID,
 		Amount:        transfer.TransferAmount,
 		Narration:     fmt.Sprintf("B2C payment with ID %s", transfer.ID.String()),
-	})
+	}, config)
 	if err != nil {
 		t.reverseTransaction(ctx, transfer, err)
 		return err

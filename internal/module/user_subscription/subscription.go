@@ -1,7 +1,6 @@
 package usersubscription
 
 import (
-	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
@@ -19,7 +18,9 @@ type userSubscription struct {
 	accountingParams state.AccountingParams
 	enatBankParams   state.EnatBankConfig
 	etSwitchConfig   state.EtSwitchConfig
-	teleBirrConfig   telebirr.TLConfig
+	teleBirrConfig   state.TLConfig
+	airtimeConfig    state.AirtimeConfig
+	smsConfig        state.SMSCred
 
 	// Storage
 	userSubscriptionPersistance storage.UserSubscription
@@ -38,6 +39,8 @@ type userSubscription struct {
 	enatBankPlatform platform.EnatBank
 	httpClient       platform.HTTPClient
 	etswitch         platform.EtSwitch
+	airtimeplatform  platform.Airtime
+	sms              platform.SMS
 
 	// logger
 	logger logit.Logger
@@ -46,11 +49,14 @@ type userSubscription struct {
 	acc accounting_client.AccountingClient
 
 	// TopayURl string
-	topayURL  string
-	eventType string
-	manager   nexus.NexusManager
-	pubsub    pubsub.PubSub
-	cleanUp   CleanUpDurationsOptions
+	topayURL        string
+	eventType       string
+	manager         nexus.NexusManager
+	pubsub          pubsub.PubSub
+	ExpireTime      string
+	paymentProvider storage.PaymentProvider
+	cleanUp         CleanUpDurationsOptions
+	accounting      storage.Accounts
 }
 type CleanUpDurationsOptions struct {
 	ExpiredSubscriptions Boundaries
@@ -62,7 +68,7 @@ type Boundaries struct {
 }
 
 func InitUserSubscription(
-	teleBirrConfig telebirr.TLConfig,
+	teleBirrConfig state.TLConfig,
 	pricePersistance storage.Price,
 	merchantPersistance storage.Merchant,
 	productPersistance storage.Product,
@@ -86,7 +92,13 @@ func InitUserSubscription(
 	config storage.Config,
 	pubsub pubsub.PubSub,
 	eventType string,
+	paymentProvider storage.PaymentProvider,
 	cleanUp CleanUpDurationsOptions,
+	accounting storage.Accounts,
+	airtimeConfig state.AirtimeConfig,
+	airtimeplatform platform.Airtime,
+	sms platform.SMS,
+	smsConfig state.SMSCred,
 ) module.UserSubscription {
 	return &userSubscription{
 		teleBirrConfig:              teleBirrConfig,
@@ -113,6 +125,12 @@ func InitUserSubscription(
 		config:                      config,
 		pubsub:                      pubsub,
 		eventType:                   eventType,
+		paymentProvider:             paymentProvider,
 		cleanUp:                     cleanUp,
+		accounting:                  accounting,
+		airtimeConfig:               airtimeConfig,
+		airtimeplatform:             airtimeplatform,
+		sms:                         sms,
+		smsConfig:                   smsConfig,
 	}
 }

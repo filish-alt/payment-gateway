@@ -7,6 +7,7 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/etswitch"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform/utils"
 	"time"
 
@@ -34,11 +35,18 @@ func (u *userSubscription) etSwitchCheckout(
 	if err != nil {
 		return nil, err
 	}
-
+	merchant, err := u.merchantPersistance.GetMerchantByID(ctx, subscription.Customer.MerchantID)
+	if err != nil {
+		return nil, err
+	}
+	serviceFee := config.ServiceFee
+	if !merchant.ServiceFee.IsZero() {
+		serviceFee = merchant.ServiceFee
+	}
 	surCharge := decimal.Zero
 	if subscription.Price.SurchargeMerchant == constant.StatusBoolNO {
 		surCharge = subscription.Price.Amount.
-			Mul(config.ServiceFee.
+			Mul(serviceFee.
 				Div(decimal.NewFromInt(100)),
 			)
 	}
@@ -61,6 +69,29 @@ func (u *userSubscription) etSwitchCheckout(
 		return nil, err
 	}
 
+	paymentProviderConfig := &u.etSwitchConfig
+	paymentConfig, Ok, err := u.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        merchant.ID,
+		PaymentMethodID:   subscriptionMethod.PaymentMethodID,
+		PaymentMethodName: constant.EtSwitch,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	if Ok {
+		paymentProviderConfig, Ok = paymentConfig.Config.(*state.EtSwitchConfig)
+		if !Ok {
+			err = errors.ErrBadRequest.New("invalid payment provider configuration")
+			u.logger.Error(ctx,
+				"invalid payment provider configuration",
+				zap.String("payment_method", string(constant.EtSwitch)),
+				zap.String("merchant_id", merchant.ID.String()),
+				zap.Error(err),
+			)
+			return nil, err
+		}
+	}
 	paymentIntent, err := u.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		Status:                   constant.StatusProcessing,
 		ThirdPartyPaymentID:      subscription.ThirdPartyID,
@@ -77,7 +108,7 @@ func (u *userSubscription) etSwitchCheckout(
 		ReasonFailed:             res.ErrorMessage,
 		Description:              subscription.Price.Description,
 		ConfigVersion:            config.Version,
-		ProviderCut:              decimal.NewFromInt(u.etSwitchConfig.RecurringCut),
+		ProviderCut:              decimal.NewFromInt(paymentProviderConfig.RecurringCut),
 	})
 	if err != nil {
 		return nil, err
@@ -92,6 +123,13 @@ func (u *userSubscription) etSwitchCheckout(
 		UniqueRefNo:            res.OrderID,
 	}
 
+	if Ok {
+		account, err := u.accounting.GetAccount(ctx, paymentIntent.MerchantID)
+		if err != nil {
+			return nil, err
+		}
+		sc.MerchantProviderAccount = account.EtswitchAccountIn
+	}
 	promise.PushJob(ctx, u.logger, promise.RetryParams{
 		InitialInterval:     time.Second * 2,
 		RandomizationFactor: 0,
@@ -130,13 +168,13 @@ func (u *userSubscription) etSwitchCheckout(
 					}
 				}
 
-				_, err := u.ConfirmUserSubscriptionPaymentCallBack(ctx, sc)
+				_, err := u.ConfirmUserSubscriptionPaymentCallBack(ctx, sc, paymentProviderConfig, Ok)
 				return err
 			},
 			OnFailure: func(ctx context.Context, err error) error {
 				sc.ReasonFailed = err.Error()
 				sc.PaymentSucceeded = constant.StatusBoolNO
-				_, err = u.ConfirmUserSubscriptionPaymentCallBack(ctx, sc)
+				_, err = u.ConfirmUserSubscriptionPaymentCallBack(ctx, sc, paymentProviderConfig, Ok)
 				return err
 			},
 		})
@@ -147,14 +185,30 @@ func (u *userSubscription) etSwitchCheckout(
 func (u *userSubscription) InitiateRecurringPaymentsWithETSwitch(
 	ctx context.Context,
 	paymentIntent dto.PaymentIntent,
-	mandate dto.Mandate,
+	config *state.EtSwitchConfig,
+	custom bool,
 ) {
+
+	mandate, err := u.userSubscriptionPersistance.GetUserMandateBySubscriptionPaymnetMethodID(ctx,
+		paymentIntent.UserSubscriptionMethodID)
+	if err != nil {
+		return
+	}
+
 	sc := dto.SubscriptionPaymentConfirmation{
 		Payment:                paymentIntent,
 		PaymentMethodName:      constant.EtSwitch,
 		PaymentProviderAccount: u.accountingParams.EtSwitchCashInAccount,
 		PaymentSucceeded:       constant.StatusBoolYes,
 		TransTime:              time.Now().Format(time.RFC3339),
+	}
+
+	if custom {
+		account, err := u.accounting.GetAccount(ctx, paymentIntent.MerchantID)
+		if err != nil {
+			return
+		}
+		sc.MerchantProviderAccount = account.EtswitchAccountIn
 	}
 
 	promise.PushJob(ctx, u.logger, promise.RetryParams{
@@ -176,13 +230,13 @@ func (u *userSubscription) InitiateRecurringPaymentsWithETSwitch(
 				}
 
 				sc.UniqueRefNo = tr.MdOrder
-				_, err = u.ConfirmUserSubscriptionPaymentCallBack(ctx, sc)
+				_, err = u.ConfirmUserSubscriptionPaymentCallBack(ctx, sc, config, custom)
 				return err
 			},
 			OnFailure: func(ctx context.Context, err error) error {
 				sc.ReasonFailed = err.Error()
 				sc.PaymentSucceeded = constant.StatusBoolNO
-				_, err = u.ConfirmUserSubscriptionPaymentCallBack(ctx, sc)
+				_, err = u.ConfirmUserSubscriptionPaymentCallBack(ctx, sc, config, custom)
 				return err
 			},
 		})
@@ -191,6 +245,7 @@ func (u *userSubscription) InitiateRecurringPaymentsWithETSwitch(
 func (u *userSubscription) etSwitchCancelUserSubscription(
 	ctx context.Context,
 	uspm *dto.UserSubscriptionPaymentMethod,
+	config *state.EtSwitchConfig,
 ) error {
 	mandate, err := u.userSubscriptionPersistance.GetUserMandateBySubscriptionPaymnetMethodID(ctx,
 		uspm.ID)
@@ -203,7 +258,7 @@ func (u *userSubscription) etSwitchCancelUserSubscription(
 		u.logger.Error(ctx, "unable to cancel user subscription", zap.Any("user-mandate-id", mandate.ID), zap.Error(err))
 		return err
 	}
-	if err := u.etswitch.Cancel(ctx, mandate.PaymentProviderMandateID); err != nil {
+	if err := u.etswitch.Cancel(ctx, mandate.PaymentProviderMandateID, config); err != nil {
 		return err
 	}
 

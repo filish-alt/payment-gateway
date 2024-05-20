@@ -7,6 +7,7 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"paymentgateway/internal/constant/state"
 	"time"
 
 	"github.com/google/uuid"
@@ -228,11 +229,37 @@ func (s *userSubscription) enatBankCheckout(
 	// flat discount value
 	discountValue decimal.Decimal,
 ) (interface{}, error) {
-
+	// get provider config
+	providerConfig, ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        subscription.Customer.MerchantID,
+		PaymentMethodID:   subscriptionMethod.PaymentMethodID,
+		PaymentMethodName: constant.EnatBank,
+	})
+	if err != nil {
+		return nil, err
+	}
+	pConfig := &s.enatBankParams
+	if ok {
+		pConfig, ok = providerConfig.Config.(*state.EnatBankConfig)
+		if !ok {
+			err = errors.ErrBadRequest.New(
+				"invalid payment provider configuration")
+			s.logger.Error(ctx,
+				"invalid payment provider configuration",
+				zap.String("payment_method", string(constant.Telebirr)),
+				zap.String("merchant_id", subscription.Customer.MerchantID.String()),
+				zap.Error(err),
+			)
+			return nil, err
+		}
+	}
 	s.logger.Info(ctx, "Checkout subscription with enat bank",
 		zap.Any("Subscription Data:", subscription))
 	// get price config
-	price, err := s.pricePersistance.GetPriceByID(ctx, subscription.Price.ID, subscription.Customer.MerchantID)
+	price, err := s.pricePersistance.GetPriceByID(ctx, dto.GetPriceParams{
+		ID:         subscription.Price.ID,
+		MerchantID: subscription.Customer.MerchantID,
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -241,11 +268,18 @@ func (s *userSubscription) enatBankCheckout(
 	if err != nil {
 		return nil, err
 	}
-
+	merchant, err := s.merchantPersistance.GetMerchantByID(ctx, subscription.Customer.MerchantID)
+	if err != nil {
+		return nil, err
+	}
+	serviceFee := config.ServiceFee
+	if !merchant.ServiceFee.IsZero() {
+		serviceFee = merchant.ServiceFee
+	}
 	surCharge := decimal.Zero
 	if price.SurchargeMerchant == constant.StatusBoolNO {
 		surCharge = subscription.Price.Amount.Mul(
-			config.ServiceFee.Div(decimal.NewFromInt(100)))
+			serviceFee.Div(decimal.NewFromInt(100)))
 	}
 
 	param := enatbank.SubscriptionRequest{
@@ -277,7 +311,7 @@ func (s *userSubscription) enatBankCheckout(
 		param.EffectiveDate = existingSubscription.CurrentPeriodEnd
 	}
 
-	result, err := s.enatBankPlatform.CreateMandate(ctx, param)
+	result, err := s.enatBankPlatform.CreateMandate(ctx, param, pConfig)
 	if err != nil {
 		if err := s.RevertUserSubscriptionStatus(ctx,
 			subscriptionMethod.ID,
@@ -299,7 +333,31 @@ func (s *userSubscription) telebirrCheckout(
 	// flat discount value
 	_ decimal.Decimal,
 ) (interface{}, error) {
+	// get provider config
+	providerConfig, ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        subscription.Customer.MerchantID,
+		PaymentMethodID:   subscriptionMethod.PaymentMethodID,
+		PaymentMethodName: constant.Telebirr,
+	})
+	if err != nil {
+		return nil, err
+	}
 
+	config := &s.teleBirrConfig
+	if ok {
+		config, ok = providerConfig.Config.(*state.TLConfig)
+		if !ok {
+			err = errors.ErrBadRequest.New(
+				"invalid payment provider configuration")
+			s.logger.Error(ctx,
+				"invalid payment provider configuration",
+				zap.String("payment_method", string(constant.Telebirr)),
+				zap.String("merchant_id", subscription.Customer.MerchantID.String()),
+				zap.Error(err),
+			)
+			return nil, err
+		}
+	}
 	//Create mandate
 	mandate, err := s.userSubscriptionPersistance.CreateUserMandate(ctx, dto.Mandate{
 		PaymentMethodID: subscriptionMethod.ID,
@@ -318,7 +376,7 @@ func (s *userSubscription) telebirrCheckout(
 		FirstPaymentDate:     timestamp[:8],
 		Frequency:            string(subscription.Price.Frequency),
 		ExpiredDate:          constant.DateString(time.Now().AddDate(20, 0, 0))[:8],
-	})
+	}, config)
 	if err != nil {
 		if _, err := s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
 			ID:     mandate.ID,
