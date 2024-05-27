@@ -62,7 +62,7 @@ func Initiate() {
 	log.Info(context.Background(), "initializing database")
 
 	log.Info(context.Background(), "initializing state")
-	state := foundation.InitState(log, viper.GetString("platforms.banks.telebirr.web.public_key"))
+	state := foundation.InitState(log, viper.GetString("platforms.banks.telebirr.web.private_key"))
 	log.Info(context.Background(), "state initialized")
 
 	// Initiate Database connection, in this case pgx conn

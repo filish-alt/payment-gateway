@@ -8,6 +8,7 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/state"
+	"paymentgateway/platform/utils"
 	"time"
 
 	"github.com/google/uuid"
@@ -48,14 +49,22 @@ func (p *paymentintent) confirmPaymentWithTeleBirr(
 			return nil, err
 		}
 	}
-	res, err := p.telebirrPlatform.ToTradeWeb(ctx, telebirr.ToTradeWebData{
-		Nonce:      uuid.NewString(),
-		OutTradeNo: paymentIntent.ID.String(),
-		ReturnURL:  paymentIntent.ReturnURL,
-		// the description must not include special characters
-		Subject:     paymentIntent.Description,
-		Timestamp:   fmt.Sprintf("%d", (time.Now().UnixMilli())),
-		TotalAmount: paymentIntent.Amount.Sub(discount).String(),
+
+	hash, err := utils.GenerateHash(paymentIntent.ID.String()+paymentIntent.CreatedAt.String(), 20)
+	if err != nil {
+		return nil, err
+	}
+
+	res, err := p.telebirrPlatform.C2BWebPayment(ctx, telebirr.C2BCreateOrderRequest{
+		NonceStr: uuid.NewString(),
+		BizContent: telebirr.BizContent{
+			MerchOrderID: hash,
+			TotalAmount:  paymentIntent.Amount.Sub(discount).String(),
+			Title:        paymentIntent.Description,
+			RedirectURL:  paymentIntent.ReturnURL,
+			CallbackInfo: paymentIntent.ID.String(),
+		},
+		Timestamp: fmt.Sprintf("%d", (time.Now().UnixMilli())),
 	}, config)
 	if err != nil {
 		if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
@@ -68,14 +77,14 @@ func (p *paymentintent) confirmPaymentWithTeleBirr(
 		return nil, err
 	}
 
-	return res.Data.ToPayURL, nil
+	return res, nil
 }
 
-func (p *paymentintent) TeleBirrWebNotification(ctx context.Context, outTradeNo string, payload []byte) error {
-	pID, err := uuid.Parse(outTradeNo)
+func (p *paymentintent) TeleBirrWebNotification(ctx context.Context, payload telebirr.C2BNotification) error {
+	pID, err := uuid.Parse(payload.CallbackInfo)
 	if err != nil {
-		err = errors.ErrInvalidUserInput.Wrap(err, "outtradeNo must be valid uuid")
-		p.logger.Error(ctx, "invalid outtrade Number", zap.String("outtradeNo", outTradeNo),
+		err = errors.ErrInvalidUserInput.Wrap(err, "payment id must be valid uuid")
+		p.logger.Error(ctx, "invalid payment id", zap.String("payment_id", payload.CallbackInfo),
 			zap.Error(err))
 		return err
 
@@ -89,7 +98,7 @@ func (p *paymentintent) TeleBirrWebNotification(ctx context.Context, outTradeNo 
 		return err
 	}
 
-	providerConfig, Ok, err := p.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+	_, Ok, err := p.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
 		MerchantID:        paymentIntent.Merchant.ID,
 		PaymentMethodID:   paymentMethod.ID,
 		PaymentMethodName: paymentMethod.Name,
@@ -98,45 +107,26 @@ func (p *paymentintent) TeleBirrWebNotification(ctx context.Context, outTradeNo 
 		return err
 	}
 
-	var config *state.TLConfig
 	var account *dto.Account
 	if Ok {
-		config, Ok = providerConfig.Config.(*state.TLConfig)
-		if !Ok {
-			err = errors.ErrBadRequest.New(
-				"invalid payment provider configuration")
-			p.logger.Error(ctx,
-				"invalid payment provider configuration",
-				zap.String("payment_method", string(paymentMethod.Name)),
-				zap.String("merchant_id", paymentIntent.MerchantID.String()),
-				zap.Error(err),
-			)
-			return err
-		}
-
 		account, err = p.account.GetAccount(ctx, paymentIntent.MerchantID)
 		if err != nil {
 			return err
 		}
 	}
 
-	callback, err := p.telebirrPlatform.Decrypt(payload, config)
-	if err != nil {
-		p.logger.Error(ctx, "error decrypting telebirr payload", zap.Error(err), zap.String("payment_id", outTradeNo))
-		return err
-	}
-
 	sc := dto.WebPaymentConfirmation{
 		PaymentID:              pID,
 		PaymentMethodName:      constant.Telebirr,
-		UniqueRefNo:            callback.TransactionNo,
+		UniqueRefNo:            payload.TransID,
 		PaymentProviderAccount: p.accountingParams.TelebirrCashInAccount,
 		PaymentSucceeded:       constant.StatusBoolYes,
 		TransTime:              time.Now().Format(time.RFC3339),
 	}
-	if callback.TradeStatus != 2 {
+
+	if payload.TradeStatus != "Completed" {
 		sc.PaymentSucceeded = constant.StatusBoolNO
-		sc.ReasonFailed = "telebirr payment failed"
+		sc.ReasonFailed = "Payment Failed"
 	}
 
 	if account != nil {
@@ -144,6 +134,5 @@ func (p *paymentintent) TeleBirrWebNotification(ctx context.Context, outTradeNo 
 	}
 
 	_, err = p.webPaymentConfirmation(ctx, sc)
-
 	return err
 }

@@ -176,16 +176,16 @@ platforms:
         cancel:
           result_url: /v2/subscriptions/telebirrddm/callbacks/%v/cancel
       web:
-        app_key: "erfdv"
-        app_id: "erfdv"
-        short_code: 829401
-        public_key: "tradeweb.public.example.pem"
-        base_url: "https://app.ethiomobilemoney.et:2121/ammapi/payment/service-openup"
-        to_trade_web_pay: "/toTradeWebPay"
-        to_trade_mobile_pay: "/toTradeMobielPay"
-        to_trade_web_result_url: "/v2/telebirr/web/callback/%v"
-        merchant_name: "inverse"
-        web_time_out: "50"
+        base_url: "https://developerportal.ethiotelebirr.et:38443/apiaccess/payment/gateway"
+        fabric_app_id: "7ca6ef17-df90-45a9-a589-62ea3d94d3fb"
+        app_secret: aae8a4cc8044212577ae5edf0f0a74d9
+        merchant_code: "735013"
+        merchant_app_id: "1184379249100809"
+        web_base_url: "https://developerportal.ethiotelebirr.et:38443/payment/web/paygate?"
+        private_key: "telebirrC2B.private,pem"
+        notify_url: "http://196.188.1.113:8000/v2/telebirr/web/payment/callback"
+        trade_type: "Checkout"
+        timeout_express: 120m
     mpesa:
       username: jgdPJACy5TPGniKsmxahZgjYsfCn9ILI2LZanmk5kukRycGd
       password: nLIqp5u77VqO2TKshWYAOaG33sMiCkGh7g6NOcnLKFsoneFpwnwskDaOMWs4Vgc1

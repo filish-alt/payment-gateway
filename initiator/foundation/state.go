@@ -3,12 +3,10 @@ package foundation
 import (
 	"context"
 	"log"
-	"os"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform/asset"
-	"paymentgateway/platform/utils"
 
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
@@ -36,7 +34,7 @@ type State struct {
 	SMSCred          state.SMSCred
 }
 
-func InitState(logger logit.Logger, publicKeyPath string) State {
+func InitState(logger logit.Logger, privateKeyPath string) State {
 
 	authDomains := state.AuthDomains{
 		Merchant: state.Domain{
@@ -148,19 +146,20 @@ func InitState(logger logit.Logger, publicKeyPath string) State {
 			Identifier:         viper.GetString("platforms.banks.telebirr.ddm.b2cRequest.identifier"),
 			SecurityCredential: viper.GetString("platforms.banks.telebirr.ddm.b2cRequest.security_credential"),
 		},
-		TradeWeb: state.TradeWeb{
-			ShortCode:        viper.GetString("platforms.banks.telebirr.web.short_code"),
-			AppKey:           viper.GetString("platforms.banks.telebirr.web.app_key"),
-			AppID:            viper.GetString("platforms.banks.telebirr.web.app_id"),
-			PublicKey:        publicKey(publicKeyPath),
-			BaseURL:          viper.GetString("platforms.banks.telebirr.web.base_url"),
-			ToTradeWebPay:    viper.GetString("platforms.banks.telebirr.web.to_trade_web_pay"),
-			ToTradeMobilepay: viper.GetString("platforms.banks.telebirr.web.to_trade_mobile_pay"),
-			ToTradeResultURL: viper.GetString("platforms.banks.telebirr.web.to_trade_web_result_url"),
-			MerchantName:     viper.GetString("platforms.banks.telebirr.web.merchant_name"),
-			WebTimeOut:       viper.GetString("platforms.banks.telebirr.web.web_time_out"),
+		C2BWebCheckOut: state.C2BWebCheckOut{
+			BaseUrl:        viper.GetString("platforms.banks.telebirr.web.base_url"),
+			FabricAppID:    viper.GetString("platforms.banks.telebirr.web.fabric_app_id"),
+			AppSecret:      viper.GetString("platforms.banks.telebirr.web.app_secret"),
+			MerchantCode:   viper.GetString("platforms.banks.telebirr.web.merchant_code"),
+			MerchantAppID:  viper.GetString("platforms.banks.telebirr.web.merchant_app_id"),
+			WebBaseUrl:     viper.GetString("platforms.banks.telebirr.web.web_base_url"),
+			PrivateKey:     privateKeyPath,
+			TradeType:      viper.GetString("platforms.banks.telebirr.web.trade_type"),
+			TimeoutExpress: viper.GetString("platforms.banks.telebirr.web.timeout_express"),
+			NotifyURL:      viper.GetString("platforms.banks.telebirr.web.notify_url"),
 		},
 	}
+
 	if err := telebirrconfig.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid telebirr configuration")
 		log.Fatal(context.Background(), "all fields are required", zap.Error(err))
@@ -392,16 +391,4 @@ func GetMapSlice(path string) []map[string]any {
 	}
 
 	return mapStringAny
-}
-
-func publicKey(publicKeyPath string) string {
-	certificate, err := os.ReadFile(publicKeyPath)
-	if err != nil {
-		log.Fatal(context.Background(), "Error reading own certificate : ", zap.Error(err))
-	}
-	_, err = utils.PublicKey(string(certificate))
-	if err != nil {
-		log.Fatal("Error reading public key : ", zap.Error(err))
-	}
-	return string(certificate)
 }

@@ -11,8 +11,6 @@ import (
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform"
 
-	"go.uber.org/zap"
-
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
 
@@ -75,12 +73,12 @@ func (c *client) DoRequest(
 	if err != nil {
 		return nil, err
 	}
-	defer func() {
-		err := resp.Body.Close()
-		if err != nil {
-			c.log.Error(ctx, "Failed to close the response body", zap.Error(err))
-		}
-	}()
+	// defer func() {
+	// 	err := resp.Body.Close()
+	// 	if err != nil {
+	// 		c.log.Error(ctx, "Failed to close the response body", zap.Error(err))
+	// 	}
+	// }()
 
 	if response == nil {
 		return resp, nil
@@ -105,6 +103,8 @@ func (c *client) DoRequest(
 	} else {
 		err = xml.Unmarshal(respBody, response)
 	}
+
+	resp.Body = io.NopCloser(&responseBodyBuffer)
 
 	return resp, err
 }

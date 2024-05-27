@@ -1,8 +1,6 @@
 package state
 
 import (
-	"paymentgateway/platform/utils"
-
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
 
@@ -20,7 +18,7 @@ type TLConfig struct {
 	Payee              Payee              `json:"payee,omitempty"`
 	DDMUrl             DDMUrl             `json:"ddm_url,omitempty"`
 	B2CRequestTemplate B2CRequestTemplate `json:"b2c_request_template,omitempty"`
-	TradeWeb           TradeWeb           `json:"trade_web"`
+	C2BWebCheckOut     C2BWebCheckOut     `json:"c2b_web_checkout"`
 }
 
 // Telebirr Config Validator
@@ -73,34 +71,18 @@ func (config TLConfig) Validate() error {
 			validation.Required.Error("b2c security credential is required")),
 		validation.Field(&config.B2CRequestTemplate.ShortCode, validation.Required.Error("b2c shortcode is required")),
 	)
-	errTradeweb := validation.ValidateStruct(&config.TradeWeb,
-		validation.Field(&config.TradeWeb.AppID,
-			validation.Required.Error("tradeWeb appID is required")),
-		validation.Field(&config.TradeWeb.AppKey,
-			validation.Required.Error("tradeWeb appKey is required")),
-		validation.Field(&config.TradeWeb.ShortCode,
-			validation.Required.Error("tradeWeb shortcode is required")),
-		validation.Field(&config.TradeWeb.PublicKey,
-			validation.Required.Error("tradeWeb publicKey is required"),
-			validation.By(func(value interface{}) error {
-				_, err := utils.PublicKey(value.(string))
-				if err != nil {
-					return err
-				}
-				return nil
-			})),
-		validation.Field(&config.TradeWeb.BaseURL,
-			validation.Required.Error("tradeWeb BaseURL is required")),
-		validation.Field(&config.TradeWeb.ToTradeWebPay,
-			validation.Required.Error("tradeWeb toTradeWebPay is required")),
-		validation.Field(&config.TradeWeb.ToTradeWebPay,
-			validation.Required.Error("tradeWeb toTradeWebPay is required")),
-		validation.Field(&config.TradeWeb.ToTradeResultURL,
-			validation.Required.Error("tradeWeb toTradeResultURL is required")),
-		validation.Field(&config.TradeWeb.MerchantName,
-			validation.Required.Error("tradeWeb MerchantName is required")),
-		validation.Field(&config.TradeWeb.WebTimeOut,
-			validation.Required.Error("tradeWeb WebTimeOut is required")),
+
+	err_c2b_web_checkout := validation.ValidateStruct(&config.C2BWebCheckOut,
+		validation.Field(&config.C2BWebCheckOut.BaseUrl, validation.Required.Error("base url is required")),
+		validation.Field(&config.C2BWebCheckOut.FabricAppID, validation.Required.Error("fabric app id is required")),
+		validation.Field(&config.C2BWebCheckOut.AppSecret, validation.Required.Error("app secret is required")),
+		validation.Field(&config.C2BWebCheckOut.MerchantAppID, validation.Required.Error("merchant app id is required")),
+		validation.Field(&config.C2BWebCheckOut.MerchantCode, validation.Required.Error("merchant code is required")),
+		validation.Field(&config.C2BWebCheckOut.WebBaseUrl, validation.Required.Error("web base url is required")),
+		validation.Field(&config.C2BWebCheckOut.PrivateKey, validation.Required.Error("private key is required")),
+		validation.Field(&config.C2BWebCheckOut.TradeType, validation.Required.Error("trade type is required")),
+		validation.Field(&config.C2BWebCheckOut.TimeoutExpress, validation.Required.Error("timeout express is required")),
+		validation.Field(&config.C2BWebCheckOut.NotifyURL, validation.Required.Error("notify url is required")),
 	)
 
 	// Combine all validation errors into one
@@ -111,7 +93,7 @@ func (config TLConfig) Validate() error {
 		"payee":              errPayee,
 		"ddmUrl":             errDDMUrl,
 		"b2cRequestTemplate": b2cRequestTemplate,
-		"tradeweb":           errTradeweb,
+		"c2bwebcheckout":     err_c2b_web_checkout,
 	}.Filter()
 }
 
@@ -160,15 +142,15 @@ type B2CRequestTemplate struct {
 	ShortCode          string `json:"short_code"`
 }
 
-type TradeWeb struct {
-	ShortCode        string `json:"short_code"`
-	AppKey           string `json:"app_key"`
-	AppID            string `json:"app_id"`
-	PublicKey        string `json:"public_key"`
-	BaseURL          string `json:"base_url"`
-	ToTradeWebPay    string `json:"to_trade_web_pay"`
-	ToTradeMobilepay string `json:"to_trade_mobilepay"`
-	ToTradeResultURL string `json:"to_trade_result_url"`
-	WebTimeOut       string `json:"web_time_out"`
-	MerchantName     string `json:"merchant_name"`
+type C2BWebCheckOut struct {
+	BaseUrl        string `json:"baseUrl"`
+	FabricAppID    string `json:"fabricAppId"`
+	AppSecret      string `json:"appSecret"`
+	MerchantAppID  string `json:"merchantAppId"`
+	MerchantCode   string `json:"merchantCode"`
+	WebBaseUrl     string `json:"webBaseUrl"`
+	PrivateKey     string `json:"privateKey"`
+	TradeType      string `json:"tradeType"`
+	TimeoutExpress string `json:"timeoutExpress"`
+	NotifyURL      string `json:"NotifyURL"`
 }

@@ -2,9 +2,9 @@ package paymentintent
 
 import (
 	"context"
-	"io"
 	"net/http"
 	"net/http/httputil"
+	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 
 	"github.com/gin-gonic/gin"
@@ -32,19 +32,21 @@ func (p *paymentintent) TelebirrWebPaymentNotification(c *gin.Context) {
 		p.logger.Warn(c, err.Error())
 	}
 
-	p.logger.Error(ctx, "telebirr response", zap.Any("telebirr response body", string(b)))
+	p.logger.Info(ctx, "telebirr response", zap.Any("telebirr response body", string(b)))
+	var notification telebirr.C2BNotification
+	if err := c.ShouldBindJSON(&notification); err != nil {
+		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
+		p.logger.Error(ctx, "unable to bind payment intent", zap.Error(err))
 
-	outTradeNo := c.Param("payment_intent_id")
-	data, err := io.ReadAll(c.Request.Body)
-	if err != nil {
-		p.logger.Error(ctx, "error reading telebirr reqest body", zap.Error(err))
-		c.JSON(http.StatusOK, telebirr.CallBackResponse{Code: "500", Msg: "error reading request body"})
+		_ = c.Error(er)
 		return
 	}
-	err = p.module.TeleBirrWebNotification(ctx, outTradeNo, data)
+
+	err = p.module.TeleBirrWebNotification(ctx, notification)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
+
 	c.JSON(http.StatusOK, telebirr.CallBackResponse{Code: "0", Msg: "success"})
 }

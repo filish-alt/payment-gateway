@@ -108,6 +108,15 @@ func InitRoute(grp *gin.RouterGroup,
 		},
 		{
 			Method:  http.MethodPost,
+			Path:    "/telebirr/web/payment/callback",
+			Handler: handler.TelebirrWebPaymentNotification,
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+		},
+
+		{
+			Method:  http.MethodPost,
 			Path:    "mpesa/validation",
 			Handler: handler.MpesaValidate,
 			Domain: []state.Domain{
@@ -142,5 +151,3 @@ func InitRoute(grp *gin.RouterGroup,
 	routing.RegisterRoute(grp, merchantRoutes, zapLogger, authDomains)
 
 }
-
-//grp.POST("/v1/notifyUrl/:outTradeNo", webPayment.WebPaymentNotification)

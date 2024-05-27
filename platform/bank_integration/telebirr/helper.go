@@ -1,185 +1,117 @@
 package telebirr
 
 import (
-	"bytes"
+	"context"
+	"crypto"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
 	"encoding/base64"
-	"encoding/json"
 	"fmt"
-	"log"
-	"math/big"
+	mrand "math/rand"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
-	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform/utils"
+	"reflect"
+	"sort"
+	"strconv"
 	"strings"
+	"time"
+
+	"go.uber.org/zap"
 )
 
-const (
-	ErrDataToLarge     = "message too long for RSA public key size"
-	ErrDataLen         = "data length error"
-	ErrDataBroken      = "data broken, first byte is not zero"
-	ErrKeyPairDismatch = "data is not encrypted by the private key"
-	ErrDecryption      = "decryption error"
-	ErrPublicKey       = "get public key error"
-)
+var excludeFields = []string{"sign", "sign_type", "header", "refund_info", "openType", "raw_request", "biz_content"}
 
-func (c *TeleBirr) sign(opt telebirr.ToTradeWebData) (string, error) {
-	stringA := opt.String()
-	var hs string
-	h := sha256.New()
-	_, err := h.Write([]byte(stringA))
+func (t *TeleBirr) signRequestObject(ctx context.Context, privateKey string, requestObject interface{}) (string, error) {
+	var fields []string
+	fieldMap := make(map[string]interface{})
+
+	value := reflect.ValueOf(requestObject)
+	for i := 0; i < value.NumField(); i++ {
+		field := value.Type().Field(i)
+		key := field.Tag.Get("json")
+		fieldValue := value.Field(i).Interface()
+
+		if key == "biz_content" {
+			biz := fieldValue.(telebirr.BizContent)
+			bizValue := reflect.ValueOf(biz)
+			for i := 0; i < bizValue.NumField(); i++ {
+				field := bizValue.Type().Field(i)
+				key := field.Tag.Get("json")
+				value := bizValue.Field(i).Interface()
+
+				if contains(excludeFields, key) {
+					continue
+				}
+
+				fields = append(fields, key)
+				fieldMap[key] = value
+			}
+			continue
+		}
+
+		if contains(excludeFields, key) {
+			continue
+		}
+
+		fields = append(fields, key)
+		fieldMap[key] = fieldValue
+	}
+
+	sort.Strings(fields)
+	var signStrList []string
+	for _, key := range fields {
+		signStrList = append(signStrList, fmt.Sprintf("%s=%v", key, fieldMap[key]))
+	}
+	signOriginStr := strings.Join(signStrList, "&")
+	return t.signString(ctx, signOriginStr, privateKey)
+}
+
+func (t *TeleBirr) signString(ctx context.Context, data, key string) (string, error) {
+	privateKey, err := utils.PrivateKey(key)
 	if err != nil {
-		return "", errors.ErrTelebirrInvalidRequest.Wrap(err,
-			"failed to write signature")
+		err := errors.ErrTelebirrError.Wrap(err, "unable to process private key")
+		t.log.Error(ctx, "unable to process private key", zap.Error(err))
+		return "", err
 	}
-	hs = fmt.Sprintf("%x", h.Sum(nil))
-	hs = strings.ToUpper(hs)
-	return hs, nil
-}
 
-func (c *TeleBirr) Encrypt(v interface{}, providerConfig *state.TLConfig) (string, error) {
-	if providerConfig == nil {
-		providerConfig = &c.paymentConfig
-	}
-	ussdjson, err := json.Marshal(v)
+	hash := sha256.New()
+	hash.Write([]byte(data))
+	hashed := hash.Sum(nil)
+
+	signature, err := rsa.SignPSS(rand.Reader, privateKey, crypto.SHA256, hashed, &rsa.PSSOptions{
+		SaltLength: rsa.PSSSaltLengthEqualsHash,
+	})
 	if err != nil {
-		return "", errors.ErrTelebirrInvalidRequest.Wrap(err, "encrypt:")
+		err := errors.ErrTelebirrError.Wrap(err, "sign string error")
+		t.log.Error(ctx, "sign string error", zap.Error(err))
+		return "", err
 	}
 
-	maxEncryptBlock := 245
-	inputLen := len(ussdjson)
-	offset := 0
-	i := 0
-	out := []byte{}
-
-	rnd := rand.Reader
-
-	for inputLen-offset > 0 {
-		var cache, data []byte
-
-		if inputLen-offset > maxEncryptBlock {
-			data = ussdjson[offset : offset+maxEncryptBlock]
-		} else {
-			data = ussdjson[offset:inputLen]
-		}
-		key, err := utils.PublicKey(providerConfig.TradeWeb.PublicKey)
-		if err != nil {
-			return "", err
-		}
-		cache, err = rsa.EncryptPKCS1v15(rnd,
-			key, data)
-		if err != nil {
-			return "", errors.ErrTelebirrInvalidRequest.Wrap(err, "encrypt:")
-		}
-		out = append(out, cache...)
-		i++
-		offset = i * maxEncryptBlock
-	}
-
-	s := base64.URLEncoding.EncodeToString(out)
-
-	return s, nil
+	return base64.StdEncoding.EncodeToString(signature), nil
 }
 
-func (c *TeleBirr) Decrypt(s []byte,
-	providerConfig *state.TLConfig) (*telebirr.CallbackNotificationData, error) {
-	if providerConfig == nil {
-		providerConfig = &c.paymentConfig
-	}
-	s = bytes.TrimRight(s, "=")
-	byt := make([]byte, len(s))
-	_, err := base64.RawStdEncoding.Decode(byt, s)
-	if err != nil {
-		log.Println("------ ERROR DECODING BASE 64 ------")
-		log.Println(err)
-		log.Println("---------------------------")
-	}
-
-	maxEncryptBlock := 256
-	inputLen := len(byt)
-	offset := 0
-	i := 0
-	out := []byte{}
-
-	for inputLen-offset > 0 {
-		var cache, data []byte
-
-		if inputLen-offset > maxEncryptBlock {
-			data = byt[offset : offset+maxEncryptBlock]
-		} else {
-			data = byt[offset:inputLen]
-		}
-		key, err := utils.PublicKey(providerConfig.TradeWeb.PublicKey)
-		if err != nil {
-			return nil, err
-		}
-		cache, err = pubKeyDecrypt(key, data)
-		if err != nil {
-			log.Println("------ ERROR PUB KEY DECRYPT ------")
-			log.Println("errr", err)
-			log.Println("---------------------------")
-			// return "", err
-		}
-		out = append(out, cache...)
-		i++
-		offset = i * maxEncryptBlock
-	}
-	res := &telebirr.CallbackNotificationData{}
-	err = json.Unmarshal(out, res)
-	if err != nil {
-		return nil, errors.ErrTelebirrError.Wrap(err,
-			"error unmarshaling notification data")
-	}
-	return res, nil
+func createTimeStamp() string {
+	return strconv.FormatInt(time.Now().Unix(), 10)
 }
 
-// pubKeyDecrypt 公钥解密
-func pubKeyDecrypt(pub *rsa.PublicKey, data []byte) ([]byte, error) {
-
-	k := (pub.N.BitLen() + 7) / 8
-	if k != len(data) {
-		return nil, errors.ErrTelebirrError.New(ErrDataLen)
+func createNonceStr(length int) string {
+	chars := []rune("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+	var str strings.Builder
+	mrand.New(mrand.NewSource(time.Now().UnixNano())) // Seed the random number generator
+	for i := 0; i < length; i++ {
+		index := mrand.Intn(len(chars))
+		str.WriteRune(chars[index])
 	}
-	m := new(big.Int).SetBytes(data)
-	if m.Cmp(pub.N) > 0 {
-		return nil, errors.ErrTelebirrError.New(ErrDataToLarge)
-	}
-	m.Exp(m, big.NewInt(int64(pub.E)), pub.N)
-
-	d := leftPad(m.Bytes(), k)
-
-	return LeftUnPad(d)
+	return str.String()
 }
-func LeftUnPad(d []byte) ([]byte, error) {
-	if d[0] != 0 {
-		return nil, errors.ErrTelebirrError.New(ErrDataBroken)
-	}
-	if d[1] != 0 && d[1] != 1 {
-		return nil, errors.ErrTelebirrError.New(ErrKeyPairDismatch)
-	}
-	var i = 2
-	for ; i < len(d); i++ {
-		if d[i] == 0 {
-			break
+
+func contains(s []string, str string) bool {
+	for _, v := range s {
+		if v == str {
+			return true
 		}
 	}
-	i++
-	if i == len(d) {
-		return nil, nil
-	}
-	return d[i:], nil
-}
-
-// leftPad copy from crypto/rsa
-func leftPad(input []byte, size int) (out []byte) {
-	n := len(input)
-	if n > size {
-		n = size
-	}
-	out = make([]byte, size)
-	copy(out[len(out)-n:], input)
-	return
+	return false
 }
