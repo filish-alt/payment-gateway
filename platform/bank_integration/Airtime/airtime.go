@@ -56,7 +56,7 @@ func (a *airtime) AirtimeChargeRequest(ctx context.Context,
 	)
 
 	res := &airtimedto.ChargeResponse{}
-	_, err := a.httpClient.DoRequest(
+	resp, err := a.httpClient.DoRequest(
 		ctx, http.MethodPost,
 		conf.SDPChargeURL,
 		"text/xml",
@@ -66,12 +66,20 @@ func (a *airtime) AirtimeChargeRequest(ctx context.Context,
 		payload,
 		res,
 	)
+
 	if err != nil {
 		err := errors.ErrAirtimeError.Wrap(err,
 			"unable to send charge request")
 		a.log.Error(ctx, "unable to send charge request", zap.Error(err))
 		return nil, err
 	}
+
+	defer func() {
+		err := resp.Body.Close()
+		if err != nil {
+			a.log.Error(ctx, "Failed to close the response body", zap.Error(err))
+		}
+	}()
 
 	if res.Body.Fault != nil {
 		err := errors.ErrAirtimeError.New(res.Body.Fault.Faultstring)

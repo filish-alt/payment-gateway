@@ -22,7 +22,7 @@ func (s *sms) Send(ctx context.Context, msg dto.Message, cred *state.SMSCred) er
 		return err
 	}
 
-	_, err := s.httpClient.DoRequest(
+	res, err := s.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
 		cred.SMSHost,
@@ -37,6 +37,13 @@ func (s *sms) Send(ctx context.Context, msg dto.Message, cred *state.SMSCred) er
 		s.log.Error(ctx, "Failed to send SMS", zap.Error(err))
 		return err
 	}
+
+	defer func() {
+		err := res.Body.Close()
+		if err != nil {
+			s.log.Error(ctx, "Failed to close the response body", zap.Error(err))
+		}
+	}()
 
 	return nil
 }

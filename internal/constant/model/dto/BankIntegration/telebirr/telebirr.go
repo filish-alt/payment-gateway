@@ -15,23 +15,6 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-//nolint:all
-type Request struct {
-	AppID string `json:"appid,omitempty"`
-	Sign  string `json:"sign,omitempty"`
-	USSD  string `json:"ussd,omitempty"`
-}
-
-//nolint:all
-type CallbackNotificationData struct {
-	MSISDN        string `json:"msisdn"`
-	OutTradeNo    string `json:"outTradeNo"`
-	TotalAmount   string `json:"totalAmount"`
-	TradeDate     int64  `json:"tradeDate"`
-	TradeStatus   int    `json:"tradeStatus"`
-	TransactionNo string `json:"transactionNo"`
-}
-
 type CallBackResponse struct {
 	Code string `json:"code"`
 	Msg  string `json:"msg"`
@@ -729,7 +712,7 @@ type C2BCreateOrderRequest struct {
 
 type BizContent struct {
 	NotifyURL      string `json:"notify_url"`
-	AppID          string `json:"appid"`
+	AppID          string `json:"appid"` //nolint:tagliatelle
 	MerchCode      string `json:"merch_code"`
 	MerchOrderID   string `json:"merch_order_id"`
 	TradeType      string `json:"trade_type"`
@@ -743,15 +726,15 @@ type BizContent struct {
 
 type AuthResult struct {
 	Token         string `json:"token"`
-	EffectiveDate string `json:"effectiveDate"`
-	ExpireDate    string `json:"expirationDate"`
+	EffectiveDate string `json:"effectiveDate"`  //nolint:tagliatelle
+	ExpireDate    string `json:"expirationDate"` //nolint:tagliatelle
 }
 
 type C2BErrorResponse struct {
-	ErrorCode     string `json:"errorCode"`
-	ExceptionInfo string `json:"exceptionInfo"`
-	ErrorMsg      string `json:"errorMsg"`
-	ErrorSolution string `json:"errorSolution"`
+	ErrorCode     string `json:"errorCode"`     //nolint:tagliatelle
+	ExceptionInfo string `json:"exceptionInfo"` //nolint:tagliatelle
+	ErrorMsg      string `json:"errorMsg"`      //nolint:tagliatelle
+	ErrorSolution string `json:"errorSolution"` //nolint:tagliatelle
 }
 
 type CreateOrderResponse struct {
@@ -762,19 +745,19 @@ type CreateOrderResponse struct {
 	Sign       string `json:"sign"`
 	SignType   string `json:"sign_type"`
 	BizContent struct {
-		PrePayID     string `json:"prepay_id"`
+		PrePayID     string `json:"prepay_id"` //nolint:tagliatelle
 		MerchOrderID string `json:"merch_order_id"`
 	} `json:"biz_content"`
 }
 
 type C2BNotification struct {
 	NotifyURL      string `json:"notify_url"`
-	AppID          string `json:"appid"`
+	AppID          string `json:"appid"` //nolint:tagliatelle
 	MerchCode      string `json:"merch_code"`
 	MerchOrderID   string `json:"merch_order_id"`
 	PaymentOrderID string `json:"payment_order_id"`
 	TotalAmount    string `json:"total_amount"`
-	TransID        string `json:"transId"`
+	TransID        string `json:"transId"` //nolint:tagliatelle
 	TransCurrency  string `json:"trans_currency"`
 	TradeStatus    string `json:"trade_status"`
 	TransEndTime   string `json:"trans_end_time"`
@@ -784,9 +767,9 @@ type C2BNotification struct {
 }
 
 type C2BRawRequest struct {
-	AppId     string `json:"appid"`
+	AppID     string `json:"appid"` //nolint:tagliatelle
 	MerchCode string `json:"merch_code"`
 	NonceStr  string `json:"nonce_str"`
-	PrepayId  string `json:"prepay_id"`
+	PrepayID  string `json:"prepay_id"`
 	Timestamp string `json:"timestamp"`
 }

@@ -43,7 +43,7 @@ func (e *enatBank) Payout(ctx context.Context, param enatbank.PayOut,
 	h := strings.ToUpper(fmt.Sprintf("%x", md5.Sum([]byte(string(hash)+providerConfig.SignKey)))) //nolint:gosec
 
 	resp := enatbank.CashoutRequestResponse{}
-	_, err = e.httpclient.DoRequest(
+	res, err := e.httpclient.DoRequest(
 		ctx,
 		http.MethodPost,
 		fmt.Sprintf("%s/%s", providerConfig.BaseURL, providerConfig.PaymentRequestURL),
@@ -57,11 +57,19 @@ func (e *enatBank) Payout(ctx context.Context, param enatbank.PayOut,
 		payload,
 		&resp,
 	)
+
 	if err != nil {
 		err := errors.ErrEnatBankError.Wrap(err, "unable to create cashout request for enat bank")
 		e.log.Error(ctx, "unable to create cashout request for enat bank", zap.Error(err))
 		return nil, err
 	}
+
+	defer func() {
+		err := res.Body.Close()
+		if err != nil {
+			e.log.Error(ctx, "Failed to close the response body", zap.Error(err))
+		}
+	}()
 
 	if resp.RespCode != "0" {
 		err := errors.ErrEnatBankError.New(resp.RespDesc)

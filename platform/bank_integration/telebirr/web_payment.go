@@ -37,14 +37,14 @@ func (t *TeleBirr) ApplyFabricToken(ctx context.Context, providerConfig *state.T
 	resp, err := t.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
-		t.paymentConfig.C2BWebCheckOut.BaseUrl+"/payment/v1/token",
+		providerConfig.C2BWebCheckOut.BaseURL+"/payment/v1/token",
 		"",
 		func(r *http.Request) {
 			r.Header.Set("Content-Type", "application/json")
-			r.Header.Set("X-APP-Key", t.paymentConfig.C2BWebCheckOut.FabricAppID)
+			r.Header.Set("X-APP-Key", providerConfig.C2BWebCheckOut.FabricAppID)
 
 		},
-		map[string]string{"appSecret": t.paymentConfig.C2BWebCheckOut.AppSecret},
+		map[string]string{"appSecret": providerConfig.C2BWebCheckOut.AppSecret},
 		&res,
 	)
 
@@ -53,6 +53,13 @@ func (t *TeleBirr) ApplyFabricToken(ctx context.Context, providerConfig *state.T
 		t.log.Error(ctx, "unable to send cancel ddm request", zap.Error(err))
 		return nil, err
 	}
+
+	defer func() {
+		err := resp.Body.Close()
+		if err != nil {
+			t.log.Error(ctx, "Failed to close the response body", zap.Error(err))
+		}
+	}()
 
 	if resp.StatusCode != http.StatusOK {
 		err := errors.ErrTelebirrError.New("unable to get token")
@@ -63,7 +70,9 @@ func (t *TeleBirr) ApplyFabricToken(ctx context.Context, providerConfig *state.T
 	return &res, nil
 }
 
-func (t *TeleBirr) CreateOrder(ctx context.Context, providerConfig *state.TLConfig, payload telebirr.C2BCreateOrderRequest) (string, error) {
+func (t *TeleBirr) CreateOrder(ctx context.Context,
+	providerConfig *state.TLConfig,
+	payload telebirr.C2BCreateOrderRequest) (string, error) {
 	auth, err := t.ApplyFabricToken(ctx, providerConfig)
 	if err != nil {
 		return "", err
@@ -78,11 +87,11 @@ func (t *TeleBirr) CreateOrder(ctx context.Context, providerConfig *state.TLConf
 	resp, err := t.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
-		t.paymentConfig.C2BWebCheckOut.BaseUrl+"/payment/v1/merchant/preOrder",
+		providerConfig.C2BWebCheckOut.BaseURL+"/payment/v1/merchant/preOrder",
 		"application/json",
 		func(r *http.Request) {
 			r.Header.Set("Content-Type", "application/json")
-			r.Header.Set("X-APP-Key", t.paymentConfig.C2BWebCheckOut.FabricAppID)
+			r.Header.Set("X-APP-Key", providerConfig.C2BWebCheckOut.FabricAppID)
 			r.Header.Set("Authorization", auth.Token)
 		},
 		*reqObject,
@@ -94,6 +103,13 @@ func (t *TeleBirr) CreateOrder(ctx context.Context, providerConfig *state.TLConf
 		t.log.Error(ctx, "unable to send cancel ddm request", zap.Error(err))
 		return "", err
 	}
+
+	defer func() {
+		err := resp.Body.Close()
+		if err != nil {
+			t.log.Error(ctx, "Failed to close the response body", zap.Error(err))
+		}
+	}()
 
 	if resp.StatusCode != http.StatusOK {
 		body, err := io.ReadAll(resp.Body)
@@ -110,7 +126,11 @@ func (t *TeleBirr) CreateOrder(ctx context.Context, providerConfig *state.TLConf
 			return "", err
 		}
 
-		err = errors.ErrTelebirrError.New(errResponse.ErrorMsg + " " + errResponse.ExceptionInfo + " " + errResponse.ErrorSolution)
+		err = errors.ErrTelebirrError.New(
+			errResponse.ErrorMsg +
+				" " + errResponse.ExceptionInfo +
+				" " + errResponse.ErrorSolution,
+		)
 		t.log.Error(ctx, errResponse.ExceptionInfo, zap.Error(err))
 		return "", err
 	}
@@ -126,20 +146,24 @@ func (t *TeleBirr) CreateOrder(ctx context.Context, providerConfig *state.TLConf
 		return "", err
 	}
 
-	return t.paymentConfig.C2BWebCheckOut.WebBaseUrl + rawRequest + "&version=1.0&trade_type=Checkout", nil
+	return providerConfig.C2BWebCheckOut.WebBaseURL + rawRequest + "&version=1.0&trade_type=Checkout", nil
 }
 
-func (t *TeleBirr) CreateRequestObject(ctx context.Context, providerConfig *state.TLConfig, payload telebirr.C2BCreateOrderRequest) (*telebirr.C2BCreateOrderRequest, error) {
+func (t *TeleBirr) CreateRequestObject(
+	ctx context.Context,
+	providerConfig *state.TLConfig,
+	payload telebirr.C2BCreateOrderRequest,
+) (*telebirr.C2BCreateOrderRequest, error) {
 	biz := telebirr.BizContent{
-		NotifyURL:      t.paymentConfig.C2BWebCheckOut.NotifyURL,
-		TradeType:      t.paymentConfig.C2BWebCheckOut.TradeType,
-		AppID:          t.paymentConfig.C2BWebCheckOut.MerchantAppID,
-		MerchCode:      t.paymentConfig.C2BWebCheckOut.MerchantCode,
+		NotifyURL:      providerConfig.C2BWebCheckOut.NotifyURL,
+		TradeType:      providerConfig.C2BWebCheckOut.TradeType,
+		AppID:          providerConfig.C2BWebCheckOut.MerchantAppID,
+		MerchCode:      providerConfig.C2BWebCheckOut.MerchantCode,
 		MerchOrderID:   payload.BizContent.MerchOrderID,
 		Title:          payload.BizContent.Title,
 		TotalAmount:    payload.BizContent.TotalAmount,
 		TransCurrency:  "ETB",
-		TimeoutExpress: t.paymentConfig.C2BWebCheckOut.TimeoutExpress,
+		TimeoutExpress: providerConfig.C2BWebCheckOut.TimeoutExpress,
 		RedirectURL:    payload.BizContent.RedirectURL,
 		CallbackInfo:   payload.BizContent.CallbackInfo,
 	}
@@ -162,14 +186,17 @@ func (t *TeleBirr) CreateRequestObject(ctx context.Context, providerConfig *stat
 	return &req, nil
 }
 
-func (t *TeleBirr) CreateRawRequest(ctx context.Context, providerConfig *state.TLConfig, prepayId string) (string, error) {
+func (t *TeleBirr) CreateRawRequest(
+	ctx context.Context,
+	providerConfig *state.TLConfig,
+	prepayID string) (string, error) {
 	timestamp := createTimeStamp()
 	nonceStr := createNonceStr(32)
 	reMap := telebirr.C2BRawRequest{
-		AppId:     t.paymentConfig.C2BWebCheckOut.MerchantAppID,
-		MerchCode: t.paymentConfig.C2BWebCheckOut.MerchantCode,
+		AppID:     providerConfig.C2BWebCheckOut.MerchantAppID,
+		MerchCode: providerConfig.C2BWebCheckOut.MerchantCode,
 		NonceStr:  nonceStr,
-		PrepayId:  prepayId,
+		PrepayID:  prepayID,
 		Timestamp: timestamp,
 	}
 
@@ -178,8 +205,15 @@ func (t *TeleBirr) CreateRawRequest(ctx context.Context, providerConfig *state.T
 		return "", err
 	}
 
-	rawRequest := fmt.Sprintf("appid=%s&merch_code=%s&nonce_str=%s&prepay_id=%s&timestamp=%s&sign=%s&sign_type=SHA256WithRSA",
-		t.paymentConfig.C2BWebCheckOut.MerchantAppID, t.paymentConfig.C2BWebCheckOut.MerchantCode, nonceStr, prepayId, timestamp, sign)
+	rawRequest := fmt.Sprintf(
+		"appid=%s&merch_code=%s&nonce_str=%s&prepay_id=%s&timestamp=%s&sign=%s&sign_type=SHA256WithRSA",
+		providerConfig.C2BWebCheckOut.MerchantAppID,
+		providerConfig.C2BWebCheckOut.MerchantCode,
+		nonceStr,
+		prepayID,
+		timestamp,
+		sign,
+	)
 
 	return rawRequest, nil
 }

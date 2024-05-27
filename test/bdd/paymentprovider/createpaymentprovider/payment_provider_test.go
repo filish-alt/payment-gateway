@@ -207,12 +207,12 @@ func (a *addpaymentProviderConfig) iSendARequestToAddPrivateTelebirrConfiguratio
 			ShortCode:          uuid.NewString(),
 		},
 		C2BWebCheckOut: state.C2BWebCheckOut{
-			BaseUrl:       "localhost:8000/v1/telebirr",
+			BaseURL:       "localhost:8000/v1/telebirr",
 			FabricAppID:   "123456",
 			AppSecret:     "123456",
 			MerchantAppID: "123456",
 			MerchantCode:  "123456",
-			WebBaseUrl:    "localhost:8000/v1/telebirr",
+			WebBaseURL:    "localhost:8000/v1/telebirr",
 			PrivateKey:    key,
 		},
 	}

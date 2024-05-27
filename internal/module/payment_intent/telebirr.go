@@ -89,10 +89,16 @@ func (p *paymentintent) TeleBirrWebNotification(ctx context.Context, payload tel
 		return err
 
 	}
+
 	paymentIntent, err := p.paymentPersistance.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
 	if err != nil {
 		return err
 	}
+
+	if paymentIntent.Status == constant.StatusSucceeded {
+		return nil
+	}
+
 	paymentMethod, err := p.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.Telebirr)
 	if err != nil {
 		return err

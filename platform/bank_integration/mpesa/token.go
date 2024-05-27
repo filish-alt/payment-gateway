@@ -18,7 +18,7 @@ func (m *mpesa) isExpired() bool {
 func (m *mpesa) refresh(ctx context.Context) error {
 	// Logic to refresh token
 	response := TokenResponse{}
-	if _, err := m.httpClient.DoRequest(
+	res, err := m.httpClient.DoRequest(
 		ctx,
 		http.MethodGet,
 		"https://apisandbox.safaricom.et/v1/token/generate?grant_type=client_credentials",
@@ -29,11 +29,20 @@ func (m *mpesa) refresh(ctx context.Context) error {
 		},
 		nil,
 		&response,
-	); err != nil {
+	)
+	if err != nil {
 		err := errors.ErrMpesaConn.Wrap(err, "unable to refresh the token")
 		m.log.Error(ctx, "unable to refresh the token", zap.Error(err))
 		return err
 	}
+
+	defer func() {
+		err := res.Body.Close()
+		if err != nil {
+			m.log.Error(ctx, "Failed to close the response body", zap.Error(err))
+		}
+	}()
+
 	expiresIn, err := strconv.Atoi(response.ExpiresIn)
 	if err != nil {
 		return err

@@ -23,7 +23,9 @@ import (
 
 var excludeFields = []string{"sign", "sign_type", "header", "refund_info", "openType", "raw_request", "biz_content"}
 
-func (t *TeleBirr) signRequestObject(ctx context.Context, privateKey string, requestObject interface{}) (string, error) {
+func (t *TeleBirr) signRequestObject(ctx context.Context,
+	privateKey string,
+	requestObject interface{}) (string, error) {
 	var fields []string
 	fieldMap := make(map[string]interface{})
 
@@ -34,7 +36,13 @@ func (t *TeleBirr) signRequestObject(ctx context.Context, privateKey string, req
 		fieldValue := value.Field(i).Interface()
 
 		if key == "biz_content" {
-			biz := fieldValue.(telebirr.BizContent)
+			biz, ok := fieldValue.(telebirr.BizContent)
+			if !ok {
+				err := errors.ErrTelebirrError.New("unable to cast biz content")
+				t.log.Error(ctx, "unable to cast biz content", zap.Error(err))
+				return "", err
+			}
+
 			bizValue := reflect.ValueOf(biz)
 			for i := 0; i < bizValue.NumField(); i++ {
 				field := bizValue.Type().Field(i)
@@ -60,7 +68,7 @@ func (t *TeleBirr) signRequestObject(ctx context.Context, privateKey string, req
 	}
 
 	sort.Strings(fields)
-	var signStrList []string
+	signStrList := make([]string, 0, len(fields))
 	for _, key := range fields {
 		signStrList = append(signStrList, fmt.Sprintf("%s=%v", key, fieldMap[key]))
 	}
@@ -99,9 +107,9 @@ func createTimeStamp() string {
 func createNonceStr(length int) string {
 	chars := []rune("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ")
 	var str strings.Builder
-	mrand.New(mrand.NewSource(time.Now().UnixNano())) // Seed the random number generator
+	mrand.New(mrand.NewSource(time.Now().UnixNano())) //nolint:gosec
 	for i := 0; i < length; i++ {
-		index := mrand.Intn(len(chars))
+		index := mrand.Intn(len(chars)) //nolint:gosec
 		str.WriteRune(chars[index])
 	}
 	return str.String()

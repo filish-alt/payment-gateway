@@ -6,8 +6,8 @@ import (
 	"paymentgateway/internal/constant/state"
 )
 
-func (t *TeleBirr) C2BWebPayment(ctx context.Context,
+func (t *TeleBirr) C2BWebPayment(_ context.Context,
 	_ telebirr.C2BCreateOrderRequest, _ *state.TLConfig) (string, error) {
 
-	return t.paymentConfig.C2BWebCheckOut.WebBaseUrl + "version=0.1&type=Checkout", nil
+	return t.paymentConfig.C2BWebCheckOut.WebBaseURL + "version=0.1&type=Checkout", nil
 }

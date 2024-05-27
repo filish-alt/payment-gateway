@@ -72,13 +72,13 @@ func (config TLConfig) Validate() error {
 		validation.Field(&config.B2CRequestTemplate.ShortCode, validation.Required.Error("b2c shortcode is required")),
 	)
 
-	err_c2b_web_checkout := validation.ValidateStruct(&config.C2BWebCheckOut,
-		validation.Field(&config.C2BWebCheckOut.BaseUrl, validation.Required.Error("base url is required")),
+	errC2bWebCheckout := validation.ValidateStruct(&config.C2BWebCheckOut,
+		validation.Field(&config.C2BWebCheckOut.BaseURL, validation.Required.Error("base url is required")),
 		validation.Field(&config.C2BWebCheckOut.FabricAppID, validation.Required.Error("fabric app id is required")),
 		validation.Field(&config.C2BWebCheckOut.AppSecret, validation.Required.Error("app secret is required")),
 		validation.Field(&config.C2BWebCheckOut.MerchantAppID, validation.Required.Error("merchant app id is required")),
 		validation.Field(&config.C2BWebCheckOut.MerchantCode, validation.Required.Error("merchant code is required")),
-		validation.Field(&config.C2BWebCheckOut.WebBaseUrl, validation.Required.Error("web base url is required")),
+		validation.Field(&config.C2BWebCheckOut.WebBaseURL, validation.Required.Error("web base url is required")),
 		validation.Field(&config.C2BWebCheckOut.PrivateKey, validation.Required.Error("private key is required")),
 		validation.Field(&config.C2BWebCheckOut.TradeType, validation.Required.Error("trade type is required")),
 		validation.Field(&config.C2BWebCheckOut.TimeoutExpress, validation.Required.Error("timeout express is required")),
@@ -93,7 +93,7 @@ func (config TLConfig) Validate() error {
 		"payee":              errPayee,
 		"ddmUrl":             errDDMUrl,
 		"b2cRequestTemplate": b2cRequestTemplate,
-		"c2bwebcheckout":     err_c2b_web_checkout,
+		"c2bwebcheckout":     errC2bWebCheckout,
 	}.Filter()
 }
 
@@ -143,14 +143,14 @@ type B2CRequestTemplate struct {
 }
 
 type C2BWebCheckOut struct {
-	BaseUrl        string `json:"baseUrl"`
-	FabricAppID    string `json:"fabricAppId"`
-	AppSecret      string `json:"appSecret"`
-	MerchantAppID  string `json:"merchantAppId"`
-	MerchantCode   string `json:"merchantCode"`
-	WebBaseUrl     string `json:"webBaseUrl"`
-	PrivateKey     string `json:"privateKey"`
-	TradeType      string `json:"tradeType"`
-	TimeoutExpress string `json:"timeoutExpress"`
-	NotifyURL      string `json:"NotifyURL"`
+	BaseURL        string `json:"baseUrl"`        //nolint:tagliatelle
+	FabricAppID    string `json:"fabricAppId"`    //nolint:tagliatelle
+	AppSecret      string `json:"appSecret"`      //nolint:tagliatelle
+	MerchantAppID  string `json:"merchantAppId"`  //nolint:tagliatelle
+	MerchantCode   string `json:"merchantCode"`   //nolint:tagliatelle
+	WebBaseURL     string `json:"webBaseUrl"`     //nolint:tagliatelle
+	PrivateKey     string `json:"privateKey"`     //nolint:tagliatelle
+	TradeType      string `json:"tradeType"`      //nolint:tagliatelle
+	TimeoutExpress string `json:"timeoutExpress"` //nolint:tagliatelle
+	NotifyURL      string `json:"NotifyURL"`      //nolint:tagliatelle
 }

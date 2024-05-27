@@ -16,7 +16,7 @@ import (
 func (e *etSwitch) InitPayment(ctx context.Context, ep etswitch.PaymentRequest) (*etswitch.Response, error) {
 
 	eres := &etswitch.Response{}
-	_, err := e.httpClient.DoRequest(
+	res, err := e.httpClient.DoRequest(
 		ctx, http.MethodPost,
 		e.config.BaseURL+e.config.RegisterOrderPath,
 		"",
@@ -43,6 +43,13 @@ func (e *etSwitch) InitPayment(ctx context.Context, ep etswitch.PaymentRequest) 
 		return nil, err
 	}
 
+	defer func() {
+		err := res.Body.Close()
+		if err != nil {
+			e.log.Error(ctx, "Failed to close the response body", zap.Error(err))
+		}
+	}()
+
 	if eres.ErrorCode != 0 {
 		err := errors.ErrEtSwitchClient.New(eres.ErrorMessage)
 		e.log.Error(ctx, "etswitch reject the request", zap.Error(err))
@@ -59,7 +66,7 @@ func (e *etSwitch) GetOrderStatus(
 
 	eres := &etswitch.GetStatusResponse{}
 
-	_, err := e.httpClient.DoRequest(
+	res, err := e.httpClient.DoRequest(
 		ctx, http.MethodGet,
 		e.config.BaseURL+e.config.GetOrderStatusPath,
 		"",
@@ -80,6 +87,12 @@ func (e *etSwitch) GetOrderStatus(
 		return nil, err
 	}
 
+	defer func() {
+		err := res.Body.Close()
+		if err != nil {
+			e.log.Error(ctx, "Failed to close the response body", zap.Error(err))
+		}
+	}()
 	return eres, nil
 }
 
@@ -87,7 +100,7 @@ func (e *etSwitch) RequestPayment(ctx context.Context, recurrenceID string) (*et
 
 	eres := &etswitch.RecurResponse{}
 
-	if _, err := e.httpClient.DoRequest(
+	res, err := e.httpClient.DoRequest(
 		ctx, http.MethodGet,
 		e.config.BaseURL+e.config.RecurringRequestPath,
 		"",
@@ -101,11 +114,19 @@ func (e *etSwitch) RequestPayment(ctx context.Context, recurrenceID string) (*et
 		},
 		nil,
 		eres,
-	); err != nil {
+	)
+	if err != nil {
 		err := errors.ErrEtSwitchClient.Wrap(err, "error initiating the payment request")
 		e.log.Error(ctx, "error initiating the payment request", zap.Error(err))
 		return nil, err
 	}
+
+	defer func() {
+		err := res.Body.Close()
+		if err != nil {
+			e.log.Error(ctx, "Failed to close the response body", zap.Error(err))
+		}
+	}()
 
 	if eres.ErrorCode != 0 {
 		err := errors.ErrEtSwitchClient.New(eres.ErrorMessage)
@@ -119,7 +140,7 @@ func (e *etSwitch) RequestPayment(ctx context.Context, recurrenceID string) (*et
 func (e *etSwitch) GetMdOrder(ctx context.Context, orderID string) (*etswitch.Transaction, error) {
 
 	eres := &etswitch.Report{}
-	if _, err := e.httpClient.DoRequest(
+	res, err := e.httpClient.DoRequest(
 		ctx, http.MethodGet,
 		e.config.BaseURL+e.config.GetRecurringReportPath,
 		"",
@@ -133,11 +154,19 @@ func (e *etSwitch) GetMdOrder(ctx context.Context, orderID string) (*etswitch.Tr
 		},
 		nil,
 		eres,
-	); err != nil {
+	)
+	if err != nil {
 		err := errors.ErrEtSwitchClient.Wrap(err, "error initiating the payment request")
 		e.log.Error(ctx, "error initiating the payment request", zap.Error(err))
 		return nil, err
 	}
+
+	defer func() {
+		err := res.Body.Close()
+		if err != nil {
+			e.log.Error(ctx, "Failed to close the response body", zap.Error(err))
+		}
+	}()
 
 	if eres.ErrorCode != 0 {
 		err := errors.ErrEtSwitchClient.New(eres.ErrorMessage)
@@ -154,7 +183,7 @@ func (e *etSwitch) Cancel(ctx context.Context, orderID string, config *state.EtS
 	}
 
 	eres := &etswitch.CancelResponse{}
-	if _, err := e.httpClient.DoRequest(
+	res, err := e.httpClient.DoRequest(
 		ctx, http.MethodPost,
 		config.BaseURL+config.UpdateRecurringPath,
 		"",
@@ -170,11 +199,19 @@ func (e *etSwitch) Cancel(ctx context.Context, orderID string, config *state.EtS
 		},
 		nil,
 		eres,
-	); err != nil {
+	)
+	if err != nil {
 		err := errors.ErrEtSwitchClient.Wrap(err, "error canceling the recurring payment")
 		e.log.Error(ctx, "error canceling the recurring payment", zap.Error(err))
 		return err
 	}
+
+	defer func() {
+		err := res.Body.Close()
+		if err != nil {
+			e.log.Error(ctx, "Failed to close the response body", zap.Error(err))
+		}
+	}()
 
 	if eres.ErrorCode != 0 {
 		err := errors.ErrEtSwitchClient.New(eres.ErrorMessage)
