@@ -2,13 +2,9 @@ package telebirrcallback
 
 import (
 	"context"
-	"crypto/rand"
-	"crypto/rsa"
 	"encoding/json"
 	"fmt"
-	"log"
 	"net/http"
-	"os"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
@@ -21,7 +17,6 @@ import (
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
-	"github.com/golang-jwt/jwt"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
@@ -212,24 +207,27 @@ func (t *telebirrCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog
 }
 
 func (t *telebirrCallBack) telebirrSendsSuccessfullPaymentConfirmation() error {
-	payload := telebirr.CallbackNotificationData{
-		MSISDN:        t.payment.Customer.PhoneNumber,
-		OutTradeNo:    t.paymentID.String(),
-		TotalAmount:   t.payment.Amount.String(),
-		TradeDate:     0,
-		TradeStatus:   2,
-		TransactionNo: uuid.NewString(),
+	payload := telebirr.C2BNotification{
+		NotifyURL:      t.State.TelebirrConfig.C2BWebCheckOut.NotifyURL,
+		AppID:          t.State.TelebirrConfig.C2BWebCheckOut.MerchantAppID,
+		MerchCode:      t.State.TelebirrConfig.C2BWebCheckOut.MerchantCode,
+		MerchOrderID:   t.paymentID.String(),
+		PaymentOrderID: uuid.NewString(),
+		TotalAmount:    t.payment.Amount.String(),
+		TransID:        uuid.NewString(),
+		TransCurrency:  "ETB",
+		TradeStatus:    "Completed",
+		TransEndTime:   "2021-09-01 12:00:00",
+		Sign:           "some sign",
+		SignType:       "",
+		CallbackInfo:   t.paymentID.String(),
 	}
 	body, err := json.Marshal(payload)
 	if err != nil {
 		return err
 	}
-	newBody, err := rsa.EncryptPKCS1v15(rand.Reader,
-		publicKey("../../../../../public.example.pem"), body)
-	if err != nil {
-		return err
-	}
-	t.apiTest.Body = string(newBody)
+
+	t.apiTest.Body = string(body)
 	t.apiTest.URL = fmt.Sprintf("/v2/telebirr/web/callBack/%v", t.paymentID)
 	t.apiTest.Method = http.MethodPost
 	t.apiTest.SetHeader("Content-Type", "application/json")
@@ -353,15 +351,4 @@ func (t *telebirrCallBack) InitializeScenario(ctx *godog.ScenarioContext) {
 		}
 		return ctx, nil
 	})
-}
-func publicKey(publicKeyPath string) *rsa.PublicKey {
-	certificate, err := os.ReadFile(publicKeyPath)
-	if err != nil {
-		log.Fatal(context.Background(), "Error reading own certificate in test: \n", zap.Error(err))
-	}
-	ssoPublicKey, err := jwt.ParseRSAPublicKeyFromPEM(certificate)
-	if err != nil {
-		log.Fatal(context.Background(), "Error parsing own certificate in test: \n", zap.Error(err))
-	}
-	return ssoPublicKey
 }

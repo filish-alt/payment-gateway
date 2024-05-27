@@ -35,7 +35,7 @@ func (t *TeleBirr) CreateDDM(ctx context.Context,
 	)
 
 	createDDMRes := telebirr.ResponseBody{}
-	_, err := t.httpClient.DoRequest(
+	res, err := t.httpClient.DoRequest(
 		ctx, http.MethodPost,
 		providerConfig.DDMUrl.DDMURL,
 		"text/xml",
@@ -51,6 +51,13 @@ func (t *TeleBirr) CreateDDM(ctx context.Context,
 		t.log.Error(ctx, "unable to send create DDM request", zap.Error(err))
 		return nil, err
 	}
+
+	defer func() {
+		err := res.Body.Close()
+		if err != nil {
+			t.log.Error(ctx, "Failed to close the response body", zap.Error(err))
+		}
+	}()
 
 	if createDDMRes.Body.Response.Body.ResponseCode != "0" {
 		err := errors.ErrTelebirrError.New(createDDMRes.Body.Response.Body.ResponseDesc)
@@ -75,7 +82,7 @@ func (t *TeleBirr) InitTransDDMRequest(ctx context.Context,
 	initTransRes := telebirr.DDMInitTransactionResponse{}
 	t.log.Info(ctx, "payload sent to telebirr",
 		zap.Any("payload", string(payload)))
-	_, err := t.httpClient.DoRequest(
+	res, err := t.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
 		providerConfig.DDMUrl.DDMURL,
@@ -91,6 +98,13 @@ func (t *TeleBirr) InitTransDDMRequest(ctx context.Context,
 		t.log.Error(ctx, "unable to send InitTrans request", zap.Error(err))
 		return nil, err
 	}
+
+	defer func() {
+		err := res.Body.Close()
+		if err != nil {
+			t.log.Error(ctx, "Failed to close the response body", zap.Error(err))
+		}
+	}()
 
 	if initTransRes.Body.Response.Body.ResponseCode != "0" {
 		err := errors.ErrTelebirrError.New(initTransRes.Body.Response.Body.ResponseDesc)
@@ -114,7 +128,7 @@ func (t *TeleBirr) CancelDDMSubscription(ctx context.Context,
 	payload := []byte(cancelReq.String(*providerConfig))
 	res := telebirr.ResponseBody{}
 	t.log.Info(ctx, "payload sent to telebirr", zap.Any("payload", string(payload)))
-	_, err := t.httpClient.DoRequest(
+	resp, err := t.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
 		providerConfig.DDMUrl.DDMURL,
@@ -130,6 +144,13 @@ func (t *TeleBirr) CancelDDMSubscription(ctx context.Context,
 		t.log.Error(ctx, "unable to send cancel ddm request", zap.Error(err))
 		return nil, err
 	}
+	defer func() {
+		err := resp.Body.Close()
+		if err != nil {
+			t.log.Error(ctx, "Failed to close the response body", zap.Error(err))
+		}
+	}()
+
 	if res.Body.Response.Body.ResponseCode != "0" {
 		err := errors.ErrTelebirrError.New(res.Body.Response.Body.ResponseDesc)
 		t.log.Error(ctx, res.Body.Response.Body.ResponseDesc, zap.Error(err))
@@ -152,7 +173,7 @@ func (t *TeleBirr) QueryDDMSubscription(ctx context.Context,
 	payload := []byte(query.String(*providerConfig))
 	res := telebirr.DDMQueryResponse{}
 	t.log.Info(ctx, "payload sent to telebirr", zap.Any("payload", string(payload)))
-	_, err := t.httpClient.DoRequest(
+	resp, err := t.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
 		providerConfig.DDMUrl.DDMURL,
@@ -168,6 +189,14 @@ func (t *TeleBirr) QueryDDMSubscription(ctx context.Context,
 		t.log.Error(ctx, "unable to query ddm request", zap.Error(err))
 		return nil, err
 	}
+
+	defer func() {
+		err := resp.Body.Close()
+		if err != nil {
+			t.log.Error(ctx, "Failed to close the response body", zap.Error(err))
+		}
+	}()
+
 	if res.Body.Response.Body.ResponseCode != "0" {
 		err := errors.ErrTelebirrError.New(res.Body.Response.Body.ResponseDesc)
 		t.log.Error(ctx, res.Body.Response.Body.ResponseDesc, zap.Error(err))

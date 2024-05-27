@@ -1,20 +1,28 @@
 package platform
 
 import (
+	"context"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/mock/platform/sso"
 	"paymentgateway/platform"
 	pl "paymentgateway/platform/sso"
+	"paymentgateway/platform/utils"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/spf13/viper"
+	"go.uber.org/zap"
 )
 
 func InitSSO(log logit.Logger, ssoConfig state.SSOConfig) platform.SSO {
 	return pl.InitSSO(log.Named("token-platform"), ssoConfig)
 }
 func InitSSOMock(log logit.Logger, privateKeyPath string) platform.SSO {
+	ssoPrivateKey, err := utils.PrivateKey(privateKeyPath)
+	if err != nil {
+		log.Fatal(context.Background(), "unable to process public key", zap.Error(err))
+	}
+
 	return sso.InitMockSSO([]sso.MockTable{
 		{
 			UserInfo: dto.UserInfo{
@@ -126,5 +134,5 @@ func InitSSOMock(log logit.Logger, privateKeyPath string) platform.SSO {
 			Code:         "code-for-user-1",
 			RedirectURI:  "redirect-uri-for-user-1",
 		},
-	}, viper.GetString("service.sso.client_id"), privateKey(privateKeyPath), log)
+	}, viper.GetString("service.sso.client_id"), ssoPrivateKey, log)
 }
