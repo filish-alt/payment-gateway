@@ -3,9 +3,6 @@ package telebirr
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
-	"crypto/rsa"
-	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -14,7 +11,6 @@ import (
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform"
-	"paymentgateway/platform/utils"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/gin-gonic/gin"
@@ -36,45 +32,6 @@ func InitTelebirrTest(
 		paymentConfig: paymentConfig,
 		log:           log,
 	}
-}
-func (t *TeleBirr) Encrypt(v interface{}, _ *state.TLConfig) (string, error) {
-	ussdjson, err := json.Marshal(v)
-	if err != nil {
-		return "", errors.ErrTelebirrInvalidRequest.Wrap(err, "encrypt:")
-	}
-
-	maxEncryptBlock := 245
-	inputLen := len(ussdjson)
-	offset := 0
-	i := 0
-	out := []byte{}
-
-	rnd := rand.Reader
-
-	for inputLen-offset > 0 {
-		var cache, data []byte
-
-		if inputLen-offset > maxEncryptBlock {
-			data = ussdjson[offset : offset+maxEncryptBlock]
-		} else {
-			data = ussdjson[offset:inputLen]
-		}
-		key, err := utils.PublicKey(t.paymentConfig.TradeWeb.PublicKey)
-		if err != nil {
-			return "", err
-		}
-		cache, err = rsa.EncryptPKCS1v15(rnd, key, data)
-		if err != nil {
-			return "", errors.ErrTelebirrInvalidRequest.Wrap(err, "encrypt:")
-		}
-		out = append(out, cache...)
-		i++
-		offset = i * maxEncryptBlock
-	}
-
-	s := base64.URLEncoding.EncodeToString(out)
-
-	return s, nil
 }
 func (t *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRequest,
 	tl *state.TLConfig) (

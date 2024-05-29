@@ -47,7 +47,7 @@ func (z *zemenBank) ValidateCustomer(ctx context.Context,
 	}
 
 	validateCustomerResponse := zb.ValidateCustomerResponse{}
-	_, err = z.client.DoRequest(
+	res, err := z.client.DoRequest(
 		ctx, http.MethodPost,
 		z.config.BaseURL+z.config.ValidateCustomerPath,
 		"application/json",
@@ -63,6 +63,12 @@ func (z *zemenBank) ValidateCustomer(ctx context.Context,
 		return err
 	}
 
+	defer func() {
+		err := res.Body.Close()
+		if err != nil {
+			z.log.Error(ctx, "Failed to close the response body", zap.Error(err))
+		}
+	}()
 	if validateCustomerResponse.Authenticate != nil {
 
 		err := errors.ErrZemenBankError.New(validateCustomerResponse.Authenticate.Error)
@@ -94,7 +100,7 @@ func (z *zemenBank) MakeTransaction(ctx context.Context,
 	}
 
 	zPres := zb.PaymentResponse{}
-	_, err = z.client.DoRequest(
+	res, err := z.client.DoRequest(
 		ctx, http.MethodPost,
 		z.config.BaseURL+z.config.ValidateCustomerPath,
 		"application/json",
@@ -110,6 +116,13 @@ func (z *zemenBank) MakeTransaction(ctx context.Context,
 			"error occurred while making web payment with zemen bank", zap.Error(err))
 		return nil, err
 	}
+
+	defer func() {
+		err := res.Body.Close()
+		if err != nil {
+			z.log.Error(ctx, "Failed to close the response body", zap.Error(err))
+		}
+	}()
 
 	if zPres.PaymentInfo.Status != constant.ZemenBankSuccess {
 		err := errors.ErrZemenBankError.New("zemen bank payment request rejected")

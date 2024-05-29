@@ -45,7 +45,7 @@ func (a *amharaBank) MakeTransaction(ctx context.Context,
 	}
 
 	mres := &amharabank.MakeTransactionResponse{}
-	_, err = a.httpClient.DoRequest(
+	res, err := a.httpClient.DoRequest(
 		ctx, http.MethodPost,
 		a.config.BaseURL+a.config.MakeTransactionPath,
 		"application/json",
@@ -60,6 +60,13 @@ func (a *amharaBank) MakeTransaction(ctx context.Context,
 		a.log.Error(ctx, "unable to send make transaction request to amhara bank", zap.Error(err))
 		return nil, err
 	}
+
+	defer func() {
+		err := res.Body.Close()
+		if err != nil {
+			a.log.Error(ctx, "Failed to close the response body", zap.Error(err))
+		}
+	}()
 
 	if mres.ResponseCode != http.StatusOK {
 		err := errors.ErrAmharaBankClientError.New(mres.Message)
@@ -105,7 +112,8 @@ func (a *amharaBank) ValidateTransaction(ctx context.Context,
 
 	vres := &amharabank.ValidateTransactionResponse{}
 	payload := bytes.NewBuffer([]byte(p))
-	_, err = a.httpClient.DoRequest(
+
+	res, err := a.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
 		a.config.BaseURL+a.config.ValidateTransactionPath,
@@ -114,11 +122,19 @@ func (a *amharaBank) ValidateTransaction(ctx context.Context,
 		payload,
 		vres,
 	)
+
 	if err != nil {
 		err = errors.ErrAmharaBankClientError.Wrap(err, "unable to process payment")
 		a.log.Error(ctx, "unable to send validate transaction request to amhara bank", zap.Error(err))
 		return err
 	}
+
+	defer func() {
+		err := res.Body.Close()
+		if err != nil {
+			a.log.Error(ctx, "Failed to close the response body", zap.Error(err))
+		}
+	}()
 
 	if vres.ResponseCode != http.StatusOK {
 		err = errors.ErrAmharaBankClientError.New(vres.Message)

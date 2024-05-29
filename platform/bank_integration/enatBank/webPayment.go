@@ -45,7 +45,7 @@ func (e *enatBank) WebPay(ctx context.Context, param enatbank.WebPay,
 	}
 
 	webPayres := &enatbank.WebPayResponse{}
-	if _, err := e.httpclient.DoRequest(
+	res, err := e.httpclient.DoRequest(
 		ctx,
 		http.MethodPost,
 		fmt.Sprintf("%s/%s", providerConfig.BaseURL, providerConfig.WebPath),
@@ -57,11 +57,20 @@ func (e *enatBank) WebPay(ctx context.Context, param enatbank.WebPay,
 		},
 		payload,
 		webPayres,
-	); err != nil {
+	)
+
+	if err != nil {
 		err = errors.ErrEnatBankError.Wrap(err, "invalid input")
 		e.log.Error(ctx, "Response Error", zap.Error(err))
 		return nil, err
 	}
+
+	defer func() {
+		err := res.Body.Close()
+		if err != nil {
+			e.log.Error(ctx, "Failed to close the response body", zap.Error(err))
+		}
+	}()
 
 	if webPayres.ErrorCode != 0 {
 		err := errors.ErrEnatBankError.New(webPayres.ErrorDescription)

@@ -341,6 +341,15 @@ func (s *userSubscription) SendWebhookEvent(
 				nil,
 			)
 
+			if res != nil {
+				defer func() {
+					err := res.Body.Close()
+					if err != nil {
+						s.logger.Error(ctx, "Failed to close the response body", zap.Error(err))
+					}
+				}()
+			}
+
 			if err != nil {
 				err := errors.ErrWebHookSendError.Wrap(err, err.Error())
 				s.logger.Error(

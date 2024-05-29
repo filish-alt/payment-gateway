@@ -32,7 +32,7 @@ func (t *TeleBirr) PayOut(ctx context.Context, req telebirr.PayOut,
 	payload := []byte(req.String(*providerConfig))
 	res := telebirr.ResponseBody{}
 
-	_, err := t.httpClient.DoRequest(
+	resp, err := t.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
 		providerConfig.DDMUrl.DDMURL,
@@ -49,6 +49,14 @@ func (t *TeleBirr) PayOut(ctx context.Context, req telebirr.PayOut,
 		t.log.Error(ctx, "unable to send cancel ddm request", zap.Error(err))
 		return nil, err
 	}
+
+	defer func() {
+		err := resp.Body.Close()
+		if err != nil {
+			t.log.Error(ctx, "Failed to close the response body", zap.Error(err))
+		}
+	}()
+
 	if res.Body.Response.Body.ResponseCode != "0" {
 		err := errors.ErrTelebirrError.New(res.Body.Response.Body.ResponseDesc)
 		t.log.Error(ctx, res.Body.Response.Body.ResponseDesc, zap.Error(err))

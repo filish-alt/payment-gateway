@@ -141,6 +141,15 @@ func (p *paymentintent) SendWebhookEvent(
 				nil,
 			)
 
+			if res != nil {
+				defer func() {
+					err := res.Body.Close()
+					if err != nil {
+						p.logger.Error(ctx, "Failed to close the response body", zap.Error(err))
+					}
+				}()
+			}
+
 			if err != nil {
 				err := errors.ErrWebHookSendError.Wrap(err, err.Error())
 				p.logger.Error(

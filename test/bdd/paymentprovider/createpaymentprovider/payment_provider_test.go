@@ -206,17 +206,17 @@ func (a *addpaymentProviderConfig) iSendARequestToAddPrivateTelebirrConfiguratio
 			SecurityCredential: uuid.NewString(),
 			ShortCode:          uuid.NewString(),
 		},
-		TradeWeb: state.TradeWeb{
-			ShortCode:        "code123",
-			AppKey:           uuid.NewString(),
-			AppID:            uuid.NewString(),
-			PublicKey:        key,
-			BaseURL:          "https//:base",
-			ToTradeWebPay:    "edrgc",
-			ToTradeMobilepay: "vjvuhvyu",
-			ToTradeResultURL: "gvgjjh",
-			WebTimeOut:       "jhvjh",
-			MerchantName:     "vugjjv",
+		C2BWebCheckOut: state.C2BWebCheckOut{
+			BaseURL:        "localhost:8000/v1/telebirr",
+			FabricAppID:    "123456",
+			AppSecret:      "123456",
+			MerchantAppID:  "123456",
+			MerchantCode:   "123456",
+			WebBaseURL:     "localhost:8000/v1/telebirr",
+			PrivateKey:     key,
+			TradeType:      "123456",
+			TimeoutExpress: "123456",
+			NotifyURL:      "localhost:8000/v1/telebirr",
 		},
 	}
 	body, err := json.Marshal(providerConfig)
