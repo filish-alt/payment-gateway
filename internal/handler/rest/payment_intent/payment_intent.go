@@ -161,15 +161,6 @@ func (p *paymentintent) GetPaymentIntentDetailByID(c *gin.Context) {
 				_ = c.Error(err)
 				return
 			}
-		case string(constant.User):
-			merchant, ok := ctx.Value("x-merchant").(dto.Merchant)
-			if !ok {
-				err := errors.ErrInvalidUserInput.New("invalid merchant id, it should be type of dto.Merchant")
-				_ = c.Error(err)
-				return
-			}
-
-			mID = merchant.ID.String()
 		}
 	}
 
