@@ -14,7 +14,6 @@ import (
 	"mime/multipart"
 	"os"
 	"paymentgateway/internal/constant"
-	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
 	"strconv"
 	"strings"
@@ -35,13 +34,6 @@ const (
 	Digits         = "0987654321"
 )
 
-func PublicKey(publicKey string) (*rsa.PublicKey, error) {
-	ssoPublicKey, err := jwt.ParseRSAPublicKeyFromPEM([]byte(publicKey))
-	if err != nil {
-		return nil, errors.ErrUnsupportedPublicKeyFormat.Wrap(err, "parsing rsa key error")
-	}
-	return ssoPublicKey, nil
-}
 func GenerateCustomRandomString(set string, length int) string {
 	randString := make([]byte, length)
 	_, _ = io.ReadAtLeast(rand.Reader, randString, length) //nolint:errcheck // since length = len(randString)
@@ -324,4 +316,22 @@ func GetAuthParameters(c context.Context) opa.Request {
 func GenerateTime() string {
 	t := time.Now()
 	return fmt.Sprintf("%4d%02d%02v%02v%02v%02v", t.Year(), t.Month(), t.Day(), t.Hour(), t.Minute(), t.Second())
+}
+
+func PublicKey(publicKeyPath string) (*rsa.PublicKey, error) {
+	certificate, err := os.ReadFile(publicKeyPath)
+	if err != nil {
+		return nil, err
+	}
+
+	return jwt.ParseRSAPublicKeyFromPEM(certificate)
+}
+
+func PrivateKey(privateKeyPath string) (*rsa.PrivateKey, error) {
+	keyFile, err := os.ReadFile(privateKeyPath)
+	if err != nil {
+		return nil, err
+	}
+
+	return jwt.ParseRSAPrivateKeyFromPEM(keyFile)
 }

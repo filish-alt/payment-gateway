@@ -153,7 +153,7 @@ func (c ConfirmPaymentIntent) Validate(pm PaymentMethod) error {
 		),
 		validation.Field(&c.PaymentPlatform,
 			validation.Required.Error("payment platform is required"),
-			validation.In(PaymentPlatformWEB, PaymentPlatformSDK).Error("invalid payment platform provided"),
+			validation.In(PaymentPlatformWEB, PaymentPlatformSDK).Error("payment platform must be either WEB or SDK"),
 		),
 		validation.Field(&c.OTP,
 			validation.When(pm.Name == constant.Zemen || pm.Name == constant.AmharaBank,

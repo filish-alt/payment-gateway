@@ -36,7 +36,7 @@ func (m *mpesa) InitiateOC(ctx context.Context, param dto.MpesaOcInitiate,
 
 	response := dto.MpesaOcInitiateResponse{}
 
-	_, err := m.httpClient.DoRequest(
+	res, err := m.httpClient.DoRequest(
 		ctx, http.MethodPost,
 		m.config.OnlineCheckoutInitiateURL,
 		"application/json",
@@ -51,6 +51,14 @@ func (m *mpesa) InitiateOC(ctx context.Context, param dto.MpesaOcInitiate,
 		m.log.Error(ctx, "unable to initiate the payment process", zap.Error(err))
 		return nil, err
 	}
+
+	defer func() {
+		err := res.Body.Close()
+		if err != nil {
+			m.log.Error(ctx, "Failed to close the response body", zap.Error(err))
+		}
+	}()
+
 	if response.ResponseCode != "0" {
 		err := errors.ErrMpesaConn.New(response.ResponseDescription)
 		m.log.Error(ctx,

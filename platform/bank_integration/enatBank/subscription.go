@@ -52,7 +52,7 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 	}
 
 	createMandateRes := enatbank.EBSubscriptionRespone{}
-	_, err = e.httpclient.DoRequest(
+	res, err := e.httpclient.DoRequest(
 		ctx,
 		http.MethodPost,
 		fmt.Sprintf("%s/%s", providerConfig.BaseURL, providerConfig.SubscriptionPath),
@@ -65,11 +65,19 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 		payload,
 		&createMandateRes,
 	)
+
 	if err != nil {
 		err := errors.ErrEnatBankError.Wrap(err, "unable to send create subscription request to Enat Bank")
 		e.log.Error(ctx, "unable to send create subscription request to Enat Bank", zap.Error(err))
 		return nil, err
 	}
+
+	defer func() {
+		err := res.Body.Close()
+		if err != nil {
+			e.log.Error(ctx, "Failed to close the response body", zap.Error(err))
+		}
+	}()
 
 	if createMandateRes.ErrorCode != 0 {
 		err := errors.ErrEnatBankError.New(createMandateRes.ErrorDescription)
@@ -109,7 +117,7 @@ func (e *enatBank) CancelSubscriptionEnatBank(ctx context.Context, stopRequest e
 		return nil, err
 	}
 	resp := &enatbank.SubscriptionStopResponse{}
-	_, err := e.httpclient.DoRequest(
+	res, err := e.httpclient.DoRequest(
 		ctx,
 		http.MethodPost,
 		fmt.Sprintf("%s/%s", providerConfig.BaseURL, providerConfig.CancellationPath),
@@ -122,11 +130,20 @@ func (e *enatBank) CancelSubscriptionEnatBank(ctx context.Context, stopRequest e
 		stopRequest,
 		resp,
 	)
+
 	if err != nil {
 		err := errors.ErrEnatBankError.Wrap(err, "error during sending stop subscriptions to enat bank")
 		e.log.Error(ctx, "error during sending stop subscriptions to enat bank", zap.Error(err))
 		return nil, err
 	}
+
+	defer func() {
+		err := res.Body.Close()
+		if err != nil {
+			e.log.Error(ctx, "Failed to close the response body", zap.Error(err))
+		}
+	}()
+
 	if resp.ErrorCode != 0 {
 		err := errors.ErrEnatBankError.New(resp.ErrorDesc)
 		e.log.Error(ctx, resp.ErrorDesc, zap.Error(err))

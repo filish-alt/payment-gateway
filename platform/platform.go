@@ -51,10 +51,8 @@ type Telebirr interface {
 
 	PayOut(ctx context.Context, req telebirr.PayOut,
 		tl *state.TLConfig) (*telebirr.Response, error)
-	ToTradeWeb(ctx context.Context, payload telebirr.ToTradeWebData,
-		tl *state.TLConfig) (*telebirr.ToTradeWebResponse, error)
-	Decrypt(s []byte, tl *state.TLConfig) (*telebirr.CallbackNotificationData, error)
-	Encrypt(v interface{}, tl *state.TLConfig) (string, error)
+	C2BWebPayment(ctx context.Context, payload telebirr.C2BCreateOrderRequest,
+		tl *state.TLConfig) (string, error)
 }
 type HTTPClient interface {
 	DoRequest(ctx context.Context, method, url string,

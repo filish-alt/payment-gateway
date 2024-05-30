@@ -6,10 +6,7 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/state"
-	"reflect"
-	"sort"
 	"strconv"
-	"strings"
 	"time"
 
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -18,198 +15,9 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-/*
-*************************************************
-TeleBirr Web payment models
-*************************************************
-*/
-//nolint:all
-type ToTradeWebData struct {
-	AppID          string `json:"appId" url:"appId"`
-	AppKey         string `json:"-" url:"appKey"`
-	Nonce          string `json:"nonce" url:"nonce"`
-	NotifyURL      string `json:"notifyUrl" url:"notifyUrl"`
-	OutTradeNo     string `json:"outTradeNo" url:"outTradeNo"`
-	ReceiveName    string `json:"receiveName" url:"receiveName"`
-	ReturnURL      string `json:"returnUrl" url:"returnUrl"`
-	ShortCode      string `json:"shortCode" url:"shortCode"`
-	Subject        string `json:"subject" url:"subject"`
-	TimeoutExpress string `json:"timeoutExpress" url:"timeoutExpress"`
-	Timestamp      string `json:"timestamp" url:"timestamp"`
-	TotalAmount    string `json:"totalAmount" url:"totalAmount"`
-}
-
-func (c ToTradeWebData) Validate() error {
-	return validation.ValidateStruct(&c,
-		validation.Field(&c.Nonce, validation.Required.Error("nonce is required")),
-		validation.Field(&c.OutTradeNo, validation.Required.Error("OutTradeNo is required")),
-		validation.Field(&c.ReturnURL, validation.Required.Error("returnURL is required")),
-		validation.Field(&c.Subject, validation.Required.Error("subject is required")),
-		validation.Field(&c.Timestamp, validation.Required.Error("time stamp is required")),
-		validation.Field(&c.TotalAmount, validation.Required.Error("total amount is required")),
-	)
-}
-
-type ToTradeWebRequest struct {
-	Code string         `json:"code"`
-	Msg  string         `json:"msg"`
-	Data ToTradeWebData `json:"data"`
-}
-
-type ToTradeResponse struct {
-	Code string `json:"code"`
-	Msg  string `json:"msg"`
-}
-
-//nolint:all
-type ToTradeWebResponse struct {
-	Response
-	Data struct {
-		ToPayURL string `json:"toPayUrl"`
-	} `json:"data"`
-	Code         int         `json:"code"`
-	Message      string      `json:"message"`
-	DateTime     int64       `json:"dateTime"`
-	Path         string      `json:"path"`
-	ErrorDetails interface{} `json:"errorDetails"`
-	ExtraData    interface{} `json:"extraData"`
-}
-
-//nolint:all
-type ToTradeMobileData struct {
-	AppID          string `json:"appId," url:"appId,"`
-	AppKey         string `json:"-" url:"appKey,"`
-	Nonce          string `json:"nonce," url:"nonce,"`
-	NotifyURL      string `json:"notifyUrl," url:"notifyUrl,"`
-	OutTradeNo     string `json:"outTradeNo," url:"outTradeNo,"`
-	ReceiveCode    string `json:"receiveCode," url:"receiveCode,"`
-	ReceiveName    string `json:"receiveName," url:"receiveName,"`
-	ReturnApp      string `json:"returnApp," url:"returnApp,"`
-	ShortCode      string `json:"shortCode," url:"shortCode,"`
-	Subject        string `json:"subject," url:"subject,"`
-	TimeoutExpress string `json:"timeoutExpress," url:"timeoutExpress,"`
-	Timestamp      string `json:"timestamp," url:"timestamp,"`
-	TotalAmount    string `json:"totalAmount," url:"totalAmount,"`
-}
-
-func (c ToTradeMobileData) Validate() error {
-	return validation.ValidateStruct(&c,
-		validation.Field(&c.Nonce, validation.Required.Error("nonce is required")),
-		validation.Field(&c.OutTradeNo, validation.Required.Error("OutTradeNo is required")),
-		validation.Field(&c.ReturnApp, validation.Required.Error("returnAPP is required")),
-		validation.Field(&c.Subject, validation.Required.Error("subject is required")),
-		validation.Field(&c.Timestamp, validation.Required.Error("time stamp is required")),
-		validation.Field(&c.TotalAmount, validation.Required.Error("total amount is required")),
-	)
-}
-
-//nolint:all
-type Request struct {
-	AppID string `json:"appid,omitempty"`
-	Sign  string `json:"sign,omitempty"`
-	USSD  string `json:"ussd,omitempty"`
-}
-
-//nolint:all
-type ToTradeMobileResponse struct {
-	Response
-	Data struct {
-		ToPayMsg string `json:"toPayMsg"`
-	} `json:"data"`
-	Code         int         `json:"code"`
-	Message      string      `json:"message"`
-	DateTime     int64       `json:"dateTime"`
-	Path         string      `json:"path"`
-	ErrorDetails interface{} `json:"errorDetails"`
-	ExtraData    interface{} `json:"extraData"`
-}
-
-//nolint:all
-type ToTradeCallBackData struct {
-	Code    string `json:"code,omitempty"`
-	Message string `json:"msg,omitempty"`
-	Data    struct {
-		OutTradeNumber string `json:"outTradeNo"`
-		TradeNumber    string `json:"tradeNo,omitempty"`
-	} `json:"data"`
-}
-
-//nolint:all
-type CallbackNotificationData struct {
-	MSISDN        string `json:"msisdn"`
-	OutTradeNo    string `json:"outTradeNo"`
-	TotalAmount   string `json:"totalAmount"`
-	TradeDate     int64  `json:"tradeDate"`
-	TradeStatus   int    `json:"tradeStatus"`
-	TransactionNo string `json:"transactionNo"`
-}
-
 type CallBackResponse struct {
 	Code string `json:"code"`
 	Msg  string `json:"msg"`
-}
-
-func (c ToTradeMobileData) String() string {
-	var keys []string
-	val := reflect.ValueOf(c)
-	// Collect keys from struct fields
-	for i := 0; i < val.NumField(); i++ {
-		tag := val.Type().Field(i).Tag.Get("url")
-		if tag != "" && tag != "-" {
-			keys = append(keys, tag)
-		}
-	}
-	// Sort keys in ascending order
-	sort.Strings(keys)
-	// Construct the string using sorted keys
-	var sb strings.Builder
-	for _, key := range keys {
-		field := val.FieldByName(key)
-		sb.WriteString(fmt.Sprintf("%s=%v&", key, field.Interface()))
-	}
-	result := strings.TrimSuffix(sb.String(), "&")
-	return result
-}
-
-func (c ToTradeWebData) String() string {
-	var keys []string
-	val := reflect.ValueOf(c)
-	typ := val.Type()
-
-	// Collect keys from struct fields based on the "url" tag
-	for i := 0; i < val.NumField(); i++ {
-		field := typ.Field(i)
-		tag := field.Tag.Get("url")
-		if tag != "" && tag != "-" {
-			keys = append(keys, tag)
-		}
-	}
-
-	// Sort keys in ascending order
-	sort.Strings(keys)
-
-	// Construct the string using sorted keys
-	var sb strings.Builder
-	for _, key := range keys {
-		// Find the field based on the tag
-		for i := 0; i < val.NumField(); i++ {
-			field := typ.Field(i)
-			if field.Tag.Get("url") == key {
-				// Check if the field is valid before accessing its value
-				if fieldValue := val.Field(i); fieldValue.IsValid() {
-					sb.WriteString(fmt.Sprintf("%s=%v&", key, fmt.Sprint(fieldValue.Interface())))
-				} else {
-					// Handle the case when the field is not found or not exportable
-					// You can choose to skip, log, or handle it in a way that fits your use case
-					fmt.Printf("Field %s not found or not exportable\n", key)
-				}
-				break
-			}
-		}
-	}
-
-	result := strings.TrimSuffix(sb.String(), "&")
-	return result
 }
 
 /*
@@ -891,3 +699,77 @@ var TeleBirrXMLErrorResultResponse = `<soapenv:Envelope xmlns:soapenv="http://sc
       </api:Result>
    </soapenv:Body>
 </soapenv:Envelope>`
+
+type C2BCreateOrderRequest struct {
+	Timestamp  string     `json:"timestamp"`
+	NonceStr   string     `json:"nonce_str"`
+	Method     string     `json:"method"`
+	Version    string     `json:"version"`
+	BizContent BizContent `json:"biz_content"`
+	Sign       string     `json:"sign"`
+	SignType   string     `json:"sign_type"`
+}
+
+type BizContent struct {
+	NotifyURL      string `json:"notify_url"`
+	AppID          string `json:"appid"` //nolint:tagliatelle
+	MerchCode      string `json:"merch_code"`
+	MerchOrderID   string `json:"merch_order_id"`
+	TradeType      string `json:"trade_type"`
+	Title          string `json:"title"`
+	TotalAmount    string `json:"total_amount"`
+	TransCurrency  string `json:"trans_currency"`
+	TimeoutExpress string `json:"timeout_express"`
+	RedirectURL    string `json:"redirect_url"`
+	CallbackInfo   string `json:"callback_info"`
+}
+
+type AuthResult struct {
+	Token         string `json:"token"`
+	EffectiveDate string `json:"effectiveDate"`  //nolint:tagliatelle
+	ExpireDate    string `json:"expirationDate"` //nolint:tagliatelle
+}
+
+type C2BErrorResponse struct {
+	ErrorCode     string `json:"errorCode"`     //nolint:tagliatelle
+	ExceptionInfo string `json:"exceptionInfo"` //nolint:tagliatelle
+	ErrorMsg      string `json:"errorMsg"`      //nolint:tagliatelle
+	ErrorSolution string `json:"errorSolution"` //nolint:tagliatelle
+}
+
+type CreateOrderResponse struct {
+	Result     string `json:"result"`
+	Code       string `json:"code"`
+	Msg        string `json:"msg"`
+	NonceStr   string `json:"nonce_str"`
+	Sign       string `json:"sign"`
+	SignType   string `json:"sign_type"`
+	BizContent struct {
+		PrePayID     string `json:"prepay_id"` //nolint:tagliatelle
+		MerchOrderID string `json:"merch_order_id"`
+	} `json:"biz_content"`
+}
+
+type C2BNotification struct {
+	NotifyURL      string `json:"notify_url"`
+	AppID          string `json:"appid"` //nolint:tagliatelle
+	MerchCode      string `json:"merch_code"`
+	MerchOrderID   string `json:"merch_order_id"`
+	PaymentOrderID string `json:"payment_order_id"`
+	TotalAmount    string `json:"total_amount"`
+	TransID        string `json:"transId"` //nolint:tagliatelle
+	TransCurrency  string `json:"trans_currency"`
+	TradeStatus    string `json:"trade_status"`
+	TransEndTime   string `json:"trans_end_time"`
+	Sign           string `json:"sign"`
+	SignType       string `json:"sign_type"`
+	CallbackInfo   string `json:"callback_info"`
+}
+
+type C2BRawRequest struct {
+	AppID     string `json:"appid"` //nolint:tagliatelle
+	MerchCode string `json:"merch_code"`
+	NonceStr  string `json:"nonce_str"`
+	PrepayID  string `json:"prepay_id"`
+	Timestamp string `json:"timestamp"`
+}
