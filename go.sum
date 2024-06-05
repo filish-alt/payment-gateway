@@ -22,6 +22,8 @@ dev.azure.com/2f-capital/go-packages/pagewave.git v0.0.17 h1:bPTk71klFJNtP1S/0v1
 dev.azure.com/2f-capital/go-packages/pagewave.git v0.0.17/go.mod h1:KEhklJg+/59P7xuGiXRIORYfkX/eZo9qbQ3SrtSCB10=
 dev.azure.com/2f-capital/go-packages/promise.git v0.0.2 h1:8Mk1nrsqOq83aH0ARKpXBXYk0cGoM4K2/o58GCgEHuU=
 dev.azure.com/2f-capital/go-packages/promise.git v0.0.2/go.mod h1:McBJUrLoDtT+9m2J/A6pCRDejRjKbJCfuFz7Dz9IMW0=
+dev.azure.com/2f-capital/go-packages/promise.git v0.0.3 h1:5lffydI3JtM2qxbfVcka1fZiCEvFrEuyVqJjoxBHUcg=
+dev.azure.com/2f-capital/go-packages/promise.git v0.0.3/go.mod h1:McBJUrLoDtT+9m2J/A6pCRDejRjKbJCfuFz7Dz9IMW0=
 dev.azure.com/2f-capital/go-packages/utils.git v0.0.5 h1:LchBCQv0G1pgH73N9LN/PQmgeg3f/3EvgeOV+IphEEs=
 dev.azure.com/2f-capital/go-packages/utils.git v0.0.5/go.mod h1:EBaQdZ67/j4/+AS4tS73O8M/h2p+i1Or1oIBIFyGz4E=
 dev.azure.com/2f-capital/go-packages/wetest.git v0.1.11 h1:FCqQ79qW3PsJ96SZon1m1qHHyfkzmS8/sjcBJRlzzJI=

@@ -30,7 +30,6 @@ var (
 	ErrAcessError               = errorx.NewType(unauthorized, "Unauthorized", AccessDenied)
 	ErrInvalidUserInput         = errorx.NewType(invalidInput, "invalid user input")
 	ErrUnableToGet              = errorx.NewType(databaseError, "unable to get")
-	ErrResourceNotFound         = errorx.NewType(resourceNotFound, "resource not found")
 	ErrInternalServerError      = errorx.NewType(serverError, "internal server error")
 	ErrUnableToUpdate           = errorx.NewType(databaseError, "unable to update")
 	ErrUnableToCreate           = errorx.NewType(databaseError, "unable to create")
@@ -81,7 +80,6 @@ var ErrorMap = map[*errorx.Type]int{
 	ErrHashError:                     http.StatusInternalServerError,
 	ErrInternalServerError:           http.StatusInternalServerError,
 	ErrUnableToGet:                   http.StatusInternalServerError,
-	ErrResourceNotFound:              http.StatusNotFound,
 	ErrNoRecordFound:                 http.StatusNotFound,
 	ErrDBDelError:                    http.StatusInternalServerError,
 	ErrUnableToUpdate:                http.StatusInternalServerError,
