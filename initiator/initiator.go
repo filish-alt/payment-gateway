@@ -11,6 +11,7 @@ import (
 	"paymentgateway/initiator/platform"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/handler/middleware"
+	"time"
 
 	"syscall"
 
@@ -18,6 +19,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/promise.git"
 	ginzap "github.com/gin-contrib/zap"
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
 )
@@ -117,7 +119,12 @@ func Initiate() {
 		log.Fatal(context.Background(), fmt.Sprintf("failed to register all cron jobs: %v", err))
 	}
 	log.Info(context.Background(), "cron jobs registered")
-	promise.ExecuteRoutine(context.Background(), promise.Routine{
+	promise.ExecuteRoutine(context.WithValue(
+		context.WithValue(
+			context.Background(), promise.ContextKey("request-start-time"), time.Now(),
+		),
+		promise.ContextKey("x-request-id"),
+		uuid.NewString()), promise.Routine{
 		Name:   "cron",
 		NoWait: true,
 		Operation: func(_ context.Context, _ logit.Logger) {
@@ -157,7 +164,12 @@ func Initiate() {
 	signal.Notify(quit, syscall.SIGTERM)
 
 	// serving the server
-	promise.ExecuteRoutine(context.Background(), promise.Routine{
+	promise.ExecuteRoutine(context.WithValue(
+		context.WithValue(
+			context.Background(), promise.ContextKey("request-start-time"), time.Now(),
+		),
+		promise.ContextKey("x-request-id"),
+		uuid.NewString()), promise.Routine{
 		Name:   "server",
 		NoWait: true,
 		Operation: func(ctx context.Context, log logit.Logger) {

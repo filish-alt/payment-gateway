@@ -195,7 +195,7 @@ func (s *mockSSO) GetUserByPhone(_ context.Context, phone string) (*dto.UserInfo
 		}
 	}
 
-	return nil, errors.ErrResourceNotFound.New("user not found")
+	return nil, errors.ErrNoRecordFound.New("user not found")
 }
 func (s *mockSSO) GetUsersByID(_ context.Context, ids []uuid.UUID) ([]dto.UserInfo, error) {
 	var users []dto.UserInfo

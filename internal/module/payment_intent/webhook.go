@@ -182,21 +182,23 @@ func (p *paymentintent) SendWebhookEvent(
 
 			return err
 		},
-		OnFailure: func(ctx context.Context, _ error) error {
+		OnFailure: func(ctx context.Context, er error) error {
 			_, err := p.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
-				ID:     cb.ID,
-				Status: string(constant.StatusFailed),
-				Trials: cb.Trials + 1,
-				Locked: constant.StatusBoolNO,
+				ID:           cb.ID,
+				Status:       string(constant.StatusFailed),
+				Trials:       cb.Trials + 1,
+				Locked:       constant.StatusBoolNO,
+				ReasonFailed: er.Error(),
 			})
 			return err
 		},
 
-		OnRetry: func(ctx context.Context, _ error) {
+		OnRetry: func(ctx context.Context, er error) {
 			_, err := p.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
-				ID:     cb.ID,
-				Status: string(constant.StatusFailed),
-				Trials: cb.Trials + 1,
+				ID:           cb.ID,
+				Status:       string(constant.StatusFailed),
+				Trials:       cb.Trials + 1,
+				ReasonFailed: er.Error(),
 			})
 			if err != nil {
 				return

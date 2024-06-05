@@ -11,6 +11,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"github.com/google/uuid"
+	"github.com/joomcode/errorx"
 	"go.uber.org/zap"
 )
 
@@ -92,6 +93,12 @@ func (p *permission) ListDomainPermissions(ctx context.Context) ([]dto.UserPermi
 
 		merchant, err := p.merchant.GetMerchantByID(ctx, merchantID)
 		if err != nil {
+			if errorx.IsOfType(err, errors.ErrNoRecordFound) {
+				p.log.Warn(ctx, "merchant not found",
+					zap.Any("merchant-id", merchantID.String()))
+				continue
+			}
+
 			return nil, err
 		}
 

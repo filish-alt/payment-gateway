@@ -212,7 +212,7 @@ func (u *user) GetUserByPhone(ctx context.Context, phone string) (*dto.UserInfo,
 	}
 
 	if !ok {
-		err := errors.ErrResourceNotFound.New("user not found")
+		err := errors.ErrNoRecordFound.New("user not found")
 		u.log.Info(ctx, "local user data not found for a valid sso user",
 			zap.Error(err),
 			zap.Any("user-id", userInfo.ID))

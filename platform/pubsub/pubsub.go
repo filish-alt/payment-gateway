@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"paymentgateway/internal/constant/errors"
 	"sync"
+	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/promise.git"
@@ -82,7 +83,12 @@ func (p *pubsub) SendMessage(ctx context.Context, eventMessage Event) (int64, er
 // send other servers payload to the handler
 func (p *pubsub) startPubSub() {
 	sub := p.client.Subscribe(context.Background(), p.subscriber)
-	promise.ExecuteRoutine(context.Background(), promise.Routine{
+	promise.ExecuteRoutine(context.WithValue(
+		context.WithValue(
+			context.Background(), promise.ContextKey("request-start-time"), time.Now(),
+		),
+		promise.ContextKey("x-request-id"),
+		uuid.NewString()), promise.Routine{
 		Name: "redis-handle-response-from-servers",
 		Operation: func(_ context.Context, _ logit.Logger) {
 			p.handleSubscription(context.Background(), sub)

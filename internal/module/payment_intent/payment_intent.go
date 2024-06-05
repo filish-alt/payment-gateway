@@ -172,6 +172,11 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 		return nil, err
 	}
 
+	config, err := p.config.GetConfig(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	pay, err := p.paymentPersistance.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ThirdPartyPaymentID: param.ThirdPartyPaymentID,
 		PaymentType:         constant.PaymentTypeOneTime,
@@ -187,6 +192,7 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 		SplitBill:           param.SplitBill,
 		CurrencyID:          param.CurrencyID,
 		CustomerID:          customer.ID,
+		ConfigVersion:       config.Version,
 	})
 	if err != nil {
 		return nil, err
