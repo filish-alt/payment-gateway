@@ -3,7 +3,6 @@ package domain
 import (
 	"context"
 	"fmt"
-	"paymentgateway/internal/constant/model/dto"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -89,7 +88,7 @@ func (j *Job) RegisterJobs(options []jobsOption) error {
 			promise.GetExecutableRoutine(
 				context.WithValue(context.Background(),
 					//TODO: check the use of ContextKey
-					dto.ContextKey("x-request-id"), uuid.NewString()),
+					promise.ContextKey("x-request-id"), uuid.NewString()),
 				j.getCronJobRoutine(option), j.Log))
 		if err != nil {
 			return err

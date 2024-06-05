@@ -110,7 +110,7 @@ func (s *sso) GetUserByID(ctx context.Context, userID uuid.UUID) (*dto.UserInfo,
 
 	if res.StatusCode != http.StatusOK {
 		if res.StatusCode == http.StatusNotFound {
-			err := errors.ErrResourceNotFound.New("user not found")
+			err := errors.ErrNoRecordFound.New("user not found")
 			s.log.Error(ctx, "user not found", zap.Error(err), zap.Any("user-id", userID))
 			return nil, err
 		}
@@ -149,7 +149,7 @@ func (s *sso) GetUserByPhone(ctx context.Context, phone string) (*dto.UserInfo, 
 
 	if res.StatusCode != http.StatusOK {
 		if res.StatusCode == http.StatusNotFound {
-			err := errors.ErrResourceNotFound.New("user not found")
+			err := errors.ErrNoRecordFound.New("user not found")
 			s.log.Error(ctx, "user not found", zap.Error(err), zap.Any("phone", phone))
 			return nil, err
 		}
@@ -189,7 +189,7 @@ func (s *sso) GetUsersByID(ctx context.Context, ids []uuid.UUID) ([]dto.UserInfo
 
 	if res.StatusCode != http.StatusOK {
 		if res.StatusCode == http.StatusNotFound {
-			err := errors.ErrResourceNotFound.New("user not found")
+			err := errors.ErrNoRecordFound.New("user not found")
 			s.log.Error(ctx, "user not found", zap.Error(err), zap.Any("ids", ids))
 			return nil, err
 		}
@@ -229,7 +229,7 @@ func (s *sso) GetUsersByPhone(ctx context.Context, phones []string) ([]dto.UserI
 
 	if res.StatusCode != http.StatusOK {
 		if res.StatusCode == http.StatusNotFound {
-			err := errors.ErrResourceNotFound.New("users not found")
+			err := errors.ErrNoRecordFound.New("users not found")
 			s.log.Error(ctx, "users not found", zap.Error(err), zap.Any("phones", phones))
 			return nil, err
 		}
