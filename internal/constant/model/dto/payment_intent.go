@@ -80,6 +80,7 @@ type InitPaymentIntent struct {
 }
 
 func (c InitPaymentIntent) Validate() error {
+	fmt.Println("Validating payment intent", c.CallBackURL)
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.Amount, validation.Required.Error("Amount is required"),
 			validation.By(ValidateDecimalMin(decimal.NewFromInt(1),
@@ -120,8 +121,9 @@ func (c InitPaymentIntent) Validate() error {
 			return ValidatePhone(customer.PhoneNumber)
 
 		})),
+		validation.Field(&c.ReturnURL, validation.When(c.ReturnURL != "", is.URL.Error("invalid return url provided"))),
+		validation.Field(&c.CallBackURL, validation.When(c.CallBackURL != "", is.URL.Error("invalid callback url provided"))),
 	)
-
 }
 
 type ConfirmPaymentIntent struct {

@@ -91,7 +91,7 @@ type Merchant struct {
 	CustomWalletID string `json:"custom_wallet_id,omitempty" example:"wallet_123"`
 	// Wallet ID for the merchant
 	DebitWalletID string `json:"debit_wallet_id,omitempty" example:"wallet_123"`
-	// ServiceFee is a fee the payment gatewey collects for the service provided
+	// ServiceFee is a fee the payment gateway collects for the service provided
 	ServiceFee decimal.Decimal `json:"service_fee,omitempty" example:"5"`
 	// CreatedAt when the merchant was created
 	CreatedAt time.Time `json:"created_at,omitempty" example:"2023-09-11T14:30:00Z"`
@@ -113,6 +113,8 @@ func (m Merchant) Validate() error {
 			validation.Required.Error("phone number is required"),
 			validation.By(ValidatePhone),
 		),
+		validation.Field(&m.ReturnURL, validation.When(m.ReturnURL != "", is.URL.Error("invalid return URL"))),
+		validation.Field(&m.CallbackURL, validation.When(m.CallbackURL != "", is.URL.Error("invalid callback URL"))),
 	)
 }
 
