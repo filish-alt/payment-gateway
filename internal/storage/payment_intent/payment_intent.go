@@ -13,6 +13,7 @@ import (
 	"paymentgateway/internal/constant/model/response"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
+	"paymentgateway/platform/utils"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
@@ -55,7 +56,7 @@ func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
 		ReturnUrl:                param.ReturnURL,
 		BranchID:                 sql.UUIDOrNull(param.BranchID),
 		Description:              sql.StringOrNull(param.Description),
-		Extra:                    sql.MapJSONOrNull(extra),
+		Extra:                    utils.MapJSONOrNull(extra),
 		CustomerID:               param.CustomerID,
 		SplitBill:                db.StatusBool(param.SplitBill),
 		BillRefNo:                sql.StringOrNull(param.BillRefNO),
@@ -124,7 +125,7 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 		},
 		ReasonFailed:  sql.StringOrNull(param.ReasonFailed),
 		Description:   sql.StringOrNull(param.Description),
-		Extra:         sql.MapJSONOrNull(extra),
+		Extra:         utils.MapJSONOrNull(extra),
 		ConfigVersion: sql.PositiveInt32OrNull(param.ConfigVersion),
 		ProviderCut:   sql.DecimalOrNull(param.ProviderCut),
 	})

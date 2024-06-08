@@ -10,6 +10,7 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
+	"paymentgateway/platform/utils"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
@@ -50,7 +51,7 @@ func (t *transfer) Create(
 		TransferSource:   db.TransferSource(transferSource),
 		ReturnUrl:        param.ReturnURL,
 		CallBackUrl:      param.CallBackURL,
-		Extra:            sql.MapJSONOrNull(extra),
+		Extra:            utils.MapJSONOrNull(extra),
 		MerchantID:       merchantID,
 	})
 	if err != nil {
