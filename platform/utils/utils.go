@@ -25,6 +25,7 @@ import (
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/golang-jwt/jwt"
 	"github.com/google/uuid"
+	"github.com/jackc/pgtype"
 	"github.com/shopspring/decimal"
 )
 
@@ -334,4 +335,17 @@ func PrivateKey(privateKeyPath string) (*rsa.PrivateKey, error) {
 	}
 
 	return jwt.ParseRSAPrivateKeyFromPEM(keyFile)
+}
+
+func MapJSONOrNull(t []byte) pgtype.JSON {
+	if string(t) == "{}" || t == nil {
+		return pgtype.JSON{
+			Status: pgtype.Null,
+		}
+	}
+
+	return pgtype.JSON{
+		Bytes:  t,
+		Status: pgtype.Present,
+	}
 }

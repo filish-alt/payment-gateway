@@ -13,6 +13,7 @@ import (
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"paymentgateway/platform/utils"
 	"paymentgateway/test"
 	"strconv"
 	"strings"
@@ -306,7 +307,7 @@ func (s *sendWebHookTest) thereIsASuccessfulOneTimeEvent() error {
 			ReturnUrl:                "http://test.com",
 			BranchID:                 sql.UUIDOrNull(s.branchID),
 			Description:              sql.StringOrNull(""),
-			Extra:                    sql.MapJSONOrNull(nil),
+			Extra:                    utils.MapJSONOrNull(nil),
 			CustomerID:               s.customer.ID,
 			SplitBill:                db.StatusBoolNO,
 			BillRefNo:                sql.StringOrNull(uuid.NewString()),

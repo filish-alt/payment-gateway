@@ -153,6 +153,11 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 		}
 	}
 
+	currency, err := p.currencyPersistance.GetCurrenciesByID(ctx, param.CurrencyID)
+	if err != nil {
+		return nil, err
+	}
+
 	param.Customer.MerchantID = merchant.ID
 	customer, err := p.customerPersistance.CreateCustomer(ctx, param.Customer)
 	if err != nil {
@@ -197,6 +202,10 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
+
+	pay.Customer = customer
+	pay.Merchant = *merchant
+	pay.Currency = *currency
 	pay.TopayURL = fmt.Sprintf(p.topayURL, pay.ID.String())
 	return pay, nil
 }

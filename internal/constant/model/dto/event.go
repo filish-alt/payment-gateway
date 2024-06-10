@@ -70,7 +70,7 @@ type Confirmation struct {
 	PaidAt             time.Time              `json:"paid_at"`
 	CreatedAt          time.Time              `json:"created_at"`
 	Channel            string                 `json:"channel"`
-	Currency           string                 `json:"currency"`
+	Currency           Currency               `json:"currency"`
 	ReasonFailed       string                 `json:"reason_failed"`
 	Extra              map[string]interface{} `json:"extra,omitempty"`
 }

@@ -11,7 +11,6 @@ import (
 	"paymentgateway/mock/platform/sso"
 	"paymentgateway/test"
 	"testing"
-	"time"
 
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git"
@@ -128,7 +127,6 @@ func (m *merchantRegistrationTest) theUserSendsTheMerchantRegistrationRequest() 
 }
 
 func (m *merchantRegistrationTest) theSystemShouldCreateAMerchantWithTheProvidedInformation() error {
-	time.Sleep(30 * time.Second)
 	if err := m.apiTest.AssertStatusCode(http.StatusCreated); err != nil {
 		return err
 	}

@@ -9,9 +9,9 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
+	"paymentgateway/platform/utils"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
-	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"go.uber.org/zap"
 )
 
@@ -34,7 +34,7 @@ func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context,
 		db.CreatePaymentProviderParams{
 			MerchantID:      req.MerchantID,
 			PaymentMethodID: req.PaymentMethodID,
-			Config:          sql.MapJSONOrNull(req.Config),
+			Config:          utils.MapJSONOrNull(req.Config),
 		})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err,

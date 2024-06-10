@@ -38,6 +38,7 @@ type authMiddleware struct {
 	merchant     storage.Merchant
 	user         storage.Users
 	subscription storage.UserSubscription
+	payment      storage.PaymentIntent
 	maker        token.Maker
 	opa          opa.Client
 	biller       map[constant.PaymentProvider]state.Biller
@@ -53,6 +54,8 @@ func InitAuthMiddleware(
 	opa opa.Client,
 	biller map[constant.PaymentProvider]state.Biller,
 	clientID string,
+	payment storage.PaymentIntent,
+
 ) AuthMiddleware {
 	return &authMiddleware{
 		logger:       logger,
@@ -63,6 +66,7 @@ func InitAuthMiddleware(
 		user:         user,
 		subscription: subscription,
 		clientID:     clientID,
+		payment:      payment,
 	}
 }
 

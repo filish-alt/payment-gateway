@@ -11,6 +11,7 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
+	"paymentgateway/platform/utils"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
@@ -136,7 +137,7 @@ func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
 		GracePeriod:            req.GracePeriod,
 		ImmediateCancelRequire: db.StatusBool(req.ImmediateCancelRequire),
 		FrequencyInterval:      req.FrequencyInterval,
-		Extra:                  sql.MapJSONOrNull(extra),
+		Extra:                  utils.MapJSONOrNull(extra),
 		SurchargeMerchant: db.NullStatusBool{
 			StatusBool: db.StatusBool(req.SurchargeMerchant),
 			Valid:      req.SurchargeMerchant != constant.StatusBool(""),
@@ -240,7 +241,7 @@ func (p *pricePersistance) UpdatePriceConfig(ctx context.Context,
 			Valid:      price.ImmediateCancelRequire != constant.StatusBool("")},
 		FrequencyInterval: sql.PositiveInt64OrNull(price.FrequencyInterval),
 		GracePeriod:       price.GracePeriod,
-		Extra:             sql.MapJSONOrNull(extra),
+		Extra:             utils.MapJSONOrNull(extra),
 		Status: db.NullStatus{
 			Status: db.Status(price.Status),
 			Valid:  db.Status(price.Status) != db.Status(""),
