@@ -243,9 +243,8 @@ platforms:
     sdp_charge_url: /epg/rest/register.do
     recurring_cut: 5
   sms:
-    username: rideuser
-    password: sp_password
-    sms_host: https://epg.ethswitch.et:9443
+    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzaG9ydENvZGUiOiI5MTA3IiwiY29uZmlnSWQiOiJmNjFmZDk1ZC04NTllLTQ0MDktODdjNS01ODdjNTVmYjJhYzAiLCJ1c2VySWQiOiI5NDE2OGEzOC02NGYyLTQ1ZmQtODYwMy04ZTdiODM0YWI4NmMiLCJpYXQiOjE3MTUyNTc5MjV9.eKfNFW2vmkyvUuAO4sgFNd4Jy1lbKE88rCcyyhA1Q9I
+    url: https://a2p.et/api/a2p
 security_credential:
   symmetric_key: "abcdefghijklmnopqrstuvwxwz123456"
   issuer: "2fCapital-payment-gatewey"

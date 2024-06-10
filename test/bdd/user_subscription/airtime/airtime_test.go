@@ -327,8 +327,8 @@ func (t *TestAirtimeSubscription) paymentIntentStatusShouldBeSucceeded() error {
 	if err != nil {
 		return err
 	}
-	us, err := t.Instance.PersistDB.GetUserSubscriptionByStatus(context.Background(),
-		db.GetUserSubscriptionByStatusParams{
+	us, err := t.Instance.PersistDB.GetUserSubscriptionByToCancelled(context.Background(),
+		db.GetUserSubscriptionByToCancelledParams{
 			CustomerID: cus.ID,
 			PriceID:    t.price[0].ID,
 		})

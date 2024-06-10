@@ -11,6 +11,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/google/uuid"
+	"github.com/jackc/pgtype"
 	"github.com/shopspring/decimal"
 )
 
@@ -167,10 +168,12 @@ type Prices struct {
 	RecurringCycle         sql.NullInt64
 	GracePeriod            string
 	ImmediateCancelRequire constant.StatusBool
-	CreatedAt              time.Time
-	UpdatedAt              time.Time
-	Product                Productrow
-	Currency               db.Currency
+	// Additional extra information associated with the price.
+	Extra     pgtype.JSON `json:"extra,omitempty"`
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	Product   Productrow
+	Currency  db.Currency
 }
 
 func (q *PersistenceDB) GetAllProductPrices(ctx context.Context,
@@ -194,6 +197,7 @@ func (q *PersistenceDB) GetAllProductPrices(ctx context.Context,
 		"pr.recurring_cycle",
 		"pr.grace_period::string",
 		"pr.immediate_cancel_require",
+		"pr.extra",
 		"pr.created_at",
 		"pr.updated_at",
 		`json_build_object(
@@ -257,6 +261,7 @@ func (q *PersistenceDB) GetAllProductPrices(ctx context.Context,
 			&i.RecurringCycle,
 			&i.GracePeriod,
 			&i.ImmediateCancelRequire,
+			&i.Extra,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Currency,
