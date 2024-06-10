@@ -64,6 +64,7 @@ func InitRouter(
 			constant.Zemen: state.Zemen.Biller,
 		},
 		state.SSOConfig.ClientID,
+		storage.PaymentIntent,
 	)
 
 	permissions := perm.GetPermissions(state.AuthDomains)

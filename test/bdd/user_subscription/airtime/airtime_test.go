@@ -8,6 +8,7 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/platform/utils"
 	"paymentgateway/test"
 	"paymentgateway/test/bdd"
 	"testing"
@@ -372,7 +373,7 @@ func (t *TestAirtimeSubscription) mASentsSubscriptionDataSyncAndTheUserSubscript
 			ThirdPartyID: uuid.NewString(),
 			CallBackUrl:  t.merchant.CallbackURL,
 			ReturnUrl:    t.merchant.ReturnURL,
-			Extra:        sql.MapJSONOrNull(nil),
+			Extra:        utils.MapJSONOrNull(nil),
 		})
 	if err != nil {
 		return err

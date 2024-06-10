@@ -13,6 +13,7 @@ import (
 	"paymentgateway/internal/constant/model/response"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
+	"paymentgateway/platform/utils"
 
 	"go.uber.org/zap"
 
@@ -52,7 +53,7 @@ func (u *userSubscriptionPersistance) CreateUserSubscription(ctx context.Context
 			ThirdPartyID: param.ThirdPartyID,
 			CallBackUrl:  param.CallBackURL,
 			ReturnUrl:    param.ReturnURL,
-			Extra:        sql.MapJSONOrNull(extra),
+			Extra:        utils.MapJSONOrNull(extra),
 		})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
@@ -248,7 +249,7 @@ func (u *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context
 				StatusBool: db.StatusBool(param.CancelAtPeriodEnd),
 				Valid:      param.CancelAtPeriodEnd != "",
 			},
-			CancellationDetail: sql.MapJSONOrNull(cancellationDetail),
+			CancellationDetail: utils.MapJSONOrNull(cancellationDetail),
 		})
 	if err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update user subscription")
