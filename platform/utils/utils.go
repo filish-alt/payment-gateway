@@ -338,7 +338,7 @@ func PrivateKey(privateKeyPath string) (*rsa.PrivateKey, error) {
 }
 
 func MapJSONOrNull(t []byte) pgtype.JSON {
-	if string(t) == "{}" || t == nil {
+	if string(t) == "{}" || t == nil || string(t) == "null" || string(t) == "" {
 		return pgtype.JSON{
 			Status: pgtype.Null,
 		}
