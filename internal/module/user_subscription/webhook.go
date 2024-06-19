@@ -327,7 +327,9 @@ func (s *userSubscription) SendWebhookEvent(
 				s.logger.Error(ctx, "error during writing payload to hmac", zap.Error(err))
 				return nil, err
 			}
-
+			s.logger.Info(ctx, "webhook-event", zap.String("payload", string(payload)),
+				zap.String("time", fmt.Sprintf("t=%d", ht.Unix())),
+				zap.String("signature", h), zap.String("key", m.WebhookSecret))
 			res, err := s.httpClient.DoRequest(ctx,
 				http.MethodPost,
 				cb.URL,
