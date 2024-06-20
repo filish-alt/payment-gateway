@@ -347,7 +347,7 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 					pr.Name),
 				SmsType: "Unicode",
 			}
-			if errA.Error() == constant.NoBalance {
+			if errorx.Cast(errA).Message() == constant.NoBalance {
 				sms.Body = fmt.Sprintf(`Dear customer Your balance is insufficient to subscribe the 
 					service %v, when you recharge the balance, we will notify 
 					your subscription information.`, pr.Name)
