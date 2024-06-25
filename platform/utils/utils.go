@@ -349,3 +349,18 @@ func MapJSONOrNull(t []byte) pgtype.JSON {
 		Status: pgtype.Present,
 	}
 }
+func EATTime() (string, error) {
+	// Set the location to East Africa Time (EAT), which is UTC+3
+	loc, err := time.LoadLocation("Africa/Nairobi") // Nairobi is in East Africa Time Zone
+	if err != nil {
+		fmt.Println("Error loading location:", err)
+		return "", err
+	}
+	// Get the current time in the specified location
+	now := time.Now().In(loc)
+
+	// Format the time to only include year, month, day, hour, minute, and second
+	// Layout: 2006-01-02 15:04:05 specifies the format by showing how the reference time should be represented.
+	return now.Format("2006-01-02 15:04:05"), nil
+
+}
