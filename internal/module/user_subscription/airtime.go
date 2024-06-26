@@ -8,6 +8,7 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/airtime"
 	"paymentgateway/internal/constant/state"
+	"paymentgateway/platform/utils"
 	"time"
 
 	"github.com/dongri/phonenumber"
@@ -364,14 +365,17 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 	if _, err = s.ConfirmUserSubscriptionPaymentCallBack(ctx, sc, providerConfig, custom); err != nil {
 		return err
 	}
-
+	effectiveTime, err := utils.EATTime()
+	if err != nil {
+		return errors.ErrInternalServerError.New("failed to get effective time")
+	}
 	if sc.PaymentSucceeded == constant.StatusBoolYes {
 		sms := dto.Message{
 			To: us.Customer.PhoneNumber,
 			Body: fmt.Sprintf(`Dear Customer, you have successfully subscribed to %s, 
 		effective from %s. The price of the service will be %s birr.
 		`,
-				pr.Name, time.Now(), pr.Amount),
+				pr.Name, effectiveTime, pr.Amount),
 			SmsType: "Unicode",
 		}
 		if err = s.sms.Send(ctx, sms, nil); err != nil {
