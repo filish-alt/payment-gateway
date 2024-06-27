@@ -93,6 +93,16 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 			zap.Any("customer-id", customer.ID), zap.Error(err))
 		return nil, err
 	}
+	verified, err := s.paymentMethodPersistance.VerifyPaymentMethods(ctx, param.PaymentMethodList)
+	if err != nil {
+		return nil, err
+	}
+	if !verified {
+		err := errors.ErrInvalidUserInput.New("invalid payment method provided")
+		s.logger.Error(ctx,
+			"invalid payment method provided", zap.Error(err))
+		return nil, err
+	}
 	param.Customer.ID = customer.ID
 	sub, err := s.userSubscriptionPersistance.CreateUserSubscription(ctx, param)
 	if err != nil {

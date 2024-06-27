@@ -97,7 +97,16 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 			"merchant already exist", zap.Error(err))
 		return nil, err
 	}
-
+	ok, err := m.paymentMethod.VerifyPaymentMethods(ctx, param.PaymentMethodList)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		err := errors.ErrInvalidUserInput.New("invalid payment method provided")
+		m.logger.Error(ctx,
+			"invalid payment method provided", zap.Error(err))
+		return nil, err
+	}
 	param.PhoneNumber = phonenumber.Parse(param.PhoneNumber, "ET")
 	merchant, err := m.merchantPersistance.CreateMerchant(ctx, param)
 	if err != nil {

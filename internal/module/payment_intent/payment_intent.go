@@ -181,7 +181,16 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-
+	ok, err := p.paymentMethodPersistance.VerifyPaymentMethods(ctx, param.PaymentMethodList)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		err := errors.ErrInvalidUserInput.New("invalid payment method provided")
+		p.logger.Error(ctx,
+			"invalid payment method provided", zap.Error(err))
+		return nil, err
+	}
 	pay, err := p.paymentPersistance.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ThirdPartyPaymentID: param.ThirdPartyPaymentID,
 		PaymentType:         constant.PaymentTypeOneTime,
