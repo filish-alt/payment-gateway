@@ -39,6 +39,9 @@ type PaymentIntent struct {
 	Currency                 Currency               `json:"currency"`
 	ConfigVersion            int32                  `json:"config_version,omitempty"`
 	ProviderCut              decimal.Decimal        `json:"provider_cut,omitempty"`
+	// list of payment methods that are allowed to be used for this payment request.
+	//this overides the default payment methods of the merchant
+	PaymentMethodList []uuid.UUID `json:"payment_method_list,omitempty" example:"[550e8400-e29b-41d4-a716-446655440001]"`
 }
 
 type CreatePaymentIntent struct {
@@ -62,6 +65,7 @@ type CreatePaymentIntent struct {
 	SplitBill                constant.StatusBool    `json:"split_bill,omitempty"`
 	ConfigVersion            int32                  `json:"config_version,omitempty"`
 	ProviderCut              decimal.Decimal        `json:"provider_cut,omitempty"`
+	PaymentMethodList        []uuid.UUID            `json:"payment_method_list,omitempty"`
 }
 
 type InitPaymentIntent struct {
@@ -77,6 +81,7 @@ type InitPaymentIntent struct {
 	BillRefNO           string                 `json:"bill_ref_no,omitempty"`
 	SplitBill           constant.StatusBool    `json:"split_bill,omitempty"`
 	Customer            Customer               `json:"customer,omitempty"`
+	PaymentMethodList   []uuid.UUID            `json:"payment_method_list,omitempty"`
 }
 
 func (c InitPaymentIntent) Validate() error {

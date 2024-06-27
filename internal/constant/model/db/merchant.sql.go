@@ -618,6 +618,7 @@ RETURNING "id",
     "wallet_id",
     "custom_wallet_id",
     "service_fee",
+   "payment_method_list",
     "debit_wallet_id"
 `
 
@@ -645,27 +646,28 @@ type UpdateMerchantParams struct {
 }
 
 type UpdateMerchantRow struct {
-	ID              uuid.UUID
-	Name            string
-	Status          Status
-	Email           string
-	PhoneNumber     string
-	Address         string
-	MerchantName    sql.NullString
-	LicenseDocument sql.NullString
-	LicenseNumber   sql.NullString
-	TinNumber       sql.NullString
-	Logo            sql.NullString
-	Recurring       sql.NullString
-	Detail          sql.NullString
-	ReturnUrl       sql.NullString
-	CallbackUrl     sql.NullString
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	WalletID        sql.NullString
-	CustomWalletID  sql.NullString
-	ServiceFee      decimal.NullDecimal
-	DebitWalletID   sql.NullString
+	ID                uuid.UUID
+	Name              string
+	Status            Status
+	Email             string
+	PhoneNumber       string
+	Address           string
+	MerchantName      sql.NullString
+	LicenseDocument   sql.NullString
+	LicenseNumber     sql.NullString
+	TinNumber         sql.NullString
+	Logo              sql.NullString
+	Recurring         sql.NullString
+	Detail            sql.NullString
+	ReturnUrl         sql.NullString
+	CallbackUrl       sql.NullString
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	WalletID          sql.NullString
+	CustomWalletID    sql.NullString
+	ServiceFee        decimal.NullDecimal
+	PaymentMethodList []uuid.UUID
+	DebitWalletID     sql.NullString
 }
 
 func (q *Queries) UpdateMerchant(ctx context.Context, arg UpdateMerchantParams) (UpdateMerchantRow, error) {
@@ -713,6 +715,7 @@ func (q *Queries) UpdateMerchant(ctx context.Context, arg UpdateMerchantParams) 
 		&i.WalletID,
 		&i.CustomWalletID,
 		&i.ServiceFee,
+		&i.PaymentMethodList,
 		&i.DebitWalletID,
 	)
 	return i, err

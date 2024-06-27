@@ -198,6 +198,7 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 		CurrencyID:          param.CurrencyID,
 		CustomerID:          customer.ID,
 		ConfigVersion:       config.Version,
+		PaymentMethodList:   param.PaymentMethodList,
 	})
 	if err != nil {
 		return nil, err

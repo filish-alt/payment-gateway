@@ -99,6 +99,8 @@ type Merchant struct {
 	UpdatedAt time.Time `json:"updated_at,omitempty" example:"2023-09-11T15:45:00Z"`
 	// Secret token (omitted in Swagger)
 	SecretToken string `json:"secret_token,omitempty" swaggerignore:"true"`
+	// list of payment methods that are allowed to be used by the custoemrs of the merchant
+	PaymentMethodList []uuid.UUID `json:"payment_method_list,omitempty" example:"[550e8400-e29b-41d4-a716-446655440001]"`
 }
 
 func (m Merchant) Validate() error {

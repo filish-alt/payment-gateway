@@ -63,6 +63,7 @@ func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
 		MerchantID:               param.MerchantID,
 		ConfigVersion:            sql.PositiveInt32OrNull(param.ConfigVersion),
 		ProviderCut:              sql.DecimalOrNull(param.ProviderCut),
+		PaymentMethodList:        param.PaymentMethodList,
 	})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create payment intent")
@@ -104,6 +105,7 @@ func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
 		MerchantID:               paymentIntent.MerchantID,
 		ConfigVersion:            paymentIntent.ConfigVersion.Int32,
 		ProviderCut:              paymentIntent.ProviderCut.Decimal,
+		PaymentMethodList:        paymentIntent.PaymentMethodList,
 	}, nil
 }
 
@@ -123,11 +125,12 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 			PaymentStatus: db.PaymentStatus(param.Status),
 			Valid:         param.Status != constant.Status(""),
 		},
-		ReasonFailed:  sql.StringOrNull(param.ReasonFailed),
-		Description:   sql.StringOrNull(param.Description),
-		Extra:         utils.MapJSONOrNull(extra),
-		ConfigVersion: sql.PositiveInt32OrNull(param.ConfigVersion),
-		ProviderCut:   sql.DecimalOrNull(param.ProviderCut),
+		ReasonFailed:      sql.StringOrNull(param.ReasonFailed),
+		Description:       sql.StringOrNull(param.Description),
+		Extra:             utils.MapJSONOrNull(extra),
+		ConfigVersion:     sql.PositiveInt32OrNull(param.ConfigVersion),
+		ProviderCut:       sql.DecimalOrNull(param.ProviderCut),
+		PaymentMethodList: param.PaymentMethodList,
 	})
 	if err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update payment intent")
@@ -169,6 +172,7 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 		MerchantID:               paymentIntent.MerchantID,
 		ConfigVersion:            paymentIntent.ConfigVersion.Int32,
 		ProviderCut:              paymentIntent.ProviderCut.Decimal,
+		PaymentMethodList:        paymentIntent.PaymentMethodList,
 	}, nil
 }
 
@@ -238,6 +242,7 @@ func (p *paymentIntentPersistance) GetPaymentIntentDetail(ctx context.Context,
 		ReturnURL:                paymentIntent.ReturnUrl,
 		BranchID:                 paymentIntent.BranchID.UUID,
 		Description:              paymentIntent.Description.String,
+		PaymentMethodList:        paymentIntent.PaymentMethodList,
 		Extra:                    extraMap,
 		Customer: &dto.Customer{
 			ID:          paymentIntent.CustomerID,
@@ -336,6 +341,7 @@ func (p *paymentIntentPersistance) GetPaymentList(
 			Currency:                 currency,
 			ConfigVersion:            payment.ConfigVersion.Int32,
 			ProviderCut:              payment.ProviderCut.Decimal,
+			PaymentMethodList:        payment.PaymentMethodList,
 		})
 	}
 	return res, metadat, nil

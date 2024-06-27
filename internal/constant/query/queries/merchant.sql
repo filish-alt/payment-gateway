@@ -137,6 +137,7 @@ RETURNING "id",
     "wallet_id",
     "custom_wallet_id",
     "service_fee",
+   "payment_method_list",
     "debit_wallet_id";
 -- name: GetMerchantByPriceID :one
 select "m"."id",
