@@ -200,8 +200,8 @@ select
     'updated_at',m.updated_at,
     'wallet_id',m.wallet_id,
     'custom_wallet_id',m.custom_wallet_id,
-    "service_fee",m.service_fee,
-    "payment_method_list",m.payment_method_list,
+    'service_fee',m.service_fee,
+    'payment_method_list',m.payment_method_list,
     'debit_wallet_id',m.debit_wallet_id) as merchant
 from merchant_bank_accounts mbc
 JOIN merchants m on m.id=mbc.merchant_id
