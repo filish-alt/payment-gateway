@@ -1,9 +1,9 @@
 -- name: CreateUserSubscription :one
 WITH inserted AS (
   INSERT INTO
-    "user_subscriptions" ("customer_id", "price_id","third_party_id","call_back_url","return_url","extra")
+    "user_subscriptions" ("customer_id", "price_id","third_party_id","call_back_url","return_url","extra","payment_method_list")
   VALUES
-    ($1, $2,$3,$4,$5,$6) ON CONFLICT ("customer_id", "price_id") where status='PENDING' or (status IN ('ACTIVE','PASSDUE') and cancel_at_period_end = 'NO')
+    ($1, $2,$3,$4,$5,$6,$7) ON CONFLICT ("customer_id", "price_id") where status='PENDING' or (status IN ('ACTIVE','PASSDUE') and cancel_at_period_end = 'NO')
   DO
   UPDATE SET "updated_at" = now() RETURNING *
 )
@@ -57,6 +57,7 @@ SET
 "cancel_at_period_end" = COALESCE(sqlc.narg('cancel_at_period_end'), cancel_at_period_end),
 "cancellation_detail" = COALESCE(sqlc.narg('cancellation_detail'), cancellation_detail),
 "discount_id" = COALESCE(sqlc.narg('discount_id'), discount_id),
+"payment_method_list" = COALESCE(sqlc.narg('payment_method_list'), payment_method_list),
 "updated_at"=now()
 WHERE id = $1
 RETURNING 
@@ -77,6 +78,7 @@ created_at,
 return_url,
 call_back_url,
 cancellation_detail,
+payment_method_list,
 extra;
 
 
@@ -234,6 +236,7 @@ SELECT
    us.return_url,
    us.extra,
    us.cancellation_detail,
+   us.payment_method_list,
     (
         SELECT JSON_AGG(
             json_build_object(

@@ -1,0 +1,1 @@
+Alter Table payment_intents add column payment_method_list UUID[] NULL;

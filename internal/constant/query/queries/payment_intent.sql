@@ -17,6 +17,7 @@ INSERT INTO "payment_intents" (
     "bill_ref_no",
     "merchant_id",
     "config_version",
+    "payment_method_list",
     "provider_cut"
   )
 VALUES (
@@ -37,7 +38,8 @@ VALUES (
     $15,
     $16,
     $17,
-    $18
+    $18,
+    $19
   )
 RETURNING *;
 -- name: UpdatePaymentIntent :one
@@ -66,6 +68,7 @@ SET "third_party_payment_id" = COALESCE(
   "discount_id" = COALESCE(sqlc.narg('discount_id'),discount_id),
   "config_version" = COALESCE(sqlc.narg('config_version'),config_version),
   "provider_cut" = COALESCE(sqlc.narg('provider_cut'),provider_cut),
+  "payment_method_list" = COALESCE(sqlc.narg('payment_method_list'),payment_method_list),
   "updated_at" = now()
 WHERE id = $1
   and deleted_at is null
@@ -95,6 +98,7 @@ SELECT
   "p"."updated_at",
   "p"."config_version",
   "p"."provider_cut",
+  "p"."payment_method_list",
   "cu"."id" AS customer_id,
   "cu"."full_name" AS customer_full_name,
   "cu"."merchant_id" AS merchant_id,

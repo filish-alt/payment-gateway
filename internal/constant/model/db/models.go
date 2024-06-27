@@ -596,29 +596,30 @@ type DiscountCode struct {
 }
 
 type Merchant struct {
-	ID              uuid.UUID
-	Name            string
-	Email           string
-	PhoneNumber     string
-	Address         string
-	MerchantName    sql.NullString
-	LicenseDocument sql.NullString
-	LicenseNumber   sql.NullString
-	TinNumber       sql.NullString
-	Secret          sql.NullString
-	Logo            sql.NullString
-	Recurring       sql.NullString
-	Detail          sql.NullString
-	ReturnUrl       sql.NullString
-	CallbackUrl     sql.NullString
-	Status          Status
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	DeletedAt       sql.NullTime
-	WalletID        sql.NullString
-	CustomWalletID  sql.NullString
-	DebitWalletID   sql.NullString
-	ServiceFee      decimal.NullDecimal
+	ID                uuid.UUID
+	Name              string
+	Email             string
+	PhoneNumber       string
+	Address           string
+	MerchantName      sql.NullString
+	LicenseDocument   sql.NullString
+	LicenseNumber     sql.NullString
+	TinNumber         sql.NullString
+	Secret            sql.NullString
+	Logo              sql.NullString
+	Recurring         sql.NullString
+	Detail            sql.NullString
+	ReturnUrl         sql.NullString
+	CallbackUrl       sql.NullString
+	Status            Status
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	DeletedAt         sql.NullTime
+	WalletID          sql.NullString
+	CustomWalletID    sql.NullString
+	DebitWalletID     sql.NullString
+	ServiceFee        decimal.NullDecimal
+	PaymentMethodList []uuid.UUID
 }
 
 type MerchantBankAccount struct {
@@ -669,6 +670,7 @@ type PaymentIntent struct {
 	DiscountID               uuid.NullUUID
 	ConfigVersion            sql.NullInt32
 	ProviderCut              decimal.NullDecimal
+	PaymentMethodList        []uuid.UUID
 }
 
 type PaymentMethod struct {
@@ -837,6 +839,7 @@ type UserSubscription struct {
 	Extra               pgtype.JSON
 	CancellationDetail  pgtype.JSON
 	DiscountID          uuid.NullUUID
+	PaymentMethodList   []uuid.UUID
 }
 
 type UserSubscriptionPaymentMethod struct {

@@ -77,6 +77,7 @@ INSERT INTO "merchants" (
         "callback_url",
         "wallet_id",
         "custom_wallet_id",
+        "payment_method_list",
         "debit_wallet_id"
     )
 VALUES (
@@ -96,7 +97,8 @@ VALUES (
         $14,
         $15,
         $16,
-        $17
+        $17,
+        $18
     )
 RETURNING "id",
     "name",
@@ -119,52 +121,55 @@ RETURNING "id",
     "wallet_id",
     "custom_wallet_id",
     "service_fee",
+    "payment_method_list",
     "debit_wallet_id"
 `
 
 type CreateMerchantParams struct {
-	Name            string
-	Email           string
-	PhoneNumber     string
-	Address         string
-	MerchantName    sql.NullString
-	LicenseDocument sql.NullString
-	LicenseNumber   sql.NullString
-	TinNumber       sql.NullString
-	Secret          sql.NullString
-	Logo            sql.NullString
-	Recurring       sql.NullString
-	Detail          sql.NullString
-	ReturnUrl       sql.NullString
-	CallbackUrl     sql.NullString
-	WalletID        sql.NullString
-	CustomWalletID  sql.NullString
-	DebitWalletID   sql.NullString
+	Name              string
+	Email             string
+	PhoneNumber       string
+	Address           string
+	MerchantName      sql.NullString
+	LicenseDocument   sql.NullString
+	LicenseNumber     sql.NullString
+	TinNumber         sql.NullString
+	Secret            sql.NullString
+	Logo              sql.NullString
+	Recurring         sql.NullString
+	Detail            sql.NullString
+	ReturnUrl         sql.NullString
+	CallbackUrl       sql.NullString
+	WalletID          sql.NullString
+	CustomWalletID    sql.NullString
+	PaymentMethodList []uuid.UUID
+	DebitWalletID     sql.NullString
 }
 
 type CreateMerchantRow struct {
-	ID              uuid.UUID
-	Name            string
-	Status          Status
-	Email           string
-	PhoneNumber     string
-	Address         string
-	MerchantName    sql.NullString
-	LicenseDocument sql.NullString
-	LicenseNumber   sql.NullString
-	TinNumber       sql.NullString
-	Secret          sql.NullString
-	Logo            sql.NullString
-	Recurring       sql.NullString
-	Detail          sql.NullString
-	ReturnUrl       sql.NullString
-	CallbackUrl     sql.NullString
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	WalletID        sql.NullString
-	CustomWalletID  sql.NullString
-	ServiceFee      decimal.NullDecimal
-	DebitWalletID   sql.NullString
+	ID                uuid.UUID
+	Name              string
+	Status            Status
+	Email             string
+	PhoneNumber       string
+	Address           string
+	MerchantName      sql.NullString
+	LicenseDocument   sql.NullString
+	LicenseNumber     sql.NullString
+	TinNumber         sql.NullString
+	Secret            sql.NullString
+	Logo              sql.NullString
+	Recurring         sql.NullString
+	Detail            sql.NullString
+	ReturnUrl         sql.NullString
+	CallbackUrl       sql.NullString
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	WalletID          sql.NullString
+	CustomWalletID    sql.NullString
+	ServiceFee        decimal.NullDecimal
+	PaymentMethodList []uuid.UUID
+	DebitWalletID     sql.NullString
 }
 
 func (q *Queries) CreateMerchant(ctx context.Context, arg CreateMerchantParams) (CreateMerchantRow, error) {
@@ -185,6 +190,7 @@ func (q *Queries) CreateMerchant(ctx context.Context, arg CreateMerchantParams) 
 		arg.CallbackUrl,
 		arg.WalletID,
 		arg.CustomWalletID,
+		arg.PaymentMethodList,
 		arg.DebitWalletID,
 	)
 	var i CreateMerchantRow
@@ -210,6 +216,7 @@ func (q *Queries) CreateMerchant(ctx context.Context, arg CreateMerchantParams) 
 		&i.WalletID,
 		&i.CustomWalletID,
 		&i.ServiceFee,
+		&i.PaymentMethodList,
 		&i.DebitWalletID,
 	)
 	return i, err
@@ -338,6 +345,7 @@ select
     'wallet_id',m.wallet_id,
     'custom_wallet_id',m.custom_wallet_id,
     "service_fee",m.service_fee,
+    "payment_method_list",m.payment_method_list,
     'debit_wallet_id',m.debit_wallet_id) as merchant
 from merchant_bank_accounts mbc
 JOIN merchants m on m.id=mbc.merchant_id
@@ -414,6 +422,7 @@ select "id",
     "wallet_id",
     "custom_wallet_id",
     "service_fee",
+    "payment_method_list",
     "debit_wallet_id"
 from merchants
 where id = $1
@@ -421,28 +430,29 @@ where id = $1
 `
 
 type GetMerchantByIDRow struct {
-	ID              uuid.UUID
-	Name            string
-	Status          Status
-	Email           string
-	PhoneNumber     string
-	Address         string
-	MerchantName    sql.NullString
-	LicenseDocument sql.NullString
-	LicenseNumber   sql.NullString
-	TinNumber       sql.NullString
-	Secret          sql.NullString
-	Logo            sql.NullString
-	Recurring       sql.NullString
-	Detail          sql.NullString
-	ReturnUrl       sql.NullString
-	CallbackUrl     sql.NullString
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	WalletID        sql.NullString
-	CustomWalletID  sql.NullString
-	ServiceFee      decimal.NullDecimal
-	DebitWalletID   sql.NullString
+	ID                uuid.UUID
+	Name              string
+	Status            Status
+	Email             string
+	PhoneNumber       string
+	Address           string
+	MerchantName      sql.NullString
+	LicenseDocument   sql.NullString
+	LicenseNumber     sql.NullString
+	TinNumber         sql.NullString
+	Secret            sql.NullString
+	Logo              sql.NullString
+	Recurring         sql.NullString
+	Detail            sql.NullString
+	ReturnUrl         sql.NullString
+	CallbackUrl       sql.NullString
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	WalletID          sql.NullString
+	CustomWalletID    sql.NullString
+	ServiceFee        decimal.NullDecimal
+	PaymentMethodList []uuid.UUID
+	DebitWalletID     sql.NullString
 }
 
 func (q *Queries) GetMerchantByID(ctx context.Context, id uuid.UUID) (GetMerchantByIDRow, error) {
@@ -470,6 +480,7 @@ func (q *Queries) GetMerchantByID(ctx context.Context, id uuid.UUID) (GetMerchan
 		&i.WalletID,
 		&i.CustomWalletID,
 		&i.ServiceFee,
+		&i.PaymentMethodList,
 		&i.DebitWalletID,
 	)
 	return i, err
@@ -497,6 +508,7 @@ select "m"."id",
     "m"."wallet_id",
     "m"."custom_wallet_id",
     "m"."service_fee",
+    "m"."payment_method_list",
     "m"."debit_wallet_id"
 from merchants m
     JOIN products p on p.merchant_id = m.id
@@ -506,28 +518,29 @@ where pr.id = $1
 `
 
 type GetMerchantByPriceIDRow struct {
-	ID              uuid.UUID
-	Name            string
-	Status          Status
-	Email           string
-	PhoneNumber     string
-	Address         string
-	MerchantName    sql.NullString
-	LicenseDocument sql.NullString
-	LicenseNumber   sql.NullString
-	TinNumber       sql.NullString
-	Secret          sql.NullString
-	Logo            sql.NullString
-	Recurring       sql.NullString
-	Detail          sql.NullString
-	ReturnUrl       sql.NullString
-	CallbackUrl     sql.NullString
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	WalletID        sql.NullString
-	CustomWalletID  sql.NullString
-	ServiceFee      decimal.NullDecimal
-	DebitWalletID   sql.NullString
+	ID                uuid.UUID
+	Name              string
+	Status            Status
+	Email             string
+	PhoneNumber       string
+	Address           string
+	MerchantName      sql.NullString
+	LicenseDocument   sql.NullString
+	LicenseNumber     sql.NullString
+	TinNumber         sql.NullString
+	Secret            sql.NullString
+	Logo              sql.NullString
+	Recurring         sql.NullString
+	Detail            sql.NullString
+	ReturnUrl         sql.NullString
+	CallbackUrl       sql.NullString
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	WalletID          sql.NullString
+	CustomWalletID    sql.NullString
+	ServiceFee        decimal.NullDecimal
+	PaymentMethodList []uuid.UUID
+	DebitWalletID     sql.NullString
 }
 
 func (q *Queries) GetMerchantByPriceID(ctx context.Context, id uuid.UUID) (GetMerchantByPriceIDRow, error) {
@@ -555,6 +568,7 @@ func (q *Queries) GetMerchantByPriceID(ctx context.Context, id uuid.UUID) (GetMe
 		&i.WalletID,
 		&i.CustomWalletID,
 		&i.ServiceFee,
+		&i.PaymentMethodList,
 		&i.DebitWalletID,
 	)
 	return i, err
@@ -580,6 +594,7 @@ set "name" = COALESCE($2, name),
     "return_url" = COALESCE($17, return_url),
     "callback_url" = COALESCE($18, callback_url),
     "service_fee" = COALESCE($19, service_fee),
+    "payment_method_list" = COALESCE($20, payment_method_list),
     "updated_at" = now()
 where id = $1
     and deleted_at is null
@@ -607,25 +622,26 @@ RETURNING "id",
 `
 
 type UpdateMerchantParams struct {
-	ID              uuid.UUID
-	Name            sql.NullString
-	Status          NullStatus
-	Email           sql.NullString
-	PhoneNumber     sql.NullString
-	Address         sql.NullString
-	MerchantName    sql.NullString
-	LicenseDocument sql.NullString
-	LicenseNumber   sql.NullString
-	TinNumber       sql.NullString
-	Logo            sql.NullString
-	Recurring       sql.NullString
-	Detail          sql.NullString
-	WalletID        sql.NullString
-	CustomWalletID  sql.NullString
-	DebitWalletID   sql.NullString
-	ReturnUrl       sql.NullString
-	CallbackUrl     sql.NullString
-	ServiceFee      decimal.NullDecimal
+	ID                uuid.UUID
+	Name              sql.NullString
+	Status            NullStatus
+	Email             sql.NullString
+	PhoneNumber       sql.NullString
+	Address           sql.NullString
+	MerchantName      sql.NullString
+	LicenseDocument   sql.NullString
+	LicenseNumber     sql.NullString
+	TinNumber         sql.NullString
+	Logo              sql.NullString
+	Recurring         sql.NullString
+	Detail            sql.NullString
+	WalletID          sql.NullString
+	CustomWalletID    sql.NullString
+	DebitWalletID     sql.NullString
+	ReturnUrl         sql.NullString
+	CallbackUrl       sql.NullString
+	ServiceFee        decimal.NullDecimal
+	PaymentMethodList []uuid.UUID
 }
 
 type UpdateMerchantRow struct {
@@ -673,6 +689,7 @@ func (q *Queries) UpdateMerchant(ctx context.Context, arg UpdateMerchantParams) 
 		arg.ReturnUrl,
 		arg.CallbackUrl,
 		arg.ServiceFee,
+		arg.PaymentMethodList,
 	)
 	var i UpdateMerchantRow
 	err := row.Scan(

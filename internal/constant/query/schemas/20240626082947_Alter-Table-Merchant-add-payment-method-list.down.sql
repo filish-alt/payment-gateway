@@ -1,0 +1,1 @@
+Alter table merchants drop column payment_method_list;
