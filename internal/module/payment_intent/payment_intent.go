@@ -515,7 +515,7 @@ func (p *paymentintent) GetPaymentList(
 	return p.paymentPersistance.GetPaymentList(ctx, filter)
 }
 func (p *paymentintent) GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID,
-	merchantID string) (*dto.PaymentIntent, error) {
+	merchantID string) (*dto.PaymentIntentDetail, error) {
 	mID := uuid.Nil
 	var err error
 	if merchantID != "" {
@@ -537,7 +537,18 @@ func (p *paymentintent) GetPaymentIntentDetailByID(ctx context.Context, paymentI
 		return nil, err
 
 	}
-	return p.paymentPersistance.GetPaymentIntentDetail(ctx, pID, mID)
+	pm, _, err := p.paymentMethodPersistance.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
+	if err != nil {
+		return nil, err
+	}
+	pi, err := p.paymentPersistance.GetPaymentIntentDetail(ctx, pID, mID)
+	if err != nil {
+		return nil, err
+	}
+	return &dto.PaymentIntentDetail{
+		PaymentIntent:         *pi,
+		AllowedPayemntMethods: AllowedPayemntMethods(pm, *pi),
+	}, err
 }
 func (p *paymentintent) calculateDiscounteWeb(ctx context.Context,
 	discountCode string, paymentMethodID uuid.UUID,
@@ -576,5 +587,16 @@ func (p *paymentintent) calculateDiscounteWeb(ctx context.Context,
 		return decimal.NewFromInt(0), err
 	}
 	return discountvalue, nil
+
+}
+
+func AllowedPayemntMethods(pm []dto.PaymentMethod,
+	pi dto.PaymentIntent) []dto.PaymentMethod {
+	if pi.PaymentMethodList != nil {
+		return utils.FilterPaymentMethods(pm, pi.PaymentMethodList)
+	} else if pi.Merchant.PaymentMethodList != nil {
+		return utils.FilterPaymentMethods(pm, pi.Merchant.PaymentMethodList)
+	}
+	return pm
 
 }

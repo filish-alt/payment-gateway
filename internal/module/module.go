@@ -26,7 +26,7 @@ type UserSubscription interface {
 
 	CheckoutSubscription(ctx context.Context,
 		id string, param dto.CheckoutSubscription) (interface{}, error)
-	GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscriptionDetail, error)
+	GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscriptionResponse, error)
 	ConfirmCreateDDMCallback(ctx context.Context, cDDM telebirr.Result) error
 	ConfirmInitTransDDMCallback(ctx context.Context, res *telebirr.InitTransactionResult) error
 	InitiateRecurringPayment(ctx context.Context)
@@ -159,7 +159,7 @@ type Permission interface {
 
 type PaymentIntent interface {
 	InitPaymentIntent(ctx context.Context, param dto.InitPaymentIntent) (*dto.PaymentIntent, error)
-	GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID, merchantID string) (*dto.PaymentIntent, error)
+	GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID, merchantID string) (*dto.PaymentIntentDetail, error)
 	ConfirmPaymentIntent(ctx context.Context, paymentID string,
 		param dto.ConfirmPaymentIntent) (interface{}, error)
 	GetPaymentList(ctx context.Context, param pagewave.PgnFltQueryParams) ([]dto.PaymentIntent, *response.MetaData, error)

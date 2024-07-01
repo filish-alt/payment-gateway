@@ -11,6 +11,10 @@ import (
 	"github.com/google/uuid"
 )
 
+type UserSubscriptionResponse struct {
+	UserSubscriptionDetail
+	AllowedPaymentMethod []PaymentMethod `json:"paymentMethod"`
+}
 type GetUserSubscriptionByCustomerIDandProductIDParams struct {
 	CustomerID uuid.UUID
 	ProductID  uuid.UUID

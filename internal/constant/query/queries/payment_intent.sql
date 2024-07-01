@@ -123,6 +123,7 @@ SELECT
       'address',m.address,
       'merchant_name',m.merchant_name,
       'logo',m.logo,
+      'payment_method_list',m.payment_method_list,
       'created_at',m.created_at
     ) as merchant
  

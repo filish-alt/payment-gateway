@@ -113,14 +113,25 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 	return sub, nil
 }
 
-func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscriptionDetail, error) {
+func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscriptionResponse, error) {
 	userSubsID, err := uuid.Parse(id)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user-subscription-id")
 		s.logger.Error(ctx, "invalid user-subscription-id", zap.Error(err))
 		return nil, err
 	}
-	return s.userSubscriptionPersistance.GetUserSubscriptionDetailByID(ctx, userSubsID)
+	us, err := s.userSubscriptionPersistance.GetUserSubscriptionDetailByID(ctx, userSubsID)
+	if err != nil {
+		return nil, err
+	}
+	pm, _, err := s.paymentMethodPersistance.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
+	if err != nil {
+		return nil, err
+	}
+	return &dto.UserSubscriptionResponse{
+		UserSubscriptionDetail: *us,
+		AllowedPaymentMethod:   AllowedPayemntMethods(pm, *us),
+	}, nil
 }
 
 func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
@@ -792,4 +803,15 @@ func (s *userSubscription) WritePaymentVerification(ctx context.Context, payload
 			Type: "checkout:payment_verifier",
 			Data: payload,
 		}, nil, uuid.Nil)
+}
+
+func AllowedPayemntMethods(pm []dto.PaymentMethod,
+	us dto.UserSubscriptionDetail) []dto.PaymentMethod {
+	if us.PaymentMethodList != nil {
+		return utils.FilterPaymentMethods(pm, us.PaymentMethodList)
+	} else if us.Merchant.PaymentMethodList != nil {
+		return utils.FilterPaymentMethods(pm, us.Merchant.PaymentMethodList)
+	}
+	return pm
+
 }

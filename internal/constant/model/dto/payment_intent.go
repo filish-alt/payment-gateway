@@ -12,6 +12,10 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+type PaymentIntentDetail struct {
+	PaymentIntent         PaymentIntent   `json:"payment_intent"`
+	AllowedPayemntMethods []PaymentMethod `json:"allowed_payment_methods,omitempty"`
+}
 type PaymentIntent struct {
 	ID                       uuid.UUID              `json:"id,omitempty"`
 	ThirdPartyPaymentID      string                 `json:"third_party_payment_id,omitempty"`

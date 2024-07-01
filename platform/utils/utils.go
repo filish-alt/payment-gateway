@@ -15,6 +15,7 @@ import (
 	"os"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/db"
+	"paymentgateway/internal/constant/model/dto"
 	"strconv"
 	"strings"
 	"time"
@@ -363,4 +364,17 @@ func EATTime() (string, error) {
 	// Layout: 2006-01-02 15:04:05 specifies the format by showing how the reference time should be represented.
 	return now.Format("2006-01-02 15:04:05"), nil
 
+}
+
+func FilterPaymentMethods(pm []dto.PaymentMethod, id []uuid.UUID) []dto.PaymentMethod {
+	res := []dto.PaymentMethod{}
+	for _, p := range pm {
+		for _, i := range id {
+			if p.ID == i {
+				res = append(res, p)
+				break
+			}
+		}
+	}
+	return res
 }
