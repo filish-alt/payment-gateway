@@ -88,7 +88,7 @@ type InitPaymentIntent struct {
 	PaymentMethodList   []uuid.UUID            `json:"payment_method_list,omitempty"`
 }
 
-func (c InitPaymentIntent) Validate() error {
+func (c InitPaymentIntent) Validate(pm []PaymentMethod) error {
 	fmt.Println("Validating payment intent", c.CallBackURL)
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.Amount, validation.Required.Error("Amount is required"),
@@ -132,6 +132,15 @@ func (c InitPaymentIntent) Validate() error {
 		})),
 		validation.Field(&c.ReturnURL, validation.When(c.ReturnURL != "", is.URL.Error("invalid return url provided"))),
 		validation.Field(&c.CallBackURL, validation.When(c.CallBackURL != "", is.URL.Error("invalid callback url provided"))),
+		validation.Field(&c.PaymentMethodList, validation.By(func(value interface{}) error {
+			v := value.([]uuid.UUID)
+			if v != nil {
+				if !VerifyPaymentMethod(pm, v) {
+					return fmt.Errorf("invalid payment method")
+				}
+			}
+			return nil
+		})),
 	)
 }
 

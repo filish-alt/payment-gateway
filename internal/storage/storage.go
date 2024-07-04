@@ -105,7 +105,7 @@ type PaymentMethod interface {
 		param pagewave.FilterParams) ([]dto.PaymentMethod, *response.MetaData, error)
 	GetPaymentMethodByDetail(ctx context.Context,
 		name constant.PaymentProvider) (*dto.PaymentMethod, error)
-	VerifyPaymentMethods(ctx context.Context, pm []uuid.UUID) (bool, error)
+	// VerifyPaymentMethods(ctx context.Context, pm []uuid.UUID) (bool, error)
 }
 
 type PaymentIntent interface {

@@ -201,7 +201,7 @@ type CreateUserSubscription struct {
 	PaymentMethodList []uuid.UUID `json:"payment_method_list,omitempty" example:"[550e8400-e29b-41d4-a716-446655440001]"`
 }
 
-func (c CreateUserSubscription) Validate() error {
+func (c CreateUserSubscription) Validate(pm []PaymentMethod) error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.PriceID,
 			validation.Required.Error("price id is required"),
@@ -227,6 +227,15 @@ func (c CreateUserSubscription) Validate() error {
 		validation.Field(&c.ThirdPartyID,
 			validation.Required.Error("third party is required"),
 		),
+		validation.Field(&c.PaymentMethodList, validation.By(func(value interface{}) error {
+			v := value.([]uuid.UUID)
+			if v != nil {
+				if !VerifyPaymentMethod(pm, v) {
+					return fmt.Errorf("invalid payment method")
+				}
+			}
+			return nil
+		})),
 	)
 }
 

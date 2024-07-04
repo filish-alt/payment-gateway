@@ -78,8 +78,12 @@ type AccountRequest struct {
 
 func (m *merchant) CreateMerchant(ctx context.Context,
 	param dto.Merchant) (*dto.Merchant, error) {
+	pm, _, err := m.paymentMethod.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
+	if err != nil {
+		return nil, err
+	}
 
-	if err := param.Validate(); err != nil {
+	if err := param.Validate(pm); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		m.logger.Error(ctx,
 			"Invalid Input", zap.Error(err))
@@ -95,16 +99,6 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 		err := errors.ErrBadRequest.New("merchant already exist")
 		m.logger.Error(ctx,
 			"merchant already exist", zap.Error(err))
-		return nil, err
-	}
-	ok, err := m.paymentMethod.VerifyPaymentMethods(ctx, param.PaymentMethodList)
-	if err != nil {
-		return nil, err
-	}
-	if !ok {
-		err := errors.ErrInvalidUserInput.New("invalid payment method provided")
-		m.logger.Error(ctx,
-			"invalid payment method provided", zap.Error(err))
 		return nil, err
 	}
 	param.PhoneNumber = phonenumber.Parse(param.PhoneNumber, "ET")

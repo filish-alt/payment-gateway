@@ -117,15 +117,16 @@ func Init(logger logit.Logger,
 
 func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 	param dto.InitPaymentIntent) (*dto.PaymentIntent, error) {
-
-	if err := param.Validate(); err != nil {
+	pm, _, err := p.paymentMethodPersistance.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
+	if err != nil {
+		return nil, err
+	}
+	if err := param.Validate(pm); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		p.logger.Error(ctx,
 			"Invalid Input", zap.Error(err))
 		return nil, err
 	}
-
-	var err error
 	var merchant *dto.Merchant
 	if domain, ok := ctx.Value("x-domain").(string); ok {
 		switch domain {
@@ -179,16 +180,6 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 
 	config, err := p.config.GetConfig(ctx)
 	if err != nil {
-		return nil, err
-	}
-	ok, err := p.paymentMethodPersistance.VerifyPaymentMethods(ctx, param.PaymentMethodList)
-	if err != nil {
-		return nil, err
-	}
-	if !ok {
-		err := errors.ErrInvalidUserInput.New("invalid payment method provided")
-		p.logger.Error(ctx,
-			"invalid payment method provided", zap.Error(err))
 		return nil, err
 	}
 	pay, err := p.paymentPersistance.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
@@ -593,10 +584,23 @@ func (p *paymentintent) calculateDiscounteWeb(ctx context.Context,
 func AllowedPayemntMethods(pm []dto.PaymentMethod,
 	pi dto.PaymentIntent) []dto.PaymentMethod {
 	if pi.PaymentMethodList != nil {
-		return utils.FilterPaymentMethods(pm, pi.PaymentMethodList)
+		return FilterPaymentMethods(pm, pi.PaymentMethodList)
 	} else if pi.Merchant.PaymentMethodList != nil {
-		return utils.FilterPaymentMethods(pm, pi.Merchant.PaymentMethodList)
+		return FilterPaymentMethods(pm, pi.Merchant.PaymentMethodList)
 	}
 	return pm
 
+}
+
+func FilterPaymentMethods(pm []dto.PaymentMethod, id []uuid.UUID) []dto.PaymentMethod {
+	res := []dto.PaymentMethod{}
+	for _, p := range pm {
+		for _, i := range id {
+			if p.ID == i {
+				res = append(res, p)
+				break
+			}
+		}
+	}
+	return res
 }

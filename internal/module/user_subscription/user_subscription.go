@@ -29,8 +29,11 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 		s.logger.Error(ctx, "unable to parse merchant")
 		return nil, err
 	}
-
-	if err := param.Validate(); err != nil {
+	pm, _, err := s.paymentMethodPersistance.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
+	if err != nil {
+		return nil, err
+	}
+	if err := param.Validate(pm); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
 		s.logger.Error(ctx,
 			"Invalid Input", zap.Any("Create User Subscription", "Validation"), zap.Error(err))
@@ -91,16 +94,6 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 		err := errors.ErrBadRequest.New("you have subscription in progres")
 		s.logger.Error(ctx, "userSubscription is on process",
 			zap.Any("customer-id", customer.ID), zap.Error(err))
-		return nil, err
-	}
-	verified, err := s.paymentMethodPersistance.VerifyPaymentMethods(ctx, param.PaymentMethodList)
-	if err != nil {
-		return nil, err
-	}
-	if !verified {
-		err := errors.ErrInvalidUserInput.New("invalid payment method provided")
-		s.logger.Error(ctx,
-			"invalid payment method provided", zap.Error(err))
 		return nil, err
 	}
 	param.Customer.ID = customer.ID
@@ -808,10 +801,23 @@ func (s *userSubscription) WritePaymentVerification(ctx context.Context, payload
 func AllowedPayemntMethods(pm []dto.PaymentMethod,
 	us dto.UserSubscriptionDetail) []dto.PaymentMethod {
 	if us.PaymentMethodList != nil {
-		return utils.FilterPaymentMethods(pm, us.PaymentMethodList)
+		return FilterPaymentMethods(pm, us.PaymentMethodList)
 	} else if us.Merchant.PaymentMethodList != nil {
-		return utils.FilterPaymentMethods(pm, us.Merchant.PaymentMethodList)
+		return FilterPaymentMethods(pm, us.Merchant.PaymentMethodList)
 	}
 	return pm
 
+}
+
+func FilterPaymentMethods(pm []dto.PaymentMethod, id []uuid.UUID) []dto.PaymentMethod {
+	res := []dto.PaymentMethod{}
+	for _, p := range pm {
+		for _, i := range id {
+			if p.ID == i {
+				res = append(res, p)
+				break
+			}
+		}
+	}
+	return res
 }
