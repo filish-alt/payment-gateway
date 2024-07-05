@@ -538,7 +538,7 @@ func (p *paymentintent) GetPaymentIntentDetailByID(ctx context.Context, paymentI
 	}
 	return &dto.PaymentIntentDetail{
 		PaymentIntent:         *pi,
-		AllowedPayemntMethods: AllowedPayemntMethods(pm, *pi),
+		AllowedPaymentMethods: AllowedPayemntMethods(pm, *pi),
 	}, err
 }
 func (p *paymentintent) calculateDiscounteWeb(ctx context.Context,

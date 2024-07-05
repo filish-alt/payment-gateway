@@ -14,7 +14,7 @@ import (
 
 type PaymentIntentDetail struct {
 	PaymentIntent         PaymentIntent   `json:"payment_intent"`
-	AllowedPayemntMethods []PaymentMethod `json:"allowed_payment_methods,omitempty"`
+	AllowedPaymentMethods []PaymentMethod `json:"allowed_payment_methods,omitempty"`
 }
 type PaymentIntent struct {
 	ID                       uuid.UUID              `json:"id,omitempty"`
@@ -133,7 +133,10 @@ func (c InitPaymentIntent) Validate(pm []PaymentMethod) error {
 		validation.Field(&c.ReturnURL, validation.When(c.ReturnURL != "", is.URL.Error("invalid return url provided"))),
 		validation.Field(&c.CallBackURL, validation.When(c.CallBackURL != "", is.URL.Error("invalid callback url provided"))),
 		validation.Field(&c.PaymentMethodList, validation.By(func(value interface{}) error {
-			v := value.([]uuid.UUID)
+			v, ok := value.([]uuid.UUID)
+			if !ok {
+				return fmt.Errorf("invalid payment method list")
+			}
 			if v != nil {
 				if !VerifyPaymentMethod(pm, v) {
 					return fmt.Errorf("invalid payment method")

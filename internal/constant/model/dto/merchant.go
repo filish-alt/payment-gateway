@@ -118,7 +118,10 @@ func (m Merchant) Validate(pm []PaymentMethod) error {
 		validation.Field(&m.ReturnURL, validation.When(m.ReturnURL != "", is.URL.Error("invalid return URL"))),
 		validation.Field(&m.CallbackURL, validation.When(m.CallbackURL != "", is.URL.Error("invalid callback URL"))),
 		validation.Field(&m.PaymentMethodList, validation.By(func(value interface{}) error {
-			v := value.([]uuid.UUID)
+			v, ok := value.([]uuid.UUID)
+			if !ok {
+				return fmt.Errorf("invalid payment method list")
+			}
 			if v != nil {
 				if !VerifyPaymentMethod(pm, v) {
 					return fmt.Errorf("invalid payment method")

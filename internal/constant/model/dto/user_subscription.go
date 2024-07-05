@@ -13,7 +13,7 @@ import (
 
 type UserSubscriptionResponse struct {
 	UserSubscriptionDetail
-	AllowedPaymentMethod []PaymentMethod `json:"paymentMethod"`
+	AllowedPaymentMethod []PaymentMethod `json:"allowed_payment_method,omitempty"`
 }
 type GetUserSubscriptionByCustomerIDandProductIDParams struct {
 	CustomerID uuid.UUID
@@ -228,7 +228,10 @@ func (c CreateUserSubscription) Validate(pm []PaymentMethod) error {
 			validation.Required.Error("third party is required"),
 		),
 		validation.Field(&c.PaymentMethodList, validation.By(func(value interface{}) error {
-			v := value.([]uuid.UUID)
+			v, ok := value.([]uuid.UUID)
+			if !ok {
+				return fmt.Errorf("invalid payment method list")
+			}
 			if v != nil {
 				if !VerifyPaymentMethod(pm, v) {
 					return fmt.Errorf("invalid payment method")
