@@ -229,7 +229,28 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
-
+	s.paymentMethod = dto.PaymentMethod{
+		ID:                       uuid.New(),
+		Label:                    "ENAT_BANK",
+		Name:                     "ENAT_BANK",
+		Status:                   constant.StatusActive,
+		WebSupport:               constant.StatusBoolYes,
+		BillSupport:              constant.StatusBoolYes,
+		RecurringSupport:         constant.StatusBoolYes,
+		RequirePaymentInitiation: constant.StatusBoolNO,
+		PayoutSupport:            constant.StatusBoolYes,
+		RequireAccount:           constant.StatusBoolYes,
+	}
+	err = s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "payment_methods",
+		PrimaryKeyName: "id",
+		Data:           &s.paymentMethod,
+	})
+	if err != nil {
+		s.Instance.Logger.Error(context.Background(),
+			"error unable to seed test customer", zap.Error(err))
+		return err
+	}
 	//add test  prices
 	for i := 0; i < len(s.price); i++ {
 
@@ -355,28 +376,6 @@ func (s *createUserSubscriptionTest) theSubscriptionShouldBeCreatedSuccessfully(
 				return err
 			}
 		}
-	}
-	s.paymentMethod = dto.PaymentMethod{
-		ID:                       uuid.New(),
-		Label:                    "ENAT_BANK",
-		Name:                     "ENAT_BANK",
-		Status:                   constant.StatusActive,
-		WebSupport:               constant.StatusBoolYes,
-		BillSupport:              constant.StatusBoolYes,
-		RecurringSupport:         constant.StatusBoolYes,
-		RequirePaymentInitiation: constant.StatusBoolNO,
-		PayoutSupport:            constant.StatusBoolYes,
-		RequireAccount:           constant.StatusBoolYes,
-	}
-	err = s.pgxSeeder.Feed(test.PgxSeederTable{
-		TableName:      "payment_methods",
-		PrimaryKeyName: "id",
-		Data:           &s.paymentMethod,
-	})
-	if err != nil {
-		s.Instance.Logger.Error(context.Background(),
-			"error unable to seed test customer", zap.Error(err))
-		return err
 	}
 
 	return nil
