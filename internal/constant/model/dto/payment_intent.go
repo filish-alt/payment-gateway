@@ -12,6 +12,10 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+type PaymentIntentDetail struct {
+	PaymentIntent         PaymentIntent   `json:"payment_intent"`
+	AllowedPaymentMethods []PaymentMethod `json:"allowed_payment_methods,omitempty"`
+}
 type PaymentIntent struct {
 	ID                       uuid.UUID              `json:"id,omitempty"`
 	ThirdPartyPaymentID      string                 `json:"third_party_payment_id,omitempty"`
@@ -39,6 +43,9 @@ type PaymentIntent struct {
 	Currency                 Currency               `json:"currency"`
 	ConfigVersion            int32                  `json:"config_version,omitempty"`
 	ProviderCut              decimal.Decimal        `json:"provider_cut,omitempty"`
+	// list of payment methods that are allowed to be used for this payment request.
+	//this overides the default payment methods of the merchant
+	PaymentMethodList []uuid.UUID `json:"payment_method_list,omitempty" example:"[550e8400-e29b-41d4-a716-446655440001]"`
 }
 
 type CreatePaymentIntent struct {
@@ -62,6 +69,7 @@ type CreatePaymentIntent struct {
 	SplitBill                constant.StatusBool    `json:"split_bill,omitempty"`
 	ConfigVersion            int32                  `json:"config_version,omitempty"`
 	ProviderCut              decimal.Decimal        `json:"provider_cut,omitempty"`
+	PaymentMethodList        []uuid.UUID            `json:"payment_method_list,omitempty"`
 }
 
 type InitPaymentIntent struct {
@@ -77,9 +85,10 @@ type InitPaymentIntent struct {
 	BillRefNO           string                 `json:"bill_ref_no,omitempty"`
 	SplitBill           constant.StatusBool    `json:"split_bill,omitempty"`
 	Customer            Customer               `json:"customer,omitempty"`
+	PaymentMethodList   []uuid.UUID            `json:"payment_method_list,omitempty"`
 }
 
-func (c InitPaymentIntent) Validate() error {
+func (c InitPaymentIntent) Validate(pm []PaymentMethod) error {
 	fmt.Println("Validating payment intent", c.CallBackURL)
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.Amount, validation.Required.Error("Amount is required"),
@@ -123,6 +132,18 @@ func (c InitPaymentIntent) Validate() error {
 		})),
 		validation.Field(&c.ReturnURL, validation.When(c.ReturnURL != "", is.URL.Error("invalid return url provided"))),
 		validation.Field(&c.CallBackURL, validation.When(c.CallBackURL != "", is.URL.Error("invalid callback url provided"))),
+		validation.Field(&c.PaymentMethodList, validation.By(func(value interface{}) error {
+			v, ok := value.([]uuid.UUID)
+			if !ok {
+				return fmt.Errorf("invalid payment method list")
+			}
+			if v != nil {
+				if !VerifyPaymentMethod(pm, v) {
+					return fmt.Errorf("invalid payment method")
+				}
+			}
+			return nil
+		})),
 	)
 }
 

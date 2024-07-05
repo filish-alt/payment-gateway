@@ -48,12 +48,13 @@ func (u *userSubscriptionPersistance) CreateUserSubscription(ctx context.Context
 
 	createdUserSubscription, err := u.persistenceQueries.CreateUserSubscription(ctx,
 		db.CreateUserSubscriptionParams{
-			CustomerID:   param.Customer.ID,
-			PriceID:      param.PriceID,
-			ThirdPartyID: param.ThirdPartyID,
-			CallBackUrl:  param.CallBackURL,
-			ReturnUrl:    param.ReturnURL,
-			Extra:        utils.MapJSONOrNull(extra),
+			CustomerID:        param.Customer.ID,
+			PriceID:           param.PriceID,
+			ThirdPartyID:      param.ThirdPartyID,
+			CallBackUrl:       param.CallBackURL,
+			ReturnUrl:         param.ReturnURL,
+			Extra:             utils.MapJSONOrNull(extra),
+			PaymentMethodList: param.PaymentMethodList,
 		})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
@@ -106,13 +107,14 @@ func (u *userSubscriptionPersistance) CreateUserSubscription(ctx context.Context
 			SurchargeMerchant:      constant.StatusBool(createdUserSubscription.PriceSurchargeMerchant.StatusBool),
 			ServiceID:              createdUserSubscription.PriceServiceID.String,
 		},
-		ThirdPartyID: createdUserSubscription.ThirdPartyID,
-		Status:       constant.Status(createdUserSubscription.Status),
-		CreatedAt:    createdUserSubscription.CreatedAt,
-		UpdatedAt:    createdUserSubscription.UpdatedAt,
-		CallBackURL:  createdUserSubscription.CallBackUrl,
-		ReturnURL:    createdUserSubscription.ReturnUrl,
-		Extra:        param.Extra,
+		ThirdPartyID:      createdUserSubscription.ThirdPartyID,
+		Status:            constant.Status(createdUserSubscription.Status),
+		CreatedAt:         createdUserSubscription.CreatedAt,
+		UpdatedAt:         createdUserSubscription.UpdatedAt,
+		CallBackURL:       createdUserSubscription.CallBackUrl,
+		ReturnURL:         createdUserSubscription.ReturnUrl,
+		Extra:             param.Extra,
+		PaymentMethodList: param.PaymentMethodList,
 	}, nil
 }
 
@@ -219,6 +221,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionByID(ctx context.Contex
 		ReturnURL:           userSubscription.ReturnUrl,
 		Extra:               extraMap,
 		CancellationDetail:  cancellationDetailMap,
+		PaymentMethodList:   userSubscription.PaymentMethodList,
 	}, nil
 }
 
@@ -250,6 +253,7 @@ func (u *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context
 				Valid:      param.CancelAtPeriodEnd != "",
 			},
 			CancellationDetail: utils.MapJSONOrNull(cancellationDetail),
+			PaymentMethodList:  param.PaymentMethodList,
 		})
 	if err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update user subscription")
@@ -298,6 +302,7 @@ func (u *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context
 		ReturnURL:           updatedUserSubscription.ReturnUrl,
 		Extra:               extraMap,
 		CancellationDetail:  cancellationDetailMap,
+		PaymentMethodList:   param.PaymentMethodList,
 	}, nil
 }
 func (u *userSubscriptionPersistance) GetActiveUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error) {
@@ -396,6 +401,7 @@ func (u *userSubscriptionPersistance) GetActiveUserSubscriptions(ctx context.Con
 			ReturnURL:           userSubscription.ReturnUrl,
 			Extra:               extraMap,
 			CancellationDetail:  cancellationDetailMap,
+			PaymentMethodList:   userSubscription.PaymentMethodList,
 		})
 	}
 	return result, nil
@@ -496,6 +502,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionsToBeCancelled(ctx cont
 			ReturnURL:           userSubscription.ReturnUrl,
 			Extra:               extraMap,
 			CancellationDetail:  cancellationDetailMap,
+			PaymentMethodList:   userSubscription.PaymentMethodList,
 		})
 	}
 	return result, nil
@@ -614,6 +621,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionDetailByID(
 		Extra:              extraMap,
 		CancellationDetail: cancellationDetailMap,
 		USPM:               uspm,
+		PaymentMethodList:  sub.PaymentMethodList,
 	}, nil
 }
 
@@ -676,6 +684,7 @@ func (u *userSubscriptionPersistance) GetListOfUserSubscriptions(
 				Customer:            v.Customer,
 				Currency:            v.Currency,
 				USPM:                uspm,
+				PaymentMethodList:   v.PaymentMethodList,
 			},
 		},
 		)
@@ -780,6 +789,7 @@ func (u *userSubscriptionPersistance) CheckIfCustomerHaveSubscription(ctx contex
 		CallBackURL:         userSubscription.CallBackUrl,
 		ReturnURL:           userSubscription.ReturnUrl,
 		Extra:               extraMap,
+		PaymentMethodList:   userSubscription.PaymentMethodList,
 	}, true, nil
 }
 func (u *userSubscriptionPersistance) CancelUserSubscriptionOnProductDelete(ctx context.Context,
@@ -901,6 +911,7 @@ func (u *userSubscriptionPersistance) GetCancellingUserSubscriptions(
 			ReturnURL:           userSubscription.ReturnUrl,
 			Extra:               extraMap,
 			CancellationDetail:  cancellationDetailMap,
+			PaymentMethodList:   userSubscription.PaymentMethodList,
 		})
 	}
 	return result, nil
@@ -1055,6 +1066,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionByStatus(ctx context.Co
 		CallBackURL:         userSubscription.CallBackUrl,
 		ReturnURL:           userSubscription.ReturnUrl,
 		Extra:               extraMap,
+		PaymentMethodList:   userSubscription.PaymentMethodList,
 	}, nil
 }
 func (u *userSubscriptionPersistance) GetUserSubscriptionsWithStatusPending(
@@ -1152,6 +1164,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionsWithStatusPending(
 			ReturnURL:           userSubscription.ReturnUrl,
 			Extra:               extraMap,
 			CancellationDetail:  cancellationDetailMap,
+			PaymentMethodList:   userSubscription.PaymentMethodList,
 		})
 	}
 	return result, nil
@@ -1253,5 +1266,6 @@ func (u *userSubscriptionPersistance) CheckIfCustomerHaveActiveSubscription(ctx 
 		CallBackURL:         userSubscription.CallBackUrl,
 		ReturnURL:           userSubscription.ReturnUrl,
 		Extra:               extraMap,
+		PaymentMethodList:   userSubscription.PaymentMethodList,
 	}, true, nil
 }
