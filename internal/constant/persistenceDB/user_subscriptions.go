@@ -41,6 +41,7 @@ type UserSubscription struct {
 	UpdatedAt           time.Time
 	DeletedAt           sql.NullTime
 	CancellationDetail  pgtype.JSON
+	PaymentMethodList   []uuid.UUID
 }
 
 func (q *PersistenceDB) GetAllUserSubscriptions(ctx context.Context,
@@ -64,6 +65,7 @@ func (q *PersistenceDB) GetAllUserSubscriptions(ctx context.Context,
 		"us.call_back_url",
 		"us.cancel_at_period_end",
 		"us.cancellation_detail",
+		"us.payment_method_list",
 		"us.created_at",
 		"us.updated_at",
 		`(
@@ -239,6 +241,7 @@ func (q *PersistenceDB) GetAllUserSubscriptions(ctx context.Context,
 			&i.CallBackURL,
 			&i.CancelAtPeriodEnd,
 			&i.CancellationDetail,
+			&i.PaymentMethodList,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Uspm,

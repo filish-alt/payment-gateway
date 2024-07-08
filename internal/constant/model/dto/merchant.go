@@ -99,9 +99,11 @@ type Merchant struct {
 	UpdatedAt time.Time `json:"updated_at,omitempty" example:"2023-09-11T15:45:00Z"`
 	// Secret token (omitted in Swagger)
 	SecretToken string `json:"secret_token,omitempty" swaggerignore:"true"`
+	// list of payment methods that are allowed to be used by the custoemrs of the merchant
+	PaymentMethodList []uuid.UUID `json:"payment_method_list,omitempty" example:"[550e8400-e29b-41d4-a716-446655440001]"`
 }
 
-func (m Merchant) Validate() error {
+func (m Merchant) Validate(pm []PaymentMethod) error {
 	return validation.ValidateStruct(&m,
 		validation.Field(&m.Name,
 			validation.Required.Error("name is required"),
@@ -115,7 +117,29 @@ func (m Merchant) Validate() error {
 		),
 		validation.Field(&m.ReturnURL, validation.When(m.ReturnURL != "", is.URL.Error("invalid return URL"))),
 		validation.Field(&m.CallbackURL, validation.When(m.CallbackURL != "", is.URL.Error("invalid callback URL"))),
+		validation.Field(&m.PaymentMethodList, validation.By(func(value interface{}) error {
+			v, ok := value.([]uuid.UUID)
+			if !ok {
+				return fmt.Errorf("invalid payment method list")
+			}
+			if v != nil {
+				if !VerifyPaymentMethod(pm, v) {
+					return fmt.Errorf("invalid payment method")
+				}
+			}
+			return nil
+		})),
 	)
+}
+func VerifyPaymentMethod(pm []PaymentMethod, ids []uuid.UUID) bool {
+	for _, v := range pm {
+		for _, id := range ids {
+			if v.ID == id {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 type MerchantBankAccount struct {

@@ -11,6 +11,10 @@ import (
 	"github.com/google/uuid"
 )
 
+type UserSubscriptionResponse struct {
+	UserSubscriptionDetail
+	AllowedPaymentMethod []PaymentMethod `json:"allowed_payment_method,omitempty"`
+}
 type GetUserSubscriptionByCustomerIDandProductIDParams struct {
 	CustomerID uuid.UUID
 	ProductID  uuid.UUID
@@ -82,6 +86,9 @@ type UserSubscriptionDetail struct {
 	// Cancellation details from the user.
 	CancellationDetail FeedBack                        `json:"cancellation_detail,omitempty"`
 	USPM               []UserSubscriptionPaymentMethod `json:"uspm,omitempty"`
+	// list of payment methods that are allowed to be used for this payment request.
+	//this overides the default payment methods of the merchant
+	PaymentMethodList []uuid.UUID `json:"payment_method_list,omitempty" example:"[550e8400-e29b-41d4-a716-446655440001]"`
 }
 
 // UserSubscription represents a user's subscription details.
@@ -144,6 +151,9 @@ type UserSubscription struct {
 	DiscountID uuid.UUID
 	// TopayURL is the URL for the checkout page
 	TopayURL string `json:"topay_url,omitempty"`
+	// list of payment methods that are allowed to be used for this payment request.
+	//this overides the default payment methods of the merchant
+	PaymentMethodList []uuid.UUID `json:"payment_method_list,omitempty" example:"[550e8400-e29b-41d4-a716-446655440001]"`
 }
 type UserSubscriptionList struct {
 	UserSubscriptionDetail
@@ -186,9 +196,12 @@ type CreateUserSubscription struct {
 	CallBackURL string `json:"call_back_url,omitempty" example:"http://example.com/callback"`
 	// Additional extra information associated with the subscription.
 	Extra map[string]interface{} `json:"extra,omitempty"`
+	// list of payment methods that are allowed to be used for this payment request.
+	//this overides the default payment methods of the merchant
+	PaymentMethodList []uuid.UUID `json:"payment_method_list,omitempty" example:"[550e8400-e29b-41d4-a716-446655440001]"`
 }
 
-func (c CreateUserSubscription) Validate() error {
+func (c CreateUserSubscription) Validate(pm []PaymentMethod) error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.PriceID,
 			validation.Required.Error("price id is required"),
@@ -214,6 +227,18 @@ func (c CreateUserSubscription) Validate() error {
 		validation.Field(&c.ThirdPartyID,
 			validation.Required.Error("third party is required"),
 		),
+		validation.Field(&c.PaymentMethodList, validation.By(func(value interface{}) error {
+			v, ok := value.([]uuid.UUID)
+			if !ok {
+				return fmt.Errorf("invalid payment method list")
+			}
+			if v != nil {
+				if !VerifyPaymentMethod(pm, v) {
+					return fmt.Errorf("invalid payment method")
+				}
+			}
+			return nil
+		})),
 	)
 }
 

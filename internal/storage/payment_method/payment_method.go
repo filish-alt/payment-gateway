@@ -205,3 +205,19 @@ func (p *paymentMethodPersistance) GetAllPaymentMethods(ctx context.Context,
 	return paymentMethod, metadata, nil
 
 }
+
+// func (p *paymentMethodPersistance) VerifyPaymentMethods(ctx context.Context, pm []uuid.UUID) (bool, error) {
+// 	paymentMethod, _, err := p.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
+// 	if err != nil {
+// 		err = errors.ErrUnableToGet.Wrap(err, "error unable to get the list of payment methods")
+// 		p.logger.Error(ctx,
+// 			"error unable to get the list of payment methods", zap.Error(err))
+// 		return false, err
+// 	}
+// 	for _, v := range pm {
+// 		if !contains(paymentMethod, v) {
+// 			return false, nil
+// 		}
+// 	}
+// 	return true, nil
+// }

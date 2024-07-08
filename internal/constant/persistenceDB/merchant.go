@@ -32,6 +32,7 @@ func (q *PersistenceDB) GetListOfMerchants(ctx context.Context,
 		"wallet_id",
 		"created_at",
 		"updated_at",
+		"payment_method_list",
 	}, "merchants", filterParam)
 	rows, err := q.pool.Query(ctx, sql)
 	if err != nil {
@@ -64,6 +65,7 @@ func (q *PersistenceDB) GetListOfMerchants(ctx context.Context,
 			&i.WalletID,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.PaymentMethodList,
 			&count,
 		); err != nil {
 			return nil, nil, err

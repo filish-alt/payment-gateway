@@ -16,6 +16,7 @@ INSERT INTO "merchants" (
         "callback_url",
         "wallet_id",
         "custom_wallet_id",
+        "payment_method_list",
         "debit_wallet_id"
     )
 VALUES (
@@ -35,7 +36,8 @@ VALUES (
         $14,
         $15,
         $16,
-        $17
+        $17,
+        $18
     )
 RETURNING "id",
     "name",
@@ -58,6 +60,7 @@ RETURNING "id",
     "wallet_id",
     "custom_wallet_id",
     "service_fee",
+    "payment_method_list",
     "debit_wallet_id";
 -- name: GetMerchantBYLicense :one
 SELECT COUNT(license_number) AS count
@@ -85,6 +88,7 @@ select "id",
     "wallet_id",
     "custom_wallet_id",
     "service_fee",
+    "payment_method_list",
     "debit_wallet_id"
 from merchants
 where id = $1
@@ -109,6 +113,7 @@ set "name" = COALESCE(sqlc.narg('name'), name),
     "return_url" = COALESCE(sqlc.narg('return_url'), return_url),
     "callback_url" = COALESCE(sqlc.narg('callback_url'), callback_url),
     "service_fee" = COALESCE(sqlc.narg('service_fee'), service_fee),
+    "payment_method_list" = COALESCE(sqlc.narg('payment_method_list'), payment_method_list),
     "updated_at" = now()
 where id = $1
     and deleted_at is null
@@ -132,6 +137,7 @@ RETURNING "id",
     "wallet_id",
     "custom_wallet_id",
     "service_fee",
+   "payment_method_list",
     "debit_wallet_id";
 -- name: GetMerchantByPriceID :one
 select "m"."id",
@@ -155,6 +161,7 @@ select "m"."id",
     "m"."wallet_id",
     "m"."custom_wallet_id",
     "m"."service_fee",
+    "m"."payment_method_list",
     "m"."debit_wallet_id"
 from merchants m
     JOIN products p on p.merchant_id = m.id
@@ -193,7 +200,8 @@ select
     'updated_at',m.updated_at,
     'wallet_id',m.wallet_id,
     'custom_wallet_id',m.custom_wallet_id,
-    "service_fee",m.service_fee,
+    'service_fee',m.service_fee,
+    'payment_method_list',m.payment_method_list,
     'debit_wallet_id',m.debit_wallet_id) as merchant
 from merchant_bank_accounts mbc
 JOIN merchants m on m.id=mbc.merchant_id
