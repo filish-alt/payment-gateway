@@ -14,6 +14,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
@@ -273,10 +274,6 @@ func (c *CreateDiscount) theMerchantNeedsToCreateDiscountWithTheFollowingDetails
 			Kind:   src.Number,
 		},
 		{
-			Column: "amount",
-			Kind:   src.Number,
-		},
-		{
 			Column: "discount_code",
 			Kind:   src.String,
 		},
@@ -319,7 +316,10 @@ func (c *CreateDiscount) theMerchantNeedsToCreateDiscountWithTheFollowingDetails
 		if i == 1 {
 			continue
 		}
-		c.Discount.PriceIDs = append(c.Discount.PriceIDs, v.ID)
+		c.Discount.PriceAmount = append(c.Discount.PriceAmount, dto.PriceAmount{
+			PriceID: v.ID,
+			Amount:  decimal.NewFromFloat(10.00),
+		})
 	}
 	reqbody, err := json.Marshal(c.Discount)
 	if err != nil {
@@ -353,7 +353,10 @@ func (c *CreateDiscount) creatingDiscountMustBeFailedWithMessage(message string)
 }
 func (c *CreateDiscount) theMerchantAddsSubscriptionPlansOfOtherMerchant() error {
 	for _, v := range c.price {
-		c.Discount.PriceIDs = append(c.Discount.PriceIDs, v.ID)
+		c.Discount.PriceAmount = append(c.Discount.PriceAmount, dto.PriceAmount{
+			PriceID: v.ID,
+			Amount:  decimal.NewFromFloat(10),
+		})
 	}
 	reqbody, err := json.Marshal(c.Discount)
 	if err != nil {

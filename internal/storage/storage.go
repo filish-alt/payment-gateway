@@ -61,7 +61,7 @@ type Price interface {
 	GetPriceByID(ctx context.Context, req dto.GetPriceParams) (*dto.Price, error)
 	CreatePriceConfig(ctx context.Context, productID uuid.UUID, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)
 	DeletePriceConfig(ctx context.Context, priceID uuid.UUID) error
-	CheckIfAllPricesAreValid(ctx context.Context, req dto.CheckIfAllPricesAreValidParams) error
+	// CheckIfAllPricesAreValid(ctx context.Context, req dto.CheckIfAllPricesAreValidParams) error
 	UpdatePriceConfig(ctx context.Context,
 		priceID uuid.UUID, price dto.UpdatePriceConfigParams) (*dto.Price, error)
 }
@@ -188,6 +188,8 @@ type Discount interface {
 	UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams, discountID uuid.UUID) (*dto.Discount, error)
 	GetActivePaymentDiscount(ctx context.Context, req dto.FetchActiveDiscountParams) (*dto.Discount, bool, error)
 	DiscountCodeExists(ctx context.Context, code string) (constant.StatusBool, error)
+	CreatePriceDiscountAmounts(ctx context.Context,
+		req dto.CreatePriceDiscountAmountsParams) error
 }
 
 type Transfer interface {

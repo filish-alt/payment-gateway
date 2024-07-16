@@ -51,17 +51,6 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 			"Invalid Input", zap.Error(err), zap.String("merchant-id", merchantID.String()))
 		return nil, err
 	}
-
-	if req.PriceIDs != nil && len(req.PriceIDs) != 0 {
-		if err := d.pricePersistance.CheckIfAllPricesAreValid(ctx,
-			dto.CheckIfAllPricesAreValidParams{
-				MerchantID: merchantID,
-				PricesID:   req.PriceIDs,
-				CurrencyID: req.CurrencyID,
-			}); err != nil {
-			return nil, err
-		}
-	}
 	return d.discountpersistance.CreateDiscounts(ctx, req, merchantID)
 }
 
@@ -359,22 +348,10 @@ func (d *discount) UpdateDiscount(ctx context.Context,
 				discountID))
 		return nil, err
 	}
-	priceid := AppendUniqueUUIDs(discount.PriceIDs, req.PriceIDs)
 	req.PaymentMethodIDs = AppendUniqueUUIDs(discount.PaymentMethodIDs, req.PaymentMethodIDs)
-	if req.PriceIDs != nil {
-		if err := d.pricePersistance.CheckIfAllPricesAreValid(ctx,
-			dto.CheckIfAllPricesAreValidParams{
-				MerchantID: discount.MerchantID,
-				PricesID:   priceid,
-				CurrencyID: discount.CurrencyID,
-			}); err != nil {
-			return nil, err
-		}
-	}
 	return d.discountpersistance.UpdateDiscount(ctx,
 		dto.UpdateDiscountParams{
 			Status:               req.Status,
-			PriceIDs:             priceid,
 			PaymentMethodIDs:     req.PaymentMethodIDs,
 			MaxBudget:            req.MaxBudget,
 			MaxRedemption:        req.MaxRedemption,

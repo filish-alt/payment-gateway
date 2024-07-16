@@ -17,6 +17,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 )
 
 type validateDiscount struct {
@@ -74,10 +75,6 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 			Kind:   src.Number,
 		},
 		{
-			Column: "amount",
-			Kind:   src.Number,
-		},
-		{
 			Column: "discount_code",
 			Kind:   src.String,
 		},
@@ -106,17 +103,22 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 	if err != nil {
 		return err
 	}
-	for i, d := range v.Discount {
+	for _, d := range v.Discount {
 		d.CurrencyID = v.currency.ID
-		d.PriceIDs = append(d.PriceIDs, v.price[0].ID)
-		if i == 1 {
-			d.PriceIDs = nil
+		d.PriceAmount = []dto.PriceAmount{
+			{
+				PriceID: v.price[0].ID,
+				Amount:  decimal.NewFromFloat(10),
+			},
+			{
+				PriceID: v.price[2].ID,
+				Amount:  decimal.NewFromFloat(10),
+			},
 		}
 		discountCreated, err := v.PersistDB.Queries.CreateMerchantDiscountnew(context.Background(),
 			db.CreateMerchantDiscountnewParams{
 				Code:                 d.DiscountCode,
 				MerchantID:           v.merchant.ID,
-				PriceIds:             d.PriceIDs,
 				PaymentMethodIds:     nil,
 				MaxBudget:            sql.Int64OrNull(d.MaxBudget),
 				MaxRedemption:        sql.Int64OrNull(d.MaxRedemption),
@@ -126,11 +128,17 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 				Duration:             db.DurationEnum(d.Duration),
 				NumberOfCycles:       sql.Int64OrNull(d.NumberOfCycles),
 				DiscountType:         db.DiscountType(d.DiscountType),
-				Amount:               d.Amount,
 				CurrencyID:           d.CurrencyID,
 				PaymentType:          string(d.PaymentType),
 			})
 		if err != nil {
+			return err
+		}
+		if err := v.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
+			dto.CreatePriceDiscountAmountsParams{
+				DiscountID:  discountCreated.ID,
+				PriceAmount: d.PriceAmount,
+			}); err != nil {
 			return err
 		}
 		v.discountCreated = append(v.discountCreated, discountCreated)
@@ -394,7 +402,7 @@ func (v *validateDiscount) theSystemShouldReturnPaymentDetailsAfterApplyingTheDi
 	resp := dto.DiscountedSubscriptionDetail{
 		Discount:         dto.Discount{},
 		OldAmount:        v.price[0].Amount,
-		DiscountedAmount: v.price[0].Amount.Sub(v.Discount[0].Amount),
+		DiscountedAmount: v.price[0].Amount.Sub(v.Discount[0].PriceAmount[0].Amount),
 	}
 	if err := v.apiTest.AssertBodyColumnsMatch(); err != nil {
 		return err
