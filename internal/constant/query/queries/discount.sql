@@ -5,15 +5,15 @@ WITH inserted_discount_codes AS (
   DO UPDATE SET "updated_at" = now() RETURNING *
 ),
 inserted_discount AS (
-  INSERT INTO "discounts" ("discount_codes_id","payment_type","price_ids","payment_method_ids",
+  INSERT INTO "discounts" ("discount_codes_id","payment_type","payment_method_ids",
   "max_budget","max_redemption","max_redemption_per_user","effective_to",
   "effective_from","duration","number_of_cycles","discount_type","amount","currency_id")
   VALUES (
     (SELECT id FROM inserted_discount_codes),
-    $3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15
+    $3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14
   ) 
   RETURNING 
-  "id","payment_type","discount_codes_id","price_ids","payment_method_ids",
+  "id","payment_type","discount_codes_id","payment_method_ids",
   "max_budget","max_redemption","max_redemption_per_user","effective_to",
   "effective_from","duration","number_of_cycles","discount_type","amount",
   "currency_id","status","created_at","updated_at"
@@ -38,6 +38,7 @@ SELECT
   d.discount_type,
   d.currency_id,
   d.status,
+  d.amount,
   d.created_at,
   d.updated_at
 FROM inserted_discount AS d
@@ -64,6 +65,7 @@ INNER JOIN inserted_discount_codes AS md ON d.discount_codes_id = md.id;
   d.discount_type,
   d.currency_id,
   d.status,
+  d.amount,
   d.created_at,
   d.updated_at,
   pd.id as per_subscription_plan_id,
@@ -103,6 +105,7 @@ WHERE md.code = $1
   d.number_of_cycles,
   d.discount_type,
   d.currency_id,
+  d.amount,
   d.status,
   d.created_at,
   d.updated_at
@@ -141,6 +144,7 @@ RETURNING
   d.number_of_cycles,
   d.discount_type,
   d.currency_id,
+  d.amount,
   d.status,
   d.created_at,
   d.updated_at;
@@ -167,11 +171,14 @@ select
   d.discount_type,
   d.currency_id,
   d.status,
+  d.amount,
   d.created_at,
   d.updated_at
   from discounts d 
   join discount_codes md on md.id = d.discount_codes_id
-  where d.id=$1 and md.merchant_id=COALESCE(sqlc.narg('merchant_id'),md.merchant_id) and md.deleted_at is null and d.deleted_at is null;
+  Left JOIN per_subscription_plan_discounts pd on pd.discount_id=d.id
+  where pd.price_id=COALESCE(sqlc.narg('price_id'),p.merchant_id)
+  and d.id=$1 and md.merchant_id=COALESCE(sqlc.narg('merchant_id'),md.merchant_id) and md.deleted_at is null and d.deleted_at is null;
 -- name: ValidateDiscountCode :one
 select * from discount_codes where code=$1; 
 

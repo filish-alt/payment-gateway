@@ -246,10 +246,10 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 	if err != nil {
 		return nil, err
 	}
-	discountvalue := discount.Amount
+	discountvalue := discount.PlanDiscount.Amount
 	if discount.DiscountType == constant.DiscountTypePERCENT {
 		discountvalue = userSubscription.Price.Amount.Mul(
-			discount.Amount.Div(decimal.NewFromInt(100)))
+			discount.PlanDiscount.Amount.Div(decimal.NewFromInt(100)))
 	}
 	return &dto.DiscountedSubscriptionDetail{
 		Discount:  *discount,
@@ -319,7 +319,7 @@ func (d *discount) GetDiscountByID(ctx context.Context, discountID, merchantID s
 		}
 	}
 
-	return d.discountpersistance.GetDiscountByID(ctx, mID, dID)
+	return d.discountpersistance.GetDiscountByID(ctx, mID, dID, uuid.Nil)
 }
 func (d *discount) UpdateDiscount(ctx context.Context,
 	req dto.UpdateDiscountParams, discountID, merchantID string) (*dto.Discount, error) {
@@ -337,7 +337,7 @@ func (d *discount) UpdateDiscount(ctx context.Context,
 		return nil, err
 
 	}
-	discount, err := d.discountpersistance.GetDiscountByID(ctx, mID, dID)
+	discount, err := d.discountpersistance.GetDiscountByID(ctx, mID, dID, uuid.Nil)
 	if err != nil {
 		return nil, err
 	}

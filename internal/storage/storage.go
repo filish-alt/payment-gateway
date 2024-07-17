@@ -184,7 +184,7 @@ type Discount interface {
 		*dto.Discount, error)
 	GetActiveSubscriptionDiscount(ctx context.Context, req dto.FetchActiveDiscountParams) (
 		*dto.Discount, bool, error)
-	GetDiscountByID(ctx context.Context, merchantID, DiscountID uuid.UUID) (*dto.Discount, error)
+	GetDiscountByID(ctx context.Context, merchantID, DiscountID, priceID uuid.UUID) (*dto.Discount, error)
 	UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams, discountID uuid.UUID) (*dto.Discount, error)
 	GetActivePaymentDiscount(ctx context.Context, req dto.FetchActiveDiscountParams) (*dto.Discount, bool, error)
 	DiscountCodeExists(ctx context.Context, code string) (constant.StatusBool, error)

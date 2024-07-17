@@ -11,4 +11,4 @@ CREATE TABLE per_subscription_plan_discounts (
     CONSTRAINT per_subscription_plan_discounts_discount_id_fkey FOREIGN KEY (discount_id) REFERENCES discounts(id) ON DELETE CASCADE
 );
 
--- ALTER TABLE discounts DROP COLUMN IF EXISTS price_ids;
+ALTER TABLE discounts DROP COLUMN IF EXISTS price_ids;

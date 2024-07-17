@@ -21,15 +21,15 @@ WITH inserted_discount_codes AS (
   DO UPDATE SET "updated_at" = now() RETURNING id, code, merchant_id, status, created_at, updated_at, deleted_at
 ),
 inserted_discount AS (
-  INSERT INTO "discounts" ("discount_codes_id","payment_type","price_ids","payment_method_ids",
+  INSERT INTO "discounts" ("discount_codes_id","payment_type","payment_method_ids",
   "max_budget","max_redemption","max_redemption_per_user","effective_to",
   "effective_from","duration","number_of_cycles","discount_type","amount","currency_id")
   VALUES (
     (SELECT id FROM inserted_discount_codes),
-    $3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15
+    $3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14
   ) 
   RETURNING 
-  "id","payment_type","discount_codes_id","price_ids","payment_method_ids",
+  "id","payment_type","discount_codes_id","payment_method_ids",
   "max_budget","max_redemption","max_redemption_per_user","effective_to",
   "effective_from","duration","number_of_cycles","discount_type","amount",
   "currency_id","status","created_at","updated_at"
@@ -54,6 +54,7 @@ SELECT
   d.discount_type,
   d.currency_id,
   d.status,
+  d.amount,
   d.created_at,
   d.updated_at
 FROM inserted_discount AS d
@@ -64,7 +65,6 @@ type CreateMerchantDiscountnewParams struct {
 	Code                 string
 	MerchantID           uuid.UUID
 	PaymentType          string
-	PriceIds             []uuid.UUID
 	PaymentMethodIds     []uuid.UUID
 	MaxBudget            sql.NullInt64
 	MaxRedemption        sql.NullInt64
@@ -98,6 +98,7 @@ type CreateMerchantDiscountnewRow struct {
 	DiscountType              DiscountType
 	CurrencyID                uuid.UUID
 	Status                    Status
+	Amount                    decimal.Decimal
 	CreatedAt                 time.Time
 	UpdatedAt                 time.Time
 }
@@ -107,7 +108,6 @@ func (q *Queries) CreateMerchantDiscountnew(ctx context.Context, arg CreateMerch
 		arg.Code,
 		arg.MerchantID,
 		arg.PaymentType,
-		arg.PriceIds,
 		arg.PaymentMethodIds,
 		arg.MaxBudget,
 		arg.MaxRedemption,
@@ -141,6 +141,7 @@ func (q *Queries) CreateMerchantDiscountnew(ctx context.Context, arg CreateMerch
 		&i.DiscountType,
 		&i.CurrencyID,
 		&i.Status,
+		&i.Amount,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -183,6 +184,7 @@ const getActivePaymentDiscount = `-- name: GetActivePaymentDiscount :one
   d.number_of_cycles,
   d.discount_type,
   d.currency_id,
+  d.amount,
   d.status,
   d.created_at,
   d.updated_at
@@ -221,6 +223,7 @@ type GetActivePaymentDiscountRow struct {
 	NumberOfCycles            sql.NullInt64
 	DiscountType              DiscountType
 	CurrencyID                uuid.UUID
+	Amount                    decimal.Decimal
 	Status                    Status
 	CreatedAt                 time.Time
 	UpdatedAt                 time.Time
@@ -248,6 +251,7 @@ func (q *Queries) GetActivePaymentDiscount(ctx context.Context, arg GetActivePay
 		&i.NumberOfCycles,
 		&i.DiscountType,
 		&i.CurrencyID,
+		&i.Amount,
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -276,6 +280,7 @@ const getActiveSubscriptionDiscount = `-- name: GetActiveSubscriptionDiscount :o
   d.discount_type,
   d.currency_id,
   d.status,
+  d.amount,
   d.created_at,
   d.updated_at,
   pd.id as per_subscription_plan_id,
@@ -322,6 +327,7 @@ type GetActiveSubscriptionDiscountRow struct {
 	DiscountType                  DiscountType
 	CurrencyID                    uuid.UUID
 	Status                        Status
+	Amount                        decimal.Decimal
 	CreatedAt                     time.Time
 	UpdatedAt                     time.Time
 	PerSubscriptionPlanID         uuid.UUID
@@ -355,6 +361,7 @@ func (q *Queries) GetActiveSubscriptionDiscount(ctx context.Context, arg GetActi
 		&i.DiscountType,
 		&i.CurrencyID,
 		&i.Status,
+		&i.Amount,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.PerSubscriptionPlanID,
@@ -388,15 +395,19 @@ select
   d.discount_type,
   d.currency_id,
   d.status,
+  d.amount,
   d.created_at,
   d.updated_at
   from discounts d 
   join discount_codes md on md.id = d.discount_codes_id
-  where d.id=$1 and md.merchant_id=COALESCE($2,md.merchant_id) and md.deleted_at is null and d.deleted_at is null
+  Left JOIN per_subscription_plan_discounts pd on pd.discount_id=d.id
+  where pd.price_id=COALESCE($2,p.merchant_id)
+  and d.id=$1 and md.merchant_id=COALESCE($3,md.merchant_id) and md.deleted_at is null and d.deleted_at is null
 `
 
 type GetDiscountByIDParams struct {
 	ID         uuid.UUID
+	PriceID    uuid.NullUUID
 	MerchantID uuid.NullUUID
 }
 
@@ -420,12 +431,13 @@ type GetDiscountByIDRow struct {
 	DiscountType              DiscountType
 	CurrencyID                uuid.UUID
 	Status                    Status
+	Amount                    decimal.Decimal
 	CreatedAt                 time.Time
 	UpdatedAt                 time.Time
 }
 
 func (q *Queries) GetDiscountByID(ctx context.Context, arg GetDiscountByIDParams) (GetDiscountByIDRow, error) {
-	row := q.db.QueryRow(ctx, getDiscountByID, arg.ID, arg.MerchantID)
+	row := q.db.QueryRow(ctx, getDiscountByID, arg.ID, arg.PriceID, arg.MerchantID)
 	var i GetDiscountByIDRow
 	err := row.Scan(
 		&i.DiscountCodesID,
@@ -447,6 +459,7 @@ func (q *Queries) GetDiscountByID(ctx context.Context, arg GetDiscountByIDParams
 		&i.DiscountType,
 		&i.CurrencyID,
 		&i.Status,
+		&i.Amount,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -477,6 +490,7 @@ RETURNING
   d.number_of_cycles,
   d.discount_type,
   d.currency_id,
+  d.amount,
   d.status,
   d.created_at,
   d.updated_at
@@ -506,6 +520,7 @@ type UpdateDiscountRow struct {
 	NumberOfCycles       sql.NullInt64
 	DiscountType         DiscountType
 	CurrencyID           uuid.UUID
+	Amount               decimal.Decimal
 	Status               Status
 	CreatedAt            time.Time
 	UpdatedAt            time.Time
@@ -536,6 +551,7 @@ func (q *Queries) UpdateDiscount(ctx context.Context, arg UpdateDiscountParams) 
 		&i.NumberOfCycles,
 		&i.DiscountType,
 		&i.CurrencyID,
+		&i.Amount,
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,

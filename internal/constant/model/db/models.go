@@ -566,7 +566,6 @@ type Customer struct {
 type Discount struct {
 	ID                   uuid.UUID
 	DiscountCodesID      uuid.UUID
-	PriceIds             []uuid.UUID
 	PaymentMethodIds     []uuid.UUID
 	MaxBudget            sql.NullInt64
 	MaxRedemption        sql.NullInt64

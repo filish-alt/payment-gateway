@@ -83,6 +83,7 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 		CurrencyID:           discount.CurrencyID,
 		Status:               constant.Status(discount.Status),
 		PaymentType:          constant.PaymentType(discount.PaymentType),
+		Amount:               discount.Amount,
 		CreatedAt:            discount.CreatedAt,
 		UpdatedAt:            discount.UpdatedAt,
 	}, nil
@@ -100,7 +101,6 @@ func (d *discount) GetDiscountListByCodes(ctx context.Context, param pagewave.Fi
 	for _, discount := range discounts {
 		discountlist = append(discountlist, dto.Discount{
 			ID:                   discount.ID,
-			PriceIDs:             discount.PriceIDs,
 			PaymentMethodIDs:     discount.PaymentMethodIDs,
 			MaxBudget:            discount.MaxBudget.Int64,
 			MaxRedemption:        discount.MaxRedemption.Int64,
@@ -110,10 +110,10 @@ func (d *discount) GetDiscountListByCodes(ctx context.Context, param pagewave.Fi
 			Duration:             discount.Duration,
 			NumberOfCycles:       discount.NumberOfCycles.Int64,
 			DiscountType:         discount.DiscountType,
-			Amount:               discount.Amount,
 			CurrencyID:           discount.CurrencyID,
 			Status:               discount.Status,
 			PaymentType:          discount.PaymentType,
+			Amount:               discount.Amount,
 			CreatedAt:            discount.CreatedAt,
 			UpdatedAt:            discount.UpdatedAt,
 		})
@@ -176,6 +176,14 @@ func (d *discount) GetActiveSubscriptionDiscount(ctx context.Context, req dto.Fe
 			CreatedAt:  discount.MerchantDiscountCreatedAt,
 			UpdatedAt:  discount.MerchantDiscountUpdatedAt,
 		},
+		PlanDiscount: dto.PlanDiscount{
+			ID:         discount.PerSubscriptionPlanID,
+			PriceID:    discount.PerSubscriptionPlanID,
+			DiscountID: discount.PerSubscriptionPlanDiscountID,
+			Amount:     discount.PerSubscriptionPlanAmount,
+			CreatedAt:  discount.PerSubscriptionPlanCreatedAt,
+			UpdatedAt:  discount.PerSubscriptionPlanUpdatedAt,
+		},
 		ID:                   discount.ID,
 		PaymentMethodIDs:     discount.PaymentMethodIds,
 		MaxBudget:            discount.MaxBudget.Int64,
@@ -188,6 +196,7 @@ func (d *discount) GetActiveSubscriptionDiscount(ctx context.Context, req dto.Fe
 		DiscountType:         constant.DiscountType(discount.DiscountType),
 		CurrencyID:           discount.CurrencyID,
 		Status:               constant.Status(discount.Status),
+		Amount:               discount.Amount,
 		PaymentType:          constant.PaymentType(discount.PaymentType),
 		CreatedAt:            discount.CreatedAt,
 		UpdatedAt:            discount.UpdatedAt,
@@ -214,6 +223,7 @@ func (d *discount) GetActivePaymentDiscount(ctx context.Context, req dto.FetchAc
 			zap.Error(err))
 		return nil, false, err
 	}
+	//ToDO: use amount for one time payment
 	return &dto.Discount{
 		MerchantDiscount: dto.MerchantDiscount{
 			ID:         discount.DiscountCodesID,
@@ -236,14 +246,17 @@ func (d *discount) GetActivePaymentDiscount(ctx context.Context, req dto.FetchAc
 		CurrencyID:           discount.CurrencyID,
 		Status:               constant.Status(discount.Status),
 		PaymentType:          constant.PaymentType(discount.PaymentType),
+		Amount:               discount.Amount,
 		CreatedAt:            discount.CreatedAt,
 		UpdatedAt:            discount.UpdatedAt,
 	}, true, nil
 }
-func (d *discount) GetDiscountByID(ctx context.Context, merchantID, discountID uuid.UUID) (*dto.Discount, error) {
+func (d *discount) GetDiscountByID(ctx context.Context, merchantID,
+	discountID, priceID uuid.UUID) (*dto.Discount, error) {
 	discount, err := d.persistenceQueries.Queries.GetDiscountByID(ctx, db.GetDiscountByIDParams{
 		ID:         discountID,
 		MerchantID: sql.UUIDOrNull(merchantID),
+		PriceID:    sql.UUIDOrNull(priceID),
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
@@ -283,6 +296,7 @@ func (d *discount) GetDiscountByID(ctx context.Context, merchantID, discountID u
 		CurrencyID:           discount.CurrencyID,
 		Status:               constant.Status(discount.Status),
 		PaymentType:          constant.PaymentType(discount.PaymentType),
+		Amount:               discount.Amount,
 		CreatedAt:            discount.CreatedAt,
 		UpdatedAt:            discount.UpdatedAt,
 	}, nil
@@ -331,6 +345,7 @@ func (d *discount) UpdateDiscount(ctx context.Context, req dto.UpdateDiscountPar
 		CurrencyID:           discount.CurrencyID,
 		Status:               constant.Status(discount.Status),
 		PaymentType:          constant.PaymentType(discount.PaymentType),
+		Amount:               discount.Amount,
 		CreatedAt:            discount.CreatedAt,
 		UpdatedAt:            discount.UpdatedAt,
 	}, nil
