@@ -430,14 +430,11 @@ func (s *enatbankSubscriptionTest) theMerchantHasDiscountsWithTheFollowingDetail
 	if err != nil {
 		return err
 	}
-	if err := s.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
+	return s.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
 		dto.CreatePriceDiscountAmountsParams{
 			DiscountID:  s.discountCreated.ID,
 			PriceAmount: s.Discount.PriceAmount,
-		}); err != nil {
-		return err
-	}
-	return nil
+		})
 }
 
 func (s *enatbankSubscriptionTest) theUserSendsCheckoutSubscriptionRequestWithEnatbankIncludingDiscountCode() error {
