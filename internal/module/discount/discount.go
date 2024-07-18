@@ -55,7 +55,7 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 	for _, p := range req.PriceAmount {
 		priceIDs = append(priceIDs, p.PriceID)
 	}
-	if priceIDs != nil && len(priceIDs) != 0 {
+	if len(priceIDs) != 0 {
 		if err := d.pricePersistance.CheckIfAllPricesAreValid(ctx,
 			dto.CheckIfAllPricesAreValidParams{
 				MerchantID: merchantID,
