@@ -270,10 +270,6 @@ func (c *CheckDiscountCode) theMerchantNeedsToCreateDiscountWithTheFollowingDeta
 			Kind:   src.Number,
 		},
 		{
-			Column: "amount",
-			Kind:   src.Number,
-		},
-		{
 			Column: "discount_code",
 			Kind:   src.String,
 		},

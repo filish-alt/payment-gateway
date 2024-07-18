@@ -103,16 +103,16 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 	if err != nil {
 		return err
 	}
-	for _, d := range v.Discount {
+	for i, d := range v.Discount {
 		d.CurrencyID = v.currency.ID
-		d.PriceAmount = []dto.PriceAmount{
+		v.Discount[i].PriceAmount = []dto.PriceAmount{
 			{
 				PriceID: v.price[0].ID,
-				Amount:  decimal.NewFromFloat(10),
+				Amount:  decimal.NewFromFloat(5),
 			},
 			{
 				PriceID: v.price[2].ID,
-				Amount:  decimal.NewFromFloat(10),
+				Amount:  decimal.NewFromFloat(5),
 			},
 		}
 		discountCreated, err := v.PersistDB.Queries.CreateMerchantDiscountnew(context.Background(),
@@ -128,6 +128,7 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 				Duration:             db.DurationEnum(d.Duration),
 				NumberOfCycles:       sql.Int64OrNull(d.NumberOfCycles),
 				DiscountType:         db.DiscountType(d.DiscountType),
+				Amount:               v.Discount[0].PriceAmount[0].Amount,
 				CurrencyID:           d.CurrencyID,
 				PaymentType:          string(d.PaymentType),
 			})
@@ -137,7 +138,7 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 		if err := v.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
 			dto.CreatePriceDiscountAmountsParams{
 				DiscountID:  discountCreated.ID,
-				PriceAmount: d.PriceAmount,
+				PriceAmount: v.Discount[i].PriceAmount,
 			}); err != nil {
 			return err
 		}
