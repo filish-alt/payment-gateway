@@ -32,6 +32,7 @@ func INIT(persistence persistencedb.PersistenceDB,
 }
 func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams,
 	merchantID uuid.UUID) (*dto.Discount, error) {
+
 	discount, err := d.persistenceQueries.Queries.CreateMerchantDiscountnew(ctx,
 		db.CreateMerchantDiscountnewParams{
 			Code:                 req.DiscountCode,

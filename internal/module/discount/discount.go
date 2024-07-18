@@ -51,6 +51,20 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 			"Invalid Input", zap.Error(err), zap.String("merchant-id", merchantID.String()))
 		return nil, err
 	}
+	priceIDs := []uuid.UUID{}
+	for _, p := range req.PriceAmount {
+		priceIDs = append(priceIDs, p.PriceID)
+	}
+	if priceIDs != nil && len(priceIDs) != 0 {
+		if err := d.pricePersistance.CheckIfAllPricesAreValid(ctx,
+			dto.CheckIfAllPricesAreValidParams{
+				MerchantID: merchantID,
+				PricesID:   priceIDs,
+				CurrencyID: req.CurrencyID,
+			}); err != nil {
+			return nil, err
+		}
+	}
 	return d.discountpersistance.CreateDiscounts(ctx, req, merchantID)
 }
 

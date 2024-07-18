@@ -5,9 +5,9 @@ Feature: Creating Product Price Configuration
   Background:
     Given the merchant has the following subscription plans:
       | name   | description                      |expiration                  | frequency |amount |recurring_cycle | immediate_cancel_require |
-      | Plan 1 | Basic Plan with limited features |2022-11-25T12:02:02.898098Z | MONTH     |10 |1               | YES                      |
-      | Plan 2 | Standard Plan with more features |2022-11-25T12:02:02.898098Z | YEAR      | 10|3               | YES                      |
-      | Plan 3 | Premium Plan with all features   |2022-11-25T12:02:02.898098Z | WEEK      | 10|6               | YES                      |
+      | Plan 1 | Basic Plan with limited features |2022-11-25T12:02:02.898098Z | MONTH     |10     |1               | YES                      |
+      | Plan 2 | Standard Plan with more features |2022-11-25T12:02:02.898098Z | YEAR      | 10    |3               | YES                      |
+      | Plan 3 | Premium Plan with all features   |2022-11-25T12:02:02.898098Z | WEEK      | 10    |6               | YES                      |
   @happy
   Scenario: creating discounts successfully
     And the merchant needs to create discount with the following details:

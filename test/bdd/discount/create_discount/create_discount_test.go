@@ -140,13 +140,6 @@ func (c *CreateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 			Data:           m,
 		})
 		if err != nil {
-			c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
-				"error unable to seed test merchant", zap.Error(err))
-			return err
-		}
-		if err != nil {
-			c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
-				"error unable to seed test branch", zap.Error(err))
 			return err
 		}
 	}
@@ -352,12 +345,10 @@ func (c *CreateDiscount) creatingDiscountMustBeFailedWithMessage(message string)
 	return nil
 }
 func (c *CreateDiscount) theMerchantAddsSubscriptionPlansOfOtherMerchant() error {
-	for _, v := range c.price {
-		c.Discount.PriceAmount = append(c.Discount.PriceAmount, dto.PriceAmount{
-			PriceID: v.ID,
-			Amount:  decimal.NewFromFloat(10),
-		})
-	}
+	c.Discount.PriceAmount = append(c.Discount.PriceAmount, dto.PriceAmount{
+		PriceID: c.price[1].ID,
+		Amount:  decimal.NewFromFloat(10),
+	})
 	reqbody, err := json.Marshal(c.Discount)
 	if err != nil {
 		return err
@@ -382,6 +373,10 @@ func (c *CreateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 			c.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+		c.price = nil
+		c.merchant = nil
+		c.product = nil
+		c.Discount.PriceAmount = nil
 		return ctx, nil
 	})
 }

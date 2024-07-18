@@ -146,6 +146,11 @@ func (g *GetDiscountList) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 	if err != nil {
 		return err
 	}
+
+	err = json.Unmarshal([]byte(body), &g.Discount)
+	if err != nil {
+		return err
+	}
 	for i := range g.Discount {
 		prid := g.price[0].ID
 		if i%2 != 0 {

@@ -177,7 +177,7 @@ select
   from discounts d 
   join discount_codes md on md.id = d.discount_codes_id
   Left JOIN per_subscription_plan_discounts pd on pd.discount_id=d.id
-  where pd.price_id=COALESCE(sqlc.narg('price_id'),p.merchant_id)
+  where pd.price_id=COALESCE(sqlc.narg('price_id'),pd.price_id)
   and d.id=$1 and md.merchant_id=COALESCE(sqlc.narg('merchant_id'),md.merchant_id) and md.deleted_at is null and d.deleted_at is null;
 -- name: ValidateDiscountCode :one
 select * from discount_codes where code=$1; 
