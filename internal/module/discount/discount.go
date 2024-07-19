@@ -312,7 +312,7 @@ func (d *discount) ValidateWebDiscount(ctx context.Context, req dto.ValidateDisc
 			Amount.Sub(discountvalue),
 	}, nil
 }
-func (d *discount) GetDiscountByID(ctx context.Context, discountID, merchantID string) (*dto.Discount, error) {
+func (d *discount) GetDiscountByID(ctx context.Context, discountID, merchantID string) (*dto.DiscountList, error) {
 	dID, err := uuid.Parse(discountID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "discount_id must be valid uuid")
@@ -333,7 +333,18 @@ func (d *discount) GetDiscountByID(ctx context.Context, discountID, merchantID s
 		}
 	}
 
-	return d.discountpersistance.GetDiscountByID(ctx, mID, dID, uuid.Nil)
+	discount, err := d.discountpersistance.GetDiscountByID(ctx, mID, dID, uuid.Nil)
+	if err != nil {
+		return nil, err
+	}
+	planDiscount, err := d.discountpersistance.GetPerPlanDiscountByDiscountID(ctx, dID)
+	if err != nil {
+		return nil, err
+	}
+	return &dto.DiscountList{
+		Discount:     *discount,
+		PlanDiscount: planDiscount,
+	}, nil
 }
 func (d *discount) UpdateDiscount(ctx context.Context,
 	req dto.UpdateDiscountParams, discountID, merchantID string) (*dto.Discount, error) {

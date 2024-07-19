@@ -45,6 +45,7 @@ definitions:
     - MPESA
     - AMHARA_BANK
     - ETSWITCH
+    - AIRTIME
     type: string
     x-enum-varnames:
     - Telebirr
@@ -53,6 +54,7 @@ definitions:
     - MPesa
     - AmharaBank
     - EtSwitch
+    - Airtime
   constant.PaymentType:
     enum:
     - RECURRING
@@ -416,10 +418,9 @@ definitions:
         allOf:
         - $ref: '#/definitions/constant.PaymentType'
         description: PaymentType is either RECURRING OR ONETIME
-      price_ids:
-        description: PriceIDs refer subscription plans selected to apply the discount
+      price_amount:
         items:
-          type: string
+          $ref: '#/definitions/dto.PriceAmount'
         type: array
     type: object
   dto.CreatePaymentProvider:
@@ -498,6 +499,12 @@ definitions:
         description: Recurring cycle for the price configuration.
         example: 1
         type: integer
+      service_id:
+        description: Unique identifier for the price configuration Given By MA works
+          only for Airtime.
+        example: "0003042000001075"
+        format: uuid
+        type: string
       surcharge_merchant:
         allOf:
         - $ref: '#/definitions/constant.StatusBool'
@@ -567,6 +574,15 @@ definitions:
         additionalProperties: true
         description: Additional extra information associated with the subscription.
         type: object
+      payment_method_list:
+        description: |-
+          list of payment methods that are allowed to be used for this payment request.
+          this overides the default payment methods of the merchant
+        example:
+        - '[550e8400-e29b-41d4-a716-446655440001]'
+        items:
+          type: string
+        type: array
       price_id:
         description: Unique identifier for the price associated with the subscription.
         example: 550e8400-e29b-41d4-a716-446655440001
@@ -765,11 +781,8 @@ definitions:
         allOf:
         - $ref: '#/definitions/constant.PaymentType'
         description: PaymentType is either RECURRING OR ONETIME
-      price_ids:
-        description: PriceIDs refer subscription plans selected to apply the discount
-        items:
-          type: string
-        type: array
+      plan_discount:
+        $ref: '#/definitions/dto.PlanDiscount'
       status:
         allOf:
         - $ref: '#/definitions/constant.Status'
@@ -786,6 +799,15 @@ definitions:
         example: "2023-09-12T10:15:00Z"
         format: date-time
         type: string
+    type: object
+  dto.DiscountList:
+    properties:
+      discount:
+        $ref: '#/definitions/dto.Discount'
+      plan_discount:
+        items:
+          $ref: '#/definitions/dto.PlanDiscount'
+        type: array
     type: object
   dto.DiscountedSubscriptionDetail:
     properties:
@@ -861,11 +883,8 @@ definitions:
         allOf:
         - $ref: '#/definitions/constant.PaymentType'
         description: PaymentType is either RECURRING OR ONETIME
-      price_ids:
-        description: PriceIDs refer subscription plans selected to apply the discount
-        items:
-          type: string
-        type: array
+      plan_discount:
+        $ref: '#/definitions/dto.PlanDiscount'
       status:
         allOf:
         - $ref: '#/definitions/constant.Status'
@@ -913,6 +932,10 @@ definitions:
       extra:
         additionalProperties: true
         type: object
+      payment_method_list:
+        items:
+          type: string
+        type: array
       payment_type:
         type: string
       return_url:
@@ -968,6 +991,14 @@ definitions:
         description: Name of the merchant
         example: Example Merchant
         type: string
+      payment_method_list:
+        description: list of payment methods that are allowed to be used by the custoemrs
+          of the merchant
+        example:
+        - '[550e8400-e29b-41d4-a716-446655440001]'
+        items:
+          type: string
+        type: array
       phone_number:
         description: Phone number of the merchant
         example: "+1234567890"
@@ -982,7 +1013,7 @@ definitions:
         example: https://merchant.com/return
         type: string
       service_fee:
-        description: ServiceFee is a fee the payment gatewey collects for the service
+        description: ServiceFee is a fee the payment gateway collects for the service
           provided
         example: 5
         type: number
@@ -1129,6 +1160,15 @@ definitions:
         $ref: '#/definitions/dto.Merchant'
       merchant_id:
         type: string
+      payment_method_list:
+        description: |-
+          list of payment methods that are allowed to be used for this payment request.
+          this overides the default payment methods of the merchant
+        example:
+        - '[550e8400-e29b-41d4-a716-446655440001]'
+        items:
+          type: string
+        type: array
       payment_type:
         $ref: '#/definitions/constant.PaymentType'
       provider_cut:
@@ -1202,6 +1242,21 @@ definitions:
         type: string
       status:
         $ref: '#/definitions/constant.Status'
+      updatedAt:
+        type: string
+    type: object
+  dto.PlanDiscount:
+    properties:
+      amount:
+        type: number
+      createdAt:
+        type: string
+      discountID:
+        type: string
+      id:
+        type: string
+      priceID:
+        type: string
       updatedAt:
         type: string
     type: object
@@ -1293,6 +1348,12 @@ definitions:
         description: Recurring cycle for the price configuration.
         example: 1
         type: integer
+      service_id:
+        description: Unique identifier for the price configuration Given By MA works
+          only for Airtime.
+        example: "0003042000001075"
+        format: uuid
+        type: string
       status:
         allOf:
         - $ref: '#/definitions/constant.Status'
@@ -1309,6 +1370,13 @@ definitions:
         description: Timestamp when the price configuration was last updated.
         example: "2023-09-12T10:15:00Z"
         format: date-time
+        type: string
+    type: object
+  dto.PriceAmount:
+    properties:
+      amount:
+        type: number
+      price_id:
         type: string
     type: object
   dto.PriceConfig:
@@ -1384,6 +1452,12 @@ definitions:
         description: Recurring cycle for the price configuration
         example: 1
         type: integer
+      service_id:
+        description: Unique identifier for the price configuration Given By MA works
+          only for Airtime.
+        example: "0003042000001075"
+        format: uuid
+        type: string
       status:
         allOf:
         - $ref: '#/definitions/constant.Status'
@@ -1585,15 +1659,9 @@ definitions:
           user can reedem the discount
         type: integer
       payment_method_ids:
-        description: payment Methods is a list of payment methods able to apply the
-          discount
-        items:
-          type: string
-        type: array
-      price_ids:
         description: |-
           priceIDs is a list of subscription plans able to apply the discount
-          if nil all subscription plans can apply the discount
+          payment Methods is a list of payment methods able to apply the discount
         items:
           type: string
         type: array
@@ -1740,6 +1808,12 @@ definitions:
         description: Recurring cycle for the price configuration.
         example: 1
         type: integer
+      service_id:
+        description: Unique identifier for the price configuration Given By MA works
+          only for Airtime.
+        example: "0003042000001075"
+        format: uuid
+        type: string
       status:
         allOf:
         - $ref: '#/definitions/constant.Status'
@@ -1879,6 +1953,15 @@ definitions:
         example: "2023-10-11T14:30:00Z"
         format: date-time
         type: string
+      payment_method_list:
+        description: |-
+          list of payment methods that are allowed to be used for this payment request.
+          this overides the default payment methods of the merchant
+        example:
+        - '[550e8400-e29b-41d4-a716-446655440001]'
+        items:
+          type: string
+        type: array
       price:
         allOf:
         - $ref: '#/definitions/dto.Price'
@@ -2007,6 +2090,15 @@ definitions:
         example: "2023-10-11T14:30:00Z"
         format: date-time
         type: string
+      payment_method_list:
+        description: |-
+          list of payment methods that are allowed to be used for this payment request.
+          this overides the default payment methods of the merchant
+        example:
+        - '[550e8400-e29b-41d4-a716-446655440001]'
+        items:
+          type: string
+        type: array
       price:
         allOf:
         - $ref: '#/definitions/dto.Price'
@@ -2725,7 +2817,7 @@ paths:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
                 data:
-                  $ref: '#/definitions/dto.Discount'
+                  $ref: '#/definitions/dto.DiscountList'
                 meta_data:
                   $ref: '#/definitions/doc.MetaData'
               type: object
@@ -5110,7 +5202,7 @@ paths:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
                 data:
-                  $ref: '#/definitions/dto.Discount'
+                  $ref: '#/definitions/dto.DiscountList'
                 meta_data:
                   $ref: '#/definitions/doc.MetaData'
               type: object

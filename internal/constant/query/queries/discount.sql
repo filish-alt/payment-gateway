@@ -185,3 +185,6 @@ select * from discount_codes where code=$1;
 -- name: CreatePriceDiscountAmounts :exec
 INSERT INTO per_subscription_plan_discounts (discount_id, price_id, amount)
 SELECT @discount_id, @price_id, @amount;
+
+-- name: GetPerPlanDiscountByDiscountID :many
+select * from per_subscription_plan_discounts where discount_id=$1;

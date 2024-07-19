@@ -190,6 +190,8 @@ type Discount interface {
 	DiscountCodeExists(ctx context.Context, code string) (constant.StatusBool, error)
 	CreatePriceDiscountAmounts(ctx context.Context,
 		req dto.CreatePriceDiscountAmountsParams) error
+	GetPerPlanDiscountByDiscountID(ctx context.Context,
+		discountID uuid.UUID) ([]dto.PlanDiscount, error)
 }
 
 type Transfer interface {

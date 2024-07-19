@@ -168,6 +168,10 @@ type Discount struct {
 	UpdatedAt    time.Time    `json:"updated_at,omitempty" example:"2023-09-12T10:15:00Z" format:"date-time"`
 	PlanDiscount PlanDiscount `json:"plan_discount,omitempty"`
 }
+type DiscountList struct {
+	Discount     Discount       `json:"discount,omitempty"`
+	PlanDiscount []PlanDiscount `json:"plan_discount,omitempty"`
+}
 type DiscountedSubscriptionDetail struct {
 	// Discount is Discount Detail information
 	Discount

@@ -466,6 +466,38 @@ func (q *Queries) GetDiscountByID(ctx context.Context, arg GetDiscountByIDParams
 	return i, err
 }
 
+const getPerPlanDiscountByDiscountID = `-- name: GetPerPlanDiscountByDiscountID :many
+select id, discount_id, price_id, amount, created_at, updated_at, deleted_at from per_subscription_plan_discounts where discount_id=$1
+`
+
+func (q *Queries) GetPerPlanDiscountByDiscountID(ctx context.Context, discountID uuid.UUID) ([]PerSubscriptionPlanDiscount, error) {
+	rows, err := q.db.Query(ctx, getPerPlanDiscountByDiscountID, discountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []PerSubscriptionPlanDiscount
+	for rows.Next() {
+		var i PerSubscriptionPlanDiscount
+		if err := rows.Scan(
+			&i.ID,
+			&i.DiscountID,
+			&i.PriceID,
+			&i.Amount,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const updateDiscount = `-- name: UpdateDiscount :one
 UPDATE discounts d SET 
   "status" = COALESCE($2, status),

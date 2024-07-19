@@ -382,3 +382,35 @@ func (d *discount) CreatePriceDiscountAmounts(ctx context.Context,
 	}
 	return nil
 }
+func (d *discount) GetPerPlanDiscountByDiscountID(ctx context.Context,
+	discountID uuid.UUID) ([]dto.PlanDiscount, error) {
+	discounts, err := d.persistenceQueries.Queries.GetPerPlanDiscountByDiscountID(ctx, discountID)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "discount not found")
+			d.logger.Error(ctx,
+				"discount not found",
+				zap.String("discount-id", discountID.String()),
+			)
+			return nil, err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get discount")
+		d.logger.Error(ctx,
+			"unable to get the discount",
+			zap.String("discount-id", discountID.String()),
+			zap.Error(err))
+		return nil, err
+	}
+	discountlist := []dto.PlanDiscount{}
+	for _, discount := range discounts {
+		discountlist = append(discountlist, dto.PlanDiscount{
+			ID:         discount.ID,
+			PriceID:    discount.PriceID,
+			DiscountID: discount.DiscountID,
+			Amount:     discount.Amount,
+			CreatedAt:  discount.CreatedAt,
+			UpdatedAt:  discount.UpdatedAt,
+		})
+	}
+	return discountlist, nil
+}

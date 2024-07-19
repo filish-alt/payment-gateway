@@ -128,7 +128,7 @@ type Discount interface {
 	) ([]dto.MerchantDiscount, *response.MetaData, error)
 	ValidateDiscount(ctx context.Context, req dto.ValidateDiscount) (
 		*dto.DiscountedSubscriptionDetail, error)
-	GetDiscountByID(ctx context.Context, discountID, merchantID string) (*dto.Discount, error)
+	GetDiscountByID(ctx context.Context, discountID, merchantID string) (*dto.DiscountList, error)
 	UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams, discountID, merchantID string) (*dto.Discount, error)
 	ValidateWebDiscount(ctx context.Context, req dto.ValidateDiscount) (
 		*dto.DiscountedSubscriptionDetail, error)
