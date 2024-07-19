@@ -10,9 +10,9 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-type CreatePriceDiscountAmountsParams struct {
-	DiscountID  uuid.UUID
-	PriceAmount []PriceAmount
+type CreatePlanDiscount struct {
+	DiscountID uuid.UUID
+	PlanAmount []PriceAmount
 }
 type PriceAmount struct {
 	PriceID uuid.UUID       `json:"price_id"`

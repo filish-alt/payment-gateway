@@ -189,7 +189,7 @@ type Discount interface {
 	GetActivePaymentDiscount(ctx context.Context, req dto.FetchActiveDiscountParams) (*dto.Discount, bool, error)
 	DiscountCodeExists(ctx context.Context, code string) (constant.StatusBool, error)
 	CreatePriceDiscountAmounts(ctx context.Context,
-		req dto.CreatePriceDiscountAmountsParams) error
+		req dto.CreatePlanDiscount) error
 	GetPerPlanDiscountByDiscountID(ctx context.Context,
 		discountID uuid.UUID) ([]dto.PlanDiscount, error)
 }

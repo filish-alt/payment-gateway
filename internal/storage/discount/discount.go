@@ -55,9 +55,9 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 			zap.String("merchant_id", merchantID.String()), zap.String("discount_code", req.DiscountCode))
 		return nil, err
 	}
-	if err := d.CreatePriceDiscountAmounts(ctx, dto.CreatePriceDiscountAmountsParams{
-		PriceAmount: req.PriceAmount,
-		DiscountID:  discount.ID,
+	if err := d.CreatePriceDiscountAmounts(ctx, dto.CreatePlanDiscount{
+		PlanAmount: req.PriceAmount,
+		DiscountID: discount.ID,
 	}); err != nil {
 		return nil, err
 	}
@@ -365,8 +365,8 @@ func (d *discount) DiscountCodeExists(ctx context.Context, code string) (constan
 	return constant.StatusBoolYes, nil
 }
 func (d *discount) CreatePriceDiscountAmounts(ctx context.Context,
-	req dto.CreatePriceDiscountAmountsParams) error {
-	for _, p := range req.PriceAmount {
+	req dto.CreatePlanDiscount) error {
+	for _, p := range req.PlanAmount {
 		err := d.persistenceQueries.Queries.CreatePlanDiscount(ctx,
 			db.CreatePlanDiscountParams{
 				PriceID:    p.PriceID,

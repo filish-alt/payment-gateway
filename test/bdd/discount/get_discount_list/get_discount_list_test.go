@@ -191,9 +191,9 @@ func (g *GetDiscountList) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 			return err
 		}
 		if err := g.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
-			dto.CreatePriceDiscountAmountsParams{
-				DiscountID:  discount.ID,
-				PriceAmount: d.PriceAmount,
+			dto.CreatePlanDiscount{
+				DiscountID: discount.ID,
+				PlanAmount: d.PriceAmount,
 			}); err != nil {
 			return err
 		}

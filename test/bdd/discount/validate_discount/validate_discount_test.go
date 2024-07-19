@@ -136,9 +136,9 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 			return err
 		}
 		if err := v.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
-			dto.CreatePriceDiscountAmountsParams{
-				DiscountID:  discountCreated.ID,
-				PriceAmount: v.Discount[i].PriceAmount,
+			dto.CreatePlanDiscount{
+				DiscountID: discountCreated.ID,
+				PlanAmount: v.Discount[i].PriceAmount,
 			}); err != nil {
 			return err
 		}

@@ -431,9 +431,9 @@ func (s *enatbankSubscriptionTest) theMerchantHasDiscountsWithTheFollowingDetail
 		return err
 	}
 	return s.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
-		dto.CreatePriceDiscountAmountsParams{
-			DiscountID:  s.discountCreated.ID,
-			PriceAmount: s.Discount.PriceAmount,
+		dto.CreatePlanDiscount{
+			DiscountID: s.discountCreated.ID,
+			PlanAmount: s.Discount.PriceAmount,
 		})
 }
 
