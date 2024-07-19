@@ -358,39 +358,45 @@ func (g *GetDiscountByID) theMerchantShouldGetTheDiscountInformation() error {
 		return err
 	}
 
-	res := &dto.Discount{}
+	res := &dto.DiscountList{}
 	err := g.apiTest.UnmarshalJSONAt(g.apiTest.ResponseBody, "data", res)
 	if err != nil {
 		return err
 	}
-	if err := g.apiTest.AssertEqual(res.MaxBudget, g.discountCreated.MaxBudget.Int64); err != nil {
+	if err := g.apiTest.AssertEqual(res.Discount.MaxBudget, g.discountCreated.MaxBudget.Int64); err != nil {
 		return err
 	}
-	if err := g.apiTest.AssertEqual(res.MaxRedemption, g.discountCreated.MaxRedemption.Int64); err != nil {
+	if err := g.apiTest.AssertEqual(res.Discount.MaxRedemption, g.discountCreated.MaxRedemption.Int64); err != nil {
 		return err
 	}
-	if err := g.apiTest.AssertEqual(res.MaxRedemptionPerUser, g.discountCreated.MaxRedemptionPerUser); err != nil {
+	if err := g.apiTest.AssertEqual(res.Discount.MaxRedemptionPerUser,
+		g.discountCreated.MaxRedemptionPerUser); err != nil {
 		return err
 	}
-	if err := g.apiTest.AssertEqual(db.DurationEnum(res.Duration), g.discountCreated.Duration); err != nil {
+	if err := g.apiTest.AssertEqual(db.DurationEnum(res.Discount.Duration),
+		g.discountCreated.Duration); err != nil {
 		return err
 	}
-	if err := g.apiTest.AssertEqual(db.DiscountType(res.DiscountType), g.discountCreated.DiscountType); err != nil {
+	if err := g.apiTest.AssertEqual(db.DiscountType(res.Discount.DiscountType),
+		g.discountCreated.DiscountType); err != nil {
 		return err
 	}
-	if err := g.apiTest.AssertEqual(res.CurrencyID.String(), g.discountCreated.CurrencyID.String()); err != nil {
+	if err := g.apiTest.AssertEqual(res.Discount.CurrencyID.String(),
+		g.discountCreated.CurrencyID.String()); err != nil {
 		return err
 	}
-	if err := g.apiTest.AssertEqual(db.Status(res.Status), g.discountCreated.Status); err != nil {
+	if err := g.apiTest.AssertEqual(db.Status(res.Discount.Status),
+		g.discountCreated.Status); err != nil {
 		return err
 	}
-	if err := g.apiTest.AssertEqual(res.NumberOfCycles, g.discountCreated.NumberOfCycles.Int64); err != nil {
+	if err := g.apiTest.AssertEqual(res.Discount.NumberOfCycles,
+		g.discountCreated.NumberOfCycles.Int64); err != nil {
 		return err
 	}
-	if !res.EffectiveFrom.Equal(g.discountCreated.EffectiveFrom) {
+	if !res.Discount.EffectiveFrom.Equal(g.discountCreated.EffectiveFrom) {
 		return fmt.Errorf("mismatch effective from value")
 	}
-	if !res.EffectiveTo.Equal(g.discountCreated.EffectiveTo) {
+	if !res.Discount.EffectiveTo.Equal(g.discountCreated.EffectiveTo) {
 		return fmt.Errorf("mismatch effective from value")
 	}
 	return nil
