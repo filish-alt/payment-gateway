@@ -76,7 +76,7 @@ INNER JOIN inserted_discount_codes AS md ON d.discount_codes_id = md.id;
   pd.updated_at as per_subscription_plan_updated_at
 FROM discount_codes md 
 JOIN discounts d ON md.id = d.discount_codes_id
-JOIN per_subscription_plan_discounts pd ON pd.discount_id=d.id
+JOIN plan_discounts pd ON pd.discount_id=d.id
 WHERE md.code = $1
   AND d.status = 'ACTIVE' and md.status='ACTIVE' And d.payment_type='RECURRING'
   AND pd.price_id=$2
@@ -176,15 +176,15 @@ select
   d.updated_at
   from discounts d 
   join discount_codes md on md.id = d.discount_codes_id
-  Left JOIN per_subscription_plan_discounts pd on pd.discount_id=d.id
+  Left JOIN plan_discounts pd on pd.discount_id=d.id
   where pd.price_id=COALESCE(sqlc.narg('price_id'),pd.price_id)
   and d.id=$1 and md.merchant_id=COALESCE(sqlc.narg('merchant_id'),md.merchant_id) and md.deleted_at is null and d.deleted_at is null;
 -- name: ValidateDiscountCode :one
 select * from discount_codes where code=$1; 
 
 -- name: CreatePriceDiscountAmounts :exec
-INSERT INTO per_subscription_plan_discounts (discount_id, price_id, amount)
+INSERT INTO plan_discounts (discount_id, price_id, amount)
 SELECT @discount_id, @price_id, @amount;
 
 -- name: GetPerPlanDiscountByDiscountID :many
-select * from per_subscription_plan_discounts where discount_id=$1;
+select * from plan_discounts where discount_id=$1;

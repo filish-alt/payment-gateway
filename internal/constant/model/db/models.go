@@ -715,7 +715,7 @@ type Payout struct {
 	DeletedAt       sql.NullTime
 }
 
-type PerSubscriptionPlanDiscount struct {
+type PlanDiscount struct {
 	ID         uuid.UUID
 	DiscountID uuid.UUID
 	PriceID    uuid.UUID

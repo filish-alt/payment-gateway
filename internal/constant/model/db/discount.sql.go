@@ -149,7 +149,7 @@ func (q *Queries) CreateMerchantDiscountnew(ctx context.Context, arg CreateMerch
 }
 
 const createPriceDiscountAmounts = `-- name: CreatePriceDiscountAmounts :exec
-INSERT INTO per_subscription_plan_discounts (discount_id, price_id, amount)
+INSERT INTO plan_discounts (discount_id, price_id, amount)
 SELECT $1, $2, $3
 `
 
@@ -291,7 +291,7 @@ const getActiveSubscriptionDiscount = `-- name: GetActiveSubscriptionDiscount :o
   pd.updated_at as per_subscription_plan_updated_at
 FROM discount_codes md 
 JOIN discounts d ON md.id = d.discount_codes_id
-JOIN per_subscription_plan_discounts pd ON pd.discount_id=d.id
+JOIN plan_discounts pd ON pd.discount_id=d.id
 WHERE md.code = $1
   AND d.status = 'ACTIVE' and md.status='ACTIVE' And d.payment_type='RECURRING'
   AND pd.price_id=$2
@@ -400,7 +400,7 @@ select
   d.updated_at
   from discounts d 
   join discount_codes md on md.id = d.discount_codes_id
-  Left JOIN per_subscription_plan_discounts pd on pd.discount_id=d.id
+  Left JOIN plan_discounts pd on pd.discount_id=d.id
   where pd.price_id=COALESCE($2,pd.price_id)
   and d.id=$1 and md.merchant_id=COALESCE($3,md.merchant_id) and md.deleted_at is null and d.deleted_at is null
 `
@@ -467,18 +467,18 @@ func (q *Queries) GetDiscountByID(ctx context.Context, arg GetDiscountByIDParams
 }
 
 const getPerPlanDiscountByDiscountID = `-- name: GetPerPlanDiscountByDiscountID :many
-select id, discount_id, price_id, amount, created_at, updated_at, deleted_at from per_subscription_plan_discounts where discount_id=$1
+select id, discount_id, price_id, amount, created_at, updated_at, deleted_at from plan_discounts where discount_id=$1
 `
 
-func (q *Queries) GetPerPlanDiscountByDiscountID(ctx context.Context, discountID uuid.UUID) ([]PerSubscriptionPlanDiscount, error) {
+func (q *Queries) GetPerPlanDiscountByDiscountID(ctx context.Context, discountID uuid.UUID) ([]PlanDiscount, error) {
 	rows, err := q.db.Query(ctx, getPerPlanDiscountByDiscountID, discountID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []PerSubscriptionPlanDiscount
+	var items []PlanDiscount
 	for rows.Next() {
-		var i PerSubscriptionPlanDiscount
+		var i PlanDiscount
 		if err := rows.Scan(
 			&i.ID,
 			&i.DiscountID,
