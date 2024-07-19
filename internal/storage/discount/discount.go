@@ -367,8 +367,8 @@ func (d *discount) DiscountCodeExists(ctx context.Context, code string) (constan
 func (d *discount) CreatePriceDiscountAmounts(ctx context.Context,
 	req dto.CreatePriceDiscountAmountsParams) error {
 	for _, p := range req.PriceAmount {
-		err := d.persistenceQueries.Queries.CreatePriceDiscountAmounts(ctx,
-			db.CreatePriceDiscountAmountsParams{
+		err := d.persistenceQueries.Queries.CreatePlanDiscount(ctx,
+			db.CreatePlanDiscountParams{
 				PriceID:    p.PriceID,
 				Amount:     p.Amount,
 				DiscountID: req.DiscountID,
@@ -384,7 +384,7 @@ func (d *discount) CreatePriceDiscountAmounts(ctx context.Context,
 }
 func (d *discount) GetPerPlanDiscountByDiscountID(ctx context.Context,
 	discountID uuid.UUID) ([]dto.PlanDiscount, error) {
-	discounts, err := d.persistenceQueries.Queries.GetPerPlanDiscountByDiscountID(ctx, discountID)
+	discounts, err := d.persistenceQueries.Queries.GetPlanDiscountByDiscountID(ctx, discountID)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "discount not found")

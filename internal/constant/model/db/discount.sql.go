@@ -148,19 +148,19 @@ func (q *Queries) CreateMerchantDiscountnew(ctx context.Context, arg CreateMerch
 	return i, err
 }
 
-const createPriceDiscountAmounts = `-- name: CreatePriceDiscountAmounts :exec
+const createPlanDiscount = `-- name: CreatePlanDiscount :exec
 INSERT INTO plan_discounts (discount_id, price_id, amount)
 SELECT $1, $2, $3
 `
 
-type CreatePriceDiscountAmountsParams struct {
+type CreatePlanDiscountParams struct {
 	DiscountID uuid.UUID
 	PriceID    uuid.UUID
 	Amount     decimal.Decimal
 }
 
-func (q *Queries) CreatePriceDiscountAmounts(ctx context.Context, arg CreatePriceDiscountAmountsParams) error {
-	_, err := q.db.Exec(ctx, createPriceDiscountAmounts, arg.DiscountID, arg.PriceID, arg.Amount)
+func (q *Queries) CreatePlanDiscount(ctx context.Context, arg CreatePlanDiscountParams) error {
+	_, err := q.db.Exec(ctx, createPlanDiscount, arg.DiscountID, arg.PriceID, arg.Amount)
 	return err
 }
 
@@ -466,12 +466,12 @@ func (q *Queries) GetDiscountByID(ctx context.Context, arg GetDiscountByIDParams
 	return i, err
 }
 
-const getPerPlanDiscountByDiscountID = `-- name: GetPerPlanDiscountByDiscountID :many
+const getPlanDiscountByDiscountID = `-- name: GetPlanDiscountByDiscountID :many
 select id, discount_id, price_id, amount, created_at, updated_at, deleted_at from plan_discounts where discount_id=$1
 `
 
-func (q *Queries) GetPerPlanDiscountByDiscountID(ctx context.Context, discountID uuid.UUID) ([]PlanDiscount, error) {
-	rows, err := q.db.Query(ctx, getPerPlanDiscountByDiscountID, discountID)
+func (q *Queries) GetPlanDiscountByDiscountID(ctx context.Context, discountID uuid.UUID) ([]PlanDiscount, error) {
+	rows, err := q.db.Query(ctx, getPlanDiscountByDiscountID, discountID)
 	if err != nil {
 		return nil, err
 	}

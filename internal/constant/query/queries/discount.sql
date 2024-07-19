@@ -182,9 +182,9 @@ select
 -- name: ValidateDiscountCode :one
 select * from discount_codes where code=$1; 
 
--- name: CreatePriceDiscountAmounts :exec
+-- name: CreatePlanDiscount :exec
 INSERT INTO plan_discounts (discount_id, price_id, amount)
 SELECT @discount_id, @price_id, @amount;
 
--- name: GetPerPlanDiscountByDiscountID :many
+-- name: GetPlanDiscountByDiscountID :many
 select * from plan_discounts where discount_id=$1;
