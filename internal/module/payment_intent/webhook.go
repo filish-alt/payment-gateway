@@ -42,8 +42,15 @@ func (p *paymentintent) AddWebPaymentEvent(
 	if err != nil {
 		return err
 	}
+	discount := &dto.Discount{}
+	if pd.DiscountID != uuid.Nil {
+		discount, err = p.discount.GetDiscountByID(ctx, pd.MerchantID, pd.DiscountID, uuid.Nil)
+		if err != nil {
+			return err
+		}
+	}
 
-	e := p.GenerateWebEvent(cb, pd, pd.Customer)
+	e := p.GenerateWebEvent(cb, pd, discount, pd.Customer)
 
 	payload, err := json.Marshal(&e)
 	if err != nil {
@@ -75,6 +82,7 @@ func (p *paymentintent) TranslatePaymentStatus(
 func (p *paymentintent) GenerateWebEvent(
 	cb dto.CallBack,
 	pi *dto.PaymentIntent,
+	discount *dto.Discount,
 	c *dto.Customer) *dto.Event {
 
 	return &dto.Event{
