@@ -47,7 +47,15 @@ func (s *userSubscription) RetryFailedCallBacks(ctx context.Context) {
 				s.handleCallbackError(ctx, cb.ID)
 				continue
 			}
-			e := s.GenerateUserSubscriptionEvent(cb, pd, us, pd.Customer)
+			discount := &dto.Discount{}
+			if us.DiscountID != uuid.Nil {
+				discount, err = s.Discount.GetDiscountByID(ctx, pd.Customer.MerchantID, us.DiscountID, us.Price.ID)
+				if err != nil {
+					s.handleCallbackError(ctx, cb.ID)
+					continue
+				}
+			}
+			e := s.GenerateUserSubscriptionEvent(cb, pd, us, discount, pd.Customer)
 
 			m, err := s.merchantPersistance.GetMerchantKeyByMerchantID(ctx, pd.MerchantID)
 			if err != nil {
@@ -135,8 +143,14 @@ func (s *userSubscription) AddUserSubscriptionPaymentEvent(
 	if err != nil {
 		return err
 	}
-
-	e := s.GenerateUserSubscriptionEvent(cb, pd, us, pd.Customer)
+	discount := &dto.Discount{}
+	if us.DiscountID != uuid.Nil {
+		discount, err = s.Discount.GetDiscountByID(ctx, pd.Customer.MerchantID, us.DiscountID, us.Price.ID)
+		if err != nil {
+			return err
+		}
+	}
+	e := s.GenerateUserSubscriptionEvent(cb, pd, us, discount, pd.Customer)
 
 	payload, err := json.Marshal(&e)
 	if err != nil {
@@ -240,6 +254,7 @@ func (s *userSubscription) GenerateUserSubscriptionEvent(
 	cb dto.CallBack,
 	pi *dto.PaymentIntent,
 	us *dto.UserSubscription,
+	discount *dto.Discount,
 	c *dto.Customer) *dto.Event {
 
 	return &dto.Event{
@@ -264,6 +279,7 @@ func (s *userSubscription) GenerateUserSubscriptionEvent(
 				ReasonFailed: pi.ReasonFailed,
 				Extra:        pi.Extra,
 			},
+			Discount:            discount,
 			CancellationDetails: nil,
 		},
 		// TODO - add functionality to determine the live mode of the merchant

@@ -99,15 +99,16 @@ func (p *PgxSeeder) Starve(data interface{}) error {
 }
 
 type Instance struct {
-	DBName    string
-	Server    *gin.Engine
-	Module    domain.Module
-	Handler   domain.Handler
-	Logger    logit.Logger
-	Conn      *pgxpool.Pool
-	PersistDB persistencedb.PersistenceDB
-	Platform  platform.Layer
-	State     foundation.State
+	DBName      string
+	Server      *gin.Engine
+	Module      domain.Module
+	Handler     domain.Handler
+	Persistence domain.PersistenceLayer
+	Logger      logit.Logger
+	Conn        *pgxpool.Pool
+	PersistDB   persistencedb.PersistenceDB
+	Platform    platform.Layer
+	State       foundation.State
 }
 
 func Initiate(path string) (Instance, func() error) {
@@ -215,15 +216,16 @@ func Initiate(path string) (Instance, func() error) {
 	log.Info(context.Background(), "router initialized")
 
 	return Instance{
-			DBName:    dbName,
-			Server:    server,
-			Module:    module,
-			Handler:   handler,
-			Logger:    log,
-			Conn:      testConn,
-			PersistDB: persistDB,
-			State:     state,
-			Platform:  platform,
+			DBName:      dbName,
+			Server:      server,
+			Module:      module,
+			Handler:     handler,
+			Logger:      log,
+			Conn:        testConn,
+			PersistDB:   persistDB,
+			State:       state,
+			Platform:    platform,
+			Persistence: persistence,
 		}, func() error {
 			_, err = pgxConn.Exec(context.Background(), fmt.Sprintf("DROP DATABASE %s cascade", dbName))
 			if err != nil {

@@ -5,15 +5,15 @@ WITH inserted_discount_codes AS (
   DO UPDATE SET "updated_at" = now() RETURNING *
 ),
 inserted_discount AS (
-  INSERT INTO "discounts" ("discount_codes_id","payment_type","price_ids","payment_method_ids",
+  INSERT INTO "discounts" ("discount_codes_id","payment_type","payment_method_ids",
   "max_budget","max_redemption","max_redemption_per_user","effective_to",
   "effective_from","duration","number_of_cycles","discount_type","amount","currency_id")
   VALUES (
     (SELECT id FROM inserted_discount_codes),
-    $3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15
+    $3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14
   ) 
   RETURNING 
-  "id","payment_type","discount_codes_id","price_ids","payment_method_ids",
+  "id","payment_type","discount_codes_id","payment_method_ids",
   "max_budget","max_redemption","max_redemption_per_user","effective_to",
   "effective_from","duration","number_of_cycles","discount_type","amount",
   "currency_id","status","created_at","updated_at"
@@ -27,7 +27,6 @@ SELECT
   md.updated_at AS merchant_discount_updated_at,
   d.id,
   d.payment_type,
-  d.price_ids,
   d.payment_method_ids,
   d.max_budget,
   d.max_redemption,
@@ -37,9 +36,9 @@ SELECT
   d.duration,
   d.number_of_cycles,
   d.discount_type,
-  d.amount,
   d.currency_id,
   d.status,
+  d.amount,
   d.created_at,
   d.updated_at
 FROM inserted_discount AS d
@@ -55,7 +54,6 @@ INNER JOIN inserted_discount_codes AS md ON d.discount_codes_id = md.id;
   md.updated_at AS merchant_discount_updated_at,
   d.id,
   d.payment_type,
-  d.price_ids,
   d.payment_method_ids,
   d.max_budget,
   d.max_redemption,
@@ -65,24 +63,29 @@ INNER JOIN inserted_discount_codes AS md ON d.discount_codes_id = md.id;
   d.duration,
   d.number_of_cycles,
   d.discount_type,
-  d.amount,
   d.currency_id,
   d.status,
+  d.amount,
   d.created_at,
-  d.updated_at
+  d.updated_at,
+  pd.id as per_subscription_plan_id,
+  pd.amount as per_subscription_plan_amount,
+  pd.price_id as per_subscription_plan_price_id,
+  pd.discount_id as per_subscription_plan_discount_id,
+  pd.created_at as per_subscription_plan_created_at,
+  pd.updated_at as per_subscription_plan_updated_at
 FROM discount_codes md 
 JOIN discounts d ON md.id = d.discount_codes_id
+JOIN plan_discounts pd ON pd.discount_id=d.id
 WHERE md.code = $1
   AND d.status = 'ACTIVE' and md.status='ACTIVE' And d.payment_type='RECURRING'
-  AND (
-    (d.price_ids IS NULL AND EXISTS (SELECT 1 FROM prices pr WHERE pr.id = @price_ids AND pr.currency_id = d.currency_id)) OR (@price_ids::uuid) = ANY(d.price_ids)
-  )
+  AND pd.price_id=$2
   AND (
     (d.payment_method_ids IS NULL) OR (sqlc.narg('payment_method_ids')::uuid IS NULL) OR @payment_method_ids::uuid = ANY(d.payment_method_ids)
   )
   AND d.effective_from<now() And d.effective_to>now();
   
-  -- name: GetActivePaymentDiscount :one
+-- name: GetActivePaymentDiscount :one
   SELECT
   md.id AS discount_codes_id,
   md.code AS merchant_discount_code,
@@ -92,7 +95,6 @@ WHERE md.code = $1
   md.updated_at AS merchant_discount_updated_at,
   d.id,
   d.payment_type,
-  d.price_ids,
   d.payment_method_ids,
   d.max_budget,
   d.max_redemption,
@@ -102,8 +104,8 @@ WHERE md.code = $1
   d.duration,
   d.number_of_cycles,
   d.discount_type,
-  d.amount,
   d.currency_id,
+  d.amount,
   d.status,
   d.created_at,
   d.updated_at
@@ -111,7 +113,7 @@ FROM discount_codes md
 JOIN discounts d ON md.id = d.discount_codes_id
 WHERE md.code = $1
   AND d.status = 'ACTIVE' and md.status='ACTIVE'
-  AND d.price_ids IS NULL  And d.payment_type='ONETIME'
+  And d.payment_type='ONETIME'
   AND (
     (d.payment_method_ids IS NULL) OR (sqlc.narg('payment_method_ids')::uuid IS NULL) OR @payment_method_ids::uuid = ANY(d.payment_method_ids)
   )
@@ -121,7 +123,6 @@ WHERE md.code = $1
 -- name: UpdateDiscount :one
 UPDATE discounts d SET 
   "status" = COALESCE(sqlc.narg('status'), status),
-  "price_ids" = COALESCE(sqlc.narg('price_ids'), price_ids),
   "payment_method_ids" =COALESCE(sqlc.narg('payment_method_ids'), payment_method_ids),
   "max_budget" = COALESCE(sqlc.narg('max_budget'), max_budget),
   "max_redemption" = COALESCE(sqlc.narg('max_redemption'), max_redemption),
@@ -133,7 +134,6 @@ WHERE id = $1
 RETURNING
   d.id,
   d.payment_type,
-  d.price_ids,
   d.payment_method_ids,
   d.max_budget,
   d.max_redemption,
@@ -143,8 +143,8 @@ RETURNING
   d.duration,
   d.number_of_cycles,
   d.discount_type,
-  d.amount,
   d.currency_id,
+  d.amount,
   d.status,
   d.created_at,
   d.updated_at;
@@ -160,7 +160,6 @@ select
   md.updated_at AS merchant_discount_updated_at,
   d.id,
   d.payment_type,
-  d.price_ids,
   d.payment_method_ids,
   d.max_budget,
   d.max_redemption,
@@ -170,13 +169,22 @@ select
   d.duration,
   d.number_of_cycles,
   d.discount_type,
-  d.amount,
   d.currency_id,
   d.status,
+  d.amount,
   d.created_at,
   d.updated_at
   from discounts d 
   join discount_codes md on md.id = d.discount_codes_id
-  where d.id=$1 and md.merchant_id=COALESCE(sqlc.narg('merchant_id'),md.merchant_id) and md.deleted_at is null and d.deleted_at is null;
+  Left JOIN plan_discounts pd on pd.discount_id=d.id
+  where pd.price_id=COALESCE(sqlc.narg('price_id'),pd.price_id)
+  and d.id=$1 and md.merchant_id=COALESCE(sqlc.narg('merchant_id'),md.merchant_id) and md.deleted_at is null and d.deleted_at is null;
 -- name: ValidateDiscountCode :one
 select * from discount_codes where code=$1; 
+
+-- name: CreatePlanDiscount :exec
+INSERT INTO plan_discounts (discount_id, price_id, amount)
+SELECT @discount_id, @price_id, @amount;
+
+-- name: GetPlanDiscountByDiscountID :many
+select * from plan_discounts where discount_id=$1;

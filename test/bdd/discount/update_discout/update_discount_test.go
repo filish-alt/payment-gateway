@@ -20,6 +20,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
@@ -160,12 +161,16 @@ func (u *updateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discount
 		return err
 	}
 	u.Discount.CurrencyID = u.currency.ID
-	u.Discount.PriceIDs = append(u.Discount.PriceIDs, u.price[0].ID)
+	u.Discount.PriceAmount = []dto.PriceAmount{
+		{
+			PriceID: u.price[0].ID,
+			Amount:  decimal.NewFromFloat(10),
+		},
+	}
 	u.discountCreated, err = u.PersistDB.Queries.CreateMerchantDiscountnew(context.Background(),
 		db.CreateMerchantDiscountnewParams{
 			Code:                 u.Discount.DiscountCode,
 			MerchantID:           u.merchant.ID,
-			PriceIds:             u.Discount.PriceIDs,
 			PaymentMethodIds:     nil,
 			MaxBudget:            sql.Int64OrNull(u.Discount.MaxBudget),
 			MaxRedemption:        sql.Int64OrNull(u.Discount.MaxRedemption),
@@ -175,13 +180,19 @@ func (u *updateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discount
 			Duration:             db.DurationEnum(u.Discount.Duration),
 			NumberOfCycles:       sql.Int64OrNull(u.Discount.NumberOfCycles),
 			DiscountType:         db.DiscountType(u.Discount.DiscountType),
-			Amount:               u.Discount.Amount,
 			CurrencyID:           u.Discount.CurrencyID,
 			PaymentType:          string(constant.PaymentTypeRecurring),
 		})
 	if err != nil {
 		u.Instance.Logger.Error(context.Background(),
 			"error unable to seed discount_codes", zap.Error(err))
+		return err
+	}
+	if err := u.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
+		dto.CreatePlanDiscount{
+			DiscountID: u.discountCreated.ID,
+			PlanAmount: u.Discount.PriceAmount,
+		}); err != nil {
 		return err
 	}
 	//test currency data
@@ -470,7 +481,6 @@ func (u *updateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 			u.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
-		u.UpdateDiscountparam.PriceIDs = nil
 		u.UpdateDiscountparam.PaymentMethodIDs = nil
 		u.price = nil
 		u.Discount = dto.CreateDiscountParams{}
