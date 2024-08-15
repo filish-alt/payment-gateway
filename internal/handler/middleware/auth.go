@@ -165,7 +165,7 @@ func (a *authMiddleware) AuthenticateMerchant() gin.HandlerFunc {
 		authorizationType := fields[0]
 		if authorizationType != constant.AuthorizationTypeBearer {
 			err := errors.ErrAuthError.New(fmt.Sprintf("unsupported authorization type: %s", authorizationType))
-			a.logger.Error(c, fmt.Sprintf("unsupported authorization type: %s", authorizationType), zap.Error(err))
+			a.logger.Error(c, "unsupported authorization type: "+authorizationType, zap.Error(err))
 			_ = ctx.Error(err)
 			ctx.Abort()
 

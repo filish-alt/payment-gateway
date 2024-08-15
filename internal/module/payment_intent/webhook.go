@@ -106,6 +106,7 @@ func (p *paymentintent) GenerateWebEvent(
 				Currency:        pi.Currency,
 			},
 			CancellationDetails: nil,
+			Discount:            discount,
 		},
 		// TODO - add functionality to determine the live mode of the merchant
 		Livemode: false,
