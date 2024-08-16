@@ -51,12 +51,15 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 			"Invalid Input", zap.Error(err), zap.String("merchant-id", merchantID.String()))
 		return nil, err
 	}
-
-	if req.PriceIDs != nil && len(req.PriceIDs) != 0 {
+	priceIDs := []uuid.UUID{}
+	for _, p := range req.PriceAmount {
+		priceIDs = append(priceIDs, p.PriceID)
+	}
+	if len(priceIDs) != 0 {
 		if err := d.pricePersistance.CheckIfAllPricesAreValid(ctx,
 			dto.CheckIfAllPricesAreValidParams{
 				MerchantID: merchantID,
-				PricesID:   req.PriceIDs,
+				PricesID:   priceIDs,
 				CurrencyID: req.CurrencyID,
 			}); err != nil {
 			return nil, err
@@ -257,10 +260,10 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 	if err != nil {
 		return nil, err
 	}
-	discountvalue := discount.Amount
+	discountvalue := discount.PlanDiscount.Amount
 	if discount.DiscountType == constant.DiscountTypePERCENT {
 		discountvalue = userSubscription.Price.Amount.Mul(
-			discount.Amount.Div(decimal.NewFromInt(100)))
+			discount.PlanDiscount.Amount.Div(decimal.NewFromInt(100)))
 	}
 	return &dto.DiscountedSubscriptionDetail{
 		Discount:  *discount,
@@ -309,7 +312,7 @@ func (d *discount) ValidateWebDiscount(ctx context.Context, req dto.ValidateDisc
 			Amount.Sub(discountvalue),
 	}, nil
 }
-func (d *discount) GetDiscountByID(ctx context.Context, discountID, merchantID string) (*dto.Discount, error) {
+func (d *discount) GetDiscountByID(ctx context.Context, discountID, merchantID string) (*dto.DiscountList, error) {
 	dID, err := uuid.Parse(discountID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "discount_id must be valid uuid")
@@ -330,7 +333,18 @@ func (d *discount) GetDiscountByID(ctx context.Context, discountID, merchantID s
 		}
 	}
 
-	return d.discountpersistance.GetDiscountByID(ctx, mID, dID)
+	discount, err := d.discountpersistance.GetDiscountByID(ctx, mID, dID, uuid.Nil)
+	if err != nil {
+		return nil, err
+	}
+	planDiscount, err := d.discountpersistance.GetPerPlanDiscountByDiscountID(ctx, dID)
+	if err != nil {
+		return nil, err
+	}
+	return &dto.DiscountList{
+		Discount:     *discount,
+		PlanDiscount: planDiscount,
+	}, nil
 }
 func (d *discount) UpdateDiscount(ctx context.Context,
 	req dto.UpdateDiscountParams, discountID, merchantID string) (*dto.Discount, error) {
@@ -348,7 +362,7 @@ func (d *discount) UpdateDiscount(ctx context.Context,
 		return nil, err
 
 	}
-	discount, err := d.discountpersistance.GetDiscountByID(ctx, mID, dID)
+	discount, err := d.discountpersistance.GetDiscountByID(ctx, mID, dID, uuid.Nil)
 	if err != nil {
 		return nil, err
 	}
@@ -359,22 +373,10 @@ func (d *discount) UpdateDiscount(ctx context.Context,
 				discountID))
 		return nil, err
 	}
-	priceid := AppendUniqueUUIDs(discount.PriceIDs, req.PriceIDs)
 	req.PaymentMethodIDs = AppendUniqueUUIDs(discount.PaymentMethodIDs, req.PaymentMethodIDs)
-	if req.PriceIDs != nil {
-		if err := d.pricePersistance.CheckIfAllPricesAreValid(ctx,
-			dto.CheckIfAllPricesAreValidParams{
-				MerchantID: discount.MerchantID,
-				PricesID:   priceid,
-				CurrencyID: discount.CurrencyID,
-			}); err != nil {
-			return nil, err
-		}
-	}
 	return d.discountpersistance.UpdateDiscount(ctx,
 		dto.UpdateDiscountParams{
 			Status:               req.Status,
-			PriceIDs:             priceid,
 			PaymentMethodIDs:     req.PaymentMethodIDs,
 			MaxBudget:            req.MaxBudget,
 			MaxRedemption:        req.MaxRedemption,

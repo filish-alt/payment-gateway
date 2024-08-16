@@ -20,6 +20,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 
 	"go.uber.org/zap"
 )
@@ -404,12 +405,16 @@ func (s *enatbankSubscriptionTest) theMerchantHasDiscountsWithTheFollowingDetail
 		return err
 	}
 	s.Discount.CurrencyID = s.currency.ID
-	s.Discount.PriceIDs = append(s.Discount.PriceIDs, s.price[0].ID)
+	s.Discount.PriceAmount = []dto.PriceAmount{
+		{
+			PriceID: s.price[0].ID,
+			Amount:  decimal.NewFromFloat(10),
+		},
+	}
 	s.discountCreated, err = s.PersistDB.CreateMerchantDiscountnew(context.Background(),
 		db.CreateMerchantDiscountnewParams{
 			Code:                 s.Discount.DiscountCode,
 			MerchantID:           s.merchant.ID,
-			PriceIds:             s.Discount.PriceIDs,
 			PaymentMethodIds:     nil,
 			MaxBudget:            sql.Int64OrNull(s.Discount.MaxBudget),
 			MaxRedemption:        sql.Int64OrNull(s.Discount.MaxRedemption),
@@ -419,14 +424,17 @@ func (s *enatbankSubscriptionTest) theMerchantHasDiscountsWithTheFollowingDetail
 			Duration:             db.DurationEnum(s.Discount.Duration),
 			NumberOfCycles:       sql.Int64OrNull(s.Discount.NumberOfCycles),
 			DiscountType:         db.DiscountType(s.Discount.DiscountType),
-			Amount:               s.Discount.Amount,
 			CurrencyID:           s.Discount.CurrencyID,
 			PaymentType:          string(constant.PaymentTypeRecurring),
 		})
 	if err != nil {
 		return err
 	}
-	return nil
+	return s.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
+		dto.CreatePlanDiscount{
+			DiscountID: s.discountCreated.ID,
+			PlanAmount: s.Discount.PriceAmount,
+		})
 }
 
 func (s *enatbankSubscriptionTest) theUserSendsCheckoutSubscriptionRequestWithEnatbankIncludingDiscountCode() error {

@@ -990,7 +990,7 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.Discount"
+                                            "$ref": "#/definitions/dto.DiscountList"
                                         },
                                         "meta_data": {
                                             "$ref": "#/definitions/doc.MetaData"
@@ -4768,7 +4768,7 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.Discount"
+                                            "$ref": "#/definitions/dto.DiscountList"
                                         },
                                         "meta_data": {
                                             "$ref": "#/definitions/doc.MetaData"
@@ -6686,7 +6686,8 @@ const docTemplate = `{
                 "ZEMEN",
                 "MPESA",
                 "AMHARA_BANK",
-                "ETSWITCH"
+                "ETSWITCH",
+                "AIRTIME"
             ],
             "x-enum-varnames": [
                 "Telebirr",
@@ -6694,7 +6695,8 @@ const docTemplate = `{
                 "Zemen",
                 "MPesa",
                 "AmharaBank",
-                "EtSwitch"
+                "EtSwitch",
+                "Airtime"
             ]
         },
         "constant.PaymentType": {
@@ -7162,11 +7164,10 @@ const docTemplate = `{
                         }
                     ]
                 },
-                "price_ids": {
-                    "description": "PriceIDs refer subscription plans selected to apply the discount",
+                "price_amount": {
                     "type": "array",
                     "items": {
-                        "type": "string"
+                        "$ref": "#/definitions/dto.PriceAmount"
                     }
                 }
             }
@@ -7259,6 +7260,12 @@ const docTemplate = `{
                     "type": "integer",
                     "example": 1
                 },
+                "service_id": {
+                    "description": "Unique identifier for the price configuration Given By MA works only for Airtime.",
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "0003042000001075"
+                },
                 "surcharge_merchant": {
                     "description": "SurchargeMerchant is a boolean flag indicating whether to apply a surcharge to the merchant\n* YES - if yes the surcharge is applied to the merchant\n* NO - if no the surcharge is not applied to the merchant",
                     "allOf": [
@@ -7350,6 +7357,16 @@ const docTemplate = `{
                     "description": "Additional extra information associated with the subscription.",
                     "type": "object",
                     "additionalProperties": true
+                },
+                "payment_method_list": {
+                    "description": "list of payment methods that are allowed to be used for this payment request.\nthis overides the default payment methods of the merchant",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "[550e8400-e29b-41d4-a716-446655440001]"
+                    ]
                 },
                 "price_id": {
                     "description": "Unique identifier for the price associated with the subscription.",
@@ -7603,12 +7620,8 @@ const docTemplate = `{
                         }
                     ]
                 },
-                "price_ids": {
-                    "description": "PriceIDs refer subscription plans selected to apply the discount",
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
+                "plan_discount": {
+                    "$ref": "#/definitions/dto.PlanDiscount"
                 },
                 "status": {
                     "description": "sttus of the discount code can be\n* PENDING\n* SUCCEEDED\n* PASSDUE\n* FAILED\n* EXPIRED\n* CANCELLING",
@@ -7623,6 +7636,20 @@ const docTemplate = `{
                     "type": "string",
                     "format": "date-time",
                     "example": "2023-09-12T10:15:00Z"
+                }
+            }
+        },
+        "dto.DiscountList": {
+            "type": "object",
+            "properties": {
+                "discount": {
+                    "$ref": "#/definitions/dto.Discount"
+                },
+                "plan_discount": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PlanDiscount"
+                    }
                 }
             }
         },
@@ -7718,12 +7745,8 @@ const docTemplate = `{
                         }
                     ]
                 },
-                "price_ids": {
-                    "description": "PriceIDs refer subscription plans selected to apply the discount",
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
+                "plan_discount": {
+                    "$ref": "#/definitions/dto.PlanDiscount"
                 },
                 "status": {
                     "description": "sttus of the discount code can be\n* PENDING\n* SUCCEEDED\n* PASSDUE\n* FAILED\n* EXPIRED\n* CANCELLING",
@@ -7783,6 +7806,12 @@ const docTemplate = `{
                 "extra": {
                     "type": "object",
                     "additionalProperties": true
+                },
+                "payment_method_list": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "payment_type": {
                     "type": "string"
@@ -7856,6 +7885,16 @@ const docTemplate = `{
                     "type": "string",
                     "example": "Example Merchant"
                 },
+                "payment_method_list": {
+                    "description": "list of payment methods that are allowed to be used by the custoemrs of the merchant",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "[550e8400-e29b-41d4-a716-446655440001]"
+                    ]
+                },
                 "phone_number": {
                     "description": "Phone number of the merchant",
                     "type": "string",
@@ -7876,7 +7915,7 @@ const docTemplate = `{
                     "example": "https://merchant.com/return"
                 },
                 "service_fee": {
-                    "description": "ServiceFee is a fee the payment gatewey collects for the service provided",
+                    "description": "ServiceFee is a fee the payment gateway collects for the service provided",
                     "type": "number",
                     "example": 5
                 },
@@ -8070,6 +8109,16 @@ const docTemplate = `{
                 "merchant_id": {
                     "type": "string"
                 },
+                "payment_method_list": {
+                    "description": "list of payment methods that are allowed to be used for this payment request.\nthis overides the default payment methods of the merchant",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "[550e8400-e29b-41d4-a716-446655440001]"
+                    ]
+                },
                 "payment_type": {
                     "$ref": "#/definitions/constant.PaymentType"
                 },
@@ -8184,6 +8233,29 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.PlanDiscount": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "number"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "discountID": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "priceID": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.Price": {
             "type": "object",
             "properties": {
@@ -8286,6 +8358,12 @@ const docTemplate = `{
                     "type": "integer",
                     "example": 1
                 },
+                "service_id": {
+                    "description": "Unique identifier for the price configuration Given By MA works only for Airtime.",
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "0003042000001075"
+                },
                 "status": {
                     "description": "Status of the price configuration (e.g., active, inactive).",
                     "allOf": [
@@ -8308,6 +8386,17 @@ const docTemplate = `{
                     "type": "string",
                     "format": "date-time",
                     "example": "2023-09-12T10:15:00Z"
+                }
+            }
+        },
+        "dto.PriceAmount": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "number"
+                },
+                "price_id": {
+                    "type": "string"
                 }
             }
         },
@@ -8391,6 +8480,12 @@ const docTemplate = `{
                     "description": "Recurring cycle for the price configuration",
                     "type": "integer",
                     "example": 1
+                },
+                "service_id": {
+                    "description": "Unique identifier for the price configuration Given By MA works only for Airtime.",
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "0003042000001075"
                 },
                 "status": {
                     "description": "Status of the price configuration (e.g., active, inactive)",
@@ -8631,14 +8726,7 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "payment_method_ids": {
-                    "description": "payment Methods is a list of payment methods able to apply the discount",
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "price_ids": {
-                    "description": "priceIDs is a list of subscription plans able to apply the discount\nif nil all subscription plans can apply the discount",
+                    "description": "priceIDs is a list of subscription plans able to apply the discount\npayment Methods is a list of payment methods able to apply the discount",
                     "type": "array",
                     "items": {
                         "type": "string"
@@ -8817,6 +8905,12 @@ const docTemplate = `{
                     "type": "integer",
                     "example": 1
                 },
+                "service_id": {
+                    "description": "Unique identifier for the price configuration Given By MA works only for Airtime.",
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "0003042000001075"
+                },
                 "status": {
                     "description": "Status of the price configuration (e.g., active, inactive)",
                     "allOf": [
@@ -8994,6 +9088,16 @@ const docTemplate = `{
                     "format": "date-time",
                     "example": "2023-10-11T14:30:00Z"
                 },
+                "payment_method_list": {
+                    "description": "list of payment methods that are allowed to be used for this payment request.\nthis overides the default payment methods of the merchant",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "[550e8400-e29b-41d4-a716-446655440001]"
+                    ]
+                },
                 "price": {
                     "description": "Price details for the subscription.",
                     "allOf": [
@@ -9159,6 +9263,16 @@ const docTemplate = `{
                     "type": "string",
                     "format": "date-time",
                     "example": "2023-10-11T14:30:00Z"
+                },
+                "payment_method_list": {
+                    "description": "list of payment methods that are allowed to be used for this payment request.\nthis overides the default payment methods of the merchant",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "[550e8400-e29b-41d4-a716-446655440001]"
+                    ]
                 },
                 "price": {
                     "description": "Price details for the subscription.",

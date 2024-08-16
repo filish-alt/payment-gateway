@@ -551,14 +551,14 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	}
 	discountvalue := decimal.NewFromInt(0)
 	if us.DiscountID != uuid.Nil {
-		discount, err := s.Discount.GetDiscountByID(ctx, us.Customer.MerchantID, us.DiscountID)
+		discount, err := s.Discount.GetDiscountByID(ctx, us.Customer.MerchantID, us.DiscountID, us.Price.ID)
 		if err != nil {
 			return nil, err
 		}
-		discountvalue = discount.Amount
+		discountvalue = discount.PlanDiscount.Amount
 		if discount.DiscountType == constant.DiscountTypePERCENT {
 			discountvalue = us.Price.Amount.Mul(
-				discount.Amount.Div(decimal.NewFromInt(100)))
+				discount.PlanDiscount.Amount.Div(decimal.NewFromInt(100)))
 		}
 	}
 	amount := paymentIntent.Amount.Sub(discountvalue)

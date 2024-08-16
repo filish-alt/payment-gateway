@@ -145,14 +145,14 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 
 	discountvalue := decimal.NewFromInt(0)
 	if us.DiscountID != uuid.Nil {
-		discount, err := s.Discount.GetDiscountByID(ctx, us.Customer.MerchantID, us.DiscountID)
+		discount, err := s.Discount.GetDiscountByID(ctx, us.Customer.MerchantID, us.DiscountID, us.Price.ID)
 		if err != nil {
 			return err
 		}
-		discountvalue = discount.Amount
+		discountvalue = discount.PlanDiscount.Amount
 		if discount.DiscountType == constant.DiscountTypePERCENT {
 			discountvalue = us.Price.Amount.Mul(
-				discount.Amount.Div(decimal.NewFromInt(100)))
+				discount.PlanDiscount.Amount.Div(decimal.NewFromInt(100)))
 		}
 	}
 	//Send InitTransaction request to telebirr
