@@ -326,6 +326,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 		return nil, err
 	}
 	merchant.SecretToken = secretToken
+	merchant.Secret = webHookSecret
 	return merchant, nil
 }
 
@@ -390,6 +391,7 @@ func (m *merchant) UpdateMerchantDetails(
 		ReturnURL:       param.ReturnURL,
 		CallbackURL:     param.CallbackURL,
 		Detail:          param.Detail,
+		Status:          constant.Status(param.Status),
 	})
 }
 func (m *merchant) GetMerchantByID(ctx context.Context,

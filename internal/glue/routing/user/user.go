@@ -58,7 +58,7 @@ func InitRoute(
 				authMiddleware.Authorize(),
 			},
 			Permission: permissions[permission.GetUsers],
-			Domain:     []state.Domain{authDomains.Merchant},
+			Domain:     []state.Domain{authDomains.Merchant, authDomains.System},
 		},
 		{
 			Method:  http.MethodGet,
