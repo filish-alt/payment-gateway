@@ -12,17 +12,17 @@ Feature: Initializa new payment
     @create_partner_merchant-successfully
     Scenario: Create partner merchant successfully
         When I create a partner merchant with the following details:
-            | name                | email            | phone_number | address      | merchant_name               | amount | amount_type | third_party_id             | payment_delay_interval | TIN_number  |
+            | name                | email            | phone_number | address      | merchant_name               | amount | amount_type | third_party_id             | payment_delay_interval | tin_number  |
             | sewasew multi midia | john@example.com | 251955555555 | 251955555555 | Bole, Addis Ababa, Ethiopia | 10.0   | FLAT        | 11234567889099867564323456 | 2h                     | 12345676890 |
         Then I should see a success message
     @create_partner_merchant_failed-missing-required-fields
     Scenario: Create partner merchant failed
         When I create a partner merchant with the following details:
-            | name   | email   | phone_number   | address   | merchant_name   | amount   | amount_type   | third_party_id   | payment_delay_interval   | TIN_number   |
-            | <name> | <email> | <phone_number> | <address> | <merchant_name> | <amount> | <amount_type> | <third_party_id> | <payment_delay_interval> | <TIN_number> |
+            | name   | email   | phone_number   | address   | merchant_name   | amount   | amount_type   | third_party_id   | payment_delay_interval   | tin_number   |
+            | <name> | <email> | <phone_number> | <address> | <merchant_name> | <amount> | <amount_type> | <third_party_id> | <payment_delay_interval> | <tin_number> |
         Then the system should display error "<message>"
     Examples:
-        | name                | email            | phone_number | address      | merchant_name               | amount | amount_type | third_party_id             | payment_delay_interval | TIN_number       | message                                       |
+        | name                | email            | phone_number | address      | merchant_name               | amount | amount_type | third_party_id             | payment_delay_interval | tin_number       | message                                       |
         |                     | john@example.com | 251955555555 | 251955555555 | Bole, Addis Ababa, Ethiopia | 10.0   | FLAT        | 11234567889099867564323456 | 2h                     | tin_number12341  | name is required                              |
         | abebe               | john             | 251955555555 | 251955555555 | Bole, Addis Ababa, Ethiopia | 10.0   | FLAT        | 11234567889099867564323456 | 2h                     | tin_number12343  | invalid email provided                        |
         | sewasew multi midia |                  | 251955555555 | 251955555555 | Bole, Addis Ababa, Ethiopia | 10.0   | FLAT        | 11234567889099867564323456 | 2h                     | tin_number12345  | email is required                             |

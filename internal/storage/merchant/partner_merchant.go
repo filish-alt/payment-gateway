@@ -40,7 +40,3 @@ func (pm *merchantPersistance) CreatePartnerMerchant(ctx context.Context, req dt
 		UpdatedAt:            pmerchant.UpdatedAt,
 	}, nil
 }
-func (pm *merchantPersistance) GetMerchant(req dto.GetPartnerMerchantByPartnerAndParent) (
-	*dto.PartnerMerchant, error) {
-	return nil, nil
-}

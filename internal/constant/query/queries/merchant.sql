@@ -39,6 +39,8 @@ VALUES (
         $17,
         $18
     )
+    ON CONFLICT (tin_number) DO UPDATE SET
+    updated_at = now()
 RETURNING "id",
     "name",
     "status",

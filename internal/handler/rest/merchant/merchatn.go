@@ -266,6 +266,7 @@ func (m *merchant) MerchantSelfRegister(c *gin.Context) {
 		PhoneNumber:  merchant.PhoneNumber,
 		Address:      merchant.Address,
 		MerchantName: merchant.MerchantName,
+		TINNumber:    merchant.TINNumber,
 	})
 	if err != nil {
 		_ = c.Error(err)

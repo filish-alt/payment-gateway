@@ -53,7 +53,7 @@ type CreatePartnerMerchantparams struct {
 	// Address of the merchant
 	Address string `json:"address,omitempty" example:"1234 Merchant St, City, Country"`
 	// License document for the merchant
-	TINNumber string `json:"TIN_number,omitempty" example:"license.pdf" swaggerignore:"true"`
+	TINNumber string `json:"tin_number,omitempty" example:"license.pdf" swaggerignore:"true"`
 }
 
 func (c CreatePartnerMerchant) Validate() error {
@@ -326,6 +326,8 @@ type MerchantSelfRegister struct {
 	Address string `json:"address,omitempty" example:"1234 Merchant St, City, Country"`
 	// Merchant name
 	MerchantName string `json:"merchant_name,omitempty" example:"Merchant Name"`
+	// Tin number of the merchant
+	TINNumber string `json:"tin_number,omitempty" example:"123-456-789"`
 }
 
 func (m MerchantSelfRegister) Validate() error {

@@ -45,7 +45,7 @@ func TestCreatePartnerMerchant(t *testing.T) {
 		DB: p.Instance.Conn,
 	}
 	p.apiTest.InitializeServer(p.Instance.Server)
-	p.apiTest.RunTest(t, "create parner merchat",
+	p.apiTest.RunTest(t, "create parner merchant",
 		&src.TestOptions{
 			Paths: []string{
 				"feature/create_partner_merchant.feature",
