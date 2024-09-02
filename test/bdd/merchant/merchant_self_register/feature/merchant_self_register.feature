@@ -18,14 +18,14 @@ Feature: Merchant Registration
     @faild
     Scenario: Merchant Registration Should failed
         Given the user provide the following information:
-            | name   | email   | phone_number   | address   | merchant_name   |
-            | <name> | <email> | <phone_number> | <address> | <merchant_name> |
+            | name   | email   | phone_number   | address   | merchant_name   | tin_number   |
+            | <name> | <email> | <phone_number> | <address> | <merchant_name> | <tin_number> |
         When the user sends the merchant registration request
         Then the system should display error "<message>"
 
     Examples:
-        | name                | merchant_name | email            | phone_number | address                     | message                  |
-        |                     | abebe         | john@example.com | 251955555555 | Bole, Addis Ababa, Ethiopia | name is required         |
-        | abebe               | abebe         | johnexample.com  | 251955555555 | Bole, Addis Ababa, Ethiopia | invalid email provided   |
-        | sewasew multi midia | abebe         |                  | 251955555555 | Bole, Addis Ababa, Ethiopia | email is required        |
-        | sewasew multi midia | abebe         | john@example.com |              | Bole, Addis Ababa, Ethiopia | phone number is required |
+        | name                | merchant_name | email            | phone_number | address                     | tin_number  | message                  |
+        |                     | abebe         | john@example.com | 251955555555 | Bole, Addis Ababa, Ethiopia | tin_number1 | name is required         |
+        | abebe               | abebe         | johnexample.com  | 251955555555 | Bole, Addis Ababa, Ethiopia | tin_number2 | invalid email provided   |
+        | sewasew multi midia | abebe         |                  | 251955555555 | Bole, Addis Ababa, Ethiopia | tin_number3 | email is required        |
+        | sewasew multi midia | abebe         | john@example.com |              | Bole, Addis Ababa, Ethiopia | tin_number4 | phone number is required |
