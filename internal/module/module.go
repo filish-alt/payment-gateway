@@ -90,6 +90,8 @@ type Merchant interface {
 		id string,
 		param dto.UpdateMerchantBankAccount) (*dto.MerchantBankAccount, error)
 	AssignAdminRole(ctx context.Context, param opa.TenantUsersRole) error
+	CreatepartenerMerchant(ctx context.Context, req dto.CreatePartnerMerchant, merchantID string) (
+		*dto.PartnerMerchant, error)
 }
 
 type PaymentMethod interface {

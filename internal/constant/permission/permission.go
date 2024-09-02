@@ -52,6 +52,7 @@ const (
 	GetConfigs                  Permissions = "get-configs"
 	CreatePaymentProviderConfig Permissions = "create-payment-provider-config"
 	GetUserByPhone              Permissions = "get-user-by-phone"
+	CreatePartnerMerchant       Permissions = "create-partner-merchant"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -707,6 +708,19 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Fields:   []string{"*"},
 				},
 				Domains: []string{authDomains.Merchant.ID, authDomains.System.ID},
+			},
+		},
+		CreatePartnerMerchant: {
+			{
+				Name:        "create partner merchant",
+				Description: "Allows to create partner merchant.",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodPost,
+					Resource: "payment-gateway:merchants:create-partner-merchant",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID},
 			},
 		},
 	}
