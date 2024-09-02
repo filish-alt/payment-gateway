@@ -15,6 +15,48 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+type AmountType string
+
+const (
+	AmountTypePERCENT AmountType = "PERCENT"
+	AmountTypeFLAT    AmountType = "FLAT"
+)
+
+func (e *AmountType) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = AmountType(s)
+	case string:
+		*e = AmountType(s)
+	default:
+		return fmt.Errorf("unsupported scan type for AmountType: %T", src)
+	}
+	return nil
+}
+
+type NullAmountType struct {
+	AmountType AmountType
+	Valid      bool // Valid is true if AmountType is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullAmountType) Scan(value interface{}) error {
+	if value == nil {
+		ns.AmountType, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.AmountType.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullAmountType) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.AmountType), nil
+}
+
 type CallBackStatuses string
 
 const (
@@ -642,6 +684,19 @@ type MerchantKey struct {
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 	DeletedAt     sql.NullTime
+}
+
+type PartnerMerchant struct {
+	ID                   uuid.UUID
+	ThirdPartyID         string
+	PartnerID            uuid.UUID
+	ParentID             uuid.UUID
+	Status               Status
+	AmountType           AmountType
+	Amount               decimal.Decimal
+	PaymentDelayInterval string
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
 }
 
 type PaymentIntent struct {

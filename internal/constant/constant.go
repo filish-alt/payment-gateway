@@ -5,6 +5,12 @@ import (
 	"time"
 )
 
+type AmountType string
+
+const (
+	AmountTypePERCENT AmountType = "PERCENT"
+	AmountTypeFLAT    AmountType = "FLAT"
+)
 const NoBalance = "NO_BALANCE"
 
 type ContextKey any

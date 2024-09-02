@@ -11,6 +11,71 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+type PartnerMerchant struct {
+	ID                   uuid.UUID
+	ThirdPartyID         string
+	PartnerID            uuid.UUID
+	ParentID             uuid.UUID
+	Status               constant.Status
+	AmountType           constant.AmountType
+	Amount               decimal.Decimal
+	PaymentDelayInterval string
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+}
+
+type GetPartnerMerchantByPartnerAndParent struct {
+	PartnerID uuid.UUID
+	ParentID  uuid.UUID
+}
+type CreatePartnerMerchant struct {
+	ThirdPartyID         string
+	PartnerID            uuid.UUID
+	ParentID             uuid.UUID
+	AmountType           constant.AmountType
+	Amount               decimal.Decimal
+	PaymentDelayInterval string
+}
+type CreatePartnerMerchantparams struct {
+	ThirdPartyID         string              `json:"third_party_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001"` //nolint:lll
+	ParentID             uuid.UUID           `json:"parent_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001"`
+	AmountType           constant.AmountType `json:"amount_type,omitempty" example:"flat"`
+	Amount               decimal.Decimal     `json:"amount,omitempty" example:"5"`
+	PaymentDelayInterval string              `json:"payment_delay_interval,omitempty" example:"12h"`
+	// Trade Name
+	MerchantName string `json:"merchant_name,omitempty" example:"Merchant Name"`
+	// Name of the merchant
+	Name string `json:"name,omitempty" example:"Example Merchant"`
+	// Email address of the merchant
+	Email string `json:"email,omitempty" example:"merchant@example.com"`
+	// Phone number of the merchant
+	PhoneNumber string `json:"phone_number,omitempty" example:"+1234567890"`
+	// Address of the merchant
+	Address string `json:"address,omitempty" example:"1234 Merchant St, City, Country"`
+	// License document for the merchant
+	TINNumber string `json:"TIN_number,omitempty" example:"license.pdf" swaggerignore:"true"`
+}
+
+func (c CreatePartnerMerchant) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.Amount, validation.Required.Error("Amount is required"),
+			validation.By(ValidateDecimalMin(decimal.NewFromFloat(1),
+				fmt.Sprintf("value must be greater than or equal to %v", 1)))),
+		validation.Field(&c.ParentID, validation.Required.Error("parent id is required"),
+			is.UUID.Error("parent-id could be valid UUID")),
+		validation.Field(&c.PartnerID, validation.Required.Error("partner id is required"),
+			is.UUID.Error("partner-id could be valid UUID")),
+		validation.Field(&c.AmountType, validation.Required.Error("amount type is required"),
+			validation.In(constant.AmountTypeFLAT, constant.AmountTypePERCENT).Error(
+				"amount type must be either FLAT or PERCENTAGE")),
+		validation.Field(&c.ParentID, validation.Required.Error("parent id is required"),
+			is.UUID.Error("parent-id could be valid UUID")),
+		validation.Field(&c.ThirdPartyID, validation.Required.Error("third-party-id is required")),
+		validation.Field(&c.PaymentDelayInterval, validation.Required.Error("payment delay-interval is required"),
+			validation.By(ValidateIntervaltime)),
+	)
+}
+
 // ServiceFee      decimal.NullDecimal
 type UpdateMerchantParams struct {
 	// Name of the merchant
@@ -115,6 +180,9 @@ func (m Merchant) Validate(pm []PaymentMethod) error {
 			validation.Required.Error("phone number is required"),
 			validation.By(ValidatePhone),
 		),
+		validation.Field(&m.MerchantName, validation.Required.Error("merchant name is required")),
+		validation.Field(&m.Address, validation.Required.Error("address is required")),
+		validation.Field(&m.TINNumber, validation.Required.Error("TIN-numebr is required")),
 		validation.Field(&m.ReturnURL, validation.When(m.ReturnURL != "", is.URL.Error("invalid return URL"))),
 		validation.Field(&m.CallbackURL, validation.When(m.CallbackURL != "", is.URL.Error("invalid callback URL"))),
 		validation.Field(&m.PaymentMethodList, validation.By(func(value interface{}) error {
