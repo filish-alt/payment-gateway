@@ -49,7 +49,8 @@ func (a *auth) Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*d
 			return nil, false, err
 		}
 		// TODO: Assign Role to user
-		// gey merchat by phoen number and if exist set admin role to the user. this only happen if the merchant does not have any admin
+		// gey merchat by phoen number and if exist set admin role to
+		//the user. this only happen if the merchant does not have any admin
 		return token, true, nil
 	}
 
