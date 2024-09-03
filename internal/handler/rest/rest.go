@@ -38,6 +38,7 @@ type Merchant interface {
 	MerchantSelfRegister(c *gin.Context)
 	AssignAdminRole(ctx *gin.Context)
 	CreatePartnerMerchant(c *gin.Context)
+	GenerateMerchantKey(c *gin.Context)
 }
 type Product interface {
 	CreateProduct(ctx *gin.Context)

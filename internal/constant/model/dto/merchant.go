@@ -303,12 +303,16 @@ func (u UpdateMerchantBankAccount) Validate() error {
 }
 
 type MerchantKey struct {
-	ID            uuid.UUID
-	TokenID       uuid.UUID
-	WebhookSecret string
-	Merchant      Merchant
-	Status        constant.Status
-	CreatedAt     time.Time
+	ID            uuid.UUID       `json:"id,omitempty"`
+	TokenID       uuid.UUID       `json:"token_id,omitempty"`
+	WebhookSecret string          `json:"webhook_secret,omitempty"`
+	Merchant      Merchant        `json:"merchant,omitempty"`
+	Status        constant.Status `json:"status,omitempty"`
+	CreatedAt     time.Time       `json:"created_at,omitempty"`
+}
+type UpdateMerchantKey struct {
+	Status constant.Status `json:"status,omitempty"`
+	ID     uuid.UUID       `json:"id,omitempty"`
 }
 type CreateMerchantKeyParams struct {
 	TokenID       uuid.UUID `json:"token_id"`

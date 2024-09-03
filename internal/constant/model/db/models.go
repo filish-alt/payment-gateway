@@ -645,7 +645,7 @@ type Merchant struct {
 	MerchantName      sql.NullString
 	LicenseDocument   sql.NullString
 	LicenseNumber     sql.NullString
-	TinNumber         sql.NullString
+	TinNumber         string
 	Secret            sql.NullString
 	Logo              sql.NullString
 	Recurring         sql.NullString

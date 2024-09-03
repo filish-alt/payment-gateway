@@ -329,7 +329,41 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 	merchant.Secret = webHookSecret
 	return merchant, nil
 }
-
+func (m *merchant) GenerateMerchantKey(ctx context.Context, merchantID string) (*dto.Merchant, error) {
+	ID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+		m.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+		return nil, err
+	}
+	merchant, err := m.merchantPersistance.GetMerchantByID(ctx, ID)
+	if err != nil {
+		return nil, err
+	}
+	// InActive current merchant key
+	if err := m.merchantPersistance.InActiveMerchantkey(ctx, ID); err != nil {
+		return nil, err
+	}
+	// generate secret key
+	secretToken, tokenID, err := m.pasetoToken.CreatePasetoToken(merchant.ID)
+	if err != nil {
+		return nil, err
+	}
+	// generate webhook secret
+	webHookSecret := m.pasetoToken.GenerateRandomKey()
+	// create new merchant key with new secret
+	_, err = m.merchantPersistance.CreateMerchantKey(ctx, dto.CreateMerchantKeyParams{
+		TokenID:       tokenID,
+		MerchantID:    merchant.ID,
+		WebhookSecret: webHookSecret,
+	})
+	if err != nil {
+		return nil, err
+	}
+	merchant.SecretToken = secretToken
+	merchant.Secret = webHookSecret
+	return merchant, nil
+}
 func (m *merchant) AccountRegister(
 	ctx context.Context,
 	accounts map[string]AccountRequest,

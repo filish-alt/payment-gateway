@@ -97,6 +97,8 @@ type Merchant interface {
 		merchantID uuid.UUID) (*dto.MerchantBankAccount, error)
 	CreatePartnerMerchant(ctx context.Context, req dto.CreatePartnerMerchant) (
 		*dto.PartnerMerchant, error)
+	InActiveMerchantkey(ctx context.Context,
+		merchantID uuid.UUID) error
 }
 
 type PaymentMethod interface {
