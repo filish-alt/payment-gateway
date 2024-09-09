@@ -508,7 +508,13 @@ func (m merchantPersistance) GenerateMerchantKey(ctx context.Context,
 		return errors.ErrUnableToCreate.Wrap(err,
 			"error creating transaction")
 	}
-	defer tx.Rollback(ctx)
+	defer func() {
+		if err := tx.Rollback(ctx); err != nil {
+			m.logger.Error(ctx,
+				"error rolling back transaction",
+				zap.Error(err))
+		}
+	}()
 	q := m.persistenceQueries.WithTx(tx)
 	if err = q.InActiveMerchantkey(ctx, req.MerchantID); err != nil {
 		return err
