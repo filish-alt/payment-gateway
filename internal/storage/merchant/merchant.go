@@ -500,3 +500,25 @@ func (m merchantPersistance) InActiveMerchantkey(ctx context.Context,
 	}
 	return err
 }
+
+func (m merchantPersistance) GenerateMerchantKey(ctx context.Context,
+	req dto.CreateMerchantKeyParams) error {
+	tx, err := m.persistenceQueries.NewTx(ctx)
+	if err != nil {
+		return errors.ErrUnableToCreate.Wrap(err,
+			"error creating transaction")
+	}
+	defer tx.Rollback(ctx)
+	q := m.persistenceQueries.WithTx(tx)
+	if err = q.InActiveMerchantkey(ctx, req.MerchantID); err != nil {
+		return err
+	}
+	if _, err = m.CreateMerchantKey(ctx, dto.CreateMerchantKeyParams{
+		TokenID:       req.TokenID,
+		MerchantID:    req.MerchantID,
+		WebhookSecret: req.WebhookSecret,
+	}); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}

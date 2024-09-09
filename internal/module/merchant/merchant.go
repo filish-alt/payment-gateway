@@ -340,10 +340,6 @@ func (m *merchant) GenerateMerchantKey(ctx context.Context, merchantID string) (
 	if err != nil {
 		return nil, err
 	}
-	// InActive current merchant key
-	if err := m.merchantPersistance.InActiveMerchantkey(ctx, ID); err != nil {
-		return nil, err
-	}
 	// generate secret key
 	secretToken, tokenID, err := m.pasetoToken.CreatePasetoToken(merchant.ID)
 	if err != nil {
@@ -352,16 +348,18 @@ func (m *merchant) GenerateMerchantKey(ctx context.Context, merchantID string) (
 	// generate webhook secret
 	webHookSecret := m.pasetoToken.GenerateRandomKey()
 	// create new merchant key with new secret
-	_, err = m.merchantPersistance.CreateMerchantKey(ctx, dto.CreateMerchantKeyParams{
-		TokenID:       tokenID,
-		MerchantID:    merchant.ID,
-		WebhookSecret: webHookSecret,
-	})
 	if err != nil {
 		return nil, err
 	}
 	merchant.SecretToken = secretToken
 	merchant.Secret = webHookSecret
+	if err = m.merchantPersistance.GenerateMerchantKey(ctx, dto.CreateMerchantKeyParams{
+		TokenID:       tokenID,
+		MerchantID:    merchant.ID,
+		WebhookSecret: webHookSecret,
+	}); err != nil {
+		return nil, err
+	}
 	return merchant, nil
 }
 func (m *merchant) AccountRegister(

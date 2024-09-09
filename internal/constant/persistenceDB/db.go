@@ -1,8 +1,10 @@
 package persistencedb
 
 import (
+	"context"
 	"paymentgateway/internal/constant/model/db"
 
+	"github.com/jackc/pgx/v4"
 	"github.com/jackc/pgx/v4/pgxpool"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -46,4 +48,7 @@ func New(pool *pgxpool.Pool, log logit.Logger, options Options) PersistenceDB {
 		log:     log,
 		options: setOptions(options),
 	}
+}
+func (store *PersistenceDB) NewTx(ctx context.Context) (pgx.Tx, error) {
+	return store.pool.BeginTx(ctx, pgx.TxOptions{})
 }
