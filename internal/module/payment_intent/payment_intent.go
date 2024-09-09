@@ -566,7 +566,7 @@ func (p *paymentintent) calculateDiscounteWeb(ctx context.Context,
 		return decimal.NewFromInt(0), err
 	}
 	discountvalue := discount.Amount
-	if discount.DiscountType == constant.DiscountTypePERCENT {
+	if discount.DiscountType == constant.AmountTypePERCENT {
 		discountvalue = pi.Amount.Mul(
 			discount.Amount.Div(decimal.NewFromInt(100)))
 	}

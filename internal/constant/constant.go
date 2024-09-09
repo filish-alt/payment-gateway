@@ -148,13 +148,6 @@ const (
 	DurationEnumRepeating Duration = "REPEATING"
 )
 
-type DiscountType string
-
-const (
-	DiscountTypePERCENT DiscountType = "PERCENT"
-	DiscountTypeFLAT    DiscountType = "FLAT"
-)
-
 type PaymentPlatform string
 
 const (

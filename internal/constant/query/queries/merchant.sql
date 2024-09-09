@@ -39,7 +39,7 @@ VALUES (
         $17,
         $18
     )
-    ON CONFLICT (tin_number) DO UPDATE SET
+   ON CONFLICT (tin_number) WHERE deleted_at IS NULL DO UPDATE SET
     updated_at = now()
 RETURNING "id",
     "name",

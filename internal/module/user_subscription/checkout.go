@@ -208,7 +208,7 @@ func (s *userSubscription) calculateDiscountesubscription(ctx context.Context,
 		return decimal.NewFromInt(0), err
 	}
 	discountvalue := discount.PlanDiscount.Amount
-	if discount.DiscountType == constant.DiscountTypePERCENT {
+	if discount.DiscountType == constant.AmountTypePERCENT {
 		discountvalue = userSubscription.Price.Amount.Mul(
 			discount.PlanDiscount.Amount.Div(decimal.NewFromInt(100)))
 	}

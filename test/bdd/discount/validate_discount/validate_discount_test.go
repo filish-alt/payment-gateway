@@ -127,7 +127,7 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 				EffectiveFrom:        time.Now().Add(-2 * time.Hour),
 				Duration:             db.DurationEnum(d.Duration),
 				NumberOfCycles:       sql.Int64OrNull(d.NumberOfCycles),
-				DiscountType:         db.DiscountType(d.DiscountType),
+				DiscountType:         db.AmountType(d.DiscountType),
 				Amount:               v.Discount[0].PriceAmount[0].Amount,
 				CurrencyID:           d.CurrencyID,
 				PaymentType:          string(d.PaymentType),

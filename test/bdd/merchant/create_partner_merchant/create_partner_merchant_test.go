@@ -222,6 +222,9 @@ func (c *createPartnerMerchant) iShouldSeeASuccessMessage() error {
 		return fmt.Errorf("expected status code %d but got %d",
 			http.StatusCreated, c.apiTest.Response.Code)
 	}
+	if err := c.apiTest.AssertBodyColumnsMatch(); err != nil {
+		return err
+	}
 	return nil
 }
 func (c *createPartnerMerchant) InitializeScenario(ctx *godog.ScenarioContext) {

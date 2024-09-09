@@ -329,7 +329,7 @@ func (c *CheckDiscountCode) theMerchantNeedsToCreateDiscountWithTheFollowingDeta
 		EffectiveFrom:        c.Discount.EffectiveFrom,
 		Duration:             db.DurationEnum(c.Discount.Duration),
 		NumberOfCycles:       sql.Int64OrNull(c.Discount.NumberOfCycles),
-		DiscountType:         db.DiscountType(c.Discount.DiscountType),
+		DiscountType:         db.AmountType(c.Discount.DiscountType),
 		CurrencyID:           c.Discount.CurrencyID,
 	})
 	if err != nil {

@@ -59,25 +59,7 @@ func (m merchant) CreatePartnerMerchant(c *gin.Context) {
 			mID = merchant.ID.String()
 		}
 	}
-	merchant, err := m.module.CreateMerchant(ctx, dto.Merchant{
-		Name:         pMerchant.Name,
-		Email:        pMerchant.Email,
-		PhoneNumber:  pMerchant.PhoneNumber,
-		Address:      pMerchant.Address,
-		MerchantName: pMerchant.MerchantName,
-		TINNumber:    pMerchant.TINNumber,
-	})
-	if err != nil {
-		_ = c.Error(err)
-		return
-	}
-	res, err := m.module.CreatepartenerMerchant(ctx, dto.CreatePartnerMerchant{
-		ThirdPartyID:         pMerchant.ThirdPartyID,
-		PartnerID:            merchant.ID,
-		AmountType:           pMerchant.AmountType,
-		Amount:               pMerchant.Amount,
-		PaymentDelayInterval: pMerchant.PaymentDelayInterval,
-	}, mID)
+	res, err := m.module.CreatepartenerMerchant(ctx, pMerchant, mID)
 	if err != nil {
 		_ = c.Error(err)
 		return

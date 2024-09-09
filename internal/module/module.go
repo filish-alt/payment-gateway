@@ -90,7 +90,7 @@ type Merchant interface {
 		id string,
 		param dto.UpdateMerchantBankAccount) (*dto.MerchantBankAccount, error)
 	AssignAdminRole(ctx context.Context, param opa.TenantUsersRole) error
-	CreatepartenerMerchant(ctx context.Context, req dto.CreatePartnerMerchant, merchantID string) (
+	CreatepartenerMerchant(ctx context.Context, req dto.CreatePartnerMerchantparams, merchantID string) (
 		*dto.PartnerMerchant, error)
 	GenerateMerchantKey(ctx context.Context, merchantID string) (*dto.Merchant, error)
 }

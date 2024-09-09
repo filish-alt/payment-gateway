@@ -100,48 +100,6 @@ func (ns NullCallBackStatuses) Value() (driver.Value, error) {
 	return string(ns.CallBackStatuses), nil
 }
 
-type DiscountType string
-
-const (
-	DiscountTypePERCENT DiscountType = "PERCENT"
-	DiscountTypeFLAT    DiscountType = "FLAT"
-)
-
-func (e *DiscountType) Scan(src interface{}) error {
-	switch s := src.(type) {
-	case []byte:
-		*e = DiscountType(s)
-	case string:
-		*e = DiscountType(s)
-	default:
-		return fmt.Errorf("unsupported scan type for DiscountType: %T", src)
-	}
-	return nil
-}
-
-type NullDiscountType struct {
-	DiscountType DiscountType
-	Valid        bool // Valid is true if DiscountType is not NULL
-}
-
-// Scan implements the Scanner interface.
-func (ns *NullDiscountType) Scan(value interface{}) error {
-	if value == nil {
-		ns.DiscountType, ns.Valid = "", false
-		return nil
-	}
-	ns.Valid = true
-	return ns.DiscountType.Scan(value)
-}
-
-// Value implements the driver Valuer interface.
-func (ns NullDiscountType) Value() (driver.Value, error) {
-	if !ns.Valid {
-		return nil, nil
-	}
-	return string(ns.DiscountType), nil
-}
-
 type DurationEnum string
 
 const (
@@ -617,7 +575,7 @@ type Discount struct {
 	EffectiveFrom        time.Time
 	Duration             DurationEnum
 	NumberOfCycles       sql.NullInt64
-	DiscountType         DiscountType
+	DiscountType         AmountType
 	Amount               decimal.Decimal
 	CurrencyID           uuid.UUID
 	Status               Status

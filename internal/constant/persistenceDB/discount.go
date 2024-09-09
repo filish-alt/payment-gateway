@@ -23,7 +23,7 @@ type GetDiscountListRow struct {
 	EffectiveFrom        time.Time
 	Duration             constant.Duration
 	NumberOfCycles       sql.NullInt64
-	DiscountType         constant.DiscountType
+	DiscountType         constant.AmountType
 	Amount               decimal.Decimal
 	CurrencyID           uuid.UUID
 	Status               constant.Status

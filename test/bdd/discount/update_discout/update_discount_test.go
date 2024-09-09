@@ -179,7 +179,7 @@ func (u *updateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discount
 			EffectiveFrom:        u.Discount.EffectiveFrom,
 			Duration:             db.DurationEnum(u.Discount.Duration),
 			NumberOfCycles:       sql.Int64OrNull(u.Discount.NumberOfCycles),
-			DiscountType:         db.DiscountType(u.Discount.DiscountType),
+			DiscountType:         db.AmountType(u.Discount.DiscountType),
 			CurrencyID:           u.Discount.CurrencyID,
 			PaymentType:          string(constant.PaymentTypeRecurring),
 		})

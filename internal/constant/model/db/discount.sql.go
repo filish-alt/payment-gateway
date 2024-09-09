@@ -73,7 +73,7 @@ type CreateMerchantDiscountnewParams struct {
 	EffectiveFrom        time.Time
 	Duration             DurationEnum
 	NumberOfCycles       sql.NullInt64
-	DiscountType         DiscountType
+	DiscountType         AmountType
 	Amount               decimal.Decimal
 	CurrencyID           uuid.UUID
 }
@@ -95,7 +95,7 @@ type CreateMerchantDiscountnewRow struct {
 	EffectiveFrom             time.Time
 	Duration                  DurationEnum
 	NumberOfCycles            sql.NullInt64
-	DiscountType              DiscountType
+	DiscountType              AmountType
 	CurrencyID                uuid.UUID
 	Status                    Status
 	Amount                    decimal.Decimal
@@ -221,7 +221,7 @@ type GetActivePaymentDiscountRow struct {
 	EffectiveFrom             time.Time
 	Duration                  DurationEnum
 	NumberOfCycles            sql.NullInt64
-	DiscountType              DiscountType
+	DiscountType              AmountType
 	CurrencyID                uuid.UUID
 	Amount                    decimal.Decimal
 	Status                    Status
@@ -324,7 +324,7 @@ type GetActiveSubscriptionDiscountRow struct {
 	EffectiveFrom                 time.Time
 	Duration                      DurationEnum
 	NumberOfCycles                sql.NullInt64
-	DiscountType                  DiscountType
+	DiscountType                  AmountType
 	CurrencyID                    uuid.UUID
 	Status                        Status
 	Amount                        decimal.Decimal
@@ -428,7 +428,7 @@ type GetDiscountByIDRow struct {
 	EffectiveFrom             time.Time
 	Duration                  DurationEnum
 	NumberOfCycles            sql.NullInt64
-	DiscountType              DiscountType
+	DiscountType              AmountType
 	CurrencyID                uuid.UUID
 	Status                    Status
 	Amount                    decimal.Decimal
@@ -550,7 +550,7 @@ type UpdateDiscountRow struct {
 	EffectiveFrom        time.Time
 	Duration             DurationEnum
 	NumberOfCycles       sql.NullInt64
-	DiscountType         DiscountType
+	DiscountType         AmountType
 	CurrencyID           uuid.UUID
 	Amount               decimal.Decimal
 	Status               Status

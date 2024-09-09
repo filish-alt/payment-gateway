@@ -19,7 +19,7 @@ INSERT INTO partner_merchants (
 ) VALUES (
     $1, $2, $3, $4, $5, $6
 )
-ON CONFLICT (partner_id, parent_id) DO UPDATE SET
+ON CONFLICT (partner_id, parent_id,third_party_id) DO UPDATE SET
     third_party_id = EXCLUDED.third_party_id,
     payment_delay_interval = EXCLUDED.payment_delay_interval,
     updated_at = NOW()

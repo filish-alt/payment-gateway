@@ -12,9 +12,7 @@ CREATE TABLE IF NOT EXISTS partner_merchants (
     FOREIGN KEY (partner_id) REFERENCES merchants(id),
     FOREIGN KEY (parent_id) REFERENCES merchants(id)
 );
-
-CREATE UNIQUE INDEX unique_third_party_id ON partner_merchants (third_party_id);
-CREATE UNIQUE INDEX unique_partner_id_parent_id ON partner_merchants (partner_id, parent_id);
+CREATE UNIQUE INDEX unique_partner_id_parent_id_third_party_id  ON partner_merchants (partner_id, parent_id,third_party_id);
 
 ALTER TABLE partner_merchants 
 ADD CONSTRAINT fk_merchant_partner_id 
