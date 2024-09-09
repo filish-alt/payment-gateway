@@ -517,13 +517,28 @@ func (m merchantPersistance) GenerateMerchantKey(ctx context.Context,
 	}()
 	q := m.persistenceQueries.WithTx(tx)
 	if err = q.InActiveMerchantkey(ctx, req.MerchantID); err != nil {
+		err = errors.ErrUnableToUpdate.Wrap(err,
+			"error updating the merchant key")
+		m.logger.Error(ctx,
+			"unable to update merchant key",
+			zap.Error(err),
+			zap.String("merchant-id", req.MerchantID.String()),
+		)
 		return err
 	}
-	if _, err = m.CreateMerchantKey(ctx, dto.CreateMerchantKeyParams{
+	if _, err = q.CreateMerchantKey(ctx, db.CreateMerchantKeyParams{
 		TokenID:       req.TokenID,
 		MerchantID:    req.MerchantID,
 		WebhookSecret: req.WebhookSecret,
 	}); err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err,
+			"error creating the merchant key")
+		m.logger.Error(ctx,
+			"unable to create merchant key",
+			zap.Error(err),
+			zap.String("merchant-id", req.MerchantID.String()),
+			zap.String("token-id", req.TokenID.String()),
+		)
 		return err
 	}
 	return tx.Commit(ctx)
