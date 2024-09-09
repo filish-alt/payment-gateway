@@ -1,6 +1,5 @@
--- Step 1: Drop the unique constraint from the column
-ALTER TABLE "merchants"
-DROP CONSTRAINT IF EXISTS "unique_TIN_number";
+-- Step 1: Drop the unique index on tin_number for non-deleted merchants
+DROP INDEX IF EXISTS unique_TIN_number_not_deleted;
 
 -- Step 2: Alter the column to allow NULL values
 ALTER TABLE "merchants"
