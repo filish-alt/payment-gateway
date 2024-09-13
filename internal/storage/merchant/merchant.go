@@ -397,10 +397,11 @@ func (m *merchantPersistance) CheckBankAccount(
 	ctx context.Context,
 	bankID uuid.UUID,
 	accountNumber string) (*dto.MerchantBankAccount, error) {
-	account, err := m.persistenceQueries.CheckMerchantBankAccount(ctx, db.CheckMerchantBankAccountParams{
-		BankID:        bankID,
-		AccountNumber: accountNumber,
-	})
+	account, err := m.persistenceQueries.CheckMerchantBankAccount(ctx,
+		db.CheckMerchantBankAccountParams{
+			BankID:        bankID,
+			AccountNumber: accountNumber,
+		})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err,
@@ -500,46 +501,7 @@ func (m merchantPersistance) InActiveMerchantkey(ctx context.Context,
 	}
 	return err
 }
-
-func (m merchantPersistance) GenerateMerchantKey(ctx context.Context,
-	req dto.CreateMerchantKeyParams) error {
-	tx, err := m.persistenceQueries.NewTx(ctx)
-	if err != nil {
-		return errors.ErrUnableToCreate.Wrap(err,
-			"error creating transaction")
-	}
-	defer func() {
-		if err := tx.Rollback(ctx); err != nil {
-			m.logger.Error(ctx,
-				"error rolling back transaction",
-				zap.Error(err))
-		}
-	}()
-	q := m.persistenceQueries.WithTx(tx)
-	if err = q.InActiveMerchantkey(ctx, req.MerchantID); err != nil {
-		err = errors.ErrUnableToUpdate.Wrap(err,
-			"error updating the merchant key")
-		m.logger.Error(ctx,
-			"unable to update merchant key",
-			zap.Error(err),
-			zap.String("merchant-id", req.MerchantID.String()),
-		)
-		return err
-	}
-	if _, err = q.CreateMerchantKey(ctx, db.CreateMerchantKeyParams{
-		TokenID:       req.TokenID,
-		MerchantID:    req.MerchantID,
-		WebhookSecret: req.WebhookSecret,
-	}); err != nil {
-		err = errors.ErrUnableToCreate.Wrap(err,
-			"error creating the merchant key")
-		m.logger.Error(ctx,
-			"unable to create merchant key",
-			zap.Error(err),
-			zap.String("merchant-id", req.MerchantID.String()),
-			zap.String("token-id", req.TokenID.String()),
-		)
-		return err
-	}
-	return tx.Commit(ctx)
+func (m *merchantPersistance) GenerateMerchantKey(ctx context.Context,
+	req dto.CreateMerchantKeyParams) (err error) {
+	return m.persistenceQueries.GenerateMerchantKey(ctx, req)
 }
