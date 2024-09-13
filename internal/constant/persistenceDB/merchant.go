@@ -80,37 +80,39 @@ func (q *PersistenceDB) GetListOfMerchants(ctx context.Context,
 	}
 	return merchants, &response.MetaData{Total: count, FilterParams: param}, nil
 }
-func (m *PersistenceDB) GenerateMerchantKey(ctx context.Context,
+func (q *PersistenceDB) GenerateMerchantKey(ctx context.Context,
 	req dto.CreateMerchantKeyParams) (err error) {
-	tx, err := m.pool.Begin(ctx)
+	tx, err := q.pool.Begin(ctx)
 	if err != nil {
 		return errors.ErrUnableToCreate.Wrap(err, "error starting transaction")
 	}
 	defer func() {
 		if p := recover(); p != nil {
-			_ = tx.Rollback(ctx)
+			if rbErr := tx.Rollback(ctx); rbErr != nil {
+				q.log.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
+			}
 			panic(p) // re-throw panic after Rollback
 		} else if err != nil {
 			if rbErr := tx.Rollback(ctx); rbErr != nil {
-				m.log.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
+				q.log.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
 			}
 		}
 	}()
 
-	q := m.WithTx(tx)
-	if err = q.InActiveMerchantkey(ctx, req.MerchantID); err != nil {
+	tQ := q.WithTx(tx)
+	if err = tQ.InActiveMerchantkey(ctx, req.MerchantID); err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "error updating the merchant key")
-		m.log.Error(ctx, "unable to update merchant key", zap.Error(err),
+		q.log.Error(ctx, "unable to update merchant key", zap.Error(err),
 			zap.String("merchant-id", req.MerchantID.String()))
 		return err
 	}
-	if _, err = q.CreateMerchantKey(ctx, db.CreateMerchantKeyParams{
+	if _, err = tQ.CreateMerchantKey(ctx, db.CreateMerchantKeyParams{
 		TokenID:       req.TokenID,
 		MerchantID:    req.MerchantID,
 		WebhookSecret: req.WebhookSecret,
 	}); err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "error creating the merchant key")
-		m.log.Error(ctx, "unable to create merchant key",
+		q.log.Error(ctx, "unable to create merchant key",
 			zap.Error(err), zap.String("merchant-id", req.MerchantID.String()),
 			zap.String("token-id", req.TokenID.String()))
 		return err
