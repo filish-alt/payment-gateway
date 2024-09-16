@@ -423,7 +423,7 @@ func (s *enatbankSubscriptionTest) theMerchantHasDiscountsWithTheFollowingDetail
 			EffectiveFrom:        time.Now().Add(-2 * time.Hour),
 			Duration:             db.DurationEnum(s.Discount.Duration),
 			NumberOfCycles:       sql.Int64OrNull(s.Discount.NumberOfCycles),
-			DiscountType:         db.DiscountType(s.Discount.DiscountType),
+			DiscountType:         db.AmountType(s.Discount.DiscountType),
 			CurrencyID:           s.Discount.CurrencyID,
 			PaymentType:          string(constant.PaymentTypeRecurring),
 		})

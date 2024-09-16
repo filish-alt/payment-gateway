@@ -150,7 +150,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 			return err
 		}
 		discountvalue = discount.PlanDiscount.Amount
-		if discount.DiscountType == constant.DiscountTypePERCENT {
+		if discount.DiscountType == constant.AmountTypePERCENT {
 			discountvalue = us.Price.Amount.Mul(
 				discount.PlanDiscount.Amount.Div(decimal.NewFromInt(100)))
 		}

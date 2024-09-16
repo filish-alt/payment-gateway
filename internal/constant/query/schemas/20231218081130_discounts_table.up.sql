@@ -21,12 +21,10 @@ deleted_at TIMESTAMPTZ NULL,
 CONSTRAINT check_max_budget_or_max_redemption CHECK (((max_budget IS NOT NULL) AND (max_redemption IS NULL)) OR ((max_redemption IS NOT NULL) AND (max_budget IS NULL))),
 CONSTRAINT check_number_of_cycles_based_on_duration CHECK (((duration = 'REPEATING') AND (number_of_cycles IS NOT NULL)) OR ((duration != 'REPEATING') AND (number_of_cycles IS NULL)))
 );
-
 CREATE UNIQUE INDEX unique_active_discount on discounts (discount_codes_id) WHERE status = 'ACTIVE';
-
-ALTER TABLE discounts 
-ADD CONSTRAINT fk_merchant_discount_id 
+ALTER TABLE discounts
+ADD CONSTRAINT fk_merchant_discount_id
 FOREIGN KEY (discount_codes_id) REFERENCES discount_codes(id) ON DELETE CASCADE;
-ALTER TABLE discounts 
-ADD CONSTRAINT fk_currency_id 
+ALTER TABLE discounts
+ADD CONSTRAINT fk_currency_id
 FOREIGN KEY (currency_id) REFERENCES currencies(id) ON DELETE CASCADE;

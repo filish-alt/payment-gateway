@@ -1,0 +1,1 @@
+Drop Table if Exists partner_merchants;

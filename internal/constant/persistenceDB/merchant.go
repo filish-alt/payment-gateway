@@ -2,10 +2,13 @@ package persistencedb
 
 import (
 	"context"
+	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
+	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
 
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+	"go.uber.org/zap"
 )
 
 func (q *PersistenceDB) GetListOfMerchants(ctx context.Context,
@@ -76,4 +79,46 @@ func (q *PersistenceDB) GetListOfMerchants(ctx context.Context,
 		return nil, nil, err
 	}
 	return merchants, &response.MetaData{Total: count, FilterParams: param}, nil
+}
+func (q *PersistenceDB) GenerateMerchantKey(ctx context.Context,
+	req dto.CreateMerchantKeyParams) (err error) {
+	tx, err := q.pool.Begin(ctx)
+	if err != nil {
+		return errors.ErrUnableToCreate.Wrap(err, "error starting transaction")
+	}
+	defer func() {
+		if p := recover(); p != nil {
+			if rbErr := tx.Rollback(ctx); rbErr != nil {
+				q.log.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
+			}
+			panic(p) // re-throw panic after Rollback
+		} else if err != nil {
+			if rbErr := tx.Rollback(ctx); rbErr != nil {
+				q.log.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
+			}
+		}
+	}()
+
+	tQ := q.WithTx(tx)
+	if err = tQ.InActiveMerchantkey(ctx, req.MerchantID); err != nil {
+		err = errors.ErrUnableToUpdate.Wrap(err, "error updating the merchant key")
+		q.log.Error(ctx, "unable to update merchant key", zap.Error(err),
+			zap.String("merchant-id", req.MerchantID.String()))
+		return err
+	}
+	if _, err = tQ.CreateMerchantKey(ctx, db.CreateMerchantKeyParams{
+		TokenID:       req.TokenID,
+		MerchantID:    req.MerchantID,
+		WebhookSecret: req.WebhookSecret,
+	}); err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err, "error creating the merchant key")
+		q.log.Error(ctx, "unable to create merchant key",
+			zap.Error(err), zap.String("merchant-id", req.MerchantID.String()),
+			zap.String("token-id", req.TokenID.String()))
+		return err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return errors.ErrUnableToCreate.Wrap(err, "error committing transaction")
+	}
+	return nil
 }

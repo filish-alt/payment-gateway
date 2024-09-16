@@ -266,6 +266,7 @@ func (m *merchant) MerchantSelfRegister(c *gin.Context) {
 		PhoneNumber:  merchant.PhoneNumber,
 		Address:      merchant.Address,
 		MerchantName: merchant.MerchantName,
+		TINNumber:    merchant.TINNumber,
 	})
 	if err != nil {
 		_ = c.Error(err)
@@ -313,4 +314,28 @@ func (m *merchant) AssignAdminRole(c *gin.Context) {
 	}
 
 	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
+}
+
+// GenerateMerchantKey
+//
+//	@Summary		Generate Merchant Key
+//	@Description	Generate a new merchant key
+//	@Tags			merchants
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id	path		string	true	"merchant id"
+//	@Success		201			{object}	doc.SuccessResponse{data=dto.Merchant,meta_data=interface{}}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants/{merchant_id}/generate_key [post]
+//	@security		BearerAuth
+func (m *merchant) GenerateMerchantKey(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
+	defer cancel()
+
+	data, err := m.module.GenerateMerchantKey(ctx, c.Param("merchant_id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusOK, data, nil)
 }

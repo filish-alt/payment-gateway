@@ -100,6 +100,8 @@ VALUES (
         $17,
         $18
     )
+   ON CONFLICT (tin_number) WHERE deleted_at IS NULL DO UPDATE SET
+    updated_at = now()
 RETURNING "id",
     "name",
     "status",
@@ -133,7 +135,7 @@ type CreateMerchantParams struct {
 	MerchantName      sql.NullString
 	LicenseDocument   sql.NullString
 	LicenseNumber     sql.NullString
-	TinNumber         sql.NullString
+	TinNumber         string
 	Secret            sql.NullString
 	Logo              sql.NullString
 	Recurring         sql.NullString
@@ -156,7 +158,7 @@ type CreateMerchantRow struct {
 	MerchantName      sql.NullString
 	LicenseDocument   sql.NullString
 	LicenseNumber     sql.NullString
-	TinNumber         sql.NullString
+	TinNumber         string
 	Secret            sql.NullString
 	Logo              sql.NullString
 	Recurring         sql.NullString
@@ -439,7 +441,7 @@ type GetMerchantByIDRow struct {
 	MerchantName      sql.NullString
 	LicenseDocument   sql.NullString
 	LicenseNumber     sql.NullString
-	TinNumber         sql.NullString
+	TinNumber         string
 	Secret            sql.NullString
 	Logo              sql.NullString
 	Recurring         sql.NullString
@@ -527,7 +529,7 @@ type GetMerchantByPriceIDRow struct {
 	MerchantName      sql.NullString
 	LicenseDocument   sql.NullString
 	LicenseNumber     sql.NullString
-	TinNumber         sql.NullString
+	TinNumber         string
 	Secret            sql.NullString
 	Logo              sql.NullString
 	Recurring         sql.NullString
@@ -655,7 +657,7 @@ type UpdateMerchantRow struct {
 	MerchantName      sql.NullString
 	LicenseDocument   sql.NullString
 	LicenseNumber     sql.NullString
-	TinNumber         sql.NullString
+	TinNumber         string
 	Logo              sql.NullString
 	Recurring         sql.NullString
 	Detail            sql.NullString

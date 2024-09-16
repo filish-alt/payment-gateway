@@ -154,7 +154,7 @@ func (g *GetDiscountByID) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 			EffectiveFrom:        g.Discount.EffectiveFrom,
 			Duration:             db.DurationEnum(g.Discount.Duration),
 			NumberOfCycles:       sql.Int64OrNull(g.Discount.NumberOfCycles),
-			DiscountType:         db.DiscountType(g.Discount.DiscountType),
+			DiscountType:         db.AmountType(g.Discount.DiscountType),
 			CurrencyID:           g.Discount.CurrencyID,
 			PaymentType:          string(constant.PaymentTypeRecurring),
 		})
@@ -377,7 +377,7 @@ func (g *GetDiscountByID) theMerchantShouldGetTheDiscountInformation() error {
 		g.discountCreated.Duration); err != nil {
 		return err
 	}
-	if err := g.apiTest.AssertEqual(db.DiscountType(res.Discount.DiscountType),
+	if err := g.apiTest.AssertEqual(db.AmountType(res.Discount.DiscountType),
 		g.discountCreated.DiscountType); err != nil {
 		return err
 	}

@@ -28,3 +28,8 @@ m.wallet_id as merchant_wallet_id
 from merchant_keys mk
 JOIN merchants m on m.id=mk.merchant_id
 where mk.merchant_id = $1 and m.deleted_at is null and mk.deleted_at is null and mk.status ='ACTIVE';
+
+-- name: InActiveMerchantkey :exec
+    UPDATE merchant_keys mk set 
+    status='INACTIVE'
+    where mk.merchant_id=$1 and mk.deleted_at is null and mk.status='ACTIVE';
