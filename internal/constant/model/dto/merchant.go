@@ -37,8 +37,9 @@ type CreatePartnerMerchant struct {
 	PaymentDelayInterval string
 }
 type CreatePartnerMerchantparams struct {
-	ThirdPartyID         string              `json:"third_party_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001"` //nolint:lll
+	ThirdPartyID         string              `json:"third_party_id,omitempty" example:"1"`
 	ParentID             uuid.UUID           `json:"parent_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001"`
+	PartnerID            uuid.UUID           `json:"partner_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001"`
 	AmountType           constant.AmountType `json:"amount_type,omitempty" example:"flat"`
 	Amount               decimal.Decimal     `json:"amount,omitempty" example:"5"`
 	PaymentDelayInterval string              `json:"payment_delay_interval,omitempty" example:"12h"`

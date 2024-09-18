@@ -15,6 +15,12 @@ Feature: Initializa new payment
             | name                | email            | phone_number | address      | merchant_name               | amount | amount_type | third_party_id             | payment_delay_interval | tin_number  |
             | sewasew multi midia | john@example.com | 251955555555 | 251955555555 | Bole, Addis Ababa, Ethiopia | 10.0   | FLAT        | 11234567889099867564323456 | 2h                     | 12345676890 |
         Then I should see a success message
+    @create_partner_merchant-successfully
+    Scenario: Create partner merchant successfully from existing merchant
+        When I create a partner merchant from existing merchant:
+            | amount | amount_type | third_party_id             | payment_delay_interval |
+            | 10.0   | FLAT        | 11234567889099867564323456 | 2h                     |
+        Then I should see a success message
     @create_partner_merchant_failed-missing-required-fields
     Scenario: Create partner merchant failed
         When I create a partner merchant with the following details:
