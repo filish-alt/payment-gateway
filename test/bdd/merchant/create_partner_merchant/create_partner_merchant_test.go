@@ -249,13 +249,17 @@ func (c *createPartnerMerchant) iCreateAPartnerMerchantFromExistingMerchant(
 	if err != nil {
 		return err
 	}
-	body := dto.CreatePartnerMerchantparams{}
-	err = json.Unmarshal([]byte(res), &body)
+	cpm := dto.CreatePartnerMerchantparams{}
+	err = json.Unmarshal([]byte(res), &cpm)
 	if err != nil {
 		return err
 	}
-	body.PartnerID = m.ID
-	c.apiTest.Body = res
+	cpm.PartnerID = m.ID
+	body, err := json.Marshal(cpm)
+	if err != nil {
+		return err
+	}
+	c.apiTest.Body = string(body)
 	c.apiTest.Method = http.MethodPost
 
 	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/create_partner_merchant", c.merchant.ID)
