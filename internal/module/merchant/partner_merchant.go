@@ -13,21 +13,25 @@ func (m merchant) CreatepartenerMerchant(ctx context.Context,
 	req dto.CreatePartnerMerchantparams, merchantID string) (
 	*dto.PartnerMerchant, error) {
 	var err error
-	// create the partner merchant as independent merchant inluding creating the merchant accounts
-	merchant, err := m.CreateMerchant(ctx, dto.Merchant{
-		Name:         req.Name,
-		Email:        req.Email,
-		PhoneNumber:  req.PhoneNumber,
-		Address:      req.Address,
-		MerchantName: req.MerchantName,
-		TINNumber:    req.TINNumber,
-	})
-	if err != nil {
-		return nil, err
+	if req.PartnerID == uuid.Nil {
+		// create the partner merchant as independent merchant inluding creating the merchant accounts
+		merchant, err := m.CreateMerchant(ctx, dto.Merchant{
+			Name:         req.Name,
+			Email:        req.Email,
+			PhoneNumber:  req.PhoneNumber,
+			Address:      req.Address,
+			MerchantName: req.MerchantName,
+			TINNumber:    req.TINNumber,
+		})
+		if err != nil {
+			return nil, err
+		}
+		req.PartnerID = merchant.ID
 	}
+
 	pMerchant := dto.CreatePartnerMerchant{
 		ThirdPartyID:         req.ThirdPartyID,
-		PartnerID:            merchant.ID,
+		PartnerID:            req.PartnerID,
 		AmountType:           req.AmountType,
 		Amount:               req.Amount,
 		PaymentDelayInterval: req.PaymentDelayInterval,

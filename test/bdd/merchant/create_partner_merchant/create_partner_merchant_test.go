@@ -212,7 +212,62 @@ func (c *createPartnerMerchant) iCreateAPartnerMerchantWithTheFollowingDetails(p
 	c.apiTest.SendRequest()
 	return nil
 }
+func (c *createPartnerMerchant) iCreateAPartnerMerchantFromExistingMerchant(
+	pm *godog.Table) error {
+	m := dto.Merchant{
+		ID:              uuid.New(),
+		Name:            "Twof Capital",
+		Email:           "test@twofcapital.com",
+		PhoneNumber:     "0988888888",
+		Address:         "Bole, Addis Ababa, Ethiopia",
+		MerchantName:    "test one merchant",
+		LicenseDocument: "testmerchant.jpg",
+		LicenseNumber:   "123456789",
+		TINNumber:       "123456789",
+		Secret:          "test12",
+		Logo:            "test.merchant.jpg",
+		Recurring:       "twofcapital.com",
+		Detail:          "this is test merchant info",
+		ReturnURL:       "https://twofcapital.com",
+		CallbackURL:     "https://twofcapital.com",
+		Status:          constant.StatusActive,
+	}
+	err := c.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "merchants",
+		PrimaryKeyName: "id",
+		Data:           m,
+	})
+	if err != nil {
+		return err
+	}
+	res, err := c.apiTest.ReadRow(pm, []src.Type{
+		{
+			Column: "amount",
+			Kind:   src.Number,
+		},
+	}, true)
+	if err != nil {
+		return err
+	}
+	cpm := dto.CreatePartnerMerchantparams{}
+	err = json.Unmarshal([]byte(res), &cpm)
+	if err != nil {
+		return err
+	}
+	cpm.PartnerID = m.ID
+	body, err := json.Marshal(cpm)
+	if err != nil {
+		return err
+	}
+	c.apiTest.Body = string(body)
+	c.apiTest.Method = http.MethodPost
 
+	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/create_partner_merchant", c.merchant.ID)
+	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
+	c.apiTest.SetHeader("Content-Type", "application/json")
+	c.apiTest.SendRequest()
+	return nil
+}
 func (c *createPartnerMerchant) theSystemShouldDisplayError(errMsg string) error {
 	return c.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", errMsg)
 }
@@ -241,6 +296,8 @@ func (c *createPartnerMerchant) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the system should display error "([^"]*)"$`, c.theSystemShouldDisplayError)
 	ctx.Step(`^I should see a success message$`,
 		c.iShouldSeeASuccessMessage)
+	ctx.Step(`^I create a partner merchant from existing merchant:$`,
+		c.iCreateAPartnerMerchantFromExistingMerchant)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		if err := c.pgxSeeder.Starve(test.PgxSeederTable{
 			TableName:      "users",
