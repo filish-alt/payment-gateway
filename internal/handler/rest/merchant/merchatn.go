@@ -128,6 +128,31 @@ func (m merchant) GetMerchant(c *gin.Context) {
 	response.SendSuccessResponse(c, http.StatusOK, data, nil)
 }
 
+// GetMerchant
+//
+//	@Summary		Get Merchant Details
+//	@Description	Retrieve details of a specific merchant.
+//	@Tags			merchants
+//	@Accept			json
+//	@Produce		json
+//	@param			id				path		string															true	"merchant id"
+//	@Success		200				{object}	doc.SuccessResponse{data=dto.Merchant,meta_data=interface{}}	"Merchant detail"
+//	@Failure		400,401,500,404	{object}	doc.ErrorResponse												"bad request"
+//	@Router			/system/merchants/{id} [get]
+//	@Router			/merchants/merchants/{id} [get]
+//	@security		BearerAuth
+func (m merchant) GetMerchantByTinNumber(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
+	defer cancel()
+
+	data, err := m.module.GetMerchantByTinNumber(ctx, c.Param("tin_number"), c.Param("merchant_id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusOK, data, nil)
+}
+
 // GetListOfMerchants
 //
 //	@Summary		Get the list of Merchants
