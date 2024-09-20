@@ -490,6 +490,82 @@ const docTemplate = `{
                 }
             }
         },
+        "/merchants/tin_number/{tin_number}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Retrieve details of a specific merchant by tin number.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "merchants"
+                ],
+                "summary": "Get Partner Merchant Details by Tin number",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "partner tin number",
+                        "name": "tin_number",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Merchant detail",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.Merchant"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/merchants/{merchant_id}": {
             "patch": {
                 "security": [
@@ -710,6 +786,78 @@ const docTemplate = `{
                                     "properties": {
                                         "data": {
                                             "$ref": "#/definitions/dto.MerchantBankAccount"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/merchants/{merchant_id}/create_partner_merchant": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Create a new merchant with the provided details.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "merchants"
+                ],
+                "summary": "Create partner Merchant",
+                "parameters": [
+                    {
+                        "description": "merchant detail",
+                        "name": "merchant",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CreatePartnerMerchantparams"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PartnerMerchant"
                                         },
                                         "meta_data": {
                                             "type": "object"
@@ -1386,6 +1534,159 @@ const docTemplate = `{
                         }
                     },
                     "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/merchants/{merchant_id}/generate_key": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Generate a new merchant key",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "merchants"
+                ],
+                "summary": "Generate Merchant Key",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.Merchant"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/merchants/{merchant_id}/merchants/tin_number/{tin_number}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Retrieve details of a specific merchant by tin number.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "merchants"
+                ],
+                "summary": "Get Partner Merchant Details by Tin number",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "partner tin number",
+                        "name": "tin_number",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Merchant detail",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.Merchant"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
                         "description": "bad request",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
@@ -6628,15 +6929,15 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "constant.DiscountType": {
+        "constant.AmountType": {
             "type": "string",
             "enum": [
                 "PERCENT",
                 "FLAT"
             ],
             "x-enum-varnames": [
-                "DiscountTypePERCENT",
-                "DiscountTypeFLAT"
+                "AmountTypePERCENT",
+                "AmountTypeFLAT"
             ]
         },
         "constant.Duration": {
@@ -7113,7 +7414,7 @@ const docTemplate = `{
                     "description": "DiscountType refers type of the discount\n* PERCENT\n* FLAT",
                     "allOf": [
                         {
-                            "$ref": "#/definitions/constant.DiscountType"
+                            "$ref": "#/definitions/constant.AmountType"
                         }
                     ]
                 },
@@ -7169,6 +7470,64 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/dto.PriceAmount"
                     }
+                }
+            }
+        },
+        "dto.CreatePartnerMerchantparams": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "description": "Address of the merchant",
+                    "type": "string",
+                    "example": "1234 Merchant St, City, Country"
+                },
+                "amount": {
+                    "type": "number",
+                    "example": 5
+                },
+                "amount_type": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.AmountType"
+                        }
+                    ],
+                    "example": "flat"
+                },
+                "email": {
+                    "description": "Email address of the merchant",
+                    "type": "string",
+                    "example": "merchant@example.com"
+                },
+                "merchant_name": {
+                    "description": "Trade Name",
+                    "type": "string",
+                    "example": "Merchant Name"
+                },
+                "name": {
+                    "description": "Name of the merchant",
+                    "type": "string",
+                    "example": "Example Merchant"
+                },
+                "parent_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440001"
+                },
+                "partner_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440001"
+                },
+                "payment_delay_interval": {
+                    "type": "string",
+                    "example": "12h"
+                },
+                "phone_number": {
+                    "description": "Phone number of the merchant",
+                    "type": "string",
+                    "example": "+1234567890"
+                },
+                "third_party_id": {
+                    "type": "string",
+                    "example": "1"
                 }
             }
         },
@@ -7561,7 +7920,7 @@ const docTemplate = `{
                     "description": "DiscountType refers type of the discount\n* PERCENT\n* FLAT",
                     "allOf": [
                         {
-                            "$ref": "#/definitions/constant.DiscountType"
+                            "$ref": "#/definitions/constant.AmountType"
                         }
                     ]
                 },
@@ -7678,7 +8037,7 @@ const docTemplate = `{
                     "description": "DiscountType refers type of the discount\n* PERCENT\n* FLAT",
                     "allOf": [
                         {
-                            "$ref": "#/definitions/constant.DiscountType"
+                            "$ref": "#/definitions/constant.AmountType"
                         }
                     ]
                 },
@@ -8057,6 +8416,46 @@ const docTemplate = `{
                     "description": "Phone number of the merchant",
                     "type": "string",
                     "example": "+1234567890"
+                },
+                "tin_number": {
+                    "description": "Tin number of the merchant",
+                    "type": "string",
+                    "example": "123-456-789"
+                }
+            }
+        },
+        "dto.PartnerMerchant": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "number"
+                },
+                "amountType": {
+                    "$ref": "#/definitions/constant.AmountType"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "parentID": {
+                    "type": "string"
+                },
+                "partnerID": {
+                    "type": "string"
+                },
+                "paymentDelayInterval": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/constant.Status"
+                },
+                "thirdPartyID": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
                 }
             }
         },

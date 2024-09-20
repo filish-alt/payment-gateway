@@ -14,7 +14,7 @@ import (
 
 // CreatepartenerMerchant
 //
-//	@Summary		Create partener Merchant
+//	@Summary		Create partner Merchant
 //	@Description	Create a new merchant with the provided details.
 //	@Tags			merchants
 //	@Accept			json
