@@ -84,13 +84,10 @@ func (s *getMerchantDetailTest) aMerchantHasBeenRegisteredInTheSystem(merchant *
 	}); err != nil {
 		return err
 	}
-	if err := s.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
+	return s.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
 		TenantName: s.merchant.ID.String(),
 		DomainID:   s.State.AuthDomains.Merchant.ID,
-	}); err != nil {
-		return err
-	}
-	return nil
+	})
 }
 func (s *getMerchantDetailTest) iAmLoggedInAsAMerchantUser() error {
 	err := s.pgxSeeder.Feed(test.PgxSeederTable{
