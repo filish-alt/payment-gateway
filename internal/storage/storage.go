@@ -95,6 +95,10 @@ type Merchant interface {
 		param dto.UpdateMerchantBankAccount,
 		ID,
 		merchantID uuid.UUID) (*dto.MerchantBankAccount, error)
+	CreatePartnerMerchant(ctx context.Context, req dto.CreatePartnerMerchant) (
+		*dto.PartnerMerchant, error)
+	GenerateMerchantKey(ctx context.Context,
+		req dto.CreateMerchantKeyParams) error
 }
 
 type PaymentMethod interface {

@@ -181,7 +181,7 @@ func (g *GetDiscountList) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 				EffectiveFrom:        d.EffectiveFrom,
 				Duration:             db.DurationEnum(d.Duration),
 				NumberOfCycles:       sql.Int64OrNull(d.NumberOfCycles),
-				DiscountType:         db.DiscountType(d.DiscountType),
+				DiscountType:         db.AmountType(d.DiscountType),
 				CurrencyID:           d.CurrencyID,
 				PaymentType:          string(constant.PaymentTypeRecurring),
 			})

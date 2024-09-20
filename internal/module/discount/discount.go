@@ -67,7 +67,6 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 	}
 	return d.discountpersistance.CreateDiscounts(ctx, req, merchantID)
 }
-
 func (d *discount) GetDiscountListByCodes(ctx context.Context, param pagewave.PgnFltQueryParams,
 	discountCode string) ([]dto.Discount, *response.MetaData, error) {
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
@@ -86,7 +85,6 @@ func (d *discount) GetDiscountListByCodes(ctx context.Context, param pagewave.Pg
 			Type:   pagewave.Number,
 			DBName: "d.max_budget",
 		},
-
 		{
 			Name:   "max_redemption",
 			Type:   pagewave.Number,
@@ -116,7 +114,6 @@ func (d *discount) GetDiscountListByCodes(ctx context.Context, param pagewave.Pg
 			},
 			DBName: "d.status",
 		},
-
 		{
 			Name: "duration",
 			Type: pagewave.Enum,
@@ -131,7 +128,6 @@ func (d *discount) GetDiscountListByCodes(ctx context.Context, param pagewave.Pg
 			Type:   pagewave.Number,
 			DBName: "d.amount",
 		},
-
 		{
 			Name:   "number_of_cycles",
 			Type:   pagewave.Number,
@@ -141,8 +137,8 @@ func (d *discount) GetDiscountListByCodes(ctx context.Context, param pagewave.Pg
 			Name: "discount_type",
 			Type: pagewave.Enum,
 			Values: []string{
-				string(constant.DiscountTypeFLAT),
-				string(constant.DiscountTypePERCENT)},
+				string(constant.AmountTypeFLAT),
+				string(constant.AmountTypePERCENT)},
 			DBName: "d.discount_type",
 		},
 		{
@@ -164,16 +160,13 @@ func (d *discount) GetDiscountListByCodes(ctx context.Context, param pagewave.Pg
 		},
 		PerPage: 10,
 	})
-
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		d.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
 		return nil, nil, err
 	}
-
 	return d.discountpersistance.GetDiscountListByCodes(ctx, filter, discountCode)
 }
-
 func (d *discount) GetDiscountCodesList(
 	ctx context.Context,
 	param pagewave.PgnFltQueryParams) ([]dto.MerchantDiscount, *response.MetaData, error) {
@@ -216,13 +209,11 @@ func (d *discount) GetDiscountCodesList(
 		},
 		PerPage: 10,
 	})
-
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		d.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
 		return nil, nil, err
 	}
-
 	return d.discountpersistance.GetDiscountCodesList(ctx, filter)
 }
 func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscount) (
@@ -261,7 +252,7 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 		return nil, err
 	}
 	discountvalue := discount.PlanDiscount.Amount
-	if discount.DiscountType == constant.DiscountTypePERCENT {
+	if discount.DiscountType == constant.AmountTypePERCENT {
 		discountvalue = userSubscription.Price.Amount.Mul(
 			discount.PlanDiscount.Amount.Div(decimal.NewFromInt(100)))
 	}
@@ -318,7 +309,6 @@ func (d *discount) GetDiscountByID(ctx context.Context, discountID, merchantID s
 		err = errors.ErrInvalidUserInput.Wrap(err, "discount_id must be valid uuid")
 		d.logger.Error(ctx, "invalid discount id", zap.String("discount-id", merchantID), zap.Error(err))
 		return nil, err
-
 	}
 	var mID uuid.UUID
 	if domain, ok := ctx.Value("x-domain").(string); ok {
@@ -332,7 +322,6 @@ func (d *discount) GetDiscountByID(ctx context.Context, discountID, merchantID s
 			}
 		}
 	}
-
 	discount, err := d.discountpersistance.GetDiscountByID(ctx, mID, dID, uuid.Nil)
 	if err != nil {
 		return nil, err
@@ -353,14 +342,12 @@ func (d *discount) UpdateDiscount(ctx context.Context,
 		err = errors.ErrInvalidUserInput.Wrap(err, "discount_id must be valid uuid")
 		d.logger.Error(ctx, "invalid discount id", zap.String("discount-id", discountID), zap.Error(err))
 		return nil, err
-
 	}
 	mID, err := uuid.Parse(merchantID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
 		d.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", discountID), zap.Error(err))
 		return nil, err
-
 	}
 	discount, err := d.discountpersistance.GetDiscountByID(ctx, mID, dID, uuid.Nil)
 	if err != nil {
@@ -393,12 +380,10 @@ func AppendUniqueUUIDs(destination, source []uuid.UUID) []uuid.UUID {
 	for _, v := range destination {
 		destMap[v] = true
 	}
-
 	for _, v := range source {
 		if !destMap[v] {
 			destination = append(destination, v)
 		}
 	}
-
 	return destination
 }

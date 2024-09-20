@@ -111,7 +111,7 @@ type CreateDiscountParams struct {
 	// DiscountType refers type of the discount
 	// * PERCENT
 	// * FLAT
-	DiscountType constant.DiscountType `json:"discount_type,omitempty"`
+	DiscountType constant.AmountType `json:"discount_type,omitempty"`
 	// PaymentType is either RECURRING OR ONETIME
 	PaymentType constant.PaymentType `json:"payment_type,omitempty"`
 	// Amount is discount amount
@@ -147,7 +147,7 @@ type Discount struct {
 	// DiscountType refers type of the discount
 	// * PERCENT
 	// * FLAT
-	DiscountType constant.DiscountType `json:"discount_type,omitempty"`
+	DiscountType constant.AmountType `json:"discount_type,omitempty"`
 	// Amount is discount amount
 	Amount decimal.Decimal `json:"amount,omitempty"`
 	// PaymentType is either RECURRING OR ONETIME
@@ -224,8 +224,8 @@ func (c CreateDiscountParams) Validate() error {
 		// 	},
 		// 	)),
 		validation.Field(&c.DiscountType, validation.Required.Error("discount_type is required"),
-			validation.In(constant.DiscountTypePERCENT,
-				constant.DiscountTypeFLAT).Error(
+			validation.In(constant.AmountTypePERCENT,
+				constant.AmountTypeFLAT).Error(
 				"invalid discount_type value must either FLAT,PERCENT")),
 		validation.Field(&c.Duration, validation.Required.Error("duration is required"),
 			validation.In(constant.DurationEnumRepeating, constant.DurationEnumOnce,

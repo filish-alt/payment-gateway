@@ -135,6 +135,43 @@ func InitRoute(grp *gin.RouterGroup,
 				authDomains.System,
 			},
 		},
+		{
+			Method:  http.MethodPost,
+			Path:    "/create_partner_merchant",
+			Handler: handler.CreatePartnerMerchant,
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthenticateMerchant(),
+			},
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+		},
+		{
+			Method:  http.MethodPost,
+			Path:    "/create_partner_merchant",
+			Handler: handler.CreatePartnerMerchant,
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.CreatePartnerMerchant],
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+		},
+		{
+			Method:  http.MethodPost,
+			Path:    "/generate_key",
+			Handler: handler.GenerateMerchantKey,
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.GenerateMerchantKey],
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+		},
 	}
 	routing.RegisterRoute(grp, merchantRoutes, zapLogger, authDomains)
 

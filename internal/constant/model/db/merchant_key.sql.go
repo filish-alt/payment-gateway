@@ -128,3 +128,14 @@ func (q *Queries) GetMerchantKeyByMerchantID(ctx context.Context, merchantID uui
 	)
 	return i, err
 }
+
+const inActiveMerchantkey = `-- name: InActiveMerchantkey :exec
+    UPDATE merchant_keys mk set 
+    status='INACTIVE'
+    where mk.merchant_id=$1 and mk.deleted_at is null and mk.status='ACTIVE'
+`
+
+func (q *Queries) InActiveMerchantkey(ctx context.Context, merchantID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, inActiveMerchantkey, merchantID)
+	return err
+}

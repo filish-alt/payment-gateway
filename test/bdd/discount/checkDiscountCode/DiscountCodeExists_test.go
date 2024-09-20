@@ -106,7 +106,7 @@ func (c *CheckDiscountCode) theMerchantHasTheFollowingSubscriptionPlans(plans *g
 		MerchantName:    "1test one merchant",
 		LicenseDocument: "1testmerchant.jpg",
 		LicenseNumber:   "1123456789",
-		TINNumber:       "123456789",
+		TINNumber:       uuid.NewString(),
 		Secret:          "1test12",
 		Logo:            "1test.merchant.jpg",
 		Recurring:       "1twofcapital.com",
@@ -125,7 +125,7 @@ func (c *CheckDiscountCode) theMerchantHasTheFollowingSubscriptionPlans(plans *g
 		MerchantName:    "test one merchant",
 		LicenseDocument: "testmerchant.jpg",
 		LicenseNumber:   "123456789",
-		TINNumber:       "123456789",
+		TINNumber:       uuid.NewString(),
 		Secret:          "test12",
 		Logo:            "test.merchant.jpg",
 		Recurring:       "twofcapital.com",
@@ -329,7 +329,7 @@ func (c *CheckDiscountCode) theMerchantNeedsToCreateDiscountWithTheFollowingDeta
 		EffectiveFrom:        c.Discount.EffectiveFrom,
 		Duration:             db.DurationEnum(c.Discount.Duration),
 		NumberOfCycles:       sql.Int64OrNull(c.Discount.NumberOfCycles),
-		DiscountType:         db.DiscountType(c.Discount.DiscountType),
+		DiscountType:         db.AmountType(c.Discount.DiscountType),
 		CurrencyID:           c.Discount.CurrencyID,
 	})
 	if err != nil {
