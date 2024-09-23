@@ -1,12 +1,12 @@
 definitions:
-  constant.DiscountType:
+  constant.AmountType:
     enum:
     - PERCENT
     - FLAT
     type: string
     x-enum-varnames:
-    - DiscountTypePERCENT
-    - DiscountTypeFLAT
+    - AmountTypePERCENT
+    - AmountTypeFLAT
   constant.Duration:
     enum:
     - FOREVER
@@ -374,7 +374,7 @@ definitions:
         type: string
       discount_type:
         allOf:
-        - $ref: '#/definitions/constant.DiscountType'
+        - $ref: '#/definitions/constant.AmountType'
         description: |-
           DiscountType refers type of the discount
           * PERCENT
@@ -422,6 +422,48 @@ definitions:
         items:
           $ref: '#/definitions/dto.PriceAmount'
         type: array
+    type: object
+  dto.CreatePartnerMerchantparams:
+    properties:
+      address:
+        description: Address of the merchant
+        example: 1234 Merchant St, City, Country
+        type: string
+      amount:
+        example: 5
+        type: number
+      amount_type:
+        allOf:
+        - $ref: '#/definitions/constant.AmountType'
+        example: flat
+      email:
+        description: Email address of the merchant
+        example: merchant@example.com
+        type: string
+      merchant_name:
+        description: Trade Name
+        example: Merchant Name
+        type: string
+      name:
+        description: Name of the merchant
+        example: Example Merchant
+        type: string
+      parent_id:
+        example: 550e8400-e29b-41d4-a716-446655440001
+        type: string
+      partner_id:
+        example: 550e8400-e29b-41d4-a716-446655440001
+        type: string
+      payment_delay_interval:
+        example: 12h
+        type: string
+      phone_number:
+        description: Phone number of the merchant
+        example: "+1234567890"
+        type: string
+      third_party_id:
+        example: "1"
+        type: string
     type: object
   dto.CreatePaymentProvider:
     properties:
@@ -731,7 +773,7 @@ definitions:
         type: string
       discount_type:
         allOf:
-        - $ref: '#/definitions/constant.DiscountType'
+        - $ref: '#/definitions/constant.AmountType'
         description: |-
           DiscountType refers type of the discount
           * PERCENT
@@ -827,7 +869,7 @@ definitions:
         type: string
       discount_type:
         allOf:
-        - $ref: '#/definitions/constant.DiscountType'
+        - $ref: '#/definitions/constant.AmountType'
         description: |-
           DiscountType refers type of the discount
           * PERCENT
@@ -1125,6 +1167,33 @@ definitions:
       phone_number:
         description: Phone number of the merchant
         example: "+1234567890"
+        type: string
+      tin_number:
+        description: Tin number of the merchant
+        example: 123-456-789
+        type: string
+    type: object
+  dto.PartnerMerchant:
+    properties:
+      amount:
+        type: number
+      amountType:
+        $ref: '#/definitions/constant.AmountType'
+      createdAt:
+        type: string
+      id:
+        type: string
+      parentID:
+        type: string
+      partnerID:
+        type: string
+      paymentDelayInterval:
+        type: string
+      status:
+        $ref: '#/definitions/constant.Status'
+      thirdPartyID:
+        type: string
+      updatedAt:
         type: string
     type: object
   dto.PaymentIntent:
@@ -2664,6 +2733,49 @@ paths:
       summary: Update bank account
       tags:
       - merchants
+  /merchants/{merchant_id}/create_partner_merchant:
+    post:
+      consumes:
+      - application/json
+      description: Create a new merchant with the provided details.
+      parameters:
+      - description: merchant detail
+        in: body
+        name: merchant
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreatePartnerMerchantparams'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PartnerMerchant'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create partner Merchant
+      tags:
+      - merchants
   /merchants/{merchant_id}/currencies:
     get:
       consumes:
@@ -3072,6 +3184,99 @@ paths:
       summary: Update Discount Details
       tags:
       - discounts
+  /merchants/{merchant_id}/generate_key:
+    post:
+      consumes:
+      - application/json
+      description: Generate a new merchant key
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Merchant'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Generate Merchant Key
+      tags:
+      - merchants
+  /merchants/{merchant_id}/merchants/tin_number/{tin_number}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve details of a specific merchant by tin number.
+      parameters:
+      - description: merchant id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: partner tin number
+        in: path
+        name: tin_number
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Merchant detail
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Merchant'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get Partner Merchant Details by Tin number
+      tags:
+      - merchants
   /merchants/{merchant_id}/payment-intents:
     get:
       consumes:
@@ -4364,6 +4569,52 @@ paths:
       security:
       - BearerAuth: []
       summary: Get Merchant Details
+      tags:
+      - merchants
+  /merchants/tin_number/{tin_number}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve details of a specific merchant by tin number.
+      parameters:
+      - description: partner tin number
+        in: path
+        name: tin_number
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Merchant detail
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Merchant'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get Partner Merchant Details by Tin number
       tags:
       - merchants
   /payment-intents:

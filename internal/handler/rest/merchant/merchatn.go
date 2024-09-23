@@ -3,6 +3,7 @@ package merchant
 import (
 	"context"
 	"net/http"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
@@ -121,6 +122,54 @@ func (m merchant) GetMerchant(c *gin.Context) {
 	defer cancel()
 
 	data, err := m.module.GetMerchantByID(ctx, c.Param("merchant_id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusOK, data, nil)
+}
+
+// GetMerchantByTinNumber
+//
+//	@Summary		Get Partner Merchant Details by Tin number
+//	@Description	Retrieve details of a specific merchant by tin number.
+//	@Tags			merchants
+//	@Accept			json
+//	@Produce		json
+//	@param			id				path		string															true	"merchant id"
+//	@param			tin_number		path		string															true	"partner tin number"
+//	@Success		200				{object}	doc.SuccessResponse{data=dto.Merchant,meta_data=interface{}}	"Merchant detail"
+//	@Failure		400,401,500,404	{object}	doc.ErrorResponse												"bad request"
+//	@Router			/merchants/{merchant_id}/merchants/tin_number/{tin_number} [get]
+//	@Router			/merchants/tin_number/{tin_number} [get]
+//	@security		BearerAuth
+func (m merchant) GetMerchantByTinNumber(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
+	defer cancel()
+	var err error
+	mID := ""
+	if domain, ok := ctx.Value("x-domain").(string); ok {
+		switch domain {
+		case string(constant.Merchant):
+			mID, ok = ctx.Value("x-tenant").(string)
+			if !ok {
+				err = errors.ErrInvalidUserInput.New(
+					"invalid merchant id, it should be type of string")
+				_ = c.Error(err)
+				return
+			}
+		case string(constant.User):
+			merchant, ok := ctx.Value("x-merchant").(dto.Merchant)
+			if !ok {
+				err = errors.ErrInvalidUserInput.New("invalid merchant id, it should be type of dto.Merchant")
+				_ = c.Error(err)
+				return
+			}
+
+			mID = merchant.ID.String()
+		}
+	}
+	data, err := m.module.GetMerchantByTinNumber(ctx, c.Param("tin_number"), mID)
 	if err != nil {
 		_ = c.Error(err)
 		return

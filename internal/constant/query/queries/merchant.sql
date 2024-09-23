@@ -95,6 +95,35 @@ select "id",
 from merchants
 where id = $1
     and deleted_at is null;
+
+-- name: GetMerchantByTinNumber :one
+select "id",
+    "name",
+    "status",
+    "email",
+    "phone_number",
+    "address",
+    "merchant_name",
+    "license_document",
+    "license_number",
+    "tin_number",
+    "secret",
+    "logo",
+    "recurring",
+    "detail",
+    "return_url",
+    "callback_url",
+    "created_at",
+    "updated_at",
+    "wallet_id",
+    "custom_wallet_id",
+    "service_fee",
+    "payment_method_list",
+    "debit_wallet_id"
+from merchants m
+where m.tin_number = $1
+    and deleted_at is null and 
+    exists (select id from merchants pm where pm.id=$2 and pm.deleted_at is null and pm.status='ACTIVE');
 -- name: UpdateMerchant :one
 update merchants
 set "name" = COALESCE(sqlc.narg('name'), name),

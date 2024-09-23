@@ -438,7 +438,17 @@ func (m *merchant) GetMerchantByID(ctx context.Context,
 	}
 	return m.merchantPersistance.GetMerchantByID(ctx, merchantID)
 }
-
+func (m *merchant) GetMerchantByTinNumber(ctx context.Context,
+	tinNumber, merchanID string) (*dto.Merchant, error) {
+	// parse merchant id on param
+	mID, err := uuid.Parse(merchanID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "unable to parse merchant id to uuid")
+		m.logger.Error(ctx, "unable to parse merchant id to uuid", zap.Error(err))
+		return nil, err
+	}
+	return m.merchantPersistance.GetMerchantByTinNumber(ctx, tinNumber, mID)
+}
 func (m *merchant) GetListOfMerchants(ctx context.Context,
 	param pagewave.PgnFltQueryParams) ([]dto.Merchant, *response.MetaData, error) {
 
