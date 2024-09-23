@@ -93,6 +93,8 @@ type Merchant interface {
 	CreatepartenerMerchant(ctx context.Context, req dto.CreatePartnerMerchantparams, merchantID string) (
 		*dto.PartnerMerchant, error)
 	GenerateMerchantKey(ctx context.Context, merchantID string) (*dto.Merchant, error)
+	GetMerchantByTinNumber(ctx context.Context,
+		tinNumber, merchanID string) (*dto.Merchant, error)
 }
 
 type PaymentMethod interface {

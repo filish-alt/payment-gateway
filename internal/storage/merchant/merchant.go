@@ -141,6 +141,53 @@ func (m *merchantPersistance) GetMerchantByID(ctx context.Context, merchantID uu
 		PaymentMethodList: merchant.PaymentMethodList,
 	}, nil
 }
+func (m *merchantPersistance) GetMerchantByTinNumber(ctx context.Context,
+	tinNumber string, merchantID uuid.UUID) (*dto.Merchant, error) {
+	merchant, err := m.persistenceQueries.GetMerchantByTinNumber(ctx,
+		db.GetMerchantByTinNumberParams{
+			TinNumber: tinNumber,
+			ID:        merchantID,
+		})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "merchant is not found")
+			m.logger.Error(ctx,
+				"merchant is not found",
+				zap.Error(err),
+				zap.String("tin-number", tinNumber),
+			)
+			return nil, err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "error getting the merchant")
+		m.logger.Error(ctx,
+			"error getting the merchant",
+			zap.String("tin-number", tinNumber),
+			zap.Error(err))
+		return nil, err
+	}
+	return &dto.Merchant{
+		ID:                merchant.ID,
+		Name:              merchant.Name,
+		Email:             merchant.Email,
+		PhoneNumber:       merchant.PhoneNumber,
+		Address:           merchant.Address,
+		TINNumber:         merchant.TinNumber,
+		LicenseDocument:   merchant.LicenseDocument.String,
+		LicenseNumber:     merchant.LicenseNumber.String,
+		Logo:              merchant.Logo.String,
+		Recurring:         constant.StatusBool(merchant.Recurring.String),
+		Detail:            merchant.Detail.String,
+		Status:            constant.Status(merchant.Status),
+		CallbackURL:       merchant.CallbackUrl.String,
+		ReturnURL:         merchant.Recurring.String,
+		ServiceFee:        merchant.ServiceFee.Decimal,
+		CreatedAt:         merchant.CreatedAt,
+		UpdatedAt:         merchant.UpdatedAt,
+		WalletID:          merchant.WalletID.String,
+		MerchantName:      merchant.MerchantName.String,
+		PaymentMethodList: merchant.PaymentMethodList,
+	}, nil
+}
 
 func (m *merchantPersistance) UpdateMerchant(ctx context.Context, param dto.Merchant) (*dto.Merchant, error) {
 	merchant, err := m.persistenceQueries.UpdateMerchant(ctx, db.UpdateMerchantParams{

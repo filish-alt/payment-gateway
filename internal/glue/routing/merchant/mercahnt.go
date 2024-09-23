@@ -67,6 +67,30 @@ func InitRoute(grp *gin.RouterGroup,
 			Permission: permissions[prm.GetMerchantDetail],
 		},
 		{
+			Method:  http.MethodGet,
+			Path:    "/merchants/tin_number/:tin_number",
+			Handler: handler.GetMerchantByTinNumber,
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.GetMerchantDetailByTinNumber],
+		},
+		{
+			Method:  http.MethodGet,
+			Path:    "/merchants/tin_number/:tin_number",
+			Handler: handler.GetMerchantByTinNumber,
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthenticateMerchant(),
+			},
+		},
+		{
 			Method:  http.MethodPatch,
 			Handler: handler.UpdateMerchantDetails,
 			Domain:  []state.Domain{authDomains.Merchant},
