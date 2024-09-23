@@ -3,6 +3,7 @@ package merchant
 import (
 	"context"
 	"net/http"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
@@ -145,8 +146,30 @@ func (m merchant) GetMerchant(c *gin.Context) {
 func (m merchant) GetMerchantByTinNumber(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
+	var err error
+	mID := ""
+	if domain, ok := ctx.Value("x-domain").(string); ok {
+		switch domain {
+		case string(constant.Merchant):
+			mID, ok = ctx.Value("x-tenant").(string)
+			if !ok {
+				err = errors.ErrInvalidUserInput.New(
+					"invalid merchant id, it should be type of string")
+				_ = c.Error(err)
+				return
+			}
+		case string(constant.User):
+			merchant, ok := ctx.Value("x-merchant").(dto.Merchant)
+			if !ok {
+				err = errors.ErrInvalidUserInput.New("invalid merchant id, it should be type of dto.Merchant")
+				_ = c.Error(err)
+				return
+			}
 
-	data, err := m.module.GetMerchantByTinNumber(ctx, c.Param("tin_number"), c.Param("merchant_id"))
+			mID = merchant.ID.String()
+		}
+	}
+	data, err := m.module.GetMerchantByTinNumber(ctx, c.Param("tin_number"), mID)
 	if err != nil {
 		_ = c.Error(err)
 		return

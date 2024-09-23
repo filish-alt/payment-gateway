@@ -89,7 +89,6 @@ func InitRoute(grp *gin.RouterGroup,
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
 			},
-			Permission: permissions[prm.GetMerchantDetailByTinNumber],
 		},
 		{
 			Method:  http.MethodPatch,
