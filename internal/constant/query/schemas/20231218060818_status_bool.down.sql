@@ -1,1 +1,1 @@
-DROP TYPE status_bool;
+CREATE TYPE status_bool;
