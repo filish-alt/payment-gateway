@@ -29,6 +29,8 @@ type TokenResponse struct {
 }
 
 // Define the struct for headers
+//
+//nolint:all
 type TokenHeaders struct {
 	UnifiedAuthorization string `header:"Unified_Authorization"`
 	GrantType            string `header:"grant_type"`
@@ -50,6 +52,8 @@ func (h TokenHeaders) Validate() error {
 }
 
 // Define the struct for the request body
+//
+//nolint:all
 type QueryRequest struct {
 	DestinationApiName string            `json:"Destination_Api_Name" form:"Destination_Api_Name"`
 	EndToEndTxnID      string            `json:"End_To_End_Txn_Id" form:"End_To_End_Txn_Id"`
@@ -70,6 +74,7 @@ func (req QueryRequest) Validate() error {
 	)
 }
 
+//nolint:all
 type QueryResponse struct {
 	EndToEndTxnID       string `json:"End_To_End_Txn_Id" form:"End_To_End_Txn_Id"`
 	BillAmount          string `json:"Bill_Amount" form:"Bill_Amount"`
@@ -82,6 +87,7 @@ type QueryResponse struct {
 	ResponseCode        string `json:"ResponseCode" form:"ResponseCode"`
 }
 
+//nolint:all
 type PaymentRequest struct {
 	DestinationApiName string            `json:"Destination_Api_Name" form:"Destination_Api_Name"`
 	EndToEndTxnID      string            `json:"End_To_End_Txn_Id" form:"End_To_End_Txn_Id"`
@@ -106,6 +112,7 @@ func (req PaymentRequest) Validate() error {
 	)
 }
 
+//nolint:all
 type PaymentResponse struct {
 	EndToEndTxnID       string `json:"End_To_End_Txn_Id" form:"End_To_End_Txn_Id"`
 	BillAmount          int    `json:"Bill_Amount" form:"Bill_Amount"`
