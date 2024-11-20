@@ -3,6 +3,8 @@ package biller
 import (
 	"context"
 	"net/http"
+	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/module"
@@ -15,15 +17,18 @@ import (
 type biller struct {
 	logger         logit.Logger
 	module         module.Biller
+	mmodule        module.Merchant
 	contextTimeout time.Duration
 }
 
-func NewMerchant(logger logit.Logger,
-	module module.Merchant,
+func NewBiller(logger logit.Logger,
+	module module.Biller,
+	mmodule module.Merchant,
 	contextTimeout time.Duration) rest.Biller {
 	return &biller{
 		logger:         logger,
 		module:         module,
+		mmodule:        mmodule,
 		contextTimeout: contextTimeout,
 	}
 }
@@ -44,11 +49,17 @@ func NewMerchant(logger logit.Logger,
 func (m *biller) GenerateBillerToken(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
-
-	// data, err := m.module.GenerateMerchantPaymentKey(ctx, c.Param("merchant_id"), c.Param("payment_method_id"))
-	// if err != nil {
-	// 	_ = c.Error(err)
-	// 	return
-	// }
+	reqToken := dto.TokenRequest{}
+	if err := c.ShouldBind(&reqToken); err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "error binding request")
+		m.logger.Error(ctx, "error binding request")
+		_ = c.Error(err)
+		return
+	}
+	data, err := m.module.GenerateBillerToken(ctx, reqToken)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
 	response.SendSuccessResponse(c, http.StatusOK, data, nil)
 }

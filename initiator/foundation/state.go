@@ -7,6 +7,7 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform/asset"
+	"time"
 
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
@@ -32,6 +33,7 @@ type State struct {
 	RedisConfig      state.RedisConfig
 	AirtimeConfig    state.AirtimeConfig
 	SMSCred          state.SMSCred
+	Cbemobile        state.Cbemobile
 }
 
 func InitState(logger logit.Logger, privateKeyPath string) State {
@@ -347,6 +349,10 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		Token: viper.GetString("platforms.sms.token"),
 		URL:   viper.GetString("platforms.sms.url"),
 	}
+	cbemobile := state.Cbemobile{
+		ExpireAt: time.Second * time.Duration(viper.GetInt64(
+			"platforms.banks.cbemobile.expire_at")),
+	}
 	if err := smsCred.Validate(); err != nil {
 		logger.Fatal(context.Background(), "missing some sms configs",
 			zap.Error(err),
@@ -372,6 +378,7 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		RedisConfig:     redisConfig,
 		AirtimeConfig:   airtimeconf,
 		SMSCred:         smsCred,
+		Cbemobile:       cbemobile,
 	}
 }
 

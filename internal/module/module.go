@@ -199,5 +199,6 @@ type PaymentProvider interface {
 		req []byte) (*dto.PaymentProviderConfig, error)
 }
 type Biller interface {
-	GenerateBillerToken(ctx context.Context, merchantID, paymentMethodID string) (*dto.TokenResponse, error)
+	GenerateBillerToken(ctx context.Context,
+		req dto.TokenRequest) (*dto.TokenResponse, error)
 }

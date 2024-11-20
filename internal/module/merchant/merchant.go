@@ -313,7 +313,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 	// generate Merchant key
 
 	secretToken, tokenID, err := m.pasetoToken.CreatePasetoToken(merchant.ID,
-		time.Minute*time.Duration(m.tokenKeyconfig.ExpireAt))
+		uuid.New(), time.Minute*time.Duration(m.tokenKeyconfig.ExpireAt))
 	if err != nil {
 		return nil, err
 	}
@@ -343,7 +343,7 @@ func (m *merchant) GenerateMerchantKey(ctx context.Context, merchantID string) (
 	}
 	// generate secret key
 	secretToken, tokenID, err := m.pasetoToken.CreatePasetoToken(merchant.ID,
-		time.Minute*time.Duration(m.tokenKeyconfig.ExpireAt))
+		uuid.New(), time.Minute*time.Duration(m.tokenKeyconfig.ExpireAt))
 	if err != nil {
 		return nil, err
 	}

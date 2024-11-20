@@ -31,6 +31,7 @@ type AuthMiddleware interface {
 	ExtractFields() gin.HandlerFunc
 	Authenticate() gin.HandlerFunc
 	AddPaymentVerificationID() gin.HandlerFunc
+	AuthenticateThirdParty() gin.HandlerFunc
 }
 
 type authMiddleware struct {
@@ -142,53 +143,103 @@ func (a *authMiddleware) BasicAuth() gin.HandlerFunc {
 func (a *authMiddleware) AuthenticateMerchant() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		c := ctx.Request.Context()
-		// TODO: authenticate merchant
-		authorizationHeader := ctx.GetHeader(constant.AuthorizationHeaderkey)
-		if len(authorizationHeader) == 0 {
-			err := errors.ErrAuthError.New("authorization Header is not provided")
-			a.logger.Error(c, "authorization Header is not provided")
-			_ = ctx.Error(err)
-			ctx.Abort()
-
-			return
-		}
-
-		fields := strings.Fields(authorizationHeader)
-		if len(fields) < 2 {
-			err := errors.ErrAuthError.New("invalid authorization header format")
-			a.logger.Error(c, "invalid authorization header format")
-			_ = ctx.Error(err)
-			ctx.Abort()
-
-			return
-		}
-		authorizationType := fields[0]
-		if authorizationType != constant.AuthorizationTypeBearer {
-			err := errors.ErrAuthError.New(fmt.Sprintf("unsupported authorization type: %s", authorizationType))
-			a.logger.Error(c, "unsupported authorization type: "+authorizationType, zap.Error(err))
-			_ = ctx.Error(err)
-			ctx.Abort()
-
-			return
-		}
-		accessToken := fields[1]
-		payload, err := a.maker.VerifyPasetoToken(accessToken)
-		if payload == nil {
-			a.logger.Error(ctx, "the payload is nil", zap.Error(err))
-			_ = ctx.Error(errors.ErrAuthError.New("the payload is nil"))
-			ctx.Abort()
-
-			return
-		}
+		payload, err := a.VerifyPasetoToken(ctx)
 		if err != nil {
-			err = errors.ErrAuthError.Wrap(err, "unsupported authorization type")
-			a.logger.Error(c, "unsupported authorization type", zap.Error(err))
 			_ = ctx.Error(err)
 			ctx.Abort()
 
 			return
 		}
 		merchantKey, err := a.merchant.GetMerchantKeyByMerchantID(ctx, payload.MerchantID)
+		if err != nil {
+			_ = ctx.Error(err)
+			ctx.Abort()
+
+			return
+		}
+		if merchantKey.TokenID != payload.TokenID {
+			err := errors.ErrAuthError.New("merchant unauthorized")
+			a.logger.Error(c, "merchant unauthorized", zap.Error(err))
+			_ = ctx.Error(err)
+			ctx.Abort()
+
+			return
+		}
+		if merchantKey.Merchant.Status != constant.StatusActive {
+			err := errors.ErrInvalidAccessToken.New(
+				fmt.Sprintf("unable to proced with the request, merchant status is %v",
+					merchantKey.Merchant.Status))
+			a.logger.Error(c,
+				fmt.Sprintf("unable to proced with the request, merchant status is %v",
+					merchantKey.Merchant.Status),
+				zap.Error(err))
+			_ = ctx.Error(err)
+			ctx.Abort()
+			return
+		}
+
+		ctx.Request = ctx.Request.WithContext(
+			context.WithValue(
+				ctx.Request.Context(), constant.ContextKey("x-merchant"), merchantKey.Merchant,
+			),
+		)
+
+		ctx.Request = ctx.Request.WithContext(
+			context.WithValue(
+				ctx.Request.Context(), constant.ContextKey(constant.AuthorizationPayloadKey), payload,
+			),
+		)
+
+		ctx.Next()
+	}
+}
+func (a *authMiddleware) VerifyPasetoToken(ctx *gin.Context) (*token.Payload, error) {
+	c := ctx.Request.Context()
+	// TODO: authenticate merchant
+	authorizationHeader := ctx.GetHeader(constant.AuthorizationHeaderkey)
+	if len(authorizationHeader) == 0 {
+		err := errors.ErrAuthError.New("authorization Header is not provided")
+		a.logger.Error(c, "authorization Header is not provided")
+		return nil, err
+	}
+
+	fields := strings.Fields(authorizationHeader)
+	if len(fields) < 2 {
+		err := errors.ErrAuthError.New("invalid authorization header format")
+		a.logger.Error(c, "invalid authorization header format")
+		return nil, err
+	}
+	authorizationType := fields[0]
+	if authorizationType != constant.AuthorizationTypeBearer {
+		err := errors.ErrAuthError.New(fmt.Sprintf("unsupported authorization type: %s", authorizationType))
+		a.logger.Error(c, "unsupported authorization type: "+authorizationType, zap.Error(err))
+		return nil, err
+	}
+	accessToken := fields[1]
+	payload, err := a.maker.VerifyPasetoToken(accessToken)
+	if payload == nil {
+		a.logger.Error(ctx, "the payload is nil", zap.Error(err))
+		return nil, err
+	}
+	if err != nil {
+		err = errors.ErrAuthError.Wrap(err, "unsupported authorization type")
+		a.logger.Error(c, "unsupported authorization type", zap.Error(err))
+		return nil, err
+	}
+	return payload, nil
+}
+func (a *authMiddleware) AuthenticateThirdParty() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		c := ctx.Request.Context()
+		payload, err := a.VerifyPasetoToken(ctx)
+		if err != nil {
+			_ = ctx.Error(err)
+			ctx.Abort()
+
+			return
+		}
+		merchantKey, err := a.merchant.GetMerchantPaymentKeyByMerchantID(ctx, payload.MerchantID,
+			payload.ThirdPartyID)
 		if err != nil {
 			_ = ctx.Error(err)
 			ctx.Abort()

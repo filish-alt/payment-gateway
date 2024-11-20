@@ -128,4 +128,5 @@ type PaymentProvider interface {
 	CreatePaymentProvider(c *gin.Context)
 }
 type Biller interface {
+	GenerateBillerToken(c *gin.Context)
 }

@@ -31,7 +31,7 @@ func (m *merchant) GenerateMerchantPaymentKey(ctx context.Context,
 	clientID := m.pasetoToken.GenerateRandomKey()
 	// generate secret key
 	secretToken, tokenID, err := m.pasetoToken.CreatePasetoToken(merchant.ID,
-		time.Minute*time.Duration(m.tokenKeyconfig.ExpireAt))
+		pID, time.Minute*time.Duration(m.tokenKeyconfig.ExpireAt))
 	if err != nil {
 		return nil, err
 	}
@@ -49,5 +49,6 @@ func (m *merchant) GenerateMerchantPaymentKey(ctx context.Context,
 	}
 	merchant.SecretToken = secretToken
 	merchantPaymetnKey.Merchant = *merchant
+	merchantPaymetnKey.SecretKey = secretToken
 	return merchantPaymetnKey, nil
 }

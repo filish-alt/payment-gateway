@@ -6,6 +6,7 @@ import (
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/module/asset"
 	"paymentgateway/internal/module/auth"
+	"paymentgateway/internal/module/biller"
 	"paymentgateway/internal/module/config"
 	"paymentgateway/internal/module/cron"
 	"paymentgateway/internal/module/currency"
@@ -51,6 +52,7 @@ type Module struct {
 	transfer         module.Transfer
 	config           module.Config
 	paymentProvider  module.PaymentProvider
+	Biller           module.Biller
 }
 
 func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log logit.Logger, platform platform.Layer,
@@ -178,5 +180,6 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 		paymentProvider: paymentprovider.Init(log.Named("payment-provider-module"),
 			persistence.paymentProvider, persistence.paymentMethod,
 			persistence.merchant, persistence.accounts, platform.Acc),
+		Biller: biller.NewBiller(log, state.Cbemobile, platform.Token),
 	}
 }
