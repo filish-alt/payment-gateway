@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"testing"
+	"time"
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
@@ -119,7 +120,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		return err
 	}
 
-	token, tokenID, err := s.Platform.Token.CreatePasetoToken(s.merchant.ID)
+	token, tokenID, err := s.Platform.Token.CreatePasetoToken(s.merchant.ID, uuid.New(), time.Hour*24)
 	if err != nil {
 		return err
 	}

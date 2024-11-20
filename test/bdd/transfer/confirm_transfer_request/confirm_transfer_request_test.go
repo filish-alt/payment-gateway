@@ -14,6 +14,7 @@ import (
 	"paymentgateway/mock/platform/sso"
 	"paymentgateway/test"
 	"testing"
+	"time"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/opa.git"
@@ -112,7 +113,7 @@ func (c *confirmTransferRequest) aMerchantIsRegisteredInTheSystem(merchant *godo
 		return err
 	}
 
-	token, tokenID, err := c.Platform.Token.CreatePasetoToken(m.ID)
+	token, tokenID, err := c.Platform.Token.CreatePasetoToken(m.ID, uuid.New(), time.Hour*24)
 	if err != nil {
 		return err
 	}
