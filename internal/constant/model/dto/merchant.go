@@ -307,9 +307,21 @@ type MerchantKey struct {
 	ID            uuid.UUID       `json:"id,omitempty"`
 	TokenID       uuid.UUID       `json:"token_id,omitempty"`
 	WebhookSecret string          `json:"webhook_secret,omitempty"`
+	MerchantID    uuid.UUID       `json:"merchant_id,omitempty"`
 	Merchant      Merchant        `json:"merchant,omitempty"`
 	Status        constant.Status `json:"status,omitempty"`
 	CreatedAt     time.Time       `json:"created_at,omitempty"`
+}
+type MerchantPaymentKey struct {
+	ID              uuid.UUID       `json:"id,omitempty"`
+	TokenID         uuid.UUID       `json:"token_id,omitempty"`
+	ClientID        string          `json:"client_id,omitempty"`
+	MerchantID      uuid.UUID       `json:"merchant_id,omitempty"`
+	Merchant        Merchant        `json:"merchant,omitempty"`
+	Status          constant.Status `json:"status,omitempty"`
+	PaymentMethodID uuid.UUID       `json:"payment_method_id,omitempty"`
+	SecretKey       string          `json:"secret_key,omitempty"`
+	CreatedAt       time.Time       `json:"created_at,omitempty"`
 }
 type UpdateMerchantKey struct {
 	Status constant.Status `json:"status,omitempty"`
@@ -319,6 +331,12 @@ type CreateMerchantKeyParams struct {
 	TokenID       uuid.UUID `json:"token_id"`
 	MerchantID    uuid.UUID `json:"merchant_id"`
 	WebhookSecret string    `json:"webhook_secret"`
+}
+type CreateMerchantPaymentKeyParams struct {
+	TokenID         uuid.UUID `json:"token_id"`
+	MerchantID      uuid.UUID `json:"merchant_id"`
+	ClientID        string    `json:"webhook_secret"`
+	PaymentMethodID uuid.UUID `json:"payment_method_id"`
 }
 type MerchantSelfRegister struct {
 	// Name of the merchant

@@ -40,6 +40,7 @@ type Merchant interface {
 	CreatePartnerMerchant(c *gin.Context)
 	GenerateMerchantKey(c *gin.Context)
 	GetMerchantByTinNumber(c *gin.Context)
+	GenerateMerchantPaymentKey(c *gin.Context)
 }
 type Product interface {
 	CreateProduct(ctx *gin.Context)
@@ -125,4 +126,6 @@ type Config interface {
 }
 type PaymentProvider interface {
 	CreatePaymentProvider(c *gin.Context)
+}
+type Biller interface {
 }

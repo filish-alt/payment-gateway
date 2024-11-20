@@ -19,7 +19,7 @@ import (
 )
 
 type Maker interface {
-	CreatePasetoToken(MerchantID uuid.UUID) (string, uuid.UUID, error)
+	CreatePasetoToken(MerchantID uuid.UUID, expireAt time.Duration) (string, uuid.UUID, error)
 	VerifyPasetoToken(token string) (*Payload, error)
 	GenerateRandomKey() string
 	VerifyJwtToken(signingMethod jwt.SigningMethod, token string) (bool, *jwt.RegisteredClaims)
@@ -61,7 +61,7 @@ func PasetoInit(tokenconfig state.TokenKey,
 
 	return maker
 }
-func (maker *tokenMaker) CreatePasetoToken(MerchantID uuid.UUID) (string, uuid.UUID, error) {
+func (maker *tokenMaker) CreatePasetoToken(MerchantID uuid.UUID, expireAt time.Duration) (string, uuid.UUID, error) {
 	tokenID, err := uuid.NewRandom()
 	if err != nil {
 		return "", uuid.Nil, errors.ErrInvalidUserInput.Wrap(err, "error generating random token-id")

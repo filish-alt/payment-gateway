@@ -43,26 +43,26 @@ func InitDigitalOceanAsset(log logit.Logger, key, secret, url, bucket string) pl
 		s3Client: s3.New(newSession),
 	}
 
-	spaces, err := do.s3Client.ListBuckets(nil)
-	if err != nil {
-		log.Fatal(context.Background(), "could not list buckets for digital ocean s3 client", zap.Error(err))
-	}
+	// spaces, err := do.s3Client.ListBuckets(nil)
+	// if err != nil {
+	// 	log.Fatal(context.Background(), "could not list buckets for digital ocean s3 client", zap.Error(err))
+	// }
 
-	var found bool
+	// var found bool
 
-	for _, b := range spaces.Buckets {
-		if aws.StringValue(b.Name) == bucket {
-			found = true
+	// for _, b := range spaces.Buckets {
+	// 	if aws.StringValue(b.Name) == bucket {
+	// 		found = true
 
-			break
-		}
-	}
+	// 		break
+	// 	}
+	// }
 
-	if !found {
-		if err := do.createBucket(); err != nil {
-			log.Fatal(context.Background(), "could not create bucket for digital ocean s3 client", zap.Error(err))
-		}
-	}
+	// if !found {
+	// 	if err := do.createBucket(); err != nil {
+	// 		log.Fatal(context.Background(), "could not create bucket for digital ocean s3 client", zap.Error(err))
+	// 	}
+	// }
 
 	return do
 }

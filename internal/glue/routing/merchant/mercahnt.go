@@ -23,6 +23,27 @@ func InitRoute(grp *gin.RouterGroup,
 	merchantRoutes := []routing.Router{
 		{
 			Method:  http.MethodPost,
+			Path:    "/test",
+			Handler: handler.GenerateMerchantPaymentKey,
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+		},
+		{
+			Method:  http.MethodPost,
+			Path:    "/generate_payment_key",
+			Handler: handler.GenerateMerchantPaymentKey,
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.GenerateMerchantPaymentKey],
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+		},
+		{
+			Method:  http.MethodPost,
 			Path:    "/merchants",
 			Handler: handler.CreateMerchant,
 			Domain:  []state.Domain{authDomains.System},
