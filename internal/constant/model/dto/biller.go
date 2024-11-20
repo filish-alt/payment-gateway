@@ -6,10 +6,10 @@ import (
 )
 
 type TokenRequest struct {
-	GrantType    string `json:"grant_type" binding:"required"`
-	ClientID     string `json:"client_id" binding:"required"`
-	ClientSecret string `json:"client_secret" binding:"required"`
-	Scope        string `json:"scope" binding:"required"`
+	GrantType    string `json:"grant_type" form:"grant_type" binding:"required"`
+	ClientID     string `json:"client_id" form:"client_id" binding:"required"`
+	ClientSecret string `json:"client_secret" form:"client_secret" binding:"required"`
+	Scope        string `json:"scope" form:"scope" binding:"required"`
 }
 
 func (h TokenRequest) Validate() error {
@@ -21,11 +21,11 @@ func (h TokenRequest) Validate() error {
 }
 
 type TokenResponse struct {
-	TokenType   string `json:"token_type"`
-	AccessToken string `json:"access_token"`
-	Scope       string `json:"scope"`
-	ExpiresIn   int    `json:"expires_in"`
-	ConsentedOn int64  `json:"consented_on"`
+	TokenType   string `json:"token_type" form:"token_type"`
+	AccessToken string `json:"access_token" form:"access_token"`
+	Scope       string `json:"scope" form:"scope"`
+	ExpiresIn   int    `json:"expires_in" form:"expires_in"`
+	ConsentedOn int64  `json:"consented_on" form:"consented_on"`
 }
 
 // Define the struct for headers
@@ -46,17 +46,17 @@ func (h TokenHeaders) Validate() error {
 		validation.Field(&h.ClientID, validation.Required, validation.Length(1, 0)),
 		validation.Field(&h.ClientSecret, validation.Required, validation.Length(1, 0)),
 		validation.Field(&h.Scope, validation.Required, validation.Length(1, 0)),
-		validation.Field(&h.BearerToken, validation.Required)) // Example: Check if Bearer Token is UUID)
+		validation.Field(&h.BearerToken, validation.Required)) // Example: Check if Bearer Token is UUID
 }
 
 // Define the struct for the request body
 type QueryRequest struct {
-	DestinationApiName string            `json:"Destination_Api_Name"`
-	EndToEndTxnID      string            `json:"End_To_End_Txn_Id"`
-	Timestamp          string            `json:"Timestamp"`
-	BillID             string            `json:"Bill_Id"`
-	MSISDN             string            `json:"MSISDN"`
-	AdditionalFields   map[string]string `json:"Additional_Fields,omitempty"`
+	DestinationApiName string            `json:"Destination_Api_Name" form:"Destination_Api_Name"`
+	EndToEndTxnID      string            `json:"End_To_End_Txn_Id" form:"End_To_End_Txn_Id"`
+	Timestamp          string            `json:"Timestamp" form:"Timestamp"`
+	BillID             string            `json:"Bill_Id" form:"Bill_Id"`
+	MSISDN             string            `json:"MSISDN" form:"MSISDN"`
+	AdditionalFields   map[string]string `json:"Additional_Fields,omitempty" form:"Additional_Fields,omitempty"`
 }
 
 // Validate method for QueryRequest using Ozzo Validation
@@ -71,26 +71,26 @@ func (req QueryRequest) Validate() error {
 }
 
 type QueryResponse struct {
-	EndToEndTxnID       string `json:"End_To_End_Txn_Id"`
-	BillAmount          string `json:"Bill_Amount"`
-	BillID              string `json:"Bill_Id"`
-	FullName            string `json:"Full_Name"`
-	UtilityName         string `json:"Utility_Name"`
-	InvoiceNo           string `json:"Invoice_No"`
-	Status              string `json:"Status"`
-	ResponseDescription string `json:"ResponseDescription"`
-	ResponseCode        string `json:"ResponseCode"`
+	EndToEndTxnID       string `json:"End_To_End_Txn_Id" form:"End_To_End_Txn_Id"`
+	BillAmount          string `json:"Bill_Amount" form:"Bill_Amount"`
+	BillID              string `json:"Bill_Id" form:"Bill_Id"`
+	FullName            string `json:"Full_Name" form:"Full_Name"`
+	UtilityName         string `json:"Utility_Name" form:"Utility_Name"`
+	InvoiceNo           string `json:"Invoice_No" form:"Invoice_No"`
+	Status              string `json:"Status" form:"Status"`
+	ResponseDescription string `json:"ResponseDescription" form:"ResponseDescription"`
+	ResponseCode        string `json:"ResponseCode" form:"ResponseCode"`
 }
 
 type PaymentRequest struct {
-	DestinationApiName string            `json:"Destination_Api_Name"`
-	EndToEndTxnID      string            `json:"End_To_End_Txn_Id"`
-	Timestamp          string            `json:"Timestamp"`
-	Amount             string            `json:"Amount"`
-	Currency           string            `json:"Currency"`
-	BillID             string            `json:"Bill_Id"`
-	MSISDN             string            `json:"MSISDN"`
-	AdditionalFields   map[string]string `json:"Additional_Fields,omitempty"`
+	DestinationApiName string            `json:"Destination_Api_Name" form:"Destination_Api_Name"`
+	EndToEndTxnID      string            `json:"End_To_End_Txn_Id" form:"End_To_End_Txn_Id"`
+	Timestamp          string            `json:"Timestamp" form:"Timestamp"`
+	Amount             string            `json:"Amount" form:"Amount"`
+	Currency           string            `json:"Currency" form:"Currency"`
+	BillID             string            `json:"Bill_Id" form:"Bill_Id"`
+	MSISDN             string            `json:"MSISDN" form:"MSISDN"`
+	AdditionalFields   map[string]string `json:"Additional_Fields,omitempty" form:"Additional_Fields,omitempty"`
 }
 
 // Validate method for PaymentRequest using Ozzo Validation
@@ -107,12 +107,12 @@ func (req PaymentRequest) Validate() error {
 }
 
 type PaymentResponse struct {
-	EndToEndTxnID       string `json:"End_To_End_Txn_Id"`
-	BillAmount          int    `json:"Bill_Amount"`
-	BillID              string `json:"Bill_Id"`
-	CustomerName        string `json:"CustomerName"`
-	UtilityName         string `json:"Utility_Name"`
-	Status              string `json:"Status"`
-	ResponseDescription string `json:"ResponseDescription"`
-	ResponseCode        string `json:"ResponseCode"`
+	EndToEndTxnID       string `json:"End_To_End_Txn_Id" form:"End_To_End_Txn_Id"`
+	BillAmount          int    `json:"Bill_Amount" form:"Bill_Amount"`
+	BillID              string `json:"Bill_Id" form:"Bill_Id"`
+	CustomerName        string `json:"CustomerName" form:"CustomerName"`
+	UtilityName         string `json:"Utility_Name" form:"Utility_Name"`
+	Status              string `json:"Status" form:"Status"`
+	ResponseDescription string `json:"ResponseDescription" form:"ResponseDescription"`
+	ResponseCode        string `json:"ResponseCode" form:"ResponseCode"`
 }
