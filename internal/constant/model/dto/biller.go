@@ -6,10 +6,10 @@ import (
 )
 
 type TokenRequest struct {
-	GrantType    string `json:"grant_type" form:"grant_type" binding:"required"`
-	ClientID     string `json:"client_id" form:"client_id" binding:"required"`
-	ClientSecret string `json:"client_secret" form:"client_secret" binding:"required"`
-	Scope        string `json:"scope" form:"scope" binding:"required"`
+	GrantType    string `json:"grant_type" form:"grant_type"`
+	ClientID     string `json:"client_id" form:"client_id"`
+	ClientSecret string `json:"client_secret" form:"client_secret"`
+	Scope        string `json:"scope" form:"scope"`
 }
 
 func (h TokenRequest) Validate() error {
@@ -17,7 +17,8 @@ func (h TokenRequest) Validate() error {
 		validation.Field(&h.GrantType, validation.Required, validation.In("client_credentials")),
 		validation.Field(&h.ClientID, validation.Required, validation.Length(1, 0)),
 		validation.Field(&h.ClientSecret, validation.Required, validation.Length(1, 0)),
-		validation.Field(&h.Scope, validation.Required, validation.Length(1, 0)))
+		validation.Field(&h.Scope, validation.Required, validation.In("bill", "payment")),
+	)
 }
 
 type TokenResponse struct {
