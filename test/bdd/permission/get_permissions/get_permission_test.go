@@ -110,7 +110,7 @@ func (p *getPermissionsList) aRoleWithTheAbovePermission(role *godog.Table) erro
 		return err
 	}
 
-	tenant := p.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+	tenant := p.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String() //nolint: all
 
 	permissions := []string{}
 	for _, p := range p.permissions {

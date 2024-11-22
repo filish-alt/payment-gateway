@@ -335,7 +335,7 @@ type CreateMerchantKeyParams struct {
 type CreateMerchantPaymentKeyParams struct {
 	TokenID         uuid.UUID `json:"token_id"`
 	MerchantID      uuid.UUID `json:"merchant_id"`
-	ClientID        string    `json:"webhook_secret"`
+	ClientID        string    `json:"client_id"`
 	PaymentMethodID uuid.UUID `json:"payment_method_id"`
 }
 type MerchantSelfRegister struct {

@@ -589,8 +589,14 @@ func (m *merchant) AddMerchantBankAccount(
 		m.logger.Error(ctx, "account already exists")
 		return nil, err
 	}
+	mID, ok := ctx.Value("x-tenant").(string)
+	if !ok {
+		err := errors.ErrInvalidUserInput.New("unable to fetch merchant id")
+		m.logger.Error(ctx, "unable to fetch merchant id", zap.String("merchant-id", mID))
+		return nil, err
+	}
 
-	merchantID, err := uuid.Parse(ctx.Value("x-tenant").(string))
+	merchantID, err := uuid.Parse(mID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
 		m.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
@@ -609,8 +615,13 @@ func (m *merchant) UpdateMerchantBankAccount(
 		m.logger.Error(ctx, "invalid user input for update merchant bank account", zap.Error(err))
 		return nil, err
 	}
-
-	merchantID, err := uuid.Parse(ctx.Value("x-tenant").(string))
+	mID, ok := ctx.Value("x-tenant").(string)
+	if !ok {
+		err := errors.ErrInvalidUserInput.New("unable to fetch merchant id")
+		m.logger.Error(ctx, "unable to fetch merchant id", zap.String("merchant-id", mID))
+		return nil, err
+	}
+	merchantID, err := uuid.Parse(mID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "unable to parse merchant id to uuid")
 		m.logger.Error(ctx, "unable to parse merchant id to uuid", zap.Error(err))
@@ -629,10 +640,15 @@ func (m *merchant) UpdateMerchantBankAccount(
 
 func (m *merchant) AssignAdminRole(ctx context.Context, tenantUserRole opa.TenantUsersRole) error {
 	err := tenantUserRole.Validate()
+	xUser, ok := ctx.Value("x-user").(string)
+	if !ok {
+		err := errors.ErrInvalidUserInput.New("unable to fetch user ID")
+		m.logger.Error(ctx, "unable to fetch user ID", zap.Error(err))
+	}
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
 		m.logger.Info(ctx, "invalid input", zap.Error(err),
-			zap.String("user-id", ctx.Value("x-user").(string)),
+			zap.String("user-id", xUser),
 			zap.String("admin user-id", tenantUserRole.UserID),
 			zap.String("corporate-id", tenantUserRole.TenantName),
 		)

@@ -134,10 +134,14 @@ func CheckHash(password, hash string) (match bool, params *Params, err error) {
 		params.KeyLength,
 	)
 
-	keyLen := int32(len(key))
-	otherKeyLen := int32(len(otherKey))
+	keyLen := len(key)
+	otherKeyLen := len(otherKey)
 
-	if subtle.ConstantTimeEq(keyLen, otherKeyLen) == 0 {
+	if keyLen > int(^uint32(0)) || otherKeyLen > int(^uint32(0)) {
+		return false, params, fmt.Errorf("key length exceeds uint32 max value")
+	}
+	//nolint: all
+	if subtle.ConstantTimeEq(int32(keyLen), int32(otherKeyLen)) == 0 {
 		return false, params, nil
 	}
 	if subtle.ConstantTimeCompare(key, otherKey) == 1 {
@@ -187,13 +191,16 @@ func DecodeHash(hash string) (params *Params, salt, key []byte, err error) {
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	params.SaltLength = uint32(len(salt))
+	params.SaltLength = uint32(len(salt)) //nolint: all
 
 	key, err = base64.RawStdEncoding.Strict().DecodeString(vals[5])
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	params.KeyLength = uint32(len(key))
+	if len(key) > int(^uint32(0)) {
+		return nil, nil, nil, fmt.Errorf("key length exceeds uint32 max value")
+	}
+	params.KeyLength = uint32(len(key)) //nolint: all
 
 	return params, salt, key, nil
 }

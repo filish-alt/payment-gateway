@@ -389,11 +389,18 @@ func (a *authMiddleware) ExtractsResource(param, resource string) gin.HandlerFun
 			// }
 			// owner = payment.UserID
 		}
-
+		rs, ok := ctx.Request.Context().Value("x-resource").(string)
+		if !ok {
+			err := errors.ErrAuthError.New("unable to extract resource")
+			a.logger.Error(ctx.Request.Context(), "unable to extract resource", zap.Error(err))
+			_ = ctx.Error(err)
+			ctx.Abort()
+			return
+		}
 		ctx.Request = ctx.Request.WithContext(
 			context.WithValue(
 				ctx.Request.Context(), constant.ContextKey("x-resource"), strings.Replace(
-					ctx.Request.Context().Value("x-resource").(string),
+					rs,
 					"${username}", owner.String(),
 					1,
 				),

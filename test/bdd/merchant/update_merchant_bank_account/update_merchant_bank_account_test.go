@@ -116,13 +116,13 @@ func (u *updateMerchantBankAccount) iHaveThePermission(perm string) error {
 		return fmt.Errorf("invalid user id")
 	}
 
-	tenant := u.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+	tenant := u.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String() //nolint: all
 	_, err := u.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
 	return err
 }
 
 func (u *updateMerchantBankAccount) iSendARequestToUpdateTheAccount() error {
-	tenant := u.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+	tenant := u.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String() //nolint: all
 	u.apiTest.URL = "/v2/merchants/" + tenant + "/accounts/" + u.accountID.String()
 	u.apiTest.Method = http.MethodPatch
 	u.apiTest.SetHeader("Authorization", "Bearer "+u.acc)
@@ -166,7 +166,7 @@ func (u *updateMerchantBankAccount) iAddedANewAccount(arg1 *godog.Table) error {
 			"bank_id":        ID,
 			"account_number": newBank.AccountNumber,
 			"id":             u.accountID,
-			"merchant_id":    u.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String(),
+			"merchant_id":    u.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String(), //nolint: all
 		},
 	}
 
@@ -223,7 +223,7 @@ func (u *updateMerchantBankAccount) theMerchantAddedABankAccountNumber(arg1 *god
 			"id":              u.accountID,
 			"status":          newBank.Status,
 			"default_account": newBank.DefaultAccount,
-			"merchant_id":     u.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String(),
+			"merchant_id":     u.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String(), //nolint: all
 		},
 	}
 

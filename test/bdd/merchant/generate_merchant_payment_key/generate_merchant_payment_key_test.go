@@ -217,7 +217,7 @@ func (c *generateMerchantkey) iHaveThePermission(perm string) error {
 	return nil
 }
 
-func (c *generateMerchantkey) iRequestToGenerateAMerchantPaymentClientIdAndClientSecret() error {
+func (c *generateMerchantkey) iRequestToGenerateAMerchantPaymentClientIDAndClientSecret() error {
 	c.apiTest.Method = http.MethodPost
 
 	c.apiTest.URL = "/v2/merchants/" + c.merchant.ID.String() + "/payment-methods/" +
@@ -228,7 +228,7 @@ func (c *generateMerchantkey) iRequestToGenerateAMerchantPaymentClientIdAndClien
 	return nil
 }
 
-func (c *generateMerchantkey) iShouldReceiveTheClientSecretAndClientIdForTheGivenPaymentMethod() error {
+func (c *generateMerchantkey) iShouldReceiveTheClientSecretAndClientIDForTheGivenPaymentMethod() error {
 	if c.apiTest.Response.Code != http.StatusOK {
 		return fmt.Errorf("expected status code %d but got %d",
 			http.StatusOK, c.apiTest.Response.Code)
@@ -249,7 +249,7 @@ func (c *generateMerchantkey) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I am logged in as a merchant user$`, c.iAmLoggedInAsAMerchantUser)
 	ctx.Step(`^I have the "([^"]*)" permission$`, c.iHaveThePermission)
 	ctx.Step(`^I request to generate a merchant payment client id and client secret$`,
-		c.iRequestToGenerateAMerchantPaymentClientIdAndClientSecret)
+		c.iRequestToGenerateAMerchantPaymentClientIDAndClientSecret)
 	ctx.Step(`^I should receive the client secret and client id for the given payment method$`,
-		c.iShouldReceiveTheClientSecretAndClientIdForTheGivenPaymentMethod)
+		c.iShouldReceiveTheClientSecretAndClientIDForTheGivenPaymentMethod)
 }
