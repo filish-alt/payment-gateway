@@ -97,16 +97,24 @@ func (r *revokeRole) aRoleExistsWithPermission(role, perm string) error {
 			Fields:   []string{"*"},
 		},
 	}
+	pgxData, ok := r.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
 
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
 	registeredPermission, err := r.Platform.Opa.CreateTenantPermission(context.Background(), opa.Request{
-		Tenant: r.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String(),
+		Tenant: merchant.ID.String(),
 	}, p)
 	if err != nil {
 		return err
 	}
 
 	r.role, err = r.Platform.Opa.CreateRole(context.Background(), opa.Request{
-		Tenant: r.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String(),
+		Tenant: merchant.ID.String(),
 	}, opa.CreateRole{
 		Name:          role,
 		PermissionsID: []string{registeredPermission.ID},
@@ -139,7 +147,16 @@ func (r *revokeRole) iHaveThePermission(perm string) error {
 		return fmt.Errorf("invalid user id")
 	}
 
-	tenant := r.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+	pgxData, ok := r.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+	tenant := merchant.ID.String()
 	_, err := r.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
 	return err
 }
@@ -150,7 +167,16 @@ func (r *revokeRole) iRevokeTheRoleFromUser(_, _ string) error {
 		return fmt.Errorf("invalid user id")
 	}
 
-	tenant := r.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+	pgxData, ok := r.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+	tenant := merchant.ID.String()
 
 	r.apiTest.SetBodyMap(map[string]interface{}{
 		"role_id": r.role.ID,
@@ -181,9 +207,17 @@ func (r *revokeRole) userHasRole(_, _ string) error {
 	if err := r.u.Feed(); err != nil {
 		return err
 	}
+	pgxData, ok := r.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
 
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
 	err := r.Platform.Opa.AssignRole(context.Background(), opa.Request{
-		Tenant: r.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String(),
+		Tenant: merchant.ID.String(),
 	},
 		opa.AssignRole{
 			UserID: ssoID,
@@ -198,9 +232,17 @@ func (r *revokeRole) userShouldNotBeAbleTo(_, _ string) error {
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
+	pgxData, ok := r.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
 
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
 	authorized, err := r.Platform.Opa.Authorize(context.Background(), opa.Request{
-		Tenant:   r.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String(),
+		Tenant:   merchant.ID.String(),
 		Subject:  user,
 		Resource: "payment-gateway:products:update",
 		Action:   http.MethodPatch,
@@ -221,9 +263,17 @@ func (r *revokeRole) userShouldNotHaveTheRole(_, _ string) error {
 	if err := r.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
+	pgxData, ok := r.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
 
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
 	userRoles, err := r.Platform.Opa.GetUsersRolesWithinTenant(context.Background(), opa.Request{
-		Tenant: r.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String(),
+		Tenant: merchant.ID.String(),
 	}, "")
 	if err != nil {
 		return err

@@ -116,13 +116,31 @@ func (u *updateMerchantBankAccount) iHaveThePermission(perm string) error {
 		return fmt.Errorf("invalid user id")
 	}
 
-	tenant := u.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String() //nolint: all
+	pgxData, ok := u.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+	tenant := merchant.ID.String()
 	_, err := u.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
 	return err
 }
 
 func (u *updateMerchantBankAccount) iSendARequestToUpdateTheAccount() error {
-	tenant := u.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String() //nolint: all
+	pgxData, ok := u.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+	tenant := merchant.ID.String()
 	u.apiTest.URL = "/v2/merchants/" + tenant + "/accounts/" + u.accountID.String()
 	u.apiTest.Method = http.MethodPatch
 	u.apiTest.SetHeader("Authorization", "Bearer "+u.acc)
@@ -158,7 +176,15 @@ func (u *updateMerchantBankAccount) iAddedANewAccount(arg1 *godog.Table) error {
 	}
 
 	u.accountID = uuid.New()
+	pgxData, ok := u.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
 
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
 	u.merchantBank2 = test.PgxSeederTable{
 		TableName:      "merchant_bank_accounts",
 		PrimaryKeyName: "id",
@@ -166,7 +192,7 @@ func (u *updateMerchantBankAccount) iAddedANewAccount(arg1 *godog.Table) error {
 			"bank_id":        ID,
 			"account_number": newBank.AccountNumber,
 			"id":             u.accountID,
-			"merchant_id":    u.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String(), //nolint: all
+			"merchant_id":    merchant.ID.String(),
 		},
 	}
 
@@ -212,7 +238,15 @@ func (u *updateMerchantBankAccount) theMerchantAddedABankAccountNumber(arg1 *god
 			ID = bank.ID
 		}
 	}
+	pgxData, ok := u.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
 
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
 	u.accountID = uuid.New()
 	u.merchantBank1 = test.PgxSeederTable{
 		TableName:      "merchant_bank_accounts",
@@ -223,7 +257,7 @@ func (u *updateMerchantBankAccount) theMerchantAddedABankAccountNumber(arg1 *god
 			"id":              u.accountID,
 			"status":          newBank.Status,
 			"default_account": newBank.DefaultAccount,
-			"merchant_id":     u.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String(), //nolint: all
+			"merchant_id":     merchant.ID.String(),
 		},
 	}
 

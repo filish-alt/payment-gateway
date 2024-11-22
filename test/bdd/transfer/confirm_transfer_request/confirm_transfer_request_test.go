@@ -240,8 +240,16 @@ func (c *confirmTransferRequest) iHaveThePermission(perm string) error {
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
+	pgxData, ok := c.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
 
-	tenant := c.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+	tenant := merchant.ID.String()
 	_, err := c.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
 	return err
 }
@@ -257,8 +265,20 @@ func (c *confirmTransferRequest) iSendARequestToConfirmTheTransferRequest() erro
 func (c *confirmTransferRequest) iWantedToConfirmTheTransferRequest(method string) error {
 	var err error
 	for _, r := range c.transfers {
+		seeder, ok := r.seed.Data.(test.PgxSeederTable)
+		if !ok {
+			return fmt.Errorf("invalid transfer data")
+		}
+		data, ok := seeder.Data.(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("invalid transfer data")
+		}
+		id, ok := data["id"].(string)
+		if !ok {
+			return fmt.Errorf("invalid transfer data")
+		}
 		if method == r.Method {
-			c.id, err = uuid.Parse(r.seed.Data.(test.PgxSeederTable).Data.(map[string]interface{})["id"].(string))
+			c.id, err = uuid.Parse(id)
 			if err != nil {
 				return err
 			}
@@ -274,12 +294,20 @@ func (c *confirmTransferRequest) theRequestShouldBeSuccessful() error {
 	if err := c.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
+	pgxData, ok := c.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
 
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
 	tranfer, err := c.PersistDB.GetTransferRequest(context.Background(), db.GetTransferRequestParams{
 		ID: c.id,
 		MerchantID: uuid.NullUUID{
 			Valid: true,
-			UUID:  c.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID,
+			UUID:  merchant.ID,
 		},
 	})
 	if err != nil {
@@ -336,11 +364,20 @@ func (c *confirmTransferRequest) thereAreMultipleBankOptionsAvailable(arg1 *godo
 }
 
 func (c *confirmTransferRequest) theTransferIsSuccessfullyProcessedByThePaymentProvider() error {
+	pgxData, ok := c.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
 	tranfer, err := c.PersistDB.GetTransferRequest(context.Background(), db.GetTransferRequestParams{
 		ID: c.id,
 		MerchantID: uuid.NullUUID{
 			Valid: true,
-			UUID:  c.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID,
+			UUID:  merchant.ID,
 		},
 	})
 	if err != nil {
@@ -365,11 +402,20 @@ func (c *confirmTransferRequest) theTransferIsSuccessfullyProcessedByThePaymentP
 }
 
 func (c *confirmTransferRequest) theRequestShouldBeFailAsWell() error {
+	pgxData, ok := c.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
 	transfer, err := c.PersistDB.GetTransferRequest(context.Background(), db.GetTransferRequestParams{
 		ID: c.id,
 		MerchantID: uuid.NullUUID{
 			Valid: true,
-			UUID:  c.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID,
+			UUID:  merchant.ID,
 		},
 	})
 	if err != nil {
@@ -380,11 +426,20 @@ func (c *confirmTransferRequest) theRequestShouldBeFailAsWell() error {
 }
 
 func (c *confirmTransferRequest) theTransferIsFailedToBeProcessedByThePaymentProvider() error {
+	pgxData, ok := c.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
 	transfer, err := c.PersistDB.GetTransferRequest(context.Background(), db.GetTransferRequestParams{
 		ID: c.id,
 		MerchantID: uuid.NullUUID{
 			Valid: true,
-			UUID:  c.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID,
+			UUID:  merchant.ID,
 		},
 	})
 	if err != nil {

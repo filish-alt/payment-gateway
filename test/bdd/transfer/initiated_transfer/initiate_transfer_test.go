@@ -152,7 +152,16 @@ func (i *initiateTransferRequest) iClickOnSubmitTransfer() error {
 }
 
 func (i *initiateTransferRequest) iSubmitMyTransferRequest() error {
-	tenant := i.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+	pgxData, ok := i.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+	tenant := merchant.ID.String()
 	i.apiTest.URL = "/v2/merchants/" + tenant + "/transfers"
 	i.apiTest.Method = http.MethodPost
 	i.apiTest.SetHeader("Content-Type", "application/json")
@@ -167,7 +176,16 @@ func (i *initiateTransferRequest) iHaveThePermission(perm string) error {
 		return fmt.Errorf("invalid user id")
 	}
 
-	tenant := i.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+	pgxData, ok := i.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+	tenant := merchant.ID.String()
 	_, err := i.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
 	return err
 }
