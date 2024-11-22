@@ -33,18 +33,17 @@ func NewBiller(logger logit.Logger,
 	}
 }
 
-// GenerateMerchantPaymentKey
+// GenerateBillerToken
 //
-//	@Summary		Generate Merchant Payment Key
-//	@Description	Generate a new merchant Payment key
-//	@Tags			merchants
+//	@Summary		Generate Biller Token
+//	@Description	Generate a new biller token for specified module
+//	@Tags			biller
 //	@Accept			json
 //	@Produce		json
-//	@param			merchant_id	path		string	true	"merchant id"
-//	@param			payment_method_id	path		string	true	"payment method id"
-//	@Success		201			{object}	doc.SuccessResponse{data=dto.Merchant,meta_data=interface{}}
-//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
-//	@Router			/merchants/{merchant_id}/payment-methods/{payment_method_id}/generate_key [post]
+//	@param			token_request_body	body		dto.TokenRequest	true	"token request details"
+//	@Success		201					{object}	doc.SuccessResponse{data=dto.TokenResponse,meta_data=interface{}}
+//	@Failure		400,401,500			{object}	doc.ErrorResponse	"bad request"
+//	@Router			/cbemobile/token [post]
 //	@security		BearerAuth
 func (m *biller) GenerateBillerToken(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
