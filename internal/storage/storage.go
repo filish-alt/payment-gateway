@@ -95,6 +95,12 @@ type Merchant interface {
 		param dto.UpdateMerchantBankAccount,
 		ID,
 		merchantID uuid.UUID) (*dto.MerchantBankAccount, error)
+	CreatePartnerMerchant(ctx context.Context, req dto.CreatePartnerMerchant) (
+		*dto.PartnerMerchant, error)
+	GenerateMerchantKey(ctx context.Context,
+		req dto.CreateMerchantKeyParams) error
+	GetMerchantByTinNumber(ctx context.Context,
+		tinNumber string, merchantID uuid.UUID) (*dto.Merchant, error)
 }
 
 type PaymentMethod interface {
@@ -105,6 +111,7 @@ type PaymentMethod interface {
 		param pagewave.FilterParams) ([]dto.PaymentMethod, *response.MetaData, error)
 	GetPaymentMethodByDetail(ctx context.Context,
 		name constant.PaymentProvider) (*dto.PaymentMethod, error)
+	// VerifyPaymentMethods(ctx context.Context, pm []uuid.UUID) (bool, error)
 }
 
 type PaymentIntent interface {
@@ -183,10 +190,14 @@ type Discount interface {
 		*dto.Discount, error)
 	GetActiveSubscriptionDiscount(ctx context.Context, req dto.FetchActiveDiscountParams) (
 		*dto.Discount, bool, error)
-	GetDiscountByID(ctx context.Context, merchantID, DiscountID uuid.UUID) (*dto.Discount, error)
+	GetDiscountByID(ctx context.Context, merchantID, DiscountID, priceID uuid.UUID) (*dto.Discount, error)
 	UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams, discountID uuid.UUID) (*dto.Discount, error)
 	GetActivePaymentDiscount(ctx context.Context, req dto.FetchActiveDiscountParams) (*dto.Discount, bool, error)
 	DiscountCodeExists(ctx context.Context, code string) (constant.StatusBool, error)
+	CreatePriceDiscountAmounts(ctx context.Context,
+		req dto.CreatePlanDiscount) error
+	GetPerPlanDiscountByDiscountID(ctx context.Context,
+		discountID uuid.UUID) ([]dto.PlanDiscount, error)
 }
 
 type Transfer interface {

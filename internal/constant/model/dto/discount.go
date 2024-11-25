@@ -10,6 +10,22 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+type CreatePlanDiscount struct {
+	DiscountID uuid.UUID
+	PlanAmount []PriceAmount
+}
+type PriceAmount struct {
+	PriceID uuid.UUID       `json:"price_id"`
+	Amount  decimal.Decimal `json:"amount"`
+}
+type PlanDiscount struct {
+	ID         uuid.UUID
+	DiscountID uuid.UUID
+	PriceID    uuid.UUID
+	Amount     decimal.Decimal
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
 type MerchantDiscount struct {
 	// ID is unique identifier for the merchant discount
 	ID uuid.UUID `json:"id"`
@@ -73,8 +89,6 @@ func (v ValidateDiscount) Validate() error {
 type CreateDiscountParams struct {
 	// DiscountCode code to be viewed by the end user
 	DiscountCode string `json:"discount_code,omitempty"`
-	// PriceIDs refer subscription plans selected to apply the discount
-	PriceIDs []uuid.UUID `json:"price_ids,omitempty"` //nolint:tagliatelle
 	//PaymentMethodIDs refer payment methods selected to apply the discount eg. CBE,TELEBIRR
 	PaymentMethodIDs []uuid.UUID `json:"payment_method_ids,omitempty"` //nolint:tagliatelle
 	//MaxBudget refers maximum_budget to apply to the discount
@@ -97,21 +111,20 @@ type CreateDiscountParams struct {
 	// DiscountType refers type of the discount
 	// * PERCENT
 	// * FLAT
-	DiscountType constant.DiscountType `json:"discount_type,omitempty"`
+	DiscountType constant.AmountType `json:"discount_type,omitempty"`
 	// PaymentType is either RECURRING OR ONETIME
 	PaymentType constant.PaymentType `json:"payment_type,omitempty"`
 	// Amount is discount amount
 	Amount decimal.Decimal `json:"amount,omitempty"`
 	// CurrencyID is currency of discount
-	CurrencyID uuid.UUID `json:"currency_id,omitempty"`
+	CurrencyID  uuid.UUID     `json:"currency_id,omitempty"`
+	PriceAmount []PriceAmount `json:"price_amount,omitempty"`
 }
 type Discount struct {
 	// MerchantDiscount refers merchant discount detail information
 	MerchantDiscount
 	// ID is unique identifier for the Discount
 	ID uuid.UUID `json:"id"`
-	// PriceIDs refer subscription plans selected to apply the discount
-	PriceIDs []uuid.UUID `json:"price_ids,omitempty"` //nolint:tagliatelle
 	//PaymentMethodIDs refer payment methods selected to apply the discount eg. CBE,TELEBIRR
 	PaymentMethodIDs []uuid.UUID `json:"payment_method_ids,omitempty"` //nolint:tagliatelle
 	//MaxBudget refers maximum_budget to apply to the discount
@@ -134,7 +147,7 @@ type Discount struct {
 	// DiscountType refers type of the discount
 	// * PERCENT
 	// * FLAT
-	DiscountType constant.DiscountType `json:"discount_type,omitempty"`
+	DiscountType constant.AmountType `json:"discount_type,omitempty"`
 	// Amount is discount amount
 	Amount decimal.Decimal `json:"amount,omitempty"`
 	// PaymentType is either RECURRING OR ONETIME
@@ -152,7 +165,12 @@ type Discount struct {
 	// CreatedAt is Timestamp when the subscription was created.
 	CreatedAt time.Time `json:"created_at,omitempty" example:"2023-09-11T14:30:00Z" format:"date-time"`
 	// UpdatedAt is Timestamp when the subscription was last updated.
-	UpdatedAt time.Time `json:"updated_at,omitempty" example:"2023-09-12T10:15:00Z" format:"date-time"`
+	UpdatedAt    time.Time    `json:"updated_at,omitempty" example:"2023-09-12T10:15:00Z" format:"date-time"`
+	PlanDiscount PlanDiscount `json:"plan_discount,omitempty"`
+}
+type DiscountList struct {
+	Discount     Discount       `json:"discount,omitempty"`
+	PlanDiscount []PlanDiscount `json:"plan_discount,omitempty"`
 }
 type DiscountedSubscriptionDetail struct {
 	// Discount is Discount Detail information
@@ -193,21 +211,21 @@ func (c CreateDiscountParams) Validate() error {
 				return nil
 			},
 			)),
-		validation.Field(&c.Amount, validation.Required.Error("amount is required"),
-			validation.By(func(value interface{}) error {
-				amount, ok := value.(decimal.Decimal)
-				if !ok {
-					return fmt.Errorf("amount could be decimal type")
-				}
-				if amount.LessThanOrEqual(decimal.NewFromInt(0)) {
-					return fmt.Errorf("minimum amount must be greater than zero")
-				}
-				return nil
-			},
-			)),
+		// validation.Field(&c.Amount, validation.Required.Error("amount is required"),
+		// 	validation.By(func(value interface{}) error {
+		// 		amount, ok := value.(decimal.Decimal)
+		// 		if !ok {
+		// 			return fmt.Errorf("amount could be decimal type")
+		// 		}
+		// 		if amount.LessThanOrEqual(decimal.NewFromInt(0)) {
+		// 			return fmt.Errorf("minimum amount must be greater than zero")
+		// 		}
+		// 		return nil
+		// 	},
+		// 	)),
 		validation.Field(&c.DiscountType, validation.Required.Error("discount_type is required"),
-			validation.In(constant.DiscountTypePERCENT,
-				constant.DiscountTypeFLAT).Error(
+			validation.In(constant.AmountTypePERCENT,
+				constant.AmountTypeFLAT).Error(
 				"invalid discount_type value must either FLAT,PERCENT")),
 		validation.Field(&c.Duration, validation.Required.Error("duration is required"),
 			validation.In(constant.DurationEnumRepeating, constant.DurationEnumOnce,
@@ -251,8 +269,6 @@ type UpdateDiscountParams struct {
 	// Status is the status of the discount
 	Status constant.Status `json:"status,omitempty"`
 	// priceIDs is a list of subscription plans able to apply the discount
-	// if nil all subscription plans can apply the discount
-	PriceIDs []uuid.UUID `json:"price_ids,omitempty"` //nolint:tagliatelle
 	// payment Methods is a list of payment methods able to apply the discount
 	PaymentMethodIDs []uuid.UUID `json:"payment_method_ids,omitempty"` //nolint:tagliatelle
 	MaxBudget        int64       `json:"max_budget,omitempty"`

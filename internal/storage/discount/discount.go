@@ -32,10 +32,10 @@ func INIT(persistence persistencedb.PersistenceDB,
 }
 func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams,
 	merchantID uuid.UUID) (*dto.Discount, error) {
+
 	discount, err := d.persistenceQueries.Queries.CreateMerchantDiscountnew(ctx,
 		db.CreateMerchantDiscountnewParams{
 			Code:                 req.DiscountCode,
-			PriceIds:             req.PriceIDs,
 			MerchantID:           merchantID,
 			PaymentMethodIds:     req.PaymentMethodIDs,
 			MaxBudget:            sql.Int64OrNull(req.MaxBudget),
@@ -45,15 +45,20 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 			EffectiveFrom:        req.EffectiveFrom,
 			Duration:             db.DurationEnum(req.Duration),
 			NumberOfCycles:       sql.Int64OrNull(req.NumberOfCycles),
-			DiscountType:         db.DiscountType(req.DiscountType),
+			DiscountType:         db.AmountType(req.DiscountType),
 			PaymentType:          string(req.PaymentType),
-			Amount:               req.Amount,
 			CurrencyID:           req.CurrencyID,
 		})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create merchant discount")
 		d.logger.Error(ctx, "unable to create merchant discount", zap.Error(err),
 			zap.String("merchant_id", merchantID.String()), zap.String("discount_code", req.DiscountCode))
+		return nil, err
+	}
+	if err := d.CreatePriceDiscountAmounts(ctx, dto.CreatePlanDiscount{
+		PlanAmount: req.PriceAmount,
+		DiscountID: discount.ID,
+	}); err != nil {
 		return nil, err
 	}
 
@@ -67,7 +72,6 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 			UpdatedAt:  discount.MerchantDiscountUpdatedAt,
 		},
 		ID:                   discount.ID,
-		PriceIDs:             discount.PriceIds,
 		PaymentMethodIDs:     discount.PaymentMethodIds,
 		MaxBudget:            req.MaxBudget,
 		MaxRedemption:        req.MaxRedemption,
@@ -76,11 +80,11 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 		EffectiveFrom:        discount.EffectiveFrom,
 		Duration:             constant.Duration(discount.Duration),
 		NumberOfCycles:       discount.NumberOfCycles.Int64,
-		DiscountType:         constant.DiscountType(discount.DiscountType),
-		Amount:               discount.Amount,
+		DiscountType:         constant.AmountType(discount.DiscountType),
 		CurrencyID:           discount.CurrencyID,
 		Status:               constant.Status(discount.Status),
 		PaymentType:          constant.PaymentType(discount.PaymentType),
+		Amount:               discount.Amount,
 		CreatedAt:            discount.CreatedAt,
 		UpdatedAt:            discount.UpdatedAt,
 	}, nil
@@ -98,7 +102,6 @@ func (d *discount) GetDiscountListByCodes(ctx context.Context, param pagewave.Fi
 	for _, discount := range discounts {
 		discountlist = append(discountlist, dto.Discount{
 			ID:                   discount.ID,
-			PriceIDs:             discount.PriceIDs,
 			PaymentMethodIDs:     discount.PaymentMethodIDs,
 			MaxBudget:            discount.MaxBudget.Int64,
 			MaxRedemption:        discount.MaxRedemption.Int64,
@@ -108,10 +111,10 @@ func (d *discount) GetDiscountListByCodes(ctx context.Context, param pagewave.Fi
 			Duration:             discount.Duration,
 			NumberOfCycles:       discount.NumberOfCycles.Int64,
 			DiscountType:         discount.DiscountType,
-			Amount:               discount.Amount,
 			CurrencyID:           discount.CurrencyID,
 			Status:               discount.Status,
 			PaymentType:          discount.PaymentType,
+			Amount:               discount.Amount,
 			CreatedAt:            discount.CreatedAt,
 			UpdatedAt:            discount.UpdatedAt,
 		})
@@ -147,7 +150,7 @@ func (d *discount) GetActiveSubscriptionDiscount(ctx context.Context, req dto.Fe
 		ctx,
 		db.GetActiveSubscriptionDiscountParams{
 			Code:             req.DiscountCode,
-			PriceIds:         req.PriceID,
+			PriceID:          req.PriceID,
 			PaymentMethodIds: sql.UUIDOrNull(req.PaymentMethodID),
 		})
 	if err != nil {
@@ -174,8 +177,15 @@ func (d *discount) GetActiveSubscriptionDiscount(ctx context.Context, req dto.Fe
 			CreatedAt:  discount.MerchantDiscountCreatedAt,
 			UpdatedAt:  discount.MerchantDiscountUpdatedAt,
 		},
+		PlanDiscount: dto.PlanDiscount{
+			ID:         discount.PerSubscriptionPlanID,
+			PriceID:    discount.PerSubscriptionPlanID,
+			DiscountID: discount.PerSubscriptionPlanDiscountID,
+			Amount:     discount.PerSubscriptionPlanAmount,
+			CreatedAt:  discount.PerSubscriptionPlanCreatedAt,
+			UpdatedAt:  discount.PerSubscriptionPlanUpdatedAt,
+		},
 		ID:                   discount.ID,
-		PriceIDs:             discount.PriceIds,
 		PaymentMethodIDs:     discount.PaymentMethodIds,
 		MaxBudget:            discount.MaxBudget.Int64,
 		MaxRedemption:        discount.MaxRedemption.Int64,
@@ -184,10 +194,10 @@ func (d *discount) GetActiveSubscriptionDiscount(ctx context.Context, req dto.Fe
 		EffectiveFrom:        discount.EffectiveFrom,
 		Duration:             constant.Duration(discount.Duration),
 		NumberOfCycles:       discount.NumberOfCycles.Int64,
-		DiscountType:         constant.DiscountType(discount.DiscountType),
-		Amount:               discount.Amount,
+		DiscountType:         constant.AmountType(discount.DiscountType),
 		CurrencyID:           discount.CurrencyID,
 		Status:               constant.Status(discount.Status),
+		Amount:               discount.Amount,
 		PaymentType:          constant.PaymentType(discount.PaymentType),
 		CreatedAt:            discount.CreatedAt,
 		UpdatedAt:            discount.UpdatedAt,
@@ -214,6 +224,7 @@ func (d *discount) GetActivePaymentDiscount(ctx context.Context, req dto.FetchAc
 			zap.Error(err))
 		return nil, false, err
 	}
+	//ToDO: use amount for one time payment
 	return &dto.Discount{
 		MerchantDiscount: dto.MerchantDiscount{
 			ID:         discount.DiscountCodesID,
@@ -224,7 +235,6 @@ func (d *discount) GetActivePaymentDiscount(ctx context.Context, req dto.FetchAc
 			UpdatedAt:  discount.MerchantDiscountUpdatedAt,
 		},
 		ID:                   discount.ID,
-		PriceIDs:             discount.PriceIds,
 		PaymentMethodIDs:     discount.PaymentMethodIds,
 		MaxBudget:            discount.MaxBudget.Int64,
 		MaxRedemption:        discount.MaxRedemption.Int64,
@@ -233,19 +243,21 @@ func (d *discount) GetActivePaymentDiscount(ctx context.Context, req dto.FetchAc
 		EffectiveFrom:        discount.EffectiveFrom,
 		Duration:             constant.Duration(discount.Duration),
 		NumberOfCycles:       discount.NumberOfCycles.Int64,
-		DiscountType:         constant.DiscountType(discount.DiscountType),
-		Amount:               discount.Amount,
+		DiscountType:         constant.AmountType(discount.DiscountType),
 		CurrencyID:           discount.CurrencyID,
 		Status:               constant.Status(discount.Status),
 		PaymentType:          constant.PaymentType(discount.PaymentType),
+		Amount:               discount.Amount,
 		CreatedAt:            discount.CreatedAt,
 		UpdatedAt:            discount.UpdatedAt,
 	}, true, nil
 }
-func (d *discount) GetDiscountByID(ctx context.Context, merchantID, discountID uuid.UUID) (*dto.Discount, error) {
+func (d *discount) GetDiscountByID(ctx context.Context, merchantID,
+	discountID, priceID uuid.UUID) (*dto.Discount, error) {
 	discount, err := d.persistenceQueries.Queries.GetDiscountByID(ctx, db.GetDiscountByIDParams{
 		ID:         discountID,
 		MerchantID: sql.UUIDOrNull(merchantID),
+		PriceID:    sql.UUIDOrNull(priceID),
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
@@ -273,7 +285,6 @@ func (d *discount) GetDiscountByID(ctx context.Context, merchantID, discountID u
 			UpdatedAt:  discount.MerchantDiscountUpdatedAt,
 		},
 		ID:                   discount.ID,
-		PriceIDs:             discount.PriceIds,
 		PaymentMethodIDs:     discount.PaymentMethodIds,
 		MaxBudget:            discount.MaxBudget.Int64,
 		MaxRedemption:        discount.MaxRedemption.Int64,
@@ -282,11 +293,11 @@ func (d *discount) GetDiscountByID(ctx context.Context, merchantID, discountID u
 		EffectiveFrom:        discount.EffectiveFrom,
 		Duration:             constant.Duration(discount.Duration),
 		NumberOfCycles:       discount.NumberOfCycles.Int64,
-		DiscountType:         constant.DiscountType(discount.DiscountType),
-		Amount:               discount.Amount,
+		DiscountType:         constant.AmountType(discount.DiscountType),
 		CurrencyID:           discount.CurrencyID,
 		Status:               constant.Status(discount.Status),
 		PaymentType:          constant.PaymentType(discount.PaymentType),
+		Amount:               discount.Amount,
 		CreatedAt:            discount.CreatedAt,
 		UpdatedAt:            discount.UpdatedAt,
 	}, nil
@@ -303,7 +314,6 @@ func (d *discount) UpdateDiscount(ctx context.Context, req dto.UpdateDiscountPar
 		MaxBudget:            sql.Int64OrNull(req.MaxBudget),
 		MaxRedemption:        sql.Int64OrNull(req.MaxRedemption),
 		MaxRedemptionPerUser: sql.Int64OrNull(req.MaxRedemptionPerUser),
-		PriceIds:             req.PriceIDs,
 		PaymentMethodIds:     req.PaymentMethodIDs,
 		EffectiveTo:          sql.TimeOrNull(req.EffectiveTo),
 		EffectiveFrom:        sql.TimeOrNull(req.EffectiveFrom),
@@ -324,7 +334,6 @@ func (d *discount) UpdateDiscount(ctx context.Context, req dto.UpdateDiscountPar
 	}
 	return &dto.Discount{
 		ID:                   discount.ID,
-		PriceIDs:             discount.PriceIds,
 		PaymentMethodIDs:     discount.PaymentMethodIds,
 		MaxBudget:            discount.MaxBudget.Int64,
 		MaxRedemption:        discount.MaxRedemption.Int64,
@@ -333,11 +342,11 @@ func (d *discount) UpdateDiscount(ctx context.Context, req dto.UpdateDiscountPar
 		EffectiveFrom:        discount.EffectiveFrom,
 		Duration:             constant.Duration(discount.Duration),
 		NumberOfCycles:       discount.NumberOfCycles.Int64,
-		DiscountType:         constant.DiscountType(discount.DiscountType),
-		Amount:               discount.Amount,
+		DiscountType:         constant.AmountType(discount.DiscountType),
 		CurrencyID:           discount.CurrencyID,
 		Status:               constant.Status(discount.Status),
 		PaymentType:          constant.PaymentType(discount.PaymentType),
+		Amount:               discount.Amount,
 		CreatedAt:            discount.CreatedAt,
 		UpdatedAt:            discount.UpdatedAt,
 	}, nil
@@ -354,4 +363,54 @@ func (d *discount) DiscountCodeExists(ctx context.Context, code string) (constan
 		return constant.StatusBoolNO, err
 	}
 	return constant.StatusBoolYes, nil
+}
+func (d *discount) CreatePriceDiscountAmounts(ctx context.Context,
+	req dto.CreatePlanDiscount) error {
+	for _, p := range req.PlanAmount {
+		err := d.persistenceQueries.Queries.CreatePlanDiscount(ctx,
+			db.CreatePlanDiscountParams{
+				PriceID:    p.PriceID,
+				Amount:     p.Amount,
+				DiscountID: req.DiscountID,
+			})
+
+		if err != nil {
+			err = errors.ErrUnableToCreate.Wrap(err, "unable to create price discount amounts")
+			d.logger.Error(ctx, "unable to create price discount amounts", zap.Error(err))
+			return err
+		}
+	}
+	return nil
+}
+func (d *discount) GetPerPlanDiscountByDiscountID(ctx context.Context,
+	discountID uuid.UUID) ([]dto.PlanDiscount, error) {
+	discounts, err := d.persistenceQueries.Queries.GetPlanDiscountByDiscountID(ctx, discountID)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "discount not found")
+			d.logger.Error(ctx,
+				"discount not found",
+				zap.String("discount-id", discountID.String()),
+			)
+			return nil, err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get discount")
+		d.logger.Error(ctx,
+			"unable to get the discount",
+			zap.String("discount-id", discountID.String()),
+			zap.Error(err))
+		return nil, err
+	}
+	discountlist := []dto.PlanDiscount{}
+	for _, discount := range discounts {
+		discountlist = append(discountlist, dto.PlanDiscount{
+			ID:         discount.ID,
+			PriceID:    discount.PriceID,
+			DiscountID: discount.DiscountID,
+			Amount:     discount.Amount,
+			CreatedAt:  discount.CreatedAt,
+			UpdatedAt:  discount.UpdatedAt,
+		})
+	}
+	return discountlist, nil
 }

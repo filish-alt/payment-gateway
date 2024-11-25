@@ -16,6 +16,7 @@ m.email as merchant_email,
 m.phone_number as merchant_phone_number,
 m.address as merchant_address,
 m.merchant_name as merchant_merchant_name,
+m.payment_method_list as payment_method_list,
 m.logo as merchant_logo,
 m.recurring as merchant_recurring,
 m.return_url as merchant_return_url,
@@ -27,3 +28,8 @@ m.wallet_id as merchant_wallet_id
 from merchant_keys mk
 JOIN merchants m on m.id=mk.merchant_id
 where mk.merchant_id = $1 and m.deleted_at is null and mk.deleted_at is null and mk.status ='ACTIVE';
+
+-- name: InActiveMerchantkey :exec
+    UPDATE merchant_keys mk set 
+    status='INACTIVE'
+    where mk.merchant_id=$1 and mk.deleted_at is null and mk.status='ACTIVE';

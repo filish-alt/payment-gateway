@@ -1,4 +1,4 @@
-Feature: Creating Product Price Configuration
+Feature: Check if Discount code is available
   As A Merchant
   I want to register a discount
   SO That User Can get Access to my services
@@ -9,8 +9,8 @@ Feature: Creating Product Price Configuration
       | Plan 2 | Standard Plan with more features | 20     | 2022-11-25T12:02:02.898098Z | YEAR      | 3               | YES                      |
       | Plan 3 | Premium Plan with all features   | 30     | 2022-11-25T12:02:02.898098Z | WEEK      | 6               | YES                      |
     And the merchant needs to create discount with the following details:
-      | discount_code | max_redemption | max_budget | max_redemption_per_user | effective_to         | effective_from       | duration  | number_of_cycles | amount | discount_type | currency | payment_type |
-      | Seifuebs@2f   | 50             | 0          | 1                       | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | REPEATING | 2                | 25     | FLAT          | ETB      | RECURRING    |
+      | discount_code | max_redemption | max_budget | max_redemption_per_user | effective_to         | effective_from       | duration  | number_of_cycles | discount_type | currency | payment_type |
+      | Seifuebs@2f   | 50             | 0          | 1                       | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | REPEATING | 2                | FLAT          | ETB      | RECURRING    |
 
     @happy
     Scenario: Checking Existing DiscountCode

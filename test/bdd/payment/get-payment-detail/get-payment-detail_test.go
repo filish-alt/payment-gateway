@@ -261,27 +261,27 @@ func (g *getPaymentDetail) theMerchantShouldSeeThePaymentDetailsSuccessfully() e
 	if err := g.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
-	if err := g.apiTest.AssertStringValueOnPathInResponse("data.id",
+	if err := g.apiTest.AssertStringValueOnPathInResponse("data.payment_intent.id",
 		g.paymentID.String()); err != nil {
 		return err
 	}
-	if err := g.apiTest.AssertStringValueOnPathInResponse("data.merchant_id",
+	if err := g.apiTest.AssertStringValueOnPathInResponse("data.payment_intent.merchant_id",
 		g.merchant.ID.String()); err != nil {
 		return err
 	}
-	if err := g.apiTest.AssertStringValueOnPathInResponse("data.currency_id",
+	if err := g.apiTest.AssertStringValueOnPathInResponse("data.payment_intent.currency_id",
 		g.payment.CurrencyID.String()); err != nil {
 		return err
 	}
-	if err := g.apiTest.AssertStringValueOnPathInResponse("data.customer.id",
+	if err := g.apiTest.AssertStringValueOnPathInResponse("data.payment_intent.customer.id",
 		g.payment.Customer.ID.String()); err != nil {
 		return err
 	}
-	if err := g.apiTest.AssertStringValueOnPathInResponse("data.amount",
+	if err := g.apiTest.AssertStringValueOnPathInResponse("data.payment_intent.amount",
 		g.payment.Amount.String()); err != nil {
 		return err
 	}
-	return g.apiTest.AssertStringValueOnPathInResponse("data.return_url",
+	return g.apiTest.AssertStringValueOnPathInResponse("data.payment_intent.return_url",
 		g.payment.ReturnURL)
 }
 

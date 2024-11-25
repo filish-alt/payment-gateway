@@ -78,8 +78,12 @@ type AccountRequest struct {
 
 func (m *merchant) CreateMerchant(ctx context.Context,
 	param dto.Merchant) (*dto.Merchant, error) {
+	pm, _, err := m.paymentMethod.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
+	if err != nil {
+		return nil, err
+	}
 
-	if err := param.Validate(); err != nil {
+	if err := param.Validate(pm); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		m.logger.Error(ctx,
 			"Invalid Input", zap.Error(err))
@@ -97,7 +101,6 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 			"merchant already exist", zap.Error(err))
 		return nil, err
 	}
-
 	param.PhoneNumber = phonenumber.Parse(param.PhoneNumber, "ET")
 	merchant, err := m.merchantPersistance.CreateMerchant(ctx, param)
 	if err != nil {
@@ -323,9 +326,42 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 		return nil, err
 	}
 	merchant.SecretToken = secretToken
+	merchant.Secret = webHookSecret
 	return merchant, nil
 }
-
+func (m *merchant) GenerateMerchantKey(ctx context.Context, merchantID string) (*dto.Merchant, error) {
+	ID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+		m.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+		return nil, err
+	}
+	merchant, err := m.merchantPersistance.GetMerchantByID(ctx, ID)
+	if err != nil {
+		return nil, err
+	}
+	// generate secret key
+	secretToken, tokenID, err := m.pasetoToken.CreatePasetoToken(merchant.ID)
+	if err != nil {
+		return nil, err
+	}
+	// generate webhook secret
+	webHookSecret := m.pasetoToken.GenerateRandomKey()
+	// create new merchant key with new secret
+	if err != nil {
+		return nil, err
+	}
+	merchant.SecretToken = secretToken
+	merchant.Secret = webHookSecret
+	if err = m.merchantPersistance.GenerateMerchantKey(ctx, dto.CreateMerchantKeyParams{
+		TokenID:       tokenID,
+		MerchantID:    merchant.ID,
+		WebhookSecret: webHookSecret,
+	}); err != nil {
+		return nil, err
+	}
+	return merchant, nil
+}
 func (m *merchant) AccountRegister(
 	ctx context.Context,
 	accounts map[string]AccountRequest,
@@ -387,6 +423,7 @@ func (m *merchant) UpdateMerchantDetails(
 		ReturnURL:       param.ReturnURL,
 		CallbackURL:     param.CallbackURL,
 		Detail:          param.Detail,
+		Status:          constant.Status(param.Status),
 	})
 }
 func (m *merchant) GetMerchantByID(ctx context.Context,
@@ -401,7 +438,17 @@ func (m *merchant) GetMerchantByID(ctx context.Context,
 	}
 	return m.merchantPersistance.GetMerchantByID(ctx, merchantID)
 }
-
+func (m *merchant) GetMerchantByTinNumber(ctx context.Context,
+	tinNumber, merchanID string) (*dto.Merchant, error) {
+	// parse merchant id on param
+	mID, err := uuid.Parse(merchanID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "unable to parse merchant id to uuid")
+		m.logger.Error(ctx, "unable to parse merchant id to uuid", zap.Error(err))
+		return nil, err
+	}
+	return m.merchantPersistance.GetMerchantByTinNumber(ctx, tinNumber, mID)
+}
 func (m *merchant) GetListOfMerchants(ctx context.Context,
 	param pagewave.PgnFltQueryParams) ([]dto.Merchant, *response.MetaData, error) {
 

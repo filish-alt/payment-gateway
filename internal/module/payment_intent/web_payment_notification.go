@@ -117,12 +117,12 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 
 	discountValue := decimal.NewFromInt(0)
 	if checkPayment.DiscountID != uuid.Nil {
-		discount, err := p.discount.GetDiscountByID(ctx, merchant.ID, checkPayment.DiscountID)
+		discount, err := p.discount.GetDiscountByID(ctx, merchant.ID, checkPayment.DiscountID, uuid.Nil)
 		if err != nil {
 			return nil, err
 		}
 		discountValue = discount.Amount
-		if discount.DiscountType == constant.DiscountTypePERCENT {
+		if discount.DiscountType == constant.AmountTypePERCENT {
 			discountValue = checkPayment.Amount.Mul(
 				discount.Amount.Div(decimal.NewFromInt(100)))
 		}

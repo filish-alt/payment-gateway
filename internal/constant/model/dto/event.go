@@ -54,6 +54,8 @@ type EventPayload struct {
 	Confirmation *Confirmation `json:"confirmation,omitempty"`
 	// CancellationDetails hold the user feed back for their cancellation
 	CancellationDetails *CancellationDetails `json:"cancellation_details,omitempty"`
+	// Discount holds the discount info for the specific payment
+	Discount *Discount `json:"discount,omitempty"`
 }
 
 type Metadata struct {

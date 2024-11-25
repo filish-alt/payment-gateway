@@ -29,8 +29,11 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 		s.logger.Error(ctx, "unable to parse merchant")
 		return nil, err
 	}
-
-	if err := param.Validate(); err != nil {
+	pm, _, err := s.paymentMethodPersistance.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
+	if err != nil {
+		return nil, err
+	}
+	if err := param.Validate(pm); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
 		s.logger.Error(ctx,
 			"Invalid Input", zap.Any("Create User Subscription", "Validation"), zap.Error(err))
@@ -103,14 +106,25 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 	return sub, nil
 }
 
-func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscriptionDetail, error) {
+func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscriptionResponse, error) {
 	userSubsID, err := uuid.Parse(id)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user-subscription-id")
 		s.logger.Error(ctx, "invalid user-subscription-id", zap.Error(err))
 		return nil, err
 	}
-	return s.userSubscriptionPersistance.GetUserSubscriptionDetailByID(ctx, userSubsID)
+	us, err := s.userSubscriptionPersistance.GetUserSubscriptionDetailByID(ctx, userSubsID)
+	if err != nil {
+		return nil, err
+	}
+	pm, _, err := s.paymentMethodPersistance.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
+	if err != nil {
+		return nil, err
+	}
+	return &dto.UserSubscriptionResponse{
+		UserSubscriptionDetail: *us,
+		AllowedPaymentMethod:   AllowedPayemntMethods(pm, *us),
+	}, nil
 }
 
 func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
@@ -537,14 +551,14 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	}
 	discountvalue := decimal.NewFromInt(0)
 	if us.DiscountID != uuid.Nil {
-		discount, err := s.Discount.GetDiscountByID(ctx, us.Customer.MerchantID, us.DiscountID)
+		discount, err := s.Discount.GetDiscountByID(ctx, us.Customer.MerchantID, us.DiscountID, us.Price.ID)
 		if err != nil {
 			return nil, err
 		}
-		discountvalue = discount.Amount
-		if discount.DiscountType == constant.DiscountTypePERCENT {
+		discountvalue = discount.PlanDiscount.Amount
+		if discount.DiscountType == constant.AmountTypePERCENT {
 			discountvalue = us.Price.Amount.Mul(
-				discount.Amount.Div(decimal.NewFromInt(100)))
+				discount.PlanDiscount.Amount.Div(decimal.NewFromInt(100)))
 		}
 	}
 	amount := paymentIntent.Amount.Sub(discountvalue)
@@ -782,4 +796,28 @@ func (s *userSubscription) WritePaymentVerification(ctx context.Context, payload
 			Type: "checkout:payment_verifier",
 			Data: payload,
 		}, nil, uuid.Nil)
+}
+
+func AllowedPayemntMethods(pm []dto.PaymentMethod,
+	us dto.UserSubscriptionDetail) []dto.PaymentMethod {
+	if us.PaymentMethodList != nil {
+		return FilterPaymentMethods(pm, us.PaymentMethodList)
+	} else if us.Merchant.PaymentMethodList != nil {
+		return FilterPaymentMethods(pm, us.Merchant.PaymentMethodList)
+	}
+	return pm
+
+}
+
+func FilterPaymentMethods(pm []dto.PaymentMethod, id []uuid.UUID) []dto.PaymentMethod {
+	res := []dto.PaymentMethod{}
+	for _, p := range pm {
+		for _, i := range id {
+			if p.ID == i {
+				res = append(res, p)
+				break
+			}
+		}
+	}
+	return res
 }

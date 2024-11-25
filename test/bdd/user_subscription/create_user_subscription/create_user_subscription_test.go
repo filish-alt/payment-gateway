@@ -23,17 +23,18 @@ import (
 
 type createUserSubscriptionTest struct {
 	test.Instance
-	apiTest     src.ApiTest
-	pgxSeeder   seed.DB
-	merchant    dto.Merchant
-	branch      dto.Branch
-	product     dto.Product
-	price       []dto.Price
-	customer    dto.Customer
-	currency    dto.Currency
-	merchantKey map[string]any
-	token       string
-	planName    string
+	apiTest       src.ApiTest
+	pgxSeeder     seed.DB
+	merchant      dto.Merchant
+	branch        dto.Branch
+	product       dto.Product
+	price         []dto.Price
+	customer      dto.Customer
+	currency      dto.Currency
+	paymentMethod dto.PaymentMethod
+	merchantKey   map[string]any
+	token         string
+	planName      string
 }
 
 func TestCreateUserSubscription(t *testing.T) {
@@ -228,7 +229,28 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
-
+	s.paymentMethod = dto.PaymentMethod{
+		ID:                       uuid.New(),
+		Label:                    "ENAT_BANK",
+		Name:                     "ENAT_BANK",
+		Status:                   constant.StatusActive,
+		WebSupport:               constant.StatusBoolYes,
+		BillSupport:              constant.StatusBoolYes,
+		RecurringSupport:         constant.StatusBoolYes,
+		RequirePaymentInitiation: constant.StatusBoolNO,
+		PayoutSupport:            constant.StatusBoolYes,
+		RequireAccount:           constant.StatusBoolYes,
+	}
+	err = s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "payment_methods",
+		PrimaryKeyName: "id",
+		Data:           &s.paymentMethod,
+	})
+	if err != nil {
+		s.Instance.Logger.Error(context.Background(),
+			"error unable to seed test customer", zap.Error(err))
+		return err
+	}
 	//add test  prices
 	for i := 0; i < len(s.price); i++ {
 
@@ -286,6 +308,7 @@ func (s *createUserSubscriptionTest) theCustomerSelectsASubscriptionPlanFromTheL
 		Email:       s.customer.Email,
 		PhoneNumber: s.customer.PhoneNumber,
 	}
+	userSubscription.PaymentMethodList = []uuid.UUID{s.paymentMethod.ID}
 	body, err := json.Marshal(&userSubscription)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "unable to marshal user subscription data")

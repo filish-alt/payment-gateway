@@ -10,48 +10,51 @@ import (
 type Permissions string
 
 const (
-	ListCustomers               Permissions = "list-customers"
-	CreateMerchant              Permissions = "create-merchant-account"
-	GetMerchantDetail           Permissions = "get-merchant-detail"
-	GetListOfMerchants          Permissions = "get-list-of-merchants"
-	UpdateMerchant              Permissions = "update-merchant-detail"
-	UpdateMerchantSystem        Permissions = "system-update-merchant-detail"
-	UpdateDiscount              Permissions = "update-discounts"
-	CreatePriceConfig           Permissions = "create-price-config"
-	DeletePriceConfig           Permissions = "delete-price-config"
-	UpdatePriceConfig           Permissions = "update-price-config"
-	CreateProduct               Permissions = "create-product"
-	ListProductPriceList        Permissions = "list-product-price-list"
-	ListProducts                Permissions = "list-products"
-	GetProductDetail            Permissions = "get-product-detail"
-	UpdateProduct               Permissions = "update-product-detail"
-	DeleteProduct               Permissions = "delete-product"
-	CancelUserSubscription      Permissions = "cancel-subscription"
-	ListSubscriptions           Permissions = "list-subscriptions"
-	CreateDiscount              Permissions = "create-discount"
-	ListDiscounts               Permissions = "list-discounts"
-	GetDiscount                 Permissions = "get-discount-detail"
-	CreateRole                  Permissions = "create-role"
-	ListRoles                   Permissions = "list-role"
-	AssignRole                  Permissions = "assign-role"
-	AssignAdminRole             Permissions = "assign-admin-role"
-	GetAllPermissions           Permissions = "get-permissions"
-	RevokeRole                  Permissions = "revoke-role"
-	UpdateRoles                 Permissions = "update-role"
-	GetRoleDetail               Permissions = "get-role-detail"
-	DeleteRole                  Permissions = "delete-role"
-	GetUsers                    Permissions = "list-users"
-	CreatePaymentIntents        Permissions = "create-payment-intent"
-	AddMerchantBankAccount      Permissions = "add-merchant-bank-account"
-	UpdateMerchantBankAccount   Permissions = "update-merchant-bank-account"
-	GetPaymentList              Permissions = "list-payments"
-	GetPaymentIntentsDetail     Permissions = "get-payment-intent-detail"
-	InitiateTransferRequest     Permissions = "initiate-transfer-request"
-	ConfirmTransferRequest      Permissions = "confirm-transfer-request"
-	AddConfig                   Permissions = "add-config"
-	GetConfigs                  Permissions = "get-configs"
-	CreatePaymentProviderConfig Permissions = "create-payment-provider-config"
-	GetUserByPhone              Permissions = "get-user-by-phone"
+	ListCustomers                Permissions = "list-customers"
+	CreateMerchant               Permissions = "create-merchant-account"
+	GetMerchantDetail            Permissions = "get-merchant-detail"
+	GetMerchantDetailByTinNumber Permissions = "get-merchant-detail-by-tin-number"
+	GetListOfMerchants           Permissions = "get-list-of-merchants"
+	UpdateMerchant               Permissions = "update-merchant-detail"
+	UpdateMerchantSystem         Permissions = "system-update-merchant-detail"
+	UpdateDiscount               Permissions = "update-discounts"
+	CreatePriceConfig            Permissions = "create-price-config"
+	DeletePriceConfig            Permissions = "delete-price-config"
+	UpdatePriceConfig            Permissions = "update-price-config"
+	CreateProduct                Permissions = "create-product"
+	ListProductPriceList         Permissions = "list-product-price-list"
+	ListProducts                 Permissions = "list-products"
+	GetProductDetail             Permissions = "get-product-detail"
+	UpdateProduct                Permissions = "update-product-detail"
+	DeleteProduct                Permissions = "delete-product"
+	CancelUserSubscription       Permissions = "cancel-subscription"
+	ListSubscriptions            Permissions = "list-subscriptions"
+	CreateDiscount               Permissions = "create-discount"
+	ListDiscounts                Permissions = "list-discounts"
+	GetDiscount                  Permissions = "get-discount-detail"
+	CreateRole                   Permissions = "create-role"
+	ListRoles                    Permissions = "list-role"
+	AssignRole                   Permissions = "assign-role"
+	AssignAdminRole              Permissions = "assign-admin-role"
+	GetAllPermissions            Permissions = "get-permissions"
+	RevokeRole                   Permissions = "revoke-role"
+	UpdateRoles                  Permissions = "update-role"
+	GetRoleDetail                Permissions = "get-role-detail"
+	DeleteRole                   Permissions = "delete-role"
+	GetUsers                     Permissions = "list-users"
+	CreatePaymentIntents         Permissions = "create-payment-intent"
+	AddMerchantBankAccount       Permissions = "add-merchant-bank-account"
+	UpdateMerchantBankAccount    Permissions = "update-merchant-bank-account"
+	GetPaymentList               Permissions = "list-payments"
+	GetPaymentIntentsDetail      Permissions = "get-payment-intent-detail"
+	InitiateTransferRequest      Permissions = "initiate-transfer-request"
+	ConfirmTransferRequest       Permissions = "confirm-transfer-request"
+	AddConfig                    Permissions = "add-config"
+	GetConfigs                   Permissions = "get-configs"
+	CreatePaymentProviderConfig  Permissions = "create-payment-provider-config"
+	GetUserByPhone               Permissions = "get-user-by-phone"
+	CreatePartnerMerchant        Permissions = "create-partner-merchant"
+	GenerateMerchantKey          Permissions = "generate-merchant-key"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -100,6 +103,22 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				},
 				Domains: []string{
 					authDomains.System.ID,
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		GetMerchantDetailByTinNumber: {
+			{
+				Name:        "Get Merchant Details by tin number",
+				Description: "Allows retrieving details of a specific merchant by tin number",
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:merchants:details",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.User.ID,
 					authDomains.Merchant.ID,
 				},
 			},
@@ -707,6 +726,32 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Fields:   []string{"*"},
 				},
 				Domains: []string{authDomains.Merchant.ID, authDomains.System.ID},
+			},
+		},
+		CreatePartnerMerchant: {
+			{
+				Name:        "create partner merchant",
+				Description: "Allows to create partner merchant.",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodPost,
+					Resource: "payment-gateway:merchants:create-partner-merchant",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID},
+			},
+		},
+		GenerateMerchantKey: {
+			{
+				Name:        "generate merchant key",
+				Description: "Allows to generate merchant key.",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodPost,
+					Resource: "payment-gateway:merchants:generate-merchant-key",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID},
 			},
 		},
 	}

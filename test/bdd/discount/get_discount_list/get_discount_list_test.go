@@ -19,6 +19,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
@@ -117,10 +118,6 @@ func (g *GetDiscountList) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 			Kind:   src.Number,
 		},
 		{
-			Column: "amount",
-			Kind:   src.Number,
-		},
-		{
 			Column: "discount_code",
 			Kind:   src.String,
 		},
@@ -149,13 +146,23 @@ func (g *GetDiscountList) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 	if err != nil {
 		return err
 	}
+
+	err = json.Unmarshal([]byte(body), &g.Discount)
+	if err != nil {
+		return err
+	}
 	for i := range g.Discount {
 		prid := g.price[0].ID
 		if i%2 != 0 {
 			prid = g.price[1].ID
 		}
 		g.Discount[i].CurrencyID = g.currency.ID
-		g.Discount[i].PriceIDs = append(g.Discount[i].PriceIDs, prid)
+		g.Discount[i].PriceAmount = []dto.PriceAmount{
+			{
+				PriceID: prid,
+				Amount:  decimal.NewFromFloat(10),
+			},
+		}
 	}
 	for i, d := range g.Discount {
 		mid := g.merchant.ID
@@ -166,7 +173,6 @@ func (g *GetDiscountList) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 			db.CreateMerchantDiscountnewParams{
 				Code:                 d.DiscountCode,
 				MerchantID:           mid,
-				PriceIds:             d.PriceIDs,
 				PaymentMethodIds:     nil,
 				MaxBudget:            sql.Int64OrNull(d.MaxBudget),
 				MaxRedemption:        sql.Int64OrNull(d.MaxRedemption),
@@ -175,14 +181,20 @@ func (g *GetDiscountList) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 				EffectiveFrom:        d.EffectiveFrom,
 				Duration:             db.DurationEnum(d.Duration),
 				NumberOfCycles:       sql.Int64OrNull(d.NumberOfCycles),
-				DiscountType:         db.DiscountType(d.DiscountType),
-				Amount:               d.Amount,
+				DiscountType:         db.AmountType(d.DiscountType),
 				CurrencyID:           d.CurrencyID,
 				PaymentType:          string(constant.PaymentTypeRecurring),
 			})
 		if err != nil {
 			g.Instance.Logger.Error(context.Background(),
 				"error unable to seed discount_codes", zap.Error(err))
+			return err
+		}
+		if err := g.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
+			dto.CreatePlanDiscount{
+				DiscountID: discount.ID,
+				PlanAmount: d.PriceAmount,
+			}); err != nil {
 			return err
 		}
 		g.discountCreated = append(g.discountCreated, discount)

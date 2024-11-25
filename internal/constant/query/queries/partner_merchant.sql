@@ -1,0 +1,20 @@
+-- name: CreatePartnerMerchant :one
+INSERT INTO partner_merchants (
+    third_party_id, partner_id, parent_id, amount_type, amount, payment_delay_interval
+) VALUES (
+    $1, $2, $3, $4, $5, $6
+)
+ON CONFLICT (partner_id, parent_id,third_party_id) DO UPDATE SET
+    third_party_id = EXCLUDED.third_party_id,
+    payment_delay_interval = EXCLUDED.payment_delay_interval,
+    updated_at = NOW()
+RETURNING 
+    id, third_party_id, partner_id, parent_id, status, amount_type, amount, payment_delay_interval::string, created_at, updated_at;
+
+-- name: GetPartnerMerchantByPartnerAndParent :one
+SELECT 
+    id, third_party_id, partner_id, parent_id, status, amount_type, amount, payment_delay_interval::string, created_at, updated_at
+FROM 
+    partner_merchants
+WHERE 
+    partner_id = $1 AND parent_id = $2;

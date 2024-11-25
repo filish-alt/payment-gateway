@@ -430,7 +430,7 @@ func (s *sendWebHookTest) Seed() error {
 		MerchantName:    "test one merchant",
 		LicenseDocument: "testmerchant.jpg",
 		LicenseNumber:   "123456789",
-		TINNumber:       "123456789",
+		TINNumber:       uuid.NewString(),
 		Secret:          "test12",
 		Logo:            "test.merchant.jpg",
 		Recurring:       "twofcapital.com",

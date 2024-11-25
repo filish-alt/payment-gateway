@@ -5,6 +5,12 @@ import (
 	"time"
 )
 
+type AmountType string
+
+const (
+	AmountTypePERCENT AmountType = "PERCENT"
+	AmountTypeFLAT    AmountType = "FLAT"
+)
 const NoBalance = "NO_BALANCE"
 
 type ContextKey any
@@ -140,13 +146,6 @@ const (
 	DurationEnumForever   Duration = "FOREVER"
 	DurationEnumOnce      Duration = "ONCE"
 	DurationEnumRepeating Duration = "REPEATING"
-)
-
-type DiscountType string
-
-const (
-	DiscountTypePERCENT DiscountType = "PERCENT"
-	DiscountTypeFLAT    DiscountType = "FLAT"
 )
 
 type PaymentPlatform string

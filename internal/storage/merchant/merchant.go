@@ -38,19 +38,20 @@ func (m *merchantPersistance) CreateMerchant(ctx context.Context,
 
 	createdMerchant, err := m.persistenceQueries.CreateMerchant(ctx,
 		db.CreateMerchantParams{
-			Email:           param.Email,
-			Name:            param.Name,
-			PhoneNumber:     param.PhoneNumber,
-			Address:         param.Address,
-			MerchantName:    sql.StringOrNull(param.MerchantName),
-			LicenseDocument: sql.StringOrNull(param.LicenseDocument),
-			LicenseNumber:   sql.StringOrNull(param.LicenseNumber),
-			TinNumber:       sql.StringOrNull(param.TINNumber),
-			Logo:            sql.StringOrNull(param.Logo),
-			Recurring:       sql.StringOrNull(string(param.Recurring)),
-			Detail:          sql.StringOrNull(param.Detail),
-			ReturnUrl:       sql.StringOrNull(param.ReturnURL),
-			CallbackUrl:     sql.StringOrNull(param.CallbackURL),
+			Email:             param.Email,
+			Name:              param.Name,
+			PhoneNumber:       param.PhoneNumber,
+			Address:           param.Address,
+			MerchantName:      sql.StringOrNull(param.MerchantName),
+			LicenseDocument:   sql.StringOrNull(param.LicenseDocument),
+			LicenseNumber:     sql.StringOrNull(param.LicenseNumber),
+			TinNumber:         param.TINNumber,
+			Logo:              sql.StringOrNull(param.Logo),
+			Recurring:         sql.StringOrNull(string(param.Recurring)),
+			Detail:            sql.StringOrNull(param.Detail),
+			ReturnUrl:         sql.StringOrNull(param.ReturnURL),
+			CallbackUrl:       sql.StringOrNull(param.CallbackURL),
+			PaymentMethodList: param.PaymentMethodList,
 		})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create merchant")
@@ -59,25 +60,26 @@ func (m *merchantPersistance) CreateMerchant(ctx context.Context,
 	}
 
 	return &dto.Merchant{
-		ID:              createdMerchant.ID,
-		Email:           createdMerchant.Email,
-		Name:            createdMerchant.Name,
-		PhoneNumber:     createdMerchant.PhoneNumber,
-		Address:         createdMerchant.Address,
-		MerchantName:    createdMerchant.MerchantName.String,
-		LicenseDocument: createdMerchant.LicenseDocument.String,
-		LicenseNumber:   createdMerchant.LicenseNumber.String,
-		Logo:            createdMerchant.Logo.String,
-		TINNumber:       createdMerchant.TinNumber.String,
-		Recurring:       constant.StatusBool(createdMerchant.Recurring.String),
-		Detail:          createdMerchant.Detail.String,
-		ReturnURL:       createdMerchant.ReturnUrl.String,
-		CallbackURL:     createdMerchant.CallbackUrl.String,
-		Status:          constant.Status(createdMerchant.Status),
-		ServiceFee:      createdMerchant.ServiceFee.Decimal,
-		CreatedAt:       createdMerchant.CreatedAt,
-		UpdatedAt:       createdMerchant.UpdatedAt,
-		WalletID:        createdMerchant.WalletID.String,
+		ID:                createdMerchant.ID,
+		Email:             createdMerchant.Email,
+		Name:              createdMerchant.Name,
+		PhoneNumber:       createdMerchant.PhoneNumber,
+		Address:           createdMerchant.Address,
+		MerchantName:      createdMerchant.MerchantName.String,
+		LicenseDocument:   createdMerchant.LicenseDocument.String,
+		LicenseNumber:     createdMerchant.LicenseNumber.String,
+		Logo:              createdMerchant.Logo.String,
+		TINNumber:         createdMerchant.TinNumber,
+		Recurring:         constant.StatusBool(createdMerchant.Recurring.String),
+		Detail:            createdMerchant.Detail.String,
+		ReturnURL:         createdMerchant.ReturnUrl.String,
+		CallbackURL:       createdMerchant.CallbackUrl.String,
+		Status:            constant.Status(createdMerchant.Status),
+		ServiceFee:        createdMerchant.ServiceFee.Decimal,
+		CreatedAt:         createdMerchant.CreatedAt,
+		UpdatedAt:         createdMerchant.UpdatedAt,
+		WalletID:          createdMerchant.WalletID.String,
+		PaymentMethodList: createdMerchant.PaymentMethodList,
 	}, nil
 
 }
@@ -117,47 +119,96 @@ func (m *merchantPersistance) GetMerchantByID(ctx context.Context, merchantID uu
 		return nil, err
 	}
 	return &dto.Merchant{
-		ID:              merchant.ID,
-		Name:            merchant.Name,
-		Email:           merchant.Email,
-		PhoneNumber:     merchant.PhoneNumber,
-		Address:         merchant.Address,
-		TINNumber:       merchant.TinNumber.String,
-		LicenseDocument: merchant.LicenseDocument.String,
-		LicenseNumber:   merchant.LicenseNumber.String,
-		Logo:            merchant.Logo.String,
-		Recurring:       constant.StatusBool(merchant.Recurring.String),
-		Detail:          merchant.Detail.String,
-		Status:          constant.Status(merchant.Status),
-		CallbackURL:     merchant.CallbackUrl.String,
-		ReturnURL:       merchant.Recurring.String,
-		ServiceFee:      merchant.ServiceFee.Decimal,
-		CreatedAt:       merchant.CreatedAt,
-		UpdatedAt:       merchant.UpdatedAt,
-		WalletID:        merchant.WalletID.String,
-		MerchantName:    merchant.MerchantName.String,
+		ID:                merchant.ID,
+		Name:              merchant.Name,
+		Email:             merchant.Email,
+		PhoneNumber:       merchant.PhoneNumber,
+		Address:           merchant.Address,
+		TINNumber:         merchant.TinNumber,
+		LicenseDocument:   merchant.LicenseDocument.String,
+		LicenseNumber:     merchant.LicenseNumber.String,
+		Logo:              merchant.Logo.String,
+		Recurring:         constant.StatusBool(merchant.Recurring.String),
+		Detail:            merchant.Detail.String,
+		Status:            constant.Status(merchant.Status),
+		CallbackURL:       merchant.CallbackUrl.String,
+		ReturnURL:         merchant.Recurring.String,
+		ServiceFee:        merchant.ServiceFee.Decimal,
+		CreatedAt:         merchant.CreatedAt,
+		UpdatedAt:         merchant.UpdatedAt,
+		WalletID:          merchant.WalletID.String,
+		MerchantName:      merchant.MerchantName.String,
+		PaymentMethodList: merchant.PaymentMethodList,
+	}, nil
+}
+func (m *merchantPersistance) GetMerchantByTinNumber(ctx context.Context,
+	tinNumber string, merchantID uuid.UUID) (*dto.Merchant, error) {
+	merchant, err := m.persistenceQueries.GetMerchantByTinNumber(ctx,
+		db.GetMerchantByTinNumberParams{
+			TinNumber: tinNumber,
+			ID:        merchantID,
+		})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "merchant is not found")
+			m.logger.Error(ctx,
+				"merchant is not found",
+				zap.Error(err),
+				zap.String("tin-number", tinNumber),
+			)
+			return nil, err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "error getting the merchant")
+		m.logger.Error(ctx,
+			"error getting the merchant",
+			zap.String("tin-number", tinNumber),
+			zap.Error(err))
+		return nil, err
+	}
+	return &dto.Merchant{
+		ID:                merchant.ID,
+		Name:              merchant.Name,
+		Email:             merchant.Email,
+		PhoneNumber:       merchant.PhoneNumber,
+		Address:           merchant.Address,
+		TINNumber:         merchant.TinNumber,
+		LicenseDocument:   merchant.LicenseDocument.String,
+		LicenseNumber:     merchant.LicenseNumber.String,
+		Logo:              merchant.Logo.String,
+		Recurring:         constant.StatusBool(merchant.Recurring.String),
+		Detail:            merchant.Detail.String,
+		Status:            constant.Status(merchant.Status),
+		CallbackURL:       merchant.CallbackUrl.String,
+		ReturnURL:         merchant.Recurring.String,
+		ServiceFee:        merchant.ServiceFee.Decimal,
+		CreatedAt:         merchant.CreatedAt,
+		UpdatedAt:         merchant.UpdatedAt,
+		WalletID:          merchant.WalletID.String,
+		MerchantName:      merchant.MerchantName.String,
+		PaymentMethodList: merchant.PaymentMethodList,
 	}, nil
 }
 
 func (m *merchantPersistance) UpdateMerchant(ctx context.Context, param dto.Merchant) (*dto.Merchant, error) {
 	merchant, err := m.persistenceQueries.UpdateMerchant(ctx, db.UpdateMerchantParams{
-		ID:              param.ID,
-		Name:            sql.StringOrNull(param.Name),
-		Status:          db.NullStatus{Status: db.Status(param.Status), Valid: param.Status != ""},
-		Email:           sql.StringOrNull(param.Email),
-		Address:         sql.StringOrNull(param.Address),
-		PhoneNumber:     sql.StringOrNull(param.PhoneNumber),
-		MerchantName:    sql.StringOrNull(param.MerchantName),
-		LicenseDocument: sql.StringOrNull(param.LicenseDocument),
-		LicenseNumber:   sql.StringOrNull(param.LicenseNumber),
-		TinNumber:       sql.StringOrNull(param.TINNumber),
-		Logo:            sql.StringOrNull(param.Logo),
-		Detail:          sql.StringOrNull(param.Detail),
-		Recurring:       sql.StringOrNull(string(param.Recurring)),
-		ReturnUrl:       sql.StringOrNull(param.ReturnURL),
-		CallbackUrl:     sql.StringOrNull(param.CallbackURL),
-		WalletID:        sql.StringOrNull(param.WalletID),
-		ServiceFee:      sql.DecimalOrNull(param.ServiceFee),
+		ID:                param.ID,
+		Name:              sql.StringOrNull(param.Name),
+		Status:            db.NullStatus{Status: db.Status(param.Status), Valid: param.Status != ""},
+		Email:             sql.StringOrNull(param.Email),
+		Address:           sql.StringOrNull(param.Address),
+		PhoneNumber:       sql.StringOrNull(param.PhoneNumber),
+		MerchantName:      sql.StringOrNull(param.MerchantName),
+		LicenseDocument:   sql.StringOrNull(param.LicenseDocument),
+		LicenseNumber:     sql.StringOrNull(param.LicenseNumber),
+		TinNumber:         sql.StringOrNull(param.TINNumber),
+		Logo:              sql.StringOrNull(param.Logo),
+		Detail:            sql.StringOrNull(param.Detail),
+		Recurring:         sql.StringOrNull(string(param.Recurring)),
+		ReturnUrl:         sql.StringOrNull(param.ReturnURL),
+		CallbackUrl:       sql.StringOrNull(param.CallbackURL),
+		WalletID:          sql.StringOrNull(param.WalletID),
+		ServiceFee:        sql.DecimalOrNull(param.ServiceFee),
+		PaymentMethodList: param.PaymentMethodList,
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
@@ -177,25 +228,26 @@ func (m *merchantPersistance) UpdateMerchant(ctx context.Context, param dto.Merc
 		return nil, err
 	}
 	return &dto.Merchant{
-		ID:              merchant.ID,
-		Name:            merchant.Name,
-		Email:           merchant.Email,
-		PhoneNumber:     merchant.PhoneNumber,
-		Address:         merchant.Address,
-		TINNumber:       merchant.TinNumber.String,
-		LicenseDocument: merchant.LicenseDocument.String,
-		LicenseNumber:   merchant.LicenseNumber.String,
-		Logo:            merchant.Logo.String,
-		Recurring:       constant.StatusBool(merchant.Recurring.String),
-		Detail:          merchant.Detail.String,
-		Status:          constant.Status(merchant.Status),
-		CallbackURL:     merchant.CallbackUrl.String,
-		ReturnURL:       merchant.Recurring.String,
-		ServiceFee:      merchant.ServiceFee.Decimal,
-		CreatedAt:       merchant.CreatedAt,
-		UpdatedAt:       merchant.UpdatedAt,
-		WalletID:        merchant.WalletID.String,
-		MerchantName:    merchant.MerchantName.String,
+		ID:                merchant.ID,
+		Name:              merchant.Name,
+		Email:             merchant.Email,
+		PhoneNumber:       merchant.PhoneNumber,
+		Address:           merchant.Address,
+		TINNumber:         merchant.TinNumber,
+		LicenseDocument:   merchant.LicenseDocument.String,
+		LicenseNumber:     merchant.LicenseNumber.String,
+		Logo:              merchant.Logo.String,
+		Recurring:         constant.StatusBool(merchant.Recurring.String),
+		Detail:            merchant.Detail.String,
+		Status:            constant.Status(merchant.Status),
+		CallbackURL:       merchant.CallbackUrl.String,
+		ReturnURL:         merchant.Recurring.String,
+		ServiceFee:        merchant.ServiceFee.Decimal,
+		CreatedAt:         merchant.CreatedAt,
+		UpdatedAt:         merchant.UpdatedAt,
+		WalletID:          merchant.WalletID.String,
+		MerchantName:      merchant.MerchantName.String,
+		PaymentMethodList: merchant.PaymentMethodList,
 	}, nil
 }
 
@@ -245,21 +297,22 @@ func (m *merchantPersistance) GetMerchantKeyByMerchantID(ctx context.Context, me
 		Status:        constant.Status(merchantkey.Status),
 		CreatedAt:     merchantkey.CreatedAt,
 		Merchant: dto.Merchant{
-			ID:           merchantkey.MerchantID,
-			Name:         merchantkey.MerchantName,
-			Email:        merchantkey.MerchantEmail,
-			PhoneNumber:  merchantkey.MerchantPhoneNumber,
-			Address:      merchantkey.MerchantAddress,
-			MerchantName: merchantkey.MerchantName,
-			Logo:         merchantkey.MerchantLogo.String,
-			ReturnURL:    merchantkey.MerchantReturnUrl.String,
-			WalletID:     merchantkey.MerchantWalletID.String,
-			CreatedAt:    merchantkey.MerchantCreatedAt,
-			Status:       constant.Status(merchantkey.MerchantStatus),
-			Recurring:    constant.StatusBool(merchantkey.MerchantRecurring.String),
-			CallbackURL:  merchantkey.MerchantCallbackUrl.String,
-			ServiceFee:   merchantkey.MerchantServiceFee.Decimal,
-			UpdatedAt:    merchantkey.MerchantUpdatedAt,
+			ID:                merchantkey.MerchantID,
+			Name:              merchantkey.MerchantName,
+			Email:             merchantkey.MerchantEmail,
+			PhoneNumber:       merchantkey.MerchantPhoneNumber,
+			Address:           merchantkey.MerchantAddress,
+			MerchantName:      merchantkey.MerchantName,
+			Logo:              merchantkey.MerchantLogo.String,
+			ReturnURL:         merchantkey.MerchantReturnUrl.String,
+			WalletID:          merchantkey.MerchantWalletID.String,
+			CreatedAt:         merchantkey.MerchantCreatedAt,
+			Status:            constant.Status(merchantkey.MerchantStatus),
+			Recurring:         constant.StatusBool(merchantkey.MerchantRecurring.String),
+			CallbackURL:       merchantkey.MerchantCallbackUrl.String,
+			ServiceFee:        merchantkey.MerchantServiceFee.Decimal,
+			UpdatedAt:         merchantkey.MerchantUpdatedAt,
+			PaymentMethodList: merchantkey.PaymentMethodList,
 		},
 	}, nil
 }
@@ -271,26 +324,33 @@ func (m *merchantPersistance) GetActiveMerchantBankAccount(
 	account, err := m.persistenceQueries.GetDefaultMerchantBankAccount(ctx, merchantID)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "merchant account is not found")
+			err := errors.ErrNoRecordFound.Wrap(err,
+				"merchant account is not found")
 			m.logger.Error(ctx,
 				"merchant account is not found",
 				zap.Error(err),
-				zap.String("merchant-id", merchantID.String()),
+				zap.String("merchant-id",
+					merchantID.String()),
 			)
 			return nil, err
 		}
 
-		err = errors.ErrUnableToGet.Wrap(err, "Unable to get merchant account")
-		m.logger.Error(ctx, "Error get merchant account", zap.Error(err))
+		err = errors.ErrUnableToGet.Wrap(err,
+			"Unable to get merchant account")
+		m.logger.Error(ctx,
+			"Error get merchant account",
+			zap.Error(err))
 		return nil, err
 	}
 
 	merchant := dto.Merchant{}
 	err = json.Unmarshal(account.Merchant.Bytes, &merchant)
 	if err != nil {
-		err = errors.ErrUnableToCreate.Wrap(err, "unable to bind merchant json to merchant dto")
+		err = errors.ErrUnableToCreate.Wrap(err,
+			"unable to bind merchant json to merchant dto")
 		m.logger.Error(ctx,
-			"unable to bind merchant json to merchant dto", zap.Error(err))
+			"unable to bind merchant json to merchant dto",
+			zap.Error(err))
 		return nil, err
 	}
 
@@ -319,24 +379,25 @@ func (m *merchantPersistance) GetListOfMerchants(ctx context.Context,
 	merchants := []dto.Merchant{}
 	for _, v := range result {
 		merchants = append(merchants, dto.Merchant{
-			ID:              v.ID,
-			Name:            v.Name,
-			Email:           v.Email,
-			PhoneNumber:     v.PhoneNumber,
-			Address:         v.Address,
-			MerchantName:    v.MerchantName.String,
-			LicenseDocument: v.LicenseDocument.String,
-			LicenseNumber:   v.LicenseNumber.String,
-			TINNumber:       v.TinNumber.String,
-			Secret:          v.Secret.String,
-			Logo:            v.Logo.String,
-			Recurring:       constant.StatusBool(v.Recurring.String),
-			CallbackURL:     v.CallbackUrl.String,
-			Status:          constant.Status(v.Status),
-			WalletID:        v.WalletID.String,
-			ServiceFee:      v.ServiceFee.Decimal,
-			CreatedAt:       v.CreatedAt,
-			UpdatedAt:       v.UpdatedAt,
+			ID:                v.ID,
+			Name:              v.Name,
+			Email:             v.Email,
+			PhoneNumber:       v.PhoneNumber,
+			Address:           v.Address,
+			MerchantName:      v.MerchantName.String,
+			LicenseDocument:   v.LicenseDocument.String,
+			LicenseNumber:     v.LicenseNumber.String,
+			TINNumber:         v.TinNumber,
+			Secret:            v.Secret.String,
+			Logo:              v.Logo.String,
+			Recurring:         constant.StatusBool(v.Recurring.String),
+			CallbackURL:       v.CallbackUrl.String,
+			Status:            constant.Status(v.Status),
+			WalletID:          v.WalletID.String,
+			ServiceFee:        v.ServiceFee.Decimal,
+			CreatedAt:         v.CreatedAt,
+			UpdatedAt:         v.UpdatedAt,
+			PaymentMethodList: v.PaymentMethodList,
 		})
 
 	}
@@ -350,13 +411,15 @@ func (m *merchantPersistance) AddMerchantBankAccount(
 	merchantID uuid.UUID,
 	param dto.CreateBankAccount) (*dto.MerchantBankAccount, error) {
 
-	account, err := m.persistenceQueries.CreateMerchantAccount(ctx, db.CreateMerchantAccountParams{
-		MerchantID:    merchantID,
-		AccountNumber: param.AccountNumber,
-		BankID:        param.BankID,
-	})
+	account, err := m.persistenceQueries.CreateMerchantAccount(ctx,
+		db.CreateMerchantAccountParams{
+			MerchantID:    merchantID,
+			AccountNumber: param.AccountNumber,
+			BankID:        param.BankID,
+		})
 	if err != nil {
-		err := errors.ErrUnableToCreate.Wrap(err, "error cretaing the account")
+		err := errors.ErrUnableToCreate.Wrap(err,
+			"error cretaing the account")
 		m.logger.Error(ctx,
 			"unable to create account",
 			zap.Error(err),
@@ -381,22 +444,26 @@ func (m *merchantPersistance) CheckBankAccount(
 	ctx context.Context,
 	bankID uuid.UUID,
 	accountNumber string) (*dto.MerchantBankAccount, error) {
-	account, err := m.persistenceQueries.CheckMerchantBankAccount(ctx, db.CheckMerchantBankAccountParams{
-		BankID:        bankID,
-		AccountNumber: accountNumber,
-	})
+	account, err := m.persistenceQueries.CheckMerchantBankAccount(ctx,
+		db.CheckMerchantBankAccountParams{
+			BankID:        bankID,
+			AccountNumber: accountNumber,
+		})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "bank account is not found")
+			err := errors.ErrNoRecordFound.Wrap(err,
+				"bank account is not found")
 			m.logger.Error(ctx,
 				"bank account is not found",
 				zap.Error(err),
 				zap.String("bank-id", bankID.String()),
-				zap.String("account-number", accountNumber))
+				zap.String("account-number",
+					accountNumber))
 			return nil, err
 		}
 
-		err := errors.ErrUnableToCreate.Wrap(err, "error cretaing the account")
+		err := errors.ErrUnableToCreate.Wrap(err,
+			"error cretaing the account")
 		m.logger.Error(ctx,
 			"unable to create account",
 			zap.Error(err),
@@ -421,21 +488,23 @@ func (m *merchantPersistance) UpdateMerchantBankAccount(
 	param dto.UpdateMerchantBankAccount,
 	ID,
 	merchantID uuid.UUID) (*dto.MerchantBankAccount, error) {
-	account, err := m.persistenceQueries.UpdateMerchantBankAccount(ctx, db.UpdateMerchantBankAccountParams{
-		MerchantID: merchantID,
-		ID:         ID,
-		Status: db.NullStatus{
-			Valid:  param.Status != constant.Status(""),
-			Status: db.Status(param.Status),
-		},
-		DefaultAccount: db.NullStatusBool{
-			Valid:      param.DefaultAccount != constant.StatusBool(""),
-			StatusBool: db.StatusBool(param.DefaultAccount),
-		},
-	})
+	account, err := m.persistenceQueries.UpdateMerchantBankAccount(ctx,
+		db.UpdateMerchantBankAccountParams{
+			MerchantID: merchantID,
+			ID:         ID,
+			Status: db.NullStatus{
+				Valid:  param.Status != constant.Status(""),
+				Status: db.Status(param.Status),
+			},
+			DefaultAccount: db.NullStatusBool{
+				Valid:      param.DefaultAccount != constant.StatusBool(""),
+				StatusBool: db.StatusBool(param.DefaultAccount),
+			},
+		})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "bank account is not found")
+			err := errors.ErrNoRecordFound.Wrap(err,
+				"bank account is not found")
 			m.logger.Error(ctx,
 				"bank account is not found",
 				zap.Error(err),
@@ -444,7 +513,8 @@ func (m *merchantPersistance) UpdateMerchantBankAccount(
 			return nil, err
 		}
 
-		err := errors.ErrUnableToUpdate.Wrap(err, "error updating the account")
+		err := errors.ErrUnableToUpdate.Wrap(err,
+			"error updating the account")
 		m.logger.Error(ctx,
 			"unable to update account",
 			zap.Error(err),
@@ -463,4 +533,22 @@ func (m *merchantPersistance) UpdateMerchantBankAccount(
 		CreatedAt:      account.CreatedAt,
 		UpdatedAt:      account.UpdatedAt,
 	}, nil
+}
+func (m merchantPersistance) InActiveMerchantkey(ctx context.Context,
+	merchantID uuid.UUID) error {
+	err := m.persistenceQueries.InActiveMerchantkey(ctx, merchantID)
+	if err != nil {
+		err = errors.ErrUnableToUpdate.Wrap(err,
+			"error updating the merchant key")
+		m.logger.Error(ctx,
+			"unable to update merchant key",
+			zap.Error(err),
+			zap.String("token-id", merchantID.String()),
+		)
+	}
+	return err
+}
+func (m *merchantPersistance) GenerateMerchantKey(ctx context.Context,
+	req dto.CreateMerchantKeyParams) (err error) {
+	return m.persistenceQueries.GenerateMerchantKey(ctx, req)
 }

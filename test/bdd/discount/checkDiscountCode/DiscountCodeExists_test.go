@@ -16,6 +16,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
@@ -105,7 +106,7 @@ func (c *CheckDiscountCode) theMerchantHasTheFollowingSubscriptionPlans(plans *g
 		MerchantName:    "1test one merchant",
 		LicenseDocument: "1testmerchant.jpg",
 		LicenseNumber:   "1123456789",
-		TINNumber:       "123456789",
+		TINNumber:       uuid.NewString(),
 		Secret:          "1test12",
 		Logo:            "1test.merchant.jpg",
 		Recurring:       "1twofcapital.com",
@@ -124,7 +125,7 @@ func (c *CheckDiscountCode) theMerchantHasTheFollowingSubscriptionPlans(plans *g
 		MerchantName:    "test one merchant",
 		LicenseDocument: "testmerchant.jpg",
 		LicenseNumber:   "123456789",
-		TINNumber:       "123456789",
+		TINNumber:       uuid.NewString(),
 		Secret:          "test12",
 		Logo:            "test.merchant.jpg",
 		Recurring:       "twofcapital.com",
@@ -269,10 +270,6 @@ func (c *CheckDiscountCode) theMerchantNeedsToCreateDiscountWithTheFollowingDeta
 			Kind:   src.Number,
 		},
 		{
-			Column: "amount",
-			Kind:   src.Number,
-		},
-		{
 			Column: "discount_code",
 			Kind:   src.String,
 		},
@@ -310,18 +307,20 @@ func (c *CheckDiscountCode) theMerchantNeedsToCreateDiscountWithTheFollowingDeta
 	} else {
 		c.Discount.CurrencyID = uuid.Nil
 	}
-
-	for i, v := range c.price {
-		if i == 1 {
-			continue
-		}
-		c.Discount.PriceIDs = append(c.Discount.PriceIDs, v.ID)
+	c.Discount.PriceAmount = []dto.PriceAmount{
+		{
+			PriceID: c.price[0].ID,
+			Amount:  decimal.NewFromFloat(10),
+		},
+		{
+			PriceID: c.price[2].ID,
+			Amount:  decimal.NewFromFloat(10),
+		},
 	}
 	_, err = c.PersistDB.Queries.CreateMerchantDiscountnew(context.Background(), db.CreateMerchantDiscountnewParams{
 		Code:                 c.Discount.DiscountCode,
 		MerchantID:           c.merchant[0].ID,
 		PaymentType:          string(c.Discount.PaymentType),
-		PriceIds:             c.Discount.PriceIDs,
 		PaymentMethodIds:     c.Discount.PaymentMethodIDs,
 		MaxBudget:            sql.Int64OrNull(c.Discount.MaxBudget),
 		MaxRedemption:        sql.Int64OrNull(c.Discount.MaxRedemption),
@@ -330,8 +329,7 @@ func (c *CheckDiscountCode) theMerchantNeedsToCreateDiscountWithTheFollowingDeta
 		EffectiveFrom:        c.Discount.EffectiveFrom,
 		Duration:             db.DurationEnum(c.Discount.Duration),
 		NumberOfCycles:       sql.Int64OrNull(c.Discount.NumberOfCycles),
-		DiscountType:         db.DiscountType(c.Discount.DiscountType),
-		Amount:               c.Discount.Amount,
+		DiscountType:         db.AmountType(c.Discount.DiscountType),
 		CurrencyID:           c.Discount.CurrencyID,
 	})
 	if err != nil {

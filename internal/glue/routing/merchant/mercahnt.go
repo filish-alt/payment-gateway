@@ -67,6 +67,30 @@ func InitRoute(grp *gin.RouterGroup,
 			Permission: permissions[prm.GetMerchantDetail],
 		},
 		{
+			Method:  http.MethodGet,
+			Path:    "/merchants/tin_number/:tin_number",
+			Handler: handler.GetMerchantByTinNumber,
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.GetMerchantDetailByTinNumber],
+		},
+		{
+			Method:  http.MethodGet,
+			Path:    "/merchants/tin_number/:tin_number",
+			Handler: handler.GetMerchantByTinNumber,
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthenticateMerchant(),
+			},
+		},
+		{
 			Method:  http.MethodPatch,
 			Handler: handler.UpdateMerchantDetails,
 			Domain:  []state.Domain{authDomains.Merchant},
@@ -133,6 +157,43 @@ func InitRoute(grp *gin.RouterGroup,
 			Permission: permissions[prm.AssignAdminRole],
 			Domain: []state.Domain{
 				authDomains.System,
+			},
+		},
+		{
+			Method:  http.MethodPost,
+			Path:    "/create_partner_merchant",
+			Handler: handler.CreatePartnerMerchant,
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthenticateMerchant(),
+			},
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+		},
+		{
+			Method:  http.MethodPost,
+			Path:    "/create_partner_merchant",
+			Handler: handler.CreatePartnerMerchant,
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.CreatePartnerMerchant],
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+		},
+		{
+			Method:  http.MethodPost,
+			Path:    "/generate_key",
+			Handler: handler.GenerateMerchantKey,
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.GenerateMerchantKey],
+			Domain: []state.Domain{
+				authDomains.Merchant,
 			},
 		},
 	}
