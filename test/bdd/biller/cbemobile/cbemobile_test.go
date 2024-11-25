@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
@@ -243,21 +244,18 @@ func (c *generateToken) iHaveThePermission(perm string) error {
 }
 
 func (c *generateToken) iRequestToGenerateBillerToken() error {
-	body := dto.TokenRequest{
-		GrantType:    "client_credentials",
-		ClientID:     c.merchantPaymentKey.ClientID,
-		ClientSecret: c.acc,
-		Scope:        "Unified_Outgoing",
-	}
-	jsonBody, err := json.Marshal(body)
-	if err != nil {
-		return err
-	}
-	c.apiTest.Body = string(jsonBody)
+	body := url.Values{}
+	body.Set("grant_type", "client_credentials")
+	body.Set("client_id", c.merchantPaymentKey.ClientID)
+	body.Set("client_secret", c.acc)
+	body.Set("scope", "Unified_Outgoing")
+
+	formBody := body.Encode()
+	c.apiTest.Body = formBody
 	c.apiTest.Method = http.MethodPost
 	c.apiTest.URL = "/v2/cbemobile/token"
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
-	c.apiTest.SetHeader("Content-Type", "application/json")
+	c.apiTest.SetHeader("Content-Type", "application/x-www-form-urlencoded")
 	c.apiTest.SendRequest()
 	return nil
 }
