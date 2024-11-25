@@ -351,7 +351,12 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 	}
 	cbemobile := state.Cbemobile{
 		ExpireAt: time.Second * time.Duration(viper.GetInt64(
-			"platforms.banks.cbemobile.expire_at")),
+			"platforms.biller.cbe_mobile.expire_time")),
+	}
+	if err := cbemobile.Validate(); err != nil {
+		logger.Fatal(context.Background(), "missing some cbemobile configs",
+			zap.Error(err),
+		)
 	}
 	if err := smsCred.Validate(); err != nil {
 		logger.Fatal(context.Background(), "missing some sms configs",
