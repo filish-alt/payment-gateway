@@ -334,31 +334,32 @@ func (l *listUsers) theUsersHasRole(user, role string) error {
 		return fmt.Errorf("invalid merchant data")
 	}
 	for _, u := range l.users {
-		if u.name == user {
-			role, ok := l.roles[role]
-			if !ok {
-				return fmt.Errorf("role not found")
-			}
-			pgxdata, ok := u.Seed.Data.(test.PgxSeederTable)
-			if !ok {
-				return fmt.Errorf("invalid user data")
-			}
-			seed, ok := pgxdata.Data.(map[string]interface{})
-			if !ok {
-				return fmt.Errorf("invalid user data")
-			}
-			userID, ok := seed["sso_id"].(uuid.UUID)
-			if !ok {
-				return fmt.Errorf("invalid user id")
-			}
-			if err := seeds.AssignRole(context.Background(), l.Conn, seeds.AssignRoleParams{
-				ID:         role,
-				UserID:     userID,
-				TenantName: merchant.ID.String(),
-				ServiceID:  l.serviceID,
-			}); err != nil {
-				return err
-			}
+		if u.name != user {
+			continue
+		}
+		role, ok := l.roles[role]
+		if !ok {
+			return fmt.Errorf("role not found")
+		}
+		pgxdata, ok := u.Seed.Data.(test.PgxSeederTable)
+		if !ok {
+			return fmt.Errorf("invalid user data")
+		}
+		seed, ok := pgxdata.Data.(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("invalid user data")
+		}
+		userID, ok := seed["sso_id"].(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("invalid user id")
+		}
+		if err := seeds.AssignRole(context.Background(), l.Conn, seeds.AssignRoleParams{
+			ID:         role,
+			UserID:     userID,
+			TenantName: merchant.ID.String(),
+			ServiceID:  l.serviceID,
+		}); err != nil {
+			return err
 		}
 	}
 

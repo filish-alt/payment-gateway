@@ -2,7 +2,6 @@ package dto
 
 import (
 	validation "github.com/go-ozzo/ozzo-validation/v4"
-	"github.com/go-ozzo/ozzo-validation/v4/is"
 )
 
 type TokenRequest struct {
@@ -29,98 +28,76 @@ type TokenResponse struct {
 	ConsentedOn int64  `json:"consented_on" form:"consented_on"`
 }
 
-// Define the struct for headers
-//
 //nolint:all
-type TokenHeaders struct {
-	UnifiedAuthorization string `header:"Unified_Authorization"`
-	GrantType            string `header:"grant_type"`
-	ClientID             string `header:"client_id"`
-	ClientSecret         string `header:"client_secret"`
-	Scope                string `header:"scope"`
-	BearerToken          string `header:"Bearer"`
+type KeyValuePair struct {
+	Key   string `json:"Key"`
+	Value string `json:"Value"`
 }
 
-// Validate method for QueryHeaders using Ozzo Validation
-func (h TokenHeaders) Validate() error {
-	return validation.ValidateStruct(&h,
-		validation.Field(&h.UnifiedAuthorization, validation.Required, validation.Length(1, 0)),
-		validation.Field(&h.GrantType, validation.Required, validation.In("client_credentials")),
-		validation.Field(&h.ClientID, validation.Required, validation.Length(1, 0)),
-		validation.Field(&h.ClientSecret, validation.Required, validation.Length(1, 0)),
-		validation.Field(&h.Scope, validation.Required, validation.Length(1, 0)),
-		validation.Field(&h.BearerToken, validation.Required)) // Example: Check if Bearer Token is UUID
-}
-
-// Define the struct for the request body
-//
 //nolint:all
 type QueryRequest struct {
-	DestinationApiName string            `json:"Destination_Api_Name" form:"Destination_Api_Name"`
-	EndToEndTxnID      string            `json:"End_To_End_Txn_Id" form:"End_To_End_Txn_Id"`
-	Timestamp          string            `json:"Timestamp" form:"Timestamp"`
-	BillID             string            `json:"Bill_Id" form:"Bill_Id"`
-	MSISDN             string            `json:"MSISDN" form:"MSISDN"`
-	AdditionalFields   map[string]string `json:"Additional_Fields,omitempty" form:"Additional_Fields,omitempty"`
-}
-
-// Validate method for QueryRequest using Ozzo Validation
-func (req QueryRequest) Validate() error {
-	return validation.ValidateStruct(&req,
-		validation.Field(&req.DestinationApiName, validation.Required),
-		validation.Field(&req.EndToEndTxnID, validation.Required),
-		validation.Field(&req.Timestamp, validation.Required),
-		validation.Field(&req.BillID, validation.Required),
-		validation.Field(&req.MSISDN, validation.Required, is.Digit, validation.Length(10, 15)),
-	)
+	DestinationAPIName string         `json:"Destination_Api_Name"`
+	EndToEndTxnID      string         `json:"End_To_End_Txn_Id"`
+	BillId             string         `json:"Bill_Id"`
+	DestUserName       string         `json:"DEST_UserName"`
+	DestPassword       string         `json:"DEST_Password"`
+	AdditionalFields   []KeyValuePair `json:"Additional_Fields"`
 }
 
 //nolint:all
 type QueryResponse struct {
-	EndToEndTxnID       string `json:"End_To_End_Txn_Id" form:"End_To_End_Txn_Id"`
-	BillAmount          string `json:"Bill_Amount" form:"Bill_Amount"`
-	BillID              string `json:"Bill_Id" form:"Bill_Id"`
-	FullName            string `json:"Full_Name" form:"Full_Name"`
-	UtilityName         string `json:"Utility_Name" form:"Utility_Name"`
-	InvoiceNo           string `json:"Invoice_No" form:"Invoice_No"`
-	Status              string `json:"Status" form:"Status"`
-	ResponseDescription string `json:"ResponseDescription" form:"ResponseDescription"`
-	ResponseCode        string `json:"ResponseCode" form:"ResponseCode"`
+	DestinationAPIName  string         `json:"Destination_Api_Name"`
+	EndToEndTxnID       string         `json:"End_To_End_Txn_Id"`
+	BillId              string         `json:"Bill_Id"`
+	PenaltyAmount       string         `json:"Penalty_Amount"`
+	BillAmount          string         `json:"Bill_Amount"`
+	TotalAmount         string         `json:"Total_Amount"`
+	FirstName           string         `json:"First_Name"`
+	LastName            string         `json:"Last_Name"`
+	FullName            string         `json:"Full_Name"`
+	PaymentReason       string         `json:"Payment_Reason"`
+	TinNumber           string         `json:"Tin_Number"`
+	CreditAcctNumber    string         `json:"Credit_Acct_Number"`
+	Timestamp           string         `json:"Timestamp"`
+	TransactionType     string         `json:"Transaction_Type"`
+	Status              string         `json:"Status"`
+	ResponseCode        string         `json:"Response_Code"`
+	ResponseDescription string         `json:"Response_Description"`
+	AdditionalFields    []KeyValuePair `json:"Additional_Fields"`
 }
 
 //nolint:all
 type PaymentRequest struct {
-	DestinationApiName string            `json:"Destination_Api_Name" form:"Destination_Api_Name"`
-	EndToEndTxnID      string            `json:"End_To_End_Txn_Id" form:"End_To_End_Txn_Id"`
-	Timestamp          string            `json:"Timestamp" form:"Timestamp"`
-	Amount             string            `json:"Amount" form:"Amount"`
-	Currency           string            `json:"Currency" form:"Currency"`
-	BillID             string            `json:"Bill_Id" form:"Bill_Id"`
-	MSISDN             string            `json:"MSISDN" form:"MSISDN"`
-	AdditionalFields   map[string]string `json:"Additional_Fields,omitempty" form:"Additional_Fields,omitempty"`
-}
-
-// Validate method for PaymentRequest using Ozzo Validation
-func (req PaymentRequest) Validate() error {
-	return validation.ValidateStruct(&req,
-		validation.Field(&req.DestinationApiName, validation.Required),
-		validation.Field(&req.EndToEndTxnID, validation.Required),
-		validation.Field(&req.Timestamp, validation.Required),
-		validation.Field(&req.Amount, validation.Required, is.Float),
-		validation.Field(&req.Currency, validation.Required, validation.Length(3, 3)), // E.g., "USD"
-		validation.Field(&req.BillID, validation.Required),
-		validation.Field(&req.MSISDN, validation.Required, is.Digit, validation.Length(10, 15)),
-	)
+	DestinationAPIName string         `json:"Destination_Api_Name"`
+	EndToEndTxnID      string         `json:"End_To_End_Txn_Id"`
+	CbeTxnRef          string         `json:"Cbe_Txn_Ref"`
+	Timestamp          string         `json:"Timestamp"`
+	BillId             string         `json:"Bill_Id"`
+	FirstName          string         `json:"First_Name"`
+	LastName           string         `json:"Last_Name"`
+	FullName           string         `json:"Full_Name"`
+	TinNumber          string         `json:"Tin_Number"`
+	Status             string         `json:"Status"`
+	Amount             string         `json:"Amount"`
+	Currency           string         `json:"Currency"`
+	PhoneNo            string         `json:"Phone_No"`
+	ChequeNo           string         `json:"Cheque_No"`
+	BankCode           string         `json:"Bank_Code"`
+	CreditAcctNumber   string         `json:"Credit_Acct_Number"`
+	PaymentMethod      string         `json:"Payment_Method"`
+	DestUserName       string         `json:"DEST_UserName"`
+	DestPassword       string         `json:"DEST_Password"`
+	AdditionalFields   []KeyValuePair `json:"Additional_Fields"`
 }
 
 //nolint:all
 type PaymentResponse struct {
-	EndToEndTxnID       string `json:"End_To_End_Txn_Id" form:"End_To_End_Txn_Id"`
-	BillAmount          int    `json:"Bill_Amount" form:"Bill_Amount"`
-	BillID              string `json:"Bill_Id" form:"Bill_Id"`
-	CustomerName        string `json:"CustomerName" form:"CustomerName"`
-	UtilityName         string `json:"Utility_Name" form:"Utility_Name"`
-	Status              string `json:"Status" form:"Status"`
-	ResponseDescription string `json:"ResponseDescription" form:"ResponseDescription"`
-	ResponseCode        string `json:"ResponseCode" form:"ResponseCode"`
+	DestinationAPIName  string         `json:"Destination_Api_Name"`
+	EndToEndTxnID       string         `json:"End_To_End_Txn_Id"`
+	CbeTxnRef           string         `json:"Cbe_Txn_Ref"`
+	DestinationTxnRef   string         `json:"Destination_txn_Ref"`
+	Status              string         `json:"Status"`
+	ResponseCode        string         `json:"Response_Code"`
+	ResponseDescription string         `json:"Response_Description"`
+	AdditionalFields    []KeyValuePair `json:"Additional_Fields"`
 }
