@@ -120,7 +120,6 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Effect:   opa.Allow,
 				},
 				Domains: []string{
-					authDomains.User.ID,
 					authDomains.Merchant.ID,
 				},
 			},

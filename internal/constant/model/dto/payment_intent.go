@@ -3,6 +3,7 @@ package dto
 import (
 	"fmt"
 	"paymentgateway/internal/constant"
+	"regexp"
 	"time"
 
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -109,6 +110,7 @@ func (c InitPaymentIntent) Validate(pm []PaymentMethod) error {
 			),
 		),
 		validation.Field(&c.SplitBill,
+			validation.Required.Error("split bill is required"),
 			validation.In(constant.StatusBoolYes, constant.StatusBoolNO).Error("split bill must be YES or NO"),
 		),
 		validation.Field(&c.Customer, validation.By(func(value interface{}) error {
@@ -130,6 +132,11 @@ func (c InitPaymentIntent) Validate(pm []PaymentMethod) error {
 			return ValidatePhone(customer.PhoneNumber)
 
 		})),
+		validation.Field(&c.Description, validation.When(c.Description != "",
+			validation.Match(regexp.MustCompile("^[a-zA-Z0-9 ]+$")).
+				Error("must contain only letters and numbers"),
+		),
+		),
 		validation.Field(&c.ReturnURL, validation.When(c.ReturnURL != "", is.URL.Error("invalid return url provided"))),
 		validation.Field(&c.CallBackURL, validation.When(c.CallBackURL != "", is.URL.Error("invalid callback url provided"))),
 		validation.Field(&c.PaymentMethodList, validation.By(func(value interface{}) error {
