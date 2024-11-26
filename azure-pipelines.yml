@@ -31,10 +31,18 @@ stages:
         displayName: Linting check with golangci
         container: golangci/golangci-lint:v1.62.0 
         steps:
+          - task: Bash@3
+            displayName: Ensure target directory is clean
+            inputs:
+              targetType: 'inline'
+              script: |
+                if [ -d "$(goPath)/pkg/mod" ]; then
+                  find "$(goPath)/pkg/mod" -mindepth 1 -exec rm -rf {} +
+                fi
           - task: Cache@2
             displayName: Fetch go mod cache
             inputs:
-              key: go.mod
+              key: go-mod-$(checksum go.mod)-$(checksum go.sum)
               path: $(goPath)/pkg/mod
           - bash: |
               mkdir -p $(goPath) && \
@@ -66,6 +74,14 @@ stages:
           db: db
           redis: redis
         steps:
+          - task: Bash@3
+            displayName: Ensure target directory is clean
+            inputs:
+              targetType: 'inline'
+              script: |
+                if [ -d "$(goPath)/pkg/mod" ]; then
+                  find "$(goPath)/pkg/mod" -mindepth 1 -exec rm -rf {} +
+                fi
           - task: Cache@2
             displayName: Fetch go mod cache
             inputs:
@@ -103,6 +119,14 @@ stages:
         displayName: Setup go packages
         container: golang:1.23
         steps:
+          - task: Bash@3
+            displayName: Ensure target directory is clean
+            inputs:
+              targetType: 'inline'
+              script: |
+                if [ -d "$(goPath)/pkg/mod" ]; then
+                  find "$(goPath)/pkg/mod" -mindepth 1 -exec rm -rf {} +
+                fi
           - task: Cache@2
             displayName: Fetch go mod cache
             inputs:
