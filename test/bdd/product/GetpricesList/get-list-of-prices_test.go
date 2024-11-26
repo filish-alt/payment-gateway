@@ -10,6 +10,7 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/test"
 	"testing"
+	"time"
 
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
@@ -113,7 +114,7 @@ func (p *GetPricesList) aCompanyHaveTheFollowingSubscriptions(plans *godog.Table
 		return err
 	}
 
-	token, tokenID, err := p.Platform.Token.CreatePasetoToken(p.merchant.ID)
+	token, tokenID, err := p.Platform.Token.CreatePasetoToken(p.merchant.ID, uuid.New(), time.Hour*24)
 	if err != nil {
 		return err
 	}

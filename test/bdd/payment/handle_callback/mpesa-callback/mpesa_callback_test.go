@@ -10,6 +10,7 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/test"
 	"testing"
+	"time"
 
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
@@ -102,7 +103,7 @@ func (t *mpesaCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Ta
 	if err != nil {
 		return err
 	}
-	_, tokenID, err := t.Platform.Token.CreatePasetoToken(t.merchant.ID)
+	_, tokenID, err := t.Platform.Token.CreatePasetoToken(t.merchant.ID, uuid.New(), time.Hour*24)
 	if err != nil {
 		return err
 	}

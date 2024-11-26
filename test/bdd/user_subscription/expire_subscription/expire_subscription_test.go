@@ -234,7 +234,7 @@ func (e *expireUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
-	token, tokenID, err := e.Platform.Token.CreatePasetoToken(e.merchant.ID)
+	token, tokenID, err := e.Platform.Token.CreatePasetoToken(e.merchant.ID, uuid.New(), time.Hour*24)
 	if err != nil {
 		return err
 	}

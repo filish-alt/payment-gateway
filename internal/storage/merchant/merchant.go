@@ -266,6 +266,7 @@ func (m *merchantPersistance) CreateMerchantKey(ctx context.Context, req dto.Cre
 	return &dto.MerchantKey{
 		ID:            merchantkey.ID,
 		TokenID:       merchantkey.TokenID,
+		MerchantID:    merchantkey.MerchantID,
 		WebhookSecret: merchantkey.WebhookSecret,
 		Status:        constant.Status(merchantkey.Status),
 		CreatedAt:     merchantkey.CreatedAt,

@@ -95,6 +95,8 @@ type Merchant interface {
 	GenerateMerchantKey(ctx context.Context, merchantID string) (*dto.Merchant, error)
 	GetMerchantByTinNumber(ctx context.Context,
 		tinNumber, merchanID string) (*dto.Merchant, error)
+	GenerateMerchantPaymentKey(ctx context.Context,
+		merchantID, paymentMethodID string) (*dto.MerchantPaymentKey, error)
 }
 
 type PaymentMethod interface {
@@ -195,4 +197,8 @@ type Config interface {
 type PaymentProvider interface {
 	CreatePaymentProvider(ctx context.Context, merchantID, paymentMethodID string,
 		req []byte) (*dto.PaymentProviderConfig, error)
+}
+type Biller interface {
+	GenerateBillerToken(ctx context.Context,
+		req dto.TokenRequest) (*dto.TokenResponse, error)
 }

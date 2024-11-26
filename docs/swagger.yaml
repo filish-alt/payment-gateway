@@ -1637,6 +1637,35 @@ definitions:
         description: RefreshToken is the new refresh token.
         type: string
     type: object
+  dto.TokenRequest:
+    properties:
+      client_id:
+        type: string
+      client_secret:
+        type: string
+      grant_type:
+        type: string
+      scope:
+        type: string
+    required:
+    - client_id
+    - client_secret
+    - grant_type
+    - scope
+    type: object
+  dto.TokenResponse:
+    properties:
+      access_token:
+        type: string
+      consented_on:
+        type: integer
+      expires_in:
+        type: integer
+      scope:
+        type: string
+      token_type:
+        type: string
+    type: object
   dto.Transfer:
     properties:
       bank_identifier:
@@ -2394,6 +2423,49 @@ paths:
       summary: fetches a new access token for a user
       tags:
       - auth
+  /cbemobile/token:
+    post:
+      consumes:
+      - application/json
+      description: Generate a new biller token for specified module
+      parameters:
+      - description: token request details
+        in: body
+        name: token_request_body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.TokenRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.TokenResponse'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Generate Biller Token
+      tags:
+      - biller
   /corporate/{company_id}/users/phone/:phone:
     get:
       consumes:
@@ -2626,6 +2698,53 @@ paths:
       security:
       - BearerAuth: []
       summary: Update Merchant
+      tags:
+      - merchants
+  /merchants/{merchant_id}//payment-methods/:payment_method_id/generate_key:
+    post:
+      consumes:
+      - application/json
+      description: Generate a new merchant Payment key
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: payment method id
+        in: path
+        name: payment_method_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Merchant'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Generate Merchant Payment Key
       tags:
       - merchants
   /merchants/{merchant_id}/accounts:

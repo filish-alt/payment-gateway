@@ -475,7 +475,7 @@ func (s *sendWebHookTest) Seed() error {
 		return err
 	}
 
-	_, tokenID, err := s.instance.Platform.Token.CreatePasetoToken(merchant.ID)
+	_, tokenID, err := s.instance.Platform.Token.CreatePasetoToken(merchant.ID, uuid.New(), time.Hour*24)
 	if err != nil {
 		return err
 	}

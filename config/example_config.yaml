@@ -246,11 +246,15 @@ platforms:
   sms:
     token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzaG9ydENvZGUiOiI5MTA3IiwiY29uZmlnSWQiOiJmNjFmZDk1ZC04NTllLTQ0MDktODdjNS01ODdjNTVmYjJhYzAiLCJ1c2VySWQiOiI5NDE2OGEzOC02NGYyLTQ1ZmQtODYwMy04ZTdiODM0YWI4NmMiLCJpYXQiOjE3MTUyNTc5MjV9.eKfNFW2vmkyvUuAO4sgFNd4Jy1lbKE88rCcyyhA1Q9I
     url: https://a2p.et/api/a2p
+  biller:
+    cbe_mobile: 
+      expire_time: 120 # seconds
 security_credential:
   symmetric_key: "abcdefghijklmnopqrstuvwxwz123456"
   issuer: "2fCapital-payment-gatewey"
   footer: "2fCapital-payment-gatewey-merchant-authentication-token"
   key_length: 12
+  expire_at: 525600 # one year in minute
 assets:
   - name: merchant_logo
     types:

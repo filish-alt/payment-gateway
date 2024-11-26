@@ -39,7 +39,13 @@ func INIT(persistence storage.Discount,
 	}
 }
 func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams) (*dto.Discount, error) {
-	merchantID, err := uuid.Parse(ctx.Value("x-tenant").(string))
+	mID, ok := ctx.Value("x-tenant").(string)
+	if !ok {
+		err := errors.ErrInvalidUserInput.New("merchant id not found")
+		d.logger.Error(ctx, "merchant id not found", zap.Error(err))
+		return nil, err
+	}
+	merchantID, err := uuid.Parse(mID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
 		d.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))

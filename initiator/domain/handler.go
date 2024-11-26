@@ -4,6 +4,7 @@ import (
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/handler/rest/asset"
 	"paymentgateway/internal/handler/rest/auth"
+	"paymentgateway/internal/handler/rest/biller"
 	"paymentgateway/internal/handler/rest/config"
 	"paymentgateway/internal/handler/rest/currency"
 	"paymentgateway/internal/handler/rest/customer"
@@ -46,6 +47,7 @@ type Handler struct {
 	transfer         rest.Transfer
 	config           rest.Config
 	paymentProvider  rest.PaymentProvider
+	biller           rest.Biller
 }
 
 func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler {
@@ -72,5 +74,7 @@ func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler
 		config:        config.Init(log.Named("config-handler"), module.config, timeout),
 		paymentProvider: paymentprovider.Init(module.paymentProvider,
 			log.Named("payment-provider-handler"), timeout),
+		biller: biller.NewBiller(log.Named("biller-handler"), module.Biller,
+			module.merchant, timeout),
 	}
 }
