@@ -70,7 +70,11 @@ func (c CreateTransfer) Validate(paymentmethods []PaymentMethod) error {
 		validation.Field(&c.PaymentReference, validation.Required.Error("payment_reference is required")),
 		validation.Field(&c.BankIdentifier, validation.By(func(paymentmethods []PaymentMethod) validation.RuleFunc {
 			return func(value interface{}) error {
-				id, err := uuid.Parse(value.(string))
+				v, ok := value.(string)
+				if !ok {
+					return fmt.Errorf("invalid bank identifier")
+				}
+				id, err := uuid.Parse(v)
 				if err != nil || id == uuid.Nil {
 					return fmt.Errorf("invalid bank identifier")
 				}

@@ -20,7 +20,7 @@ type client struct {
 }
 
 func Init(clientconfig state.HTTPTransport, log logit.Logger) platform.HTTPClient {
-	t := http.DefaultTransport.(*http.Transport).Clone()
+	t := http.DefaultTransport.(*http.Transport).Clone() //nolint: all
 	t.MaxIdleConns = clientconfig.MaxIdleConns
 	t.MaxConnsPerHost = clientconfig.MaxIdleConns
 	t.MaxIdleConnsPerHost = clientconfig.MaxIdleConnsPerHost

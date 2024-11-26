@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
+	"time"
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
@@ -87,7 +88,7 @@ func (p *initPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Table
 	}
 	p.merchant = m
 
-	token, tokenID, err := p.Platform.Token.CreatePasetoToken(m.ID)
+	token, tokenID, err := p.Platform.Token.CreatePasetoToken(m.ID, uuid.New(), time.Hour*24)
 	if err != nil {
 		return err
 	}

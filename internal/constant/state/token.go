@@ -9,6 +9,8 @@ type TokenKey struct {
 	Issuer       string `json:"issuer"`
 	Footer       string `json:"footer"`
 	KeyLength    int    `json:"key_length"`
+	// this is the duration in minute
+	ExpireAt int64 `json:"expire_at"`
 }
 
 func (m TokenKey) Validate() error {
@@ -17,5 +19,6 @@ func (m TokenKey) Validate() error {
 		validation.Field(&m.Issuer, validation.Required.Error("issuer is required")),
 		validation.Field(&m.Footer, validation.Required.Error("footer short code is required")),
 		validation.Field(&m.KeyLength, validation.Required.Error("key length is required")),
+		validation.Field(&m.ExpireAt, validation.Required.Error("expire at is required")),
 	)
 }

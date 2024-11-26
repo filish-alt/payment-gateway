@@ -111,13 +111,31 @@ func (g *getRoleDetails) iHaveThePermission(perm string) error {
 		return fmt.Errorf("invalid user id")
 	}
 
-	tenant := g.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+	pgxData, ok := g.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+	tenant := merchant.ID.String()
 	_, err := g.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
 	return err
 }
 
 func (g *getRoleDetails) iRequestTheDetailsForTheRole() error {
-	tenant := g.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+	pgxData, ok := g.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+	tenant := merchant.ID.String()
 	g.apiTest.URL = "/v2/merchants/" + tenant + "/roles/" + g.role.ID
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
@@ -176,6 +194,15 @@ func (g *getRoleDetails) theFollowingRoleExistInTheMerchant(roleDetail *godog.Ta
 	}
 
 	tenantPermissions := []string{}
+	pgxData, ok := g.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
 	for _, perm := range permissionsList {
 		p := opa.RegisterTenantPermission{
 			Name: perm,
@@ -187,7 +214,7 @@ func (g *getRoleDetails) theFollowingRoleExistInTheMerchant(roleDetail *godog.Ta
 			},
 		}
 		permission, err := g.Platform.Opa.CreateTenantPermission(context.Background(), opa.Request{
-			Tenant: g.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String(),
+			Tenant: merchant.ID.String(),
 		}, p)
 		if err != nil {
 			return err
@@ -202,7 +229,7 @@ func (g *getRoleDetails) theFollowingRoleExistInTheMerchant(roleDetail *godog.Ta
 	}
 
 	g.role, err = g.Platform.Opa.CreateRole(context.Background(), opa.Request{
-		Tenant: g.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String(),
+		Tenant: merchant.ID.String(),
 	}, opa.CreateRole{
 		Name:          role,
 		PermissionsID: tenantPermissions,

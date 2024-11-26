@@ -644,6 +644,18 @@ type MerchantKey struct {
 	DeletedAt     sql.NullTime
 }
 
+type MerchantPaymentKey struct {
+	ID              uuid.UUID
+	TokenID         uuid.UUID
+	ClientID        string
+	MerchantID      uuid.UUID
+	PaymentMethodID uuid.UUID
+	Status          Status
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	DeletedAt       sql.NullTime
+}
+
 type PartnerMerchant struct {
 	ID                   uuid.UUID
 	ThirdPartyID         string

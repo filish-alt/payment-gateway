@@ -34,6 +34,11 @@ func (s *userSubscription) RetryFailedCallBacks(ctx context.Context) {
 			continue
 		}
 
+		if cb.CallBackAction == string(constant.PaymentCompleted) ||
+			cb.CallBackAction == string(constant.PaymentIncomplete) {
+			continue
+		}
+
 		switch cb.Source {
 		case string(constant.ChargeSuccess):
 			pd, err := s.paymentIntent.GetPaymentIntentDetail(ctx, cb.PaymentIntentID, uuid.Nil)
