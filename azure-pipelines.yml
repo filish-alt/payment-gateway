@@ -34,7 +34,7 @@ stages:
           - task: Cache@2
             displayName: Fetch go mod cache
             inputs:
-              key: go-mod-$(checksum go.mod)-$(checksum go.sum)
+              key: go.mod
               path: $(goPath)/pkg/mod
           - bash: |
               mkdir -p $(goPath) && \
@@ -69,7 +69,7 @@ stages:
           - task: Cache@2
             displayName: Fetch go mod cache
             inputs:
-              key: go-mod-$(checksum go.mod)-$(checksum go.sum)
+              key: go.mod
               path: $(goPath)/pkg/mod
           - task: InstallSSHKey@0
             displayName: Setup private key
@@ -106,7 +106,7 @@ stages:
           - task: Cache@2
             displayName: Fetch go mod cache
             inputs:
-              key: go-mod-$(checksum go.mod)-$(checksum go.sum)
+              key: go.mod
               path: $(goPath)/pkg/mod
           - task: Cache@2
             displayName: Fetch vendor cache
