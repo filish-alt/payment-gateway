@@ -1,9 +1,9 @@
-FROM golang:1.20.0-alpine3.17 AS builder
+FROM golang:1.23-alpine3.20 AS builder
 WORKDIR /
 ADD . .
 RUN go build -o bin/merchant_portal /cmd/main.go
 
-FROM alpine:3.17.0
+FROM alpine:3.20.0
 WORKDIR /
 ENV ZONEINFO=/zoneinfo.zip
 COPY --from=builder /usr/local/go/lib/time/zoneinfo.zip /zoneinfo.zip
