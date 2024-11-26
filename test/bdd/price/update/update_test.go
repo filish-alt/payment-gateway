@@ -121,15 +121,34 @@ func (d *updatePriceConfig) iHaveThePermission(perm string) error {
 		return fmt.Errorf("invalid user id")
 	}
 
-	tenant := d.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+	pgxData, ok := d.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+	tenant := merchant.ID.String()
 	_, err := d.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
 	return err
 }
 
 func (d *updatePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Table) error {
 	var err error
+
 	// seed test merchant data
-	tenant := d.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID
+	pgxData, ok := d.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+	tenant := merchant.ID
 
 	//seed test branch data
 	d.branch = dto.Branch{
@@ -324,7 +343,16 @@ func (d *updatePriceConfig) iWantToUpdatePriceConfigurationWithWrongInput(plan *
 }
 
 func (d *updatePriceConfig) whenTheUserSendUpdatePriceConfigRequest() error {
-	tenant := d.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+	pgxData, ok := d.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+	tenant := merchant.ID.String()
 
 	d.apiTest.URL = "/v2/merchants/" + tenant + "/prices/" + d.price.ID.String()
 	d.apiTest.Method = http.MethodPatch
@@ -403,7 +431,16 @@ func (d *updatePriceConfig) theSystemShouldDisplayError(errMsg string) error {
 }
 
 func (d *updatePriceConfig) whenTheUserSendsUpdatePriceConfigRequest(_ string) error {
-	tenant := d.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+	pgxData, ok := d.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+	tenant := merchant.ID.String()
 
 	d.apiTest.URL = "/v2/merchants/" + tenant + "/prices/" + uuid.NewString()
 	d.apiTest.Method = http.MethodPatch

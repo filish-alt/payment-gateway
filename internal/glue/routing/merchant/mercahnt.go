@@ -196,6 +196,19 @@ func InitRoute(grp *gin.RouterGroup,
 				authDomains.Merchant,
 			},
 		},
+		{
+			Method:  http.MethodPost,
+			Handler: handler.GenerateMerchantPaymentKey,
+			Path:    "/payment-methods/:payment_method_id/generate_key",
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+			Permission: permissions[prm.GenerateMerchantPaymentKey],
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+		},
 	}
 	routing.RegisterRoute(grp, merchantRoutes, zapLogger, authDomains)
 

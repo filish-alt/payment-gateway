@@ -11,6 +11,7 @@ import (
 	"paymentgateway/mock/platform/sso"
 	"paymentgateway/test"
 	"testing"
+	"time"
 
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
@@ -85,7 +86,7 @@ func (c *generateMerchantkey) aMerchantIsRegisteredInTheSystem(merchant *godog.T
 	}
 	c.merchant = m
 
-	token, tokenID, err := c.Platform.Token.CreatePasetoToken(m.ID)
+	token, tokenID, err := c.Platform.Token.CreatePasetoToken(m.ID, uuid.New(), time.Hour*24)
 	if err != nil {
 		return err
 	}

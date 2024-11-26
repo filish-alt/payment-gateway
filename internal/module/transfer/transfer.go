@@ -79,7 +79,13 @@ func (t *transfer) Create(ctx context.Context, param dto.CreateTransfer) (*dto.T
 	if domain, ok := ctx.Value("x-domain").(string); ok {
 		switch domain {
 		case string(constant.Merchant):
-			merchantID, err := uuid.Parse(ctx.Value("x-tenant").(string))
+			mID, ok := ctx.Value("x-tenant").(string)
+			if !ok {
+				err = errors.ErrInvalidUserInput.New("invalid merchant id")
+				t.log.Error(ctx, "invalid merchant id", zap.Error(err))
+				return nil, err
+			}
+			merchantID, err := uuid.Parse(mID)
 			if err != nil {
 				err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
 				t.log.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
@@ -129,7 +135,13 @@ func (t *transfer) Confirm(ctx context.Context, param string) (*dto.Transfer, er
 	if domain, ok := ctx.Value("x-domain").(string); ok {
 		switch domain {
 		case string(constant.Merchant):
-			merchantID, err := uuid.Parse(ctx.Value("x-tenant").(string))
+			mID, ok := ctx.Value("x-tenant").(string)
+			if !ok {
+				err = errors.ErrInvalidUserInput.New("invalid merchant id")
+				t.log.Error(ctx, "invalid merchant id", zap.Error(err))
+				return nil, err
+			}
+			merchantID, err := uuid.Parse(mID)
 			if err != nil {
 				err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
 				t.log.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"testing"
+	"time"
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/db"
@@ -82,7 +83,7 @@ func (p *enatbankCallbackTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 		return err
 	}
 	p.merchant = m
-	_, tokenID, err := p.Platform.Token.CreatePasetoToken(m.ID)
+	_, tokenID, err := p.Platform.Token.CreatePasetoToken(m.ID, uuid.New(), time.Hour*24)
 	if err != nil {
 		return err
 	}

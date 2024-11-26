@@ -140,13 +140,31 @@ func (l *listUsers) iHaveThePermission(perm string) error {
 		return fmt.Errorf("invalid user id")
 	}
 
-	tenant := l.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+	pgxData, ok := l.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+	tenant := merchant.ID.String()
 	_, err := l.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
 	return err
 }
 
 func (l *listUsers) iRequestTheListOfUsersWithRolesForCompany() error {
-	tenant := l.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+	pgxData, ok := l.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+	tenant := merchant.ID.String()
 	l.apiTest.URL = "/v2/merchants/" + tenant + "/users"
 	l.apiTest.Method = http.MethodGet
 	l.apiTest.SetHeader("Authorization", "Bearer "+l.acc)
@@ -203,8 +221,16 @@ func (l *listUsers) theFollowingRolesExistInCompany(r *godog.Table) error {
 	if err := json.Unmarshal([]byte(body), &roles); err != nil {
 		return err
 	}
+	pgxData, ok := l.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
 
-	tenant := l.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+	tenant := merchant.ID
 	for _, role := range roles {
 		perm := []uuid.UUID{}
 		for _, permissions := range role.Permissions {
@@ -299,33 +325,46 @@ func (l *listUsers) theFollowingUsersAreRegisteredInCompany(u *godog.Table) erro
 }
 
 func (l *listUsers) theUsersHasRole(user, role string) error {
-
+	pgxdata, ok := l.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+	merchant, ok := pgxdata.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
 	for _, u := range l.users {
-		if u.name == user {
-			role, ok := l.roles[role]
-			if !ok {
-				return fmt.Errorf("role not found")
-			}
-
-			user, ok := u.Seed.Data.(test.PgxSeederTable).Data.(map[string]interface{})["sso_id"].(uuid.UUID)
-			if !ok {
-				return fmt.Errorf("invalid user id")
-			}
-
-			if err := seeds.AssignRole(context.Background(), l.Conn, seeds.AssignRoleParams{
-				ID:         role,
-				UserID:     user,
-				TenantName: l.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String(),
-				ServiceID:  l.serviceID,
-			}); err != nil {
-				return err
-			}
+		if u.name != user {
+			continue
+		}
+		role, ok := l.roles[role]
+		if !ok {
+			return fmt.Errorf("role not found")
+		}
+		pgxdata, ok := u.Seed.Data.(test.PgxSeederTable)
+		if !ok {
+			return fmt.Errorf("invalid user data")
+		}
+		seed, ok := pgxdata.Data.(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("invalid user data")
+		}
+		userID, ok := seed["sso_id"].(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("invalid user id")
+		}
+		if err := seeds.AssignRole(context.Background(), l.Conn, seeds.AssignRoleParams{
+			ID:         role,
+			UserID:     userID,
+			TenantName: merchant.ID.String(),
+			ServiceID:  l.serviceID,
+		}); err != nil {
+			return err
 		}
 	}
 
 	return nil
 }
-
 func (l *listUsers) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, err error) (context.Context, error) {
 		if err != nil {
