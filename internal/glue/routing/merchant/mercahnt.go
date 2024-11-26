@@ -68,7 +68,7 @@ func InitRoute(grp *gin.RouterGroup,
 		},
 		{
 			Method:  http.MethodGet,
-			Path:    "/merchants/tin_number/:tin_number",
+			Path:    "/tin_number/:tin_number",
 			Handler: handler.GetMerchantByTinNumber,
 			Domain: []state.Domain{
 				authDomains.Merchant,

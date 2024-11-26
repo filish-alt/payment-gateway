@@ -140,7 +140,7 @@ func (m merchant) GetMerchant(c *gin.Context) {
 //	@param			tin_number		path		string															true	"partner tin number"
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.Merchant,meta_data=interface{}}	"Merchant detail"
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse												"bad request"
-//	@Router			/merchants/{merchant_id}/merchants/tin_number/{tin_number} [get]
+//	@Router			/merchants/{merchant_id}/tin_number/{tin_number} [get]
 //	@Router			/merchants/tin_number/{tin_number} [get]
 //	@security		BearerAuth
 func (m merchant) GetMerchantByTinNumber(c *gin.Context) {

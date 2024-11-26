@@ -47,6 +47,7 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		},
 		User: state.Domain{
 			Name: string(constant.User),
+			ID:   viper.GetString("service.authorization.domain.user"),
 		},
 	}
 	if err := authDomains.Validate(); err != nil {

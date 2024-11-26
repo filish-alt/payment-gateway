@@ -56,6 +56,7 @@ service:
     domain:
       system: 107250ac-4ab3-4afc-9730-8a2f33a41930
       merchant: 51ec08bd-88ab-4a53-a342-825445c7597a
+      user: 51ec08bd-88ab-4a53-a342-825445c75975
   accounting:
     db_name: "accounting"
     url: "http://206.189.21.34"

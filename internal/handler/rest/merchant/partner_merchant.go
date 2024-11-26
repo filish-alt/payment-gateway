@@ -12,7 +12,7 @@ import (
 	"go.uber.org/zap"
 )
 
-// CreatepartenerMerchant
+// CreatePartnerMerchant
 //
 //	@Summary		Create partner Merchant
 //	@Description	Create a new merchant with the provided details.
