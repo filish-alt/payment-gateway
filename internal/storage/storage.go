@@ -101,6 +101,13 @@ type Merchant interface {
 		req dto.CreateMerchantKeyParams) error
 	GetMerchantByTinNumber(ctx context.Context,
 		tinNumber string, merchantID uuid.UUID) (*dto.Merchant, error)
+	GetMerchantPaymentKeyByMerchantID(ctx context.Context,
+		merchantID, paymentID uuid.UUID) (
+		*dto.MerchantPaymentKey, error)
+	CreateMerchantPaymentKey(ctx context.Context, req dto.CreateMerchantPaymentKeyParams) (
+		*dto.MerchantPaymentKey, error)
+	InActiveMerchantPaymentkey(ctx context.Context,
+		merchantID, paymentMethodID uuid.UUID) error
 }
 
 type PaymentMethod interface {

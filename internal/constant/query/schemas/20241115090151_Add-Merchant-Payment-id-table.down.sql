@@ -1,0 +1,1 @@
+drop TABLE if exists merchant_payment_keys;

@@ -1637,6 +1637,35 @@ definitions:
         description: RefreshToken is the new refresh token.
         type: string
     type: object
+  dto.TokenRequest:
+    properties:
+      client_id:
+        type: string
+      client_secret:
+        type: string
+      grant_type:
+        type: string
+      scope:
+        type: string
+    required:
+    - client_id
+    - client_secret
+    - grant_type
+    - scope
+    type: object
+  dto.TokenResponse:
+    properties:
+      access_token:
+        type: string
+      consented_on:
+        type: integer
+      expires_in:
+        type: integer
+      scope:
+        type: string
+      token_type:
+        type: string
+    type: object
   dto.Transfer:
     properties:
       bank_identifier:
@@ -2363,8 +2392,7 @@ paths:
             - properties:
                 data:
                   type: string
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
       summary: uploads an asset file to the server storage
       tags:
@@ -2395,6 +2423,49 @@ paths:
       summary: fetches a new access token for a user
       tags:
       - auth
+  /cbemobile/token:
+    post:
+      consumes:
+      - application/json
+      description: Generate a new biller token for specified module
+      parameters:
+      - description: token request details
+        in: body
+        name: token_request_body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.TokenRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.TokenResponse'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Generate Biller Token
+      tags:
+      - biller
   /corporate/{company_id}/users/phone/:phone:
     get:
       consumes:
@@ -2519,8 +2590,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.DiscountedSubscriptionDetail'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -2560,8 +2630,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -2608,8 +2677,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -2630,6 +2698,53 @@ paths:
       security:
       - BearerAuth: []
       summary: Update Merchant
+      tags:
+      - merchants
+  /merchants/{merchant_id}//payment-methods/:payment_method_id/generate_key:
+    post:
+      consumes:
+      - application/json
+      description: Generate a new merchant Payment key
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: payment method id
+        in: path
+        name: payment_method_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Merchant'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Generate Merchant Payment Key
       tags:
       - merchants
   /merchants/{merchant_id}/accounts:
@@ -2660,8 +2775,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.MerchantBankAccount'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -2713,8 +2827,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.MerchantBankAccount'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -2756,8 +2869,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PartnerMerchant'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -3039,8 +3151,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Discount'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -3164,8 +3275,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Discount'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -3206,8 +3316,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -3224,57 +3333,6 @@ paths:
       security:
       - BearerAuth: []
       summary: Generate Merchant Key
-      tags:
-      - merchants
-  /merchants/{merchant_id}/merchants/tin_number/{tin_number}:
-    get:
-      consumes:
-      - application/json
-      description: Retrieve details of a specific merchant by tin number.
-      parameters:
-      - description: merchant id
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: partner tin number
-        in: path
-        name: tin_number
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Merchant detail
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.Merchant'
-                meta_data:
-                  type: object
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "404":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Get Partner Merchant Details by Tin number
       tags:
       - merchants
   /merchants/{merchant_id}/payment-intents:
@@ -3370,8 +3428,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -3420,8 +3477,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -3477,8 +3533,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentProviderConfig'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -3607,8 +3662,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Price'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: Bad Request
@@ -3725,8 +3779,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Product'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -3772,8 +3825,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Product'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -3817,8 +3869,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Product'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -3873,8 +3924,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Product'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -4003,8 +4053,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PriceConfig'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -4284,8 +4333,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscriptionDetail'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -4308,6 +4356,56 @@ paths:
       summary: Cancel Subscription
       tags:
       - user-subscriptions
+  /merchants/{merchant_id}/tin_number/{tin_number}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve details of a specific merchant by tin number.
+      parameters:
+      - description: merchant id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: partner tin number
+        in: path
+        name: tin_number
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Merchant detail
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Merchant'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get Partner Merchant Details by Tin number
+      tags:
+      - merchants
   /merchants/{merchant_id}/transfers:
     post:
       consumes:
@@ -4335,8 +4433,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Transfer'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -4380,8 +4477,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Transfer'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -4547,8 +4643,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -4593,8 +4688,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -4640,8 +4734,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -4686,8 +4779,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -4735,10 +4827,8 @@ paths:
             allOf:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
-                data:
-                  type: object
-                meta_data:
-                  type: object
+                data: {}
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -5058,8 +5148,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscription'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -5094,8 +5183,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscriptionDetail'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -5135,8 +5223,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscriptionDetail'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -5183,8 +5270,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscription'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -5288,8 +5374,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Config'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -5690,8 +5775,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -5732,8 +5816,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -5784,8 +5867,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -5833,8 +5915,7 @@ paths:
             allOf:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -5938,8 +6019,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -6074,8 +6154,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Product'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -6438,8 +6517,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/telebirr.CallBackResponse'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: Bad Request
@@ -6483,8 +6561,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Transfer'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -6524,8 +6601,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Transfer'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request

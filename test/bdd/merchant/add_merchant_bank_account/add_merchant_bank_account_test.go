@@ -114,14 +114,34 @@ func (a *addMerchantBankAccount) iHaveThePermission(perm string) error {
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
+	pgxData, ok := a.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
 
-	tenant := a.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+
+	tenant := merchant.ID.String()
+
 	_, err := a.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
 	return err
 }
 
 func (a *addMerchantBankAccount) iSendARequestToAddTheAccount() error {
-	tenant := a.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+	pgxData, ok := a.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+
+	tenant := merchant.ID.String()
 	a.apiTest.SetBodyMap(a.bankDetail)
 	a.apiTest.URL = "/v2/merchants/" + tenant + "/accounts"
 	a.apiTest.Method = http.MethodPost
@@ -223,8 +243,16 @@ func (a *addMerchantBankAccount) theBankAccountNumberIsAlreadyAdded(account *god
 	if err := a.iWantToAddANew(account); err != nil {
 		return err
 	}
+	pgxData, ok := a.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
 
-	a.bankDetail["merchant_id"] = a.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+	a.bankDetail["merchant_id"] = merchant.ID.String()
 	a.bankDetail["id"] = uuid.New()
 	return a.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchant_bank_accounts",

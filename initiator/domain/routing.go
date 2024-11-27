@@ -10,6 +10,7 @@ import (
 	stateDto "paymentgateway/internal/constant/state"
 	"paymentgateway/internal/glue/routing/asset"
 	"paymentgateway/internal/glue/routing/auth"
+	"paymentgateway/internal/glue/routing/biller"
 	"paymentgateway/internal/glue/routing/config"
 	"paymentgateway/internal/glue/routing/currency"
 	"paymentgateway/internal/glue/routing/customer"
@@ -150,4 +151,6 @@ func InitRouter(
 	if err := platformLayer.Opa.BulkCreatePermission(context.Background(), x); err != nil {
 		log.Fatal(context.Background(), "unable to register permissions", zap.Error(err))
 	}
+	biller.InitRoute(group, handler.biller, log.Named("biller-routes"),
+		state.AuthDomains, authMiddleware, permissions)
 }

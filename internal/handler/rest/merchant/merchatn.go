@@ -140,7 +140,7 @@ func (m merchant) GetMerchant(c *gin.Context) {
 //	@param			tin_number		path		string															true	"partner tin number"
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.Merchant,meta_data=interface{}}	"Merchant detail"
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse												"bad request"
-//	@Router			/merchants/{merchant_id}/merchants/tin_number/{tin_number} [get]
+//	@Router			/merchants/{merchant_id}/tin_number/{tin_number} [get]
 //	@Router			/merchants/tin_number/{tin_number} [get]
 //	@security		BearerAuth
 func (m merchant) GetMerchantByTinNumber(c *gin.Context) {
@@ -382,6 +382,31 @@ func (m *merchant) GenerateMerchantKey(c *gin.Context) {
 	defer cancel()
 
 	data, err := m.module.GenerateMerchantKey(ctx, c.Param("merchant_id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusOK, data, nil)
+}
+
+// GenerateMerchantPaymentKey
+//
+//	@Summary		Generate Merchant Payment Key
+//	@Description	Generate a new merchant Payment key
+//	@Tags			merchants
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id			path		string	true	"merchant id"
+//	@param			payment_method_id	path		string	true	"payment method id"
+//	@Success		201					{object}	doc.SuccessResponse{data=dto.Merchant,meta_data=interface{}}
+//	@Failure		400,401,500			{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants/{merchant_id}//payment-methods/:payment_method_id/generate_key [post]
+//	@security		BearerAuth
+func (m *merchant) GenerateMerchantPaymentKey(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
+	defer cancel()
+
+	data, err := m.module.GenerateMerchantPaymentKey(ctx, c.Param("merchant_id"), c.Param("payment_method_id"))
 	if err != nil {
 		_ = c.Error(err)
 		return

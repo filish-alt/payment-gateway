@@ -148,7 +148,13 @@ func (s *userSubscription) CancelSubscription(
 	if domain, ok := ctx.Value("x-domain").(string); ok {
 		switch domain {
 		case string(constant.Merchant):
-			if merchantID, err = uuid.Parse(ctx.Value("x-tenant").(string)); err != nil {
+			mID, ok := ctx.Value("x-tenant").(string)
+			if !ok {
+				err = errors.ErrInvalidUserInput.New("invalid merchant id")
+				s.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
+				return nil, err
+			}
+			if merchantID, err = uuid.Parse(mID); err != nil {
 				err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
 				s.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
 				return nil, err

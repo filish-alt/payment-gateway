@@ -86,10 +86,18 @@ func (l *listRole) aRegisteredPermission(prms *godog.Table) error {
 	if err != nil {
 		return err
 	}
+	pgxData, ok := l.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
 
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
 	for i := range permissions {
 		p, err := l.Platform.Opa.CreateTenantPermission(context.Background(), opa.Request{
-			Tenant: l.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String(),
+			Tenant: merchant.ID.String(),
 		}, permissions[i])
 		if err != nil {
 			return err
@@ -106,7 +114,16 @@ func (l *listRole) aRoleWithTheAbovePermission(role *godog.Table) error {
 		return err
 	}
 
-	tenant := l.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+	pgxData, ok := l.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+	tenant := merchant.ID.String()
 
 	permissions := []string{}
 	for _, p := range l.permissions {
@@ -147,7 +164,16 @@ func (l *listRole) iHaveThePermission(perm string) error {
 		return fmt.Errorf("invalid user id")
 	}
 
-	tenant := l.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+	pgxData, ok := l.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+	tenant := merchant.ID.String()
 	_, err := l.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
 	return err
 }
@@ -207,7 +233,16 @@ func (l *listRole) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) error
 }
 
 func (l *listRole) iRequestTheRolesFor(_ string) error {
-	tenant := l.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+	pgxData, ok := l.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+	tenant := merchant.ID.String()
 	l.apiTest.URL = "/v2/merchants/" + tenant + "/roles"
 	l.apiTest.Method = http.MethodGet
 	l.apiTest.SetHeader("Authorization", "Bearer "+l.acc)

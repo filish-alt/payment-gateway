@@ -97,16 +97,24 @@ func (u *updateRole) aRoleExistsWithPermission(role, perm string) error {
 			Fields:   []string{"*"},
 		},
 	}
+	pgxData, ok := u.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
 
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
 	permission, err := u.Platform.Opa.CreateTenantPermission(context.Background(), opa.Request{
-		Tenant: u.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String(),
+		Tenant: merchant.ID.String(),
 	}, p)
 	if err != nil {
 		return err
 	}
 
 	u.role, err = u.Platform.Opa.CreateRole(context.Background(), opa.Request{
-		Tenant: u.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String(),
+		Tenant: merchant.ID.String(),
 	}, opa.CreateRole{
 		Name:          role,
 		PermissionsID: []string{permission.ID},
@@ -139,13 +147,31 @@ func (u *updateRole) iHaveThePermission(perm string) error {
 		return fmt.Errorf("invalid user id")
 	}
 
-	tenant := u.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+	pgxData, ok := u.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+	tenant := merchant.ID.String()
 	_, err := u.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
 	return err
 }
 
 func (u *updateRole) iSendARequestToUpdateTheRole() error {
-	tenant := u.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String()
+	pgxData, ok := u.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+	tenant := merchant.ID.String()
 	u.apiTest.URL = "/v2/merchants/" + tenant + "/roles/" + u.role.ID
 	u.apiTest.Method = http.MethodPatch
 	u.apiTest.SetHeader("Authorization", "Bearer "+u.acc)
@@ -174,6 +200,15 @@ func (u *updateRole) iWantToUpdateTheRoleWithTheFollowingPermissions(perms *godo
 	}
 
 	tenantPermissions := []string{}
+	pgxData, ok := u.merchant.Data.(test.PgxSeederTable)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
+
+	merchant, ok := pgxData.Data.(dto.Merchant)
+	if !ok {
+		return fmt.Errorf("invalid merchant data")
+	}
 	for _, perm := range permissions.PermissionsID {
 		p := opa.RegisterTenantPermission{
 			Name: perm,
@@ -185,7 +220,7 @@ func (u *updateRole) iWantToUpdateTheRoleWithTheFollowingPermissions(perms *godo
 			},
 		}
 		permission, err := u.Platform.Opa.CreateTenantPermission(context.Background(), opa.Request{
-			Tenant: u.merchant.Data.(test.PgxSeederTable).Data.(dto.Merchant).ID.String(),
+			Tenant: merchant.ID.String(),
 		}, p)
 		if err != nil {
 			return err

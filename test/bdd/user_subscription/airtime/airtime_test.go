@@ -12,6 +12,7 @@ import (
 	"paymentgateway/test"
 	"paymentgateway/test/bdd"
 	"testing"
+	"time"
 
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
@@ -117,7 +118,7 @@ func (t *TestAirtimeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans
 		return err
 	}
 
-	_, tokenID, err := t.Platform.Token.CreatePasetoToken(t.merchant.ID)
+	_, tokenID, err := t.Platform.Token.CreatePasetoToken(t.merchant.ID, uuid.New(), time.Hour*24)
 	if err != nil {
 		return err
 	}
