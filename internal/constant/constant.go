@@ -117,6 +117,7 @@ const (
 	AmharaBank PaymentProvider = "AMHARA_BANK"
 	EtSwitch   PaymentProvider = "ETSWITCH"
 	Airtime    PaymentProvider = "AIRTIME"
+	CBEMobile  PaymentProvider = "CBE_MOBILE"
 )
 
 type IDType string
@@ -131,6 +132,7 @@ type PaymentType string
 const (
 	PaymentTypeRecurring PaymentType = "RECURRING"
 	PaymentTypeOneTime   PaymentType = "ONETIME"
+	PaymentTypeBiller    PaymentType = "BILLER"
 )
 
 type TransactionType string
@@ -166,4 +168,21 @@ const (
 	ZemenBankTypeAuthenticate = "Authenticate"
 	ZemenBankTypePayment      = "payement"
 	ZemenBankSuccess          = "success"
+)
+
+type CurrencyCode string
+
+const (
+	USD CurrencyCode = "USD"
+	ETB CurrencyCode = "ETB"
+	EUR CurrencyCode = "EUR"
+	GBP CurrencyCode = "GBP"
+)
+
+type CbeMobileAdditionalField string
+
+const (
+	Amount          CbeMobileAdditionalField = "amount"
+	Mark            CbeMobileAdditionalField = "mark"
+	PaymentIntentID CbeMobileAdditionalField = "payment_intent_id"
 )
