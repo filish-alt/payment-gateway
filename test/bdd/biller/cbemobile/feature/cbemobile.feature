@@ -16,9 +16,9 @@ Feature: Initializa new payment
     Scenario: send Query request
         When I request to generate biller token
             And I send Query request
-        Then I should see sucess Query response
+        Then I should see success Query response
     Scenario: send Payment request
         When I request to generate biller token
             And I send Query request
             And I send Payment request
-        Then I should see sucess Payment response
+        Then I should see success Payment response

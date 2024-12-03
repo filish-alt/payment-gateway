@@ -391,8 +391,8 @@ func (c *generateToken) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I should see biller token details$`, c.iShouldSeeBillerTokenDetails)
 	ctx.Step(`^I send Payment request$`, c.iSendPaymentRequest)
 	ctx.Step(`^I send Query request$`, c.iSendQueryRequest)
-	ctx.Step(`^I should see sucess Payment response$`, c.iShouldSeeSucessPaymentResponse)
-	ctx.Step(`^I should see sucess Query response$`, c.iShouldSeeSucessQueryResponse)
+	ctx.Step(`^I should see success Payment response$`, c.iShouldSeeSucessPaymentResponse)
+	ctx.Step(`^I should see success Query response$`, c.iShouldSeeSucessQueryResponse)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := c.Instance.PersistDB.TruncateTable(context.Background(), c.Instance.Logger,
 			[]string{"users", "payment_intents",

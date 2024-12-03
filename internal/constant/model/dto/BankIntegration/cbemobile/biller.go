@@ -56,12 +56,12 @@ func (c *CBEMobileQueryRequest) GetValueByKey(
 	return "", false
 }
 
-func (q CBEMobileQueryRequest) Validate() error {
-	return validation.ValidateStruct(&q,
-		validation.Field(&q.DestinationAPIName, validation.Required.Error("Destination_Api_Name is required")),
-		validation.Field(&q.EndToEndTxnID, validation.Required.Error("End_To_End_Txn_Id is required")),
-		validation.Field(&q.BillID, validation.Required.Error("Bill_Id is required")),
-		validation.Field(&q.Phone_No, validation.Required.Error("Phone_No is required")))
+func (c CBEMobileQueryRequest) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.DestinationAPIName, validation.Required.Error("Destination_Api_Name is required")),
+		validation.Field(&c.EndToEndTxnID, validation.Required.Error("End_To_End_Txn_Id is required")),
+		validation.Field(&c.BillID, validation.Required.Error("Bill_Id is required")),
+		validation.Field(&c.Phone_No, validation.Required.Error("Phone_No is required")))
 }
 
 //nolint:all
@@ -129,14 +129,14 @@ type CBEMobilePaymentResponse struct {
 	AdditionalFields    []KeyValuePair `json:"Additional_Fields"`
 }
 
-func (p CBEMobilePaymentRequest) Validate() error {
-	return validation.ValidateStruct(&p,
-		validation.Field(&p.DestinationAPIName, validation.Required.Error("Destination_Api_Name is required")),
-		validation.Field(&p.EndToEndTxnID, validation.Required.Error("End_To_End_Txn_Id is required")),
-		validation.Field(&p.Timestamp, validation.Required.Error("Timestamp is required")),
-		validation.Field(&p.BillID, validation.Required.Error("Bill_Id is required")),
-		validation.Field(&p.Amount, validation.Required.Error("Amount is required"),
+func (c CBEMobilePaymentRequest) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.DestinationAPIName, validation.Required.Error("Destination_Api_Name is required")),
+		validation.Field(&c.EndToEndTxnID, validation.Required.Error("End_To_End_Txn_Id is required")),
+		validation.Field(&c.Timestamp, validation.Required.Error("Timestamp is required")),
+		validation.Field(&c.BillID, validation.Required.Error("Bill_Id is required")),
+		validation.Field(&c.Amount, validation.Required.Error("Amount is required"),
 			is.Float.Error("Amount must be a valid number")),
-		validation.Field(&p.PhoneNo, validation.Required.Error("Phone_No is required")),
+		validation.Field(&c.PhoneNo, validation.Required.Error("Phone_No is required")),
 	)
 }

@@ -2,7 +2,6 @@ package bdd
 
 import (
 	"fmt"
-	"time"
 
 	"golang.org/x/exp/rand"
 )
@@ -230,11 +229,6 @@ const DataSync = `
 </soapenv:Envelope>
 `
 const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
-
-// Seed the random number generator
-func init() {
-	rand.Seed(uint64(time.Now().UnixNano()))
-}
 
 // GenerateRandomString generates a random string of the specified length
 func GenerateRandomString(length int) string {
