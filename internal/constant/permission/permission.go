@@ -57,6 +57,8 @@ const (
 	GenerateMerchantKey          Permissions = "generate-merchant-key"
 	GenerateMerchantPaymentKey   Permissions = "generate-merchant-payment-key"
 	GenerateBillerToken          Permissions = "generate-biller-token"
+	CBEMobileQuery               Permissions = "cbemobile-query"
+	CBEMobilePayment             Permissions = "cbemobile-payment"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -777,6 +779,32 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Effect:   opa.Allow,
 					Action:   http.MethodPost,
 					Resource: "payment-gateway:billers:generate-biller-token",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.User.ID},
+			},
+		},
+		CBEMobileQuery: {
+			{
+				Name:        "CBEMobileQuery",
+				Description: "Allows to perform CBEMobileQuery.",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodPost,
+					Resource: "payment-gateway:cbemobile:query",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.User.ID},
+			},
+		},
+		CBEMobilePayment: {
+			{
+				Name:        "CBEMobilePayment",
+				Description: "Allows to perform CBEMobilePayment.",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodPost,
+					Resource: "payment-gateway:cbemobile:payment",
 					Fields:   []string{"*"},
 				},
 				Domains: []string{authDomains.User.ID},

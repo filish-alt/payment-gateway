@@ -1,6 +1,8 @@
 package state
 
 import (
+	"time"
+
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
 
@@ -10,7 +12,7 @@ type TokenKey struct {
 	Footer       string `json:"footer"`
 	KeyLength    int    `json:"key_length"`
 	// this is the duration in minute
-	ExpireAt int64 `json:"expire_at"`
+	ExpireAt time.Duration `json:"expire_at"`
 }
 
 func (m TokenKey) Validate() error {

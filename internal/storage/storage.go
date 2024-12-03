@@ -155,6 +155,7 @@ type Currency interface {
 	GetCurrenciesByID(ctx context.Context, id uuid.UUID) (*dto.Currency, error)
 	GetAllCurrencies(ctx context.Context, param pagewave.FilterParams) (
 		*[]dto.Currency, *response.MetaData, error)
+	GetCurrenciesByCode(ctx context.Context, code constant.CurrencyCode) (*dto.Currency, error)
 }
 type Cron interface {
 	AddCron(ctx context.Context, name string) error
