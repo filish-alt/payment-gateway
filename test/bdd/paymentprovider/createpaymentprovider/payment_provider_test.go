@@ -101,6 +101,7 @@ func (a *addpaymentProviderConfig) aMerchantIsRegisteredInTheSystem(merchant *go
 	if err != nil {
 		return err
 	}
+
 	if err := a.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
 		TenantName: a.merchant.ID.String(),
 		DomainID:   a.State.AuthDomains.Merchant.ID,
