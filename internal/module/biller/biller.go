@@ -75,6 +75,11 @@ func NewBiller(logger logit.Logger, cbemobile state.Cbemobile,
 func (b *biller) GenerateBillerToken(ctx context.Context,
 	req cbemobile.TokenRequest) (*cbemobile.TokenResponse, error) {
 	// some code here
+	if err := req.Validate(); err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "error validating request")
+		b.logger.Error(ctx, "error validating request", zap.Error(err))
+		return nil, err
+	}
 	merchantKey, ok := ctx.Value("x-merchant-key").(dto.MerchantPaymentKey)
 	if !ok {
 		err := errors.ErrInternalServerError.New("unable to parse merchant")

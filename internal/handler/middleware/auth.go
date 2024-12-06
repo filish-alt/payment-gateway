@@ -6,6 +6,7 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/cbemobile"
+	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform/argon"
@@ -238,7 +239,7 @@ func (a *authMiddleware) AuthenticateThirdParty() gin.HandlerFunc {
 		if err := ctx.ShouldBind(&reqToken); err != nil {
 			err := errors.ErrBadRequest.Wrap(err, "error binding request")
 			a.logger.Error(ctx, "error binding request")
-			_ = ctx.Error(err)
+			response.CBETokenErrorResponse(ctx, err)
 			ctx.Abort()
 			return
 		}
@@ -246,31 +247,29 @@ func (a *authMiddleware) AuthenticateThirdParty() gin.HandlerFunc {
 		if payload == nil {
 			a.logger.Error(ctx, "the payload is nil", zap.Error(err))
 			err := errors.ErrAuthError.New("invalid token")
-			_ = ctx.Error(err)
+			response.CBETokenErrorResponse(ctx, err)
 			ctx.Abort()
 			return
 		}
 		if err != nil {
 			err = errors.ErrAuthError.Wrap(err, "unsupported authorization type")
 			a.logger.Error(c, "unsupported authorization type", zap.Error(err))
-			_ = ctx.Error(err)
+			response.CBETokenErrorResponse(ctx, err)
 			ctx.Abort()
 			return
 		}
 		merchantKey, err := a.merchant.GetMerchantPaymentKeyByMerchantID(ctx, payload.MerchantID,
 			payload.ThirdPartyID)
 		if err != nil {
-			_ = ctx.Error(err)
+			response.CBETokenErrorResponse(ctx, err)
 			ctx.Abort()
-
 			return
 		}
 		if merchantKey.TokenID != payload.TokenID {
 			err := errors.ErrAuthError.New("merchant unauthorized")
 			a.logger.Error(c, "merchant unauthorized", zap.Error(err))
-			_ = ctx.Error(err)
+			response.CBETokenErrorResponse(ctx, err)
 			ctx.Abort()
-
 			return
 		}
 		if merchantKey.Merchant.Status != constant.StatusActive {
@@ -281,7 +280,7 @@ func (a *authMiddleware) AuthenticateThirdParty() gin.HandlerFunc {
 				fmt.Sprintf("unable to proced with the request, merchant status is %v",
 					merchantKey.Merchant.Status),
 				zap.Error(err))
-			_ = ctx.Error(err)
+			response.CBETokenErrorResponse(ctx, err)
 			ctx.Abort()
 			return
 		}
@@ -305,17 +304,15 @@ func (a *authMiddleware) AuthenticateBiller() gin.HandlerFunc {
 		c := ctx.Request.Context()
 		payload, err := a.VerifyPasetoToken(ctx)
 		if err != nil {
-			_ = ctx.Error(err)
+			response.CBEQueryErrorResponse(ctx, err)
 			ctx.Abort()
-
 			return
 		}
 		merchantKey, err := a.merchant.GetMerchantPaymentKeyByMerchantID(ctx, payload.MerchantID,
 			payload.ThirdPartyID)
 		if err != nil {
-			_ = ctx.Error(err)
+			response.CBEQueryErrorResponse(ctx, err)
 			ctx.Abort()
-
 			return
 		}
 		if merchantKey.Merchant.Status != constant.StatusActive {
@@ -326,7 +323,7 @@ func (a *authMiddleware) AuthenticateBiller() gin.HandlerFunc {
 				fmt.Sprintf("unable to proced with the request, merchant status is %v",
 					merchantKey.Merchant.Status),
 				zap.Error(err))
-			_ = ctx.Error(err)
+			response.CBEQueryErrorResponse(ctx, err)
 			ctx.Abort()
 			return
 		}

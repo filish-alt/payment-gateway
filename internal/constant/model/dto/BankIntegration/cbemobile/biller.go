@@ -16,10 +16,14 @@ type TokenRequest struct {
 
 func (h TokenRequest) Validate() error {
 	return validation.ValidateStruct(&h,
-		validation.Field(&h.GrantType, validation.Required, validation.In("client_credentials")),
-		validation.Field(&h.ClientID, validation.Required, validation.Length(1, 0)),
-		validation.Field(&h.ClientSecret, validation.Required, validation.Length(1, 0)),
-		validation.Field(&h.Scope, validation.Required, validation.In("Unified_Outgoing")),
+		validation.Field(&h.GrantType, validation.Required.Error("grant_type is required"),
+			validation.In("client_credentials").Error("grant_type must be client_credentials")),
+		validation.Field(&h.ClientID, validation.Required.Error("client_id is required"),
+			validation.Length(1, 0)),
+		validation.Field(&h.ClientSecret, validation.Required.Error("client_secret is required"),
+			validation.Length(1, 0)),
+		validation.Field(&h.Scope, validation.Required.Error("scope is required"),
+			validation.In("Unified_Outgoing").Error("scope must be Unified_Outgoing")),
 	)
 }
 
@@ -58,7 +62,8 @@ func (c *CBEMobileQueryRequest) GetValueByKey(
 
 func (c CBEMobileQueryRequest) Validate() error {
 	return validation.ValidateStruct(&c,
-		validation.Field(&c.DestinationAPIName, validation.Required.Error("Destination_Api_Name is required")),
+		validation.Field(&c.DestinationAPIName, validation.Required.Error("Destination_Api_Name is required"),
+			validation.In("THIRD PARTY_QUERY")),
 		validation.Field(&c.EndToEndTxnID, validation.Required.Error("End_To_End_Txn_Id is required")),
 		validation.Field(&c.BillID, validation.Required.Error("Bill_Id is required")),
 		validation.Field(&c.Phone_No, validation.Required.Error("Phone_No is required")))
@@ -131,7 +136,8 @@ type CBEMobilePaymentResponse struct {
 
 func (c CBEMobilePaymentRequest) Validate() error {
 	return validation.ValidateStruct(&c,
-		validation.Field(&c.DestinationAPIName, validation.Required.Error("Destination_Api_Name is required")),
+		validation.Field(&c.DestinationAPIName, validation.Required.Error("Destination_Api_Name is required"),
+			validation.In("THIRD PARTY_PAYMENT")),
 		validation.Field(&c.EndToEndTxnID, validation.Required.Error("End_To_End_Txn_Id is required")),
 		validation.Field(&c.Timestamp, validation.Required.Error("Timestamp is required")),
 		validation.Field(&c.BillID, validation.Required.Error("Bill_Id is required")),
