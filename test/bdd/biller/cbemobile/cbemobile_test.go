@@ -378,12 +378,12 @@ func (c *generateToken) iSendQueryRequestWithInvalidToken() error {
 	return nil
 }
 func (c *generateToken) iRequestToGenerateBillerTokenWithTheFollowingDetails(token *godog.Table) error {
-	bodyJson, err := c.apiTest.ReadRow(token, nil, true)
+	bodyJSON, err := c.apiTest.ReadRow(token, nil, true)
 	if err != nil {
 		return err
 	}
 	req := cbemobile.TokenRequest{}
-	err = json.Unmarshal([]byte(bodyJson), &req)
+	err = json.Unmarshal([]byte(bodyJSON), &req)
 	if err != nil {
 		return err
 	}
@@ -415,12 +415,12 @@ func (c *generateToken) iSendQueryRequestWithTheFollowingDetails(query *godog.Ta
 	}
 	c.acc = res.AccessToken
 	// read body from table
-	bodyJson, err := c.apiTest.ReadRow(query, nil, true)
+	bodyJSON, err := c.apiTest.ReadRow(query, nil, true)
 	if err != nil {
 		return err
 	}
 	req := cbemobile.CBEMobileQueryRequest{}
-	err = json.Unmarshal([]byte(bodyJson), &req)
+	err = json.Unmarshal([]byte(bodyJSON), &req)
 	if err != nil {
 		return err
 	}
@@ -451,12 +451,12 @@ func (c *generateToken) iSendPaymentRequestWithTheFollowingDetails(payment *godo
 	}
 	c.cbemobileQueryRes = resq
 	// read body from table
-	bodyJson, err := c.apiTest.ReadRow(payment, nil, true)
+	bodyJSON, err := c.apiTest.ReadRow(payment, nil, true)
 	if err != nil {
 		return err
 	}
 	req := cbemobile.CBEMobilePaymentRequest{}
-	err = json.Unmarshal([]byte(bodyJson), &req)
+	err = json.Unmarshal([]byte(bodyJSON), &req)
 	if err != nil {
 		return err
 	}
