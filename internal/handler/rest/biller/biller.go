@@ -33,17 +33,17 @@ func NewBiller(logger logit.Logger,
 	}
 }
 
-// GenerateBillerpayment
+// GenerateBillerToken
 //
-//	@Summary		Generate Biller payment
-//	@Description	Generate a new biller payment for specified module
+//	@Summary		Generate Biller token
+//	@Description	Generate a new biller token for specified module
 //	@Tags			biller
 //	@Accept			json
 //	@Produce		json
-//	@param			payment_request_body	body		cbemobile.TokenRequest	true	"payment request details"
-//	@Success		201					{object}	doc.SuccessResponse{data=cbemobile.paymentResponse,meta_data=interface{}}
+//	@param			token_request_body	body		cbemobile.TokenRequest	true	"token request details"
+//	@Success		201					{object}	doc.SuccessResponse{data=cbemobile.TokenResponse,meta_data=interface{}}
 //	@Failure		400,401,500			{object}	doc.ErrorResponse	"bad request"
-//	@Router			/cbemobile/payment [post]
+//	@Router			/cbemobile/token [post]
 //	@security		BearerAuth
 func (m *biller) GenerateBillerToken(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
@@ -101,8 +101,8 @@ func (m *biller) CBEMobileQuery(c *gin.Context) {
 //	@Accept			json
 //	@Produce		json
 //	@param			payment_request_body	body		cbemobile.CBEMobilePaymentRequest	true	"payment request details"
-//	@Success		201					{object}	doc.SuccessResponse{data=cbemobile.CBEMobilePaymentResponse,meta_data=interface{}}
-//	@Failure		400,401,500			{object}	doc.ErrorResponse	"bad request"
+//	@Success		201						{object}	doc.SuccessResponse{data=cbemobile.CBEMobilePaymentResponse,meta_data=interface{}}
+//	@Failure		400,401,500				{object}	doc.ErrorResponse	"bad request"
 //	@Router			/cbemobile/payment [post]
 //	@security		BearerAuth
 func (m *biller) CBEMobilePayment(c *gin.Context) {
