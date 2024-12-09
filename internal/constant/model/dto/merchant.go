@@ -201,14 +201,16 @@ func (m Merchant) Validate(pm []PaymentMethod) error {
 	)
 }
 func VerifyPaymentMethod(pm []PaymentMethod, ids []uuid.UUID) bool {
-	for _, v := range pm {
-		for _, id := range ids {
-			if v.ID == id {
-				return true
-			}
+	pmIDSet := make(map[uuid.UUID]bool, len(pm))
+	for _, method := range pm {
+		pmIDSet[method.ID] = true
+	}
+	for _, id := range ids {
+		if !pmIDSet[id] {
+			return false
 		}
 	}
-	return false
+	return true
 }
 
 type MerchantBankAccount struct {
