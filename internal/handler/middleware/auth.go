@@ -186,6 +186,11 @@ func (a *authMiddleware) AuthenticateMerchant() gin.HandlerFunc {
 				ctx.Request.Context(), constant.ContextKey("x-merchant"), merchantKey.Merchant,
 			),
 		)
+		ctx.Request = ctx.Request.WithContext(
+			context.WithValue(
+				ctx.Request.Context(), constant.ContextKey("x-tenant"), merchantKey.Merchant.ID.String(),
+			),
+		)
 
 		ctx.Request = ctx.Request.WithContext(
 			context.WithValue(
@@ -304,14 +309,14 @@ func (a *authMiddleware) AuthenticateBiller() gin.HandlerFunc {
 		c := ctx.Request.Context()
 		payload, err := a.VerifyPasetoToken(ctx)
 		if err != nil {
-			response.CBEQueryErrorResponse(ctx, err)
+			response.CBEMobileErrorResponse(ctx, err)
 			ctx.Abort()
 			return
 		}
 		merchantKey, err := a.merchant.GetMerchantPaymentKeyByMerchantID(ctx, payload.MerchantID,
 			payload.ThirdPartyID)
 		if err != nil {
-			response.CBEQueryErrorResponse(ctx, err)
+			response.CBEMobileErrorResponse(ctx, err)
 			ctx.Abort()
 			return
 		}
@@ -323,7 +328,7 @@ func (a *authMiddleware) AuthenticateBiller() gin.HandlerFunc {
 				fmt.Sprintf("unable to proced with the request, merchant status is %v",
 					merchantKey.Merchant.Status),
 				zap.Error(err))
-			response.CBEQueryErrorResponse(ctx, err)
+			response.CBEMobileErrorResponse(ctx, err)
 			ctx.Abort()
 			return
 		}

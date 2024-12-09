@@ -82,12 +82,12 @@ func (m *biller) CBEMobileQuery(c *gin.Context) {
 	if err := c.ShouldBindJSON(&reqQuery); err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "error binding request")
 		m.logger.Error(ctx, "error binding request")
-		response.CBEQueryErrorResponse(c, err)
+		response.CBEMobileErrorResponse(c, err)
 		return
 	}
 	data, err := m.module.CBEMobileQuery(ctx, reqQuery)
 	if err != nil {
-		response.CBEQueryErrorResponse(c, err)
+		response.CBEMobileErrorResponse(c, err)
 		return
 	}
 	response.SendCBEMobileSuccessResponse(c, http.StatusOK, data)
@@ -112,12 +112,12 @@ func (m *biller) CBEMobilePayment(c *gin.Context) {
 	if err := c.ShouldBindJSON(&reqPayment); err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "error binding request")
 		m.logger.Error(ctx, "error binding request")
-		response.CBEPaymentErrorResponse(c, err)
+		response.CBEMobileErrorResponse(c, err)
 		return
 	}
 	data, err := m.module.CBEMobilePayment(ctx, reqPayment)
 	if err != nil {
-		response.CBEPaymentErrorResponse(c, err)
+		response.CBEMobileErrorResponse(c, err)
 		return
 	}
 	response.SendCBEMobileSuccessResponse(c, http.StatusOK, data)

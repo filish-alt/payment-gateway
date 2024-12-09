@@ -5,6 +5,7 @@ import (
 	prm "paymentgateway/internal/constant/permission"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/glue/routing"
+	"paymentgateway/internal/handler/middleware"
 	"paymentgateway/internal/handler/rest"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -17,6 +18,7 @@ func InitRoute(grp *gin.RouterGroup,
 	zapLogger logit.Logger,
 	authDomains state.AuthDomains,
 	permissions map[prm.Permissions][]opa.RegisterPermission,
+	authMiddleware middleware.AuthMiddleware,
 ) {
 	customerRoutes := []routing.Router{
 		{
@@ -27,8 +29,22 @@ func InitRoute(grp *gin.RouterGroup,
 				authDomains.Merchant,
 				authDomains.System,
 			},
-			Permission:  permissions[prm.ListCustomers],
-			Middlewares: []gin.HandlerFunc{},
+			Permission: permissions[prm.ListCustomers],
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+		},
+		{
+			Method:  http.MethodGet,
+			Handler: handler.GetAllCustomers,
+			Path:    "customers",
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthenticateMerchant(),
+			},
 		},
 	}
 

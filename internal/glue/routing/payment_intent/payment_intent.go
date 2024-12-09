@@ -91,6 +91,17 @@ func InitRoute(grp *gin.RouterGroup,
 			Permission: permissions[prm.GetPaymentList],
 		},
 		{
+			Method:  http.MethodGet,
+			Path:    "payment-intents",
+			Handler: handler.GetPaymentList,
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthenticateMerchant(),
+			},
+		},
+		{
 			Method:  http.MethodPost,
 			Path:    "payment-intents/:id/validate-customer",
 			Handler: handler.ValidateCustomer,

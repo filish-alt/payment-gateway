@@ -153,7 +153,7 @@ func (b *biller) CBEMobileQuery(ctx context.Context, req cbemobile.CBEMobileQuer
 	extra := make(map[string]interface{}, 1)
 	pay, err := b.paymentPersistance.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ThirdPartyPaymentID: req.EndToEndTxnID,
-		PaymentType:         constant.PaymentTypeOneTime,
+		PaymentType:         constant.PaymentTypeBiller,
 		Status:              constant.StatusProcessing,
 		Amount:              amount,
 		CallBackURL:         merchantKey.Merchant.CallbackURL,

@@ -28,8 +28,11 @@ func InitRoute(grp *gin.RouterGroup,
 			Domain: []state.Domain{
 				authDomains.Merchant,
 			},
-			Permission:  permissions[prm.CreateDiscount],
-			Middlewares: []gin.HandlerFunc{},
+			Permission: permissions[prm.CreateDiscount],
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
 		},
 		{
 			Method:  http.MethodPatch,

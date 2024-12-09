@@ -56,9 +56,6 @@ const (
 	CreatePartnerMerchant        Permissions = "create-partner-merchant"
 	GenerateMerchantKey          Permissions = "generate-merchant-key"
 	GenerateMerchantPaymentKey   Permissions = "generate-merchant-payment-key"
-	GenerateBillerToken          Permissions = "generate-biller-token"
-	CBEMobileQuery               Permissions = "cbemobile-query"
-	CBEMobilePayment             Permissions = "cbemobile-payment"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -71,7 +68,7 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Statement: opa.Statement{
 					Action:   http.MethodGet,
 					Resource: "payment-gateway:customers:list",
-					Fields:   []string{},
+					Fields:   []string{"*"},
 					Effect:   opa.Allow,
 				},
 				Domains: []string{
@@ -769,45 +766,6 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Fields:   []string{"*"},
 				},
 				Domains: []string{authDomains.Merchant.ID},
-			},
-		},
-		GenerateBillerToken: {
-			{
-				Name:        "generate biller token",
-				Description: "Allows to generate biller token.",
-				Statement: opa.Statement{
-					Effect:   opa.Allow,
-					Action:   http.MethodPost,
-					Resource: "payment-gateway:billers:generate-biller-token",
-					Fields:   []string{"*"},
-				},
-				Domains: []string{authDomains.User.ID},
-			},
-		},
-		CBEMobileQuery: {
-			{
-				Name:        "CBEMobileQuery",
-				Description: "Allows to perform CBEMobileQuery.",
-				Statement: opa.Statement{
-					Effect:   opa.Allow,
-					Action:   http.MethodPost,
-					Resource: "payment-gateway:cbemobile:query",
-					Fields:   []string{"*"},
-				},
-				Domains: []string{authDomains.User.ID},
-			},
-		},
-		CBEMobilePayment: {
-			{
-				Name:        "CBEMobilePayment",
-				Description: "Allows to perform CBEMobilePayment.",
-				Statement: opa.Statement{
-					Effect:   opa.Allow,
-					Action:   http.MethodPost,
-					Resource: "payment-gateway:cbemobile:payment",
-					Fields:   []string{"*"},
-				},
-				Domains: []string{authDomains.User.ID},
 			},
 		},
 	}

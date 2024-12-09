@@ -101,6 +101,7 @@ func InitRouter(
 		log.Named("customer-router"),
 		state.AuthDomains,
 		permissions,
+		authMiddleware,
 	)
 
 	zemenbank.InitRoute(

@@ -4,14 +4,13 @@ import (
 	"fmt"
 	"net/http"
 	"paymentgateway/internal/constant/errors"
-	"paymentgateway/internal/constant/model/dto/BankIntegration/cbemobile"
 
 	"github.com/gin-gonic/gin"
 	"github.com/joomcode/errorx"
 	"github.com/spf13/viper"
 )
 
-func CBEQueryErrorResponse(c *gin.Context, err error) {
+func CBEMobileErrorResponse(c *gin.Context, err error) {
 	errResponse := CastErrorResponse(err)
 	message := ""
 	if errResponse.FieldError != nil {
@@ -19,26 +18,13 @@ func CBEQueryErrorResponse(c *gin.Context, err error) {
 	} else {
 		message = errResponse.Message
 	}
-	response := cbemobile.CBEMobileQueryResponse{
-		ResponseCode:        "1",
-		ResponseDescription: message,
-		Status:              "Failure",
+
+	response := map[string]interface{}{
+		"ResponseCode":        "1",
+		"ResponseDescription": message,
+		"Status":              "Failure",
 	}
-	c.JSON(http.StatusOK, response)
-}
-func CBEPaymentErrorResponse(c *gin.Context, err error) {
-	errResponse := CastErrorResponse(err)
-	message := ""
-	if errResponse.FieldError != nil {
-		message = errResponse.FieldError[0].Description
-	} else {
-		message = errResponse.Message
-	}
-	response := cbemobile.CBEMobilePaymentResponse{
-		ResponseCode:        "1",
-		ResponseDescription: message,
-		Status:              "Failure",
-	}
+
 	c.JSON(http.StatusOK, response)
 }
 func CBETokenErrorResponse(c *gin.Context, err error) {

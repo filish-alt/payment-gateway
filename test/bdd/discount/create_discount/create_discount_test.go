@@ -7,9 +7,12 @@ import (
 	"net/http"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/permission"
+	"paymentgateway/mock/platform/sso"
 	"paymentgateway/test"
 	"testing"
 
+	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
@@ -28,6 +31,8 @@ type CreateDiscount struct {
 	currency      dto.Currency
 	paymentMethod dto.PaymentMethod
 	Discount      dto.CreateDiscountParams
+	user          map[string]any
+	acc           string
 }
 
 func TestCreateDiscount(t *testing.T) {
@@ -59,6 +64,7 @@ func (c *CreateDiscount) merchantSendCreateDiscountRequest() error {
 	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/discounts", c.merchant[0].ID)
 	c.apiTest.Method = http.MethodPost
 	c.apiTest.SetHeader("Content-Type", "application/json")
+	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	// send the request
 	c.apiTest.SendRequest()
 	return nil
@@ -140,6 +146,12 @@ func (c *CreateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 			Data:           m,
 		})
 		if err != nil {
+			return err
+		}
+		if err := c.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
+			TenantName: m.ID.String(),
+			DomainID:   c.State.AuthDomains.Merchant.ID,
+		}); err != nil {
 			return err
 		}
 	}
@@ -252,6 +264,42 @@ func (c *CreateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 	return nil
 }
 
+func (c *CreateDiscount) iAmLoggedInAsAMerchantUser() error {
+	c.user = map[string]any{
+		"id":     uuid.NewString(),
+		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
+	}
+	err := c.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "users",
+		PrimaryKeyName: "id",
+		Data:           c.user,
+	})
+	if err != nil {
+		return err
+	}
+	user, ok := c.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
+
+	c.acc, err = sso.GetAccessTokenFor(user, &c.Platform.SSO)
+	return err
+}
+
+func (c *CreateDiscount) iHaveThePermission(perm string) error {
+	user, ok := c.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
+
+	tenant := c.merchant[0].ID.String()
+	_, err := c.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
 func (c *CreateDiscount) theMerchantNeedsToCreateDiscountWithTheFollowingDetails(discount *godog.Table) error {
 	body, err := c.apiTest.ReadRow(discount, []src.Type{
 		{
@@ -358,6 +406,10 @@ func (c *CreateDiscount) theMerchantAddsSubscriptionPlansOfOtherMerchant() error
 }
 func (c *CreateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^merchant send create discount request$`, c.merchantSendCreateDiscountRequest)
+	ctx.Step(`^I am logged in as a merchant user$`,
+		c.iAmLoggedInAsAMerchantUser)
+	ctx.Step(`^I have the "([^"]*)" permission$`,
+		c.iHaveThePermission)
 	ctx.Step(`^creating discount must be failed with message "([^"]*)"$`, c.creatingDiscountMustBeFailedWithMessage)
 	ctx.Step(`^the discount must be created successfully$`, c.theDiscountMustBeCreatedSuccessfully)
 	ctx.Step(`^the merchant has the following subscription plans:$`, c.theMerchantHasTheFollowingSubscriptionPlans)
@@ -367,7 +419,7 @@ func (c *CreateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the merchant adds subscription plans of other merchant$`, c.theMerchantAddsSubscriptionPlansOfOtherMerchant)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := c.Instance.PersistDB.TruncateTable(context.Background(), c.Instance.Logger,
-			[]string{"discounts", "discount_codes", "user_subscriptions", "prices",
+			[]string{"users", "discounts", "discount_codes", "user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
 			c.Instance.Logger.Error(ctx, "error while truncating tables")
@@ -377,6 +429,7 @@ func (c *CreateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 		c.merchant = nil
 		c.product = nil
 		c.Discount.PriceAmount = nil
+		c.user = nil
 		return ctx, nil
 	})
 }
