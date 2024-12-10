@@ -2,11 +2,14 @@ package merchant
 
 import (
 	"context"
+	"fmt"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
-	"time"
 
+	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
@@ -31,12 +34,24 @@ func (m *merchant) GenerateMerchantPaymentKey(ctx context.Context,
 	clientID := m.pasetoToken.GenerateRandomKey()
 	// generate secret key
 	secretToken, tokenID, err := m.pasetoToken.CreatePasetoToken(merchant.ID,
-		pID, time.Minute*time.Duration(m.tokenKeyconfig.ExpireAt))
+		pID, m.tokenKeyconfig.ExpireAt)
 	if err != nil {
 		return nil, err
 	}
-	// generate webhook secret
-
+	account, err := m.account.GetAccount(ctx, merchant.ID)
+	if err != nil {
+		return nil, err
+	}
+	// add merchant provider account
+	if account.CbeAccountCbeMobileCashIn == "" {
+		updateAccount, err := updateAccount(ctx, *account, *merchant, constant.CBEMobile, m.acc)
+		if err != nil {
+			return nil, err
+		}
+		if _, err := m.account.UpdateAccount(ctx, *updateAccount); err != nil {
+			return nil, err
+		}
+	}
 	merchantPaymetnKey, err := m.merchantPersistance.CreateMerchantPaymentKey(ctx,
 		dto.CreateMerchantPaymentKeyParams{
 			TokenID:         tokenID,
@@ -51,4 +66,47 @@ func (m *merchant) GenerateMerchantPaymentKey(ctx context.Context,
 	merchantPaymetnKey.Merchant = *merchant
 	merchantPaymetnKey.SecretKey = secretToken
 	return merchantPaymetnKey, nil
+}
+func updateAccount(ctx context.Context,
+	account dto.Account, merchant dto.Merchant,
+	paymentMethodName constant.PaymentProvider,
+	acc accounting_client.AccountingClient) (*dto.UpdateAccountsParams, error) {
+	updateParam := &dto.UpdateAccountsParams{
+		ID: account.ID,
+	}
+	in, err := acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
+		ParentID: account.BankIn, AccountHolder: merchant.ID.String(),
+		Name: fmt.Sprintf("%v_%v_cash_in", merchant.Name, paymentMethodName), Balance: decimal.Zero})
+	if err != nil {
+		return nil, err
+	}
+	out, err := acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
+		ParentID: account.BankOut, AccountHolder: merchant.ID.String(),
+		Name: fmt.Sprintf("%v_%v_cash_out", merchant.Name, paymentMethodName), Balance: decimal.Zero})
+	if err != nil {
+		return nil, err
+	}
+
+	switch paymentMethodName {
+	case constant.Telebirr:
+		updateParam.TelebirrAccountIn = in.Data.ID
+		updateParam.TelebirrAccountOut = out.Data.ID
+	case constant.Airtime:
+		updateParam.AirtimeAccountIn = in.Data.ID
+		updateParam.AirtimeAccountOut = out.Data.ID
+	case constant.AmharaBank:
+		updateParam.AmharaBankAccountIn = in.Data.ID
+	case constant.EnatBank:
+		updateParam.EnatBankAccountIn = in.Data.ID
+		updateParam.EnatBankAccountOut = out.Data.ID
+	case constant.EtSwitch:
+		updateParam.EtswitchAccountIn = in.Data.ID
+	case constant.MPesa:
+		updateParam.MpesaAccountIn = in.Data.ID
+	case constant.Zemen:
+		updateParam.ZemenBankAccountIn = in.Data.ID
+	case constant.CBEMobile:
+		updateParam.CbeAccountCbeMobileCashIn = in.Data.ID
+	}
+	return updateParam, nil
 }

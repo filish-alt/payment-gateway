@@ -64,6 +64,7 @@ var (
 	ErrReadError                     = errorx.NewType(redisServerError, "redis read message error")
 	ErrRedisPubSubBadEvent           = errorx.NewType(redisServerError, "redis read message error")
 	ErrUnsupportedPublicKeyFormat    = errorx.NewType(invalidInput, "unsupported public key format")
+	ErrCBEMobileError                = errorx.NewType(invalidInput, "cbe mobile error")
 )
 
 var ErrorMap = map[*errorx.Type]int{

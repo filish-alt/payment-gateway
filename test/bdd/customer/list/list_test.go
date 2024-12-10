@@ -3,14 +3,18 @@ package createusersubscription
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"testing"
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/permission"
+	"paymentgateway/mock/platform/sso"
 	"paymentgateway/test"
 
+	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
@@ -26,6 +30,8 @@ type getCustomersTest struct {
 	pgxSeeder seed.DB
 	merchant  dto.Merchant
 	customers []dto.Customer
+	user      map[string]any
+	acc       string
 }
 
 func TestGetCustomers(t *testing.T) {
@@ -53,11 +59,41 @@ func TestGetCustomers(t *testing.T) {
 		})
 
 }
-func (s *getCustomersTest) iAmLoggedInAndHaveAPermission() error {
-	// TODO: to be implemented
-	return nil
+func (s *getCustomersTest) iAmLoggedInAsAMerchantUser() error {
+	s.user = map[string]any{
+		"id":     uuid.NewString(),
+		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
+	}
+	err := s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "users",
+		PrimaryKeyName: "id",
+		Data:           s.user,
+	})
+	if err != nil {
+		return err
+	}
+	user, ok := s.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
+
+	s.acc, err = sso.GetAccessTokenFor(user, &s.Platform.SSO)
+	return err
 }
 
+func (s *getCustomersTest) iHaveThePermission(perm string) error {
+	user, ok := s.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
+
+	tenant := s.merchant.ID.String()
+	_, err := s.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+	if err != nil {
+		return err
+	}
+	return nil
+}
 func (s *getCustomersTest) thereAreAListOfRegisteredCustomers(customers *godog.Table) error {
 	body, err := s.apiTest.ReadRows(customers, nil, true)
 	if err != nil {
@@ -68,8 +104,6 @@ func (s *getCustomersTest) thereAreAListOfRegisteredCustomers(customers *godog.T
 	if err != nil {
 		return err
 	}
-
-	//seed merchant
 	//seed test merchant data
 	s.merchant = dto.Merchant{
 		ID:              uuid.New(),
@@ -99,6 +133,12 @@ func (s *getCustomersTest) thereAreAListOfRegisteredCustomers(customers *godog.T
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+	if err := s.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
+		TenantName: s.merchant.ID.String(),
+		DomainID:   s.State.AuthDomains.Merchant.ID,
+	}); err != nil {
+		return err
+	}
 	//seed payment methods
 	for _, v := range s.customers {
 
@@ -118,9 +158,10 @@ func (s *getCustomersTest) thereAreAListOfRegisteredCustomers(customers *godog.T
 	return nil
 }
 func (s *getCustomersTest) theUserSendsGetCustomersListRequest() error {
-	s.apiTest.URL = "/v2/system/customers"
+	s.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/customers", s.merchant.ID.String())
 	s.apiTest.Method = http.MethodGet
 	s.apiTest.SetHeader("Content-Type", "application/json")
+	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)
 	s.apiTest.SendRequest()
 	return nil
 }
@@ -165,18 +206,22 @@ func (s *getCustomersTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		s.apiTest.SetHeader("Content-Type", "application/json")
 		return ctx, nil
 	})
-	ctx.Step(`^I am logged in and have a permission$`, s.iAmLoggedInAndHaveAPermission)
+	ctx.Step(`^I am logged in as a merchant user$`,
+		s.iAmLoggedInAsAMerchantUser)
+	ctx.Step(`^I have the "([^"]*)" permission$`,
+		s.iHaveThePermission)
 	ctx.Step(`^there are a list of registered customers:$`,
 		s.thereAreAListOfRegisteredCustomers)
 	ctx.Step(`^the user sends get customers list request$`, s.theUserSendsGetCustomersListRequest)
 	ctx.Step(`^the user should get the list of customers$`, s.theUserShouldGetTheListOfCustomers)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Instance.Logger,
-			[]string{"customers", "merchants"})
+			[]string{"users", "customers", "merchants"})
 		if err != nil {
 			s.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+		s.user = nil
 		return ctx, nil
 	})
 }

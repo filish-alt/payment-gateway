@@ -180,6 +180,10 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 		paymentProvider: paymentprovider.Init(log.Named("payment-provider-module"),
 			persistence.paymentProvider, persistence.paymentMethod,
 			persistence.merchant, persistence.accounts, platform.Acc),
-		Biller: biller.NewBiller(log, state.Cbemobile, platform.Token),
+		Biller: biller.NewBiller(log, state.Cbemobile, platform.Token,
+			persistence.customer, persistence.currency, persistence.PaymentIntent,
+			persistence.config, persistence.merchant, persistence.paymentMethod,
+			persistence.Discount, state.AccountingParams, persistence.accounts,
+			platform.Acc, persistence.callback, platform.HTTPClient),
 	}
 }

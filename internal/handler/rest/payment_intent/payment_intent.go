@@ -3,7 +3,6 @@ package paymentintent
 import (
 	"context"
 	"net/http"
-	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
@@ -150,20 +149,13 @@ func (p *paymentintent) ConfirmPaymentIntent(c *gin.Context) {
 func (p *paymentintent) GetPaymentIntentDetailByID(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
-	mID := ""
-	if domain, ok := ctx.Value("x-domain").(string); ok {
-		switch domain {
-		case string(constant.Merchant):
-			mID, ok = ctx.Value("x-tenant").(string)
-			if !ok {
-				err := errors.ErrInvalidUserInput.New(
-					"invalid merchant id, it could be type of string")
-				_ = c.Error(err)
-				return
-			}
-		}
+	mID, ok := ctx.Value("x-tenant").(string)
+	if !ok {
+		err := errors.ErrInvalidUserInput.New(
+			"invalid merchant id, it could be type of string")
+		_ = c.Error(err)
+		return
 	}
-
 	payment, err := p.module.GetPaymentIntentDetailByID(ctx, c.Param("id"), mID)
 	if err != nil {
 		_ = c.Error(err)
@@ -198,16 +190,17 @@ func (p *paymentintent) GetPaymentList(c *gin.Context) {
 		return
 	}
 
-	if domain, ok := ctx.Value("x-domain").(string); ok {
-		switch domain {
-		case string(constant.Merchant):
-			id := c.Param("merchant_id")
-			if param.Filter != "" {
-				param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+id+`"`)
-			} else {
-				param.Filter = pagewave.CreateFilter("merchant_id", "=", id)
-			}
-		}
+	mID, ok := ctx.Value("x-tenant").(string)
+	if !ok {
+		err := errors.ErrInvalidUserInput.New(
+			"invalid merchant id, it could be type of string")
+		_ = c.Error(err)
+		return
+	}
+	if param.Filter != "" {
+		param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+mID+`"`)
+	} else {
+		param.Filter = pagewave.CreateFilter("merchant_id", "=", mID)
 	}
 
 	data, metadata, err := p.module.GetPaymentList(ctx, param)

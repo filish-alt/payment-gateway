@@ -205,7 +205,8 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		Issuer:       viper.GetString("security_credential.issuer"),
 		Footer:       viper.GetString("security_credential.footer"),
 		KeyLength:    viper.GetInt("security_credential.key_length"),
-		ExpireAt:     viper.GetInt64("security_credential.expire_at"),
+		ExpireAt: time.Minute * time.Duration(
+			viper.GetInt64("security_credential.expire_at")),
 	}
 	if err := tokenConfig.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid token config configuration")

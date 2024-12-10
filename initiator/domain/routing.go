@@ -101,6 +101,7 @@ func InitRouter(
 		log.Named("customer-router"),
 		state.AuthDomains,
 		permissions,
+		authMiddleware,
 	)
 
 	zemenbank.InitRoute(
@@ -152,5 +153,5 @@ func InitRouter(
 		log.Fatal(context.Background(), "unable to register permissions", zap.Error(err))
 	}
 	biller.InitRoute(group, handler.biller, log.Named("biller-routes"),
-		state.AuthDomains, authMiddleware, permissions)
+		state.AuthDomains, authMiddleware)
 }
