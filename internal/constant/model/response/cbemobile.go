@@ -20,9 +20,9 @@ func CBEMobileErrorResponse(c *gin.Context, err error) {
 	}
 
 	response := map[string]interface{}{
-		"ResponseCode":        "1",
-		"ResponseDescription": message,
-		"Status":              "Failure",
+		"Response_Code":        "1",
+		"Response_Description": message,
+		"Status":               "Failure",
 	}
 
 	c.JSON(http.StatusOK, response)
