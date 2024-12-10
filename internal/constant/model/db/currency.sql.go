@@ -12,6 +12,34 @@ import (
 	"github.com/google/uuid"
 )
 
+const getcurrenciesByCode = `-- name: GetcurrenciesByCode :one
+SELECT "id","name","code","status","created_at","updated_at"
+from currencies where "code"=$1 and deleted_at IS NULL
+`
+
+type GetcurrenciesByCodeRow struct {
+	ID        uuid.UUID
+	Name      string
+	Code      string
+	Status    Status
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+func (q *Queries) GetcurrenciesByCode(ctx context.Context, code string) (GetcurrenciesByCodeRow, error) {
+	row := q.db.QueryRow(ctx, getcurrenciesByCode, code)
+	var i GetcurrenciesByCodeRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Code,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getcurrenciesByID = `-- name: GetcurrenciesByID :one
 SELECT "id","name","code","status","created_at","updated_at"
 from currencies where "id"=$1 and deleted_at IS NULL

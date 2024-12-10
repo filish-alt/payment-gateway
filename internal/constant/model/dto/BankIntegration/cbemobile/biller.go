@@ -1,7 +1,10 @@
-package dto
+package cbemobile
 
 import (
+	"paymentgateway/internal/constant"
+
 	validation "github.com/go-ozzo/ozzo-validation/v4"
+	"github.com/go-ozzo/ozzo-validation/v4/is"
 )
 
 type TokenRequest struct {
@@ -13,10 +16,14 @@ type TokenRequest struct {
 
 func (h TokenRequest) Validate() error {
 	return validation.ValidateStruct(&h,
-		validation.Field(&h.GrantType, validation.Required, validation.In("client_credentials")),
-		validation.Field(&h.ClientID, validation.Required, validation.Length(1, 0)),
-		validation.Field(&h.ClientSecret, validation.Required, validation.Length(1, 0)),
-		validation.Field(&h.Scope, validation.Required, validation.In("bill", "payment")),
+		validation.Field(&h.GrantType, validation.Required.Error("grant_type is required"),
+			validation.In("client_credentials").Error("grant_type must be client_credentials")),
+		validation.Field(&h.ClientID, validation.Required.Error("client_id is required"),
+			validation.Length(1, 0)),
+		validation.Field(&h.ClientSecret, validation.Required.Error("client_secret is required"),
+			validation.Length(1, 0)),
+		validation.Field(&h.Scope, validation.Required.Error("scope is required"),
+			validation.In("Unified_Outgoing").Error("scope must be Unified_Outgoing")),
 	)
 }
 
@@ -35,17 +42,35 @@ type KeyValuePair struct {
 }
 
 //nolint:all
-type QueryRequest struct {
+type CBEMobileQueryRequest struct {
 	DestinationAPIName string         `json:"Destination_Api_Name"`
 	EndToEndTxnID      string         `json:"End_To_End_Txn_Id"`
-	BillId             string         `json:"Bill_Id"`
-	DestUserName       string         `json:"DEST_UserName"`
-	DestPassword       string         `json:"DEST_Password"`
+	BillID             string         `json:"Bill_Id"`
+	Phone_No           string         `json:"Phone_No"`
 	AdditionalFields   []KeyValuePair `json:"Additional_Fields"`
 }
 
+func (c *CBEMobileQueryRequest) GetValueByKey(
+	key constant.CbeMobileAdditionalField) (string, bool) {
+	for _, kv := range c.AdditionalFields {
+		if kv.Key == string(key) {
+			return kv.Value, true
+		}
+	}
+	return "", false
+}
+
+func (c CBEMobileQueryRequest) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.DestinationAPIName, validation.Required.Error("Destination_Api_Name is required"),
+			validation.In("THIRD PARTY_QUERY")),
+		validation.Field(&c.EndToEndTxnID, validation.Required.Error("End_To_End_Txn_Id is required")),
+		validation.Field(&c.BillID, validation.Required.Error("Bill_Id is required")),
+		validation.Field(&c.Phone_No, validation.Required.Error("Phone_No is required")))
+}
+
 //nolint:all
-type QueryResponse struct {
+type CBEMobileQueryResponse struct {
 	DestinationAPIName  string         `json:"Destination_Api_Name"`
 	EndToEndTxnID       string         `json:"End_To_End_Txn_Id"`
 	BillId              string         `json:"Bill_Id"`
@@ -67,17 +92,16 @@ type QueryResponse struct {
 }
 
 //nolint:all
-type PaymentRequest struct {
+type CBEMobilePaymentRequest struct {
 	DestinationAPIName string         `json:"Destination_Api_Name"`
 	EndToEndTxnID      string         `json:"End_To_End_Txn_Id"`
 	CbeTxnRef          string         `json:"Cbe_Txn_Ref"`
 	Timestamp          string         `json:"Timestamp"`
-	BillId             string         `json:"Bill_Id"`
+	BillID             string         `json:"Bill_Id"`
 	FirstName          string         `json:"First_Name"`
 	LastName           string         `json:"Last_Name"`
 	FullName           string         `json:"Full_Name"`
 	TinNumber          string         `json:"Tin_Number"`
-	Status             string         `json:"Status"`
 	Amount             string         `json:"Amount"`
 	Currency           string         `json:"Currency"`
 	PhoneNo            string         `json:"Phone_No"`
@@ -85,13 +109,21 @@ type PaymentRequest struct {
 	BankCode           string         `json:"Bank_Code"`
 	CreditAcctNumber   string         `json:"Credit_Acct_Number"`
 	PaymentMethod      string         `json:"Payment_Method"`
-	DestUserName       string         `json:"DEST_UserName"`
-	DestPassword       string         `json:"DEST_Password"`
 	AdditionalFields   []KeyValuePair `json:"Additional_Fields"`
 }
 
+func (c *CBEMobilePaymentRequest) GetValueByKey(
+	key constant.CbeMobileAdditionalField) (string, bool) {
+	for _, kv := range c.AdditionalFields {
+		if kv.Key == string(key) {
+			return kv.Value, true
+		}
+	}
+	return "", false
+}
+
 //nolint:all
-type PaymentResponse struct {
+type CBEMobilePaymentResponse struct {
 	DestinationAPIName  string         `json:"Destination_Api_Name"`
 	EndToEndTxnID       string         `json:"End_To_End_Txn_Id"`
 	CbeTxnRef           string         `json:"Cbe_Txn_Ref"`
@@ -100,4 +132,17 @@ type PaymentResponse struct {
 	ResponseCode        string         `json:"Response_Code"`
 	ResponseDescription string         `json:"Response_Description"`
 	AdditionalFields    []KeyValuePair `json:"Additional_Fields"`
+}
+
+func (c CBEMobilePaymentRequest) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.DestinationAPIName, validation.Required.Error("Destination_Api_Name is required"),
+			validation.In("THIRD PARTY_PAYMENT")),
+		validation.Field(&c.EndToEndTxnID, validation.Required.Error("End_To_End_Txn_Id is required")),
+		validation.Field(&c.Timestamp, validation.Required.Error("Timestamp is required")),
+		validation.Field(&c.BillID, validation.Required.Error("Bill_Id is required")),
+		validation.Field(&c.Amount, validation.Required.Error("Amount is required"),
+			is.Float.Error("Amount must be a valid number")),
+		validation.Field(&c.PhoneNo, validation.Required.Error("Phone_No is required")),
+	)
 }

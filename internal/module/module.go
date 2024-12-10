@@ -6,6 +6,7 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/airtime"
+	"paymentgateway/internal/constant/model/dto/BankIntegration/cbemobile"
 	zemenbankDto "paymentgateway/internal/constant/model/dto/BankIntegration/zemen_bank"
 
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
@@ -200,5 +201,9 @@ type PaymentProvider interface {
 }
 type Biller interface {
 	GenerateBillerToken(ctx context.Context,
-		req dto.TokenRequest) (*dto.TokenResponse, error)
+		req cbemobile.TokenRequest) (*cbemobile.TokenResponse, error)
+	CBEMobileQuery(ctx context.Context, req cbemobile.CBEMobileQueryRequest) (
+		*cbemobile.CBEMobileQueryResponse, error)
+	CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePaymentRequest) (
+		*cbemobile.CBEMobilePaymentResponse, error)
 }

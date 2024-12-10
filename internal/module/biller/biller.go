@@ -2,49 +2,464 @@ package biller
 
 import (
 	"context"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/dto/BankIntegration/cbemobile"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/module"
+	"paymentgateway/internal/storage"
+	"paymentgateway/platform"
 	"paymentgateway/platform/token"
 	"time"
 
+	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/google/uuid"
+	"github.com/joomcode/errorx"
+	"github.com/shopspring/decimal"
+	"go.uber.org/zap"
 )
 
 type biller struct {
-	logger     logit.Logger
-	tokenMaker token.Maker
-	cbeMobile  state.Cbemobile
+	logger                   logit.Logger
+	tokenMaker               token.Maker
+	cbeMobile                state.Cbemobile
+	customerPersistance      storage.Customer
+	currencyPersistance      storage.Currency
+	paymentPersistance       storage.PaymentIntent
+	config                   storage.Config
+	merchantPersistance      storage.Merchant
+	paymentMethodPersistance storage.PaymentMethod
+	discount                 storage.Discount
+	accountingParams         state.AccountingParams
+	account                  storage.Accounts
+	acc                      accounting_client.AccountingClient
+	callBack                 storage.CallBack
+	httpClinet               platform.HTTPClient
 }
 
 func NewBiller(logger logit.Logger, cbemobile state.Cbemobile,
-	tokenMaker token.Maker) module.Biller {
+	tokenMaker token.Maker,
+	customerPersistance storage.Customer,
+	currencyPersistance storage.Currency,
+	paymentPersistance storage.PaymentIntent,
+	config storage.Config,
+	merchantPersistance storage.Merchant,
+	paymentMethodPersistance storage.PaymentMethod,
+	discount storage.Discount,
+	accountingParams state.AccountingParams,
+	account storage.Accounts,
+	acc accounting_client.AccountingClient,
+	callBack storage.CallBack,
+	httpClinet platform.HTTPClient,
+) module.Biller {
 	return &biller{
-		logger:     logger,
-		tokenMaker: tokenMaker,
-		cbeMobile:  cbemobile,
+		logger:                   logger,
+		tokenMaker:               tokenMaker,
+		cbeMobile:                cbemobile,
+		customerPersistance:      customerPersistance,
+		currencyPersistance:      currencyPersistance,
+		paymentPersistance:       paymentPersistance,
+		config:                   config,
+		merchantPersistance:      merchantPersistance,
+		paymentMethodPersistance: paymentMethodPersistance,
+		discount:                 discount,
+		accountingParams:         accountingParams,
+		account:                  account,
+		acc:                      acc,
+		callBack:                 callBack,
+		httpClinet:               httpClinet,
 	}
 }
 func (b *biller) GenerateBillerToken(ctx context.Context,
-	req dto.TokenRequest) (*dto.TokenResponse, error) {
+	req cbemobile.TokenRequest) (*cbemobile.TokenResponse, error) {
 	// some code here
-	merchant, ok := ctx.Value("x-merchant").(dto.Merchant)
+	if err := req.Validate(); err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "error validating request")
+		b.logger.Error(ctx, "error validating request", zap.Error(err))
+		return nil, err
+	}
+	merchantKey, ok := ctx.Value("x-merchant-key").(dto.MerchantPaymentKey)
 	if !ok {
 		err := errors.ErrInternalServerError.New("unable to parse merchant")
 		b.logger.Error(ctx, "unable to parse merchant")
 		return nil, err
 	}
-	token, _, err := b.tokenMaker.CreatePasetoToken(merchant.ID, uuid.New(), b.cbeMobile.ExpireAt)
+	token, _, err := b.tokenMaker.CreatePasetoToken(merchantKey.Merchant.ID,
+		merchantKey.PaymentMethodID, b.cbeMobile.ExpireAt)
 	if err != nil {
 		return nil, err
 	}
-	return &dto.TokenResponse{
+	return &cbemobile.TokenResponse{
 		TokenType:   "Bearer",
 		AccessToken: token,
 		Scope:       req.Scope,
-		ExpiresIn:   int(b.cbeMobile.ExpireAt),
-		ConsentedOn: int64(time.Now().Second()), // Example timestamp
+		ExpiresIn:   int(b.cbeMobile.ExpireAt.Seconds()),
+		ConsentedOn: int64(time.Now().Unix()), // Example timestamp
 	}, nil
+}
+func (b *biller) CBEMobileQuery(ctx context.Context, req cbemobile.CBEMobileQueryRequest) (
+	*cbemobile.CBEMobileQueryResponse, error) {
+	ok := false
+	if err := req.Validate(); err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "error validating request")
+		b.logger.Error(ctx, "error validating request", zap.Error(err))
+		return nil, err
+	}
+	merchantKey := dto.MerchantPaymentKey{}
+	if data := ctx.Value("x-merchant-key"); data != nil {
+		merchantKey, ok = data.(dto.MerchantPaymentKey)
+		if !ok {
+			err := errors.ErrInternalServerError.New("unable to parse merchant")
+			b.logger.Error(ctx, "unable to parse merchant")
+			return nil, err
+		}
+	}
+	if err := dto.ValidatePhone(req.Phone_No); err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "error validating phone number")
+		b.logger.Error(ctx, "error validating phone number", zap.Error(err))
+		return nil, err
+	}
+	customer, err := b.customerPersistance.CreateCustomer(ctx, dto.Customer{
+		MerchantID:  merchantKey.Merchant.ID,
+		PhoneNumber: req.BillID,
+	})
+	if err != nil {
+		return nil, err
+	}
+	currency, err := b.currencyPersistance.GetCurrenciesByCode(ctx, constant.ETB)
+	if err != nil {
+		return nil, err
+	}
+	config, err := b.config.GetConfig(ctx)
+	if err != nil {
+		return nil, err
+	}
+	amountS, ok := req.GetValueByKey(constant.Amount)
+	if !ok {
+		err := errors.ErrBadRequest.New("amount is required")
+		b.logger.Error(ctx, "amount is required")
+		return nil, err
+	}
+	amount, err := decimal.NewFromString(amountS)
+	if err != nil {
+		return nil, errors.ErrCBEMobileError.New("invalid decimal format")
+	}
+	desc, ok := req.GetValueByKey(constant.Mark)
+	if !ok {
+		desc = "Payment for " + req.BillID
+	}
+	extra := make(map[string]interface{}, 1)
+	pay, err := b.paymentPersistance.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		ThirdPartyPaymentID: req.EndToEndTxnID,
+		PaymentType:         constant.PaymentTypeBiller,
+		Status:              constant.StatusProcessing,
+		Amount:              amount,
+		CallBackURL:         merchantKey.Merchant.CallbackURL,
+		ReturnURL:           merchantKey.Merchant.ReturnURL,
+		MerchantID:          merchantKey.Merchant.ID,
+		Description:         desc,
+		Extra:               extra,
+		BillRefNO:           req.BillID,
+		SplitBill:           constant.StatusBoolNO,
+		CurrencyID:          currency.ID,
+		CustomerID:          customer.ID,
+		ConfigVersion:       config.Version,
+	})
+	if err != nil {
+		return nil, err
+	}
+	// some code here
+	return &cbemobile.CBEMobileQueryResponse{
+		Status:              "Success",
+		ResponseDescription: "The customer is eligible for payment",
+		ResponseCode:        "0",
+		TotalAmount:         amount.String(),
+		BillId:              pay.BillRefNO,
+		EndToEndTxnID:       pay.ThirdPartyPaymentID,
+		DestinationAPIName:  req.DestinationAPIName,
+		AdditionalFields: []cbemobile.KeyValuePair{
+			{
+				Key:   string(constant.PaymentIntentID),
+				Value: pay.ID.String(),
+			},
+		},
+	}, nil
+}
+
+func (b *biller) CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePaymentRequest) (
+	*cbemobile.CBEMobilePaymentResponse, error) {
+	ok := false
+	if err := req.Validate(); err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "error validating request")
+		b.logger.Error(ctx, "error validating request", zap.Error(err))
+		return nil, err
+	}
+	merchantKey := dto.MerchantPaymentKey{}
+	if data := ctx.Value("x-merchant-key"); data != nil {
+		merchantKey, ok = data.(dto.MerchantPaymentKey)
+		if !ok {
+			err := errors.ErrInternalServerError.New("unable to parse merchant")
+			b.logger.Error(ctx, "unable to parse merchant")
+			return nil, err
+		}
+	}
+	pIDs, ok := req.GetValueByKey(constant.PaymentIntentID)
+	if !ok {
+		err := errors.ErrBadRequest.New("payment id is required")
+		b.logger.Error(ctx, "payment id is required")
+		return nil, err
+	}
+	pID, err := uuid.Parse(pIDs)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "error parsing payment id")
+		b.logger.Error(ctx, "error parsing payment id", zap.Error(err))
+		return nil, err
+	}
+
+	sc := dto.WebPaymentConfirmation{
+		PaymentID:              pID,
+		PaymentMethodName:      constant.CBEMobile,
+		UniqueRefNo:            req.EndToEndTxnID,
+		PaymentProviderAccount: b.accountingParams.CBEMobileCashInAccount,
+		PaymentSucceeded:       constant.StatusBoolYes,
+		TransTime:              time.Now().Format(time.RFC3339),
+	}
+	account, err := b.account.GetAccount(ctx, merchantKey.Merchant.ID)
+	if err != nil {
+		return nil, err
+	}
+	if account != nil {
+		sc.MerchantProviderAccount = b.accountingParams.CBEMobileCashInAccount
+	}
+
+	if err = b.billerPaymentConfirmation(ctx, sc); err != nil {
+		return nil, err
+	}
+
+	return &cbemobile.CBEMobilePaymentResponse{
+		DestinationAPIName:  req.DestinationAPIName,
+		EndToEndTxnID:       req.EndToEndTxnID,
+		CbeTxnRef:           req.CbeTxnRef,
+		DestinationTxnRef:   pIDs,
+		Status:              "Success",
+		ResponseCode:        "0",
+		ResponseDescription: "Payment is successful",
+	}, nil
+}
+func (b *biller) billerPaymentConfirmation(ctx context.Context,
+	sc dto.WebPaymentConfirmation) error {
+	if sc.PaymentSucceeded != constant.StatusBoolYes {
+		_, err := b.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+			ID:           sc.PaymentID,
+			Status:       constant.StatusFailed,
+			ReasonFailed: sc.ReasonFailed,
+		})
+		return err
+	}
+
+	checkPayment, err := b.paymentPersistance.GetPaymentIntentDetail(ctx, sc.PaymentID, uuid.Nil)
+	if err != nil {
+		return err
+	}
+
+	if checkPayment.Status != constant.StatusProcessing {
+		err := errors.ErrBadRequest.New("invalid payment status")
+		b.logger.Error(ctx,
+			"invalid payment status",
+			zap.Error(err),
+			zap.String("payment-status", string(checkPayment.Status)),
+		)
+		return err
+	}
+
+	if _, err := b.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		ID:     checkPayment.ID,
+		Status: constant.StatusAccountingTransactionPending,
+	}); err != nil {
+		return err
+	}
+
+	pm, err := b.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, sc.PaymentMethodName)
+	if err != nil {
+		return err
+	}
+
+	trX, err := b.paymentPersistance.GetTransactionByProviderTransID(ctx,
+		sc.UniqueRefNo)
+	if err != nil {
+		if !errorx.IsOfType(err, errors.ErrNoRecordFound) {
+			return err
+		}
+
+		trX, err = b.paymentPersistance.CreateTransaction(ctx, dto.CreateTransaction{
+			ProviderTransID: sc.UniqueRefNo,
+			Amount:          checkPayment.Amount,
+			CustomerID:      checkPayment.Customer.ID,
+			PaymentID:       checkPayment.ID,
+			PaymentMethodID: pm.ID,
+			TransTime:       sc.TransTime,
+			Status:          constant.StatusAccountingTransactionPending,
+		})
+		if err != nil {
+			return err
+		}
+	}
+
+	if trX.Status == constant.StatusSucceeded {
+		err := errors.ErrBadRequest.New("transaction already exist by the given bill reference number")
+		b.logger.Error(ctx,
+			"transaction already exist",
+			zap.Error(err),
+			zap.String("payment_intents_id", sc.PaymentID.String()),
+			zap.String("payment_method_id", pm.ID.String()),
+			zap.String("bill_ref_no", sc.UniqueRefNo),
+		)
+		return err
+	}
+	merchant, err := b.merchantPersistance.GetMerchantByID(ctx, checkPayment.MerchantID)
+	if err != nil {
+		return err
+	}
+	config, err := b.config.GetConfigByVersion(ctx, checkPayment.ConfigVersion)
+	if err != nil {
+		return err
+	}
+
+	discountValue := decimal.NewFromInt(0)
+	if checkPayment.DiscountID != uuid.Nil {
+		discount, err := b.discount.GetDiscountByID(ctx, merchant.ID, checkPayment.DiscountID, uuid.Nil)
+		if err != nil {
+			return err
+		}
+		discountValue = discount.Amount
+		if discount.DiscountType == constant.AmountTypePERCENT {
+			discountValue = checkPayment.Amount.Mul(
+				discount.Amount.Div(decimal.NewFromInt(100)))
+		}
+	}
+
+	ProviderCut := checkPayment.Amount.Sub(discountValue).
+		Mul(checkPayment.ProviderCut.
+			Div(decimal.NewFromFloat(100)))
+
+	ledgers := []accounting_client.Ledgers{}
+	serviceFee := config.ServiceFee
+	if !merchant.ServiceFee.IsZero() {
+		serviceFee = merchant.ServiceFee
+	}
+	account, err := b.account.GetAccount(ctx, merchant.ID)
+	if err != nil {
+		return err
+	}
+	cash := checkPayment.Amount.Sub(discountValue)
+	Vat := checkPayment.Amount.Sub(discountValue).
+		Mul(serviceFee.
+			Div(decimal.NewFromFloat(100))).
+		Mul(config.Vat.
+			Div(decimal.NewFromFloat(100)))
+	// this service fee does not include vat
+	serviceFee = checkPayment.Amount.Sub(discountValue).
+		Mul(serviceFee.
+			Div(decimal.NewFromFloat(100))).Sub(Vat)
+	ledgers = append(ledgers, []accounting_client.Ledgers{
+		{
+			AccountID:            sc.MerchantProviderAccount,
+			CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+			Amount:               cash,
+		},
+		{
+			AccountID:            account.MerchantRevenue,
+			CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+			Amount:               cash,
+		},
+		{
+			AccountID:            account.OperationalCostAccount,
+			CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+			Amount:               serviceFee.Add(Vat).Add(ProviderCut),
+		},
+		{
+			AccountID:            account.PgPayable,
+			CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+			Amount:               serviceFee.Add(Vat),
+		},
+		{
+			AccountID:            sc.MerchantProviderAccount,
+			CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+			Amount:               ProviderCut,
+		},
+		// PG Side
+		{
+			AccountID:            b.accountingParams.ReceivableAccount,
+			CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+			Amount:               serviceFee.Add(Vat),
+		},
+		{
+			AccountID:            b.accountingParams.ServiceChargeCustom,
+			CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+			Amount:               serviceFee,
+		},
+		{
+			AccountID:            b.accountingParams.VatAccount,
+			CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+			Amount:               Vat,
+		},
+	}...)
+
+	accTransaction := &accounting_client.MakeTransactionResponse{}
+	if trX.Status == constant.StatusAccountingTransactionPending {
+
+		accTransaction, err = b.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
+			Transaction: accounting_client.Transaction{
+				Type:                   accounting_client.TransactionTypeTransfer,
+				ProductPaymentID:       trX.ID.String(),
+				Note:                   checkPayment.Description,
+				PaymentReferenceNumber: sc.UniqueRefNo,
+				Detail: map[string]interface{}{
+					"customer_id":         checkPayment.Customer.ID,
+					"customer_phone":      checkPayment.Customer.PhoneNumber,
+					"payment_intent_id":   checkPayment.ID,
+					"merchant_id":         merchant.ID,
+					"amount":              checkPayment.Amount,
+					"payment_method_id":   pm.ID,
+					"payment_method_type": pm.Name,
+					"payment_method_logo": pm.Logo,
+					"id":                  checkPayment.ID,
+					"type":                constant.PaymentTypeOneTime,
+				},
+			},
+			Ledgers: ledgers,
+		})
+
+		if err != nil {
+			err = errors.ErrAccountingClientError.Wrap(err,
+				"unable to make transaction on accounting system")
+			b.logger.Error(ctx,
+				"unable to make transaction on accounting system", zap.Error(err))
+			return err
+		}
+	}
+
+	if _, err = b.paymentPersistance.UpdateTransaction(ctx, dto.CreateTransaction{
+		ID:               trX.ID,
+		Status:           constant.StatusSucceeded,
+		AccTransactionID: accTransaction.Data.Transaction.ID,
+	}); err != nil {
+		return err
+	}
+
+	payment, err := b.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		ID:     checkPayment.ID,
+		Status: constant.StatusSucceeded,
+	})
+	if err != nil {
+		return err
+	}
+	err = b.AddWebPaymentEvent(ctx, payment.ID)
+	if err != nil {
+		return err
+	}
+
+	return nil
 }

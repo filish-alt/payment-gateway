@@ -3,7 +3,6 @@ package customer
 import (
 	"context"
 	"net/http"
-	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/handler/rest"
@@ -56,19 +55,18 @@ func (cu *customer) GetAllCustomers(c *gin.Context) {
 		_ = c.Error(er)
 		return
 	}
-
-	if domain, ok := ctx.Value("x-domain").(string); ok {
-		switch domain {
-		case string(constant.Merchant):
-			id := c.Param("merchant_id")
-			if param.Filter != "" {
-				param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+id+`"`)
-			} else {
-				param.Filter = pagewave.CreateFilter("merchant_id", "=", id)
-			}
-		}
+	mID, ok := ctx.Value("x-tenant").(string)
+	if !ok {
+		err := errors.ErrInvalidUserInput.New(
+			"invalid merchant id, it could be type of string")
+		_ = c.Error(err)
+		return
 	}
-
+	if param.Filter != "" {
+		param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+mID+`"`)
+	} else {
+		param.Filter = pagewave.CreateFilter("merchant_id", "=", mID)
+	}
 	result, metadata, err := cu.customerModule.GetAllCustomers(ctx, param)
 	if err != nil {
 		_ = c.Error(err)

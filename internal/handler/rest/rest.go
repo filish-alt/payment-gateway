@@ -129,4 +129,6 @@ type PaymentProvider interface {
 }
 type Biller interface {
 	GenerateBillerToken(c *gin.Context)
+	CBEMobileQuery(c *gin.Context)
+	CBEMobilePayment(c *gin.Context)
 }
