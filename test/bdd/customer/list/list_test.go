@@ -81,14 +81,14 @@ func (s *getCustomersTest) iAmLoggedInAsAMerchantUser() error {
 	return err
 }
 
-func (g *getCustomersTest) iHaveThePermission(perm string) error {
-	user, ok := g.user["sso_id"].(string)
+func (s *getCustomersTest) iHaveThePermission(perm string) error {
+	user, ok := s.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
-	tenant := g.merchant.ID.String()
-	_, err := g.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+	tenant := s.merchant.ID.String()
+	_, err := s.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
 	if err != nil {
 		return err
 	}
