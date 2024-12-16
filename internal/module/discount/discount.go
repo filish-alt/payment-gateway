@@ -302,6 +302,9 @@ func (d *discount) ValidateWebDiscount(ctx context.Context, req dto.ValidateDisc
 		return nil, err
 	}
 	discountvalue := discount.Amount
+	if discount.DiscountType == constant.AmountTypePERCENT {
+		discountvalue = pi.Amount.Mul(discount.Amount.Div(decimal.NewFromInt(100)))
+	}
 	return &dto.DiscountedSubscriptionDetail{
 		Discount:  *discount,
 		OldAmount: pi.Amount,
