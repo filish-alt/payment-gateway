@@ -14,6 +14,7 @@ import (
 	"mime/multipart"
 	"os"
 	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
 	"strconv"
 	"strings"
@@ -22,6 +23,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git"
+	"github.com/gin-gonic/gin"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/golang-jwt/jwt"
 	"github.com/google/uuid"
@@ -363,4 +365,32 @@ func EATTime() (string, error) {
 	// Layout: 2006-01-02 15:04:05 specifies the format by showing how the reference time should be represented.
 	return now.Format("2006-01-02 15:04:05"), nil
 
+}
+func GetMerchantIDFromContext(c *gin.Context, timeOut time.Duration) (string, error) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), timeOut)
+	defer cancel()
+
+	domain, ok := ctx.Value("x-domain").(string)
+	if !ok {
+		return uuid.Nil.String(),
+			errors.ErrInvalidUserInput.New("x-domain is not a string")
+	}
+
+	var mID string = uuid.Nil.String() // Default to null UUID
+
+	if domain == string(constant.Merchant) || domain == string(constant.User) {
+		tenant, ok := ctx.Value("x-tenant").(string)
+		if !ok {
+			return uuid.Nil.String(), errors.ErrInvalidUserInput.New(
+				"invalid merchant id, expected string")
+		}
+		mID = tenant
+	} else if domain == string(constant.CheckOut) || domain == string(constant.System) {
+		mID = c.Param("merchant_id")
+	} else {
+		return uuid.Nil.String(), errors.ErrInvalidUserInput.New(
+			"invalid domain")
+	}
+
+	return mID, nil
 }
