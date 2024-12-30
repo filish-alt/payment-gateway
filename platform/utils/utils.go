@@ -385,8 +385,11 @@ func GetMerchantIDFromContext(c *gin.Context, timeOut time.Duration) (string, er
 				"invalid merchant id, expected string")
 		}
 		mID = tenant
-	} else if domain == string(constant.CheckOut) || domain == string(constant.System) {
-		mID = c.Param("merchant_id")
+	} else if domain == string(constant.CheckOut) ||
+		domain == string(constant.System) {
+		if id := c.Param("merchant_id"); id != "" {
+			mID = id
+		}
 	} else {
 		return uuid.Nil.String(), errors.ErrInvalidUserInput.New(
 			"invalid domain")

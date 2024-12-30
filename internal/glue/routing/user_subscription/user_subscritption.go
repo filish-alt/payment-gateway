@@ -37,6 +37,15 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "/subscriptions/:id/checkout",
 			Handler: handler.CheckoutSubscription,
 			Domain:  []state.Domain{authDomains.User},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthenticateMerchant(),
+			},
+		},
+		{
+			Method:  http.MethodPost,
+			Path:    "/subscriptions/:id/checkout",
+			Handler: handler.CheckoutSubscription,
+			Domain:  []state.Domain{authDomains.CheckOut},
 		},
 		{
 			Method:  http.MethodPost,
@@ -89,6 +98,15 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "/subscriptions/:id",
 			Handler: handler.GetUserSubscription,
 			Domain:  []state.Domain{authDomains.User},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthenticateMerchant(),
+			},
+		},
+		{
+			Method:  http.MethodGet,
+			Path:    "/subscriptions/:id",
+			Handler: handler.GetUserSubscription,
+			Domain:  []state.Domain{authDomains.CheckOut},
 		},
 		{
 			Method:  http.MethodPost,
