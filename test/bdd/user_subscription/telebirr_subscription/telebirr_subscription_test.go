@@ -346,7 +346,7 @@ func (t *TelebirrSubscription) theUserChoosesToPayWithTelebirr() error {
 	}
 	t.apiTest.Body = string(body)
 
-	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/%v/checkout", t.userSubscription.ID)
+	t.apiTest.URL = fmt.Sprintf("/v2/checkout/subscriptions/%v/checkout", t.userSubscription.ID)
 	t.apiTest.Method = http.MethodPost
 	t.apiTest.SetHeader("Content-Type", "application/json")
 
