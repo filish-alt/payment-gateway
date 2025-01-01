@@ -920,6 +920,7 @@ func (u *userSubscriptionPersistance) CheckDiscountUsage(ctx context.Context, re
 	err := u.persistenceQueries.Queries.CheckDiscountUsage(ctx, db.CheckDiscountUsageParams{
 		DiscountID: req.DiscountID,
 		CustomerID: req.CustomerID,
+		PriceID:    req.PriceID,
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {

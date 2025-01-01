@@ -428,7 +428,7 @@ ORDER BY
 WITH customer_usage AS (
     SELECT COUNT(*) AS count
     FROM user_subscriptions us
-    WHERE us.discount_id = @discount_id::uuid AND us.customer_id = @customer_id AND status != 'FAILED'
+    WHERE us.discount_id = @discount_id::uuid AND us.customer_id = @customer_id::uuid AND status != 'FAILED'
     GROUP BY discount_id
 ),
 total_usage AS (
@@ -436,22 +436,40 @@ total_usage AS (
     FROM user_subscriptions
     WHERE discount_id = @discount_id::uuid AND status != 'FAILED'
     GROUP BY discount_id
+),
+current_subscription_price_and_discount AS (
+  SELECT pr.amount AS price_amount, pd.amount AS discount_amount 
+  FROM prices pr
+  JOIN plan_discounts pd ON pr.id = pd.price_id 
+  WHERE pr.id = @price_id::uuid AND pd.discount_id = @discount_id::uuid
+),
+total_flat_discount_applied AS (
+  SELECT SUM(pd.amount) AS total_flat_discount_amount
+  FROM user_subscriptions us
+  JOIN plan_discounts pd ON us.discount_id = pd.discount_id AND us.price_id = pd.price_id
+  WHERE us.discount_id = @discount_id::uuid AND us.status != 'FAILED'
+  GROUP BY pd.discount_id
+),
+total_percentage_discount_applied AS (
+  SELECT SUM(pr.amount*pd.amount/100) AS total_percent_discount_amount
+  FROM user_subscriptions us
+  JOIN prices pr ON us.price_id = pr.id
+  JOIN plan_discounts pd ON us.discount_id = pd.discount_id AND us.price_id = pd.price_id
+  WHERE us.discount_id = @discount_id::uuid AND us.status != 'FAILED'
 )
 
 SELECT 1
-FROM user_subscriptions us
-JOIN prices pr ON us.price_id = pr.id
-JOIN discounts d ON us.discount_id = d.id
+FROM discounts d
 WHERE
-    d.max_redemption_per_user > (SELECT count FROM customer_usage)
+    d.id = @discount_id::uuid 
+    AND d.max_redemption_per_user > (SELECT count FROM customer_usage)
     AND (
-        (d.discount_type = 'FLAT' AND d.max_budget IS NOT NULL AND d.max_budget > (d.amount * (SELECT count FROM total_usage)) + d.amount)
+        (d.discount_type = 'FLAT' AND d.max_budget IS NOT NULL AND d.max_budget > ((SELECT total_flat_discount_amount FROM total_flat_discount_applied) + (SELECT discount_amount FROM current_subscription_price_and_discount))
         OR
         ((d.discount_type = 'FLAT' OR d.discount_type = 'PERCENT') AND d.max_redemption IS NOT NULL AND d.max_redemption > (SELECT count FROM total_usage))
         OR
-        (d.discount_type = 'PERCENT' AND d.max_budget IS NOT NULL AND d.max_budget > ((pr.amount * d.amount / 100) * (SELECT count FROM total_usage)) + (pr.amount * d.amount / 100))
+        (d.discount_type = 'PERCENT' AND d.max_budget IS NOT NULL AND d.max_budget > (SELECT total_percent_discount_amount FROM total_percentage_discount_applied) + ((SELECT price_amount FROM current_subscription_price_and_discount)*(SELECT discount_amount FROM current_subscription_price_and_discount)/ 100)))
     );
-
 
 -- name: ExpireSubscriptions :exec
 UPDATE user_subscriptions

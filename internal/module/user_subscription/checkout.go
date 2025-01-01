@@ -203,6 +203,7 @@ func (s *userSubscription) calculateDiscountesubscription(ctx context.Context,
 	err = s.userSubscriptionPersistance.CheckDiscountUsage(ctx, dto.CheckDiscountUsageParams{
 		DiscountID: discount.ID,
 		CustomerID: userSubscription.Customer.ID,
+		PriceID:    userSubscription.Price.ID,
 	})
 	if err != nil {
 		return decimal.NewFromInt(0), err
