@@ -73,6 +73,7 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 	}
 	return d.discountpersistance.CreateDiscounts(ctx, req, merchantID)
 }
+
 func (d *discount) GetDiscountListByCodes(ctx context.Context, param pagewave.PgnFltQueryParams,
 	discountCode string) ([]dto.Discount, *response.MetaData, error) {
 	filter, err := param.ToFilterParams([]pagewave.FieldType{

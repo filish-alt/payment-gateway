@@ -108,6 +108,8 @@ type Merchant interface {
 		*dto.MerchantPaymentKey, error)
 	InActiveMerchantPaymentkey(ctx context.Context,
 		merchantID, paymentMethodID uuid.UUID) error
+	InActiveMerchantkey(ctx context.Context,
+			merchantID uuid.UUID) error 
 }
 
 type PaymentMethod interface {

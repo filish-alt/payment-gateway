@@ -552,7 +552,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	discountvalue := decimal.NewFromInt(0)
 	if us.DiscountID != uuid.Nil {
 		discount, err := s.Discount.GetDiscountByID(ctx, us.Customer.MerchantID, us.DiscountID, us.Price.ID)
-		if err != nil {
+		if err != nil {	
 			return nil, err
 		}
 		discountvalue = discount.PlanDiscount.Amount
