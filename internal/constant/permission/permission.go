@@ -31,6 +31,7 @@ const (
 	ListSubscriptions            Permissions = "list-subscriptions"
 	CreateDiscount               Permissions = "create-discount"
 	ListDiscounts                Permissions = "list-discounts"
+	CheckDiscountCodeExists      Permissions = "check-discount-code-exists"
 	GetDiscount                  Permissions = "get-discount-detail"
 	CreateRole                   Permissions = "create-role"
 	ListRoles                    Permissions = "list-role"
@@ -309,6 +310,21 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Domains: []string{
 					authDomains.Merchant.ID,
 					authDomains.System.ID,
+				},
+			},
+		},
+		CheckDiscountCodeExists: {
+			{
+				Name:        "Check Discount Code Exists",
+				Description: "Allows checking if a discount code exists",
+				Statement: opa.Statement{
+					Action:   http.MethodPatch,
+					Resource: "payment-gateway:discounts:check-code-exists",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
 				},
 			},
 		},
