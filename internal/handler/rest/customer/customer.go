@@ -7,6 +7,7 @@ import (
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/module"
+	"paymentgateway/platform/utils"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -55,10 +56,10 @@ func (cu *customer) GetAllCustomers(c *gin.Context) {
 		_ = c.Error(er)
 		return
 	}
-	mID, ok := ctx.Value("x-tenant").(string)
-	if !ok {
-		err := errors.ErrInvalidUserInput.New(
-			"invalid merchant id, it could be type of string")
+	mID, err := utils.GetMerchantIDFromContext(c, cu.contextTimeout)
+	if err != nil {
+		cu.log.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
 		_ = c.Error(err)
 		return
 	}

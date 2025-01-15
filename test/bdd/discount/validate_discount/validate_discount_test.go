@@ -355,7 +355,7 @@ func (v *validateDiscount) theMerchantSendsADiscountCodeThatIsNotCurrentlyActive
 		return err
 	}
 	v.apiTest.Body = string(reqbody)
-	v.apiTest.URL = "/v2/discounts/validate"
+	v.apiTest.URL = "/v2/checkout/discounts/validate"
 	v.apiTest.Method = http.MethodPatch
 	v.apiTest.SetHeader("Content-Type", "application/json")
 	// send the request
@@ -384,7 +384,7 @@ func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveDiscountCod
 		return err
 	}
 	v.apiTest.Body = string(reqbody)
-	v.apiTest.URL = "/v2/discounts/validate"
+	v.apiTest.URL = "/v2/checkout/discounts/validate"
 	v.apiTest.Method = http.MethodPatch
 	v.apiTest.SetHeader("Content-Type", "application/json")
 	// send the request
@@ -441,7 +441,7 @@ func (v *validateDiscount) theMerchantSendsADiscountCodeThatWithSubscriptionPlan
 		return err
 	}
 	v.apiTest.Body = string(reqbody)
-	v.apiTest.URL = "/v2/discounts/validate"
+	v.apiTest.URL = "/v2/checkout/discounts/validate"
 	v.apiTest.Method = http.MethodPatch
 	v.apiTest.SetHeader("Content-Type", "application/json")
 	// send the request
@@ -469,7 +469,7 @@ func (v *validateDiscount,
 		return err
 	}
 	v.apiTest.Body = string(reqbody)
-	v.apiTest.URL = "/v2/discounts/validate"
+	v.apiTest.URL = "/v2/checkout/discounts/validate"
 	v.apiTest.Method = http.MethodPatch
 	v.apiTest.SetHeader("Content-Type", "application/json")
 	// send the request
@@ -521,7 +521,7 @@ func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveDiscountCod
 		return err
 	}
 	v.apiTest.Body = string(reqbody)
-	v.apiTest.URL = "/v2/discounts/validate"
+	v.apiTest.URL = "/v2/checkout/discounts/validate"
 	v.apiTest.Method = http.MethodPatch
 	v.apiTest.SetHeader("Content-Type", "application/json")
 	// send the request
