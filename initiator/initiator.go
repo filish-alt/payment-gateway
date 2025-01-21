@@ -95,14 +95,13 @@ func Initiate() {
 	//initiate Platform
 	log.Info(context.Background(), "initializing platform")
 	
-	//platform := platform.InitPlatform(log, state,
-		//viper.GetString("public_key"), redisClient)
-	//log.Info(context.Background(), "initialized platform")
-
-	
-	platform := platform.InitPlatformMock(state,viper.GetString("public_key"),viper.GetString("private_key"),
-	log,redisClient)
+	platform := platform.InitPlatform(log, state,
+		viper.GetString("public_key"), redisClient)
 	log.Info(context.Background(), "initialized platform")
+
+	// platform := platform.InitPlatformMock(state,viper.GetString("public_key"),viper.GetString("private_key"),
+	// log,redisClient)
+	// log.Info(context.Background(), "initialized platform")
 
 	// Initiate Persistence layer
 	log.Info(context.Background(), "initializing persistence layer")
@@ -262,7 +261,7 @@ func InitiateSandBox() {
 	//initiate Platform
 	log.Info(context.Background(), "initializing platform")
 	platform := platform.InitPlatformMock(state,
-		viper.GetString("public_key"), viper.GetString("public_key"), log, redisClient)
+		viper.GetString("public_key"), viper.GetString("private_key"), log, redisClient)
 	log.Info(context.Background(), "initialized platform")
 
 	// Initiate Persistence layer
@@ -273,13 +272,16 @@ func InitiateSandBox() {
 	//Initiate Module
 	log.Info(context.Background(), "initializing module")
 	module := domain.InitModule(persistence, wsManager, log, platform, state)
+
 	log.Info(context.Background(), "module initialized")
 	//Register handler for pubsub
+
+	//sandbox:=domain.InitSandboxModule(persistence,module, wsManager, log, platform, state)
 	platform.Pubsub.RegisterHandler(module.UserSubscription.WritePaymentVerification, state.RedisConfig.EventType)
 
 	// Initiate Handler
 	log.Info(context.Background(), "initializing handler")
-	handler := domain.InitSandBoxHandler(module, log, viper.GetDuration("server.timeout"))
+	handler := domain.InitSandBoxHandler(module,log, viper.GetDuration("server.timeout"))
 	log.Info(context.Background(), "handler initialized")
 	// Initiate cron job
 	log.Info(context.Background(), "initializing cron jobs")
