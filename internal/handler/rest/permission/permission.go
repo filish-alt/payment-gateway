@@ -80,3 +80,31 @@ func (p *permission) ListDomainPermissions(c *gin.Context) {
 
 	response.SendSuccessResponse(c, http.StatusOK, permissions, nil)
 }
+
+// GetUserPermissionsWithinTenant is used to get user permissions within tenant.
+//
+//	@Summary		used to get user permissions within tenant.
+//	@Description	This function is used to get list of permission the user have inside specific tenant.
+//	@Tags			users
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id	path		string	false	"merchant id"
+//	@Success		200			"{object}	doc.SuccessResponse{data=[]dto.UserPermissions,meta_data=interface{}}"
+//	@Failure		400			{object}	response.ErrorResponse	"required field error"
+//	@Failure		401			{object}	response.ErrorResponse	"unauthorized"
+//	@Failure		403			{object}	response.ErrorResponse	"access denied"
+//	@Router			/system/user/permissions [get]
+//	@Router			/merchants/{merchant_id}/user/permissions [get]
+//	@security		BearerAuth
+func (p *permission) GetUserPermissionsWithinTenant(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
+	defer cancel()
+
+	permissions, err := p.permissionModule.GetUserPermissionsWithinTenant(ctx)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, permissions, nil)
+}
