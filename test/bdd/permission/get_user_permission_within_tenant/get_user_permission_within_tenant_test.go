@@ -133,7 +133,12 @@ func (g *getTenantPermissionList) iHaveThePermission() error {
 		return fmt.Errorf("invalid user id")
 	}
 
-	_, err := g.AssignRole(user, g.State.AuthDomains.System.Name, "mod", []permission.Permissions{permission.Permissions(g.permission.Name)})
+	_, err := g.AssignRole(
+		user,
+		g.State.AuthDomains.System.Name,
+		"mod",
+		[]permission.Permissions{permission.Permissions(g.permission.Name)},
+	)
 	return err
 }
 
@@ -171,11 +176,12 @@ func (g *getTenantPermissionList) InitializeScenario(ctx *godog.ScenarioContext)
 			PrimaryKeyName: "id",
 			Data:           g.user,
 		})
-		return nil, err
+		return ctx, err
 	})
 
 	ctx.Step(`^There is a registered permission$`, g.aRegisteredPermission)
-	ctx.Step(`^I am logged in as a system user and have the above permission$`, g.iAmLoggedInAsASystemUserAndHaveTheAbovePermission)
+	ctx.Step(`^I am logged in as a system user and have the above permission$`,
+		g.iAmLoggedInAsASystemUserAndHaveTheAbovePermission)
 	ctx.Step(`^I request to get the my permissions$`,
 		g.iSendRequestToGetMyPermissionsWithinTheSystemDomain)
 	ctx.Step(`^The Request should be successful$`,
