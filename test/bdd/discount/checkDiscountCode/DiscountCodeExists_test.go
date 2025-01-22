@@ -416,13 +416,11 @@ func readCurrency(jsonString string) (string, error) {
 
 	err := json.Unmarshal([]byte(jsonString), &data)
 	if err != nil {
-		fmt.Println("Error:", err)
 		return "", err
 	}
 
 	currency, ok := data["currency"].(string)
 	if !ok {
-		fmt.Println("Currency not found or not a string")
 		return "", fmt.Errorf("currency not found or not a string")
 	}
 	return currency, nil

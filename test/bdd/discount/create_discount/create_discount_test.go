@@ -374,7 +374,6 @@ func (c *CreateDiscount) creatingDiscountFailsWithErrorMessage(message string) e
 	if err != nil {
 		return err
 	}
-	fmt.Println(string(c.apiTest.ResponseBody))
 	err = c.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", message)
 	if err != nil {
 		return err
@@ -440,13 +439,11 @@ func readCurrency(jsonString string) (string, error) {
 
 	err := json.Unmarshal([]byte(jsonString), &data)
 	if err != nil {
-		fmt.Println("Error:", err)
 		return "", err
 	}
 
 	currency, ok := data["currency"].(string)
 	if !ok {
-		fmt.Println("Currency not found or not a string")
 		return "", fmt.Errorf("currency not found or not a string")
 	}
 	return currency, nil
