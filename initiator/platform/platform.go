@@ -16,6 +16,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/opa.git/mock"
 	"github.com/go-redis/redis/v8"
+	"github.com/spf13/viper"
 	"go.uber.org/zap"
 )
 
@@ -56,12 +57,12 @@ func InitPlatform(log logit.Logger, state foundation.State, publicKeyPath string
 		HTTPClient: httpclient.Init(state.HTTPConfig, log.Named("httpclient")),
 		SSO:        InitSSO(log.Named("sso"), state.SSOConfig),
 		Opa:        opa.Init(state.OpaConfig.ServiceID, state.OpaConfig.Password, state.OpaConfig.Host),
-		// Asset: asset.InitDigitalOceanAsset(log.Named("asset-platform"),
-		// 	viper.GetString("digital_ocean.space.key"),
-		// 	viper.GetString("digital_ocean.space.secret"),
-		// 	viper.GetString("digital_ocean.space.url"),
-		// 	viper.GetString("digital_ocean.space.bucket"),
-		// ),
+		Asset: asset.InitDigitalOceanAsset(log.Named("asset-platform"),
+			viper.GetString("digital_ocean.space.key"),
+			viper.GetString("digital_ocean.space.secret"),
+			viper.GetString("digital_ocean.space.url"),
+			viper.GetString("digital_ocean.space.bucket"),
+		),
 		EtSwitch: InitEtSwitch(httpClient, log.Named("etswith"), state.EtSwitch),
 		Pubsub:   InitPubSub(redisClient, log.Named("pubsub-client"), state.RedisConfig),
 		Airtime:  InitAirtime(httpClient, log.Named("airtime"), state.AirtimeConfig),
