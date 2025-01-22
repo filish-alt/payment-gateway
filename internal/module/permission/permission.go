@@ -64,14 +64,6 @@ func (p *permission) ListDomainPermissions(ctx context.Context) ([]dto.UserPermi
 		return nil, err
 	}
 
-	// domain, ok := ctx.Value("x-domain").(string)
-	// if domain == "" || !ok {
-	// 	err := errors.ErrInvalidUserInput.New("unable to fetch domain data")
-	// 	p.log.Error(ctx, "unable to fetch domain data", zap.Error(err),
-	// 		zap.Any("domain", domain))
-	// 	return nil, err
-	// }
-
 	permissions, err := p.opa.GetUserPermissionWithInTheDomain(ctx, userID, p.authDomains.Merchant.ID)
 	if err != nil {
 		err := errors.ErrAuthClient.Wrap(err, err.Error())
@@ -109,4 +101,35 @@ func (p *permission) ListDomainPermissions(ctx context.Context) ([]dto.UserPermi
 	}
 
 	return userPermissions, nil
+}
+
+func (p *permission) GetUserPermissionsWithinTenant(ctx context.Context) ([]opa.Permission, error) {
+	userID, ok := ctx.Value("x-user").(string)
+	if userID == "" || !ok {
+		err := errors.ErrInvalidUserInput.New("unable to fetch user ID")
+		p.log.Error(ctx, "unable to fetch user ID", zap.Error(err),
+			zap.Any("user-id", userID))
+		return nil, err
+	}
+
+	tenant, ok := ctx.Value("x-tenant").(string)
+	if !ok {
+		err := errors.ErrInvalidUserInput.New("unable to fetch tenant data")
+		p.log.Error(ctx, "unable to fetch tenant data", zap.String("tenant data", tenant))
+		return nil, err
+	}
+
+	permissions, err := p.opa.GetUserPermissionsWithinTenant(ctx, opa.UserTenant{
+		UserID:   userID,
+		TenantID: tenant,
+	})
+
+	if err != nil {
+		err := errors.ErrAuthClient.Wrap(err, err.Error())
+		p.log.Warn(ctx, "error during fetching user permission", zap.Error(err))
+
+		return nil, err
+	}
+
+	return permissions, nil
 }

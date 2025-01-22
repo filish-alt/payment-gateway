@@ -2514,8 +2514,7 @@ paths:
             - properties:
                 data:
                   type: string
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
       summary: uploads an asset file to the server storage
       tags:
@@ -2569,8 +2568,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/cbemobile.CBEMobilePaymentResponse'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -2612,8 +2610,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/cbemobile.CBEMobileQueryResponse'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -2655,8 +2652,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/cbemobile.TokenResponse'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -2799,8 +2795,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.DiscountedSubscriptionDetail'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -2833,8 +2828,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -2880,8 +2874,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -2922,8 +2915,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -2973,8 +2965,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -3024,8 +3015,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -3072,8 +3062,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.MerchantBankAccount'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -3125,8 +3114,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.MerchantBankAccount'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -3168,8 +3156,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PartnerMerchant'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -3451,8 +3438,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Discount'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -3576,8 +3562,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Discount'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -3618,8 +3603,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -3731,8 +3715,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -3781,8 +3764,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -3838,8 +3820,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentProviderConfig'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -3968,8 +3949,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Price'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: Bad Request
@@ -4086,8 +4066,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Product'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -4133,8 +4112,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Product'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -4178,8 +4156,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Product'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -4234,8 +4211,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Product'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -4364,8 +4340,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PriceConfig'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -4645,8 +4620,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscriptionDetail'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -4696,8 +4670,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -4747,8 +4720,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Transfer'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -4792,8 +4764,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Transfer'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -4812,6 +4783,39 @@ paths:
       summary: Confirms a new transfer request
       tags:
       - transfers
+  /merchants/{merchant_id}/user/permissions:
+    get:
+      consumes:
+      - application/json
+      description: This function is used to get list of permission the user have inside
+        specific tenant.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: "{object}\tdoc.SuccessResponse{data=[]dto.UserPermissions,meta_data=interface{}}"
+        "400":
+          description: required field error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: used to get user permissions within tenant.
+      tags:
+      - users
   /merchants/{merchant_id}/users:
     get:
       consumes:
@@ -4959,8 +4963,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -5006,8 +5009,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -5052,8 +5054,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -5101,10 +5102,8 @@ paths:
             allOf:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
-                data:
-                  type: object
-                meta_data:
-                  type: object
+                data: {}
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -5424,8 +5423,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscription'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -5460,8 +5458,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscriptionDetail'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -5501,8 +5498,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscriptionDetail'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -5549,8 +5545,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscription'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -5654,8 +5649,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Config'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -6056,8 +6050,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -6098,8 +6091,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -6149,8 +6141,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -6198,8 +6189,7 @@ paths:
             allOf:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -6303,8 +6293,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -6439,8 +6428,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Product'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -6672,6 +6660,34 @@ paths:
       summary: Get List of user subscriptions
       tags:
       - user-subscriptions
+  /system/user/permissions:
+    get:
+      consumes:
+      - application/json
+      description: This function is used to get list of permission the user have inside
+        specific tenant.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: "{object}\tdoc.SuccessResponse{data=[]dto.UserPermissions,meta_data=interface{}}"
+        "400":
+          description: required field error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: used to get user permissions within tenant.
+      tags:
+      - users
   /system/users/:id/roles:
     patch:
       consumes:
@@ -6803,8 +6819,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/telebirr.CallBackResponse'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: Bad Request
@@ -6848,8 +6863,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Transfer'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
@@ -6889,8 +6903,7 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Transfer'
-                meta_data:
-                  type: object
+                meta_data: {}
               type: object
         "400":
           description: bad request
