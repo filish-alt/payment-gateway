@@ -353,7 +353,7 @@ func (c *checkDiscountUsage) theCustomerSubscribesToUsingDiscountCode(customer, 
 
 func (c *checkDiscountUsage) theDiscountShouldBeSuccessfullyAppliedToTheSubscription() error {
 	if c.result != nil {
-		fmt.Errorf("expected no error, but got %v", c.result)
+		return fmt.Errorf("expected no error, but got %v", c.result)
 	}
 	return nil
 }
@@ -415,16 +415,16 @@ func (c *checkDiscountUsage) theCustomerHasAlreadyUsedDiscountCodeFor(customer, 
 }
 
 func (c *checkDiscountUsage) theCustomerAttemptsToSubscribeToUsingTheSameDiscountCode(plan string) error {
-	var priceId uuid.UUID
+	var priceID uuid.UUID
 	for i, v := range c.price {
 		if v.Name == plan {
-			priceId = c.price[i].ID
+			priceID = c.price[i].ID
 		}
 	}
 	err := c.Persistence.UserSubscription.CheckDiscountUsage(context.Background(), dto.CheckDiscountUsageParams{
 		DiscountID: c.discountID,
 		CustomerID: c.customerID,
-		PriceID:    priceId,
+		PriceID:    priceID,
 	})
 	c.result = err
 	return nil
@@ -488,10 +488,10 @@ func (c *checkDiscountUsage) subscribersSubscribeFromTheAboveGivenPlansWithDisco
 }
 
 func (c *checkDiscountUsage) theCustomerTriesToSubscribeToUsingTheSameDiscountCode(customer, plan string) error {
-	var priceId, customerID uuid.UUID
+	var priceID, customerID uuid.UUID
 	for i, v := range c.price {
 		if v.Name == plan {
-			priceId = c.price[i].ID
+			priceID = c.price[i].ID
 		}
 	}
 	for i, v := range c.customers {
@@ -502,7 +502,7 @@ func (c *checkDiscountUsage) theCustomerTriesToSubscribeToUsingTheSameDiscountCo
 	err := c.Persistence.UserSubscription.CheckDiscountUsage(context.Background(), dto.CheckDiscountUsageParams{
 		DiscountID: c.discountID,
 		CustomerID: customerID,
-		PriceID:    priceId,
+		PriceID:    priceID,
 	})
 	c.result = err
 	return nil
