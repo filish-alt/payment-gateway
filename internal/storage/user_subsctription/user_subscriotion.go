@@ -917,7 +917,7 @@ func (u *userSubscriptionPersistance) GetCancellingUserSubscriptions(
 	return result, nil
 }
 func (u *userSubscriptionPersistance) CheckDiscountUsage(ctx context.Context, req dto.CheckDiscountUsageParams) error {
-	err := u.persistenceQueries.Queries.CheckDiscountUsage(ctx, db.CheckDiscountUsageParams{
+	_, err := u.persistenceQueries.Queries.CheckDiscountUsage(ctx, db.CheckDiscountUsageParams{
 		DiscountID: req.DiscountID,
 		CustomerID: req.CustomerID,
 		PriceID:    req.PriceID,

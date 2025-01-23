@@ -58,7 +58,7 @@ func InitRouter(
 		log.Named("auth-middleware"),
 		storage.merchant,
 		storage.Users,
-		storage.userSubscription,
+		storage.UserSubscription,
 		tokenmaker,
 		platformLayer.Opa,
 		map[constant.PaymentProvider]stateDto.Biller{
