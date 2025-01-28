@@ -3,7 +3,6 @@ package checkwebdiscountusage
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
@@ -33,7 +32,7 @@ type checkWebDiscountUsage struct {
 	Discount        []dto.CreateDiscountParams
 	customerID      uuid.UUID
 	discountID      uuid.UUID
-	result          error
+	result          bool
 }
 
 func TestCheckWebDiscountUsage(t *testing.T) {
@@ -288,20 +287,21 @@ func (c *checkWebDiscountUsage) theCustomerCreatesAPaymentIntentUsingTheDiscount
 		return err
 	}
 
-	err = c.Persistence.PaymentIntent.CheckWebDiscountUsage(context.Background(), dto.CheckWebDiscountUsageParams{
+	exist, err := c.Persistence.PaymentIntent.CheckWebDiscountUsage(context.Background(), dto.CheckWebDiscountUsageParams{
 		ID:         paymentIntent.ID,
 		DiscountID: discountID,
 		CustomerID: customerID,
 	})
-	c.result = err
+
+	if err != nil {
+		return err
+	}
+	c.result = exist
 	return nil
 }
 
 func (c *checkWebDiscountUsage) theDiscountShouldBeSuccessfullyAppliedToThePaymentIntent() error {
-	if c.result != nil {
-		return fmt.Errorf("expected no error, but got %v", c.result)
-	}
-	return nil
+	return c.apiTest.AssertEqual(c.result, true)
 }
 
 func (c *checkWebDiscountUsage) theCustomerHasAlreadyUsedTheDiscountCode(customer, code string) error {
@@ -404,20 +404,20 @@ func (c *checkWebDiscountUsage) theCustomerAttemptsToCreateAPaymentIntentUsingTh
 	if err != nil {
 		return err
 	}
-	err = c.Persistence.PaymentIntent.CheckWebDiscountUsage(context.Background(), dto.CheckWebDiscountUsageParams{
+	exist, err := c.Persistence.PaymentIntent.CheckWebDiscountUsage(context.Background(), dto.CheckWebDiscountUsageParams{
 		ID:         paymentIntent.ID,
 		DiscountID: c.discountID,
 		CustomerID: c.customerID,
 	})
-	c.result = err
+	if err != nil {
+		return err
+	}
+	c.result = exist
 	return nil
 }
 
 func (c *checkWebDiscountUsage) theDiscountCanNotAppliedToThePaymentIntent() error {
-	if c.result == nil {
-		return fmt.Errorf("expected an error but, got empty: %v", c.result)
-	}
-	return nil
+	return c.apiTest.AssertEqual(c.result, false)
 }
 
 func (c *checkWebDiscountUsage) customersHaveCreatedPaymentIntentsUsingTheDiscountCode(arg1 int, code string) error {
@@ -520,12 +520,15 @@ func (c *checkWebDiscountUsage) theCustomerTriesToCreateAPaymentIntentUsingTheSa
 	if err != nil {
 		return err
 	}
-	err = c.Persistence.PaymentIntent.CheckWebDiscountUsage(context.Background(), dto.CheckWebDiscountUsageParams{
+	exist, err := c.Persistence.PaymentIntent.CheckWebDiscountUsage(context.Background(), dto.CheckWebDiscountUsageParams{
 		ID:         paymentIntent.ID,
 		DiscountID: c.discountID,
 		CustomerID: customerID,
 	})
-	c.result = err
+	if err != nil {
+		return err
+	}
+	c.result = exist
 	return nil
 }
 
@@ -563,7 +566,7 @@ func (c *checkWebDiscountUsage) InitializeScenario(ctx *godog.ScenarioContext) {
 		c.paymentIntent = nil
 		c.customerID = uuid.Nil
 		c.discountID = uuid.Nil
-		c.result = nil
+		c.result = false
 		return ctx, nil
 	})
 }
