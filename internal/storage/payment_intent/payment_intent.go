@@ -347,9 +347,10 @@ func (p *paymentIntentPersistance) GetPaymentList(
 	return res, metadat, nil
 }
 func (p *paymentIntentPersistance) CheckWebDiscountUsage(ctx context.Context,
-	req dto.CheckDiscountUsageParams) error {
-	err := p.persistenceQueries.Queries.CheckWebDiscountUsage(ctx,
+	req dto.CheckWebDiscountUsageParams) error {
+	_, err := p.persistenceQueries.Queries.CheckWebDiscountUsage(ctx,
 		db.CheckWebDiscountUsageParams{
+			ID:         req.ID,
 			DiscountID: req.DiscountID,
 			CustomerID: req.CustomerID,
 		})

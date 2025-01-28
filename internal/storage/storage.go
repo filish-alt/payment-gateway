@@ -131,7 +131,7 @@ type PaymentIntent interface {
 	CheckTransactionExists(ctx context.Context, param dto.CreateTransaction) (bool, error)
 	GetPaymentList(ctx context.Context, param pagewave.FilterParams) ([]dto.PaymentIntent,
 		*response.MetaData, error)
-	CheckWebDiscountUsage(ctx context.Context, req dto.CheckDiscountUsageParams) error
+	CheckWebDiscountUsage(ctx context.Context, req dto.CheckWebDiscountUsageParams) error
 	GetTransactionByProviderTransID(ctx context.Context,
 		id string) (*dto.CreateTransaction, error)
 }

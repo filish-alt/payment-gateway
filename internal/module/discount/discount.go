@@ -295,7 +295,8 @@ func (d *discount) ValidateWebDiscount(ctx context.Context, req dto.ValidateDisc
 			zap.Error(err), zap.String("discount_code", req.DiscountCode))
 		return nil, err
 	}
-	err = d.paymentIntentPersistance.CheckWebDiscountUsage(ctx, dto.CheckDiscountUsageParams{
+	err = d.paymentIntentPersistance.CheckWebDiscountUsage(ctx, dto.CheckWebDiscountUsageParams{
+		ID:         req.ID,
 		DiscountID: discount.ID,
 		CustomerID: pi.Customer.ID,
 	})

@@ -564,7 +564,8 @@ func (p *paymentintent) calculateDiscounteWeb(ctx context.Context,
 			zap.Error(err), zap.String("discount_code", discountCode))
 		return decimal.NewFromInt(0), err
 	}
-	err = p.paymentPersistance.CheckWebDiscountUsage(ctx, dto.CheckDiscountUsageParams{
+	err = p.paymentPersistance.CheckWebDiscountUsage(ctx, dto.CheckWebDiscountUsageParams{
+		ID:         pi.ID,
 		DiscountID: discount.ID,
 		CustomerID: pi.Customer.ID,
 	})

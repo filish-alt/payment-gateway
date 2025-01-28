@@ -25,6 +25,11 @@ type CheckDiscountUsageParams struct {
 	CustomerID uuid.UUID `json:"customer_id"`
 	PriceID    uuid.UUID `json:"price_id"`
 }
+type CheckWebDiscountUsageParams struct {
+	ID         uuid.UUID `json:"id"`
+	DiscountID uuid.UUID `json:"discount_id"`
+	CustomerID uuid.UUID `json:"customer_id"`
+}
 type UserSubscriptionDetail struct {
 	// Unique identifier for the user subscription detail.
 	ID uuid.UUID `json:"id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
