@@ -3,7 +3,6 @@ package checkdiscountusage
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
@@ -37,7 +36,7 @@ type checkDiscountUsage struct {
 	planName         string
 	customerID       uuid.UUID
 	discountID       uuid.UUID
-	result           error
+	result           bool
 }
 
 func TestCheckDiscountUsage(t *testing.T) {
@@ -342,20 +341,30 @@ func (c *checkDiscountUsage) theCustomerSubscribesToUsingDiscountCode(customer, 
 			discountID = c.discountCreated[i].ID
 		}
 	}
-	err := c.Persistence.UserSubscription.CheckDiscountUsage(context.Background(), dto.CheckDiscountUsageParams{
+	_, err := c.PersistDB.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
+		ID: discountID,
+		Status: db.NullStatus{
+			Status: db.StatusACTIVE,
+			Valid:  true,
+		},
+	})
+	if err != nil {
+		return err
+	}
+	exist, err := c.Persistence.UserSubscription.CheckDiscountUsage(context.Background(), dto.CheckDiscountUsageParams{
 		DiscountID: discountID,
 		CustomerID: customerID,
 		PriceID:    priceID,
 	})
-	c.result = err
+	if err != nil {
+		return err
+	}
+	c.result = exist
 	return nil
 }
 
 func (c *checkDiscountUsage) theDiscountShouldBeSuccessfullyAppliedToTheSubscription() error {
-	if c.result != nil {
-		return fmt.Errorf("expected no error, but got %v", c.result)
-	}
-	return nil
+	return c.apiTest.AssertEqual(c.result, true)
 }
 
 func (c *checkDiscountUsage) theCustomerHasAlreadyUsedDiscountCodeFor(customer, code, plan string) error {
@@ -421,20 +430,20 @@ func (c *checkDiscountUsage) theCustomerAttemptsToSubscribeToUsingTheSameDiscoun
 			priceID = c.price[i].ID
 		}
 	}
-	err := c.Persistence.UserSubscription.CheckDiscountUsage(context.Background(), dto.CheckDiscountUsageParams{
+	exist, err := c.Persistence.UserSubscription.CheckDiscountUsage(context.Background(), dto.CheckDiscountUsageParams{
 		DiscountID: c.discountID,
 		CustomerID: c.customerID,
 		PriceID:    priceID,
 	})
-	c.result = err
+	if err != nil {
+		return err
+	}
+	c.result = exist
 	return nil
 }
 
 func (c *checkDiscountUsage) theDiscountCanNotApplyOnTheSubscription() error {
-	if c.result == nil {
-		return fmt.Errorf("expected an error but, got empty: %v", c.result)
-	}
-	return nil
+	return c.apiTest.AssertEqual(c.result, false)
 }
 
 func (c *checkDiscountUsage) subscribersSubscribeFromTheAboveGivenPlansWithDiscountCode(arg1 int, code string) error {
@@ -499,12 +508,15 @@ func (c *checkDiscountUsage) theCustomerTriesToSubscribeToUsingTheSameDiscountCo
 			customerID = c.customers[i].ID
 		}
 	}
-	err := c.Persistence.UserSubscription.CheckDiscountUsage(context.Background(), dto.CheckDiscountUsageParams{
+	exist, err := c.Persistence.UserSubscription.CheckDiscountUsage(context.Background(), dto.CheckDiscountUsageParams{
 		DiscountID: c.discountID,
 		CustomerID: customerID,
 		PriceID:    priceID,
 	})
-	c.result = err
+	if err != nil {
+		return err
+	}
+	c.result = exist
 	return nil
 }
 
@@ -544,7 +556,7 @@ func (c *checkDiscountUsage) InitializeScenario(ctx *godog.ScenarioContext) {
 		c.planName = ""
 		c.customerID = uuid.Nil
 		c.discountID = uuid.Nil
-		c.result = nil
+		c.result = false
 		return ctx, nil
 	})
 }

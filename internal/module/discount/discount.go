@@ -250,12 +250,21 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 			zap.Error(err), zap.String("discount_code", req.DiscountCode))
 		return nil, err
 	}
-	err = d.subscriptionPersistance.CheckDiscountUsage(ctx, dto.CheckDiscountUsageParams{
+	exist, err := d.subscriptionPersistance.CheckDiscountUsage(ctx, dto.CheckDiscountUsageParams{
 		DiscountID: discount.ID,
 		CustomerID: userSubscription.Customer.ID,
 		PriceID:    userSubscription.Price.ID,
 	})
 	if err != nil {
+		return nil, err
+	}
+	if !exist {
+		err := errors.ErrNoRecordFound.Wrap(err,
+			"Discount may not be applicable due to expiration or reaching maximum usage")
+		d.logger.Error(ctx,
+			"Discount may not be applicable due to expiration or reaching maximum usage",
+			zap.Error(err),
+			zap.String("discount-id", discount.ID.String()))
 		return nil, err
 	}
 	discountvalue := discount.PlanDiscount.Amount
