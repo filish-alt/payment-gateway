@@ -420,7 +420,7 @@ func (c *checkWebDiscountUsage) theDiscountCanNotAppliedToThePaymentIntent() err
 	return nil
 }
 
-func (c *checkWebDiscountUsage) customersHaveSuccessfullyCreatedPaymentIntentsUsingTheDiscountCode(arg1 int, code string) error {
+func (c *checkWebDiscountUsage) customersHaveCreatedPaymentIntentsUsingTheDiscountCode(arg1 int, code string) error {
 	for i, v := range c.discountCreated {
 		if v.MerchantDiscountCode == code {
 			c.discountID = c.discountCreated[i].ID
@@ -547,7 +547,7 @@ func (c *checkWebDiscountUsage) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the discount cannot be applied to the payment intent$`,
 		c.theDiscountCanNotAppliedToThePaymentIntent)
 	ctx.Step(`^(\d+) customers have successfully created payment intents using the discount code "([^"]*)"$`,
-		c.customersHaveSuccessfullyCreatedPaymentIntentsUsingTheDiscountCode)
+		c.customersHaveCreatedPaymentIntentsUsingTheDiscountCode)
 	ctx.Step(`^the customer "([^"]*)" tries to create a payment intent using the same discount code$`,
 		c.theCustomerTriesToCreateAPaymentIntentUsingTheSameDiscountCode)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
