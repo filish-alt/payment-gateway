@@ -174,6 +174,148 @@ func (q *Queries) CreatePaymentIntent(ctx context.Context, arg CreatePaymentInte
 	return i, err
 }
 
+const getPaymentIntentByThirdParty = `-- name: GetPaymentIntentByThirdParty :one
+SELECT 
+  "p"."id",
+  "p"."discount_id",
+  "p"."third_party_payment_id",
+  "p"."user_subscription_method_id",
+  "p"."payment_type",
+  "p"."amount",
+  "p"."status",
+  "p"."reason_failed",
+  "p"."currency_id",
+  "p"."callback_url",
+  "p"."return_url",
+  "p"."branch_id",
+  "p"."description",
+  "p"."extra",
+  "p"."customer_id",
+  "p"."split_bill",
+  "p"."bill_ref_no",
+  "p"."created_at",
+  "p"."merchant_id",
+  "p"."updated_at",
+  "p"."config_version",
+  "p"."provider_cut",
+  "p"."payment_method_list",
+  "cu"."id" AS customer_id,
+  "cu"."full_name" AS customer_full_name,
+  "cu"."merchant_id" AS merchant_id,
+  "cu"."phone_number" AS customer_phone,
+  "cu"."email" AS customer_email,
+  "cu"."status" AS customer_status,
+  "cu"."created_at" AS customer_created_at,
+  "cu"."updated_at" AS customer_updated_at,
+  json_build_object(
+       'id', c.id,
+       'name', c.name,
+       'code', c.code,
+       'created_at',c.created_at,
+       'status',c.status
+    ) AS currency,
+    json_build_object(
+      'id',m.id,
+      'name',m.name,
+      'status',m.status,
+      'email',m.email,
+      'phone_number',m.phone_number,
+      'address',m.address,
+      'merchant_name',m.merchant_name,
+      'logo',m.logo,
+      'payment_method_list',m.payment_method_list,
+      'created_at',m.created_at
+    ) as merchant
+ 
+FROM payment_intents p
+Join customers cu ON p.customer_id=cu.id
+JOIN currencies c ON p.currency_id=c.id
+Join merchants m ON p.merchant_id=m.id
+WHERE p.third_party_payment_id = $1 and p.merchant_id=COALESCE($2,p.merchant_id)
+`
+
+type GetPaymentIntentByThirdPartyParams struct {
+	ThirdPartyPaymentID string
+	MerchantID          uuid.NullUUID
+}
+
+type GetPaymentIntentByThirdPartyRow struct {
+	ID                       uuid.UUID
+	DiscountID               uuid.NullUUID
+	ThirdPartyPaymentID      string
+	UserSubscriptionMethodID uuid.NullUUID
+	PaymentType              string
+	Amount                   decimal.Decimal
+	Status                   PaymentStatus
+	ReasonFailed             sql.NullString
+	CurrencyID               uuid.UUID
+	CallbackUrl              string
+	ReturnUrl                string
+	BranchID                 uuid.NullUUID
+	Description              sql.NullString
+	Extra                    pgtype.JSON
+	CustomerID               uuid.UUID
+	SplitBill                StatusBool
+	BillRefNo                sql.NullString
+	CreatedAt                time.Time
+	MerchantID               uuid.UUID
+	UpdatedAt                time.Time
+	ConfigVersion            sql.NullInt32
+	ProviderCut              decimal.NullDecimal
+	PaymentMethodList        []uuid.UUID
+	CustomerID_2             uuid.UUID
+	CustomerFullName         sql.NullString
+	MerchantID_2             uuid.UUID
+	CustomerPhone            string
+	CustomerEmail            sql.NullString
+	CustomerStatus           Status
+	CustomerCreatedAt        time.Time
+	CustomerUpdatedAt        time.Time
+	Currency                 pgtype.JSON
+	Merchant                 pgtype.JSON
+}
+
+func (q *Queries) GetPaymentIntentByThirdParty(ctx context.Context, arg GetPaymentIntentByThirdPartyParams) (GetPaymentIntentByThirdPartyRow, error) {
+	row := q.db.QueryRow(ctx, getPaymentIntentByThirdParty, arg.ThirdPartyPaymentID, arg.MerchantID)
+	var i GetPaymentIntentByThirdPartyRow
+	err := row.Scan(
+		&i.ID,
+		&i.DiscountID,
+		&i.ThirdPartyPaymentID,
+		&i.UserSubscriptionMethodID,
+		&i.PaymentType,
+		&i.Amount,
+		&i.Status,
+		&i.ReasonFailed,
+		&i.CurrencyID,
+		&i.CallbackUrl,
+		&i.ReturnUrl,
+		&i.BranchID,
+		&i.Description,
+		&i.Extra,
+		&i.CustomerID,
+		&i.SplitBill,
+		&i.BillRefNo,
+		&i.CreatedAt,
+		&i.MerchantID,
+		&i.UpdatedAt,
+		&i.ConfigVersion,
+		&i.ProviderCut,
+		&i.PaymentMethodList,
+		&i.CustomerID_2,
+		&i.CustomerFullName,
+		&i.MerchantID_2,
+		&i.CustomerPhone,
+		&i.CustomerEmail,
+		&i.CustomerStatus,
+		&i.CustomerCreatedAt,
+		&i.CustomerUpdatedAt,
+		&i.Currency,
+		&i.Merchant,
+	)
+	return i, err
+}
+
 const getPaymentIntentDetail = `-- name: GetPaymentIntentDetail :one
 SELECT 
   "p"."id",

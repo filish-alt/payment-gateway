@@ -160,3 +160,64 @@ WHERE
         OR
         (d.discount_type = 'PERCENT' AND d.max_budget IS NOT NULL AND d.max_budget > ((p.amount * d.amount / 100) * (SELECT count FROM total_usage)) + (p.amount * d.amount / 100))
     );
+
+
+
+-- name: GetPaymentIntentByThirdParty :one
+SELECT 
+  "p"."id",
+  "p"."discount_id",
+  "p"."third_party_payment_id",
+  "p"."user_subscription_method_id",
+  "p"."payment_type",
+  "p"."amount",
+  "p"."status",
+  "p"."reason_failed",
+  "p"."currency_id",
+  "p"."callback_url",
+  "p"."return_url",
+  "p"."branch_id",
+  "p"."description",
+  "p"."extra",
+  "p"."customer_id",
+  "p"."split_bill",
+  "p"."bill_ref_no",
+  "p"."created_at",
+  "p"."merchant_id",
+  "p"."updated_at",
+  "p"."config_version",
+  "p"."provider_cut",
+  "p"."payment_method_list",
+  "cu"."id" AS customer_id,
+  "cu"."full_name" AS customer_full_name,
+  "cu"."merchant_id" AS merchant_id,
+  "cu"."phone_number" AS customer_phone,
+  "cu"."email" AS customer_email,
+  "cu"."status" AS customer_status,
+  "cu"."created_at" AS customer_created_at,
+  "cu"."updated_at" AS customer_updated_at,
+  json_build_object(
+       'id', c.id,
+       'name', c.name,
+       'code', c.code,
+       'created_at',c.created_at,
+       'status',c.status
+    ) AS currency,
+    json_build_object(
+      'id',m.id,
+      'name',m.name,
+      'status',m.status,
+      'email',m.email,
+      'phone_number',m.phone_number,
+      'address',m.address,
+      'merchant_name',m.merchant_name,
+      'logo',m.logo,
+      'payment_method_list',m.payment_method_list,
+      'created_at',m.created_at
+    ) as merchant
+ 
+FROM payment_intents p
+Join customers cu ON p.customer_id=cu.id
+JOIN currencies c ON p.currency_id=c.id
+Join merchants m ON p.merchant_id=m.id
+WHERE p.third_party_payment_id = $1 and p.merchant_id=COALESCE(sqlc.narg('merchant_id'),p.merchant_id);
