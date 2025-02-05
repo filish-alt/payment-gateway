@@ -347,9 +347,10 @@ func (p *paymentIntentPersistance) GetPaymentList(
 	return res, metadat, nil
 }
 func (p *paymentIntentPersistance) CheckWebDiscountUsage(ctx context.Context,
-	req dto.CheckDiscountUsageParams) error {
-	err := p.persistenceQueries.Queries.CheckWebDiscountUsage(ctx,
+	req dto.CheckWebDiscountUsageParams) (bool, error) {
+	_, err := p.persistenceQueries.Queries.CheckWebDiscountUsage(ctx,
 		db.CheckWebDiscountUsageParams{
+			ID:         req.ID,
 			DiscountID: req.DiscountID,
 			CustomerID: req.CustomerID,
 		})
@@ -361,14 +362,14 @@ func (p *paymentIntentPersistance) CheckWebDiscountUsage(ctx context.Context,
 				"Discount may not be applicable due to expiration or reaching maximum usage",
 				zap.Error(err),
 				zap.String("discount-id", req.DiscountID.String()))
-			return err
+			return false, nil
 		}
 		err = errors.ErrUnableToGet.Wrap(err, "unable to check discount usage")
 		p.logger.Error(ctx,
 			"unable to check discount usage",
 			zap.String("discount-id", req.DiscountID.String()),
 			zap.Error(err))
-		return err
+		return false, err
 	}
-	return nil
+	return true, nil
 }
