@@ -280,6 +280,5 @@ func (i *Instance) AssignRole(user, tenant, role string, permissionList []permis
 		}); err != nil {
 		return nil, err
 	}
-
 	return r, nil
 }

@@ -134,34 +134,38 @@ Join merchants m ON p.merchant_id=m.id
 WHERE p.id = $1 and p.merchant_id=COALESCE(sqlc.narg('merchant_id'),p.merchant_id);
 
 
--- name: CheckWebDiscountUsage :exec
+
+-- name: CheckWebDiscountUsage :one
 WITH customer_usage AS (
     SELECT COUNT(*) AS count
-    FROM payment_intents p
-    WHERE p.discount_id = @discount_id::uuid AND p.customer_id = @customer_id AND status != 'FAILED'
+    FROM payment_intents 
+    WHERE discount_id = @discount_id::uuid AND customer_id = @customer_id::uuid AND status != 'FAILED'
     GROUP BY discount_id
 ),
 total_usage AS (
     SELECT COUNT(*) AS count
-    FROM payment_intents p
+    FROM payment_intents
     WHERE discount_id = @discount_id::uuid AND status != 'FAILED'
     GROUP BY discount_id
+),
+current_payment_intent_amount AS (
+  SELECT amount
+  FROM payment_intents
+  WHERE id = @id::uuid
 )
 
 SELECT 1
-FROM payment_intents p
-JOIN discounts d ON p.discount_id = d.id
+FROM discounts d 
 WHERE
-    d.max_redemption_per_user > (SELECT count FROM customer_usage)
+    d.id = @discount_id::uuid
+    AND d.max_redemption_per_user > COALESCE((SELECT count FROM customer_usage), 0)
     AND (
-        (d.discount_type = 'FLAT' AND d.max_budget IS NOT NULL AND d.max_budget > (d.amount * (SELECT count FROM total_usage)) + d.amount)
+        (d.discount_type = 'FLAT' AND d.max_budget IS NOT NULL AND d.max_budget > (d.amount * COALESCE((SELECT count FROM total_usage), 0)) + d.amount)
         OR
-        ((d.discount_type = 'FLAT' OR d.discount_type = 'PERCENT') AND d.max_redemption IS NOT NULL AND d.max_redemption > (SELECT count FROM total_usage))
+        ((d.discount_type = 'FLAT' OR d.discount_type = 'PERCENT') AND d.max_redemption IS NOT NULL AND d.max_redemption > COALESCE((SELECT count FROM total_usage), 0))
         OR
-        (d.discount_type = 'PERCENT' AND d.max_budget IS NOT NULL AND d.max_budget > ((p.amount * d.amount / 100) * (SELECT count FROM total_usage)) + (p.amount * d.amount / 100))
+        (d.discount_type = 'PERCENT' AND d.max_budget IS NOT NULL AND d.max_budget > (((SELECT amount FROM current_payment_intent_amount) * d.amount / 100) * COALESCE((SELECT count FROM total_usage), 0)) + ((SELECT amount FROM current_payment_intent_amount) * d.amount / 100))
     );
-
-
 
 -- name: GetPaymentIntentByThirdParty :one
 SELECT 

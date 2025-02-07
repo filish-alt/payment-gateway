@@ -47,11 +47,11 @@ func (q *Queries) CancelUserSubscriptionOnProductDeletion(ctx context.Context, p
 	return err
 }
 
-const checkDiscountUsage = `-- name: CheckDiscountUsage :exec
+const checkDiscountUsage = `-- name: CheckDiscountUsage :one
 WITH customer_usage AS (
     SELECT COUNT(*) AS count
     FROM user_subscriptions us
-    WHERE us.discount_id = $1::uuid AND us.customer_id = $2 AND status != 'FAILED'
+    WHERE us.discount_id = $1::uuid AND us.customer_id = $2::uuid AND status != 'FAILED'
     GROUP BY discount_id
 ),
 total_usage AS (
@@ -59,31 +59,53 @@ total_usage AS (
     FROM user_subscriptions
     WHERE discount_id = $1::uuid AND status != 'FAILED'
     GROUP BY discount_id
+),
+current_subscription_price_and_discount AS (
+  SELECT pr.amount AS price_amount, pd.amount AS discount_amount 
+  FROM prices pr
+  JOIN plan_discounts pd ON pr.id = pd.price_id 
+  WHERE pr.id = $3::uuid AND pd.discount_id = $1::uuid
+),
+total_flat_discount_applied AS (
+  SELECT SUM(pd.amount) AS total_flat_discount_amount
+  FROM user_subscriptions us
+  JOIN plan_discounts pd ON us.discount_id = pd.discount_id AND us.price_id = pd.price_id
+  WHERE us.discount_id = $1::uuid AND us.status != 'FAILED'
+  GROUP BY pd.discount_id
+),
+total_percentage_discount_applied AS (
+  SELECT SUM(pr.amount*pd.amount/100) AS total_percent_discount_amount
+  FROM user_subscriptions us
+  JOIN prices pr ON us.price_id = pr.id
+  JOIN plan_discounts pd ON us.discount_id = pd.discount_id AND us.price_id = pd.price_id
+  WHERE us.discount_id = $1::uuid AND us.status != 'FAILED'
 )
 
 SELECT 1
-FROM user_subscriptions us
-JOIN prices pr ON us.price_id = pr.id
-JOIN discounts d ON us.discount_id = d.id
+FROM discounts d
 WHERE
-    d.max_redemption_per_user > (SELECT count FROM customer_usage)
+    d.id = $1::uuid 
+    AND d.max_redemption_per_user > COALESCE((SELECT count FROM customer_usage), 0)
     AND (
-        (d.discount_type = 'FLAT' AND d.max_budget IS NOT NULL AND d.max_budget > (d.amount * (SELECT count FROM total_usage)) + d.amount)
+        (d.discount_type = 'FLAT' AND d.max_budget IS NOT NULL AND d.max_budget > (COALESCE((SELECT total_flat_discount_amount FROM total_flat_discount_applied), 0) + (SELECT discount_amount FROM current_subscription_price_and_discount))
         OR
-        ((d.discount_type = 'FLAT' OR d.discount_type = 'PERCENT') AND d.max_redemption IS NOT NULL AND d.max_redemption > (SELECT count FROM total_usage))
+        ((d.discount_type = 'FLAT' OR d.discount_type = 'PERCENT') AND d.max_redemption IS NOT NULL AND d.max_redemption > COALESCE((SELECT count FROM total_usage), 0))
         OR
-        (d.discount_type = 'PERCENT' AND d.max_budget IS NOT NULL AND d.max_budget > ((pr.amount * d.amount / 100) * (SELECT count FROM total_usage)) + (pr.amount * d.amount / 100))
-    )
+        (d.discount_type = 'PERCENT' AND d.max_budget IS NOT NULL AND d.max_budget > COALESCE((SELECT total_percent_discount_amount FROM total_percentage_discount_applied), 0) + ((SELECT price_amount FROM current_subscription_price_and_discount)*(SELECT discount_amount FROM current_subscription_price_and_discount)/ 100)))
+  )
 `
 
 type CheckDiscountUsageParams struct {
 	DiscountID uuid.UUID
 	CustomerID uuid.UUID
+	PriceID    uuid.UUID
 }
 
-func (q *Queries) CheckDiscountUsage(ctx context.Context, arg CheckDiscountUsageParams) error {
-	_, err := q.db.Exec(ctx, checkDiscountUsage, arg.DiscountID, arg.CustomerID)
-	return err
+func (q *Queries) CheckDiscountUsage(ctx context.Context, arg CheckDiscountUsageParams) (int32, error) {
+	row := q.db.QueryRow(ctx, checkDiscountUsage, arg.DiscountID, arg.CustomerID, arg.PriceID)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const checkIfCustomerHaveActiveSubscription = `-- name: CheckIfCustomerHaveActiveSubscription :one

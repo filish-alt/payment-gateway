@@ -346,7 +346,7 @@ func (t *TelebirrSubscription) theUserChoosesToPayWithTelebirr() error {
 	}
 	t.apiTest.Body = string(body)
 
-	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/%v/checkout", t.userSubscription.ID)
+	t.apiTest.URL = fmt.Sprintf("/v2/checkout/subscriptions/%v/checkout", t.userSubscription.ID)
 	t.apiTest.Method = http.MethodPost
 	t.apiTest.SetHeader("Content-Type", "application/json")
 
@@ -459,8 +459,7 @@ func (t *TelebirrSubscription) thePaymentIntentStatusShouldBeSucceeded() error {
 	if err != nil {
 		return err
 	}
-	fmt.Println("Account", acc.Data.Balance, t.balance.Add(t.paymentIntent.Amount.Round(4).Sub(
-		t.paymentIntent.Amount.Mul(t.config.ServiceFee.Div(decimal.NewFromInt(100))))))
+
 	if !acc.Data.Balance.Equal(t.balance.Add(t.paymentIntent.Amount.Sub(
 		t.paymentIntent.Amount.Mul(t.config.ServiceFee.Div(decimal.NewFromInt(100)))))) {
 		return fmt.Errorf(

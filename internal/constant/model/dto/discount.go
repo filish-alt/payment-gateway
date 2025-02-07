@@ -183,6 +183,7 @@ type DiscountedSubscriptionDetail struct {
 
 func (c CreateDiscountParams) Validate() error {
 	return validation.ValidateStruct(&c,
+		validation.Field(&c.DiscountCode, validation.Required.Error("discount_code is required")),
 		validation.Field(&c.EffectiveTo,
 			validation.By(func(value interface{}) error {
 				time, ok := value.(time.Time)

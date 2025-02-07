@@ -51,6 +51,9 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 			Name: string(constant.User),
 			ID:   viper.GetString("service.authorization.domain.user"),
 		},
+		CheckOut: state.Domain{
+			Name: string(constant.CheckOut),
+		},
 	}
 	if err := authDomains.Validate(); err != nil {
 		logger.Fatal(context.Background(), "invalid domain input",

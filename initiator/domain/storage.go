@@ -26,7 +26,7 @@ import (
 )
 
 type PersistenceLayer struct {
-	userSubscription storage.UserSubscription
+	UserSubscription storage.UserSubscription
 	price            storage.Price
 	customer         storage.Customer
 	PaymentIntent    storage.PaymentIntent
@@ -48,7 +48,7 @@ type PersistenceLayer struct {
 
 func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) PersistenceLayer {
 	return PersistenceLayer{
-		userSubscription: usersubsctription.InitUserSubscription(db,
+		UserSubscription: usersubsctription.InitUserSubscription(db,
 			log.Named("user-subscription-persistence")),
 		price:    price.InitPrice(db, log.Named("price-persistence")),
 		customer: customer.InitCustomer(db, log.Named("customer-persistence")),

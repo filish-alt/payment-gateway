@@ -39,7 +39,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Handler: handler.ValidateDiscount,
 			Path:    "discounts/validate",
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.CheckOut,
 			},
 		},
 		{
@@ -48,6 +48,22 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "discounts/exists/:discount_code",
 			Domain: []state.Domain{
 				authDomains.User,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthenticateMerchant(),
+			},
+		},
+		{
+			Method:  http.MethodPatch,
+			Handler: handler.DiscountCodeExists,
+			Path:    "discounts/exists/:discount_code",
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+			Permission: permissions[prm.CheckDiscountCodeExists],
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
 			},
 		},
 		{

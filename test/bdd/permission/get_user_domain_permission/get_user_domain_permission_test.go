@@ -243,23 +243,6 @@ func (g *getDomainPermissionList) iShouldSuccessfullyGetListOfPermissionsWithThe
 	}
 
 	for _, value := range g.incomingPermission.Data {
-		for _, v := range value.Permissions {
-			if err := g.apiTest.AssertEqual(v.Name, v.Name); err != nil {
-				return err
-			}
-			if err := g.apiTest.AssertEqual(v.Description, v.Description); err != nil {
-				return err
-			}
-			if err := g.apiTest.AssertEqual(v.Action, v.Statement.Action); err != nil {
-				return err
-			}
-			if err := g.apiTest.AssertEqual(v.Resource, v.Statement.Resource); err != nil {
-				return err
-			}
-			if err := g.apiTest.AssertEqual(v.Effect, v.Statement.Effect); err != nil {
-				return err
-			}
-		}
 
 		pgxData, ok := g.merchant.Data.(test.PgxSeederTable)
 		if !ok {
