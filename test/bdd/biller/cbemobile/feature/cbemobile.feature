@@ -62,5 +62,4 @@ Feature: Initializa new payment
         |                      | 9cbb3e39-c365-4bd6-aba4-fad479193f68 | 251911111111 | 251911111111 | 100    | Destination_Api_Name is required |
         | THIRD PARTY_PAYMENT  |                                      | 251911111111 | 251911111111 | 100    | End_To_End_Txn_Id is required    |
         | THIRD PARTY_PAYMENT  | 9cbb3e39-c365-4bd6-aba4-fad479193f68 |              | 251911111111 | 100    | Bill_Id is required              |
-        | THIRD PARTY_PAYMENT  | 9cbb3e39-c365-4bd6-aba4-fad479193f68 | 251911111111 |              | 100    | Phone_No is required             |
         | THIRD PARTY_PAYMENT  | 9cbb3e39-c365-4bd6-aba4-fad479193f68 | 251911111111 | 251911111111 |        | Amount is required               |

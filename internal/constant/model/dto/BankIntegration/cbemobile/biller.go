@@ -143,6 +143,6 @@ func (c CBEMobilePaymentRequest) Validate() error {
 		validation.Field(&c.BillID, validation.Required.Error("Bill_Id is required")),
 		validation.Field(&c.Amount, validation.Required.Error("Amount is required"),
 			is.Float.Error("Amount must be a valid number")),
-		validation.Field(&c.PhoneNo, validation.Required.Error("Phone_No is required")),
+		// validation.Field(&c.PhoneNo, validation.Required.Error("Phone_No is required")),
 	)
 }

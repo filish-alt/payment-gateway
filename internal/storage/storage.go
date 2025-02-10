@@ -134,6 +134,9 @@ type PaymentIntent interface {
 	CheckWebDiscountUsage(ctx context.Context, req dto.CheckWebDiscountUsageParams) (bool, error)
 	GetTransactionByProviderTransID(ctx context.Context,
 		id string) (*dto.CreateTransaction, error)
+	GetPaymentIntentByThirdPartyID(
+		ctx context.Context,
+		arg dto.GetPaymentIntentByThirdParty) (*dto.PaymentIntent, error)
 }
 
 type Product interface {

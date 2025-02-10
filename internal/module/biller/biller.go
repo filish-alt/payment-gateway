@@ -123,7 +123,7 @@ func (b *biller) CBEMobileQuery(ctx context.Context, req cbemobile.CBEMobileQuer
 	}
 	customer, err := b.customerPersistance.CreateCustomer(ctx, dto.Customer{
 		MerchantID:  merchantKey.Merchant.ID,
-		PhoneNumber: req.BillID,
+		PhoneNumber: req.Phone_No,
 	})
 	if err != nil {
 		return nil, err
@@ -185,11 +185,13 @@ func (b *biller) CBEMobileQuery(ctx context.Context, req cbemobile.CBEMobileQuer
 				Value: pay.ID.String(),
 			},
 		},
+		BillAmount: amountS,
 	}, nil
 }
 
 func (b *biller) CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePaymentRequest) (
 	*cbemobile.CBEMobilePaymentResponse, error) {
+	var err error
 	ok := false
 	if err := req.Validate(); err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "error validating request")
@@ -206,18 +208,42 @@ func (b *biller) CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePa
 		}
 	}
 	pIDs, ok := req.GetValueByKey(constant.PaymentIntentID)
+	var pID uuid.UUID
 	if !ok {
-		err := errors.ErrBadRequest.New("payment id is required")
-		b.logger.Error(ctx, "payment id is required")
-		return nil, err
+		pay, err := b.paymentPersistance.GetPaymentIntentByThirdPartyID(ctx,
+			dto.GetPaymentIntentByThirdParty{
+				ThirdPartyPaymentID: req.EndToEndTxnID,
+			})
+		if err != nil {
+			return nil, err
+		}
+		pID = pay.ID
+	} else {
+		pID, err = uuid.Parse(pIDs)
+		if err != nil {
+			err := errors.ErrBadRequest.Wrap(err, "error parsing payment id")
+			b.logger.Error(ctx, "error parsing payment id", zap.Error(err))
+			return nil, err
+		}
 	}
-	pID, err := uuid.Parse(pIDs)
-	if err != nil {
-		err := errors.ErrBadRequest.Wrap(err, "error parsing payment id")
-		b.logger.Error(ctx, "error parsing payment id", zap.Error(err))
-		return nil, err
+	extra := make(map[string]interface{}, 1)
+	if req.PhoneNo == "" {
+		extra["phoneNo"] = req.PhoneNo
 	}
-
+	if req.Amount != "" {
+		newAmount, err := decimal.NewFromString(req.Amount)
+		if err != nil {
+			return nil, errors.ErrCBEMobileError.New("invalid decimal format")
+		}
+		if _, err = b.paymentPersistance.UpdatePaymentIntent(ctx,
+			dto.CreatePaymentIntent{
+				ID:     pID,
+				Amount: newAmount,
+				Extra:  extra,
+			}); err != nil {
+			return nil, err
+		}
+	}
 	sc := dto.WebPaymentConfirmation{
 		PaymentID:              pID,
 		PaymentMethodName:      constant.CBEMobile,
@@ -242,7 +268,7 @@ func (b *biller) CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePa
 		DestinationAPIName:  req.DestinationAPIName,
 		EndToEndTxnID:       req.EndToEndTxnID,
 		CbeTxnRef:           req.CbeTxnRef,
-		DestinationTxnRef:   pIDs,
+		DestinationTxnRef:   pID.String(),
 		Status:              "Success",
 		ResponseCode:        "0",
 		ResponseDescription: "Payment is successful",
@@ -456,7 +482,7 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 	if err != nil {
 		return err
 	}
-	err = b.AddWebPaymentEvent(ctx, payment.ID)
+	err = b.AddWebBillEvent(ctx, payment.ID)
 	if err != nil {
 		return err
 	}
