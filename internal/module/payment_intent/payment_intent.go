@@ -564,24 +564,28 @@ func (p *paymentintent) calculateDiscounteWeb(ctx context.Context,
 			zap.Error(err), zap.String("discount_code", discountCode))
 		return decimal.NewFromInt(0), err
 	}
-	err = p.paymentPersistance.CheckWebDiscountUsage(ctx, dto.CheckDiscountUsageParams{
+	exist, err := p.paymentPersistance.CheckWebDiscountUsage(ctx, dto.CheckWebDiscountUsageParams{
+		ID:         pi.ID,
 		DiscountID: discount.ID,
 		CustomerID: pi.Customer.ID,
 	})
 	if err != nil {
 		return decimal.NewFromInt(0), err
 	}
-	discountvalue := discount.Amount
-	if discount.DiscountType == constant.AmountTypePERCENT {
-		discountvalue = pi.Amount.Mul(
-			discount.Amount.Div(decimal.NewFromInt(100)))
-	}
-	// Add discount Code to UserSubscriptions
-	if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		ID:         pi.ID,
-		DiscountID: discount.ID,
-	}); err != nil {
-		return decimal.NewFromInt(0), err
+	discountvalue := decimal.NewFromInt(0)
+	if exist {
+		discountvalue = discount.Amount
+		if discount.DiscountType == constant.AmountTypePERCENT {
+			discountvalue = pi.Amount.Mul(
+				discount.Amount.Div(decimal.NewFromInt(100)))
+		}
+		// Add discount Code to UserSubscriptions
+		if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+			ID:         pi.ID,
+			DiscountID: discount.ID,
+		}); err != nil {
+			return decimal.NewFromInt(0), err
+		}
 	}
 	return discountvalue, nil
 

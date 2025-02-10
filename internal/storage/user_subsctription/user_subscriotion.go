@@ -916,10 +916,12 @@ func (u *userSubscriptionPersistance) GetCancellingUserSubscriptions(
 	}
 	return result, nil
 }
-func (u *userSubscriptionPersistance) CheckDiscountUsage(ctx context.Context, req dto.CheckDiscountUsageParams) error {
-	err := u.persistenceQueries.Queries.CheckDiscountUsage(ctx, db.CheckDiscountUsageParams{
+func (u *userSubscriptionPersistance) CheckDiscountUsage(ctx context.Context,
+	req dto.CheckDiscountUsageParams) (bool, error) {
+	_, err := u.persistenceQueries.Queries.CheckDiscountUsage(ctx, db.CheckDiscountUsageParams{
 		DiscountID: req.DiscountID,
 		CustomerID: req.CustomerID,
+		PriceID:    req.PriceID,
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
@@ -929,16 +931,16 @@ func (u *userSubscriptionPersistance) CheckDiscountUsage(ctx context.Context, re
 				"Discount may not be applicable due to expiration or reaching maximum usage",
 				zap.Error(err),
 				zap.String("discount-id", req.DiscountID.String()))
-			return err
+			return false, nil
 		}
 		err = errors.ErrUnableToGet.Wrap(err, "unable to check discount usage")
 		u.logger.Error(ctx,
 			"unable to check discount usage",
 			zap.String("discount-id", req.DiscountID.String()),
 			zap.Error(err))
-		return err
+		return false, err
 	}
-	return nil
+	return true, nil
 }
 
 func (u *userSubscriptionPersistance) ExpireSubscription(

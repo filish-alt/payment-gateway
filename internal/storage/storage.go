@@ -45,7 +45,7 @@ type UserSubscription interface {
 	CancelSubscriptionsOnPlanDeletion(ctx context.Context,
 		priceID uuid.UUID) error
 	GetCancellingUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error)
-	CheckDiscountUsage(ctx context.Context, req dto.CheckDiscountUsageParams) error
+	CheckDiscountUsage(ctx context.Context, req dto.CheckDiscountUsageParams) (bool, error)
 	GetUserSubscriptionsToBeCancelled(ctx context.Context) ([]dto.UserSubscription, error)
 	ExpireSubscription(ctx context.Context, upperLimit, lowerLimit time.Duration) error
 	CheckIfCustomerHaveInProcessSubscriptions(ctx context.Context, customerID uuid.UUID) (bool, error)
@@ -131,9 +131,12 @@ type PaymentIntent interface {
 	CheckTransactionExists(ctx context.Context, param dto.CreateTransaction) (bool, error)
 	GetPaymentList(ctx context.Context, param pagewave.FilterParams) ([]dto.PaymentIntent,
 		*response.MetaData, error)
-	CheckWebDiscountUsage(ctx context.Context, req dto.CheckDiscountUsageParams) error
+	CheckWebDiscountUsage(ctx context.Context, req dto.CheckWebDiscountUsageParams) (bool, error)
 	GetTransactionByProviderTransID(ctx context.Context,
 		id string) (*dto.CreateTransaction, error)
+	GetPaymentIntentByThirdPartyID(
+		ctx context.Context,
+		arg dto.GetPaymentIntentByThirdParty) (*dto.PaymentIntent, error)
 }
 
 type Product interface {
