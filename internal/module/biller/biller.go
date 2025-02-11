@@ -379,6 +379,11 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 	if err != nil {
 		return err
 	}
+	if account == nil {
+		err := errors.ErrNoRecordFound.New("account not found")
+		b.logger.Error(ctx, "account not found", zap.Error(err))
+		return err
+	}
 	cash := checkPayment.Amount.Sub(discountValue)
 	Vat := checkPayment.Amount.Sub(discountValue).
 		Mul(serviceFee.
@@ -411,7 +416,7 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 			Amount:               serviceFee.Add(Vat),
 		},
 		{
-			AccountID:            sc.MerchantProviderAccount,
+			AccountID:            account.PgPayable,
 			CreditDebitIndicator: accounting_client.BalanceTypeCredit,
 			Amount:               ProviderCut,
 		},
