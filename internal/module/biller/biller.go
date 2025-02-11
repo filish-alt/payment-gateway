@@ -415,11 +415,6 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 			CreditDebitIndicator: accounting_client.BalanceTypeCredit,
 			Amount:               serviceFee.Add(Vat),
 		},
-		{
-			AccountID:            account.PgPayable,
-			CreditDebitIndicator: accounting_client.BalanceTypeCredit,
-			Amount:               ProviderCut,
-		},
 		// PG Side
 		{
 			AccountID:            b.accountingParams.ReceivableAccount,
