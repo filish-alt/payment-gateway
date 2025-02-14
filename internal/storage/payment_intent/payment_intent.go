@@ -131,6 +131,7 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 		ConfigVersion:     sql.PositiveInt32OrNull(param.ConfigVersion),
 		ProviderCut:       sql.DecimalOrNull(param.ProviderCut),
 		PaymentMethodList: param.PaymentMethodList,
+		Amount:            sql.DecimalOrNull(param.Amount),
 	})
 	if err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update payment intent")
