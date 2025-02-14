@@ -209,8 +209,9 @@ func (b *biller) CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePa
 	}
 	pIDs, ok := req.GetValueByKey(constant.PaymentIntentID)
 	var pID uuid.UUID
+	pay := &dto.PaymentIntent{}
 	if !ok {
-		pay, err := b.paymentPersistance.GetPaymentIntentByThirdPartyID(ctx,
+		pay, err = b.paymentPersistance.GetPaymentIntentByThirdPartyID(ctx,
 			dto.GetPaymentIntentByThirdParty{
 				ThirdPartyPaymentID: req.EndToEndTxnID,
 			})
@@ -225,6 +226,10 @@ func (b *biller) CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePa
 			b.logger.Error(ctx, "error parsing payment id", zap.Error(err))
 			return nil, err
 		}
+		pay, err = b.paymentPersistance.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
+		if err != nil {
+			return nil, err
+		}
 	}
 	extra := make(map[string]interface{}, 1)
 	if req.PhoneNo == "" {
@@ -234,6 +239,11 @@ func (b *biller) CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePa
 		newAmount, err := decimal.NewFromString(req.Amount)
 		if err != nil {
 			return nil, errors.ErrCBEMobileError.New("invalid decimal format")
+		}
+		if newAmount.LessThan(pay.Amount) {
+			err := errors.ErrBadRequest.New("amount should be greater than or equal to default amount")
+			b.logger.Error(ctx, "amount should be greater than or equal to default amount", zap.Error(err))
+			return nil, err
 		}
 		if _, err = b.paymentPersistance.UpdatePaymentIntent(ctx,
 			dto.CreatePaymentIntent{
