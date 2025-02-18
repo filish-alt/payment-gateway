@@ -217,7 +217,7 @@ func InitRoute(grp *gin.RouterGroup,
 			  authMiddleware.Authenticate(),
 			  authMiddleware.Authorize(),
 		   },
-		Permission: permissions[prm.RevokeMerchantKey] ,
+		 Permission: permissions[prm.RevokeMerchantKey] ,
          Domain: []state.Domain{
 			authDomains.Merchant,
 		 },

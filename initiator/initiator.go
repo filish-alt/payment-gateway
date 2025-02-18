@@ -99,10 +99,6 @@ func Initiate() {
 		viper.GetString("public_key"), redisClient)
 	log.Info(context.Background(), "initialized platform")
 
-	// platform := platform.InitPlatformMock(state,viper.GetString("public_key"),viper.GetString("private_key"),
-	// log,redisClient)
-	// log.Info(context.Background(), "initialized platform")
-
 	// Initiate Persistence layer
 	log.Info(context.Background(), "initializing persistence layer")
 	persistence := domain.InitPersistence(persistencedb.New(pgxConn, log, persistencedb.Options{}), log)

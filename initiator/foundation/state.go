@@ -36,8 +36,7 @@ type State struct {
 	AirtimeConfig    state.AirtimeConfig
 	SMSCred          state.SMSCred
 	Cbemobile        state.Cbemobile
-   Sandboxstateconfig state.PaymentConfig
-	
+
 }
 
 func InitState(logger logit.Logger, privateKeyPath string) State {
@@ -61,27 +60,6 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 			zap.Error(err),
 		)
 	}
-
-	
-	
-	// sandboxstateconfig := state.PaymentConfig{
-	// 	BankAccountSample: viper.GetStringSlice("BankAccountSample"),
-	// 	PhonenumberSample: viper.GetStringSlice("PhonenumberSample"),
-	// }
-	// var otpBankSamples []state.OtpBankSampleConfig
-	// otpBankConfig := viper.Get("OtpBankSample")
-	// if otpBankConfig != nil {
-	// 	for _, item := range otpBankConfig.([]interface{}) {
-	// 		otpItem := item.(map[string]interface{})
-	// 		otpBankSamples = append(otpBankSamples, state.OtpBankSampleConfig{
-	// 			AccountNumber: otpItem["account_number"].(string),
-	// 			OTP:           otpItem["otp"].(string),
-	// 		})
-	// 	}
-	// }
-	// sandboxstateconfig.OtpBankSample = otpBankSamples
-
-	// fmt.Printf("SandboxStateConfig: %+v\n", sandboxstateconfig)
 	
 	enatbankConfig := state.EnatBankConfig{
 		PaymentRequestURL:          viper.GetString("platforms.banks.enatbank.payment_request_url"),

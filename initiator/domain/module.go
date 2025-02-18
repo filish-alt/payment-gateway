@@ -191,13 +191,3 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 	}
 }
 
-// func InitSandboxModule(persistence PersistenceLayer,module Module, manager nexus.NexusManager, log logit.Logger, platform platform.Layer,
-// 	state foundation.State) Module{
-// 	return Module{
-//       PaymentIntent: sandboxpaymentintent.InitPaymentIntent(module.PaymentIntent,log.Named("payment-intent-module"),
-// 	  persistence.PaymentIntent,
-// 	  persistence.paymentMethod,
-// 	  state.Sandboxstateconfig,
-// 	  ) ,
-// 	}
-// }
