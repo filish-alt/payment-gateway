@@ -98,6 +98,7 @@ type Merchant interface {
 		tinNumber, merchanID string) (*dto.Merchant, error)
 	GenerateMerchantPaymentKey(ctx context.Context,
 		merchantID, paymentMethodID string) (*dto.MerchantPaymentKey, error)
+	RevokeMerchantKey(ctx context.Context, merchantID string) error
 }
 
 type PaymentMethod interface {

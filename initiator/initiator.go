@@ -84,12 +84,14 @@ func Initiate() {
 			log.Fatal(context.Background(), "failed to seed database", zap.Error(err))
 		}
 	}
+
 	// initialize redis connection
 	redisClient := foundation.InitRedis(log, state.RedisConfig)
 	//initiate Nexus
 	wsManager := foundation.INITNexus(log)
 	//initiate Platform
 	log.Info(context.Background(), "initializing platform")
+
 	platform := platform.InitPlatform(log, state,
 		viper.GetString("public_key"), redisClient)
 	log.Info(context.Background(), "initialized platform")
