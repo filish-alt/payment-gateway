@@ -62,7 +62,7 @@ func TestRevokeMerchantKey(t *testing.T) {
 	)
 
 }
-func (r *revokeMerchantKeyTest) theUserRegistersWithFollowingInformation(merchant *godog.Table) error {
+func (r *revokeMerchantKeyTest) theMerchantRegistersWithTheFollowingInformation(merchant *godog.Table) error {
 	body, err := r.apiTest.ReadRow(merchant, nil, true)
 	if err != nil {
 		return err
@@ -91,7 +91,7 @@ func (r *revokeMerchantKeyTest) theUserRegistersWithFollowingInformation(merchan
 	})
 }
 
-func (r *revokeMerchantKeyTest) iAmLoggedInAsAnMerchantUser() error {
+func (r *revokeMerchantKeyTest) iAmLoggedInAsAMerchantUser() error {
 	err := r.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "users",
 		PrimaryKeyName: "id",
@@ -115,7 +115,7 @@ func (r *revokeMerchantKeyTest) iHaveThePermission(perm string) error {
 		return fmt.Errorf("invalid user id")
 	}
 	var err error
-	
+
 	tenant := r.merchant.ID.String()
 	r.role, err = r.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
 	if err != nil {
@@ -124,7 +124,6 @@ func (r *revokeMerchantKeyTest) iHaveThePermission(perm string) error {
 	return nil
 }
 func (r *revokeMerchantKeyTest) aMerchantKeyExists() error {
-	
 
 	_, tokenID, err := r.Platform.Token.CreatePasetoToken(r.merchant.ID, uuid.New(), time.Hour*24)
 	if err != nil {
@@ -139,17 +138,16 @@ func (r *revokeMerchantKeyTest) aMerchantKeyExists() error {
 		"merchant_id":    r.merchant.ID,
 		"status":         constant.StatusActive,
 	}
-	err = r.pgxSeeder.Feed(test.PgxSeederTable{
+
+	return r.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchant_keys",
 		PrimaryKeyName: "id",
 		Data:           r.merchantKey,
 	})
-	return nil
-
 }
 
 func (r *revokeMerchantKeyTest) iSendARequestToRevokeTheAPIKey() error {
-	r.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/revokekey", r.merchant.ID)
+	r.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/revoke-key", r.merchant.ID)
 	r.apiTest.Method = http.MethodDelete
 	r.apiTest.SetHeader("Content-Type", "application/json")
 	r.apiTest.SetHeader("Authorization", "Bearer "+r.acc)
@@ -175,11 +173,9 @@ func (r *revokeMerchantKeyTest) theSystemShouldRevokeTheAPIKey() error {
 	return nil
 }
 
-
-
 func (r *revokeMerchantKeyTest) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.Step(`^the user registers with following information:$`, r.theUserRegistersWithFollowingInformation)
-	ctx.Step(`^I am logged in as an merchant user$`, r.iAmLoggedInAsAnMerchantUser)
+	ctx.Step(`^the merchant registers with the following information:$`, r.theMerchantRegistersWithTheFollowingInformation)
+	ctx.Step(`^I am logged in as a merchant user$`, r.iAmLoggedInAsAMerchantUser)
 	ctx.Step(`^I have the "([^"]*)" permission$`, r.iHaveThePermission)
 	ctx.Step(`^a merchant key exists`, r.aMerchantKeyExists)
 	ctx.Step(`^I send a request to revoke the API key$`, r.iSendARequestToRevokeTheAPIKey)

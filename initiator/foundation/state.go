@@ -36,7 +36,6 @@ type State struct {
 	AirtimeConfig    state.AirtimeConfig
 	SMSCred          state.SMSCred
 	Cbemobile        state.Cbemobile
-
 }
 
 func InitState(logger logit.Logger, privateKeyPath string) State {
@@ -60,7 +59,7 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 			zap.Error(err),
 		)
 	}
-	
+
 	enatbankConfig := state.EnatBankConfig{
 		PaymentRequestURL:          viper.GetString("platforms.banks.enatbank.payment_request_url"),
 		CashoutAuthorization:       viper.GetString("platforms.banks.enatbank.cash_out_authorization"),
@@ -390,7 +389,6 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		AirtimeConfig:   airtimeconf,
 		SMSCred:         smsCred,
 		Cbemobile:       cbemobile,
-	//	Sandboxstateconfig: sandboxstateconfig,
 	}
 }
 

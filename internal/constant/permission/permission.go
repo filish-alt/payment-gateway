@@ -756,20 +756,20 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 			},
 		},
 
-		RevokeMerchantKey:{
-            {
-				Name: "revoke merchant key",
+		RevokeMerchantKey: {
+			{
+				Name:        "revoke merchant key",
 				Description: "Allow to revoke merchant key",
 				Statement: opa.Statement{
-					Effect:opa.Allow,
-					Action: http.MethodDelete,
+					Effect:   opa.Allow,
+					Action:   http.MethodDelete,
 					Resource: "payment-gateway:merchants:revoke-merchant-key",
 					Fields:   []string{"*"},
 				},
 				Domains: []string{authDomains.Merchant.ID},
 			},
 		},
-		
+
 		GenerateMerchantPaymentKey: {
 			{
 				Name:        "generate merchant payment key",
