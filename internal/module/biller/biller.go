@@ -365,7 +365,7 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 
 	discountValue := decimal.NewFromInt(0)
 	if checkPayment.DiscountID != uuid.Nil {
-		discount, err := b.discount.GetDiscountByID(ctx, merchant.ID, checkPayment.DiscountID, uuid.Nil)
+		discount, err := b.discount.GetDiscountByID(ctx, merchant.ID, checkPayment.DiscountID)
 		if err != nil {
 			return err
 		}

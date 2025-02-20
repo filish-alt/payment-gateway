@@ -188,6 +188,7 @@ func (s *userSubscription) calculateDiscountesubscription(ctx context.Context,
 	// Validate Discount
 	discount, oK, err := s.Discount.GetActiveSubscriptionDiscount(ctx, dto.FetchActiveDiscountParams{
 		DiscountCode:    discountCode,
+		MerchantID:      userSubscription.Customer.MerchantID,
 		PriceID:         userSubscription.Price.ID,
 		PaymentMethodID: paymentMethodID,
 	})

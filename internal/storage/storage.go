@@ -201,14 +201,16 @@ type Discount interface {
 		*dto.Discount, error)
 	GetActiveSubscriptionDiscount(ctx context.Context, req dto.FetchActiveDiscountParams) (
 		*dto.Discount, bool, error)
-	GetDiscountByID(ctx context.Context, merchantID, DiscountID, priceID uuid.UUID) (*dto.Discount, error)
+	GetDiscountByID(ctx context.Context, merchantID, discountID uuid.UUID) (*dto.Discount, error)
+	GetDiscountByPriceID(ctx context.Context, merchantID, discountID, priceID uuid.UUID) (*dto.Discount, error)
 	UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams, discountID uuid.UUID) (*dto.Discount, error)
 	GetActivePaymentDiscount(ctx context.Context, req dto.FetchActiveDiscountParams) (*dto.Discount, bool, error)
-	DiscountCodeExists(ctx context.Context, code string) (constant.StatusBool, error)
+	DiscountCodeExists(ctx context.Context, code string, merchantID uuid.UUID) (constant.StatusBool, error)
 	CreatePriceDiscountAmounts(ctx context.Context,
 		req dto.CreatePlanDiscount) error
 	GetPerPlanDiscountByDiscountID(ctx context.Context,
 		discountID uuid.UUID) ([]dto.PlanDiscount, error)
+	DeactivateDiscounts(ctx context.Context, discountID uuid.UUID) error
 }
 
 type Transfer interface {

@@ -54,7 +54,7 @@ func (s *userSubscription) RetryFailedCallBacks(ctx context.Context) {
 			}
 			discount := &dto.Discount{}
 			if us.DiscountID != uuid.Nil {
-				discount, err = s.Discount.GetDiscountByID(ctx, pd.Customer.MerchantID, us.DiscountID, us.Price.ID)
+				discount, err = s.Discount.GetDiscountByPriceID(ctx, pd.Customer.MerchantID, us.DiscountID, us.Price.ID)
 				if err != nil {
 					s.handleCallbackError(ctx, cb.ID)
 					continue
@@ -150,7 +150,7 @@ func (s *userSubscription) AddUserSubscriptionPaymentEvent(
 	}
 	discount := &dto.Discount{}
 	if us.DiscountID != uuid.Nil {
-		discount, err = s.Discount.GetDiscountByID(ctx, pd.Customer.MerchantID, us.DiscountID, us.Price.ID)
+		discount, err = s.Discount.GetDiscountByPriceID(ctx, pd.Customer.MerchantID, us.DiscountID, us.Price.ID)
 		if err != nil {
 			return err
 		}

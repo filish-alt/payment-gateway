@@ -77,9 +77,9 @@ INNER JOIN inserted_discount_codes AS md ON d.discount_codes_id = md.id;
 FROM discount_codes md 
 JOIN discounts d ON md.id = d.discount_codes_id
 JOIN plan_discounts pd ON pd.discount_id=d.id
-WHERE md.code = $1
+WHERE md.code = $1 AND md.merchant_id = $2
   AND d.status = 'ACTIVE' and md.status='ACTIVE' And d.payment_type='RECURRING'
-  AND pd.price_id=$2
+  AND pd.price_id=$3
   AND (
     (d.payment_method_ids IS NULL) OR (sqlc.narg('payment_method_ids')::uuid IS NULL) OR @payment_method_ids::uuid = ANY(d.payment_method_ids)
   )
@@ -111,7 +111,7 @@ WHERE md.code = $1
   d.updated_at
 FROM discount_codes md 
 JOIN discounts d ON md.id = d.discount_codes_id
-WHERE md.code = $1
+WHERE md.code = $1 AND md.merchant_id = $2
   AND d.status = 'ACTIVE' and md.status='ACTIVE'
   And d.payment_type='ONETIME'
   AND (
@@ -151,7 +151,7 @@ RETURNING
 
 
 -- name: GetDiscountByID :one
-select 
+SELECT 
   md.id AS discount_codes_id,
   md.code AS merchant_discount_code,
   md.merchant_id As merchant_id,
@@ -174,13 +174,48 @@ select
   d.amount,
   d.created_at,
   d.updated_at
-  from discounts d 
-  join discount_codes md on md.id = d.discount_codes_id
-  Left JOIN plan_discounts pd on pd.discount_id=d.id
-  where pd.price_id=COALESCE(sqlc.narg('price_id'),pd.price_id)
-  and d.id=$1 and md.merchant_id=COALESCE(sqlc.narg('merchant_id'),md.merchant_id) and md.deleted_at is null and d.deleted_at is null;
+FROM discounts d 
+JOIN discount_codes md ON md.id = d.discount_codes_id
+WHERE d.id=$1 AND md.merchant_id=COALESCE(sqlc.narg('merchant_id'),md.merchant_id) AND md.deleted_at IS NULL AND d.deleted_at IS NULL;
+
+-- name: GetDiscountByPriceID :one
+SELECT 
+  md.id AS discount_codes_id,
+  md.code AS merchant_discount_code,
+  md.merchant_id As merchant_id,
+  md.status AS merchant_discount_Status,
+  md.created_at AS merchant_discount_created_at,
+  md.updated_at AS merchant_discount_updated_at,
+  pd.id AS plan_discount_id,
+  pd.discount_id AS plan_discount_discount_id,
+  pd.price_id AS plan_discount_price_id,
+  pd.amount AS pland_discount_amount,
+  pd.created_at AS plan_discount_created_at,
+  pd.updated_at AS plan_discount_updated_at,
+  d.id,
+  d.payment_type,
+  d.payment_method_ids,
+  d.max_budget,
+  d.max_redemption,
+  d.max_redemption_per_user,
+  d.effective_to,
+  d.effective_from,
+  d.duration,
+  d.number_of_cycles,
+  d.discount_type,
+  d.currency_id,
+  d.status,
+  d.amount,
+  d.created_at,
+  d.updated_at
+FROM discounts d 
+JOIN discount_codes md ON md.id = d.discount_codes_id
+JOIN plan_discounts pd ON pd.discount_id=d.id
+WHERE pd.price_id=$2
+AND d.id=$1 AND md.merchant_id=COALESCE(sqlc.narg('merchant_id'),md.merchant_id) AND md.deleted_at IS NULL AND d.deleted_at IS NULL;
+
 -- name: ValidateDiscountCode :one
-select * from discount_codes where code=$1; 
+SELECT * FROM discount_codes WHERE code=$1 AND merchant_id=$2; 
 
 -- name: CreatePlanDiscount :exec
 INSERT INTO plan_discounts (discount_id, price_id, amount)
@@ -188,3 +223,15 @@ SELECT @discount_id, @price_id, @amount;
 
 -- name: GetPlanDiscountByDiscountID :many
 select * from plan_discounts where discount_id=$1;
+
+-- name: InactiveDiscounts :exec
+WITH target_discount AS (
+  SELECT d.discount_codes_id 
+  FROM discounts d 
+  WHERE d.id = $1
+)
+UPDATE discounts d
+SET status = 'INACTIVE',
+    updated_at = NOW()
+FROM target_discount td    
+WHERE d.discount_codes_id = td.discount_codes_id AND d.status = 'ACTIVE';
