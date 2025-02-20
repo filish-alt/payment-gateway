@@ -365,11 +365,11 @@ func (m *merchant) GenerateMerchantKey(ctx context.Context, merchantID string) (
 	return merchant, nil
 }
 
-func (m *merchant) RevokeMerchantKey(ctx context.Context, merchantId string) error {
-	ID, err := uuid.Parse(merchantId)
+func (m *merchant) RevokeMerchantKey(ctx context.Context, merchantID string) error {
+	ID, err := uuid.Parse(merchantID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
-		m.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantId))
+		m.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
 		return err
 	}
 
