@@ -50,7 +50,7 @@ type FetchActiveDiscountParams struct {
 	// Code is the discount code visible to end users
 	DiscountCode string `json:"discount_code,omitempty"`
 	// MerchantID is unique identifier for merchant
-	MerchantID uuid.UUID `json:"merchant_id,omitemtpy"`
+	MerchantID uuid.UUID `json:"merchant_id,omitempty"`
 	// PriceID is unique identifier for prices
 	PriceID uuid.UUID `json:"price_id,omitempty"`
 	// PaymentMethodID is unique identifier for paymentMethod

@@ -320,6 +320,7 @@ func (d *discount) GetDiscountByPriceID(ctx context.Context, merchantID,
 	discountID, priceID uuid.UUID) (*dto.Discount, error) {
 	discount, err := d.persistenceQueries.GetDiscountByPriceID(ctx, db.GetDiscountByPriceIDParams{
 		ID:         discountID,
+		PriceID:    priceID,
 		MerchantID: sql.UUIDOrNull(merchantID),
 	})
 	if err != nil {
@@ -423,7 +424,8 @@ func (d *discount) UpdateDiscount(ctx context.Context, req dto.UpdateDiscountPar
 	}, nil
 }
 
-func (d *discount) DiscountCodeExists(ctx context.Context, code string, merchantID uuid.UUID) (constant.StatusBool, error) {
+func (d *discount) DiscountCodeExists(ctx context.Context, code string,
+	merchantID uuid.UUID) (constant.StatusBool, error) {
 	_, err := d.persistenceQueries.ValidateDiscountCode(ctx, db.ValidateDiscountCodeParams{
 		Code:       code,
 		MerchantID: merchantID,
