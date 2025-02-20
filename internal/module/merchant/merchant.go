@@ -27,7 +27,7 @@ import (
 )
 
 type merchant struct {
-	merchantPersistance storage.Merchant
+	merchantPersistence storage.Merchant
 	paymentMethod       storage.PaymentMethod
 	logger              logit.Logger
 	acc                 accounting_client.AccountingClient
@@ -42,7 +42,7 @@ type merchant struct {
 }
 
 func InitMerchant(
-	merchantPersistance storage.Merchant,
+	merchantPersistence storage.Merchant,
 	logger logit.Logger,
 	tokenKeyconfig state.TokenKey,
 	acc accounting_client.AccountingClient,
@@ -54,7 +54,7 @@ func InitMerchant(
 	account storage.Accounts,
 ) module.Merchant {
 	return &merchant{
-		merchantPersistance: merchantPersistance,
+		merchantPersistence: merchantPersistence,
 		logger:              logger,
 		acc:                 acc,
 		tokenKeyconfig:      tokenKeyconfig,
@@ -91,7 +91,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 	}
 
 	// check if merchant exists by license number
-	check, err := m.merchantPersistance.CheckIFExist(ctx, param.LicenseNumber)
+	check, err := m.merchantPersistence.CheckIFExist(ctx, param.LicenseNumber)
 	if err != nil {
 		return nil, err
 	}
@@ -102,7 +102,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 		return nil, err
 	}
 	param.PhoneNumber = phonenumber.Parse(param.PhoneNumber, "ET")
-	merchant, err := m.merchantPersistance.CreateMerchant(ctx, param)
+	merchant, err := m.merchantPersistence.CreateMerchant(ctx, param)
 	if err != nil {
 		return nil, err
 	}
@@ -176,7 +176,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 			})
 		},
 		OnSuccess: func(ctx context.Context, account *accounting_client.AccountResponse) error {
-			if _, err := m.merchantPersistance.UpdateMerchant(ctx, dto.Merchant{
+			if _, err := m.merchantPersistence.UpdateMerchant(ctx, dto.Merchant{
 				ID:       merchant.ID,
 				WalletID: account.Data.ID,
 			}); err != nil {
@@ -318,7 +318,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 		return nil, err
 	}
 	webHookSecret := m.pasetoToken.GenerateRandomKey()
-	_, err = m.merchantPersistance.CreateMerchantKey(ctx, dto.CreateMerchantKeyParams{
+	_, err = m.merchantPersistence.CreateMerchantKey(ctx, dto.CreateMerchantKeyParams{
 		TokenID:       tokenID,
 		MerchantID:    merchant.ID,
 		WebhookSecret: webHookSecret,
@@ -337,7 +337,7 @@ func (m *merchant) GenerateMerchantKey(ctx context.Context, merchantID string) (
 		m.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
 		return nil, err
 	}
-	merchant, err := m.merchantPersistance.GetMerchantByID(ctx, ID)
+	merchant, err := m.merchantPersistence.GetMerchantByID(ctx, ID)
 	if err != nil {
 		return nil, err
 	}
@@ -355,7 +355,7 @@ func (m *merchant) GenerateMerchantKey(ctx context.Context, merchantID string) (
 	}
 	merchant.SecretToken = secretToken
 	merchant.Secret = webHookSecret
-	if err = m.merchantPersistance.GenerateMerchantKey(ctx, dto.CreateMerchantKeyParams{
+	if err = m.merchantPersistence.GenerateMerchantKey(ctx, dto.CreateMerchantKeyParams{
 		TokenID:       tokenID,
 		MerchantID:    merchant.ID,
 		WebhookSecret: webHookSecret,
@@ -365,7 +365,7 @@ func (m *merchant) GenerateMerchantKey(ctx context.Context, merchantID string) (
 	return merchant, nil
 }
 
-func(m *merchant) RevokeMerchantKey(ctx context.Context, merchantId string) error{
+func (m *merchant) RevokeMerchantKey(ctx context.Context, merchantId string) error {
 	ID, err := uuid.Parse(merchantId)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
@@ -373,10 +373,10 @@ func(m *merchant) RevokeMerchantKey(ctx context.Context, merchantId string) erro
 		return err
 	}
 
-	err = m.merchantPersistance.InActiveMerchantkey(ctx,ID)
-	  if err != nil{
+	err = m.merchantPersistence.InActiveMerchantkey(ctx, ID)
+	if err != nil {
 		return err
-	  }
+	}
 
 	return nil
 }
@@ -429,7 +429,7 @@ func (m *merchant) UpdateMerchantDetails(
 		m.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
 		return nil, err
 	}
-	return m.merchantPersistance.UpdateMerchant(ctx, dto.Merchant{
+	return m.merchantPersistence.UpdateMerchant(ctx, dto.Merchant{
 		ID:              ID,
 		Name:            param.Name,
 		Email:           param.Email,
@@ -455,7 +455,7 @@ func (m *merchant) GetMerchantByID(ctx context.Context,
 		m.logger.Error(ctx, "unable to parse merchant id to uuid", zap.Error(err))
 		return nil, err
 	}
-	return m.merchantPersistance.GetMerchantByID(ctx, merchantID)
+	return m.merchantPersistence.GetMerchantByID(ctx, merchantID)
 }
 func (m *merchant) GetMerchantByTinNumber(ctx context.Context,
 	tinNumber, merchanID string) (*dto.Merchant, error) {
@@ -466,7 +466,7 @@ func (m *merchant) GetMerchantByTinNumber(ctx context.Context,
 		m.logger.Error(ctx, "unable to parse merchant id to uuid", zap.Error(err))
 		return nil, err
 	}
-	return m.merchantPersistance.GetMerchantByTinNumber(ctx, tinNumber, mID)
+	return m.merchantPersistence.GetMerchantByTinNumber(ctx, tinNumber, mID)
 }
 func (m *merchant) GetListOfMerchants(ctx context.Context,
 	param pagewave.PgnFltQueryParams) ([]dto.Merchant, *response.MetaData, error) {
@@ -576,7 +576,7 @@ func (m *merchant) GetListOfMerchants(ctx context.Context,
 		m.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
 		return nil, nil, err
 	}
-	return m.merchantPersistance.GetListOfMerchants(ctx, filter)
+	return m.merchantPersistence.GetListOfMerchants(ctx, filter)
 }
 
 func (m *merchant) AddMerchantBankAccount(
@@ -596,7 +596,7 @@ func (m *merchant) AddMerchantBankAccount(
 		return nil, err
 	}
 
-	if account, err := m.merchantPersistance.CheckBankAccount(
+	if account, err := m.merchantPersistence.CheckBankAccount(
 		ctx,
 		param.BankID,
 		param.AccountNumber); err != nil && !errorx.IsOfType(err, errors.ErrNoRecordFound) {
@@ -620,7 +620,7 @@ func (m *merchant) AddMerchantBankAccount(
 		return nil, err
 	}
 
-	return m.merchantPersistance.AddMerchantBankAccount(ctx, merchantID, param)
+	return m.merchantPersistence.AddMerchantBankAccount(ctx, merchantID, param)
 }
 
 func (m *merchant) UpdateMerchantBankAccount(
@@ -652,7 +652,7 @@ func (m *merchant) UpdateMerchantBankAccount(
 		return nil, err
 	}
 
-	return m.merchantPersistance.UpdateMerchantBankAccount(ctx, param, aID, merchantID)
+	return m.merchantPersistence.UpdateMerchantBankAccount(ctx, param, aID, merchantID)
 }
 
 func (m *merchant) AssignAdminRole(ctx context.Context, tenantUserRole opa.TenantUsersRole) error {

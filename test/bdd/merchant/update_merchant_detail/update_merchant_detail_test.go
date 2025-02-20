@@ -158,14 +158,16 @@ func (m *merchantUpdateTest) theSystemShouldDisplayErrorIfTheInputIsInvalid(mess
 	return m.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", message)
 }
 func (m *merchantUpdateTest) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.Step(`^the user wants to update the merchant details with the following data:$`, m.theUserWantsToUpdateTheMerchantDetailsWithTheFollowingData)
+	ctx.Step(`^the user wants to update the merchant details with the following data:$`,
+		m.theUserWantsToUpdateTheMerchantDetailsWithTheFollowingData)
 	ctx.Step(`^the user requests to update the merchant details$`, m.theUserRequestsToUpdateTheMerchantDetails)
 	ctx.Step(`^the updated merchant information should be the same as the given information$`,
 		m.theUpdatedMerchantInformationShouldBeTheSameAsTheGivenInformation)
 	ctx.Step(`^I am logged in as a merchant user$`, m.iAmLoggedInAsAMerchantUser)
 	ctx.Step(`^I have the "([^"]*)" permission$`, m.iHaveThePermission)
 	ctx.Step(`^the merchant registers with the following information:$`, m.theMerchantRegistersWithTheFollowingInformation)
-	ctx.Step(`^the system should display error "([^"]*)" if the input is invalid$`, m.theSystemShouldDisplayErrorIfTheInputIsInvalid)
+	ctx.Step(`^the system should display error "([^"]*)" if the input is invalid$`,
+		m.theSystemShouldDisplayErrorIfTheInputIsInvalid)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := m.Instance.PersistDB.TruncateTable(context.Background(), m.Instance.Logger,
 			[]string{"merchant_keys", "users", "merchants"})

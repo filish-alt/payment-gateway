@@ -109,7 +109,7 @@ type Merchant interface {
 	InActiveMerchantPaymentkey(ctx context.Context,
 		merchantID, paymentMethodID uuid.UUID) error
 	InActiveMerchantkey(ctx context.Context,
-			merchantID uuid.UUID) error 
+		merchantID uuid.UUID) error
 }
 
 type PaymentMethod interface {

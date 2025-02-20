@@ -26,7 +26,6 @@ import (
 	"paymentgateway/internal/module/user"
 	usersubscription "paymentgateway/internal/module/user_subscription"
 	zemenbank "paymentgateway/internal/module/zemen_bank"
-	
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/nexus.git"
@@ -55,7 +54,6 @@ type Module struct {
 	config           module.Config
 	paymentProvider  module.PaymentProvider
 	Biller           module.Biller
-	
 }
 
 func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log logit.Logger, platform platform.Layer,
@@ -190,4 +188,3 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			platform.Acc, persistence.callback, platform.HTTPClient),
 	}
 }
-

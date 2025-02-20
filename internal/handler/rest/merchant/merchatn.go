@@ -127,7 +127,7 @@ func (m merchant) GetMerchant(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	
+
 	data, err := m.module.GetMerchantByID(ctx, mID)
 	if err != nil {
 		_ = c.Error(err)
@@ -406,7 +406,6 @@ func (m *merchant) GenerateMerchantPaymentKey(c *gin.Context) {
 	response.SendSuccessResponse(c, http.StatusOK, data, nil)
 }
 
-
 func (m *merchant) RevokeMerchantKey(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
@@ -417,5 +416,5 @@ func (m *merchant) RevokeMerchantKey(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	response.SendSuccessResponse(c,http.StatusOK,nil,nil)
+	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
 }
