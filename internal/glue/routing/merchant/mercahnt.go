@@ -208,6 +208,19 @@ func InitRoute(grp *gin.RouterGroup,
 			},
 		},
 		{
+			Method:  http.MethodDelete,
+			Path:    "/revoke-key",
+			Handler: handler.RevokeMerchantKey,
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.RevokeMerchantKey],
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+		},
+		{
 			Method:  http.MethodPost,
 			Handler: handler.GenerateMerchantPaymentKey,
 			Path:    "/payment-methods/:payment_method_id/generate_key",

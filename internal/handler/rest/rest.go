@@ -41,6 +41,7 @@ type Merchant interface {
 	GenerateMerchantKey(c *gin.Context)
 	GetMerchantByTinNumber(c *gin.Context)
 	GenerateMerchantPaymentKey(c *gin.Context)
+	RevokeMerchantKey(c *gin.Context)
 }
 type Product interface {
 	CreateProduct(ctx *gin.Context)

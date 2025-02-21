@@ -27,7 +27,7 @@ func (m *merchant) GenerateMerchantPaymentKey(ctx context.Context,
 		m.logger.Error(ctx, "invalid payment method id", zap.String("payment-method-id", merchantID))
 		return nil, err
 	}
-	merchant, err := m.merchantPersistance.GetMerchantByID(ctx, ID)
+	merchant, err := m.merchantPersistence.GetMerchantByID(ctx, ID)
 	if err != nil {
 		return nil, err
 	}
@@ -52,7 +52,7 @@ func (m *merchant) GenerateMerchantPaymentKey(ctx context.Context,
 			return nil, err
 		}
 	}
-	merchantPaymetnKey, err := m.merchantPersistance.CreateMerchantPaymentKey(ctx,
+	merchantPaymetnKey, err := m.merchantPersistence.CreateMerchantPaymentKey(ctx,
 		dto.CreateMerchantPaymentKeyParams{
 			TokenID:         tokenID,
 			MerchantID:      ID,

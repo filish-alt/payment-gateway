@@ -1,6 +1,8 @@
 package main
 
-import "paymentgateway/initiator"
+import (
+	"paymentgateway/initiator"
+)
 
 func main() {
 	initiator.Initiate()
