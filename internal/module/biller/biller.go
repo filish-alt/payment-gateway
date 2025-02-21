@@ -2,6 +2,7 @@ package biller
 
 import (
 	"context"
+	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -15,6 +16,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"github.com/dongri/phonenumber"
 	"github.com/google/uuid"
 	"github.com/joomcode/errorx"
 	"github.com/shopspring/decimal"
@@ -116,14 +118,16 @@ func (b *biller) CBEMobileQuery(ctx context.Context, req cbemobile.CBEMobileQuer
 			return nil, err
 		}
 	}
-	if err := dto.ValidatePhone(req.Phone_No); err != nil {
-		err := errors.ErrBadRequest.Wrap(err, "error validating phone number")
-		b.logger.Error(ctx, "error validating phone number", zap.Error(err))
+	phone := phonenumber.Parse(fmt.Sprintf("%v", req.Phone_No), "ET")
+	if phone == "" {
+		err := errors.ErrInvalidUserInput.New("invalid phone number")
+		b.logger.Error(ctx, "invalid phone number")
 		return nil, err
 	}
 	customer, err := b.customerPersistance.CreateCustomer(ctx, dto.Customer{
 		MerchantID:  merchantKey.Merchant.ID,
-		PhoneNumber: req.Phone_No,
+		PhoneNumber: phone,
+		FullName:    req.CustomerName,
 	})
 	if err != nil {
 		return nil, err
@@ -179,6 +183,7 @@ func (b *biller) CBEMobileQuery(ctx context.Context, req cbemobile.CBEMobileQuer
 		BillId:              pay.BillRefNO,
 		EndToEndTxnID:       pay.ThirdPartyPaymentID,
 		DestinationAPIName:  req.DestinationAPIName,
+		FullName:            req.CustomerName,
 		AdditionalFields: []cbemobile.KeyValuePair{
 			{
 				Key:   string(constant.PaymentIntentID),
@@ -208,31 +213,28 @@ func (b *biller) CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePa
 		}
 	}
 	pIDs, ok := req.GetValueByKey(constant.PaymentIntentID)
-	var pID uuid.UUID
-	pay := &dto.PaymentIntent{}
 	if !ok {
-		pay, err = b.paymentPersistance.GetPaymentIntentByThirdPartyID(ctx,
-			dto.GetPaymentIntentByThirdParty{
-				ThirdPartyPaymentID: req.EndToEndTxnID,
-			})
-		if err != nil {
-			return nil, err
-		}
-		pID = pay.ID
-	} else {
-		pID, err = uuid.Parse(pIDs)
-		if err != nil {
-			err := errors.ErrBadRequest.Wrap(err, "error parsing payment id")
-			b.logger.Error(ctx, "error parsing payment id", zap.Error(err))
-			return nil, err
-		}
-		pay, err = b.paymentPersistance.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
-		if err != nil {
-			return nil, err
-		}
+		err := errors.ErrBadRequest.New("extra payment intent field is required")
+		b.logger.Error(ctx, "extra payment intent field is required", zap.Error(err))
+		return nil, err
+	}
+	pID, err := uuid.Parse(pIDs)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "inavalid request")
+		b.logger.Error(ctx, "error parsing payment id", zap.Error(err))
+		return nil, err
+	}
+	pay, err := b.paymentPersistance.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
+	if err != nil {
+		return nil, err
+	}
+	if pay.BillRefNO != req.BillID {
+		err := errors.ErrBadRequest.New("bill id does not match")
+		b.logger.Error(ctx, "bill id does not match", zap.Error(err))
+		return nil, err
 	}
 	extra := make(map[string]interface{}, 1)
-	if req.PhoneNo == "" {
+	if req.PhoneNo != "" {
 		extra["phoneNo"] = req.PhoneNo
 	}
 	if req.Amount != "" {
@@ -273,7 +275,6 @@ func (b *biller) CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePa
 	if err = b.billerPaymentConfirmation(ctx, sc); err != nil {
 		return nil, err
 	}
-
 	return &cbemobile.CBEMobilePaymentResponse{
 		DestinationAPIName:  req.DestinationAPIName,
 		EndToEndTxnID:       req.EndToEndTxnID,
@@ -301,7 +302,7 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 	}
 
 	if checkPayment.Status != constant.StatusProcessing {
-		err := errors.ErrBadRequest.New("invalid payment status")
+		err := errors.ErrBadRequest.New("payment is already processed")
 		b.logger.Error(ctx,
 			"invalid payment status",
 			zap.Error(err),
