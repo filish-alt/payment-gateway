@@ -92,7 +92,7 @@ func (m *merchantUpdateTest) iHaveThePermission(perm string) error {
 	}
 	return nil
 }
-func (m *merchantUpdateTest) theMerchantUpdatesTheFollowingDetail(merchant *godog.Table) error {
+func (m *merchantUpdateTest) theUserWantsToUpdateTheMerchantDetailsWithTheFollowingData(merchant *godog.Table) error {
 	body, err := m.apiTest.ReadRow(merchant, nil, true)
 	if err != nil {
 		return err
@@ -107,7 +107,7 @@ func (m *merchantUpdateTest) theMerchantUpdatesTheFollowingDetail(merchant *godo
 	return nil
 }
 
-func (m *merchantUpdateTest) theSystemShouldUpdateAMerchantDetailWithTheProvidedInformation() error {
+func (m *merchantUpdateTest) theUserRequestsToUpdateTheMerchantDetails() error {
 	m.apiTest.URL = "/v2/merchants/" + m.merchant.ID.String()
 	m.apiTest.SetHeader("Content-Type", "application/json")
 	m.apiTest.Method = http.MethodPatch
@@ -123,7 +123,7 @@ func (m *merchantUpdateTest) theUpdatedMerchantInformationShouldBeTheSameAsTheGi
 	return m.apiTest.AssertBodyColumnsMatch()
 }
 
-func (m *merchantUpdateTest) theUserRegistersWithFollowingInformation(merchant *godog.Table) error {
+func (m *merchantUpdateTest) theMerchantRegistersWithTheFollowingInformation(merchant *godog.Table) error {
 	body, err := m.apiTest.ReadRow(merchant, nil, true)
 	if err != nil {
 		return err
@@ -151,22 +151,23 @@ func (m *merchantUpdateTest) theUserRegistersWithFollowingInformation(merchant *
 		DomainID:   m.State.AuthDomains.Merchant.ID,
 	})
 }
-func (m *merchantUpdateTest) theSystemShouldDisplayError(message string) error {
+func (m *merchantUpdateTest) theSystemShouldDisplayErrorIfTheInputIsInvalid(message string) error {
 	if err := m.apiTest.AssertStatusCode(http.StatusBadRequest); err != nil {
 		return err
 	}
 	return m.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", message)
 }
 func (m *merchantUpdateTest) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.Step(`^the merchant updates the following detail:$`, m.theMerchantUpdatesTheFollowingDetail)
-	ctx.Step(`^the system should update a merchant Detail with the provided information$`,
-		m.theSystemShouldUpdateAMerchantDetailWithTheProvidedInformation)
-	ctx.Step(`^the Updated merchant information should be the same as the given information$`,
+	ctx.Step(`^the user wants to update the merchant details with the following data:$`,
+		m.theUserWantsToUpdateTheMerchantDetailsWithTheFollowingData)
+	ctx.Step(`^the user requests to update the merchant details$`, m.theUserRequestsToUpdateTheMerchantDetails)
+	ctx.Step(`^the updated merchant information should be the same as the given information$`,
 		m.theUpdatedMerchantInformationShouldBeTheSameAsTheGivenInformation)
 	ctx.Step(`^I am logged in as a merchant user$`, m.iAmLoggedInAsAMerchantUser)
 	ctx.Step(`^I have the "([^"]*)" permission$`, m.iHaveThePermission)
-	ctx.Step(`^the user registers with following information:$`, m.theUserRegistersWithFollowingInformation)
-	ctx.Step(`^the system should display error "([^"]*)"$`, m.theSystemShouldDisplayError)
+	ctx.Step(`^the merchant registers with the following information:$`, m.theMerchantRegistersWithTheFollowingInformation)
+	ctx.Step(`^the system should display error "([^"]*)" if the input is invalid$`,
+		m.theSystemShouldDisplayErrorIfTheInputIsInvalid)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := m.Instance.PersistDB.TruncateTable(context.Background(), m.Instance.Logger,
 			[]string{"merchant_keys", "users", "merchants"})

@@ -541,7 +541,7 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 			return
 		}
 
-		// check if token is from this client
+		//check if token is from this client
 		if len(claims.Audience) != 0 {
 			if !util.Contains(a.clientID, claims.Audience) { // if this token is not for us
 				// TODO: check scope

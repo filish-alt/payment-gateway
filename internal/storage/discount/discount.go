@@ -50,6 +50,7 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 			Amount:               req.Amount,
 			PaymentType:          string(req.PaymentType),
 			CurrencyID:           req.CurrencyID,
+			Amount:               req.Amount,
 		})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create merchant discount")

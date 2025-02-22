@@ -47,6 +47,7 @@ type CBEMobileQueryRequest struct {
 	EndToEndTxnID      string         `json:"End_To_End_Txn_Id"`
 	BillID             string         `json:"Bill_Id"`
 	Phone_No           string         `json:"Phone_No"`
+	CustomerName       string         `json:"Customer_Name"`
 	AdditionalFields   []KeyValuePair `json:"Additional_Fields"`
 }
 
@@ -62,8 +63,7 @@ func (c *CBEMobileQueryRequest) GetValueByKey(
 
 func (c CBEMobileQueryRequest) Validate() error {
 	return validation.ValidateStruct(&c,
-		validation.Field(&c.DestinationAPIName, validation.Required.Error("Destination_Api_Name is required"),
-			validation.In("THIRD PARTY_QUERY")),
+		validation.Field(&c.DestinationAPIName, validation.Required.Error("Destination_Api_Name is required")),
 		validation.Field(&c.EndToEndTxnID, validation.Required.Error("End_To_End_Txn_Id is required")),
 		validation.Field(&c.BillID, validation.Required.Error("Bill_Id is required")),
 		validation.Field(&c.Phone_No, validation.Required.Error("Phone_No is required")))
@@ -136,8 +136,7 @@ type CBEMobilePaymentResponse struct {
 
 func (c CBEMobilePaymentRequest) Validate() error {
 	return validation.ValidateStruct(&c,
-		validation.Field(&c.DestinationAPIName, validation.Required.Error("Destination_Api_Name is required"),
-			validation.In("THIRD PARTY_PAYMENT")),
+		validation.Field(&c.DestinationAPIName, validation.Required.Error("Destination_Api_Name is required")),
 		validation.Field(&c.EndToEndTxnID, validation.Required.Error("End_To_End_Txn_Id is required")),
 		validation.Field(&c.Timestamp, validation.Required.Error("Timestamp is required")),
 		validation.Field(&c.BillID, validation.Required.Error("Bill_Id is required")),

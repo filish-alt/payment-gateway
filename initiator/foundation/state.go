@@ -2,10 +2,12 @@ package foundation
 
 import (
 	"context"
+
 	"log"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/state"
+
 	"paymentgateway/platform/asset"
 	"time"
 
@@ -60,6 +62,7 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 			zap.Error(err),
 		)
 	}
+
 	enatbankConfig := state.EnatBankConfig{
 		PaymentRequestURL:          viper.GetString("platforms.banks.enatbank.payment_request_url"),
 		CashoutAuthorization:       viper.GetString("platforms.banks.enatbank.cash_out_authorization"),
