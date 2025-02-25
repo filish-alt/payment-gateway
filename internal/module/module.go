@@ -99,6 +99,11 @@ type Merchant interface {
 	GenerateMerchantPaymentKey(ctx context.Context,
 		merchantID, paymentMethodID string) (*dto.MerchantPaymentKey, error)
 	RevokeMerchantKey(ctx context.Context, merchantID string) error
+	GetListOfMerchantKeys(ctx context.Context, param pagewave.PgnFltQueryParams) ([]dto.MerchantKey, *response.MetaData, error)
+	GetListOfMerchantPaymentKeys(ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.MerchantPaymentKey, *response.MetaData, error)
+	DeleteMerchantKey(ctx context.Context, merchantID, merchantKeyID string) (string, error)
+	DeleteMerchantPaymentKey(ctx context.Context, merchantID, merchantPaymentKeyID string) (string, error)
 }
 
 type PaymentMethod interface {

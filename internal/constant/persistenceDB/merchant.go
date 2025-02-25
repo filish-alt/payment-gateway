@@ -122,3 +122,93 @@ func (q *PersistenceDB) GenerateMerchantKey(ctx context.Context,
 	}
 	return nil
 }
+
+func (q *PersistenceDB) GetListOfMerchantKeys(ctx context.Context,
+	param pagewave.FilterParams) ([]db.MerchantKey, *response.MetaData, error) {
+
+	filterParam := pagewave.GetFilterSQLWithCustomWhere("deleted_at IS NULL", param)
+	sql := pagewave.GetSelectColumnsQuery([]string{
+		"id",
+		"token_id",
+		"webhook_secret",
+		"merchant_id",
+		"status",
+		"created_at",
+		"updated_at",
+	}, "merchant_keys", filterParam)
+	rows, err := q.pool.Query(ctx, sql)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer rows.Close()
+
+	merchantKeys := []db.MerchantKey{}
+	var count int
+
+	for rows.Next() {
+		var i db.MerchantKey
+		if err := rows.Scan(
+			&i.ID,
+			&i.TokenID,
+			&i.WebhookSecret,
+			&i.MerchantID,
+			&i.Status,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&count,
+		); err != nil {
+			return nil, nil, err
+		}
+		merchantKeys = append(merchantKeys, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, nil, err
+	}
+	return merchantKeys, &response.MetaData{Total: count, FilterParams: param}, nil
+}
+
+func (q *PersistenceDB) GetListOfMerchantPaymentKeys(ctx context.Context,
+	param pagewave.FilterParams) ([]db.MerchantPaymentKey, *response.MetaData, error) {
+
+	filterParam := pagewave.GetFilterSQLWithCustomWhere("deleted_at IS NULL", param)
+	sql := pagewave.GetSelectColumnsQuery([]string{
+		"id",
+		"token_id",
+		"client_id",
+		"merchant_id",
+		"payment_method_id",
+		"status",
+		"created_at",
+		"updated_at",
+	}, "merchant_payment_keys", filterParam)
+	rows, err := q.pool.Query(ctx, sql)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer rows.Close()
+
+	merchantPaymentKeys := []db.MerchantPaymentKey{}
+	var count int
+
+	for rows.Next() {
+		var i db.MerchantPaymentKey
+		if err := rows.Scan(
+			&i.ID,
+			&i.TokenID,
+			&i.ClientID,
+			&i.MerchantID,
+			&i.PaymentMethodID,
+			&i.Status,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&count,
+		); err != nil {
+			return nil, nil, err
+		}
+		merchantPaymentKeys = append(merchantPaymentKeys, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, nil, err
+	}
+	return merchantPaymentKeys, &response.MetaData{Total: count, FilterParams: param}, nil
+}

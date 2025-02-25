@@ -49,6 +49,46 @@ func (q *Queries) CreateMerchantKey(ctx context.Context, arg CreateMerchantKeyPa
 	return i, err
 }
 
+const deleteMerchantKey = `-- name: DeleteMerchantKey :one
+    UPDATE merchant_keys set
+    "status" = 'INACTIVE',
+    "deleted_at" = NOW()
+    WHERE merchant_id = $1 AND id = $2 AND deleted_at IS NULL     
+    RETURNING "status"
+`
+
+type DeleteMerchantKeyParams struct {
+	MerchantID uuid.UUID
+	ID         uuid.UUID
+}
+
+func (q *Queries) DeleteMerchantKey(ctx context.Context, arg DeleteMerchantKeyParams) (Status, error) {
+	row := q.db.QueryRow(ctx, deleteMerchantKey, arg.MerchantID, arg.ID)
+	var status Status
+	err := row.Scan(&status)
+	return status, err
+}
+
+const deleteMerchantPaymentKey = `-- name: DeleteMerchantPaymentKey :one
+    UPDATE merchant_payment_keys set
+    "status" = 'INACTIVE',
+    "deleted_at" = NOW()
+    WHERE merchant_id = $1 AND id = $2 AND deleted_at IS NULL     
+    RETURNING "status"
+`
+
+type DeleteMerchantPaymentKeyParams struct {
+	MerchantID uuid.UUID
+	ID         uuid.UUID
+}
+
+func (q *Queries) DeleteMerchantPaymentKey(ctx context.Context, arg DeleteMerchantPaymentKeyParams) (Status, error) {
+	row := q.db.QueryRow(ctx, deleteMerchantPaymentKey, arg.MerchantID, arg.ID)
+	var status Status
+	err := row.Scan(&status)
+	return status, err
+}
+
 const getMerchantKeyByMerchantID = `-- name: GetMerchantKeyByMerchantID :one
 select mk.id,
 mk.token_id,

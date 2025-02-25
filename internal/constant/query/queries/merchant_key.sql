@@ -33,3 +33,17 @@ where mk.merchant_id = $1 and m.deleted_at is null and mk.deleted_at is null and
     UPDATE merchant_keys mk set 
     status='INACTIVE'
     where mk.merchant_id=$1 and mk.deleted_at is null and mk.status='ACTIVE';
+
+-- name: DeleteMerchantKey :one
+    UPDATE merchant_keys set
+    "status" = 'INACTIVE',
+    "deleted_at" = NOW()
+    WHERE merchant_id = $1 AND id = $2 AND deleted_at IS NULL     
+    RETURNING "status";
+
+-- name: DeleteMerchantPaymentKey :one
+    UPDATE merchant_payment_keys set
+    "status" = 'INACTIVE',
+    "deleted_at" = NOW()
+    WHERE merchant_id = $1 AND id = $2 AND deleted_at IS NULL     
+    RETURNING "status";    

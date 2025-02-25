@@ -419,3 +419,123 @@ func (m *merchant) RevokeMerchantKey(c *gin.Context) {
 	}
 	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
 }
+
+// GetListOfMerchantKeys
+//
+//	@Summary		Get the list of Merchant Keys
+//	@Description	Retrieve the list of merchant keys.
+//	@Tags			merchants
+//	@Accept			json
+//	@Produce		json
+//
+//	@param			filter_param	query		doc.PgnFltQueryParams	false	"filters"
+//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.MerchantKey,meta_data=doc.MetaData}
+//	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants/{merchant_id}/merchant_keys [get]
+//	@security		BearerAuth
+func (m *merchant) GetMerchantKeysList(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
+	defer cancel()
+
+	param := pagewave.PgnFltQueryParams{}
+	err := c.ShouldBindQuery(&param)
+	if err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind filter param data")
+		m.logger.Error(ctx, "unable to bind filter param data", zap.Error(err))
+		_ = c.Error(er)
+		return
+	}
+
+	data, metadata, err := m.module.GetListOfMerchantKeys(ctx, param)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
+
+}
+
+// GetListOfMerchantPaymentKeys
+//
+//	@Summary		Get the list of Merchant Payment Keys
+//	@Description	Retrieve the list of merchant Payment keys.
+//	@Tags			merchants
+//	@Accept			json
+//	@Produce		json
+//
+//	@param			filter_param	query		doc.PgnFltQueryParams	false	"filters"
+//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.MerchantPaymentKey,meta_data=doc.MetaData}
+//	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants/{merchant_id}/merchant_payment_keys [get]
+//	@security		BearerAuth
+func (m *merchant) GetMerchantPaymentKeysList(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
+	defer cancel()
+
+	param := pagewave.PgnFltQueryParams{}
+	err := c.ShouldBindQuery(&param)
+	if err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind filter param data")
+		m.logger.Error(ctx, "unable to bind filter param data", zap.Error(err))
+		_ = c.Error(er)
+		return
+	}
+
+	data, metadata, err := m.module.GetListOfMerchantPaymentKeys(ctx, param)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
+
+}
+
+// DeleteMerchantKey
+//
+//	@Summary		Delete Merchant key
+//	@Description	Delete existing merchant key .
+//	@Tags			merchants
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id	path		string	true	"merchant id"
+//	@param			id			path		string	true	"merchant key id"
+//	@Success		200			{object}	doc.SuccessResponse{data=string,meta_data=interface{}}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants/{merchant_id}/merchant_keys/{id} [delete]
+//	@security		BearerAuth
+func (m *merchant) DeleteMerchantKey(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
+	defer cancel()
+	status, err := m.module.DeleteMerchantKey(ctx, c.Param("merchant_id"), c.Param("id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, status, nil)
+}
+
+// DeleteMerchantPaymentKey
+//
+//	@Summary		Delete Merchant Payment key
+//	@Description	Delete existing merchant payment key .
+//	@Tags			merchants
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id	path		string	true	"merchant id"
+//	@param			id			path		string	true	"merchant payment key id"
+//	@Success		200			{object}	doc.SuccessResponse{data=string,meta_data=interface{}}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants/{merchant_id}/merchant_payment_keys/{id} [delete]
+//	@security		BearerAuth
+func (m *merchant) DeleteMerchantPaymentKey(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
+	defer cancel()
+	status, err := m.module.DeleteMerchantPaymentKey(ctx, c.Param("merchant_id"), c.Param("id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, status, nil)
+}

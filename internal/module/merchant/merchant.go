@@ -350,9 +350,6 @@ func (m *merchant) GenerateMerchantKey(ctx context.Context, merchantID string) (
 	// generate webhook secret
 	webHookSecret := m.pasetoToken.GenerateRandomKey()
 	// create new merchant key with new secret
-	if err != nil {
-		return nil, err
-	}
 	merchant.SecretToken = secretToken
 	merchant.Secret = webHookSecret
 	if err = m.merchantPersistence.GenerateMerchantKey(ctx, dto.CreateMerchantKeyParams{
@@ -679,4 +676,136 @@ func (m *merchant) AssignAdminRole(ctx context.Context, tenantUserRole opa.Tenan
 	}
 
 	return nil
+}
+
+func (m *merchant) GetListOfMerchantKeys(ctx context.Context, param pagewave.PgnFltQueryParams) ([]dto.MerchantKey, *response.MetaData, error) {
+	filter, err := param.ToFilterParams([]pagewave.FieldType{
+		{
+			Name:   "status",
+			Type:   pagewave.String,
+			DBName: "status",
+		},
+		{
+			Name:   "webhook_secret",
+			Type:   pagewave.String,
+			DBName: "webhook_secret",
+		},
+		{
+			Name:   "created_at",
+			Type:   pagewave.Date,
+			DBName: "created_at",
+		},
+		{
+			Name:   "updated_at",
+			Type:   pagewave.Date,
+			DBName: "pdated_at",
+		},
+		{
+			Name:   "merchant_id",
+			Type:   pagewave.String,
+			DBName: "merchant_id",
+		},
+	}, pagewave.Defaults{
+		Sort: []pagewave.Sort{
+			{
+				Field: "created_at",
+				Sort:  pagewave.SortDesc,
+			},
+		},
+		PerPage: 10,
+	})
+
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
+		m.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
+		return nil, nil, err
+	}
+	return m.merchantPersistence.GetListOfMerchantKeys(ctx, filter)
+}
+
+func (m *merchant) GetListOfMerchantPaymentKeys(ctx context.Context, param pagewave.PgnFltQueryParams) ([]dto.MerchantPaymentKey, *response.MetaData, error) {
+	filter, err := param.ToFilterParams([]pagewave.FieldType{
+		{
+			Name:   "client_id",
+			Type:   pagewave.String,
+			DBName: "client_id",
+		},
+		{
+			Name:   "payment_method_id",
+			Type:   pagewave.String,
+			DBName: "payment_method_id",
+		},
+		{
+			Name:   "status",
+			Type:   pagewave.String,
+			DBName: "status",
+		},
+		{
+			Name:   "created_at",
+			Type:   pagewave.Date,
+			DBName: "created_at",
+		},
+		{
+			Name:   "updated_at",
+			Type:   pagewave.Date,
+			DBName: "pdated_at",
+		},
+		{
+			Name:   "merchant_id",
+			Type:   pagewave.String,
+			DBName: "merchant_id",
+		},
+	}, pagewave.Defaults{
+		Sort: []pagewave.Sort{
+			{
+				Field: "created_at",
+				Sort:  pagewave.SortDesc,
+			},
+		},
+		PerPage: 10,
+	})
+
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
+		m.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
+		return nil, nil, err
+	}
+	return m.merchantPersistence.GetListOfMerchantPaymentKeys(ctx, filter)
+}
+
+func (m *merchant) DeleteMerchantKey(ctx context.Context, merchantID, merchantKeyID string) (string, error) {
+	mkID, err := uuid.Parse(merchantKeyID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant key id")
+		m.logger.Error(ctx, "invalid merchant key id", zap.String("merchant-key-id", merchantKeyID))
+		return "", err
+	}
+	//parse merchant id
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+		m.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
+		return "", err
+	}
+
+	return m.merchantPersistence.DeleteMerchantKey(ctx, mID, mkID)
+}
+
+func (m *merchant) DeleteMerchantPaymentKey(ctx context.Context, merchantID, merchantPaymentKeyID string) (string, error) {
+	mpkID, err := uuid.Parse(merchantPaymentKeyID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant payment key id")
+		m.logger.Error(ctx, "invalid merchant payment key id",
+			zap.String("merchant-payment-key-id", merchantPaymentKeyID))
+		return "", err
+	}
+	//parse merchant id
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+		m.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
+		return "", err
+	}
+
+	return m.merchantPersistence.DeleteMerchantPaymentKey(ctx, mID, mpkID)
 }
