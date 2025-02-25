@@ -160,11 +160,11 @@ WHERE
     d.id = @discount_id::uuid
     AND d.max_redemption_per_user > COALESCE((SELECT count FROM customer_usage), 0)
     AND (
-        (d.discount_type = 'FLAT' AND d.max_budget IS NOT NULL AND d.max_budget > (d.amount * COALESCE((SELECT count FROM total_usage), 0)) + d.amount)
+        (d.discount_type = 'FLAT' AND d.max_budget IS NOT NULL AND d.max_budget >= (d.amount * COALESCE((SELECT count FROM total_usage), 0)) + d.amount)
         OR
         ((d.discount_type = 'FLAT' OR d.discount_type = 'PERCENT') AND d.max_redemption IS NOT NULL AND d.max_redemption > COALESCE((SELECT count FROM total_usage), 0))
         OR
-        (d.discount_type = 'PERCENT' AND d.max_budget IS NOT NULL AND d.max_budget > (((SELECT amount FROM current_payment_intent_amount) * d.amount / 100) * COALESCE((SELECT count FROM total_usage), 0)) + ((SELECT amount FROM current_payment_intent_amount) * d.amount / 100))
+        (d.discount_type = 'PERCENT' AND d.max_budget IS NOT NULL AND d.max_budget >= (((SELECT amount FROM current_payment_intent_amount) * d.amount / 100) * COALESCE((SELECT count FROM total_usage), 0)) + ((SELECT amount FROM current_payment_intent_amount) * d.amount / 100))
     );
 
 -- name: GetPaymentIntentByThirdParty :one

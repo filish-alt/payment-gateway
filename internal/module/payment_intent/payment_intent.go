@@ -553,6 +553,7 @@ func (p *paymentintent) calculateDiscounteWeb(ctx context.Context,
 	// Validate Discount
 	discount, ok, err := p.discount.GetActivePaymentDiscount(ctx, dto.FetchActiveDiscountParams{
 		DiscountCode:    discountCode,
+		MerchantID:      pi.MerchantID,
 		PaymentMethodID: paymentMethodID,
 	})
 	if err != nil {

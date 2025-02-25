@@ -464,11 +464,11 @@ WHERE
     d.id = @discount_id::uuid 
     AND d.max_redemption_per_user > COALESCE((SELECT count FROM customer_usage), 0)
     AND (
-        (d.discount_type = 'FLAT' AND d.max_budget IS NOT NULL AND d.max_budget > (COALESCE((SELECT total_flat_discount_amount FROM total_flat_discount_applied), 0) + (SELECT discount_amount FROM current_subscription_price_and_discount))
+        (d.discount_type = 'FLAT' AND d.max_budget IS NOT NULL AND d.max_budget >= (COALESCE((SELECT total_flat_discount_amount FROM total_flat_discount_applied), 0) + (SELECT discount_amount FROM current_subscription_price_and_discount))
         OR
         ((d.discount_type = 'FLAT' OR d.discount_type = 'PERCENT') AND d.max_redemption IS NOT NULL AND d.max_redemption > COALESCE((SELECT count FROM total_usage), 0))
         OR
-        (d.discount_type = 'PERCENT' AND d.max_budget IS NOT NULL AND d.max_budget > COALESCE((SELECT total_percent_discount_amount FROM total_percentage_discount_applied), 0) + ((SELECT price_amount FROM current_subscription_price_and_discount)*(SELECT discount_amount FROM current_subscription_price_and_discount)/ 100)))
+        (d.discount_type = 'PERCENT' AND d.max_budget IS NOT NULL AND d.max_budget >= COALESCE((SELECT total_percent_discount_amount FROM total_percentage_discount_applied), 0) + ((SELECT price_amount FROM current_subscription_price_and_discount)*(SELECT discount_amount FROM current_subscription_price_and_discount)/ 100)))
   );
 
 -- name: ExpireSubscriptions :exec

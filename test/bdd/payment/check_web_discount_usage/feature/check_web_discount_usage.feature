@@ -11,8 +11,8 @@ Feature: Check Web Discount Usage
             | discount_code | max_redemption | max_budget | max_redemption_per_user | amount | effective_from       | effective_to         | duration | discount_type | currency | payment_type |
             | 1Seifuebs@2f  | 0              | 1000       | 1                       | 50     | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | ONCE     | FLAT          | ETB      | ONETIME      |
             | 2Seifuebs@2f  | 3              | 0          | 2                       | 30     | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | ONCE     | PERCENT       | ETB      | ONETIME      |
-            | 3Seifuebs@2f  | 0              | 200        | 10                      | 50     | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | ONCE     | FLAT          | ETB      | ONETIME      |
-            | 4Seifuebs@2f  | 0              | 120        | 10                      | 60     | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | ONCE     | PERCENT       | ETB      | ONETIME      |
+            | 3Seifuebs@2f  | 0              | 199        | 10                      | 50     | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | ONCE     | FLAT          | ETB      | ONETIME      |
+            | 4Seifuebs@2f  | 0              | 119        | 10                      | 60     | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | ONCE     | PERCENT       | ETB      | ONETIME      |
         And there are the following registered customers:
             | full_name     | phone_number | email                     | status |
             | abebe tasew   | 251944556677 | testCustomer1@example.com | ACTIVE |

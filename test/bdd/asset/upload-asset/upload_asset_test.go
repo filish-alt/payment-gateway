@@ -8,11 +8,12 @@ import (
 	"net/http"
 	"os"
 	"path"
+	"testing"
+
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/mock/platform/sso"
 	"paymentgateway/platform/utils"
 	"paymentgateway/test"
-	"testing"
 
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"github.com/cucumber/godog"
@@ -74,6 +75,7 @@ func (u *uploadAssetTest) iAmALoggedInUser() error {
 	u.apiTest.SetHeader("Authorization", "Bearer "+acc)
 	return err
 }
+
 func (u *uploadAssetTest) assetUploadingHasTheFollowingConfigurations(_ *godog.Table) error {
 	return nil // met with viper configuration file
 }
