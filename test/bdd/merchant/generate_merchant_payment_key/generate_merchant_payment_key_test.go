@@ -266,14 +266,14 @@ func (c *generateMerchantkey) iShouldReceiveTheClientSecretAndClientIDForTheGive
 	}
 	return nil
 }
-func (c *generateMerchantkey) iRequestToRegenerateAMerchantPaymentClientIdAndClientSecret() error {
+func (c *generateMerchantkey) iRequestToRegenerateAMerchantPaymentClientIDAndClientSecret() error {
 	err := c.iRequestToGenerateAMerchantPaymentClientIDAndClientSecret()
 	if err != nil {
 		return err
 	}
 	return c.iShouldReceiveTheClientSecretAndClientIDForTheGivenPaymentMethod()
 }
-func (c *generateMerchantkey) iGenerateAMerchantPaymentClientIdAndClientSecret() error {
+func (c *generateMerchantkey) iGenerateAMerchantPaymentClientIDAndClientSecret() error {
 	return c.iRequestToGenerateAMerchantPaymentClientIDAndClientSecret()
 }
 func (c *generateMerchantkey) InitializeScenario(ctx *godog.ScenarioContext) {
@@ -285,9 +285,9 @@ func (c *generateMerchantkey) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I should receive the client secret and client id for the given payment method$`,
 		c.iShouldReceiveTheClientSecretAndClientIDForTheGivenPaymentMethod)
 	ctx.Step(`^I request to regenerate a merchant payment client id and client secret$`,
-		c.iRequestToRegenerateAMerchantPaymentClientIdAndClientSecret)
+		c.iRequestToRegenerateAMerchantPaymentClientIDAndClientSecret)
 	ctx.Step(`^I generate a merchant payment client id and client secret$`,
-		c.iGenerateAMerchantPaymentClientIdAndClientSecret)
+		c.iGenerateAMerchantPaymentClientIDAndClientSecret)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		if err := c.pgxSeeder.Starve(test.PgxSeederTable{
 			TableName:      "users",
