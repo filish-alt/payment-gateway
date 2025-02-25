@@ -2,16 +2,17 @@ package paymentintent
 
 import (
 	"context"
-	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"encoding/json"
-	"github.com/google/uuid"
-	"github.com/joomcode/errorx"
-	"github.com/shopspring/decimal"
-	"go.uber.org/zap"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/platform/pubsub"
+
+	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
+	"github.com/google/uuid"
+	"github.com/joomcode/errorx"
+	"github.com/shopspring/decimal"
+	"go.uber.org/zap"
 )
 
 func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
@@ -106,7 +107,7 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 	}
 	discountValue := decimal.NewFromInt(0)
 	if checkPayment.DiscountID != uuid.Nil {
-		discount, err := p.discount.GetDiscountByID(ctx, merchant.ID, checkPayment.DiscountID, uuid.Nil)
+		discount, err := p.discount.GetDiscountByID(ctx, merchant.ID, checkPayment.DiscountID)
 		if err != nil {
 			return nil, err
 		}

@@ -44,7 +44,7 @@ func (p *biller) AddWebBillEvent(
 	}
 	discount := &dto.Discount{}
 	if pd.DiscountID != uuid.Nil {
-		discount, err = p.discount.GetDiscountByID(ctx, pd.MerchantID, pd.DiscountID, uuid.Nil)
+		discount, err = p.discount.GetDiscountByID(ctx, pd.MerchantID, pd.DiscountID)
 		if err != nil {
 			return err
 		}
