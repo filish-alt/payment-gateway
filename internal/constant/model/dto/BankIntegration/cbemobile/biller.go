@@ -37,8 +37,8 @@ type TokenResponse struct {
 
 //nolint:all
 type KeyValuePair struct {
-	Key   string `json:"Key"`
-	Value string `json:"Value"`
+	Key   constant.CbeMobileAdditionalField `json:"Key"`
+	Value string                            `json:"Value"`
 }
 
 //nolint:all
@@ -54,7 +54,7 @@ type CBEMobileQueryRequest struct {
 func (c *CBEMobileQueryRequest) GetValueByKey(
 	key constant.CbeMobileAdditionalField) (string, bool) {
 	for _, kv := range c.AdditionalFields {
-		if kv.Key == string(key) {
+		if kv.Key == key {
 			return kv.Value, true
 		}
 	}
@@ -71,60 +71,57 @@ func (c CBEMobileQueryRequest) Validate() error {
 
 //nolint:all
 type CBEMobileQueryResponse struct {
-	DestinationAPIName  string `json:"Destination_Api_Name"`
-	EndToEndTxnID       string `json:"End_To_End_Txn_Id"`
-	BillId              string `json:"Bill_Id"`
-	PenaltyAmount       string `json:"Penalty_Amount"`
-	BillAmount          string `json:"Bill_Amount"`
-	TotalAmount         string `json:"Total_Amount"`
-	FirstName           string `json:"First_Name"`
-	LastName            string `json:"Last_Name"`
-	FullName            string `json:"Full_Name"`
-	PaymentReason       string `json:"Payment_Reason"`
-	TinNumber           string `json:"Tin_Number"`
-	CreditAcctNumber    string `json:"Credit_Acct_Number"`
-	Timestamp           string `json:"Timestamp"`
-	TransactionType     string `json:"Transaction_Type"`
-	Status              string `json:"Status"`
-	ResponseCode        string `json:"Response_Code"`
-	ResponseDescription string `json:"Response_Description"`
-	// AdditionalFields    []KeyValuePair `json:"Additional_Fields"`
-	ThirdPartyPaymentID string `json:"THIRD_PARTY_ID"` //nolint:stylecheck
+	DestinationAPIName  string         `json:"Destination_Api_Name"`
+	EndToEndTxnID       string         `json:"End_To_End_Txn_Id"`
+	BillId              string         `json:"Bill_Id"`
+	PenaltyAmount       string         `json:"Penalty_Amount"`
+	BillAmount          string         `json:"Bill_Amount"`
+	TotalAmount         string         `json:"Total_Amount"`
+	FirstName           string         `json:"First_Name"`
+	LastName            string         `json:"Last_Name"`
+	FullName            string         `json:"Full_Name"`
+	PaymentReason       string         `json:"Payment_Reason"`
+	TinNumber           string         `json:"Tin_Number"`
+	CreditAcctNumber    string         `json:"Credit_Acct_Number"`
+	Timestamp           string         `json:"Timestamp"`
+	TransactionType     string         `json:"Transaction_Type"`
+	Status              string         `json:"Status"`
+	ResponseCode        string         `json:"Response_Code"`
+	ResponseDescription string         `json:"Response_Description"`
+	AdditionalFields    []KeyValuePair `json:"Additional_Fields"`
 }
 
 //nolint:all
 type CBEMobilePaymentRequest struct {
-	DestinationAPIName string `json:"Destination_Api_Name"`
-	EndToEndTxnID      string `json:"End_To_End_Txn_Id"`
-	CbeTxnRef          string `json:"Cbe_Txn_Ref"`
-	Timestamp          string `json:"Timestamp"`
-	BillID             string `json:"Bill_Id"`
-	FirstName          string `json:"First_Name"`
-	LastName           string `json:"Last_Name"`
-	FullName           string `json:"Full_Name"`
-	TinNumber          string `json:"Tin_Number"`
-	Amount             string `json:"Amount"`
-	Currency           string `json:"Currency"`
-	PhoneNo            string `json:"Phone_No"`
-	ChequeNo           string `json:"Cheque_No"`
-	BankCode           string `json:"Bank_Code"`
-	CreditAcctNumber   string `json:"Credit_Acct_Number"`
-	PaymentMethod      string `json:"Payment_Method"`
-	// AdditionalFields   []KeyValuePair `json:"Additional_Fields"`
-	ThirdPartyPaymentID string `json:"THIRD_PARTY_ID"` //nolint:stylecheck
+	DestinationAPIName string         `json:"Destination_Api_Name"`
+	EndToEndTxnID      string         `json:"End_To_End_Txn_Id"`
+	CbeTxnRef          string         `json:"Cbe_Txn_Ref"`
+	Timestamp          string         `json:"Timestamp"`
+	BillID             string         `json:"Bill_Id"`
+	FirstName          string         `json:"First_Name"`
+	LastName           string         `json:"Last_Name"`
+	FullName           string         `json:"Full_Name"`
+	TinNumber          string         `json:"Tin_Number"`
+	Amount             string         `json:"Amount"`
+	Currency           string         `json:"Currency"`
+	PhoneNo            string         `json:"Phone_No"`
+	ChequeNo           string         `json:"Cheque_No"`
+	BankCode           string         `json:"Bank_Code"`
+	CreditAcctNumber   string         `json:"Credit_Acct_Number"`
+	PaymentMethod      string         `json:"Payment_Method"`
+	AdditionalFields   []KeyValuePair `json:"Additional_Fields"`
 }
 
 //nolint:all
 type CBEMobilePaymentResponse struct {
-	DestinationAPIName  string `json:"Destination_Api_Name"`
-	EndToEndTxnID       string `json:"End_To_End_Txn_Id"`
-	CbeTxnRef           string `json:"Cbe_Txn_Ref"`
-	DestinationTxnRef   string `json:"Destination_txn_Ref"`
-	Status              string `json:"Status"`
-	ResponseCode        string `json:"Response_Code"`
-	ResponseDescription string `json:"Response_Description"`
-	// AdditionalFields    []KeyValuePair `json:"Additional_Fields"`
-	ThirdPartyPaymentID string `json:"THIRD_PARTY_ID"` //nolint:stylecheck
+	DestinationAPIName  string         `json:"Destination_Api_Name"`
+	EndToEndTxnID       string         `json:"End_To_End_Txn_Id"`
+	CbeTxnRef           string         `json:"Cbe_Txn_Ref"`
+	DestinationTxnRef   string         `json:"Destination_txn_Ref"`
+	Status              string         `json:"Status"`
+	ResponseCode        string         `json:"Response_Code"`
+	ResponseDescription string         `json:"Response_Description"`
+	AdditionalFields    []KeyValuePair `json:"Additional_Fields"`
 }
 
 func (c CBEMobilePaymentRequest) Validate() error {
@@ -135,6 +132,14 @@ func (c CBEMobilePaymentRequest) Validate() error {
 		validation.Field(&c.BillID, validation.Required.Error("Bill_Id is required")),
 		validation.Field(&c.Amount, validation.Required.Error("Amount is required"),
 			is.Float.Error("Amount must be a valid number")),
-		validation.Field(&c.ThirdPartyPaymentID, validation.Required.Error("payment intent id is required")),
 	)
+}
+func (c *CBEMobilePaymentRequest) GetValueByKey(
+	key constant.CbeMobileAdditionalField) (string, bool) {
+	for _, kv := range c.AdditionalFields {
+		if kv.Key == key {
+			return kv.Value, true
+		}
+	}
+	return "", false
 }
