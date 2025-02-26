@@ -318,13 +318,18 @@ func (c *generateToken) iSendPaymentRequest() error {
 	}
 	c.cbemobileQueryRes = resq
 	body := cbemobile.CBEMobilePaymentRequest{
-		DestinationAPIName:  "THIRD PARTY_PAYMENT",
-		EndToEndTxnID:       c.cbemobileQueryRes.EndToEndTxnID,
-		BillID:              c.cbemobileQueryRes.BillId,
-		Amount:              "10.00",
-		PhoneNo:             "251911111111",
-		Timestamp:           time.Now().Format(time.RFC3339),
-		ThirdPartyPaymentID: c.cbemobileQueryRes.ThirdPartyPaymentID,
+		DestinationAPIName: "THIRD PARTY_PAYMENT",
+		EndToEndTxnID:      c.cbemobileQueryRes.EndToEndTxnID,
+		BillID:             c.cbemobileQueryRes.BillId,
+		Amount:             "10.00",
+		PhoneNo:            "251911111111",
+		Timestamp:          time.Now().Format(time.RFC3339),
+		AdditionalFields: []cbemobile.KeyValuePair{
+			{
+				Key:   constant.PaymentIntentID,
+				Value: c.cbemobileQueryRes.PaymentReason,
+			},
+		},
 	}
 	jbody, err := json.Marshal(body)
 	if err != nil {
@@ -460,7 +465,12 @@ func (c *generateToken) iSendPaymentRequestWithTheFollowingDetails(payment *godo
 	if err != nil {
 		return err
 	}
-	req.ThirdPartyPaymentID = c.cbemobileQueryRes.ThirdPartyPaymentID
+	req.AdditionalFields = []cbemobile.KeyValuePair{
+		{
+			Key:   constant.PaymentIntentID,
+			Value: c.cbemobileQueryRes.PaymentReason,
+		},
+	}
 	req.Timestamp = time.Now().Format(time.RFC3339)
 	if req.EndToEndTxnID != "" {
 		req.EndToEndTxnID = c.cbemobileQueryRes.EndToEndTxnID
@@ -578,8 +588,12 @@ func (c *generateToken) iShouldSeeSucessQueryResponse() error {
 		res.DestinationAPIName != "THIRD PARTY_QUERY" {
 		return fmt.Errorf("expected response not achieved")
 	}
-	if res.ThirdPartyPaymentID == "" {
+	if res.PaymentReason == "" {
 		return fmt.Errorf("expected response to have third party payment id")
+	}
+	_, err := uuid.Parse(res.PaymentReason)
+	if err != nil {
+		return fmt.Errorf("expected response to have third party payment id in uuid format")
 	}
 	c.cbemobileQueryRes = res
 	return nil
