@@ -678,7 +678,8 @@ func (m *merchant) AssignAdminRole(ctx context.Context, tenantUserRole opa.Tenan
 	return nil
 }
 
-func (m *merchant) GetListOfMerchantKeys(ctx context.Context, param pagewave.PgnFltQueryParams) ([]dto.MerchantKey, *response.MetaData, error) {
+func (m *merchant) GetListOfMerchantKeys(ctx context.Context,
+	param pagewave.PgnFltQueryParams) ([]dto.MerchantKey, *response.MetaData, error) {
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
 			Name:   "status",
@@ -723,7 +724,8 @@ func (m *merchant) GetListOfMerchantKeys(ctx context.Context, param pagewave.Pgn
 	return m.merchantPersistence.GetListOfMerchantKeys(ctx, filter)
 }
 
-func (m *merchant) GetListOfMerchantPaymentKeys(ctx context.Context, param pagewave.PgnFltQueryParams) ([]dto.MerchantPaymentKey, *response.MetaData, error) {
+func (m *merchant) GetListOfMerchantPaymentKeys(ctx context.Context,
+	param pagewave.PgnFltQueryParams) ([]dto.MerchantPaymentKey, *response.MetaData, error) {
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
 			Name:   "client_id",
@@ -773,38 +775,40 @@ func (m *merchant) GetListOfMerchantPaymentKeys(ctx context.Context, param pagew
 	return m.merchantPersistence.GetListOfMerchantPaymentKeys(ctx, filter)
 }
 
-func (m *merchant) DeleteMerchantKey(ctx context.Context, merchantID, merchantKeyID string) (string, error) {
+func (m *merchant) DeleteMerchantKey(ctx context.Context,
+	merchantID, merchantKeyID string) (*dto.DeleteMerchantKeyConfirmation, error) {
 	mkID, err := uuid.Parse(merchantKeyID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant key id")
 		m.logger.Error(ctx, "invalid merchant key id", zap.String("merchant-key-id", merchantKeyID))
-		return "", err
+		return nil, err
 	}
 	//parse merchant id
 	mID, err := uuid.Parse(merchantID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
 		m.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
-		return "", err
+		return nil, err
 	}
 
 	return m.merchantPersistence.DeleteMerchantKey(ctx, mID, mkID)
 }
 
-func (m *merchant) DeleteMerchantPaymentKey(ctx context.Context, merchantID, merchantPaymentKeyID string) (string, error) {
+func (m *merchant) DeleteMerchantPaymentKey(ctx context.Context,
+	merchantID, merchantPaymentKeyID string) (*dto.DeleteMerchantKeyConfirmation, error) {
 	mpkID, err := uuid.Parse(merchantPaymentKeyID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant payment key id")
 		m.logger.Error(ctx, "invalid merchant payment key id",
 			zap.String("merchant-payment-key-id", merchantPaymentKeyID))
-		return "", err
+		return nil, err
 	}
 	//parse merchant id
 	mID, err := uuid.Parse(merchantID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
 		m.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
-		return "", err
+		return nil, err
 	}
 
 	return m.merchantPersistence.DeleteMerchantPaymentKey(ctx, mID, mpkID)

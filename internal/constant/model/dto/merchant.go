@@ -327,6 +327,10 @@ type UpdateMerchantKey struct {
 	Status constant.Status `json:"status,omitempty"`
 	ID     uuid.UUID       `json:"id,omitempty"`
 }
+type DeleteMerchantKeyConfirmation struct {
+	Status  string `json:"status,omitempty"`
+	Message string `json:"message,omitempty"`
+}
 type CreateMerchantKeyParams struct {
 	TokenID       uuid.UUID `json:"token_id"`
 	MerchantID    uuid.UUID `json:"merchant_id"`
