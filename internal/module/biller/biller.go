@@ -184,7 +184,7 @@ func (b *biller) CBEMobileQuery(ctx context.Context, req cbemobile.CBEMobileQuer
 		EndToEndTxnID:       pay.ThirdPartyPaymentID,
 		DestinationAPIName:  req.DestinationAPIName,
 		FullName:            req.CustomerName,
-		ThirdPartyPaymentID: pay.ID.String(),
+		PaymentReason:       pay.ID.String(),
 		BillAmount:          amountS,
 	}, nil
 }
@@ -207,7 +207,13 @@ func (b *biller) CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePa
 			return nil, err
 		}
 	}
-	pID, err := uuid.Parse(req.ThirdPartyPaymentID)
+	pIDs, ok := req.GetValueByKey(constant.PaymentIntentID)
+	if !ok {
+		err := errors.ErrBadRequest.New("payment intent id is required")
+		b.logger.Error(ctx, "payment intent id is required")
+		return nil, err
+	}
+	pID, err := uuid.Parse(pIDs)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "inavalid request")
 		b.logger.Error(ctx, "invalid payment intent id", zap.Error(err))
