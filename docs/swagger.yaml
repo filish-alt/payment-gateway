@@ -67,6 +67,8 @@ definitions:
         type: array
       Bill_Id:
         type: string
+      Customer_Name:
+        type: string
       Destination_Api_Name:
         type: string
       End_To_End_Txn_Id:
@@ -1295,6 +1297,40 @@ definitions:
         description: Updated_at is Timestamp when the subscription was last updated.
         example: "2023-09-12T10:15:00Z"
         format: date-time
+        type: string
+    type: object
+  dto.MerchantKey:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: string
+      merchant:
+        $ref: '#/definitions/dto.Merchant'
+      status:
+        $ref: '#/definitions/constant.Status'
+      token_id:
+        type: string
+      webhook_secret:
+        type: string
+    type: object
+  dto.MerchantPaymentKey:
+    properties:
+      client_id:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      merchant:
+        $ref: '#/definitions/dto.Merchant'
+      payment_method_id:
+        type: string
+      secret_key:
+        type: string
+      status:
+        $ref: '#/definitions/constant.Status'
+      token_id:
         type: string
     type: object
   dto.MerchantSelfRegister:
@@ -3620,6 +3656,216 @@ paths:
       security:
       - BearerAuth: []
       summary: Generate Merchant Key
+      tags:
+      - merchants
+  /merchants/{merchant_id}/merchant_keys:
+    get:
+      description: Retrieve the list of merchant keys.
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.MerchantKey'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get the list of Merchant Keys
+      tags:
+      - merchants
+  /merchants/{merchant_id}/merchant_keys/{id}:
+    delete:
+      description: Delete existing merchant key .
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: merchant key id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  type: string
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete Merchant key
+      tags:
+      - merchants
+  /merchants/{merchant_id}/merchant_payment_keys:
+    get:
+      description: Retrieve the list of merchant Payment keys.
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.MerchantPaymentKey'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get the list of Merchant Payment Keys
+      tags:
+      - merchants
+  /merchants/{merchant_id}/merchant_payment_keys/{id}:
+    delete:
+      description: Delete existing merchant payment key .
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: merchant payment key id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  type: string
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete Merchant Payment key
       tags:
       - merchants
   /merchants/{merchant_id}/payment-intents:

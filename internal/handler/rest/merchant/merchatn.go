@@ -425,9 +425,7 @@ func (m *merchant) RevokeMerchantKey(c *gin.Context) {
 //	@Summary		Get the list of Merchant Keys
 //	@Description	Retrieve the list of merchant keys.
 //	@Tags			merchants
-//	@Accept			json
 //	@Produce		json
-//
 //	@param			filter_param	query		doc.PgnFltQueryParams	false	"filters"
 //	@Success		200				{object}	doc.SuccessResponse{data=[]dto.MerchantKey,meta_data=doc.MetaData}
 //	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
@@ -460,9 +458,7 @@ func (m *merchant) GetMerchantKeysList(c *gin.Context) {
 //	@Summary		Get the list of Merchant Payment Keys
 //	@Description	Retrieve the list of merchant Payment keys.
 //	@Tags			merchants
-//	@Accept			json
 //	@Produce		json
-//
 //	@param			filter_param	query		doc.PgnFltQueryParams	false	"filters"
 //	@Success		200				{object}	doc.SuccessResponse{data=[]dto.MerchantPaymentKey,meta_data=doc.MetaData}
 //	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
@@ -495,7 +491,6 @@ func (m *merchant) GetMerchantPaymentKeysList(c *gin.Context) {
 //	@Summary		Delete Merchant key
 //	@Description	Delete existing merchant key .
 //	@Tags			merchants
-//	@Accept			json
 //	@Produce		json
 //	@param			merchant_id	path		string	true	"merchant id"
 //	@param			id			path		string	true	"merchant key id"
@@ -520,7 +515,6 @@ func (m *merchant) DeleteMerchantKey(c *gin.Context) {
 //	@Summary		Delete Merchant Payment key
 //	@Description	Delete existing merchant payment key .
 //	@Tags			merchants
-//	@Accept			json
 //	@Produce		json
 //	@param			merchant_id	path		string	true	"merchant id"
 //	@param			id			path		string	true	"merchant payment key id"

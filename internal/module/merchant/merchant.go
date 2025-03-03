@@ -682,8 +682,13 @@ func (m *merchant) GetListOfMerchantKeys(ctx context.Context,
 	param pagewave.PgnFltQueryParams) ([]dto.MerchantKey, *response.MetaData, error) {
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
-			Name:   "status",
-			Type:   pagewave.String,
+			Name: "status",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.StatusActive),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+			},
 			DBName: "status",
 		},
 		{
@@ -738,8 +743,13 @@ func (m *merchant) GetListOfMerchantPaymentKeys(ctx context.Context,
 			DBName: "payment_method_id",
 		},
 		{
-			Name:   "status",
-			Type:   pagewave.String,
+			Name: "status",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.StatusActive),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+			},
 			DBName: "status",
 		},
 		{
