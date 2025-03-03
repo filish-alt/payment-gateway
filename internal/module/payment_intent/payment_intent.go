@@ -140,7 +140,12 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 			merchantID, err := uuid.Parse(mID)
 			if err != nil {
 				err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
-				p.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
+				p.logger.Error(
+					ctx,
+					"invalid merchant id",
+					zap.Any("merchant-id", ctx.Value("x-tenant")),
+					zap.Error(err),
+				)
 				return nil, err
 			}
 
@@ -205,6 +210,7 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 		CustomerID:          customer.ID,
 		ConfigVersion:       config.Version,
 		PaymentMethodList:   param.PaymentMethodList,
+		SplitPaymentRules:   param.SplitPaymentRules,
 	})
 	if err != nil {
 		return nil, err
@@ -227,6 +233,23 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 			return nil, err
 		}
 	}
+
+	if paymentMethod.WebSupport != constant.StatusBoolYes {
+		err := errors.ErrBadRequest.New("the payment method does not support web payment")
+		p.logger.Error(ctx,
+			"the payment method does not support web payment",
+			zap.Any("Payment Method:", paymentMethod), zap.Error(err))
+		return nil, err
+	}
+
+	if paymentMethod.Status != constant.StatusActive {
+		err := errors.ErrBadRequest.New("the payment method is not active")
+		p.logger.Error(ctx,
+			"the payment method is not active", zap.String("method status",
+				string(paymentMethod.Status)), zap.Error(err))
+		return nil, err
+	}
+
 	if err := param.Validate(*paymentMethod); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		p.logger.Error(ctx,
@@ -261,22 +284,6 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 		return nil, err
 	}
 
-	if paymentMethod.WebSupport != constant.StatusBoolYes {
-		err := errors.ErrBadRequest.New("the payment method does not support web payment")
-		p.logger.Error(ctx,
-			"the payment method does not support web payment",
-			zap.Any("Payment Method:", paymentMethod), zap.Error(err))
-		return nil, err
-	}
-
-	if paymentMethod.Status != constant.StatusActive {
-		err := errors.ErrBadRequest.New("the payment method is not active")
-		p.logger.Error(ctx,
-			"the payment method is not active", zap.String("method status",
-				string(paymentMethod.Status)), zap.Error(err))
-		return nil, err
-	}
-
 	method := map[constant.PaymentProvider]func(
 		ctx context.Context,
 		paymentIntent dto.PaymentIntent,
@@ -308,7 +315,7 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 
 	discountvalue := decimal.NewFromInt(0)
 	if param.DiscountCode != "" {
-		discountvalue, err = p.calculateDiscounteWeb(ctx, param.DiscountCode,
+		discountvalue, err = p.calculateDiscountWeb(ctx, param.DiscountCode,
 			paymentMethod.ID, *payment)
 		if err != nil {
 			return nil, err
@@ -547,7 +554,7 @@ func (p *paymentintent) GetPaymentIntentDetailByID(ctx context.Context, paymentI
 		AllowedPaymentMethods: AllowedPayemntMethods(pm, *pi),
 	}, err
 }
-func (p *paymentintent) calculateDiscounteWeb(ctx context.Context,
+func (p *paymentintent) calculateDiscountWeb(ctx context.Context,
 	discountCode string, paymentMethodID uuid.UUID,
 	pi dto.PaymentIntent) (decimal.Decimal, error) {
 	// Validate Discount
@@ -576,7 +583,7 @@ func (p *paymentintent) calculateDiscounteWeb(ctx context.Context,
 	discountvalue := decimal.NewFromInt(0)
 	if exist {
 		discountvalue = discount.Amount
-		if discount.DiscountType == constant.AmountTypePERCENT {
+		if discount.DiscountType == constant.AmountTypePercentage {
 			discountvalue = pi.Amount.Mul(
 				discount.Amount.Div(decimal.NewFromInt(100)))
 		}

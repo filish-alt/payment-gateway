@@ -125,7 +125,7 @@ func (t *transfer) Create(ctx context.Context, param dto.CreateTransfer) (*dto.T
 func (t *transfer) Confirm(ctx context.Context, param string) (*dto.Transfer, error) {
 	requestID, err := uuid.Parse(param)
 	if err != nil {
-		err = errors.ErrInvalidUserInput.Wrap(err, "invalid transfer request id")
+		err = errors.	ErrInvalidUserInput.Wrap(err, "invalid transfer request id")
 		t.log.Error(ctx, "invalid transfer request id", zap.Any("transfer-request-id", param), zap.Error(err))
 		return nil, err
 	}

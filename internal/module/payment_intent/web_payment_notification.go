@@ -112,7 +112,7 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 			return nil, err
 		}
 		discountValue = discount.Amount
-		if discount.DiscountType == constant.AmountTypePERCENT {
+		if discount.DiscountType == constant.AmountTypePercentage {
 			discountValue = checkPayment.Amount.Mul(
 				discount.Amount.Div(decimal.NewFromInt(100)))
 		}
@@ -137,6 +137,28 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 			Mul(serviceFee.
 				Div(decimal.NewFromFloat(100))).Sub(Vat)
 		MerchantPayment := checkPayment.Amount.Sub(discountValue).Sub(serviceFee).Sub(Vat)
+
+		for _, spr := range checkPayment.SplitPaymentRule {
+			var amount decimal.Decimal
+			if spr.SplitType == constant.AmountTypeFlat {
+				amount = spr.SplitRatio
+			} else {
+				amount = MerchantPayment.Mul(spr.SplitRatio.Div(decimal.NewFromInt(100)))
+			}
+
+			MerchantPayment = MerchantPayment.Sub(amount)
+
+			m, err := p.merchantPersistance.GetMerchantByID(ctx, spr.MerchantID)
+			if err != nil {
+				return nil, err
+			}
+
+			ledgers = append(ledgers, accounting_client.Ledgers{
+				AccountID:            m.WalletID,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               amount,
+			})
+		}
 		ledgers = append(ledgers, []accounting_client.Ledgers{
 			{
 				AccountID:            sc.PaymentProviderAccount,
@@ -164,6 +186,7 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 				Amount:               Vat,
 			},
 		}...)
+
 	} else {
 		account, err := p.account.GetAccount(ctx, merchant.ID)
 		if err != nil {
@@ -179,11 +202,35 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 		serviceFee := checkPayment.Amount.Sub(discountValue).
 			Mul(serviceFee.
 				Div(decimal.NewFromFloat(100))).Sub(Vat)
+
+		MerchantPayment := cash
+		for _, spr := range checkPayment.SplitPaymentRule {
+			var amount decimal.Decimal
+			if spr.SplitType == constant.AmountTypeFlat {
+				amount = spr.SplitRatio
+			} else {
+				amount = MerchantPayment.Mul(spr.SplitRatio.Div(decimal.NewFromInt(100)))
+			}
+
+			MerchantPayment = MerchantPayment.Sub(amount)
+
+			m, err := p.merchantPersistance.GetMerchantByID(ctx, spr.MerchantID)
+			if err != nil {
+				return nil, err
+			}
+
+			ledgers = append(ledgers, accounting_client.Ledgers{
+				AccountID:            m.WalletID,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               amount,
+			})
+		}
+
 		ledgers = append(ledgers, []accounting_client.Ledgers{
 			{
 				AccountID:            sc.MerchantProviderAccount,
 				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
-				Amount:               cash,
+				Amount:               MerchantPayment,
 			},
 			{
 				AccountID:            account.MerchantRevenue,

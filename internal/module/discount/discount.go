@@ -145,8 +145,8 @@ func (d *discount) GetDiscountListByCodes(ctx context.Context, param pagewave.Pg
 			Name: "discount_type",
 			Type: pagewave.Enum,
 			Values: []string{
-				string(constant.AmountTypeFLAT),
-				string(constant.AmountTypePERCENT)},
+				string(constant.AmountTypeFlat),
+				string(constant.AmountTypePercentage)},
 			DBName: "d.discount_type",
 		},
 		{
@@ -298,7 +298,7 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 		return nil, err
 	}
 	discountvalue := discount.PlanDiscount.Amount
-	if discount.DiscountType == constant.AmountTypePERCENT {
+	if discount.DiscountType == constant.AmountTypePercentage {
 		discountvalue = userSubscription.Price.Amount.Mul(
 			discount.PlanDiscount.Amount.Div(decimal.NewFromInt(100)))
 	}
@@ -353,15 +353,15 @@ func (d *discount) ValidateWebDiscount(ctx context.Context, req dto.ValidateDisc
 			zap.String("discount-id", discount.ID.String()))
 		return nil, err
 	}
-	discountvalue := discount.Amount
-	if discount.DiscountType == constant.AmountTypePERCENT {
-		discountvalue = pi.Amount.Mul(discount.Amount.Div(decimal.NewFromInt(100)))
+	discountValue := discount.Amount
+	if discount.DiscountType == constant.AmountTypePercentage {
+		discountValue = pi.Amount.Mul(discount.Amount.Div(decimal.NewFromInt(100)))
 	}
 	return &dto.DiscountedSubscriptionDetail{
 		Discount:  *discount,
 		OldAmount: pi.Amount,
 		DiscountedAmount: pi.
-			Amount.Sub(discountvalue),
+			Amount.Sub(discountValue),
 	}, nil
 }
 

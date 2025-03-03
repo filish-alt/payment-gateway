@@ -49,53 +49,91 @@ type PaymentIntent struct {
 	ConfigVersion            int32                  `json:"config_version,omitempty"`
 	ProviderCut              decimal.Decimal        `json:"provider_cut,omitempty"`
 	// list of payment methods that are allowed to be used for this payment request.
-	//this overides the default payment methods of the merchant
-	PaymentMethodList []uuid.UUID `json:"payment_method_list,omitempty" example:"[550e8400-e29b-41d4-a716-446655440001]"`
+	//this overrrides the default payment methods of the merchant
+	PaymentMethodList []uuid.UUID        `json:"payment_method_list,omitempty"                 example:"[550e8400-e29b-41d4-a716-446655440001]"`
+	SplitPaymentRule  []SplitPaymentRule `json:"split_payment_rule,omitempty"`
+}
+
+type CreateSplitPaymentRule struct {
+	MerchantID uuid.UUID           `json:"merchant_id"`
+	SplitRatio decimal.Decimal     `json:"split_ratio"`
+	SplitType  constant.AmountType `json:"split_type"`
+}
+
+func (s CreateSplitPaymentRule) Validate() error {
+	return validation.ValidateStruct(
+		&s,
+		validation.Field(&s.MerchantID, validation.Required.Error("merchant id is required")),
+		validation.Field(&s.SplitRatio, validation.Required.Error("split ratio is required"),
+			validation.By(ValidateDecimalMin(decimal.NewFromInt(1),
+				fmt.Sprintf("value must be greater than or equal to %v", 1)))),
+		validation.Field(
+			&s.SplitType,
+			validation.Required.Error("split type is required"),
+			validation.In(constant.AmountTypeFlat, constant.AmountTypePercentage).
+				Error("split type must be fixed or percentage"),
+		),
+	)
+}
+
+type SplitPaymentRule struct {
+	ID         uuid.UUID           `json:"id,omitempty"`
+	Merchant   Merchant            `json:"merchant"`
+	MerchantID uuid.UUID           `json:"merchant_id"`
+	SplitRatio decimal.Decimal     `json:"split_ratio"`
+	SplitType  constant.AmountType `json:"split_type"`
+	CreatedAt  time.Time           `json:"created_at,omitempty"`
+	UpdatedAt  time.Time           `json:"updated_at,omitempty"`
+	PaymentID  uuid.UUID           `json:"payment_id,omitempty"`
+	Status     constant.Status     `json:"status,omitempty"`
 }
 
 type CreatePaymentIntent struct {
-	ID                       uuid.UUID              `json:"id,omitempty"`
-	DiscountID               uuid.UUID              `json:"discount_id,omitempty"`
-	ThirdPartyPaymentID      string                 `json:"third_party_payment_id,omitempty"`
-	UserSubscriptionMethodID uuid.UUID              `json:"user_subscription_method_id,omitempty"`
-	PaymentType              constant.PaymentType   `json:"payment_type,omitempty"`
-	Amount                   decimal.Decimal        `json:"amount,omitempty"`
-	Status                   constant.Status        `json:"status,omitempty"`
-	ReasonFailed             string                 `json:"reason_failed,omitempty"`
-	CurrencyID               uuid.UUID              `json:"currency_id,omitempty"`
-	CallBackURL              string                 `json:"call_back_url,omitempty"`
-	ReturnURL                string                 `json:"return_url,omitempty"`
-	BranchID                 uuid.UUID              `json:"branch_id,omitempty"`
-	MerchantID               uuid.UUID              `json:"merchant_id,omitempty"`
-	Description              string                 `json:"description,omitempty"`
-	Extra                    map[string]interface{} `json:"extra,omitempty"`
-	CustomerID               uuid.UUID              `json:"customer_id,omitempty"`
-	BillRefNO                string                 `json:"bill_ref_no,omitempty"`
-	SplitBill                constant.StatusBool    `json:"split_bill,omitempty"`
-	ConfigVersion            int32                  `json:"config_version,omitempty"`
-	ProviderCut              decimal.Decimal        `json:"provider_cut,omitempty"`
-	PaymentMethodList        []uuid.UUID            `json:"payment_method_list,omitempty"`
+	ID                       uuid.UUID                `json:"id,omitempty"`
+	DiscountID               uuid.UUID                `json:"discount_id,omitempty"`
+	ThirdPartyPaymentID      string                   `json:"third_party_payment_id,omitempty"`
+	UserSubscriptionMethodID uuid.UUID                `json:"user_subscription_method_id,omitempty"`
+	PaymentType              constant.PaymentType     `json:"payment_type,omitempty"`
+	Amount                   decimal.Decimal          `json:"amount,omitempty"`
+	Status                   constant.Status          `json:"status,omitempty"`
+	ReasonFailed             string                   `json:"reason_failed,omitempty"`
+	CurrencyID               uuid.UUID                `json:"currency_id,omitempty"`
+	CallBackURL              string                   `json:"call_back_url,omitempty"`
+	ReturnURL                string                   `json:"return_url,omitempty"`
+	BranchID                 uuid.UUID                `json:"branch_id,omitempty"`
+	MerchantID               uuid.UUID                `json:"merchant_id,omitempty"`
+	Description              string                   `json:"description,omitempty"`
+	Extra                    map[string]interface{}   `json:"extra,omitempty"`
+	CustomerID               uuid.UUID                `json:"customer_id,omitempty"`
+	BillRefNO                string                   `json:"bill_ref_no,omitempty"`
+	SplitBill                constant.StatusBool      `json:"split_bill,omitempty"`
+	ConfigVersion            int32                    `json:"config_version,omitempty"`
+	ProviderCut              decimal.Decimal          `json:"provider_cut,omitempty"`
+	PaymentMethodList        []uuid.UUID              `json:"payment_method_list,omitempty"`
+	SplitPaymentRules        []CreateSplitPaymentRule `json:"split_payment_rules,omitempty"`
 }
 
 type InitPaymentIntent struct {
-	ThirdPartyPaymentID string                 `json:"third_party_payment_id,omitempty"`
-	PaymentType         string                 `json:"payment_type,omitempty"`
-	Amount              decimal.Decimal        `json:"amount,omitempty"`
-	CurrencyID          uuid.UUID              `json:"currency_id,omitempty"`
-	CallBackURL         string                 `json:"call_back_url,omitempty"`
-	ReturnURL           string                 `json:"return_url,omitempty"`
-	BranchID            uuid.UUID              `json:"branch_id,omitempty"`
-	Description         string                 `json:"description,omitempty"`
-	Extra               map[string]interface{} `json:"extra,omitempty"`
-	BillRefNO           string                 `json:"bill_ref_no,omitempty"`
-	SplitBill           constant.StatusBool    `json:"split_bill,omitempty"`
-	Customer            Customer               `json:"customer,omitempty"`
-	PaymentMethodList   []uuid.UUID            `json:"payment_method_list,omitempty"`
+	ThirdPartyPaymentID string                   `json:"third_party_payment_id,omitempty"`
+	PaymentType         string                   `json:"payment_type,omitempty"`
+	Amount              decimal.Decimal          `json:"amount,omitempty"`
+	CurrencyID          uuid.UUID                `json:"currency_id,omitempty"`
+	CallBackURL         string                   `json:"call_back_url,omitempty"`
+	ReturnURL           string                   `json:"return_url,omitempty"`
+	BranchID            uuid.UUID                `json:"branch_id,omitempty"`
+	Description         string                   `json:"description,omitempty"`
+	Extra               map[string]interface{}   `json:"extra,omitempty"`
+	BillRefNO           string                   `json:"bill_ref_no,omitempty"`
+	SplitBill           constant.StatusBool      `json:"split_bill,omitempty"`
+	Customer            Customer                 `json:"customer,omitempty"`
+	PaymentMethodList   []uuid.UUID              `json:"payment_method_list,omitempty"`
+	SplitPaymentRules   []CreateSplitPaymentRule `json:"split_payment_rules,omitempty"`
 }
 
 func (c InitPaymentIntent) Validate(pm []PaymentMethod) error {
-	fmt.Println("Validating payment intent", c.CallBackURL)
-	return validation.ValidateStruct(&c,
+	return validation.ValidateStruct(
+
+		&c,
 		validation.Field(&c.Amount, validation.Required.Error("Amount is required"),
 			validation.By(ValidateDecimalMin(decimal.NewFromInt(1),
 				fmt.Sprintf("value must be greater than or equal to %v", 1)))),
@@ -142,7 +180,10 @@ func (c InitPaymentIntent) Validate(pm []PaymentMethod) error {
 		),
 		),
 		validation.Field(&c.ReturnURL, validation.When(c.ReturnURL != "", is.URL.Error("invalid return url provided"))),
-		validation.Field(&c.CallBackURL, validation.When(c.CallBackURL != "", is.URL.Error("invalid callback url provided"))),
+		validation.Field(
+			&c.CallBackURL,
+			validation.When(c.CallBackURL != "", is.URL.Error("invalid callback url provided")),
+		),
 		validation.Field(&c.PaymentMethodList, validation.By(func(value interface{}) error {
 			v, ok := value.([]uuid.UUID)
 			if !ok {
@@ -155,22 +196,29 @@ func (c InitPaymentIntent) Validate(pm []PaymentMethod) error {
 			}
 			return nil
 		})),
+		validation.Field(&c.SplitPaymentRules, validation.Each(validation.By(func(value interface{}) error {
+			sc, ok := value.(CreateSplitPaymentRule)
+			if !ok {
+				return fmt.Errorf("invalid split payment config")
+			}
+			return sc.Validate()
+		}))),
 	)
 }
 
 type ConfirmPaymentIntent struct {
 	// Unique identifier for the selected payment method.
-	PaymentMethod uuid.UUID `json:"payment_method" example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
+	PaymentMethod uuid.UUID `json:"payment_method"           example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
 	// Payment platform for the subscription checkout.
 	// * SDK
 	// * WEB
-	PaymentPlatform PaymentPlatform `json:"payment_platform" example:"WEB"`
+	PaymentPlatform PaymentPlatform `json:"payment_platform"         example:"WEB"`
 	// DiscountCode a code to apply discount
-	DiscountCode string `json:"discount_code,omitempty" example:"seifu@2fcapital"`
+	DiscountCode string `json:"discount_code,omitempty"  example:"seifu@2fcapital"`
 	// Customer Bank Account Number
 	AccountNumber string `json:"account_number,omitempty" example:"1000928987333"`
 	// OTP
-	OTP string `json:"otp,omitempty" example:"123456"`
+	OTP string `json:"otp,omitempty"            example:"123456"`
 }
 
 func (c ConfirmPaymentIntent) Validate(pm PaymentMethod) error {

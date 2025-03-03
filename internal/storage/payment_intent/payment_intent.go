@@ -64,7 +64,7 @@ func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
 		ConfigVersion:            sql.PositiveInt32OrNull(param.ConfigVersion),
 		ProviderCut:              sql.DecimalOrNull(param.ProviderCut),
 		PaymentMethodList:        param.PaymentMethodList,
-	})
+	}, param.SplitPaymentRules)
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create payment intent")
 		p.logger.Named("Create Payment Intent Storage").Error(ctx,
@@ -229,6 +229,18 @@ func (p *paymentIntentPersistance) GetPaymentIntentDetail(ctx context.Context,
 			return nil, err
 		}
 	}
+
+	splitRule := []dto.SplitPaymentRule{}
+	if paymentIntent.SplitPaymentRules.Bytes != nil {
+		if err := json.Unmarshal(paymentIntent.SplitPaymentRules.Bytes, &splitRule); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal payment split rule field")
+			p.logger.Error(ctx,
+				"unable to unmarshal payment split rule field", zap.Error(err),
+				zap.String("merchant", string(paymentIntent.SplitPaymentRules.Bytes)))
+			return nil, err
+		}
+	}
+
 	return &dto.PaymentIntent{
 		ID:                       paymentIntent.ID,
 		DiscountID:               paymentIntent.DiscountID.UUID,
@@ -255,15 +267,16 @@ func (p *paymentIntentPersistance) GetPaymentIntentDetail(ctx context.Context,
 			CreatedAt:   paymentIntent.CustomerCreatedAt,
 			UpdatedAt:   paymentIntent.CustomerUpdatedAt,
 		},
-		BillRefNO:     paymentIntent.BillRefNo.String,
-		SplitBill:     constant.StatusBool(paymentIntent.SplitBill),
-		CreatedAt:     paymentIntent.CreatedAt,
-		UpdatedAt:     paymentIntent.UpdatedAt,
-		MerchantID:    paymentIntent.MerchantID,
-		Merchant:      merchant,
-		Currency:      currency,
-		ConfigVersion: paymentIntent.ConfigVersion.Int32,
-		ProviderCut:   paymentIntent.ProviderCut.Decimal,
+		BillRefNO:        paymentIntent.BillRefNo.String,
+		SplitBill:        constant.StatusBool(paymentIntent.SplitBill),
+		CreatedAt:        paymentIntent.CreatedAt,
+		UpdatedAt:        paymentIntent.UpdatedAt,
+		MerchantID:       paymentIntent.MerchantID,
+		Merchant:         merchant,
+		Currency:         currency,
+		ConfigVersion:    paymentIntent.ConfigVersion.Int32,
+		ProviderCut:      paymentIntent.ProviderCut.Decimal,
+		SplitPaymentRule: splitRule,
 	}, nil
 }
 
@@ -465,5 +478,35 @@ func (p *paymentIntentPersistance) GetPaymentIntentByThirdPartyID(
 		Currency:      currency,
 		ConfigVersion: paymentIntent.ConfigVersion.Int32,
 		ProviderCut:   paymentIntent.ProviderCut.Decimal,
+	}, nil
+}
+
+func (p *paymentIntentPersistance) CreateSplitPaymentRule(
+	ctx context.Context,
+	params dto.CreateSplitPaymentRule,
+	paymentID uuid.UUID,
+) (*dto.SplitPaymentRule, error) {
+	spr, err := p.persistenceQueries.CreateSplitPaymentRule(ctx, db.CreateSplitPaymentRuleParams{
+		PaymentIntentID: paymentID,
+		MerchantID:      params.MerchantID,
+		SplitRatio:      params.SplitRatio,
+		SplitType:       db.AmountType(params.SplitType),
+	})
+	if err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err, "unable to create split payment rule")
+		p.logger.Error(ctx,
+			"unable to create split payment rule", zap.Error(err))
+		return nil, err
+	}
+
+	return &dto.SplitPaymentRule{
+		ID: spr.ID,
+		Merchant: dto.Merchant{
+			ID: spr.MerchantID,
+		},
+		SplitRatio: spr.SplitRatio,
+		SplitType:  constant.AmountType(spr.SplitType),
+		CreatedAt:  spr.CreatedAt,
+		Status:     constant.Status(spr.Status),
 	}, nil
 }

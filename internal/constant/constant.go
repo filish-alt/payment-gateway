@@ -8,8 +8,8 @@ import (
 type AmountType string
 
 const (
-	AmountTypePERCENT AmountType = "PERCENT"
-	AmountTypeFLAT    AmountType = "FLAT"
+	AmountTypePercentage AmountType = "PERCENT"
+	AmountTypeFlat       AmountType = "FLAT"
 )
 const NoBalance = "NO_BALANCE"
 
