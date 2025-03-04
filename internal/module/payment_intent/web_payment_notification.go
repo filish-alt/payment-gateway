@@ -36,12 +36,10 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 		}
 		return payment, nil
 	}
-
 	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetail(ctx, sc.PaymentID, uuid.Nil)
 	if err != nil {
 		return nil, err
 	}
-
 	if checkPayment.Status != constant.StatusProcessing {
 		err := errors.ErrBadRequest.New("invalid payment status")
 		p.logger.Error(ctx,
@@ -51,26 +49,22 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 		)
 		return nil, err
 	}
-
 	if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ID:     checkPayment.ID,
 		Status: constant.StatusAccountingTransactionPending,
 	}); err != nil {
 		return nil, err
 	}
-
 	pm, err := p.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, sc.PaymentMethodName)
 	if err != nil {
 		return nil, err
 	}
-
 	trX, err := p.paymentPersistance.GetTransactionByProviderTransID(ctx,
 		sc.UniqueRefNo)
 	if err != nil {
 		if !errorx.IsOfType(err, errors.ErrNoRecordFound) {
 			return nil, err
 		}
-
 		trX, err = p.paymentPersistance.CreateTransaction(ctx, dto.CreateTransaction{
 			ProviderTransID: sc.UniqueRefNo,
 			Amount:          checkPayment.Amount,
@@ -84,7 +78,6 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 			return nil, err
 		}
 	}
-
 	if trX.Status == constant.StatusSucceeded {
 		err := errors.ErrBadRequest.New("transaction already exist by the given bill reference number")
 		p.logger.Error(ctx,
@@ -100,7 +93,6 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-
 	_, custom, err := p.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
 		MerchantID:        merchant.ID,
 		PaymentMethodID:   pm.ID,
@@ -109,15 +101,13 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-
 	config, err := p.config.GetConfigByVersion(ctx, checkPayment.ConfigVersion)
 	if err != nil {
 		return nil, err
 	}
-
 	discountValue := decimal.NewFromInt(0)
 	if checkPayment.DiscountID != uuid.Nil {
-		discount, err := p.discount.GetDiscountByID(ctx, merchant.ID, checkPayment.DiscountID, uuid.Nil)
+		discount, err := p.discount.GetDiscountByID(ctx, merchant.ID, checkPayment.DiscountID)
 		if err != nil {
 			return nil, err
 		}
@@ -127,11 +117,9 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 				discount.Amount.Div(decimal.NewFromInt(100)))
 		}
 	}
-
 	ProviderCut := checkPayment.Amount.Sub(discountValue).
 		Mul(checkPayment.ProviderCut.
 			Div(decimal.NewFromFloat(100)))
-
 	ledgers := []accounting_client.Ledgers{}
 	serviceFee := config.ServiceFee
 	if !merchant.ServiceFee.IsZero() {
@@ -149,7 +137,6 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 			Mul(serviceFee.
 				Div(decimal.NewFromFloat(100))).Sub(Vat)
 		MerchantPayment := checkPayment.Amount.Sub(discountValue).Sub(serviceFee).Sub(Vat)
-
 		ledgers = append(ledgers, []accounting_client.Ledgers{
 			{
 				AccountID:            sc.PaymentProviderAccount,
@@ -236,10 +223,8 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 			},
 		}...)
 	}
-
 	accTransaction := &accounting_client.MakeTransactionResponse{}
 	if trX.Status == constant.StatusAccountingTransactionPending {
-
 		accTransaction, err = p.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 			Transaction: accounting_client.Transaction{
 				Type:                   accounting_client.TransactionTypeTransfer,
@@ -261,7 +246,6 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 			},
 			Ledgers: ledgers,
 		})
-
 		if err != nil {
 			err = errors.ErrAccountingClientError.Wrap(err,
 				"unable to make transaction on accounting system")
@@ -270,7 +254,6 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 			return nil, err
 		}
 	}
-
 	if _, err = p.paymentPersistance.UpdateTransaction(ctx, dto.CreateTransaction{
 		ID:               trX.ID,
 		Status:           constant.StatusSucceeded,
@@ -278,7 +261,6 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 	}); err != nil {
 		return nil, err
 	}
-
 	payment, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ID:     checkPayment.ID,
 		Status: constant.StatusSucceeded,
@@ -298,7 +280,6 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-
 	return payment, nil
 }
 func (p *paymentintent) WsMessage(ctx context.Context, sc dto.PaymentIntent) error {

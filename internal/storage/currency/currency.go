@@ -78,3 +78,30 @@ func (c *currenciesPersistance) GetAllCurrencies(ctx context.Context, param page
 	}
 	return &res, metadata, nil
 }
+func (c *currenciesPersistance) GetCurrenciesByCode(ctx context.Context,
+	code constant.CurrencyCode) (*dto.Currency, error) {
+	currecy, err := c.persistenceQueries.GetcurrenciesByCode(ctx, string(code))
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "currency is not found")
+			c.logger.Error(ctx,
+				"currency is not found",
+				zap.Error(err),
+				zap.String("currency-code", string(code)),
+			)
+			return nil, err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get currency")
+		c.logger.Error(ctx,
+			"unable to get currency", zap.Any("currency-code", code), zap.Error(err))
+		return nil, err
+	}
+	return &dto.Currency{
+		ID:        currecy.ID,
+		Name:      currecy.Name,
+		Code:      currecy.Code,
+		Status:    constant.Status(currecy.Status),
+		CreatedAt: currecy.CreatedAt,
+		UpdatedAt: currecy.UpdatedAt,
+	}, nil
+}

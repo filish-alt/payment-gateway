@@ -14,22 +14,28 @@ import (
 )
 
 type GetDiscountListRow struct {
-	ID                   uuid.UUID
-	PaymentMethodIDs     []uuid.UUID
-	MaxBudget            sql.NullInt64
-	MaxRedemption        sql.NullInt64
-	MaxRedemptionPerUser int64
-	EffectiveTo          time.Time
-	EffectiveFrom        time.Time
-	Duration             constant.Duration
-	NumberOfCycles       sql.NullInt64
-	DiscountType         constant.AmountType
-	Amount               decimal.Decimal
-	CurrencyID           uuid.UUID
-	Status               constant.Status
-	CreatedAt            time.Time
-	PaymentType          constant.PaymentType
-	UpdatedAt            time.Time
+	ID                     uuid.UUID
+	PaymentMethodIDs       []uuid.UUID
+	MaxBudget              sql.NullInt64
+	MaxRedemption          sql.NullInt64
+	MaxRedemptionPerUser   int64
+	EffectiveTo            time.Time
+	EffectiveFrom          time.Time
+	Duration               constant.Duration
+	NumberOfCycles         sql.NullInt64
+	DiscountType           constant.AmountType
+	Amount                 decimal.Decimal
+	CurrencyID             uuid.UUID
+	Status                 constant.Status
+	CreatedAt              time.Time
+	PaymentType            constant.PaymentType
+	UpdatedAt              time.Time
+	PlantDiscountID        uuid.NullUUID
+	PlanDiscountDiscountID uuid.NullUUID
+	PlanDiscountPriceID    uuid.NullUUID
+	PlandDiscountAmount    decimal.NullDecimal
+	PlanDiscountCreatedAt  sql.NullTime
+	PlanDiscountUpdatedAt  sql.NullTime
 }
 type GetDiscountCodesListRow struct {
 	DiscountCodesID           uuid.UUID
@@ -66,7 +72,13 @@ func (q *PersistenceDB) GetAllDiscounts(
 			d.currency_id,
 			d.status,
 			d.created_at,
-			d.updated_at`,
+			d.updated_at,
+			pd.id,
+			pd.discount_id,
+			pd.price_id,
+			pd.amount,
+			pd.created_at,
+			pd.updated_at`,
 	}, pagewave.Table{
 		Name:  "discount_codes",
 		Alias: "md",
@@ -78,6 +90,14 @@ func (q *PersistenceDB) GetAllDiscounts(
 			},
 			JoinType: "JOIN",
 			On:       "md.id = d.discount_codes_id",
+		},
+		{
+			Table: pagewave.Table{
+				Name:  "plan_discounts",
+				Alias: "pd",
+			},
+			JoinType: "LEFT JOIN",
+			On:       "d.id = pd.discount_id",
 		},
 	}, filter)
 	rows, err := q.pool.Query(ctx, sql)
@@ -106,6 +126,12 @@ func (q *PersistenceDB) GetAllDiscounts(
 			&i.Status,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.PlantDiscountID,
+			&i.PlanDiscountDiscountID,
+			&i.PlanDiscountPriceID,
+			&i.PlandDiscountAmount,
+			&i.PlanDiscountCreatedAt,
+			&i.PlanDiscountUpdatedAt,
 			&count,
 		); err != nil {
 			return nil, nil, err

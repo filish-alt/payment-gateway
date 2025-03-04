@@ -3,11 +3,11 @@ package customer
 import (
 	"context"
 	"net/http"
-	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/module"
+	"paymentgateway/platform/utils"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -56,19 +56,18 @@ func (cu *customer) GetAllCustomers(c *gin.Context) {
 		_ = c.Error(er)
 		return
 	}
-
-	if domain, ok := ctx.Value("x-domain").(string); ok {
-		switch domain {
-		case string(constant.Merchant):
-			id := c.Param("merchant_id")
-			if param.Filter != "" {
-				param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+id+`"`)
-			} else {
-				param.Filter = pagewave.CreateFilter("merchant_id", "=", id)
-			}
-		}
+	mID, err := utils.GetMerchantIDFromContext(c, cu.contextTimeout)
+	if err != nil {
+		cu.log.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+		_ = c.Error(err)
+		return
 	}
-
+	if param.Filter != "" {
+		param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+mID+`"`)
+	} else {
+		param.Filter = pagewave.CreateFilter("merchant_id", "=", mID)
+	}
 	result, metadata, err := cu.customerModule.GetAllCustomers(ctx, param)
 	if err != nil {
 		_ = c.Error(err)

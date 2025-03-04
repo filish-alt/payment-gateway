@@ -131,6 +131,7 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 		ConfigVersion:     sql.PositiveInt32OrNull(param.ConfigVersion),
 		ProviderCut:       sql.DecimalOrNull(param.ProviderCut),
 		PaymentMethodList: param.PaymentMethodList,
+		Amount:            sql.DecimalOrNull(param.Amount),
 	})
 	if err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update payment intent")
@@ -347,9 +348,10 @@ func (p *paymentIntentPersistance) GetPaymentList(
 	return res, metadat, nil
 }
 func (p *paymentIntentPersistance) CheckWebDiscountUsage(ctx context.Context,
-	req dto.CheckDiscountUsageParams) error {
-	err := p.persistenceQueries.Queries.CheckWebDiscountUsage(ctx,
+	req dto.CheckWebDiscountUsageParams) (bool, error) {
+	_, err := p.persistenceQueries.Queries.CheckWebDiscountUsage(ctx,
 		db.CheckWebDiscountUsageParams{
+			ID:         req.ID,
 			DiscountID: req.DiscountID,
 			CustomerID: req.CustomerID,
 		})
@@ -361,14 +363,107 @@ func (p *paymentIntentPersistance) CheckWebDiscountUsage(ctx context.Context,
 				"Discount may not be applicable due to expiration or reaching maximum usage",
 				zap.Error(err),
 				zap.String("discount-id", req.DiscountID.String()))
-			return err
+			return false, nil
 		}
 		err = errors.ErrUnableToGet.Wrap(err, "unable to check discount usage")
 		p.logger.Error(ctx,
 			"unable to check discount usage",
 			zap.String("discount-id", req.DiscountID.String()),
 			zap.Error(err))
-		return err
+		return false, err
 	}
-	return nil
+	return true, nil
+}
+func (p *paymentIntentPersistance) GetPaymentIntentByThirdPartyID(
+	ctx context.Context,
+	arg dto.GetPaymentIntentByThirdParty) (*dto.PaymentIntent, error) {
+	paymentIntent, err := p.persistenceQueries.GetPaymentIntentByThirdParty(ctx,
+		db.GetPaymentIntentByThirdPartyParams{
+			ThirdPartyPaymentID: arg.ThirdPartyPaymentID,
+			MerchantID:          arg.MerchantID,
+		})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "payment intent is not found")
+			p.logger.Error(ctx,
+				"payment intent is not found",
+				zap.Error(err),
+				zap.String("payment_intent_id", arg.ThirdPartyPaymentID),
+			)
+			return nil, err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get payment intent by third party payment id")
+		p.logger.Error(ctx,
+			"unable to get payment intent by third party payment id",
+			zap.String("third-party-payment-id", arg.ThirdPartyPaymentID),
+			zap.Error(err))
+		return nil, err
+	}
+
+	extraMap := make(map[string]any)
+	if paymentIntent.Extra.Bytes != nil {
+		if err := json.Unmarshal(paymentIntent.Extra.Bytes, &extraMap); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+			p.logger.Error(ctx,
+				"unable to unmarshal extra fields", zap.Error(err),
+				zap.String("extra", string(paymentIntent.Extra.Bytes)))
+			return nil, err
+		}
+	}
+	currency := dto.Currency{}
+	if paymentIntent.Currency.Bytes != nil {
+		if err := json.Unmarshal(paymentIntent.Currency.Bytes, &currency); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal currency fields")
+			p.logger.Error(ctx,
+				"unable to unmarshal currency fields", zap.Error(err),
+				zap.String("currency", string(paymentIntent.Currency.Bytes)))
+			return nil, err
+		}
+	}
+	merchant := dto.Merchant{}
+	if paymentIntent.Currency.Bytes != nil {
+		if err := json.Unmarshal(paymentIntent.Merchant.Bytes, &merchant); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal merchant fields")
+			p.logger.Error(ctx,
+				"unable to unmarshal merchant fields", zap.Error(err),
+				zap.String("merchant", string(paymentIntent.Merchant.Bytes)))
+			return nil, err
+		}
+	}
+	return &dto.PaymentIntent{
+		ID:                       paymentIntent.ID,
+		DiscountID:               paymentIntent.DiscountID.UUID,
+		ThirdPartyPaymentID:      paymentIntent.ThirdPartyPaymentID,
+		UserSubscriptionMethodID: paymentIntent.UserSubscriptionMethodID.UUID,
+		PaymentType:              constant.PaymentType(paymentIntent.PaymentType),
+		Amount:                   paymentIntent.Amount,
+		Status:                   constant.Status(paymentIntent.Status),
+		ReasonFailed:             paymentIntent.ReasonFailed.String,
+		CurrencyID:               paymentIntent.CurrencyID,
+		CallBackURL:              paymentIntent.CallbackUrl,
+		ReturnURL:                paymentIntent.ReturnUrl,
+		BranchID:                 paymentIntent.BranchID.UUID,
+		Description:              paymentIntent.Description.String,
+		PaymentMethodList:        paymentIntent.PaymentMethodList,
+		Extra:                    extraMap,
+		Customer: &dto.Customer{
+			ID:          paymentIntent.CustomerID,
+			MerchantID:  paymentIntent.MerchantID,
+			FullName:    paymentIntent.CustomerFullName.String,
+			PhoneNumber: paymentIntent.CustomerPhone,
+			Email:       paymentIntent.CustomerEmail.String,
+			Status:      constant.Status(paymentIntent.CustomerStatus),
+			CreatedAt:   paymentIntent.CustomerCreatedAt,
+			UpdatedAt:   paymentIntent.CustomerUpdatedAt,
+		},
+		BillRefNO:     paymentIntent.BillRefNo.String,
+		SplitBill:     constant.StatusBool(paymentIntent.SplitBill),
+		CreatedAt:     paymentIntent.CreatedAt,
+		UpdatedAt:     paymentIntent.UpdatedAt,
+		MerchantID:    paymentIntent.MerchantID,
+		Merchant:      merchant,
+		Currency:      currency,
+		ConfigVersion: paymentIntent.ConfigVersion.Int32,
+		ProviderCut:   paymentIntent.ProviderCut.Decimal,
+	}, nil
 }

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/permission"
 	"paymentgateway/mock/platform/sso"
@@ -111,7 +112,28 @@ func (c *generateMerchantkey) aMerchantIsRegisteredInTheSystem(merchant *godog.T
 		return err
 	}
 	c.token = token
-
+	_, err = c.PersistDB.Queries.CreateAccounts(context.Background(), db.CreateAccountsParams{
+		MerchantID:              c.merchant.ID,
+		AssetAccountID:          "1000",
+		LiabilityAccountID:      "2000",
+		EquityAccountID:         "3000",
+		RevenueAccountID:        "4000",
+		ExpenseAccountID:        "5000",
+		BankAccounts:            "1000-fabcc3fe-2531-45af-a97a-e69bbee8602a",
+		BankIn:                  "1000-4ab9ea3a-9139-4a24-982a-fcff429e877f",
+		BankOut:                 "1000-143049da-27d6-469b-84bd-19e57b601e1e",
+		ReceivableAccount:       "1000-121c6671-fb0b-418b-8a8b-22972c535d9e",
+		VatAccount:              "2000-67d3f3d0-5cf2-4852-a2ca-7437d84909cc",
+		RetainedEarningsAccount: "3000-0a77e575-d083-4e99-9bfd-5d554f8b5332",
+		MerchantRevenue:         "4000-5e41ba89-16e7-4015-9785-8c42563a46b4",
+		ReimbursementAccount:    "5000-e2cc0a83-fde9-4711-8f7a-49a903c72804",
+		GiftAccount:             "5000-ca100ec1-3ff9-433a-84de-8b26540cebc1",
+		OperationalCostAccount:  "5000-ca100ec1-3ff9-433a-84de-8b26540cebc1",
+		PgPayable:               "5000-98bcbc64-5416-46a4-9b60-5536affca223",
+	})
+	if err != nil {
+		return err
+	}
 	// seed branch and currency
 	//seed test branch data
 	c.branch = dto.Branch{

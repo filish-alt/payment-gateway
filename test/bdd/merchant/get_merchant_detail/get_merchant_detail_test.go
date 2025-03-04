@@ -64,6 +64,10 @@ func TestGetMerchantDetail(t *testing.T) {
 }
 
 func (s *getMerchantDetailTest) iAmLoggedInAsAMerchantUser() error {
+	s.user = map[string]any{
+		"id":     uuid.NewString(),
+		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
+	}
 	err := s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "users",
 		PrimaryKeyName: "id",
@@ -82,20 +86,13 @@ func (s *getMerchantDetailTest) iAmLoggedInAsAMerchantUser() error {
 }
 
 func (s *getMerchantDetailTest) iHaveThePermission(perm string) error {
-
-	if err := s.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
-		TenantName: "system",
-		DomainID:   s.State.AuthDomains.System.ID,
-	}); err != nil {
-		s.Logger.Error(context.Background(), "unable to create tenant", zap.Error(err))
-	}
-
 	user, ok := s.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
-	_, err := s.AssignRole(user, "system", "mod", []permission.Permissions{permission.Permissions(perm)})
+	tenant := s.merchant.ID.String()
+	_, err := s.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
 	if err != nil {
 		return err
 	}
@@ -114,15 +111,22 @@ func (s *getMerchantDetailTest) aMerchantHasBeenRegisteredInTheSystem(merchant *
 	}
 
 	s.merchant.ID = uuid.New()
-	return s.pgxSeeder.Feed(test.PgxSeederTable{
+	if err := s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
 		Data:           s.merchant,
-	})
+	}); err != nil {
+		return err
+	}
+	return s.Platform.Opa.CreateTenant(context.Background(),
+		opa.CreateTenant{
+			TenantName: s.merchant.ID.String(),
+			DomainID:   s.State.AuthDomains.Merchant.ID,
+		})
 }
 func (s *getMerchantDetailTest) theUserSendsGetMerchantDetailRequest() error {
 
-	s.apiTest.URL = fmt.Sprintf("/v2/system/merchants/%s", s.merchant.ID.String())
+	s.apiTest.URL = fmt.Sprintf("/v2/merchants/%s", s.merchant.ID.String())
 	s.apiTest.Method = http.MethodGet
 	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)
 	s.apiTest.SetHeader("Content-Type", "application/json")

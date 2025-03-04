@@ -2,10 +2,12 @@ package foundation
 
 import (
 	"context"
+
 	"log"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/state"
+
 	"paymentgateway/platform/asset"
 	"time"
 
@@ -51,12 +53,16 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 			Name: string(constant.User),
 			ID:   viper.GetString("service.authorization.domain.user"),
 		},
+		CheckOut: state.Domain{
+			Name: string(constant.CheckOut),
+		},
 	}
 	if err := authDomains.Validate(); err != nil {
 		logger.Fatal(context.Background(), "invalid domain input",
 			zap.Error(err),
 		)
 	}
+
 	enatbankConfig := state.EnatBankConfig{
 		PaymentRequestURL:          viper.GetString("platforms.banks.enatbank.payment_request_url"),
 		CashoutAuthorization:       viper.GetString("platforms.banks.enatbank.cash_out_authorization"),
@@ -205,7 +211,8 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		Issuer:       viper.GetString("security_credential.issuer"),
 		Footer:       viper.GetString("security_credential.footer"),
 		KeyLength:    viper.GetInt("security_credential.key_length"),
-		ExpireAt:     viper.GetInt64("security_credential.expire_at"),
+		ExpireAt: time.Minute * time.Duration(
+			viper.GetInt64("security_credential.expire_at")),
 	}
 	if err := tokenConfig.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid token config configuration")

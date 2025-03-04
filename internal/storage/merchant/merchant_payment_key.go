@@ -79,7 +79,7 @@ func (m *merchantPersistance) CreateMerchantPaymentKey(ctx context.Context, req 
 		TokenID:         merchantkey.TokenID,
 		PaymentMethodID: merchantkey.PaymentMethodID,
 		ClientID:        merchantkey.ClientID,
-		MerchantID:      merchantkey.MerchantID,
+		Merchant:        dto.Merchant{ID: merchantkey.MerchantID},
 		Status:          constant.Status(merchantkey.Status),
 		CreatedAt:       merchantkey.CreatedAt,
 	}, nil

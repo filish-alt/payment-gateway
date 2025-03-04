@@ -449,7 +449,6 @@ func (u *updateDiscount) theDiscountFailedToUpdateWithErrorMessage(message strin
 	if err != nil {
 		return err
 	}
-	fmt.Println(string(u.apiTest.ResponseBody))
 	err = u.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", message)
 	if err != nil {
 		return err

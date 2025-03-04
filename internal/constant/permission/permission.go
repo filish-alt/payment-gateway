@@ -31,6 +31,7 @@ const (
 	ListSubscriptions            Permissions = "list-subscriptions"
 	CreateDiscount               Permissions = "create-discount"
 	ListDiscounts                Permissions = "list-discounts"
+	CheckDiscountCodeExists      Permissions = "check-discount-code-exists"
 	GetDiscount                  Permissions = "get-discount-detail"
 	CreateRole                   Permissions = "create-role"
 	ListRoles                    Permissions = "list-role"
@@ -55,8 +56,8 @@ const (
 	GetUserByPhone               Permissions = "get-user-by-phone"
 	CreatePartnerMerchant        Permissions = "create-partner-merchant"
 	GenerateMerchantKey          Permissions = "generate-merchant-key"
+	RevokeMerchantKey            Permissions = "revoke-merchant-key"
 	GenerateMerchantPaymentKey   Permissions = "generate-merchant-payment-key"
-	GenerateBillerToken          Permissions = "generate-biller-token"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -69,7 +70,7 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Statement: opa.Statement{
 					Action:   http.MethodGet,
 					Resource: "payment-gateway:customers:list",
-					Fields:   []string{},
+					Fields:   []string{"*"},
 					Effect:   opa.Allow,
 				},
 				Domains: []string{
@@ -310,6 +311,21 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Domains: []string{
 					authDomains.Merchant.ID,
 					authDomains.System.ID,
+				},
+			},
+		},
+		CheckDiscountCodeExists: {
+			{
+				Name:        "Check Discount Code Exists",
+				Description: "Allows checking if a discount code exists",
+				Statement: opa.Statement{
+					Action:   http.MethodPatch,
+					Resource: "payment-gateway:discounts:check-code-exists",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
 				},
 			},
 		},
@@ -755,6 +771,21 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Domains: []string{authDomains.Merchant.ID},
 			},
 		},
+
+		RevokeMerchantKey: {
+			{
+				Name:        "revoke merchant key",
+				Description: "Allow to revoke merchant key",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodDelete,
+					Resource: "payment-gateway:merchants:revoke-merchant-key",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID},
+			},
+		},
+
 		GenerateMerchantPaymentKey: {
 			{
 				Name:        "generate merchant payment key",
@@ -766,19 +797,6 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Fields:   []string{"*"},
 				},
 				Domains: []string{authDomains.Merchant.ID},
-			},
-		},
-		GenerateBillerToken: {
-			{
-				Name:        "generate biller token",
-				Description: "Allows to generate biller token.",
-				Statement: opa.Statement{
-					Effect:   opa.Allow,
-					Action:   http.MethodPost,
-					Resource: "payment-gateway:billers:generate-biller-token",
-					Fields:   []string{"*"},
-				},
-				Domains: []string{authDomains.User.ID},
 			},
 		},
 	}

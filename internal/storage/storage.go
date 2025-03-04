@@ -45,7 +45,7 @@ type UserSubscription interface {
 	CancelSubscriptionsOnPlanDeletion(ctx context.Context,
 		priceID uuid.UUID) error
 	GetCancellingUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error)
-	CheckDiscountUsage(ctx context.Context, req dto.CheckDiscountUsageParams) error
+	CheckDiscountUsage(ctx context.Context, req dto.CheckDiscountUsageParams) (bool, error)
 	GetUserSubscriptionsToBeCancelled(ctx context.Context) ([]dto.UserSubscription, error)
 	ExpireSubscription(ctx context.Context, upperLimit, lowerLimit time.Duration) error
 	CheckIfCustomerHaveInProcessSubscriptions(ctx context.Context, customerID uuid.UUID) (bool, error)
@@ -108,6 +108,8 @@ type Merchant interface {
 		*dto.MerchantPaymentKey, error)
 	InActiveMerchantPaymentkey(ctx context.Context,
 		merchantID, paymentMethodID uuid.UUID) error
+	InActiveMerchantkey(ctx context.Context,
+		merchantID uuid.UUID) error
 }
 
 type PaymentMethod interface {
@@ -131,9 +133,12 @@ type PaymentIntent interface {
 	CheckTransactionExists(ctx context.Context, param dto.CreateTransaction) (bool, error)
 	GetPaymentList(ctx context.Context, param pagewave.FilterParams) ([]dto.PaymentIntent,
 		*response.MetaData, error)
-	CheckWebDiscountUsage(ctx context.Context, req dto.CheckDiscountUsageParams) error
+	CheckWebDiscountUsage(ctx context.Context, req dto.CheckWebDiscountUsageParams) (bool, error)
 	GetTransactionByProviderTransID(ctx context.Context,
 		id string) (*dto.CreateTransaction, error)
+	GetPaymentIntentByThirdPartyID(
+		ctx context.Context,
+		arg dto.GetPaymentIntentByThirdParty) (*dto.PaymentIntent, error)
 }
 
 type Product interface {
@@ -155,6 +160,7 @@ type Currency interface {
 	GetCurrenciesByID(ctx context.Context, id uuid.UUID) (*dto.Currency, error)
 	GetAllCurrencies(ctx context.Context, param pagewave.FilterParams) (
 		*[]dto.Currency, *response.MetaData, error)
+	GetCurrenciesByCode(ctx context.Context, code constant.CurrencyCode) (*dto.Currency, error)
 }
 type Cron interface {
 	AddCron(ctx context.Context, name string) error
@@ -197,14 +203,16 @@ type Discount interface {
 		*dto.Discount, error)
 	GetActiveSubscriptionDiscount(ctx context.Context, req dto.FetchActiveDiscountParams) (
 		*dto.Discount, bool, error)
-	GetDiscountByID(ctx context.Context, merchantID, DiscountID, priceID uuid.UUID) (*dto.Discount, error)
+	GetDiscountByID(ctx context.Context, merchantID, discountID uuid.UUID) (*dto.Discount, error)
+	GetDiscountByPriceID(ctx context.Context, merchantID, discountID, priceID uuid.UUID) (*dto.Discount, error)
 	UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams, discountID uuid.UUID) (*dto.Discount, error)
 	GetActivePaymentDiscount(ctx context.Context, req dto.FetchActiveDiscountParams) (*dto.Discount, bool, error)
-	DiscountCodeExists(ctx context.Context, code string) (constant.StatusBool, error)
+	DiscountCodeExists(ctx context.Context, code string, merchantID uuid.UUID) (constant.StatusBool, error)
 	CreatePriceDiscountAmounts(ctx context.Context,
 		req dto.CreatePlanDiscount) error
 	GetPerPlanDiscountByDiscountID(ctx context.Context,
 		discountID uuid.UUID) ([]dto.PlanDiscount, error)
+	DeactivateDiscounts(ctx context.Context, discountID uuid.UUID) error
 }
 
 type Transfer interface {

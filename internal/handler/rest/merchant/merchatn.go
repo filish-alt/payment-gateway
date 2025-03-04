@@ -3,12 +3,12 @@ package merchant
 import (
 	"context"
 	"net/http"
-	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/module"
+	"paymentgateway/platform/utils"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -114,14 +114,22 @@ func (m *merchant) UpdateMerchantDetails(c *gin.Context) {
 //	@param			id				path		string															true	"merchant id"
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.Merchant,meta_data=interface{}}	"Merchant detail"
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse												"bad request"
-//	@Router			/system/merchants/{id} [get]
-//	@Router			/merchants/merchants/{id} [get]
+//	@Router			/system/merchants/{merchant_id} [get]
+//	@Router			/merchants/{merchant_id} [get]
+//	@Router			/merchant_detail/ [get]
 //	@security		BearerAuth
 func (m merchant) GetMerchant(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
+	mID, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
+	if err != nil {
+		m.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+		_ = c.Error(err)
+		return
+	}
 
-	data, err := m.module.GetMerchantByID(ctx, c.Param("merchant_id"))
+	data, err := m.module.GetMerchantByID(ctx, mID)
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -147,27 +155,12 @@ func (m merchant) GetMerchantByTinNumber(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
 	var err error
-	mID := ""
-	if domain, ok := ctx.Value("x-domain").(string); ok {
-		switch domain {
-		case string(constant.Merchant):
-			mID, ok = ctx.Value("x-tenant").(string)
-			if !ok {
-				err = errors.ErrInvalidUserInput.New(
-					"invalid merchant id, it should be type of string")
-				_ = c.Error(err)
-				return
-			}
-		case string(constant.User):
-			merchant, ok := ctx.Value("x-merchant").(dto.Merchant)
-			if !ok {
-				err = errors.ErrInvalidUserInput.New("invalid merchant id, it should be type of dto.Merchant")
-				_ = c.Error(err)
-				return
-			}
-
-			mID = merchant.ID.String()
-		}
+	mID, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
+	if err != nil {
+		m.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+		_ = c.Error(err)
+		return
 	}
 	data, err := m.module.GetMerchantByTinNumber(ctx, c.Param("tin_number"), mID)
 	if err != nil {
@@ -412,4 +405,17 @@ func (m *merchant) GenerateMerchantPaymentKey(c *gin.Context) {
 		return
 	}
 	response.SendSuccessResponse(c, http.StatusOK, data, nil)
+}
+
+func (m *merchant) RevokeMerchantKey(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
+	defer cancel()
+
+	err := m.module.RevokeMerchantKey(ctx, c.Param("merchant_id"))
+
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
 }

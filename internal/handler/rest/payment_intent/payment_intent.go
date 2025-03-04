@@ -3,13 +3,13 @@ package paymentintent
 import (
 	"context"
 	"net/http"
-	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/module"
+	"paymentgateway/platform/utils"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -150,20 +150,13 @@ func (p *paymentintent) ConfirmPaymentIntent(c *gin.Context) {
 func (p *paymentintent) GetPaymentIntentDetailByID(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
-	mID := ""
-	if domain, ok := ctx.Value("x-domain").(string); ok {
-		switch domain {
-		case string(constant.Merchant):
-			mID, ok = ctx.Value("x-tenant").(string)
-			if !ok {
-				err := errors.ErrInvalidUserInput.New(
-					"invalid merchant id, it could be type of string")
-				_ = c.Error(err)
-				return
-			}
-		}
+	mID, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
+	if err != nil {
+		p.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+		_ = c.Error(err)
+		return
 	}
-
 	payment, err := p.module.GetPaymentIntentDetailByID(ctx, c.Param("id"), mID)
 	if err != nil {
 		_ = c.Error(err)
@@ -198,16 +191,17 @@ func (p *paymentintent) GetPaymentList(c *gin.Context) {
 		return
 	}
 
-	if domain, ok := ctx.Value("x-domain").(string); ok {
-		switch domain {
-		case string(constant.Merchant):
-			id := c.Param("merchant_id")
-			if param.Filter != "" {
-				param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+id+`"`)
-			} else {
-				param.Filter = pagewave.CreateFilter("merchant_id", "=", id)
-			}
-		}
+	mID, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
+	if err != nil {
+		p.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+		_ = c.Error(err)
+		return
+	}
+	if param.Filter != "" {
+		param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+mID+`"`)
+	} else {
+		param.Filter = pagewave.CreateFilter("merchant_id", "=", mID)
 	}
 
 	data, metadata, err := p.module.GetPaymentList(ctx, param)

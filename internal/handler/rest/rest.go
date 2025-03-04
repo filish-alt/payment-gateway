@@ -41,6 +41,7 @@ type Merchant interface {
 	GenerateMerchantKey(c *gin.Context)
 	GetMerchantByTinNumber(c *gin.Context)
 	GenerateMerchantPaymentKey(c *gin.Context)
+	RevokeMerchantKey(c *gin.Context)
 }
 type Product interface {
 	CreateProduct(ctx *gin.Context)
@@ -94,6 +95,7 @@ type User interface {
 type Permission interface {
 	GetAllPermissions(ctx *gin.Context)
 	ListDomainPermissions(c *gin.Context)
+	GetUserPermissionsWithinTenant(ctx *gin.Context)
 }
 
 type PaymentIntent interface {
@@ -129,4 +131,6 @@ type PaymentProvider interface {
 }
 type Biller interface {
 	GenerateBillerToken(c *gin.Context)
+	CBEMobileQuery(c *gin.Context)
+	CBEMobilePayment(c *gin.Context)
 }

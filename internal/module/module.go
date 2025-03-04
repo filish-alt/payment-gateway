@@ -6,6 +6,7 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/airtime"
+	"paymentgateway/internal/constant/model/dto/BankIntegration/cbemobile"
 	zemenbankDto "paymentgateway/internal/constant/model/dto/BankIntegration/zemen_bank"
 
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
@@ -97,6 +98,7 @@ type Merchant interface {
 		tinNumber, merchanID string) (*dto.Merchant, error)
 	GenerateMerchantPaymentKey(ctx context.Context,
 		merchantID, paymentMethodID string) (*dto.MerchantPaymentKey, error)
+	RevokeMerchantKey(ctx context.Context, merchantID string) error
 }
 
 type PaymentMethod interface {
@@ -162,6 +164,7 @@ type User interface {
 type Permission interface {
 	GetAllPermissions(ctx context.Context, authParam opa.Request) ([]opa.Permission, error)
 	ListDomainPermissions(ctx context.Context) ([]dto.UserPermissions, error)
+	GetUserPermissionsWithinTenant(ctx context.Context) ([]opa.Permission, error)
 }
 
 type PaymentIntent interface {
@@ -200,5 +203,9 @@ type PaymentProvider interface {
 }
 type Biller interface {
 	GenerateBillerToken(ctx context.Context,
-		req dto.TokenRequest) (*dto.TokenResponse, error)
+		req cbemobile.TokenRequest) (*cbemobile.TokenResponse, error)
+	CBEMobileQuery(ctx context.Context, req cbemobile.CBEMobileQueryRequest) (
+		*cbemobile.CBEMobileQueryResponse, error)
+	CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePaymentRequest) (
+		*cbemobile.CBEMobilePaymentResponse, error)
 }

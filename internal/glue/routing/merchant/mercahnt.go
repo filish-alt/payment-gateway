@@ -68,6 +68,17 @@ func InitRoute(grp *gin.RouterGroup,
 		},
 		{
 			Method:  http.MethodGet,
+			Path:    "/merchant_detail",
+			Handler: handler.GetMerchant,
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthenticateMerchant(),
+			},
+		},
+		{
+			Method:  http.MethodGet,
 			Path:    "/tin_number/:tin_number",
 			Handler: handler.GetMerchantByTinNumber,
 			Domain: []state.Domain{
@@ -192,6 +203,19 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.Authorize(),
 			},
 			Permission: permissions[prm.GenerateMerchantKey],
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+		},
+		{
+			Method:  http.MethodDelete,
+			Path:    "/revoke-key",
+			Handler: handler.RevokeMerchantKey,
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.RevokeMerchantKey],
 			Domain: []state.Domain{
 				authDomains.Merchant,
 			},

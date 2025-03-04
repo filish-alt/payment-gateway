@@ -51,7 +51,7 @@ func (m merchant) CreatepartenerMerchant(ctx context.Context,
 			zap.String("parent_id", merchantID))
 		return nil, err
 	}
-	pmerchant, err := m.merchantPersistance.CreatePartnerMerchant(ctx, pMerchant)
+	pmerchant, err := m.merchantPersistence.CreatePartnerMerchant(ctx, pMerchant)
 	if err != nil {
 		return nil, err
 	}

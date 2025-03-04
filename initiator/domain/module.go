@@ -15,6 +15,7 @@ import (
 	"paymentgateway/internal/module/merchant"
 	paymentprovider "paymentgateway/internal/module/paymentProvider"
 	paymentintent "paymentgateway/internal/module/payment_intent"
+
 	paymentmethods "paymentgateway/internal/module/payment_methods"
 	"paymentgateway/internal/module/payout"
 	"paymentgateway/internal/module/permission"
@@ -64,7 +65,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			persistence.merchant,
 			persistence.product,
 			persistence.customer,
-			persistence.userSubscription,
+			persistence.UserSubscription,
 			persistence.paymentMethod,
 			platform.Telebirr,
 			persistence.PaymentIntent,
@@ -98,7 +99,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 		),
 		priceConfig: price.InitPrice(persistence.price, persistence.currency,
 			persistence.product,
-			persistence.userSubscription,
+			persistence.UserSubscription,
 			log.Named("price-config-module")),
 		merchant: merchant.InitMerchant(
 			persistence.merchant,
@@ -113,7 +114,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			persistence.accounts,
 		),
 		product: product.Init(log.Named("product-module"), persistence.product,
-			persistence.userSubscription),
+			persistence.UserSubscription),
 		paymentMethod: paymentmethods.Init(persistence.paymentMethod,
 			log.Named("payment-method-module")),
 		cron:      cron.Init(log.Named("cron-module"), persistence.cron),
@@ -133,7 +134,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 		),
 		Auth: auth.Init(log.Named("auth-module"), platform.SSO, persistence.Users),
 		Discount: discount.INIT(persistence.Discount, persistence.price,
-			persistence.userSubscription, persistence.PaymentIntent, log.Named("discount-module")),
+			persistence.UserSubscription, persistence.PaymentIntent, log.Named("discount-module")),
 		role:       role.Init(log.Named("role-module"), platform.Opa),
 		user:       user.Init(log.Named("user-module"), platform.Opa, persistence.Users, platform.SSO),
 		Permission: permission.Init(log.Named("permission-module"), platform.Opa, persistence.merchant, state.AuthDomains),
@@ -180,6 +181,10 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 		paymentProvider: paymentprovider.Init(log.Named("payment-provider-module"),
 			persistence.paymentProvider, persistence.paymentMethod,
 			persistence.merchant, persistence.accounts, platform.Acc),
-		Biller: biller.NewBiller(log, state.Cbemobile, platform.Token),
+		Biller: biller.NewBiller(log, state.Cbemobile, platform.Token,
+			persistence.customer, persistence.currency, persistence.PaymentIntent,
+			persistence.config, persistence.merchant, persistence.paymentMethod,
+			persistence.Discount, state.AccountingParams, persistence.accounts,
+			platform.Acc, persistence.callback, platform.HTTPClient),
 	}
 }

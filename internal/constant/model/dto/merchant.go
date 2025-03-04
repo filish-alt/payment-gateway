@@ -201,14 +201,16 @@ func (m Merchant) Validate(pm []PaymentMethod) error {
 	)
 }
 func VerifyPaymentMethod(pm []PaymentMethod, ids []uuid.UUID) bool {
-	for _, v := range pm {
-		for _, id := range ids {
-			if v.ID == id {
-				return true
-			}
+	pmIDSet := make(map[uuid.UUID]bool, len(pm))
+	for _, method := range pm {
+		pmIDSet[method.ID] = true
+	}
+	for _, id := range ids {
+		if !pmIDSet[id] {
+			return false
 		}
 	}
-	return false
+	return true
 }
 
 type MerchantBankAccount struct {
@@ -307,7 +309,6 @@ type MerchantKey struct {
 	ID            uuid.UUID       `json:"id,omitempty"`
 	TokenID       uuid.UUID       `json:"token_id,omitempty"`
 	WebhookSecret string          `json:"webhook_secret,omitempty"`
-	MerchantID    uuid.UUID       `json:"merchant_id,omitempty"`
 	Merchant      Merchant        `json:"merchant,omitempty"`
 	Status        constant.Status `json:"status,omitempty"`
 	CreatedAt     time.Time       `json:"created_at,omitempty"`
@@ -316,7 +317,6 @@ type MerchantPaymentKey struct {
 	ID              uuid.UUID       `json:"id,omitempty"`
 	TokenID         uuid.UUID       `json:"token_id,omitempty"`
 	ClientID        string          `json:"client_id,omitempty"`
-	MerchantID      uuid.UUID       `json:"merchant_id,omitempty"`
 	Merchant        Merchant        `json:"merchant,omitempty"`
 	Status          constant.Status `json:"status,omitempty"`
 	PaymentMethodID uuid.UUID       `json:"payment_method_id,omitempty"`

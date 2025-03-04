@@ -49,6 +49,8 @@ type MerchantDiscount struct {
 type FetchActiveDiscountParams struct {
 	// Code is the discount code visible to end users
 	DiscountCode string `json:"discount_code,omitempty"`
+	// MerchantID is unique identifier for merchant
+	MerchantID uuid.UUID `json:"merchant_id,omitempty"`
 	// PriceID is unique identifier for prices
 	PriceID uuid.UUID `json:"price_id,omitempty"`
 	// PaymentMethodID is unique identifier for paymentMethod
@@ -183,6 +185,7 @@ type DiscountedSubscriptionDetail struct {
 
 func (c CreateDiscountParams) Validate() error {
 	return validation.ValidateStruct(&c,
+		validation.Field(&c.DiscountCode, validation.Required.Error("discount_code is required")),
 		validation.Field(&c.EffectiveTo,
 			validation.By(func(value interface{}) error {
 				time, ok := value.(time.Time)
@@ -211,18 +214,6 @@ func (c CreateDiscountParams) Validate() error {
 				return nil
 			},
 			)),
-		// validation.Field(&c.Amount, validation.Required.Error("amount is required"),
-		// 	validation.By(func(value interface{}) error {
-		// 		amount, ok := value.(decimal.Decimal)
-		// 		if !ok {
-		// 			return fmt.Errorf("amount could be decimal type")
-		// 		}
-		// 		if amount.LessThanOrEqual(decimal.NewFromInt(0)) {
-		// 			return fmt.Errorf("minimum amount must be greater than zero")
-		// 		}
-		// 		return nil
-		// 	},
-		// 	)),
 		validation.Field(&c.DiscountType, validation.Required.Error("discount_type is required"),
 			validation.In(constant.AmountTypePERCENT,
 				constant.AmountTypeFLAT).Error(

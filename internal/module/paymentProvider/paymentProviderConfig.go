@@ -125,6 +125,8 @@ func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context, merchantID,
 				updateParam.MpesaAccountIn = in.Data.ID
 			case constant.Zemen:
 				updateParam.ZemenBankAccountIn = in.Data.ID
+			case constant.CBEMobile:
+				updateParam.CbeAccountCbeMobileCashIn = in.Data.ID
 			}
 			return updateParam, nil
 		},

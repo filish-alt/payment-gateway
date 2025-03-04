@@ -8,9 +8,12 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/permission"
+	"paymentgateway/mock/platform/sso"
 	"paymentgateway/test"
 	"testing"
 
+	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
@@ -31,6 +34,9 @@ type CheckDiscountCode struct {
 	currency      dto.Currency
 	paymentMethod dto.PaymentMethod
 	Discount      dto.CreateDiscountParams
+	user          map[string]any
+	acc           string
+	permissions   []opa.Permission
 }
 
 func TestCheckDiscountCode(t *testing.T) {
@@ -57,12 +63,43 @@ func TestCheckDiscountCode(t *testing.T) {
 			})
 		})
 }
+func (c *CheckDiscountCode) iHaveThePermission(perm string) error {
+	user, ok := c.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
 
+	tenant := c.merchant[0].ID.String()
+	_, err := c.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+	return err
+}
+func (c *CheckDiscountCode) iAmLoggedInAsAMerchantUser() error {
+	c.user = map[string]any{
+		"id":     uuid.NewString(),
+		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
+	}
+	err := c.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "users",
+		PrimaryKeyName: "id",
+		Data:           c.user,
+	})
+	if err != nil {
+		return err
+	}
+	user, ok := c.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
+
+	c.acc, err = sso.GetAccessTokenFor(user, &c.Platform.SSO)
+	return err
+}
 func (c *CheckDiscountCode) theMerchantSendsARequestToCheckIfDiscountCodeExists() error {
-	c.apiTest.URL = fmt.Sprintf("/v2/discounts/exists/%v", c.Discount.DiscountCode)
+	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/discounts/exists/%v",
+		c.merchant[0].ID, c.Discount.DiscountCode)
 	c.apiTest.Method = http.MethodPatch
 	c.apiTest.SetHeader("Content-Type", "application/json")
-	// send the request
+	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
 	return nil
 }
@@ -146,7 +183,13 @@ func (c *CheckDiscountCode) theMerchantHasTheFollowingSubscriptionPlans(plans *g
 			return err
 		}
 	}
-
+	err = c.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
+		TenantName: c.merchant[0].ID.String(),
+		DomainID:   c.State.AuthDomains.Merchant.ID,
+	})
+	if err != nil {
+		return err
+	}
 	product2 := dto.Product{
 		ID:          uuid.New(),
 		Name:        "sewasew multi midea",
@@ -343,6 +386,10 @@ func (c *CheckDiscountCode) theMerchantNeedsToCreateDiscountWithTheFollowingDeta
 	return nil
 }
 func (c *CheckDiscountCode) InitializeScenario(ctx *godog.ScenarioContext) {
+	ctx.Step(`^I am logged in as a merchant user$`,
+		c.iAmLoggedInAsAMerchantUser)
+	ctx.Step(`^I have the "([^"]*)" permission$`,
+		c.iHaveThePermission)
 	ctx.Step(`^the merchant sends a request to check if discount code exists$`,
 		c.theMerchantSendsARequestToCheckIfDiscountCodeExists)
 	ctx.Step(`^the system should return true\.$`, c.theSystemShouldReturnTrue)
@@ -358,6 +405,7 @@ func (c *CheckDiscountCode) InitializeScenario(ctx *godog.ScenarioContext) {
 			c.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+		c.permissions = nil
 		return ctx, nil
 	})
 }
@@ -368,13 +416,11 @@ func readCurrency(jsonString string) (string, error) {
 
 	err := json.Unmarshal([]byte(jsonString), &data)
 	if err != nil {
-		fmt.Println("Error:", err)
 		return "", err
 	}
 
 	currency, ok := data["currency"].(string)
 	if !ok {
-		fmt.Println("Currency not found or not a string")
 		return "", fmt.Errorf("currency not found or not a string")
 	}
 	return currency, nil
