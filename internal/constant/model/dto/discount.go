@@ -253,7 +253,17 @@ func (c CreateDiscountParams) Validate() error {
 				validation.Empty.Error("number of cycles should be 0"),
 			),
 		),
-	)
+		validation.Field(&c.MaxRedemptionPerUser, validation.Required.Error("max_redemption_per_user is required"),
+			validation.By(func(value interface{}) error {
+				maxRedemptionPerUser, ok := value.(int64)
+				if !ok {
+					return fmt.Errorf("max_redemption_per_user could be int64 type")
+				}
+				if maxRedemptionPerUser <= 0 {
+					return fmt.Errorf("max_redemption_per_user should be greater than 0")
+				}
+				return nil
+			})))
 }
 
 type UpdateDiscountParams struct {

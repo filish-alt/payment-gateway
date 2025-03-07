@@ -109,6 +109,17 @@ func InitRoute(grp *gin.RouterGroup,
 			Domain:  []state.Domain{authDomains.CheckOut},
 		},
 		{
+			Method:     http.MethodGet,
+			Path:       "/subscriptions/:id",
+			Handler:    handler.GetUserSubscription,
+			Domain:     []state.Domain{authDomains.Merchant},
+			Permission: permissions[prm.GetSubscriptions],
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+		},
+		{
 			Method:  http.MethodPost,
 			Path:    "/subscriptions/enatbank/confirm",
 			Handler: handler.EnatbankCallBackNotification,

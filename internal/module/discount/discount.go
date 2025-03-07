@@ -419,9 +419,7 @@ func (d *discount) UpdateDiscount(ctx context.Context,
 		return nil, err
 	}
 	if req.Status == constant.StatusActive {
-		if err := d.discountpersistance.DeactivateDiscounts(ctx, dID); err != nil {
-			return nil, err
-		}
+		return d.discountpersistance.UpdateDiscountStatus(ctx, dID)
 	}
 	req.PaymentMethodIDs = AppendUniqueUUIDs(discount.PaymentMethodIDs, req.PaymentMethodIDs)
 	return d.discountpersistance.UpdateDiscount(ctx,
