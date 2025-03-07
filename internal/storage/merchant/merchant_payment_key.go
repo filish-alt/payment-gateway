@@ -63,26 +63,13 @@ func (m *merchantPersistance) GetMerchantPaymentKeyByMerchantID(ctx context.Cont
 }
 func (m *merchantPersistance) CreateMerchantPaymentKey(ctx context.Context, req dto.CreateMerchantPaymentKeyParams) (
 	*dto.MerchantPaymentKey, error) {
-	merchantkey, err := m.persistenceQueries.CreateMerchantPaymentKey(ctx, db.CreateMerchantPaymentKeyParams{
-		MerchantID:      req.MerchantID,
-		TokenID:         req.TokenID,
-		ClientID:        req.ClientID,
-		PaymentMethodID: req.PaymentMethodID,
-	})
+	merchantkey, err := m.persistenceQueries.GenerateMerchantPaymentKey(ctx, req)
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "Unable to create merchant key")
 		m.logger.Error(ctx, "Error creating merchant key", zap.Error(err))
 		return nil, err
 	}
-	return &dto.MerchantPaymentKey{
-		ID:              merchantkey.ID,
-		TokenID:         merchantkey.TokenID,
-		PaymentMethodID: merchantkey.PaymentMethodID,
-		ClientID:        merchantkey.ClientID,
-		Merchant:        dto.Merchant{ID: merchantkey.MerchantID},
-		Status:          constant.Status(merchantkey.Status),
-		CreatedAt:       merchantkey.CreatedAt,
-	}, nil
+	return merchantkey, nil
 }
 func (m merchantPersistance) InActiveMerchantPaymentkey(ctx context.Context,
 	merchantID, paymentMethodID uuid.UUID) error {

@@ -2,6 +2,7 @@ package persistencedb
 
 import (
 	"context"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
@@ -121,4 +122,60 @@ func (q *PersistenceDB) GenerateMerchantKey(ctx context.Context,
 		return errors.ErrUnableToCreate.Wrap(err, "error committing transaction")
 	}
 	return nil
+}
+func (q *PersistenceDB) GenerateMerchantPaymentKey(ctx context.Context,
+	req dto.CreateMerchantPaymentKeyParams) (*dto.MerchantPaymentKey, error) {
+	tx, err := q.pool.Begin(ctx)
+	if err != nil {
+		return nil, errors.ErrUnableToCreate.Wrap(err, "error starting transaction")
+	}
+	defer func() {
+		if p := recover(); p != nil {
+			if rbErr := tx.Rollback(ctx); rbErr != nil {
+				q.log.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
+			}
+			panic(p) // re-throw panic after Rollback
+		} else if err != nil {
+			if rbErr := tx.Rollback(ctx); rbErr != nil {
+				q.log.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
+			}
+		}
+	}()
+
+	tQ := q.WithTx(tx)
+	if err = tQ.InActiveMerchantPaymentkey(ctx, db.InActiveMerchantPaymentkeyParams{
+		MerchantID:      req.MerchantID,
+		PaymentMethodID: req.PaymentMethodID,
+	}); err != nil {
+		err = errors.ErrUnableToUpdate.Wrap(err, "error updating the merchant payment key")
+		q.log.Error(ctx, "unable to update merchant payment key", zap.Error(err),
+			zap.String("merchant-id", req.MerchantID.String()),
+			zap.String("payment-method-id", req.PaymentMethodID.String()))
+		return nil, err
+	}
+	merchantkey, err := tQ.CreateMerchantPaymentKey(ctx, db.CreateMerchantPaymentKeyParams{
+		TokenID:         req.TokenID,
+		MerchantID:      req.MerchantID,
+		PaymentMethodID: req.PaymentMethodID,
+		ClientID:        req.ClientID,
+	})
+	if err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err, "error creating the merchant payment key")
+		q.log.Error(ctx, "unable to create merchant payment key",
+			zap.Error(err), zap.String("merchant-id", req.MerchantID.String()),
+			zap.String("token-id", req.TokenID.String()))
+		return nil, err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return nil, errors.ErrUnableToCreate.Wrap(err, "error committing transaction")
+	}
+	return &dto.MerchantPaymentKey{
+		ID:              merchantkey.ID,
+		TokenID:         merchantkey.TokenID,
+		PaymentMethodID: merchantkey.PaymentMethodID,
+		ClientID:        merchantkey.ClientID,
+		Merchant:        dto.Merchant{ID: merchantkey.MerchantID},
+		Status:          constant.Status(merchantkey.Status),
+		CreatedAt:       merchantkey.CreatedAt,
+	}, nil
 }
