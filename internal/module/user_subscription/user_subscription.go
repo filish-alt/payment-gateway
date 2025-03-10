@@ -382,6 +382,10 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 				return nil, err
 			}
 		}
+		err = s.AddUserSubscriptionPaymentEvent(ctx, p.ID)
+		if err != nil {
+			return nil, err
+		}
 		return p, nil
 	}
 

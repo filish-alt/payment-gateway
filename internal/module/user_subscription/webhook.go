@@ -8,6 +8,7 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/platform/utils"
 	"time"
 
@@ -39,9 +40,31 @@ func (s *userSubscription) RetryFailedCallBacks(ctx context.Context) {
 			continue
 		}
 
+		if cb.PaymentType == constant.PaymentTypeOneTime ||
+			cb.PaymentType == constant.PaymentTypeBiller {
+			continue
+		}
+
 		switch cb.Source {
 		case string(constant.ChargeSuccess):
+			if cb.PaymentIntentID == uuid.Nil {
+				s.handleCallbackError(ctx, cb.ID)
+				continue
+			}
+
 			pd, err := s.paymentIntent.GetPaymentIntentDetail(ctx, cb.PaymentIntentID, uuid.Nil)
+			if err != nil {
+				s.handleCallbackError(ctx, cb.ID)
+				continue
+			}
+
+			uspm, err := s.userSubscriptionPersistance.GetUserSubscriptionPaymentMethodByID(ctx, pd.UserSubscriptionMethodID)
+			if err != nil {
+				s.handleCallbackError(ctx, cb.ID)
+				continue
+			}
+
+			pm, err := s.paymentMethodPersistance.GetPaymentMethodByID(ctx, uspm.PaymentMethodID)
 			if err != nil {
 				s.handleCallbackError(ctx, cb.ID)
 				continue
@@ -60,7 +83,7 @@ func (s *userSubscription) RetryFailedCallBacks(ctx context.Context) {
 					continue
 				}
 			}
-			e := s.GenerateUserSubscriptionEvent(cb, pd, us, discount, pd.Customer)
+			e := s.GenerateUserSubscriptionEvent(&cb, pd, us, discount, pd.Customer, pm)
 
 			m, err := s.merchantPersistance.GetMerchantKeyByMerchantID(ctx, pd.MerchantID)
 			if err != nil {
@@ -79,6 +102,11 @@ func (s *userSubscription) RetryFailedCallBacks(ctx context.Context) {
 			s.SendWebhookEvent(ctx, payload, cb, m)
 
 		case string(constant.SubscriptionSuspended), string(constant.SubscriptionCancelled):
+			if cb.UserSubscriptionID == uuid.Nil {
+				s.handleCallbackError(ctx, cb.ID)
+				continue
+			}
+
 			us, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
 				ID: cb.UserSubscriptionID,
 			})
@@ -87,7 +115,13 @@ func (s *userSubscription) RetryFailedCallBacks(ctx context.Context) {
 				continue
 			}
 
-			e := s.GenerateCancelUserSubscriptionEvent(cb, &us.Customer, us, &us.Price)
+			merchant, err := s.merchantPersistance.GetMerchantByID(ctx, us.Customer.MerchantID)
+			if err != nil {
+				s.handleCallbackError(ctx, cb.ID)
+				continue
+			}
+
+			e := s.GenerateCancelUserSubscriptionEvent(&cb, &us.Customer, us, &us.Price, merchant)
 
 			m, err := s.merchantPersistance.GetMerchantKeyByMerchantID(ctx, us.Customer.MerchantID)
 			if err != nil {
@@ -124,6 +158,16 @@ func (s *userSubscription) AddUserSubscriptionPaymentEvent(
 		return err
 	}
 
+	uspm, err := s.userSubscriptionPersistance.GetUserSubscriptionPaymentMethodByID(ctx, pd.UserSubscriptionMethodID)
+	if err != nil {
+		return err
+	}
+
+	pm, err := s.paymentMethodPersistance.GetPaymentMethodByID(ctx, uspm.PaymentMethodID)
+	if err != nil {
+		return err
+	}
+
 	us, err := s.userSubscriptionPersistance.GetUserSubscriptionsByMethodID(ctx, pd.UserSubscriptionMethodID)
 	if err != nil {
 		return err
@@ -131,14 +175,19 @@ func (s *userSubscription) AddUserSubscriptionPaymentEvent(
 
 	cbs := s.TranslateSubscriptionPaymentStatus(pd, us)
 
-	cb, err := s.callBack.AddCallBack(ctx, dto.CallBack{
-		Status:          string(constant.StatusProcessing),
-		URL:             pd.CallBackURL,
-		CallBackAction:  cbs.Type,
-		Source:          cbs.Source,
-		PaymentIntentID: pd.ID,
-		Locked:          constant.StatusBoolYes,
-	})
+	cb, err := s.callBack.AddCallBack(ctx, dto.CreateCallbackParams{
+		URL:                pd.CallBackURL,
+		Method:             constant.MethodPost,
+		PaymentType:        constant.PaymentTypeRecurring,
+		Status:             constant.StatusProcessing,
+		CallBackAction:     cbs.Type,
+		Source:             cbs.Source,
+		MerchantID:         us.Customer.MerchantID,
+		PaymentIntentID:    pd.ID,
+		UserSubscriptionID: us.ID,
+		Locked:             constant.StatusBoolYes,
+		PaymentProvider:    pm.Name,
+	}, nil)
 
 	if err != nil {
 		return err
@@ -155,7 +204,7 @@ func (s *userSubscription) AddUserSubscriptionPaymentEvent(
 			return err
 		}
 	}
-	e := s.GenerateUserSubscriptionEvent(cb, pd, us, discount, pd.Customer)
+	e := s.GenerateUserSubscriptionEvent(cb, pd, us, discount, pd.Customer, pm)
 
 	payload, err := json.Marshal(&e)
 	if err != nil {
@@ -164,7 +213,7 @@ func (s *userSubscription) AddUserSubscriptionPaymentEvent(
 		return err
 	}
 
-	s.SendWebhookEvent(ctx, payload, cb, m)
+	s.SendWebhookEvent(ctx, payload, *cb, m)
 
 	return nil
 }
@@ -186,19 +235,28 @@ func (s *userSubscription) AddCancelUserSubscriptionWebhook(ctx context.Context,
 
 	sr := s.TranslateSubscriptionStatus(us)
 
-	cb, err := s.callBack.AddCallBack(ctx, dto.CallBack{
-		Status:             string(constant.StatusProcessing),
+	cb, err := s.callBack.AddCallBack(ctx, dto.CreateCallbackParams{
 		URL:                us.CallBackURL,
+		Method:             constant.MethodPost,
+		PaymentType:        constant.PaymentTypeCancel,
+		Status:             constant.StatusProcessing,
 		CallBackAction:     sr.Type,
 		Source:             sr.Source,
+		MerchantID:         us.Customer.MerchantID,
 		Locked:             constant.StatusBoolYes,
 		UserSubscriptionID: userSubscriptionID,
-	})
+	}, nil)
 
 	if err != nil {
 		return err
 	}
-	e := s.GenerateCancelUserSubscriptionEvent(cb, &us.Customer, us, &us.Price)
+
+	merchant, err := s.merchantPersistance.GetMerchantByID(ctx, us.Customer.MerchantID)
+	if err != nil {
+		return err
+	}
+
+	e := s.GenerateCancelUserSubscriptionEvent(cb, &us.Customer, us, &us.Price, merchant)
 
 	m, err := s.merchantPersistance.GetMerchantKeyByMerchantID(ctx, us.Customer.MerchantID)
 	if err != nil {
@@ -212,7 +270,7 @@ func (s *userSubscription) AddCancelUserSubscriptionWebhook(ctx context.Context,
 		return err
 	}
 
-	s.SendWebhookEvent(ctx, payload, cb, m)
+	s.SendWebhookEvent(ctx, payload, *cb, m)
 	return nil
 }
 
@@ -256,17 +314,20 @@ func (s *userSubscription) TranslateSubscriptionStatus(
 }
 
 func (s *userSubscription) GenerateUserSubscriptionEvent(
-	cb dto.CallBack,
+	cb *dto.CallBack,
 	pi *dto.PaymentIntent,
 	us *dto.UserSubscription,
 	discount *dto.Discount,
-	c *dto.Customer) *dto.Event {
+	c *dto.Customer,
+	pm *dto.PaymentMethod) *dto.Event {
 
 	return &dto.Event{
-		Source:    cb.Source,
-		Type:      cb.CallBackAction,
-		ID:        cb.ID.String(),
-		CreatedAt: cb.CreatedAt,
+		Source:       cb.Source,
+		Type:         cb.CallBackAction,
+		PaymentType:  string(cb.PaymentType),
+		MerchantName: pi.Merchant.MerchantName,
+		ID:           cb.ID.String(),
+		CreatedAt:    cb.CreatedAt,
 		Data: dto.EventPayload{
 			Metadata: dto.Metadata{},
 			Price:    &us.Price,
@@ -275,12 +336,14 @@ func (s *userSubscription) GenerateUserSubscriptionEvent(
 				ThirdPartyRefID:    pi.ThirdPartyPaymentID,
 				PaymentIntentID:    pi.ID.String(),
 				UserSubscriptionID: us.ID.String(),
+				PaymentMethods:     []string{string(pm.Name)},
 				Status:             string(pi.Status),
 				// TODO - add invoice ID here
 				ReceiptID:    "",
 				Amount:       pi.Amount,
 				PaidAt:       pi.UpdatedAt,
 				CreatedAt:    pi.CreatedAt,
+				Currency:     pi.Currency,
 				ReasonFailed: pi.ReasonFailed,
 				Extra:        pi.Extra,
 			},
@@ -293,16 +356,19 @@ func (s *userSubscription) GenerateUserSubscriptionEvent(
 }
 
 func (s *userSubscription) GenerateCancelUserSubscriptionEvent(
-	cb dto.CallBack,
+	cb *dto.CallBack,
 	c *dto.Customer,
 	us *dto.UserSubscription,
-	p *dto.Price) *dto.Event {
+	p *dto.Price,
+	m *dto.Merchant) *dto.Event {
 
 	return &dto.Event{
-		Source:    cb.Source,
-		Type:      cb.CallBackAction,
-		ID:        cb.ID.String(),
-		CreatedAt: cb.CreatedAt,
+		Source:       cb.Source,
+		Type:         cb.CallBackAction,
+		PaymentType:  string(cb.PaymentType),
+		MerchantName: m.Name,
+		ID:           cb.ID.String(),
+		CreatedAt:    cb.CreatedAt,
 		Data: dto.EventPayload{
 			Metadata: dto.Metadata{},
 			Price:    p,
@@ -310,6 +376,7 @@ func (s *userSubscription) GenerateCancelUserSubscriptionEvent(
 			Confirmation: &dto.Confirmation{
 				ThirdPartyRefID:    us.ThirdPartyID,
 				UserSubscriptionID: us.ID.String(),
+				Status:             string(us.Status),
 				Extra:              us.Extra,
 			},
 			CancellationDetails: &dto.CancellationDetails{
@@ -331,13 +398,14 @@ func (s *userSubscription) SendWebhookEvent(
 	cb dto.CallBack,
 	m *dto.MerchantKey) {
 
-	promise.PushJob(ctx, s.logger, promise.RetryParams{
+	retryParams := promise.RetryParams{
 		InitialInterval:     time.Second * 2,
 		RandomizationFactor: 0,
 		Multiplier:          5,
 		MaxInterval:         time.Hour * 1,
 		MaxElapsedTime:      time.Hour * 24,
-	}, promise.Job[*string]{
+	}
+	promise.PushJob(ctx, s.logger, retryParams, promise.Job[*string]{
 		Name: "send webhook event",
 		Operation: func(ctx context.Context) (*string, error) {
 			ht := time.Now()
@@ -352,7 +420,7 @@ func (s *userSubscription) SendWebhookEvent(
 				zap.String("time", fmt.Sprintf("t=%d", ht.Unix())),
 				zap.String("signature", h), zap.String("key", m.WebhookSecret))
 			res, err := s.httpClient.DoRequest(ctx,
-				http.MethodPost,
+				string(cb.Method),
 				cb.URL,
 				"application/json",
 				func(r *http.Request) {
@@ -379,8 +447,13 @@ func (s *userSubscription) SendWebhookEvent(
 					ctx,
 					"error during sending web hook",
 					zap.Error(err),
-					zap.String("event_id", cb.ID.String()))
-				return nil, err
+					zap.String("event_id", cb.ID.String()),
+				)
+				webhookError := &WebhookError{
+					Code: http.StatusServiceUnavailable,
+					Err:  err,
+				}
+				return nil, webhookError
 			} else if res.StatusCode != http.StatusOK {
 				err := errors.ErrWebHookRejectedByMerchant.New(
 					fmt.Sprintf("webhook rejected by merchant with status code %v", res.StatusCode))
@@ -388,7 +461,11 @@ func (s *userSubscription) SendWebhookEvent(
 					"merchant rejected web hook event",
 					zap.String("event_id", cb.ID.String()),
 					zap.Error(err))
-				return nil, err
+				webhookError := &WebhookError{
+					Code: res.StatusCode,
+					Err:  err,
+				}
+				return nil, webhookError
 			}
 
 			success := string(constant.StatusSucceeded)
@@ -397,41 +474,101 @@ func (s *userSubscription) SendWebhookEvent(
 		},
 
 		OnSuccess: func(ctx context.Context, result *string) error {
+			cb.Trials++
 			_, err := s.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
-				Trials: cb.Trials + 1,
-				ID:     cb.ID,
-				Locked: constant.StatusBoolNO,
-				Status: *result,
+				Trials:           cb.Trials,
+				ID:               cb.ID,
+				Locked:           constant.StatusBoolNO,
+				Status:           *result,
+				LastResponseCode: http.StatusOK,
 			})
 			if err != nil {
 				return err
 			}
+			if _, err := s.callBack.AddCallbackHistory(ctx, dto.CallbackHistory{
+				CallbackID:   cb.ID,
+				Status:       *result,
+				ResponseCode: http.StatusOK,
+				RetryCount:   cb.Trials,
+			}); err != nil {
+				s.logger.Error(ctx,
+					"unable to create callback history",
+					zap.Error(err),
+					zap.String("callback-id", cb.ID.String()))
+			}
 			return nil
 		},
 		OnFailure: func(ctx context.Context, er error) error {
+			var responseCode int
+			if whErr, ok := er.(*WebhookError); ok {
+				responseCode = whErr.Code
+			}
 			cb.Trials++
 			_, err := s.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
-				ID:           cb.ID,
-				Status:       string(constant.StatusFailed),
-				Trials:       cb.Trials,
-				Locked:       constant.StatusBoolNO,
-				ReasonFailed: er.Error(),
+				ID:               cb.ID,
+				Status:           string(constant.StatusFailed),
+				Trials:           cb.Trials,
+				Locked:           constant.StatusBoolNO,
+				ReasonFailed:     er.Error(),
+				LastResponseCode: int64(responseCode),
 			})
 
+			if _, err := s.callBack.AddCallbackHistory(ctx, dto.CallbackHistory{
+				CallbackID:   cb.ID,
+				Status:       string(constant.StatusFailed),
+				ResponseCode: int64(responseCode),
+				RetryCount:   cb.Trials,
+				ReasonFailed: er.Error(),
+			}); err != nil {
+				s.logger.Error(ctx,
+					"unable to create callback history",
+					zap.Error(err),
+					zap.String("callback-id", cb.ID.String()))
+			}
 			return err
 		},
 
 		OnRetry: func(ctx context.Context, er error) {
+			var responseCode int
+			if whErr, ok := er.(*WebhookError); ok {
+				responseCode = whErr.Code
+			}
 			cb.Trials++
+			nextRetryAt := response.CalculateNextRetryTime(cb.Trials, retryParams)
 			_, err := s.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
-				ID:           cb.ID,
-				Status:       string(constant.StatusFailed),
-				Trials:       cb.Trials,
-				ReasonFailed: er.Error(),
+				ID:               cb.ID,
+				Status:           string(constant.StatusFailed),
+				Trials:           cb.Trials,
+				ReasonFailed:     er.Error(),
+				LastResponseCode: int64(responseCode),
+				NextRetryAt:      time.Now().Add(nextRetryAt),
 			})
+
+			if _, err := s.callBack.AddCallbackHistory(ctx, dto.CallbackHistory{
+				CallbackID:   cb.ID,
+				Status:       string(constant.StatusFailed),
+				ResponseCode: int64(responseCode),
+				RetryCount:   cb.Trials,
+				ReasonFailed: er.Error(),
+				NextRetryAt:  time.Now().Add(nextRetryAt),
+			}); err != nil {
+				s.logger.Error(ctx,
+					"unable to create callback history",
+					zap.Error(err),
+					zap.String("callback-id", cb.ID.String()))
+			}
 			if err != nil {
 				return
 			}
 		},
 	})
+}
+
+type WebhookError struct {
+	Code int
+	Err  error
+}
+
+func (e *WebhookError) Error() string {
+	return e.Err.Error()
 }

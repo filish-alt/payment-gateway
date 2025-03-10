@@ -134,6 +134,7 @@ const (
 	PaymentTypeRecurring PaymentType = "RECURRING"
 	PaymentTypeOneTime   PaymentType = "ONETIME"
 	PaymentTypeBiller    PaymentType = "BILLER"
+	PaymentTypeCancel    PaymentType = "CANCEL"
 )
 
 type TransactionType string
@@ -186,4 +187,12 @@ const (
 	Amount          CbeMobileAdditionalField = "amount"
 	Mark            CbeMobileAdditionalField = "mark"
 	PaymentIntentID CbeMobileAdditionalField = "payment_intent_id"
+)
+
+type Method string
+
+const (
+	MethodPost  Method = "POST"
+	MethodPut   Method = "PUT"
+	MethodPatch Method = "PATCH"
 )

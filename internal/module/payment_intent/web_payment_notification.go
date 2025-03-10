@@ -34,6 +34,10 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 			p.logger.Warn(ctx, "error Sending websocket message",
 				zap.String("payment-intent-id", payment.ID.String()))
 		}
+		err = p.AddWebPaymentEvent(ctx, payment.ID)
+		if err != nil {
+			return nil, err
+		}
 		return payment, nil
 	}
 	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetail(ctx, sc.PaymentID, uuid.Nil)

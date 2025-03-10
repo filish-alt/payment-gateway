@@ -4,24 +4,8 @@ import (
 	"paymentgateway/internal/constant"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 )
-
-type CallBack struct {
-	ID                 uuid.UUID           `json:"id"`
-	Trials             int64               `json:"trials"`
-	Status             string              `json:"status"`
-	URL                string              `json:"url"`
-	CallBackAction     string              `json:"call_back_action"`
-	Source             string              `json:"source"`
-	PaymentIntentID    uuid.UUID           `json:"payment_intent_id"`
-	UserSubscriptionID uuid.UUID           `json:"user_subscription_id"`
-	Locked             constant.StatusBool `json:"locked"`
-	ReasonFailed       string              `json:"reason_failed"`
-	CreatedAt          time.Time           `json:"created_at"`
-	UpdatedAt          time.Time           `json:"updated_at"`
-}
 
 type StatusResult struct {
 	Source string
@@ -33,6 +17,10 @@ type Event struct {
 	Source string `json:"source"`
 	// Type represents a brief description what the event is for
 	Type string `json:"type"`
+	// PaymentType indicates the type of payment, which can be "RECURRING", "ONETIME", or "BILLER"
+	PaymentType string `json:"payment_type"`
+	// MerchantName represents the name of the merchant receiving the callback notification
+	MerchantName string `json:"merchant_name"`
 	// ID represents call back ID
 	ID string `json:"id"`
 	//CreatedAt represents when the call back was created
@@ -65,7 +53,9 @@ type Confirmation struct {
 	ThirdPartyRefID    string                 `json:"third_party_ref_id"`
 	PaymentIntentID    string                 `json:"payment_intent_id"`
 	UserSubscriptionID string                 `json:"user_subscription_id"`
+	PaymentMethods     []string               `json:"payment_methods"`
 	TransactionRefID   []string               `json:"transaction_ref_id"`
+	SplitBill          constant.StatusBool    `json:"split_bill"`
 	ReceiptID          string                 `json:"receipt_id"`
 	Status             string                 `json:"status"`
 	Amount             decimal.Decimal        `json:"amount"`
