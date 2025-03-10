@@ -209,3 +209,6 @@ type Biller interface {
 	CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePaymentRequest) (
 		*cbemobile.CBEMobilePaymentResponse, error)
 }
+type Account interface {
+	GetAccountDetail(ctx context.Context, merchantID string) (*dto.AccountDetail, error)
+}

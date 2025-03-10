@@ -264,7 +264,7 @@ func (b *biller) CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePa
 		return nil, err
 	}
 	if account != nil {
-		sc.MerchantProviderAccount = b.accountingParams.CBEMobileCashInAccount
+		sc.MerchantProviderAccount = account.CbeAccountCbeMobileCashIn
 	}
 
 	if err = b.billerPaymentConfirmation(ctx, sc); err != nil {
