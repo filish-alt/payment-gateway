@@ -9,10 +9,13 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/permission"
+	"paymentgateway/mock/platform/sso"
 	"paymentgateway/test"
 	"paymentgateway/test/bdd"
 	"testing"
 
+	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
@@ -38,10 +41,16 @@ type TelebirrSubscription struct {
 	userSubscriptionPaymentMethod dto.UserSubscriptionPaymentMethod
 	balance                       decimal.Decimal
 	config                        db.AddConfigRow
+	user                          map[string]any
+	acc                           string
 }
 
 func TestCreateSubscription(t *testing.T) {
-	p := &TelebirrSubscription{}
+	p := &TelebirrSubscription{
+		user: map[string]any{
+			"id":     uuid.NewString(),
+			"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
+		}}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
 	p.Instance.Logger.Named("create-user-subscription-test")
@@ -64,6 +73,34 @@ func TestCreateSubscription(t *testing.T) {
 			})
 		})
 
+}
+func (t *TelebirrSubscription) iAmLoggedInAsAMerchantUser() error {
+	err := t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "users",
+		PrimaryKeyName: "id",
+		Data:           t.user,
+	})
+	if err != nil {
+		return err
+	}
+	user, ok := t.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
+
+	t.acc, err = sso.GetAccessTokenFor(user, &t.Platform.SSO)
+	return err
+}
+
+func (t *TelebirrSubscription) iHaveThePermission(perm string) error {
+	user, ok := t.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
+
+	tenant := t.merchant.ID.String()
+	_, err := t.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+	return err
 }
 func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *godog.Table) error {
 	body, err := t.apiTest.ReadRows(plans, []src.Type{
@@ -301,7 +338,10 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		return err
 	}
 
-	return nil
+	return t.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
+		TenantName: t.merchant.ID.String(),
+		DomainID:   t.State.AuthDomains.Merchant.ID,
+	})
 }
 
 func (t *TelebirrSubscription) userinitiateSubscriptionSuccessfully() error {
@@ -743,33 +783,71 @@ func (t *TelebirrSubscription) theUserMandatesPaymentProviderthirdpartyidStatusS
 	}
 	return nil
 }
+func (t *TelebirrSubscription) theMerchantWalletShouldIncrementByTheAmountPaid() error {
+	t.apiTest.URL = "/v2/merchants/" + t.merchant.ID.String() + "/accounts"
+	t.apiTest.SetHeader("Content-Type", "application/json")
+	t.apiTest.SetHeader("Authorization", "Bearer "+t.acc)
+	t.apiTest.Method = http.MethodGet
+	t.apiTest.SendRequest()
+	// send the request
+	t.apiTest.SendRequest()
+	if err := t.apiTest.AssertStatusCode(http.StatusOK); err != nil {
+		return err
+	}
+	res := dto.AccountDetail{}
+	if err := t.apiTest.UnmarshalResponseBodyPath("data", &res); err != nil {
+		return err
+	}
+	amount := t.price[0].Amount.Add(t.price[0].Amount.Mul(t.config.ServiceFee.Div(decimal.NewFromInt(100))))
+	expectedBalance := decimal.NewFromInt(1000).Add(amount.Sub(amount.
+		Mul(t.config.ServiceFee.Div(decimal.NewFromInt(100)))))
+	fmt.Printf("opening balance:%v", res.OpeningBalance)
+	fmt.Printf("normal balance:%v", res.NormalBalance)
+	if !res.Balance.Equal(expectedBalance) {
+		return fmt.Errorf("merchant wallet balance mismatch: got %v want:%v", res.Balance, expectedBalance)
+	}
+	return nil
+}
 func (t *TelebirrSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.Step(`^userinitiateSubscriptionSuccessfully$`, t.userinitiateSubscriptionSuccessfully)
-	ctx.Step(`^a company has the following subscription plans:$`, t.aCompanyHasTheFollowingSubscriptionPlans)
-	ctx.Step(`^the user chooses to pay with Telebirr$`, t.theUserChoosesToPayWithTelebirr)
+	ctx.Step(`^userinitiateSubscriptionSuccessfully$`,
+		t.userinitiateSubscriptionSuccessfully)
+	ctx.Step(`^a company has the following subscription plans:$`,
+		t.aCompanyHasTheFollowingSubscriptionPlans)
+	ctx.Step(`^the user chooses to pay with Telebirr$`,
+		t.theUserChoosesToPayWithTelebirr)
 	ctx.Step(`^the user should complete the mandate correctly and the mandate status should be processing$`,
 		t.theUserShouldCompleteTheMandateCorrectlyAndTheMandateStatusShouldBeProcessing)
-	ctx.Step(`^the user subscription status should be pending$`, t.theUserSubscriptionStatusShouldBePending)
-	ctx.Step(`^callBacknotification is sent from Telebirr$`, t.callBacknotificationIsSentFromTelebirr)
+	ctx.Step(`^the user subscription status should be pending$`,
+		t.theUserSubscriptionStatusShouldBePending)
+	ctx.Step(`^callBacknotification is sent from Telebirr$`,
+		t.callBacknotificationIsSentFromTelebirr)
 	ctx.Step(`^Init transaction callBacknotification is sent successfully$`,
 		t.initTransactionCallBacknotificationIsSentSuccessfully)
 	ctx.Step(`^the mandate and usersubscriptionpaymentmethod status should be Active$`,
 		t.theMandateAndUsersubscriptionpaymentmethodStatusShouldBeActive)
-	ctx.Step(`^the paymentIntent status should be succeeded$`, t.thePaymentIntentStatusShouldBeSucceeded)
-	ctx.Step(`^the user creates mandate with telebirr successfully$`, t.theUserCreatesMandateWithTelebirrSuccessfully)
+	ctx.Step(`^the paymentIntent status should be succeeded$`,
+		t.thePaymentIntentStatusShouldBeSucceeded)
+	ctx.Step(`^the merchant wallet should increment by the amount paid$`,
+		t.theMerchantWalletShouldIncrementByTheAmountPaid)
+	ctx.Step(`^the user creates mandate with telebirr successfully$`,
+		t.theUserCreatesMandateWithTelebirrSuccessfully)
 	ctx.Step(`^the UserSubscription status should be Active$`,
 		t.theUserSubscriptionStatusShouldBeActive)
-	ctx.Step(`^the usersubscription status should be processing$`, t.theUsersubscriptionStatusShouldBeProcessing)
+	ctx.Step(`^the usersubscription status should be processing$`,
+		t.theUsersubscriptionStatusShouldBeProcessing)
 	ctx.Step(`^user chooses to pay with Telebirr and completes creating the mandate and first payment is initiated$`,
 		t.userChoosesToPayWithTelebirrAndCompletesCreatingTheMandateAndFirstPaymentIsInitiated)
-	ctx.Step(`^DDM Query callBacknotification is sent successfully$`, t.dDMQueryCallBacknotificationIsSentSuccessfully)
+	ctx.Step(`^DDM Query callBacknotification is sent successfully$`,
+		t.dDMQueryCallBacknotificationIsSentSuccessfully)
 	ctx.Step(`^the User Mandates paymentProvider-third-party-id status should not be nill$`,
 		t.theUserMandatesPaymentProviderthirdpartyidStatusShouldNotBeNill)
+	ctx.Step(`^I am logged in as a merchant user$`, t.iAmLoggedInAsAMerchantUser)
+	ctx.Step(`^I have the "([^"]*)" permission$`, t.iHaveThePermission)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
 			[]string{"user_mandate", "transactions", "call_backs", "payment_intents",
 				"user_subscription_payment_methods", "user_subscriptions", "prices",
-				"currencies", "products", "branches", "customers", "merchants", "configs"})
+				"currencies", "products", "branches", "customers", "merchants", "configs", "users"})
 		if err != nil {
 			t.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
