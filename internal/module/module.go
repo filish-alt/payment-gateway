@@ -209,3 +209,6 @@ type Biller interface {
 	CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePaymentRequest) (
 		*cbemobile.CBEMobilePaymentResponse, error)
 }
+type Callback interface {
+	CallBackHandler(data string) error
+}
