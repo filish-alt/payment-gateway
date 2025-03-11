@@ -7,6 +7,7 @@ import (
 	"paymentgateway/internal/module/asset"
 	"paymentgateway/internal/module/auth"
 	"paymentgateway/internal/module/biller"
+	"paymentgateway/internal/module/callback"
 	"paymentgateway/internal/module/config"
 	"paymentgateway/internal/module/cron"
 	"paymentgateway/internal/module/currency"
@@ -54,6 +55,7 @@ type Module struct {
 	config           module.Config
 	paymentProvider  module.PaymentProvider
 	Biller           module.Biller
+	callback         module.Callback
 }
 
 func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log logit.Logger, platform platform.Layer,
@@ -186,5 +188,9 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			persistence.config, persistence.merchant, persistence.paymentMethod,
 			persistence.Discount, state.AccountingParams, persistence.accounts,
 			platform.Acc, persistence.callback, platform.HTTPClient),
+		callback: callback.NewCallback(log, persistence.customer, persistence.currency,
+			persistence.PaymentIntent, persistence.config, persistence.merchant,
+			persistence.paymentMethod, persistence.Discount,
+			persistence.callback, platform.HTTPClient),
 	}
 }

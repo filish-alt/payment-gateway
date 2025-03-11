@@ -196,3 +196,9 @@ const (
 	MethodPut   Method = "PUT"
 	MethodPatch Method = "PATCH"
 )
+
+type PgEvent string
+
+const (
+	CallbackInsert PgEvent = "call_backs_insert"
+)
