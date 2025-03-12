@@ -67,6 +67,8 @@ definitions:
         type: array
       Bill_Id:
         type: string
+      Customer_Name:
+        type: string
       Destination_Api_Name:
         type: string
       End_To_End_Txn_Id:
@@ -118,7 +120,7 @@ definitions:
   cbemobile.KeyValuePair:
     properties:
       Key:
-        type: string
+        $ref: '#/definitions/constant.CbeMobileAdditionalField'
       Value:
         type: string
     type: object
@@ -154,6 +156,16 @@ definitions:
     x-enum-varnames:
     - AmountTypePERCENT
     - AmountTypeFLAT
+  constant.CbeMobileAdditionalField:
+    enum:
+    - amount
+    - mark
+    - payment_intent_id
+    type: string
+    x-enum-varnames:
+    - Amount
+    - Mark
+    - PaymentIntentID
   constant.Duration:
     enum:
     - FOREVER
@@ -4603,6 +4615,10 @@ paths:
         in: path
         name: merchant_id
         type: string
+      - description: subscription id
+        in: path
+        name: id
+        type: string
       - description: cancel user subscrption detail
         in: body
         name: subscription
@@ -4619,7 +4635,7 @@ paths:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
                 data:
-                  $ref: '#/definitions/dto.UserSubscriptionDetail'
+                  $ref: '#/definitions/dto.UserSubscription'
                 meta_data: {}
               type: object
         "400":
@@ -5481,6 +5497,10 @@ paths:
       - application/json
       description: Cancel an active subscription.
       parameters:
+      - description: subscription id
+        in: path
+        name: id
+        type: string
       - description: cancel user subscrption detail
         in: body
         name: subscription
@@ -5497,7 +5517,7 @@ paths:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
                 data:
-                  $ref: '#/definitions/dto.UserSubscriptionDetail'
+                  $ref: '#/definitions/dto.UserSubscription'
                 meta_data: {}
               type: object
         "400":
