@@ -65,7 +65,7 @@ type ValidateDiscount struct {
 	ID uuid.UUID `json:"id"`
 }
 type ValidateDiscountCodeResponse struct {
-	// if true code exists if false code does not exist
+	// Exists is value with 'YES' or 'NO'
 	Exists constant.StatusBool `json:"exists,omitempty"`
 }
 
