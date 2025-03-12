@@ -64,10 +64,6 @@ type ValidateDiscount struct {
 	// ID is unique identifier for user subscription
 	ID uuid.UUID `json:"id"`
 }
-type ValidateDiscountCodeResponse struct {
-	// Exists is value with 'YES' or 'NO'
-	Exists constant.StatusBool `json:"exists,omitempty"`
-}
 
 func (v ValidateDiscount) Validate() error {
 	return validation.ValidateStruct(&v,
