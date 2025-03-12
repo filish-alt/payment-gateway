@@ -165,12 +165,12 @@ func (d *discount) ValidateDiscount(c *gin.Context) {
 func (d *discount) DiscountCodeExists(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
 	defer cancel()
-	exists, err := d.discountModule.DiscountCodeExists(ctx, c.Param("discount_code"))
+	existsYESorNO, err := d.discountModule.DiscountCodeExists(ctx, c.Param("discount_code"))
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-	response.SendSuccessResponse(c, http.StatusOK, exists, nil)
+	response.SendSuccessResponse(c, http.StatusOK, existsYESorNO, nil)
 }
 
 // GetDiscountCodesList

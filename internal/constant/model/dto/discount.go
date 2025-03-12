@@ -65,6 +65,11 @@ type ValidateDiscount struct {
 	ID uuid.UUID `json:"id"`
 }
 
+type ValidateDiscountCodeResponse struct {
+	// Exists is value with "YES" or "NO"
+	Exists constant.StatusBool `json:"exists,omitempty"`
+}
+
 func (v ValidateDiscount) Validate() error {
 	return validation.ValidateStruct(&v,
 		validation.Field(&v.DiscountCode, validation.Required.Error("discount code is required")),

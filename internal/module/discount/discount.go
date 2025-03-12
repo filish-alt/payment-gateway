@@ -434,7 +434,7 @@ func (d *discount) UpdateDiscount(ctx context.Context,
 		}, dID)
 }
 
-func (d *discount) DiscountCodeExists(ctx context.Context, code string) (constant.StatusBool, error) {
+func (d *discount) DiscountCodeExists(ctx context.Context, code string) (*dto.ValidateDiscountCodeResponse, error) {
 	var merchantID uuid.UUID
 	if domain, ok := ctx.Value("x-domain").(string); ok {
 		switch domain {
@@ -443,14 +443,14 @@ func (d *discount) DiscountCodeExists(ctx context.Context, code string) (constan
 			if !ok {
 				err := errors.ErrInvalidUserInput.New("invalid merchant id")
 				d.logger.Error(ctx, "invalid merchant id", zap.Error(err))
-				return constant.StatusBoolNO, err
+				return nil, err
 			}
 			ID, err := uuid.Parse(mID)
 			if err != nil {
 				err := errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
 				d.logger.Error(ctx, "invalid merchant id",
 					zap.String("merchant-id", mID), zap.Error(err))
-				return constant.StatusBoolNO, err
+				return nil, err
 			}
 			merchantID = ID
 		case string(constant.User):
@@ -459,12 +459,16 @@ func (d *discount) DiscountCodeExists(ctx context.Context, code string) (constan
 				err := errors.ErrInvalidUserInput.New("invalid merchant")
 				d.logger.Error(ctx, "invalid merchant",
 					zap.Any("merchant", m), zap.Error(err))
-				return constant.StatusBoolNO, err
+				return nil, err
 			}
 			merchantID = m.ID
 		}
 	}
-	return d.discountpersistance.DiscountCodeExists(ctx, code, merchantID)
+
+	existsYESorNO, err := d.discountpersistance.DiscountCodeExists(ctx, code, merchantID)
+	return &dto.ValidateDiscountCodeResponse{
+		Exists: existsYESorNO,
+	}, err
 }
 
 func AppendUniqueUUIDs(destination, source []uuid.UUID) []uuid.UUID {

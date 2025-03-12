@@ -108,7 +108,7 @@ func (c *CheckDiscountCode) theSystemShouldReturnYes() error {
 	if err != nil {
 		return err
 	}
-	return c.apiTest.AssertStringValueOnPathInResponse("data", string(constant.StatusBoolYes))
+	return c.apiTest.AssertStringValueOnPathInResponse("data.exists", string(constant.StatusBoolYes))
 }
 
 func (c *CheckDiscountCode) theMerchantHasTheFollowingSubscriptionPlans(plans *godog.Table) error {
