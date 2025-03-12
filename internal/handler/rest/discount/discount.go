@@ -156,10 +156,10 @@ func (d *discount) ValidateDiscount(c *gin.Context) {
 //	@Tags			discounts
 //	@Accept			json
 //	@Produce		json
-//	@param			merchant_id	        path		string	false	"merchant id"
-//	@param			discount_code		path		string  false	"discount code"
-//	@Success		200			{object}	doc.SuccessResponse{data=constant.StatusBool,meta_data=interface{}}
-//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
+//	@param			merchant_id		path		string	false	"merchant id"
+//	@param			discount_code	path		string	false	"discount code"
+//	@Success		200				{object}	doc.SuccessResponse{data=constant.StatusBool,meta_data=interface{}}
+//	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
 //	@Router			/merchants/{merchant_id}/discounts/exists/{discount_code} [patch]
 //	@Router			/discounts/exists/{discount_code} [patch]
 func (d *discount) DiscountCodeExists(c *gin.Context) {
