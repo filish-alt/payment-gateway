@@ -4794,6 +4794,11 @@ const docTemplate = `{
         },
         "/subscriptions/{id}": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "description": "Retrieve details of a user's subscription.",
                 "consumes": [
                     "application/json"
@@ -4805,6 +4810,14 @@ const docTemplate = `{
                     "user-subscriptions"
                 ],
                 "summary": "Get User Subscription",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "request id",
+                        "name": "id",
+                        "in": "path"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -7386,6 +7399,9 @@ const docTemplate = `{
                 "Bill_Id": {
                     "type": "string"
                 },
+                "Customer_Name": {
+                    "type": "string"
+                },
                 "Destination_Api_Name": {
                     "type": "string"
                 },
@@ -7463,7 +7479,7 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "Key": {
-                    "type": "string"
+                    "$ref": "#/definitions/constant.CbeMobileAdditionalField"
                 },
                 "Value": {
                     "type": "string"
@@ -7516,6 +7532,19 @@ const docTemplate = `{
             "x-enum-varnames": [
                 "AmountTypePERCENT",
                 "AmountTypeFLAT"
+            ]
+        },
+        "constant.CbeMobileAdditionalField": {
+            "type": "string",
+            "enum": [
+                "amount",
+                "mark",
+                "payment_intent_id"
+            ],
+            "x-enum-varnames": [
+                "Amount",
+                "Mark",
+                "PaymentIntentID"
             ]
         },
         "constant.Duration": {
