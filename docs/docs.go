@@ -4413,11 +4413,6 @@ const docTemplate = `{
         },
         "/payment-methods": {
             "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
                 "description": "Retrieve a list of payment methods.",
                 "consumes": [
                     "application/json"
@@ -7386,6 +7381,9 @@ const docTemplate = `{
                 "Bill_Id": {
                     "type": "string"
                 },
+                "Customer_Name": {
+                    "type": "string"
+                },
                 "Destination_Api_Name": {
                     "type": "string"
                 },
@@ -7463,7 +7461,7 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "Key": {
-                    "type": "string"
+                    "$ref": "#/definitions/constant.CbeMobileAdditionalField"
                 },
                 "Value": {
                     "type": "string"
@@ -7516,6 +7514,19 @@ const docTemplate = `{
             "x-enum-varnames": [
                 "AmountTypePERCENT",
                 "AmountTypeFLAT"
+            ]
+        },
+        "constant.CbeMobileAdditionalField": {
+            "type": "string",
+            "enum": [
+                "amount",
+                "mark",
+                "payment_intent_id"
+            ],
+            "x-enum-varnames": [
+                "Amount",
+                "Mark",
+                "PaymentIntentID"
             ]
         },
         "constant.Duration": {
