@@ -3755,6 +3755,12 @@ const docTemplate = `{
                         "in": "path"
                     },
                     {
+                        "type": "string",
+                        "description": "subscription id",
+                        "name": "id",
+                        "in": "path"
+                    },
+                    {
                         "description": "cancel user subscrption detail",
                         "name": "subscription",
                         "in": "body",
@@ -3776,7 +3782,7 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.UserSubscriptionDetail"
+                                            "$ref": "#/definitions/dto.UserSubscription"
                                         },
                                         "meta_data": {}
                                     }
@@ -5098,6 +5104,12 @@ const docTemplate = `{
                 "summary": "Cancel Subscription",
                 "parameters": [
                     {
+                        "type": "string",
+                        "description": "subscription id",
+                        "name": "id",
+                        "in": "path"
+                    },
+                    {
                         "description": "cancel user subscrption detail",
                         "name": "subscription",
                         "in": "body",
@@ -5119,7 +5131,7 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.UserSubscriptionDetail"
+                                            "$ref": "#/definitions/dto.UserSubscription"
                                         },
                                         "meta_data": {}
                                     }

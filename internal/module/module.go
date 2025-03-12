@@ -33,7 +33,7 @@ type UserSubscription interface {
 	ConfirmCancelDDMCallback(ctx context.Context, req telebirr.Result) error
 	ConfirmQueryDDMCallBack(ctx context.Context, req telebirr.DDMQueryResult) error
 	CancelSubscription(ctx context.Context, req dto.CancelUserSubscriptions,
-		id string) (interface{}, error)
+		id string) (*dto.UserSubscription, error)
 
 	AddUserSubscriptionPaymentEvent(ctx context.Context, paymentIntentID uuid.UUID) error
 	AddCancelUserSubscriptionWebhook(ctx context.Context, userSubscriptionID uuid.UUID) error
