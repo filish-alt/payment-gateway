@@ -5683,9 +5683,13 @@ paths:
       description: Initiate the checkout process for a subscription using the specified
         payment method and platform.
       parameters:
+      - description: subscription id
+        in: path
+        name: id
+        type: string
       - description: user subscrption detail
         in: body
-        name: subscriptions
+        name: subscription
         required: true
         schema:
           $ref: '#/definitions/dto.CheckoutSubscription'

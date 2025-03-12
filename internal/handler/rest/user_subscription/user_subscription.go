@@ -57,7 +57,8 @@ func (s *userSubscription) CreateUserSubscription(c *gin.Context) {
 //	@Tags			user-subscriptions
 //	@Accept			json
 //	@Produce		json
-//	@param			subscriptions	body		dto.CheckoutSubscription	true	"user subscrption detail"
+//	@param			id				path		string						false	"subscription id"
+//	@param			subscription	body		dto.CheckoutSubscription	true	"user subscrption detail"
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.UserSubscription,meta_data=interface{}}
 //	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
 //	@Router			/subscriptions/{id}/checkout [post]

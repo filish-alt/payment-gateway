@@ -5174,8 +5174,14 @@ const docTemplate = `{
                 "summary": "Checkout Subscription",
                 "parameters": [
                     {
+                        "type": "string",
+                        "description": "subscription id",
+                        "name": "id",
+                        "in": "path"
+                    },
+                    {
                         "description": "user subscrption detail",
-                        "name": "subscriptions",
+                        "name": "subscription",
                         "in": "body",
                         "required": true,
                         "schema": {
