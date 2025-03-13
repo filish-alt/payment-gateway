@@ -5606,6 +5606,11 @@ paths:
       consumes:
       - application/json
       description: Retrieve details of a user's subscription.
+      parameters:
+      - description: request id
+        in: path
+        name: id
+        type: string
       produces:
       - application/json
       responses:
@@ -5631,6 +5636,8 @@ paths:
           description: bad request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
       summary: Get User Subscription
       tags:
       - user-subscriptions

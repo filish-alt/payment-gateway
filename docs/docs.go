@@ -5032,6 +5032,11 @@ const docTemplate = `{
         },
         "/subscriptions/{id}": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "description": "Retrieve details of a user's subscription.",
                 "consumes": [
                     "application/json"
@@ -5043,6 +5048,14 @@ const docTemplate = `{
                     "user-subscriptions"
                 ],
                 "summary": "Get User Subscription",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "request id",
+                        "name": "id",
+                        "in": "path"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
