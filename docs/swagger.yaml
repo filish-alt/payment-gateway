@@ -5424,8 +5424,6 @@ paths:
           description: bad request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
       summary: Get List of payment methods
       tags:
       - payment-methods

@@ -4651,11 +4651,6 @@ const docTemplate = `{
         },
         "/payment-methods": {
             "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
                 "description": "Retrieve a list of payment methods.",
                 "consumes": [
                     "application/json"
