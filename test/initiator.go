@@ -192,7 +192,7 @@ func Initiate(path string) (Instance, func() error) {
 
 	//Initiate Module
 	log.Info(context.Background(), "initializing module")
-	module := domain.InitModule(persistence, wsManager, log, platform, state)
+	module := domain.InitModule(persistence, wsManager, log, platform, state, redisClient)
 	log.Info(context.Background(), "module initialized")
 
 	//Register handler for pubsub

@@ -202,3 +202,9 @@ type PgEvent string
 const (
 	CallbackInsert PgEvent = "call_backs_insert"
 )
+
+type PubSub string
+
+const (
+	PubSubCallbackPubSub PubSub = "__keyevent@0__:expired"
+)

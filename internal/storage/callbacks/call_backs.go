@@ -34,7 +34,8 @@ func Init(
 	}
 }
 
-func (c *callbacks) AddCallBack(ctx context.Context, param dto.CreateCallbackParams, pi *dto.PaymentIntent) (*dto.CallBack, error) {
+func (c *callbacks) AddCallBack(ctx context.Context, param dto.CreateCallbackParams,
+	pi *dto.PaymentIntent) (*dto.CallBack, error) {
 	var validationErrors []string
 
 	// Validate URL

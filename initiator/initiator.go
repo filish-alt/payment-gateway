@@ -9,6 +9,7 @@ import (
 	"paymentgateway/initiator/domain"
 	"paymentgateway/initiator/foundation"
 	"paymentgateway/initiator/platform"
+	"paymentgateway/internal/constant"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/handler/middleware"
 	"time"
@@ -103,10 +104,11 @@ func Initiate() {
 
 	//Initiate Module
 	log.Info(context.Background(), "initializing module")
-	module := domain.InitModule(persistence, wsManager, log, platform, state)
+	module := domain.InitModule(persistence, wsManager, log, platform, state, redisClient)
 	log.Info(context.Background(), "module initialized")
 	//Register handler for pubsub
 	platform.Pubsub.RegisterHandler(module.UserSubscription.WritePaymentVerification, state.RedisConfig.EventType)
+	platform.Pubsub.RegisterHandler(module.Callback.ListenExpiredCallback, string(constant.PubSubCallbackPubSub))
 
 	// Initiate Handler
 	log.Info(context.Background(), "initializing handler")

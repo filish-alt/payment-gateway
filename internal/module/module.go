@@ -211,4 +211,5 @@ type Biller interface {
 }
 type Callback interface {
 	CallBackHandler(data string) error
+	ListenExpiredCallback(ctx context.Context, payload []byte)
 }

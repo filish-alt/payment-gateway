@@ -26,7 +26,7 @@ func InitPgEvent(log logit.Logger, eventListener *pgevent.PGEventListener,
 	events := []pgevent.Event{
 		{
 			Name:        string(constant.CallbackInsert),
-			HandlerFunc: module.callback.CallBackHandler,
+			HandlerFunc: module.Callback.CallBackHandler,
 		},
 	}
 

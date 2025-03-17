@@ -30,6 +30,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/nexus.git"
+	"github.com/go-redis/redis/v8"
 	"github.com/spf13/viper"
 )
 
@@ -55,11 +56,11 @@ type Module struct {
 	config           module.Config
 	paymentProvider  module.PaymentProvider
 	Biller           module.Biller
-	callback         module.Callback
+	Callback         module.Callback
 }
 
 func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log logit.Logger, platform platform.Layer,
-	state foundation.State) Module {
+	state foundation.State, redisClient *redis.Client) Module {
 	return Module{
 		UserSubscription: usersubscription.InitUserSubscription(
 			state.TelebirrConfig,
@@ -188,9 +189,9 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			persistence.config, persistence.merchant, persistence.paymentMethod,
 			persistence.Discount, state.AccountingParams, persistence.accounts,
 			platform.Acc, persistence.callback, platform.HTTPClient),
-		callback: callback.NewCallback(log, persistence.customer, persistence.currency,
-			persistence.PaymentIntent, persistence.config, persistence.merchant,
+		Callback: callback.NewCallback(log, persistence.customer, persistence.currency,
+			persistence.PaymentIntent, persistence.UserSubscription, persistence.config, persistence.merchant,
 			persistence.paymentMethod, persistence.Discount,
-			persistence.callback, platform.HTTPClient),
+			persistence.callback, platform.HTTPClient, redisClient),
 	}
 }
