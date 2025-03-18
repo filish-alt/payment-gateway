@@ -210,4 +210,6 @@ type Biller interface {
 }
 type Account interface {
 	GetAccountDetail(ctx context.Context, merchantID string) (*dto.AccountDetail, error)
+	ListAllTransactions(ctx context.Context,
+		param pagewave.PgnFltQueryParams) (*response.Response, error)
 }

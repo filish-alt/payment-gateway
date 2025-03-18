@@ -34,6 +34,32 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.Authorize(),
 			},
 		},
+		{
+			Method:  http.MethodGet,
+			Handler: handler.GetTransactionsList,
+			Path:    "transactions",
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+			Permission: permissions[prm.GetTransactionsList],
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+		},
+		{
+			Method:  http.MethodGet,
+			Handler: handler.GetTransactionsList,
+			Path:    "/merchants/:merchant_id/transactions",
+			Domain: []state.Domain{
+				authDomains.System,
+			},
+			Permission: permissions[prm.GetTransactionsList],
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+		},
 	}
 
 	routing.RegisterRoute(grp, accountRoutes, zapLogger, authDomains)
