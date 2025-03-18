@@ -791,6 +791,18 @@ type Seed struct {
 	Family interface{}
 }
 
+type SplitPaymentRule struct {
+	ID              uuid.UUID
+	PaymentIntentID uuid.UUID
+	MerchantID      uuid.UUID
+	SplitRatio      decimal.Decimal
+	SplitType       AmountType
+	Status          Status
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	DeletedAt       sql.NullTime
+}
+
 type Transaction struct {
 	ID               uuid.UUID
 	ProviderTransID  sql.NullString

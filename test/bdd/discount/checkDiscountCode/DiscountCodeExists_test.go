@@ -103,7 +103,7 @@ func (c *CheckDiscountCode) theMerchantSendsARequestToCheckIfDiscountCodeExists(
 	c.apiTest.SendRequest()
 	return nil
 }
-func (c *CheckDiscountCode) theSystemShouldReturnTrue() error {
+func (c *CheckDiscountCode) theSystemShouldReturnYes() error {
 	err := c.apiTest.AssertStatusCode(http.StatusOK)
 	if err != nil {
 		return err
@@ -392,7 +392,7 @@ func (c *CheckDiscountCode) InitializeScenario(ctx *godog.ScenarioContext) {
 		c.iHaveThePermission)
 	ctx.Step(`^the merchant sends a request to check if discount code exists$`,
 		c.theMerchantSendsARequestToCheckIfDiscountCodeExists)
-	ctx.Step(`^the system should return true\.$`, c.theSystemShouldReturnTrue)
+	ctx.Step(`^the system should return yes\.$`, c.theSystemShouldReturnYes)
 	ctx.Step(`^the merchant has the following subscription plans:$`,
 		c.theMerchantHasTheFollowingSubscriptionPlans)
 	ctx.Step(`^the merchant needs to create discount with the following details:$`,

@@ -134,3 +134,7 @@ type Biller interface {
 	CBEMobileQuery(c *gin.Context)
 	CBEMobilePayment(c *gin.Context)
 }
+type Account interface {
+	GetAccountDetails(c *gin.Context)
+	GetTransactionsList(c *gin.Context)
+}
