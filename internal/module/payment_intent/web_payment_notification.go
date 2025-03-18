@@ -118,7 +118,7 @@ func (p *paymentintent) processSuccessfulPayment(ctx context.Context,
 		return nil, err
 	}
 
-	ledgers, err := p.buildLedgers(ctx, checkPayment, merchant, pm, sc, config, discountValue, custom)
+	ledgers, err := p.buildLedgers(ctx, checkPayment, merchant, sc, config, discountValue, custom)
 	if err != nil {
 		return nil, err
 	}
@@ -191,7 +191,6 @@ func (p *paymentintent) calculateDiscount(ctx context.Context,
 func (p *paymentintent) buildLedgers(ctx context.Context,
 	checkPayment *dto.PaymentIntent,
 	merchant *dto.Merchant,
-	pm *dto.PaymentMethod,
 	sc dto.WebPaymentConfirmation,
 	config *dto.Config,
 	discountValue decimal.Decimal,
@@ -402,7 +401,7 @@ func (p *paymentintent) buildCustomLedgers(ctx context.Context,
 func (p *paymentintent) processSplitPayments(ctx context.Context,
 	checkPayment *dto.PaymentIntent,
 	merchantPayment decimal.Decimal) ([]accounting_client.Ledgers, error) {
-	var ledgers []accounting_client.Ledgers
+	ledgers := []accounting_client.Ledgers{}
 
 	for _, spr := range checkPayment.SplitPaymentRule {
 		amount, err := calculateSplitAmount(spr, merchantPayment)
