@@ -366,7 +366,7 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 			return err
 		}
 		discountValue = discount.Amount
-		if discount.DiscountType == constant.AmountTypePERCENT {
+		if discount.DiscountType == constant.AmountTypePercentage {
 			discountValue = checkPayment.Amount.Mul(
 				discount.Amount.Div(decimal.NewFromInt(100)))
 		}

@@ -10,6 +10,8 @@ type MPesaConfig struct {
 	OnlineCheckoutCallbackURL string `json:"online_checkout_callback_url,omitempty"`
 	OnlineCheckoutInitiateURL string `json:"online_checkout_initiate_url,omitempty"`
 	TransactionType           string `json:"transaction_type,omitempty"`
+	BaseURL                   string `json:"base_url,omitempty"`
+	TokenEndpoint             string `json:"token_endpoint,omitempty"`
 }
 
 func (m MPesaConfig) Validate() error {

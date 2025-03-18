@@ -166,7 +166,7 @@ type Discount struct {
 	// * CANCELLING
 	Status constant.Status `json:"status,omitempty"`
 	// CreatedAt is Timestamp when the subscription was created.
-	CreatedAt time.Time `json:"created_at,omitempty" example:"2023-09-11T14:30:00Z" format:"date-time"`
+	CreatedAt time.Time `json:"created_at,omitempty"              example:"2023-09-11T14:30:00Z" format:"date-time"`
 	// UpdatedAt is Timestamp when the subscription was last updated.
 	UpdatedAt    time.Time    `json:"updated_at,omitempty" example:"2023-09-12T10:15:00Z" format:"date-time"`
 	PlanDiscount PlanDiscount `json:"plan_discount,omitempty"`
@@ -216,8 +216,8 @@ func (c CreateDiscountParams) Validate() error {
 			},
 			)),
 		validation.Field(&c.DiscountType, validation.Required.Error("discount_type is required"),
-			validation.In(constant.AmountTypePERCENT,
-				constant.AmountTypeFLAT).Error(
+			validation.In(constant.AmountTypePercentage,
+				constant.AmountTypeFlat).Error(
 				"invalid discount_type value must either FLAT,PERCENT")),
 		validation.Field(&c.Duration, validation.Required.Error("duration is required"),
 			validation.In(constant.DurationEnumRepeating, constant.DurationEnumOnce,
@@ -285,9 +285,14 @@ type UpdateDiscountParams struct {
 }
 
 func (c UpdateDiscountParams) Validate(d Discount) error {
-	return validation.ValidateStruct(&c,
-		validation.Field(&c.Status, validation.In(constant.StatusActive, constant.StatusInactive,
-			constant.StatusPending).Error("status could be among ACTIVE,PENDING and INACTIVE")),
+	return validation.ValidateStruct(
+		&c,
+		validation.Field(
+			&c.Status,
+			validation.When(c.Status != constant.Status(""),
+				validation.In(constant.StatusActive, constant.StatusInactive,
+					constant.StatusPending).Error("status could be among ACTIVE,PENDING and INACTIVE")),
+		),
 		validation.Field(&c.MaxRedemptionPerUser, validation.When(c.MaxRedemptionPerUser != 0,
 			validation.By(func(value interface{}) error {
 				maxRedemptionPerUser, ok := value.(int64)

@@ -67,7 +67,7 @@ func (c CreatePartnerMerchant) Validate() error {
 		validation.Field(&c.PartnerID, validation.Required.Error("partner id is required"),
 			is.UUID.Error("partner-id could be valid UUID")),
 		validation.Field(&c.AmountType, validation.Required.Error("amount type is required"),
-			validation.In(constant.AmountTypeFLAT, constant.AmountTypePERCENT).Error(
+			validation.In(constant.AmountTypeFlat, constant.AmountTypePercentage).Error(
 				"amount type must be either FLAT or PERCENTAGE")),
 		validation.Field(&c.ParentID, validation.Required.Error("parent id is required"),
 			is.UUID.Error("parent-id could be valid UUID")),
