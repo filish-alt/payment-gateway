@@ -8,6 +8,7 @@ import (
 	perm "paymentgateway/internal/constant/permission"
 
 	stateDto "paymentgateway/internal/constant/state"
+	"paymentgateway/internal/glue/routing/account"
 	"paymentgateway/internal/glue/routing/asset"
 	"paymentgateway/internal/glue/routing/auth"
 	"paymentgateway/internal/glue/routing/biller"
@@ -154,4 +155,5 @@ func InitRouter(
 	}
 	biller.InitRoute(group, handler.biller, log.Named("biller-routes"),
 		state.AuthDomains, authMiddleware)
+	account.InitRoute(group, handler.account, log.Named("account-routes"), state.AuthDomains, permissions, authMiddleware)
 }

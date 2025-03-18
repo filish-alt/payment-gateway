@@ -59,6 +59,7 @@ const (
 	GenerateMerchantKey          Permissions = "generate-merchant-key"
 	RevokeMerchantKey            Permissions = "revoke-merchant-key"
 	GenerateMerchantPaymentKey   Permissions = "generate-merchant-payment-key"
+	GetAccountDetails            Permissions = "get-account-details"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -810,6 +811,19 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Effect:   opa.Allow,
 					Action:   http.MethodPost,
 					Resource: "payment-gateway:merchants:generate-merchant-payment-key",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID},
+			},
+		},
+		GetAccountDetails: {
+			{
+				Name:        "get account details",
+				Description: "Allows to get account details",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:accounts:get-account-details",
 					Fields:   []string{"*"},
 				},
 				Domains: []string{authDomains.Merchant.ID},

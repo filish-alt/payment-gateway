@@ -187,3 +187,20 @@ const (
 	Mark            CbeMobileAdditionalField = "mark"
 	PaymentIntentID CbeMobileAdditionalField = "payment_intent_id"
 )
+
+type AccountStatus string
+
+const (
+	AccountStatusActive   AccountStatus = "ACTIVE"
+	AccountStatusPending  AccountStatus = "PENDING"
+	AccountStatusInactive AccountStatus = "INACTIVE"
+	AccountStatusNoCredit AccountStatus = "NO_CREDIT"
+	AccountStatusNoDebit  AccountStatus = "NO_DEBIT"
+)
+
+type AccountType string
+
+const (
+	AccountTypeHead AccountType = "HEAD"
+	AccountTypeLeaf AccountType = "LEAF"
+)
