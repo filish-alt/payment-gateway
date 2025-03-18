@@ -50,7 +50,7 @@ type PaymentIntent struct {
 	ProviderCut              decimal.Decimal        `json:"provider_cut,omitempty"`
 	// list of payment methods that are allowed to be used for this payment request.
 	//this overrrides the default payment methods of the merchant
-	PaymentMethodList []uuid.UUID        `json:"payment_method_list,omitempty"                 example:"[550e8400-e29b-41d4-a716-446655440001]"`
+	PaymentMethodList []uuid.UUID        `json:"payment_method_list,omitempty" example:"[550e8400-e29b-41d4-a716-446655440001]"`
 	SplitPaymentRule  []SplitPaymentRule `json:"split_payment_rule,omitempty"`
 }
 

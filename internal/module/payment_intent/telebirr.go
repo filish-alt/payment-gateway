@@ -67,7 +67,7 @@ func (p *paymentintent) confirmPaymentWithTeleBirr(
 		Timestamp: fmt.Sprintf("%d", (time.Now().UnixMilli())),
 	}, config)
 	if err != nil {
-		if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		if _, err := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ID:           paymentIntent.ID,
 			Status:       constant.StatusFailed,
 			ReasonFailed: err.Error(),
@@ -90,7 +90,7 @@ func (p *paymentintent) TeleBirrWebNotification(ctx context.Context, payload tel
 
 	}
 
-	paymentIntent, err := p.paymentPersistance.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
+	paymentIntent, err := p.paymentPersistence.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
 	if err != nil {
 		return err
 	}
@@ -99,7 +99,7 @@ func (p *paymentintent) TeleBirrWebNotification(ctx context.Context, payload tel
 		return nil
 	}
 
-	paymentMethod, err := p.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.Telebirr)
+	paymentMethod, err := p.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, constant.Telebirr)
 	if err != nil {
 		return err
 	}

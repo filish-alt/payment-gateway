@@ -178,7 +178,9 @@ type GetPaymentListRow struct {
 	PaymentMethodList        []uuid.UUID
 }
 
-func (q *PersistenceDB) CreatePaymentIntent(ctx context.Context, param db.CreatePaymentIntentParams, splitRule []dto.CreateSplitPaymentRule) (db.PaymentIntent, error) {
+func (q *PersistenceDB) CreatePaymentIntent(ctx context.Context,
+	param db.CreatePaymentIntentParams,
+	splitRule []dto.CreateSplitPaymentRule) (db.PaymentIntent, error) {
 
 	tx, err := q.pool.Begin(ctx)
 	if err != nil {
