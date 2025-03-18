@@ -5,11 +5,13 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
@@ -43,6 +45,10 @@ func (a *account) GetAccountDetail(ctx context.Context,
 	}
 	account, err := a.acc.GetAccount(ctx, merchant.WalletID)
 	if err != nil {
+		err = errors.ErrAccountingError.Wrap(err, "unable to get account")
+		a.logger.Error(context.Background(),
+			"Error Account Module, unable to get account", zap.Error(err))
+
 		return nil, err
 	}
 	return &dto.AccountDetail{
@@ -59,5 +65,27 @@ func (a *account) GetAccountDetail(ctx context.Context,
 		IsInternal:     account.Data.IsInternal,
 		CreatedAt:      account.Data.CreatedAt,
 		UpdatedAt:      account.Data.UpdatedAt,
+	}, nil
+}
+
+func (a *account) ListAllTransactions(ctx context.Context,
+	param pagewave.PgnFltQueryParams) (*response.Response, error) {
+
+	resp, err := a.acc.GetTransactions(ctx, param)
+	if err != nil {
+		err = errors.ErrAccountingError.Wrap(err, "unable to get transactions")
+		a.logger.Error(context.Background(),
+			"Error Transaction Module, unable to get accounting transactions", zap.Error(err))
+		return nil, err
+	}
+	var transactions = []accounting_client.Transactions{}
+	for _, v := range resp.Data {
+		transactions = append(transactions, *v.Transaction)
+	}
+
+	return &response.Response{
+		OK:       true,
+		MetaData: (*response.MetaData)(resp.MetaData),
+		Data:     transactions,
 	}, nil
 }

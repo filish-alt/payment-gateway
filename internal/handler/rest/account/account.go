@@ -3,6 +3,7 @@ package account
 import (
 	"context"
 	"net/http"
+	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/module"
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
@@ -28,6 +30,20 @@ func NewAccount(logger logit.Logger,
 		contextTimeout: contextTimeout,
 	}
 }
+
+// GetAccountDetails
+// @Summary     Get account details
+// @Description  get account details
+// @Tags         Account
+// @Accept       json
+// @Produce      json
+// @param 		 merchant_id path string false "merchant id"
+// @Success      200  {object}  dto.AccountDetail
+// @Failure      400  {object}  response.ErrorResponse "bad request"
+// @Failure      401  {object}  response.ErrorResponse "unauthorized"
+// @Failure      403  {object}  response.ErrorResponse "access denied"
+// @Router 		 /merchants/{merchant_id}/accounts [get]
+// @security 	 BearerAuth
 func (a *account) GetAccountDetails(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), a.contextTimeout)
 	defer cancel()
@@ -45,4 +61,56 @@ func (a *account) GetAccountDetails(c *gin.Context) {
 		return
 	}
 	response.SendSuccessResponse(c, http.StatusOK, res, nil)
+}
+
+// ListAllTransactions
+// @Summary     Get list of all transactions
+// @Description  list of merchant transactions
+// @Tags         Transaction
+// @Accept       json
+// @Produce      json
+// @param 		 merchant_id path string false "merchant id"
+// @Success      200  {object}  doc.Transactions
+// @Failure      400  {object}  response.ErrorResponse "bad request"
+// @Failure      401  {object}  response.ErrorResponse "unauthorized"
+// @Failure      403  {object}  response.ErrorResponse "access denied"
+// @Router 		 /merchants/{merchant_id}/transactions [get]
+// @Router 		 /system/merchants/{merchant_id}/transactions [get]
+// @security 	 BearerAuth
+func (a *account) GetTransactionsList(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c, a.contextTimeout)
+	defer cancel()
+	param := pagewave.PgnFltQueryParams{}
+	err := c.BindQuery(&param)
+	if err != nil {
+		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
+		a.logger.Info(c, "unable to bind program data", zap.Error(err))
+
+		_ = c.Error(er)
+		return
+	}
+
+	mID, err := utils.GetMerchantIDFromContext(c, a.contextTimeout)
+	if err != nil {
+		a.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+		_ = c.Error(err)
+		return
+	}
+
+	if param.Filter != "" {
+		param.Filter = pagewave.AddFilter(param.Filter, "detail", "@>", `"{\"merchant_id\":\"`+
+			mID+`\"}"`)
+	} else {
+		param.Filter = pagewave.CreateFilter("detail", "@>", `{\"merchant_id\":\"`+
+			mID+`\"}`)
+	}
+
+	data, er := a.module.ListAllTransactions(ctx, param)
+	if er != nil {
+		_ = c.Error(er)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, data.Data, data.MetaData)
 }

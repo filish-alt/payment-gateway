@@ -136,4 +136,5 @@ type Biller interface {
 }
 type Account interface {
 	GetAccountDetails(c *gin.Context)
+	GetTransactionsList(c *gin.Context)
 }
