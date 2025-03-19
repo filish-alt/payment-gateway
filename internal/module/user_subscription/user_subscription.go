@@ -382,10 +382,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 				return nil, err
 			}
 		}
-		err = s.AddUserSubscriptionPaymentEvent(ctx, p.ID)
-		if err != nil {
-			return nil, err
-		}
+		//Todo: send failed callback
 		return p, nil
 	}
 
@@ -516,7 +513,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	}
 
 	//Update User subscription status
-	_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, updateSubscriptionParam)
+	us, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, updateSubscriptionParam)
 	if err != nil {
 		return nil, err
 	}
@@ -719,7 +716,21 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		return nil, err
 	}
 
-	err = s.AddUserSubscriptionPaymentEvent(ctx, paymentIntent.ID)
+	cbs := s.TranslateSubscriptionPaymentStatus(paymentIntent, us)
+	_, err = s.callBack.AddCallBack(ctx, dto.CreateCallbackParams{
+		URL:                paymentIntent.CallBackURL,
+		Method:             constant.MethodPost,
+		PaymentType:        paymentIntent.PaymentType,
+		Status:             constant.StatusProcessing,
+		CallBackAction:     cbs.Type,
+		Source:             cbs.Source,
+		MerchantID:         paymentIntent.MerchantID,
+		PaymentIntentID:    paymentIntent.ID,
+		UserSubscriptionID: us.ID,
+		PaymentProvider:    sc.PaymentMethodName,
+		TransactionID:      trx.ID,
+		Locked:             constant.StatusBoolYes,
+	}, paymentIntent)
 	if err != nil {
 		return nil, err
 	}

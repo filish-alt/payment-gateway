@@ -123,7 +123,19 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 		return nil, err
 	}
 
-	err = s.AddCancelUserSubscriptionWebhook(ctx, userSub.ID)
+	cbs := s.TranslateSubscriptionStatus(us)
+	_, err = s.callBack.AddCallBack(ctx, dto.CreateCallbackParams{
+		URL:                us.CallBackURL,
+		Method:             constant.MethodPost,
+		PaymentType:        constant.PaymentTypeCancel,
+		Status:             constant.StatusProcessing,
+		CallBackAction:     cbs.Type,
+		Source:             cbs.Source,
+		MerchantID:         us.Customer.MerchantID,
+		UserSubscriptionID: us.ID,
+		//Todo: add payment provider for cancel
+		Locked: constant.StatusBoolYes,
+	}, nil)
 	if err != nil {
 		return nil, err
 	}

@@ -288,6 +288,7 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 			Status:       constant.StatusFailed,
 			ReasonFailed: sc.ReasonFailed,
 		})
+		//Todo: send failed callback
 		return err
 	}
 
@@ -488,7 +489,21 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 	if err != nil {
 		return err
 	}
-	err = b.AddWebBillEvent(ctx, payment.ID)
+
+	cbs := b.TranslatePaymentStatus(payment)
+	_, err = b.callBack.AddCallBack(ctx, dto.CreateCallbackParams{
+		URL:             payment.CallBackURL,
+		Method:          constant.MethodPost,
+		PaymentType:     payment.PaymentType,
+		Status:          constant.StatusProcessing,
+		CallBackAction:  cbs.Type,
+		Source:          cbs.Source,
+		MerchantID:      payment.MerchantID,
+		PaymentIntentID: sc.PaymentID,
+		PaymentProvider: sc.PaymentMethodName,
+		TransactionID:   trX.ID,
+		Locked:          constant.StatusBoolYes,
+	}, payment)
 	if err != nil {
 		return err
 	}

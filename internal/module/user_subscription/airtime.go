@@ -197,10 +197,22 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 		if err != nil {
 			return err
 		}
-		if err := s.AddCancelUserSubscriptionWebhook(ctx, us.ID); err != nil {
-			err = errors.ErrBadRequest.New("failed to add cancel user subscription webhook")
-			s.logger.Error(ctx, "failed to add cancel user subscription webhook",
-				zap.Error(err))
+
+		cbs := s.TranslateSubscriptionStatus(us)
+		_, err = s.callBack.AddCallBack(ctx, dto.CreateCallbackParams{
+			URL:                us.CallBackURL,
+			Method:             constant.MethodPost,
+			PaymentType:        constant.PaymentTypeCancel,
+			Status:             constant.StatusProcessing,
+			CallBackAction:     cbs.Type,
+			Source:             cbs.Source,
+			MerchantID:         us.Customer.MerchantID,
+			UserSubscriptionID: us.ID,
+			//Todo: add payment provider
+			Locked: constant.StatusBoolYes,
+		}, nil)
+		if err != nil {
+			return err
 		}
 	}
 	sms := dto.Message{

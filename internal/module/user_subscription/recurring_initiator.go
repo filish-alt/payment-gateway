@@ -185,7 +185,7 @@ func (s *userSubscription) handleSubscriptionStatusAndWebhook(
 	subscriptionID uuid.UUID,
 	status constant.Status,
 ) {
-	_, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+	us, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
 		ID:     subscriptionID,
 		Status: status,
 	})
@@ -193,7 +193,19 @@ func (s *userSubscription) handleSubscriptionStatusAndWebhook(
 		return
 	}
 
-	err = s.AddCancelUserSubscriptionWebhook(ctx, subscriptionID)
+	cbs := s.TranslateSubscriptionStatus(us)
+	_, err = s.callBack.AddCallBack(ctx, dto.CreateCallbackParams{
+		URL:                us.CallBackURL,
+		Method:             constant.MethodPost,
+		PaymentType:        constant.PaymentTypeCancel,
+		Status:             constant.StatusProcessing,
+		CallBackAction:     cbs.Type,
+		Source:             cbs.Source,
+		MerchantID:         us.Customer.MerchantID,
+		UserSubscriptionID: us.ID,
+		//Todo: add payment provider
+		Locked: constant.StatusBoolYes,
+	}, nil)
 	if err != nil {
 		return
 	}

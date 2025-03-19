@@ -19,134 +19,233 @@ import (
 
 func (s *callback) ProcessCallBack(
 	ctx context.Context,
-	paymentIntentID uuid.UUID) error {
+	cb dto.CallBack) error {
 
-	pd, err := s.paymentIntent.GetPaymentIntentDetail(ctx, paymentIntentID, uuid.Nil)
-	if err != nil {
-		return err
-	}
-
-	uspm, err := s.userSubscriptionPersistance.GetUserSubscriptionPaymentMethodByID(ctx, pd.UserSubscriptionMethodID)
-	if err != nil {
-		return err
-	}
-
-	pm, err := s.paymentMethodPersistance.GetPaymentMethodByID(ctx, uspm.PaymentMethodID)
-	if err != nil {
-		return err
-	}
-
-	us, err := s.userSubscriptionPersistance.GetUserSubscriptionsByMethodID(ctx, pd.UserSubscriptionMethodID)
-	if err != nil {
-		return err
-	}
-
-	cbs := s.TranslateSubscriptionPaymentStatus(pd, us)
-
-	cb, err := s.callBack.AddCallBack(ctx, dto.CreateCallbackParams{
-		URL:                pd.CallBackURL,
-		Method:             constant.MethodPost,
-		PaymentType:        constant.PaymentTypeRecurring,
-		Status:             constant.StatusProcessing,
-		CallBackAction:     cbs.Type,
-		Source:             cbs.Source,
-		MerchantID:         us.Customer.MerchantID,
-		PaymentIntentID:    pd.ID,
-		UserSubscriptionID: us.ID,
-		Locked:             constant.StatusBoolYes,
-		PaymentProvider:    pm.Name,
-	}, nil)
-
-	if err != nil {
-		return err
-	}
-
-	m, err := s.merchantPersistance.GetMerchantKeyByMerchantID(ctx, pd.MerchantID)
-	if err != nil {
-		return err
-	}
-	discount := &dto.Discount{}
-	if us.DiscountID != uuid.Nil {
-		discount, err = s.discount.GetDiscountByPriceID(ctx, pd.Customer.MerchantID, us.DiscountID, us.Price.ID)
+	switch cb.PaymentType {
+	case constant.PaymentTypeOneTime, constant.PaymentTypeBiller:
+		pd, err := s.paymentIntent.GetPaymentIntentDetail(ctx, cb.PaymentIntentID, uuid.Nil)
 		if err != nil {
 			return err
 		}
-	}
-	e := s.GenerateUserSubscriptionEvent(cb, pd, us, discount, pd.Customer, pm)
+		m, err := s.merchantPersistance.GetMerchantKeyByMerchantID(ctx, cb.MerchantID)
+		if err != nil {
+			return err
+		}
+		discount := &dto.Discount{}
+		if pd.DiscountID != uuid.Nil {
+			discount, err = s.discount.GetDiscountByID(ctx, pd.MerchantID, pd.DiscountID)
+			if err != nil {
+				return err
+			}
+		}
+		e, err := s.GenerateWebhookEvent(&cb, pd, nil, discount, pd.Customer)
+		if err != nil {
+			return err
+		}
+		payload, err := json.Marshal(&e)
+		if err != nil {
+			err := errors.ErrInternalServerError.Wrap(err, "error marshalling webhook event")
+			s.logger.Error(ctx, "error marshalling webhook event", zap.Error(err))
+			return err
+		}
 
-	payload, err := json.Marshal(&e)
-	if err != nil {
-		err := errors.ErrInternalServerError.Wrap(err, "error marshalling webhook event")
-		s.logger.Error(ctx, "error marshalling webhook event", zap.Error(err))
+		s.SendWebhookEvent(ctx, payload, cb, m)
+
+		return nil
+	case constant.PaymentTypeRecurring:
+		pd, err := s.paymentIntent.GetPaymentIntentDetail(ctx, cb.PaymentIntentID, uuid.Nil)
+		if err != nil {
+			return err
+		}
+		us, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
+			ID: cb.UserSubscriptionID,
+		})
+		if err != nil {
+			return err
+		}
+		m, err := s.merchantPersistance.GetMerchantKeyByMerchantID(ctx, cb.MerchantID)
+		if err != nil {
+			return err
+		}
+		discount := &dto.Discount{}
+		if us.DiscountID != uuid.Nil {
+			discount, err = s.discount.GetDiscountByPriceID(ctx, pd.Customer.MerchantID, us.DiscountID, us.Price.ID)
+			if err != nil {
+				return err
+			}
+		}
+		e, err := s.GenerateWebhookEvent(&cb, pd, us, discount, pd.Customer)
+		if err != nil {
+			return err
+		}
+		payload, err := json.Marshal(&e)
+		if err != nil {
+			err := errors.ErrInternalServerError.Wrap(err, "error marshalling webhook event")
+			s.logger.Error(ctx, "error marshalling webhook event", zap.Error(err))
+			return err
+		}
+
+		s.SendWebhookEvent(ctx, payload, cb, m)
+
+		return nil
+	case constant.PaymentTypeCancel:
+		us, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
+			ID: cb.UserSubscriptionID,
+		})
+		if err != nil {
+			return err
+		}
+		m, err := s.merchantPersistance.GetMerchantKeyByMerchantID(ctx, cb.MerchantID)
+		if err != nil {
+			return err
+		}
+		e, err := s.GenerateWebhookEvent(&cb, nil, us, nil, &us.Customer)
+		if err != nil {
+			return err
+		}
+		payload, err := json.Marshal(&e)
+		if err != nil {
+			err := errors.ErrInternalServerError.Wrap(err, "error marshalling webhook event")
+			s.logger.Error(ctx, "error marshalling webhook event", zap.Error(err))
+			return err
+		}
+
+		s.SendWebhookEvent(ctx, payload, cb, m)
+
+		return nil
+	default:
+		err := errors.ErrInternalServerError.New("unknown payment type")
+		s.logger.Error(ctx, "unknown payment type", zap.Error(err),
+			zap.String("payment-type", string(cb.PaymentType)))
 		return err
 	}
-
-	s.SendWebhookEvent(ctx, payload, *cb, m)
-
-	return nil
 }
-func (s *callback) TranslateSubscriptionPaymentStatus(
-	p *dto.PaymentIntent,
-	us *dto.UserSubscription) dto.StatusResult {
 
-	sr := dto.StatusResult{}
-	switch p.Status {
-	case constant.StatusSucceeded:
-		sr.Source = string(constant.ChargeSuccess)
-	default:
-		sr.Source = string(constant.ChargeFailed)
-	}
-
-	switch {
-	case us.TotalCyclesPaid == 1 && constant.Status(p.Status) == constant.StatusSucceeded:
-		sr.Type = string(constant.AddSubscriptionConfirmed)
-	case us.TotalCyclesPaid > 1 && constant.Status(p.Status) == constant.StatusSucceeded:
-		sr.Type = string(constant.SubscriptionRenewed)
-	}
-
-	return sr
-}
-func (s *callback) GenerateUserSubscriptionEvent(
+func (s *callback) GenerateWebhookEvent(
 	cb *dto.CallBack,
 	pi *dto.PaymentIntent,
 	us *dto.UserSubscription,
 	discount *dto.Discount,
 	c *dto.Customer,
-	pm *dto.PaymentMethod) *dto.Event {
-
-	return &dto.Event{
-		Source:       cb.Source,
-		Type:         cb.CallBackAction,
-		PaymentType:  string(cb.PaymentType),
-		MerchantName: pi.Merchant.MerchantName,
-		ID:           cb.ID.String(),
-		CreatedAt:    cb.CreatedAt,
-		Data: dto.EventPayload{
-			Metadata: dto.Metadata{},
-			Price:    &us.Price,
-			Customer: c,
-			Confirmation: &dto.Confirmation{
-				ThirdPartyRefID:    pi.ThirdPartyPaymentID,
-				PaymentIntentID:    pi.ID.String(),
-				UserSubscriptionID: us.ID.String(),
-				PaymentMethods:     []string{string(pm.Name)},
-				Status:             string(pi.Status),
-				// TODO - add invoice ID here
-				ReceiptID:    "",
-				Amount:       pi.Amount,
-				PaidAt:       pi.UpdatedAt,
-				CreatedAt:    pi.CreatedAt,
-				Currency:     pi.Currency,
-				ReasonFailed: pi.ReasonFailed,
-				Extra:        pi.Extra,
+) (*dto.Event, error) {
+	switch cb.PaymentType {
+	case constant.PaymentTypeOneTime, constant.PaymentTypeBiller:
+		return &dto.Event{
+			Source:       cb.Source,
+			Type:         cb.CallBackAction,
+			PaymentType:  string(cb.PaymentType),
+			MerchantName: pi.Merchant.MerchantName,
+			ID:           cb.ID.String(),
+			CreatedAt:    cb.CreatedAt,
+			Data: dto.EventPayload{
+				Metadata: dto.Metadata{},
+				// Price:    &us.Price,
+				Customer: c,
+				Confirmation: &dto.Confirmation{
+					ThirdPartyRefID: pi.ThirdPartyPaymentID,
+					PaymentIntentID: pi.ID.String(),
+					// UserSubscriptionID: us.ID.String(),
+					PaymentMethods:   []string{string(cb.PaymentProvider)},
+					TransactionRefID: []string{string(cb.TransactionID.String())},
+					Status:           string(pi.Status),
+					// TODO - add invoice ID here
+					ReceiptID:    "",
+					Amount:       pi.Amount,
+					PaidAt:       pi.UpdatedAt,
+					CreatedAt:    pi.CreatedAt,
+					Currency:     pi.Currency,
+					ReasonFailed: pi.ReasonFailed,
+					Extra:        pi.Extra,
+				},
+				Discount: discount,
+				// CancellationDetails: nil,
 			},
-			Discount:            discount,
-			CancellationDetails: nil,
-		},
-		// TODO - add functionality to determine the live mode of the merchant
-		Livemode: false,
+			// TODO - add functionality to determine the live mode of the merchant
+			Livemode: false,
+		}, nil
+	case constant.PaymentTypeRecurring:
+		return &dto.Event{
+			Source:       cb.Source,
+			Type:         cb.CallBackAction,
+			PaymentType:  string(cb.PaymentType),
+			MerchantName: pi.Merchant.MerchantName,
+			ID:           cb.ID.String(),
+			CreatedAt:    cb.CreatedAt,
+			Data: dto.EventPayload{
+				Metadata: dto.Metadata{},
+				Price:    &us.Price,
+				Customer: c,
+				Confirmation: &dto.Confirmation{
+					ThirdPartyRefID:    pi.ThirdPartyPaymentID,
+					PaymentIntentID:    pi.ID.String(),
+					UserSubscriptionID: us.ID.String(),
+					PaymentMethods:     []string{string(cb.PaymentProvider)},
+					TransactionRefID:   []string{cb.TransactionID.String()},
+					Status:             string(pi.Status),
+					// TODO - add invoice ID here
+					ReceiptID:    "",
+					Amount:       pi.Amount,
+					PaidAt:       pi.UpdatedAt,
+					CreatedAt:    pi.CreatedAt,
+					Currency:     pi.Currency,
+					ReasonFailed: pi.ReasonFailed,
+					Extra:        pi.Extra,
+				},
+				Discount:            discount,
+				CancellationDetails: nil,
+			},
+			// TODO - add functionality to determine the live mode of the merchant
+			Livemode: false,
+		}, nil
+	case constant.PaymentTypeCancel:
+		return &dto.Event{
+			Source:       cb.Source,
+			Type:         cb.CallBackAction,
+			PaymentType:  string(cb.PaymentType),
+			MerchantName: pi.Merchant.MerchantName,
+			ID:           cb.ID.String(),
+			CreatedAt:    cb.CreatedAt,
+			Data: dto.EventPayload{
+				Metadata: dto.Metadata{},
+				Price:    &us.Price,
+				Customer: c,
+				Confirmation: &dto.Confirmation{
+					ThirdPartyRefID: us.ThirdPartyID,
+					// PaymentIntentID:    pi.ID.String(),
+					UserSubscriptionID: us.ID.String(),
+					// PaymentMethods:     []string{string(cb.PaymentProvider)},
+					// TransactionRefID:   []string{cb.TransactionID.String()},
+					Status: string(us.Status),
+					// TODO - add invoice ID here
+					// ReceiptID:    "",
+					// Amount:       pi.Amount,
+					// PaidAt:       pi.UpdatedAt,
+					// CreatedAt:    pi.CreatedAt,
+					// Currency:     pi.Currency,
+					// ReasonFailed: pi.ReasonFailed,
+					Extra: us.Extra,
+				},
+				// Discount: discount,
+				CancellationDetails: &dto.CancellationDetails{
+					CancelAt:          us.CancelledAt,
+					CancelAtPeriodEnd: string(us.CancelAtPeriodEnd),
+					CancellationDetails: dto.FeedBack{
+						Feedback: us.CancellationDetail.Feedback,
+						Reason:   us.CancellationDetail.Reason,
+					},
+				},
+			},
+			// TODO - add functionality to determine the live mode of the merchant
+			Livemode: false,
+		}, nil
+	default:
+		err := errors.ErrInternalServerError.New("unknown payment type")
+		s.logger.Error(context.Background(), "unknown payment type", zap.Error(err),
+			zap.String("payment-type", string(cb.PaymentType)))
+		return nil, err
 	}
 }
+
 func (s *callback) SendWebhookEvent(
 	ctx context.Context,
 	payload []byte,
@@ -157,10 +256,10 @@ func (s *callback) SendWebhookEvent(
 		InitialInterval:     time.Second * 2,
 		RandomizationFactor: 0,
 		Multiplier:          5,
-		MaxInterval:         time.Hour * 1,
-		MaxElapsedTime:      time.Hour * 24,
+		MaxInterval:         time.Hour * 24,
+		MaxElapsedTime:      time.Minute * 5,
 	}
-	promise.PushJob(ctx, s.logger, retryParams, promise.Job[*string]{
+	promise.PushJobWithLimitedCount(ctx, s.logger, retryParams, promise.Job[*string]{
 		Name: "send webhook event",
 		Operation: func(ctx context.Context) (*string, error) {
 			ht := time.Now()
@@ -259,6 +358,7 @@ func (s *callback) SendWebhookEvent(
 				responseCode = whErr.Code
 			}
 			cb.Trials++
+			nextRetryAt := response.CalculateNextRetryTime(cb.Trials, retryParams)
 			_, err := s.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
 				ID:               cb.ID,
 				Status:           string(constant.StatusFailed),
@@ -266,6 +366,7 @@ func (s *callback) SendWebhookEvent(
 				Locked:           constant.StatusBoolNO,
 				ReasonFailed:     er.Error(),
 				LastResponseCode: int64(responseCode),
+				NextRetryAt:      time.Now().Add(nextRetryAt),
 			})
 
 			if _, err := s.callBack.AddCallbackHistory(ctx, dto.CallbackHistory{
@@ -280,7 +381,10 @@ func (s *callback) SendWebhookEvent(
 					zap.Error(err),
 					zap.String("callback-id", cb.ID.String()))
 			}
-			if err := s.SetToRedis(cb.ID.String(), cb.NextRetryAt); err != nil {
+			if time.Since(cb.CreatedAt) > 30*24*time.Hour {
+				// update the callback status to archieved
+			}
+			if err := s.SetToRedis(cb.ID.String(), time.Now().Add(nextRetryAt)); err != nil {
 				err = errors.ErrInternalServerError.Wrap(err, "unable to set retry time in redis")
 				s.logger.Error(ctx,
 					"unable to set retry time in redis",
@@ -324,7 +428,7 @@ func (s *callback) SendWebhookEvent(
 				return
 			}
 		},
-	})
+	}, 3)
 }
 
 type WebhookError struct {

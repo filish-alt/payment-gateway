@@ -34,10 +34,7 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 			p.logger.Warn(ctx, "error Sending websocket message",
 				zap.String("payment-intent-id", payment.ID.String()))
 		}
-		err = p.AddWebPaymentEvent(ctx, payment.ID)
-		if err != nil {
-			return nil, err
-		}
+		//Todo: send failed callback
 		return payment, nil
 	}
 	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetail(ctx, sc.PaymentID, uuid.Nil)
@@ -280,7 +277,21 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 		p.logger.Warn(ctx, "error Sending websocket message",
 			zap.String("payment-intent-id", payment.ID.String()))
 	}
-	err = p.AddWebPaymentEvent(ctx, payment.ID)
+
+	cbs := p.TranslatePaymentStatus(payment)
+	_, err = p.callBack.AddCallBack(ctx, dto.CreateCallbackParams{
+		URL:             payment.CallBackURL,
+		Method:          constant.MethodPost,
+		PaymentType:     payment.PaymentType,
+		Status:          constant.StatusProcessing,
+		CallBackAction:  cbs.Type,
+		Source:          cbs.Source,
+		MerchantID:      payment.MerchantID,
+		PaymentIntentID: sc.PaymentID,
+		PaymentProvider: sc.PaymentMethodName,
+		TransactionID:   trX.ID,
+		Locked:          constant.StatusBoolYes,
+	}, payment)
 	if err != nil {
 		return nil, err
 	}

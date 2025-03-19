@@ -35,7 +35,7 @@ type EventPayload struct {
 	// Metadata holds additional info regarding the event
 	Metadata Metadata `json:"metadata"`
 	// Price holds the price config if the customer subscribed
-	Price *Price `json:"price"`
+	Price *Price `json:"price,omitempty"`
 	// Customer holds the customer info for the specific merchant
 	Customer *Customer `json:"customer"`
 	// Confirmation
@@ -50,12 +50,12 @@ type Metadata struct {
 }
 
 type Confirmation struct {
-	ThirdPartyRefID    string                 `json:"third_party_ref_id"`
-	PaymentIntentID    string                 `json:"payment_intent_id"`
-	UserSubscriptionID string                 `json:"user_subscription_id"`
-	PaymentMethods     []string               `json:"payment_methods"`
-	TransactionRefID   []string               `json:"transaction_ref_id"`
-	SplitBill          constant.StatusBool    `json:"split_bill"`
+	ThirdPartyRefID    string                 `json:"third_party_ref_id,omitempty"`
+	PaymentIntentID    string                 `json:"payment_intent_id,omitempty"`
+	UserSubscriptionID string                 `json:"user_subscription_id,omitempty"`
+	PaymentMethods     []string               `json:"payment_methods,omitempty"`
+	TransactionRefID   []string               `json:"transaction_ref_id,omitempty"`
+	SplitBill          constant.StatusBool    `json:"split_bill,omitempty"`
 	ReceiptID          string                 `json:"receipt_id"`
 	Status             string                 `json:"status"`
 	Amount             decimal.Decimal        `json:"amount"`
@@ -63,7 +63,7 @@ type Confirmation struct {
 	CreatedAt          time.Time              `json:"created_at"`
 	Channel            string                 `json:"channel"`
 	Currency           Currency               `json:"currency"`
-	ReasonFailed       string                 `json:"reason_failed"`
+	ReasonFailed       string                 `json:"reason_failed,omitempty"`
 	Extra              map[string]interface{} `json:"extra,omitempty"`
 }
 

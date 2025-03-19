@@ -2,6 +2,7 @@ package callback
 
 import (
 	"context"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/module"
@@ -66,13 +67,15 @@ func (c *callback) CallBackHandler(data string) error {
 		c.logger.Error(ctx, "error parsing uuid", zap.Error(err))
 		return err
 	}
-	_, err = c.callBack.GetCallBack(ctx, dto.CallBack{
+	cb, err := c.callBack.GetCallBack(ctx, dto.CallBack{
 		ID: id,
 	})
 	if err != nil {
 		return err
 	}
-	//Todo: send callBack
+	if err := c.ProcessCallBack(ctx, cb); err != nil {
+		return err
+	}
 	return nil
 }
 func (c *callback) SetToRedis(callbackID string, retryTime time.Time) error {
@@ -94,14 +97,36 @@ func (c *callback) ListenExpiredCallback(ctx context.Context, payload []byte) {
 		return
 	}
 	c.logger.Error(ctx, "callback expired", zap.String("callback_id", callBackID.String()))
-	_, err = c.callBack.GetCallBack(ctx, dto.CallBack{
+	cb, err := c.callBack.GetCallBack(ctx, dto.CallBack{
 		ID: callBackID,
 	})
 	if err != nil {
 		err = errors.ErrInternalServerError.Wrap(err, "error get callback")
-		c.logger.Error(ctx, "error ", zap.Error(err))
+		c.logger.Error(ctx, "error get callback ", zap.Error(err))
 		return
 	}
+	cb, err = c.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
+		ID:     cb.ID,
+		Locked: constant.StatusBoolYes,
+	})
+	if err != nil {
+		err = errors.ErrInternalServerError.Wrap(err, "error updating callback")
+		c.logger.Error(ctx, "error updating callback ", zap.Error(err))
+		return
+	}
+	if cb.Status != string(constant.StatusFailed) {
+		err = errors.ErrInternalServerError.New("callback status must be failed")
+		c.logger.Error(ctx, "callback status must be failed", zap.Error(err),
+			zap.String("callback-status", cb.Status))
+		return
+	}
+	if err := c.ProcessCallBack(ctx, cb); err != nil {
+		err = errors.ErrInternalServerError.Wrap(err, "error while processing callback")
+		c.logger.Error(ctx, "error while processing callback", zap.Error(err),
+			zap.String("callback-id", cb.ID.String()))
+		return
+	}
+
 	//Todo: send callBack
 	//implement the logic here
 }
