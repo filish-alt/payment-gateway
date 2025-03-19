@@ -184,13 +184,8 @@ func (b *biller) CBEMobileQuery(ctx context.Context, req cbemobile.CBEMobileQuer
 		EndToEndTxnID:       pay.ThirdPartyPaymentID,
 		DestinationAPIName:  req.DestinationAPIName,
 		FullName:            req.CustomerName,
-		AdditionalFields: []cbemobile.KeyValuePair{
-			{
-				Key:   string(constant.PaymentIntentID),
-				Value: pay.ID.String(),
-			},
-		},
-		BillAmount: amountS,
+		PaymentReason:       pay.ID.String(),
+		BillAmount:          amountS,
 	}, nil
 }
 
@@ -214,14 +209,14 @@ func (b *biller) CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePa
 	}
 	pIDs, ok := req.GetValueByKey(constant.PaymentIntentID)
 	if !ok {
-		err := errors.ErrBadRequest.New("extra payment intent field is required")
-		b.logger.Error(ctx, "extra payment intent field is required", zap.Error(err))
+		err := errors.ErrBadRequest.New("payment intent id is required")
+		b.logger.Error(ctx, "payment intent id is required")
 		return nil, err
 	}
 	pID, err := uuid.Parse(pIDs)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "inavalid request")
-		b.logger.Error(ctx, "error parsing payment id", zap.Error(err))
+		b.logger.Error(ctx, "invalid payment intent id", zap.Error(err))
 		return nil, err
 	}
 	pay, err := b.paymentPersistance.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
@@ -269,7 +264,7 @@ func (b *biller) CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePa
 		return nil, err
 	}
 	if account != nil {
-		sc.MerchantProviderAccount = b.accountingParams.CBEMobileCashInAccount
+		sc.MerchantProviderAccount = account.CbeAccountCbeMobileCashIn
 	}
 
 	if err = b.billerPaymentConfirmation(ctx, sc); err != nil {
@@ -371,7 +366,7 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 			return err
 		}
 		discountValue = discount.Amount
-		if discount.DiscountType == constant.AmountTypePERCENT {
+		if discount.DiscountType == constant.AmountTypePercentage {
 			discountValue = checkPayment.Amount.Mul(
 				discount.Amount.Div(decimal.NewFromInt(100)))
 		}

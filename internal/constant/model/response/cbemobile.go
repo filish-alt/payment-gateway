@@ -35,7 +35,7 @@ func CBETokenErrorResponse(c *gin.Context, err error) {
 	} else {
 		message = errResponse.Message
 	}
-	c.JSON(http.StatusOK, gin.H{"error": message})
+	c.JSON(http.StatusUnauthorized, gin.H{"error": message})
 }
 func SendCBEMobileSuccessResponse(ctx *gin.Context,
 	statusCode int,

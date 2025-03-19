@@ -36,7 +36,7 @@ func (p *paymentintent) confirmPaymentWithEtSwitch(ctx context.Context,
 		PaymentType: constant.PaymentTypeOneTime,
 	})
 	if err != nil {
-		if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		if _, err := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ID:           paymentIntent.ID,
 			Status:       constant.StatusFailed,
 			ReasonFailed: err.Error(),

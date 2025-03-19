@@ -48,7 +48,7 @@ func (cr *currency) GetAllCurrencies(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), cr.contextTimeout)
 	defer cancel()
 	param := pagewave.PgnFltQueryParams{}
-	err := c.ShouldBindQuery(&param)
+	err := c.ShouldBind(&param)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind currency filter param data")
 		cr.logger.Error(ctx, "unable to bind currency filter param data", zap.Error(err))

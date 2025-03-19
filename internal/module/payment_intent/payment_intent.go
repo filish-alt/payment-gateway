@@ -27,11 +27,11 @@ import (
 
 type paymentintent struct {
 	logger                   logit.Logger
-	paymentPersistance       storage.PaymentIntent
-	currencyPersistance      storage.Currency
-	paymentMethodPersistance storage.PaymentMethod
-	customerPersistance      storage.Customer
-	merchantPersistance      storage.Merchant
+	paymentPersistence       storage.PaymentIntent
+	currencyPersistence      storage.Currency
+	paymentMethodPersistence storage.PaymentMethod
+	customerPersistence      storage.Customer
+	merchantPersistence      storage.Merchant
 	telebirrPlatform         platform.Telebirr
 	acc                      accounting_client.AccountingClient
 	accountingParams         state.AccountingParams
@@ -61,10 +61,10 @@ type paymentintent struct {
 }
 
 func Init(logger logit.Logger,
-	paymentPersistance storage.PaymentIntent,
-	paymentMethodPersistance storage.PaymentMethod,
-	customerPersistance storage.Customer,
-	currencyPersistance storage.Currency,
+	paymentPersistence storage.PaymentIntent,
+	paymentMethodPersistence storage.PaymentMethod,
+	customerPersistence storage.Customer,
+	currencyPersistence storage.Currency,
 	enatBankPlatform platform.EnatBank,
 	mpesaPlatform platform.MPesa,
 	acc accounting_client.AccountingClient,
@@ -72,7 +72,7 @@ func Init(logger logit.Logger,
 	telebirrPlatform platform.Telebirr,
 	ahmaraBankPlatform platform.AmharaBank,
 	zemenBankPlatform platform.ZemenBank,
-	merchantPersistance storage.Merchant,
+	merchantPersistence storage.Merchant,
 	callBack storage.CallBack,
 	httpClinet platform.HTTPClient,
 	mpesaParams state.MPesaConfig,
@@ -88,10 +88,10 @@ func Init(logger logit.Logger,
 ) module.PaymentIntent {
 	return &paymentintent{
 		logger:                   logger,
-		paymentPersistance:       paymentPersistance,
-		customerPersistance:      customerPersistance,
-		paymentMethodPersistance: paymentMethodPersistance,
-		currencyPersistance:      currencyPersistance,
+		paymentPersistence:       paymentPersistence,
+		customerPersistence:      customerPersistence,
+		paymentMethodPersistence: paymentMethodPersistence,
+		currencyPersistence:      currencyPersistence,
 		enatBankPlatform:         enatBankPlatform,
 		mpesaPlatform:            mpesaPlatform,
 		acc:                      acc,
@@ -99,7 +99,7 @@ func Init(logger logit.Logger,
 		accountingParams:         accountingParams,
 		ahmaraBankPlatform:       ahmaraBankPlatform,
 		zemenBankPlatform:        zemenBankPlatform,
-		merchantPersistance:      merchantPersistance,
+		merchantPersistence:      merchantPersistence,
 		callBack:                 callBack,
 		httpClinet:               httpClinet,
 		mpesaParams:              mpesaParams,
@@ -117,7 +117,7 @@ func Init(logger logit.Logger,
 
 func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 	param dto.InitPaymentIntent) (*dto.PaymentIntent, error) {
-	pm, _, err := p.paymentMethodPersistance.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
+	pm, _, err := p.paymentMethodPersistence.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
 	if err != nil {
 		return nil, err
 	}
@@ -140,11 +140,16 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 			merchantID, err := uuid.Parse(mID)
 			if err != nil {
 				err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
-				p.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
+				p.logger.Error(
+					ctx,
+					"invalid merchant id",
+					zap.Any("merchant-id", ctx.Value("x-tenant")),
+					zap.Error(err),
+				)
 				return nil, err
 			}
 
-			merchant, err = p.merchantPersistance.GetMerchantByID(ctx, merchantID)
+			merchant, err = p.merchantPersistence.GetMerchantByID(ctx, merchantID)
 			if err != nil {
 				return nil, err
 			}
@@ -160,13 +165,13 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 		}
 	}
 
-	currency, err := p.currencyPersistance.GetCurrenciesByID(ctx, param.CurrencyID)
+	currency, err := p.currencyPersistence.GetCurrenciesByID(ctx, param.CurrencyID)
 	if err != nil {
 		return nil, err
 	}
 
 	param.Customer.MerchantID = merchant.ID
-	customer, err := p.customerPersistance.CreateCustomer(ctx, param.Customer)
+	customer, err := p.customerPersistence.CreateCustomer(ctx, param.Customer)
 	if err != nil {
 		return nil, err
 	}
@@ -188,7 +193,7 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-	pay, err := p.paymentPersistance.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
+	pay, err := p.paymentPersistence.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ThirdPartyPaymentID: param.ThirdPartyPaymentID,
 		PaymentType:         constant.PaymentTypeOneTime,
 		Status:              constant.StatusPending,
@@ -205,6 +210,7 @@ func (p *paymentintent) InitPaymentIntent(ctx context.Context,
 		CustomerID:          customer.ID,
 		ConfigVersion:       config.Version,
 		PaymentMethodList:   param.PaymentMethodList,
+		SplitPaymentRules:   param.SplitPaymentRules,
 	})
 	if err != nil {
 		return nil, err
@@ -222,43 +228,10 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 	paymentMethod := &dto.PaymentMethod{}
 	var err error
 	if param.PaymentMethod != uuid.Nil {
-		paymentMethod, err = p.paymentMethodPersistance.GetPaymentMethodByID(ctx, param.PaymentMethod)
+		paymentMethod, err = p.paymentMethodPersistence.GetPaymentMethodByID(ctx, param.PaymentMethod)
 		if err != nil {
 			return nil, err
 		}
-	}
-	if err := param.Validate(*paymentMethod); err != nil {
-		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
-		p.logger.Error(ctx,
-			"Invalid Input", zap.Error(err))
-		return nil, err
-	}
-
-	pID, err := uuid.Parse(paymentID)
-	if err != nil {
-		err := errors.ErrInvalidUserInput.Wrap(err, "invalid payment id")
-		p.logger.Error(ctx,
-			"Invalid Input", zap.Error(err))
-		return nil, err
-	}
-
-	payment, err := p.paymentPersistance.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
-	if err != nil {
-		return nil, err
-	}
-
-	if payment.Status == constant.StatusProcessing {
-		err := errors.ErrBadRequest.New("your request is being processed")
-		p.logger.Error(ctx, "payment is on process",
-			zap.Any("payment-id", payment.ID), zap.Error(err))
-		return nil, err
-	}
-
-	if payment.Status != constant.StatusPending {
-		err := errors.ErrBadRequest.New("the request has already been completed,cancelled, or has expired")
-		p.logger.Error(ctx, "the request has already been completed,cancelled, or has expired",
-			zap.Any("payment-id", payment.ID), zap.Error(err))
-		return nil, err
 	}
 
 	if paymentMethod.WebSupport != constant.StatusBoolYes {
@@ -274,6 +247,40 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 		p.logger.Error(ctx,
 			"the payment method is not active", zap.String("method status",
 				string(paymentMethod.Status)), zap.Error(err))
+		return nil, err
+	}
+
+	if err := param.Validate(*paymentMethod); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		p.logger.Error(ctx,
+			"Invalid Input", zap.Error(err))
+		return nil, err
+	}
+
+	pID, err := uuid.Parse(paymentID)
+	if err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid payment id")
+		p.logger.Error(ctx,
+			"Invalid Input", zap.Error(err))
+		return nil, err
+	}
+
+	payment, err := p.paymentPersistence.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if payment.Status == constant.StatusProcessing {
+		err := errors.ErrBadRequest.New("your request is being processed")
+		p.logger.Error(ctx, "payment is on process",
+			zap.Any("payment-id", payment.ID), zap.Error(err))
+		return nil, err
+	}
+
+	if payment.Status != constant.StatusPending {
+		err := errors.ErrBadRequest.New("the request has already been completed,cancelled, or has expired")
+		p.logger.Error(ctx, "the request has already been completed,cancelled, or has expired",
+			zap.Any("payment-id", payment.ID), zap.Error(err))
 		return nil, err
 	}
 
@@ -299,7 +306,7 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 		return nil, err
 	}
 
-	if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+	if _, err := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ID:     payment.ID,
 		Status: constant.StatusProcessing,
 	}); err != nil {
@@ -308,7 +315,7 @@ func (p *paymentintent) ConfirmPaymentIntent(ctx context.Context,
 
 	discountvalue := decimal.NewFromInt(0)
 	if param.DiscountCode != "" {
-		discountvalue, err = p.calculateDiscounteWeb(ctx, param.DiscountCode,
+		discountvalue, err = p.calculateDiscountWeb(ctx, param.DiscountCode,
 			paymentMethod.ID, *payment)
 		if err != nil {
 			return nil, err
@@ -336,7 +343,7 @@ func (p *paymentintent) ValidateCustomer(ctx context.Context,
 		return err
 	}
 
-	payment, err := p.paymentPersistance.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
+	payment, err := p.paymentPersistence.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
 	if err != nil {
 		return err
 	}
@@ -355,7 +362,7 @@ func (p *paymentintent) ValidateCustomer(ctx context.Context,
 		return err
 	}
 
-	paymentMethod, err := p.paymentMethodPersistance.GetPaymentMethodByID(ctx, param.PaymentMethodID)
+	paymentMethod, err := p.paymentMethodPersistence.GetPaymentMethodByID(ctx, param.PaymentMethodID)
 	if err != nil {
 		return err
 	}
@@ -509,7 +516,7 @@ func (p *paymentintent) GetPaymentList(
 		return nil, nil, err
 	}
 
-	return p.paymentPersistance.GetPaymentList(ctx, filter)
+	return p.paymentPersistence.GetPaymentList(ctx, filter)
 }
 func (p *paymentintent) GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID,
 	merchantID string) (*dto.PaymentIntentDetail, error) {
@@ -534,11 +541,11 @@ func (p *paymentintent) GetPaymentIntentDetailByID(ctx context.Context, paymentI
 		return nil, err
 
 	}
-	pm, _, err := p.paymentMethodPersistance.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
+	pm, _, err := p.paymentMethodPersistence.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
 	if err != nil {
 		return nil, err
 	}
-	pi, err := p.paymentPersistance.GetPaymentIntentDetail(ctx, pID, mID)
+	pi, err := p.paymentPersistence.GetPaymentIntentDetail(ctx, pID, mID)
 	if err != nil {
 		return nil, err
 	}
@@ -547,7 +554,7 @@ func (p *paymentintent) GetPaymentIntentDetailByID(ctx context.Context, paymentI
 		AllowedPaymentMethods: AllowedPayemntMethods(pm, *pi),
 	}, err
 }
-func (p *paymentintent) calculateDiscounteWeb(ctx context.Context,
+func (p *paymentintent) calculateDiscountWeb(ctx context.Context,
 	discountCode string, paymentMethodID uuid.UUID,
 	pi dto.PaymentIntent) (decimal.Decimal, error) {
 	// Validate Discount
@@ -565,7 +572,7 @@ func (p *paymentintent) calculateDiscounteWeb(ctx context.Context,
 			zap.Error(err), zap.String("discount_code", discountCode))
 		return decimal.NewFromInt(0), err
 	}
-	exist, err := p.paymentPersistance.CheckWebDiscountUsage(ctx, dto.CheckWebDiscountUsageParams{
+	exist, err := p.paymentPersistence.CheckWebDiscountUsage(ctx, dto.CheckWebDiscountUsageParams{
 		ID:         pi.ID,
 		DiscountID: discount.ID,
 		CustomerID: pi.Customer.ID,
@@ -576,12 +583,12 @@ func (p *paymentintent) calculateDiscounteWeb(ctx context.Context,
 	discountvalue := decimal.NewFromInt(0)
 	if exist {
 		discountvalue = discount.Amount
-		if discount.DiscountType == constant.AmountTypePERCENT {
+		if discount.DiscountType == constant.AmountTypePercentage {
 			discountvalue = pi.Amount.Mul(
 				discount.Amount.Div(decimal.NewFromInt(100)))
 		}
 		// Add discount Code to UserSubscriptions
-		if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		if _, err := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ID:         pi.ID,
 			DiscountID: discount.ID,
 		}); err != nil {

@@ -149,29 +149,28 @@ func (d *discount) ValidateDiscount(c *gin.Context) {
 	response.SendSuccessResponse(c, http.StatusOK, discount, nil)
 }
 
-// validateDiscountCode
+// DiscountCodeExists
 //
-//	@Summary		validate Discount Code
+//	@Summary		Discount Code Exists
 //	@Description	check if the discount code exists.
 //	@Tags			discounts
 //	@Accept			json
 //	@Produce		json
-//	@param			code		path		string
-//	@Success		200			{object}	doc.SuccessResponse{data=dto.DiscountedSubscriptionDetail,meta_data=interface{}}
-//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
-//	@Router			/discounts/exists/{code} [patch]
-
+//	@param			merchant_id		path		string	false	"merchant id"
+//	@param			discount_code	path		string	false	"discount code"
+//	@Success		200				{object}	doc.SuccessResponse{data=constant.StatusBool,meta_data=interface{}}
+//	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants/{merchant_id}/discounts/exists/{discount_code} [patch]
+//	@Router			/discounts/exists/{discount_code} [patch]
 func (d *discount) DiscountCodeExists(c *gin.Context) {
-	var err error
 	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
 	defer cancel()
-	discount := dto.ValidateDiscountCodeResponse{}
-	discount.Exists, err = d.discountModule.DiscountCodeExists(ctx, c.Param("discount_code"))
+	existsYESorNO, err := d.discountModule.DiscountCodeExists(ctx, c.Param("discount_code"))
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-	response.SendSuccessResponse(c, http.StatusOK, discount, nil)
+	response.SendSuccessResponse(c, http.StatusOK, existsYESorNO, nil)
 }
 
 // GetDiscountCodesList
