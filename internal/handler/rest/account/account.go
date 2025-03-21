@@ -32,18 +32,19 @@ func NewAccount(logger logit.Logger,
 }
 
 // GetAccountDetails
-// @Summary     Get account details
-// @Description  get account details
-// @Tags         Account
-// @Accept       json
-// @Produce      json
-// @param 		 merchant_id path string false "merchant id"
-// @Success      200  {object}  dto.AccountDetail
-// @Failure      400  {object}  response.ErrorResponse "bad request"
-// @Failure      401  {object}  response.ErrorResponse "unauthorized"
-// @Failure      403  {object}  response.ErrorResponse "access denied"
-// @Router 		 /merchants/{merchant_id}/accounts [get]
-// @security 	 BearerAuth
+//
+//	@Summary		Get account details
+//	@Description	get account details
+//	@Tags			Account
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id	path		string	false	"merchant id"
+//	@Success		200			{object}	dto.AccountDetail
+//	@Failure		400			{object}	response.ErrorResponse	"bad request"
+//	@Failure		401			{object}	response.ErrorResponse	"unauthorized"
+//	@Failure		403			{object}	response.ErrorResponse	"access denied"
+//	@Router			/merchants/{merchant_id}/accounts [get]
+//	@security		BearerAuth
 func (a *account) GetAccountDetails(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), a.contextTimeout)
 	defer cancel()
@@ -64,19 +65,20 @@ func (a *account) GetAccountDetails(c *gin.Context) {
 }
 
 // ListAllTransactions
-// @Summary     Get list of all transactions
-// @Description  list of merchant transactions
-// @Tags         Transaction
-// @Accept       json
-// @Produce      json
-// @param 		 merchant_id path string false "merchant id"
-// @Success      200  {object}  doc.Transactions
-// @Failure      400  {object}  response.ErrorResponse "bad request"
-// @Failure      401  {object}  response.ErrorResponse "unauthorized"
-// @Failure      403  {object}  response.ErrorResponse "access denied"
-// @Router 		 /merchants/{merchant_id}/transactions [get]
-// @Router 		 /system/merchants/{merchant_id}/transactions [get]
-// @security 	 BearerAuth
+//
+//	@Summary		Get list of all transactions
+//	@Description	list of merchant transactions
+//	@Tags			Transaction
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id	path		string	false	"merchant id"
+//	@Success		200			{object}	doc.Transactions
+//	@Failure		400			{object}	response.ErrorResponse	"bad request"
+//	@Failure		401			{object}	response.ErrorResponse	"unauthorized"
+//	@Failure		403			{object}	response.ErrorResponse	"access denied"
+//	@Router			/merchants/{merchant_id}/transactions [get]
+//	@Router			/system/merchants/{merchant_id}/transactions [get]
+//	@security		BearerAuth
 func (a *account) GetTransactionsList(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, a.contextTimeout)
 	defer cancel()

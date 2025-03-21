@@ -114,6 +114,13 @@ type Merchant interface {
 		merchantID, paymentMethodID uuid.UUID) error
 	InActiveMerchantkey(ctx context.Context,
 		merchantID uuid.UUID) error
+	GetListOfMerchantKeys(ctx context.Context,
+		param pagewave.FilterParams) ([]dto.MerchantKey, *response.MetaData, error)
+	GetListOfMerchantPaymentKeys(ctx context.Context,
+		param pagewave.FilterParams) ([]dto.MerchantPaymentKey, *response.MetaData, error)
+	DeleteMerchantKey(ctx context.Context, merchantID, merchantKeyID uuid.UUID) (*dto.DeleteMerchantKeyConfirmation, error)
+	DeleteMerchantPaymentKey(ctx context.Context,
+		merchantID, merchantPaymentKeyID uuid.UUID) (*dto.DeleteMerchantKeyConfirmation, error)
 }
 
 type PaymentMethod interface {

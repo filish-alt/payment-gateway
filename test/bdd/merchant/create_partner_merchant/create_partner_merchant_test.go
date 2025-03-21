@@ -250,7 +250,7 @@ func (c *createPartnerMerchant) iCreateAPartnerMerchantFromExistingMerchant(
 	if err != nil {
 		return err
 	}
-	cpm := dto.CreatePartnerMerchantparams{}
+	cpm := dto.CreatePartnerMerchantParams{}
 	err = json.Unmarshal([]byte(res), &cpm)
 	if err != nil {
 		return err

@@ -535,6 +535,7 @@ func (m *merchantPersistance) UpdateMerchantBankAccount(
 		UpdatedAt:      account.UpdatedAt,
 	}, nil
 }
+
 func (m merchantPersistance) InActiveMerchantkey(ctx context.Context,
 	merchantID uuid.UUID) error {
 	err := m.persistenceQueries.InActiveMerchantkey(ctx, merchantID)
@@ -552,4 +553,110 @@ func (m merchantPersistance) InActiveMerchantkey(ctx context.Context,
 func (m *merchantPersistance) GenerateMerchantKey(ctx context.Context,
 	req dto.CreateMerchantKeyParams) (err error) {
 	return m.persistenceQueries.GenerateMerchantKey(ctx, req)
+}
+
+func (m *merchantPersistance) GetListOfMerchantKeys(ctx context.Context,
+	param pagewave.FilterParams) ([]dto.MerchantKey, *response.MetaData, error) {
+
+	result, metadata, err := m.persistenceQueries.GetListOfMerchantKeys(ctx, param)
+
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "error unable to get the list of merchant keys")
+		m.logger.Error(ctx,
+			"error unable to get the list of merchant keys", zap.Error(err))
+		return nil, nil, err
+	}
+	merchantKeys := []dto.MerchantKey{}
+	for _, v := range result {
+		merchantKeys = append(merchantKeys, dto.MerchantKey{
+			ID:            v.ID,
+			TokenID:       v.TokenID,
+			WebhookSecret: v.WebhookSecret,
+			Merchant:      dto.Merchant{ID: v.MerchantID},
+			Status:        constant.Status(v.Status),
+			CreatedAt:     v.CreatedAt,
+		})
+
+	}
+
+	return merchantKeys, metadata, nil
+
+}
+
+func (m *merchantPersistance) GetListOfMerchantPaymentKeys(ctx context.Context,
+	param pagewave.FilterParams) ([]dto.MerchantPaymentKey, *response.MetaData, error) {
+
+	result, metadata, err := m.persistenceQueries.GetListOfMerchantPaymentKeys(ctx, param)
+
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "error unable to get the list of merchant payment keys")
+		m.logger.Error(ctx,
+			"error unable to get the list of merchant payment keys", zap.Error(err))
+		return nil, nil, err
+	}
+	merchantPaymentKeys := []dto.MerchantPaymentKey{}
+	for _, v := range result {
+		merchantPaymentKeys = append(merchantPaymentKeys, dto.MerchantPaymentKey{
+			ID:              v.ID,
+			TokenID:         v.TokenID,
+			ClientID:        v.ClientID,
+			Merchant:        dto.Merchant{ID: v.MerchantID},
+			Status:          constant.Status(v.Status),
+			PaymentMethodID: v.PaymentMethodID,
+			CreatedAt:       v.CreatedAt,
+		})
+
+	}
+
+	return merchantPaymentKeys, metadata, nil
+}
+
+func (m *merchantPersistance) DeleteMerchantKey(ctx context.Context,
+	merchantID, merchantKeyID uuid.UUID) (*dto.DeleteMerchantKeyConfirmation, error) {
+	status, err := m.persistenceQueries.DeleteMerchantKey(ctx, db.DeleteMerchantKeyParams{
+		MerchantID: merchantID,
+		ID:         merchantKeyID,
+	})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "merchant key not found")
+			m.logger.Error(ctx, "merchant key not found", zap.Error(err),
+				zap.String("merchant-key-id", merchantKeyID.String()))
+			return nil, err
+		}
+		err = errors.ErrUnableToUpdate.Wrap(err, "error deleting the merchant key")
+		m.logger.Error(ctx,
+			"unable to deleting merchant key", zap.Error(err),
+			zap.String("merchant-key-id", merchantKeyID.String()))
+		return nil, err
+	}
+	return &dto.DeleteMerchantKeyConfirmation{
+		Status:  string(status),
+		Message: "Merchant key deleted successfully",
+	}, nil
+}
+
+func (m *merchantPersistance) DeleteMerchantPaymentKey(ctx context.Context,
+	merchantID, merchantPaymentKeyID uuid.UUID) (*dto.DeleteMerchantKeyConfirmation, error) {
+	status, err := m.persistenceQueries.DeleteMerchantPaymentKey(ctx, db.DeleteMerchantPaymentKeyParams{
+		MerchantID: merchantID,
+		ID:         merchantPaymentKeyID,
+	})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "merchant payment key not found")
+			m.logger.Error(ctx, "merchant payment key not found", zap.Error(err),
+				zap.String("merchant-payment-key-id", merchantPaymentKeyID.String()))
+			return nil, err
+		}
+		err = errors.ErrUnableToUpdate.Wrap(err, "error deleting the merchant payment key")
+		m.logger.Error(ctx,
+			"unable to deleting merchant payment key", zap.Error(err),
+			zap.String("merchant-payment-key-id", merchantPaymentKeyID.String()))
+		return nil, err
+	}
+	return &dto.DeleteMerchantKeyConfirmation{
+		Status:  string(status),
+		Message: "Merchant payment key deleted successfully",
+	}, nil
 }
