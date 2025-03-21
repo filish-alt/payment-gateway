@@ -32,6 +32,7 @@ func NewAccount(logger logit.Logger,
 }
 
 // GetAccountDetails
+//
 //	@Summary		Get account details
 //	@Description	get account details
 //	@Tags			Account
@@ -64,6 +65,7 @@ func (a *account) GetAccountDetails(c *gin.Context) {
 }
 
 // ListAllTransactions
+//
 //	@Summary		Get list of all transactions
 //	@Description	list of merchant transactions
 //	@Tags			Transaction
