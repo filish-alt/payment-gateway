@@ -13,3 +13,7 @@ Feature: Initialize new biller payment
     Scenario: Generate merchant payment key successfully
         When I request to generate a merchant payment client id and client secret
         Then I should receive the client secret and client id for the given payment method
+    Scenario: ReGenerate merchant payment key successfully
+            And I generate a merchant payment client id and client secret
+        When I request to regenerate a merchant payment client id and client secret
+        Then I should receive the client secret and client id for the given payment method

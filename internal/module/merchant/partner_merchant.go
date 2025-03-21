@@ -10,7 +10,7 @@ import (
 )
 
 func (m merchant) CreatepartenerMerchant(ctx context.Context,
-	req dto.CreatePartnerMerchantparams, merchantID string) (
+	req dto.CreatePartnerMerchantParams, merchantID string) (
 	*dto.PartnerMerchant, error) {
 	var err error
 	if req.PartnerID == uuid.Nil {

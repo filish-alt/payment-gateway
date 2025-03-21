@@ -37,8 +37,8 @@ type TokenResponse struct {
 
 //nolint:all
 type KeyValuePair struct {
-	Key   string `json:"Key"`
-	Value string `json:"Value"`
+	Key   constant.CbeMobileAdditionalField `json:"Key"`
+	Value string                            `json:"Value"`
 }
 
 //nolint:all
@@ -54,7 +54,7 @@ type CBEMobileQueryRequest struct {
 func (c *CBEMobileQueryRequest) GetValueByKey(
 	key constant.CbeMobileAdditionalField) (string, bool) {
 	for _, kv := range c.AdditionalFields {
-		if kv.Key == string(key) {
+		if kv.Key == key {
 			return kv.Value, true
 		}
 	}
@@ -112,16 +112,6 @@ type CBEMobilePaymentRequest struct {
 	AdditionalFields   []KeyValuePair `json:"Additional_Fields"`
 }
 
-func (c *CBEMobilePaymentRequest) GetValueByKey(
-	key constant.CbeMobileAdditionalField) (string, bool) {
-	for _, kv := range c.AdditionalFields {
-		if kv.Key == string(key) {
-			return kv.Value, true
-		}
-	}
-	return "", false
-}
-
 //nolint:all
 type CBEMobilePaymentResponse struct {
 	DestinationAPIName  string         `json:"Destination_Api_Name"`
@@ -142,6 +132,14 @@ func (c CBEMobilePaymentRequest) Validate() error {
 		validation.Field(&c.BillID, validation.Required.Error("Bill_Id is required")),
 		validation.Field(&c.Amount, validation.Required.Error("Amount is required"),
 			is.Float.Error("Amount must be a valid number")),
-		// validation.Field(&c.PhoneNo, validation.Required.Error("Phone_No is required")),
 	)
+}
+func (c *CBEMobilePaymentRequest) GetValueByKey(
+	key constant.CbeMobileAdditionalField) (string, bool) {
+	for _, kv := range c.AdditionalFields {
+		if kv.Key == key {
+			return kv.Value, true
+		}
+	}
+	return "", false
 }

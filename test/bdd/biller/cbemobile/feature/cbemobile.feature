@@ -35,7 +35,7 @@ Feature: Initializa new payment
     Examples:
         | grant_type         | client_id                            | client_secret | scope            | error_message          |
         |                    | 9cbb3e39-c365-4bd6-aba4-fad479193f68 | secret        | Unified_Outgoing | grant_type is required |
-        | client_credentials |                                      | secret        | Unified_Outgoing | client_id is required  |
+        | client_credentials |                                      | secret        | Unified_Outgoing | client id mismatch     |
         | client_credentials | 9cbb3e39-c365-4bd6-aba4-fad479193f68 | secret        |                  | scope is required      |
     Scenario Outline: send Failed Query request
         When I request to generate biller token

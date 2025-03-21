@@ -29,6 +29,7 @@ const (
 	DeleteProduct                Permissions = "delete-product"
 	CancelUserSubscription       Permissions = "cancel-subscription"
 	ListSubscriptions            Permissions = "list-subscriptions"
+	GetSubscriptions             Permissions = "get-subscriptions-by-id"
 	CreateDiscount               Permissions = "create-discount"
 	ListDiscounts                Permissions = "list-discounts"
 	CheckDiscountCodeExists      Permissions = "check-discount-code-exists"
@@ -62,6 +63,8 @@ const (
 	ListMerchantPaymentKeys      Permissions = "list-merchant-payment-keys"
 	DeleteMerchantKey            Permissions = "delete-merchant-key"
 	DeleteMerchantPaymentKey     Permissions = "delete-merchant-payment-key"
+	GetAccountDetails            Permissions = "get-account-details"
+	GetTransactionsList          Permissions = "get-transactions-list"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -422,6 +425,21 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Domains: []string{
 					authDomains.Merchant.ID,
 					authDomains.System.ID,
+				},
+			},
+		},
+		GetSubscriptions: {
+			{
+				Name:        "Get Subscription Details",
+				Description: "Allows getting subscription details",
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:subscriptions:details",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
 				},
 			},
 		},
@@ -857,6 +875,32 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Fields:   []string{"*"},
 				},
 				Domains: []string{authDomains.Merchant.ID},
+			},
+		},
+		GetAccountDetails: {
+			{
+				Name:        "get account details",
+				Description: "Allows to get account details",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:accounts:get-account-details",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID},
+			},
+		},
+		GetTransactionsList: {
+			{
+				Name:        "get transactions list",
+				Description: "Allows to get transactions list",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:transactions:get-transactions-list",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID, authDomains.System.ID},
 			},
 		},
 	}

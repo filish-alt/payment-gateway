@@ -324,7 +324,12 @@ func (c *generateToken) iSendPaymentRequest() error {
 		Amount:             "10.00",
 		PhoneNo:            "251911111111",
 		Timestamp:          time.Now().Format(time.RFC3339),
-		AdditionalFields:   c.cbemobileQueryRes.AdditionalFields,
+		AdditionalFields: []cbemobile.KeyValuePair{
+			{
+				Key:   constant.PaymentIntentID,
+				Value: c.cbemobileQueryRes.PaymentReason,
+			},
+		},
 	}
 	jbody, err := json.Marshal(body)
 	if err != nil {
@@ -460,7 +465,12 @@ func (c *generateToken) iSendPaymentRequestWithTheFollowingDetails(payment *godo
 	if err != nil {
 		return err
 	}
-	req.AdditionalFields = c.cbemobileQueryRes.AdditionalFields
+	req.AdditionalFields = []cbemobile.KeyValuePair{
+		{
+			Key:   constant.PaymentIntentID,
+			Value: c.cbemobileQueryRes.PaymentReason,
+		},
+	}
 	req.Timestamp = time.Now().Format(time.RFC3339)
 	if req.EndToEndTxnID != "" {
 		req.EndToEndTxnID = c.cbemobileQueryRes.EndToEndTxnID
@@ -519,7 +529,7 @@ func (c *generateToken) iShouldSeeFailedQueryResponseWithErrorMessage(message st
 	return nil
 }
 func (c *generateToken) iShouldSeeFailedTokenResponseWithErrorMessage(message string) error {
-	if c.apiTest.Response.Code != http.StatusOK {
+	if c.apiTest.Response.Code != http.StatusUnauthorized {
 		return fmt.Errorf("expected status code %d but got %d",
 			http.StatusOK, c.apiTest.Response.Code)
 	}
@@ -578,9 +588,12 @@ func (c *generateToken) iShouldSeeSucessQueryResponse() error {
 		res.DestinationAPIName != "THIRD PARTY_QUERY" {
 		return fmt.Errorf("expected response not achieved")
 	}
-	if len(res.AdditionalFields) == 0 || res.AdditionalFields[0].Key != string(constant.PaymentIntentID) ||
-		res.AdditionalFields[0].Value == "" {
-		return fmt.Errorf("expected response not achieved")
+	if res.PaymentReason == "" {
+		return fmt.Errorf("expected response to have third party payment id")
+	}
+	_, err := uuid.Parse(res.PaymentReason)
+	if err != nil {
+		return fmt.Errorf("expected response to have third party payment id in uuid format")
 	}
 	c.cbemobileQueryRes = res
 	return nil

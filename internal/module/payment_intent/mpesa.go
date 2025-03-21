@@ -83,11 +83,11 @@ func (m *paymentintent) MpesaCallback(ctx context.Context, param dto.Envelope, p
 		return err
 
 	}
-	pi, err := m.paymentPersistance.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
+	pi, err := m.paymentPersistence.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
 	if err != nil {
 		return err
 	}
-	paymentMethod, err := m.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.MPesa)
+	paymentMethod, err := m.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, constant.MPesa)
 	if err != nil {
 		return err
 	}

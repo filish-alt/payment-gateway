@@ -16,4 +16,4 @@ Feature: Check if Discount code is available
     @happy
     Scenario: Checking Existing DiscountCode
         When the merchant sends a request to check if discount code exists
-        Then the system should return true.
+        Then the system should return yes.

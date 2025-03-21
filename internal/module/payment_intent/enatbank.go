@@ -47,7 +47,7 @@ func (p *paymentintent) confirmPaymentWithEnatBank(
 			return nil, err
 		}
 	}
-	currency, err := p.currencyPersistance.GetCurrenciesByID(ctx, paymentIntent.CurrencyID)
+	currency, err := p.currencyPersistence.GetCurrenciesByID(ctx, paymentIntent.CurrencyID)
 	if err != nil {
 		return nil, err
 	}
@@ -75,11 +75,11 @@ func (p *paymentintent) EnatbankCallBackNotification(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-	pi, err := p.paymentPersistance.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
+	pi, err := p.paymentPersistence.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
 	if err != nil {
 		return nil, err
 	}
-	paymentMethod, err := p.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.EnatBank)
+	paymentMethod, err := p.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, constant.EnatBank)
 	if err != nil {
 		return nil, err
 	}

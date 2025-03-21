@@ -3,7 +3,6 @@ package module
 import (
 	"context"
 
-	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/airtime"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/cbemobile"
@@ -34,7 +33,7 @@ type UserSubscription interface {
 	ConfirmCancelDDMCallback(ctx context.Context, req telebirr.Result) error
 	ConfirmQueryDDMCallBack(ctx context.Context, req telebirr.DDMQueryResult) error
 	CancelSubscription(ctx context.Context, req dto.CancelUserSubscriptions,
-		id string) (interface{}, error)
+		id string) (*dto.UserSubscription, error)
 
 	AddUserSubscriptionPaymentEvent(ctx context.Context, paymentIntentID uuid.UUID) error
 	AddCancelUserSubscriptionWebhook(ctx context.Context, userSubscriptionID uuid.UUID) error
@@ -91,7 +90,7 @@ type Merchant interface {
 		id string,
 		param dto.UpdateMerchantBankAccount) (*dto.MerchantBankAccount, error)
 	AssignAdminRole(ctx context.Context, param opa.TenantUsersRole) error
-	CreatepartenerMerchant(ctx context.Context, req dto.CreatePartnerMerchantparams, merchantID string) (
+	CreatepartenerMerchant(ctx context.Context, req dto.CreatePartnerMerchantParams, merchantID string) (
 		*dto.PartnerMerchant, error)
 	GenerateMerchantKey(ctx context.Context, merchantID string) (*dto.Merchant, error)
 	GetMerchantByTinNumber(ctx context.Context,
@@ -148,7 +147,7 @@ type Discount interface {
 	UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams, discountID, merchantID string) (*dto.Discount, error)
 	ValidateWebDiscount(ctx context.Context, req dto.ValidateDiscount) (
 		*dto.DiscountedSubscriptionDetail, error)
-	DiscountCodeExists(ctx context.Context, code string) (constant.StatusBool, error)
+	DiscountCodeExists(ctx context.Context, code string) (*dto.ValidateDiscountCodeResponse, error)
 }
 type Role interface {
 	CreateRole(ctx context.Context, authParam opa.Request, role opa.CreateRole) (*opa.Role, error)
@@ -215,4 +214,9 @@ type Biller interface {
 		*cbemobile.CBEMobileQueryResponse, error)
 	CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePaymentRequest) (
 		*cbemobile.CBEMobilePaymentResponse, error)
+}
+type Account interface {
+	GetAccountDetail(ctx context.Context, merchantID string) (*dto.AccountDetail, error)
+	ListAllTransactions(ctx context.Context,
+		param pagewave.PgnFltQueryParams) (*response.Response, error)
 }

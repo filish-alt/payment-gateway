@@ -1,5 +1,6 @@
 -- name: CreatePaymentIntent :one
-INSERT INTO "payment_intents" (
+INSERT INTO
+  "payment_intents" (
     "third_party_payment_id",
     "user_subscription_method_id",
     "payment_type",
@@ -43,8 +44,10 @@ VALUES (
   )
 RETURNING *;
 -- name: UpdatePaymentIntent :one
-UPDATE "payment_intents"
-SET "third_party_payment_id" = COALESCE(
+UPDATE
+  "payment_intents"
+SET
+  "third_party_payment_id" = COALESCE(
     sqlc.narg('third_party_payment_id'),
     third_party_payment_id
   ),
@@ -65,17 +68,20 @@ SET "third_party_payment_id" = COALESCE(
   "customer_id" = COALESCE(sqlc.narg('customer_id'), customer_id),
   "split_bill" = COALESCE(sqlc.narg('split_bill'), split_bill),
   "bill_ref_no" = COALESCE(sqlc.narg('bill_ref_no'), bill_ref_no),
-  "discount_id" = COALESCE(sqlc.narg('discount_id'),discount_id),
-  "config_version" = COALESCE(sqlc.narg('config_version'),config_version),
-  "provider_cut" = COALESCE(sqlc.narg('provider_cut'),provider_cut),
-  "payment_method_list" = COALESCE(sqlc.narg('payment_method_list'),payment_method_list),
+  "discount_id" = COALESCE(sqlc.narg('discount_id'), discount_id),
+  "config_version" = COALESCE(sqlc.narg('config_version'), config_version),
+  "provider_cut" = COALESCE(sqlc.narg('provider_cut'), provider_cut),
+  "payment_method_list" = COALESCE(
+    sqlc.narg('payment_method_list'),
+    payment_method_list
+  ),
   "updated_at" = now()
-WHERE id = $1
-  and deleted_at is null
-RETURNING *;
+WHERE
+  id = $1
+  and deleted_at is null RETURNING *;
 
 -- name: GetPaymentIntentDetail :one
-SELECT 
+SELECT
   "p"."id",
   "p"."discount_id",
   "p"."third_party_payment_id",
@@ -108,31 +114,72 @@ SELECT
   "cu"."created_at" AS customer_created_at,
   "cu"."updated_at" AS customer_updated_at,
   json_build_object(
-       'id', c.id,
-       'name', c.name,
-       'code', c.code,
-       'created_at',c.created_at,
-       'status',c.status
-    ) AS currency,
-    json_build_object(
-      'id',m.id,
-      'name',m.name,
-      'status',m.status,
-      'email',m.email,
-      'phone_number',m.phone_number,
-      'address',m.address,
-      'merchant_name',m.merchant_name,
-      'logo',m.logo,
-      'payment_method_list',m.payment_method_list,
-      'created_at',m.created_at
-    ) as merchant
- 
-FROM payment_intents p
-Join customers cu ON p.customer_id=cu.id
-JOIN currencies c ON p.currency_id=c.id
-Join merchants m ON p.merchant_id=m.id
-WHERE p.id = $1 and p.merchant_id=COALESCE(sqlc.narg('merchant_id'),p.merchant_id);
-
+    'id',
+    c.id,
+    'name',
+    c.name,
+    'code',
+    c.code,
+    'created_at',
+    c.created_at,
+    'status',
+    c.status
+  ) AS currency,
+  json_build_object(
+    'id',
+    m.id,
+    'name',
+    m.name,
+    'status',
+    m.status,
+    'email',
+    m.email,
+    'phone_number',
+    m.phone_number,
+    'address',
+    m.address,
+    'merchant_name',
+    m.merchant_name,
+    'logo',
+    m.logo,
+    'payment_method_list',
+    m.payment_method_list,
+    'created_at',
+    m.created_at
+  ) as merchant,
+ (
+  select
+    json_agg(
+      json_build_object(
+        'id',
+        spr.id,
+        'status',
+        spr.status,
+        'created_at',
+        spr.created_at,
+        'updated_at',
+        spr.updated_at,
+        'payment_intent_id',
+        spr.payment_intent_id,
+        'split_ratio',
+        spr.split_ratio,
+        'split_type',
+        spr.split_type,
+        'merchant_id',
+        spr.merchant_id
+      ) )
+      FROM        split_payment_rules spr
+        where spr.payment_intent_id = p.id
+   
+) AS split_payment_rules
+FROM
+  payment_intents p
+  Join customers cu ON p.customer_id = cu.id
+  JOIN currencies c ON p.currency_id = c.id
+  Join merchants m ON p.merchant_id = m.id
+WHERE
+  p.id = $1
+  and p.merchant_id = COALESCE(sqlc.narg('merchant_id'), p.merchant_id) group by p.id,m.id,cu.id,c.id;
 
 
 -- name: CheckWebDiscountUsage :one

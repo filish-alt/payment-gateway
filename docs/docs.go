@@ -21,7 +21,7 @@ const docTemplate = `{
     "paths": {
         "/assets": {
             "post": {
-                "description": "uploads an asset file to the server storage",
+                "description": "Uploads an asset file to the server storage",
                 "consumes": [
                     "multipart/form-data"
                 ],
@@ -31,25 +31,21 @@ const docTemplate = `{
                 "tags": [
                     "asset"
                 ],
-                "summary": "uploads an asset file to the server storage",
+                "summary": "Uploads an asset file to the server storage",
                 "parameters": [
                     {
+                        "type": "string",
                         "description": "type",
                         "name": "type",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
+                        "in": "formData",
+                        "required": true
                     },
                     {
+                        "type": "file",
                         "description": "asset",
                         "name": "asset",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
+                        "in": "formData",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -457,6 +453,170 @@ const docTemplate = `{
                                         "meta_data": {
                                             "$ref": "#/definitions/doc.MetaData"
                                         }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/customers": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Retrieve a list of customers.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Customers"
+                ],
+                "summary": "Get Customers List",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filter holds an array of object of type Filter",
+                        "name": "filter",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "LinkOperator is the operator used to link multiple filters",
+                        "name": "link_operator",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page is the page number to return",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "PerPage is the number of values per page",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search holds a search string",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sort holds an object string of type Sort",
+                        "name": "sort",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.CustomerList"
+                                            }
+                                        },
+                                        "meta_data": {
+                                            "$ref": "#/definitions/doc.MetaData"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/discounts/exists/{discount_code}": {
+            "patch": {
+                "description": "check if the discount code exists.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "discounts"
+                ],
+                "summary": "Discount Code Exists",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "discount code",
+                        "name": "discount_code",
+                        "in": "path"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/constant.StatusBool"
+                                        },
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -988,6 +1148,58 @@ const docTemplate = `{
             }
         },
         "/merchants/{merchant_id}/accounts": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "get account details",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Account"
+                ],
+                "summary": "Get account details",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.AccountDetail"
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "access denied",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                }
+            },
             "post": {
                 "security": [
                     {
@@ -1173,7 +1385,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dto.CreatePartnerMerchantparams"
+                            "$ref": "#/definitions/dto.CreatePartnerMerchantParams"
                         }
                     }
                 ],
@@ -1647,6 +1859,74 @@ const docTemplate = `{
                                     "properties": {
                                         "data": {
                                             "$ref": "#/definitions/dto.Discount"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/merchants/{merchant_id}/discounts/exists/{discount_code}": {
+            "patch": {
+                "description": "check if the discount code exists.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "discounts"
+                ],
+                "summary": "Discount Code Exists",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path"
+                    },
+                    {
+                        "type": "string",
+                        "description": "discount code",
+                        "name": "discount_code",
+                        "in": "path"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/constant.StatusBool"
                                         },
                                         "meta_data": {}
                                     }
@@ -3865,6 +4145,12 @@ const docTemplate = `{
                         "in": "path"
                     },
                     {
+                        "type": "string",
+                        "description": "subscription id",
+                        "name": "id",
+                        "in": "path"
+                    },
+                    {
                         "description": "cancel user subscrption detail",
                         "name": "subscription",
                         "in": "body",
@@ -3886,7 +4172,7 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.UserSubscriptionDetail"
+                                            "$ref": "#/definitions/dto.UserSubscription"
                                         },
                                         "meta_data": {}
                                     }
@@ -3997,6 +4283,60 @@ const docTemplate = `{
                         "description": "bad request",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/merchants/{merchant_id}/transactions": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "list of merchant transactions",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Transaction"
+                ],
+                "summary": "Get list of all transactions",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/doc.Transactions"
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "access denied",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
                         }
                     }
                 }
@@ -4755,11 +5095,6 @@ const docTemplate = `{
         },
         "/payment-methods": {
             "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
                 "description": "Retrieve a list of payment methods.",
                 "consumes": [
                     "application/json"
@@ -5136,6 +5471,11 @@ const docTemplate = `{
         },
         "/subscriptions/{id}": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "description": "Retrieve details of a user's subscription.",
                 "consumes": [
                     "application/json"
@@ -5147,6 +5487,14 @@ const docTemplate = `{
                     "user-subscriptions"
                 ],
                 "summary": "Get User Subscription",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "request id",
+                        "name": "id",
+                        "in": "path"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -5208,6 +5556,12 @@ const docTemplate = `{
                 "summary": "Cancel Subscription",
                 "parameters": [
                     {
+                        "type": "string",
+                        "description": "subscription id",
+                        "name": "id",
+                        "in": "path"
+                    },
+                    {
                         "description": "cancel user subscrption detail",
                         "name": "subscription",
                         "in": "body",
@@ -5229,7 +5583,7 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.UserSubscriptionDetail"
+                                            "$ref": "#/definitions/dto.UserSubscription"
                                         },
                                         "meta_data": {}
                                     }
@@ -5284,8 +5638,14 @@ const docTemplate = `{
                 "summary": "Checkout Subscription",
                 "parameters": [
                     {
+                        "type": "string",
+                        "description": "subscription id",
+                        "name": "id",
+                        "in": "path"
+                    },
+                    {
                         "description": "user subscrption detail",
-                        "name": "subscriptions",
+                        "name": "subscription",
                         "in": "body",
                         "required": true,
                         "schema": {
@@ -6304,6 +6664,60 @@ const docTemplate = `{
                         "description": "bad request",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/system/merchants/{merchant_id}/transactions": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "list of merchant transactions",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Transaction"
+                ],
+                "summary": "Get list of all transactions",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/doc.Transactions"
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "access denied",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
                         }
                     }
                 }
@@ -7808,7 +8222,7 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "Key": {
-                    "type": "string"
+                    "$ref": "#/definitions/constant.CbeMobileAdditionalField"
                 },
                 "Value": {
                     "type": "string"
@@ -7852,6 +8266,34 @@ const docTemplate = `{
                 }
             }
         },
+        "constant.AccountStatus": {
+            "type": "string",
+            "enum": [
+                "ACTIVE",
+                "PENDING",
+                "INACTIVE",
+                "NO_CREDIT",
+                "NO_DEBIT"
+            ],
+            "x-enum-varnames": [
+                "AccountStatusActive",
+                "AccountStatusPending",
+                "AccountStatusInactive",
+                "AccountStatusNoCredit",
+                "AccountStatusNoDebit"
+            ]
+        },
+        "constant.AccountType": {
+            "type": "string",
+            "enum": [
+                "HEAD",
+                "LEAF"
+            ],
+            "x-enum-varnames": [
+                "AccountTypeHead",
+                "AccountTypeLeaf"
+            ]
+        },
         "constant.AmountType": {
             "type": "string",
             "enum": [
@@ -7859,8 +8301,21 @@ const docTemplate = `{
                 "FLAT"
             ],
             "x-enum-varnames": [
-                "AmountTypePERCENT",
-                "AmountTypeFLAT"
+                "AmountTypePercentage",
+                "AmountTypeFlat"
+            ]
+        },
+        "constant.CbeMobileAdditionalField": {
+            "type": "string",
+            "enum": [
+                "amount",
+                "mark",
+                "payment_intent_id"
+            ],
+            "x-enum-varnames": [
+                "Amount",
+                "Mark",
+                "PaymentIntentID"
             ]
         },
         "constant.Duration": {
@@ -8142,6 +8597,127 @@ const docTemplate = `{
                 }
             }
         },
+        "doc.TransactionStatus": {
+            "type": "string",
+            "enum": [
+                "PENDING",
+                "APPROVED",
+                "REJECTED"
+            ],
+            "x-enum-varnames": [
+                "TransactionStatusPending",
+                "TransactionStatusApproved",
+                "TransactionStatusRejected"
+            ]
+        },
+        "doc.TransactionType": {
+            "type": "string",
+            "enum": [
+                "TRANSFER",
+                "DEPOSIT",
+                "WITHDRAW"
+            ],
+            "x-enum-varnames": [
+                "TransactionTypeTransfer",
+                "TransactionTypeDeposit",
+                "TransactionTypeWithdraw"
+            ]
+        },
+        "doc.Transactions": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "detail": {
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "id": {
+                    "type": "string"
+                },
+                "note": {
+                    "type": "string"
+                },
+                "payment_reference_number": {
+                    "type": "string"
+                },
+                "product_payment_id": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/doc.TransactionStatus"
+                },
+                "type": {
+                    "$ref": "#/definitions/doc.TransactionType"
+                }
+            }
+        },
+        "dto.AccountDetail": {
+            "type": "object",
+            "properties": {
+                "account_holder": {
+                    "description": "Name of the account holder.",
+                    "type": "string"
+                },
+                "balance": {
+                    "description": "Current balance of the account.",
+                    "type": "number"
+                },
+                "can_go_negative": {
+                    "description": "Indicates if the account can have a negative balance.",
+                    "type": "boolean"
+                },
+                "created_at": {
+                    "description": "Timestamp when the account was created.",
+                    "type": "string"
+                },
+                "id": {
+                    "description": "Unique identifier for the account.",
+                    "type": "string"
+                },
+                "is_internal": {
+                    "description": "Indicates if the account is internal.",
+                    "type": "boolean"
+                },
+                "name": {
+                    "description": "Name of the account.",
+                    "type": "string"
+                },
+                "normal_balance": {
+                    "description": "Normal balance type of the account.",
+                    "type": "string"
+                },
+                "opening_balance": {
+                    "description": "Opening balance of the account.",
+                    "type": "number"
+                },
+                "parent_id": {
+                    "description": "Identifier of the parent account.",
+                    "type": "string"
+                },
+                "status": {
+                    "description": "Status of the account.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.AccountStatus"
+                        }
+                    ]
+                },
+                "type": {
+                    "description": "Type of the account.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.AccountType"
+                        }
+                    ]
+                },
+                "updated_at": {
+                    "description": "Timestamp when the account was last updated.",
+                    "type": "string"
+                }
+            }
+        },
         "dto.CancelUserSubscriptions": {
             "type": "object",
             "properties": {
@@ -8400,7 +8976,7 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.CreatePartnerMerchantparams": {
+        "dto.CreatePartnerMerchantParams": {
             "type": "object",
             "properties": {
                 "address": {
@@ -8580,6 +9156,20 @@ const docTemplate = `{
                     "description": "Name of the product",
                     "type": "string",
                     "example": "Product A"
+                }
+            }
+        },
+        "dto.CreateSplitPaymentRule": {
+            "type": "object",
+            "properties": {
+                "merchant_id": {
+                    "type": "string"
+                },
+                "split_ratio": {
+                    "type": "number"
+                },
+                "split_type": {
+                    "$ref": "#/definitions/constant.AmountType"
                 }
             }
         },
@@ -9108,6 +9698,12 @@ const docTemplate = `{
                 "split_bill": {
                     "$ref": "#/definitions/constant.StatusBool"
                 },
+                "split_payment_rules": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.CreateSplitPaymentRule"
+                    }
+                },
                 "third_party_payment_id": {
                     "type": "string"
                 }
@@ -9488,7 +10084,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "payment_method_list": {
-                    "description": "list of payment methods that are allowed to be used for this payment request.\nthis overides the default payment methods of the merchant",
+                    "description": "list of payment methods that are allowed to be used for this payment request.\nthis overrides the default payment methods of the merchant",
                     "type": "array",
                     "items": {
                         "type": "string"
@@ -9515,6 +10111,12 @@ const docTemplate = `{
                 "split_bill": {
                     "$ref": "#/definitions/constant.StatusBool"
                 },
+                "split_payment_rule": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.SplitPaymentRule"
+                    }
+                },
                 "status": {
                     "$ref": "#/definitions/constant.Status"
                 },
@@ -9536,43 +10138,88 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "bill_support": {
-                    "$ref": "#/definitions/constant.StatusBool"
+                    "description": "Indicates if bill support is available.\n* YES\n* NO",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ]
                 },
                 "created_at": {
+                    "description": "Timestamp when the payment method was created.",
                     "type": "string"
                 },
                 "id": {
+                    "description": "Unique identifier for the payment method.",
                     "type": "string"
                 },
                 "label": {
+                    "description": "Label of the payment method.",
                     "type": "string"
                 },
                 "logo": {
+                    "description": "Logo URL of the payment method.",
                     "type": "string"
                 },
                 "name": {
-                    "$ref": "#/definitions/constant.PaymentProvider"
+                    "description": "Name of the payment provider.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.PaymentProvider"
+                        }
+                    ]
                 },
                 "payout_support": {
-                    "$ref": "#/definitions/constant.StatusBool"
+                    "description": "Indicates if payout support is available.\n* YES\n* NO",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ]
                 },
                 "recurring_support": {
-                    "$ref": "#/definitions/constant.StatusBool"
+                    "description": "Indicates if recurring support is available.\n* YES\n* NO",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ]
                 },
                 "require_account": {
-                    "$ref": "#/definitions/constant.StatusBool"
+                    "description": "Indicates if an account is required.\n* YES\n* NO",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ]
                 },
                 "require_payment_initiation": {
-                    "$ref": "#/definitions/constant.StatusBool"
+                    "description": "Indicates if payment initiation is required.\n* YES\n* NO",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ]
                 },
                 "status": {
-                    "$ref": "#/definitions/constant.Status"
+                    "description": "Status of the payment method.\n* PENDING\n* ACTIVE\n* INACTIVE",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Status"
+                        }
+                    ]
                 },
                 "updated_at": {
+                    "description": "Timestamp when the payment method was last updated.",
                     "type": "string"
                 },
                 "web_support": {
-                    "$ref": "#/definitions/constant.StatusBool"
+                    "description": "Indicates if web support is available.\n* YES\n* NO",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ]
                 }
             }
         },
@@ -9988,6 +10635,38 @@ const docTemplate = `{
                 },
                 "refresh_token": {
                     "description": "RefreshToken is the new refresh token.",
+                    "type": "string"
+                }
+            }
+        },
+        "dto.SplitPaymentRule": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "merchant": {
+                    "$ref": "#/definitions/dto.Merchant"
+                },
+                "merchant_id": {
+                    "type": "string"
+                },
+                "payment_id": {
+                    "type": "string"
+                },
+                "split_ratio": {
+                    "type": "number"
+                },
+                "split_type": {
+                    "$ref": "#/definitions/constant.AmountType"
+                },
+                "status": {
+                    "$ref": "#/definitions/constant.Status"
+                },
+                "updated_at": {
                     "type": "string"
                 }
             }

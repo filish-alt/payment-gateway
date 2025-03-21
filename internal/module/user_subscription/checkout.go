@@ -174,7 +174,12 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 
 	discountvalue := decimal.NewFromInt(0)
 	if param.DiscountCode != "" {
-		discountvalue, err = s.calculateDiscountesubscription(ctx, param.DiscountCode, param.PaymentMethod, *userSubscription)
+		discountvalue, err = s.calculateDiscountesubscription(
+			ctx,
+			param.DiscountCode,
+			param.PaymentMethod,
+			*userSubscription,
+		)
 		if err != nil {
 			return nil, err
 		}
@@ -212,7 +217,7 @@ func (s *userSubscription) calculateDiscountesubscription(ctx context.Context,
 	discountvalue := decimal.NewFromInt(0)
 	if exist {
 		discountvalue = discount.PlanDiscount.Amount
-		if discount.DiscountType == constant.AmountTypePERCENT {
+		if discount.DiscountType == constant.AmountTypePercentage {
 			discountvalue = userSubscription.Price.Amount.Mul(
 				discount.PlanDiscount.Amount.Div(decimal.NewFromInt(100)))
 		}
