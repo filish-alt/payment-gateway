@@ -615,7 +615,8 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Resource: "payment-gateway:users:list",
 					Fields:   []string{"*"},
 				},
-			}},
+			},
+		},
 		CreatePaymentIntents: {
 			{
 				Name:        "create-payment-intents",
@@ -835,7 +836,6 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Domains: []string{authDomains.Merchant.ID},
 			},
 		},
-
 		ListMerchantPaymentKeys: {
 			{
 				Name:        "list merchant payment keys",
@@ -890,6 +890,7 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Domains: []string{authDomains.Merchant.ID},
 			},
 		},
+
 		GetTransactionsList: {
 			{
 				Name:        "get transactions list",
