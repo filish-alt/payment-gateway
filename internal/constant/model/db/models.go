@@ -63,6 +63,7 @@ const (
 	CallBackStatusesPROCESSING CallBackStatuses = "PROCESSING"
 	CallBackStatusesSUCCEEDED  CallBackStatuses = "SUCCEEDED"
 	CallBackStatusesFAILED     CallBackStatuses = "FAILED"
+	CallBackStatusesARCHIVED   CallBackStatuses = "ARCHIVED"
 )
 
 func (e *CallBackStatuses) Scan(src interface{}) error {

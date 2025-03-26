@@ -210,6 +210,7 @@ type Biller interface {
 		*cbemobile.CBEMobilePaymentResponse, error)
 }
 type Callback interface {
-	CallBackHandler(data string) error
+	CallBackHandler(ctx context.Context, payload []byte)
 	ListenExpiredCallback(ctx context.Context, payload []byte)
+	InitiateFailedCallbacks(ctx context.Context)
 }

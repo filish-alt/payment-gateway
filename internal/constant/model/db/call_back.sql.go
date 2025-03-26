@@ -291,10 +291,8 @@ SELECT
     locked
 FROM
     call_backs
-WHERE
+WHERE 
     status = 'FAILED'
-    AND locked = 'NO'
-    AND updated_at < NOW() - trials * INTERVAL '1 minute'
 `
 
 type GetFailedCallBacksRow struct {
@@ -359,11 +357,40 @@ func (q *Queries) GetFailedCallBacks(ctx context.Context) ([]GetFailedCallBacksR
 	return items, nil
 }
 
+const getLastCallbackHistory = `-- name: GetLastCallbackHistory :one
+SELECT id, callback_id, status, response_code, reason_failed, retry_count, next_retry_at, created_at, updated_at, deleted_at
+FROM callback_history
+WHERE callback_id = $1 AND deleted_at IS NULL
+ORDER BY created_at DESC
+LIMIT 1
+`
+
+func (q *Queries) GetLastCallbackHistory(ctx context.Context, callbackID uuid.UUID) (CallbackHistory, error) {
+	row := q.db.QueryRow(ctx, getLastCallbackHistory, callbackID)
+	var i CallbackHistory
+	err := row.Scan(
+		&i.ID,
+		&i.CallbackID,
+		&i.Status,
+		&i.ResponseCode,
+		&i.ReasonFailed,
+		&i.RetryCount,
+		&i.NextRetryAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
 const updateCallBack = `-- name: UpdateCallBack :one
 UPDATE call_backs
 set status = COALESCE($2, status),
     trials = COALESCE($3, trials),
-    reason_failed = NULLIF($4, ''),
+    reason_failed = CASE 
+        WHEN $2 = 'SUCCEEDED' THEN NULL 
+        ELSE COALESCE($4, reason_failed)
+    END,  
     last_response_code = COALESCE($5, last_response_code),
     next_retry_at = COALESCE($6, next_retry_at),
     updated_at = now(),
@@ -394,7 +421,7 @@ type UpdateCallBackParams struct {
 	ID               uuid.UUID
 	Status           NullCallBackStatuses
 	Trials           sql.NullInt64
-	ReasonFailed     interface{}
+	ReasonFailed     sql.NullString
 	LastResponseCode sql.NullInt64
 	NextRetryAt      sql.NullTime
 	Locked           NullStatusBool

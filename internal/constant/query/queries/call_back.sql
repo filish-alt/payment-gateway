@@ -35,7 +35,10 @@ RETURNING "id",
 UPDATE call_backs
 set status = COALESCE(sqlc.narg('status'), status),
     trials = COALESCE(sqlc.narg('trials'), trials),
-    reason_failed = NULLIF(sqlc.narg('reason_failed'), ''),
+    reason_failed = CASE 
+        WHEN sqlc.narg('status') = 'SUCCEEDED' THEN NULL 
+        ELSE COALESCE(sqlc.narg('reason_failed'), reason_failed)
+    END,  
     last_response_code = COALESCE(sqlc.narg('last_response_code'), last_response_code),
     next_retry_at = COALESCE(sqlc.narg('next_retry_at'), next_retry_at),
     updated_at = now(),
@@ -109,10 +112,8 @@ SELECT
     locked
 FROM
     call_backs
-WHERE
-    status = 'FAILED'
-    AND locked = 'NO'
-    AND updated_at < NOW() - trials * INTERVAL '1 minute';
+WHERE 
+    status = 'FAILED';
 
 -- name: CreateCallbackHistory :one
 INSERT INTO "callback_history" (
@@ -133,4 +134,11 @@ RETURNING "id",
     "next_retry_at",
     "created_at",
     "updated_at";
+
+-- name: GetLastCallbackHistory :one
+SELECT *
+FROM callback_history
+WHERE callback_id = $1 AND deleted_at IS NULL
+ORDER BY created_at DESC
+LIMIT 1;
 

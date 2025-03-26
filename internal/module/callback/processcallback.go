@@ -139,12 +139,10 @@ func (s *callback) GenerateWebhookEvent(
 			CreatedAt:    cb.CreatedAt,
 			Data: dto.EventPayload{
 				Metadata: dto.Metadata{},
-				// Price:    &us.Price,
 				Customer: c,
 				Confirmation: &dto.Confirmation{
-					ThirdPartyRefID: pi.ThirdPartyPaymentID,
-					PaymentIntentID: pi.ID.String(),
-					// UserSubscriptionID: us.ID.String(),
+					ThirdPartyRefID:  pi.ThirdPartyPaymentID,
+					PaymentIntentID:  pi.ID.String(),
 					PaymentMethods:   []string{string(cb.PaymentProvider)},
 					TransactionRefID: []string{string(cb.TransactionID.String())},
 					Status:           string(pi.Status),
@@ -158,7 +156,6 @@ func (s *callback) GenerateWebhookEvent(
 					Extra:        pi.Extra,
 				},
 				Discount: discount,
-				// CancellationDetails: nil,
 			},
 			// TODO - add functionality to determine the live mode of the merchant
 			Livemode: false,
@@ -210,8 +207,7 @@ func (s *callback) GenerateWebhookEvent(
 				Price:    &us.Price,
 				Customer: c,
 				Confirmation: &dto.Confirmation{
-					ThirdPartyRefID: us.ThirdPartyID,
-					// PaymentIntentID:    pi.ID.String(),
+					ThirdPartyRefID:    us.ThirdPartyID,
 					UserSubscriptionID: us.ID.String(),
 					// PaymentMethods:     []string{string(cb.PaymentProvider)},
 					// TransactionRefID:   []string{cb.TransactionID.String()},
@@ -225,7 +221,6 @@ func (s *callback) GenerateWebhookEvent(
 					// ReasonFailed: pi.ReasonFailed,
 					Extra: us.Extra,
 				},
-				// Discount: discount,
 				CancellationDetails: &dto.CancellationDetails{
 					CancelAt:          us.CancelledAt,
 					CancelAtPeriodEnd: string(us.CancelAtPeriodEnd),
@@ -256,7 +251,7 @@ func (s *callback) SendWebhookEvent(
 		InitialInterval:     time.Second * 2,
 		RandomizationFactor: 0,
 		Multiplier:          5,
-		MaxInterval:         time.Hour * 24,
+		MaxInterval:         time.Hour * 72,
 		MaxElapsedTime:      time.Minute * 5,
 	}
 	promise.PushJobWithLimitedCount(ctx, s.logger, retryParams, promise.Job[*string]{
@@ -303,7 +298,7 @@ func (s *callback) SendWebhookEvent(
 					zap.Error(err),
 					zap.String("event_id", cb.ID.String()),
 				)
-				webhookError := &WebhookError{
+				webhookError := &response.WebhookError{
 					Code: http.StatusServiceUnavailable,
 					Err:  err,
 				}
@@ -315,7 +310,7 @@ func (s *callback) SendWebhookEvent(
 					"merchant rejected web hook event",
 					zap.String("event_id", cb.ID.String()),
 					zap.Error(err))
-				webhookError := &WebhookError{
+				webhookError := &response.WebhookError{
 					Code: res.StatusCode,
 					Err:  err,
 				}
@@ -339,11 +334,18 @@ func (s *callback) SendWebhookEvent(
 			if err != nil {
 				return err
 			}
+
+			retryCount := int64(1)
+			lastCBHistory, err := s.callBack.GetLastCallbackHistory(ctx, cb.ID)
+			if err == nil {
+				retryCount = lastCBHistory.RetryCount + 1
+			}
+
 			if _, err := s.callBack.AddCallbackHistory(ctx, dto.CallbackHistory{
 				CallbackID:   cb.ID,
 				Status:       *result,
 				ResponseCode: http.StatusOK,
-				RetryCount:   cb.Trials,
+				RetryCount:   retryCount,
 			}); err != nil {
 				s.logger.Error(ctx,
 					"unable to create callback history",
@@ -352,38 +354,29 @@ func (s *callback) SendWebhookEvent(
 			}
 			return nil
 		},
+
 		OnFailure: func(ctx context.Context, er error) error {
-			var responseCode int
-			if whErr, ok := er.(*WebhookError); ok {
-				responseCode = whErr.Code
+			lastCBHistory, err := s.callBack.GetLastCallbackHistory(ctx, cb.ID)
+			if err != nil {
+				return err
 			}
 			cb.Trials++
-			nextRetryAt := response.CalculateNextRetryTime(cb.Trials, retryParams)
-			_, err := s.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
-				ID:               cb.ID,
-				Status:           string(constant.StatusFailed),
-				Trials:           cb.Trials,
-				Locked:           constant.StatusBoolNO,
-				ReasonFailed:     er.Error(),
-				LastResponseCode: int64(responseCode),
-				NextRetryAt:      time.Now().Add(nextRetryAt),
-			})
+			nextRetryAt := response.CalculateRedisExpiryTime(cb.Trials)
+			if time.Since(cb.CreatedAt) > 5*time.Minute {
+				_, err := s.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
+					ID:               cb.ID,
+					Status:           string(constant.StatusArchieved),
+					Trials:           cb.Trials,
+					Locked:           constant.StatusBoolNO,
+					ReasonFailed:     lastCBHistory.ReasonFailed,
+					LastResponseCode: lastCBHistory.ResponseCode,
+					NextRetryAt:      time.Now().Add(nextRetryAt),
+				})
 
-			if _, err := s.callBack.AddCallbackHistory(ctx, dto.CallbackHistory{
-				CallbackID:   cb.ID,
-				Status:       string(constant.StatusFailed),
-				ResponseCode: int64(responseCode),
-				RetryCount:   cb.Trials,
-				ReasonFailed: er.Error(),
-			}); err != nil {
-				s.logger.Error(ctx,
-					"unable to create callback history",
-					zap.Error(err),
-					zap.String("callback-id", cb.ID.String()))
+				return err
 			}
-			if time.Since(cb.CreatedAt) > 30*24*time.Hour {
-				// update the callback status to archieved
-			}
+
+			// set next retry time to redis
 			if err := s.SetToRedis(cb.ID.String(), time.Now().Add(nextRetryAt)); err != nil {
 				err = errors.ErrInternalServerError.Wrap(err, "unable to set retry time in redis")
 				s.logger.Error(ctx,
@@ -392,50 +385,41 @@ func (s *callback) SendWebhookEvent(
 					zap.String("callback-id", cb.ID.String()))
 				return err
 			}
+			_, err = s.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
+				ID:               cb.ID,
+				Status:           string(constant.StatusFailed),
+				Trials:           cb.Trials,
+				Locked:           constant.StatusBoolNO,
+				ReasonFailed:     lastCBHistory.ReasonFailed,
+				LastResponseCode: lastCBHistory.ResponseCode,
+				NextRetryAt:      time.Now().Add(nextRetryAt),
+			})
+
 			return err
 		},
 
 		OnRetry: func(ctx context.Context, er error) {
 			var responseCode int
-			if whErr, ok := er.(*WebhookError); ok {
+			if whErr, ok := er.(*response.WebhookError); ok {
 				responseCode = whErr.Code
 			}
-			cb.Trials++
-			nextRetryAt := response.CalculateNextRetryTime(cb.Trials, retryParams)
-			_, err := s.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
-				ID:               cb.ID,
-				Status:           string(constant.StatusFailed),
-				Trials:           cb.Trials,
-				ReasonFailed:     er.Error(),
-				LastResponseCode: int64(responseCode),
-				NextRetryAt:      time.Now().Add(nextRetryAt),
-			})
+			retryCount := int64(1)
+			lastCBHistory, err := s.callBack.GetLastCallbackHistory(ctx, cb.ID)
+			if err == nil {
+				retryCount = lastCBHistory.RetryCount + 1
+			}
 
+			nextRetryAt := response.CalculateNextRetryTime(retryCount, retryParams)
 			if _, err := s.callBack.AddCallbackHistory(ctx, dto.CallbackHistory{
 				CallbackID:   cb.ID,
 				Status:       string(constant.StatusFailed),
 				ResponseCode: int64(responseCode),
-				RetryCount:   cb.Trials,
+				RetryCount:   retryCount,
 				ReasonFailed: er.Error(),
 				NextRetryAt:  time.Now().Add(nextRetryAt),
 			}); err != nil {
-				s.logger.Error(ctx,
-					"unable to create callback history",
-					zap.Error(err),
-					zap.String("callback-id", cb.ID.String()))
-			}
-			if err != nil {
 				return
 			}
 		},
 	}, 3)
-}
-
-type WebhookError struct {
-	Code int
-	Err  error
-}
-
-func (e *WebhookError) Error() string {
-	return e.Err.Error()
 }

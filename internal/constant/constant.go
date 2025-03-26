@@ -58,6 +58,7 @@ const (
 	StatusPassDue                      Status = "PASSDUE"
 	StatusAccountingTransactionPending Status = "ACC_TX_PENDING"
 	StatusWebHookPending               Status = "WEBHOOK_PENDING"
+	StatusArchieved                    Status = "ARCHIVED"
 )
 
 type Frequency string
@@ -197,14 +198,16 @@ const (
 	MethodPatch Method = "PATCH"
 )
 
-type PgEvent string
+// type PgEvent string
 
-const (
-	CallbackInsert PgEvent = "call_backs_insert"
-)
+// const (
+// 	CallbackInsert PgEvent = "call_backs_insert"
+// )
 
 type PubSub string
 
 const (
-	PubSubCallbackPubSub PubSub = "__keyevent@0__:expired"
+	PubSubPaymentConfirmation PubSub = "payment_confirmation"
+	PubSubCallbackNotify      PubSub = "callback_insert"
+	PubSubRedisKeyExpired     PubSub = "__keyevent@0__:expired"
 )

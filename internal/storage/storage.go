@@ -178,7 +178,8 @@ type CallBack interface {
 	UpdateCallBackStatus(ctx context.Context, c dto.CallBack) (dto.CallBack, error)
 	GetCallBack(ctx context.Context, c dto.CallBack) (dto.CallBack, error)
 	GetFailedCallbacks(ctx context.Context) ([]dto.CallBack, error)
-	AddCallbackHistory(ctx context.Context, param dto.CallbackHistory) (dto.CallbackHistory, error)
+	AddCallbackHistory(ctx context.Context, param dto.CallbackHistory) (*dto.CallbackHistory, error)
+	GetLastCallbackHistory(ctx context.Context, callbackID uuid.UUID) (*dto.CallbackHistory, error)
 }
 
 type PayOut interface {

@@ -333,8 +333,7 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		)
 	}
 	redisConfig := state.RedisConfig{
-		EventType: viper.GetString("redis.subscriber"),
-		RedisURL:  viper.GetString("redis.redis_url"),
+		RedisURL: viper.GetString("redis.redis_url"),
 	}
 	if err := redisConfig.Validate(); err != nil {
 		logger.Fatal(context.Background(), "missing some redis configs",

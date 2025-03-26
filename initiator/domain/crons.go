@@ -100,6 +100,8 @@ func (j *Job) RegisterJobs(options []jobsOption) error {
 // we should all register cron jobs here
 
 func (j *Job) InitiateCronJobsFromModule() error {
+	// Initiating all failed callbacks on startup...
+	j.Module.Callback.InitiateFailedCallbacks(context.Background())
 	// add spec from config or according to the rule of cronV3
 	var recurringPaymentSchedule = viper.GetString("cron.spec.recurring_payment")
 	if recurringPaymentSchedule == "" {
@@ -159,12 +161,6 @@ func (j *Job) InitiateCronJobsFromModule() error {
 			name:          "Expire-timed-out-subscriptions",
 			spec:          expireUserSubscription,
 			scheduledFunc: j.Module.UserSubscription.ExpireSubscription,
-			delay:         5 * time.Millisecond,
-		},
-		{
-			name:          "retry-failed-callbacks",
-			spec:          callback,
-			scheduledFunc: j.Module.UserSubscription.RetryFailedCallBacks,
 			delay:         5 * time.Millisecond,
 		},
 		{

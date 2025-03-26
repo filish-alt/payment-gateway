@@ -1,6 +1,7 @@
 package platform
 
 import (
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/platform/pubsub"
 
@@ -10,5 +11,9 @@ import (
 )
 
 func InitPubSub(client *redis.Client, log logit.Logger, config state.RedisConfig) pubsub.PubSub {
-	return pubsub.NewSubPub(client, log, uuid.New(), config.EventType)
+	return pubsub.NewSubPub(client, log, uuid.New(), []string{
+		string(constant.PubSubPaymentConfirmation),
+		string(constant.PubSubCallbackNotify),
+		string(constant.PubSubRedisKeyExpired),
+	})
 }

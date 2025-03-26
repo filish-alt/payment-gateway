@@ -279,7 +279,7 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 	}
 
 	cbs := p.TranslatePaymentStatus(payment)
-	_, err = p.callBack.AddCallBack(ctx, dto.CreateCallbackParams{
+	cb, err := p.callBack.AddCallBack(ctx, dto.CreateCallbackParams{
 		URL:             payment.CallBackURL,
 		Method:          constant.MethodPost,
 		PaymentType:     payment.PaymentType,
@@ -295,6 +295,13 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
+
+	// publish callback id
+	p.pubsub.SendMessage(ctx, pubsub.Event{
+		Type: string(constant.PubSubCallbackNotify),
+		Data: []byte(cb.ID.String()),
+	})
+
 	return payment, nil
 }
 func (p *paymentintent) WsMessage(ctx context.Context, sc dto.PaymentIntent) error {
@@ -311,7 +318,7 @@ func (p *paymentintent) WsMessage(ctx context.Context, sc dto.PaymentIntent) err
 	}
 	_, err = p.pubsub.SendMessage(ctx,
 		pubsub.Event{
-			Type: p.EventType,
+			Type: string(constant.PubSubPaymentConfirmation),
 			Data: data,
 		})
 	if err != nil {

@@ -62,7 +62,7 @@ type Module struct {
 func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log logit.Logger, platform platform.Layer,
 	state foundation.State, redisClient *redis.Client) Module {
 	return Module{
-		UserSubscription: usersubscription.InitUserSubscription(
+		UserSubscription: usersubscription.InitUserSubscription( 
 			state.TelebirrConfig,
 			persistence.price,
 			persistence.merchant,
@@ -85,7 +85,6 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			state.EtSwitch,
 			persistence.config,
 			platform.Pubsub,
-			state.RedisConfig.EventType,
 			persistence.paymentProvider,
 			usersubscription.CleanUpDurationsOptions{
 
@@ -162,7 +161,6 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			viper.GetString("platforms.checkout_base_url")+viper.GetString("platforms.one_time_checkout_page"),
 			manager,
 			platform.Pubsub,
-			state.RedisConfig.EventType,
 			persistence.paymentProvider,
 			persistence.config,
 			persistence.accounts,

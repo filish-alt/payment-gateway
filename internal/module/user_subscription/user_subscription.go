@@ -717,7 +717,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	}
 
 	cbs := s.TranslateSubscriptionPaymentStatus(paymentIntent, us)
-	_, err = s.callBack.AddCallBack(ctx, dto.CreateCallbackParams{
+	cb, err := s.callBack.AddCallBack(ctx, dto.CreateCallbackParams{
 		URL:                paymentIntent.CallBackURL,
 		Method:             constant.MethodPost,
 		PaymentType:        paymentIntent.PaymentType,
@@ -734,6 +734,12 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	if err != nil {
 		return nil, err
 	}
+
+	// publish callback id
+	s.pubsub.SendMessage(ctx, pubsub.Event{
+		Type: string(constant.PubSubCallbackNotify),
+		Data: []byte(cb.ID.String()),
+	})
 
 	return paymentIntent, nil
 }
@@ -752,7 +758,7 @@ func (s *userSubscription) WsMessage(ctx context.Context, sc dto.UserSubscriptio
 		return err
 	}
 	_, err = s.pubsub.SendMessage(ctx, pubsub.Event{
-		Type: s.eventType,
+		Type: string(constant.PubSubPaymentConfirmation),
 		Data: data,
 	})
 	if err != nil {

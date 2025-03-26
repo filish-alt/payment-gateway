@@ -59,28 +59,34 @@ func NewCallback(logger logit.Logger,
 		redisClient:                 redisClient,
 	}
 }
-func (c *callback) CallBackHandler(data string) error {
-	ctx := context.Background()
+func (c *callback) CallBackHandler(ctx context.Context, payload []byte) {
+	data := string(payload)
 	id, err := uuid.Parse(data)
 	if err != nil {
 		err = errors.ErrInternalServerError.Wrap(err, "error parsing callback id")
 		c.logger.Error(ctx, "error parsing uuid", zap.Error(err))
-		return err
+		return
 	}
 	cb, err := c.callBack.GetCallBack(ctx, dto.CallBack{
 		ID: id,
 	})
 	if err != nil {
-		return err
+		return
 	}
 	if err := c.ProcessCallBack(ctx, cb); err != nil {
-		return err
+		return
 	}
-	return nil
 }
+
 func (c *callback) SetToRedis(callbackID string, retryTime time.Time) error {
 	ctx := context.Background()
-	err := c.redisClient.Set(ctx, callbackID, retryTime, 0).Err()
+	var nextRetryTime time.Duration
+	if time.Now().After(retryTime) {
+		nextRetryTime = time.Until(time.Now().Add(time.Minute))
+	} else {
+		nextRetryTime = time.Until(retryTime)
+	}
+	err := c.redisClient.Set(ctx, callbackID, callbackID, nextRetryTime).Err()
 	if err != nil {
 		err = errors.ErrInternalServerError.Wrap(err, "error setting callback to redis")
 		c.logger.Error(ctx, "error setting callback to redis", zap.Error(err))
@@ -88,6 +94,7 @@ func (c *callback) SetToRedis(callbackID string, retryTime time.Time) error {
 	}
 	return nil
 }
+
 func (c *callback) ListenExpiredCallback(ctx context.Context, payload []byte) {
 	res := string(payload)
 	callBackID, err := uuid.Parse(res)
@@ -126,7 +133,21 @@ func (c *callback) ListenExpiredCallback(ctx context.Context, payload []byte) {
 			zap.String("callback-id", cb.ID.String()))
 		return
 	}
+}
 
-	//Todo: send callBack
-	//implement the logic here
+func (c *callback) InitiateFailedCallbacks(ctx context.Context) {
+	callbacks, err := c.callBack.GetFailedCallbacks(ctx)
+	if err != nil {
+		c.logger.Error(ctx, "error getting failed callbacks", zap.Error(err))
+	}
+
+	for _, cb := range callbacks {
+		if cb.Status == string(constant.StatusSucceeded) {
+			continue
+		}
+
+		if err := c.SetToRedis(cb.ID.String(), cb.NextRetryAt); err != nil {
+			continue
+		}
+	}
 }

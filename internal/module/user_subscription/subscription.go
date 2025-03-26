@@ -50,7 +50,6 @@ type userSubscription struct {
 
 	// TopayURl string
 	topayURL        string
-	eventType       string
 	manager         nexus.NexusManager
 	pubsub          pubsub.PubSub
 	ExpireTime      string
@@ -91,7 +90,6 @@ func InitUserSubscription(
 	etSwitchConfig state.EtSwitchConfig,
 	config storage.Config,
 	pubsub pubsub.PubSub,
-	eventType string,
 	paymentProvider storage.PaymentProvider,
 	cleanUp CleanUpDurationsOptions,
 	accounting storage.Accounts,
@@ -124,7 +122,6 @@ func InitUserSubscription(
 		etSwitchConfig:              etSwitchConfig,
 		config:                      config,
 		pubsub:                      pubsub,
-		eventType:                   eventType,
 		paymentProvider:             paymentProvider,
 		cleanUp:                     cleanUp,
 		accounting:                  accounting,

@@ -158,13 +158,11 @@ func (a AmharaBankConfig) Validate() error {
 }
 
 type RedisConfig struct {
-	EventType string `json:"event_type,omitempty"`
-	RedisURL  string `json:"redis_url,omitempty"`
+	RedisURL string `json:"redis_url,omitempty"`
 }
 
 func (r RedisConfig) Validate() error {
 	return validation.ValidateStruct(&r,
-		validation.Field(&r.EventType, validation.Required.Error("event_type is required")),
 		validation.Field(&r.RedisURL, validation.Required.Error("reddis_url is required")),
 	)
 }

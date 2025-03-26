@@ -92,7 +92,6 @@ func Initiate() {
 	wsManager := foundation.INITNexus(log)
 	//initiate Platform
 	log.Info(context.Background(), "initializing platform")
-
 	platform := platform.InitPlatform(log, state,
 		viper.GetString("public_key"), redisClient)
 	log.Info(context.Background(), "initialized platform")
@@ -106,9 +105,11 @@ func Initiate() {
 	log.Info(context.Background(), "initializing module")
 	module := domain.InitModule(persistence, wsManager, log, platform, state, redisClient)
 	log.Info(context.Background(), "module initialized")
+
 	//Register handler for pubsub
-	platform.Pubsub.RegisterHandler(module.UserSubscription.WritePaymentVerification, state.RedisConfig.EventType)
-	platform.Pubsub.RegisterHandler(module.Callback.ListenExpiredCallback, string(constant.PubSubCallbackPubSub))
+	platform.Pubsub.RegisterHandler(module.UserSubscription.WritePaymentVerification, string(constant.PubSubPaymentConfirmation))
+	platform.Pubsub.RegisterHandler(module.Callback.CallBackHandler, string(constant.PubSubCallbackNotify))
+	platform.Pubsub.RegisterHandler(module.Callback.ListenExpiredCallback, string(constant.PubSubRedisKeyExpired))
 
 	// Initiate Handler
 	log.Info(context.Background(), "initializing handler")

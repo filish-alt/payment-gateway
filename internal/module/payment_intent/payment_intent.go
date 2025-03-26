@@ -54,7 +54,6 @@ type paymentintent struct {
 	etswitch        platform.EtSwitch
 	manager         nexus.NexusManager
 	pubsub          pubsub.PubSub
-	EventType       string
 	paymentProvider storage.PaymentProvider
 	account         storage.Accounts
 	config          storage.Config
@@ -81,7 +80,6 @@ func Init(logger logit.Logger,
 	topayURL string,
 	manager nexus.NexusManager,
 	pubsub pubsub.PubSub,
-	EventType string,
 	paymenProvider storage.PaymentProvider,
 	config storage.Config,
 	account storage.Accounts,
@@ -108,7 +106,6 @@ func Init(logger logit.Logger,
 		etswitch:                 etswitch,
 		manager:                  manager,
 		pubsub:                   pubsub,
-		EventType:                EventType,
 		paymentProvider:          paymenProvider,
 		config:                   config,
 		account:                  account,

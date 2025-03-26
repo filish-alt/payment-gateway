@@ -209,7 +209,7 @@ func (c *callbacks) UpdateCallBackStatus(ctx context.Context, param dto.CallBack
 			Valid:            param.Status != "",
 		},
 		Trials:           sql.PositiveInt64OrNull(param.Trials),
-		ReasonFailed:     param.ReasonFailed,
+		ReasonFailed:     sql.StringOrNull(param.ReasonFailed),
 		LastResponseCode: sql.Int64OrNull(param.LastResponseCode),
 		NextRetryAt:      sql.TimeOrNull(param.NextRetryAt),
 		Locked: db.NullStatusBool{
@@ -349,7 +349,7 @@ func (c *callbacks) GetFailedCallbacks(
 	return result, nil
 }
 
-func (c *callbacks) AddCallbackHistory(ctx context.Context, param dto.CallbackHistory) (dto.CallbackHistory, error) {
+func (c *callbacks) AddCallbackHistory(ctx context.Context, param dto.CallbackHistory) (*dto.CallbackHistory, error) {
 	cbHistory, err := c.persistenceQueries.CreateCallbackHistory(ctx, db.CreateCallbackHistoryParams{
 		CallbackID:   param.CallbackID,
 		Status:       db.CallBackStatuses(param.Status),
@@ -365,10 +365,33 @@ func (c *callbacks) AddCallbackHistory(ctx context.Context, param dto.CallbackHi
 			"unable to create callback history",
 			zap.Error(err),
 			zap.String("callback-id", param.CallbackID.String()))
-		return dto.CallbackHistory{}, err
+		return nil, err
 	}
 
-	return dto.CallbackHistory{
+	return &dto.CallbackHistory{
+		ID:           cbHistory.ID,
+		CallbackID:   cbHistory.CallbackID,
+		Status:       string(cbHistory.Status),
+		ResponseCode: cbHistory.ResponseCode,
+		RetryCount:   cbHistory.RetryCount,
+		ReasonFailed: cbHistory.ReasonFailed.String,
+		NextRetryAt:  cbHistory.NextRetryAt.Time,
+		CreatedAt:    cbHistory.CreatedAt,
+		UpdatedAt:    cbHistory.UpdatedAt,
+	}, nil
+}
+
+func (c *callbacks) GetLastCallbackHistory(ctx context.Context, callbackID uuid.UUID) (*dto.CallbackHistory, error) {
+	cbHistory, err := c.persistenceQueries.GetLastCallbackHistory(ctx, callbackID)
+	if err != nil {
+		err := errors.ErrUnableToGet.Wrap(err, "unable to get last callback history")
+		c.logger.Error(ctx,
+			"unable to get last callback history",
+			zap.Error(err))
+		return nil, err
+	}
+
+	return &dto.CallbackHistory{
 		ID:           cbHistory.ID,
 		CallbackID:   cbHistory.CallbackID,
 		Status:       string(cbHistory.Status),
