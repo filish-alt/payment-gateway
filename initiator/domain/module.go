@@ -5,6 +5,7 @@ import (
 	"paymentgateway/initiator/platform"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/module/account"
+	"paymentgateway/internal/module/activitylog"
 	"paymentgateway/internal/module/asset"
 	"paymentgateway/internal/module/auth"
 	"paymentgateway/internal/module/biller"
@@ -56,6 +57,7 @@ type Module struct {
 	paymentProvider  module.PaymentProvider
 	Biller           module.Biller
 	Account          module.Account
+	ActivityLog      module.ActivityLog
 }
 
 func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log logit.Logger, platform platform.Layer,
@@ -188,6 +190,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			persistence.config, persistence.merchant, persistence.paymentMethod,
 			persistence.Discount, state.AccountingParams, persistence.accounts,
 			platform.Acc, persistence.callback, platform.HTTPClient),
-		Account: account.NewAccount(log, platform.Acc, persistence.merchant),
+		Account:     account.NewAccount(log, platform.Acc, persistence.merchant),
+		ActivityLog: activitylog.InitActivityLog(log.Named("activity-log-module"), persistence.activityLog),
 	}
 }

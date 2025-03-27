@@ -204,3 +204,6 @@ const (
 	AccountTypeHead AccountType = "HEAD"
 	AccountTypeLeaf AccountType = "LEAF"
 )
+
+type RequestObjectAL any
+type ResponseObjectAL any

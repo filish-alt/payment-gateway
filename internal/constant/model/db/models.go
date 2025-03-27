@@ -488,6 +488,17 @@ type Account struct {
 	AirtimeAccountOut         sql.NullString
 }
 
+type ActivityLog struct {
+	ID             uuid.UUID
+	UserID         uuid.NullUUID
+	Action         string
+	RequestObject  pgtype.JSON
+	ResponseObject pgtype.JSON
+	Url            string
+	IpAddress      string
+	CreatedAt      time.Time
+}
+
 type Branch struct {
 	ID                 uuid.UUID
 	MerchantID         uuid.UUID

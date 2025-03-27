@@ -220,3 +220,7 @@ type Account interface {
 	ListAllTransactions(ctx context.Context,
 		param pagewave.PgnFltQueryParams) (*response.Response, error)
 }
+type ActivityLog interface {
+	CreateActivityLog(ctx context.Context,
+		param dto.CreateActivityLog) (*dto.ActivityLog, error)
+}

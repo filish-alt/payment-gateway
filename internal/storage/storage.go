@@ -262,3 +262,7 @@ type Accounts interface {
 	UpdateAccount(ctx context.Context, req dto.UpdateAccountsParams) (*dto.Account, error)
 	GetAccount(ctx context.Context, merchantID uuid.UUID) (*dto.Account, error)
 }
+type ActivityLog interface {
+	CreateActivityLog(ctx context.Context,
+		param dto.CreateActivityLog) (*dto.ActivityLog, error)
+}

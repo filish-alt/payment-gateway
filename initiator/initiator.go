@@ -144,7 +144,10 @@ func Initiate() {
 
 	server.Use(middleware.GinLogger(log.Named("gin")))
 	server.Use(ginzap.RecoveryWithZap(log.GetZapLogger().Named("gin.recovery"), true))
-
+	server.Use(middleware.ActivityLog(
+		log.Named("activity-log-middleware"),
+		module.ActivityLog,
+		viper.GetStringSlice("server.activity_log.confidential_fields")))
 	server.Use(middleware.ErrorHandler())
 	server.Use(domain.InitCORS())
 	log.Info(context.Background(), "server initialized")
