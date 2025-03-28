@@ -382,7 +382,37 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 				return nil, err
 			}
 		}
-		//Todo: send failed callback
+
+		cbs := s.TranslateSubscriptionPaymentStatus(p, us)
+		callback := dto.CreateCallbackParams{
+			URL:                p.CallBackURL,
+			Method:             constant.MethodPost,
+			PaymentType:        p.PaymentType,
+			Status:             constant.StatusProcessing,
+			CallBackAction:     cbs.Type,
+			Source:             cbs.Source,
+			MerchantID:         p.MerchantID,
+			PaymentIntentID:    p.ID,
+			UserSubscriptionID: us.ID,
+			PaymentProvider:    sc.PaymentMethodName,
+			Locked:             constant.StatusBoolYes,
+		}
+		if err := callback.Validate(p); err != nil {
+			err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+			s.logger.Error(ctx, "invalid input", zap.Error(err))
+			return nil, err
+		}
+
+		cb, err := s.callBack.AddCallBack(ctx, callback)
+		if err != nil {
+			return nil, err
+		}
+
+		// publish callback id
+		s.pubsub.SendMessage(ctx, pubsub.Event{
+			Type: string(constant.PubSubCallbackNotify),
+			Data: []byte(cb.ID.String()),
+		})
 		return p, nil
 	}
 
@@ -717,7 +747,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	}
 
 	cbs := s.TranslateSubscriptionPaymentStatus(paymentIntent, us)
-	cb, err := s.callBack.AddCallBack(ctx, dto.CreateCallbackParams{
+	callback := dto.CreateCallbackParams{
 		URL:                paymentIntent.CallBackURL,
 		Method:             constant.MethodPost,
 		PaymentType:        paymentIntent.PaymentType,
@@ -730,7 +760,14 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		PaymentProvider:    sc.PaymentMethodName,
 		TransactionID:      trx.ID,
 		Locked:             constant.StatusBoolYes,
-	}, paymentIntent)
+	}
+	if err := callback.Validate(paymentIntent); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		s.logger.Error(ctx, "invalid input", zap.Error(err))
+		return nil, err
+	}
+
+	cb, err := s.callBack.AddCallBack(ctx, callback)
 	if err != nil {
 		return nil, err
 	}
@@ -743,6 +780,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 
 	return paymentIntent, nil
 }
+
 func (s *userSubscription) WsMessage(ctx context.Context, sc dto.UserSubscription) error {
 	res := dto.PaymentVerificationRespnse{
 		ID:          sc.ID.String(),
@@ -841,4 +879,43 @@ func FilterPaymentMethods(pm []dto.PaymentMethod, id []uuid.UUID) []dto.PaymentM
 		}
 	}
 	return res
+}
+
+func (s *userSubscription) TranslateSubscriptionPaymentStatus(
+	p *dto.PaymentIntent,
+	us *dto.UserSubscription) dto.StatusResult {
+
+	sr := dto.StatusResult{}
+	switch p.Status {
+	case constant.StatusSucceeded:
+		sr.Source = string(constant.ChargeSuccess)
+	default:
+		sr.Source = string(constant.ChargeFailed)
+	}
+
+	switch {
+	case us.TotalCyclesPaid == 1 && constant.Status(p.Status) == constant.StatusSucceeded:
+		sr.Type = string(constant.AddSubscriptionConfirmed)
+	case us.TotalCyclesPaid > 1 && constant.Status(p.Status) == constant.StatusSucceeded:
+		sr.Type = string(constant.SubscriptionRenewed)
+	}
+
+	return sr
+}
+
+func (s *userSubscription) TranslateSubscriptionStatus(
+	us *dto.UserSubscription) dto.StatusResult {
+
+	sr := dto.StatusResult{}
+
+	switch {
+	case us.Status == constant.StatusPassDue:
+		sr.Type = string(constant.FailedToRenewSubscription)
+		sr.Source = string(constant.SubscriptionSuspended)
+	case us.Status == constant.StatusCancelled:
+		sr.Type = string(constant.UserSubscriptionCancelled)
+		sr.Source = string(constant.SubscriptionCancelled)
+	}
+
+	return sr
 }

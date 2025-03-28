@@ -62,7 +62,7 @@ type Module struct {
 func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log logit.Logger, platform platform.Layer,
 	state foundation.State, redisClient *redis.Client) Module {
 	return Module{
-		UserSubscription: usersubscription.InitUserSubscription( 
+		UserSubscription: usersubscription.InitUserSubscription(
 			state.TelebirrConfig,
 			persistence.price,
 			persistence.merchant,
@@ -186,7 +186,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			persistence.customer, persistence.currency, persistence.PaymentIntent,
 			persistence.config, persistence.merchant, persistence.paymentMethod,
 			persistence.Discount, state.AccountingParams, persistence.accounts,
-			platform.Acc, persistence.callback, platform.HTTPClient),
+			platform.Acc, persistence.callback, platform.HTTPClient, platform.Pubsub),
 		Callback: callback.NewCallback(log, persistence.customer, persistence.currency,
 			persistence.PaymentIntent, persistence.UserSubscription, persistence.config, persistence.merchant,
 			persistence.paymentMethod, persistence.Discount,

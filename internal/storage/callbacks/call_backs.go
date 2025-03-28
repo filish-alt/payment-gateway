@@ -2,8 +2,6 @@ package callbacks
 
 import (
 	"context"
-	customErr "errors"
-	"net/url"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/errors/sqlcerr"
@@ -11,7 +9,6 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
-	"strings"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -34,130 +31,8 @@ func Init(
 	}
 }
 
-func (c *callbacks) AddCallBack(ctx context.Context, param dto.CreateCallbackParams,
-	pi *dto.PaymentIntent) (*dto.CallBack, error) {
-	var validationErrors []string
-
-	// Validate URL
-	if param.URL == "" {
-		validationErrors = append(validationErrors, "callback url is required")
-	} else if _, err := url.ParseRequestURI(param.URL); err != nil {
-		validationErrors = append(validationErrors, "invalid callback url provided")
-	}
-
-	// Validate Method
-	if param.Method == constant.Method("") {
-		validationErrors = append(validationErrors, "callback method is required")
-	}
-	validMethods := map[constant.Method]bool{
-		constant.MethodPost:  true,
-		constant.MethodPut:   true,
-		constant.MethodPatch: true,
-	}
-	if _, exists := validMethods[param.Method]; !exists {
-		validationErrors = append(validationErrors, "callback method must be among POST,PUT and PATCH")
-	}
-
-	// Validate PaymentType
-	if param.PaymentType == constant.PaymentType("") {
-		validationErrors = append(validationErrors, "payment type is required")
-	}
-	validPaymentTypes := map[constant.PaymentType]bool{
-		constant.PaymentTypeOneTime:   true,
-		constant.PaymentTypeRecurring: true,
-		constant.PaymentTypeBiller:    true,
-		constant.PaymentTypeCancel:    true,
-	}
-	if _, exists := validPaymentTypes[param.PaymentType]; !exists {
-		validationErrors = append(validationErrors, "payment type must be among ONETIME, RECURRING, BILLER, and CANCEL")
-	}
-
-	// Validate Status
-	if param.Status == constant.Status("") {
-		validationErrors = append(validationErrors, "callback status is required")
-	}
-	validCallackStatuses := map[constant.Status]bool{
-		constant.StatusProcessing: true,
-		constant.StatusSucceeded:  true,
-		constant.StatusFailed:     true,
-	}
-	if _, exists := validCallackStatuses[param.Status]; !exists {
-		validationErrors = append(validationErrors, "callback status must be among PROCESSING,SUCCEEDED and FAILED")
-	}
-
-	// Validate CallBackAction
-	if param.CallBackAction == "" {
-		validationErrors = append(validationErrors, "callback action is required")
-	}
-
-	// Validate Source
-	if param.Source == "" {
-		validationErrors = append(validationErrors, "callback source is required")
-	}
-
-	// Validate MerchantID
-	if param.MerchantID == uuid.Nil {
-		validationErrors = append(validationErrors, "merchant id must be valid UUID")
-	}
-
-	// Validate PaymentIntentID
-	if param.PaymentType != constant.PaymentTypeCancel {
-		if param.PaymentIntentID == uuid.Nil {
-			validationErrors = append(validationErrors, "payment intent id is required")
-		}
-	} else {
-		if param.PaymentIntentID != uuid.Nil {
-			validationErrors = append(validationErrors, "payment intent id must be nil for cancellation")
-		}
-	}
-
-	// Validate UserSubscriptionID
-	if param.PaymentType == constant.PaymentTypeCancel || param.PaymentType == constant.PaymentTypeRecurring {
-		if param.UserSubscriptionID == uuid.Nil {
-			validationErrors = append(validationErrors, "user subscription id is required")
-		}
-	} else if param.PaymentType == constant.PaymentTypeBiller || param.PaymentType == constant.PaymentTypeOneTime {
-		if param.UserSubscriptionID != uuid.Nil {
-			validationErrors = append(validationErrors, "user subscription id must be nil for ONETIME and BILLER")
-		}
-	}
-
-	// Validate PaymentProvider
-	if param.PaymentType != constant.PaymentTypeCancel && param.PaymentProvider == "" {
-		validationErrors = append(validationErrors, "payment provider is required")
-	}
-
-	// Validate TransactionID
-	if pi != nil {
-		if param.PaymentType != constant.PaymentTypeCancel && pi.Status == constant.StatusSucceeded {
-			if param.TransactionID == uuid.Nil {
-				validationErrors = append(validationErrors, "transaction id is required")
-			}
-		} else if pi.Status == constant.StatusFailed && param.TransactionID != uuid.Nil {
-			validationErrors = append(validationErrors, "transaction id must be nil for failed payments")
-		}
-	} else {
-		// If PaymentIntent is nil and PaymentType is NOT cancel, it is required
-		if param.PaymentType != constant.PaymentTypeCancel {
-			validationErrors = append(validationErrors, "payment intent is required")
-		}
-
-		// Ensure TransactionID is nil for cancellations
-		if param.PaymentType == constant.PaymentTypeCancel && param.TransactionID != uuid.Nil {
-			validationErrors = append(validationErrors, "transaction id must be nil for cancellations")
-		}
-	}
-
-	// Validate Locked Status
-	if param.Locked != constant.StatusBoolYes && param.Locked != constant.StatusBoolNO {
-		validationErrors = append(validationErrors, "callback lock is required and must be YES or NO")
-	}
-
-	// Return validation errors as a single error
-	if len(validationErrors) > 0 {
-		return nil, customErr.New(strings.Join(validationErrors, "; "))
-	}
-
+func (c *callbacks) AddCallBack(ctx context.Context,
+	param dto.CreateCallbackParams) (*dto.CallBack, error) {
 	cb, err := c.persistenceQueries.Queries.CreateCallback(ctx, db.CreateCallbackParams{
 		MerchantID:         param.MerchantID,
 		TransactionID:      sql.UUIDOrNull(param.TransactionID),

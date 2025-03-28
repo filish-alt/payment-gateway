@@ -209,7 +209,7 @@ func (s *callback) GenerateWebhookEvent(
 				Confirmation: &dto.Confirmation{
 					ThirdPartyRefID:    us.ThirdPartyID,
 					UserSubscriptionID: us.ID.String(),
-					// PaymentMethods:     []string{string(cb.PaymentProvider)},
+					PaymentMethods:     []string{string(cb.PaymentProvider)},
 					// TransactionRefID:   []string{cb.TransactionID.String()},
 					Status: string(us.Status),
 					// TODO - add invoice ID here
@@ -251,7 +251,7 @@ func (s *callback) SendWebhookEvent(
 		InitialInterval:     time.Second * 2,
 		RandomizationFactor: 0,
 		Multiplier:          5,
-		MaxInterval:         time.Hour * 72,
+		MaxInterval:         time.Minute,
 		MaxElapsedTime:      time.Minute * 5,
 	}
 	promise.PushJobWithLimitedCount(ctx, s.logger, retryParams, promise.Job[*string]{
@@ -362,7 +362,7 @@ func (s *callback) SendWebhookEvent(
 			}
 			cb.Trials++
 			nextRetryAt := response.CalculateRedisExpiryTime(cb.Trials)
-			if time.Since(cb.CreatedAt) > 5*time.Minute {
+			if time.Since(cb.CreatedAt) > 24*30*time.Hour {
 				_, err := s.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
 					ID:               cb.ID,
 					Status:           string(constant.StatusArchieved),

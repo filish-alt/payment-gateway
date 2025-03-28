@@ -9,7 +9,6 @@ import (
 	"paymentgateway/initiator/domain"
 	"paymentgateway/initiator/foundation"
 	"paymentgateway/initiator/platform"
-	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/permission"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/handler/middleware"
@@ -197,7 +196,7 @@ func Initiate(path string) (Instance, func() error) {
 	log.Info(context.Background(), "module initialized")
 
 	//Register handler for pubsub
-	platform.Pubsub.RegisterHandler(module.UserSubscription.WritePaymentVerification, string(constant.PubSubPaymentConfirmation))
+	domain.RegisterPubSubHandler(platform.Pubsub, module)
 	// initiate Handler
 	log.Info(context.Background(), "initializing handler")
 	handler := domain.InitHandler(module, log, viper.GetDuration("server.timeout"))

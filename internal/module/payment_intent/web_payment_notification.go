@@ -34,7 +34,36 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 			p.logger.Warn(ctx, "error Sending websocket message",
 				zap.String("payment-intent-id", payment.ID.String()))
 		}
-		//Todo: send failed callback
+
+		cbs := p.TranslatePaymentStatus(payment)
+		callback := dto.CreateCallbackParams{
+			URL:             payment.CallBackURL,
+			Method:          constant.MethodPost,
+			PaymentType:     payment.PaymentType,
+			Status:          constant.StatusProcessing,
+			CallBackAction:  cbs.Type,
+			Source:          cbs.Source,
+			MerchantID:      payment.MerchantID,
+			PaymentIntentID: payment.ID,
+			PaymentProvider: sc.PaymentMethodName,
+			Locked:          constant.StatusBoolYes,
+		}
+		if err := callback.Validate(payment); err != nil {
+			err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+			p.logger.Error(ctx, "invalid input", zap.Error(err))
+			return nil, err
+		}
+
+		cb, err := p.callBack.AddCallBack(ctx, callback)
+		if err != nil {
+			return nil, err
+		}
+
+		// publish callback id
+		p.pubsub.SendMessage(ctx, pubsub.Event{
+			Type: string(constant.PubSubCallbackNotify),
+			Data: []byte(cb.ID.String()),
+		})
 		return payment, nil
 	}
 	checkPayment, err := p.paymentPersistance.GetPaymentIntentDetail(ctx, sc.PaymentID, uuid.Nil)
@@ -279,7 +308,7 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 	}
 
 	cbs := p.TranslatePaymentStatus(payment)
-	cb, err := p.callBack.AddCallBack(ctx, dto.CreateCallbackParams{
+	callback := dto.CreateCallbackParams{
 		URL:             payment.CallBackURL,
 		Method:          constant.MethodPost,
 		PaymentType:     payment.PaymentType,
@@ -287,11 +316,18 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 		CallBackAction:  cbs.Type,
 		Source:          cbs.Source,
 		MerchantID:      payment.MerchantID,
-		PaymentIntentID: sc.PaymentID,
+		PaymentIntentID: payment.ID,
 		PaymentProvider: sc.PaymentMethodName,
 		TransactionID:   trX.ID,
 		Locked:          constant.StatusBoolYes,
-	}, payment)
+	}
+	if err := callback.Validate(payment); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		p.logger.Error(ctx, "invalid input", zap.Error(err))
+		return nil, err
+	}
+
+	cb, err := p.callBack.AddCallBack(ctx, callback)
 	if err != nil {
 		return nil, err
 	}
@@ -328,4 +364,19 @@ func (p *paymentintent) WsMessage(ctx context.Context, sc dto.PaymentIntent) err
 		return err
 	}
 	return nil
+}
+
+func (p *paymentintent) TranslatePaymentStatus(
+	pi *dto.PaymentIntent) dto.StatusResult {
+
+	sr := dto.StatusResult{}
+	switch pi.Status {
+	case constant.StatusSucceeded:
+		sr.Source = string(constant.ChargeSuccess)
+		sr.Type = string(constant.PaymentCompleted)
+	default:
+		sr.Source = string(constant.ChargeFailed)
+		sr.Type = string(constant.PaymentIncomplete)
+	}
+	return sr
 }

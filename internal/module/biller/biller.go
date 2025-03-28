@@ -11,6 +11,7 @@ import (
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
+	"paymentgateway/platform/pubsub"
 	"paymentgateway/platform/token"
 	"time"
 
@@ -39,6 +40,7 @@ type biller struct {
 	acc                      accounting_client.AccountingClient
 	callBack                 storage.CallBack
 	httpClinet               platform.HTTPClient
+	pubsub                   pubsub.PubSub
 }
 
 func NewBiller(logger logit.Logger, cbemobile state.Cbemobile,
@@ -55,6 +57,7 @@ func NewBiller(logger logit.Logger, cbemobile state.Cbemobile,
 	acc accounting_client.AccountingClient,
 	callBack storage.CallBack,
 	httpClinet platform.HTTPClient,
+	pubsub pubsub.PubSub,
 ) module.Biller {
 	return &biller{
 		logger:                   logger,
@@ -72,6 +75,7 @@ func NewBiller(logger logit.Logger, cbemobile state.Cbemobile,
 		acc:                      acc,
 		callBack:                 callBack,
 		httpClinet:               httpClinet,
+		pubsub:                   pubsub,
 	}
 }
 func (b *biller) GenerateBillerToken(ctx context.Context,
@@ -283,13 +287,45 @@ func (b *biller) CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePa
 func (b *biller) billerPaymentConfirmation(ctx context.Context,
 	sc dto.WebPaymentConfirmation) error {
 	if sc.PaymentSucceeded != constant.StatusBoolYes {
-		_, err := b.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		payment, err := b.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ID:           sc.PaymentID,
 			Status:       constant.StatusFailed,
 			ReasonFailed: sc.ReasonFailed,
 		})
-		//Todo: send failed callback
-		return err
+		if err != nil {
+			return err
+		}
+
+		cbs := b.TranslatePaymentStatus(payment)
+		callback := dto.CreateCallbackParams{
+			URL:             payment.CallBackURL,
+			Method:          constant.MethodPost,
+			PaymentType:     payment.PaymentType,
+			Status:          constant.StatusProcessing,
+			CallBackAction:  cbs.Type,
+			Source:          cbs.Source,
+			MerchantID:      payment.MerchantID,
+			PaymentIntentID: payment.ID,
+			PaymentProvider: sc.PaymentMethodName,
+			Locked:          constant.StatusBoolYes,
+		}
+		if err := callback.Validate(payment); err != nil {
+			err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+			b.logger.Error(ctx, "invalid input", zap.Error(err))
+			return err
+		}
+
+		cb, err := b.callBack.AddCallBack(ctx, callback)
+		if err != nil {
+			return err
+		}
+
+		// publish callback id
+		b.pubsub.SendMessage(ctx, pubsub.Event{
+			Type: string(constant.PubSubCallbackNotify),
+			Data: []byte(cb.ID.String()),
+		})
+		return nil
 	}
 
 	checkPayment, err := b.paymentPersistance.GetPaymentIntentDetail(ctx, sc.PaymentID, uuid.Nil)
@@ -491,7 +527,7 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 	}
 
 	cbs := b.TranslatePaymentStatus(payment)
-	_, err = b.callBack.AddCallBack(ctx, dto.CreateCallbackParams{
+	callback := dto.CreateCallbackParams{
 		URL:             payment.CallBackURL,
 		Method:          constant.MethodPost,
 		PaymentType:     payment.PaymentType,
@@ -499,14 +535,42 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 		CallBackAction:  cbs.Type,
 		Source:          cbs.Source,
 		MerchantID:      payment.MerchantID,
-		PaymentIntentID: sc.PaymentID,
+		PaymentIntentID: payment.ID,
 		PaymentProvider: sc.PaymentMethodName,
 		TransactionID:   trX.ID,
 		Locked:          constant.StatusBoolYes,
-	}, payment)
+	}
+	if err := callback.Validate(payment); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		b.logger.Error(ctx, "invalid input", zap.Error(err))
+		return err
+	}
+
+	cb, err := b.callBack.AddCallBack(ctx, callback)
 	if err != nil {
 		return err
 	}
 
+	// publish callback id
+	b.pubsub.SendMessage(ctx, pubsub.Event{
+		Type: string(constant.PubSubCallbackNotify),
+		Data: []byte(cb.ID.String()),
+	})
+
 	return nil
+}
+
+func (p *biller) TranslatePaymentStatus(
+	pi *dto.PaymentIntent) dto.StatusResult {
+
+	sr := dto.StatusResult{}
+	switch pi.Status {
+	case constant.StatusSucceeded:
+		sr.Source = string(constant.ChargeSuccess)
+		sr.Type = string(constant.PaymentCompleted)
+	default:
+		sr.Source = string(constant.ChargeFailed)
+		sr.Type = string(constant.PaymentIncomplete)
+	}
+	return sr
 }

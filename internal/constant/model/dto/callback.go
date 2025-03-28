@@ -59,7 +59,18 @@ type CreateCallbackParams struct {
 	Locked             constant.StatusBool      `json:"locked"`
 }
 
-func (c CreateCallbackParams) Validate(pm *PaymentIntent) error {
+func (c CreateCallbackParams) Validate(pi *PaymentIntent) error {
+	// Validate PaymentIntent based on PaymentType
+	if c.PaymentType == constant.PaymentTypeCancel {
+		if pi != nil {
+			return fmt.Errorf("payment intent must be nil for payment type CANCEL")
+		}
+	} else {
+		if pi == nil {
+			return fmt.Errorf("payment intent is required for payment type %s", c.PaymentType)
+		}
+	}
+
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.URL,
 			validation.Required.Error("callback url is required"),
@@ -93,19 +104,19 @@ func (c CreateCallbackParams) Validate(pm *PaymentIntent) error {
 				return nil
 			})),
 		validation.Field(&c.PaymentIntentID,
-			validation.When(
-				c.PaymentType != constant.PaymentTypeCancel,
-				validation.Required.Error("payment intent id is required")),
-			validation.By(func(value interface{}) error {
-				v, ok := value.(uuid.UUID)
-				if !ok {
-					return fmt.Errorf("payment intent id must be must be type of UUID")
-				}
-				if v == uuid.Nil {
-					return fmt.Errorf("payment intent id must be valid uuid")
-				}
-				return nil
-			}),
+			validation.When(c.PaymentType != constant.PaymentTypeCancel,
+				validation.Required.Error("payment intent id is required"),
+				validation.By(func(value interface{}) error {
+					v, ok := value.(uuid.UUID)
+					if !ok {
+						return fmt.Errorf("payment intent id must be must be type of UUID")
+					}
+					if v == uuid.Nil {
+						return fmt.Errorf("payment intent id must be valid uuid")
+					}
+					return nil
+				}),
+			),
 			validation.When(c.PaymentType == constant.PaymentTypeCancel,
 				validation.By(func(value interface{}) error {
 					v, ok := value.(uuid.UUID)
@@ -121,17 +132,18 @@ func (c CreateCallbackParams) Validate(pm *PaymentIntent) error {
 		validation.Field(&c.UserSubscriptionID,
 			validation.When(
 				c.PaymentType == constant.PaymentTypeCancel || c.PaymentType == constant.PaymentTypeRecurring,
-				validation.Required.Error("user subscription id is required")),
-			validation.By(func(value interface{}) error {
-				v, ok := value.(uuid.UUID)
-				if !ok {
-					return fmt.Errorf("user subscription id must be type of UUID")
-				}
-				if v == uuid.Nil {
-					return fmt.Errorf("user subscription id must be valid uuid")
-				}
-				return nil
-			}),
+				validation.Required.Error("user subscription id is required"),
+				validation.By(func(value interface{}) error {
+					v, ok := value.(uuid.UUID)
+					if !ok {
+						return fmt.Errorf("user subscription id must be type of UUID")
+					}
+					if v == uuid.Nil {
+						return fmt.Errorf("user subscription id must be valid uuid")
+					}
+					return nil
+				}),
+			),
 			validation.When(
 				c.PaymentType == constant.PaymentTypeBiller || c.PaymentType == constant.PaymentTypeOneTime,
 				validation.By(func(value interface{}) error {
@@ -147,24 +159,25 @@ func (c CreateCallbackParams) Validate(pm *PaymentIntent) error {
 		),
 		validation.Field(&c.PaymentProvider, validation.When(
 			c.PaymentType != constant.PaymentTypeCancel,
-			validation.Required.Error("payment method name is required")),
+			validation.Required.Error("payment provider is required")),
 		),
 		validation.Field(&c.TransactionID,
 			validation.When(
-				pm != nil && c.PaymentType != constant.PaymentTypeCancel && pm.Status == constant.StatusSucceeded,
-				validation.Required.Error("transaction id is required")),
-			validation.By(func(value interface{}) error {
-				v, ok := value.(uuid.UUID)
-				if !ok {
-					return fmt.Errorf("transaction id must be type of UUID")
-				}
-				if v == uuid.Nil {
-					return fmt.Errorf("transaction id must be valid uuid")
-				}
-				return nil
-			}),
+				pi != nil && pi.Status == constant.StatusSucceeded,
+				validation.Required.Error("transaction id is required"),
+				validation.By(func(value interface{}) error {
+					v, ok := value.(uuid.UUID)
+					if !ok {
+						return fmt.Errorf("transaction id must be type of UUID")
+					}
+					if v == uuid.Nil {
+						return fmt.Errorf("transaction id must be valid uuid")
+					}
+					return nil
+				}),
+			),
 			validation.When(
-				c.PaymentType == constant.PaymentTypeCancel || (pm != nil && pm.Status == constant.StatusFailed),
+				c.PaymentType == constant.PaymentTypeCancel || (pi != nil && pi.Status == constant.StatusFailed),
 				validation.By(func(value interface{}) error {
 					v, ok := value.(uuid.UUID)
 					if !ok {

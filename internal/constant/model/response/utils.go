@@ -74,8 +74,11 @@ func CalculateRedisExpiryTime(trial int64) time.Duration {
 	const baseDelay = time.Hour         // Initial delay set one hour
 	const maxDelay = 24 * 3 * time.Hour // Maximum delay three day to prevent excessive waiting
 
+	if trial <= 0 {
+		trial = 1
+	}
 	// Exponential backoff formula: baseDelay * 2^trial
-	delay := baseDelay * time.Duration(math.Pow(2, float64(trial)))
+	delay := baseDelay * time.Duration(math.Pow(2, float64(trial-1)))
 
 	// Cap the delay to prevent it from growing indefinitely
 	if delay > maxDelay {

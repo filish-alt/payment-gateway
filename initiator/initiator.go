@@ -9,7 +9,6 @@ import (
 	"paymentgateway/initiator/domain"
 	"paymentgateway/initiator/foundation"
 	"paymentgateway/initiator/platform"
-	"paymentgateway/internal/constant"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/handler/middleware"
 	"time"
@@ -106,11 +105,8 @@ func Initiate() {
 	module := domain.InitModule(persistence, wsManager, log, platform, state, redisClient)
 	log.Info(context.Background(), "module initialized")
 
-	//Register handler for pubsub
-	platform.Pubsub.RegisterHandler(module.UserSubscription.WritePaymentVerification, string(constant.PubSubPaymentConfirmation))
-	platform.Pubsub.RegisterHandler(module.Callback.CallBackHandler, string(constant.PubSubCallbackNotify))
-	platform.Pubsub.RegisterHandler(module.Callback.ListenExpiredCallback, string(constant.PubSubRedisKeyExpired))
-
+	//Register handlers for pubsub
+	domain.RegisterPubSubHandler(platform.Pubsub, module)
 	// Initiate Handler
 	log.Info(context.Background(), "initializing handler")
 	handler := domain.InitHandler(module, log, viper.GetDuration("server.timeout"))

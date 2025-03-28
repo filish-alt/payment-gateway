@@ -3,8 +3,10 @@ package usersubscription
 import (
 	"context"
 	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/state"
+	"paymentgateway/platform/pubsub"
 	"paymentgateway/platform/utils"
 	"time"
 
@@ -194,7 +196,7 @@ func (s *userSubscription) handleSubscriptionStatusAndWebhook(
 	}
 
 	cbs := s.TranslateSubscriptionStatus(us)
-	_, err = s.callBack.AddCallBack(ctx, dto.CreateCallbackParams{
+	callback := dto.CreateCallbackParams{
 		URL:                us.CallBackURL,
 		Method:             constant.MethodPost,
 		PaymentType:        constant.PaymentTypeCancel,
@@ -205,10 +207,23 @@ func (s *userSubscription) handleSubscriptionStatusAndWebhook(
 		UserSubscriptionID: us.ID,
 		//Todo: add payment provider
 		Locked: constant.StatusBoolYes,
-	}, nil)
+	}
+	if err := callback.Validate(nil); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		s.logger.Error(ctx, "invalid input", zap.Error(err))
+		return
+	}
+
+	cb, err := s.callBack.AddCallBack(ctx, callback)
 	if err != nil {
 		return
 	}
+
+	// publish callback id
+	s.pubsub.SendMessage(ctx, pubsub.Event{
+		Type: string(constant.PubSubCallbackNotify),
+		Data: []byte(cb.ID.String()),
+	})
 }
 
 func (s *userSubscription) CancelUserSubscriptionWithStatusCancelling(ctx context.Context) {

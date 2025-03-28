@@ -174,7 +174,7 @@ type ZemenBank interface {
 }
 
 type CallBack interface {
-	AddCallBack(ctx context.Context, c dto.CreateCallbackParams, pi *dto.PaymentIntent) (*dto.CallBack, error)
+	AddCallBack(ctx context.Context, c dto.CreateCallbackParams) (*dto.CallBack, error)
 	UpdateCallBackStatus(ctx context.Context, c dto.CallBack) (dto.CallBack, error)
 	GetCallBack(ctx context.Context, c dto.CallBack) (dto.CallBack, error)
 	GetFailedCallbacks(ctx context.Context) ([]dto.CallBack, error)

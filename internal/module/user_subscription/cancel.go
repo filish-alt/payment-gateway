@@ -8,6 +8,7 @@ import (
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/state"
+	"paymentgateway/platform/pubsub"
 	"paymentgateway/platform/utils"
 	"time"
 
@@ -124,7 +125,7 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 	}
 
 	cbs := s.TranslateSubscriptionStatus(us)
-	_, err = s.callBack.AddCallBack(ctx, dto.CreateCallbackParams{
+	callback := dto.CreateCallbackParams{
 		URL:                us.CallBackURL,
 		Method:             constant.MethodPost,
 		PaymentType:        constant.PaymentTypeCancel,
@@ -133,12 +134,25 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 		Source:             cbs.Source,
 		MerchantID:         us.Customer.MerchantID,
 		UserSubscriptionID: us.ID,
-		//Todo: add payment provider for cancel
-		Locked: constant.StatusBoolYes,
-	}, nil)
+		PaymentProvider:    paymentMethod.Name,
+		Locked:             constant.StatusBoolYes,
+	}
+	if err := callback.Validate(nil); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		s.logger.Error(ctx, "invalid input", zap.Error(err))
+		return nil, err
+	}
+
+	cb, err := s.callBack.AddCallBack(ctx, callback)
 	if err != nil {
 		return nil, err
 	}
+
+	// publish callback id
+	s.pubsub.SendMessage(ctx, pubsub.Event{
+		Type: string(constant.PubSubCallbackNotify),
+		Data: []byte(cb.ID.String()),
+	})
 
 	return us, nil
 }
