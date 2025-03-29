@@ -69,3 +69,30 @@ func (a *activityLog) CreateActivityLog(ctx context.Context,
 		CreatedAt:      savedLog.CreatedAt,
 	}, nil
 }
+func (c *activityLog) UpdateActivityLog(ctx context.Context,
+	param dto.UpdateActivityLog) (*dto.ActivityLog, error) {
+	activityLog, err := c.persistenceQueries.UpdateActivityLog(ctx,
+		db.UpdateActivityLogParams{
+			ID:             param.ID,
+			UserID:         sql.UUIDOrNull(param.UserID),
+			Action:         param.Action,
+			RequestObject:  utils.MapJSONOrNull(param.RequestObject),
+			ResponseObject: utils.MapJSONOrNull(param.ResponseObject),
+			Url:            param.URL,
+			IpAddress:      param.IPAddress,
+		})
+	if err != nil {
+		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update activity log")
+		c.logger.Error(ctx, "error while updating activity log", zap.Error(err))
+		return nil, err
+	}
+	return &dto.ActivityLog{
+		ID:             activityLog.ID,
+		UserID:         activityLog.UserID.UUID,
+		Action:         activityLog.Action,
+		RequestObject:  param.RequestObject,
+		ResponseObject: param.ResponseObject,
+		URL:            activityLog.Url,
+		IPAddress:      activityLog.IpAddress,
+	}, nil
+}

@@ -7,6 +7,8 @@ package db
 
 import (
 	"context"
+	"database/sql"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgtype"
@@ -14,18 +16,37 @@ import (
 
 const createActivityLog = `-- name: CreateActivityLog :one
 INSERT INTO activity_logs (
-        user_id,
-        action,
-        request_object,
-        response_object,
-        url,
-        ip_address
-    )
-VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, user_id, action, request_object, response_object, url, ip_address, created_at
+    id,
+    merchant_id,
+    domain,
+    user_id,
+    action,
+    request_object,
+    response_object,
+    url,
+    ip_address,
+    created_at,
+    updated_at
+)
+VALUES (
+    uuid_generate_v4(),
+    $1,
+    $2,
+    $3,
+    $4,
+    $5,
+    $6,
+    $7,
+    $8,
+    now(),
+    now()
+)
+RETURNING id, merchant_id, domain, user_id, action, request_object, response_object, url, ip_address, created_at, updated_at, deleted_at
 `
 
 type CreateActivityLogParams struct {
+	MerchantID     uuid.NullUUID
+	Domain         string
 	UserID         uuid.NullUUID
 	Action         string
 	RequestObject  pgtype.JSON
@@ -36,6 +57,8 @@ type CreateActivityLogParams struct {
 
 func (q *Queries) CreateActivityLog(ctx context.Context, arg CreateActivityLogParams) (ActivityLog, error) {
 	row := q.db.QueryRow(ctx, createActivityLog,
+		arg.MerchantID,
+		arg.Domain,
 		arg.UserID,
 		arg.Action,
 		arg.RequestObject,
@@ -46,6 +69,88 @@ func (q *Queries) CreateActivityLog(ctx context.Context, arg CreateActivityLogPa
 	var i ActivityLog
 	err := row.Scan(
 		&i.ID,
+		&i.MerchantID,
+		&i.Domain,
+		&i.UserID,
+		&i.Action,
+		&i.RequestObject,
+		&i.ResponseObject,
+		&i.Url,
+		&i.IpAddress,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
+const updateActivityLog = `-- name: UpdateActivityLog :one
+UPDATE activity_logs a SET 
+  merchant_id     = COALESCE($2, merchant_id),
+  domain          = COALESCE($3, domain),
+  user_id         = COALESCE($4, user_id),
+  action          = COALESCE($5, action),
+  request_object  = COALESCE($6, request_object),
+  response_object = COALESCE($7, response_object),
+  url             = COALESCE($8, url),
+  ip_address      = COALESCE($9, ip_address),
+  updated_at      = now()
+WHERE id = $1
+RETURNING
+  a.id,
+  a.merchant_id,
+  a.domain,
+  a.user_id,
+  a.action,
+  a.request_object,
+  a.response_object,
+  a.url,
+  a.ip_address,
+  a.created_at
+`
+
+type UpdateActivityLogParams struct {
+	ID             uuid.UUID
+	MerchantID     uuid.NullUUID
+	Domain         sql.NullString
+	UserID         uuid.NullUUID
+	Action         sql.NullString
+	RequestObject  pgtype.JSON
+	ResponseObject pgtype.JSON
+	Url            sql.NullString
+	IpAddress      sql.NullString
+}
+
+type UpdateActivityLogRow struct {
+	ID             uuid.UUID
+	MerchantID     uuid.NullUUID
+	Domain         string
+	UserID         uuid.NullUUID
+	Action         string
+	RequestObject  pgtype.JSON
+	ResponseObject pgtype.JSON
+	Url            string
+	IpAddress      string
+	CreatedAt      time.Time
+}
+
+func (q *Queries) UpdateActivityLog(ctx context.Context, arg UpdateActivityLogParams) (UpdateActivityLogRow, error) {
+	row := q.db.QueryRow(ctx, updateActivityLog,
+		arg.ID,
+		arg.MerchantID,
+		arg.Domain,
+		arg.UserID,
+		arg.Action,
+		arg.RequestObject,
+		arg.ResponseObject,
+		arg.Url,
+		arg.IpAddress,
+	)
+	var i UpdateActivityLogRow
+	err := row.Scan(
+		&i.ID,
+		&i.MerchantID,
+		&i.Domain,
 		&i.UserID,
 		&i.Action,
 		&i.RequestObject,

@@ -5,7 +5,6 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
-	"paymentgateway/platform"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 )
@@ -13,7 +12,6 @@ import (
 type activity struct {
 	log                 logit.Logger
 	activityPersistence storage.ActivityLog
-	sso                 platform.SSO
 }
 
 func InitActivityLog(log logit.Logger, activityPersistence storage.ActivityLog) module.ActivityLog {

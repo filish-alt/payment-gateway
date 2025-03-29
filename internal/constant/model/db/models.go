@@ -490,6 +490,8 @@ type Account struct {
 
 type ActivityLog struct {
 	ID             uuid.UUID
+	MerchantID     uuid.NullUUID
+	Domain         string
 	UserID         uuid.NullUUID
 	Action         string
 	RequestObject  pgtype.JSON
@@ -497,6 +499,8 @@ type ActivityLog struct {
 	Url            string
 	IpAddress      string
 	CreatedAt      time.Time
+	UpdatedAt      time.Time
+	DeletedAt      sql.NullTime
 }
 
 type Branch struct {
