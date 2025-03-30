@@ -4,14 +4,18 @@ import (
 	"context"
 	"encoding/json"
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform/utils"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -147,4 +151,113 @@ func (a *activityLog) UpdateActivityLog(ctx context.Context,
 			OSVersion:   activityLog.OsVersion.String,
 		},
 	}, nil
+}
+func (a *activityLog) GetPersonalActivityLogs(ctx context.Context,
+	id uuid.UUID, param pagewave.FilterParams) ([]dto.ActivityLog, *response.MetaData, error) {
+	data, metadata, err := a.persistenceQueries.GetPersonalActivityLogs(ctx, param, id)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err = errors.ErrUnableToGet.Wrap(err, " user activities is not exists")
+			a.logger.Info(ctx, "user activity is not found ",
+				zap.Error(err),
+				zap.Any("user-id", id))
+			return nil, nil, err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "error while fetching user activities")
+		a.logger.Error(ctx, "unable to get user activity", zap.Error(err),
+			zap.Any("user-id", id))
+
+		return nil, nil, err
+	}
+
+	activityLog := []dto.ActivityLog{}
+	for _, activity := range data {
+		var requestObjectMap, responseObjectMap map[string]any
+		if activity.RequestObject.Bytes != nil {
+
+			err = json.Unmarshal([]byte(activity.RequestObject.Bytes), &requestObjectMap)
+			if err != nil {
+				err := errors.ErrInternalServerError.Wrap(err, "error unmarshalling request object")
+				a.logger.Error(ctx, "error while unmarshalling request object of the activity log", zap.Error(err))
+
+				return nil, nil, err
+			}
+		}
+		if activity.ResponseObject.Bytes != nil {
+
+			err = json.Unmarshal([]byte(activity.ResponseObject.Bytes), &responseObjectMap)
+			if err != nil {
+				err := errors.ErrInternalServerError.Wrap(err, "error unmarshalling response object")
+				a.logger.Error(ctx, "error while unmarshalling response object of the activity log", zap.Error(err))
+
+				return nil, nil, err
+			}
+		}
+
+		activityLog = append(activityLog, dto.ActivityLog{
+			ID:             activity.ID,
+			UserID:         activity.UserID.UUID,
+			Action:         activity.Action,
+			URL:            activity.URL,
+			RequestObject:  requestObjectMap,
+			ResponseObject: responseObjectMap,
+			IPAddress:      activity.IPAddress,
+			CreatedAt:      activity.CreatedAt,
+		})
+	}
+	return activityLog, metadata, nil
+}
+func (a *activityLog) GetUsersActivityLogs(ctx context.Context,
+	id uuid.UUID, param pagewave.FilterParams) ([]dto.ActivityLog, *response.MetaData, error) {
+	data, metadata, err := a.persistenceQueries.GetUsersActivityLogs(ctx, param, id)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err = errors.ErrUnableToGet.Wrap(err, "user activity is not exists")
+			a.logger.Info(ctx, "user activity is not found",
+				zap.Error(err),
+				zap.Any("user-id", id))
+			return nil, nil, err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "error while fetching user activities")
+		a.logger.Error(ctx, "unable to get user activities ", zap.Error(err),
+			zap.Any("user-id", id))
+
+		return nil, nil, err
+	}
+	activityLog := []dto.ActivityLog{}
+	for _, activity := range data {
+		var requestObjectMap, responseObjectMap map[string]any
+		if activity.RequestObject.Bytes != nil {
+
+			err = json.Unmarshal([]byte(activity.RequestObject.Bytes), &requestObjectMap)
+			if err != nil {
+				err := errors.ErrInternalServerError.Wrap(err, "error unmarshalling request object")
+				a.logger.Error(ctx, "error while unmarshalling request object of the activity log", zap.Error(err))
+
+				return nil, nil, err
+			}
+		}
+		if activity.ResponseObject.Bytes != nil {
+
+			err = json.Unmarshal([]byte(activity.ResponseObject.Bytes), &responseObjectMap)
+			if err != nil {
+				err := errors.ErrInternalServerError.Wrap(err, "error unmarshalling response object")
+				a.logger.Error(ctx, "error while unmarshalling response object of the activity log", zap.Error(err))
+
+				return nil, nil, err
+			}
+		}
+
+		activityLog = append(activityLog, dto.ActivityLog{
+			ID:             activity.ID,
+			UserID:         activity.UserID.UUID,
+			Action:         activity.Action,
+			URL:            activity.URL,
+			RequestObject:  requestObjectMap,
+			ResponseObject: responseObjectMap,
+			IPAddress:      activity.IPAddress,
+			CreatedAt:      activity.CreatedAt,
+		})
+	}
+	return activityLog, metadata, nil
 }

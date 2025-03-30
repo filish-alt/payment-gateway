@@ -267,4 +267,8 @@ type ActivityLog interface {
 		param dto.CreateActivityLog) (*dto.ActivityLog, error)
 	UpdateActivityLog(ctx context.Context,
 		param dto.UpdateActivityLog) (*dto.ActivityLog, error)
+	GetPersonalActivityLogs(ctx context.Context,
+		id uuid.UUID, param pagewave.FilterParams) ([]dto.ActivityLog, *response.MetaData, error)
+	GetUsersActivityLogs(ctx context.Context,
+		id uuid.UUID, param pagewave.FilterParams) ([]dto.ActivityLog, *response.MetaData, error)
 }
