@@ -265,4 +265,6 @@ type Accounts interface {
 type ActivityLog interface {
 	CreateActivityLog(ctx context.Context,
 		param dto.CreateActivityLog) (*dto.ActivityLog, error)
+	UpdateActivityLog(ctx context.Context,
+		param dto.UpdateActivityLog) (*dto.ActivityLog, error)
 }

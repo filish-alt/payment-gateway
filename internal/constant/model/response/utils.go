@@ -1,13 +1,19 @@
 package response
 
 import (
+	"encoding/json"
+	"paymentgateway/internal/constant"
+
 	"github.com/gin-gonic/gin"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
 
 func SendSuccessResponse(ctx *gin.Context, statusCode int, data interface{},
 	metaData *MetaData) {
-
+	if data != nil {
+		obj, _ := json.Marshal(data) //nolint:errcheck // since a rare error can safely be ignored
+		ctx.Set("response_object", constant.ResponseObjectAL(string(obj)))
+	}
 	ctx.JSON(
 		statusCode,
 		Response{
