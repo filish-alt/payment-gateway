@@ -47,11 +47,20 @@ func (a *activityLog) CreateActivityLog(ctx context.Context,
 	savedLog, err := a.persistenceQueries.CreateActivityLog(ctx,
 		db.CreateActivityLogParams{
 			UserID:         sql.UUIDOrNull(param.UserID),
+			MerchantID:     sql.UUIDOrNull(param.MerchantID),
+			Domain:         param.Domain,
 			Action:         param.Action,
 			RequestObject:  utils.MapJSONOrNull(requestObjectJSON),
 			ResponseObject: utils.MapJSONOrNull(responseObjectJSON),
 			Url:            param.URL,
 			IpAddress:      param.IPAddress,
+			UserAgent:      sql.StringOrNull(param.DeviceInfo.UserAgent),
+			Browser:        sql.StringOrNull(param.DeviceInfo.Browser),
+			DeviceType:     sql.StringOrNull(param.DeviceInfo.DeviceType),
+			DeviceModel:    sql.StringOrNull(param.DeviceInfo.DeviceModel),
+			AppVersion:     sql.StringOrNull(param.DeviceInfo.AppVersion),
+			Os:             sql.StringOrNull(param.DeviceInfo.OS),
+			OsVersion:      sql.StringOrNull(param.DeviceInfo.OSVersion),
 		})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create activity log")
@@ -67,23 +76,57 @@ func (a *activityLog) CreateActivityLog(ctx context.Context,
 		URL:            savedLog.Url,
 		IPAddress:      savedLog.IpAddress,
 		CreatedAt:      savedLog.CreatedAt,
+		UpdatedAt:      savedLog.UpdatedAt,
+		DeviceInfo: dto.DeviceInfo{
+			UserAgent:   savedLog.UserAgent.String,
+			Browser:     savedLog.Browser.String,
+			DeviceType:  savedLog.DeviceType.String,
+			DeviceModel: savedLog.DeviceModel.String,
+			AppVersion:  savedLog.AppVersion.String,
+			OS:          savedLog.Os.String,
+			OSVersion:   savedLog.OsVersion.String,
+		},
 	}, nil
 }
-func (c *activityLog) UpdateActivityLog(ctx context.Context,
+func (a *activityLog) UpdateActivityLog(ctx context.Context,
 	param dto.UpdateActivityLog) (*dto.ActivityLog, error) {
-	activityLog, err := c.persistenceQueries.UpdateActivityLog(ctx,
+	requestObjectJSON, err := json.Marshal(param.RequestObject)
+	if err != nil {
+		err := errors.ErrInternalServerError.Wrap(err, "error marshalling request object")
+		a.logger.Error(ctx, "error while marshalling request object of the activity log", zap.Error(err))
+
+		return nil, err
+	}
+
+	responseObjectJSON, err := json.Marshal(param.ResponseObject)
+	if err != nil {
+		err := errors.ErrInternalServerError.Wrap(err, "error unmarshalling response object")
+		a.logger.Error(ctx, "error while unmarshalling response object of the activity log", zap.Error(err))
+
+		return nil, err
+	}
+	activityLog, err := a.persistenceQueries.UpdateActivityLog(ctx,
 		db.UpdateActivityLogParams{
 			ID:             param.ID,
+			MerchantID:     sql.UUIDOrNull(param.MerchantID),
+			Domain:         sql.StringOrNull(param.Domain),
 			UserID:         sql.UUIDOrNull(param.UserID),
-			Action:         param.Action,
-			RequestObject:  utils.MapJSONOrNull(param.RequestObject),
-			ResponseObject: utils.MapJSONOrNull(param.ResponseObject),
-			Url:            param.URL,
-			IpAddress:      param.IPAddress,
+			Action:         sql.StringOrNull(param.Action),
+			RequestObject:  utils.MapJSONOrNull(requestObjectJSON),
+			ResponseObject: utils.MapJSONOrNull(responseObjectJSON),
+			Url:            sql.StringOrNull(param.URL),
+			IpAddress:      sql.StringOrNull(param.IPAddress),
+			UserAgent:      sql.StringOrNull(param.DeviceInfo.UserAgent),
+			Browser:        sql.StringOrNull(param.DeviceInfo.Browser),
+			DeviceType:     sql.StringOrNull(param.DeviceInfo.DeviceType),
+			DeviceModel:    sql.StringOrNull(param.DeviceInfo.DeviceModel),
+			AppVersion:     sql.StringOrNull(param.DeviceInfo.AppVersion),
+			Os:             sql.StringOrNull(param.DeviceInfo.OS),
+			OsVersion:      sql.StringOrNull(param.DeviceInfo.OSVersion),
 		})
 	if err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update activity log")
-		c.logger.Error(ctx, "error while updating activity log", zap.Error(err))
+		a.logger.Error(ctx, "error while updating activity log", zap.Error(err))
 		return nil, err
 	}
 	return &dto.ActivityLog{
@@ -94,5 +137,14 @@ func (c *activityLog) UpdateActivityLog(ctx context.Context,
 		ResponseObject: param.ResponseObject,
 		URL:            activityLog.Url,
 		IPAddress:      activityLog.IpAddress,
+		DeviceInfo: dto.DeviceInfo{
+			UserAgent:   activityLog.UserAgent.String,
+			Browser:     activityLog.Browser.String,
+			DeviceType:  activityLog.DeviceType.String,
+			DeviceModel: activityLog.DeviceModel.String,
+			AppVersion:  activityLog.AppVersion.String,
+			OS:          activityLog.Os.String,
+			OSVersion:   activityLog.OsVersion.String,
+		},
 	}, nil
 }

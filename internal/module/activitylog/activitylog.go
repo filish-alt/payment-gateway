@@ -24,3 +24,7 @@ func InitActivityLog(log logit.Logger, activityPersistence storage.ActivityLog) 
 func (a *activity) CreateActivityLog(ctx context.Context, activity dto.CreateActivityLog) (*dto.ActivityLog, error) {
 	return a.activityPersistence.CreateActivityLog(ctx, activity)
 }
+func (a *activity) UpdateActivityLog(ctx context.Context,
+	activity dto.UpdateActivityLog) (*dto.ActivityLog, error) {
+	return a.activityPersistence.UpdateActivityLog(ctx, activity)
+}
