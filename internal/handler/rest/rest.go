@@ -42,6 +42,10 @@ type Merchant interface {
 	GetMerchantByTinNumber(c *gin.Context)
 	GenerateMerchantPaymentKey(c *gin.Context)
 	RevokeMerchantKey(c *gin.Context)
+	GetMerchantKeysList(c *gin.Context)
+	GetMerchantPaymentKeysList(c *gin.Context)
+	DeleteMerchantKey(c *gin.Context)
+	DeleteMerchantPaymentKey(c *gin.Context)
 }
 type Product interface {
 	CreateProduct(ctx *gin.Context)
@@ -133,4 +137,8 @@ type Biller interface {
 	GenerateBillerToken(c *gin.Context)
 	CBEMobileQuery(c *gin.Context)
 	CBEMobilePayment(c *gin.Context)
+}
+type Account interface {
+	GetAccountDetails(c *gin.Context)
+	GetTransactionsList(c *gin.Context)
 }

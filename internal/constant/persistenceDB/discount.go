@@ -5,12 +5,16 @@ import (
 	"database/sql"
 	"fmt"
 	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/db"
+	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
+	"go.uber.org/zap"
 )
 
 type GetDiscountListRow struct {
@@ -185,4 +189,65 @@ func (q *PersistenceDB) GetAllDiscountCodes(ctx context.Context,
 		return nil, nil, err
 	}
 	return items, &response.MetaData{Total: count, FilterParams: param}, nil
+}
+func (q *PersistenceDB) UpdateDiscountStatus(ctx context.Context,
+	id uuid.UUID) (*dto.Discount, error) {
+	tx, err := q.pool.Begin(ctx)
+	if err != nil {
+		return nil, errors.ErrUnableToCreate.Wrap(err, "error starting transaction")
+	}
+	defer func() {
+		if p := recover(); p != nil {
+			if rbErr := tx.Rollback(ctx); rbErr != nil {
+				q.log.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
+			}
+			panic(p) // re-throw panic after Rollback
+		} else if err != nil {
+			if rbErr := tx.Rollback(ctx); rbErr != nil {
+				q.log.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
+			}
+		}
+	}()
+
+	tQ := q.WithTx(tx)
+	if err = tQ.InactiveDiscounts(ctx, id); err != nil {
+		err = errors.ErrUnableToUpdate.Wrap(err, "error updating dicount status")
+		q.log.Error(ctx, "unable to update discount status", zap.Error(err),
+			zap.String("discount-id", id.String()))
+		return nil, err
+	}
+	discount, err := tQ.UpdateDiscount(ctx, db.UpdateDiscountParams{
+		ID: id,
+		Status: db.NullStatus{
+			Status: db.Status(constant.StatusActive),
+			Valid:  true,
+		},
+	})
+	if err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err, "error updating discount status")
+		q.log.Error(ctx, "error updating discount status",
+			zap.Error(err), zap.String("discount-id", id.String()))
+		return nil, err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return nil, errors.ErrUnableToCreate.Wrap(err, "error committing transaction")
+	}
+	return &dto.Discount{
+		ID:                   discount.ID,
+		PaymentMethodIDs:     discount.PaymentMethodIds,
+		MaxBudget:            discount.MaxBudget.Int64,
+		MaxRedemption:        discount.MaxRedemption.Int64,
+		MaxRedemptionPerUser: discount.MaxRedemptionPerUser,
+		EffectiveTo:          discount.EffectiveTo,
+		EffectiveFrom:        discount.EffectiveFrom,
+		Duration:             constant.Duration(discount.Duration),
+		NumberOfCycles:       discount.NumberOfCycles.Int64,
+		DiscountType:         constant.AmountType(discount.DiscountType),
+		CurrencyID:           discount.CurrencyID,
+		Status:               constant.Status(discount.Status),
+		PaymentType:          constant.PaymentType(discount.PaymentType),
+		Amount:               discount.Amount,
+		CreatedAt:            discount.CreatedAt,
+		UpdatedAt:            discount.UpdatedAt,
+	}, nil
 }

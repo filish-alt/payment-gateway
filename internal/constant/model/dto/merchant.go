@@ -36,7 +36,7 @@ type CreatePartnerMerchant struct {
 	Amount               decimal.Decimal
 	PaymentDelayInterval string
 }
-type CreatePartnerMerchantparams struct {
+type CreatePartnerMerchantParams struct {
 	ThirdPartyID         string              `json:"third_party_id,omitempty" example:"1"`
 	ParentID             uuid.UUID           `json:"parent_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001"`
 	PartnerID            uuid.UUID           `json:"partner_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001"`
@@ -67,7 +67,7 @@ func (c CreatePartnerMerchant) Validate() error {
 		validation.Field(&c.PartnerID, validation.Required.Error("partner id is required"),
 			is.UUID.Error("partner-id could be valid UUID")),
 		validation.Field(&c.AmountType, validation.Required.Error("amount type is required"),
-			validation.In(constant.AmountTypeFLAT, constant.AmountTypePERCENT).Error(
+			validation.In(constant.AmountTypeFlat, constant.AmountTypePercentage).Error(
 				"amount type must be either FLAT or PERCENTAGE")),
 		validation.Field(&c.ParentID, validation.Required.Error("parent id is required"),
 			is.UUID.Error("parent-id could be valid UUID")),
@@ -326,6 +326,10 @@ type MerchantPaymentKey struct {
 type UpdateMerchantKey struct {
 	Status constant.Status `json:"status,omitempty"`
 	ID     uuid.UUID       `json:"id,omitempty"`
+}
+type DeleteMerchantKeyConfirmation struct {
+	Status  string `json:"status,omitempty"`
+	Message string `json:"message,omitempty"`
 }
 type CreateMerchantKeyParams struct {
 	TokenID       uuid.UUID `json:"token_id"`

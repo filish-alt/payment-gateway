@@ -8,8 +8,8 @@ import (
 type AmountType string
 
 const (
-	AmountTypePERCENT AmountType = "PERCENT"
-	AmountTypeFLAT    AmountType = "FLAT"
+	AmountTypePercentage AmountType = "PERCENT"
+	AmountTypeFlat       AmountType = "FLAT"
 )
 const NoBalance = "NO_BALANCE"
 
@@ -210,4 +210,21 @@ const (
 	PubSubPaymentConfirmation PubSub = "payment_confirmation"
 	PubSubCallbackNotify      PubSub = "callback_insert"
 	PubSubRedisKeyExpired     PubSub = "__keyevent@0__:expired"
+)
+
+type AccountStatus string
+
+const (
+	AccountStatusActive   AccountStatus = "ACTIVE"
+	AccountStatusPending  AccountStatus = "PENDING"
+	AccountStatusInactive AccountStatus = "INACTIVE"
+	AccountStatusNoCredit AccountStatus = "NO_CREDIT"
+	AccountStatusNoDebit  AccountStatus = "NO_DEBIT"
+)
+
+type AccountType string
+
+const (
+	AccountTypeHead AccountType = "HEAD"
+	AccountTypeLeaf AccountType = "LEAF"
 )

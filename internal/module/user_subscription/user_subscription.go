@@ -577,7 +577,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			return nil, err
 		}
 		discountvalue = discount.PlanDiscount.Amount
-		if discount.DiscountType == constant.AmountTypePERCENT {
+		if discount.DiscountType == constant.AmountTypePercentage {
 			discountvalue = us.Price.Amount.Mul(
 				discount.PlanDiscount.Amount.Div(decimal.NewFromInt(100)))
 		}

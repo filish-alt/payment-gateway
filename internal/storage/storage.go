@@ -59,7 +59,11 @@ type UserSubscription interface {
 }
 type Price interface {
 	GetPriceByID(ctx context.Context, req dto.GetPriceParams) (*dto.Price, error)
-	CreatePriceConfig(ctx context.Context, productID uuid.UUID, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)
+	CreatePriceConfig(
+		ctx context.Context,
+		productID uuid.UUID,
+		req dto.CreatePriceConfigParams,
+	) (*dto.PriceConfig, error)
 	DeletePriceConfig(ctx context.Context, priceID uuid.UUID) error
 	CheckIfAllPricesAreValid(ctx context.Context, req dto.CheckIfAllPricesAreValidParams) error
 	UpdatePriceConfig(ctx context.Context,
@@ -110,6 +114,13 @@ type Merchant interface {
 		merchantID, paymentMethodID uuid.UUID) error
 	InActiveMerchantkey(ctx context.Context,
 		merchantID uuid.UUID) error
+	GetListOfMerchantKeys(ctx context.Context,
+		param pagewave.FilterParams) ([]dto.MerchantKey, *response.MetaData, error)
+	GetListOfMerchantPaymentKeys(ctx context.Context,
+		param pagewave.FilterParams) ([]dto.MerchantPaymentKey, *response.MetaData, error)
+	DeleteMerchantKey(ctx context.Context, merchantID, merchantKeyID uuid.UUID) (*dto.DeleteMerchantKeyConfirmation, error)
+	DeleteMerchantPaymentKey(ctx context.Context,
+		merchantID, merchantPaymentKeyID uuid.UUID) (*dto.DeleteMerchantKeyConfirmation, error)
 }
 
 type PaymentMethod interface {
@@ -140,6 +151,11 @@ type PaymentIntent interface {
 		ctx context.Context,
 		arg dto.GetPaymentIntentByThirdParty) (*dto.PaymentIntent, error)
 	GetTransactionsByPaymentID(ctx context.Context, id uuid.UUID) ([]dto.Transaction, error)
+	CreateSplitPaymentRule(
+		ctx context.Context,
+		params dto.CreateSplitPaymentRule,
+		paymentID uuid.UUID,
+	) (*dto.SplitPaymentRule, error)
 }
 
 type Product interface {
@@ -216,6 +232,9 @@ type Discount interface {
 	GetPerPlanDiscountByDiscountID(ctx context.Context,
 		discountID uuid.UUID) ([]dto.PlanDiscount, error)
 	DeactivateDiscounts(ctx context.Context, discountID uuid.UUID) error
+	UpdateDiscountStatus(ctx context.Context,
+		discountID uuid.UUID,
+	) (*dto.Discount, error)
 }
 
 type Transfer interface {

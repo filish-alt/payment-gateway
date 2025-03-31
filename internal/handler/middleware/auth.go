@@ -277,6 +277,13 @@ func (a *authMiddleware) AuthenticateThirdParty() gin.HandlerFunc {
 			ctx.Abort()
 			return
 		}
+		if merchantKey.PaymentMethodID != payload.ThirdPartyID {
+			err := errors.ErrAuthError.New("third party unauthorized")
+			a.logger.Error(c, "third party unauthorized", zap.Error(err))
+			response.CBETokenErrorResponse(ctx, err)
+			ctx.Abort()
+			return
+		}
 		if merchantKey.Merchant.Status != constant.StatusActive {
 			err := errors.ErrInvalidAccessToken.New(
 				fmt.Sprintf("unable to proced with the request, merchant status is %v",
@@ -289,7 +296,13 @@ func (a *authMiddleware) AuthenticateThirdParty() gin.HandlerFunc {
 			ctx.Abort()
 			return
 		}
-
+		if reqToken.ClientID != merchantKey.ClientID {
+			err := errors.ErrAuthError.New("client id mismatch")
+			a.logger.Error(c, "client id mismatch", zap.Error(err))
+			response.CBETokenErrorResponse(ctx, err)
+			ctx.Abort()
+			return
+		}
 		ctx.Request = ctx.Request.WithContext(
 			context.WithValue(
 				ctx.Request.Context(), constant.ContextKey("x-merchant-key"), *merchantKey,
@@ -332,7 +345,13 @@ func (a *authMiddleware) AuthenticateBiller() gin.HandlerFunc {
 			ctx.Abort()
 			return
 		}
-
+		if merchantKey.PaymentMethodID != payload.ThirdPartyID {
+			err := errors.ErrAuthError.New("third party unauthorized")
+			a.logger.Error(c, "third party unauthorized", zap.Error(err))
+			response.CBETokenErrorResponse(ctx, err)
+			ctx.Abort()
+			return
+		}
 		ctx.Request = ctx.Request.WithContext(
 			context.WithValue(
 				ctx.Request.Context(), constant.ContextKey("x-merchant-key"), *merchantKey,

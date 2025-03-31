@@ -529,7 +529,7 @@ func (c *generateToken) iShouldSeeFailedQueryResponseWithErrorMessage(message st
 	return nil
 }
 func (c *generateToken) iShouldSeeFailedTokenResponseWithErrorMessage(message string) error {
-	if c.apiTest.Response.Code != http.StatusOK {
+	if c.apiTest.Response.Code != http.StatusUnauthorized {
 		return fmt.Errorf("expected status code %d but got %d",
 			http.StatusOK, c.apiTest.Response.Code)
 	}

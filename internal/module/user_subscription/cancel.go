@@ -147,7 +147,7 @@ func (s *userSubscription) CancelSubscription(
 	ctx context.Context,
 	req dto.CancelUserSubscriptions,
 	id string,
-) (interface{}, error) {
+) (*dto.UserSubscription, error) {
 	var err error
 	if err := req.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid Cancel subscription request data")

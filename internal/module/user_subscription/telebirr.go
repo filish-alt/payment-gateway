@@ -150,7 +150,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 			return err
 		}
 		discountvalue = discount.PlanDiscount.Amount
-		if discount.DiscountType == constant.AmountTypePERCENT {
+		if discount.DiscountType == constant.AmountTypePercentage {
 			discountvalue = us.Price.Amount.Mul(
 				discount.PlanDiscount.Amount.Div(decimal.NewFromInt(100)))
 		}
@@ -448,7 +448,12 @@ func (s *userSubscription) telebirrCancelUserSubscription(
 
 	if mandate.PaymentProviderMandateID == "" {
 		err = errors.ErrUnableToGet.New("unable to cancel user subscription")
-		s.logger.Error(ctx, "unable to cancel user subscription", zap.Any("user-mandate-id", mandate.ID), zap.Error(err))
+		s.logger.Error(
+			ctx,
+			"unable to cancel user subscription",
+			zap.Any("user-mandate-id", mandate.ID),
+			zap.Error(err),
+		)
 		return err
 	}
 

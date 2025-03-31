@@ -77,6 +77,7 @@ func (c *generateMerchantkey) aMerchantIsRegisteredInTheSystem(merchant *godog.T
 		return err
 	}
 	m.ID = uuid.New()
+	m.TINNumber = uuid.NewString()
 
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
@@ -265,7 +266,16 @@ func (c *generateMerchantkey) iShouldReceiveTheClientSecretAndClientIDForTheGive
 	}
 	return nil
 }
-
+func (c *generateMerchantkey) iRequestToRegenerateAMerchantPaymentClientIDAndClientSecret() error {
+	err := c.iRequestToGenerateAMerchantPaymentClientIDAndClientSecret()
+	if err != nil {
+		return err
+	}
+	return c.iShouldReceiveTheClientSecretAndClientIDForTheGivenPaymentMethod()
+}
+func (c *generateMerchantkey) iGenerateAMerchantPaymentClientIDAndClientSecret() error {
+	return c.iRequestToGenerateAMerchantPaymentClientIDAndClientSecret()
+}
 func (c *generateMerchantkey) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^a merchant is registered in the system$`, c.aMerchantIsRegisteredInTheSystem)
 	ctx.Step(`^I am logged in as a merchant user$`, c.iAmLoggedInAsAMerchantUser)
@@ -274,4 +284,25 @@ func (c *generateMerchantkey) InitializeScenario(ctx *godog.ScenarioContext) {
 		c.iRequestToGenerateAMerchantPaymentClientIDAndClientSecret)
 	ctx.Step(`^I should receive the client secret and client id for the given payment method$`,
 		c.iShouldReceiveTheClientSecretAndClientIDForTheGivenPaymentMethod)
+	ctx.Step(`^I request to regenerate a merchant payment client id and client secret$`,
+		c.iRequestToRegenerateAMerchantPaymentClientIDAndClientSecret)
+	ctx.Step(`^I generate a merchant payment client id and client secret$`,
+		c.iGenerateAMerchantPaymentClientIDAndClientSecret)
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
+		if err := c.pgxSeeder.Starve(test.PgxSeederTable{
+			TableName:      "users",
+			PrimaryKeyName: "id",
+			Data:           c.user,
+		}); err != nil {
+			return ctx, err
+		}
+
+		err := c.Instance.PersistDB.TruncateTable(context.Background(), c.Instance.Logger,
+			[]string{"payment_intents", "currencies", "branches", "merchant_keys", "customers", "merchants"})
+		if err != nil {
+			c.Instance.Logger.Error(ctx, "error while truncating tables")
+			return ctx, err
+		}
+		return ctx, nil
+	})
 }

@@ -431,6 +431,26 @@ func (d *discount) UpdateDiscount(ctx context.Context, req dto.UpdateDiscountPar
 		UpdatedAt:            discount.UpdatedAt,
 	}, nil
 }
+func (d *discount) UpdateDiscountStatus(ctx context.Context,
+	discountID uuid.UUID,
+) (*dto.Discount, error) {
+	discount, err := d.persistenceQueries.UpdateDiscountStatus(ctx, discountID)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "discount not found")
+			d.logger.Error(ctx,
+				"discount not found",
+				zap.String("discount-id", discountID.String()),
+			)
+			return nil, err
+		}
+		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update discount")
+		d.logger.Error(ctx,
+			"unable to update discount", zap.Error(err))
+		return nil, err
+	}
+	return discount, nil
+}
 
 func (d *discount) DiscountCodeExists(ctx context.Context, code string,
 	merchantID uuid.UUID,
