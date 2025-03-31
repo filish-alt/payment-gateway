@@ -15,7 +15,6 @@ import (
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
-	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -50,7 +49,7 @@ func (a *activityLog) CreateActivityLog(ctx context.Context,
 	}
 	savedLog, err := a.persistenceQueries.CreateActivityLog(ctx,
 		db.CreateActivityLogParams{
-			UserID:         sql.UUIDOrNull(param.UserID),
+			UserID:         sql.StringOrNull(param.UserID),
 			MerchantID:     sql.UUIDOrNull(param.MerchantID),
 			Domain:         param.Domain,
 			Action:         param.Action,
@@ -73,7 +72,7 @@ func (a *activityLog) CreateActivityLog(ctx context.Context,
 	}
 	return &dto.ActivityLog{
 		ID:             savedLog.ID,
-		UserID:         savedLog.UserID.UUID,
+		UserID:         savedLog.UserID.String,
 		Action:         savedLog.Action,
 		RequestObject:  param.RequestObject,
 		ResponseObject: param.ResponseObject,
@@ -114,7 +113,7 @@ func (a *activityLog) UpdateActivityLog(ctx context.Context,
 			ID:             param.ID,
 			MerchantID:     sql.UUIDOrNull(param.MerchantID),
 			Domain:         sql.StringOrNull(param.Domain),
-			UserID:         sql.UUIDOrNull(param.UserID),
+			UserID:         sql.StringOrNull(param.UserID),
 			Action:         sql.StringOrNull(param.Action),
 			RequestObject:  utils.MapJSONOrNull(requestObjectJSON),
 			ResponseObject: utils.MapJSONOrNull(responseObjectJSON),
@@ -135,7 +134,7 @@ func (a *activityLog) UpdateActivityLog(ctx context.Context,
 	}
 	return &dto.ActivityLog{
 		ID:             activityLog.ID,
-		UserID:         activityLog.UserID.UUID,
+		UserID:         activityLog.UserID.String,
 		Action:         activityLog.Action,
 		RequestObject:  param.RequestObject,
 		ResponseObject: param.ResponseObject,
@@ -153,20 +152,17 @@ func (a *activityLog) UpdateActivityLog(ctx context.Context,
 	}, nil
 }
 func (a *activityLog) GetPersonalActivityLogs(ctx context.Context,
-	id uuid.UUID, param pagewave.FilterParams) ([]dto.ActivityLog, *response.MetaData, error) {
-	data, metadata, err := a.persistenceQueries.GetPersonalActivityLogs(ctx, param, id)
+	param pagewave.FilterParams) ([]dto.ActivityLog, *response.MetaData, error) {
+	data, metadata, err := a.persistenceQueries.GetPersonalActivityLogs(ctx, param)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err = errors.ErrUnableToGet.Wrap(err, " user activities is not exists")
 			a.logger.Info(ctx, "user activity is not found ",
-				zap.Error(err),
-				zap.Any("user-id", id))
+				zap.Error(err))
 			return nil, nil, err
 		}
 		err = errors.ErrUnableToGet.Wrap(err, "error while fetching user activities")
-		a.logger.Error(ctx, "unable to get user activity", zap.Error(err),
-			zap.Any("user-id", id))
-
+		a.logger.Error(ctx, "unable to get user activity", zap.Error(err))
 		return nil, nil, err
 	}
 
@@ -196,67 +192,26 @@ func (a *activityLog) GetPersonalActivityLogs(ctx context.Context,
 
 		activityLog = append(activityLog, dto.ActivityLog{
 			ID:             activity.ID,
-			UserID:         activity.UserID.UUID,
+			UserID:         activity.UserID.String,
+			MerchantID:     activity.MerchantID.UUID,
+			Domain:         activity.Domain.String,
 			Action:         activity.Action,
 			URL:            activity.URL,
 			RequestObject:  requestObjectMap,
 			ResponseObject: responseObjectMap,
 			IPAddress:      activity.IPAddress,
-			CreatedAt:      activity.CreatedAt,
-		})
-	}
-	return activityLog, metadata, nil
-}
-func (a *activityLog) GetUsersActivityLogs(ctx context.Context,
-	id uuid.UUID, param pagewave.FilterParams) ([]dto.ActivityLog, *response.MetaData, error) {
-	data, metadata, err := a.persistenceQueries.GetUsersActivityLogs(ctx, param, id)
-	if err != nil {
-		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err = errors.ErrUnableToGet.Wrap(err, "user activity is not exists")
-			a.logger.Info(ctx, "user activity is not found",
-				zap.Error(err),
-				zap.Any("user-id", id))
-			return nil, nil, err
-		}
-		err = errors.ErrUnableToGet.Wrap(err, "error while fetching user activities")
-		a.logger.Error(ctx, "unable to get user activities ", zap.Error(err),
-			zap.Any("user-id", id))
-
-		return nil, nil, err
-	}
-	activityLog := []dto.ActivityLog{}
-	for _, activity := range data {
-		var requestObjectMap, responseObjectMap map[string]any
-		if activity.RequestObject.Bytes != nil {
-
-			err = json.Unmarshal([]byte(activity.RequestObject.Bytes), &requestObjectMap)
-			if err != nil {
-				err := errors.ErrInternalServerError.Wrap(err, "error unmarshalling request object")
-				a.logger.Error(ctx, "error while unmarshalling request object of the activity log", zap.Error(err))
-
-				return nil, nil, err
-			}
-		}
-		if activity.ResponseObject.Bytes != nil {
-
-			err = json.Unmarshal([]byte(activity.ResponseObject.Bytes), &responseObjectMap)
-			if err != nil {
-				err := errors.ErrInternalServerError.Wrap(err, "error unmarshalling response object")
-				a.logger.Error(ctx, "error while unmarshalling response object of the activity log", zap.Error(err))
-
-				return nil, nil, err
-			}
-		}
-
-		activityLog = append(activityLog, dto.ActivityLog{
-			ID:             activity.ID,
-			UserID:         activity.UserID.UUID,
-			Action:         activity.Action,
-			URL:            activity.URL,
-			RequestObject:  requestObjectMap,
-			ResponseObject: responseObjectMap,
-			IPAddress:      activity.IPAddress,
-			CreatedAt:      activity.CreatedAt,
+			DeviceInfo: dto.DeviceInfo{
+				UserAgent:   activity.UserAgent.String,
+				Browser:     activity.Browser.String,
+				DeviceType:  activity.DeviceType.String,
+				DeviceModel: activity.DeviceModel.String,
+				AppVersion:  activity.AppVersion.String,
+				OS:          activity.OS.String,
+				OSVersion:   activity.OSVersion.String,
+			},
+			CreatedAt: activity.CreatedAt,
+			UpdatedAt: activity.UpdatedAt,
+			DeletedAt: activity.DeletedAt.Time,
 		})
 	}
 	return activityLog, metadata, nil
