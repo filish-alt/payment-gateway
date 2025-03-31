@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/promise.git"
 	"github.com/go-redis/redis/v8"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -29,6 +30,7 @@ type callback struct {
 	callBack                    storage.CallBack
 	httpClinet                  platform.HTTPClient
 	redisClient                 *redis.Client
+	promiseConfig               promise.RetryParams
 }
 
 func NewCallback(logger logit.Logger,
@@ -43,6 +45,7 @@ func NewCallback(logger logit.Logger,
 	callBack storage.CallBack,
 	httpClinet platform.HTTPClient,
 	redisClient *redis.Client,
+	promiseConfig promise.RetryParams,
 ) module.Callback {
 	return &callback{
 		logger:                      logger,
@@ -57,6 +60,7 @@ func NewCallback(logger logit.Logger,
 		callBack:                    callBack,
 		httpClinet:                  httpClinet,
 		redisClient:                 redisClient,
+		promiseConfig:               promiseConfig,
 	}
 }
 func (c *callback) CallBackHandler(ctx context.Context, payload []byte) {
@@ -142,7 +146,7 @@ func (c *callback) InitiateFailedCallbacks(ctx context.Context) {
 	}
 
 	for _, cb := range callbacks {
-		if cb.Status == string(constant.StatusSucceeded) {
+		if cb.Status == string(constant.StatusSucceeded) || cb.Status == string(constant.StatusArchieved) {
 			continue
 		}
 

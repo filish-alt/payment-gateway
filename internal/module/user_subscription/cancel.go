@@ -125,7 +125,7 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 	}
 
 	cbs := s.TranslateSubscriptionStatus(us)
-	callback := dto.CreateCallbackParams{
+	if err := s.HandleCancelCallback(ctx, dto.CreateCallbackParams{
 		URL:                us.CallBackURL,
 		Method:             constant.MethodPost,
 		PaymentType:        constant.PaymentTypeCancel,
@@ -136,23 +136,9 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 		UserSubscriptionID: us.ID,
 		PaymentProvider:    paymentMethod.Name,
 		Locked:             constant.StatusBoolYes,
-	}
-	if err := callback.Validate(nil); err != nil {
-		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
-		s.logger.Error(ctx, "invalid input", zap.Error(err))
+	}); err != nil {
 		return nil, err
 	}
-
-	cb, err := s.callBack.AddCallBack(ctx, callback)
-	if err != nil {
-		return nil, err
-	}
-
-	// publish callback id
-	s.pubsub.SendMessage(ctx, pubsub.Event{
-		Type: string(constant.PubSubCallbackNotify),
-		Data: []byte(cb.ID.String()),
-	})
 
 	return us, nil
 }
@@ -383,4 +369,33 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 
 	}
 
+}
+
+func (s *userSubscription) HandleCancelCallback(ctx context.Context,
+	callback dto.CreateCallbackParams) error {
+	if err := callback.Validate(nil); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		s.logger.Error(ctx, "invalid input", zap.Error(err))
+		return err
+	}
+
+	cb, err := s.callBack.AddCallBack(ctx, callback)
+	if err != nil {
+		return err
+	}
+
+	// publish callback id
+	_, err = s.pubsub.SendMessage(ctx, pubsub.Event{
+		Type: string(constant.PubSubCallbackNotify),
+		Data: []byte(cb.ID.String()),
+	})
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "Error while writing to redis server")
+		s.logger.Error(ctx, "Error while writing to redis server",
+			zap.Error(err),
+			zap.String("channel", string(constant.PubSubCallbackNotify)),
+			zap.String("callback-id", cb.ID.String()))
+		return err
+	}
+	return nil
 }

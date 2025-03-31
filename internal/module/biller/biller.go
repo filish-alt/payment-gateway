@@ -287,7 +287,7 @@ func (b *biller) CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePa
 func (b *biller) billerPaymentConfirmation(ctx context.Context,
 	sc dto.WebPaymentConfirmation) error {
 	if sc.PaymentSucceeded != constant.StatusBoolYes {
-		payment, err := b.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		_, err := b.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ID:           sc.PaymentID,
 			Status:       constant.StatusFailed,
 			ReasonFailed: sc.ReasonFailed,
@@ -295,36 +295,22 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 		if err != nil {
 			return err
 		}
-
-		cbs := b.TranslatePaymentStatus(payment)
-		callback := dto.CreateCallbackParams{
-			URL:             payment.CallBackURL,
-			Method:          constant.MethodPost,
-			PaymentType:     payment.PaymentType,
-			Status:          constant.StatusProcessing,
-			CallBackAction:  cbs.Type,
-			Source:          cbs.Source,
-			MerchantID:      payment.MerchantID,
-			PaymentIntentID: payment.ID,
-			PaymentProvider: sc.PaymentMethodName,
-			Locked:          constant.StatusBoolYes,
-		}
-		if err := callback.Validate(payment); err != nil {
-			err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
-			b.logger.Error(ctx, "invalid input", zap.Error(err))
-			return err
-		}
-
-		cb, err := b.callBack.AddCallBack(ctx, callback)
-		if err != nil {
-			return err
-		}
-
-		// publish callback id
-		b.pubsub.SendMessage(ctx, pubsub.Event{
-			Type: string(constant.PubSubCallbackNotify),
-			Data: []byte(cb.ID.String()),
-		})
+		// Todo: send failed callback
+		// cbs := b.TranslatePaymentStatus(payment)
+		// if err := b.HandleBillerCallback(ctx, dto.CreateCallbackParams{
+		// 	URL:             payment.CallBackURL,
+		// 	Method:          constant.MethodPost,
+		// 	PaymentType:     payment.PaymentType,
+		// 	Status:          constant.StatusProcessing,
+		// 	CallBackAction:  cbs.Type,
+		// 	Source:          cbs.Source,
+		// 	MerchantID:      payment.MerchantID,
+		// 	PaymentIntentID: payment.ID,
+		// 	PaymentProvider: sc.PaymentMethodName,
+		// 	Locked:          constant.StatusBoolYes,
+		// }, payment); err != nil {
+		// 	return err
+		// }
 		return nil
 	}
 
@@ -527,7 +513,7 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 	}
 
 	cbs := b.TranslatePaymentStatus(payment)
-	callback := dto.CreateCallbackParams{
+	if err := b.HandleBillerCallback(ctx, dto.CreateCallbackParams{
 		URL:             payment.CallBackURL,
 		Method:          constant.MethodPost,
 		PaymentType:     payment.PaymentType,
@@ -539,28 +525,14 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 		PaymentProvider: sc.PaymentMethodName,
 		TransactionID:   trX.ID,
 		Locked:          constant.StatusBoolYes,
-	}
-	if err := callback.Validate(payment); err != nil {
-		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
-		b.logger.Error(ctx, "invalid input", zap.Error(err))
+	}, payment); err != nil {
 		return err
 	}
-
-	cb, err := b.callBack.AddCallBack(ctx, callback)
-	if err != nil {
-		return err
-	}
-
-	// publish callback id
-	b.pubsub.SendMessage(ctx, pubsub.Event{
-		Type: string(constant.PubSubCallbackNotify),
-		Data: []byte(cb.ID.String()),
-	})
 
 	return nil
 }
 
-func (p *biller) TranslatePaymentStatus(
+func (b *biller) TranslatePaymentStatus(
 	pi *dto.PaymentIntent) dto.StatusResult {
 
 	sr := dto.StatusResult{}
@@ -573,4 +545,33 @@ func (p *biller) TranslatePaymentStatus(
 		sr.Type = string(constant.PaymentIncomplete)
 	}
 	return sr
+}
+
+func (b *biller) HandleBillerCallback(ctx context.Context,
+	callback dto.CreateCallbackParams, pi *dto.PaymentIntent) error {
+	if err := callback.Validate(pi); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		b.logger.Error(ctx, "invalid input", zap.Error(err))
+		return err
+	}
+
+	cb, err := b.callBack.AddCallBack(ctx, callback)
+	if err != nil {
+		return err
+	}
+
+	// publish callback id
+	_, err = b.pubsub.SendMessage(ctx, pubsub.Event{
+		Type: string(constant.PubSubCallbackNotify),
+		Data: []byte(cb.ID.String()),
+	})
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "Error while writing to redis server")
+		b.logger.Error(ctx, "Error while writing to redis server",
+			zap.Error(err),
+			zap.String("channel", string(constant.PubSubCallbackNotify)),
+			zap.String("callback-id", cb.ID.String()))
+		return err
+	}
+	return nil
 }

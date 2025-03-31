@@ -102,7 +102,15 @@ func Initiate() {
 
 	//Initiate Module
 	log.Info(context.Background(), "initializing module")
-	module := domain.InitModule(persistence, wsManager, log, platform, state, redisClient)
+	module := domain.InitModule(persistence, wsManager, log, platform,
+		promise.RetryParams{
+			InitialInterval:     time.Second * 2,
+			RandomizationFactor: 0,
+			Multiplier:          5,
+			MaxInterval:         time.Minute,
+			MaxElapsedTime:      time.Minute * 5,
+		},
+		state, redisClient)
 	log.Info(context.Background(), "module initialized")
 
 	//Register handlers for pubsub

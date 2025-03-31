@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"time"
 
 	"paymentgateway/initiator/domain"
 	"paymentgateway/initiator/foundation"
@@ -16,6 +17,7 @@ import (
 
 	ginzap "github.com/gin-contrib/zap"
 	"github.com/gin-gonic/gin"
+	"github.com/go-redis/redis/v8"
 	"github.com/jackc/pgx/v4/pgxpool"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
@@ -24,6 +26,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/opa.git"
+	"dev.azure.com/2f-capital/go-packages/promise.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git"
 )
 
@@ -109,6 +112,7 @@ type Instance struct {
 	PersistDB   persistencedb.PersistenceDB
 	Platform    platform.Layer
 	State       foundation.State
+	RedisClient *redis.Client
 }
 
 func Initiate(path string) (Instance, func() error) {
@@ -192,7 +196,15 @@ func Initiate(path string) (Instance, func() error) {
 
 	//Initiate Module
 	log.Info(context.Background(), "initializing module")
-	module := domain.InitModule(persistence, wsManager, log, platform, state, redisClient)
+	module := domain.InitModule(persistence, wsManager, log, platform,
+		promise.RetryParams{
+			InitialInterval:     time.Second * 2,
+			RandomizationFactor: 0,
+			Multiplier:          1,
+			MaxInterval:         time.Second * 3,
+			MaxElapsedTime:      time.Second * 10,
+		},
+		state, redisClient)
 	log.Info(context.Background(), "module initialized")
 
 	//Register handler for pubsub
@@ -226,6 +238,7 @@ func Initiate(path string) (Instance, func() error) {
 			State:       state,
 			Platform:    platform,
 			Persistence: persistence,
+			RedisClient: redisClient,
 		}, func() error {
 			_, err = pgxConn.Exec(context.Background(), fmt.Sprintf("DROP DATABASE %s cascade", dbName))
 			if err != nil {

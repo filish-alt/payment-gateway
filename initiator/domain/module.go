@@ -30,6 +30,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/nexus.git"
+	"dev.azure.com/2f-capital/go-packages/promise.git"
 	"github.com/go-redis/redis/v8"
 	"github.com/spf13/viper"
 )
@@ -59,7 +60,9 @@ type Module struct {
 	Callback         module.Callback
 }
 
-func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log logit.Logger, platform platform.Layer,
+func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
+	log logit.Logger, platform platform.Layer,
+	promiseConfig promise.RetryParams,
 	state foundation.State, redisClient *redis.Client) Module {
 	return Module{
 		UserSubscription: usersubscription.InitUserSubscription(
@@ -77,7 +80,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			platform.Acc,
 			state.AccountingParams,
 			state.EnatbankConfig,
-			persistence.callback,
+			persistence.Callback,
 			persistence.Discount,
 			platform.HTTPClient,
 			viper.GetString("platforms.checkout_base_url")+viper.GetString("platforms.recurring_checkout_page"),
@@ -153,7 +156,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			platform.AmharaBank,
 			platform.ZemenBank,
 			persistence.merchant,
-			persistence.callback,
+			persistence.Callback,
 			platform.HTTPClient,
 			state.Mpesa,
 			persistence.Discount,
@@ -186,10 +189,10 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			persistence.customer, persistence.currency, persistence.PaymentIntent,
 			persistence.config, persistence.merchant, persistence.paymentMethod,
 			persistence.Discount, state.AccountingParams, persistence.accounts,
-			platform.Acc, persistence.callback, platform.HTTPClient, platform.Pubsub),
+			platform.Acc, persistence.Callback, platform.HTTPClient, platform.Pubsub),
 		Callback: callback.NewCallback(log, persistence.customer, persistence.currency,
 			persistence.PaymentIntent, persistence.UserSubscription, persistence.config, persistence.merchant,
 			persistence.paymentMethod, persistence.Discount,
-			persistence.callback, platform.HTTPClient, redisClient),
+			persistence.Callback, platform.HTTPClient, redisClient, promiseConfig),
 	}
 }

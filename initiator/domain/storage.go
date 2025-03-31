@@ -36,7 +36,7 @@ type PersistenceLayer struct {
 	currency         storage.Currency
 	cron             storage.Cron
 	zemenbank        storage.ZemenBank
-	callback         storage.CallBack
+	Callback         storage.CallBack
 	payOut           storage.PayOut
 	Users            storage.Users
 	Discount         storage.Discount
@@ -62,7 +62,7 @@ func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) Persisten
 		currency:        currency.InitCurrenciesPersistance(db, log.Named("currency-persistence")),
 		cron:            cron.Init(log.Named("cron-persistence"), db),
 		zemenbank:       zemenbank.Init(log.Named("zemen-bank-persistence"), db),
-		callback:        callbacks.Init(db, log.Named("call-back-persistence")),
+		Callback:        callbacks.Init(db, log.Named("call-back-persistence")),
 		payOut:          payout.Init(db, log.Named("payout-persistence")),
 		Users:           users.InitUsers(log.Named("users-persistence"), db),
 		Discount:        discount.INIT(db, log.Named("discount-persistence")),

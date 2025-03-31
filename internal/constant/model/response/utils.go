@@ -48,24 +48,33 @@ func ErrorFields(err error) []FieldError {
 }
 
 func CalculateNextRetryTime(trial int64, params promise.RetryParams) time.Duration {
+	// Ensure trial starts at 1
+	if trial < 1 {
+		trial = 1
+	}
+
+	// Calculate count based on trial, cycling between 1 and 3
 	var count int64
-	if trial <= 1 {
-		count = 1
+	if trial <= 3 {
+		count = trial
+	} else {
+		// After trial 3, cycle count based on modulo 3, with reset at 4, 7, 10...
+		if (trial-4)%3 == 0 {
+			count = 1
+		} else if (trial-5)%3 == 0 {
+			count = 2
+		} else {
+			count = 3
+		}
 	}
 
-	// reset count
-	if (trial-4)%3 == 0 && trial >= 4 {
-		count = 1
-	}
-
-	if trial > 4 {
-		count++
-	}
 	// Calculate the delay using exponential backoff
 	delay := params.InitialInterval * time.Duration(math.Pow(params.Multiplier, float64(count-1)))
 
-	// Ensure delay does not exceed max interval
-	delay = time.Duration(math.Min(float64(delay), float64(params.MaxInterval)))
+	// Cap the delay at MaxInterval
+	if delay > params.MaxInterval {
+		delay = params.MaxInterval
+	}
 
 	return delay
 }

@@ -91,7 +91,7 @@ func (p *pubsub) startPubSub() {
 			),
 			promise.ContextKey("x-request-id"),
 			uuid.NewString()), promise.Routine{
-			Name: "redis-handle-response-from-servers",
+			Name: "redis-handle-response-from-servers-" + p.subscribers[i],
 			Operation: func(_ context.Context, _ logit.Logger) {
 				p.handleSubscription(context.Background(), sub)
 			},
@@ -101,32 +101,27 @@ func (p *pubsub) startPubSub() {
 }
 
 func (p *pubsub) handleSubscription(ctx context.Context, sub *redis.PubSub) {
-	var event Event
-	for {
-
-		msg, err := sub.ReceiveMessage(ctx)
-		if err != nil {
-			err = errors.ErrReadError.Wrap(err, "unable read message from redis database")
-			p.logger.Warn(context.Background(), "unable read message from redis database",
-				zap.Error(err))
-			continue
-		}
-
+	defer sub.Close()
+	ch := sub.Channel()
+	for msg := range ch {
+		var event Event
 		if msg.Channel == string(constant.PubSubRedisKeyExpired) {
 			event = Event{
 				Type: string(constant.PubSubRedisKeyExpired),
 				Data: []byte(msg.Payload),
 			}
 		} else {
-			err = json.Unmarshal([]byte(msg.Payload), &event)
+			err := json.Unmarshal([]byte(msg.Payload), &event)
 			if err != nil {
 				err = errors.ErrRedisPubSubBadEvent.Wrap(err, "unable to unmarshal event")
-				p.logger.Error(context.Background(), "unable to unmarshal event ", zap.Error(err), zap.Any("event", event))
+				p.logger.Error(context.Background(), "unable to unmarshal event ",
+					zap.Error(err), zap.Any("event", event),
+					zap.String("channel", msg.Channel))
+				continue
 			}
 		}
 		fmt.Println("event", event.Type, string(event.Data))
 		p.RouteEvent(ctx, event)
-
 	}
 
 }

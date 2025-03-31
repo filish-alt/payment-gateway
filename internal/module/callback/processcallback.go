@@ -196,12 +196,12 @@ func (s *callback) GenerateWebhookEvent(
 		}, nil
 	case constant.PaymentTypeCancel:
 		return &dto.Event{
-			Source:       cb.Source,
-			Type:         cb.CallBackAction,
-			PaymentType:  string(cb.PaymentType),
-			MerchantName: pi.Merchant.MerchantName,
-			ID:           cb.ID.String(),
-			CreatedAt:    cb.CreatedAt,
+			Source:      cb.Source,
+			Type:        cb.CallBackAction,
+			PaymentType: string(cb.PaymentType),
+			// MerchantName: pi.Merchant.MerchantName,
+			ID:        cb.ID.String(),
+			CreatedAt: cb.CreatedAt,
 			Data: dto.EventPayload{
 				Metadata: dto.Metadata{},
 				Price:    &us.Price,
@@ -246,15 +246,7 @@ func (s *callback) SendWebhookEvent(
 	payload []byte,
 	cb dto.CallBack,
 	m *dto.MerchantKey) {
-
-	retryParams := promise.RetryParams{
-		InitialInterval:     time.Second * 2,
-		RandomizationFactor: 0,
-		Multiplier:          5,
-		MaxInterval:         time.Minute,
-		MaxElapsedTime:      time.Minute * 5,
-	}
-	promise.PushJobWithLimitedCount(ctx, s.logger, retryParams, promise.Job[*string]{
+	promise.PushJobWithLimitedCount(ctx, s.logger, s.promiseConfig, promise.Job[*string]{
 		Name: "send webhook event",
 		Operation: func(ctx context.Context) (*string, error) {
 			ht := time.Now()
@@ -362,7 +354,7 @@ func (s *callback) SendWebhookEvent(
 			}
 			cb.Trials++
 			nextRetryAt := response.CalculateRedisExpiryTime(cb.Trials)
-			if time.Since(cb.CreatedAt) > 24*30*time.Hour {
+			if time.Since(cb.CreatedAt) > time.Minute*5 {
 				_, err := s.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
 					ID:               cb.ID,
 					Status:           string(constant.StatusArchieved),
@@ -409,7 +401,7 @@ func (s *callback) SendWebhookEvent(
 				retryCount = lastCBHistory.RetryCount + 1
 			}
 
-			nextRetryAt := response.CalculateNextRetryTime(retryCount, retryParams)
+			nextRetryAt := response.CalculateNextRetryTime(retryCount, s.promiseConfig)
 			if _, err := s.callBack.AddCallbackHistory(ctx, dto.CallbackHistory{
 				CallbackID:   cb.ID,
 				Status:       string(constant.StatusFailed),
