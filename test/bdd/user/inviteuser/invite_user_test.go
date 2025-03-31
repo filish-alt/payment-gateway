@@ -24,8 +24,7 @@ type inviteuserbyphone struct {
 	apiTest   src.ApiTest
 	pgxSeeder seed.DB
 	user      map[string]any
-	phone     string
-	merchant dto.Merchant
+	merchant  dto.Merchant
 	acc       string
 }
 
@@ -119,9 +118,9 @@ func (u *inviteuserbyphone) iHaveThePermission(perm string) error {
 }
 
 func (u *inviteuserbyphone) iRequestInvitationToUserWith(phone string) error {
-	u.apiTest.URL = "/v2/merchants/" + u.merchant.ID.String() + "/users/inviteusers"
+	u.apiTest.URL = "/v2/merchants/" + u.merchant.ID.String() + "/users/invite-users"
 	u.apiTest.SetHeader("Content-Type", "application/json")
-	u.apiTest.Body = fmt.Sprintf(`{"phonenumber": "%s"}`, phone)
+	u.apiTest.Body = fmt.Sprintf(`{"phone_number": "%s"}`, phone)
 	u.apiTest.Method = http.MethodPost
 	u.apiTest.SetHeader("Authorization", "Bearer "+u.acc)
 	u.apiTest.SendRequest()
@@ -132,14 +131,14 @@ func (u *inviteuserbyphone) iRequestInvitationToUserWith(phone string) error {
 
 
 
-func (u *inviteuserbyphone) theResponseShouldBeOK(arg1 int) error {
+func (u *inviteuserbyphone) theResponseShouldBeOK() error {
 	return u.apiTest.AssertStatusCode(http.StatusOK)
 }
 func (u *inviteuserbyphone) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I am logged in as a merchant user$`, u.iAmLoggedInAsAMerchantUser)
         ctx.Step(`^I have the "([^"]*)" permission$`, u.iHaveThePermission)
         ctx.Step(`^I request invitation to user with "([^"]*)"$`, u.iRequestInvitationToUserWith)
-        //ctx.Step(`^no user exists with phone "([^"]*)"$`,u.noUserExistsWithPhone)
-        ctx.Step(`^the merchant is registered with the following information:$`, u.theMerchantIsRegisteredWithTheFollowingInformation)
+        ctx.Step(`^the merchant is registered with the following information:$`,
+		       u.theMerchantIsRegisteredWithTheFollowingInformation)
         ctx.Step(`^the response should be (\d+) OK$`, u.theResponseShouldBeOK)
 }
