@@ -206,7 +206,10 @@ func Initiate(path string) (Instance, func() error) {
 	server := gin.New()
 	server.Use(middleware.GinLogger(log))
 	server.Use(ginzap.RecoveryWithZap(log.GetZapLogger().Named("gin.recovery"), true))
-
+	server.Use(middleware.ActivityLog(
+		log.Named("activity-log-middleware"),
+		module.ActivityLog,
+		viper.GetStringSlice("server.activity_log.confidential_fields")))
 	server.Use(middleware.ErrorHandler())
 	log.Info(context.Background(), "server initialized")
 

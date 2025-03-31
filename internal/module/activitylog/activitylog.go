@@ -91,6 +91,10 @@ func (a *activity) GetActivityLogList(ctx context.Context,
 			Name: "os_version",
 			Type: pagewave.String,
 		},
+		{
+			Name: "merchant_id",
+			Type: pagewave.String,
+		},
 	}, pagewave.Defaults{
 		Sort: []pagewave.Sort{
 			{

@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -61,7 +62,8 @@ func ActivityLog(log logit.Logger, activityModule module.ActivityLog,
 		}
 		deviceInfo := GetDeviceInfo(ctx)
 		ctx.Next()
-
+		c, cancel := context.WithTimeout(ctx.Request.Context(), time.Minute*5)
+		defer cancel()
 		if len(ctx.Errors) > 0 {
 			return
 		}
@@ -82,13 +84,13 @@ func ActivityLog(log logit.Logger, activityModule module.ActivityLog,
 			}
 		}
 		// extract domain
-		domainValue := ctx.Value("x-domain")
-		domain, ok := domainValue.(string)
+		domain, ok := c.Value("x-domain").(string)
 		if !ok {
-			log.Error(ctx, "missing or invalid domain in context")
+			log.Error(ctx, "error while getting domain from context",
+				zap.Error(errors.ErrInvalidUserInput.New(
+					"error getting domain from context")))
 			return
 		}
-
 		// save activity log
 		activityLog := dto.CreateActivityLog{
 			Domain:         domain,

@@ -193,7 +193,43 @@ func (d *deleteMerchantKey) theMerchantKeyShouldBeDeletedSuccessfully() error {
 	}
 	return nil
 }
+func (d *deleteMerchantKey) merchantLogsShouldBeRegisteredSuccessful() error {
+	perm := "list-activity-logs"
+	user, ok := d.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
 
+	tenant := d.merchant.ID.String()
+	_, err := d.AssignRole(user, tenant, "mod1", []permission.Permissions{permission.Permissions(perm)})
+	if err != nil {
+		return err
+	}
+	d.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/activity-log",
+		d.merchant.ID.String())
+	d.apiTest.Method = http.MethodGet
+	d.apiTest.SetHeader("Content-Type", "application/json")
+	d.apiTest.SetHeader("Authorization", "Bearer "+d.acc)
+	d.apiTest.SendRequest()
+	if err := d.apiTest.AssertStatusCode(http.StatusOK); err != nil {
+		return err
+	}
+
+	activityLog := []dto.ActivityLog{}
+	err = d.apiTest.UnmarshalResponseBodyPath("data", &activityLog)
+	if err != nil {
+		er := errors.ErrInternalServerError.Wrap(err,
+			"unable to unmarshal activity log list response")
+		d.Instance.Logger.Error(context.Background(),
+			"unable to unmarshal activity log list response", zap.Error(er))
+		return err
+	}
+	if len(activityLog) != 1 {
+		d.Logger.Error(context.Background(), "invalid activity log")
+		return fmt.Errorf("%v activity log found, expected 1", len(activityLog))
+	}
+	return nil
+}
 func (d *deleteMerchantKey) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^a merchant has been registered in the system:$`, d.aMerchantHasBeenRegisteredInTheSystem)
 	ctx.Step(`^I am logged in as a merchant user$`, d.iAmLoggedInAsAMerchantUser)
@@ -201,6 +237,7 @@ func (d *deleteMerchantKey) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I have merchant key with the following details:$`, d.iHaveMerchantKeyWithTheFollowingDetails)
 	ctx.Step(`^I send a request to delete the merchant key$`, d.iSendARequestToDeleteTheMerchantKey)
 	ctx.Step(`^The merchant key should be deleted successfully$`, d.theMerchantKeyShouldBeDeletedSuccessfully)
+	ctx.Step(`^merchant logs should be registered successfully$`, d.merchantLogsShouldBeRegisteredSuccessful)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := d.Instance.PersistDB.TruncateTable(context.Background(), d.Logger,
 			[]string{"merchant_keys", "users", "merchants"})
