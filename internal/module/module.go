@@ -31,7 +31,7 @@ type UserSubscription interface {
 	ConfirmCancelDDMCallback(ctx context.Context, req telebirr.Result) error
 	ConfirmQueryDDMCallBack(ctx context.Context, req telebirr.DDMQueryResult) error
 	CancelSubscription(ctx context.Context, req dto.CancelUserSubscriptions,
-		id string) (interface{}, error)
+		id string) (*dto.UserSubscription, error)
 	GetListOfUserSubscriptions(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.UserSubscriptionList, *response.MetaData, error)
 	ConfirmUserSubscriptionPaymentCallBack(
