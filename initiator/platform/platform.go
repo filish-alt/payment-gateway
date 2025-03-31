@@ -64,7 +64,7 @@ func InitPlatform(log logit.Logger, state foundation.State, publicKeyPath string
 			viper.GetString("digital_ocean.space.bucket"),
 		),
 		EtSwitch: InitEtSwitch(httpClient, log.Named("etswith"), state.EtSwitch),
-		Pubsub:   InitPubSub(redisClient, log.Named("pubsub-client"), state.RedisConfig),
+		Pubsub:   InitPubSub(redisClient, log.Named("pubsub-client")),
 		Airtime:  InitAirtime(httpClient, log.Named("airtime"), state.AirtimeConfig),
 		SMS:      InitSMS(httpClient, log.Named("sms"), state.SMSCred),
 	}
@@ -97,7 +97,7 @@ func InitPlatformMock(
 			state.AuthDomains.System.ID,
 		}, state.OpaConfig.Admin),
 		Asset:   asset.Init(log.Named("asset-platform"), "../../../../assets"),
-		Pubsub:  InitPubSub(redisClient, log.Named("pubsub-client"), state.RedisConfig),
+		Pubsub:  InitPubSub(redisClient, log.Named("pubsub-client")),
 		Airtime: InitAirtimeMock(httpClient, log.Named("airtime"), state.AirtimeConfig),
 		SMS:     InitSMSMock(httpClient, log.Named("sms"), state.SMSCred),
 	}

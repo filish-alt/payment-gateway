@@ -347,7 +347,7 @@ func (s *callback) SendWebhookEvent(
 			return nil
 		},
 
-		OnFailure: func(ctx context.Context, er error) error {
+		OnFailure: func(ctx context.Context, _ error) error {
 			lastCBHistory, err := s.callBack.GetLastCallbackHistory(ctx, cb.ID)
 			if err != nil {
 				return err

@@ -406,10 +406,12 @@ func (s *sendWebHookTest) theCancelWebHookEventProcessingStarts() error {
 	if err != nil {
 		return err
 	}
-	s.instance.Platform.Pubsub.SendMessage(context.Background(), pubsub.Event{
+	if _, err := s.instance.Platform.Pubsub.SendMessage(context.Background(), pubsub.Event{
 		Type: string(constant.PubSubCallbackNotify),
 		Data: []byte(cb.ID.String()),
-	})
+	}); err != nil {
+		return err
+	}
 	s.sleep, err = time.ParseDuration("1s")
 	if err != nil {
 		return err
@@ -471,10 +473,12 @@ func (s *sendWebHookTest) theCancellationWebHookEventProcessingStarts() error {
 	if err != nil {
 		return err
 	}
-	s.instance.Platform.Pubsub.SendMessage(context.Background(), pubsub.Event{
+	if _, err := s.instance.Platform.Pubsub.SendMessage(context.Background(), pubsub.Event{
 		Type: string(constant.PubSubCallbackNotify),
 		Data: []byte(cb.ID.String()),
-	})
+	}); err != nil {
+		return err
+	}
 	s.sleep, err = time.ParseDuration("1s")
 	if err != nil {
 		return err
@@ -560,10 +564,12 @@ func (s *sendWebHookTest) theWebHookEventProcessingStarts() error {
 	if err != nil {
 		return err
 	}
-	s.instance.Platform.Pubsub.SendMessage(context.Background(), pubsub.Event{
+	if _, err := s.instance.Platform.Pubsub.SendMessage(context.Background(), pubsub.Event{
 		Type: string(constant.PubSubCallbackNotify),
 		Data: []byte(cb.ID.String()),
-	})
+	}); err != nil {
+		return err
+	}
 	s.sleep, err = time.ParseDuration("1s")
 	if err != nil {
 		return err
