@@ -23,5 +23,5 @@ type UserPermissions struct {
 }
 
 type UserInvitation struct {
-	PhoneNumber   string  `json:"phonenumber"`	
+	PhoneNumber   string  `json:"phone_number"`	
 }

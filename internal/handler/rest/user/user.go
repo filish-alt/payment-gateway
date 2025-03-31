@@ -191,13 +191,14 @@ func (u *user) InviteUser(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, u.contextTimeout)
 	defer cancel()
 	var req dto.UserInvitation
-    if err := c.ShouldBindJSON(&req); err != nil {
+    err := c.ShouldBindJSON(&req); 
+	  if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "Invalid request")
 		u.logger.Error(ctx, "unable to bind data", zap.Error(err))
 		_ = c.Error(err)
         return
     }
-	err := u.userModule.InviteUser(ctx, req.PhoneNumber)
+	err = u.userModule.InviteUser(ctx, req.PhoneNumber)
 	if err != nil {
 		_ = c.Error(err)
 

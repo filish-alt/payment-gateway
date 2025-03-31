@@ -73,7 +73,7 @@ func InitRoute(
 		},
 		{
 			Method:  http.MethodPost,
-			Path:    "users/inviteusers",
+			Path:    "users/invite-users",
 			Handler: user.InviteUser,
 			Permission: permissions[prm.InviteUser],
 			Domain:     []state.Domain{authDomains.Merchant},
