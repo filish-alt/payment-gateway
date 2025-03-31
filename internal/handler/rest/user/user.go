@@ -190,21 +190,21 @@ func (u *user) GetUserByPhone(c *gin.Context) {
 func (u *user) InviteUser(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, u.contextTimeout)
 	defer cancel()
+
 	var req dto.UserInvitation
-    err := c.ShouldBindJSON(&req); 
-	  if err != nil {
+	err := c.ShouldBindJSON(&req)
+	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "Invalid request")
 		u.logger.Error(ctx, "unable to bind data", zap.Error(err))
 		_ = c.Error(err)
-        return
-    }
-	err = u.userModule.InviteUser(ctx, req.PhoneNumber)
-	if err != nil {
-		_ = c.Error(err)
-
 		return
 	}
 
+	err = u.userModule.InviteUser(ctx, req.PhoneNumber)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
 
-	response.SendSuccessResponse(c, http.StatusOK,nil, nil)
+	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
 }

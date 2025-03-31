@@ -89,7 +89,7 @@ func (u *inviteuserbyphone) theMerchantIsRegisteredWithTheFollowingInformation(m
 	})
 }
 
-func(u *inviteuserbyphone) iAmLoggedInAsAMerchantUser() error {
+func (u *inviteuserbyphone) iAmLoggedInAsAMerchantUser() error {
 	err := u.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "users",
 		PrimaryKeyName: "id",

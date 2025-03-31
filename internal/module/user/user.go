@@ -29,8 +29,13 @@ type user struct {
 	inviteURL       string
 }
 
-func Init(logger logit.Logger, opa opa.Client, userPersistence storage.Users, sso platform.SSO,
-	 sms platform.SMS,inviteURL string) module.User {
+func Init(logger logit.Logger, 
+	opa opa.Client, 
+	userPersistence storage.Users, 
+	sso platform.SSO,
+	sms platform.SMS,
+	inviteURL string,
+	) module.User {
 	return &user{
 		log:             logger,
 		opa:             opa,
