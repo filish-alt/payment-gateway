@@ -65,6 +65,7 @@ const (
 	DeleteMerchantPaymentKey     Permissions = "delete-merchant-payment-key"
 	GetAccountDetails            Permissions = "get-account-details"
 	GetTransactionsList          Permissions = "get-transactions-list"
+	ListActivityLogs             Permissions = "list-activity-logs"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -899,6 +900,19 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Effect:   opa.Allow,
 					Action:   http.MethodGet,
 					Resource: "payment-gateway:transactions:get-transactions-list",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID, authDomains.System.ID},
+			},
+		},
+		ListActivityLogs: {
+			{
+				Name:        "list activity logs",
+				Description: "Allows listing all activity logs",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:activity-logs:list",
 					Fields:   []string{"*"},
 				},
 				Domains: []string{authDomains.Merchant.ID, authDomains.System.ID},

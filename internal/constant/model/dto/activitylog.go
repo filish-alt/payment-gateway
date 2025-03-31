@@ -28,7 +28,7 @@ type CreateActivityLog struct {
 	// UserID is the unique identifier for the user responsible for this activity log.
 	// This field is optional and may be null when not applicable (for example, in direct API calls).
 	// example: 550e8400-e29b-41d4-a716-446655440000
-	UserID uuid.UUID `json:"user_id,omitempty"`
+	UserID string `json:"user_id,omitempty"`
 
 	// Action is the HTTP method used in the request.
 	// example: POST
@@ -75,7 +75,7 @@ type ActivityLog struct {
 	// UserID is the unique identifier for the user responsible for this activity log.
 	// This field is optional.
 	// example: 550e8400-e29b-41d4-a716-446655440000
-	UserID uuid.UUID `json:"user_id,omitempty"`
+	UserID string `json:"user_id,omitempty"`
 
 	// Action is the HTTP method used in the request.
 	// example: POST
@@ -98,7 +98,7 @@ type ActivityLog struct {
 	IPAddress string `json:"ip_address" example:"192.168.1.1" description:"IP address of the client"`
 
 	// DeviceInfo contains additional information about the client device.
-	DeviceInfo DeviceInfo `json:"device_info,omitempty" description:"Device information captured from the request"`
+	DeviceInfo `json:"device_info,omitempty" description:"Device information captured from the request"`
 
 	// CreatedAt is the timestamp when the activity log was created.
 	// example: 2025-03-30T15:04:05Z07:00
@@ -133,7 +133,7 @@ type UpdateActivityLog struct {
 	// UserID is the unique identifier for the user responsible for this activity log.
 	// This field is optional.
 	// example: 550e8400-e29b-41d4-a716-446655440000
-	UserID uuid.UUID `json:"user_id,omitempty"`
+	UserID string `json:"user_id,omitempty"`
 
 	// Action is the HTTP method used in the request.
 	// example: POST
