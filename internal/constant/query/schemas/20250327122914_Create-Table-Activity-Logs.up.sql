@@ -3,7 +3,7 @@ CREATE TABLE IF NOT EXISTS activity_logs
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     merchant_id     UUID NULL REFERENCES merchants (id) ON DELETE CASCADE,
     domain          TEXT NOT NULL,
-    user_id         UUID NULL REFERENCES users (sso_id) ON DELETE CASCADE,
+    user_id         STRING NULL REFERENCES users (sso_id) ON DELETE CASCADE,
     action          TEXT NOT NULL,
     request_object  JSON NULL,
     response_object JSON NULL,
