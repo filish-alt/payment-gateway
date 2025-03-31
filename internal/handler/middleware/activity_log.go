@@ -100,21 +100,7 @@ func ActivityLog(log logit.Logger, activityModule module.ActivityLog,
 			DeviceInfo:     deviceInfo,
 		}
 		// extract user id
-		userIDString := ctx.GetString("x-user")
-		if userIDString == "" { // open endpoint is not logged
-			return
-		}
-		if userIDString != "" {
-			userID, err := uuid.Parse(userIDString)
-			if err != nil {
-				err := errors.ErrInternalServerError.Wrap(err, "invalid user id on context")
-				log.Error(ctx, "invalid user id on context",
-					zap.Error(err),
-					zap.String("user-id", userIDString))
-				return
-			}
-			activityLog.UserID = userID
-		}
+		activityLog.UserID = ctx.GetString("x-user")
 		merchantID, err := utils.GetMerchantIDFromContext(ctx, time.Minute*5)
 		if err != nil {
 			log.Error(ctx, "error while getting merchant id from context",

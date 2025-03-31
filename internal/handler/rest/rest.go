@@ -142,3 +142,6 @@ type Account interface {
 	GetAccountDetails(c *gin.Context)
 	GetTransactionsList(c *gin.Context)
 }
+type ActivityLog interface {
+	GetActivityLogList(c *gin.Context)
+}

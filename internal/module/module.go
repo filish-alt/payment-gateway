@@ -225,4 +225,7 @@ type ActivityLog interface {
 		param dto.CreateActivityLog) (*dto.ActivityLog, error)
 	UpdateActivityLog(ctx context.Context,
 		activity dto.UpdateActivityLog) (*dto.ActivityLog, error)
+	GetActivityLogList(ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.ActivityLog,
+		*response.MetaData, error)
 }
