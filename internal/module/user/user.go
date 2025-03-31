@@ -29,13 +29,8 @@ type user struct {
 	inviteURL       string
 }
 
-func Init(logger logit.Logger, 
-	opa opa.Client, 
-	userPersistence storage.Users, 
-	sso platform.SSO,
-	sms platform.SMS,
-	inviteURL string,
-	) module.User {
+func Init(logger logit.Logger, opa opa.Client, userPersistence storage.Users, sso platform.SSO,
+	sms platform.SMS, inviteURL string) module.User {
 	return &user{
 		log:             logger,
 		opa:             opa,
@@ -43,7 +38,6 @@ func Init(logger logit.Logger,
 		sso:             sso,
 		sms:             sms,
 		inviteURL:       inviteURL,
-
 	}
 }
 
@@ -246,8 +240,8 @@ func (u *user) InviteUser(ctx context.Context, phone string) error {
 		return err
 	}
 	user, err := u.sso.GetUserByPhone(ctx, phone)
-	
-  if err != nil {
+
+	if err != nil {
 		if strings.Contains(err.Error(), "user not found") {
 			u.log.Info(ctx, "User not found, sending invitation", zap.String("phone", phone))
 
@@ -268,13 +262,11 @@ func (u *user) InviteUser(ctx context.Context, phone string) error {
 		}
 		return fmt.Errorf("failed to get user by phone: %w", err)
 	}
-   
-	
-		err = errors.ErrBadRequest.New("user already exist")
-		u.log.Info(ctx, "User Already Exist",
-			zap.Error(err),
-			zap.Any("user-id", user))
 
-	
+	err = errors.ErrBadRequest.New("user already exist")
+	u.log.Info(ctx, "User Already Exist",
+		zap.Error(err),
+		zap.Any("user-id", user))
+
 	return err
 }

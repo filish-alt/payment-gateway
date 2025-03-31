@@ -125,20 +125,17 @@ func (u *inviteuserbyphone) iRequestInvitationToUserWith(phone string) error {
 	u.apiTest.SetHeader("Authorization", "Bearer "+u.acc)
 	u.apiTest.SendRequest()
 	fmt.Println("Response Status:", u.apiTest.Response.Code)
-	fmt.Println("Response body:",phone)
 	return nil
 }
-
-
 
 func (u *inviteuserbyphone) theResponseShouldBeOK() error {
 	return u.apiTest.AssertStatusCode(http.StatusOK)
 }
 func (u *inviteuserbyphone) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I am logged in as a merchant user$`, u.iAmLoggedInAsAMerchantUser)
-        ctx.Step(`^I have the "([^"]*)" permission$`, u.iHaveThePermission)
-        ctx.Step(`^I request invitation to user with "([^"]*)"$`, u.iRequestInvitationToUserWith)
-        ctx.Step(`^the merchant is registered with the following information:$`,
-		       u.theMerchantIsRegisteredWithTheFollowingInformation)
-        ctx.Step(`^the response should be (\d+) OK$`, u.theResponseShouldBeOK)
+	ctx.Step(`^I have the "([^"]*)" permission$`, u.iHaveThePermission)
+	ctx.Step(`^I request invitation to user with "([^"]*)"$`, u.iRequestInvitationToUserWith)
+	ctx.Step(`^the merchant is registered with the following information:$`,
+		u.theMerchantIsRegisteredWithTheFollowingInformation)
+	ctx.Step(`^the response should be (\d+) OK$`, u.theResponseShouldBeOK)
 }
