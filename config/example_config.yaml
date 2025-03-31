@@ -135,6 +135,7 @@ http:
   max_conns_per_host: 100
   timeout: 10s
 platforms:
+  inivitation_url: "https://pgsso.a2p.et/register"
   checkout_base_url: "https://pgcheckout.a2p.et"
   one_time_checkout_page: "/checkout/%s/onetime"
   recurring_checkout_page: "/checkout/%s/recurring"
