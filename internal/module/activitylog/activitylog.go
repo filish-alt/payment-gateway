@@ -33,12 +33,18 @@ func (a *activity) UpdateActivityLog(ctx context.Context,
 	activity dto.UpdateActivityLog) (*dto.ActivityLog, error) {
 	return a.activityPersistence.UpdateActivityLog(ctx, activity)
 }
-func (a *activity) GetPersonalActivityLogs(ctx context.Context,
-	param pagewave.PgnFltQueryParams) ([]dto.ActivityLog, *response.MetaData, error) {
+func (a *activity) GetPersonalActivityList(ctx context.Context,
+	merchantID string,
+	param pagewave.PgnFltQueryParams) ([]dto.ActivityLog,
+	*response.MetaData, error) {
 	var err error
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
 			Name: "action",
+			Type: pagewave.String,
+		},
+		{
+			Name: "domain",
 			Type: pagewave.String,
 		},
 		{
@@ -62,6 +68,30 @@ func (a *activity) GetPersonalActivityLogs(ctx context.Context,
 		{
 			Name: "created_at",
 			Type: pagewave.Date,
+		},
+		{
+			Name: "user_agent",
+			Type: pagewave.String,
+		},
+		{
+			Name: "browser",
+			Type: pagewave.String,
+		},
+		{
+			Name: "device_type",
+			Type: pagewave.String,
+		},
+		{
+			Name: "device_model",
+			Type: pagewave.String,
+		},
+		{
+			Name: "app_version",
+			Type: pagewave.String,
+		},
+		{
+			Name: "os_version",
+			Type: pagewave.String,
 		},
 	}, pagewave.Defaults{
 		Sort: []pagewave.Sort{
@@ -78,14 +108,13 @@ func (a *activity) GetPersonalActivityLogs(ctx context.Context,
 		a.log.Info(ctx, "invalid filter params provided", zap.Error(err))
 		return nil, nil, err
 	}
-	req := ctx.Value("x-user")
-	userID, err := uuid.Parse(req.(string))
+	mID, err := uuid.Parse(merchantID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid id")
 		a.log.Info(ctx, "unable to parse x-user id", zap.Error(err))
 		return nil, nil, err
 	}
-	data, matadata, err := a.activityPersistence.GetPersonalActivityLogs(ctx, userID, filter)
+	data, matadata, err := a.activityPersistence.GetPersonalActivityLogs(ctx, mID, filter)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -97,6 +126,10 @@ func (a *activity) GetUsersActivityLogs(ctx context.Context,
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
 			Name: "action",
+			Type: pagewave.String,
+		},
+		{
+			Name: "domain",
 			Type: pagewave.String,
 		},
 		{
@@ -116,9 +149,34 @@ func (a *activity) GetUsersActivityLogs(ctx context.Context,
 			Name: "response_object",
 			Type: pagewave.JSON,
 		},
+
 		{
 			Name: "created_at",
 			Type: pagewave.Date,
+		},
+		{
+			Name: "user_agent",
+			Type: pagewave.String,
+		},
+		{
+			Name: "browser",
+			Type: pagewave.String,
+		},
+		{
+			Name: "device_type",
+			Type: pagewave.String,
+		},
+		{
+			Name: "device_model",
+			Type: pagewave.String,
+		},
+		{
+			Name: "app_version",
+			Type: pagewave.String,
+		},
+		{
+			Name: "os_version",
+			Type: pagewave.String,
 		},
 	}, pagewave.Defaults{
 		Sort: []pagewave.Sort{
