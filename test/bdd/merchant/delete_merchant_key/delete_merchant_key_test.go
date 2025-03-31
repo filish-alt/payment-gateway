@@ -240,7 +240,7 @@ func (d *deleteMerchantKey) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^merchant logs should be registered successfully$`, d.merchantLogsShouldBeRegisteredSuccessful)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := d.Instance.PersistDB.TruncateTable(context.Background(), d.Logger,
-			[]string{"merchant_keys", "users", "merchants"})
+			[]string{"activity_logs", "merchant_keys", "users", "merchants"})
 		if err != nil {
 			d.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
