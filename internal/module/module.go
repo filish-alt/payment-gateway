@@ -165,6 +165,7 @@ type User interface {
 		param pagewave.PgnFltQueryParams,
 	) ([]dto.Users, *response.MetaData, error)
 	GetUserByPhone(ctx context.Context, phone string) (*dto.UserInfo, error)
+	InviteUser(ctx context.Context, phone string) error
 }
 
 type Permission interface {

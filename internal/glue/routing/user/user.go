@@ -71,6 +71,13 @@ func InitRoute(
 			Permission: permissions[prm.GetUserByPhone],
 			Domain:     []state.Domain{authDomains.System, authDomains.Merchant},
 		},
+		{
+			Method:  http.MethodPost,
+			Path:    "users/inviteusers",
+			Handler: user.InviteUser,
+			Permission: permissions[prm.InviteUser],
+			Domain:     []state.Domain{authDomains.Merchant},
+		},
 	}
 
 	routing.RegisterRoute(group, roleRoutes, log, authDomains)

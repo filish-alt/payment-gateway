@@ -21,3 +21,7 @@ type UserPermissions struct {
 	Merchant    Merchant         `json:"merchant"`
 	Permissions []opa.Permission `json:"permissions"`
 }
+
+type UserInvitation struct {
+	PhoneNumber   string  `json:"phonenumber"`	
+}

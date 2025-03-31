@@ -2,6 +2,7 @@ package user
 
 import (
 	"context"
+	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -9,6 +10,7 @@ import (
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
+	"strings"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/opa.git"
@@ -23,14 +25,19 @@ type user struct {
 	opa             opa.Client
 	userPersistence storage.Users
 	sso             platform.SSO
+	sms             platform.SMS
+	inviteURL        string
 }
 
-func Init(logger logit.Logger, opa opa.Client, userPersistence storage.Users, sso platform.SSO) module.User {
+func Init(logger logit.Logger, opa opa.Client, userPersistence storage.Users, sso platform.SSO,sms platform.SMS,inviteURL string,) module.User {
 	return &user{
 		log:             logger,
 		opa:             opa,
 		userPersistence: userPersistence,
 		sso:             sso,
+		sms:             sms,
+		inviteURL:       inviteURL,
+
 	}
 }
 
@@ -221,4 +228,47 @@ func (u *user) GetUserByPhone(ctx context.Context, phone string) (*dto.UserInfo,
 	}
 
 	return userInfo, nil
+}
+
+func (u *user) InviteUser(ctx context.Context, phone string) error {
+	if err := validation.Validate(phone,
+		validation.Required.Error("phone is required"),
+		validation.By(dto.ValidatePhone)); err != nil {
+		err := errors.ErrInvalidUserInput.New(err.Error())
+		u.log.Info(ctx, "invalid phone number", zap.Error(err))
+
+		return err
+	}
+	user, err := u.sso.GetUserByPhone(ctx, phone)
+	
+  if err != nil {
+		if strings.Contains(err.Error(), "user not found") {
+			u.log.Info(ctx, "User not found, sending invitation", zap.String("phone", phone))
+
+			invitationLink := fmt.Sprintf(u.inviteURL)
+			u.log.Info(ctx, "Generated invitation link", zap.String("link", invitationLink))
+
+			msg := dto.Message{
+				To:      phone,
+				Body:    fmt.Sprintf("You're invited to our platform! Join using this link: %s", invitationLink),
+				SmsType: "All",
+			}
+			err = u.sms.Send(ctx, msg, nil)
+			if err != nil {
+				return fmt.Errorf("failed to send invitation SMS: %w", err)
+			}
+
+			return nil
+		}
+		return fmt.Errorf("failed to get user by phone: %w", err)
+	}
+   
+	
+		err = errors.ErrBadRequest.New("user already exist")
+		u.log.Info(ctx, "User Already Exist",
+			zap.Error(err),
+			zap.Any("user-id", user))
+
+	
+	return err
 }

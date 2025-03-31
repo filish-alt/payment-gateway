@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/module"
@@ -184,4 +185,25 @@ func (u *user) GetUserByPhone(c *gin.Context) {
 	}
 
 	response.SendSuccessResponse(c, http.StatusOK, userDetail, nil)
+}
+
+func (u *user) InviteUser(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c, u.contextTimeout)
+	defer cancel()
+	var req dto.UserInvitation
+    if err := c.ShouldBindJSON(&req); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "Invalid request")
+		u.logger.Error(ctx, "unable to bind data", zap.Error(err))
+		_ = c.Error(err)
+        return
+    }
+	err := u.userModule.InviteUser(ctx, req.PhoneNumber)
+	if err != nil {
+		_ = c.Error(err)
+
+		return
+	}
+
+
+	response.SendSuccessResponse(c, http.StatusOK,nil, nil)
 }

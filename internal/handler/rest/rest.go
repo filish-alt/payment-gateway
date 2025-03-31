@@ -94,6 +94,7 @@ type User interface {
 	RevokeRole(ctx *gin.Context)
 	GetUsers(ctx *gin.Context)
 	GetUserByPhone(ctx *gin.Context)
+	InviteUser(c *gin.Context)
 }
 
 type Permission interface {
