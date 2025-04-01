@@ -90,7 +90,7 @@ type Merchant interface {
 		id string,
 		param dto.UpdateMerchantBankAccount) (*dto.MerchantBankAccount, error)
 	AssignAdminRole(ctx context.Context, param opa.TenantUsersRole) error
-	CreatepartenerMerchant(ctx context.Context, req dto.CreatePartnerMerchantparams, merchantID string) (
+	CreatepartenerMerchant(ctx context.Context, req dto.CreatePartnerMerchantParams, merchantID string) (
 		*dto.PartnerMerchant, error)
 	GenerateMerchantKey(ctx context.Context, merchantID string) (*dto.Merchant, error)
 	GetMerchantByTinNumber(ctx context.Context,
@@ -98,6 +98,13 @@ type Merchant interface {
 	GenerateMerchantPaymentKey(ctx context.Context,
 		merchantID, paymentMethodID string) (*dto.MerchantPaymentKey, error)
 	RevokeMerchantKey(ctx context.Context, merchantID string) error
+	GetListOfMerchantKeys(ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.MerchantKey, *response.MetaData, error)
+	GetListOfMerchantPaymentKeys(ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.MerchantPaymentKey, *response.MetaData, error)
+	DeleteMerchantKey(ctx context.Context, merchantID, merchantKeyID string) (*dto.DeleteMerchantKeyConfirmation, error)
+	DeleteMerchantPaymentKey(ctx context.Context,
+		merchantID, merchantPaymentKeyID string) (*dto.DeleteMerchantKeyConfirmation, error)
 }
 
 type PaymentMethod interface {
