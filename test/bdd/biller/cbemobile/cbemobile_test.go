@@ -607,6 +607,7 @@ func (c *generateToken) iShouldSeeSucessPaymentResponse() error {
 	if err := c.apiTest.UnmarshalJSON(c.apiTest.ResponseBody, &res); err != nil {
 		return err
 	}
+	fmt.Printf("Biller payment response: %+#v \n", res)
 	if res.ResponseCode != "0" ||
 		res.DestinationAPIName != "THIRD PARTY_PAYMENT" ||
 		res.EndToEndTxnID == "" {

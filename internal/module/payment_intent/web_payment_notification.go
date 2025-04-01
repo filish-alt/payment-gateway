@@ -148,7 +148,7 @@ func (p *paymentintent) processSuccessfulPayment(ctx context.Context,
 		return nil, err
 	}
 
-	return p.finalizePaymentAndNotify(ctx, checkPayment.ID, sc.PaymentMethodName)
+	return p.finalizePaymentAndNotify(ctx, checkPayment.ID, transaction.ID, sc.PaymentMethodName)
 }
 
 // Helper functions below...
@@ -274,7 +274,8 @@ func (p *paymentintent) finalizeTransactionAndPayment(ctx context.Context,
 }
 
 func (p *paymentintent) finalizePaymentAndNotify(ctx context.Context,
-	paymentID uuid.UUID, paymentProvider constant.PaymentProvider) (*dto.PaymentIntent, error) {
+	paymentID uuid.UUID, transactionID uuid.UUID,
+	paymentProvider constant.PaymentProvider) (*dto.PaymentIntent, error) {
 	payment, err := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ID:     paymentID,
 		Status: constant.StatusSucceeded,
@@ -296,6 +297,7 @@ func (p *paymentintent) finalizePaymentAndNotify(ctx context.Context,
 		PaymentIntentID: payment.ID,
 		PaymentProvider: paymentProvider,
 		Locked:          constant.StatusBoolYes,
+		TransactionID:   transactionID,
 	}, payment); err != nil {
 		return nil, err
 	}

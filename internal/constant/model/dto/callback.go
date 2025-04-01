@@ -162,20 +162,22 @@ func (c CreateCallbackParams) Validate(pi *PaymentIntent) error {
 			validation.Required.Error("payment provider is required")),
 		),
 		validation.Field(&c.TransactionID,
-			validation.When(
-				pi != nil && pi.Status == constant.StatusSucceeded,
-				validation.Required.Error("transaction id is required"),
-				validation.By(func(value interface{}) error {
-					v, ok := value.(uuid.UUID)
-					if !ok {
-						return fmt.Errorf("transaction id must be type of UUID")
-					}
-					if v == uuid.Nil {
-						return fmt.Errorf("transaction id must be valid uuid")
-					}
+			validation.By(func(value interface{}) error {
+				if pi == nil {
 					return nil
-				}),
-			),
+				}
+				if pi.Status != constant.StatusSucceeded {
+					return nil
+				}
+				v, ok := value.(uuid.UUID)
+				if !ok {
+					return fmt.Errorf("transaction id must be type of UUID")
+				}
+				if v == uuid.Nil {
+					return fmt.Errorf("transaction id must be valid uuid")
+				}
+				return nil
+			}),
 			validation.When(
 				c.PaymentType == constant.PaymentTypeCancel || (pi != nil && pi.Status == constant.StatusFailed),
 				validation.By(func(value interface{}) error {

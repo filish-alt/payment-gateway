@@ -79,6 +79,7 @@ func (p *confirmPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Ta
 	}
 	m.ID = uuid.New()
 	m.WalletID = "2000-3e8395e8-c554-45b2-b87c-0751507cd55b"
+	m.CallbackURL = "http://localhost:8080/callback"
 
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
@@ -221,6 +222,7 @@ func (p *confirmPaymentTest) iHaveFilledPaymentRequestForm(priceDetail *godog.Ta
 
 	p.payment.BranchID = p.branch.ID
 	p.payment.CurrencyID = p.currency.ID
+	p.payment.CallBackURL = p.merchant.CallbackURL
 	cID := uuid.New()
 
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
@@ -270,6 +272,7 @@ func (p *confirmPaymentTest) iHaveFilledPaymentRequestForm(priceDetail *godog.Ta
 }
 
 func (p *confirmPaymentTest) iSendRequestToConfirmPayment() error {
+	p.apiTest.Method = http.MethodPost
 	p.apiTest.URL = "/v2/checkout/payment-intents/" + p.paymentID.String() + "/confirm"
 	p.apiTest.SetHeader("Content-Type", "application/json")
 	p.apiTest.SendRequest()

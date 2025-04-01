@@ -36,6 +36,7 @@ type State struct {
 	AirtimeConfig    state.AirtimeConfig
 	SMSCred          state.SMSCred
 	Cbemobile        state.Cbemobile
+	CallBackConfig   state.CallBackConfig
 }
 
 func InitState(logger logit.Logger, privateKeyPath string) State {
@@ -370,6 +371,15 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 			zap.Error(err),
 		)
 	}
+	callBackConfig := state.CallBackConfig{
+		MaxDelay:  time.Second * time.Duration(viper.GetInt64("callback.max_delay")),
+		BaseDelay: time.Second * time.Duration(viper.GetInt64("callback.base_delay")),
+	}
+	if err := callBackConfig.Validate(); err != nil {
+		logger.Fatal(context.Background(), "missing some callback configs",
+			zap.Error(err),
+		)
+	}
 	return State{
 		AuthDomains:      authDomains,
 		Mpesa:            MPesaConfig,
@@ -391,6 +401,7 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		AirtimeConfig:   airtimeconf,
 		SMSCred:         smsCred,
 		Cbemobile:       cbemobile,
+		CallBackConfig:  callBackConfig,
 	}
 }
 

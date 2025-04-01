@@ -2,6 +2,7 @@ package response
 
 import (
 	"math"
+	"paymentgateway/internal/constant/state"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/promise.git"
@@ -79,9 +80,9 @@ func CalculateNextRetryTime(trial int64, params promise.RetryParams) time.Durati
 	return delay
 }
 
-func CalculateRedisExpiryTime(trial int64) time.Duration {
-	const baseDelay = time.Hour         // Initial delay set one hour
-	const maxDelay = 24 * 3 * time.Hour // Maximum delay three day to prevent excessive waiting
+func CalculateRedisExpiryTime(trial int64, callBackConfig state.CallBackConfig) time.Duration {
+	baseDelay := callBackConfig.BaseDelay // Initial delay set one hour
+	maxDelay := callBackConfig.MaxDelay   // Maximum delay three day to prevent excessive waiting
 
 	if trial <= 0 {
 		trial = 1

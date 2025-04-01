@@ -196,6 +196,6 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
 		Callback: callback.NewCallback(log, persistence.customer, persistence.currency,
 			persistence.PaymentIntent, persistence.UserSubscription, persistence.config, persistence.merchant,
 			persistence.paymentMethod, persistence.Discount,
-			persistence.Callback, platform.HTTPClient, redisClient, promiseConfig),
+			persistence.Callback, platform.HTTPClient, redisClient, promiseConfig, state.CallBackConfig),
 	}
 }

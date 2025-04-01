@@ -353,7 +353,7 @@ func (s *callback) SendWebhookEvent(
 				return err
 			}
 			cb.Trials++
-			nextRetryAt := response.CalculateRedisExpiryTime(cb.Trials)
+			nextRetryAt := response.CalculateRedisExpiryTime(cb.Trials, s.callBackConfig)
 			if time.Since(cb.CreatedAt) > 30*24*time.Hour {
 				_, err := s.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
 					ID:               cb.ID,

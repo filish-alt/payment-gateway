@@ -23,7 +23,7 @@ func InitRoute(
 			Domain: []state.Domain{
 				authDomains.User,
 			},
-		},
+		},																																																																																																																																													
 	}
 
 	routing.RegisterRoute(authGroup, authRoutes, log, authDomains)

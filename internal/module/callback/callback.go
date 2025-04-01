@@ -5,6 +5,7 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
@@ -31,6 +32,7 @@ type callback struct {
 	httpClinet                  platform.HTTPClient
 	redisClient                 *redis.Client
 	promiseConfig               promise.RetryParams
+	callBackConfig              state.CallBackConfig
 }
 
 func NewCallback(logger logit.Logger,
@@ -46,6 +48,7 @@ func NewCallback(logger logit.Logger,
 	httpClinet platform.HTTPClient,
 	redisClient *redis.Client,
 	promiseConfig promise.RetryParams,
+	callBackConfig state.CallBackConfig,
 ) module.Callback {
 	return &callback{
 		logger:                      logger,
@@ -61,6 +64,7 @@ func NewCallback(logger logit.Logger,
 		httpClinet:                  httpClinet,
 		redisClient:                 redisClient,
 		promiseConfig:               promiseConfig,
+		callBackConfig:              callBackConfig,
 	}
 }
 func (c *callback) CallBackHandler(ctx context.Context, payload []byte) {

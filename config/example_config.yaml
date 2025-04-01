@@ -275,3 +275,6 @@ digital_ocean:
     secret: secret
     url: url
     bucket: bucket
+callback:
+  max_delay: 259200
+  base_delay: 3600
