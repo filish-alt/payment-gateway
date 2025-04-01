@@ -277,4 +277,4 @@ digital_ocean:
     bucket: bucket
 callback:
   max_delay: 259200
-  base_delay: 3600
+  base_delay: 10
