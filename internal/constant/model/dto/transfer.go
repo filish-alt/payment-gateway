@@ -58,17 +58,17 @@ type CreateTransfer struct {
 	Extra map[string]interface{} `json:"extra,omitempty"`
 }
 
-func (c CreateTransfer) Validate(paymentmethods []PaymentMethod) error {
+func (c CreateTransfer) Validate(paymentMethods []PaymentMethod) error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.RecipientName, validation.Required.Error("recipient_name is required")),
 		validation.Field(&c.RecipientAccount, validation.Required.Error("recipient_account is required")),
 		validation.Field(&c.TransferAmount,
-			validation.Required.Error("tranfer_amount is required"),
+			validation.Required.Error("transfer_amount is required"),
 			validation.By(ValidateDecimalMin(decimal.NewFromInt(1),
 				fmt.Sprintf("value must be greater than or equal to %v", 1))),
 		),
 		validation.Field(&c.PaymentReference, validation.Required.Error("payment_reference is required")),
-		validation.Field(&c.BankIdentifier, validation.By(func(paymentmethods []PaymentMethod) validation.RuleFunc {
+		validation.Field(&c.BankIdentifier, validation.By(func(paymentMethods []PaymentMethod) validation.RuleFunc {
 			return func(value interface{}) error {
 				v, ok := value.(string)
 				if !ok {
@@ -79,7 +79,7 @@ func (c CreateTransfer) Validate(paymentmethods []PaymentMethod) error {
 					return fmt.Errorf("invalid bank identifier")
 				}
 				exists := false
-				for _, p := range paymentmethods {
+				for _, p := range paymentMethods {
 					if id == p.ID {
 						exists = true
 						if p.PayoutSupport != constant.StatusBoolYes {
@@ -93,6 +93,6 @@ func (c CreateTransfer) Validate(paymentmethods []PaymentMethod) error {
 				}
 				return nil
 			}
-		}(paymentmethods))),
+		}(paymentMethods))),
 	)
 }

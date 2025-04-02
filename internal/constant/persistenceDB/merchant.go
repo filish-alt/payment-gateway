@@ -66,7 +66,6 @@ func (q *PersistenceDB) GetListOfMerchants(ctx context.Context,
 			&i.Recurring,
 			&i.CallbackUrl,
 			&i.Status,
-			&i.WalletID,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.PaymentMethodList,
@@ -101,7 +100,7 @@ func (q *PersistenceDB) GenerateMerchantKey(ctx context.Context,
 	}()
 
 	tQ := q.WithTx(tx)
-	if err = tQ.InActiveMerchantkey(ctx, req.MerchantID); err != nil {
+	if err = tQ.InActiveMerchantKey(ctx, req.MerchantID); err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "error updating the merchant key")
 		q.log.Error(ctx, "unable to update merchant key", zap.Error(err),
 			zap.String("merchant-id", req.MerchantID.String()))
@@ -233,7 +232,7 @@ func (q *PersistenceDB) GenerateMerchantPaymentKey(ctx context.Context,
 	}()
 
 	tQ := q.WithTx(tx)
-	if err = tQ.InActiveMerchantPaymentkey(ctx, db.InActiveMerchantPaymentkeyParams{
+	if err = tQ.InActiveMerchantPaymentKey(ctx, db.InActiveMerchantPaymentKeyParams{
 		MerchantID:      req.MerchantID,
 		PaymentMethodID: req.PaymentMethodID,
 	}); err != nil {
@@ -243,7 +242,7 @@ func (q *PersistenceDB) GenerateMerchantPaymentKey(ctx context.Context,
 			zap.String("payment-method-id", req.PaymentMethodID.String()))
 		return nil, err
 	}
-	merchantkey, err := tQ.CreateMerchantPaymentKey(ctx, db.CreateMerchantPaymentKeyParams{
+	merchantKey, err := tQ.CreateMerchantPaymentKey(ctx, db.CreateMerchantPaymentKeyParams{
 		TokenID:         req.TokenID,
 		MerchantID:      req.MerchantID,
 		PaymentMethodID: req.PaymentMethodID,
@@ -260,12 +259,12 @@ func (q *PersistenceDB) GenerateMerchantPaymentKey(ctx context.Context,
 		return nil, errors.ErrUnableToCreate.Wrap(err, "error committing transaction")
 	}
 	return &dto.MerchantPaymentKey{
-		ID:              merchantkey.ID,
-		TokenID:         merchantkey.TokenID,
-		PaymentMethodID: merchantkey.PaymentMethodID,
-		ClientID:        merchantkey.ClientID,
-		Merchant:        dto.Merchant{ID: merchantkey.MerchantID},
-		Status:          constant.Status(merchantkey.Status),
-		CreatedAt:       merchantkey.CreatedAt,
+		ID:              merchantKey.ID,
+		TokenID:         merchantKey.TokenID,
+		PaymentMethodID: merchantKey.PaymentMethodID,
+		ClientID:        merchantKey.ClientID,
+		Merchant:        dto.Merchant{ID: merchantKey.MerchantID},
+		Status:          constant.Status(merchantKey.Status),
+		CreatedAt:       merchantKey.CreatedAt,
 	}, nil
 }

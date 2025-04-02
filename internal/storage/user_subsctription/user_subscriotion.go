@@ -24,20 +24,20 @@ import (
 	"github.com/google/uuid"
 )
 
-type userSubscriptionPersistance struct {
+type userSubscriptionPersistence struct {
 	persistenceQueries persistencedb.PersistenceDB
 	logger             logit.Logger
 }
 
 func InitUserSubscription(persistenceQueries persistencedb.PersistenceDB,
 	logger logit.Logger) storage.UserSubscription {
-	return &userSubscriptionPersistance{
+	return &userSubscriptionPersistence{
 		logger:             logger,
 		persistenceQueries: persistenceQueries,
 	}
 }
 
-func (u *userSubscriptionPersistance) CreateUserSubscription(ctx context.Context,
+func (u *userSubscriptionPersistence) CreateUserSubscription(ctx context.Context,
 	param dto.CreateUserSubscription) (*dto.UserSubscription, error) {
 	extra, err := json.Marshal(param.Extra)
 	if err != nil {
@@ -118,7 +118,7 @@ func (u *userSubscriptionPersistance) CreateUserSubscription(ctx context.Context
 	}, nil
 }
 
-func (u *userSubscriptionPersistance) GetUserSubscriptionByID(ctx context.Context,
+func (u *userSubscriptionPersistence) GetUserSubscriptionByID(ctx context.Context,
 	req dto.GetUserSubscriptionByIDParams) (*dto.UserSubscription, error) {
 	userSubscription, err := u.persistenceQueries.GetUserSubscriptionByID(ctx, db.GetUserSubscriptionByIDParams(req))
 	if err != nil {
@@ -225,7 +225,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionByID(ctx context.Contex
 	}, nil
 }
 
-func (u *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context,
+func (u *userSubscriptionPersistence) UpdateUserSubscription(ctx context.Context,
 	param dto.UserSubscription) (*dto.UserSubscription, error) {
 	cancellationDetail, err := json.Marshal(param.CancellationDetail)
 	if err != nil {
@@ -305,7 +305,7 @@ func (u *userSubscriptionPersistance) UpdateUserSubscription(ctx context.Context
 		PaymentMethodList:   param.PaymentMethodList,
 	}, nil
 }
-func (u *userSubscriptionPersistance) GetActiveUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error) {
+func (u *userSubscriptionPersistence) GetActiveUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error) {
 	usersub, err := u.persistenceQueries.GetActiveUserSubscriptions(ctx)
 	if err != nil {
 
@@ -406,7 +406,7 @@ func (u *userSubscriptionPersistance) GetActiveUserSubscriptions(ctx context.Con
 	}
 	return result, nil
 }
-func (u *userSubscriptionPersistance) GetUserSubscriptionsToBeCancelled(ctx context.Context) (
+func (u *userSubscriptionPersistence) GetUserSubscriptionsToBeCancelled(ctx context.Context) (
 	[]dto.UserSubscription, error) {
 	usersub, err := u.persistenceQueries.GetUserSubscriptionsToBeCancelled(ctx)
 	if err != nil {
@@ -507,7 +507,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionsToBeCancelled(ctx cont
 	}
 	return result, nil
 }
-func (u *userSubscriptionPersistance) GetUserSubscriptionDetailByID(
+func (u *userSubscriptionPersistence) GetUserSubscriptionDetailByID(
 	ctx context.Context,
 	ID uuid.UUID,
 ) (*dto.UserSubscriptionDetail, error) {
@@ -625,7 +625,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionDetailByID(
 	}, nil
 }
 
-func (u *userSubscriptionPersistance) GetListOfUserSubscriptions(
+func (u *userSubscriptionPersistence) GetListOfUserSubscriptions(
 	ctx context.Context,
 	param pagewave.FilterParams) ([]dto.UserSubscriptionList, *response.MetaData, error) {
 	data, metadata, err := u.persistenceQueries.GetAllUserSubscriptions(ctx, param)
@@ -692,7 +692,7 @@ func (u *userSubscriptionPersistance) GetListOfUserSubscriptions(
 
 	return userSubscriptionList, metadata, nil
 }
-func (u *userSubscriptionPersistance) CheckIfCustomerHaveSubscription(ctx context.Context,
+func (u *userSubscriptionPersistence) CheckIfCustomerHaveSubscription(ctx context.Context,
 	param dto.GetUserSubscriptionByCustomerIDandProductIDParams) (*dto.UserSubscription, bool, error) {
 	userSubscription, err := u.persistenceQueries.Queries.GetActiveUserSubscriptionByCustomerIDandProductID(ctx,
 		db.GetActiveUserSubscriptionByCustomerIDandProductIDParams{
@@ -792,7 +792,7 @@ func (u *userSubscriptionPersistance) CheckIfCustomerHaveSubscription(ctx contex
 		PaymentMethodList:   userSubscription.PaymentMethodList,
 	}, true, nil
 }
-func (u *userSubscriptionPersistance) CancelUserSubscriptionOnProductDelete(ctx context.Context,
+func (u *userSubscriptionPersistence) CancelUserSubscriptionOnProductDelete(ctx context.Context,
 	productID uuid.UUID) error {
 	err := u.persistenceQueries.CancelUserSubscriptionOnProductDeletion(ctx, productID)
 	if err != nil {
@@ -802,7 +802,7 @@ func (u *userSubscriptionPersistance) CancelUserSubscriptionOnProductDelete(ctx 
 	}
 	return err
 }
-func (u *userSubscriptionPersistance) CancelSubscriptionsOnPlanDeletion(ctx context.Context,
+func (u *userSubscriptionPersistence) CancelSubscriptionsOnPlanDeletion(ctx context.Context,
 	priceID uuid.UUID) error {
 	err := u.persistenceQueries.CancelSubscriptionsOnPlanDeletion(ctx,
 		priceID,
@@ -816,7 +816,7 @@ func (u *userSubscriptionPersistance) CancelSubscriptionsOnPlanDeletion(ctx cont
 	return nil
 }
 
-func (u *userSubscriptionPersistance) GetCancellingUserSubscriptions(
+func (u *userSubscriptionPersistence) GetCancellingUserSubscriptions(
 	ctx context.Context) ([]dto.UserSubscription, error) {
 	usersub, err := u.persistenceQueries.GetUserSubscriptionsWithStatusCancelling(ctx)
 	if err != nil {
@@ -916,7 +916,7 @@ func (u *userSubscriptionPersistance) GetCancellingUserSubscriptions(
 	}
 	return result, nil
 }
-func (u *userSubscriptionPersistance) CheckDiscountUsage(ctx context.Context,
+func (u *userSubscriptionPersistence) CheckDiscountUsage(ctx context.Context,
 	req dto.CheckDiscountUsageParams) (bool, error) {
 	_, err := u.persistenceQueries.Queries.CheckDiscountUsage(ctx, db.CheckDiscountUsageParams{
 		DiscountID: req.DiscountID,
@@ -943,7 +943,7 @@ func (u *userSubscriptionPersistance) CheckDiscountUsage(ctx context.Context,
 	return true, nil
 }
 
-func (u *userSubscriptionPersistance) ExpireSubscription(
+func (u *userSubscriptionPersistence) ExpireSubscription(
 	ctx context.Context,
 	upperLimit,
 	lowerLimit time.Duration) error {
@@ -956,7 +956,7 @@ func (u *userSubscriptionPersistance) ExpireSubscription(
 	return nil
 }
 
-func (u *userSubscriptionPersistance) CheckIfCustomerHaveInProcessSubscriptions(ctx context.Context,
+func (u *userSubscriptionPersistence) CheckIfCustomerHaveInProcessSubscriptions(ctx context.Context,
 	customerID uuid.UUID) (bool, error) {
 	Yes, err := u.persistenceQueries.CheckIfCustomerHaveInProcessSubscriptions(ctx, customerID)
 	if err != nil {
@@ -969,7 +969,7 @@ func (u *userSubscriptionPersistance) CheckIfCustomerHaveInProcessSubscriptions(
 	}
 	return Yes, nil
 }
-func (u *userSubscriptionPersistance) GetUserSubscriptionByStatus(ctx context.Context,
+func (u *userSubscriptionPersistence) GetUserSubscriptionByStatus(ctx context.Context,
 	param dto.GetUserSubscriptionsStatus) (*dto.UserSubscription, error) {
 	userSubscription, err := u.persistenceQueries.Queries.GetUserSubscriptionByToCancelled(ctx,
 		db.GetUserSubscriptionByToCancelledParams{
@@ -1071,7 +1071,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionByStatus(ctx context.Co
 		PaymentMethodList:   userSubscription.PaymentMethodList,
 	}, nil
 }
-func (u *userSubscriptionPersistance) GetUserSubscriptionsWithStatusPending(
+func (u *userSubscriptionPersistence) GetUserSubscriptionsWithStatusPending(
 	ctx context.Context) ([]dto.UserSubscription, error) {
 	usersub, err := u.persistenceQueries.GetUserSubscriptionsWithStatusPending(ctx)
 	if err != nil {
@@ -1171,7 +1171,7 @@ func (u *userSubscriptionPersistance) GetUserSubscriptionsWithStatusPending(
 	}
 	return result, nil
 }
-func (u *userSubscriptionPersistance) CheckExistedUSPMToday(ctx context.Context,
+func (u *userSubscriptionPersistence) CheckExistedUSPMToday(ctx context.Context,
 	userSubscriptionID uuid.UUID) (bool, error) {
 	Yes, err := u.persistenceQueries.CheckExistedUSPMToday(ctx, userSubscriptionID)
 	if err != nil {
@@ -1181,7 +1181,7 @@ func (u *userSubscriptionPersistance) CheckExistedUSPMToday(ctx context.Context,
 	}
 	return Yes, nil
 }
-func (u *userSubscriptionPersistance) CheckIfCustomerHaveActiveSubscription(ctx context.Context,
+func (u *userSubscriptionPersistence) CheckIfCustomerHaveActiveSubscription(ctx context.Context,
 	customerID uuid.UUID) (*dto.UserSubscription, bool, error) {
 	userSubscription, err := u.persistenceQueries.CheckIfCustomerHaveActiveSubscription(ctx, customerID)
 	if err != nil {

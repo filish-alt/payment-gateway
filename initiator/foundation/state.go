@@ -36,6 +36,7 @@ type State struct {
 	AirtimeConfig    state.AirtimeConfig
 	SMSCred          state.SMSCred
 	Cbemobile        state.Cbemobile
+	QRCode           state.QRCodeConfig
 }
 
 func InitState(logger logit.Logger, privateKeyPath string) State {
@@ -371,6 +372,20 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 			zap.Error(err),
 		)
 	}
+
+	qrCodeConfig := state.QRCodeConfig{
+		Secret:          viper.GetString("qr_code.secret"),
+		Logo:            viper.GetString("qr_code.logo"),
+		ProcessURL:      viper.GetString("qr_code.process_url"),
+		PaymentURL:      viper.GetString("qr_code.payment_url"),
+		TokenExpireTime: viper.GetDuration("qr_code.token_expire_time"),
+	}
+	if err := qrCodeConfig.Validate(); err != nil {
+		logger.Fatal(context.Background(), "missing some qr code configs",
+			zap.Error(err),
+		)
+	}
+
 	return State{
 		AuthDomains:      authDomains,
 		Mpesa:            MPesaConfig,
@@ -392,6 +407,7 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		AirtimeConfig:   airtimeconf,
 		SMSCred:         smsCred,
 		Cbemobile:       cbemobile,
+		QRCode:          qrCodeConfig,
 	}
 }
 

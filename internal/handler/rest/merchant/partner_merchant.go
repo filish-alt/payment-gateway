@@ -59,7 +59,7 @@ func (m merchant) CreatePartnerMerchant(c *gin.Context) {
 			mID = merchant.ID.String()
 		}
 	}
-	res, err := m.module.CreatepartenerMerchant(ctx, pMerchant, mID)
+	res, err := m.module.CreatePartnerMerchant(ctx, pMerchant, mID)
 	if err != nil {
 		_ = c.Error(err)
 		return

@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
@@ -148,7 +149,7 @@ func (e *expireUserSubscriptionTest) subscriptionStatusShouldBe(status string) e
 		return err
 	}
 	if us.Status != db.SubscriptionStatus(status) {
-		return fmt.Errorf("subscription statud should be: %v", status)
+		return fmt.Errorf("subscription status should be: %v", status)
 	}
 	return nil
 }
@@ -221,7 +222,6 @@ func (e *expireUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		ReturnURL:       "https://twofcapital.com",
 		CallbackURL:     "https://twofcapital.com",
 		Status:          constant.StatusActive,
-		WalletID:        "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
 	}
 
 	err = e.pgxSeeder.Feed(test.PgxSeederTable{
@@ -234,6 +234,17 @@ func (e *expireUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
+	if _, err := e.PersistDB.Queries.CreateWallet(context.Background(), db.CreateWalletParams{
+		WalletID:    "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
+		MerchantID:  e.merchant.ID,
+		Type:        db.WalletTypeMAIN,
+		Name:        "Main Wallet",
+		Description: sql.StringOrNull("Main wallet"),
+	}); err != nil {
+		return err
+	}
+
 	token, tokenID, err := e.Platform.Token.CreatePasetoToken(e.merchant.ID, uuid.New(), time.Hour*24)
 	if err != nil {
 		return err
@@ -258,7 +269,13 @@ func (e *expireUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		return err
 	}
 	e.token = token
-	acc, err := e.Platform.Acc.GetAccount(context.Background(), e.merchant.WalletID)
+
+	wallet, err := e.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), e.merchant.ID)
+	if err != nil {
+		return err
+	}
+
+	acc, err := e.Platform.Acc.GetAccount(context.Background(), wallet.WalletID)
 	if err != nil {
 		return err
 	}
@@ -449,7 +466,7 @@ func (e *expireUserSubscriptionTest) InitializeScenario(ctx *godog.ScenarioConte
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := e.Instance.PersistDB.TruncateTable(context.Background(), e.Instance.Logger,
 			[]string{"user_mandate", "payment_intents", "user_subscription_payment_methods",
-				"user_subscriptions", "prices", "currencies", "products", "branches", "customers", "merchants"})
+				"user_subscriptions", "prices", "currencies", "products", "branches", "customers", "merchants", "wallets"})
 		if err != nil {
 			e.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err

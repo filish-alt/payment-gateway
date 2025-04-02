@@ -1,0 +1,323 @@
+package wallet
+
+import (
+	"context"
+	"encoding/json"
+	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/errors/sqlcerr"
+	"paymentgateway/internal/constant/model/db"
+	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
+	persistencedb "paymentgateway/internal/constant/persistenceDB"
+	"paymentgateway/internal/storage"
+
+	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
+	"github.com/google/uuid"
+	"go.uber.org/zap"
+)
+
+type wallet struct {
+	persistenceQueries persistencedb.PersistenceDB
+	logger             logit.Logger
+}
+
+func NewWallet(persistence persistencedb.PersistenceDB, logger logit.Logger) storage.Wallet {
+	return &wallet{
+		persistenceQueries: persistence,
+		logger:             logger,
+	}
+}
+
+func (w *wallet) CreateWallet(ctx context.Context, req dto.CreateWalletsParams) (*dto.Wallet, error) {
+	wallet, err := w.persistenceQueries.CreateWallet(ctx, db.CreateWalletParams{
+		MerchantID:  req.MerchantID,
+		WalletID:    req.WalletID,
+		Type:        db.WalletType(req.Type),
+		Name:        req.Name,
+		Description: sql.StringOrNull(req.Description),
+	}, req.PaymentChannels)
+	if err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err, "unable to create wallet")
+		w.logger.Error(ctx, "unable to create wallet", zap.Error(err))
+		return nil, err
+	}
+
+	return &dto.Wallet{
+		ID:          wallet.ID,
+		MerchantID:  wallet.MerchantID,
+		WalletID:    wallet.WalletID,
+		Type:        constant.WalletType(wallet.Type),
+		Name:        wallet.Name,
+		Description: wallet.Description.String,
+		CreatedAt:   wallet.CreatedAt,
+		UpdatedAt:   wallet.UpdatedAt,
+		Status:      constant.Status(wallet.Status),
+	}, nil
+}
+
+func (w *wallet) GetPrimaryWalletByMerchantID(ctx context.Context, merchantID uuid.UUID) (*dto.Wallet, error) {
+	wallet, err := w.persistenceQueries.GetPrimaryWalletByMerchantID(ctx, merchantID)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "wallet is not found")
+			w.logger.Error(ctx,
+				"wallet is not found",
+				zap.Error(err),
+				zap.String("merchant-id", merchantID.String()),
+			)
+			return nil, err
+		}
+
+		err = errors.ErrUnableToGet.Wrap(err, "Unable to get wallet")
+		w.logger.Error(ctx, "Error getting wallet", zap.Error(err))
+		return nil, err
+	}
+
+	pm := []dto.PaymentMethod{}
+	if wallet.PaymentMethods.Bytes != nil {
+		if err := json.Unmarshal(wallet.PaymentMethods.Bytes, &pm); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal payment channels fields")
+			w.logger.Error(ctx,
+				"unable to unmarshal payment channels fields", zap.Error(err),
+				zap.String("payment channels", string(wallet.PaymentMethods.Bytes)))
+			return nil, err
+		}
+	}
+	qrCode := dto.QrCode{}
+	if wallet.QrCode.Bytes != nil {
+		if err := json.Unmarshal(wallet.QrCode.Bytes, &qrCode); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal qr code fields")
+			w.logger.Error(ctx,
+				"unable to unmarshal qr code fields", zap.Error(err),
+				zap.String("qr code", string(wallet.QrCode.Bytes)))
+			return nil, err
+		}
+	}
+	return &dto.Wallet{
+		ID:              wallet.ID,
+		Name:            wallet.Name,
+		MerchantID:      wallet.MerchantID,
+		Description:     wallet.Description.String,
+		Type:            constant.WalletType(wallet.Type),
+		WalletID:        wallet.WalletID,
+		Status:          constant.Status(wallet.Status),
+		CreatedAt:       wallet.CreatedAt,
+		UpdatedAt:       wallet.UpdatedAt,
+		PaymentChannels: pm,
+		QRCode:          &qrCode,
+	}, nil
+}
+
+func (w *wallet) GetWallet(ctx context.Context, wID, merchantID uuid.UUID) (*dto.Wallet, error) {
+	wallet, err := w.persistenceQueries.GetWalletByID(ctx, db.GetWalletByIDParams{
+		MerchantID: sql.UUIDOrNull(merchantID),
+		ID:         wID,
+	})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "wallet is not found")
+			w.logger.Error(ctx,
+				"wallet is not found",
+				zap.Error(err),
+				zap.String("merchant-id", merchantID.String()),
+				zap.String("wallet-id", wID.String()),
+			)
+			return nil, err
+		}
+
+		err = errors.ErrUnableToGet.Wrap(err, "Unable to get wallet")
+		w.logger.Error(ctx, "Error getting wallet", zap.Error(err))
+		return nil, err
+	}
+
+	pm := []dto.PaymentMethod{}
+	if wallet.PaymentMethods.Bytes != nil {
+		if err := json.Unmarshal(wallet.PaymentMethods.Bytes, &pm); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal payment channels fields")
+			w.logger.Error(ctx,
+				"unable to unmarshal payment channels fields", zap.Error(err),
+				zap.String("payment channels", string(wallet.PaymentMethods.Bytes)))
+			return nil, err
+		}
+	}
+	qrCode := dto.QrCode{}
+	if wallet.QrCode.Bytes != nil {
+		if err := json.Unmarshal(wallet.QrCode.Bytes, &qrCode); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal qr code fields")
+			w.logger.Error(ctx,
+				"unable to unmarshal qr code fields", zap.Error(err),
+				zap.String("qr code", string(wallet.QrCode.Bytes)))
+			return nil, err
+		}
+	}
+
+	return &dto.Wallet{
+		ID:              wallet.ID,
+		Name:            wallet.Name,
+		MerchantID:      wallet.MerchantID,
+		Description:     wallet.Description.String,
+		Type:            constant.WalletType(wallet.Type),
+		WalletID:        wallet.WalletID,
+		Status:          constant.Status(wallet.Status),
+		CreatedAt:       wallet.CreatedAt,
+		UpdatedAt:       wallet.UpdatedAt,
+		PaymentChannels: pm,
+		QRCode:          &qrCode,
+	}, nil
+}
+
+func (w *wallet) UpdateWallet(ctx context.Context, walletID, merchantID uuid.UUID, param dto.UpdateWallet) (*dto.Wallet, error) {
+	wallet, err := w.persistenceQueries.UpdateWallet(ctx, db.UpdateWalletParams{
+		ID:          walletID,
+		MerchantID:  merchantID,
+		Status:      db.NullStatus{Status: db.Status(param.Status), Valid: param.Status != ""},
+		Name:        sql.StringOrNull(param.Name),
+		Description: sql.StringOrNull(param.Description),
+	}, param.PaymentChannels)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "wallet is not found")
+			w.logger.Error(ctx,
+				"wallet is not found",
+				zap.Error(err),
+				zap.String("wallet-id", walletID.String()),
+			)
+			return nil, err
+		}
+		err := errors.ErrUnableToUpdate.Wrap(err, "error updating the wallet")
+		w.logger.Error(ctx, "unable to update the wallet", zap.Error(err), zap.Any("wallet", param))
+		return nil, err
+	}
+
+	return &dto.Wallet{
+		ID:          wallet.ID,
+		MerchantID:  wallet.MerchantID,
+		Name:        wallet.Name,
+		Description: wallet.Description.String,
+		Type:        constant.WalletType(wallet.Type),
+		Status:      constant.Status(wallet.Status),
+		CreatedAt:   wallet.CreatedAt,
+		UpdatedAt:   wallet.UpdatedAt,
+		WalletID:    wallet.WalletID,
+	}, nil
+}
+
+func (w *wallet) GetMerchantWallets(ctx context.Context,
+	merchantID uuid.UUID,
+	param pagewave.FilterParams) ([]dto.Wallet, *response.MetaData, error) {
+	wallets, metaData, err := w.persistenceQueries.GetMerchantWallets(ctx, param, merchantID)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "Unable to get wallet")
+		w.logger.Error(ctx, "Error getting wallet", zap.Error(err))
+		return nil, nil, err
+	}
+
+	walletList := []dto.Wallet{}
+	for _, wallet := range wallets {
+		pm := []dto.PaymentMethod{}
+		if wallet.PaymentMethods.Bytes != nil {
+			if err := json.Unmarshal(wallet.PaymentMethods.Bytes, &pm); err != nil {
+				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal payment channels fields")
+				w.logger.Error(ctx,
+					"unable to unmarshal payment channels fields", zap.Error(err),
+					zap.String("payment channels", string(wallet.PaymentMethods.Bytes)))
+				return nil, nil, err
+			}
+		}
+
+		qrCode := dto.QrCode{}
+		if wallet.QrCode.Bytes != nil {
+			if err := json.Unmarshal(wallet.QrCode.Bytes, &qrCode); err != nil {
+				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal qr code fields")
+				w.logger.Error(ctx,
+					"unable to unmarshal qr code fields", zap.Error(err),
+					zap.String("qr code", string(wallet.QrCode.Bytes)))
+				return nil, nil, err
+			}
+		}
+		walletList = append(walletList, dto.Wallet{
+			ID:              wallet.ID,
+			Name:            wallet.Name,
+			MerchantID:      wallet.MerchantID,
+			Description:     wallet.Description.String,
+			Type:            constant.WalletType(wallet.Type),
+			WalletID:        wallet.WalletID,
+			Status:          constant.Status(wallet.Status),
+			CreatedAt:       wallet.CreatedAt,
+			UpdatedAt:       wallet.UpdatedAt,
+			PaymentChannels: pm,
+			QRCode:          &qrCode,
+		})
+	}
+
+	return walletList, metaData, nil
+}
+
+func (w *wallet) InsertQRMetaData(ctx context.Context, param dto.CreateQrCode, walletID uuid.UUID) (*dto.QrCode, error) {
+	qr, err := w.persistenceQueries.InsertQRMetaData(ctx, db.InsertQRMetaDataParams{
+		WalletID:  walletID,
+		Amount:    sql.DecimalOrNull(param.Amount),
+		Type:      db.QrCodesType(param.Type),
+		ExpiresAt: sql.TimeOrNull(param.ExpiresAt),
+	})
+	if err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err, "unable to create qr meta data")
+		w.logger.Error(ctx, "unable to create qr meta data", zap.String("wallet-id", walletID.String()), zap.Error(err))
+		return nil, err
+	}
+
+	return &dto.QrCode{
+		ID:        qr.ID,
+		WalletID:  qr.WalletID,
+		Type:      constant.QrCodeType(qr.Type),
+		CreatedAt: qr.CreatedAt,
+		UpdatedAt: qr.UpdatedAt,
+		Status:    constant.Status(qr.Status),
+		Amount:    qr.Amount.Decimal,
+		ExpiresAt: qr.ExpiresAt.Time,
+	}, nil
+}
+func (w *wallet) GetQRMetaData(ctx context.Context, id uuid.UUID) (*dto.QrCode, error) {
+	qr, err := w.persistenceQueries.GetQRMetaData(ctx, id)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "qr meta data is not found")
+			w.logger.Error(ctx,
+				"qr meta data is not found",
+				zap.Error(err),
+				zap.String("qr-id", id.String()),
+			)
+			return nil, err
+		}
+
+		err = errors.ErrUnableToGet.Wrap(err, "Unable to get qr meta data")
+		w.logger.Error(ctx, "Error getting qr meta data", zap.Error(err))
+		return nil, err
+	}
+
+	wallet := dto.Wallet{}
+	if qr.Wallet.Bytes != nil {
+		if err := json.Unmarshal(qr.Wallet.Bytes, &wallet); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal wallet fields")
+			w.logger.Error(ctx,
+				"unable to unmarshal wallet fields", zap.Error(err),
+				zap.String("payment channels", string(qr.Wallet.Bytes)))
+			return nil, err
+		}
+	}
+
+	return &dto.QrCode{
+		ID:        qr.ID,
+		WalletID:  qr.WalletID,
+		Type:      constant.QrCodeType(qr.Type),
+		Wallet:    &wallet,
+		CreatedAt: qr.CreatedAt,
+		UpdatedAt: qr.UpdatedAt,
+		Status:    constant.Status(qr.Status),
+		Amount:    qr.Amount.Decimal,
+		ExpiresAt: qr.ExpiresAt.Time,
+	}, nil
+}

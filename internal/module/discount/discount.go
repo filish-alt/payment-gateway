@@ -18,24 +18,24 @@ import (
 )
 
 type discount struct {
-	discountpersistance      storage.Discount
-	pricePersistance         storage.Price
-	subscriptionPersistance  storage.UserSubscription
+	discountPersistence      storage.Discount
+	pricePersistence         storage.Price
+	subscriptionPersistence  storage.UserSubscription
 	logger                   logit.Logger
-	paymentIntentPersistance storage.PaymentIntent
+	paymentIntentPersistence storage.PaymentIntent
 }
 
 func INIT(persistence storage.Discount,
-	pricePersistance storage.Price,
-	subscriptionPersistance storage.UserSubscription,
-	paymentIntentPersistance storage.PaymentIntent,
+	pricePersistence storage.Price,
+	subscriptionPersistence storage.UserSubscription,
+	paymentIntentPersistence storage.PaymentIntent,
 	logger logit.Logger) module.Discount {
 	return &discount{
-		discountpersistance:      persistence,
+		discountPersistence:      persistence,
 		logger:                   logger,
-		pricePersistance:         pricePersistance,
-		subscriptionPersistance:  subscriptionPersistance,
-		paymentIntentPersistance: paymentIntentPersistance,
+		pricePersistence:         pricePersistence,
+		subscriptionPersistence:  subscriptionPersistence,
+		paymentIntentPersistence: paymentIntentPersistence,
 	}
 }
 
@@ -63,7 +63,7 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 		priceIDs = append(priceIDs, p.PriceID)
 	}
 	if len(priceIDs) != 0 {
-		if err := d.pricePersistance.CheckIfAllPricesAreValid(ctx,
+		if err := d.pricePersistence.CheckIfAllPricesAreValid(ctx,
 			dto.CheckIfAllPricesAreValidParams{
 				MerchantID: merchantID,
 				PricesID:   priceIDs,
@@ -72,7 +72,7 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 			return nil, err
 		}
 	}
-	return d.discountpersistance.CreateDiscounts(ctx, req, merchantID)
+	return d.discountPersistence.CreateDiscounts(ctx, req, merchantID)
 }
 
 func (d *discount) GetDiscountListByCodes(ctx context.Context, param pagewave.PgnFltQueryParams,
@@ -198,7 +198,7 @@ func (d *discount) GetDiscountListByCodes(ctx context.Context, param pagewave.Pg
 		d.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
 		return nil, nil, err
 	}
-	return d.discountpersistance.GetDiscountListByCodes(ctx, filter, discountCode)
+	return d.discountPersistence.GetDiscountListByCodes(ctx, filter, discountCode)
 }
 
 func (d *discount) GetDiscountCodesList(
@@ -248,7 +248,7 @@ func (d *discount) GetDiscountCodesList(
 		d.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
 		return nil, nil, err
 	}
-	return d.discountpersistance.GetDiscountCodesList(ctx, filter)
+	return d.discountPersistence.GetDiscountCodesList(ctx, filter)
 }
 
 func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscount) (
@@ -260,13 +260,13 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 				req.ID.String()), zap.String("discount-code", req.DiscountCode))
 		return nil, err
 	}
-	userSubscription, err := d.subscriptionPersistance.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
+	userSubscription, err := d.subscriptionPersistence.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
 		ID: req.ID,
 	})
 	if err != nil {
 		return nil, err
 	}
-	discount, ok, err := d.discountpersistance.GetActiveSubscriptionDiscount(ctx, dto.FetchActiveDiscountParams{
+	discount, ok, err := d.discountPersistence.GetActiveSubscriptionDiscount(ctx, dto.FetchActiveDiscountParams{
 		DiscountCode: req.DiscountCode,
 		MerchantID:   userSubscription.Customer.MerchantID,
 		PriceID:      userSubscription.Price.ID,
@@ -280,7 +280,7 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 			zap.Error(err), zap.String("discount_code", req.DiscountCode))
 		return nil, err
 	}
-	exist, err := d.subscriptionPersistance.CheckDiscountUsage(ctx, dto.CheckDiscountUsageParams{
+	exist, err := d.subscriptionPersistence.CheckDiscountUsage(ctx, dto.CheckDiscountUsageParams{
 		DiscountID: discount.ID,
 		CustomerID: userSubscription.Customer.ID,
 		PriceID:    userSubscription.Price.ID,
@@ -319,11 +319,11 @@ func (d *discount) ValidateWebDiscount(ctx context.Context, req dto.ValidateDisc
 				req.ID.String()), zap.String("discount-code", req.DiscountCode))
 		return nil, err
 	}
-	pi, err := d.paymentIntentPersistance.GetPaymentIntentDetail(ctx, req.ID, uuid.Nil)
+	pi, err := d.paymentIntentPersistence.GetPaymentIntentDetail(ctx, req.ID, uuid.Nil)
 	if err != nil {
 		return nil, err
 	}
-	discount, ok, err := d.discountpersistance.GetActivePaymentDiscount(ctx, dto.FetchActiveDiscountParams{
+	discount, ok, err := d.discountPersistence.GetActivePaymentDiscount(ctx, dto.FetchActiveDiscountParams{
 		DiscountCode: req.DiscountCode,
 		MerchantID:   pi.MerchantID,
 	})
@@ -336,7 +336,7 @@ func (d *discount) ValidateWebDiscount(ctx context.Context, req dto.ValidateDisc
 			zap.Error(err), zap.String("discount_code", req.DiscountCode))
 		return nil, err
 	}
-	exist, err := d.paymentIntentPersistance.CheckWebDiscountUsage(ctx, dto.CheckWebDiscountUsageParams{
+	exist, err := d.paymentIntentPersistence.CheckWebDiscountUsage(ctx, dto.CheckWebDiscountUsageParams{
 		ID:         req.ID,
 		DiscountID: discount.ID,
 		CustomerID: pi.Customer.ID,
@@ -379,11 +379,11 @@ func (d *discount) GetDiscountByID(ctx context.Context, discountID, merchantID s
 		d.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
 		return nil, err
 	}
-	discount, err := d.discountpersistance.GetDiscountByID(ctx, mID, dID)
+	discount, err := d.discountPersistence.GetDiscountByID(ctx, mID, dID)
 	if err != nil {
 		return nil, err
 	}
-	planDiscount, err := d.discountpersistance.GetPerPlanDiscountByDiscountID(ctx, dID)
+	planDiscount, err := d.discountPersistence.GetPerPlanDiscountByDiscountID(ctx, dID)
 	if err != nil {
 		return nil, err
 	}
@@ -407,7 +407,7 @@ func (d *discount) UpdateDiscount(ctx context.Context,
 		d.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", discountID), zap.Error(err))
 		return nil, err
 	}
-	discount, err := d.discountpersistance.GetDiscountByID(ctx, mID, dID)
+	discount, err := d.discountPersistence.GetDiscountByID(ctx, mID, dID)
 	if err != nil {
 		return nil, err
 	}
@@ -419,10 +419,10 @@ func (d *discount) UpdateDiscount(ctx context.Context,
 		return nil, err
 	}
 	if req.Status == constant.StatusActive {
-		return d.discountpersistance.UpdateDiscountStatus(ctx, dID)
+		return d.discountPersistence.UpdateDiscountStatus(ctx, dID)
 	}
 	req.PaymentMethodIDs = AppendUniqueUUIDs(discount.PaymentMethodIDs, req.PaymentMethodIDs)
-	return d.discountpersistance.UpdateDiscount(ctx,
+	return d.discountPersistence.UpdateDiscount(ctx,
 		dto.UpdateDiscountParams{
 			Status:               req.Status,
 			PaymentMethodIDs:     req.PaymentMethodIDs,
@@ -465,7 +465,7 @@ func (d *discount) DiscountCodeExists(ctx context.Context, code string) (*dto.Va
 		}
 	}
 
-	existsYESorNO, err := d.discountpersistance.DiscountCodeExists(ctx, code, merchantID)
+	existsYESorNO, err := d.discountPersistence.DiscountCodeExists(ctx, code, merchantID)
 	return &dto.ValidateDiscountCodeResponse{
 		Exists: existsYESorNO,
 	}, err

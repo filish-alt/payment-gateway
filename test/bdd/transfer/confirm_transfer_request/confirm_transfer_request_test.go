@@ -2,7 +2,6 @@ package confirmtransferrequest
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -18,6 +17,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/opa.git"
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
@@ -106,9 +106,12 @@ func (c *confirmTransferRequest) aMerchantIsRegisteredInTheSystem(merchant *godo
 		return err
 	}
 
-	if _, err = c.PersistDB.UpdateMerchant(context.Background(), db.UpdateMerchantParams{
-		WalletID: sql.NullString{String: merchantAccount.Data.ID, Valid: true},
-		ID:       m.ID,
+	if _, err := c.PersistDB.Queries.CreateWallet(context.Background(), db.CreateWalletParams{
+		WalletID:    merchantAccount.Data.ID,
+		MerchantID:  m.ID,
+		Type:        db.WalletTypeMAIN,
+		Name:        "Main Wallet",
+		Description: sql.StringOrNull("Main wallet"),
 	}); err != nil {
 		return err
 	}
@@ -469,7 +472,7 @@ func (c *confirmTransferRequest) InitializeScenario(ctx *godog.ScenarioContext) 
 			c.Logger.Error(ctx, "error after scenario", zap.Error(err))
 		}
 
-		if err := c.PersistDB.TruncateTable(ctx, c.Logger, []string{"merchant_bank_accounts", "transfers"}); err != nil {
+		if err := c.PersistDB.TruncateTable(ctx, c.Logger, []string{"merchant_bank_accounts", "transfers", "wallets"}); err != nil {
 			return ctx, err
 		}
 

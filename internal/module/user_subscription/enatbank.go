@@ -32,12 +32,12 @@ func (s *userSubscription) ConfirmCallBack(
 		return nil, err
 	}
 
-	subscription, err := s.userSubscriptionPersistance.GetUserSubscriptionsByMethodID(ctx, subscriptionMethodID)
+	subscription, err := s.userSubscriptionPersistence.GetUserSubscriptionsByMethodID(ctx, subscriptionMethodID)
 	if err != nil {
 		return nil, err
 	}
 
-	product, err := s.productPersistance.GetProductByID(ctx, subscription.Price.ProductID,
+	product, err := s.productPersistence.GetProductByID(ctx, subscription.Price.ProductID,
 		subscription.Customer.MerchantID)
 	if err != nil {
 		return nil, err
@@ -47,7 +47,7 @@ func (s *userSubscription) ConfirmCallBack(
 	if err != nil {
 		return nil, err
 	}
-	merchant, err := s.merchantPersistance.GetMerchantByID(ctx, subscription.Customer.MerchantID)
+	merchant, err := s.merchantPersistence.GetMerchantByID(ctx, subscription.Customer.MerchantID)
 	if err != nil {
 		return nil, err
 	}
@@ -63,7 +63,7 @@ func (s *userSubscription) ConfirmCallBack(
 			)
 	}
 
-	paymentMethod, err := s.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.EnatBank)
+	paymentMethod, err := s.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, constant.EnatBank)
 	if err != nil {
 		return nil, err
 	}
@@ -164,7 +164,7 @@ func (s *userSubscription) enatBankCancelUserSubscription(
 		return err
 	}
 
-	if _, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+	if _, err := s.userSubscriptionPersistence.UpdateUserSubscriptionPaymentMethod(ctx,
 		dto.UpdateUserSubscriptionMethodsParams{
 			ID:     uspm.ID,
 			Status: constant.StatusCancelled,

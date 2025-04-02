@@ -211,7 +211,7 @@ func (q *PersistenceDB) UpdateDiscountStatus(ctx context.Context,
 
 	tQ := q.WithTx(tx)
 	if err = tQ.InactiveDiscounts(ctx, id); err != nil {
-		err = errors.ErrUnableToUpdate.Wrap(err, "error updating dicount status")
+		err = errors.ErrUnableToUpdate.Wrap(err, "error updating discount status")
 		q.log.Error(ctx, "unable to update discount status", zap.Error(err),
 			zap.String("discount-id", id.String()))
 		return nil, err

@@ -15,16 +15,16 @@ import (
 )
 
 type currency struct {
-	currencyPersistance storage.Currency
+	currencyPersistence storage.Currency
 	logger              logit.Logger
 }
 
 func InitCurrency(
 	logger logit.Logger,
-	currencyPersistance storage.Currency,
+	currencyPersistence storage.Currency,
 ) module.Currency {
 	return &currency{
-		currencyPersistance: currencyPersistance,
+		currencyPersistence: currencyPersistence,
 		logger:              logger,
 	}
 }
@@ -75,5 +75,5 @@ func (c *currency) GetAllCurrencies(ctx context.Context, param pagewave.PgnFltQu
 		c.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
 		return nil, nil, err
 	}
-	return c.currencyPersistance.GetAllCurrencies(ctx, filter)
+	return c.currencyPersistence.GetAllCurrencies(ctx, filter)
 }

@@ -16,7 +16,7 @@ import (
 )
 
 func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
-	userSubscriptions, err := s.userSubscriptionPersistance.GetActiveUserSubscriptions(ctx)
+	userSubscriptions, err := s.userSubscriptionPersistence.GetActiveUserSubscriptions(ctx)
 	if err != nil {
 		s.logger.Error(ctx, "Recurring Payment Not proceeding")
 	}
@@ -34,7 +34,7 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 			s.handleSubscriptionStatusAndWebhook(ctx, subscription.ID, constant.StatusPassDue)
 		}
 
-		userSubscriptionPaymentMethod, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
+		userSubscriptionPaymentMethod, err := s.userSubscriptionPersistence.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
 			dto.GetusersubscriptionMethodsParams{
 				UserSubscriptionID: subscription.ID,
 				Status:             constant.StatusActive,
@@ -43,7 +43,7 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 			continue
 		}
 
-		paymentMethod, err := s.paymentMethodPersistance.GetPaymentMethodByID(
+		paymentMethod, err := s.paymentMethodPersistence.GetPaymentMethodByID(
 			ctx, userSubscriptionPaymentMethod.PaymentMethodID)
 		if err != nil {
 			continue
@@ -54,7 +54,7 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 			continue
 		}
 
-		product, err := s.productPersistance.GetProductByID(ctx, subscription.Price.ProductID,
+		product, err := s.productPersistence.GetProductByID(ctx, subscription.Price.ProductID,
 			subscription.Customer.MerchantID)
 		if err != nil {
 			continue
@@ -64,7 +64,7 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 		if err != nil {
 			continue
 		}
-		merchant, err := s.merchantPersistance.GetMerchantByID(ctx, product.MerchantID)
+		merchant, err := s.merchantPersistence.GetMerchantByID(ctx, product.MerchantID)
 		if err != nil {
 			s.logger.Warn(ctx, err.Error(), zap.Error(err))
 			continue
@@ -185,7 +185,7 @@ func (s *userSubscription) handleSubscriptionStatusAndWebhook(
 	subscriptionID uuid.UUID,
 	status constant.Status,
 ) {
-	_, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+	_, err := s.userSubscriptionPersistence.UpdateUserSubscription(ctx, dto.UserSubscription{
 		ID:     subscriptionID,
 		Status: status,
 	})
@@ -200,7 +200,7 @@ func (s *userSubscription) handleSubscriptionStatusAndWebhook(
 }
 
 func (s *userSubscription) CancelUserSubscriptionWithStatusCancelling(ctx context.Context) {
-	userSubscriptions, err := s.userSubscriptionPersistance.GetCancellingUserSubscriptions(ctx)
+	userSubscriptions, err := s.userSubscriptionPersistence.GetCancellingUserSubscriptions(ctx)
 	if err != nil {
 		s.logger.Error(ctx, "Cancellation cron Not proceeding")
 		return
@@ -231,7 +231,7 @@ func (s *userSubscription) CancelUserSubscriptionWithStatusCancelling(ctx contex
 	}
 }
 func (s *userSubscription) InitiateRecurringCancellSubscription(ctx context.Context) {
-	uscancell, err := s.userSubscriptionPersistance.GetUserSubscriptionsToBeCancelled(ctx)
+	uscancell, err := s.userSubscriptionPersistence.GetUserSubscriptionsToBeCancelled(ctx)
 	if err != nil {
 		s.logger.Error(ctx, "Recurring Payment to cancel Not proceeding")
 	}
@@ -240,7 +240,7 @@ func (s *userSubscription) InitiateRecurringCancellSubscription(ctx context.Cont
 	}
 }
 func (s *userSubscription) ExpireSubscription(ctx context.Context) {
-	err := s.userSubscriptionPersistance.ExpireSubscription(
+	err := s.userSubscriptionPersistence.ExpireSubscription(
 		ctx,
 		s.cleanUp.ExpiredSubscriptions.UpperLimit,
 		s.cleanUp.ExpiredSubscriptions.LowerLimit)

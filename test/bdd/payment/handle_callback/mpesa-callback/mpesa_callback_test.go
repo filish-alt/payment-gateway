@@ -73,7 +73,6 @@ func (t *mpesaCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Ta
 	}
 
 	t.merchant.ID = uuid.New()
-	t.merchant.WalletID = "2000-3e8395e8-c554-45b2-b87c-0751507cd55b"
 	if err := t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
@@ -81,6 +80,17 @@ func (t *mpesaCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Ta
 	}); err != nil {
 		return err
 	}
+
+	if _, err := t.PersistDB.Queries.CreateWallet(context.Background(), db.CreateWalletParams{
+		WalletID:    "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
+		MerchantID:  t.merchant.ID,
+		Type:        db.WalletTypeMAIN,
+		Name:        "Main Wallet",
+		Description: sql.StringOrNull("Main wallet"),
+	}); err != nil {
+		return err
+	}
+
 	_, err = t.PersistDB.Queries.CreateAccounts(context.Background(), db.CreateAccountsParams{
 		MerchantID:              t.merchant.ID,
 		AssetAccountID:          "10001",
@@ -342,7 +352,7 @@ func (t *mpesaCallBack) InitializeScenario(ctx *godog.ScenarioContext) {
 		t.thePaymentIntentStatusCouldBeSuccededAndTransactionMustBeCompleted)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
-			[]string{"transactions", "payment_intents", "currencies", "branches", "merchant_keys", "customers", "merchants"})
+			[]string{"transactions", "payment_intents", "currencies", "branches", "merchant_keys", "customers", "merchants", "wallets"})
 		if err != nil {
 			t.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
