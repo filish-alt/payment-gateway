@@ -300,7 +300,10 @@ func (t *telebirrCallBack) theMerchantCreatesPaymentWithTheFollowingDetails(paym
 	pID := uuid.New()
 	t.paymentID = pID
 	t.payment.Customer.ID = cID
-
+	wallet, err := t.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), t.merchant.ID)
+	if err != nil {
+		return err
+	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
 		PrimaryKeyName: "id",
@@ -320,6 +323,7 @@ func (t *telebirrCallBack) theMerchantCreatesPaymentWithTheFollowingDetails(paym
 			"payment_type":           constant.PaymentTypeOneTime,
 			"third_party_payment_id": uuid.NewString(),
 			"config_version":         1,
+			"wallet_id":              wallet.ID,
 		},
 	})
 	if err != nil {

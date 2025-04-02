@@ -264,7 +264,10 @@ func (p *enatbankCallbackTest) thereIsAProcessingPayment(paymentData *godog.Tabl
 
 	pID := uuid.New()
 	p.paymentID = pID
-
+	wallet, err := p.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), p.merchant.ID)
+	if err != nil {
+		return err
+	}
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
 		PrimaryKeyName: "id",
@@ -284,6 +287,7 @@ func (p *enatbankCallbackTest) thereIsAProcessingPayment(paymentData *godog.Tabl
 			"payment_type":           constant.PaymentTypeOneTime,
 			"third_party_payment_id": uuid.NewString(),
 			"config_version":         1,
+			"wallet_id":              wallet.ID,
 		},
 	})
 	if err != nil {

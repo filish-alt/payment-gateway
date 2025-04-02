@@ -379,6 +379,11 @@ func (t *TelebirrSubscription,
 	if err != nil {
 		return err
 	}
+
+	wallet, err := t.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), t.branch.MerchantID)
+	if err != nil {
+		return err
+	}
 	t.paymentIntent = dto.CreatePaymentIntent{
 		ID:                       uuid.New(),
 		ThirdPartyPaymentID:      uuid.New().String(),
@@ -396,6 +401,7 @@ func (t *TelebirrSubscription,
 		MerchantID:               t.branch.MerchantID,
 		ConfigVersion:            config.Version,
 		ProviderCut:              decimal.NewFromInt(t.State.TelebirrConfig.RecurringCut),
+		WalletID:                 wallet.ID,
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
@@ -417,6 +423,7 @@ func (t *TelebirrSubscription,
 			"split_bill":                  t.paymentIntent.SplitBill,
 			"config_version":              t.paymentIntent.ConfigVersion,
 			"provider_cut":                t.paymentIntent.ProviderCut,
+			"wallet_id":                   t.paymentIntent.WalletID,
 		},
 	})
 	if err != nil {
