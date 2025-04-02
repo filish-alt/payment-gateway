@@ -3125,48 +3125,15 @@ paths:
       summary: Generate Biller token
       tags:
       - biller
-  /checkout/qr-codes/{qr_data}/process:
-    post:
-      consumes:
-      - application/json
-      description: Redirect to payment page for QR code
-      parameters:
-      - description: QR Code data
-        in: path
-        name: qr_data
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "302":
-          description: Redirect URL
-          schema:
-            type: string
-        "400":
-          description: Invalid QR code | Not found | Server error
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "404":
-          description: Invalid QR code | Not found | Server error
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: Invalid QR code | Not found | Server error
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      summary: Process QR Code
-      tags:
-      - qr-codes
-  /checkout/qr-codes/{token}:
+  /checkout/qr-codes/{qr_data}:
     get:
       consumes:
       - application/json
       description: Retrieve details of a QR code
       parameters:
-      - description: QR Code token
+      - description: QR Code qr_data
         in: query
-        name: token
+        name: qr_data
         required: true
         type: string
       produces:
@@ -3183,29 +3150,29 @@ paths:
                 meta_data: {}
               type: object
         "400":
-          description: Invalid token | Not found | Server error
+          description: Invalid qr_data | Not found | Server error
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
         "404":
-          description: Invalid token | Not found | Server error
+          description: Invalid qr_data | Not found | Server error
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
         "500":
-          description: Invalid token | Not found | Server error
+          description: Invalid qr_data | Not found | Server error
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
       summary: Get QR Code Details
       tags:
       - qr-codes
-  /checkout/qr-codes/{token}/pay:
+  /checkout/qr-codes/{qr_data}/pay:
     post:
       consumes:
       - application/json
       description: Make payment using QR code
       parameters:
-      - description: QR Code token
+      - description: QR Code qr_data
         in: path
-        name: token
+        name: qr_data
         required: true
         type: string
       - description: Payment request
@@ -3240,6 +3207,39 @@ paths:
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
       summary: Process QR Payment
+      tags:
+      - qr-codes
+  /checkout/qr-codes/{qr_data}/process:
+    post:
+      consumes:
+      - application/json
+      description: Redirect to payment page for QR code
+      parameters:
+      - description: QR Code data
+        in: path
+        name: qr_data
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "302":
+          description: Redirect URL
+          schema:
+            type: string
+        "400":
+          description: Invalid QR code | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: Invalid QR code | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Invalid QR code | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      summary: Process QR Code
       tags:
       - qr-codes
   /corporate/{company_id}/users/phone/:phone:
@@ -7462,6 +7462,52 @@ paths:
       summary: Assign Admin Role
       tags:
       - merchants
+  /system/merchants/{merchant_id}/wallets/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a wallet.
+      parameters:
+      - description: wallet id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: wallet id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Wallet'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get Wallet
+      tags:
+      - wallets
   /system/payment-intents:
     get:
       consumes:

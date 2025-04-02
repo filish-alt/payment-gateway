@@ -215,7 +215,7 @@ func (c CreateQrCode) Validate() error {
 				),
 			),
 		),
-		validation.Field(&c.ExpiresAt, validation.By(ValidateAfterCurrentTime)),
+		validation.Field(&c.ExpiresAt, validation.When(!c.ExpiresAt.IsZero(), validation.By(ValidateAfterCurrentTime))),
 	)
 }
 

@@ -84,15 +84,15 @@ func (w *wallet) ProcessQRCode(c *gin.Context) {
 //	@Tags			qr-codes
 //	@Accept			json
 //	@Produce		json
-//	@param			token		query		string	true	"QR Code token"
+//	@param			qr_data		query		string	true	"QR Code qr_data"
 //	@Success		200			{object}	doc.SuccessResponse{data=dto.QrCode,meta_data=interface{}}
-//	@Failure		400,404,500	{object}	doc.ErrorResponse	"Invalid token | Not found | Server error"
-//	@Router			/checkout/qr-codes/{token} [get]
+//	@Failure		400,404,500	{object}	doc.ErrorResponse	"Invalid qr_data | Not found | Server error"
+//	@Router			/checkout/qr-codes/{qr_data} [get]
 func (w *wallet) GetQRCodeDetail(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, w.contextTimeout)
 	defer cancel()
 
-	qr, err := w.module.GetQRCodeDetail(ctx, c.Param("token"))
+	qr, err := w.module.GetQRCodeDetail(ctx, c.Param("qr_data"))
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -108,11 +108,11 @@ func (w *wallet) GetQRCodeDetail(c *gin.Context) {
 //	@Tags			qr-codes
 //	@Accept			json
 //	@Produce		json
-//	@param			token		path		string			true	"QR Code token"
+//	@param			qr_data		path		string			true	"QR Code qr_data"
 //	@param			request		body		dto.QRPayment	true	"Payment request"
 //	@Success		200			{object}	doc.SuccessResponse{data=dto.PaymentIntent,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"Invalid input | Unauthorized | Server error"
-//	@Router			/checkout/qr-codes/{token}/pay [post]
+//	@Router			/checkout/qr-codes/{qr_data}/pay [post]
 func (w *wallet) QRPayment(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, w.contextTimeout)
 	defer cancel()
@@ -125,7 +125,7 @@ func (w *wallet) QRPayment(c *gin.Context) {
 		return
 	}
 
-	pay, err := w.module.QRPayment(ctx, c.Param("token"), req)
+	pay, err := w.module.QRPayment(ctx, c.Param("qr_data"), req)
 	if err != nil {
 		_ = c.Error(err)
 		return

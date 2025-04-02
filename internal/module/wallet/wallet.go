@@ -683,7 +683,7 @@ func (w *wallet) QRPayment(ctx context.Context, token string, param dto.QRPaymen
 	pay, err := w.paymentIntentPersistence.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ThirdPartyPaymentID: token,
 		PaymentType:         constant.PaymentTypeOneTime,
-		Status:              constant.StatusProcessing,
+		Status:              constant.StatusPending,
 		Amount:              param.Amount,
 		CallBackURL:         qr.Wallet.Merchant.CallbackURL,
 		ReturnURL:           qr.Wallet.Merchant.ReturnURL,

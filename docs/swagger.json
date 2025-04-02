@@ -313,57 +313,7 @@
                 }
             }
         },
-        "/checkout/qr-codes/{qr_data}/process": {
-            "post": {
-                "description": "Redirect to payment page for QR code",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "qr-codes"
-                ],
-                "summary": "Process QR Code",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "QR Code data",
-                        "name": "qr_data",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "302": {
-                        "description": "Redirect URL",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid QR code | Not found | Server error",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "Invalid QR code | Not found | Server error",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Invalid QR code | Not found | Server error",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/checkout/qr-codes/{token}": {
+        "/checkout/qr-codes/{qr_data}": {
             "get": {
                 "description": "Retrieve details of a QR code",
                 "consumes": [
@@ -379,8 +329,8 @@
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "QR Code token",
-                        "name": "token",
+                        "description": "QR Code qr_data",
+                        "name": "qr_data",
                         "in": "query",
                         "required": true
                     }
@@ -406,19 +356,19 @@
                         }
                     },
                     "400": {
-                        "description": "Invalid token | Not found | Server error",
+                        "description": "Invalid qr_data | Not found | Server error",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
                     },
                     "404": {
-                        "description": "Invalid token | Not found | Server error",
+                        "description": "Invalid qr_data | Not found | Server error",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
                     },
                     "500": {
-                        "description": "Invalid token | Not found | Server error",
+                        "description": "Invalid qr_data | Not found | Server error",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
@@ -426,7 +376,7 @@
                 }
             }
         },
-        "/checkout/qr-codes/{token}/pay": {
+        "/checkout/qr-codes/{qr_data}/pay": {
             "post": {
                 "description": "Make payment using QR code",
                 "consumes": [
@@ -442,8 +392,8 @@
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "QR Code token",
-                        "name": "token",
+                        "description": "QR Code qr_data",
+                        "name": "qr_data",
                         "in": "path",
                         "required": true
                     },
@@ -491,6 +441,56 @@
                     },
                     "500": {
                         "description": "Invalid input | Unauthorized | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/checkout/qr-codes/{qr_data}/process": {
+            "post": {
+                "description": "Redirect to payment page for QR code",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "qr-codes"
+                ],
+                "summary": "Process QR Code",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "QR Code data",
+                        "name": "qr_data",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Redirect URL",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid QR code | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Invalid QR code | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Invalid QR code | Not found | Server error",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
@@ -7288,6 +7288,81 @@
                                 {
                                     "type": "object",
                                     "properties": {
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/system/merchants/{merchant_id}/wallets/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Retrieve a wallet.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "wallets"
+                ],
+                "summary": "Get Wallet",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "wallet id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "wallet id",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.Wallet"
+                                        },
                                         "meta_data": {}
                                     }
                                 }

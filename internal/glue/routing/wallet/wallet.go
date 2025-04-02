@@ -143,12 +143,12 @@ func InitRoute(grp *gin.RouterGroup,
 			},
 		},
 		{
-			Method:      http.MethodPost,
-			Handler:     handler.CreateQRCode,
-			Path:        "/wallets/:id/qr-codes",
+			Method:  http.MethodPost,
+			Handler: handler.CreateQRCode,
+			Path:    "/wallets/:id/qr-codes",
 			Middlewares: []gin.HandlerFunc{
-				// authMiddleware.Authenticate(),
-				// authMiddleware.Authorize(),
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
 			},
 			Permission: permissions[prm.CreateQRCode],
 			Domain: []state.Domain{
@@ -177,7 +177,7 @@ func InitRoute(grp *gin.RouterGroup,
 		{
 			Method:  http.MethodGet,
 			Handler: handler.GetQRCodeDetail,
-			Path:    "/qr-codes/:token",
+			Path:    "/qr-codes/:qr_data",
 			Domain: []state.Domain{
 				authDomains.CheckOut,
 			},
@@ -185,7 +185,7 @@ func InitRoute(grp *gin.RouterGroup,
 		{
 			Method:  http.MethodPost,
 			Handler: handler.QRPayment,
-			Path:    "/qr-codes/:token/pay",
+			Path:    "/qr-codes/:qr_data/pay",
 			Domain: []state.Domain{
 				authDomains.CheckOut,
 			},
