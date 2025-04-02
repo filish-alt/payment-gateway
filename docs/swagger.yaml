@@ -5331,6 +5331,11 @@ paths:
         name: merchant_id
         required: true
         type: string
+      - description: wallet ID
+        in: path
+        name: id
+        required: true
+        type: string
       - description: QR Code creation request
         in: body
         name: request

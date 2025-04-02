@@ -20,6 +20,7 @@ import (
 //	@Accept			json
 //	@Produce		json
 //	@param			merchant_id	path		string				true	"Merchant ID"
+//	@param			id			path		string				true	"wallet ID"
 //	@param			request		body		dto.CreateQrCode	true	"QR Code creation request"
 //	@Success		201			{object}	doc.SuccessResponse{data=dto.QrCode,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"Invalid input | Server error"

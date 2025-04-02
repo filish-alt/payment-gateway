@@ -279,9 +279,7 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEvent() error {
 }
 
 func (s *sendWebHookTest) thereIsASuccessfulOneTimeEvent() error {
-	if err := s.Seed(); err != nil {
-		return err
-	}
+
 	config, err := s.Instance.PersistDB.AddConfig(context.Background(), db.AddConfigParams{
 		MinPayout:  decimal.NewFromInt(10),
 		MaxPayout:  decimal.NewFromInt(1000000),
@@ -457,6 +455,7 @@ func (s *sendWebHookTest) Seed() error {
 		return err
 	}
 
+	s.merchant = &merchant
 	if _, err := s.PersistDB.Queries.CreateWallet(context.Background(), db.CreateWalletParams{
 		WalletID:    "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
 		MerchantID:  s.merchant.ID,
@@ -679,7 +678,7 @@ func (s *sendWebHookTest) Seed() error {
 	s.customer = &customer
 	s.price = &price
 	s.method = &method
-	s.merchant = &merchant
+
 	s.branchID = branch.ID
 
 	return nil
@@ -765,7 +764,8 @@ func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
 			[]string{"user_mandate", "transactions", "call_backs", "payment_intents",
 				"user_subscription_payment_methods", "user_subscriptions",
 				"prices", "currencies", "products", "branches",
-				"customers", "merchant_keys", "merchants", "wallets"})
+				"customers", "merchant_keys",
+				"wallets", "merchants"})
 		if err != nil {
 			s.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
