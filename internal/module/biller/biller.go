@@ -151,13 +151,20 @@ func (b *biller) CBEMobileQuery(ctx context.Context, req cbemobile.CBEMobileQuer
 	}
 	amount, err := decimal.NewFromString(amountS)
 	if err != nil {
-		return nil, errors.ErrCBEMobileError.New("invalid decimal format")
+		err := errors.ErrCBEMobileError.New("invalid decimal format")
+		b.logger.Error(ctx, "invalid decimal format", zap.Error(err))
+		return nil, err
 	}
 	desc, ok := req.GetValueByKey(constant.Mark)
 	if !ok {
 		desc = "Payment for " + req.BillID
 	}
-	extra := make(map[string]interface{}, 1)
+
+	wallet, err := b.wallet.GetPrimaryWalletByMerchantID(ctx, merchantKey.Merchant.ID)
+	if err != nil {
+		return nil, err
+	}
+
 	pay, err := b.paymentPersistence.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ThirdPartyPaymentID: req.EndToEndTxnID,
 		PaymentType:         constant.PaymentTypeBiller,
@@ -167,16 +174,18 @@ func (b *biller) CBEMobileQuery(ctx context.Context, req cbemobile.CBEMobileQuer
 		ReturnURL:           merchantKey.Merchant.ReturnURL,
 		MerchantID:          merchantKey.Merchant.ID,
 		Description:         desc,
-		Extra:               extra,
 		BillRefNO:           req.BillID,
 		SplitBill:           constant.StatusBoolNO,
 		CurrencyID:          currency.ID,
 		CustomerID:          customer.ID,
 		ConfigVersion:       config.Version,
+		WalletID:            wallet.ID,
 	})
 	if err != nil {
 		return nil, err
 	}
+
+	fmt.Println("payment intent", pay.ID.String())
 	// some code here
 	return &cbemobile.CBEMobileQueryResponse{
 		Status:              "Success",

@@ -92,6 +92,11 @@ func (u *userSubscription) etSwitchCheckout(
 			return nil, err
 		}
 	}
+
+	wallet, err := u.wallet.GetPrimaryWalletByMerchantID(ctx, subscription.Customer.MerchantID)
+	if err != nil {
+		return nil, err
+	}
 	paymentIntent, err := u.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		Status:                   constant.StatusProcessing,
 		ThirdPartyPaymentID:      subscription.ThirdPartyID,
@@ -109,6 +114,7 @@ func (u *userSubscription) etSwitchCheckout(
 		Description:              subscription.Price.Description,
 		ConfigVersion:            config.Version,
 		ProviderCut:              decimal.NewFromInt(paymentProviderConfig.RecurringCut),
+		WalletID:                 wallet.ID,
 	})
 	if err != nil {
 		return nil, err

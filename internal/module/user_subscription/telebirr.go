@@ -120,7 +120,10 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 			return err
 		}
 	}
-
+	wallet, err := s.wallet.GetPrimaryWalletByMerchantID(ctx, us.Customer.MerchantID)
+	if err != nil {
+		return err
+	}
 	//Create payment intent with pending status
 	paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ThirdPartyPaymentID:      us.ThirdPartyID,
@@ -138,6 +141,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		Description:              us.Price.Description,
 		ProviderCut:              decimal.NewFromInt(providerConfig.RecurringCut),
 		ConfigVersion:            config.Version,
+		WalletID:                 wallet.ID,
 	})
 	if err != nil {
 		return err

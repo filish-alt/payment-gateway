@@ -292,6 +292,10 @@ func (s *sendWebHookTest) thereIsASuccessfulOneTimeEvent() error {
 	if err != nil {
 		return err
 	}
+	wallet, err := s.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), s.merchant.ID)
+	if err != nil {
+		return err
+	}
 	p, err := s.Instance.PersistDB.Queries.CreatePaymentIntent(
 		context.Background(),
 		db.CreatePaymentIntentParams{
@@ -313,6 +317,7 @@ func (s *sendWebHookTest) thereIsASuccessfulOneTimeEvent() error {
 			BillRefNo:                sql.StringOrNull(uuid.NewString()),
 			ConfigVersion:            sql.Int32OrNull(config.Version),
 			ProviderCut:              sql.DecimalOrNull(decimal.NewFromInt(s.Instance.State.TelebirrConfig.RecurringCut)),
+			WalletID:                 sql.UUIDOrNull(wallet.ID),
 		})
 	if err != nil {
 		return err

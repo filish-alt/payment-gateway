@@ -138,6 +138,10 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 				continue
 			}
 		}
+		wallet, err := s.wallet.GetPrimaryWalletByMerchantID(ctx, subscription.Customer.MerchantID)
+		if err != nil {
+			continue
+		}
 
 		paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ThirdPartyPaymentID:      subscription.ThirdPartyID,
@@ -156,6 +160,7 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 			ConfigVersion:            config.Version,
 			ProviderCut:              providerCut,
 			Description:              subscription.Price.Description,
+			WalletID:                 wallet.ID,
 		})
 		if err != nil {
 			continue

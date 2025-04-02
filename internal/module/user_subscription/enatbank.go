@@ -91,7 +91,10 @@ func (s *userSubscription) ConfirmCallBack(
 			return nil, err
 		}
 	}
-
+	wallet, err := s.wallet.GetPrimaryWalletByMerchantID(ctx, product.MerchantID)
+	if err != nil {
+		return nil, err
+	}
 	paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		Status:                   constant.StatusProcessing,
 		ThirdPartyPaymentID:      subscription.ThirdPartyID,
@@ -110,6 +113,7 @@ func (s *userSubscription) ConfirmCallBack(
 		ConfigVersion:            config.Version,
 		ProviderCut:              decimal.NewFromInt(paymentProviderConfig.RecurringCut),
 		Description:              subscription.Price.Description,
+		WalletID:                 wallet.ID,
 	})
 	if err != nil {
 		return nil, err

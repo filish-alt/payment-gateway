@@ -282,6 +282,12 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 			serviceFee.Div(decimal.NewFromInt(100)),
 		)
 	}
+
+	wallet, err := s.wallet.GetPrimaryWalletByMerchantID(ctx, us.Customer.MerchantID)
+	if err != nil {
+		return err
+	}
+
 	paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx,
 		dto.CreatePaymentIntent{
 			ThirdPartyPaymentID:      us.ThirdPartyID,
@@ -299,6 +305,7 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 			Description:              us.Price.Description,
 			ProviderCut:              decimal.NewFromInt(providerConfig.RecurringCut),
 			ConfigVersion:            config.Version,
+			WalletID:                 wallet.ID,
 		})
 	if err != nil {
 		return err
