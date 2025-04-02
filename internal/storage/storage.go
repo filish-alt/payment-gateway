@@ -265,7 +265,10 @@ type Wallet interface {
 	GetPrimaryWalletByMerchantID(ctx context.Context, merchantID uuid.UUID) (*dto.Wallet, error)
 	GetWallet(ctx context.Context, id, merchantID uuid.UUID) (*dto.Wallet, error)
 	UpdateWallet(ctx context.Context, walletID, merchantID uuid.UUID, param dto.UpdateWallet) (*dto.Wallet, error)
-	GetMerchantWallets(ctx context.Context, merchantID uuid.UUID, param pagewave.FilterParams) ([]dto.Wallet, *response.MetaData, error)
+	GetMerchantWallets(ctx context.Context,
+		merchantID uuid.UUID,
+		param pagewave.FilterParams,
+	) ([]dto.Wallet, *response.MetaData, error)
 	InsertQRMetaData(ctx context.Context, param dto.CreateQrCode, walletID uuid.UUID) (*dto.QrCode, error)
 	GetQRMetaData(ctx context.Context, id uuid.UUID) (*dto.QrCode, error)
 }

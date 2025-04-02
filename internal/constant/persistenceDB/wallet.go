@@ -15,7 +15,9 @@ import (
 	"go.uber.org/zap"
 )
 
-func (q *PersistenceDB) UpdateWallet(ctx context.Context, param db.UpdateWalletParams, PaymentChannels []uuid.UUID) (*db.Wallet, error) {
+func (q *PersistenceDB) UpdateWallet(ctx context.Context,
+	param db.UpdateWalletParams,
+	PaymentChannels []uuid.UUID) (*db.Wallet, error) {
 	tx, err := q.pool.Begin(ctx)
 	if err != nil {
 		return nil, errors.ErrUnableToCreate.Wrap(err, "error starting transaction")
@@ -58,7 +60,9 @@ func (q *PersistenceDB) UpdateWallet(ctx context.Context, param db.UpdateWalletP
 
 	return &wallet, nil
 }
-func (q *PersistenceDB) CreateWallet(ctx context.Context, param db.CreateWalletParams, PaymentChannels []uuid.UUID) (*db.Wallet, error) {
+func (q *PersistenceDB) CreateWallet(ctx context.Context,
+	param db.CreateWalletParams,
+	PaymentChannels []uuid.UUID) (*db.Wallet, error) {
 	tx, err := q.pool.Begin(ctx)
 	if err != nil {
 		return nil, errors.ErrUnableToCreate.Wrap(err, "error starting transaction")
@@ -116,7 +120,11 @@ func (q *PersistenceDB) GetMerchantWallets(ctx context.Context,
 	param pagewave.FilterParams, merchantID uuid.UUID) ([]Wallet, *response.MetaData, error) {
 
 	filter := pagewave.GetFilterSQLWithCustomWhere(fmt.Sprintf(
-		"w.deleted_at IS NULL and w.merchant_id='%v' and wpc.deleted_at is null and pm.deleted_at is null and qr.deleted_at is null",
+		`w.deleted_at IS NULL and
+		 w.merchant_id='%v' and
+		  wpc.deleted_at is null and
+		   pm.deleted_at is null and
+		    qr.deleted_at is null`,
 		merchantID), param)
 	filter.GroupBy = "w.id,qr.id,total_count"
 

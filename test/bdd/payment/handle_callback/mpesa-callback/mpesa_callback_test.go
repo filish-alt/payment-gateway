@@ -352,7 +352,15 @@ func (t *mpesaCallBack) InitializeScenario(ctx *godog.ScenarioContext) {
 		t.thePaymentIntentStatusCouldBeSuccededAndTransactionMustBeCompleted)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
-			[]string{"transactions", "payment_intents", "currencies", "branches", "merchant_keys", "customers", "merchants", "wallets"})
+			[]string{"transactions",
+				"payment_intents",
+				"currencies",
+				"branches",
+				"merchant_keys",
+				"customers",
+				"merchants",
+				"wallets",
+			})
 		if err != nil {
 			t.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err

@@ -176,7 +176,9 @@ func (w *wallet) GetWallet(ctx context.Context, id string, merchantID string) (*
 	return wallet, nil
 }
 
-func (w *wallet) UpdateWallet(ctx context.Context, walletID, merchantID string, param dto.UpdateWallet) (*dto.Wallet, error) {
+func (w *wallet) UpdateWallet(ctx context.Context,
+	walletID, merchantID string,
+	param dto.UpdateWallet) (*dto.Wallet, error) {
 
 	merchantIDParsed, err := uuid.Parse(merchantID)
 	if err != nil {
@@ -198,7 +200,8 @@ func (w *wallet) UpdateWallet(ctx context.Context, walletID, merchantID string, 
 
 	if wallet.Type == constant.WalletTypeMain {
 		err := errors.ErrBadRequest.New("Not authorized to update the merchants primary wallet")
-		w.logger.Error(ctx, "You can not update the merchants primary wallet detail", zap.String("wallet-id", walletID), zap.Error(err))
+		w.logger.Error(ctx, "You can not update the merchants primary wallet detail",
+			zap.String("wallet-id", walletID), zap.Error(err))
 		return nil, err
 	}
 
@@ -216,7 +219,9 @@ func (w *wallet) UpdateWallet(ctx context.Context, walletID, merchantID string, 
 	return w.walletPersistence.UpdateWallet(ctx, walletIDParsed, merchantIDParsed, param)
 }
 
-func (w *wallet) GetMerchantWallets(ctx context.Context, param pagewave.PgnFltQueryParams, merchantID string) ([]dto.Wallet, *response.MetaData, error) {
+func (w *wallet) GetMerchantWallets(ctx context.Context,
+	param pagewave.PgnFltQueryParams,
+	merchantID string) ([]dto.Wallet, *response.MetaData, error) {
 	merchantIDParsed, err := uuid.Parse(merchantID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
@@ -606,12 +611,6 @@ func (w *wallet) GetQRCodeDetail(ctx context.Context, token string) (*dto.QrCode
 
 func (w *wallet) QRPayment(ctx context.Context, token string, param dto.QRPayment) (*dto.PaymentIntent, error) {
 
-	if err := param.Validate(); err != nil {
-		err = errors.ErrInvalidUserInput.Wrap(err, "invalid payment data")
-		w.logger.Error(ctx, "invalid payment data", zap.Error(err))
-		return nil, err
-	}
-
 	qrID, err := w.validatePaymentToken(ctx, token)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid token")
@@ -624,11 +623,13 @@ func (w *wallet) QRPayment(ctx context.Context, token string, param dto.QRPaymen
 		return nil, err
 	}
 
-	if qr.Type == constant.QrCodeTypeDynamic && qr.Amount.Equal(decimal.Zero) {
-		err := errors.ErrBadRequest.New("amount cannot be zero")
-		w.logger.Error(ctx, "invalid dynamic QR code: amount cannot be zero for dynamic QR codes", zap.Error(err))
+	if err := param.Validate(qr); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid payment data")
+		w.logger.Error(ctx, "invalid payment data", zap.Error(err))
 		return nil, err
-	} else {
+	}
+
+	if qr.Type == constant.QrCodeTypeStatic {
 		param.Amount = qr.Amount
 	}
 
@@ -700,5 +701,5 @@ func (w *wallet) QRPayment(ctx context.Context, token string, param dto.QRPaymen
 	pay.Currency = *currency
 	pay.Wallet = *qr.Wallet
 
-	return pay, nil
+	return pay, err
 }

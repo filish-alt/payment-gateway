@@ -82,6 +82,7 @@ func (w *wallet) CreateGigWallet(c *gin.Context) {
 //	@Success		200			{object}	doc.SuccessResponse{data=dto.Wallet,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
 //	@Router			/merchants/{merchant_id}/wallets/{id} [get]
+//	@Router			/system/merchants/{merchant_id}/wallets/{id} [get]
 //	@security		BearerAuth
 func (w *wallet) GetWallet(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, w.contextTimeout)

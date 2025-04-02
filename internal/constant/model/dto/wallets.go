@@ -133,18 +133,20 @@ func (u *UpdateWallet) Validate(pm []PaymentMethod) error {
 				),
 			),
 		)),
-		validation.Field(&u.PaymentChannels, validation.When(len(u.PaymentChannels) != 0, validation.By(func(value interface{}) error {
-			v, ok := value.([]uuid.UUID)
-			if !ok {
-				return fmt.Errorf("invalid payment channels list")
-			}
-			if v != nil {
-				if !VerifyPaymentMethod(pm, v) {
-					return fmt.Errorf("invalid payment channel")
-				}
-			}
-			return nil
-		}))),
+		validation.Field(&u.PaymentChannels,
+			validation.When(
+				len(u.PaymentChannels) != 0, validation.By(func(value interface{}) error {
+					v, ok := value.([]uuid.UUID)
+					if !ok {
+						return fmt.Errorf("invalid payment channels list")
+					}
+					if v != nil {
+						if !VerifyPaymentMethod(pm, v) {
+							return fmt.Errorf("invalid payment channel")
+						}
+					}
+					return nil
+				}))),
 	)
 }
 
@@ -224,7 +226,18 @@ type QRPayment struct {
 	Reason        string          `json:"reason,omitempty"`
 }
 
-func (q QRPayment) Validate() error {
+func (q QRPayment) Validate(qr *QrCode) error {
 	return validation.ValidateStruct(&q,
-		validation.Field(&q.PhoneNumber, validation.Required.Error("phone number is required"), validation.By(ValidatePhone)))
+		validation.Field(&q.PhoneNumber,
+			validation.Required.Error("phone number is required"),
+			validation.By(ValidatePhone)),
+		validation.Field(&q.Amount, validation.When(
+			qr.Type == constant.QrCodeTypeStatic, validation.By(
+				ValidateDecimalMin(
+					decimal.NewFromInt(1),
+					fmt.Sprintf("value must be greater than or equal to %v", 1),
+				),
+			),
+		)),
+	)
 }

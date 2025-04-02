@@ -169,7 +169,10 @@ func (w *wallet) GetWallet(ctx context.Context, wID, merchantID uuid.UUID) (*dto
 	}, nil
 }
 
-func (w *wallet) UpdateWallet(ctx context.Context, walletID, merchantID uuid.UUID, param dto.UpdateWallet) (*dto.Wallet, error) {
+func (w *wallet) UpdateWallet(ctx context.Context,
+	walletID,
+	merchantID uuid.UUID,
+	param dto.UpdateWallet) (*dto.Wallet, error) {
 	wallet, err := w.persistenceQueries.UpdateWallet(ctx, db.UpdateWalletParams{
 		ID:          walletID,
 		MerchantID:  merchantID,
@@ -256,7 +259,9 @@ func (w *wallet) GetMerchantWallets(ctx context.Context,
 	return walletList, metaData, nil
 }
 
-func (w *wallet) InsertQRMetaData(ctx context.Context, param dto.CreateQrCode, walletID uuid.UUID) (*dto.QrCode, error) {
+func (w *wallet) InsertQRMetaData(ctx context.Context,
+	param dto.CreateQrCode,
+	walletID uuid.UUID) (*dto.QrCode, error) {
 	qr, err := w.persistenceQueries.InsertQRMetaData(ctx, db.InsertQRMetaDataParams{
 		WalletID:  walletID,
 		Amount:    sql.DecimalOrNull(param.Amount),

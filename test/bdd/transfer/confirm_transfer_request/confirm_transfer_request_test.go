@@ -472,7 +472,13 @@ func (c *confirmTransferRequest) InitializeScenario(ctx *godog.ScenarioContext) 
 			c.Logger.Error(ctx, "error after scenario", zap.Error(err))
 		}
 
-		if err := c.PersistDB.TruncateTable(ctx, c.Logger, []string{"merchant_bank_accounts", "transfers", "wallets"}); err != nil {
+		if err := c.PersistDB.TruncateTable(ctx,
+			c.Logger,
+			[]string{
+				"merchant_bank_accounts",
+				"transfers",
+				"wallets",
+			}); err != nil {
 			return ctx, err
 		}
 

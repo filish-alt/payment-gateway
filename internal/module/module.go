@@ -225,7 +225,9 @@ type Wallet interface {
 	CreateGigWallet(ctx context.Context, merchantID string, param dto.CreateWalletsParams) (*dto.Wallet, error)
 	GetWallet(ctx context.Context, id string, merchantID string) (*dto.Wallet, error)
 	UpdateWallet(ctx context.Context, walletID, merchantID string, param dto.UpdateWallet) (*dto.Wallet, error)
-	GetMerchantWallets(ctx context.Context, param pagewave.PgnFltQueryParams, merchantID string) ([]dto.Wallet, *response.MetaData, error)
+	GetMerchantWallets(ctx context.Context,
+		param pagewave.PgnFltQueryParams,
+		merchantID string) ([]dto.Wallet, *response.MetaData, error)
 	GenerateQrCode(ctx context.Context, req dto.CreateQrCode, qrID, mID string) (*dto.QrCode, error)
 	ProcessQrCode(ctx context.Context, qrData string) (string, error)
 	GetQRCodeDetail(ctx context.Context, token string) (*dto.QrCode, error)
