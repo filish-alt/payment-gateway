@@ -14,7 +14,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func (p *paymentintent) confirmPaymentWithEnatBank(
+func (p *paymentIntent) confirmPaymentWithEnatBank(
 	ctx context.Context,
 	paymentIntent dto.PaymentIntent,
 	_ dto.ConfirmPaymentIntent,
@@ -68,7 +68,7 @@ func (p *paymentintent) confirmPaymentWithEnatBank(
 	return p.enatBankPlatform.WebPay(ctx, param, config)
 }
 
-func (p *paymentintent) EnatbankCallBackNotification(ctx context.Context,
+func (p *paymentIntent) EnatbankCallBackNotification(ctx context.Context,
 	param enatbank.WebPayConfirmation) (*enatbank.WebPayConfirmationResponse, error) {
 
 	pID, err := uuid.Parse(param.OrderID)

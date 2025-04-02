@@ -21,7 +21,7 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 	feedback dto.FeedBack,
 ) (
 	*dto.UserSubscription, error) {
-	userPaymentMethod, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
+	userPaymentMethod, err := s.userSubscriptionPersistence.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
 		dto.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: userSub.ID,
 			Status:             constant.StatusActive,
@@ -29,7 +29,7 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 	if err != nil {
 		return nil, err
 	}
-	paymentMethod, err := s.paymentMethodPersistance.GetPaymentMethodByID(ctx,
+	paymentMethod, err := s.paymentMethodPersistence.GetPaymentMethodByID(ctx,
 		userPaymentMethod.PaymentMethodID)
 	if err != nil {
 		return nil, err
@@ -103,7 +103,7 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 	}
 
 	if userSub.Price.ImmediateCancelRequire == constant.StatusBoolNO && userSub.Status == constant.StatusActive {
-		return s.userSubscriptionPersistance.UpdateUserSubscription(ctx,
+		return s.userSubscriptionPersistence.UpdateUserSubscription(ctx,
 			dto.UserSubscription{
 				ID:                 userSub.ID,
 				CancelAtPeriodEnd:  constant.StatusBoolYes,
@@ -112,7 +112,7 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 			})
 	}
 
-	us, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx,
+	us, err := s.userSubscriptionPersistence.UpdateUserSubscription(ctx,
 		dto.UserSubscription{
 			ID:                 userSub.ID,
 			Status:             constant.StatusCancelled,
@@ -178,7 +178,7 @@ func (s *userSubscription) CancelSubscription(
 		param.ThirdPartyID = id
 	}
 
-	userSub, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx,
+	userSub, err := s.userSubscriptionPersistence.GetUserSubscriptionByID(ctx,
 		param)
 	if err != nil {
 		return nil, err
@@ -203,7 +203,7 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 	subPaymentMethod dto.UserSubscriptionPaymentMethod,
 	providerConfig any,
 ) {
-	uspm, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(
+	uspm, err := s.userSubscriptionPersistence.GetUserSubscriptionMethodByUserSubIDandStatus(
 		ctx, dto.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: userSubscription.ID,
 			Status:             constant.StatusActive,
@@ -217,12 +217,12 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 		return
 	}
 
-	paymentMethod, err := s.paymentMethodPersistance.GetPaymentMethodByID(ctx, uspm.PaymentMethodID)
+	paymentMethod, err := s.paymentMethodPersistence.GetPaymentMethodByID(ctx, uspm.PaymentMethodID)
 	if err != nil {
 		return
 	}
 
-	if _, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+	if _, err = s.userSubscriptionPersistence.UpdateUserSubscriptionPaymentMethod(ctx,
 		dto.UpdateUserSubscriptionMethodsParams{
 			ID:     uspm.ID,
 			Status: constant.StatusCancelling,
@@ -257,7 +257,7 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 
 	switch paymentMethod.Name {
 	case constant.Telebirr:
-		userMandate, err := s.userSubscriptionPersistance.GetUserMandateBySubscriptionPaymnetMethodID(
+		userMandate, err := s.userSubscriptionPersistence.GetUserMandateBySubscriptionPaymnetMethodID(
 			ctx,
 			uspm.ID)
 		if err != nil {
@@ -314,7 +314,7 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 		}, pConfig); err != nil {
 			return
 		}
-		if _, err = s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+		if _, err = s.userSubscriptionPersistence.UpdateUserSubscriptionPaymentMethod(ctx,
 			dto.UpdateUserSubscriptionMethodsParams{
 				ID:     uspm.ID,
 				Status: constant.StatusCancelled,
@@ -323,7 +323,7 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 		}
 
 	case constant.EtSwitch:
-		userMandate, err := s.userSubscriptionPersistance.GetUserMandateBySubscriptionPaymnetMethodID(
+		userMandate, err := s.userSubscriptionPersistence.GetUserMandateBySubscriptionPaymnetMethodID(
 			ctx,
 			uspm.ID)
 		if err != nil {

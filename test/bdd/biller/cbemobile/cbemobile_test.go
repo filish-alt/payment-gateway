@@ -78,7 +78,7 @@ func (c *generateToken) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) 
 	if err != nil {
 		return err
 	}
-	c.merchant.WalletID = "2000-3e8395e8-c554-45b2-b87c-0751507cd55b"
+
 	c.merchant.ID = uuid.New()
 	c.merchant.TINNumber = bdd.GenerateRandomString(10)
 
@@ -90,6 +90,17 @@ func (c *generateToken) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) 
 	if err != nil {
 		return err
 	}
+
+	if _, err := c.PersistDB.Queries.CreateWallet(context.Background(), db.CreateWalletParams{
+		WalletID:    "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
+		MerchantID:  c.merchant.ID,
+		Type:        db.WalletTypeMAIN,
+		Name:        "Main Wallet",
+		Description: sql.StringOrNull("Main wallet"),
+	}); err != nil {
+		return err
+	}
+
 	token, tokenID, err := c.Platform.Token.CreatePasetoToken(c.merchant.ID,
 		uuid.New(), time.Hour*24)
 	if err != nil {
@@ -652,7 +663,7 @@ func (c *generateToken) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := c.Instance.PersistDB.TruncateTable(context.Background(), c.Instance.Logger,
 			[]string{"users", "payment_intents",
-				"currencies", "branches", "merchant_keys", "customers", "merchants"})
+				"currencies", "branches", "merchant_keys", "customers", "merchants", "wallets"})
 		if err != nil {
 			c.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err

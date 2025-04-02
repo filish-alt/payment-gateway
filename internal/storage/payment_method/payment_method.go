@@ -18,20 +18,20 @@ import (
 	"go.uber.org/zap"
 )
 
-type paymentMethodPersistance struct {
+type paymentMethodPersistence struct {
 	persistenceQueries persistencedb.PersistenceDB
 	logger             logit.Logger
 }
 
 func InitPaymentMethod(persistenceQueries persistencedb.PersistenceDB,
 	logger logit.Logger) storage.PaymentMethod {
-	return &paymentMethodPersistance{
+	return &paymentMethodPersistence{
 		logger:             logger,
 		persistenceQueries: persistenceQueries,
 	}
 }
 
-func (p *paymentMethodPersistance) GetPaymentMethodByID(ctx context.Context,
+func (p *paymentMethodPersistence) GetPaymentMethodByID(ctx context.Context,
 	id uuid.UUID) (*dto.PaymentMethod, error) {
 
 	paymentMethod, err := p.persistenceQueries.GetPaymentMethodByID(ctx, id)
@@ -68,7 +68,7 @@ func (p *paymentMethodPersistance) GetPaymentMethodByID(ctx context.Context,
 	}, nil
 
 }
-func (p *paymentMethodPersistance) GetPaymentMethodByDetail(ctx context.Context,
+func (p *paymentMethodPersistence) GetPaymentMethodByDetail(ctx context.Context,
 	name constant.PaymentProvider) (*dto.PaymentMethod, error) {
 
 	paymentMethod, err := p.persistenceQueries.GetPaymentMethodDetail(ctx, string(name))
@@ -106,7 +106,7 @@ func (p *paymentMethodPersistance) GetPaymentMethodByDetail(ctx context.Context,
 
 }
 
-func (p *paymentMethodPersistance) CreatePaymentMethod(ctx context.Context,
+func (p *paymentMethodPersistence) CreatePaymentMethod(ctx context.Context,
 	param *dto.PaymentMethod) (*dto.PaymentMethod, error) {
 
 	paymentMethod, err := p.persistenceQueries.CreatePaymentMethod(ctx, db.CreatePaymentMethodParams{
@@ -144,7 +144,7 @@ func (p *paymentMethodPersistance) CreatePaymentMethod(ctx context.Context,
 	}, nil
 }
 
-func (p *paymentMethodPersistance) UpdatePaymentMethod(ctx context.Context,
+func (p *paymentMethodPersistence) UpdatePaymentMethod(ctx context.Context,
 	param *dto.PaymentMethod) (*dto.PaymentMethod, error) {
 
 	paymentMethod, err := p.persistenceQueries.UpdatePaymentMethod(ctx, db.UpdatePaymentMethodParams{
@@ -190,7 +190,7 @@ func (p *paymentMethodPersistance) UpdatePaymentMethod(ctx context.Context,
 	}, nil
 }
 
-func (p *paymentMethodPersistance) GetAllPaymentMethods(ctx context.Context,
+func (p *paymentMethodPersistence) GetAllPaymentMethods(ctx context.Context,
 	param pagewave.FilterParams) ([]dto.PaymentMethod, *response.MetaData, error) {
 
 	paymentMethod, metadata, err := p.persistenceQueries.GetAllPaymentMethods(ctx, param)
@@ -206,7 +206,7 @@ func (p *paymentMethodPersistance) GetAllPaymentMethods(ctx context.Context,
 
 }
 
-// func (p *paymentMethodPersistance) VerifyPaymentMethods(ctx context.Context, pm []uuid.UUID) (bool, error) {
+// func (p *paymentMethodPersistence) VerifyPaymentMethods(ctx context.Context, pm []uuid.UUID) (bool, error) {
 // 	paymentMethod, _, err := p.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
 // 	if err != nil {
 // 		err = errors.ErrUnableToGet.Wrap(err, "error unable to get the list of payment methods")

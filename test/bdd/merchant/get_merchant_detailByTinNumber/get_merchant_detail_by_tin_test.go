@@ -34,7 +34,7 @@ type getMerchantDetailTest struct {
 	acc            string
 }
 
-func TestGetMerchantDetail(t *testing.T) {
+func TestGetMerchantDetailByTinNumber(t *testing.T) {
 	p := &getMerchantDetailTest{
 		user: map[string]any{
 			"id":     uuid.NewString(),
@@ -43,7 +43,7 @@ func TestGetMerchantDetail(t *testing.T) {
 	}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("get-merchant-detail-test")
+	p.Instance.Logger.Named("get-merchant-detail-by-tin-number-test")
 	p.pgxSeeder = &test.PgxSeeder{
 		DB: p.Instance.Conn,
 	}
@@ -179,7 +179,6 @@ func (s *getMerchantDetailTest) theUserShouldGetTheMerchantDetailInformation() e
 		"LicenseNumber",
 		"TINNumber",
 		"Status",
-		"WalletID",
 		"CallbackURL",
 	})
 }

@@ -31,7 +31,7 @@ import (
 )
 
 type sendWebHookTest struct {
-	instance           test.Instance
+	test.Instance
 	apiTest            src.ApiTest
 	pgxSeeder          seed.DB
 	callBackURL        string
@@ -51,12 +51,12 @@ type sendWebHookTest struct {
 func TestWebhookEvent(t *testing.T) {
 	s := &sendWebHookTest{}
 	instance, cleanDB := test.Initiate("../../../../")
-	s.instance = instance
-	s.log = s.instance.Logger.Named("send-web-hook-test")
+	s.Instance = instance
+	s.log = s.Instance.Logger.Named("send-web-hook-test")
 	s.pgxSeeder = &test.PgxSeeder{
-		DB: s.instance.Conn,
+		DB: s.Instance.Conn,
 	}
-	s.apiTest.InitializeServer(s.instance.Server)
+	s.apiTest.InitializeServer(s.Instance.Server)
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch strings.TrimSpace(r.URL.Path) {
@@ -142,7 +142,7 @@ func (s *sendWebHookTest) verifyCallbacks(w http.ResponseWriter, r *http.Request
 func (s *sendWebHookTest) theCallBackWithActionStatusShouldBe(callBackDescription, status string) error {
 	time.Sleep(s.sleep)
 
-	cb, err := s.instance.PersistDB.GetCallBackByID(context.Background(), db.GetCallBackByIDParams{
+	cb, err := s.Instance.PersistDB.GetCallBackByID(context.Background(), db.GetCallBackByIDParams{
 		PaymentIntentID:    sql.UUIDOrNull(s.paymentID),
 		UserSubscriptionID: sql.UUIDOrNull(s.userSubscriptionID),
 	})
@@ -172,7 +172,7 @@ func (s *sendWebHookTest) theCallBackWithActionStatusShouldBe(callBackDescriptio
 
 func (s *sendWebHookTest) theWebHookEndpointShouldBeNotified() error {
 	time.Sleep(s.sleep)
-	cbdb, err := s.instance.PersistDB.GetCallBackByID(context.Background(), db.GetCallBackByIDParams{
+	cbdb, err := s.Instance.PersistDB.GetCallBackByID(context.Background(), db.GetCallBackByIDParams{
 		PaymentIntentID:    sql.UUIDOrNull(s.paymentID),
 		UserSubscriptionID: sql.UUIDOrNull(s.userSubscriptionID),
 	})
@@ -189,7 +189,7 @@ func (s *sendWebHookTest) theWebHookEndpointShouldBeNotified() error {
 }
 
 func (s *sendWebHookTest) theCancellationWebHookEventProcessingStarts() error {
-	return s.instance.Module.UserSubscription.AddCancelUserSubscriptionWebhook(context.Background(), s.userSubscriptionID)
+	return s.Instance.Module.UserSubscription.AddCancelUserSubscriptionWebhook(context.Background(), s.userSubscriptionID)
 }
 
 func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEvent() error {
@@ -221,7 +221,7 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEvent() error {
 		return err
 	}
 
-	if _, err := s.instance.PersistDB.AddConfig(context.Background(), db.AddConfigParams{
+	if _, err := s.Instance.PersistDB.AddConfig(context.Background(), db.AddConfigParams{
 		MinPayout:  decimal.NewFromInt(10),
 		MaxPayout:  decimal.NewFromInt(1000000),
 		Tax:        decimal.NewFromInt(10),
@@ -251,7 +251,7 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEvent() error {
 		return err
 	}
 
-	res, err := s.instance.Module.UserSubscription.ConfirmCallBack(
+	res, err := s.Instance.Module.UserSubscription.ConfirmCallBack(
 		context.Background(),
 		enatbank.SubscriptionConfirmationResponse{
 			SubscriptionRequest: enatbank.SubscriptionRequest{
@@ -279,10 +279,8 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEvent() error {
 }
 
 func (s *sendWebHookTest) thereIsASuccessfulOneTimeEvent() error {
-	if err := s.Seed(); err != nil {
-		return err
-	}
-	config, err := s.instance.PersistDB.AddConfig(context.Background(), db.AddConfigParams{
+
+	config, err := s.Instance.PersistDB.AddConfig(context.Background(), db.AddConfigParams{
 		MinPayout:  decimal.NewFromInt(10),
 		MaxPayout:  decimal.NewFromInt(1000000),
 		Tax:        decimal.NewFromInt(10),
@@ -292,7 +290,11 @@ func (s *sendWebHookTest) thereIsASuccessfulOneTimeEvent() error {
 	if err != nil {
 		return err
 	}
-	p, err := s.instance.PersistDB.Queries.CreatePaymentIntent(
+	wallet, err := s.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), s.merchant.ID)
+	if err != nil {
+		return err
+	}
+	p, err := s.Instance.PersistDB.Queries.CreatePaymentIntent(
 		context.Background(),
 		db.CreatePaymentIntentParams{
 			MerchantID:               s.merchant.ID,
@@ -312,7 +314,8 @@ func (s *sendWebHookTest) thereIsASuccessfulOneTimeEvent() error {
 			SplitBill:                db.StatusBoolNO,
 			BillRefNo:                sql.StringOrNull(uuid.NewString()),
 			ConfigVersion:            sql.Int32OrNull(config.Version),
-			ProviderCut:              sql.DecimalOrNull(decimal.NewFromInt(s.instance.State.TelebirrConfig.RecurringCut)),
+			ProviderCut:              sql.DecimalOrNull(decimal.NewFromInt(s.Instance.State.TelebirrConfig.RecurringCut)),
+			WalletID:                 sql.UUIDOrNull(wallet.ID),
 		})
 	if err != nil {
 		return err
@@ -325,7 +328,7 @@ func (s *sendWebHookTest) thereIsASuccessfulOneTimeEvent() error {
 		return err
 	}
 
-	_, err = s.instance.PersistDB.CreateTransaction(context.Background(), db.CreateTransactionParams{
+	_, err = s.Instance.PersistDB.CreateTransaction(context.Background(), db.CreateTransactionParams{
 		ProviderTransID: sql.StringOrNull(uuid.NewString()),
 		Amount:          p.Amount,
 		PaymentID:       p.ID,
@@ -392,7 +395,7 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEventWithInvalidCall
 		return err
 	}
 
-	res, err := s.instance.Module.UserSubscription.ConfirmCallBack(
+	res, err := s.Instance.Module.UserSubscription.ConfirmCallBack(
 		context.Background(),
 		enatbank.SubscriptionConfirmationResponse{
 			SubscriptionRequest: enatbank.SubscriptionRequest{
@@ -438,7 +441,6 @@ func (s *sendWebHookTest) Seed() error {
 		ReturnURL:       "https://twofcapital.com",
 		CallbackURL:     fmt.Sprintf("%s/%s", s.callBackURL, "v1/callbacks"),
 		Status:          constant.StatusActive,
-		WalletID:        "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
 	}
 
 	err := s.pgxSeeder.Feed(test.PgxSeederTable{
@@ -452,7 +454,19 @@ func (s *sendWebHookTest) Seed() error {
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
-	_, err = s.instance.PersistDB.Queries.CreateAccounts(context.Background(), db.CreateAccountsParams{
+
+	s.merchant = &merchant
+	if _, err := s.PersistDB.Queries.CreateWallet(context.Background(), db.CreateWalletParams{
+		WalletID:    "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
+		MerchantID:  s.merchant.ID,
+		Type:        db.WalletTypeMAIN,
+		Name:        "Main Wallet",
+		Description: sql.StringOrNull("Main wallet"),
+	}); err != nil {
+		return err
+	}
+
+	_, err = s.Instance.PersistDB.Queries.CreateAccounts(context.Background(), db.CreateAccountsParams{
 		MerchantID:              merchant.ID,
 		AssetAccountID:          "10001",
 		LiabilityAccountID:      "20001",
@@ -475,12 +489,12 @@ func (s *sendWebHookTest) Seed() error {
 		return err
 	}
 
-	_, tokenID, err := s.instance.Platform.Token.CreatePasetoToken(merchant.ID, uuid.New(), time.Hour*24)
+	_, tokenID, err := s.Instance.Platform.Token.CreatePasetoToken(merchant.ID, uuid.New(), time.Hour*24)
 	if err != nil {
 		return err
 	}
 
-	s.merchantKey = s.instance.Platform.Token.GenerateRandomKey()
+	s.merchantKey = s.Instance.Platform.Token.GenerateRandomKey()
 
 	merchantKey := map[string]any{
 		"id":             uuid.New(),
@@ -664,7 +678,7 @@ func (s *sendWebHookTest) Seed() error {
 	s.customer = &customer
 	s.price = &price
 	s.method = &method
-	s.merchant = &merchant
+
 	s.branchID = branch.ID
 
 	return nil
@@ -674,7 +688,7 @@ func (s *sendWebHookTest) theMerchantServiceIsDown() error {
 
 	c := strings.TrimSuffix(s.callBackURL, "/callbacks")
 	// Simulate the merchant's status failure by changing the call back url for the payment
-	_, err := s.instance.Conn.Exec(
+	_, err := s.Instance.Conn.Exec(
 		context.Background(),
 		"update payment_intents set callback_url = $1 where id = $2", c, s.paymentID)
 
@@ -719,7 +733,7 @@ func (s *sendWebHookTest) thereIsUserSubscriptionWith(userSubStatus string) erro
 	return nil
 }
 func (s *sendWebHookTest) theWebHookEventProcessingStarts() error {
-	return s.instance.Module.PaymentIntent.AddWebPaymentEvent(context.Background(), s.paymentID)
+	return s.Instance.Module.PaymentIntent.AddWebPaymentEvent(context.Background(), s.paymentID)
 }
 func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
@@ -746,13 +760,14 @@ func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^there is a successful one time event$`,
 		s.thereIsASuccessfulOneTimeEvent)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := s.instance.PersistDB.TruncateTable(context.Background(), s.instance.Logger,
+		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Instance.Logger,
 			[]string{"user_mandate", "transactions", "call_backs", "payment_intents",
 				"user_subscription_payment_methods", "user_subscriptions",
 				"prices", "currencies", "products", "branches",
-				"customers", "merchant_keys", "merchants"})
+				"customers", "merchant_keys",
+				"wallets", "merchants"})
 		if err != nil {
-			s.instance.Logger.Error(ctx, "error while truncating tables")
+			s.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 

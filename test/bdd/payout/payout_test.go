@@ -2,7 +2,6 @@ package payout
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -13,6 +12,7 @@ import (
 	"testing"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
@@ -142,12 +142,17 @@ func (p *payout) theFollowingRegisteredMerchants(merchant *godog.Table) error {
 	if err != nil {
 		return err
 	}
-	if _, err = p.PersistDB.UpdateMerchant(context.Background(), db.UpdateMerchantParams{
-		WalletID: sql.NullString{String: p.merchantAccount.Data.ID, Valid: true},
-		ID:       p.merchant.ID,
+
+	if _, err := p.PersistDB.Queries.CreateWallet(context.Background(), db.CreateWalletParams{
+		WalletID:    p.merchantAccount.Data.ID,
+		MerchantID:  p.merchant.ID,
+		Type:        db.WalletTypeMAIN,
+		Name:        "Main Wallet",
+		Description: sql.StringOrNull("Main wallet"),
 	}); err != nil {
 		return err
 	}
+
 	return nil
 }
 
@@ -261,7 +266,7 @@ func (p *payout) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := p.Instance.PersistDB.TruncateTable(context.Background(), p.Instance.Logger,
 			[]string{"payouts",
-				"merchant_bank_accounts", "merchants"})
+				"merchant_bank_accounts", "merchants", "wallets"})
 		if err != nil {
 			p.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err

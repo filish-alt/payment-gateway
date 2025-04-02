@@ -160,7 +160,6 @@ func (s *getMerchantDetailTest) theUserShouldGetTheMerchantDetailInformation() e
 		"LicenseNumber",
 		"TINNumber",
 		"Status",
-		"WalletID",
 		"CallbackURL",
 	})
 }

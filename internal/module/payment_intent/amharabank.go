@@ -10,7 +10,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func (p *paymentintent) confirmPaymentWithAmharaBank(
+func (p *paymentIntent) confirmPaymentWithAmharaBank(
 	ctx context.Context,
 	paymentIntent dto.PaymentIntent,
 	param dto.ConfirmPaymentIntent,
@@ -59,7 +59,7 @@ func (p *paymentintent) confirmPaymentWithAmharaBank(
 	return p.webPaymentConfirmation(ctx, sc)
 }
 
-func (p *paymentintent) validateAmharaBankCustomer(ctx context.Context,
+func (p *paymentIntent) validateAmharaBankCustomer(ctx context.Context,
 	paymentIntent dto.PaymentIntent,
 	consent dto.ValidateCustomerConsent) error {
 

@@ -182,7 +182,7 @@ func (c CancelUserSubscriptions) Validate() error {
 		validation.Field(&c.IDType, validation.Required.Error("IDType is required"),
 			validation.In(constant.IDTypeSubscriptionID, constant.IDTypeThirdPartyID).Error(
 				fmt.Sprintf(
-					"IDType sholud be either %v or %v",
+					"IDType should be either %v or %v",
 					constant.IDTypeSubscriptionID, constant.IDTypeThirdPartyID,
 				))),
 	)
@@ -203,7 +203,7 @@ type CreateUserSubscription struct {
 	// Additional extra information associated with the subscription.
 	Extra map[string]interface{} `json:"extra,omitempty"`
 	// list of payment methods that are allowed to be used for this payment request.
-	//this overides the default payment methods of the merchant
+	//this overrides the default payment methods of the merchant
 	PaymentMethodList []uuid.UUID `json:"payment_method_list,omitempty" example:"[550e8400-e29b-41d4-a716-446655440001]"`
 }
 
