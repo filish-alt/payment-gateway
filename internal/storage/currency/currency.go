@@ -16,21 +16,21 @@ import (
 	"go.uber.org/zap"
 )
 
-type currenciesPersistance struct {
+type currenciesPersistence struct {
 	persistenceQueries persistencedb.PersistenceDB
 	logger             logit.Logger
 }
 
-func InitCurrenciesPersistance(
+func Init(
 	persistenceQueries persistencedb.PersistenceDB,
 	logger logit.Logger) storage.Currency {
-	return &currenciesPersistance{
+	return &currenciesPersistence{
 		persistenceQueries: persistenceQueries,
 		logger:             logger,
 	}
 }
 
-func (c *currenciesPersistance) GetCurrenciesByID(ctx context.Context, id uuid.UUID) (*dto.Currency, error) {
+func (c *currenciesPersistence) GetCurrenciesByID(ctx context.Context, id uuid.UUID) (*dto.Currency, error) {
 	currecy, err := c.persistenceQueries.GetcurrenciesByID(ctx, id)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
@@ -56,7 +56,7 @@ func (c *currenciesPersistance) GetCurrenciesByID(ctx context.Context, id uuid.U
 		UpdatedAt: currecy.UpdatedAt,
 	}, nil
 }
-func (c *currenciesPersistance) GetAllCurrencies(ctx context.Context, param pagewave.FilterParams) (
+func (c *currenciesPersistence) GetAllCurrencies(ctx context.Context, param pagewave.FilterParams) (
 	*[]dto.Currency, *response.MetaData, error) {
 	cr, metadata, err := c.persistenceQueries.GetAllCurrencies(ctx, param)
 	if err != nil {
@@ -78,7 +78,7 @@ func (c *currenciesPersistance) GetAllCurrencies(ctx context.Context, param page
 	}
 	return &res, metadata, nil
 }
-func (c *currenciesPersistance) GetCurrenciesByCode(ctx context.Context,
+func (c *currenciesPersistence) GetCurrenciesByCode(ctx context.Context,
 	code constant.CurrencyCode) (*dto.Currency, error) {
 	currecy, err := c.persistenceQueries.GetcurrenciesByCode(ctx, string(code))
 	if err != nil {

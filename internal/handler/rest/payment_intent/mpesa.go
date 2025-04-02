@@ -11,20 +11,20 @@ import (
 	"go.uber.org/zap"
 )
 
-func (m *paymentintent) MpesaValidate(c *gin.Context) {
-	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
+func (p *paymentIntent) MpesaValidate(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
 
 	var payment dto.ValidationTransaction
 	err := c.ShouldBind(&payment)
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid payment input")
-		m.logger.Error(ctx, "unable to bind payment data", zap.Error(err))
+		p.logger.Error(ctx, "unable to bind payment data", zap.Error(err))
 		_ = c.Error(err)
 		return
 	}
 
-	if err := m.module.Validate(ctx, payment); err != nil {
+	if err := p.module.Validate(ctx, payment); err != nil {
 		err, ok := err.(*dto.ValidationCallback)
 		if !ok {
 			err = &dto.ValidationCallback{
@@ -43,15 +43,15 @@ func (m *paymentintent) MpesaValidate(c *gin.Context) {
 	})
 }
 
-func (m *paymentintent) MpesaConfirm(c *gin.Context) {
-	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
+func (p *paymentIntent) MpesaConfirm(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
 
 	var payment dto.ValidationTransaction
 	err := c.ShouldBind(&payment)
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid payment confirmation")
-		m.logger.Error(ctx, "unable to bind payment data", zap.Error(err))
+		p.logger.Error(ctx, "unable to bind payment data", zap.Error(err))
 		_ = c.Error(err)
 		return
 	}
@@ -70,19 +70,19 @@ func (m *paymentintent) MpesaConfirm(c *gin.Context) {
 		ResultDesc: "Accepted",
 	})
 }
-func (m *paymentintent) MpesaCallback(c *gin.Context) {
-	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
+func (p *paymentIntent) MpesaCallback(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
 
 	payment := dto.Envelope{}
 	err := c.ShouldBind(&payment)
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid payment callback")
-		m.logger.Error(ctx, "unable to bind payment callback", zap.Error(err))
+		p.logger.Error(ctx, "unable to bind payment callback", zap.Error(err))
 		_ = c.Error(err)
 		return
 	}
-	if err := m.module.MpesaCallback(ctx, payment, c.Param("payment_id")); err != nil {
+	if err := p.module.MpesaCallback(ctx, payment, c.Param("payment_id")); err != nil {
 		_ = c.Error(err)
 		return
 	}

@@ -32,7 +32,7 @@ func (s *userSubscription) AirtimeDataSync(ctx context.Context,
 }
 func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 	req airtime.Envelope) error {
-	pr, err := s.pricePersistance.GetPriceByID(ctx, dto.GetPriceParams{
+	pr, err := s.pricePersistence.GetPriceByID(ctx, dto.GetPriceParams{
 		ServiceID: req.Body.SyncOrderRelation.ServiceID,
 	})
 	if err != nil {
@@ -49,12 +49,12 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 	} else if req.Body.SyncOrderRelation.UserID.Type == 11 {
 		cu.Email = req.Body.SyncOrderRelation.UserID.ID
 	}
-	cust, err := s.customerPersistance.CreateCustomer(ctx, cu)
+	cust, err := s.customerPersistence.CreateCustomer(ctx, cu)
 	if err != nil {
 		return err
 	}
 	//check if there is existing subscripition
-	activeUs, exist, err := s.userSubscriptionPersistance.CheckIfCustomerHaveActiveSubscription(ctx, cust.ID)
+	activeUs, exist, err := s.userSubscriptionPersistence.CheckIfCustomerHaveActiveSubscription(ctx, cust.ID)
 	if err != nil {
 		return err
 	}
@@ -74,7 +74,7 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 		}
 		return err
 	}
-	exists, err := s.userSubscriptionPersistance.CheckIfCustomerHaveInProcessSubscriptions(ctx, cu.ID)
+	exists, err := s.userSubscriptionPersistence.CheckIfCustomerHaveInProcessSubscriptions(ctx, cu.ID)
 	if err != nil {
 		return err
 	}
@@ -94,11 +94,11 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 		}
 		return err
 	}
-	merchant, err := s.merchantPersistance.GetMerchantByID(ctx, pr.Product.MerchantID)
+	merchant, err := s.merchantPersistence.GetMerchantByID(ctx, pr.Product.MerchantID)
 	if err != nil {
 		return err
 	}
-	us, err := s.userSubscriptionPersistance.CreateUserSubscription(ctx,
+	us, err := s.userSubscriptionPersistence.CreateUserSubscription(ctx,
 		dto.CreateUserSubscription{
 			Customer:     *cust,
 			PriceID:      pr.ID,
@@ -113,19 +113,19 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 	return s.AirtimeFirstPaymentInitiator(ctx, *us)
 }
 func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.Envelope) error {
-	pr, err := s.pricePersistance.GetPriceByID(ctx, dto.GetPriceParams{
+	pr, err := s.pricePersistence.GetPriceByID(ctx, dto.GetPriceParams{
 		ServiceID: req.Body.SyncOrderRelation.ServiceID,
 	})
 	if err != nil {
 		return err
 	}
-	cu, err := s.customerPersistance.GetCustomerByPhoneNum(ctx,
+	cu, err := s.customerPersistence.GetCustomerByPhoneNum(ctx,
 		req.Body.SyncOrderRelation.UserID.ID,
 		pr.Product.MerchantID)
 	if err != nil {
 		return err
 	}
-	us, err := s.userSubscriptionPersistance.GetUserSubscriptionByStatus(ctx,
+	us, err := s.userSubscriptionPersistence.GetUserSubscriptionByStatus(ctx,
 		dto.GetUserSubscriptionsStatus{
 			CustomerID: cu.ID,
 			PriceID:    pr.ID,
@@ -147,7 +147,7 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 		return err
 	}
 	// haveUSPM := true
-	uspm, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
+	uspm, err := s.userSubscriptionPersistence.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
 		dto.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: us.ID,
 			Status:             constant.StatusActive,
@@ -160,7 +160,7 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 		}
 
 	} else {
-		if _, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+		if _, err := s.userSubscriptionPersistence.UpdateUserSubscriptionPaymentMethod(ctx,
 			dto.UpdateUserSubscriptionMethodsParams{
 				ID:           uspm.ID,
 				Status:       constant.StatusCancelled,
@@ -171,7 +171,7 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 	}
 	if pr.ImmediateCancelRequire == constant.StatusBoolNO &&
 		us.Status == constant.StatusActive {
-		_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx,
+		_, err = s.userSubscriptionPersistence.UpdateUserSubscription(ctx,
 			dto.UserSubscription{
 				ID:                us.ID,
 				CancelAtPeriodEnd: constant.StatusBoolYes,
@@ -185,7 +185,7 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 			return err
 		}
 	} else {
-		_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+		_, err = s.userSubscriptionPersistence.UpdateUserSubscription(ctx, dto.UserSubscription{
 			ID:          us.ID,
 			Status:      constant.StatusCancelled,
 			CancelledAt: time.Now(),
@@ -214,12 +214,12 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 }
 func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 	us dto.UserSubscription) error {
-	merchant, err := s.merchantPersistance.GetMerchantByID(ctx,
+	merchant, err := s.merchantPersistence.GetMerchantByID(ctx,
 		us.Customer.MerchantID)
 	if err != nil {
 		return err
 	}
-	pr, err := s.pricePersistance.GetPriceByID(ctx, dto.GetPriceParams{
+	pr, err := s.pricePersistence.GetPriceByID(ctx, dto.GetPriceParams{
 		ID:         us.Price.ID,
 		ServiceID:  "",
 		MerchantID: merchant.ID,
@@ -227,7 +227,7 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 	if err != nil {
 		return err
 	}
-	paymentMethod, err := s.paymentMethodPersistance.GetPaymentMethodByDetail(ctx,
+	paymentMethod, err := s.paymentMethodPersistence.GetPaymentMethodByDetail(ctx,
 		constant.Airtime)
 	if err != nil {
 		return err
@@ -259,7 +259,7 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 		custom = true
 	}
 
-	uspm, err := s.userSubscriptionPersistance.CreateUserSubscriptionPaymentMethod(ctx,
+	uspm, err := s.userSubscriptionPersistence.CreateUserSubscriptionPaymentMethod(ctx,
 		dto.CreateUserSubscriptionMethodsParams{
 			UserSubscriptionID: us.ID,
 			PaymentMethodID:    paymentMethod.ID,
@@ -282,6 +282,12 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 			serviceFee.Div(decimal.NewFromInt(100)),
 		)
 	}
+
+	wallet, err := s.wallet.GetPrimaryWalletByMerchantID(ctx, us.Customer.MerchantID)
+	if err != nil {
+		return err
+	}
+
 	paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx,
 		dto.CreatePaymentIntent{
 			ThirdPartyPaymentID:      us.ThirdPartyID,
@@ -299,6 +305,7 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 			Description:              us.Price.Description,
 			ProviderCut:              decimal.NewFromInt(providerConfig.RecurringCut),
 			ConfigVersion:            config.Version,
+			WalletID:                 wallet.ID,
 		})
 	if err != nil {
 		return err
@@ -318,7 +325,7 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 		}
 		sc.MerchantProviderAccount = account.AirtimeAccountIn
 	}
-	cust, err := s.customerPersistance.GetCustomerByID(ctx, us.Customer.ID)
+	cust, err := s.customerPersistence.GetCustomerByID(ctx, us.Customer.ID)
 	if err != nil {
 		return err
 	}
@@ -337,7 +344,7 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 
 		sc.PaymentSucceeded = constant.StatusBoolNO
 		sc.ReasonFailed = errA.Error()
-		exist, err := s.userSubscriptionPersistance.CheckExistedUSPMToday(ctx, us.ID)
+		exist, err := s.userSubscriptionPersistence.CheckExistedUSPMToday(ctx, us.ID)
 		if err != nil {
 			return err
 		}
@@ -385,7 +392,7 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 	return nil
 }
 func (s *userSubscription) AirtimeRecurringFirstPayment(ctx context.Context) {
-	us, err := s.userSubscriptionPersistance.GetUserSubscriptionsWithStatusPending(ctx)
+	us, err := s.userSubscriptionPersistence.GetUserSubscriptionsWithStatusPending(ctx)
 	if err != nil {
 		s.logger.Error(ctx, "failed to get user subscriptions with status pending", zap.Error(err))
 		return
@@ -419,7 +426,7 @@ func (s *userSubscription) InitiateRecurringPaymentsWithAirtime(
 		MSISDN = us.Customer.Email
 	}
 
-	price, err := s.pricePersistance.GetPriceByID(ctx, dto.GetPriceParams{
+	price, err := s.pricePersistence.GetPriceByID(ctx, dto.GetPriceParams{
 		ID:         us.Price.ID,
 		MerchantID: us.Customer.MerchantID,
 	})

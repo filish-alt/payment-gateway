@@ -1,0 +1,1 @@
+ALTER TABLE payment_intents DROP COLUMN wallet_id;

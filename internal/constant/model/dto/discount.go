@@ -157,7 +157,7 @@ type Discount struct {
 	PaymentType constant.PaymentType `json:"payment_type,omitempty"`
 	// CurrencyID is currency of discount
 	CurrencyID uuid.UUID `json:"currency_id,omitempty"`
-	// sttus of the discount code can be
+	// status of the discount code can be
 	// * PENDING
 	// * SUCCEEDED
 	// * PASSDUE

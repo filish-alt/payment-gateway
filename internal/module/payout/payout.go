@@ -25,38 +25,41 @@ import (
 )
 
 type payOut struct {
-	payOutPersistance        storage.PayOut
-	paymentMethodPersistance storage.PaymentMethod
+	payOutPersistence        storage.PayOut
+	paymentMethodPersistence storage.PaymentMethod
 	log                      logit.Logger
 	acc                      accounting_client.AccountingClient
 	accountingParams         state.AccountingParams
 	merchant                 storage.Merchant
 	telebirrPlatform         platform.Telebirr
 	enatBankPlatform         platform.EnatBank
-	paymenProvider           storage.PaymentProvider
+	paymentProvider          storage.PaymentProvider
+	wallet                   storage.Wallet
 }
 
 func Init(
-	payOutPersistance storage.PayOut,
+	payOutPersistence storage.PayOut,
 	log logit.Logger,
 	acc accounting_client.AccountingClient,
 	accountingParams state.AccountingParams,
 	merchant storage.Merchant,
 	telebirrPlatform platform.Telebirr,
 	enatBankPlatform platform.EnatBank,
-	paymentMethodPersistance storage.PaymentMethod,
-	paymenProvider storage.PaymentProvider,
+	paymentMethodPersistence storage.PaymentMethod,
+	paymentProvider storage.PaymentProvider,
+	wallet storage.Wallet,
 ) module.PayOut {
 	return &payOut{
-		payOutPersistance:        payOutPersistance,
+		payOutPersistence:        payOutPersistence,
 		log:                      log,
 		acc:                      acc,
 		accountingParams:         accountingParams,
 		merchant:                 merchant,
 		telebirrPlatform:         telebirrPlatform,
 		enatBankPlatform:         enatBankPlatform,
-		paymentMethodPersistance: paymentMethodPersistance,
-		paymenProvider:           paymenProvider,
+		paymentMethodPersistence: paymentMethodPersistence,
+		paymentProvider:          paymentProvider,
+		wallet:                   wallet,
 	}
 }
 
@@ -102,7 +105,7 @@ func (p *payOut) Payout(ctx context.Context) {
 			continue
 		}
 
-		payout, err := p.payOutPersistance.CreatePayOut(ctx, dto.PayOut{
+		payout, err := p.payOutPersistence.CreatePayOut(ctx, dto.PayOut{
 			CallBackURL: acc.Merchant.CallbackURL,
 			PaidTo:      acc.ID,
 			Amount:      mc.Data[a].Balance,
@@ -111,7 +114,7 @@ func (p *payOut) Payout(ctx context.Context) {
 			continue
 		}
 
-		pm, err := p.paymentMethodPersistance.GetPaymentMethodByID(ctx, acc.BankID)
+		pm, err := p.paymentMethodPersistence.GetPaymentMethodByID(ctx, acc.BankID)
 		if err != nil {
 			continue
 		}
@@ -124,10 +127,15 @@ func (p *payOut) Payout(ctx context.Context) {
 			account = p.accountingParams.EnatBankCashOutAccount
 		}
 
+		wallet, err := p.wallet.GetPrimaryWalletByMerchantID(ctx, acc.Merchant.ID)
+		if err != nil {
+			continue
+		}
+
 		tx, err := p.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 			Ledgers: []accounting_client.Ledgers{
 				{
-					AccountID:            acc.Merchant.WalletID,
+					AccountID:            wallet.WalletID,
 					CreditDebitIndicator: accounting_client.BalanceTypeDebit,
 					Amount:               payout.Amount,
 				},
@@ -153,7 +161,7 @@ func (p *payOut) Payout(ctx context.Context) {
 			},
 		})
 		if err != nil {
-			if _, err := p.payOutPersistance.UpdatePayOut(ctx, dto.PayOut{
+			if _, err := p.payOutPersistence.UpdatePayOut(ctx, dto.PayOut{
 				ID:           payout.ID,
 				Status:       string(constant.StatusFailed),
 				ReasonFailed: err.Error(),
@@ -177,13 +185,13 @@ func (p *payOut) Payout(ctx context.Context) {
 			continue
 		}
 
-		if _, err := p.payOutPersistance.UpdatePayOut(ctx, dto.PayOut{
+		if _, err := p.payOutPersistence.UpdatePayOut(ctx, dto.PayOut{
 			ID:            payout.ID,
 			TransactionID: tx.Data.Transaction.ID,
 		}); err != nil {
 			continue
 		}
-		providerConfig, Ok, err := p.paymenProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		providerConfig, Ok, err := p.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
 			MerchantID:        acc.Merchant.ID,
 			PaymentMethodID:   pm.ID,
 			PaymentMethodName: pm.Name,
@@ -261,7 +269,7 @@ func (p *payOut) processEnatBankPayout(
 		return
 	}
 
-	if _, err := p.payOutPersistance.UpdatePayOut(ctx, dto.PayOut{
+	if _, err := p.payOutPersistence.UpdatePayOut(ctx, dto.PayOut{
 		ID:              payout.ID,
 		Status:          string(constant.StatusSucceeded),
 		ProviderTransID: resp.CBSID,
@@ -286,7 +294,7 @@ func (p *payOut) reverseTransaction(ctx context.Context, payout dto.PayOut, err 
 		zap.String("reverse_transaction_id", tx.Data.Transaction.ID.String()),
 	)
 
-	if _, err := p.payOutPersistance.UpdatePayOut(ctx, dto.PayOut{
+	if _, err := p.payOutPersistence.UpdatePayOut(ctx, dto.PayOut{
 		ID:           payout.ID,
 		Status:       string(constant.StatusFailed),
 		ReasonFailed: err.Error(),
@@ -305,7 +313,7 @@ func (p *payOut) PayOutCallBack(ctx context.Context, req telebirr.InitTransactio
 		return &dto.PayOut{ID: uuid.Nil, TransactionID: uuid.Nil}, err
 	}
 
-	payout, err := p.payOutPersistance.GetPayOut(ctx, ID)
+	payout, err := p.payOutPersistence.GetPayOut(ctx, ID)
 	if err != nil {
 		return &dto.PayOut{ID: uuid.Nil, TransactionID: uuid.Nil}, err
 	}
@@ -328,7 +336,7 @@ func (p *payOut) PayOutCallBack(ctx context.Context, req telebirr.InitTransactio
 		return payout, nil
 	}
 
-	payout, err = p.payOutPersistance.UpdatePayOut(ctx, dto.PayOut{
+	payout, err = p.payOutPersistence.UpdatePayOut(ctx, dto.PayOut{
 		ID:              payout.ID,
 		Status:          string(constant.StatusSucceeded),
 		ProviderTransID: req.Body.TransactionResult.TransactionID,

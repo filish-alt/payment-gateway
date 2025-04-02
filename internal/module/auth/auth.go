@@ -14,16 +14,16 @@ type auth struct {
 	log logit.Logger
 	// companyUsersPersistence
 	sso             platform.SSO
-	userpersistance storage.Users
+	userPersistence storage.Users
 }
 
 func Init(log logit.Logger,
 	sso platform.SSO,
-	userpersistance storage.Users) module.Auth {
+	userPersistence storage.Users) module.Auth {
 	return &auth{
 		log:             log,
 		sso:             sso,
-		userpersistance: userpersistance,
+		userPersistence: userPersistence,
 	}
 }
 func (a *auth) Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*dto.SSOTokenResponse, bool, error) {
@@ -39,12 +39,12 @@ func (a *auth) Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*d
 		return nil, false, err
 	}
 	//check if usesr exists
-	ok, err := a.userpersistance.CheckIfUserExists(ctx, userInfo.Sub)
+	ok, err := a.userPersistence.CheckIfUserExists(ctx, userInfo.Sub)
 	if err != nil {
 		return nil, false, err
 	}
 	if !ok { // if user does not exis
-		_, err := a.userpersistance.CreateUsers(ctx, userInfo.Sub)
+		_, err := a.userPersistence.CreateUsers(ctx, userInfo.Sub)
 		if err != nil {
 			return nil, false, err
 		}

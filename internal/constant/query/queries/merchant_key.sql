@@ -23,13 +23,12 @@ m.return_url as merchant_return_url,
 m.callback_url as merchant_callback_url,
 m.service_fee as merchant_service_fee,
 m.created_at as merchant_created_at,
-m.updated_at as merchant_updated_at,
-m.wallet_id as merchant_wallet_id
+m.updated_at as merchant_updated_at
 from merchant_keys mk
 JOIN merchants m on m.id=mk.merchant_id
 where mk.merchant_id = $1 and m.deleted_at is null and mk.deleted_at is null and mk.status ='ACTIVE';
 
--- name: InActiveMerchantkey :exec
+-- name: InActiveMerchantKey :exec
     UPDATE merchant_keys mk set 
     status='INACTIVE'
     where mk.merchant_id=$1 and mk.deleted_at is null and mk.status='ACTIVE';

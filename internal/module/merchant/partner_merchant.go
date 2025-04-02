@@ -9,12 +9,12 @@ import (
 	"go.uber.org/zap"
 )
 
-func (m merchant) CreatepartenerMerchant(ctx context.Context,
+func (m merchant) CreatePartnerMerchant(ctx context.Context,
 	req dto.CreatePartnerMerchantParams, merchantID string) (
 	*dto.PartnerMerchant, error) {
 	var err error
 	if req.PartnerID == uuid.Nil {
-		// create the partner merchant as independent merchant inluding creating the merchant accounts
+		// create the partner merchant as independent merchant including creating the merchant accounts
 		merchant, err := m.CreateMerchant(ctx, dto.Merchant{
 			Name:         req.Name,
 			Email:        req.Email,

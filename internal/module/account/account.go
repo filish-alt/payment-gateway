@@ -21,14 +21,19 @@ type account struct {
 	logger          logit.Logger
 	acc             accounting_client.AccountingClient
 	merchantStorage storage.Merchant
+	wallet          storage.Wallet
 }
 
-func NewAccount(logger logit.Logger, acc accounting_client.AccountingClient,
-	merchantStorage storage.Merchant) module.Account {
+func Init(logger logit.Logger,
+	acc accounting_client.AccountingClient,
+	merchantStorage storage.Merchant,
+	wallet storage.Wallet,
+) module.Account {
 	return &account{
 		logger:          logger,
 		acc:             acc,
 		merchantStorage: merchantStorage,
+		wallet:          wallet,
 	}
 }
 func (a *account) GetAccountDetail(ctx context.Context,
@@ -43,7 +48,13 @@ func (a *account) GetAccountDetail(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-	account, err := a.acc.GetAccount(ctx, merchant.WalletID)
+
+	wallet, err := a.wallet.GetPrimaryWalletByMerchantID(ctx, merchant.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	account, err := a.acc.GetAccount(ctx, wallet.WalletID)
 	if err != nil {
 		err = errors.ErrAccountingError.Wrap(err, "unable to get account")
 		a.logger.Error(context.Background(),

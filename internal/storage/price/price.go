@@ -20,20 +20,20 @@ import (
 	"go.uber.org/zap"
 )
 
-type pricePersistance struct {
+type pricePersistence struct {
 	persistenceQueries persistencedb.PersistenceDB
 	logger             logit.Logger
 }
 
 func InitPrice(persistenceQueries persistencedb.PersistenceDB,
 	logger logit.Logger) storage.Price {
-	return &pricePersistance{
+	return &pricePersistence{
 		logger:             logger,
 		persistenceQueries: persistenceQueries,
 	}
 }
 
-func (p *pricePersistance) GetPriceByID(ctx context.Context,
+func (p *pricePersistence) GetPriceByID(ctx context.Context,
 	req dto.GetPriceParams) (*dto.Price, error) {
 
 	price, err := p.persistenceQueries.GetPriceByID(ctx, db.GetPriceByIDParams{
@@ -115,7 +115,7 @@ func (p *pricePersistance) GetPriceByID(ctx context.Context,
 	}, nil
 
 }
-func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
+func (p *pricePersistence) CreatePriceConfig(ctx context.Context,
 	productID uuid.UUID,
 	req dto.CreatePriceConfigParams) (*dto.PriceConfig, error) {
 	extra, err := json.Marshal(req.Extra)
@@ -171,7 +171,7 @@ func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
 	}, nil
 }
 
-func (p *pricePersistance) DeletePriceConfig(ctx context.Context,
+func (p *pricePersistence) DeletePriceConfig(ctx context.Context,
 	priceID uuid.UUID) error {
 	err := p.persistenceQueries.DeletePriceConfig(ctx,
 		priceID,
@@ -196,7 +196,7 @@ func (p *pricePersistance) DeletePriceConfig(ctx context.Context,
 
 	return nil
 }
-func (p *pricePersistance) CheckIfAllPricesAreValid(ctx context.Context, req dto.CheckIfAllPricesAreValidParams) error {
+func (p *pricePersistence) CheckIfAllPricesAreValid(ctx context.Context, req dto.CheckIfAllPricesAreValidParams) error {
 	count, err := p.persistenceQueries.CheckIfAllPricesAreValid(ctx, db.CheckIfAllPricesAreValidParams{
 		MerchantID: req.MerchantID,
 		Column2:    req.PricesID,
@@ -216,7 +216,7 @@ func (p *pricePersistance) CheckIfAllPricesAreValid(ctx context.Context, req dto
 	return nil
 }
 
-func (p *pricePersistance) UpdatePriceConfig(ctx context.Context,
+func (p *pricePersistence) UpdatePriceConfig(ctx context.Context,
 	priceID uuid.UUID, price dto.UpdatePriceConfigParams) (*dto.Price, error) {
 	extra, err := json.Marshal(price.Extra)
 	if err != nil {

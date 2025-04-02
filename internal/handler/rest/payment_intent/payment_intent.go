@@ -18,7 +18,7 @@ import (
 	"go.uber.org/zap"
 )
 
-type paymentintent struct {
+type paymentIntent struct {
 	logger         logit.Logger
 	module         module.PaymentIntent
 	contextTimeout time.Duration
@@ -27,7 +27,7 @@ type paymentintent struct {
 func Init(logger logit.Logger,
 	module module.PaymentIntent,
 	contextTimeout time.Duration) rest.PaymentIntent {
-	return &paymentintent{
+	return &paymentIntent{
 		logger:         logger,
 		module:         module,
 		contextTimeout: contextTimeout,
@@ -48,7 +48,7 @@ func Init(logger logit.Logger,
 //	@Router			/merchants/{merchant_id}/payment-intents [post]
 //	@Router			/payment-intents [post]
 //	@security		BearerAuth
-func (p *paymentintent) InitPaymentIntent(c *gin.Context) {
+func (p *paymentIntent) InitPaymentIntent(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
 
@@ -63,7 +63,15 @@ func (p *paymentintent) InitPaymentIntent(c *gin.Context) {
 		return
 	}
 
-	payment, err := p.module.InitPaymentIntent(ctx, paymentIntent)
+	mID, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
+	if err != nil {
+		p.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+		_ = c.Error(err)
+		return
+	}
+
+	payment, err := p.module.InitPaymentIntent(ctx, mID, paymentIntent)
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -72,7 +80,7 @@ func (p *paymentintent) InitPaymentIntent(c *gin.Context) {
 	response.SendSuccessResponse(c, http.StatusCreated, payment, nil)
 }
 
-func (p *paymentintent) EnatBankWebPaymentNotification(c *gin.Context) {
+func (p *paymentIntent) EnatBankWebPaymentNotification(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
 	enatResponse := &enatbank.WebPayConfirmation{}
@@ -106,7 +114,7 @@ func (p *paymentintent) EnatBankWebPaymentNotification(c *gin.Context) {
 //	@Success		200						{object}	doc.SuccessResponse{data=interface{},meta_data=interface{}}
 //	@Failure		400,401,500,404			{object}	doc.ErrorResponse	"bad request"
 //	@Router			/payment-intents/{id}/confirm [post]
-func (p *paymentintent) ConfirmPaymentIntent(c *gin.Context) {
+func (p *paymentIntent) ConfirmPaymentIntent(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
 
@@ -147,7 +155,7 @@ func (p *paymentintent) ConfirmPaymentIntent(c *gin.Context) {
 //	@Router			/payment-intents/{id} [get]
 //	@Router			/system/payment-intents/{id} [get]
 //	@security		BearerAuth
-func (p *paymentintent) GetPaymentIntentDetailByID(c *gin.Context) {
+func (p *paymentIntent) GetPaymentIntentDetailByID(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
 	mID, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
@@ -179,7 +187,7 @@ func (p *paymentintent) GetPaymentIntentDetailByID(c *gin.Context) {
 //	@Router			/merchants/{merchant_id}/payment-intents  [get]
 //	@Router			/system/payment-intents  [get]
 //	@security		BearerAuth
-func (p *paymentintent) GetPaymentList(c *gin.Context) {
+func (p *paymentIntent) GetPaymentList(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
 	param := pagewave.PgnFltQueryParams{}
@@ -224,7 +232,7 @@ func (p *paymentintent) GetPaymentList(c *gin.Context) {
 //	@Success		200
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse
 //	@Router			/payment-intents/{id}/validate-customer [post]
-func (p *paymentintent) ValidateCustomer(c *gin.Context) {
+func (p *paymentIntent) ValidateCustomer(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
 

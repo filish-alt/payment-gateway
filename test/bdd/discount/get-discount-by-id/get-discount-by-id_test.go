@@ -232,7 +232,6 @@ func (g *GetDiscountByID) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 		ReturnURL:       "https://twofcapital.com",
 		CallbackURL:     "https://twofcapital.com",
 		Status:          constant.StatusActive,
-		WalletID:        "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
 	}
 
 	err = g.pgxSeeder.Feed(test.PgxSeederTable{

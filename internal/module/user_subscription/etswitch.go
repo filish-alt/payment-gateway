@@ -35,7 +35,7 @@ func (u *userSubscription) etSwitchCheckout(
 	if err != nil {
 		return nil, err
 	}
-	merchant, err := u.merchantPersistance.GetMerchantByID(ctx, subscription.Customer.MerchantID)
+	merchant, err := u.merchantPersistence.GetMerchantByID(ctx, subscription.Customer.MerchantID)
 	if err != nil {
 		return nil, err
 	}
@@ -92,6 +92,11 @@ func (u *userSubscription) etSwitchCheckout(
 			return nil, err
 		}
 	}
+
+	wallet, err := u.wallet.GetPrimaryWalletByMerchantID(ctx, subscription.Customer.MerchantID)
+	if err != nil {
+		return nil, err
+	}
 	paymentIntent, err := u.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		Status:                   constant.StatusProcessing,
 		ThirdPartyPaymentID:      subscription.ThirdPartyID,
@@ -109,6 +114,7 @@ func (u *userSubscription) etSwitchCheckout(
 		Description:              subscription.Price.Description,
 		ConfigVersion:            config.Version,
 		ProviderCut:              decimal.NewFromInt(paymentProviderConfig.RecurringCut),
+		WalletID:                 wallet.ID,
 	})
 	if err != nil {
 		return nil, err
@@ -159,7 +165,7 @@ func (u *userSubscription) etSwitchCheckout(
 			},
 			OnSuccess: func(ctx context.Context, _ *etswitch.GetStatusResponse) error {
 				if sc.PaymentSucceeded == constant.StatusBoolYes {
-					if _, err := u.userSubscriptionPersistance.CreateUserMandate(ctx, dto.Mandate{
+					if _, err := u.userSubscriptionPersistence.CreateUserMandate(ctx, dto.Mandate{
 						PaymentMethodID:          subscriptionMethod.ID,
 						PaymentProviderMandateID: res.RecurrenceID,
 						Status:                   constant.StatusActive,
@@ -189,7 +195,7 @@ func (u *userSubscription) InitiateRecurringPaymentsWithETSwitch(
 	custom bool,
 ) {
 
-	mandate, err := u.userSubscriptionPersistance.GetUserMandateBySubscriptionPaymnetMethodID(ctx,
+	mandate, err := u.userSubscriptionPersistence.GetUserMandateBySubscriptionPaymnetMethodID(ctx,
 		paymentIntent.UserSubscriptionMethodID)
 	if err != nil {
 		return
@@ -247,7 +253,7 @@ func (u *userSubscription) etSwitchCancelUserSubscription(
 	uspm *dto.UserSubscriptionPaymentMethod,
 	config *state.EtSwitchConfig,
 ) error {
-	mandate, err := u.userSubscriptionPersistance.GetUserMandateBySubscriptionPaymnetMethodID(ctx,
+	mandate, err := u.userSubscriptionPersistence.GetUserMandateBySubscriptionPaymnetMethodID(ctx,
 		uspm.ID)
 	if err != nil {
 		return err
@@ -262,7 +268,7 @@ func (u *userSubscription) etSwitchCancelUserSubscription(
 		return err
 	}
 
-	if _, err = u.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+	if _, err = u.userSubscriptionPersistence.UpdateUserSubscriptionPaymentMethod(ctx,
 		dto.UpdateUserSubscriptionMethodsParams{
 			ID:     uspm.ID,
 			Status: constant.StatusCancelled,
@@ -270,7 +276,7 @@ func (u *userSubscription) etSwitchCancelUserSubscription(
 		return err
 	}
 
-	_, err = u.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
+	_, err = u.userSubscriptionPersistence.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
 		ID:     mandate.ID,
 		Status: constant.StatusCancelled,
 	})

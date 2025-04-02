@@ -13,10 +13,6 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-type GetPaymentIntentByThirdParty struct {
-	ThirdPartyPaymentID string
-	MerchantID          uuid.NullUUID
-}
 type PaymentIntentDetail struct {
 	PaymentIntent         PaymentIntent   `json:"payment_intent"`
 	AllowedPaymentMethods []PaymentMethod `json:"allowed_payment_methods,omitempty"`
@@ -52,6 +48,8 @@ type PaymentIntent struct {
 	//this overrides the default payment methods of the merchant
 	PaymentMethodList []uuid.UUID        `json:"payment_method_list,omitempty" example:"[550e8400-e29b-41d4-a716-446655440001]"` //nolint:lll
 	SplitPaymentRule  []SplitPaymentRule `json:"split_payment_rule,omitempty"`
+	WalletID          uuid.UUID          `json:"wallet_id,omitempty"`
+	Wallet            Wallet             `json:"wallet,omitempty"`
 }
 
 type CreateSplitPaymentRule struct {
@@ -111,23 +109,47 @@ type CreatePaymentIntent struct {
 	ProviderCut              decimal.Decimal          `json:"provider_cut,omitempty"`
 	PaymentMethodList        []uuid.UUID              `json:"payment_method_list,omitempty"`
 	SplitPaymentRules        []CreateSplitPaymentRule `json:"split_payment_rules,omitempty"`
+	WalletID                 uuid.UUID                `json:"wallet_id"`
 }
 
 type InitPaymentIntent struct {
-	ThirdPartyPaymentID string                   `json:"third_party_payment_id,omitempty"`
-	PaymentType         string                   `json:"payment_type,omitempty"`
-	Amount              decimal.Decimal          `json:"amount,omitempty"`
-	CurrencyID          uuid.UUID                `json:"currency_id,omitempty"`
-	CallBackURL         string                   `json:"call_back_url,omitempty"`
-	ReturnURL           string                   `json:"return_url,omitempty"`
-	BranchID            uuid.UUID                `json:"branch_id,omitempty"`
-	Description         string                   `json:"description,omitempty"`
-	Extra               map[string]interface{}   `json:"extra,omitempty"`
-	BillRefNO           string                   `json:"bill_ref_no,omitempty"`
-	SplitBill           constant.StatusBool      `json:"split_bill,omitempty"`
-	Customer            Customer                 `json:"customer,omitempty"`
-	PaymentMethodList   []uuid.UUID              `json:"payment_method_list,omitempty"`
-	SplitPaymentRules   []CreateSplitPaymentRule `json:"split_payment_rules,omitempty"`
+	// ThirdPartyPaymentID is the identifier from external payment processors
+	ThirdPartyPaymentID string `json:"third_party_payment_id,omitempty"`
+	// PaymentType indicates the type of payment being initiated
+	// Possible values:
+	// * ONETIME
+	// * RECURRING
+	PaymentType constant.PaymentType `json:"payment_type,omitempty"`
+	// Amount is the total value of the payment
+	Amount decimal.Decimal `json:"amount,omitempty"`
+	// CurrencyID specifies the currency for the payment
+	CurrencyID uuid.UUID `json:"currency_id,omitempty"`
+	// CallBackURL is the endpoint to receive payment status notifications
+	CallBackURL string `json:"call_back_url,omitempty"`
+	// ReturnURL is where customers are redirected after payment completion
+	ReturnURL string `json:"return_url,omitempty"`
+	// BranchID identifies the specific branch/location for the transaction
+	BranchID uuid.UUID `json:"branch_id,omitempty"`
+	// Description provides details about the payment purpose
+	Description string `json:"description,omitempty"`
+	// Extra contains additional metadata for the payment
+	Extra map[string]interface{} `json:"extra,omitempty"`
+	// BillRefNO is a reference number for billing purposes
+	BillRefNO string `json:"bill_ref_no,omitempty"`
+	// SplitBill indicates whether the payment should be split among multiple parties
+	// Possible values:
+	// * YES
+	// * NO
+	SplitBill constant.StatusBool `json:"split_bill,omitempty"`
+	// Customer contains payer information
+	Customer Customer `json:"customer,omitempty"`
+	// PaymentMethodList specifies allowed payment methods for this intent
+	// Example: [CBE, TELEBIRR, AWASH]
+	PaymentMethodList []uuid.UUID `json:"payment_method_list,omitempty"`
+	// SplitPaymentRules defines how to distribute the payment amount when split
+	SplitPaymentRules []CreateSplitPaymentRule `json:"split_payment_rules,omitempty"`
+	// WalletID identifies the wallet to be used for the payment
+	WalletID uuid.UUID `json:"wallet_id,omitempty"`
 }
 
 func (c InitPaymentIntent) Validate(pm []PaymentMethod) error {
