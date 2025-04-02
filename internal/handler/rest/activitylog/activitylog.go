@@ -31,6 +31,19 @@ func NewActivityLog(logger logit.Logger,
 		contextTimeout: contextTimeout,
 	}
 }
+
+// GetActivityLogList
+//
+//	@Summary		Get activityLog List
+//	@Description	Retrieve a list of activity logs.
+//	@Tags			activitylog
+//	@Accept			json
+//	@Produce		json
+//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.ActivityLog,meta_data=doc.MetaData}
+//	@Failure		400,401,500		{object}	doc.ErrorResponse		"bad request"
+//	@param			filter_param	query		doc.PgnFltQueryParams	false	"filters"
+//	@Router			/system/activity-log [get]
+//	@Router			/merchants/{merchant_id}/activity-log [get]
 func (m *activityLog) GetActivityLogList(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
