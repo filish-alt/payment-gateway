@@ -15,7 +15,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func (s *userSubscriptionPersistance) CreateUserSubscriptionPaymentMethod(ctx context.Context,
+func (s *userSubscriptionPersistence) CreateUserSubscriptionPaymentMethod(ctx context.Context,
 	req dto.CreateUserSubscriptionMethodsParams) (
 	*dto.UserSubscriptionPaymentMethod, error) {
 	userPaymentMethod, err := s.persistenceQueries.CreateUserSubscriptionMethods(ctx,
@@ -40,7 +40,7 @@ func (s *userSubscriptionPersistance) CreateUserSubscriptionPaymentMethod(ctx co
 		UpdatedAt:          userPaymentMethod.UpdatedAt,
 	}, nil
 }
-func (s *userSubscriptionPersistance) UpdateUserSubscriptionPaymentMethod(ctx context.Context,
+func (s *userSubscriptionPersistence) UpdateUserSubscriptionPaymentMethod(ctx context.Context,
 	req dto.UpdateUserSubscriptionMethodsParams) (
 	*dto.UserSubscriptionPaymentMethod, error) {
 	userPaymentMethod, err := s.persistenceQueries.UpdateUserSubscriptionMethods(ctx,
@@ -71,7 +71,7 @@ func (s *userSubscriptionPersistance) UpdateUserSubscriptionPaymentMethod(ctx co
 		UpdatedAt:          userPaymentMethod.UpdatedAt,
 	}, nil
 }
-func (s *userSubscriptionPersistance) GetUserSubscriptionMethodByUserSubIDandStatus(ctx context.Context,
+func (s *userSubscriptionPersistence) GetUserSubscriptionMethodByUserSubIDandStatus(ctx context.Context,
 	req dto.GetusersubscriptionMethodsParams) (
 	*dto.UserSubscriptionPaymentMethod, error) {
 	usermethod, err := s.persistenceQueries.GetusersubscriptionMethods(ctx, db.GetusersubscriptionMethodsParams{
@@ -106,7 +106,7 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionMethodByUserSubIDandSta
 	}, nil
 }
 
-func (s *userSubscriptionPersistance) GetUserSubscriptionsByMethodID(ctx context.Context, id uuid.UUID) (
+func (s *userSubscriptionPersistence) GetUserSubscriptionsByMethodID(ctx context.Context, id uuid.UUID) (
 	*dto.UserSubscription, error) {
 	userSubscription, err := s.persistenceQueries.GetUserSubscriptionsByMethodID(ctx, id)
 	if err != nil {
@@ -201,7 +201,7 @@ func (s *userSubscriptionPersistance) GetUserSubscriptionsByMethodID(ctx context
 	}, nil
 }
 
-func (s *userSubscriptionPersistance) GetUserSubscriptionPaymentMethodByID(ctx context.Context,
+func (s *userSubscriptionPersistence) GetUserSubscriptionPaymentMethodByID(ctx context.Context,
 	id uuid.UUID) (*dto.UserSubscriptionPaymentMethod, error) {
 
 	usermethod, err := s.persistenceQueries.GetUserSubscriptionPaymentMethodByID(ctx, id)

@@ -15,7 +15,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
+func (p *paymentIntent) webPaymentConfirmation(ctx context.Context,
 	sc dto.WebPaymentConfirmation) (*dto.PaymentIntent, error) {
 	if sc.PaymentSucceeded != constant.StatusBoolYes {
 		return p.handleFailedPayment(ctx, sc)
@@ -29,7 +29,7 @@ func (p *paymentintent) webPaymentConfirmation(ctx context.Context,
 	return p.processSuccessfulPayment(ctx, sc, checkPayment)
 }
 
-func (p *paymentintent) handleFailedPayment(ctx context.Context,
+func (p *paymentIntent) handleFailedPayment(ctx context.Context,
 	sc dto.WebPaymentConfirmation) (*dto.PaymentIntent, error) {
 	payment, err := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ID:           sc.PaymentID,
@@ -60,7 +60,7 @@ func (p *paymentintent) handleFailedPayment(ctx context.Context,
 	return payment, nil
 }
 
-func (p *paymentintent) getAndValidatePaymentIntent(ctx context.Context,
+func (p *paymentIntent) getAndValidatePaymentIntent(ctx context.Context,
 	sc dto.WebPaymentConfirmation) (*dto.PaymentIntent, error) {
 	checkPayment, err := p.paymentPersistence.GetPaymentIntentDetail(ctx, sc.PaymentID, uuid.Nil)
 	if err != nil {
@@ -86,7 +86,7 @@ func (p *paymentintent) getAndValidatePaymentIntent(ctx context.Context,
 	return checkPayment, nil
 }
 
-func (p *paymentintent) processSuccessfulPayment(ctx context.Context,
+func (p *paymentIntent) processSuccessfulPayment(ctx context.Context,
 	sc dto.WebPaymentConfirmation,
 	checkPayment *dto.PaymentIntent) (*dto.PaymentIntent, error) {
 	pm, err := p.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, sc.PaymentMethodName)
@@ -153,7 +153,7 @@ func (p *paymentintent) processSuccessfulPayment(ctx context.Context,
 
 // Helper functions below...
 
-func (p *paymentintent) sendWebsocketMessage(ctx context.Context, paymentID uuid.UUID, status constant.Status) {
+func (p *paymentIntent) sendWebsocketMessage(ctx context.Context, paymentID uuid.UUID, status constant.Status) {
 	err := p.WsMessage(ctx, dto.PaymentIntent{
 		ID:     paymentID,
 		Status: status,
@@ -164,7 +164,7 @@ func (p *paymentintent) sendWebsocketMessage(ctx context.Context, paymentID uuid
 	}
 }
 
-func (p *paymentintent) getOrCreateTransaction(ctx context.Context,
+func (p *paymentIntent) getOrCreateTransaction(ctx context.Context,
 	sc dto.WebPaymentConfirmation,
 	checkPayment *dto.PaymentIntent,
 	pm *dto.PaymentMethod) (*dto.CreateTransaction, error) {
@@ -186,7 +186,7 @@ func (p *paymentintent) getOrCreateTransaction(ctx context.Context,
 	return transaction, nil
 }
 
-func (p *paymentintent) calculateDiscount(ctx context.Context,
+func (p *paymentIntent) calculateDiscount(ctx context.Context,
 	checkPayment *dto.PaymentIntent,
 	merchantID uuid.UUID) (decimal.Decimal, error) {
 	if checkPayment.DiscountID == uuid.Nil {
@@ -204,7 +204,7 @@ func (p *paymentintent) calculateDiscount(ctx context.Context,
 	return discount.Amount, nil
 }
 
-func (p *paymentintent) buildLedgers(ctx context.Context,
+func (p *paymentIntent) buildLedgers(ctx context.Context,
 	checkPayment *dto.PaymentIntent,
 	merchant *dto.Merchant,
 	sc dto.WebPaymentConfirmation,
@@ -220,7 +220,7 @@ func (p *paymentintent) buildLedgers(ctx context.Context,
 	return p.buildStandardLedgers(ctx, checkPayment, merchant, sc, discountValue, providerCut, serviceFee, config)
 }
 
-func (p *paymentintent) executeAccountingTransaction(ctx context.Context,
+func (p *paymentIntent) executeAccountingTransaction(ctx context.Context,
 	checkPayment *dto.PaymentIntent,
 	transaction *dto.CreateTransaction,
 	sc dto.WebPaymentConfirmation,
@@ -254,7 +254,7 @@ func (p *paymentintent) executeAccountingTransaction(ctx context.Context,
 	return accTransaction, nil
 }
 
-func (p *paymentintent) finalizeTransactionAndPayment(ctx context.Context,
+func (p *paymentIntent) finalizeTransactionAndPayment(ctx context.Context,
 	checkPayment *dto.PaymentIntent,
 	transaction *dto.CreateTransaction,
 	accTransaction *accounting_client.MakeTransactionResponse) error {
@@ -273,7 +273,7 @@ func (p *paymentintent) finalizeTransactionAndPayment(ctx context.Context,
 	return err
 }
 
-func (p *paymentintent) finalizePaymentAndNotify(ctx context.Context,
+func (p *paymentIntent) finalizePaymentAndNotify(ctx context.Context,
 	paymentID uuid.UUID, transactionID uuid.UUID,
 	paymentProvider constant.PaymentProvider) (*dto.PaymentIntent, error) {
 	payment, err := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
@@ -305,7 +305,7 @@ func (p *paymentintent) finalizePaymentAndNotify(ctx context.Context,
 }
 
 // Helper for determining service fee based on merchant/config
-func (p *paymentintent) determineServiceFee(config *dto.Config, merchant *dto.Merchant) decimal.Decimal {
+func (p *paymentIntent) determineServiceFee(config *dto.Config, merchant *dto.Merchant) decimal.Decimal {
 	if !merchant.ServiceFee.IsZero() {
 		return merchant.ServiceFee
 	}
@@ -313,7 +313,7 @@ func (p *paymentintent) determineServiceFee(config *dto.Config, merchant *dto.Me
 }
 
 // Helper to build standard (non-custom) payment ledgers
-func (p *paymentintent) buildStandardLedgers(ctx context.Context,
+func (p *paymentIntent) buildStandardLedgers(ctx context.Context,
 	checkPayment *dto.PaymentIntent,
 	merchant *dto.Merchant,
 	sc dto.WebPaymentConfirmation,
@@ -330,6 +330,11 @@ func (p *paymentintent) buildStandardLedgers(ctx context.Context,
 		return nil, err
 	}
 
+	wallet, err := p.getTargetWallet(ctx, merchant.ID, checkPayment.WalletID)
+	if err != nil {
+		return nil, err
+	}
+
 	standardLedgers := []accounting_client.Ledgers{
 		{
 			AccountID:            sc.PaymentProviderAccount,
@@ -342,7 +347,7 @@ func (p *paymentintent) buildStandardLedgers(ctx context.Context,
 			Amount:               providerCut,
 		},
 		{
-			AccountID:            merchant.WalletID,
+			AccountID:            wallet.WalletID,
 			CreditDebitIndicator: accounting_client.BalanceTypeCredit,
 			Amount:               merchantPayment,
 		},
@@ -362,7 +367,7 @@ func (p *paymentintent) buildStandardLedgers(ctx context.Context,
 }
 
 // Helper to build custom payment provider ledgers
-func (p *paymentintent) buildCustomLedgers(ctx context.Context,
+func (p *paymentIntent) buildCustomLedgers(ctx context.Context,
 	checkPayment *dto.PaymentIntent,
 	merchant *dto.Merchant,
 	sc dto.WebPaymentConfirmation,
@@ -431,7 +436,7 @@ func (p *paymentintent) buildCustomLedgers(ctx context.Context,
 }
 
 // Helper to process split payment rules
-func (p *paymentintent) processSplitPayments(ctx context.Context,
+func (p *paymentIntent) processSplitPayments(ctx context.Context,
 	checkPayment *dto.PaymentIntent,
 	merchantPayment decimal.Decimal) ([]accounting_client.Ledgers, error) {
 	ledgers := []accounting_client.Ledgers{}
@@ -449,8 +454,13 @@ func (p *paymentintent) processSplitPayments(ctx context.Context,
 			return nil, err
 		}
 
+		wallet, err := p.wallet.GetPrimaryWalletByMerchantID(ctx, m.ID)
+		if err != nil {
+			return nil, err
+		}
+
 		ledgers = append(ledgers, accounting_client.Ledgers{
-			AccountID:            m.WalletID,
+			AccountID:            wallet.WalletID,
 			CreditDebitIndicator: accounting_client.BalanceTypeCredit,
 			Amount:               amount,
 		})
@@ -460,7 +470,7 @@ func (p *paymentintent) processSplitPayments(ctx context.Context,
 }
 
 // Helper to create transaction details map
-func (p *paymentintent) buildTransactionDetails(checkPayment *dto.PaymentIntent,
+func (p *paymentIntent) buildTransactionDetails(checkPayment *dto.PaymentIntent,
 	merchant *dto.Merchant,
 	pm *dto.PaymentMethod) map[string]interface{} {
 	return map[string]interface{}{
@@ -497,7 +507,7 @@ func calculateSplitAmount(spr dto.SplitPaymentRule, merchantPayment decimal.Deci
 }
 
 // Additional helper functions for ledger building and detail creation...
-func (p *paymentintent) WsMessage(ctx context.Context, sc dto.PaymentIntent) error {
+func (p *paymentIntent) WsMessage(ctx context.Context, sc dto.PaymentIntent) error {
 	res := dto.PaymentVerificationRespnse{
 		ID:          sc.ID.String(),
 		PaymentType: constant.PaymentTypeOneTime,
@@ -523,7 +533,7 @@ func (p *paymentintent) WsMessage(ctx context.Context, sc dto.PaymentIntent) err
 	return nil
 }
 
-func (p *paymentintent) TranslatePaymentStatus(
+func (p *paymentIntent) TranslatePaymentStatus(
 	pi *dto.PaymentIntent) dto.StatusResult {
 
 	sr := dto.StatusResult{}
@@ -538,7 +548,7 @@ func (p *paymentintent) TranslatePaymentStatus(
 	return sr
 }
 
-func (p *paymentintent) HandleOnetimeCallback(ctx context.Context,
+func (p *paymentIntent) HandleOnetimeCallback(ctx context.Context,
 	callback dto.CreateCallbackParams, pi *dto.PaymentIntent) error {
 	if err := callback.Validate(pi); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")

@@ -497,6 +497,10 @@ func (s *sendWebHookTest) thereIsASuccessfulOneTimeEvent() error {
 	if err != nil {
 		return err
 	}
+	wallet, err := s.instance.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), s.merchant.ID)
+	if err != nil {
+		return err
+	}
 	p, err := s.instance.Persistence.PaymentIntent.CreatePaymentIntent(context.Background(), dto.CreatePaymentIntent{
 		MerchantID:          s.merchant.ID,
 		ThirdPartyPaymentID: uuid.NewString(),
@@ -514,6 +518,7 @@ func (s *sendWebHookTest) thereIsASuccessfulOneTimeEvent() error {
 		BillRefNO:           uuid.NewString(),
 		ConfigVersion:       config.Version,
 		ProviderCut:         decimal.NewFromInt(s.instance.State.TelebirrConfig.RecurringCut),
+		WalletID:            wallet.ID,
 	})
 	if err != nil {
 		return err
@@ -534,11 +539,6 @@ func (s *sendWebHookTest) thereIsASuccessfulOneTimeEvent() error {
 	s.transactionID = trx.ID
 	s.paymentID = p.ID
 	s.paymentIntent = p
-
-	s.sleep, err = time.ParseDuration("0.5s")
-	if err != nil {
-		return err
-	}
 
 	return nil
 }
@@ -570,7 +570,7 @@ func (s *sendWebHookTest) theWebHookEventProcessingStarts() error {
 	}); err != nil {
 		return err
 	}
-	s.sleep, err = time.ParseDuration("1s")
+	s.sleep, err = time.ParseDuration("2s")
 	if err != nil {
 		return err
 	}
@@ -596,7 +596,6 @@ func (s *sendWebHookTest) Seed() error {
 		ReturnURL:       "https://twofcapital.com",
 		CallbackURL:     fmt.Sprintf("%s/%s", s.callBackURL, "v1/callbacks"),
 		Status:          constant.StatusActive,
-		WalletID:        "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
 	}
 
 	err := s.pgxSeeder.Feed(test.PgxSeederTable{
@@ -610,6 +609,17 @@ func (s *sendWebHookTest) Seed() error {
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+	s.merchant = &merchant
+	if _, err := s.instance.PersistDB.Queries.CreateWallet(context.Background(), db.CreateWalletParams{
+		WalletID:    "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
+		MerchantID:  s.merchant.ID,
+		Type:        db.WalletTypeMAIN,
+		Name:        "Main Wallet",
+		Description: sql.StringOrNull("Main wallet"),
+	}); err != nil {
+		return err
+	}
+
 	_, err = s.instance.PersistDB.Queries.CreateAccounts(context.Background(), db.CreateAccountsParams{
 		MerchantID:              merchant.ID,
 		AssetAccountID:          "10001",

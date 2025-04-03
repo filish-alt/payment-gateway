@@ -23,7 +23,7 @@ import (
 //	@Success		200					{object}	doc.SuccessResponse{data=telebirr.CallBackResponse,meta_data=interface{}}	//nolint:lll
 //	@Failure		400,401,500,404		{object}	doc.ErrorResponse
 //	@Router			/telebirr/web/callBack/:payment_intent_id [post]
-func (p *paymentintent) TelebirrWebPaymentNotification(c *gin.Context) {
+func (p *paymentIntent) TelebirrWebPaymentNotification(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
 

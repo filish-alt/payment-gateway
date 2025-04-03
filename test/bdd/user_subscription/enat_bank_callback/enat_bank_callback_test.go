@@ -14,6 +14,7 @@ import (
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/test"
 
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
@@ -90,7 +91,6 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		Detail:          "this is test merchant info",
 		ReturnURL:       "https://twofcapital.com",
 		Status:          constant.StatusActive,
-		WalletID:        "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
 		CallbackURL:     "http://localhost:8080/callback",
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
@@ -101,6 +101,16 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 	if err != nil {
 		s.Instance.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+		return err
+	}
+
+	if _, err := s.PersistDB.Queries.CreateWallet(context.Background(), db.CreateWalletParams{
+		WalletID:    "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
+		MerchantID:  s.merchant.ID,
+		Type:        db.WalletTypeMAIN,
+		Name:        "Main Wallet",
+		Description: sql.StringOrNull("Main wallet"),
+	}); err != nil {
 		return err
 	}
 
@@ -441,7 +451,7 @@ func (s *enatbankCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
 			[]string{"call_backs", "transactions", "payment_intents",
 				"user_subscription_payment_methods",
 				"user_subscriptions", "prices", "currencies",
-				"products", "branches", "customers", "merchant_keys", "merchants"})
+				"products", "branches", "customers", "merchant_keys", "merchants", "wallets"})
 		if err != nil {
 			s.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err

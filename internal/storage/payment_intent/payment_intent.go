@@ -22,20 +22,20 @@ import (
 	"go.uber.org/zap"
 )
 
-type paymentIntentPersistance struct {
+type paymentIntentPersistence struct {
 	persistenceQueries persistencedb.PersistenceDB
 	logger             logit.Logger
 }
 
 func InitPaymentIntent(persistenceQueries persistencedb.PersistenceDB,
 	logger logit.Logger) storage.PaymentIntent {
-	return &paymentIntentPersistance{
+	return &paymentIntentPersistence{
 		logger:             logger,
 		persistenceQueries: persistenceQueries,
 	}
 }
 
-func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
+func (p *paymentIntentPersistence) CreatePaymentIntent(ctx context.Context,
 	param dto.CreatePaymentIntent) (*dto.PaymentIntent, error) {
 	extra, err := json.Marshal(param.Extra)
 	if err != nil {
@@ -64,6 +64,7 @@ func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
 		ConfigVersion:            sql.PositiveInt32OrNull(param.ConfigVersion),
 		ProviderCut:              sql.DecimalOrNull(param.ProviderCut),
 		PaymentMethodList:        param.PaymentMethodList,
+		WalletID:                 sql.UUIDOrNull(param.WalletID),
 	}, param.SplitPaymentRules)
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create payment intent")
@@ -106,10 +107,12 @@ func (p *paymentIntentPersistance) CreatePaymentIntent(ctx context.Context,
 		ConfigVersion:            paymentIntent.ConfigVersion.Int32,
 		ProviderCut:              paymentIntent.ProviderCut.Decimal,
 		PaymentMethodList:        paymentIntent.PaymentMethodList,
+		WalletID:                 paymentIntent.WalletID.UUID,
+		Wallet:                   dto.Wallet{ID: paymentIntent.WalletID.UUID},
 	}, nil
 }
 
-func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
+func (p *paymentIntentPersistence) UpdatePaymentIntent(ctx context.Context,
 	param dto.CreatePaymentIntent) (*dto.PaymentIntent, error) {
 	extra, err := json.Marshal(param.Extra)
 	if err != nil {
@@ -125,13 +128,12 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 			PaymentStatus: db.PaymentStatus(param.Status),
 			Valid:         param.Status != constant.Status(""),
 		},
-		ReasonFailed:      sql.StringOrNull(param.ReasonFailed),
-		Description:       sql.StringOrNull(param.Description),
-		Extra:             utils.MapJSONOrNull(extra),
-		ConfigVersion:     sql.PositiveInt32OrNull(param.ConfigVersion),
-		ProviderCut:       sql.DecimalOrNull(param.ProviderCut),
-		PaymentMethodList: param.PaymentMethodList,
-		Amount:            sql.DecimalOrNull(param.Amount),
+		ReasonFailed:  sql.StringOrNull(param.ReasonFailed),
+		Description:   sql.StringOrNull(param.Description),
+		Extra:         utils.MapJSONOrNull(extra),
+		ConfigVersion: sql.PositiveInt32OrNull(param.ConfigVersion),
+		ProviderCut:   sql.DecimalOrNull(param.ProviderCut),
+		Amount:        sql.DecimalOrNull(param.Amount),
 	})
 	if err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update payment intent")
@@ -177,7 +179,7 @@ func (p *paymentIntentPersistance) UpdatePaymentIntent(ctx context.Context,
 	}, nil
 }
 
-func (p *paymentIntentPersistance) GetPaymentIntentDetail(ctx context.Context,
+func (p *paymentIntentPersistence) GetPaymentIntentDetail(ctx context.Context,
 	id, merchantID uuid.UUID) (*dto.PaymentIntent, error) {
 
 	paymentIntent, err := p.persistenceQueries.GetPaymentIntentDetail(ctx, db.GetPaymentIntentDetailParams{
@@ -195,7 +197,8 @@ func (p *paymentIntentPersistance) GetPaymentIntentDetail(ctx context.Context,
 			return nil, err
 		}
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get payment intent")
-		p.logger.Error(ctx, "unable to unable to get payment intent detail", zap.Error(err))
+		p.logger.Error(ctx, "unable to unable to get payment intent detail",
+			zap.String("payment_intent_id", id.String()), zap.Error(err))
 		return nil, err
 	}
 
@@ -220,7 +223,7 @@ func (p *paymentIntentPersistance) GetPaymentIntentDetail(ctx context.Context,
 		}
 	}
 	merchant := dto.Merchant{}
-	if paymentIntent.Currency.Bytes != nil {
+	if paymentIntent.Merchant.Bytes != nil {
 		if err := json.Unmarshal(paymentIntent.Merchant.Bytes, &merchant); err != nil {
 			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal merchant fields")
 			p.logger.Error(ctx,
@@ -231,16 +234,27 @@ func (p *paymentIntentPersistance) GetPaymentIntentDetail(ctx context.Context,
 	}
 
 	splitRule := []dto.SplitPaymentRule{}
+
 	if paymentIntent.SplitPaymentRules.Bytes != nil {
 		if err := json.Unmarshal(paymentIntent.SplitPaymentRules.Bytes, &splitRule); err != nil {
 			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal payment split rule field")
 			p.logger.Error(ctx,
 				"unable to unmarshal payment split rule field", zap.Error(err),
-				zap.String("merchant", string(paymentIntent.SplitPaymentRules.Bytes)))
+				zap.String("split rule", string(paymentIntent.SplitPaymentRules.Bytes)))
 			return nil, err
 		}
 	}
 
+	customer := dto.Customer{}
+	if paymentIntent.Customer.Bytes != nil {
+		if err := json.Unmarshal(paymentIntent.Customer.Bytes, &customer); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal customer fields")
+			p.logger.Error(ctx,
+				"unable to unmarshal customer fields", zap.Error(err),
+				zap.String("customer", string(paymentIntent.Customer.Bytes)))
+			return nil, err
+		}
+	}
 	return &dto.PaymentIntent{
 		ID:                       paymentIntent.ID,
 		DiscountID:               paymentIntent.DiscountID.UUID,
@@ -257,33 +271,24 @@ func (p *paymentIntentPersistance) GetPaymentIntentDetail(ctx context.Context,
 		Description:              paymentIntent.Description.String,
 		PaymentMethodList:        paymentIntent.PaymentMethodList,
 		Extra:                    extraMap,
-		Customer: &dto.Customer{
-			ID:          paymentIntent.CustomerID,
-			MerchantID:  paymentIntent.MerchantID,
-			FullName:    paymentIntent.CustomerFullName.String,
-			PhoneNumber: paymentIntent.CustomerPhone,
-			Email:       paymentIntent.CustomerEmail.String,
-			Status:      constant.Status(paymentIntent.CustomerStatus),
-			CreatedAt:   paymentIntent.CustomerCreatedAt,
-			UpdatedAt:   paymentIntent.CustomerUpdatedAt,
-		},
-		BillRefNO:        paymentIntent.BillRefNo.String,
-		SplitBill:        constant.StatusBool(paymentIntent.SplitBill),
-		CreatedAt:        paymentIntent.CreatedAt,
-		UpdatedAt:        paymentIntent.UpdatedAt,
-		MerchantID:       paymentIntent.MerchantID,
-		Merchant:         merchant,
-		Currency:         currency,
-		ConfigVersion:    paymentIntent.ConfigVersion.Int32,
-		ProviderCut:      paymentIntent.ProviderCut.Decimal,
-		SplitPaymentRule: splitRule,
+		Customer:                 &customer,
+		BillRefNO:                paymentIntent.BillRefNo.String,
+		SplitBill:                constant.StatusBool(paymentIntent.SplitBill),
+		CreatedAt:                paymentIntent.CreatedAt,
+		UpdatedAt:                paymentIntent.UpdatedAt,
+		MerchantID:               paymentIntent.MerchantID,
+		Merchant:                 merchant,
+		Currency:                 currency,
+		ConfigVersion:            paymentIntent.ConfigVersion.Int32,
+		ProviderCut:              paymentIntent.ProviderCut.Decimal,
+		SplitPaymentRule:         splitRule,
 	}, nil
 }
 
-func (p *paymentIntentPersistance) GetPaymentList(
+func (p *paymentIntentPersistence) GetPaymentList(
 	ctx context.Context,
 	param pagewave.FilterParams) ([]dto.PaymentIntent, *response.MetaData, error) {
-	payments, metadat, err := p.persistenceQueries.GetPaymentList(ctx, param)
+	payments, metadata, err := p.persistenceQueries.GetPaymentList(ctx, param)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -311,7 +316,7 @@ func (p *paymentIntentPersistance) GetPaymentList(
 			}
 		}
 		merchant := dto.Merchant{}
-		if payment.Currency.Bytes != nil {
+		if payment.Merchant.Bytes != nil {
 			if err := json.Unmarshal(payment.Merchant.Bytes, &merchant); err != nil {
 				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal merchant fields")
 				p.logger.Error(ctx,
@@ -330,6 +335,18 @@ func (p *paymentIntentPersistance) GetPaymentList(
 				return nil, nil, err
 			}
 		}
+
+		wallet := dto.Wallet{}
+		if payment.Extra.Bytes != nil {
+			if err := json.Unmarshal(payment.Wallet.Bytes, &wallet); err != nil {
+				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal wallet fields")
+				p.logger.Error(ctx,
+					"unable to unmarshal wallet fields", zap.Error(err),
+					zap.String("wallet", string(payment.Wallet.Bytes)))
+				return nil, nil, err
+			}
+		}
+
 		res = append(res, dto.PaymentIntent{
 			ID:                       payment.ID,
 			DiscountID:               payment.DiscountID.UUID,
@@ -356,11 +373,13 @@ func (p *paymentIntentPersistance) GetPaymentList(
 			ConfigVersion:            payment.ConfigVersion.Int32,
 			ProviderCut:              payment.ProviderCut.Decimal,
 			PaymentMethodList:        payment.PaymentMethodList,
+			Wallet:                   wallet,
+			WalletID:                 payment.WalletID,
 		})
 	}
-	return res, metadat, nil
+	return res, metadata, nil
 }
-func (p *paymentIntentPersistance) CheckWebDiscountUsage(ctx context.Context,
+func (p *paymentIntentPersistence) CheckWebDiscountUsage(ctx context.Context,
 	req dto.CheckWebDiscountUsageParams) (bool, error) {
 	_, err := p.persistenceQueries.Queries.CheckWebDiscountUsage(ctx,
 		db.CheckWebDiscountUsageParams{
@@ -387,7 +406,8 @@ func (p *paymentIntentPersistance) CheckWebDiscountUsage(ctx context.Context,
 	}
 	return true, nil
 }
-func (p *paymentIntentPersistance) GetPaymentIntentByThirdPartyID(
+
+func (p *paymentIntentPersistence) GetPaymentIntentByThirdPartyID(
 	ctx context.Context,
 	arg dto.GetPaymentIntentByThirdParty) (*dto.PaymentIntent, error) {
 	paymentIntent, err := p.persistenceQueries.GetPaymentIntentByThirdParty(ctx,
@@ -481,7 +501,7 @@ func (p *paymentIntentPersistance) GetPaymentIntentByThirdPartyID(
 	}, nil
 }
 
-func (p *paymentIntentPersistance) CreateSplitPaymentRule(
+func (p *paymentIntentPersistence) CreateSplitPaymentRule(
 	ctx context.Context,
 	params dto.CreateSplitPaymentRule,
 	paymentID uuid.UUID,

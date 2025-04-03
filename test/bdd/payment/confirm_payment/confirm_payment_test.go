@@ -12,6 +12,7 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/test"
 
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
@@ -78,7 +79,6 @@ func (p *confirmPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Ta
 		return err
 	}
 	m.ID = uuid.New()
-	m.WalletID = "2000-3e8395e8-c554-45b2-b87c-0751507cd55b"
 	m.CallbackURL = "http://localhost:8080/callback"
 
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
@@ -89,6 +89,17 @@ func (p *confirmPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Ta
 	if err != nil {
 		return err
 	}
+
+	if _, err := p.PersistDB.Queries.CreateWallet(context.Background(), db.CreateWalletParams{
+		WalletID:    "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
+		MerchantID:  m.ID,
+		Type:        db.WalletTypeMAIN,
+		Name:        "Main Wallet",
+		Description: sql.StringOrNull("Main wallet"),
+	}); err != nil {
+		return err
+	}
+
 	p.merchant = m
 
 	_, tokenID, err := p.Platform.Token.CreatePasetoToken(m.ID, uuid.New(), time.Hour*24)
@@ -242,7 +253,10 @@ func (p *confirmPaymentTest) iHaveFilledPaymentRequestForm(priceDetail *godog.Ta
 
 	pID := uuid.New()
 	p.paymentID = pID
-
+	wallet, err := p.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), p.merchant.ID)
+	if err != nil {
+		return err
+	}
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
 		PrimaryKeyName: "id",
@@ -262,6 +276,7 @@ func (p *confirmPaymentTest) iHaveFilledPaymentRequestForm(priceDetail *godog.Ta
 			"payment_type":           constant.PaymentTypeOneTime,
 			"third_party_payment_id": uuid.NewString(),
 			"config_version":         1,
+			"wallet_id":              wallet.ID,
 		},
 	})
 	if err != nil {
@@ -375,7 +390,7 @@ func (p *confirmPaymentTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := p.Instance.PersistDB.TruncateTable(context.Background(), p.Instance.Logger,
 			[]string{"payment_intents",
-				"currencies", "branches", "merchant_keys", "customers", "merchants"})
+				"currencies", "branches", "merchant_keys", "customers", "merchants", "wallets"})
 		if err != nil {
 			p.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err

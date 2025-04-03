@@ -25,8 +25,7 @@ SELECT mk.id,
     m.callback_url AS merchant_callback_url,
     m.service_fee AS merchant_service_fee,
     m.created_at AS merchant_created_at,
-    m.updated_at AS merchant_updated_at,
-    m.wallet_id AS merchant_wallet_id
+    m.updated_at AS merchant_updated_at
 FROM merchant_payment_keys mk
 JOIN merchants m ON m.id = mk.merchant_id
 WHERE mk.merchant_id = $1 
@@ -35,10 +34,10 @@ WHERE mk.merchant_id = $1
     AND mk.deleted_at IS NULL 
     AND mk.status = 'ACTIVE';
 
--- name: InActiveMerchantPaymentkey :exec
+-- name: InActiveMerchantPaymentKey :exec
 UPDATE merchant_payment_keys 
 SET status = 'INACTIVE'
 WHERE merchant_id = $1 
-    AND payment_method_id = $2
+  AND payment_method_id = $2
   AND deleted_at IS NULL 
   AND status = 'ACTIVE';

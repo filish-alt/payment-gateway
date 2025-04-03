@@ -34,7 +34,7 @@ func InitPrice(price storage.Price,
 		logger:           logger,
 	}
 }
-func (p *prices) CreatePriceConfig(ctx context.Context, merchanID, productID string, req dto.CreatePriceConfigParams) (
+func (p *prices) CreatePriceConfig(ctx context.Context, merchantID, productID string, req dto.CreatePriceConfigParams) (
 	*dto.PriceConfig, error) {
 	if err := req.Validate(); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input for create price config")
@@ -64,10 +64,10 @@ func (p *prices) CreatePriceConfig(ctx context.Context, merchanID, productID str
 		return nil, err
 	}
 
-	mID, err := uuid.Parse(merchanID)
+	mID, err := uuid.Parse(merchantID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "unable to parse merchant id to uuid")
-		p.logger.Error(ctx, "unable to parse merchant id to uuid", zap.Error(err), zap.String("merchant-id", merchanID))
+		p.logger.Error(ctx, "unable to parse merchant id to uuid", zap.Error(err), zap.String("merchant-id", merchantID))
 		return nil, err
 	}
 

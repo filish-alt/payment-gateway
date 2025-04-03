@@ -228,3 +228,17 @@ const (
 	AccountTypeHead AccountType = "HEAD"
 	AccountTypeLeaf AccountType = "LEAF"
 )
+
+type WalletType string
+
+const (
+	WalletTypeMain WalletType = "MAIN"
+	WalletTypeGig  WalletType = "GIG"
+)
+
+type QrCodeType string
+
+const (
+	QrCodeTypeDynamic QrCodeType = "DYNAMIC"
+	QrCodeTypeStatic  QrCodeType = "STATIC"
+)

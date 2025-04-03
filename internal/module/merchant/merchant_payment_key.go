@@ -52,7 +52,7 @@ func (m *merchant) GenerateMerchantPaymentKey(ctx context.Context,
 			return nil, err
 		}
 	}
-	merchantPaymetnKey, err := m.merchantPersistence.CreateMerchantPaymentKey(ctx,
+	merchantPaymentKey, err := m.merchantPersistence.CreateMerchantPaymentKey(ctx,
 		dto.CreateMerchantPaymentKeyParams{
 			TokenID:         tokenID,
 			MerchantID:      ID,
@@ -63,9 +63,9 @@ func (m *merchant) GenerateMerchantPaymentKey(ctx context.Context,
 		return nil, err
 	}
 	merchant.SecretToken = secretToken
-	merchantPaymetnKey.Merchant = *merchant
-	merchantPaymetnKey.SecretKey = secretToken
-	return merchantPaymetnKey, nil
+	merchantPaymentKey.Merchant = *merchant
+	merchantPaymentKey.SecretKey = secretToken
+	return merchantPaymentKey, nil
 }
 func updateAccount(ctx context.Context,
 	account dto.Account, merchant dto.Merchant,

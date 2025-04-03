@@ -23,12 +23,12 @@ type userSubscription struct {
 	smsConfig        state.SMSCred
 
 	// Storage
-	userSubscriptionPersistance storage.UserSubscription
-	pricePersistance            storage.Price
-	merchantPersistance         storage.Merchant
-	productPersistance          storage.Product
-	customerPersistance         storage.Customer
-	paymentMethodPersistance    storage.PaymentMethod
+	userSubscriptionPersistence storage.UserSubscription
+	pricePersistence            storage.Price
+	merchantPersistence         storage.Merchant
+	productPersistence          storage.Product
+	customerPersistence         storage.Customer
+	paymentMethodPersistence    storage.PaymentMethod
 	paymentIntent               storage.PaymentIntent
 	callBack                    storage.CallBack
 	Discount                    storage.Discount
@@ -56,6 +56,7 @@ type userSubscription struct {
 	paymentProvider storage.PaymentProvider
 	cleanUp         CleanUpDurationsOptions
 	accounting      storage.Accounts
+	wallet          storage.Wallet
 }
 type CleanUpDurationsOptions struct {
 	ExpiredSubscriptions Boundaries
@@ -68,12 +69,12 @@ type Boundaries struct {
 
 func InitUserSubscription(
 	teleBirrConfig state.TLConfig,
-	pricePersistance storage.Price,
-	merchantPersistance storage.Merchant,
-	productPersistance storage.Product,
-	customerPersistance storage.Customer,
-	userSubscriptionPersistance storage.UserSubscription,
-	paymentMethodPersistance storage.PaymentMethod,
+	pricePersistence storage.Price,
+	merchantPersistence storage.Merchant,
+	productPersistence storage.Product,
+	customerPersistence storage.Customer,
+	userSubscriptionPersistence storage.UserSubscription,
+	paymentMethodPersistence storage.PaymentMethod,
 	telebirrPlatform platform.Telebirr,
 	paymentIntent storage.PaymentIntent,
 	enatBankPlatform platform.EnatBank,
@@ -97,19 +98,20 @@ func InitUserSubscription(
 	airtimeplatform platform.Airtime,
 	sms platform.SMS,
 	smsConfig state.SMSCred,
+	wallet storage.Wallet,
 ) module.UserSubscription {
 	return &userSubscription{
 		teleBirrConfig:              teleBirrConfig,
-		userSubscriptionPersistance: userSubscriptionPersistance,
-		pricePersistance:            pricePersistance,
-		customerPersistance:         customerPersistance,
-		paymentMethodPersistance:    paymentMethodPersistance,
+		userSubscriptionPersistence: userSubscriptionPersistence,
+		pricePersistence:            pricePersistence,
+		customerPersistence:         customerPersistence,
+		paymentMethodPersistence:    paymentMethodPersistence,
 		telebirrPlatform:            telebirrPlatform,
 		paymentIntent:               paymentIntent,
 		enatBankPlatform:            enatBankPlatform,
 		logger:                      logger,
-		merchantPersistance:         merchantPersistance,
-		productPersistance:          productPersistance,
+		merchantPersistence:         merchantPersistence,
+		productPersistence:          productPersistence,
 		acc:                         acc,
 		accountingParams:            aacountingParams,
 		callBack:                    cbs,
@@ -129,5 +131,6 @@ func InitUserSubscription(
 		airtimeplatform:             airtimeplatform,
 		sms:                         sms,
 		smsConfig:                   smsConfig,
+		wallet:                      wallet,
 	}
 }

@@ -15,7 +15,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func (p *paymentIntentPersistance) CreateTransaction(ctx context.Context,
+func (p *paymentIntentPersistence) CreateTransaction(ctx context.Context,
 	param dto.CreateTransaction) (*dto.CreateTransaction, error) {
 
 	transaction, err := p.persistenceQueries.CreateTransaction(ctx, db.CreateTransactionParams{
@@ -48,7 +48,7 @@ func (p *paymentIntentPersistance) CreateTransaction(ctx context.Context,
 	}, nil
 }
 
-func (p *paymentIntentPersistance) GetTransactionByID(ctx context.Context,
+func (p *paymentIntentPersistence) GetTransactionByID(ctx context.Context,
 	id uuid.UUID) (*dto.Transaction, error) {
 
 	transaction, err := p.persistenceQueries.GetTransactionByID(ctx, id)
@@ -99,7 +99,7 @@ func (p *paymentIntentPersistance) GetTransactionByID(ctx context.Context,
 		TransTime:        transaction.TransTime,
 	}, nil
 }
-func (p *paymentIntentPersistance) UpdateTransaction(ctx context.Context,
+func (p *paymentIntentPersistence) UpdateTransaction(ctx context.Context,
 	param dto.CreateTransaction) (*dto.CreateTransaction, error) {
 
 	transaction, err := p.persistenceQueries.UpdateTransaction(ctx, db.UpdateTransactionParams{
@@ -134,7 +134,7 @@ func (p *paymentIntentPersistance) UpdateTransaction(ctx context.Context,
 	}, nil
 }
 
-func (p *paymentIntentPersistance) CheckTransactionExists(ctx context.Context,
+func (p *paymentIntentPersistence) CheckTransactionExists(ctx context.Context,
 	param dto.CreateTransaction) (bool, error) {
 
 	exists, err := p.persistenceQueries.CheckTransactionExists(ctx, db.CheckTransactionExistsParams{
@@ -151,7 +151,7 @@ func (p *paymentIntentPersistance) CheckTransactionExists(ctx context.Context,
 	return exists, nil
 }
 
-func (p *paymentIntentPersistance) GetTransactionByProviderTransID(ctx context.Context,
+func (p *paymentIntentPersistence) GetTransactionByProviderTransID(ctx context.Context,
 	id string) (*dto.CreateTransaction, error) {
 
 	trX, err := p.persistenceQueries.GetTransactionByProviderTransID(ctx, sql.StringOrNull(id))
@@ -182,7 +182,7 @@ func (p *paymentIntentPersistance) GetTransactionByProviderTransID(ctx context.C
 	}, nil
 }
 
-func (p *paymentIntentPersistance) GetTransactionsByPaymentID(ctx context.Context,
+func (p *paymentIntentPersistence) GetTransactionsByPaymentID(ctx context.Context,
 	id uuid.UUID) ([]dto.Transaction, error) {
 	transactions, err := p.persistenceQueries.GetTransactionsByPaymentID(ctx, id)
 	if err != nil {

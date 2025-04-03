@@ -243,6 +243,17 @@ func (v *validateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *go
 	if err != nil {
 		return err
 	}
+
+	if _, err := v.PersistDB.Queries.CreateWallet(context.Background(), db.CreateWalletParams{
+		WalletID:    "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
+		MerchantID:  v.merchant.ID,
+		Type:        db.WalletTypeMAIN,
+		Name:        "Main Wallet",
+		Description: sql.StringOrNull("Main wallet"),
+	}); err != nil {
+		return err
+	}
+
 	//seed test product data
 	v.product = dto.Product{
 		ID:          uuid.New(),
@@ -479,7 +490,11 @@ func (v *validateDiscount,
 
 func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveDiscountCodeForONETIME() error {
 	v.paymentID = uuid.New()
-	err := v.pgxSeeder.Feed(test.PgxSeederTable{
+	wallet, err := v.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), v.merchant.ID)
+	if err != nil {
+		return err
+	}
+	err = v.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
 		PrimaryKeyName: "id",
 		Data: map[string]any{
@@ -496,6 +511,7 @@ func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveDiscountCod
 			"callback_url":           "https://example.com",
 			"payment_type":           "ONETIME",
 			"third_party_payment_id": uuid.NewString(),
+			"wallet_id":              wallet.ID,
 		},
 	})
 	if err != nil {
