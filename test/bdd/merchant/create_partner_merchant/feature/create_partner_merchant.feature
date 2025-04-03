@@ -13,7 +13,7 @@ Feature: Initializa new payment
     Scenario: Create partner merchant successfully
         When I create a partner merchant with the following details:
             | name                | email            | phone_number | address      | merchant_name               | amount | amount_type | third_party_id             | payment_delay_interval | tin_number |
-            | sewasew multi midia | john@example.com | 251955555555 | 251955555555 | Bole, Addis Ababa, Ethiopia | 10.0   | FLAT        | 11234567889099867564323456 | 2h                     | 1234567890 |
+            | sewasew multi midia | john@example.com | 251955555555 | 251955555555 | Bole, Addis Ababa, Ethiopia | 10.0   | FLAT        | 11234567889099867564323456 | 2h                     | 0123456780 |
         Then I should see a success message
     @create_partner_merchant-successfully
     Scenario: Create partner merchant successfully from existing merchant
@@ -29,13 +29,13 @@ Feature: Initializa new payment
         Then the system should display error "<message>"
         Examples:
             | name                | email            | phone_number | address      | merchant_name               | amount | amount_type | third_party_id             | payment_delay_interval | tin_number | message                                       |
-            |                     | john@example.com | 251955555555 | 251955555555 | Bole, Addis Ababa, Ethiopia | 10.0   | FLAT        | 11234567889099867564323456 | 2h                     | 0123456789 | name is required                              |
-            | abebe               | john             | 251955555555 | 251955555555 | Bole, Addis Ababa, Ethiopia | 10.0   | FLAT        | 11234567889099867564323456 | 2h                     | 0123456789 | invalid email provided                        |
-            | sewasew multi midia |                  | 251955555555 | 251955555555 | Bole, Addis Ababa, Ethiopia | 10.0   | FLAT        | 11234567889099867564323456 | 2h                     | 0123456789 | email is required                             |
-            | sewasew multi midia | john@example.com |              | 251955555555 | Bole, Addis Ababa, Ethiopia | 10.0   | FLAT        | 11234567889099867564323456 | 2h                     | 0123456789 | phone number is required                      |
-            | sewasew multi midia | john@example.com | 251955555555 | 251955555555 | Bole, Addis Ababa, Ethiopia | 0      | FLAT        | 11234567889099867564323456 | 2h                     | 0123456789 | value must be greater than or equal to 1      |
-            | sewasew multi midia | john@example.com | 251955555555 | 251955555555 | Bole, Addis Ababa, Ethiopia | 10.0   |             | 11234567889099867564323456 | 2h                     | 0123456789 | amount type is required                       |
-            | sewasew multi midia | john@example.com | 251955555555 | 251955555555 | Bole, Addis Ababa, Ethiopia | 10.0   | Invalid     | 11234567889099867564323456 | 2h                     | 0123456789 | amount type must be either FLAT or PERCENTAGE |
-            | sewasew multi midia | john@example.com | 251955555555 | 251955555555 | Bole, Addis Ababa, Ethiopia | 10.0   | FLAT        |                            | 2h                     | 0123456789 | third-party-id is required                    |
-            | sewasew multi midia | john@example.com | 251955555555 | 251955555555 | Bole, Addis Ababa, Ethiopia | 10.0   | FLAT        | 11234567889099867564323456 |                        | 0123456789 | payment delay-interval is required            |
+            |                     | john@example.com | 251955555555 | 251955555555 | Bole, Addis Ababa, Ethiopia | 10.0   | FLAT        | 11234567889099867564323456 | 2h                     | 0123456781 | name is required                              |
+            | abebe               | john             | 251955555555 | 251955555555 | Bole, Addis Ababa, Ethiopia | 10.0   | FLAT        | 11234567889099867564323456 | 2h                     | 0123456782 | invalid email provided                        |
+            | sewasew multi midia |                  | 251955555555 | 251955555555 | Bole, Addis Ababa, Ethiopia | 10.0   | FLAT        | 11234567889099867564323456 | 2h                     | 0123456783 | email is required                             |
+            | sewasew multi midia | john@example.com |              | 251955555555 | Bole, Addis Ababa, Ethiopia | 10.0   | FLAT        | 11234567889099867564323456 | 2h                     | 0123456784 | phone number is required                      |
+            | sewasew multi midia | john@example.com | 251955555555 | 251955555555 | Bole, Addis Ababa, Ethiopia | 0      | FLAT        | 11234567889099867564323456 | 2h                     | 0123456785 | value must be greater than or equal to 1      |
+            | sewasew multi midia | john@example.com | 251955555555 | 251955555555 | Bole, Addis Ababa, Ethiopia | 10.0   |             | 11234567889099867564323456 | 2h                     | 0123456786 | amount type is required                       |
+            | sewasew multi midia | john@example.com | 251955555555 | 251955555555 | Bole, Addis Ababa, Ethiopia | 10.0   | Invalid     | 11234567889099867564323456 | 2h                     | 0123456787 | amount type must be either FLAT or PERCENTAGE |
+            | sewasew multi midia | john@example.com | 251955555555 | 251955555555 | Bole, Addis Ababa, Ethiopia | 10.0   | FLAT        |                            | 2h                     | 0123456788 | third-party-id is required                    |
+            | sewasew multi midia | john@example.com | 251955555555 | 251955555555 | Bole, Addis Ababa, Ethiopia | 10.0   | FLAT        | 11234567889099867564323456 |                        | 0123456799 | payment delay-interval is required            |
             | sewasew multi midia | john@example.com | 251955555555 | 251955555555 | Bole, Addis Ababa, Ethiopia | 10.0   | FLAT        | 11234567889099867564323456 | 2h                     |            | TIN is required                               |
