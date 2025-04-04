@@ -42,21 +42,6 @@ func (p *paymentIntent) handleFailedPayment(ctx context.Context,
 
 	p.sendWebsocketMessage(ctx, payment.ID, constant.StatusFailed)
 	// Todo: send failed callback
-	// cbs := p.TranslatePaymentStatus(payment)
-	// if err := p.HandleOnetimeCallback(ctx, dto.CreateCallbackParams{
-	// 	URL:             payment.CallBackURL,
-	// 	Method:          constant.MethodPost,
-	// 	PaymentType:     payment.PaymentType,
-	// 	Status:          constant.StatusProcessing,
-	// 	CallBackAction:  cbs.Type,
-	// 	Source:          cbs.Source,
-	// 	MerchantID:      payment.MerchantID,
-	// 	PaymentIntentID: payment.ID,
-	// 	PaymentProvider: sc.PaymentMethodName,
-	// 	Locked:          constant.StatusBoolYes,
-	// }, payment); err != nil {
-	// 	return nil, err
-	// }
 	return payment, nil
 }
 

@@ -308,21 +308,6 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 			return err
 		}
 		// Todo: send failed callback
-		// cbs := b.TranslatePaymentStatus(payment)
-		// if err := b.HandleBillerCallback(ctx, dto.CreateCallbackParams{
-		// 	URL:             payment.CallBackURL,
-		// 	Method:          constant.MethodPost,
-		// 	PaymentType:     payment.PaymentType,
-		// 	Status:          constant.StatusProcessing,
-		// 	CallBackAction:  cbs.Type,
-		// 	Source:          cbs.Source,
-		// 	MerchantID:      payment.MerchantID,
-		// 	PaymentIntentID: payment.ID,
-		// 	PaymentProvider: sc.PaymentMethodName,
-		// 	Locked:          constant.StatusBoolYes,
-		// }, payment); err != nil {
-		// 	return err
-		// }
 		return nil
 	}
 

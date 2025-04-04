@@ -383,22 +383,6 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			}
 		}
 		// Todo: send failed callback
-		// cbs := s.TranslateSubscriptionPaymentStatus(p, us)
-		// if err := s.HandleSubscriptionCallback(ctx, dto.CreateCallbackParams{
-		// 	URL:                p.CallBackURL,
-		// 	Method:             constant.MethodPost,
-		// 	PaymentType:        p.PaymentType,
-		// 	Status:             constant.StatusProcessing,
-		// 	CallBackAction:     cbs.Type,
-		// 	Source:             cbs.Source,
-		// 	MerchantID:         p.MerchantID,
-		// 	PaymentIntentID:    p.ID,
-		// 	UserSubscriptionID: us.ID,
-		// 	PaymentProvider:    sc.PaymentMethodName,
-		// 	Locked:             constant.StatusBoolYes,
-		// }, p); err != nil {
-		// 	return nil, err
-		// }
 		return p, nil
 	}
 
