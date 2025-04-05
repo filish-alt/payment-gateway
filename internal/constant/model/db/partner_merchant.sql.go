@@ -80,7 +80,7 @@ SELECT
 FROM 
     partner_merchants
 WHERE 
-    partner_id = $1 AND parent_id = $2
+    partner_id = $1 AND parent_id = $2 AND deleted_at IS NULL
 `
 
 type GetPartnerMerchantByPartnerAndParentParams struct {
@@ -117,4 +117,20 @@ func (q *Queries) GetPartnerMerchantByPartnerAndParent(ctx context.Context, arg 
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const updateIsApproved = `-- name: UpdateIsApproved :exec
+UPDATE partner_merchants
+SET is_approved = $1::status_bool
+WHERE id = $2::uuid AND deleted_at IS NULL
+`
+
+type UpdateIsApprovedParams struct {
+	Column1 StatusBool
+	Column2 uuid.UUID
+}
+
+func (q *Queries) UpdateIsApproved(ctx context.Context, arg UpdateIsApprovedParams) error {
+	_, err := q.db.Exec(ctx, updateIsApproved, arg.Column1, arg.Column2)
+	return err
 }

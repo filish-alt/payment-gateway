@@ -1,0 +1,1 @@
+ALTER TABLE partner_merchants DROP COLUMN is_approved;

@@ -17,4 +17,9 @@ SELECT
 FROM 
     partner_merchants
 WHERE 
-    partner_id = $1 AND parent_id = $2;
+    partner_id = $1 AND parent_id = $2 AND deleted_at IS NULL;
+
+-- name: UpdateIsApproved :exec
+UPDATE partner_merchants
+SET is_approved = $1::status_bool
+WHERE id = $2::uuid AND deleted_at IS NULL;
