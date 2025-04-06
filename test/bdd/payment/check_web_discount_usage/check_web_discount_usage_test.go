@@ -39,11 +39,11 @@ func TestCheckWebDiscountUsage(t *testing.T) {
 	p := &checkWebDiscountUsage{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("check-web-discount-usage-test")
+	p.Logger.Named("check-web-discount-usage-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "check Web Discount usage test",
 		&src.TestOptions{
 			Paths: []string{
@@ -80,7 +80,7 @@ func (c *checkWebDiscountUsage) aMerchantIsRegisteredInTheSystemWithTheFollowing
 	})
 
 	if err != nil {
-		c.Instance.Logger.Error(context.Background(),
+		c.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
@@ -150,7 +150,7 @@ func (c *checkWebDiscountUsage) theMerchantHasDiscountsWithTheFollowingDetails(d
 	}
 	for _, d := range c.Discount {
 		d.CurrencyID = c.currency.ID
-		discountCreated, err := c.PersistDB.Queries.CreateMerchantDiscountnew(context.Background(),
+		discountCreated, err := c.PersistDB.CreateMerchantDiscountnew(context.Background(),
 			db.CreateMerchantDiscountnewParams{
 				Code:                 d.DiscountCode,
 				MerchantID:           c.merchant.ID,
@@ -219,7 +219,7 @@ func (c *checkWebDiscountUsage) thereAreTheFollowingRegisteredCustomers(customer
 			Data:           v,
 		})
 		if err != nil {
-			c.Instance.Logger.Error(context.Background(),
+			c.Logger.Error(context.Background(),
 				"error unable to seed test customers", zap.Error(err))
 			return err
 		}
@@ -275,7 +275,7 @@ func (c *checkWebDiscountUsage) theCustomerCreatesAPaymentIntentUsingTheDiscount
 	if err != nil {
 		return err
 	}
-	_, err = c.Instance.PersistDB.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
+	_, err = c.PersistDB.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
 		ID: discountID,
 		Status: db.NullStatus{
 			Status: db.StatusACTIVE,
@@ -310,7 +310,7 @@ func (c *checkWebDiscountUsage) theCustomerHasAlreadyUsedTheDiscountCode(custome
 			c.discountID = c.discountCreated[i].ID
 		}
 	}
-	_, err := c.PersistDB.Queries.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
+	_, err := c.PersistDB.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
 		ID: c.discountID,
 		Status: db.NullStatus{
 			Status: db.StatusACTIVE,
@@ -426,7 +426,7 @@ func (c *checkWebDiscountUsage) customersHaveCreatedPaymentIntentsUsingTheDiscou
 			c.discountID = c.discountCreated[i].ID
 		}
 	}
-	_, err := c.PersistDB.Queries.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
+	_, err := c.PersistDB.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
 		ID: c.discountID,
 		Status: db.NullStatus{
 			Status: db.StatusACTIVE,
@@ -554,11 +554,11 @@ func (c *checkWebDiscountUsage) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the customer "([^"]*)" tries to create a payment intent using the same discount code$`,
 		c.theCustomerTriesToCreateAPaymentIntentUsingTheSameDiscountCode)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := c.Instance.PersistDB.TruncateTable(context.Background(), c.Instance.Logger,
+		err := c.PersistDB.TruncateTable(context.Background(), c.Logger,
 			[]string{"payment_intents", "discounts", "discount_codes",
 				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
-			c.Instance.Logger.Error(ctx, "error while truncating tables")
+			c.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		c.discountCreated = nil

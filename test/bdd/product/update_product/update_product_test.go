@@ -92,7 +92,7 @@ func (c *updateProduct) aProductHasBeenRegisteredInTheSystem(product *godog.Tabl
 		Data:           c.merchant,
 	})
 	if err != nil {
-		c.Instance.Logger.Error(context.Background(),
+		c.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
@@ -123,7 +123,7 @@ func (c *updateProduct) aProductHasBeenRegisteredInTheSystem(product *godog.Tabl
 		Data:           c.branch,
 	})
 	if err != nil {
-		c.Instance.Logger.Error(context.Background(),
+		c.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
 		return err
 	}

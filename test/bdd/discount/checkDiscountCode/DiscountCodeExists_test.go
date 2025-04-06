@@ -43,11 +43,11 @@ func TestCheckDiscountCode(t *testing.T) {
 	p := &CheckDiscountCode{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("create-discount-test")
+	p.Logger.Named("create-discount-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "create Discount test",
 		&src.TestOptions{
 			Paths: []string{
@@ -358,7 +358,7 @@ func (c *CheckDiscountCode) theMerchantNeedsToCreateDiscountWithTheFollowingDeta
 			Amount:  decimal.NewFromFloat(10),
 		},
 	}
-	_, err = c.PersistDB.Queries.CreateMerchantDiscountnew(context.Background(), db.CreateMerchantDiscountnewParams{
+	_, err = c.PersistDB.CreateMerchantDiscountnew(context.Background(), db.CreateMerchantDiscountnewParams{
 		Code:                 c.Discount.DiscountCode,
 		MerchantID:           c.merchant[0].ID,
 		PaymentType:          string(c.Discount.PaymentType),
@@ -396,11 +396,11 @@ func (c *CheckDiscountCode) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the merchant needs to create discount with the following details:$`,
 		c.theMerchantNeedsToCreateDiscountWithTheFollowingDetails)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := c.Instance.PersistDB.TruncateTable(context.Background(), c.Instance.Logger,
+		err := c.PersistDB.TruncateTable(context.Background(), c.Logger,
 			[]string{"discounts", "discount_codes", "user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
-			c.Instance.Logger.Error(ctx, "error while truncating tables")
+			c.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		c.permissions = nil

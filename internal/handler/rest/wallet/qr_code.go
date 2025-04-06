@@ -24,7 +24,7 @@ import (
 //	@param			request		body		dto.CreateQrCode	true	"QR Code creation request"
 //	@Success		201			{object}	doc.SuccessResponse{data=dto.QrCode,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"Invalid input | Server error"
-//	@Router			/merchants/{merchant_id}/qr-codes [post]
+//	@Router			/merchants/{merchant_id}/wallets/{id}/qr-codes [post]
 //	@security		BearerAuth
 func (w *wallet) CreateQRCode(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, w.contextTimeout)
@@ -133,4 +133,38 @@ func (w *wallet) QRPayment(c *gin.Context) {
 	}
 
 	response.SendSuccessResponse(c, http.StatusOK, pay, nil)
+}
+
+// DeleteMerchantWallets
+//
+//	@Summary		Deletes qr code
+//	@Description	Delete the wallet's qr code.
+//	@Tags			wallets
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id	path		string	true	"merchant id"
+//	@param			id			path		string	true	"qr code id"
+//	@Success		200			{object}	doc.SuccessResponse{data=dto.QrCode,meta_data=interface{}}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants/{merchant_id}/qr-codes/{id} [delete]
+//	@security		BearerAuth
+func (w *wallet) DeleteQRCode(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), w.contextTimeout)
+	defer cancel()
+
+	mID, err := utils.GetMerchantIDFromContext(c, w.contextTimeout)
+	if err != nil {
+		w.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+		_ = c.Error(err)
+		return
+	}
+
+	result, err := w.module.DeleteQRCode(ctx, mID, c.Param("id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, result, nil)
 }

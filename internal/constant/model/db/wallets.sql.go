@@ -53,6 +53,68 @@ func (q *Queries) CreateWallet(ctx context.Context, arg CreateWalletParams) (Wal
 	return i, err
 }
 
+const deleteQrCode = `-- name: DeleteQrCode :one
+UPDATE qr_codes 
+SET deleted_at = NOW() 
+WHERE qr_codes.id = $1
+AND qr_codes.deleted_at IS NULL
+AND wallet_id IN (
+  SELECT id FROM wallets w
+  WHERE w.merchant_id = $2 
+  AND w.deleted_at IS NULL
+)
+RETURNING qr_codes.id, qr_codes.wallet_id, qr_codes.amount, qr_codes.type, qr_codes.status, qr_codes.expires_at, qr_codes.created_at, qr_codes.updated_at, qr_codes.deleted_at
+`
+
+type DeleteQrCodeParams struct {
+	ID         uuid.UUID
+	MerchantID uuid.UUID
+}
+
+func (q *Queries) DeleteQrCode(ctx context.Context, arg DeleteQrCodeParams) (QrCode, error) {
+	row := q.db.QueryRow(ctx, deleteQrCode, arg.ID, arg.MerchantID)
+	var i QrCode
+	err := row.Scan(
+		&i.ID,
+		&i.WalletID,
+		&i.Amount,
+		&i.Type,
+		&i.Status,
+		&i.ExpiresAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
+const deleteWallet = `-- name: DeleteWallet :one
+Update wallets set deleted_at=now() where merchant_id=$1 and id=$2 and deleted_at is NULL and type!='MAIN' RETURNING id, merchant_id, name, description, type, wallet_id, status, created_at, updated_at, deleted_at
+`
+
+type DeleteWalletParams struct {
+	MerchantID uuid.UUID
+	ID         uuid.UUID
+}
+
+func (q *Queries) DeleteWallet(ctx context.Context, arg DeleteWalletParams) (Wallet, error) {
+	row := q.db.QueryRow(ctx, deleteWallet, arg.MerchantID, arg.ID)
+	var i Wallet
+	err := row.Scan(
+		&i.ID,
+		&i.MerchantID,
+		&i.Name,
+		&i.Description,
+		&i.Type,
+		&i.WalletID,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
 const getPrimaryWalletByMerchantID = `-- name: GetPrimaryWalletByMerchantID :one
 SELECT 
     wallets.id, wallets.merchant_id, wallets.name, wallets.description, wallets.type, wallets.wallet_id, wallets.status, wallets.created_at, wallets.updated_at, wallets.deleted_at,
@@ -139,6 +201,7 @@ qr.id, qr.wallet_id, qr.amount, qr.type, qr.status, qr.expires_at, qr.created_at
     'description', w.description,
     'created_at', w.created_at,
     'updated_at', w.updated_at,
+    'status', w.status,
     'merchant', json_build_object(
       'id', m.id, 
 			'name', m.name, 

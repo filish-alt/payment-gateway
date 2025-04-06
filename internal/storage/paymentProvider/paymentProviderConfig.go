@@ -30,7 +30,7 @@ func Init(db persistencedb.PersistenceDB, log logit.Logger) storage.PaymentProvi
 func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context,
 	req dto.CreatePaymentProvider) (
 	*dto.PaymentProviderConfig, error) {
-	pr, err := p.db.Queries.CreatePaymentProvider(ctx,
+	pr, err := p.db.CreatePaymentProvider(ctx,
 		db.CreatePaymentProviderParams{
 			MerchantID:      req.MerchantID,
 			PaymentMethodID: req.PaymentMethodID,
@@ -68,16 +68,16 @@ func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context,
 func (p *PaymentProvider) GetPaymentProvider(ctx context.Context,
 	req dto.CheckMerchantProviderConfig) (
 	*dto.PaymentProviderConfig, error) {
-	pr, err := p.db.Queries.CheckMerchantProviderConfig(ctx,
+	pr, err := p.db.CheckMerchantProviderConfig(ctx,
 		db.CheckMerchantProviderConfigParams{
 			MerchantID:      req.MerchantID,
 			PaymentMethodID: req.PaymentMethodID,
 		})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "payment provider config is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "payment provider config not found")
 			p.logger.Error(ctx,
-				"payment provider config is not found",
+				"payment provider config not found",
 				zap.Error(err),
 				zap.String("payment-method-id", req.PaymentMethodID.String()),
 			)
@@ -115,7 +115,7 @@ func (p *PaymentProvider) GetPaymentProvider(ctx context.Context,
 func (p *PaymentProvider) CheckPaymentProvider(ctx context.Context,
 	req dto.CheckMerchantProviderConfig) (
 	*dto.PaymentProviderConfig, bool, error) {
-	pr, err := p.db.Queries.CheckMerchantProviderConfig(ctx,
+	pr, err := p.db.CheckMerchantProviderConfig(ctx,
 		db.CheckMerchantProviderConfigParams{
 			MerchantID:      req.MerchantID,
 			PaymentMethodID: req.PaymentMethodID,

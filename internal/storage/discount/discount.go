@@ -36,7 +36,7 @@ func INIT(persistence persistencedb.PersistenceDB,
 func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams,
 	merchantID uuid.UUID,
 ) (*dto.Discount, error) {
-	discount, err := d.persistenceQueries.Queries.CreateMerchantDiscountnew(ctx,
+	discount, err := d.persistenceQueries.CreateMerchantDiscountnew(ctx,
 		db.CreateMerchantDiscountnewParams{
 			Code:                 req.DiscountCode,
 			MerchantID:           merchantID,
@@ -160,7 +160,7 @@ func (d *discount) GetDiscountCodesList(ctx context.Context, param pagewave.Filt
 func (d *discount) GetActiveSubscriptionDiscount(ctx context.Context, req dto.FetchActiveDiscountParams) (
 	*dto.Discount, bool, error,
 ) {
-	discount, err := d.persistenceQueries.Queries.GetActiveSubscriptionDiscount(
+	discount, err := d.persistenceQueries.GetActiveSubscriptionDiscount(
 		ctx,
 		db.GetActiveSubscriptionDiscountParams{
 			Code:             req.DiscountCode,
@@ -222,7 +222,7 @@ func (d *discount) GetActiveSubscriptionDiscount(ctx context.Context, req dto.Fe
 func (d *discount) GetActivePaymentDiscount(ctx context.Context, req dto.FetchActiveDiscountParams) (
 	*dto.Discount, bool, error,
 ) {
-	discount, err := d.persistenceQueries.Queries.GetActivePaymentDiscount(ctx, db.GetActivePaymentDiscountParams{
+	discount, err := d.persistenceQueries.GetActivePaymentDiscount(ctx, db.GetActivePaymentDiscountParams{
 		Code:             req.DiscountCode,
 		MerchantID:       req.MerchantID,
 		PaymentMethodIds: sql.UUIDOrNull(req.PaymentMethodID),
@@ -280,7 +280,7 @@ func (d *discount) GetDiscountByID(ctx context.Context, merchantID,
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "discount is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "discount not found")
 			d.logger.Error(ctx,
 				"discount not found",
 				zap.String("discount-id", discountID.String()),
@@ -332,7 +332,7 @@ func (d *discount) GetDiscountByPriceID(ctx context.Context, merchantID,
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "discount is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "discount not found")
 			d.logger.Error(ctx,
 				"discount not found",
 				zap.String("discount-id", discountID.String()),
@@ -385,7 +385,7 @@ func (d *discount) GetDiscountByPriceID(ctx context.Context, merchantID,
 func (d *discount) UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams,
 	discountID uuid.UUID,
 ) (*dto.Discount, error) {
-	discount, err := d.persistenceQueries.Queries.UpdateDiscount(ctx, db.UpdateDiscountParams{
+	discount, err := d.persistenceQueries.UpdateDiscount(ctx, db.UpdateDiscountParams{
 		ID: discountID,
 		Status: db.NullStatus{
 			Status: db.Status(req.Status),
@@ -475,7 +475,7 @@ func (d *discount) CreatePriceDiscountAmounts(ctx context.Context,
 	req dto.CreatePlanDiscount,
 ) error {
 	for _, p := range req.PlanAmount {
-		err := d.persistenceQueries.Queries.CreatePlanDiscount(ctx,
+		err := d.persistenceQueries.CreatePlanDiscount(ctx,
 			db.CreatePlanDiscountParams{
 				PriceID:    p.PriceID,
 				Amount:     p.Amount,
@@ -493,7 +493,7 @@ func (d *discount) CreatePriceDiscountAmounts(ctx context.Context,
 func (d *discount) GetPerPlanDiscountByDiscountID(ctx context.Context,
 	discountID uuid.UUID,
 ) ([]dto.PlanDiscount, error) {
-	discounts, err := d.persistenceQueries.Queries.GetPlanDiscountByDiscountID(ctx, discountID)
+	discounts, err := d.persistenceQueries.GetPlanDiscountByDiscountID(ctx, discountID)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "discount not found")
