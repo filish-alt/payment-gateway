@@ -117,7 +117,6 @@ func (c *CreateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 		ReturnURL:       "https://google.com",
 		CallbackURL:     "https://google.com",
 		Status:          constant.StatusActive,
-		WalletID:        "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
 	}
 	c.merchant = append(c.merchant, dto.Merchant{
 		ID:              uuid.New(),
@@ -136,7 +135,6 @@ func (c *CreateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 		ReturnURL:       "https://twofcapital.com",
 		CallbackURL:     "https://twofcapital.com",
 		Status:          constant.StatusActive,
-		WalletID:        "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
 	}, merchant2)
 	//seed test merchant data
 	for _, m := range c.merchant {

@@ -20,7 +20,7 @@ func (p *biller) AddWebBillEvent(
 	ctx context.Context,
 	paymentIntentID uuid.UUID) error {
 
-	pd, err := p.paymentPersistance.GetPaymentIntentDetail(ctx, paymentIntentID, uuid.Nil)
+	pd, err := p.paymentPersistence.GetPaymentIntentDetail(ctx, paymentIntentID, uuid.Nil)
 	if err != nil {
 		return err
 	}
@@ -38,7 +38,7 @@ func (p *biller) AddWebBillEvent(
 		return err
 	}
 
-	m, err := p.merchantPersistance.GetMerchantKeyByMerchantID(ctx, pd.MerchantID)
+	m, err := p.merchantPersistence.GetMerchantKeyByMerchantID(ctx, pd.MerchantID)
 	if err != nil {
 		return err
 	}
@@ -137,7 +137,7 @@ func (p *biller) SendWebhookEvent(
 				return nil, err
 			}
 
-			res, err := p.httpClinet.DoRequest(ctx,
+			res, err := p.httpClient.DoRequest(ctx,
 				http.MethodPost,
 				cb.URL,
 				"application/json",

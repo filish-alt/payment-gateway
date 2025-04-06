@@ -20,20 +20,20 @@ import (
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 )
 
-type customerPersistance struct {
+type customerPersistence struct {
 	persistenceQueries persistencedb.PersistenceDB
 	logger             logit.Logger
 }
 
 func InitCustomer(persistenceQueries persistencedb.PersistenceDB,
 	logger logit.Logger) storage.Customer {
-	return &customerPersistance{
+	return &customerPersistence{
 		logger:             logger,
 		persistenceQueries: persistenceQueries,
 	}
 }
 
-func (c *customerPersistance) CreateCustomer(ctx context.Context,
+func (c *customerPersistence) CreateCustomer(ctx context.Context,
 	param dto.Customer) (*dto.Customer, error) {
 	createdCustomer, err := c.persistenceQueries.CreateCustomer(ctx,
 		db.CreateCustomerParams{
@@ -61,7 +61,7 @@ func (c *customerPersistance) CreateCustomer(ctx context.Context,
 	}, nil
 }
 
-func (c *customerPersistance) GetCustomerByID(ctx context.Context,
+func (c *customerPersistence) GetCustomerByID(ctx context.Context,
 	param uuid.UUID) (*dto.Customer, error) {
 	cDB, err := c.persistenceQueries.Queries.GetCustomerByID(ctx, param)
 	if err != nil {
@@ -87,7 +87,7 @@ func (c *customerPersistance) GetCustomerByID(ctx context.Context,
 		UpdatedAt:   cDB.UpdatedAt,
 	}, nil
 }
-func (c *customerPersistance) GetCustomerByPhoneNum(ctx context.Context,
+func (c *customerPersistence) GetCustomerByPhoneNum(ctx context.Context,
 	phone string, merchantID uuid.UUID) (*dto.Customer, error) {
 	cDB, err := c.persistenceQueries.Queries.GetCustomerByPhoneNum(ctx, db.GetCustomerByPhoneNumParams{
 		PhoneNumber: phone,
@@ -116,7 +116,7 @@ func (c *customerPersistance) GetCustomerByPhoneNum(ctx context.Context,
 		UpdatedAt:   cDB.UpdatedAt,
 	}, nil
 }
-func (c *customerPersistance) GetAllCustomers(ctx context.Context,
+func (c *customerPersistence) GetAllCustomers(ctx context.Context,
 	param pagewave.FilterParams) ([]dto.CustomerList, *response.MetaData, error) {
 
 	customers, metadata, err := c.persistenceQueries.GetAllCustomers(ctx, param)

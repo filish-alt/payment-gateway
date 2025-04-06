@@ -16,6 +16,7 @@ import (
 	"paymentgateway/internal/module/merchant"
 	paymentprovider "paymentgateway/internal/module/paymentProvider"
 	paymentintent "paymentgateway/internal/module/payment_intent"
+	"paymentgateway/internal/module/wallet"
 
 	paymentmethods "paymentgateway/internal/module/payment_methods"
 	"paymentgateway/internal/module/payout"
@@ -56,6 +57,7 @@ type Module struct {
 	paymentProvider  module.PaymentProvider
 	Biller           module.Biller
 	Account          module.Account
+	wallet           module.Wallet
 }
 
 func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log logit.Logger, platform platform.Layer,
@@ -98,6 +100,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			platform.Airtime,
 			platform.SMS,
 			state.SMSCred,
+			persistence.wallet,
 		),
 		priceConfig: price.InitPrice(persistence.price, persistence.currency,
 			persistence.product,
@@ -114,6 +117,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			platform.Opa,
 			state.AuthDomains,
 			persistence.accounts,
+			persistence.wallet,
 		),
 		product: product.Init(log.Named("product-module"), persistence.product,
 			persistence.UserSubscription),
@@ -133,6 +137,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			platform.Enatbank,
 			persistence.paymentMethod,
 			persistence.paymentProvider,
+			persistence.wallet,
 		),
 		Auth: auth.Init(log.Named("auth-module"), platform.SSO, persistence.Users),
 		Discount: discount.INIT(persistence.Discount, persistence.price,
@@ -168,6 +173,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			persistence.paymentProvider,
 			persistence.config,
 			persistence.accounts,
+			persistence.wallet,
 		),
 		asset: asset.Init(log.Named("asset-module"), platform.Asset, state.UploadParams),
 		transfer: transfer.Init(
@@ -181,16 +187,29 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			platform.Telebirr,
 			platform.Enatbank,
 			persistence.paymentProvider,
+			persistence.wallet,
 		),
 		config: config.Init(log.Named("config-module"), persistence.config),
 		paymentProvider: paymentprovider.Init(log.Named("payment-provider-module"),
 			persistence.paymentProvider, persistence.paymentMethod,
 			persistence.merchant, persistence.accounts, platform.Acc),
-		Biller: biller.NewBiller(log, state.Cbemobile, platform.Token,
+		Biller: biller.Init(log.Named("biller-module"), state.Cbemobile, platform.Token,
 			persistence.customer, persistence.currency, persistence.PaymentIntent,
 			persistence.config, persistence.merchant, persistence.paymentMethod,
 			persistence.Discount, state.AccountingParams, persistence.accounts,
-			platform.Acc, persistence.callback, platform.HTTPClient),
-		Account: account.NewAccount(log, platform.Acc, persistence.merchant),
+			platform.Acc, persistence.callback, platform.HTTPClient, persistence.wallet),
+		Account: account.Init(log.Named("account-module"), platform.Acc, persistence.merchant, persistence.wallet),
+		wallet: wallet.Init(log.Named("wallet-module"),
+			platform.Acc,
+			persistence.merchant,
+			persistence.wallet,
+			state.AccountingParams,
+			persistence.paymentMethod,
+			state.QRCode,
+			persistence.PaymentIntent,
+			persistence.customer,
+			persistence.config,
+			persistence.currency,
+		),
 	}
 }

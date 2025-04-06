@@ -12,7 +12,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func (m *merchantPersistance) GetMerchantPaymentKeyByMerchantID(ctx context.Context, merchantID, paymentID uuid.UUID) (
+func (m *merchantPersistence) GetMerchantPaymentKeyByMerchantID(ctx context.Context, merchantID, paymentID uuid.UUID) (
 	*dto.MerchantPaymentKey, error) {
 	merchantkey, err := m.persistenceQueries.GetMerchantPaymentKeyByMerchantPaymentID(ctx,
 		db.GetMerchantPaymentKeyByMerchantPaymentIDParams{
@@ -50,7 +50,6 @@ func (m *merchantPersistance) GetMerchantPaymentKeyByMerchantID(ctx context.Cont
 			MerchantName:      merchantkey.MerchantName,
 			Logo:              merchantkey.MerchantLogo.String,
 			ReturnURL:         merchantkey.MerchantReturnUrl.String,
-			WalletID:          merchantkey.MerchantWalletID.String,
 			CreatedAt:         merchantkey.MerchantCreatedAt,
 			Status:            constant.Status(merchantkey.MerchantStatus),
 			Recurring:         constant.StatusBool(merchantkey.MerchantRecurring.String),
@@ -61,7 +60,7 @@ func (m *merchantPersistance) GetMerchantPaymentKeyByMerchantID(ctx context.Cont
 		},
 	}, nil
 }
-func (m *merchantPersistance) CreateMerchantPaymentKey(ctx context.Context, req dto.CreateMerchantPaymentKeyParams) (
+func (m *merchantPersistence) CreateMerchantPaymentKey(ctx context.Context, req dto.CreateMerchantPaymentKeyParams) (
 	*dto.MerchantPaymentKey, error) {
 	merchantkey, err := m.persistenceQueries.GenerateMerchantPaymentKey(ctx, req)
 	if err != nil {
@@ -71,10 +70,10 @@ func (m *merchantPersistance) CreateMerchantPaymentKey(ctx context.Context, req 
 	}
 	return merchantkey, nil
 }
-func (m merchantPersistance) InActiveMerchantPaymentkey(ctx context.Context,
+func (m merchantPersistence) InActiveMerchantPaymentKey(ctx context.Context,
 	merchantID, paymentMethodID uuid.UUID) error {
-	err := m.persistenceQueries.InActiveMerchantPaymentkey(ctx,
-		db.InActiveMerchantPaymentkeyParams{
+	err := m.persistenceQueries.InActiveMerchantPaymentKey(ctx,
+		db.InActiveMerchantPaymentKeyParams{
 			MerchantID:      merchantID,
 			PaymentMethodID: paymentMethodID,
 		})

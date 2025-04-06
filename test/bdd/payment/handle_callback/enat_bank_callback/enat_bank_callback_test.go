@@ -13,6 +13,7 @@ import (
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/test"
 
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
@@ -73,7 +74,7 @@ func (p *enatbankCallbackTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 		return err
 	}
 	m.ID = uuid.New()
-	m.WalletID = "2000-9af62808-4978-48d4-abdd-88d7266005b8"
+
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
@@ -82,6 +83,17 @@ func (p *enatbankCallbackTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 	if err != nil {
 		return err
 	}
+
+	if _, err := p.PersistDB.Queries.CreateWallet(context.Background(), db.CreateWalletParams{
+		WalletID:    "2000-9af62808-4978-48d4-abdd-88d7266005b8",
+		MerchantID:  m.ID,
+		Type:        db.WalletTypeMAIN,
+		Name:        "Main Wallet",
+		Description: sql.StringOrNull("Main wallet"),
+	}); err != nil {
+		return err
+	}
+
 	p.merchant = m
 	_, tokenID, err := p.Platform.Token.CreatePasetoToken(m.ID, uuid.New(), time.Hour*24)
 	if err != nil {
@@ -252,7 +264,10 @@ func (p *enatbankCallbackTest) thereIsAProcessingPayment(paymentData *godog.Tabl
 
 	pID := uuid.New()
 	p.paymentID = pID
-
+	wallet, err := p.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), p.merchant.ID)
+	if err != nil {
+		return err
+	}
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
 		PrimaryKeyName: "id",
@@ -272,6 +287,7 @@ func (p *enatbankCallbackTest) thereIsAProcessingPayment(paymentData *godog.Tabl
 			"payment_type":           constant.PaymentTypeOneTime,
 			"third_party_payment_id": uuid.NewString(),
 			"config_version":         1,
+			"wallet_id":              wallet.ID,
 		},
 	})
 	if err != nil {
@@ -349,7 +365,7 @@ func (p *enatbankCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		err := p.Instance.PersistDB.TruncateTable(context.Background(), p.Instance.Logger,
 			[]string{"call_backs", "transactions", "payment_intents",
 				"currencies",
-				"branches", "customers", "merchants"})
+				"branches", "customers", "merchants", "wallets"})
 		if err != nil {
 			p.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err

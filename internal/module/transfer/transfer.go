@@ -25,7 +25,7 @@ import (
 type transfer struct {
 	transferStorage          storage.Transfer
 	paymentMethodStorage     storage.PaymentMethod
-	merchantPersistance      storage.Merchant
+	merchantPersistence      storage.Merchant
 	paymentIntentPersistence storage.PaymentIntent
 	log                      logit.Logger
 	telebirrPlatform         platform.Telebirr
@@ -33,11 +33,12 @@ type transfer struct {
 	acc                      accounting_client.AccountingClient
 	accountingParams         state.AccountingParams
 	paymentProvider          storage.PaymentProvider
+	wallet                   storage.Wallet
 }
 
 func Init(transferStorage storage.Transfer,
 	paymentMethodStorage storage.PaymentMethod,
-	merchantPersistance storage.Merchant,
+	merchantPersistence storage.Merchant,
 	paymentIntentPersistence storage.PaymentIntent,
 	log logit.Logger,
 	acc accounting_client.AccountingClient,
@@ -45,18 +46,20 @@ func Init(transferStorage storage.Transfer,
 	telebirrPlatform platform.Telebirr,
 	enatBankPlatform platform.EnatBank,
 	paymentProvider storage.PaymentProvider,
+	wallet storage.Wallet,
 ) module.Transfer {
 	return &transfer{
 		transferStorage:          transferStorage,
 		paymentMethodStorage:     paymentMethodStorage,
 		log:                      log,
-		merchantPersistance:      merchantPersistance,
+		merchantPersistence:      merchantPersistence,
 		paymentIntentPersistence: paymentIntentPersistence,
 		acc:                      acc,
 		accountingParams:         accountingParams,
 		telebirrPlatform:         telebirrPlatform,
 		enatBankPlatform:         enatBankPlatform,
 		paymentProvider:          paymentProvider,
+		wallet:                   wallet,
 	}
 }
 
@@ -92,7 +95,7 @@ func (t *transfer) Create(ctx context.Context, param dto.CreateTransfer) (*dto.T
 				return nil, err
 			}
 
-			merchant, err = t.merchantPersistance.GetMerchantByID(ctx, merchantID)
+			merchant, err = t.merchantPersistence.GetMerchantByID(ctx, merchantID)
 			if err != nil {
 				return nil, err
 			}
@@ -147,7 +150,7 @@ func (t *transfer) Confirm(ctx context.Context, param string) (*dto.Transfer, er
 				t.log.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
 				return nil, err
 			}
-			merchant, err = t.merchantPersistance.GetMerchantByID(ctx, merchantID)
+			merchant, err = t.merchantPersistence.GetMerchantByID(ctx, merchantID)
 			if err != nil {
 				return nil, err
 			}
@@ -244,10 +247,15 @@ func (t *transfer) Confirm(ctx context.Context, param string) (*dto.Transfer, er
 		account = t.accountingParams.EnatBankCashOutAccount
 	}
 
+	wallet, err := t.wallet.GetPrimaryWalletByMerchantID(ctx, merchant.ID)
+	if err != nil {
+		return nil, err
+	}
+
 	tx, err := t.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 		Ledgers: []accounting_client.Ledgers{
 			{
-				AccountID:            merchant.WalletID,
+				AccountID:            wallet.WalletID,
 				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
 				Amount:               request.TransferAmount,
 			},

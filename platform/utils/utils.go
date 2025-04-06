@@ -3,6 +3,7 @@ package utils
 import (
 	"bytes"
 	"context"
+	"crypto/hmac"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
@@ -290,7 +291,7 @@ func GetAuthParameters(c context.Context) opa.Request {
 
 	var req opa.Request
 
-	if user, ok := c.Value("x-user").(string); ok {
+	if user, ok := c.Value("x-user-id").(string); ok {
 		req.Subject = user
 	}
 
@@ -396,4 +397,14 @@ func GetMerchantIDFromContext(c *gin.Context, timeOut time.Duration) (string, er
 	}
 
 	return mID, nil
+}
+
+func GenerateHMAC(data, secret string) string {
+	h := hmac.New(sha256.New, []byte(secret))
+	h.Write([]byte(data))
+	return base64.URLEncoding.EncodeToString(h.Sum(nil))
+}
+
+func VerifyHMAC(data, receivedMAC, secret string) bool {
+	return hmac.Equal([]byte(receivedMAC), []byte(GenerateHMAC(data, secret)))
 }

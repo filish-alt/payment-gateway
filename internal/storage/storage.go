@@ -110,9 +110,9 @@ type Merchant interface {
 		*dto.MerchantPaymentKey, error)
 	CreateMerchantPaymentKey(ctx context.Context, req dto.CreateMerchantPaymentKeyParams) (
 		*dto.MerchantPaymentKey, error)
-	InActiveMerchantPaymentkey(ctx context.Context,
+	InActiveMerchantPaymentKey(ctx context.Context,
 		merchantID, paymentMethodID uuid.UUID) error
-	InActiveMerchantkey(ctx context.Context,
+	InActiveMerchantKey(ctx context.Context,
 		merchantID uuid.UUID) error
 	GetListOfMerchantKeys(ctx context.Context,
 		param pagewave.FilterParams) ([]dto.MerchantKey, *response.MetaData, error)
@@ -147,9 +147,6 @@ type PaymentIntent interface {
 	CheckWebDiscountUsage(ctx context.Context, req dto.CheckWebDiscountUsageParams) (bool, error)
 	GetTransactionByProviderTransID(ctx context.Context,
 		id string) (*dto.CreateTransaction, error)
-	GetPaymentIntentByThirdPartyID(
-		ctx context.Context,
-		arg dto.GetPaymentIntentByThirdParty) (*dto.PaymentIntent, error)
 	CreateSplitPaymentRule(
 		ctx context.Context,
 		params dto.CreateSplitPaymentRule,
@@ -261,4 +258,17 @@ type Accounts interface {
 	CreateAccount(ctx context.Context, req dto.CreateAccountsParams) (*dto.Account, error)
 	UpdateAccount(ctx context.Context, req dto.UpdateAccountsParams) (*dto.Account, error)
 	GetAccount(ctx context.Context, merchantID uuid.UUID) (*dto.Account, error)
+}
+
+type Wallet interface {
+	CreateWallet(ctx context.Context, arg dto.CreateWalletsParams) (*dto.Wallet, error)
+	GetPrimaryWalletByMerchantID(ctx context.Context, merchantID uuid.UUID) (*dto.Wallet, error)
+	GetWallet(ctx context.Context, id, merchantID uuid.UUID) (*dto.Wallet, error)
+	UpdateWallet(ctx context.Context, walletID, merchantID uuid.UUID, param dto.UpdateWallet) (*dto.Wallet, error)
+	GetMerchantWallets(ctx context.Context,
+		merchantID uuid.UUID,
+		param pagewave.FilterParams,
+	) ([]dto.Wallet, *response.MetaData, error)
+	InsertQRMetaData(ctx context.Context, param dto.CreateQrCode, walletID uuid.UUID) (*dto.QrCode, error)
+	GetQRMetaData(ctx context.Context, id uuid.UUID) (*dto.QrCode, error)
 }

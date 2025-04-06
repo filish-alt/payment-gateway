@@ -169,7 +169,6 @@ func (s *getListOfMerchantsTest,
 				"LicenseNumber",
 				"TINNumber",
 				"Status",
-				"WalletID",
 				"CallbackURL",
 			})
 			if err == nil {

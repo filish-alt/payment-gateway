@@ -73,10 +73,11 @@ func ValidateAfterCurrentTime(timeval interface{}) error {
 		return fmt.Errorf("value must be an int64 type: %T", timeval)
 	}
 	if !val.After(time.Now()) {
-		return validation.NewError("400", "value must be positive")
+		return validation.NewError("400", "time must be in the future")
 	}
 	return nil
 }
+
 func ValidateDecimalMin(minValue decimal.Decimal, message string) validation.RuleFunc {
 	return func(value interface{}) error {
 		val, ok := value.(decimal.Decimal)

@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
@@ -101,7 +102,6 @@ func (c *CancelSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *god
 		ReturnURL:       "https://twofcapital.com",
 		CallbackURL:     "https://twofcapital.com",
 		Status:          constant.StatusActive,
-		WalletID:        "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
 	}
 
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
@@ -112,6 +112,16 @@ func (c *CancelSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *god
 	if err != nil {
 		c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+		return err
+	}
+
+	if _, err := c.PersistDB.Queries.CreateWallet(context.Background(), db.CreateWalletParams{
+		WalletID:    "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
+		MerchantID:  c.merchant.ID,
+		Type:        db.WalletTypeMAIN,
+		Name:        "Main Wallet",
+		Description: sql.StringOrNull("Main wallet"),
+	}); err != nil {
 		return err
 	}
 
@@ -379,7 +389,7 @@ func (c *CancelSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := c.Instance.PersistDB.TruncateTable(context.Background(), c.Instance.Logger,
 			[]string{"user_mandate", "transactions", "payment_intents", "user_subscription_payment_methods",
-				"user_subscriptions", "prices", "currencies", "products", "branches", "customers", "merchants"})
+				"user_subscriptions", "prices", "currencies", "products", "branches", "customers", "merchants", "wallets"})
 		if err != nil {
 			c.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err

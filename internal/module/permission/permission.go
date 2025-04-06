@@ -56,7 +56,7 @@ func (p *permission) GetAllPermissions(ctx context.Context, authParam opa.Reques
 	return permission, nil
 }
 func (p *permission) ListDomainPermissions(ctx context.Context) ([]dto.UserPermissions, error) {
-	userID, ok := ctx.Value("x-user").(string)
+	userID, ok := ctx.Value("x-user-id").(string)
 	if userID == "" || !ok {
 		err := errors.ErrInvalidUserInput.New("unable to fetch user ID")
 		p.log.Error(ctx, "unable to fetch user ID", zap.Error(err),
@@ -104,7 +104,7 @@ func (p *permission) ListDomainPermissions(ctx context.Context) ([]dto.UserPermi
 }
 
 func (p *permission) GetUserPermissionsWithinTenant(ctx context.Context) ([]opa.Permission, error) {
-	userID, ok := ctx.Value("x-user").(string)
+	userID, ok := ctx.Value("x-user-id").(string)
 	if userID == "" || !ok {
 		err := errors.ErrInvalidUserInput.New("unable to fetch user ID")
 		p.log.Error(ctx, "unable to fetch user ID", zap.Error(err),

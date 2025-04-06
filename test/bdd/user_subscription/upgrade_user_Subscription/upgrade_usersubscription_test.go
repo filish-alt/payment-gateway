@@ -13,6 +13,7 @@ import (
 	"paymentgateway/test/bdd"
 	"testing"
 
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
@@ -103,7 +104,6 @@ func (t *UpgradeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *go
 		ReturnURL:       "https://twofcapital.com",
 		CallbackURL:     "https://twofcapital.com",
 		Status:          constant.StatusActive,
-		WalletID:        "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
 	}
 
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
@@ -114,6 +114,16 @@ func (t *UpgradeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *go
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+		return err
+	}
+
+	if _, err := t.PersistDB.Queries.CreateWallet(context.Background(), db.CreateWalletParams{
+		WalletID:    "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
+		MerchantID:  t.merchant.ID,
+		Type:        db.WalletTypeMAIN,
+		Name:        "Main Wallet",
+		Description: sql.StringOrNull("Main wallet"),
+	}); err != nil {
 		return err
 	}
 
@@ -354,6 +364,10 @@ func (t *UpgradeSubscription) aUserSubscribesForFirstPlan() error {
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+	wallet, err := t.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), t.merchant.ID)
+	if err != nil {
+		return err
+	}
 	t.paymentIntent = dto.CreatePaymentIntent{
 		ID:                       uuid.New(),
 		ThirdPartyPaymentID:      uuid.New().String(),
@@ -369,6 +383,7 @@ func (t *UpgradeSubscription) aUserSubscribesForFirstPlan() error {
 		CustomerID:               t.customer.ID,
 		SplitBill:                constant.StatusBoolNO,
 		MerchantID:               t.branch.MerchantID,
+		WalletID:                 wallet.ID,
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
@@ -388,6 +403,7 @@ func (t *UpgradeSubscription) aUserSubscribesForFirstPlan() error {
 			"customer_id":                 t.paymentIntent.CustomerID,
 			"merchant_id":                 t.paymentIntent.MerchantID,
 			"split_bill":                  t.paymentIntent.SplitBill,
+			"wallet_id":                   t.paymentIntent.WalletID,
 		},
 	})
 	if err != nil {
@@ -533,6 +549,10 @@ func (t *UpgradeSubscription) userNeedsToUpgradeToThirdPlan() error {
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+	wallet, err := t.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), t.merchant.ID)
+	if err != nil {
+		return err
+	}
 	t.paymentIntent = dto.CreatePaymentIntent{
 		ID:                       uuid.New(),
 		ThirdPartyPaymentID:      uuid.New().String(),
@@ -548,6 +568,7 @@ func (t *UpgradeSubscription) userNeedsToUpgradeToThirdPlan() error {
 		CustomerID:               t.customer.ID,
 		SplitBill:                constant.StatusBoolNO,
 		MerchantID:               t.branch.MerchantID,
+		WalletID:                 wallet.ID,
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
@@ -567,6 +588,7 @@ func (t *UpgradeSubscription) userNeedsToUpgradeToThirdPlan() error {
 			"customer_id":                 t.paymentIntent.CustomerID,
 			"split_bill":                  t.paymentIntent.SplitBill,
 			"merchant_id":                 t.paymentIntent.MerchantID,
+			"wallet_id":                   t.paymentIntent.WalletID,
 		},
 	})
 	if err != nil {
@@ -589,7 +611,14 @@ func (t *UpgradeSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
 			[]string{"user_mandate", "transactions", "call_backs", "payment_intents",
 				"user_subscription_payment_methods", "user_subscriptions", "prices",
-				"currencies", "products", "branches", "customers", "merchant_keys", "merchants"})
+				"currencies",
+				"products",
+				"branches",
+				"customers",
+				"merchant_keys",
+				"merchants",
+				"wallets",
+			})
 		if err != nil {
 			t.Instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err

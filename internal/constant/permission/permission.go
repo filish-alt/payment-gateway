@@ -66,6 +66,11 @@ const (
 	DeleteMerchantPaymentKey     Permissions = "delete-merchant-payment-key"
 	GetAccountDetails            Permissions = "get-account-details"
 	GetTransactionsList          Permissions = "get-transactions-list"
+	CreateGigWallet              Permissions = "create-gig-wallet"
+	GetWallet                    Permissions = "get-wallet"
+	UpdateWallet                 Permissions = "update-wallet"
+	GetMerchantWallets           Permissions = "get-merchant-wallets"
+	CreateQRCode                 Permissions = "create-wallet-qr-code"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -916,6 +921,76 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Fields:   []string{"*"},
 				},
 				Domains: []string{authDomains.Merchant.ID, authDomains.System.ID},
+			},
+		},
+		CreateGigWallet: {
+			{
+				Name:        "Create gig wallet",
+				Description: "Allows to create gig wallet",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodPost,
+					Resource: "payment-gateway:wallets:create-gig-wallet",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID},
+			},
+		},
+		UpdateWallet: {
+			{
+				Name:        "Update wallet detail",
+				Description: "Allows to update wallet detail",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodPatch,
+					Resource: "payment-gateway:wallets:update-wallet",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID},
+			},
+		},
+		GetMerchantWallets: {
+			{
+				Name:        "Get merchant wallets list",
+				Description: "Allows to get all the merchant wallets detail",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:wallets:wallet-list",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID, authDomains.System.ID},
+			},
+		},
+		GetWallet: {
+			{
+				Name:        "Get wallet details",
+				Description: "Allows retrieving details of a specific wallet",
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:wallets:get",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+					authDomains.System.ID,
+				},
+			},
+		},
+		CreateQRCode: {
+			{
+				Name:        "Create qr code for wallet",
+				Description: "Allows creating a qr code for merchant wallet",
+				Statement: opa.Statement{
+					Action:   http.MethodPost,
+					Resource: "payment-gateway:wallets:create-qr-code",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
 			},
 		},
 	}
