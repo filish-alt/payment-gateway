@@ -42,11 +42,11 @@ func TestUpgradeSubscription(t *testing.T) {
 	p := &UpgradeSubscription{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("create-user-subscription-test")
+	p.Logger.Named("create-user-subscription-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "create user subscription test",
 		&src.TestOptions{
 			Paths: []string{
@@ -432,7 +432,7 @@ func (t *UpgradeSubscription) theUsersubscriptionForThirdPlanShouldBeACTIVE() er
 	if err := t.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
-	usersubold, err := t.PersistDB.Queries.GetUserSubscriptionByID(context.Background(), db.GetUserSubscriptionByIDParams{
+	usersubold, err := t.PersistDB.GetUserSubscriptionByID(context.Background(), db.GetUserSubscriptionByIDParams{
 		ID: t.userSubscription[0].ID,
 	})
 	if err != nil {
@@ -443,7 +443,7 @@ func (t *UpgradeSubscription) theUsersubscriptionForThirdPlanShouldBeACTIVE() er
 			db.SubscriptionStatus(constant.StatusBoolYes) {
 		return fmt.Errorf("the first subscription should be cancelled")
 	}
-	userSubNEw, err := t.Instance.PersistDB.Queries.GetUserSubscriptionByID(context.Background(),
+	userSubNEw, err := t.PersistDB.GetUserSubscriptionByID(context.Background(),
 		db.GetUserSubscriptionByIDParams{
 			ID: t.userSubscription[1].ID,
 		})
@@ -454,7 +454,7 @@ func (t *UpgradeSubscription) theUsersubscriptionForThirdPlanShouldBeACTIVE() er
 		return fmt.Errorf("user Subscription status mismatch: got %v, want %v",
 			userSubNEw.Status, db.SubscriptionStatus(constant.StatusActive))
 	}
-	userSubMethod, err := t.Instance.PersistDB.GetusersubscriptionMethods(context.Background(),
+	userSubMethod, err := t.PersistDB.GetusersubscriptionMethods(context.Background(),
 		db.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: t.userSubscription[1].ID,
 			Status:             db.SubscriptionStatusACTIVE,
@@ -467,7 +467,7 @@ func (t *UpgradeSubscription) theUsersubscriptionForThirdPlanShouldBeACTIVE() er
 		return fmt.Errorf("user subscription status mismatch: got %v want:%v",
 			userSubMethod.Status, db.SubscriptionStatusACTIVE)
 	}
-	usermandate, err := t.Instance.PersistDB.Queries.GetuserMandateByID(context.Background(), t.usermandate.ID)
+	usermandate, err := t.PersistDB.GetuserMandateByID(context.Background(), t.usermandate.ID)
 	if err != nil {
 		return err
 	}
@@ -608,7 +608,7 @@ func (t *UpgradeSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 		t.theUsersubscriptionForThirdPlanShouldBeACTIVE)
 	ctx.Step(`^user needs to upgrade to third plan$`, t.userNeedsToUpgradeToThirdPlan)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
+		err := t.PersistDB.TruncateTable(context.Background(), t.Logger,
 			[]string{"user_mandate", "transactions", "call_backs", "payment_intents",
 				"user_subscription_payment_methods", "user_subscriptions", "prices",
 				"currencies",
@@ -620,7 +620,7 @@ func (t *UpgradeSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 				"wallets",
 			})
 		if err != nil {
-			t.Instance.Logger.Error(ctx, "error while truncating tables")
+			t.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 

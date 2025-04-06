@@ -3,7 +3,6 @@ package wallet
 import (
 	"context"
 	"net/http"
-	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
@@ -60,7 +59,6 @@ func (w *wallet) CreateGigWallet(c *gin.Context) {
 		return
 	}
 
-	wallet.Type = constant.WalletTypeGig
 	data, err := w.module.CreateGigWallet(ctx, c.Param("merchant_id"), wallet)
 	if err != nil {
 		_ = c.Error(err)
@@ -155,12 +153,12 @@ func (w *wallet) GetMerchantWallets(c *gin.Context) {
 //	@Tags			wallets
 //	@Accept			json
 //	@Produce		json
-//	@param			merchant_id	path		string					true	"merchant id"
-//	@param			id	path		string					true	"wallet id"
+//	@param			merchant_id	path		string				true	"merchant id"
+//	@param			id			path		string				true	"wallet id"
 //	@param			wallet		body		dto.UpdateWallet	true	"wallet detail"
-//	@Success		201			{object}	doc.SuccessResponse{data=dto.Wallet,meta_data=interface{}}
+//	@Success		200			{object}	doc.SuccessResponse{data=dto.Wallet,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
-//	@Router			/merchants/{merchant_id}/wallets/{id} [post]
+//	@Router			/merchants/{merchant_id}/wallets/{id} [patch]
 //	@security		BearerAuth
 func (w *wallet) UpdateWallet(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, w.contextTimeout)
@@ -182,4 +180,38 @@ func (w *wallet) UpdateWallet(c *gin.Context) {
 	}
 
 	response.SendSuccessResponse(c, http.StatusOK, data, nil)
+}
+
+// DeleteMerchantWallets
+//
+//	@Summary		Deletes Wallet
+//	@Description	Delete the merchant wallet.
+//	@Tags			wallets
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id	path		string	true	"merchant id"
+//	@param			id			path		string	true	"wallet id"
+//	@Success		200			{object}	doc.SuccessResponse{data=dto.Wallet,meta_data=interface{}}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants/{merchant_id}/wallets/{id} [delete]
+//	@security		BearerAuth
+func (w *wallet) DeleteMerchantWallets(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), w.contextTimeout)
+	defer cancel()
+
+	mID, err := utils.GetMerchantIDFromContext(c, w.contextTimeout)
+	if err != nil {
+		w.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+		_ = c.Error(err)
+		return
+	}
+
+	result, err := w.module.DeleteWallet(ctx, mID, c.Param("id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, result, nil)
 }

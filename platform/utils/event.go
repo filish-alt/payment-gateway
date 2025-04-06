@@ -11,7 +11,7 @@ import (
 func GenerateEventHash(payload []byte, sk string, t time.Time) (string, error) {
 	mac := hmac.New(sha256.New, []byte(sk))
 
-	_, err := mac.Write([]byte(fmt.Sprintf("%d", t.Unix())))
+	_, err := fmt.Fprintf(mac, "%d", t.Unix())
 	if err != nil {
 		return "", err
 	}

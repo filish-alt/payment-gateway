@@ -37,11 +37,11 @@ func TestMerchantRegistration(t *testing.T) {
 	}
 	instance, cleanDB := test.Initiate("../../../../")
 	m.Instance = instance
-	m.Instance.Logger.Named("merchant-registration-test")
+	m.Logger.Named("merchant-registration-test")
 	m.pgxSeeder = &test.PgxSeeder{
-		DB: m.Instance.Conn,
+		DB: m.Conn,
 	}
-	m.apiTest.InitializeServer(m.Instance.Server)
+	m.apiTest.InitializeServer(m.Server)
 
 	if err := m.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
 		TenantName: "system",
@@ -134,7 +134,7 @@ func (m *merchantRegistrationTest) theSystemShouldCreateAMerchantWithTheProvided
 	if err := m.apiTest.UnmarshalJSONAt(m.apiTest.ResponseBody, "data", &merchant); err != nil {
 		return err
 	}
-	merchantKey, err := m.Instance.PersistDB.Queries.GetMerchantKeyByMerchantID(context.Background(), merchant.ID)
+	merchantKey, err := m.PersistDB.GetMerchantKeyByMerchantID(context.Background(), merchant.ID)
 	if err != nil {
 		return err
 	}
@@ -161,7 +161,7 @@ func (m *merchantRegistrationTest) theRegisteredMerchantInformationShouldBeTheSa
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to unmarshal merchant registration response")
-		m.Instance.Logger.Error(context.Background(),
+		m.Logger.Error(context.Background(),
 			"unmarshal response error", zap.Error(er))
 		return err
 	}
@@ -203,10 +203,10 @@ func (m *merchantRegistrationTest) InitializeScenario(ctx *godog.ScenarioContext
 	ctx.Step(`^I am logged in as a merchant user$`, m.iAmLoggedInAsAMerchantUser)
 	ctx.Step(`^I have the "([^"]*)" permission$`, m.iHaveThePermission)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := m.Instance.PersistDB.TruncateTable(context.Background(), m.Instance.Logger,
+		err := m.PersistDB.TruncateTable(context.Background(), m.Logger,
 			[]string{"users", "merchant_keys", "merchants"})
 		if err != nil {
-			m.Instance.Logger.Error(ctx, "error while truncating tables")
+			m.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		if m.role != nil {

@@ -229,8 +229,12 @@ type Wallet interface {
 	GetMerchantWallets(ctx context.Context,
 		param pagewave.PgnFltQueryParams,
 		merchantID string) ([]dto.Wallet, *response.MetaData, error)
+	DeleteWallet(ctx context.Context, merchantID, walletID string) (*dto.Wallet, error)
 	GenerateQrCode(ctx context.Context, req dto.CreateQrCode, qrID, mID string) (*dto.QrCode, error)
 	ProcessQrCode(ctx context.Context, qrData string) (string, error)
 	GetQRCodeDetail(ctx context.Context, token string) (*dto.QrCode, error)
 	QRPayment(ctx context.Context, token string, param dto.QRPayment) (*dto.PaymentIntent, error)
+	ValidatePaymentToken(ctx context.Context, token string) (uuid.UUID, error)
+	GeneratePaymentToken(qrID uuid.UUID) string
+	DeleteQRCode(ctx context.Context, merchantID, qrCodeID string) (*dto.QrCode, error)
 }

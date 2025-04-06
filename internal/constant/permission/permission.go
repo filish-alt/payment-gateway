@@ -67,10 +67,12 @@ const (
 	GetAccountDetails            Permissions = "get-account-details"
 	GetTransactionsList          Permissions = "get-transactions-list"
 	CreateGigWallet              Permissions = "create-gig-wallet"
-	GetWallet                    Permissions = "get-wallet"
-	UpdateWallet                 Permissions = "update-wallet"
+	GetWallet                    Permissions = "get-wallet-information"
+	UpdateWallet                 Permissions = "update-wallet-information"
 	GetMerchantWallets           Permissions = "get-merchant-wallets"
 	CreateQRCode                 Permissions = "create-wallet-qr-code"
+	DeleteWallet                 Permissions = "delete-merchant-wallet"
+	DeleteQRCode                 Permissions = "delete-qr-code"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -938,12 +940,38 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 		},
 		UpdateWallet: {
 			{
-				Name:        "Update wallet detail",
-				Description: "Allows to update wallet detail",
+				Name:        "Update wallet information",
+				Description: "Allows to update wallet information",
 				Statement: opa.Statement{
 					Effect:   opa.Allow,
 					Action:   http.MethodPatch,
-					Resource: "payment-gateway:wallets:update-wallet",
+					Resource: "payment-gateway:wallets:update-wallet-information",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID},
+			},
+		},
+		DeleteWallet: {
+			{
+				Name:        "Delete merchant wallet",
+				Description: "Allows to delete merchant wallet",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodDelete,
+					Resource: "payment-gateway:wallets:delete-merchant-wallet",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID},
+			},
+		},
+		DeleteQRCode: {
+			{
+				Name:        "Delete QR code",
+				Description: "Allows to delete wallet's QR code",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodDelete,
+					Resource: "payment-gateway:wallets:delete-qr-code",
 					Fields:   []string{"*"},
 				},
 				Domains: []string{authDomains.Merchant.ID},

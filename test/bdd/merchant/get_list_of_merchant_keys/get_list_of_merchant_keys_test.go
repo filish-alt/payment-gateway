@@ -38,11 +38,11 @@ func TestGetListOfMerchantKeys(t *testing.T) {
 	}}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("get-list-of-merchant-keys")
+	p.Logger.Named("get-list-of-merchant-keys")
 	p.pgxSeeder = &test.PgxSeeder{
 		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "get merchant keys",
 		&src.TestOptions{
 			Paths: []string{
@@ -173,7 +173,7 @@ func (g *getListOfMerchantKeysTest) iShouldReceiveAListOfMerchantKeys() error {
 	if err := g.apiTest.UnmarshalResponseBodyPath("data", &merchantKeysResponse); err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to unmarshal merchant key list response")
-		g.Instance.Logger.Error(context.Background(),
+		g.Logger.Error(context.Background(),
 			"unable to unmarshal merchant key list response", zap.Error(er))
 		return err
 	}
@@ -211,7 +211,7 @@ func (g *getListOfMerchantKeysTest) InitializeScenario(ctx *godog.ScenarioContex
 	ctx.Step(`^I send a request to retrieve the list of merchant keys$`, g.iSendRequestToRetrieveTheListOfMerchantKeys)
 	ctx.Step(`^I should receive a list of merchant keys$`, g.iShouldReceiveAListOfMerchantKeys)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := g.Instance.PersistDB.TruncateTable(context.Background(), g.Logger,
+		err := g.PersistDB.TruncateTable(context.Background(), g.Logger,
 			[]string{"merchant_keys", "users", "merchants"})
 		if err != nil {
 			g.Logger.Error(ctx, "error while truncating tables")
