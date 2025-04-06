@@ -123,7 +123,7 @@ func (s *userSubscription) ConfirmCallBack(
 		Payment:                *paymentIntent,
 		PaymentMethodName:      constant.EnatBank,
 		UniqueRefNo:            param.BillRefNo,
-		TransTime:              param.SubscriptionRequest.RequestDateTime,
+		TransTime:              param.RequestDateTime,
 		PaymentProviderAccount: s.accountingParams.EnatBankCashInAccount,
 		PaymentSucceeded:       constant.StatusBoolYes,
 	}

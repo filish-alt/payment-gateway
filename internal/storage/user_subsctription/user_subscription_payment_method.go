@@ -80,9 +80,9 @@ func (s *userSubscriptionPersistence) GetUserSubscriptionMethodByUserSubIDandSta
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "user subscription with the specified status is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "user subscription with the specified status not found")
 			s.logger.Warn(ctx,
-				"user subscription with the specified status is not found",
+				"user subscription with the specified status not found",
 				zap.Error(err),
 				zap.Any("user_subscription_id", req.UserSubscriptionID),
 				zap.Any("status", req.Status),
@@ -111,9 +111,9 @@ func (s *userSubscriptionPersistence) GetUserSubscriptionsByMethodID(ctx context
 	userSubscription, err := s.persistenceQueries.GetUserSubscriptionsByMethodID(ctx, id)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "user subscription is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "user subscription not found")
 			s.logger.Error(ctx,
-				"user subscription is not found",
+				"user subscription not found",
 				zap.Error(err),
 				zap.Any("user-subscription-method-id", id),
 			)
@@ -207,9 +207,9 @@ func (s *userSubscriptionPersistence) GetUserSubscriptionPaymentMethodByID(ctx c
 	usermethod, err := s.persistenceQueries.GetUserSubscriptionPaymentMethodByID(ctx, id)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "user subscription method is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "user subscription method not found")
 			s.logger.Error(ctx,
-				"user subscription method is not found",
+				"user subscription method not found",
 				zap.Error(err),
 				zap.Any("user_subscription_payment_method_id", id),
 			)

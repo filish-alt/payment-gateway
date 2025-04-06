@@ -2042,8 +2042,6 @@ definitions:
     properties:
       amount:
         type: number
-      payment_method:
-        type: string
       phone_number:
         type: string
       reason:
@@ -5320,33 +5318,27 @@ paths:
       summary: Create Price Configuration
       tags:
       - pricing
-  /merchants/{merchant_id}/qr-codes:
-    post:
+  /merchants/{merchant_id}/qr-codes/{id}:
+    delete:
       consumes:
       - application/json
-      description: Generate a new QR code for payments
+      description: Delete the wallet's qr code.
       parameters:
-      - description: Merchant ID
+      - description: merchant id
         in: path
         name: merchant_id
         required: true
         type: string
-      - description: wallet ID
+      - description: qr code id
         in: path
         name: id
         required: true
         type: string
-      - description: QR Code creation request
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/dto.CreateQrCode'
       produces:
       - application/json
       responses:
-        "201":
-          description: Created
+        "200":
+          description: OK
           schema:
             allOf:
             - $ref: '#/definitions/doc.SuccessResponse'
@@ -5356,22 +5348,22 @@ paths:
                 meta_data: {}
               type: object
         "400":
-          description: Invalid input | Server error
+          description: bad request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
         "401":
-          description: Invalid input | Server error
+          description: bad request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
         "500":
-          description: Invalid input | Server error
+          description: bad request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
       security:
       - BearerAuth: []
-      summary: Create QR Code
+      summary: Deletes qr code
       tags:
-      - qr-codes
+      - wallets
   /merchants/{merchant_id}/roles:
     get:
       consumes:
@@ -6057,6 +6049,51 @@ paths:
       tags:
       - wallets
   /merchants/{merchant_id}/wallets/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Delete the merchant wallet.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: wallet id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Wallet'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Deletes Wallet
+      tags:
+      - wallets
     get:
       consumes:
       - application/json
@@ -6102,7 +6139,7 @@ paths:
       summary: Get Wallet
       tags:
       - wallets
-    post:
+    patch:
       consumes:
       - application/json
       description: Update the wallets detail.
@@ -6126,8 +6163,8 @@ paths:
       produces:
       - application/json
       responses:
-        "201":
-          description: Created
+        "200":
+          description: OK
           schema:
             allOf:
             - $ref: '#/definitions/doc.SuccessResponse'
@@ -6153,6 +6190,58 @@ paths:
       summary: Update Wallet
       tags:
       - wallets
+  /merchants/{merchant_id}/wallets/{id}/qr-codes:
+    post:
+      consumes:
+      - application/json
+      description: Generate a new QR code for payments
+      parameters:
+      - description: Merchant ID
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: wallet ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: QR Code creation request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateQrCode'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.QrCode'
+                meta_data: {}
+              type: object
+        "400":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create QR Code
+      tags:
+      - qr-codes
   /merchants/tin_number/{tin_number}:
     get:
       consumes:

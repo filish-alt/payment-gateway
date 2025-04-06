@@ -377,7 +377,7 @@ func GetMerchantIDFromContext(c *gin.Context, timeOut time.Duration) (string, er
 			errors.ErrInvalidUserInput.New("x-domain is not a string")
 	}
 
-	var mID string = uuid.Nil.String() // Default to null UUID
+	var mID = uuid.Nil.String() // Default to null UUID
 
 	if domain == string(constant.Merchant) || domain == string(constant.User) {
 		tenant, ok := ctx.Value("x-tenant").(string)

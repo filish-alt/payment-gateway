@@ -92,14 +92,14 @@ WHERE wallets.merchant_id = $1
   AND wallets.deleted_at IS NULL
 GROUP BY wallets.id, qr_codes.id;
 
-
-
 -- name: RemoveWalletPaymentChannels :exec
 UPdate wallet_payment_channels 
 set deleted_at=now()
 WHERE wallet_id = $1 and deleted_at IS NULL
 RETURNING id;
 
+-- name: DeleteWallet :one
+Update wallets set deleted_at=now() where merchant_id=$1 and id=$2 and deleted_at is NULL and type!='MAIN' RETURNING *;
 
 -- name: InsertWalletPaymentChannels :exec
 INSERT INTO wallet_payment_channels (wallet_id, payment_channel_id)
@@ -124,6 +124,7 @@ qr.*,
     'description', w.description,
     'created_at', w.created_at,
     'updated_at', w.updated_at,
+    'status', w.status,
     'merchant', json_build_object(
       'id', m.id, 
 			'name', m.name, 
@@ -180,3 +181,15 @@ GROUP BY
   qr.id, 
   w.id, 
   m.id;
+
+-- name: DeleteQrCode :one
+UPDATE qr_codes 
+SET deleted_at = NOW() 
+WHERE qr_codes.id = $1
+AND qr_codes.deleted_at IS NULL
+AND wallet_id IN (
+  SELECT id FROM wallets w
+  WHERE w.merchant_id = $2 
+  AND w.deleted_at IS NULL
+)
+RETURNING qr_codes.*;

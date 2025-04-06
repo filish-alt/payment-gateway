@@ -40,11 +40,11 @@ func TestEnatbankCallback(t *testing.T) {
 	p := &enatbankCallbackTest{}
 	instance, cleanDB := test.Initiate("../../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("enat-bank-callback-test")
+	p.Logger.Named("enat-bank-callback-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "enatBank callback test",
 		&src.TestOptions{
 			Paths: []string{
@@ -113,11 +113,11 @@ func (p *enatbankCallbackTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 		Data:           merchantKey,
 	})
 	if err != nil {
-		p.Instance.Logger.Error(context.Background(),
+		p.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
-	_, err = p.PersistDB.Queries.CreateAccounts(context.Background(), db.CreateAccountsParams{
+	_, err = p.PersistDB.CreateAccounts(context.Background(), db.CreateAccountsParams{
 		MerchantID:              p.merchant.ID,
 		AssetAccountID:          "10001",
 		LiabilityAccountID:      "20001",
@@ -158,7 +158,7 @@ func (p *enatbankCallbackTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 		Data:           p.branch,
 	})
 	if err != nil {
-		p.Instance.Logger.Error(context.Background(),
+		p.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
 		return err
 	}
@@ -175,7 +175,7 @@ func (p *enatbankCallbackTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 		Data:           p.currency,
 	})
 	if err != nil {
-		p.Instance.Logger.Error(context.Background(),
+		p.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
@@ -362,12 +362,12 @@ func (p *enatbankCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the callback should failed$`, p.theCallbackShouldFailed)
 	ctx.Step(`^the payment should be "([^"]*)"$`, p.thePaymentShouldBe)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := p.Instance.PersistDB.TruncateTable(context.Background(), p.Instance.Logger,
+		err := p.PersistDB.TruncateTable(context.Background(), p.Logger,
 			[]string{"call_backs", "transactions", "payment_intents",
 				"currencies",
 				"branches", "customers", "merchants", "wallets"})
 		if err != nil {
-			p.Instance.Logger.Error(ctx, "error while truncating tables")
+			p.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

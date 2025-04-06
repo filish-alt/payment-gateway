@@ -39,11 +39,11 @@ func TestGetPaymentDetail(t *testing.T) {
 	p := &getPaymentDetail{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("get-payment-detail-test")
+	p.Logger.Named("get-payment-detail-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "get-payment-detail detail",
 		&src.TestOptions{
 			Paths: []string{
@@ -134,7 +134,7 @@ func (g *getPaymentDetail) aMerchantHasBeenRegisteredInTheSystem(merchant *godog
 		Data:           g.currency,
 	})
 	if err != nil {
-		g.Instance.Logger.Error(context.Background(),
+		g.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
@@ -321,7 +321,7 @@ func (g *getPaymentDetail) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the system should respond response with status not found$`,
 		g.theSystemShouldRespondResponseWithStatusNotFound)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := g.Instance.PersistDB.TruncateTable(context.Background(), g.Instance.Logger,
+		err := g.PersistDB.TruncateTable(context.Background(), g.Logger,
 			[]string{
 				"users",
 				"payment_intents",
@@ -332,7 +332,7 @@ func (g *getPaymentDetail) InitializeScenario(ctx *godog.ScenarioContext) {
 				"merchants",
 				"wallets"})
 		if err != nil {
-			g.Instance.Logger.Error(ctx, "error while truncating tables")
+			g.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

@@ -188,9 +188,9 @@ func (p *paymentIntentPersistence) GetPaymentIntentDetail(ctx context.Context,
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "payment intent is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "payment intent not found")
 			p.logger.Error(ctx,
-				"payment intent is not found",
+				"payment intent not found",
 				zap.Error(err),
 				zap.String("payment_intent_id", id.String()),
 			)
@@ -381,7 +381,7 @@ func (p *paymentIntentPersistence) GetPaymentList(
 }
 func (p *paymentIntentPersistence) CheckWebDiscountUsage(ctx context.Context,
 	req dto.CheckWebDiscountUsageParams) (bool, error) {
-	_, err := p.persistenceQueries.Queries.CheckWebDiscountUsage(ctx,
+	_, err := p.persistenceQueries.CheckWebDiscountUsage(ctx,
 		db.CheckWebDiscountUsageParams{
 			ID:         req.ID,
 			DiscountID: req.DiscountID,

@@ -41,7 +41,7 @@ func (m *mpesa) InitiateOC(ctx context.Context, param dto.MpesaOcInitiate,
 		m.config.OnlineCheckoutInitiateURL,
 		"application/json",
 		func(r *http.Request) {
-			r.Header.Set("Authorization", "Bearer "+m.AuthToken.Token)
+			r.Header.Set("Authorization", "Bearer "+m.Token)
 		},
 		param,
 		&response,

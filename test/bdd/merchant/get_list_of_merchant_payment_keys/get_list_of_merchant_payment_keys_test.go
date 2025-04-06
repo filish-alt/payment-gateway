@@ -39,11 +39,11 @@ func TestGetListOfMerchantKeys(t *testing.T) {
 	}}
 	instance, cleanDB := test.Initiate("../../../../")
 	g.Instance = instance
-	g.Instance.Logger.Named("get-list-of-merchant-payment-keys")
+	g.Logger.Named("get-list-of-merchant-payment-keys")
 	g.pgxSeeder = &test.PgxSeeder{
 		DB: g.Conn,
 	}
-	g.apiTest.InitializeServer(g.Instance.Server)
+	g.apiTest.InitializeServer(g.Server)
 	g.apiTest.RunTest(t, "get merchant payment keys",
 		&src.TestOptions{
 			Paths: []string{
@@ -111,7 +111,7 @@ func (g *getListOfMerchantPaymentKeysTest) thereAreAListOfPaymentMethods(methods
 			Data:           v,
 		})
 		if err != nil {
-			g.Instance.Logger.Error(context.Background(),
+			g.Logger.Error(context.Background(),
 				"error unable to seed test payment methods", zap.Error(err))
 			return err
 		}
@@ -208,7 +208,7 @@ func (g *getListOfMerchantPaymentKeysTest) iShouldReceiveAListOfMerchantPaymentK
 	if err := g.apiTest.UnmarshalResponseBodyPath("data", &paymentKeysResponse); err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to unmarshal merchant payment key list response")
-		g.Instance.Logger.Error(context.Background(),
+		g.Logger.Error(context.Background(),
 			"unable to unmarshal merchant payment key list response", zap.Error(er))
 		return err
 	}
@@ -250,7 +250,7 @@ func (g *getListOfMerchantPaymentKeysTest) InitializeScenario(ctx *godog.Scenari
 		g.iSendRequestToRetrieveTheListOfMerchantPaymentKeys)
 	ctx.Step(`^I should receive a list of merchant payment keys$`, g.iShouldReceiveAListOfMerchantPaymentKeys)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := g.Instance.PersistDB.TruncateTable(context.Background(), g.Logger,
+		err := g.PersistDB.TruncateTable(context.Background(), g.Logger,
 			[]string{"merchant_payment_keys", "users", "merchants"})
 		if err != nil {
 			g.Logger.Error(ctx, "error while truncating tables")

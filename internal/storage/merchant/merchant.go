@@ -102,9 +102,9 @@ func (m *merchantPersistence) GetMerchantByID(ctx context.Context, merchantID uu
 	merchant, err := m.persistenceQueries.GetMerchantByID(ctx, merchantID)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "merchant is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "merchant not found")
 			m.logger.Error(ctx,
-				"merchant is not found",
+				"merchant not found",
 				zap.Error(err),
 				zap.String("merchant-id", merchantID.String()),
 			)
@@ -173,9 +173,9 @@ func (m *merchantPersistence) GetMerchantByTinNumber(ctx context.Context,
 		})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "merchant is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "merchant not found")
 			m.logger.Error(ctx,
-				"merchant is not found",
+				"merchant not found",
 				zap.Error(err),
 				zap.String("tin-number", tinNumber),
 			)
@@ -233,9 +233,9 @@ func (m *merchantPersistence) UpdateMerchant(ctx context.Context, param dto.Merc
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "merchant is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "merchant not found")
 			m.logger.Error(ctx,
-				"merchant is not found",
+				"merchant not found",
 				zap.Error(err),
 				zap.String("merchant-id", param.ID.String()),
 			)
@@ -298,9 +298,9 @@ func (m *merchantPersistence) GetMerchantKeyByMerchantID(ctx context.Context, me
 	merchantKey, err := m.persistenceQueries.GetMerchantKeyByMerchantID(ctx, merchantID)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "merchant-key is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "merchant-key not found")
 			m.logger.Error(ctx,
-				"merchant-key is not found",
+				"merchant-key not found",
 				zap.Error(err),
 				zap.String("merchant-id", merchantID.String()),
 			)
@@ -345,9 +345,9 @@ func (m *merchantPersistence) GetActiveMerchantBankAccount(
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err,
-				"merchant account is not found")
+				"merchant account not found")
 			m.logger.Error(ctx,
-				"merchant account is not found",
+				"merchant account not found",
 				zap.Error(err),
 				zap.String("merchant-id",
 					merchantID.String()),
@@ -471,9 +471,9 @@ func (m *merchantPersistence) CheckBankAccount(
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err,
-				"bank account is not found")
+				"bank account not found")
 			m.logger.Error(ctx,
-				"bank account is not found",
+				"bank account not found",
 				zap.Error(err),
 				zap.String("bank-id", bankID.String()),
 				zap.String("account-number",
@@ -523,9 +523,9 @@ func (m *merchantPersistence) UpdateMerchantBankAccount(
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err,
-				"bank account is not found")
+				"bank account not found")
 			m.logger.Error(ctx,
-				"bank account is not found",
+				"bank account not found",
 				zap.Error(err),
 				zap.String("account-id", ID.String()),
 			)
