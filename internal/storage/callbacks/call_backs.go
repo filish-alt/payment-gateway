@@ -33,7 +33,7 @@ func Init(
 
 func (c *callbacks) AddCallBack(ctx context.Context,
 	param dto.CreateCallbackParams) (*dto.CallBack, error) {
-	cb, err := c.persistenceQueries.Queries.CreateCallback(ctx, db.CreateCallbackParams{
+	cb, err := c.persistenceQueries.CreateCallback(ctx, db.CreateCallbackParams{
 		MerchantID:         param.MerchantID,
 		TransactionID:      sql.UUIDOrNull(param.TransactionID),
 		PaymentType:        db.PaymentType(param.PaymentType),
@@ -77,7 +77,7 @@ func (c *callbacks) AddCallBack(ctx context.Context,
 }
 
 func (c *callbacks) UpdateCallBackStatus(ctx context.Context, param dto.CallBack) (dto.CallBack, error) {
-	cbdb, err := c.persistenceQueries.Queries.UpdateCallBack(ctx, db.UpdateCallBackParams{
+	cbdb, err := c.persistenceQueries.UpdateCallBack(ctx, db.UpdateCallBackParams{
 		ID: param.ID,
 		Status: db.NullCallBackStatuses{
 			CallBackStatuses: db.CallBackStatuses(param.Status),

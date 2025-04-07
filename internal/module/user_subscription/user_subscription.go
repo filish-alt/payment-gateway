@@ -874,11 +874,11 @@ func (s *userSubscription) TranslateSubscriptionStatus(
 
 	sr := dto.StatusResult{}
 
-	switch {
-	case us.Status == constant.StatusPassDue:
+	switch us.Status {
+	case constant.StatusPassDue:
 		sr.Type = string(constant.FailedToRenewSubscription)
 		sr.Source = string(constant.SubscriptionSuspended)
-	case us.Status == constant.StatusCancelled:
+	case constant.StatusCancelled:
 		sr.Type = string(constant.UserSubscriptionCancelled)
 		sr.Source = string(constant.SubscriptionCancelled)
 	}

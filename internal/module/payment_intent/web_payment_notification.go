@@ -134,7 +134,7 @@ func (p *paymentIntent) processSuccessfulPayment(ctx context.Context,
 		return nil, err
 	}
 
-	return p.finalizePaymentAndNotify(ctx, payment.ID, transaction.ID, sc.PaymentMethodName)
+	return payment, p.finalizePaymentAndNotify(ctx, payment.ID, transaction.ID, sc.PaymentMethodName)
 }
 
 // Helper functions below...
@@ -249,6 +249,7 @@ func (p *paymentIntent) finalizeTransactionAndPayment(ctx context.Context,
 		Status:           constant.StatusSucceeded,
 		AccTransactionID: accTransaction.Data.Transaction.ID,
 	}); err != nil {
+		return nil, err
 	}
 
 	return p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
@@ -259,18 +260,15 @@ func (p *paymentIntent) finalizeTransactionAndPayment(ctx context.Context,
 
 func (p *paymentIntent) finalizePaymentAndNotify(ctx context.Context,
 	paymentID uuid.UUID, transactionID uuid.UUID,
-	paymentProvider constant.PaymentProvider) (*dto.PaymentIntent, error) {
-	payment, err := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		ID:     paymentID,
-		Status: constant.StatusSucceeded,
-	})
+	paymentProvider constant.PaymentProvider) error {
+	payment, err := p.paymentPersistence.GetPaymentIntentDetail(ctx, paymentID, uuid.Nil)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
 	p.sendWebsocketMessage(ctx, payment.ID, constant.StatusSucceeded)
 	cbs := p.TranslatePaymentStatus(payment)
-	if err := p.HandleOnetimeCallback(ctx, dto.CreateCallbackParams{
+	return p.HandleOnetimeCallback(ctx, dto.CreateCallbackParams{
 		URL:             payment.CallBackURL,
 		Method:          constant.MethodPost,
 		PaymentType:     payment.PaymentType,
@@ -282,10 +280,7 @@ func (p *paymentIntent) finalizePaymentAndNotify(ctx context.Context,
 		PaymentProvider: paymentProvider,
 		Locked:          constant.StatusBoolYes,
 		TransactionID:   transactionID,
-	}, payment); err != nil {
-		return nil, err
-	}
-	return payment, nil
+	}, payment)
 }
 
 // Helper for determining service fee based on merchant/config

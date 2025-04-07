@@ -619,7 +619,7 @@ func (s *sendWebHookTest) Seed() error {
 		return err
 	}
 
-	_, err = s.instance.PersistDB.Queries.CreateAccounts(context.Background(), db.CreateAccountsParams{
+	_, err = s.instance.PersistDB.CreateAccounts(context.Background(), db.CreateAccountsParams{
 		MerchantID:              merchant.ID,
 		AssetAccountID:          "10001",
 		LiabilityAccountID:      "20001",
