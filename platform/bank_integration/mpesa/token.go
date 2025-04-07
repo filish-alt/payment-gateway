@@ -48,7 +48,7 @@ func (m *mpesa) refresh(ctx context.Context) error {
 		return err
 	}
 
-	m.AuthToken.Token = response.AccessToken
-	m.AuthToken.Expiry = time.Now().Add(time.Second * time.Duration(expiresIn))
+	m.Token = response.AccessToken
+	m.Expiry = time.Now().Add(time.Second * time.Duration(expiresIn))
 	return nil
 }

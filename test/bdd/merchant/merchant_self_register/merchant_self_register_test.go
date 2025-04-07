@@ -37,11 +37,11 @@ func TestMerchantRegistration(t *testing.T) {
 	}
 	instance, cleanDB := test.Initiate("../../../../")
 	m.Instance = instance
-	m.Instance.Logger.Named("merchant-self-registration-test")
+	m.Logger.Named("merchant-self-registration-test")
 	m.pgxSeeder = &test.PgxSeeder{
-		DB: m.Instance.Conn,
+		DB: m.Conn,
 	}
-	m.apiTest.InitializeServer(m.Instance.Server)
+	m.apiTest.InitializeServer(m.Server)
 	m.apiTest.RunTest(t, "merchant self registration test",
 		&src.TestOptions{
 			Paths: []string{
@@ -90,7 +90,7 @@ func (m *merchantRegistrationTest) theSystemShouldCreateAMerchantWithTheProvided
 	if err := m.apiTest.UnmarshalJSONAt(m.apiTest.ResponseBody, "data", &merchant); err != nil {
 		return err
 	}
-	merchantKey, err := m.Instance.PersistDB.Queries.GetMerchantKeyByMerchantID(context.Background(), merchant.ID)
+	merchantKey, err := m.PersistDB.GetMerchantKeyByMerchantID(context.Background(), merchant.ID)
 	if err != nil {
 		return err
 	}
@@ -110,7 +110,7 @@ func (m *merchantRegistrationTest) theRegisteredMerchantInformationShouldBeTheSa
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to unmarshal merchant registration response")
-		m.Instance.Logger.Error(context.Background(),
+		m.Logger.Error(context.Background(),
 			"unmarshal response error", zap.Error(er))
 		return err
 	}
@@ -162,10 +162,10 @@ func (m *merchantRegistrationTest) InitializeScenario(ctx *godog.ScenarioContext
 	ctx.Step(`^I am logged in as a user$`, m.iAmLoggedInAsAUser)
 
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := m.Instance.PersistDB.TruncateTable(context.Background(), m.Instance.Logger,
+		err := m.PersistDB.TruncateTable(context.Background(), m.Logger,
 			[]string{"merchant_keys", "users", "merchants"})
 		if err != nil {
-			m.Instance.Logger.Error(ctx, "error while truncating tables")
+			m.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

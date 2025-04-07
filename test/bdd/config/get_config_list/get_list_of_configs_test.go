@@ -36,11 +36,11 @@ func TestListConfigs(t *testing.T) {
 	}}
 	instance, cleanDB := test.Initiate("../../../../")
 	m.Instance = instance
-	m.Instance.Logger.Named("get_list_pf-configs-test")
+	m.Logger.Named("get_list_pf-configs-test")
 	m.pgxSeeder = &test.PgxSeeder{
-		DB: m.Instance.Conn,
+		DB: m.Conn,
 	}
-	m.apiTest.InitializeServer(m.Instance.Server)
+	m.apiTest.InitializeServer(m.Server)
 	m.apiTest.RunTest(t, "get list of configs test",
 		&src.TestOptions{
 			Paths: []string{
@@ -174,7 +174,7 @@ func (m *listConfigsTest) theConfigsListShouldMatchWithTheListOfConfigsInTheSyst
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to unmarshal config registration response")
-		m.Instance.Logger.Error(context.Background(),
+		m.Logger.Error(context.Background(),
 			"unmarshal response error", zap.Error(er))
 		return err
 	}
@@ -219,10 +219,10 @@ func (m *listConfigsTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the user sends get configs list request$`, m.theUserSendsGetConfigsListRequest)
 
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := m.Instance.PersistDB.TruncateTable(context.Background(), m.Instance.Logger,
+		err := m.PersistDB.TruncateTable(context.Background(), m.Logger,
 			[]string{"configs", "users"})
 		if err != nil {
-			m.Instance.Logger.Error(ctx, "error while truncating tables")
+			m.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 

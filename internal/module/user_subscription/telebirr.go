@@ -195,7 +195,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		return err
 	}
 
-	promise.PushJobWithLimitedCount[*telebirr.Response](ctx, s.logger, promise.RetryParams{
+	promise.PushJobWithLimitedCount(ctx, s.logger, promise.RetryParams{
 		InitialInterval:     time.Second * 2,
 		RandomizationFactor: 0,
 		Multiplier:          5,

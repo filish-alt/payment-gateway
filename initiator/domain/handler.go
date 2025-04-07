@@ -82,6 +82,6 @@ func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler
 		biller: biller.NewBiller(log.Named("biller-handler"), module.Biller,
 			module.merchant, timeout),
 		account: account.NewAccount(log.Named("account-handler"), module.Account, timeout),
-		wallet:  wallet.NewWallet(log.Named("wallet-handler"), module.wallet, timeout),
+		wallet:  wallet.NewWallet(log.Named("wallet-handler"), module.Wallet, timeout),
 	}
 }

@@ -47,11 +47,11 @@ func TestExpireUserSubscription(t *testing.T) {
 	p := &expireUserSubscriptionTest{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("create-user-subscription-test")
+	p.Logger.Named("create-user-subscription-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "create user subscription test",
 		&src.TestOptions{
 			Paths: []string{
@@ -141,7 +141,7 @@ func (e *expireUserSubscriptionTest) aCustomerHaveSubscriptionsOnProcess() error
 }
 
 func (e *expireUserSubscriptionTest) subscriptionStatusShouldBe(status string) error {
-	us, err := e.Instance.PersistDB.GetUserSubscriptionByID(context.Background(), db.GetUserSubscriptionByIDParams{
+	us, err := e.PersistDB.GetUserSubscriptionByID(context.Background(), db.GetUserSubscriptionByIDParams{
 		ThirdPartyID: "",
 		ID:           e.userSubscription.ID,
 	})
@@ -167,7 +167,7 @@ func (e *expireUserSubscriptionTest) theCustomerTrysToCreateANewSubscription() e
 	body, err := json.Marshal(&userSubscription)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "unable to marshal user subscription data")
-		e.Instance.Logger.Error(context.Background(),
+		e.Logger.Error(context.Background(),
 			"unable to marshal test user subscription data", zap.Error(er))
 		return err
 	}
@@ -264,7 +264,7 @@ func (e *expireUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		Data:           e.merchantKey,
 	})
 	if err != nil {
-		e.Instance.Logger.Error(context.Background(),
+		e.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
@@ -464,11 +464,11 @@ func (e *expireUserSubscriptionTest) InitializeScenario(ctx *godog.ScenarioConte
 	ctx.Step(`^there must be error with message "([^"]*)"$`,
 		e.thereMustBeErrorWithMessage)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := e.Instance.PersistDB.TruncateTable(context.Background(), e.Instance.Logger,
+		err := e.PersistDB.TruncateTable(context.Background(), e.Logger,
 			[]string{"user_mandate", "payment_intents", "user_subscription_payment_methods",
 				"user_subscriptions", "prices", "currencies", "products", "branches", "customers", "merchants", "wallets"})
 		if err != nil {
-			e.Instance.Logger.Error(ctx, "error while truncating tables")
+			e.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		e.price = []dto.Price{}

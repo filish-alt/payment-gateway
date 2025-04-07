@@ -21,10 +21,11 @@ import (
 func (s *userSubscription) AirtimeDataSync(ctx context.Context,
 	req airtime.Envelope) error {
 	//check if it is subscription or unsubscription
-	if req.Body.SyncOrderRelation.UpdateType == 1 {
+	switch req.Body.SyncOrderRelation.UpdateType {
+	case 1:
 		//subscription
 		return s.AirtimeSubscribe(ctx, req)
-	} else if req.Body.SyncOrderRelation.UpdateType == 2 {
+	case 2:
 		//unsubscription
 		return s.AirtimeUnsubscribe(ctx, req)
 	}
@@ -40,13 +41,14 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 	}
 	cu := dto.Customer{}
 	cu.MerchantID = pr.Product.MerchantID
-	if req.Body.SyncOrderRelation.UserID.Type == 0 {
+	switch req.Body.SyncOrderRelation.UserID.Type {
+	case 0:
 		phoneNum := phonenumber.Parse(req.Body.SyncOrderRelation.UserID.ID, "ET")
 		if phoneNum == "" {
 			return errors.ErrInvalidUserInput.New("Please provide a valid phone number")
 		}
 		cu.PhoneNumber = phoneNum
-	} else if req.Body.SyncOrderRelation.UserID.Type == 11 {
+	case 11:
 		cu.Email = req.Body.SyncOrderRelation.UserID.ID
 	}
 	cust, err := s.customerPersistence.CreateCustomer(ctx, cu)

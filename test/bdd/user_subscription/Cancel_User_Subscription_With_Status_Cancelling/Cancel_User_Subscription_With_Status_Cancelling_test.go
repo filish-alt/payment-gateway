@@ -40,11 +40,11 @@ func TestCancelSubscription(t *testing.T) {
 	p := &CancelSubscription{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("create-user-subscription-test")
+	p.Logger.Named("create-user-subscription-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "create user subscription test",
 		&src.TestOptions{
 			Paths: []string{
@@ -270,14 +270,14 @@ func (c *CancelSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *god
 }
 
 func (c *CancelSubscription) cronStartsToCancelSubscriptionWithStatusCancelling() error {
-	c.Instance.Module.UserSubscription.CancelUserSubscriptionWithStatusCancelling(context.Background())
+	c.Module.UserSubscription.CancelUserSubscriptionWithStatusCancelling(context.Background())
 	//module.UserSubscription.TelebirrDDMRecurring(r.Instance.Module, context.Background())
 	return nil
 }
 
 func (c *CancelSubscription) subscriptonsUnderTheFirstPlanCouldBeCancelledSuccessfully() error {
 	time.Sleep(5 * time.Second)
-	userSub, err := c.Instance.PersistDB.Queries.GetUserSubscriptionByID(context.Background(),
+	userSub, err := c.PersistDB.GetUserSubscriptionByID(context.Background(),
 		db.GetUserSubscriptionByIDParams{
 			ID: c.userSubscription.ID,
 		})
@@ -294,7 +294,7 @@ func (c *CancelSubscription) subscriptonsUnderTheFirstPlanCouldBeCancelledSucces
 			userSub.Status, db.SubscriptionStatus(constant.StatusCancelled))
 	}
 
-	_, err = c.Instance.PersistDB.GetusersubscriptionMethods(context.Background(),
+	_, err = c.PersistDB.GetusersubscriptionMethods(context.Background(),
 		db.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: c.userSubscription.ID,
 			Status:             db.SubscriptionStatusACTIVE,
@@ -387,11 +387,11 @@ func (c *CancelSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^While customers subscribe for the firstplan the merchant needs to delete the first plan$`,
 		c.whileCustomersSubscribeForTheFirstplanTheMerchantNeedsToDeleteTheFirstPlan)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := c.Instance.PersistDB.TruncateTable(context.Background(), c.Instance.Logger,
+		err := c.PersistDB.TruncateTable(context.Background(), c.Logger,
 			[]string{"user_mandate", "transactions", "payment_intents", "user_subscription_payment_methods",
 				"user_subscriptions", "prices", "currencies", "products", "branches", "customers", "merchants", "wallets"})
 		if err != nil {
-			c.Instance.Logger.Error(ctx, "error while truncating tables")
+			c.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

@@ -27,11 +27,11 @@ func TestGetAllCurrencies(t *testing.T) {
 	p := &getListofCurrencies{}
 	instance, cleanDB := test.Initiate("../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("create-user-subscription-test")
+	p.Logger.Named("create-user-subscription-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "create user subscription test",
 		&src.TestOptions{
 			Paths: []string{
@@ -79,7 +79,7 @@ func (c *getListofCurrencies) thereAreCurrencyWithTheFollowingDetails(currencies
 			Data:           cr,
 		})
 		if err != nil {
-			c.Instance.Logger.Error(context.Background(),
+			c.Logger.Error(context.Background(),
 				"error unable to seed test merchant", zap.Error(err))
 			return err
 		}
@@ -100,10 +100,10 @@ func (c *getListofCurrencies) InitializeScenario(ctx *godog.ScenarioContext) {
 		c.theUserOrMerchantSendRequestToGetAllCurrencies)
 	ctx.Step(`^there are currency with the following details:$`, c.thereAreCurrencyWithTheFollowingDetails)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := c.Instance.PersistDB.TruncateTable(context.Background(), c.Instance.Logger,
+		err := c.PersistDB.TruncateTable(context.Background(), c.Logger,
 			[]string{"currencies"})
 		if err != nil {
-			c.Instance.Logger.Error(ctx, "error while truncating tables")
+			c.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil
