@@ -31,14 +31,14 @@ func NewWallet(persistence persistencedb.PersistenceDB, logger logit.Logger) sto
 	}
 }
 
-func (w *wallet) CreateWallet(ctx context.Context, req dto.CreateWalletsParams) (*dto.Wallet, error) {
+func (w *wallet) CreateWallet(ctx context.Context, req dto.Wallet, paymentChannels uuid.UUIDs) (*dto.Wallet, error) {
 	wallet, err := w.persistenceQueries.CreateWallet(ctx, db.CreateWalletParams{
 		MerchantID:  req.MerchantID,
 		WalletID:    req.WalletID,
 		Type:        db.WalletType(req.Type),
 		Name:        req.Name,
 		Description: sql.StringOrNull(req.Description),
-	}, req.PaymentChannels)
+	}, paymentChannels)
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create wallet")
 		w.logger.Error(ctx, "unable to create wallet", zap.Error(err))
@@ -62,9 +62,9 @@ func (w *wallet) GetPrimaryWalletByMerchantID(ctx context.Context, merchantID uu
 	wallet, err := w.persistenceQueries.GetPrimaryWalletByMerchantID(ctx, merchantID)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "wallet is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "wallet not found")
 			w.logger.Error(ctx,
-				"wallet is not found",
+				"wallet not found",
 				zap.Error(err),
 				zap.String("merchant-id", merchantID.String()),
 			)
@@ -118,9 +118,9 @@ func (w *wallet) GetWallet(ctx context.Context, wID, merchantID uuid.UUID) (*dto
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "wallet is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "wallet not found")
 			w.logger.Error(ctx,
-				"wallet is not found",
+				"wallet not found",
 				zap.Error(err),
 				zap.String("merchant-id", merchantID.String()),
 				zap.String("wallet-id", wID.String()),
@@ -182,9 +182,9 @@ func (w *wallet) UpdateWallet(ctx context.Context,
 	}, param.PaymentChannels)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "wallet is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "wallet not found")
 			w.logger.Error(ctx,
-				"wallet is not found",
+				"wallet not found",
 				zap.Error(err),
 				zap.String("wallet-id", walletID.String()),
 			)
@@ -259,6 +259,44 @@ func (w *wallet) GetMerchantWallets(ctx context.Context,
 	return walletList, metaData, nil
 }
 
+func (w *wallet) DeleteWallet(ctx context.Context, merchantID, walletID uuid.UUID) (*dto.Wallet, error) {
+	wallet, err := w.persistenceQueries.DeleteWallet(ctx, db.DeleteWalletParams{
+		MerchantID: merchantID,
+		ID:         walletID,
+	})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "wallet not found")
+			w.logger.Error(ctx,
+				"wallet not found",
+				zap.Error(err),
+				zap.String("wallet-id", walletID.String()),
+			)
+			return nil, err
+		}
+		err := errors.ErrUnableToUpdate.Wrap(err, "error deleting the wallet")
+		w.logger.Error(ctx,
+			"unable to delete the wallet",
+			zap.Error(err),
+			zap.Any("wallet-id", walletID),
+			zap.Any("merchant-id", merchantID),
+		)
+		return nil, err
+	}
+
+	return &dto.Wallet{
+		ID:          wallet.ID,
+		MerchantID:  wallet.MerchantID,
+		Name:        wallet.Name,
+		Description: wallet.Description.String,
+		Type:        constant.WalletType(wallet.Type),
+		Status:      constant.Status(wallet.Status),
+		CreatedAt:   wallet.CreatedAt,
+		UpdatedAt:   wallet.UpdatedAt,
+		WalletID:    wallet.WalletID,
+	}, nil
+}
+
 func (w *wallet) InsertQRMetaData(ctx context.Context,
 	param dto.CreateQrCode,
 	walletID uuid.UUID) (*dto.QrCode, error) {
@@ -289,9 +327,9 @@ func (w *wallet) GetQRMetaData(ctx context.Context, id uuid.UUID) (*dto.QrCode, 
 	qr, err := w.persistenceQueries.GetQRMetaData(ctx, id)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "qr meta data is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "qr meta data not found")
 			w.logger.Error(ctx,
-				"qr meta data is not found",
+				"qr meta data not found",
 				zap.Error(err),
 				zap.String("qr-id", id.String()),
 			)
@@ -319,6 +357,43 @@ func (w *wallet) GetQRMetaData(ctx context.Context, id uuid.UUID) (*dto.QrCode, 
 		WalletID:  qr.WalletID,
 		Type:      constant.QrCodeType(qr.Type),
 		Wallet:    &wallet,
+		CreatedAt: qr.CreatedAt,
+		UpdatedAt: qr.UpdatedAt,
+		Status:    constant.Status(qr.Status),
+		Amount:    qr.Amount.Decimal,
+		ExpiresAt: qr.ExpiresAt.Time,
+	}, nil
+}
+
+func (w *wallet) DeleteQRCode(ctx context.Context, merchantID, qrCodeID uuid.UUID) (*dto.QrCode, error) {
+	qr, err := w.persistenceQueries.DeleteQrCode(ctx, db.DeleteQrCodeParams{
+		MerchantID: merchantID,
+		ID:         qrCodeID,
+	})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "qr-code not found")
+			w.logger.Error(ctx,
+				"qr-code not found",
+				zap.Error(err),
+				zap.String("qr-code-id", qrCodeID.String()),
+			)
+			return nil, err
+		}
+		err := errors.ErrUnableToUpdate.Wrap(err, "error deleting the qr-code")
+		w.logger.Error(ctx,
+			"unable to delete the qr-code",
+			zap.Error(err),
+			zap.Any("qr-code-id", qrCodeID),
+			zap.Any("merchant-id", merchantID),
+		)
+		return nil, err
+	}
+
+	return &dto.QrCode{
+		ID:        qr.ID,
+		WalletID:  qr.WalletID,
+		Type:      constant.QrCodeType(qr.Type),
 		CreatedAt: qr.CreatedAt,
 		UpdatedAt: qr.UpdatedAt,
 		Status:    constant.Status(qr.Status),

@@ -29,7 +29,7 @@ func InitUsers(logger logit.Logger,
 	}
 }
 func (u *Users) CreateUsers(ctx context.Context, SSOID string) (*dto.Users, error) {
-	user, err := u.db.Queries.CreateUsers(ctx, SSOID)
+	user, err := u.db.CreateUsers(ctx, SSOID)
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create user")
 		u.logger.Error(ctx,
@@ -47,11 +47,11 @@ func (u *Users) CreateUsers(ctx context.Context, SSOID string) (*dto.Users, erro
 }
 
 func (u *Users) CheckIfUserExists(ctx context.Context, SSOID string) (bool, error) {
-	_, err := u.db.Queries.GetUsersBySSOID(ctx, SSOID)
+	_, err := u.db.GetUsersBySSOID(ctx, SSOID)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			u.logger.Error(ctx,
-				"user is not found",
+				"user not found",
 				zap.String("user-id", SSOID),
 			)
 			return false, nil
@@ -66,12 +66,12 @@ func (u *Users) CheckIfUserExists(ctx context.Context, SSOID string) (bool, erro
 	return true, nil
 }
 func (u *Users) GetUserByID(ctx context.Context, SSOID string) (*dto.Users, error) {
-	user, err := u.db.Queries.GetUsersBySSOID(ctx, SSOID)
+	user, err := u.db.GetUsersBySSOID(ctx, SSOID)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "user is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "user not found")
 			u.logger.Error(ctx,
-				"user is not found",
+				"user not found",
 				zap.Error(err),
 				zap.String("sso-id", SSOID),
 			)

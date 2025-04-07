@@ -37,9 +37,9 @@ func (p *paymentMethodPersistence) GetPaymentMethodByID(ctx context.Context,
 	paymentMethod, err := p.persistenceQueries.GetPaymentMethodByID(ctx, id)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "payment method is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "payment method not found")
 			p.logger.Error(ctx,
-				"payment method is not found",
+				"payment method not found",
 				zap.Error(err),
 				zap.String("payment-method-id", id.String()),
 			)
@@ -74,9 +74,9 @@ func (p *paymentMethodPersistence) GetPaymentMethodByDetail(ctx context.Context,
 	paymentMethod, err := p.persistenceQueries.GetPaymentMethodDetail(ctx, string(name))
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "payment method is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "payment method not found")
 			p.logger.Error(ctx,
-				"payment method is not found",
+				"payment method not found",
 				zap.Error(err),
 				zap.String("payment-method-name", string(name)),
 			)

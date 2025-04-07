@@ -38,12 +38,12 @@ func TestGetPermissionList(t *testing.T) {
 	}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("permission-list-test")
+	p.Logger.Named("permission-list-test")
 
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "permission list test",
 		&src.TestOptions{
 			Paths: []string{
@@ -275,9 +275,9 @@ func (p *getPermissionsList) iShouldGetAllPermissionsInMyMerchant(permission *go
 		for _, q := range responsePermissions {
 			if q.Name == ep.Name &&
 				q.Description == ep.Description &&
-				q.Statement.Action == ep.Statement.Action &&
-				q.Statement.Resource == ep.Statement.Resource &&
-				q.Statement.Effect == ep.Statement.Effect {
+				q.Action == ep.Action &&
+				q.Resource == ep.Resource &&
+				q.Effect == ep.Effect {
 				got = true
 			}
 			continue

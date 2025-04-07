@@ -178,7 +178,7 @@ func (s *userSubscription) AddCancelUserSubscriptionWebhook(ctx context.Context,
 		return err
 	}
 
-	if !(us.Status == constant.StatusCancelled || us.Status == constant.StatusPassDue) {
+	if us.Status != constant.StatusCancelled && us.Status != constant.StatusPassDue {
 		err := errors.ErrInvalidUserSubscriptionStatus.New("user subscription is not cancelled")
 		s.logger.Error(ctx, "user subscription is not cancelled", zap.Error(err))
 		return err
@@ -243,11 +243,11 @@ func (s *userSubscription) TranslateSubscriptionStatus(
 
 	sr := dto.StatusResult{}
 
-	switch {
-	case us.Status == constant.StatusPassDue:
+	switch us.Status {
+	case constant.StatusPassDue:
 		sr.Type = string(constant.FailedToRenewSubscription)
 		sr.Source = string(constant.SubscriptionSuspended)
-	case us.Status == constant.StatusCancelled:
+	case constant.StatusCancelled:
 		sr.Type = string(constant.UserSubscriptionCancelled)
 		sr.Source = string(constant.SubscriptionCancelled)
 	}

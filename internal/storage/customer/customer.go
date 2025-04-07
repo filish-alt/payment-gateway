@@ -63,7 +63,7 @@ func (c *customerPersistence) CreateCustomer(ctx context.Context,
 
 func (c *customerPersistence) GetCustomerByID(ctx context.Context,
 	param uuid.UUID) (*dto.Customer, error) {
-	cDB, err := c.persistenceQueries.Queries.GetCustomerByID(ctx, param)
+	cDB, err := c.persistenceQueries.GetCustomerByID(ctx, param)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err = errors.ErrNoRecordFound.Wrap(err, "customer not found")
@@ -89,7 +89,7 @@ func (c *customerPersistence) GetCustomerByID(ctx context.Context,
 }
 func (c *customerPersistence) GetCustomerByPhoneNum(ctx context.Context,
 	phone string, merchantID uuid.UUID) (*dto.Customer, error) {
-	cDB, err := c.persistenceQueries.Queries.GetCustomerByPhoneNum(ctx, db.GetCustomerByPhoneNumParams{
+	cDB, err := c.persistenceQueries.GetCustomerByPhoneNum(ctx, db.GetCustomerByPhoneNumParams{
 		PhoneNumber: phone,
 		MerchantID:  merchantID,
 	})

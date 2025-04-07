@@ -179,13 +179,13 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 			})
 		},
 		OnSuccess: func(ctx context.Context, account *accounting_client.AccountResponse) error {
-			if _, err := m.wallet.CreateWallet(ctx, dto.CreateWalletsParams{
+			if _, err := m.wallet.CreateWallet(ctx, dto.Wallet{
 				MerchantID:  merchant.ID,
 				WalletID:    account.Data.ID,
 				Type:        constant.WalletTypeMain,
 				Name:        "Main Wallet",
 				Description: "Primary wallet account for merchant transactions",
-			}); err != nil {
+			}, []uuid.UUID{}); err != nil {
 				return err
 			}
 			return nil

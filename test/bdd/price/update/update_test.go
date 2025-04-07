@@ -42,11 +42,11 @@ func TestUpdatePriceConfig(t *testing.T) {
 	}}
 	instance, cleanDB := test.Initiate("../../../../")
 	d.Instance = instance
-	d.Instance.Logger.Named("update-price-config-test")
+	d.Logger.Named("update-price-config-test")
 	d.pgxSeeder = &test.PgxSeeder{
-		DB: d.Instance.Conn,
+		DB: d.Conn,
 	}
-	d.apiTest.InitializeServer(d.Instance.Server)
+	d.apiTest.InitializeServer(d.Server)
 	d.apiTest.RunTest(t, "update price config test",
 		&src.TestOptions{
 			Paths: []string{
@@ -169,7 +169,7 @@ func (d *updatePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 		Data:           d.branch,
 	})
 	if err != nil {
-		d.Instance.Logger.Error(context.Background(),
+		d.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
 		return err
 	}
@@ -194,7 +194,7 @@ func (d *updatePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 		},
 	})
 	if err != nil {
-		d.Instance.Logger.Error(context.Background(),
+		d.Logger.Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
 		return err
 	}
@@ -241,7 +241,7 @@ func (d *updatePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 		Data:           d.currency,
 	})
 	if err != nil {
-		d.Instance.Logger.Error(context.Background(),
+		d.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
@@ -408,7 +408,7 @@ func (d *updatePriceConfig) theResponseShouldBe(updatedPlan *godog.Table) error 
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to unmarshal price response")
-		d.Instance.Logger.Error(context.Background(),
+		d.Logger.Error(context.Background(),
 			"unable to unmarshal test price response", zap.Error(er))
 		return err
 	}
@@ -468,10 +468,10 @@ func (d *updatePriceConfig) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the system should display error "([^"]*)"$`, d.theSystemShouldDisplayError)
 
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := d.Instance.PersistDB.TruncateTable(context.Background(), d.Instance.Logger,
+		err := d.PersistDB.TruncateTable(context.Background(), d.Logger,
 			[]string{"prices", "currencies", "products", "branches", "merchant_keys", "merchants", "users"})
 		if err != nil {
-			d.Instance.Logger.Error(ctx, "error while truncating tables")
+			d.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil
