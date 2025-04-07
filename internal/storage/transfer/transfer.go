@@ -92,9 +92,9 @@ func (t *transfer) GetTransferRequest(ctx context.Context, param, merchanID uuid
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "transfer request is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "transfer request not found")
 			t.log.Error(ctx,
-				"transfer request is not found",
+				"transfer request not found",
 				zap.Error(err),
 				zap.String("transfer-request-id", param.String()),
 			)
@@ -158,16 +158,16 @@ func (t *transfer) UpdateTransferRequest(ctx context.Context, param dto.Transfer
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "transfer request is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "transfer request not found")
 			t.log.Error(ctx,
-				"transfer request is not found",
+				"transfer request not found",
 				zap.Error(err),
 				zap.String("transfer-request-id", param.ID.String()),
 			)
 			return nil, err
 		}
 
-		err := errors.ErrUnableToUpdate.Wrap(err, "error getting the transafer request")
+		err := errors.ErrUnableToUpdate.Wrap(err, "error getting the transfer request")
 		t.log.Error(ctx,
 			"unable to get the transfer request",
 			zap.Error(err),

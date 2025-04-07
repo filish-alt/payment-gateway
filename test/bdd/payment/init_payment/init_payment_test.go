@@ -43,11 +43,11 @@ func TestInitPayment(t *testing.T) {
 	}}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("init-payment-test")
+	p.Logger.Named("init-payment-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "init payment",
 		&src.TestOptions{
 			Paths: []string{
@@ -107,7 +107,7 @@ func (p *initPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Table
 		Data:           p.merchantKey,
 	})
 	if err != nil {
-		p.Instance.Logger.Error(context.Background(),
+		p.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
@@ -133,7 +133,7 @@ func (p *initPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Table
 		Data:           p.branch,
 	})
 	if err != nil {
-		p.Instance.Logger.Error(context.Background(),
+		p.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
 		return err
 	}
@@ -150,7 +150,7 @@ func (p *initPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Table
 		Data:           p.currency,
 	})
 	if err != nil {
-		p.Instance.Logger.Error(context.Background(),
+		p.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
@@ -199,7 +199,7 @@ func (p *initPaymentTest) iFillOutTheFollowingPaymentAndCustomerDetails(priceDet
 	//marshal payment and pass to api test body
 	data, err := json.Marshal(p.payment)
 	if err != nil {
-		p.Instance.Logger.Error(context.Background(),
+		p.Logger.Error(context.Background(),
 			"error unable to marshal payment", zap.Error(err))
 		return err
 	}
@@ -289,10 +289,10 @@ func (p *initPaymentTest) InitializeScenario(ctx *godog.ScenarioContext) {
 			return ctx, err
 		}
 
-		err := p.Instance.PersistDB.TruncateTable(context.Background(), p.Instance.Logger,
+		err := p.PersistDB.TruncateTable(context.Background(), p.Logger,
 			[]string{"payment_intents", "currencies", "branches", "merchant_keys", "customers", "merchants"})
 		if err != nil {
-			p.Instance.Logger.Error(ctx, "error while truncating tables")
+			p.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

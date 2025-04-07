@@ -123,9 +123,9 @@ func (u *userSubscriptionPersistence) GetUserSubscriptionByID(ctx context.Contex
 	userSubscription, err := u.persistenceQueries.GetUserSubscriptionByID(ctx, db.GetUserSubscriptionByIDParams(req))
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "user subscription is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "user subscription not found")
 			u.logger.Error(ctx,
-				"user subscription is not found",
+				"user subscription not found",
 				zap.Error(err),
 				zap.String("user-subscription-id", req.ID.String()),
 			)
@@ -514,9 +514,9 @@ func (u *userSubscriptionPersistence) GetUserSubscriptionDetailByID(
 	sub, err := u.persistenceQueries.GetUserSubscriptionDetail(ctx, ID)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "user subscription is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "user subscription not found")
 			u.logger.Error(ctx,
-				"user subscription is not found",
+				"user subscription not found",
 				zap.Error(err),
 				zap.String("user-subscription-id", ID.String()),
 			)
@@ -694,7 +694,7 @@ func (u *userSubscriptionPersistence) GetListOfUserSubscriptions(
 }
 func (u *userSubscriptionPersistence) CheckIfCustomerHaveSubscription(ctx context.Context,
 	param dto.GetUserSubscriptionByCustomerIDandProductIDParams) (*dto.UserSubscription, bool, error) {
-	userSubscription, err := u.persistenceQueries.Queries.GetActiveUserSubscriptionByCustomerIDandProductID(ctx,
+	userSubscription, err := u.persistenceQueries.GetActiveUserSubscriptionByCustomerIDandProductID(ctx,
 		db.GetActiveUserSubscriptionByCustomerIDandProductIDParams{
 			CustomerID: param.CustomerID,
 			ProductID:  param.ProductID,
@@ -702,9 +702,9 @@ func (u *userSubscriptionPersistence) CheckIfCustomerHaveSubscription(ctx contex
 		})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "user subscription is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "user subscription not found")
 			u.logger.Warn(ctx,
-				"user subscription is not found",
+				"user subscription not found",
 				zap.Error(err),
 				zap.String("customer-id", param.CustomerID.String()),
 			)
@@ -918,7 +918,7 @@ func (u *userSubscriptionPersistence) GetCancellingUserSubscriptions(
 }
 func (u *userSubscriptionPersistence) CheckDiscountUsage(ctx context.Context,
 	req dto.CheckDiscountUsageParams) (bool, error) {
-	_, err := u.persistenceQueries.Queries.CheckDiscountUsage(ctx, db.CheckDiscountUsageParams{
+	_, err := u.persistenceQueries.CheckDiscountUsage(ctx, db.CheckDiscountUsageParams{
 		DiscountID: req.DiscountID,
 		CustomerID: req.CustomerID,
 		PriceID:    req.PriceID,
@@ -971,16 +971,16 @@ func (u *userSubscriptionPersistence) CheckIfCustomerHaveInProcessSubscriptions(
 }
 func (u *userSubscriptionPersistence) GetUserSubscriptionByStatus(ctx context.Context,
 	param dto.GetUserSubscriptionsStatus) (*dto.UserSubscription, error) {
-	userSubscription, err := u.persistenceQueries.Queries.GetUserSubscriptionByToCancelled(ctx,
+	userSubscription, err := u.persistenceQueries.GetUserSubscriptionByToCancelled(ctx,
 		db.GetUserSubscriptionByToCancelledParams{
 			CustomerID: param.CustomerID,
 			PriceID:    param.PriceID,
 		})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "user subscription is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "user subscription not found")
 			u.logger.Warn(ctx,
-				"user subscription is not found",
+				"user subscription not found",
 				zap.Error(err),
 				zap.String("customer-id", param.CustomerID.String()),
 				zap.String("price-id", param.PriceID.String()),

@@ -41,11 +41,11 @@ func TestGenerateMerchantKeyS(t *testing.T) {
 	}}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("init-payment-test")
+	p.Logger.Named("init-payment-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "create parner merchant",
 		&src.TestOptions{
 			Paths: []string{
@@ -105,7 +105,7 @@ func (c *generateMerchantkey) aMerchantIsRegisteredInTheSystem(merchant *godog.T
 		Data:           c.merchantKey,
 	})
 	if err != nil {
-		c.Instance.Logger.Error(context.Background(),
+		c.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
@@ -131,7 +131,7 @@ func (c *generateMerchantkey) aMerchantIsRegisteredInTheSystem(merchant *godog.T
 		Data:           c.branch,
 	})
 	if err != nil {
-		c.Instance.Logger.Error(context.Background(),
+		c.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
 		return err
 	}
@@ -148,7 +148,7 @@ func (c *generateMerchantkey) aMerchantIsRegisteredInTheSystem(merchant *godog.T
 		Data:           c.currency,
 	})
 	if err != nil {
-		c.Instance.Logger.Error(context.Background(),
+		c.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}

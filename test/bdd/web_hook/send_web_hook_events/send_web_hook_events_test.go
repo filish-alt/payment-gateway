@@ -118,7 +118,7 @@ func (s *sendWebHookTest) verifyCallbacks(w http.ResponseWriter, r *http.Request
 	timestamp := time.Unix(st, 0)
 
 	mac := hmac.New(sha256.New, []byte(s.merchantKey))
-	mac.Write([]byte(fmt.Sprintf("%d", timestamp.Unix())))
+	fmt.Fprintf(mac, "%d", timestamp.Unix())
 	mac.Write([]byte("."))
 	mac.Write(body)
 
@@ -169,7 +169,6 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEvent() error {
 			"unable to seed user subscription data", zap.Error(err))
 		return err
 	}
-
 	if _, err := s.instance.PersistDB.AddConfig(context.Background(), db.AddConfigParams{
 		MinPayout:  decimal.NewFromInt(10),
 		MaxPayout:  decimal.NewFromInt(1000000),

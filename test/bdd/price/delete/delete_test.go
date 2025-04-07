@@ -42,11 +42,11 @@ func TestDeletePriceConfig(t *testing.T) {
 	}}
 	instance, cleanDB := test.Initiate("../../../../")
 	d.Instance = instance
-	d.Instance.Logger.Named("delete-price-config-test")
+	d.Logger.Named("delete-price-config-test")
 	d.pgxSeeder = &test.PgxSeeder{
-		DB: d.Instance.Conn,
+		DB: d.Conn,
 	}
-	d.apiTest.InitializeServer(d.Instance.Server)
+	d.apiTest.InitializeServer(d.Server)
 	d.apiTest.RunTest(t, "delete price config test",
 		&src.TestOptions{
 			Paths: []string{
@@ -90,7 +90,7 @@ func (d *deletePriceConfig) thereIsAMerchantInTheSystem() error {
 		Data:           d.merchant,
 	})
 	if err != nil {
-		d.Instance.Logger.Error(context.Background(),
+		d.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
@@ -123,7 +123,7 @@ func (d *deletePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 		Data:           d.branch,
 	})
 	if err != nil {
-		d.Instance.Logger.Error(context.Background(),
+		d.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
 		return err
 	}
@@ -148,7 +148,7 @@ func (d *deletePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 		},
 	})
 	if err != nil {
-		d.Instance.Logger.Error(context.Background(),
+		d.Logger.Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
 		return err
 	}
@@ -191,7 +191,7 @@ func (d *deletePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 		Data:           d.currency,
 	})
 	if err != nil {
-		d.Instance.Logger.Error(context.Background(),
+		d.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
@@ -283,7 +283,7 @@ func (d *deletePriceConfig) PriceConfigShouldBeDeleted() error {
 		&i.ServiceID,
 	)
 	if err != nil {
-		d.Instance.Logger.Error(context.Background(),
+		d.Logger.Error(context.Background(),
 			"error unable to get deleted price", zap.Error(err), zap.Any("PriceID", d.price.ID))
 		return err
 	}
@@ -311,10 +311,10 @@ func (d *deletePriceConfig) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I am logged in as a merchant user$`, d.iAmLoggedInAsAMerchantUser)
 	ctx.Step(`^I have the "([^"]*)" permission$`, d.iHaveThePermission)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := d.Instance.PersistDB.TruncateTable(context.Background(), d.Instance.Logger,
+		err := d.PersistDB.TruncateTable(context.Background(), d.Logger,
 			[]string{"prices", "currencies", "products", "branches", "merchants", "users"})
 		if err != nil {
-			d.Instance.Logger.Error(ctx, "error while truncating tables")
+			d.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

@@ -95,9 +95,9 @@ func (c *callbacks) UpdateCallBackStatus(ctx context.Context, param dto.CallBack
 
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "call back is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "call back not found")
 			c.logger.Error(ctx,
-				"call back is not found",
+				"call back not found",
 				zap.Error(err),
 				zap.String("call_back_id", param.ID.String()),
 			)
@@ -134,16 +134,16 @@ func (c *callbacks) UpdateCallBackStatus(ctx context.Context, param dto.CallBack
 }
 
 func (c *callbacks) GetCallBack(ctx context.Context, cb dto.CallBack) (dto.CallBack, error) {
-	cbdb, err := c.persistenceQueries.Queries.GetCallBackByID(ctx, db.GetCallBackByIDParams{
+	cbdb, err := c.persistenceQueries.GetCallBackByID(ctx, db.GetCallBackByIDParams{
 		ID:                 cb.ID,
 		PaymentIntentID:    sql.UUIDOrNull(cb.PaymentIntentID),
 		UserSubscriptionID: sql.UUIDOrNull(cb.UserSubscriptionID),
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "call back is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "call back not found")
 			c.logger.Error(ctx,
-				"call back is not found",
+				"call back not found",
 				zap.Error(err),
 				zap.String("call_back_id", cb.ID.String()),
 			)

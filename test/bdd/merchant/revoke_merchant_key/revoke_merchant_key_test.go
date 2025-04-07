@@ -39,11 +39,11 @@ func TestRevokeMerchantKey(t *testing.T) {
 	}}
 	instance, cleanDB := test.Initiate("../../../../")
 	r.Instance = instance
-	r.Instance.Logger.Named("revoke-merchantkey-test")
+	r.Logger.Named("revoke-merchantkey-test")
 	r.pgxSeeder = &test.PgxSeeder{
-		DB: r.Instance.Conn,
+		DB: r.Conn,
 	}
-	r.apiTest.InitializeServer(r.Instance.Server)
+	r.apiTest.InitializeServer(r.Server)
 
 	r.apiTest.RunTest(t, "revoke merchant key test",
 		&src.TestOptions{
@@ -183,12 +183,12 @@ func (r *revokeMerchantKeyTest) InitializeScenario(ctx *godog.ScenarioContext) {
 
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 
-		err := r.Instance.PersistDB.TruncateTable(context.Background(), r.Instance.Logger,
+		err := r.PersistDB.TruncateTable(context.Background(), r.Logger,
 			[]string{
 				"merchant_keys", "merchants", "users",
 			})
 		if err != nil {
-			r.Instance.Logger.Error(ctx, "error while truncating tables")
+			r.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 

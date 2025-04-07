@@ -43,9 +43,9 @@ func (p *pricePersistence) GetPriceByID(ctx context.Context,
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "price is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "price not found")
 			p.logger.Error(ctx,
-				"price is not found",
+				"price not found",
 				zap.Error(err),
 				zap.String("price-id", req.ID.String()),
 				zap.String("service-id", req.ServiceID),
@@ -125,7 +125,7 @@ func (p *pricePersistence) CreatePriceConfig(ctx context.Context,
 		return nil, err
 	}
 
-	price, err := p.persistenceQueries.Queries.CreatePriceConfig(ctx, db.CreatePriceConfigParams{
+	price, err := p.persistenceQueries.CreatePriceConfig(ctx, db.CreatePriceConfigParams{
 		Name:                   req.Name,
 		ProductID:              productID,
 		CurrencyID:             req.CurrencyID,
@@ -178,9 +178,9 @@ func (p *pricePersistence) DeletePriceConfig(ctx context.Context,
 	)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "price is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "price not found")
 			p.logger.Error(ctx,
-				"price is not found",
+				"price not found",
 				zap.Error(err),
 				zap.String("price-id", priceID.String()),
 			)
@@ -255,9 +255,9 @@ func (p *pricePersistence) UpdatePriceConfig(ctx context.Context,
 
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "price is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "price not found")
 			p.logger.Error(ctx,
-				"price is not found",
+				"price not found",
 				zap.Error(err),
 				zap.String("price-id", priceID.String()),
 			)

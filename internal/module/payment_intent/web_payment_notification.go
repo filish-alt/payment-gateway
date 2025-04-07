@@ -129,11 +129,12 @@ func (p *paymentIntent) processSuccessfulPayment(ctx context.Context,
 		return nil, err
 	}
 
-	if err := p.finalizeTransactionAndPayment(ctx, checkPayment, transaction, accTransaction); err != nil {
+	payment, err := p.finalizeTransactionAndPayment(ctx, checkPayment, transaction, accTransaction)
+	if err != nil {
 		return nil, err
 	}
 
-	return p.finalizePaymentAndNotify(ctx, checkPayment.ID, transaction.ID, sc.PaymentMethodName)
+	return p.finalizePaymentAndNotify(ctx, payment.ID, transaction.ID, sc.PaymentMethodName)
 }
 
 // Helper functions below...
@@ -242,20 +243,18 @@ func (p *paymentIntent) executeAccountingTransaction(ctx context.Context,
 func (p *paymentIntent) finalizeTransactionAndPayment(ctx context.Context,
 	checkPayment *dto.PaymentIntent,
 	transaction *dto.CreateTransaction,
-	accTransaction *accounting_client.MakeTransactionResponse) error {
+	accTransaction *accounting_client.MakeTransactionResponse) (*dto.PaymentIntent, error) {
 	if _, err := p.paymentPersistence.UpdateTransaction(ctx, dto.CreateTransaction{
 		ID:               transaction.ID,
 		Status:           constant.StatusSucceeded,
 		AccTransactionID: accTransaction.Data.Transaction.ID,
 	}); err != nil {
-		return err
 	}
 
-	_, err := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+	return p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ID:     checkPayment.ID,
 		Status: constant.StatusSucceeded,
 	})
-	return err
 }
 
 func (p *paymentIntent) finalizePaymentAndNotify(ctx context.Context,
@@ -308,9 +307,11 @@ func (p *paymentIntent) buildStandardLedgers(ctx context.Context,
 	cash := checkPayment.Amount.Sub(discountValue).Sub(providerCut)
 	vat := calculateVAT(checkPayment.Amount.Sub(discountValue), serviceFee, config.Vat)
 	serviceFeeNet := calculateServiceFeeNet(checkPayment.Amount.Sub(discountValue), serviceFee, vat)
-	merchantPayment := checkPayment.Amount.Sub(discountValue).Sub(serviceFeeNet).Sub(vat)
 
-	ledgers, err := p.processSplitPayments(ctx, checkPayment, merchantPayment)
+	ledgers, merchantPayment, err := p.processSplitPayments(ctx,
+		checkPayment,
+		checkPayment.Amount.Sub(discountValue).Sub(serviceFeeNet).Sub(vat),
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -367,9 +368,8 @@ func (p *paymentIntent) buildCustomLedgers(ctx context.Context,
 	cash := checkPayment.Amount.Sub(discountValue)
 	vat := calculateVAT(checkPayment.Amount.Sub(discountValue), serviceFee, config.Vat)
 	serviceFeeNet := calculateServiceFeeNet(checkPayment.Amount.Sub(discountValue), serviceFee, vat)
-	merchantPayment := cash
 
-	ledgers, err := p.processSplitPayments(ctx, checkPayment, merchantPayment)
+	ledgers, merchantPayment, err := p.processSplitPayments(ctx, checkPayment, cash)
 	if err != nil {
 		return nil, err
 	}
@@ -423,25 +423,25 @@ func (p *paymentIntent) buildCustomLedgers(ctx context.Context,
 // Helper to process split payment rules
 func (p *paymentIntent) processSplitPayments(ctx context.Context,
 	checkPayment *dto.PaymentIntent,
-	merchantPayment decimal.Decimal) ([]accounting_client.Ledgers, error) {
+	merchantPayment decimal.Decimal) ([]accounting_client.Ledgers, decimal.Decimal, error) {
 	ledgers := []accounting_client.Ledgers{}
 
 	for _, spr := range checkPayment.SplitPaymentRule {
 		amount, err := calculateSplitAmount(spr, merchantPayment)
 		if err != nil {
-			return nil, err
+			return nil, decimal.Zero, err
 		}
 
 		merchantPayment = merchantPayment.Sub(amount)
 
 		m, err := p.merchantPersistence.GetMerchantByID(ctx, spr.MerchantID)
 		if err != nil {
-			return nil, err
+			return nil, decimal.Zero, err
 		}
 
 		wallet, err := p.wallet.GetPrimaryWalletByMerchantID(ctx, m.ID)
 		if err != nil {
-			return nil, err
+			return nil, decimal.Zero, err
 		}
 
 		ledgers = append(ledgers, accounting_client.Ledgers{
@@ -451,7 +451,7 @@ func (p *paymentIntent) processSplitPayments(ctx context.Context,
 		})
 	}
 
-	return ledgers, nil
+	return ledgers, merchantPayment, nil
 }
 
 // Helper to create transaction details map

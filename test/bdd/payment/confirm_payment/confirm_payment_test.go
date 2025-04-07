@@ -45,11 +45,11 @@ func TestConfirmPayment(t *testing.T) {
 	p := &confirmPaymentTest{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("confirm-payment-test")
+	p.Logger.Named("confirm-payment-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "confirm payment",
 		&src.TestOptions{
 			Paths: []string{
@@ -120,11 +120,11 @@ func (p *confirmPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Ta
 		Data:           merchantKey,
 	})
 	if err != nil {
-		p.Instance.Logger.Error(context.Background(),
+		p.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
-	_, err = p.PersistDB.Queries.CreateAccounts(context.Background(), db.CreateAccountsParams{
+	_, err = p.PersistDB.CreateAccounts(context.Background(), db.CreateAccountsParams{
 		MerchantID:              p.merchant.ID,
 		AssetAccountID:          "10001",
 		LiabilityAccountID:      "20001",
@@ -166,7 +166,7 @@ func (p *confirmPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Ta
 		Data:           p.branch,
 	})
 	if err != nil {
-		p.Instance.Logger.Error(context.Background(),
+		p.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
 		return err
 	}
@@ -183,7 +183,7 @@ func (p *confirmPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Ta
 		Data:           p.currency,
 	})
 	if err != nil {
-		p.Instance.Logger.Error(context.Background(),
+		p.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
@@ -299,7 +299,7 @@ func (p *confirmPaymentTest) myPaymentShouldBeConfirmedSuccessfully() error {
 }
 
 func (p *confirmPaymentTest) thePaymentStatusShouldBeChangedTo(status string) error {
-	payment, err := p.Instance.Conn.Query(context.Background(),
+	payment, err := p.Conn.Query(context.Background(),
 		`select status from payment_intents where id=$1`, p.paymentID)
 	if err != nil {
 		return err
@@ -388,11 +388,11 @@ func (p *confirmPaymentTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^The payment request should be Failed$`, p.thePaymentRequestShouldBeFailed)
 
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := p.Instance.PersistDB.TruncateTable(context.Background(), p.Instance.Logger,
+		err := p.PersistDB.TruncateTable(context.Background(), p.Logger,
 			[]string{"payment_intents",
 				"currencies", "branches", "merchant_keys", "customers", "merchants", "wallets"})
 		if err != nil {
-			p.Instance.Logger.Error(ctx, "error while truncating tables")
+			p.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

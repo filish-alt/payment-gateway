@@ -243,11 +243,11 @@ func TestRecurringSubscription(t *testing.T) {
 	p := &RecurringSubscription{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("recurring_cancel_subscription-test")
+	p.Logger.Named("recurring_cancel_subscription-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "Recurring cancel subscription test",
 		&src.TestOptions{
 			Paths: []string{
@@ -265,7 +265,7 @@ func TestRecurringSubscription(t *testing.T) {
 
 }
 func (r *RecurringSubscription) firstUserCancelsSubscriptionAndTheSubscriptionIgnoreImmediateCancellation() error {
-	_, err := r.PersistDB.Queries.UpdateUserSubscription(context.Background(), db.UpdateUserSubscriptionParams{
+	_, err := r.PersistDB.UpdateUserSubscription(context.Background(), db.UpdateUserSubscriptionParams{
 		ID: r.userSubscription[0].ID,
 		CancelAtPeriodEnd: db.NullStatusBool{
 			StatusBool: db.StatusBool(constant.StatusBoolYes),
@@ -276,7 +276,7 @@ func (r *RecurringSubscription) firstUserCancelsSubscriptionAndTheSubscriptionIg
 	if err != nil {
 		return err
 	}
-	_, err = r.PersistDB.Queries.UpdateUserSubscriptionMethods(context.Background(),
+	_, err = r.PersistDB.UpdateUserSubscriptionMethods(context.Background(),
 		db.UpdateUserSubscriptionMethodsParams{
 			ID: r.userSubscriptionPaymentMethod[0].ID,
 			Status: db.NullSubscriptionStatus{
@@ -409,7 +409,7 @@ func (r *RecurringSubscription) subscribersSubscribeFromTheAboveGivenPlansAtDiff
 }
 
 func (r *RecurringSubscription) theFirstUserSubscriptionCouldNotHavePaymentIntentWithProcessingStatus() error {
-	sub, err := r.PersistDB.Queries.GetUserSubscriptionByID(context.Background(),
+	sub, err := r.PersistDB.GetUserSubscriptionByID(context.Background(),
 		db.GetUserSubscriptionByIDParams{
 			ID: r.userSubscription[0].ID,
 		})
@@ -433,7 +433,7 @@ func (r *RecurringSubscription) theFirstUserSubscriptionCouldNotHavePaymentInten
 }
 
 func (r *RecurringSubscription) theTimeToPayNextTimeReaches() error {
-	r.Instance.Module.UserSubscription.InitiateRecurringCancellSubscription(
+	r.Module.UserSubscription.InitiateRecurringCancellSubscription(
 		context.Background())
 	//module.UserSubscription.TelebirrDDMRecurring(r.Instance.Module, context.Background())
 	return nil
@@ -448,11 +448,11 @@ func (r *RecurringSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the first user subscription could not have payment intent with processing status$`,
 		r.theFirstUserSubscriptionCouldNotHavePaymentIntentWithProcessingStatus)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := r.Instance.PersistDB.TruncateTable(context.Background(), r.Instance.Logger,
+		err := r.PersistDB.TruncateTable(context.Background(), r.Logger,
 			[]string{"user_mandate", "payment_intents", "user_subscription_payment_methods", "user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
-			r.Instance.Logger.Error(ctx, "error while truncating tables")
+			r.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		r.price = []dto.Price{}

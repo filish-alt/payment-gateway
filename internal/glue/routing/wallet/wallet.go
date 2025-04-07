@@ -113,9 +113,57 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.Authenticate(),
 				authMiddleware.Authorize(),
 			},
-			Permission: permissions[prm.GetPaymentIntentsDetail],
+			Permission: permissions[prm.GetMerchantWallets],
 			Domain: []state.Domain{
 				authDomains.Merchant,
+			},
+		},
+		{
+			Method:  http.MethodDelete,
+			Handler: handler.DeleteMerchantWallets,
+			Path:    "wallets/:id",
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.DeleteWallet],
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+		},
+		{
+			Method:  http.MethodDelete,
+			Handler: handler.DeleteMerchantWallets,
+			Path:    "wallets/:id",
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthenticateMerchant(),
+			},
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+		},
+		{
+			Method:  http.MethodDelete,
+			Handler: handler.DeleteQRCode,
+			Path:    "qr-codes/:id",
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.DeleteQRCode],
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+		},
+		{
+			Method:  http.MethodDelete,
+			Handler: handler.DeleteQRCode,
+			Path:    "qr-codes/:id",
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthenticateMerchant(),
+			},
+			Domain: []state.Domain{
+				authDomains.User,
 			},
 		},
 		{
@@ -126,7 +174,7 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.Authenticate(),
 				authMiddleware.Authorize(),
 			},
-			Permission: permissions[prm.GetPaymentIntentsDetail],
+			Permission: permissions[prm.GetMerchantWallets],
 			Domain: []state.Domain{
 				authDomains.System,
 			},

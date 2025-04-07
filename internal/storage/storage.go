@@ -264,7 +264,7 @@ type Accounts interface {
 }
 
 type Wallet interface {
-	CreateWallet(ctx context.Context, arg dto.CreateWalletsParams) (*dto.Wallet, error)
+	CreateWallet(ctx context.Context, arg dto.Wallet, paymentChannels uuid.UUIDs) (*dto.Wallet, error)
 	GetPrimaryWalletByMerchantID(ctx context.Context, merchantID uuid.UUID) (*dto.Wallet, error)
 	GetWallet(ctx context.Context, id, merchantID uuid.UUID) (*dto.Wallet, error)
 	UpdateWallet(ctx context.Context, walletID, merchantID uuid.UUID, param dto.UpdateWallet) (*dto.Wallet, error)
@@ -272,6 +272,8 @@ type Wallet interface {
 		merchantID uuid.UUID,
 		param pagewave.FilterParams,
 	) ([]dto.Wallet, *response.MetaData, error)
+	DeleteWallet(ctx context.Context, merchantID, walletID uuid.UUID) (*dto.Wallet, error)
 	InsertQRMetaData(ctx context.Context, param dto.CreateQrCode, walletID uuid.UUID) (*dto.QrCode, error)
 	GetQRMetaData(ctx context.Context, id uuid.UUID) (*dto.QrCode, error)
+	DeleteQRCode(ctx context.Context, merchantID, qrCodeID uuid.UUID) (*dto.QrCode, error)
 }

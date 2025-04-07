@@ -61,7 +61,7 @@ type Module struct {
 	Biller           module.Biller
 	Callback         module.Callback
 	Account          module.Account
-	wallet           module.Wallet
+	Wallet           module.Wallet
 }
 
 func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
@@ -204,7 +204,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
 			persistence.paymentMethod, persistence.Discount,
 			persistence.Callback, platform.HTTPClient, redisClient, promiseConfig, state.CallBackConfig),
 		Account: account.Init(log.Named("account-module"), platform.Acc, persistence.merchant, persistence.wallet),
-		wallet: wallet.Init(log.Named("wallet-module"),
+		Wallet: wallet.Init(log.Named("wallet-module"),
 			platform.Acc,
 			persistence.merchant,
 			persistence.wallet,

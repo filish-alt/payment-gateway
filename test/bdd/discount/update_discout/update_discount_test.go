@@ -46,11 +46,11 @@ func TestUpdateDiscount(t *testing.T) {
 	p := &updateDiscount{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("update-discount-test")
+	p.Logger.Named("update-discount-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "Update Discount test",
 		&src.TestOptions{
 			Paths: []string{
@@ -167,7 +167,7 @@ func (u *updateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discount
 			Amount:  decimal.NewFromFloat(10),
 		},
 	}
-	u.discountCreated, err = u.PersistDB.Queries.CreateMerchantDiscountnew(context.Background(),
+	u.discountCreated, err = u.PersistDB.CreateMerchantDiscountnew(context.Background(),
 		db.CreateMerchantDiscountnewParams{
 			Code:                 u.Discount.DiscountCode,
 			MerchantID:           u.merchant.ID,
@@ -184,7 +184,7 @@ func (u *updateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discount
 			PaymentType:          string(constant.PaymentTypeRecurring),
 		})
 	if err != nil {
-		u.Instance.Logger.Error(context.Background(),
+		u.Logger.Error(context.Background(),
 			"error unable to seed discount_codes", zap.Error(err))
 		return err
 	}
@@ -297,7 +297,7 @@ func (u *updateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 		Data:           u.merchant,
 	})
 	if err != nil {
-		u.Instance.Logger.Error(context.Background(),
+		u.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
@@ -327,7 +327,7 @@ func (u *updateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 		},
 	})
 	if err != nil {
-		u.Instance.Logger.Error(context.Background(),
+		u.Logger.Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
 		return err
 	}
@@ -347,7 +347,7 @@ func (u *updateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 		Data:           &u.customer,
 	})
 	if err != nil {
-		u.Instance.Logger.Error(context.Background(),
+		u.Logger.Error(context.Background(),
 			"error unable to seed test customer", zap.Error(err))
 		return err
 	}
@@ -365,7 +365,7 @@ func (u *updateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 		Data:           u.currency,
 	})
 	if err != nil {
-		u.Instance.Logger.Error(context.Background(),
+		u.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
@@ -398,7 +398,7 @@ func (u *updateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 			},
 		})
 		if err != nil {
-			u.Instance.Logger.Error(context.Background(),
+			u.Logger.Error(context.Background(),
 				"error unable to seed test prices", zap.Error(err))
 			return err
 		}
@@ -473,11 +473,11 @@ func (u *updateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the discount failed to update with error message "([^"]*)"$`,
 		u.theDiscountFailedToUpdateWithErrorMessage)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := u.Instance.PersistDB.TruncateTable(context.Background(), u.Instance.Logger,
+		err := u.PersistDB.TruncateTable(context.Background(), u.Logger,
 			[]string{"users", "discounts", "discount_codes", "user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
-			u.Instance.Logger.Error(ctx, "error while truncating tables")
+			u.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		u.UpdateDiscountparam.PaymentMethodIDs = nil

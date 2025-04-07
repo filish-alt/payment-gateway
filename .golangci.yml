@@ -1,42 +1,57 @@
-run:
-  timeout: 5m
+version: "2"
 output:
-  sort-results: true
-  formats: junit-xml:lint_report.xml
+  formats:
+    junit-xml:
+      path: lint_report.xml
 linters:
   enable:
-    - errcheck
-    - gosimple
-    - ineffassign
-    - staticcheck
-    - unused
-    - gofmt
+    - gosec
+    - lll
     - misspell
     - nestif
     - nilerr
+    - nilnil
     - nolintlint
+    - prealloc
+    - predeclared
+    - reassign
     - revive
     - tagliatelle
     - unparam
-    - lll
-    - nilnil
-    - gosec
-    - predeclared
-    - prealloc
-    - reassign
   disable:
     - govet
-linters-settings:
-  errcheck:
-    check-type-assertions: true
-    check-blank: true
-    exclude-functions:
-      - (*github.com/gin-gonic/gin.Context).Error
-  tagliatelle:
-    case:
-      use-field-name: true
-      rules:
-        json: snake
+  settings:
+    errcheck:
+      check-type-assertions: true
+      check-blank: true
+      exclude-functions:
+        - (*github.com/gin-gonic/gin.Context).Error
+    tagliatelle:
+      case:
+        rules:
+          json: snake
+        use-field-name: true
+  exclusions:
+    generated: lax
+    presets:
+      - comments
+      - common-false-positives
+      - legacy
+      - std-error-handling
+    paths:
+      - third_party$
+      - builtin$
+      - examples$
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
+  fix: true
+formatters:
+  enable:
+    - gofmt
+  exclusions:
+    generated: lax
+    paths:
+      - third_party$
+      - builtin$
+      - examples$

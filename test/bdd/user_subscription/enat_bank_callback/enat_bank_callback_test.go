@@ -45,11 +45,11 @@ func TestEnatbankCallback(t *testing.T) {
 	p := &enatbankCallbackTest{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("create-user-subscription-test")
+	p.Logger.Named("create-user-subscription-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "create user subscription test",
 		&src.TestOptions{
 			Paths: []string{
@@ -99,7 +99,7 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		Data:           s.merchant,
 	})
 	if err != nil {
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
@@ -131,11 +131,11 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 	})
 
 	if err != nil {
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
-	_, err = s.PersistDB.Queries.CreateAccounts(context.Background(), db.CreateAccountsParams{
+	_, err = s.PersistDB.CreateAccounts(context.Background(), db.CreateAccountsParams{
 		MerchantID:              s.merchant.ID,
 		AssetAccountID:          "10001",
 		LiabilityAccountID:      "20001",
@@ -176,7 +176,7 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		Data:           s.branch,
 	})
 	if err != nil {
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
 		return err
 	}
@@ -200,7 +200,7 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		},
 	})
 	if err != nil {
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
 		return err
 	}
@@ -220,7 +220,7 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		Data:           &s.customer,
 	})
 	if err != nil {
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"error unable to seed test customer", zap.Error(err))
 		return err
 	}
@@ -243,7 +243,7 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		Data:           &s.method,
 	})
 	if err != nil {
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"error unable to seed test customer", zap.Error(err))
 		return err
 	}
@@ -261,7 +261,7 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		Data:           s.currency,
 	})
 	if err != nil {
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
@@ -300,7 +300,7 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		},
 	})
 	if err != nil {
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"error unable to seed test prices", zap.Error(err))
 		return err
 	}
@@ -324,7 +324,7 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		},
 	})
 	if err != nil {
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"unable to seed user subscription data", zap.Error(err))
 		return err
 	}
@@ -338,14 +338,14 @@ func (s *enatbankCallbackTest) theUserFillTheCallbackConfirmationData(callback *
 	}
 	err = json.Unmarshal([]byte(body), &s.callbackData)
 	if err != nil {
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"unable to seed unmarshal call back data", zap.Error(err))
 		return err
 	}
 
 	id, err := uuid.Parse(s.callbackData[0].SubscriptionID)
 	if err != nil {
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"unable to parse uuid from feature", zap.Error(err))
 		return err
 	}
@@ -361,7 +361,7 @@ func (s *enatbankCallbackTest) theUserFillTheCallbackConfirmationData(callback *
 		},
 	})
 	if err != nil {
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"unable to seed user subscription data", zap.Error(err))
 		return err
 	}
@@ -371,7 +371,7 @@ func (s *enatbankCallbackTest) theUserFillTheCallbackConfirmationData(callback *
 func (s *enatbankCallbackTest) theBankSendCallbackForProcessingPayment() error {
 	body, err := json.Marshal(&s.callbackData[0])
 	if err != nil {
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"unable to marshal callback request data", zap.Error(err))
 		return err
 	}
@@ -393,7 +393,7 @@ func (s *enatbankCallbackTest) thePaymentShouldBe(PaymentStatus string) error {
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to unmarshal callback response")
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"unable to unmarshal callback response", zap.Error(er))
 		return err
 	}
@@ -404,7 +404,7 @@ func (s *enatbankCallbackTest) thePaymentShouldBe(PaymentStatus string) error {
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to get payment intent by id")
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"unable to get payment intent by id", zap.Error(er))
 		return err
 	}
@@ -418,7 +418,7 @@ func (s *enatbankCallbackTest) UserSubscriptionShouldBe(subscriptionStatus strin
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to get user subscription by id")
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"unable to get user subscription by id", zap.Error(er))
 		return err
 	}
@@ -447,13 +447,13 @@ func (s *enatbankCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the callback should failed$`, s.theCallbackShouldFailed)
 	ctx.Step(`^the error message should be "([^"]*)"$`, s.theErrorMessageShouldBe)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Instance.Logger,
+		err := s.PersistDB.TruncateTable(context.Background(), s.Logger,
 			[]string{"call_backs", "transactions", "payment_intents",
 				"user_subscription_payment_methods",
 				"user_subscriptions", "prices", "currencies",
 				"products", "branches", "customers", "merchant_keys", "merchants", "wallets"})
 		if err != nil {
-			s.Instance.Logger.Error(ctx, "error while truncating tables")
+			s.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

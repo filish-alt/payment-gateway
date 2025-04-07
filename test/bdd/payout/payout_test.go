@@ -36,11 +36,11 @@ func TestPayout(t *testing.T) {
 	p := &payout{}
 	instance, cleanDB := test.Initiate("../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("payout-test")
+	p.Logger.Named("payout-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "payout test",
 		&src.TestOptions{
 			Paths: []string{
@@ -264,11 +264,11 @@ func (p *payout) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the payout is successfully processed by the payment provider$`,
 		p.thePayoutIsSuccessfullyProcessedByThePaymentProvider)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := p.Instance.PersistDB.TruncateTable(context.Background(), p.Instance.Logger,
+		err := p.PersistDB.TruncateTable(context.Background(), p.Logger,
 			[]string{"payouts",
 				"merchant_bank_accounts", "merchants", "wallets"})
 		if err != nil {
-			p.Instance.Logger.Error(ctx, "error while truncating tables")
+			p.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

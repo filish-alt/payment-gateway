@@ -18,9 +18,9 @@ type Biller struct {
 
 func (z Zemen) Validate() error {
 	biller := validation.ValidateStruct(&z.Biller,
-		validation.Field(&z.Biller.Username, validation.Required.Error("username is required")),
-		validation.Field(&z.Biller.Password, validation.Required.Error("password is required")),
-		validation.Field(&z.Biller.Secret, validation.Required.Error("secret is required")),
+		validation.Field(&z.Username, validation.Required.Error("username is required")),
+		validation.Field(&z.Password, validation.Required.Error("password is required")),
+		validation.Field(&z.Secret, validation.Required.Error("secret is required")),
 	)
 	zemen := validation.ValidateStruct(&z,
 		validation.Field(&z.ID, validation.Required.Error("id is required")),
