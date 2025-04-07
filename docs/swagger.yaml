@@ -1571,6 +1571,8 @@ definitions:
         type: string
       id:
         type: string
+      isApproved:
+        $ref: '#/definitions/constant.StatusBool'
       parentID:
         type: string
       partnerID:
@@ -3836,6 +3838,50 @@ paths:
       security:
       - BearerAuth: []
       summary: Update bank account
+      tags:
+      - merchants
+  /merchants/{merchant_id}/approve_partnership/{partnership_id}:
+    patch:
+      consumes:
+      - application/json
+      description: is used to approve partnership with parent merchant.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: partnership id
+        in: path
+        name: partnership_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: boolean
+        "400":
+          description: invalid input
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: invalid credentials
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "409":
+          description: already exist
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: internal server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Approve Partnership
       tags:
       - merchants
   /merchants/{merchant_id}/create_partner_merchant:

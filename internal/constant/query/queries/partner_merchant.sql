@@ -23,3 +23,7 @@ WHERE
 UPDATE partner_merchants
 SET is_approved = $1::status_bool
 WHERE id = $2::uuid AND deleted_at IS NULL;
+
+-- name: GetPartnershipByIDAndPartnerID :one
+SELECT * FROM partner_merchants
+WHERE id = $1 AND partner_id = $2 AND deleted_at IS NULL;

@@ -101,6 +101,9 @@ type Merchant interface {
 		merchantID uuid.UUID) (*dto.MerchantBankAccount, error)
 	CreatePartnerMerchant(ctx context.Context, req dto.CreatePartnerMerchant) (
 		*dto.PartnerMerchant, error)
+	UpdateIsApproved(ctx context.Context, isApproved constant.StatusBool, id uuid.UUID) error
+	GetPartnershipByIDAndPartnerID(
+		ctx context.Context, id, partnerID uuid.UUID) (*dto.PartnerMerchant, error)
 	GenerateMerchantKey(ctx context.Context,
 		req dto.CreateMerchantKeyParams) error
 	GetMerchantByTinNumber(ctx context.Context,

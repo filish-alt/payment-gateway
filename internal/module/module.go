@@ -92,6 +92,7 @@ type Merchant interface {
 	AssignAdminRole(ctx context.Context, param opa.TenantUsersRole) error
 	CreatePartnerMerchant(ctx context.Context, req dto.CreatePartnerMerchantParams, merchantID string) (
 		*dto.PartnerMerchant, error)
+	ApprovePartnership(ctx context.Context, partnershipID, merchantID string) error
 	GenerateMerchantKey(ctx context.Context, merchantID string) (*dto.Merchant, error)
 	GetMerchantByTinNumber(ctx context.Context,
 		tinNumber, merchantID string) (*dto.Merchant, error)

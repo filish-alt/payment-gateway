@@ -119,6 +119,36 @@ func (q *Queries) GetPartnerMerchantByPartnerAndParent(ctx context.Context, arg 
 	return i, err
 }
 
+const getPartnershipByIDAndPartnerID = `-- name: GetPartnershipByIDAndPartnerID :one
+SELECT id, third_party_id, partner_id, parent_id, status, amount_type, amount, payment_delay_interval, created_at, updated_at, is_approved, deleted_at FROM partner_merchants
+WHERE id = $1 AND partner_id = $2 AND deleted_at IS NULL
+`
+
+type GetPartnershipByIDAndPartnerIDParams struct {
+	ID        uuid.UUID
+	PartnerID uuid.UUID
+}
+
+func (q *Queries) GetPartnershipByIDAndPartnerID(ctx context.Context, arg GetPartnershipByIDAndPartnerIDParams) (PartnerMerchant, error) {
+	row := q.db.QueryRow(ctx, getPartnershipByIDAndPartnerID, arg.ID, arg.PartnerID)
+	var i PartnerMerchant
+	err := row.Scan(
+		&i.ID,
+		&i.ThirdPartyID,
+		&i.PartnerID,
+		&i.ParentID,
+		&i.Status,
+		&i.AmountType,
+		&i.Amount,
+		&i.PaymentDelayInterval,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.IsApproved,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
 const updateIsApproved = `-- name: UpdateIsApproved :exec
 UPDATE partner_merchants
 SET is_approved = $1::status_bool
