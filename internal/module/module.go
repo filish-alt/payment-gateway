@@ -14,6 +14,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+	"github.com/google/uuid"
 )
 
 type UserSubscription interface {
