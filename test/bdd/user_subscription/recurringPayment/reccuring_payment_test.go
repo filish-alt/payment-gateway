@@ -40,11 +40,11 @@ func TestRecurringSubscription(t *testing.T) {
 	p := &RecurringSubscription{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("create-user-subscription-test")
+	p.Logger.Named("create-user-subscription-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "create user subscription test",
 		&src.TestOptions{
 			Paths: []string{
@@ -235,7 +235,7 @@ func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
-	_, err = r.PersistDB.Queries.CreateAccounts(context.Background(), db.CreateAccountsParams{
+	_, err = r.PersistDB.CreateAccounts(context.Background(), db.CreateAccountsParams{
 		MerchantID:              r.merchant.ID,
 		AssetAccountID:          "10001",
 		LiabilityAccountID:      "20001",
@@ -404,7 +404,7 @@ func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans
 }
 
 func (r *RecurringSubscription) theTimeToPayNextTimeReaches() error {
-	r.Instance.Module.UserSubscription.InitiateRecurringPayment(context.Background())
+	r.Module.UserSubscription.InitiateRecurringPayment(context.Background())
 	//module.UserSubscription.TelebirrDDMRecurring(r.Instance.Module, context.Background())
 	return nil
 }
@@ -572,7 +572,7 @@ func (r *RecurringSubscription) subscribersSubscribeFromTheAboveGivenPlansAndThe
 
 func (r *RecurringSubscription) theUserSubscriptionStatusShouldBe(arg1 string) error {
 	for i := 0; i < 3; i++ {
-		sub, err := r.PersistDB.Queries.GetUserSubscriptionByID(context.Background(),
+		sub, err := r.PersistDB.GetUserSubscriptionByID(context.Background(),
 			db.GetUserSubscriptionByIDParams{
 				ID: r.userSubscription[i].ID,
 			})
@@ -596,11 +596,11 @@ func (r *RecurringSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 		r.subscribersSubscribeFromTheAboveGivenPlansAndTheGraceperiodIsPassed)
 	ctx.Step(`^the user subscription status should be "([^"]*)"$`, r.theUserSubscriptionStatusShouldBe)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := r.Instance.PersistDB.TruncateTable(context.Background(), r.Instance.Logger,
+		err := r.PersistDB.TruncateTable(context.Background(), r.Logger,
 			[]string{"user_mandate", "payment_intents", "user_subscription_payment_methods", "user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
-			r.Instance.Logger.Error(ctx, "error while truncating tables")
+			r.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		r.price = []dto.Price{}

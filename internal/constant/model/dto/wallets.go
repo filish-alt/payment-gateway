@@ -11,12 +11,6 @@ import (
 )
 
 type CreateWalletsParams struct {
-	// MerchantID is the unique identifier for the merchant creating the wallet.
-	MerchantID uuid.UUID `json:"merchant_id"`
-	// Type specifies the type of the wallet, defined by the WalletType constant.
-	Type constant.WalletType `json:"type"`
-	// WalletID is the unique identifier for the wallet.
-	WalletID string `json:"wallet_id"`
 	// Name is the name of the wallet.
 	Name string `json:"name"`
 	// Description provides additional details about the wallet.
@@ -27,16 +21,6 @@ type CreateWalletsParams struct {
 
 func (w CreateWalletsParams) Validate(pm []PaymentMethod) error {
 	return validation.ValidateStruct(&w,
-		validation.Field(&w.Type, validation.Required.Error("type is required"),
-			validation.In(
-				constant.WalletTypeGig, constant.WalletTypeMain,
-			).Error(
-				fmt.Sprintf("type is invalid,it must be either %v or %v",
-					constant.WalletTypeGig,
-					constant.WalletTypeMain,
-				),
-			),
-		),
 		validation.Field(&w.Name, validation.Required.Error("name is required")),
 		validation.Field(&w.Description, validation.Required.Error("description is required")),
 		validation.Field(&w.PaymentChannels, validation.By(func(value interface{}) error {
@@ -200,10 +184,21 @@ func (c CreateQrCode) Validate() error {
 				c.Type == constant.QrCodeTypeStatic, validation.By(
 					ValidateDecimalMin(
 						decimal.NewFromInt(1),
-						fmt.Sprintf("value must be greater than or equal to %v", 1),
+						fmt.Sprintf("amount must be greater than or equal to %v", 1),
 					),
 				),
 			),
+			validation.When(
+				c.Type == constant.QrCodeTypeDynamic, validation.By(func(value interface{}) error {
+					val, ok := value.(decimal.Decimal)
+					if !ok {
+						return fmt.Errorf("value must be a Decimal type: %T", value)
+					}
+					if !val.Equal(decimal.Zero) {
+						return validation.NewError("400", "amount should be zero for dynamic QR codes")
+					}
+					return nil
+				})),
 		),
 		validation.Field(&c.Type,
 			validation.Required.Error("qr code type is required"),
@@ -220,10 +215,9 @@ func (c CreateQrCode) Validate() error {
 }
 
 type QRPayment struct {
-	Amount        decimal.Decimal `json:"amount,omitempty"`
-	PaymentMethod uuid.UUID       `json:"payment_method,omitempty"`
-	PhoneNumber   string          `json:"phone_number,omitempty"`
-	Reason        string          `json:"reason,omitempty"`
+	Amount      decimal.Decimal `json:"amount,omitempty"`
+	PhoneNumber string          `json:"phone_number,omitempty"`
+	Reason      string          `json:"reason,omitempty"`
 }
 
 func (q QRPayment) Validate(qr *QrCode) error {
@@ -232,12 +226,24 @@ func (q QRPayment) Validate(qr *QrCode) error {
 			validation.Required.Error("phone number is required"),
 			validation.By(ValidatePhone)),
 		validation.Field(&q.Amount, validation.When(
-			qr.Type == constant.QrCodeTypeStatic, validation.By(
+			qr.Type == constant.QrCodeTypeDynamic, validation.By(
 				ValidateDecimalMin(
 					decimal.NewFromInt(1),
-					fmt.Sprintf("value must be greater than or equal to %v", 1),
+					fmt.Sprintf("amount must be greater than or equal to %v", 1),
 				),
 			),
-		)),
+		),
+			validation.When(
+				qr.Type == constant.QrCodeTypeStatic, validation.By(func(value interface{}) error {
+					val, ok := value.(decimal.Decimal)
+					if !ok {
+						return fmt.Errorf("value must be a Decimal type: %T", value)
+					}
+					if !val.Equal(decimal.Zero) {
+						return validation.NewError("400", "amount should be zero for static QR codes")
+					}
+					return nil
+				})),
+		),
 	)
 }

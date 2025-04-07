@@ -34,9 +34,9 @@ func (c *currenciesPersistence) GetCurrenciesByID(ctx context.Context, id uuid.U
 	currecy, err := c.persistenceQueries.GetcurrenciesByID(ctx, id)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "currency is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "currency not found")
 			c.logger.Error(ctx,
-				"currency is not found",
+				"currency not found",
 				zap.Error(err),
 				zap.String("currency-id", id.String()),
 			)
@@ -83,9 +83,9 @@ func (c *currenciesPersistence) GetCurrenciesByCode(ctx context.Context,
 	currecy, err := c.persistenceQueries.GetcurrenciesByCode(ctx, string(code))
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "currency is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "currency not found")
 			c.logger.Error(ctx,
-				"currency is not found",
+				"currency not found",
 				zap.Error(err),
 				zap.String("currency-code", string(code)),
 			)

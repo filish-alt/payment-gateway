@@ -39,11 +39,11 @@ func TestMerchantUpdate(t *testing.T) {
 	}
 	instance, cleanDB := test.Initiate("../../../../")
 	m.Instance = instance
-	m.Instance.Logger.Named("merchant-registration-test")
+	m.Logger.Named("merchant-registration-test")
 	m.pgxSeeder = &test.PgxSeeder{
-		DB: m.Instance.Conn,
+		DB: m.Conn,
 	}
-	m.apiTest.InitializeServer(m.Instance.Server)
+	m.apiTest.InitializeServer(m.Server)
 
 	m.apiTest.RunTest(t, "merchant registration test",
 		&src.TestOptions{
@@ -169,10 +169,10 @@ func (m *merchantUpdateTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the system should display error "([^"]*)" if the input is invalid$`,
 		m.theSystemShouldDisplayErrorIfTheInputIsInvalid)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := m.Instance.PersistDB.TruncateTable(context.Background(), m.Instance.Logger,
+		err := m.PersistDB.TruncateTable(context.Background(), m.Logger,
 			[]string{"merchant_keys", "users", "merchants"})
 		if err != nil {
-			m.Instance.Logger.Error(ctx, "error while truncating tables")
+			m.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		if m.role != nil {
