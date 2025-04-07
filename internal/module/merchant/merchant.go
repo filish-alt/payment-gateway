@@ -39,6 +39,7 @@ type merchant struct {
 	account             storage.Accounts
 	wg                  *sync.WaitGroup
 	mu                  *sync.Mutex
+	wallet              storage.Wallet
 }
 
 func InitMerchant(
@@ -52,6 +53,7 @@ func InitMerchant(
 	opa opa.Client,
 	opaConfig state.AuthDomains,
 	account storage.Accounts,
+	wallet storage.Wallet,
 ) module.Merchant {
 	return &merchant{
 		merchantPersistence: merchantPersistence,
@@ -66,6 +68,7 @@ func InitMerchant(
 		account:             account,
 		wg:                  &sync.WaitGroup{},
 		mu:                  &sync.Mutex{},
+		wallet:              wallet,
 	}
 }
 
@@ -131,7 +134,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 	})
 
 	if domain, ok := ctx.Value("x-domain").(string); ok && domain == string(constant.User) {
-		userID, ok := ctx.Value("x-user").(string)
+		userID, ok := ctx.Value("x-user-id").(string)
 		if userID == "" || !ok {
 			err := errors.ErrInvalidUserInput.New("unable to fetch user ID")
 			m.logger.Error(ctx, "unable to fetch user ID", zap.Error(err),
@@ -176,10 +179,13 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 			})
 		},
 		OnSuccess: func(ctx context.Context, account *accounting_client.AccountResponse) error {
-			if _, err := m.merchantPersistence.UpdateMerchant(ctx, dto.Merchant{
-				ID:       merchant.ID,
-				WalletID: account.Data.ID,
-			}); err != nil {
+			if _, err := m.wallet.CreateWallet(ctx, dto.Wallet{
+				MerchantID:  merchant.ID,
+				WalletID:    account.Data.ID,
+				Type:        constant.WalletTypeMain,
+				Name:        "Main Wallet",
+				Description: "Primary wallet account for merchant transactions",
+			}, []uuid.UUID{}); err != nil {
 				return err
 			}
 			return nil
@@ -370,7 +376,7 @@ func (m *merchant) RevokeMerchantKey(ctx context.Context, merchantID string) err
 		return err
 	}
 
-	err = m.merchantPersistence.InActiveMerchantkey(ctx, ID)
+	err = m.merchantPersistence.InActiveMerchantKey(ctx, ID)
 	if err != nil {
 		return err
 	}
@@ -654,7 +660,7 @@ func (m *merchant) UpdateMerchantBankAccount(
 
 func (m *merchant) AssignAdminRole(ctx context.Context, tenantUserRole opa.TenantUsersRole) error {
 	err := tenantUserRole.Validate()
-	xUser, ok := ctx.Value("x-user").(string)
+	xUser, ok := ctx.Value("x-user-id").(string)
 	if !ok {
 		err := errors.ErrInvalidUserInput.New("unable to fetch user ID")
 		m.logger.Error(ctx, "unable to fetch user ID", zap.Error(err))
@@ -704,7 +710,7 @@ func (m *merchant) GetListOfMerchantKeys(ctx context.Context,
 		{
 			Name:   "updated_at",
 			Type:   pagewave.Date,
-			DBName: "pdated_at",
+			DBName: "updated_at",
 		},
 		{
 			Name:   "merchant_id",
@@ -760,7 +766,7 @@ func (m *merchant) GetListOfMerchantPaymentKeys(ctx context.Context,
 		{
 			Name:   "updated_at",
 			Type:   pagewave.Date,
-			DBName: "pdated_at",
+			DBName: "updated_at",
 		},
 		{
 			Name:   "merchant_id",

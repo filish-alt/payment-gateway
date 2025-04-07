@@ -39,11 +39,11 @@ func TestCreateDiscount(t *testing.T) {
 	p := &CreateDiscount{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("create-discount-test")
+	p.Logger.Named("create-discount-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "create Discount test",
 		&src.TestOptions{
 			Paths: []string{
@@ -117,7 +117,6 @@ func (c *CreateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 		ReturnURL:       "https://google.com",
 		CallbackURL:     "https://google.com",
 		Status:          constant.StatusActive,
-		WalletID:        "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
 	}
 	c.merchant = append(c.merchant, dto.Merchant{
 		ID:              uuid.New(),
@@ -136,7 +135,6 @@ func (c *CreateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 		ReturnURL:       "https://twofcapital.com",
 		CallbackURL:     "https://twofcapital.com",
 		Status:          constant.StatusActive,
-		WalletID:        "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
 	}, merchant2)
 	//seed test merchant data
 	for _, m := range c.merchant {
@@ -417,11 +415,11 @@ func (c *CreateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^creating discount fails with error message "([^"]*)"$`, c.creatingDiscountFailsWithErrorMessage)
 	ctx.Step(`^the merchant adds subscription plans of other merchant$`, c.theMerchantAddsSubscriptionPlansOfOtherMerchant)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := c.Instance.PersistDB.TruncateTable(context.Background(), c.Instance.Logger,
+		err := c.PersistDB.TruncateTable(context.Background(), c.Logger,
 			[]string{"users", "discounts", "discount_codes", "user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
-			c.Instance.Logger.Error(ctx, "error while truncating tables")
+			c.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		c.price = nil

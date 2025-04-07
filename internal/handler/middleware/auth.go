@@ -610,8 +610,9 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 		}
 
 		ctx.Request = ctx.Request.WithContext(
-			context.WithValue(ctx.Request.Context(), constant.ContextKey("x-user"), claims.Subject),
+			context.WithValue(ctx.Request.Context(), constant.ContextKey("x-user-id"), claims.Subject),
 		)
+
 		ctx.Next()
 	}
 }

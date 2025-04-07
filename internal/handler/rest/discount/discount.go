@@ -127,8 +127,8 @@ func (d *discount) ValidateDiscount(c *gin.Context) {
 	defer cancel()
 	req := dto.ValidateDiscount{}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		err := errors.ErrInvalidUserInput.Wrap(err, "unable to bind validate disount params")
-		d.logger.Error(ctx, "unable to bind validate disount params", zap.Error(err))
+		err := errors.ErrInvalidUserInput.Wrap(err, "unable to bind validate discount params")
+		d.logger.Error(ctx, "unable to bind validate discount params", zap.Error(err))
 
 		_ = c.Error(err)
 		return

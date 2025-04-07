@@ -16,20 +16,20 @@ import (
 	"go.uber.org/zap"
 )
 
-type configPersistance struct {
+type configPersistence struct {
 	persistenceQueries persistencedb.PersistenceDB
 	logger             logit.Logger
 }
 
 func Init(persistenceQueries persistencedb.PersistenceDB,
 	logger logit.Logger) storage.Config {
-	return &configPersistance{
+	return &configPersistence{
 		logger:             logger,
 		persistenceQueries: persistenceQueries,
 	}
 }
 
-func (c *configPersistance) AddConfig(ctx context.Context, param dto.CreateConfig) (*dto.Config, error) {
+func (c *configPersistence) AddConfig(ctx context.Context, param dto.CreateConfig) (*dto.Config, error) {
 
 	createdConfig, err := c.persistenceQueries.AddConfig(ctx, db.AddConfigParams{
 		MaxPayout:        param.MaxPayout,
@@ -67,7 +67,7 @@ func (c *configPersistance) AddConfig(ctx context.Context, param dto.CreateConfi
 	}, nil
 }
 
-func (c *configPersistance) GetConfigs(ctx context.Context,
+func (c *configPersistence) GetConfigs(ctx context.Context,
 	param pagewave.FilterParams) ([]dto.Config, *response.MetaData, error) {
 	config, metadata, err := c.persistenceQueries.GetConfigs(ctx, param)
 	if err != nil {
@@ -80,7 +80,7 @@ func (c *configPersistance) GetConfigs(ctx context.Context,
 	return config, metadata, nil
 }
 
-func (c *configPersistance) GetConfig(ctx context.Context) (*dto.Config, error) {
+func (c *configPersistence) GetConfig(ctx context.Context) (*dto.Config, error) {
 	config, err := c.persistenceQueries.GetConfig(ctx)
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get config")
@@ -103,7 +103,7 @@ func (c *configPersistance) GetConfig(ctx context.Context) (*dto.Config, error) 
 		UpdatedAt:        config.UpdatedAt,
 	}, nil
 }
-func (c *configPersistance) GetConfigByVersion(ctx context.Context, version int32) (*dto.Config, error) {
+func (c *configPersistence) GetConfigByVersion(ctx context.Context, version int32) (*dto.Config, error) {
 	config, err := c.persistenceQueries.GetConfigByVersion(ctx, version)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {

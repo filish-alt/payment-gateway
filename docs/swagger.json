@@ -313,6 +313,191 @@
                 }
             }
         },
+        "/checkout/qr-codes/{qr_data}": {
+            "get": {
+                "description": "Retrieve details of a QR code",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "qr-codes"
+                ],
+                "summary": "Get QR Code Details",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "QR Code qr_data",
+                        "name": "qr_data",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.QrCode"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid qr_data | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Invalid qr_data | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Invalid qr_data | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/checkout/qr-codes/{qr_data}/pay": {
+            "post": {
+                "description": "Make payment using QR code",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "qr-codes"
+                ],
+                "summary": "Process QR Payment",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "QR Code qr_data",
+                        "name": "qr_data",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Payment request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.QRPayment"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PaymentIntent"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid input | Unauthorized | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Invalid input | Unauthorized | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Invalid input | Unauthorized | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/checkout/qr-codes/{qr_data}/process": {
+            "post": {
+                "description": "Redirect to payment page for QR code",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "qr-codes"
+                ],
+                "summary": "Process QR Code",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "QR Code data",
+                        "name": "qr_data",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Redirect URL",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid QR code | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Invalid QR code | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Invalid QR code | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/corporate/{company_id}/users/phone/:phone": {
             "get": {
                 "security": [
@@ -3748,6 +3933,81 @@
                 }
             }
         },
+        "/merchants/{merchant_id}/qr-codes/{id}": {
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Delete the wallet's qr code.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "wallets"
+                ],
+                "summary": "Deletes qr code",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "qr code id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.QrCode"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/merchants/{merchant_id}/roles": {
             "get": {
                 "security": [
@@ -4724,6 +4984,429 @@
                         "description": "access denied",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/merchants/{merchant_id}/wallets": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Retrieve all wallets of a merchant.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "wallets"
+                ],
+                "summary": "Get Merchant Wallets",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter holds an array of object of type Filter",
+                        "name": "filter",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "LinkOperator is the operator used to link multiple filters",
+                        "name": "link_operator",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page is the page number to return",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "PerPage is the number of values per page",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search holds a search string",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sort holds an object string of type Sort",
+                        "name": "sort",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.Wallet"
+                                            }
+                                        },
+                                        "meta_data": {
+                                            "$ref": "#/definitions/doc.MetaData"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/merchants/{merchant_id}/wallets/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Retrieve a wallet.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "wallets"
+                ],
+                "summary": "Get Wallet",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "wallet id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "wallet id",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.Wallet"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Delete the merchant wallet.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "wallets"
+                ],
+                "summary": "Deletes Wallet",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "wallet id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.Wallet"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Update the wallets detail.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "wallets"
+                ],
+                "summary": "Update Wallet",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "wallet id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "wallet detail",
+                        "name": "wallet",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UpdateWallet"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.Wallet"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/merchants/{merchant_id}/wallets/{id}/qr-codes": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Generate a new QR code for payments",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "qr-codes"
+                ],
+                "summary": "Create QR Code",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Merchant ID",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "wallet ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "QR Code creation request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CreateQrCode"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.QrCode"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid input | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Invalid input | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Invalid input | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
                         }
                     }
                 }
@@ -6787,6 +7470,81 @@
                 }
             }
         },
+        "/system/merchants/{merchant_id}/wallets/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Retrieve a wallet.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "wallets"
+                ],
+                "summary": "Get Wallet",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "wallet id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "wallet id",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.Wallet"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/system/payment-intents": {
             "get": {
                 "security": [
@@ -8385,6 +9143,17 @@
                 "PaymentTypeBiller"
             ]
         },
+        "constant.QrCodeType": {
+            "type": "string",
+            "enum": [
+                "DYNAMIC",
+                "STATIC"
+            ],
+            "x-enum-varnames": [
+                "QrCodeTypeDynamic",
+                "QrCodeTypeStatic"
+            ]
+        },
         "constant.Status": {
             "type": "string",
             "enum": [
@@ -8449,6 +9218,17 @@
                 "UpgradePolicyOverwrite",
                 "UpgradePolicyAdded",
                 "UpgradePolicyCanceled"
+            ]
+        },
+        "constant.WalletType": {
+            "type": "string",
+            "enum": [
+                "MAIN",
+                "GIG"
+            ],
+            "x-enum-varnames": [
+                "WalletTypeMain",
+                "WalletTypeGig"
             ]
         },
         "doc.ErrorResponse": {
@@ -8972,15 +9752,17 @@
             "type": "object",
             "properties": {
                 "address": {
-                    "description": "Address of the merchant",
+                    "description": "Address is the physical address of the merchant.",
                     "type": "string",
                     "example": "1234 Merchant St, City, Country"
                 },
                 "amount": {
+                    "description": "Amount represents the monetary value associated with the merchant.",
                     "type": "number",
                     "example": 5
                 },
                 "amount_type": {
+                    "description": "AmountType specifies the type of amount, such as \"flat\" or \"percentage\".",
                     "allOf": [
                         {
                             "$ref": "#/definitions/constant.AmountType"
@@ -8989,38 +9771,42 @@
                     "example": "flat"
                 },
                 "email": {
-                    "description": "Email address of the merchant",
+                    "description": "Email is the email address of the merchant.",
                     "type": "string",
                     "example": "merchant@example.com"
                 },
                 "merchant_name": {
-                    "description": "Trade Name",
+                    "description": "MerchantName is the trade name of the merchant.",
                     "type": "string",
                     "example": "Merchant Name"
                 },
                 "name": {
-                    "description": "Name of the merchant",
+                    "description": "Name is the official name of the merchant.",
                     "type": "string",
                     "example": "Example Merchant"
                 },
                 "parent_id": {
+                    "description": "ParentID is the unique identifier of the parent merchant, if applicable.",
                     "type": "string",
                     "example": "550e8400-e29b-41d4-a716-446655440001"
                 },
                 "partner_id": {
+                    "description": "PartnerID is the unique identifier of the partner associated with the merchant.",
                     "type": "string",
                     "example": "550e8400-e29b-41d4-a716-446655440001"
                 },
                 "payment_delay_interval": {
+                    "description": "PaymentDelayInterval specifies the delay interval for payments, such as \"12h\" or \"1d\".",
                     "type": "string",
                     "example": "12h"
                 },
                 "phone_number": {
-                    "description": "Phone number of the merchant",
+                    "description": "PhoneNumber is the contact phone number of the merchant.",
                     "type": "string",
                     "example": "+1234567890"
                 },
                 "third_party_id": {
+                    "description": "ThirdPartyID is the identifier for the third-party system associated with the merchant.",
                     "type": "string",
                     "example": "1"
                 }
@@ -9151,6 +9937,27 @@
                 }
             }
         },
+        "dto.CreateQrCode": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "description": "Amount represents the monetary value associated with the QR code.",
+                    "type": "number"
+                },
+                "expires_at": {
+                    "description": "ExpiresAt is the timestamp when the QR code will expire.",
+                    "type": "string"
+                },
+                "type": {
+                    "description": "Type specifies the type of the wallet.\nTypes of the wallet\n* DYNAMIC\n* STATIC",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.QrCodeType"
+                        }
+                    ]
+                }
+            }
+        },
         "dto.CreateSplitPaymentRule": {
             "type": "object",
             "properties": {
@@ -9227,7 +10034,7 @@
                     "additionalProperties": true
                 },
                 "payment_method_list": {
-                    "description": "list of payment methods that are allowed to be used for this payment request.\nthis overides the default payment methods of the merchant",
+                    "description": "list of payment methods that are allowed to be used for this payment request.\nthis overrides the default payment methods of the merchant",
                     "type": "array",
                     "items": {
                         "type": "string"
@@ -9492,7 +10299,7 @@
                     "$ref": "#/definitions/dto.PlanDiscount"
                 },
                 "status": {
-                    "description": "sttus of the discount code can be\n* PENDING\n* SUCCEEDED\n* PASSDUE\n* FAILED\n* EXPIRED\n* CANCELLING",
+                    "description": "status of the discount code can be\n* PENDING\n* SUCCEEDED\n* PASSDUE\n* FAILED\n* EXPIRED\n* CANCELLING",
                     "allOf": [
                         {
                             "$ref": "#/definitions/constant.Status"
@@ -9617,7 +10424,7 @@
                     "$ref": "#/definitions/dto.PlanDiscount"
                 },
                 "status": {
-                    "description": "sttus of the discount code can be\n* PENDING\n* SUCCEEDED\n* PASSDUE\n* FAILED\n* EXPIRED\n* CANCELLING",
+                    "description": "status of the discount code can be\n* PENDING\n* SUCCEEDED\n* PASSDUE\n* FAILED\n* EXPIRED\n* CANCELLING",
                     "allOf": [
                         {
                             "$ref": "#/definitions/constant.Status"
@@ -9651,52 +10458,82 @@
             "type": "object",
             "properties": {
                 "amount": {
+                    "description": "Amount is the total value of the payment",
                     "type": "number"
                 },
                 "bill_ref_no": {
+                    "description": "BillRefNO is a reference number for billing purposes",
                     "type": "string"
                 },
                 "branch_id": {
+                    "description": "BranchID identifies the specific branch/location for the transaction",
                     "type": "string"
                 },
                 "call_back_url": {
+                    "description": "CallBackURL is the endpoint to receive payment status notifications",
                     "type": "string"
                 },
                 "currency_id": {
+                    "description": "CurrencyID specifies the currency for the payment",
                     "type": "string"
                 },
                 "customer": {
-                    "$ref": "#/definitions/dto.Customer"
+                    "description": "Customer contains payer information",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.Customer"
+                        }
+                    ]
                 },
                 "description": {
+                    "description": "Description provides details about the payment purpose",
                     "type": "string"
                 },
                 "extra": {
+                    "description": "Extra contains additional metadata for the payment",
                     "type": "object",
                     "additionalProperties": true
                 },
                 "payment_method_list": {
+                    "description": "PaymentMethodList specifies allowed payment methods for this intent\nExample: [CBE, TELEBIRR, AWASH]",
                     "type": "array",
                     "items": {
                         "type": "string"
                     }
                 },
                 "payment_type": {
-                    "type": "string"
+                    "description": "PaymentType indicates the type of payment being initiated\nPossible values:\n* ONETIME\n* RECURRING",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.PaymentType"
+                        }
+                    ]
                 },
                 "return_url": {
+                    "description": "ReturnURL is where customers are redirected after payment completion",
                     "type": "string"
                 },
                 "split_bill": {
-                    "$ref": "#/definitions/constant.StatusBool"
+                    "description": "SplitBill indicates whether the payment should be split among multiple parties\nPossible values:\n* YES\n* NO",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ]
                 },
                 "split_payment_rules": {
+                    "description": "SplitPaymentRules defines how to distribute the payment amount when split",
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/dto.CreateSplitPaymentRule"
                     }
                 },
                 "third_party_payment_id": {
+                    "description": "ThirdPartyPaymentID is the identifier from external payment processors",
+                    "type": "string"
+                },
+                "wallet_id": {
+                    "description": "WalletID identifies the wallet to be used for the payment",
                     "type": "string"
                 }
             }
@@ -9709,6 +10546,13 @@
                     "type": "string",
                     "example": "1234 Merchant St, City, Country"
                 },
+                "bank_accounts": {
+                    "description": "BankAccounts is a list of bank accounts associated with the merchant",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.MerchantBankAccount"
+                    }
+                },
                 "callback_url": {
                     "description": "Callback URL for the merchant",
                     "type": "string",
@@ -9719,18 +10563,8 @@
                     "type": "string",
                     "example": "2023-09-11T14:30:00Z"
                 },
-                "custom_wallet_id": {
-                    "description": "Wallet ID for the merchant",
-                    "type": "string",
-                    "example": "wallet_123"
-                },
-                "debit_wallet_id": {
-                    "description": "Wallet ID for the merchant",
-                    "type": "string",
-                    "example": "wallet_123"
-                },
                 "detail": {
-                    "description": "Additional details about the merchant",
+                    "description": "Detail string for additional information about the merchant",
                     "type": "string",
                     "example": "Additional details about the merchant"
                 },
@@ -9760,7 +10594,7 @@
                     "example": "Example Merchant"
                 },
                 "payment_method_list": {
-                    "description": "list of payment methods that are allowed to be used by the custoemrs of the merchant",
+                    "description": "PaymentMethodList is list of payment methods that are allowed to be used by the customers of the merchant",
                     "type": "array",
                     "items": {
                         "type": "string"
@@ -9775,7 +10609,7 @@
                     "example": "+1234567890"
                 },
                 "recurring": {
-                    "description": "Indicates if the merchant supports recurring transactions",
+                    "description": "Recurring bool indicates if the merchant supports recurring transactions",
                     "allOf": [
                         {
                             "$ref": "#/definitions/constant.StatusBool"
@@ -9807,10 +10641,12 @@
                     "type": "string",
                     "example": "2023-09-11T15:45:00Z"
                 },
-                "wallet_id": {
-                    "description": "Wallet ID for the merchant",
-                    "type": "string",
-                    "example": "wallet_123"
+                "wallets": {
+                    "description": "Wallets is a list of wallets that the merchant supports",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.Wallet"
+                    }
                 }
             }
         },
@@ -10122,6 +10958,12 @@
                     "type": "string"
                 },
                 "user_subscription_method_id": {
+                    "type": "string"
+                },
+                "wallet": {
+                    "$ref": "#/definitions/dto.Wallet"
+                },
+                "wallet_id": {
                     "type": "string"
                 }
             }
@@ -10593,6 +11435,77 @@
                 }
             }
         },
+        "dto.QRPayment": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "number"
+                },
+                "phone_number": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.QrCode": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "description": "Amount represents the monetary value associated with the QR code.",
+                    "type": "number"
+                },
+                "created_at": {
+                    "description": "CreatedAt is the timestamp when the QR code was created.",
+                    "type": "string"
+                },
+                "expires_at": {
+                    "description": "ExpiresAt is the timestamp when the QR code will expire.",
+                    "type": "string"
+                },
+                "id": {
+                    "description": "ID is the unique identifier of the QR code.",
+                    "type": "string"
+                },
+                "image_data": {
+                    "description": "ImageData contains the base64-encoded image data of the QR code.",
+                    "type": "string"
+                },
+                "status": {
+                    "description": "Status indicates the current status of the QR code.\nPossible values:\n* ACTIVE: The QR code is active and can be used.\n* INACTIVE: The QR code is inactive and cannot be used.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Status"
+                        }
+                    ]
+                },
+                "type": {
+                    "description": "Type specifies the type of the QR code.\nPossible values:\n* DYNAMIC: The QR code is dynamically generated and may change.\n* STATIC: The QR code is static and does not change.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.QrCodeType"
+                        }
+                    ]
+                },
+                "updated_at": {
+                    "description": "UpdatedAt is the timestamp when the QR code was last updated.",
+                    "type": "string"
+                },
+                "wallet": {
+                    "description": "Wallet contains additional details about the wallet associated with the QR code.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.Wallet"
+                        }
+                    ]
+                },
+                "wallet_id": {
+                    "description": "WalletID is the unique identifier of the wallet associated with the QR code.",
+                    "type": "string"
+                }
+            }
+        },
         "dto.SSOTokenRequest": {
             "type": "object",
             "properties": {
@@ -11005,6 +11918,42 @@
                         }
                     ],
                     "example": "ADDED"
+                }
+            }
+        },
+        "dto.UpdateWallet": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "description": "Description provides additional details about the wallet.",
+                    "type": "string"
+                },
+                "name": {
+                    "description": "Name is the name of the wallet.",
+                    "type": "string"
+                },
+                "payment_channels": {
+                    "description": "PaymentChannels is a list of UUIDs representing the payment channels associated with the wallet.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "status": {
+                    "description": "Status indicates the current status of the wallet.\nStatus of the wallet\n* ACTIVE\n* INACTIVE",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Status"
+                        }
+                    ]
+                },
+                "type": {
+                    "description": "Type specifies the type of the wallet.\nTypes of the wallet\n* MAIN\n* GIG",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.WalletType"
+                        }
+                    ]
                 }
             }
         },
@@ -11458,6 +12407,86 @@
                             "$ref": "#/definitions/constant.PaymentType"
                         }
                     ]
+                }
+            }
+        },
+        "dto.Wallet": {
+            "type": "object",
+            "properties": {
+                "account_detail": {
+                    "description": "AccountDetail is the financial information of the wallet.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.AccountDetail"
+                        }
+                    ]
+                },
+                "created_at": {
+                    "description": "CreatedAt is the timestamp when the wallet was created.",
+                    "type": "string"
+                },
+                "description": {
+                    "description": "Description provides additional details about the wallet.",
+                    "type": "string"
+                },
+                "id": {
+                    "description": "ID is the unique identifier for the wallet.",
+                    "type": "string"
+                },
+                "merchant": {
+                    "description": "Merchant identifies the merchant associated with the wallet",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.Merchant"
+                        }
+                    ]
+                },
+                "merchant_id": {
+                    "description": "MerchantID is the unique identifier for the merchant associated with the wallet.",
+                    "type": "string"
+                },
+                "name": {
+                    "description": "Name is the name of the wallet.",
+                    "type": "string"
+                },
+                "payment_channels": {
+                    "description": "PaymentChannels is a list of payment methods associated with the wallet.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PaymentMethod"
+                    }
+                },
+                "qr_code": {
+                    "description": "QRCode represents the qr_code of the wallet.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.QrCode"
+                        }
+                    ]
+                },
+                "status": {
+                    "description": "Status indicates the current status of the wallet.\nStatus of the wallet\n* ACTIVE\n* INACTIVE",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Status"
+                        }
+                    ]
+                },
+                "type": {
+                    "description": "Type specifies the type of the wallet.\nTypes of the wallet\n* MAIN\n* GIG",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.WalletType"
+                        }
+                    ]
+                },
+                "updated_at": {
+                    "description": "UpdatedAt is the timestamp when the wallet was last updated.",
+                    "type": "string"
+                },
+                "wallet_id": {
+                    "description": "WalletID is the unique identifier for the wallet.",
+                    "type": "string"
                 }
             }
         },

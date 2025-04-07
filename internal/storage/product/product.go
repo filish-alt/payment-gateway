@@ -78,9 +78,9 @@ func (p *product) GetProductByID(ctx context.Context, id, merchantID uuid.UUID) 
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "product is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "product not found")
 			p.log.Error(ctx,
-				"product is not found",
+				"product not found",
 				zap.Error(err),
 				zap.String("product-id", id.String()),
 			)
@@ -246,9 +246,9 @@ func (p *product) UpdateProduct(
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "product is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "product not found")
 			p.log.Error(ctx,
-				"product is not found",
+				"product not found",
 				zap.Error(err),
 				zap.String("product-id", productID.String()),
 			)
@@ -274,9 +274,9 @@ func (p *product) DeleteProduct(ctx context.Context, productID uuid.UUID) (*dto.
 	product, err := p.db.DeleteProduct(ctx, productID)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "product is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "product not found")
 			p.log.Error(ctx,
-				"product is not found",
+				"product not found",
 				zap.Error(err),
 				zap.String("product-id", productID.String()),
 			)

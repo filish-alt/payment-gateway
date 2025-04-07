@@ -43,11 +43,11 @@ func TestGetProducts(t *testing.T) {
 	}}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("get-payment-methods-list-test")
+	p.Logger.Named("get-payment-methods-list-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "get payment methods",
 		&src.TestOptions{
 			Paths: []string{
@@ -121,7 +121,7 @@ func (s *getProductsTest) thereAreAListOfRegisteredProducts(products *godog.Tabl
 			},
 		})
 		if err != nil {
-			s.Instance.Logger.Error(context.Background(),
+			s.Logger.Error(context.Background(),
 				"error unable to seed test products", zap.Error(err))
 			return err
 		}
@@ -139,7 +139,7 @@ func (s *getProductsTest) thereAreAListOfRegisteredProducts(products *godog.Tabl
 		Data:           s.currency,
 	})
 	if err != nil {
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"error unable to seed test currency data", zap.Error(err))
 		return err
 	}
@@ -161,7 +161,7 @@ func (s *getProductsTest) thereAreAListOfRegisteredProducts(products *godog.Tabl
 		},
 	})
 	if err != nil {
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"error unable to seed test prices", zap.Error(err))
 		return err
 	}
@@ -186,7 +186,7 @@ func (s *getProductsTest) theUserShouldGetTheListOfProducts() error {
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to unmarshal payment method response")
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"unable to unmarshal test user subscription response", zap.Error(er))
 		return err
 	}
@@ -252,10 +252,10 @@ func (s *getProductsTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I am logged in as a merchant user$`, s.iAmLoggedInAsAMerchantUser)
 	ctx.Step(`^I have the "([^"]*)" permission$`, s.iHaveThePermission)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Instance.Logger,
+		err := s.PersistDB.TruncateTable(context.Background(), s.Logger,
 			[]string{"prices", "currencies", "products", "merchants", "users"})
 		if err != nil {
-			s.Instance.Logger.Error(ctx, "error while truncating tables")
+			s.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

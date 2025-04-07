@@ -14,7 +14,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func (p *userSubscriptionPersistance) CreateUserMandate(ctx context.Context, param dto.Mandate) (
+func (p *userSubscriptionPersistence) CreateUserMandate(ctx context.Context, param dto.Mandate) (
 	*dto.Mandate, error) {
 	mandate, err := p.persistenceQueries.CreateUserMandate(ctx, db.CreateUserMandateParams{
 		PaymentMethodID: param.PaymentMethodID,
@@ -42,7 +42,7 @@ func (p *userSubscriptionPersistance) CreateUserMandate(ctx context.Context, par
 	}, nil
 }
 
-func (p *userSubscriptionPersistance) UpdateUserMandateStatus(ctx context.Context,
+func (p *userSubscriptionPersistence) UpdateUserMandateStatus(ctx context.Context,
 	req dto.UpdateUserMandateStatusParams) (
 	*dto.Mandate, error) {
 	mandate, err := p.persistenceQueries.UpdateUserMandateStatus(ctx, db.UpdateUserMandateStatusParams{
@@ -55,9 +55,9 @@ func (p *userSubscriptionPersistance) UpdateUserMandateStatus(ctx context.Contex
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "user mandate is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "user mandate not found")
 			p.logger.Error(ctx,
-				"user mandate is not found",
+				"user mandate not found",
 				zap.Error(err),
 				zap.Any("mandate-id", req.ID),
 			)
@@ -79,14 +79,14 @@ func (p *userSubscriptionPersistance) UpdateUserMandateStatus(ctx context.Contex
 		UpdatedAt:                mandate.UpdatedAt,
 	}, nil
 }
-func (p *userSubscriptionPersistance) GetUserMandateByID(ctx context.Context, mandateID uuid.UUID) (
+func (p *userSubscriptionPersistence) GetUserMandateByID(ctx context.Context, mandateID uuid.UUID) (
 	*dto.Mandate, error) {
 	mandate, err := p.persistenceQueries.GetuserMandateByID(ctx, mandateID)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "user mandate is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "user mandate not found")
 			p.logger.Error(ctx,
-				"user mandate is not found",
+				"user mandate not found",
 				zap.Error(err),
 				zap.Any("mandate-id", mandateID),
 			)
@@ -106,15 +106,15 @@ func (p *userSubscriptionPersistance) GetUserMandateByID(ctx context.Context, ma
 		UpdatedAt:                mandate.UpdatedAt,
 	}, nil
 }
-func (p *userSubscriptionPersistance) GetUserMandateBySubscriptionPaymnetMethodID(ctx context.Context,
+func (p *userSubscriptionPersistence) GetUserMandateBySubscriptionPaymnetMethodID(ctx context.Context,
 	subscriptionPaymentMethodID uuid.UUID) (
 	*dto.Mandate, error) {
 	mandate, err := p.persistenceQueries.GetUSerMandateBySubscriptionPaymentMethodID(ctx, subscriptionPaymentMethodID)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "user mandate is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "user mandate not found")
 			p.logger.Error(ctx,
-				"user mandate is not found",
+				"user mandate not found",
 				zap.Error(err),
 				zap.Any("subscription-payment-method-id", subscriptionPaymentMethodID),
 			)

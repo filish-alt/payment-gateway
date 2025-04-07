@@ -14,15 +14,15 @@ import (
 )
 
 type paymentMethod struct {
-	paymentMethodPersistance storage.PaymentMethod
+	paymentMethodPersistence storage.PaymentMethod
 	logger                   logit.Logger
 }
 
 func Init(
-	paymentMethodPersistance storage.PaymentMethod,
+	paymentMethodPersistence storage.PaymentMethod,
 	logger logit.Logger) module.PaymentMethod {
 	return &paymentMethod{
-		paymentMethodPersistance: paymentMethodPersistance,
+		paymentMethodPersistence: paymentMethodPersistence,
 		logger:                   logger,
 	}
 }
@@ -82,5 +82,5 @@ func (p *paymentMethod) GetAllPaymentMethods(ctx context.Context,
 		p.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
 		return nil, nil, err
 	}
-	return p.paymentMethodPersistance.GetAllPaymentMethods(ctx, filter)
+	return p.paymentMethodPersistence.GetAllPaymentMethods(ctx, filter)
 }

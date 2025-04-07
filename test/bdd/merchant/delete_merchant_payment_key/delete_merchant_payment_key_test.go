@@ -39,11 +39,11 @@ func TestGetListOfMerchantKeys(t *testing.T) {
 	}}
 	instance, cleanDB := test.Initiate("../../../../")
 	d.Instance = instance
-	d.Instance.Logger.Named("delete-merchant-payment-key")
+	d.Logger.Named("delete-merchant-payment-key")
 	d.pgxSeeder = &test.PgxSeeder{
 		DB: d.Conn,
 	}
-	d.apiTest.InitializeServer(d.Instance.Server)
+	d.apiTest.InitializeServer(d.Server)
 	d.apiTest.RunTest(t, "delete merchant payment key",
 		&src.TestOptions{
 			Paths: []string{
@@ -110,7 +110,7 @@ func (d *deleteMerchantPaymentKey) thereAreAListOfPaymentMethods(methods *godog.
 			Data:           v,
 		})
 		if err != nil {
-			d.Instance.Logger.Error(context.Background(),
+			d.Logger.Error(context.Background(),
 				"error unable to seed test payment methods", zap.Error(err))
 			return err
 		}
@@ -204,7 +204,7 @@ func (d *deleteMerchantPaymentKey) theMerchantPaymentKeyShouldBeDeletedSuccessfu
 	if err := d.apiTest.UnmarshalResponseBodyPath("data", &response); err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to unmarshal merchant payment key delete response")
-		d.Instance.Logger.Error(context.Background(),
+		d.Logger.Error(context.Background(),
 			"unable to unmarshal merchant payment key delete response", zap.Error(er))
 		return err
 	}
@@ -238,7 +238,7 @@ func (d *deleteMerchantPaymentKey) InitializeScenario(ctx *godog.ScenarioContext
 	ctx.Step(`^The merchant payment key should be deleted successfully$`,
 		d.theMerchantPaymentKeyShouldBeDeletedSuccessfully)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := d.Instance.PersistDB.TruncateTable(context.Background(), d.Logger,
+		err := d.PersistDB.TruncateTable(context.Background(), d.Logger,
 			[]string{"merchant_payment_keys", "users", "merchants"})
 		if err != nil {
 			d.Logger.Error(ctx, "error while truncating tables")

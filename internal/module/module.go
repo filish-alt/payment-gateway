@@ -90,11 +90,11 @@ type Merchant interface {
 		id string,
 		param dto.UpdateMerchantBankAccount) (*dto.MerchantBankAccount, error)
 	AssignAdminRole(ctx context.Context, param opa.TenantUsersRole) error
-	CreatepartenerMerchant(ctx context.Context, req dto.CreatePartnerMerchantParams, merchantID string) (
+	CreatePartnerMerchant(ctx context.Context, req dto.CreatePartnerMerchantParams, merchantID string) (
 		*dto.PartnerMerchant, error)
 	GenerateMerchantKey(ctx context.Context, merchantID string) (*dto.Merchant, error)
 	GetMerchantByTinNumber(ctx context.Context,
-		tinNumber, merchanID string) (*dto.Merchant, error)
+		tinNumber, merchantID string) (*dto.Merchant, error)
 	GenerateMerchantPaymentKey(ctx context.Context,
 		merchantID, paymentMethodID string) (*dto.MerchantPaymentKey, error)
 	RevokeMerchantKey(ctx context.Context, merchantID string) error
@@ -175,7 +175,7 @@ type Permission interface {
 }
 
 type PaymentIntent interface {
-	InitPaymentIntent(ctx context.Context, param dto.InitPaymentIntent) (*dto.PaymentIntent, error)
+	InitPaymentIntent(ctx context.Context, merchantID string, param dto.InitPaymentIntent) (*dto.PaymentIntent, error)
 	GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID, merchantID string) (*dto.PaymentIntentDetail, error)
 	ConfirmPaymentIntent(ctx context.Context, paymentID string,
 		param dto.ConfirmPaymentIntent) (interface{}, error)
@@ -220,4 +220,21 @@ type Account interface {
 	GetAccountDetail(ctx context.Context, merchantID string) (*dto.AccountDetail, error)
 	ListAllTransactions(ctx context.Context,
 		param pagewave.PgnFltQueryParams) (*response.Response, error)
+}
+
+type Wallet interface {
+	CreateGigWallet(ctx context.Context, merchantID string, param dto.CreateWalletsParams) (*dto.Wallet, error)
+	GetWallet(ctx context.Context, id string, merchantID string) (*dto.Wallet, error)
+	UpdateWallet(ctx context.Context, walletID, merchantID string, param dto.UpdateWallet) (*dto.Wallet, error)
+	GetMerchantWallets(ctx context.Context,
+		param pagewave.PgnFltQueryParams,
+		merchantID string) ([]dto.Wallet, *response.MetaData, error)
+	DeleteWallet(ctx context.Context, merchantID, walletID string) (*dto.Wallet, error)
+	GenerateQrCode(ctx context.Context, req dto.CreateQrCode, qrID, mID string) (*dto.QrCode, error)
+	ProcessQrCode(ctx context.Context, qrData string) (string, error)
+	GetQRCodeDetail(ctx context.Context, token string) (*dto.QrCode, error)
+	QRPayment(ctx context.Context, token string, param dto.QRPayment) (*dto.PaymentIntent, error)
+	ValidatePaymentToken(ctx context.Context, token string) (uuid.UUID, error)
+	GeneratePaymentToken(qrID uuid.UUID) string
+	DeleteQRCode(ctx context.Context, merchantID, qrCodeID string) (*dto.QrCode, error)
 }

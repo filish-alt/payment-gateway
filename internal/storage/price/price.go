@@ -20,20 +20,20 @@ import (
 	"go.uber.org/zap"
 )
 
-type pricePersistance struct {
+type pricePersistence struct {
 	persistenceQueries persistencedb.PersistenceDB
 	logger             logit.Logger
 }
 
 func InitPrice(persistenceQueries persistencedb.PersistenceDB,
 	logger logit.Logger) storage.Price {
-	return &pricePersistance{
+	return &pricePersistence{
 		logger:             logger,
 		persistenceQueries: persistenceQueries,
 	}
 }
 
-func (p *pricePersistance) GetPriceByID(ctx context.Context,
+func (p *pricePersistence) GetPriceByID(ctx context.Context,
 	req dto.GetPriceParams) (*dto.Price, error) {
 
 	price, err := p.persistenceQueries.GetPriceByID(ctx, db.GetPriceByIDParams{
@@ -43,9 +43,9 @@ func (p *pricePersistance) GetPriceByID(ctx context.Context,
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "price is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "price not found")
 			p.logger.Error(ctx,
-				"price is not found",
+				"price not found",
 				zap.Error(err),
 				zap.String("price-id", req.ID.String()),
 				zap.String("service-id", req.ServiceID),
@@ -115,7 +115,7 @@ func (p *pricePersistance) GetPriceByID(ctx context.Context,
 	}, nil
 
 }
-func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
+func (p *pricePersistence) CreatePriceConfig(ctx context.Context,
 	productID uuid.UUID,
 	req dto.CreatePriceConfigParams) (*dto.PriceConfig, error) {
 	extra, err := json.Marshal(req.Extra)
@@ -125,7 +125,7 @@ func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
 		return nil, err
 	}
 
-	price, err := p.persistenceQueries.Queries.CreatePriceConfig(ctx, db.CreatePriceConfigParams{
+	price, err := p.persistenceQueries.CreatePriceConfig(ctx, db.CreatePriceConfigParams{
 		Name:                   req.Name,
 		ProductID:              productID,
 		CurrencyID:             req.CurrencyID,
@@ -171,16 +171,16 @@ func (p *pricePersistance) CreatePriceConfig(ctx context.Context,
 	}, nil
 }
 
-func (p *pricePersistance) DeletePriceConfig(ctx context.Context,
+func (p *pricePersistence) DeletePriceConfig(ctx context.Context,
 	priceID uuid.UUID) error {
 	err := p.persistenceQueries.DeletePriceConfig(ctx,
 		priceID,
 	)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "price is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "price not found")
 			p.logger.Error(ctx,
-				"price is not found",
+				"price not found",
 				zap.Error(err),
 				zap.String("price-id", priceID.String()),
 			)
@@ -196,7 +196,7 @@ func (p *pricePersistance) DeletePriceConfig(ctx context.Context,
 
 	return nil
 }
-func (p *pricePersistance) CheckIfAllPricesAreValid(ctx context.Context, req dto.CheckIfAllPricesAreValidParams) error {
+func (p *pricePersistence) CheckIfAllPricesAreValid(ctx context.Context, req dto.CheckIfAllPricesAreValidParams) error {
 	count, err := p.persistenceQueries.CheckIfAllPricesAreValid(ctx, db.CheckIfAllPricesAreValidParams{
 		MerchantID: req.MerchantID,
 		Column2:    req.PricesID,
@@ -216,7 +216,7 @@ func (p *pricePersistance) CheckIfAllPricesAreValid(ctx context.Context, req dto
 	return nil
 }
 
-func (p *pricePersistance) UpdatePriceConfig(ctx context.Context,
+func (p *pricePersistence) UpdatePriceConfig(ctx context.Context,
 	priceID uuid.UUID, price dto.UpdatePriceConfigParams) (*dto.Price, error) {
 	extra, err := json.Marshal(price.Extra)
 	if err != nil {
@@ -255,9 +255,9 @@ func (p *pricePersistance) UpdatePriceConfig(ctx context.Context,
 
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "price is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "price not found")
 			p.logger.Error(ctx,
-				"price is not found",
+				"price not found",
 				zap.Error(err),
 				zap.String("price-id", priceID.String()),
 			)

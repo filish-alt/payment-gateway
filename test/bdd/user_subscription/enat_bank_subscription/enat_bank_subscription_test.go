@@ -46,11 +46,11 @@ func TestEnatBankSubscription(t *testing.T) {
 	p := &enatbankSubscriptionTest{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("create-user-subscription-test")
+	p.Logger.Named("create-user-subscription-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "create user subscription test",
 		&src.TestOptions{
 			Paths: []string{
@@ -120,7 +120,7 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 		Data:           s.merchant,
 	})
 	if err != nil {
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
@@ -143,7 +143,7 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 		Data:           s.branch,
 	})
 	if err != nil {
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
 		return err
 	}
@@ -167,7 +167,7 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 		},
 	})
 	if err != nil {
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
 		return err
 	}
@@ -187,7 +187,7 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 		Data:           &s.customer,
 	})
 	if err != nil {
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"error unable to seed test customer", zap.Error(err))
 		return err
 	}
@@ -210,7 +210,7 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 		Data:           &s.method,
 	})
 	if err != nil {
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"error unable to seed test customer", zap.Error(err))
 		return err
 	}
@@ -228,7 +228,7 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 		Data:           s.currency,
 	})
 	if err != nil {
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
@@ -261,7 +261,7 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 			},
 		})
 		if err != nil {
-			s.Instance.Logger.Error(context.Background(),
+			s.Logger.Error(context.Background(),
 				"error unable to seed test prices", zap.Error(err))
 			return err
 		}
@@ -292,7 +292,7 @@ func (s *enatbankSubscriptionTest) theUserAlreadySubscribeFor(plan string) error
 				},
 			})
 			if err != nil {
-				s.Instance.Logger.Error(context.Background(),
+				s.Logger.Error(context.Background(),
 					"error unable to seed user subscription prices", zap.Error(err))
 				return err
 			}
@@ -309,7 +309,7 @@ func (s *enatbankSubscriptionTest) theUserSendsCheckoutSubscriptionRequestWithEn
 	body, err := json.Marshal(&request)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "unable to marshal payment method data")
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"unable to marshal payment method data", zap.Error(er))
 		return err
 	}
@@ -331,7 +331,7 @@ func (s *enatbankSubscriptionTest) theSystemShouldReturnTopayURLForTheUser() err
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to unmarshal user subscription response")
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"unable to unmarshal test user subscription response", zap.Error(er))
 		return err
 	}
@@ -339,7 +339,7 @@ func (s *enatbankSubscriptionTest) theSystemShouldReturnTopayURLForTheUser() err
 	if err != nil {
 		return err
 	}
-	userSub, err := s.Instance.PersistDB.Queries.GetUserSubscriptionByID(context.Background(),
+	userSub, err := s.PersistDB.GetUserSubscriptionByID(context.Background(),
 		db.GetUserSubscriptionByIDParams{
 			ID: s.subscription.ID,
 		})
@@ -438,7 +438,7 @@ func (s *enatbankSubscriptionTest) theMerchantHasDiscountsWithTheFollowingDetail
 }
 
 func (s *enatbankSubscriptionTest) theUserSendsCheckoutSubscriptionRequestWithEnatbankIncludingDiscountCode() error {
-	_, err := s.PersistDB.Queries.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
+	_, err := s.PersistDB.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
 		ID: s.discountCreated.ID,
 		Status: db.NullStatus{
 			Status: db.StatusACTIVE,
@@ -456,7 +456,7 @@ func (s *enatbankSubscriptionTest) theUserSendsCheckoutSubscriptionRequestWithEn
 	body, err := json.Marshal(&request)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "unable to marshal payment method data")
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"unable to marshal payment method data", zap.Error(er))
 		return err
 	}
@@ -482,12 +482,12 @@ func (s *enatbankSubscriptionTest) InitializeScenario(ctx *godog.ScenarioContext
 	ctx.Step(`^the user sends checkout subscription request with enatbank including discountCode$`,
 		s.theUserSendsCheckoutSubscriptionRequestWithEnatbankIncludingDiscountCode)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Instance.Logger,
+		err := s.PersistDB.TruncateTable(context.Background(), s.Logger,
 			[]string{"user_subscription_payment_methods", "payment_intents",
 				"user_subscriptions", "discounts", "discount_codes", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
-			s.Instance.Logger.Error(ctx, "error while truncating tables")
+			s.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

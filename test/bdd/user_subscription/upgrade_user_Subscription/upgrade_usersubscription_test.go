@@ -13,6 +13,7 @@ import (
 	"paymentgateway/test/bdd"
 	"testing"
 
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
@@ -41,11 +42,11 @@ func TestUpgradeSubscription(t *testing.T) {
 	p := &UpgradeSubscription{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("create-user-subscription-test")
+	p.Logger.Named("create-user-subscription-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "create user subscription test",
 		&src.TestOptions{
 			Paths: []string{
@@ -103,7 +104,6 @@ func (t *UpgradeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *go
 		ReturnURL:       "https://twofcapital.com",
 		CallbackURL:     "https://twofcapital.com",
 		Status:          constant.StatusActive,
-		WalletID:        "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
 	}
 
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
@@ -114,6 +114,16 @@ func (t *UpgradeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *go
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+		return err
+	}
+
+	if _, err := t.PersistDB.Queries.CreateWallet(context.Background(), db.CreateWalletParams{
+		WalletID:    "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
+		MerchantID:  t.merchant.ID,
+		Type:        db.WalletTypeMAIN,
+		Name:        "Main Wallet",
+		Description: sql.StringOrNull("Main wallet"),
+	}); err != nil {
 		return err
 	}
 
@@ -354,6 +364,10 @@ func (t *UpgradeSubscription) aUserSubscribesForFirstPlan() error {
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+	wallet, err := t.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), t.merchant.ID)
+	if err != nil {
+		return err
+	}
 	t.paymentIntent = dto.CreatePaymentIntent{
 		ID:                       uuid.New(),
 		ThirdPartyPaymentID:      uuid.New().String(),
@@ -369,6 +383,7 @@ func (t *UpgradeSubscription) aUserSubscribesForFirstPlan() error {
 		CustomerID:               t.customer.ID,
 		SplitBill:                constant.StatusBoolNO,
 		MerchantID:               t.branch.MerchantID,
+		WalletID:                 wallet.ID,
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
@@ -388,6 +403,7 @@ func (t *UpgradeSubscription) aUserSubscribesForFirstPlan() error {
 			"customer_id":                 t.paymentIntent.CustomerID,
 			"merchant_id":                 t.paymentIntent.MerchantID,
 			"split_bill":                  t.paymentIntent.SplitBill,
+			"wallet_id":                   t.paymentIntent.WalletID,
 		},
 	})
 	if err != nil {
@@ -416,7 +432,7 @@ func (t *UpgradeSubscription) theUsersubscriptionForThirdPlanShouldBeACTIVE() er
 	if err := t.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
-	usersubold, err := t.PersistDB.Queries.GetUserSubscriptionByID(context.Background(), db.GetUserSubscriptionByIDParams{
+	usersubold, err := t.PersistDB.GetUserSubscriptionByID(context.Background(), db.GetUserSubscriptionByIDParams{
 		ID: t.userSubscription[0].ID,
 	})
 	if err != nil {
@@ -427,7 +443,7 @@ func (t *UpgradeSubscription) theUsersubscriptionForThirdPlanShouldBeACTIVE() er
 			db.SubscriptionStatus(constant.StatusBoolYes) {
 		return fmt.Errorf("the first subscription should be cancelled")
 	}
-	userSubNEw, err := t.Instance.PersistDB.Queries.GetUserSubscriptionByID(context.Background(),
+	userSubNEw, err := t.PersistDB.GetUserSubscriptionByID(context.Background(),
 		db.GetUserSubscriptionByIDParams{
 			ID: t.userSubscription[1].ID,
 		})
@@ -438,7 +454,7 @@ func (t *UpgradeSubscription) theUsersubscriptionForThirdPlanShouldBeACTIVE() er
 		return fmt.Errorf("user Subscription status mismatch: got %v, want %v",
 			userSubNEw.Status, db.SubscriptionStatus(constant.StatusActive))
 	}
-	userSubMethod, err := t.Instance.PersistDB.GetusersubscriptionMethods(context.Background(),
+	userSubMethod, err := t.PersistDB.GetusersubscriptionMethods(context.Background(),
 		db.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: t.userSubscription[1].ID,
 			Status:             db.SubscriptionStatusACTIVE,
@@ -451,7 +467,7 @@ func (t *UpgradeSubscription) theUsersubscriptionForThirdPlanShouldBeACTIVE() er
 		return fmt.Errorf("user subscription status mismatch: got %v want:%v",
 			userSubMethod.Status, db.SubscriptionStatusACTIVE)
 	}
-	usermandate, err := t.Instance.PersistDB.Queries.GetuserMandateByID(context.Background(), t.usermandate.ID)
+	usermandate, err := t.PersistDB.GetuserMandateByID(context.Background(), t.usermandate.ID)
 	if err != nil {
 		return err
 	}
@@ -533,6 +549,10 @@ func (t *UpgradeSubscription) userNeedsToUpgradeToThirdPlan() error {
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+	wallet, err := t.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), t.merchant.ID)
+	if err != nil {
+		return err
+	}
 	t.paymentIntent = dto.CreatePaymentIntent{
 		ID:                       uuid.New(),
 		ThirdPartyPaymentID:      uuid.New().String(),
@@ -548,6 +568,7 @@ func (t *UpgradeSubscription) userNeedsToUpgradeToThirdPlan() error {
 		CustomerID:               t.customer.ID,
 		SplitBill:                constant.StatusBoolNO,
 		MerchantID:               t.branch.MerchantID,
+		WalletID:                 wallet.ID,
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
@@ -567,6 +588,7 @@ func (t *UpgradeSubscription) userNeedsToUpgradeToThirdPlan() error {
 			"customer_id":                 t.paymentIntent.CustomerID,
 			"split_bill":                  t.paymentIntent.SplitBill,
 			"merchant_id":                 t.paymentIntent.MerchantID,
+			"wallet_id":                   t.paymentIntent.WalletID,
 		},
 	})
 	if err != nil {
@@ -586,12 +608,19 @@ func (t *UpgradeSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 		t.theUsersubscriptionForThirdPlanShouldBeACTIVE)
 	ctx.Step(`^user needs to upgrade to third plan$`, t.userNeedsToUpgradeToThirdPlan)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
+		err := t.PersistDB.TruncateTable(context.Background(), t.Logger,
 			[]string{"user_mandate", "transactions", "call_backs", "payment_intents",
 				"user_subscription_payment_methods", "user_subscriptions", "prices",
-				"currencies", "products", "branches", "customers", "merchant_keys", "merchants"})
+				"currencies",
+				"products",
+				"branches",
+				"customers",
+				"merchant_keys",
+				"merchants",
+				"wallets",
+			})
 		if err != nil {
-			t.Instance.Logger.Error(ctx, "error while truncating tables")
+			t.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 

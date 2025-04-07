@@ -85,7 +85,7 @@ func (z *zemenBank) ValidateCustomer(ctx context.Context,
 
 func (z *zemenBank) MakeTransaction(ctx context.Context,
 	zPReq zb.RequestPayment) (*zb.PaymentResponse, error) {
-	zPReq.User.Username = z.config.Biller.Username
+	zPReq.User.Username = z.config.Username
 	zPReq.User.Password = z.config.Password
 	zPReq.User.ID = z.config.ID
 	zPReq.Type.Type = constant.ZemenBankTypePayment

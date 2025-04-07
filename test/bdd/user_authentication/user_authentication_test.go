@@ -32,11 +32,11 @@ func TestUserAuthentication(t *testing.T) {
 	m := &userAuthenticationTest{}
 	instance, cleanDB := test.Initiate("../../../")
 	m.Instance = instance
-	m.Instance.Logger.Named("user-authentication-test")
+	m.Logger.Named("user-authentication-test")
 	m.pgxSeeder = &test.PgxSeeder{
-		DB: m.Instance.Conn,
+		DB: m.Conn,
 	}
-	m.apiTest.InitializeServer(m.Instance.Server)
+	m.apiTest.InitializeServer(m.Server)
 	m.apiTest.RunTest(t, "merchant registration test",
 		&src.TestOptions{
 			Paths: []string{
@@ -144,10 +144,10 @@ func (u *userAuthenticationTest) InitializeScenario(ctx *godog.ScenarioContext) 
 	ctx.Step(`^my account does not exist on payment gateway$`, u.myAccountDoesNotExistOnPaymentGateway)
 	ctx.Step(`^My account exists on payment gateway$`, u.myAccountExistsOnPaymentGateway)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := u.Instance.PersistDB.TruncateTable(context.Background(), u.Instance.Logger,
+		err := u.PersistDB.TruncateTable(context.Background(), u.Logger,
 			[]string{"users"})
 		if err != nil {
-			u.Instance.Logger.Error(ctx, "error while truncating tables")
+			u.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil
