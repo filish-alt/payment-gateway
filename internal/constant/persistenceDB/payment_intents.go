@@ -46,6 +46,7 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
     p.provider_cut,
 	p.config_version,
 	p.payment_method_list,
+	p.wallet_id,
     jsonb_build_object(
         'id', cu.id, 
         'full_name', cu.full_name,
@@ -73,7 +74,17 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
 	   'merchant_name',m.merchant_name,
 	   'logo',m.logo,
 	   'created_at',m.created_at
-	 ) as merchant
+	 ) as merchant,
+	json_build_object(
+    'id', w.id,
+    'merchant_id', w.merchant_id,
+    'type', w.type, 
+    'wallet_id', w.wallet_id, 
+    'name', w.name,
+    'description', w.description,
+    'created_at', w.created_at,
+    'updated_at', w.updated_at
+  ) AS wallet
 `,
 	}, pagewave.Table{
 		Name:  "payment_intents",
@@ -94,6 +105,14 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
 			},
 			JoinType: "JOIN",
 			On:       "p.currency_id=c.id",
+		},
+		{
+			Table: pagewave.Table{
+				Name:  "wallets",
+				Alias: "w",
+			},
+			JoinType: "JOIN",
+			On:       "p.wallet_id=w.id",
 		},
 		{
 			Table: pagewave.Table{
@@ -135,9 +154,11 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
 			&i.ProviderCut,
 			&i.ConfigVersion,
 			&i.PaymentMethodList,
+			&i.WalletID,
 			&i.Customer,
 			&i.Currency,
 			&i.Merchant,
+			&i.Wallet,
 			&count,
 		); err != nil {
 			return nil, nil, err
@@ -173,9 +194,11 @@ type GetPaymentListRow struct {
 	Customer                 pgtype.JSONB
 	Currency                 pgtype.JSONB
 	Merchant                 pgtype.JSONB
+	Wallet                   pgtype.JSONB
 	ConfigVersion            sql.NullInt32
 	ProviderCut              decimal.NullDecimal
 	PaymentMethodList        []uuid.UUID
+	WalletID                 uuid.UUID
 }
 
 func (q *PersistenceDB) CreatePaymentIntent(ctx context.Context,

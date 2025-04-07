@@ -16,7 +16,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func (p *paymentintent) confirmPaymentWithTeleBirr(
+func (p *paymentIntent) confirmPaymentWithTeleBirr(
 	ctx context.Context,
 	paymentIntent dto.PaymentIntent,
 	_ dto.ConfirmPaymentIntent,
@@ -80,7 +80,7 @@ func (p *paymentintent) confirmPaymentWithTeleBirr(
 	return res, nil
 }
 
-func (p *paymentintent) TeleBirrWebNotification(ctx context.Context, payload telebirr.C2BNotification) error {
+func (p *paymentIntent) TeleBirrWebNotification(ctx context.Context, payload telebirr.C2BNotification) error {
 	pID, err := uuid.Parse(payload.CallbackInfo)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "payment id must be valid uuid")

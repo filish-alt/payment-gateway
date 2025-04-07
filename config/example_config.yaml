@@ -247,7 +247,7 @@ platforms:
     token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzaG9ydENvZGUiOiI5MTA3IiwiY29uZmlnSWQiOiJmNjFmZDk1ZC04NTllLTQ0MDktODdjNS01ODdjNTVmYjJhYzAiLCJ1c2VySWQiOiI5NDE2OGEzOC02NGYyLTQ1ZmQtODYwMy04ZTdiODM0YWI4NmMiLCJpYXQiOjE3MTUyNTc5MjV9.eKfNFW2vmkyvUuAO4sgFNd4Jy1lbKE88rCcyyhA1Q9I
     url: https://a2p.et/api/a2p
   biller:
-    cbe_mobile: 
+    cbe_mobile:
       expire_time: 120 # seconds
 security_credential:
   symmetric_key: "abcdefghijklmnopqrstuvwxwz123456"
@@ -275,3 +275,9 @@ digital_ocean:
     secret: secret
     url: url
     bucket: bucket
+qr_code:
+  secret: "some-secret"
+  process_url: "https://g2i71qil9s7u.share.zrok.io/v2/process/qr_%s_%s"
+  logo: "https://pgstaging.fra1.digitaloceanspaces.com/merchant_logo/inverse.png"
+  payment_url: "https://g2i71qil9s7u.share.zrok.io/v2/payment?token=%s"
+  token_expire_time: 5m

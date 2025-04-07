@@ -42,11 +42,11 @@ func TestCreateAirtimeSubscription(t *testing.T) {
 	p := &TestAirtimeSubscription{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("create-user-subscription-test")
+	p.Logger.Named("create-user-subscription-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "create user subscription test",
 		&src.TestOptions{
 			Paths: []string{
@@ -104,7 +104,6 @@ func (t *TestAirtimeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans
 		ReturnURL:       "https://twofcapital.com",
 		CallbackURL:     "https://twofcapital.com",
 		Status:          constant.StatusActive,
-		WalletID:        "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
 	}
 
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
@@ -115,6 +114,16 @@ func (t *TestAirtimeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+		return err
+	}
+
+	if _, err := t.PersistDB.Queries.CreateWallet(context.Background(), db.CreateWalletParams{
+		WalletID:    "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
+		MerchantID:  t.merchant.ID,
+		Type:        db.WalletTypeMAIN,
+		Name:        "Main Wallet",
+		Description: sql.StringOrNull("Main wallet"),
+	}); err != nil {
 		return err
 	}
 
@@ -142,7 +151,7 @@ func (t *TestAirtimeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans
 		return err
 	}
 
-	_, err = t.PersistDB.Queries.CreateAccounts(context.Background(), db.CreateAccountsParams{
+	_, err = t.PersistDB.CreateAccounts(context.Background(), db.CreateAccountsParams{
 		MerchantID:              t.merchant.ID,
 		AssetAccountID:          "10001",
 		LiabilityAccountID:      "20001",
@@ -164,7 +173,13 @@ func (t *TestAirtimeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans
 	if err != nil {
 		return err
 	}
-	acc, err := t.Platform.Acc.GetAccount(context.Background(), t.merchant.WalletID)
+
+	wallet, err := t.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), t.merchant.ID)
+	if err != nil {
+		return err
+	}
+
+	acc, err := t.Platform.Acc.GetAccount(context.Background(), wallet.WalletID)
 	if err != nil {
 		return err
 	}
@@ -321,14 +336,14 @@ func (t *TestAirtimeSubscription) mASentsSubscriptionDataSync() error {
 }
 
 func (t *TestAirtimeSubscription) paymentIntentStatusShouldBeSucceeded() error {
-	cus, err := t.Instance.PersistDB.GetCustomerByPhoneNum(context.Background(), db.GetCustomerByPhoneNumParams{
+	cus, err := t.PersistDB.GetCustomerByPhoneNum(context.Background(), db.GetCustomerByPhoneNumParams{
 		PhoneNumber: "251915297421",
 		MerchantID:  t.merchant.ID,
 	})
 	if err != nil {
 		return err
 	}
-	us, err := t.Instance.PersistDB.GetUserSubscriptionByToCancelled(context.Background(),
+	us, err := t.PersistDB.GetUserSubscriptionByToCancelled(context.Background(),
 		db.GetUserSubscriptionByToCancelledParams{
 			CustomerID: cus.ID,
 			PriceID:    t.price[0].ID,
@@ -340,7 +355,7 @@ func (t *TestAirtimeSubscription) paymentIntentStatusShouldBeSucceeded() error {
 	if us.Status != db.SubscriptionStatusACTIVE {
 		return fmt.Errorf("user subscription status should be active")
 	}
-	_, err = t.Instance.PersistDB.GetusersubscriptionMethods(context.Background(),
+	_, err = t.PersistDB.GetusersubscriptionMethods(context.Background(),
 		db.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: us.ID,
 			Status:             db.SubscriptionStatusACTIVE,
@@ -351,14 +366,14 @@ func (t *TestAirtimeSubscription) paymentIntentStatusShouldBeSucceeded() error {
 	return nil
 }
 func (t *TestAirtimeSubscription) cronInitiateAirtimeFirstTimeSubscriptionWithStatusPending() error {
-	t.Instance.Module.UserSubscription.AirtimeRecurringFirstPayment(context.Background())
+	t.Module.UserSubscription.AirtimeRecurringFirstPayment(context.Background())
 	return nil
 }
 func (t *TestAirtimeSubscription) theUserSubscriptionStatusCouldBeACTIVE() error {
 	return t.apiTest.AssertStatusCode(http.StatusOK)
 }
 func (t *TestAirtimeSubscription) mASentsSubscriptionDataSyncAndTheUserSubscriptionFailed() error {
-	cus, err := t.PersistDB.Queries.CreateCustomer(context.Background(), db.CreateCustomerParams{
+	cus, err := t.PersistDB.CreateCustomer(context.Background(), db.CreateCustomerParams{
 		MerchantID:  t.merchant.ID,
 		PhoneNumber: "251915297421",
 		FullName:    sql.StringOrNull("Tesfa"),
@@ -379,7 +394,7 @@ func (t *TestAirtimeSubscription) mASentsSubscriptionDataSyncAndTheUserSubscript
 	if err != nil {
 		return err
 	}
-	_, err = t.PersistDB.Queries.CreateUserSubscriptionMethods(context.Background(),
+	_, err = t.PersistDB.CreateUserSubscriptionMethods(context.Background(),
 		db.CreateUserSubscriptionMethodsParams{
 			Status:             db.SubscriptionStatus(constant.StatusFailed),
 			UserSubscriptionID: us.ID,
@@ -401,11 +416,11 @@ func (t *TestAirtimeSubscription) InitializeScenario(ctx *godog.ScenarioContext)
 	ctx.Step(`^the user subscription status could be \'ACTIVE\'$`,
 		t.theUserSubscriptionStatusCouldBeACTIVE)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
+		err := t.PersistDB.TruncateTable(context.Background(), t.Logger,
 			[]string{"user_mandate", "merchant_keys", "transactions", "payment_intents", "user_subscription_payment_methods",
-				"user_subscriptions", "prices", "currencies", "products", "branches", "customers", "merchants"})
+				"user_subscriptions", "prices", "currencies", "products", "branches", "customers", "merchants", "wallets"})
 		if err != nil {
-			t.Instance.Logger.Error(ctx, "error while truncating tables")
+			t.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		t.price = nil

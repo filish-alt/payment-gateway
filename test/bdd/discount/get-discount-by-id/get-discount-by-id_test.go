@@ -41,11 +41,11 @@ func TestValidateDiscount(t *testing.T) {
 	p := &GetDiscountByID{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("Get-discount-Detail-test")
+	p.Logger.Named("Get-discount-Detail-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "Get Discount Detail test",
 		&src.TestOptions{
 			Paths: []string{
@@ -142,7 +142,7 @@ func (g *GetDiscountByID) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 			Amount:  decimal.NewFromFloat(10),
 		},
 	}
-	g.discountCreated, err = g.PersistDB.Queries.CreateMerchantDiscountnew(context.Background(),
+	g.discountCreated, err = g.PersistDB.CreateMerchantDiscountnew(context.Background(),
 		db.CreateMerchantDiscountnewParams{
 			Code:                 g.Discount.DiscountCode,
 			MerchantID:           g.merchant.ID,
@@ -232,7 +232,6 @@ func (g *GetDiscountByID) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 		ReturnURL:       "https://twofcapital.com",
 		CallbackURL:     "https://twofcapital.com",
 		Status:          constant.StatusActive,
-		WalletID:        "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
 	}
 
 	err = g.pgxSeeder.Feed(test.PgxSeederTable{
@@ -424,11 +423,11 @@ func (g *GetDiscountByID) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the system should respond status Not Found$`,
 		g.theSystemShouldRespondStatusNotFound)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := g.Instance.PersistDB.TruncateTable(context.Background(), g.Instance.Logger,
+		err := g.PersistDB.TruncateTable(context.Background(), g.Logger,
 			[]string{"users", "discounts", "discount_codes", "user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
-			g.Instance.Logger.Error(ctx, "error while truncating tables")
+			g.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		g.price = nil

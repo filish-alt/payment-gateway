@@ -43,11 +43,11 @@ func TestGenerateMerchantKey(t *testing.T) {
 	}}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("init-payment-test")
+	p.Logger.Named("init-payment-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "create parner merchant",
 		&src.TestOptions{
 			Paths: []string{
@@ -108,12 +108,12 @@ func (c *generateMerchantkey) aMerchantIsRegisteredInTheSystem(merchant *godog.T
 		Data:           c.merchantKey,
 	})
 	if err != nil {
-		c.Instance.Logger.Error(context.Background(),
+		c.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
 	c.token = token
-	_, err = c.PersistDB.Queries.CreateAccounts(context.Background(), db.CreateAccountsParams{
+	_, err = c.PersistDB.CreateAccounts(context.Background(), db.CreateAccountsParams{
 		MerchantID:              c.merchant.ID,
 		AssetAccountID:          "1000",
 		LiabilityAccountID:      "2000",
@@ -155,7 +155,7 @@ func (c *generateMerchantkey) aMerchantIsRegisteredInTheSystem(merchant *godog.T
 		Data:           c.branch,
 	})
 	if err != nil {
-		c.Instance.Logger.Error(context.Background(),
+		c.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
 		return err
 	}
@@ -172,7 +172,7 @@ func (c *generateMerchantkey) aMerchantIsRegisteredInTheSystem(merchant *godog.T
 		Data:           c.currency,
 	})
 	if err != nil {
-		c.Instance.Logger.Error(context.Background(),
+		c.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
@@ -297,10 +297,10 @@ func (c *generateMerchantkey) InitializeScenario(ctx *godog.ScenarioContext) {
 			return ctx, err
 		}
 
-		err := c.Instance.PersistDB.TruncateTable(context.Background(), c.Instance.Logger,
+		err := c.PersistDB.TruncateTable(context.Background(), c.Logger,
 			[]string{"payment_intents", "currencies", "branches", "merchant_keys", "customers", "merchants"})
 		if err != nil {
-			c.Instance.Logger.Error(ctx, "error while truncating tables")
+			c.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

@@ -3,6 +3,7 @@ package dto
 import (
 	"fmt"
 	"paymentgateway/internal/constant"
+	"regexp"
 	"time"
 
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -36,24 +37,33 @@ type CreatePartnerMerchant struct {
 	Amount               decimal.Decimal
 	PaymentDelayInterval string
 }
+
+// CreatePartnerMerchantParams represents the parameters required to create a partner merchant.
+// It includes details about the merchant, such as identification, financial information, and contact details.
 type CreatePartnerMerchantParams struct {
-	ThirdPartyID         string              `json:"third_party_id,omitempty" example:"1"`
-	ParentID             uuid.UUID           `json:"parent_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001"`
-	PartnerID            uuid.UUID           `json:"partner_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001"`
-	AmountType           constant.AmountType `json:"amount_type,omitempty" example:"flat"`
-	Amount               decimal.Decimal     `json:"amount,omitempty" example:"5"`
-	PaymentDelayInterval string              `json:"payment_delay_interval,omitempty" example:"12h"`
-	// Trade Name
+	// ThirdPartyID is the identifier for the third-party system associated with the merchant.
+	ThirdPartyID string `json:"third_party_id,omitempty" example:"1"`
+	// ParentID is the unique identifier of the parent merchant, if applicable.
+	ParentID uuid.UUID `json:"parent_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001"`
+	// PartnerID is the unique identifier of the partner associated with the merchant.
+	PartnerID uuid.UUID `json:"partner_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001"`
+	// AmountType specifies the type of amount, such as "flat" or "percentage".
+	AmountType constant.AmountType `json:"amount_type,omitempty" example:"flat"`
+	// Amount represents the monetary value associated with the merchant.
+	Amount decimal.Decimal `json:"amount,omitempty" example:"5"`
+	// PaymentDelayInterval specifies the delay interval for payments, such as "12h" or "1d".
+	PaymentDelayInterval string `json:"payment_delay_interval,omitempty" example:"12h"`
+	// MerchantName is the trade name of the merchant.
 	MerchantName string `json:"merchant_name,omitempty" example:"Merchant Name"`
-	// Name of the merchant
+	// Name is the official name of the merchant.
 	Name string `json:"name,omitempty" example:"Example Merchant"`
-	// Email address of the merchant
+	// Email is the email address of the merchant.
 	Email string `json:"email,omitempty" example:"merchant@example.com"`
-	// Phone number of the merchant
+	// PhoneNumber is the contact phone number of the merchant.
 	PhoneNumber string `json:"phone_number,omitempty" example:"+1234567890"`
-	// Address of the merchant
+	// Address is the physical address of the merchant.
 	Address string `json:"address,omitempty" example:"1234 Merchant St, City, Country"`
-	// License document for the merchant
+	// TINNumber is the tax identification number or license document for the merchant.
 	TINNumber string `json:"tin_number,omitempty" example:"license.pdf" swaggerignore:"true"`
 }
 
@@ -141,9 +151,9 @@ type Merchant struct {
 	Secret string `json:"secret,omitempty" swaggerignore:"true"`
 	// Logo of the merchant
 	Logo string `json:"logo,omitempty" example:"logo.png"`
-	// Indicates if the merchant supports recurring transactions
+	// Recurring bool indicates if the merchant supports recurring transactions
 	Recurring constant.StatusBool `json:"recurring,omitempty" example:"true"`
-	// Additional details about the merchant
+	// Detail string for additional information about the merchant
 	Detail string `json:"detail,omitempty" example:"Additional details about the merchant"`
 	// Return URL for the merchant
 	ReturnURL string `json:"return_url,omitempty" example:"https://merchant.com/return"`
@@ -151,12 +161,6 @@ type Merchant struct {
 	CallbackURL string `json:"callback_url,omitempty" example:"https://merchant.com/callback"`
 	// Status of the merchant
 	Status constant.Status `json:"status,omitempty" example:"active"`
-	// Wallet ID for the merchant
-	WalletID string `json:"wallet_id,omitempty" example:"wallet_123"`
-	// Wallet ID for the merchant
-	CustomWalletID string `json:"custom_wallet_id,omitempty" example:"wallet_123"`
-	// Wallet ID for the merchant
-	DebitWalletID string `json:"debit_wallet_id,omitempty" example:"wallet_123"`
 	// ServiceFee is a fee the payment gateway collects for the service provided
 	ServiceFee decimal.Decimal `json:"service_fee,omitempty" example:"5"`
 	// CreatedAt when the merchant was created
@@ -165,8 +169,12 @@ type Merchant struct {
 	UpdatedAt time.Time `json:"updated_at,omitempty" example:"2023-09-11T15:45:00Z"`
 	// Secret token (omitted in Swagger)
 	SecretToken string `json:"secret_token,omitempty" swaggerignore:"true"`
-	// list of payment methods that are allowed to be used by the custoemrs of the merchant
+	// PaymentMethodList is list of payment methods that are allowed to be used by the customers of the merchant
 	PaymentMethodList []uuid.UUID `json:"payment_method_list,omitempty" example:"[550e8400-e29b-41d4-a716-446655440001]"`
+	// Wallets is a list of wallets that the merchant supports
+	Wallets []Wallet `json:"wallets,omitempty"`
+	// BankAccounts is a list of bank accounts associated with the merchant
+	BankAccounts []MerchantBankAccount `json:"bank_accounts,omitempty"`
 }
 
 func (m Merchant) Validate(pm []PaymentMethod) error {
@@ -181,9 +189,15 @@ func (m Merchant) Validate(pm []PaymentMethod) error {
 			validation.Required.Error("phone number is required"),
 			validation.By(ValidatePhone),
 		),
-		validation.Field(&m.MerchantName, validation.Required.Error("merchant name is required")),
+		validation.Field(&m.MerchantName,
+			validation.Required.Error("merchant name is required"),
+			validation.Length(4, 0).Error("merchant name is too short"),
+		),
 		validation.Field(&m.Address, validation.Required.Error("address is required")),
-		validation.Field(&m.TINNumber, validation.Required.Error("TIN-numebr is required")),
+		validation.Field(&m.TINNumber,
+			validation.Required.Error("TIN is required"),
+			validation.Match(regexp.MustCompile(`^\d{10}$`)).Error("TIN must be 10 digits"),
+		),
 		validation.Field(&m.ReturnURL, validation.When(m.ReturnURL != "", is.URL.Error("invalid return URL"))),
 		validation.Field(&m.CallbackURL, validation.When(m.CallbackURL != "", is.URL.Error("invalid callback URL"))),
 		validation.Field(&m.PaymentMethodList, validation.By(func(value interface{}) error {
@@ -247,16 +261,16 @@ type CreateBankAccount struct {
 	BankID uuid.UUID `json:"bank_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
 }
 
-func (c CreateBankAccount) Validate(paymentmethods []PaymentMethod) error {
+func (c CreateBankAccount) Validate(paymentMethods []PaymentMethod) error {
 	return validation.ValidateStruct(&c,
-		validation.Field(&c.BankID, validation.By(func(paymentmethods []PaymentMethod) validation.RuleFunc {
+		validation.Field(&c.BankID, validation.By(func(paymentMethods []PaymentMethod) validation.RuleFunc {
 			return func(value interface{}) error {
 				id, ok := value.(uuid.UUID)
 				if !ok || id == uuid.Nil {
 					return fmt.Errorf("invalid bank id")
 				}
 				exists := false
-				for _, p := range paymentmethods {
+				for _, p := range paymentMethods {
 					if id == p.ID {
 						exists = true
 					}
@@ -267,7 +281,7 @@ func (c CreateBankAccount) Validate(paymentmethods []PaymentMethod) error {
 				}
 				return nil
 			}
-		}(paymentmethods))),
+		}(paymentMethods))),
 		validation.Field(&c.AccountNumber, validation.Required.Error("account number is required")),
 	)
 }

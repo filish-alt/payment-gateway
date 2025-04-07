@@ -142,6 +142,19 @@ type Account interface {
 	GetAccountDetails(c *gin.Context)
 	GetTransactionsList(c *gin.Context)
 }
+
+type Wallet interface {
+	CreateGigWallet(ctx *gin.Context)
+	GetWallet(c *gin.Context)
+	GetMerchantWallets(c *gin.Context)
+	DeleteMerchantWallets(c *gin.Context)
+	UpdateWallet(c *gin.Context)
+	CreateQRCode(c *gin.Context)
+	ProcessQRCode(c *gin.Context)
+	GetQRCodeDetail(c *gin.Context)
+	QRPayment(c *gin.Context)
+	DeleteQRCode(c *gin.Context)
+}
 type ActivityLog interface {
 	GetActivityLogList(c *gin.Context)
 }

@@ -14,6 +14,7 @@ import (
 	"sync"
 	"testing"
 
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
@@ -46,11 +47,11 @@ func TestCreateSubscription(t *testing.T) {
 	p := &TelebirrSubscription{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("create-user-subscription-test")
+	p.Logger.Named("create-user-subscription-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "create user subscription test",
 		&src.TestOptions{
 			Paths: []string{
@@ -108,7 +109,6 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		ReturnURL:       "https://twofcapital.com",
 		CallbackURL:     "https://twofcapital.com",
 		Status:          constant.StatusActive,
-		WalletID:        "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
 	}
 
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
@@ -121,7 +121,18 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
-	_, err = t.PersistDB.Queries.CreateAccounts(context.Background(), db.CreateAccountsParams{
+
+	if _, err := t.PersistDB.Queries.CreateWallet(context.Background(), db.CreateWalletParams{
+		WalletID:    "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
+		MerchantID:  t.merchant.ID,
+		Type:        db.WalletTypeMAIN,
+		Name:        "Main Wallet",
+		Description: sql.StringOrNull("Main wallet"),
+	}); err != nil {
+		return err
+	}
+
+	_, err = t.PersistDB.CreateAccounts(context.Background(), db.CreateAccountsParams{
 		MerchantID:              t.merchant.ID,
 		AssetAccountID:          "10001",
 		LiabilityAccountID:      "20001",
@@ -368,6 +379,11 @@ func (t *TelebirrSubscription,
 	if err != nil {
 		return err
 	}
+
+	wallet, err := t.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), t.branch.MerchantID)
+	if err != nil {
+		return err
+	}
 	t.paymentIntent = dto.CreatePaymentIntent{
 		ID:                       uuid.New(),
 		ThirdPartyPaymentID:      uuid.New().String(),
@@ -385,6 +401,7 @@ func (t *TelebirrSubscription,
 		MerchantID:               t.branch.MerchantID,
 		ConfigVersion:            config.Version,
 		ProviderCut:              decimal.NewFromInt(t.State.TelebirrConfig.RecurringCut),
+		WalletID:                 wallet.ID,
 	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
@@ -406,6 +423,7 @@ func (t *TelebirrSubscription,
 			"split_bill":                  t.paymentIntent.SplitBill,
 			"config_version":              t.paymentIntent.ConfigVersion,
 			"provider_cut":                t.paymentIntent.ProviderCut,
+			"wallet_id":                   t.paymentIntent.WalletID,
 		},
 	})
 	if err != nil {
@@ -454,7 +472,7 @@ func (t *TelebirrSubscription) initTransactionCallBacknotificationIsSentSuccessf
 }
 func (t *TelebirrSubscription) CheckWsMessage(wsres *dto.PaymentVerificationRespnse) error {
 	url := fmt.Sprintf("ws://localhost:8000/v2/payment_verification/%s", t.userSubscription.ID.String())
-	d := wstest.NewDialer(t.Instance.Server)
+	d := wstest.NewDialer(t.Server)
 	c, resp, err := d.Dial(url, nil)
 	if err != nil {
 		return err
@@ -489,7 +507,7 @@ func (t *TelebirrSubscription) theUserSubscriptionStatusShouldBeActive() error {
 	return nil
 }
 func (t *TelebirrSubscription) thePaymentIntentStatusShouldBeSucceeded() error {
-	userSub, err := t.Instance.PersistDB.Queries.GetUserSubscriptionByID(context.Background(),
+	userSub, err := t.PersistDB.GetUserSubscriptionByID(context.Background(),
 		db.GetUserSubscriptionByIDParams{
 			ID: t.userSubscription.ID,
 		})
@@ -500,7 +518,7 @@ func (t *TelebirrSubscription) thePaymentIntentStatusShouldBeSucceeded() error {
 		return fmt.Errorf("user Subscription status mismatch: got %v, want %v",
 			userSub.Status, db.SubscriptionStatus(constant.StatusActive))
 	}
-	userSubMethod, err := t.Instance.PersistDB.GetusersubscriptionMethods(context.Background(),
+	userSubMethod, err := t.PersistDB.GetusersubscriptionMethods(context.Background(),
 		db.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: t.userSubscription.ID,
 			Status:             db.SubscriptionStatusACTIVE,
@@ -513,7 +531,7 @@ func (t *TelebirrSubscription) thePaymentIntentStatusShouldBeSucceeded() error {
 		return fmt.Errorf("user subscription status mismatch: got %v want:%v",
 			userSubMethod.Status, db.SubscriptionStatusACTIVE)
 	}
-	usermandate, err := t.Instance.PersistDB.Queries.GetuserMandateByID(context.Background(), t.usermandate.ID)
+	usermandate, err := t.PersistDB.GetuserMandateByID(context.Background(), t.usermandate.ID)
 	if err != nil {
 		return err
 	}
@@ -532,12 +550,12 @@ func (t *TelebirrSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^user chooses to pay with Telebirr and completes creating the mandate and first payment is initiated$`,
 		t.userChoosesToPayWithTelebirrAndCompletesCreatingTheMandateAndFirstPaymentIsInitiated)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
+		err := t.PersistDB.TruncateTable(context.Background(), t.Logger,
 			[]string{"user_mandate", "transactions", "call_backs", "payment_intents",
 				"user_subscription_payment_methods", "user_subscriptions", "prices",
-				"currencies", "products", "branches", "customers", "merchants"})
+				"currencies", "products", "branches", "customers", "merchants", "wallets"})
 		if err != nil {
-			t.Instance.Logger.Error(ctx, "error while truncating tables")
+			t.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

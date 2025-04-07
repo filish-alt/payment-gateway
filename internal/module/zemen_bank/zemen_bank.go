@@ -49,7 +49,7 @@ func (z *zemenbank) Confirm(ctx context.Context,
 
 	key := []byte(ppbc.Secret)
 	h := hmac.New(sha256.New, key)
-	h.Write([]byte(fmt.Sprintf("%v%v%v", param.Amount, param.TransactionID, param.Timestamp)))
+	fmt.Fprintf(h, "%v%v%v", param.Amount, param.TransactionID, param.Timestamp)
 	sign := hex.EncodeToString(h.Sum(nil))
 
 	if sign != param.Signature {

@@ -40,11 +40,11 @@ func TestValidateDiscount(t *testing.T) {
 	p := &validateDiscount{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("validate-discount-test")
+	p.Logger.Named("validate-discount-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "validate Discount test",
 		&src.TestOptions{
 			Paths: []string{
@@ -115,7 +115,7 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 				Amount:  decimal.NewFromFloat(5),
 			},
 		}
-		discountCreated, err := v.PersistDB.Queries.CreateMerchantDiscountnew(context.Background(),
+		discountCreated, err := v.PersistDB.CreateMerchantDiscountnew(context.Background(),
 			db.CreateMerchantDiscountnewParams{
 				Code:                 d.DiscountCode,
 				MerchantID:           v.merchant.ID,
@@ -243,6 +243,17 @@ func (v *validateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *go
 	if err != nil {
 		return err
 	}
+
+	if _, err := v.PersistDB.Queries.CreateWallet(context.Background(), db.CreateWalletParams{
+		WalletID:    "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
+		MerchantID:  v.merchant.ID,
+		Type:        db.WalletTypeMAIN,
+		Name:        "Main Wallet",
+		Description: sql.StringOrNull("Main wallet"),
+	}); err != nil {
+		return err
+	}
+
 	//seed test product data
 	v.product = dto.Product{
 		ID:          uuid.New(),
@@ -335,7 +346,7 @@ func (v *validateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *go
 }
 
 func (v *validateDiscount) theMerchantSendsADiscountCodeThatIsNotCurrentlyActive() error {
-	_, err := v.PersistDB.Queries.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
+	_, err := v.PersistDB.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
 		ID: v.discountCreated[0].ID,
 		Status: db.NullStatus{
 			Status: db.StatusPENDING,
@@ -364,7 +375,7 @@ func (v *validateDiscount) theMerchantSendsADiscountCodeThatIsNotCurrentlyActive
 }
 
 func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveDiscountCode() error {
-	_, err := v.PersistDB.Queries.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
+	_, err := v.PersistDB.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
 		ID: v.discountCreated[0].ID,
 		Status: db.NullStatus{
 			Status: db.StatusACTIVE,
@@ -479,7 +490,11 @@ func (v *validateDiscount,
 
 func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveDiscountCodeForONETIME() error {
 	v.paymentID = uuid.New()
-	err := v.pgxSeeder.Feed(test.PgxSeederTable{
+	wallet, err := v.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), v.merchant.ID)
+	if err != nil {
+		return err
+	}
+	err = v.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
 		PrimaryKeyName: "id",
 		Data: map[string]any{
@@ -496,12 +511,13 @@ func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveDiscountCod
 			"callback_url":           "https://example.com",
 			"payment_type":           "ONETIME",
 			"third_party_payment_id": uuid.NewString(),
+			"wallet_id":              wallet.ID,
 		},
 	})
 	if err != nil {
 		return err
 	}
-	_, err = v.PersistDB.Queries.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
+	_, err = v.PersistDB.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
 		ID: v.discountCreated[1].ID,
 		Status: db.NullStatus{
 			Status: db.StatusACTIVE,
@@ -550,11 +566,11 @@ func (v *validateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the merchant sends a discount code that with subscription plan that does not include discount$`,
 		v.theMerchantSendsADiscountCodeThatWithSubscriptionPlanThatDoesNotIncludeDiscount)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := v.Instance.PersistDB.TruncateTable(context.Background(), v.Instance.Logger,
+		err := v.PersistDB.TruncateTable(context.Background(), v.Logger,
 			[]string{"discounts", "discount_codes", "user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
-			v.Instance.Logger.Error(ctx, "error while truncating tables")
+			v.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		v.discountCreated = nil

@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"net/http"
 	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/test"
 	"testing"
 
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
@@ -41,11 +43,11 @@ func TestValidateCustomerConsent(t *testing.T) {
 	p := &validateCustomerTest{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("validate-customer-consent-test")
+	p.Logger.Named("validate-customer-consent-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "validate customer consent test",
 		&src.TestOptions{
 			Paths: []string{
@@ -86,6 +88,16 @@ func (p *validateCustomerTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 	}
 	p.merchant = m
 
+	if _, err := p.PersistDB.Queries.CreateWallet(context.Background(), db.CreateWalletParams{
+		WalletID:    "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
+		MerchantID:  p.merchant.ID,
+		Type:        db.WalletTypeMAIN,
+		Name:        "Main Wallet",
+		Description: sql.StringOrNull("Main wallet"),
+	}); err != nil {
+		return err
+	}
+
 	//seed test branch data
 	p.branch = dto.Branch{
 		ID:                 uuid.New(),
@@ -105,7 +117,7 @@ func (p *validateCustomerTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 		Data:           p.branch,
 	})
 	if err != nil {
-		p.Instance.Logger.Error(context.Background(),
+		p.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
 		return err
 	}
@@ -122,7 +134,7 @@ func (p *validateCustomerTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 		Data:           p.currency,
 	})
 	if err != nil {
-		p.Instance.Logger.Error(context.Background(),
+		p.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
@@ -182,7 +194,10 @@ func (p *validateCustomerTest) iHavePendingPaymentRequest(priceDetail *godog.Tab
 
 	pID := uuid.New()
 	p.paymentID = pID
-
+	wallet, err := p.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), p.merchant.ID)
+	if err != nil {
+		return err
+	}
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
 		PrimaryKeyName: "id",
@@ -201,6 +216,7 @@ func (p *validateCustomerTest) iHavePendingPaymentRequest(priceDetail *godog.Tab
 			"callback_url":           p.payment.CallBackURL,
 			"payment_type":           constant.PaymentTypeOneTime,
 			"third_party_payment_id": uuid.NewString(),
+			"wallet_id":              wallet.ID,
 		},
 	})
 	if err != nil {
@@ -303,11 +319,11 @@ func (p *validateCustomerTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^My Consent should not be validated successfully$`, p.myConsentShouldNotBeValidatedSuccessfully)
 
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := p.Instance.PersistDB.TruncateTable(context.Background(), p.Instance.Logger,
+		err := p.PersistDB.TruncateTable(context.Background(), p.Logger,
 			[]string{"payment_intents",
 				"currencies", "branches", "merchant_keys", "customers", "merchants"})
 		if err != nil {
-			p.Instance.Logger.Error(ctx, "error while truncating tables")
+			p.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

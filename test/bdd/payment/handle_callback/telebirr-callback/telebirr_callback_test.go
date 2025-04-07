@@ -40,11 +40,11 @@ func TestTelebirrCallBack(t *testing.T) {
 	p := &telebirrCallBack{}
 	instance, cleanDB := test.Initiate("../../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("tele-birr-callback-test")
+	p.Logger.Named("tele-birr-callback-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "tele-birr-callback-test",
 		&src.TestOptions{
 			Paths: []string{
@@ -74,7 +74,6 @@ func (t *telebirrCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog
 	}
 
 	t.merchant.ID = uuid.New()
-	t.merchant.WalletID = "2000-3e8395e8-c554-45b2-b87c-0751507cd55b"
 	if err := t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
@@ -82,7 +81,18 @@ func (t *telebirrCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog
 	}); err != nil {
 		return err
 	}
-	_, err = t.PersistDB.Queries.CreateAccounts(context.Background(), db.CreateAccountsParams{
+
+	if _, err := t.PersistDB.Queries.CreateWallet(context.Background(), db.CreateWalletParams{
+		WalletID:    "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
+		MerchantID:  t.merchant.ID,
+		Type:        db.WalletTypeMAIN,
+		Name:        "Main Wallet",
+		Description: sql.StringOrNull("Main wallet"),
+	}); err != nil {
+		return err
+	}
+
+	_, err = t.PersistDB.CreateAccounts(context.Background(), db.CreateAccountsParams{
 		MerchantID:              t.merchant.ID,
 		AssetAccountID:          "10001",
 		LiabilityAccountID:      "20001",
@@ -123,7 +133,7 @@ func (t *telebirrCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog
 		Data:           merchantKey,
 	})
 	if err != nil {
-		t.Instance.Logger.Error(context.Background(),
+		t.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
@@ -140,7 +150,7 @@ func (t *telebirrCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog
 		Data:           t.currency,
 	})
 	if err != nil {
-		t.Instance.Logger.Error(context.Background(),
+		t.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
@@ -290,7 +300,10 @@ func (t *telebirrCallBack) theMerchantCreatesPaymentWithTheFollowingDetails(paym
 	pID := uuid.New()
 	t.paymentID = pID
 	t.payment.Customer.ID = cID
-
+	wallet, err := t.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), t.merchant.ID)
+	if err != nil {
+		return err
+	}
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
 		PrimaryKeyName: "id",
@@ -310,6 +323,7 @@ func (t *telebirrCallBack) theMerchantCreatesPaymentWithTheFollowingDetails(paym
 			"payment_type":           constant.PaymentTypeOneTime,
 			"third_party_payment_id": uuid.NewString(),
 			"config_version":         1,
+			"wallet_id":              wallet.ID,
 		},
 	})
 	if err != nil {
@@ -320,7 +334,7 @@ func (t *telebirrCallBack) theMerchantCreatesPaymentWithTheFollowingDetails(paym
 }
 
 func (t *telebirrCallBack) thePaymentIntentStatusShouldBeSuccededAndTransactionMustBeCompleted() error {
-	pi, err := t.Instance.PersistDB.Queries.GetPaymentIntentDetail(context.Background(), db.GetPaymentIntentDetailParams{
+	pi, err := t.PersistDB.GetPaymentIntentDetail(context.Background(), db.GetPaymentIntentDetailParams{
 		ID:         t.paymentID,
 		MerchantID: sql.UUIDOrNull(t.merchant.ID),
 	})
@@ -344,10 +358,18 @@ func (t *telebirrCallBack) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the payment intent Status should be succeeded and transaction must be completed$`,
 		t.thePaymentIntentStatusShouldBeSuccededAndTransactionMustBeCompleted)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := t.Instance.PersistDB.TruncateTable(context.Background(), t.Instance.Logger,
-			[]string{"transactions", "payment_intents", "currencies", "branches", "merchant_keys", "customers", "merchants"})
+		err := t.PersistDB.TruncateTable(context.Background(), t.Logger,
+			[]string{"transactions",
+				"payment_intents",
+				"currencies",
+				"branches",
+				"merchant_keys",
+				"customers",
+				"merchants",
+				"wallets",
+			})
 		if err != nil {
-			t.Instance.Logger.Error(ctx, "error while truncating tables")
+			t.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

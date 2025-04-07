@@ -43,11 +43,11 @@ func TestGetDiscountList(t *testing.T) {
 	p := &GetDiscountList{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("get_discount_list-test")
+	p.Logger.Named("get_discount_list-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "Get Discount List test",
 		&src.TestOptions{
 			Paths: []string{
@@ -169,7 +169,7 @@ func (g *GetDiscountList) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 		if i%2 != 0 {
 			mid = g.merchant.ID
 		}
-		discount, err := g.PersistDB.Queries.CreateMerchantDiscountnew(context.Background(),
+		discount, err := g.PersistDB.CreateMerchantDiscountnew(context.Background(),
 			db.CreateMerchantDiscountnewParams{
 				Code:                 d.DiscountCode,
 				MerchantID:           mid,
@@ -186,7 +186,7 @@ func (g *GetDiscountList) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 				PaymentType:          string(constant.PaymentTypeRecurring),
 			})
 		if err != nil {
-			g.Instance.Logger.Error(context.Background(),
+			g.Logger.Error(context.Background(),
 				"error unable to seed discount_codes", zap.Error(err))
 			return err
 		}
@@ -265,7 +265,6 @@ func (g *GetDiscountList) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 		ReturnURL:       "https://twofcapital.com",
 		CallbackURL:     "https://twofcapital.com",
 		Status:          constant.StatusActive,
-		WalletID:        "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
 	}
 
 	err = g.pgxSeeder.Feed(test.PgxSeederTable{
@@ -436,11 +435,11 @@ func (g *GetDiscountList) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the system should respond all discount_codes of the merchant$`,
 		g.theSystemShouldRespondAllDiscountcodesOfTheMerchant)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := g.Instance.PersistDB.TruncateTable(context.Background(), g.Instance.Logger,
+		err := g.PersistDB.TruncateTable(context.Background(), g.Logger,
 			[]string{"users", "discounts", "discount_codes", "user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
-			g.Instance.Logger.Error(ctx, "error while truncating tables")
+			g.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		g.discountCreated = nil

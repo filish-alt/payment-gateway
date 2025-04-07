@@ -107,7 +107,7 @@ func (i *initiateTransferRequest) aMerchantIsRegisteredInTheSystem(merchant *god
 	}
 
 	if err = i.merchantKey.Feed(); err != nil {
-		i.Instance.Logger.Error(context.Background(),
+		i.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}

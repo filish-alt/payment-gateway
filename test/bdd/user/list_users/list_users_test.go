@@ -341,7 +341,7 @@ func (l *listUsers) theUsersHasRole(user, role string) error {
 		if !ok {
 			return fmt.Errorf("role not found")
 		}
-		pgxdata, ok := u.Seed.Data.(test.PgxSeederTable)
+		pgxdata, ok := u.Data.(test.PgxSeederTable)
 		if !ok {
 			return fmt.Errorf("invalid user data")
 		}
@@ -370,7 +370,7 @@ func (l *listUsers) InitializeScenario(ctx *godog.ScenarioContext) {
 		if err != nil {
 			l.Logger.Error(ctx, "error after scenario", zap.Error(err))
 		}
-		err = l.Instance.PersistDB.TruncateTable(
+		err = l.PersistDB.TruncateTable(
 			context.Background(),
 			l.Logger,
 			[]string{"authz.users", "authz.permissions", "authz.roles", "authz.tenants", "authz.services"},

@@ -38,11 +38,11 @@ func TestGetListOfMerchantKeys(t *testing.T) {
 	}}
 	instance, cleanDB := test.Initiate("../../../../")
 	d.Instance = instance
-	d.Instance.Logger.Named("delete-merchant-key")
+	d.Logger.Named("delete-merchant-key")
 	d.pgxSeeder = &test.PgxSeeder{
 		DB: d.Conn,
 	}
-	d.apiTest.InitializeServer(d.Instance.Server)
+	d.apiTest.InitializeServer(d.Server)
 	d.apiTest.RunTest(t, "delete merchant key",
 		&src.TestOptions{
 			Paths: []string{
@@ -171,7 +171,7 @@ func (d *deleteMerchantKey) theMerchantKeyShouldBeDeletedSuccessfully() error {
 	if err := d.apiTest.UnmarshalResponseBodyPath("data", &response); err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to unmarshal merchant key delete response")
-		d.Instance.Logger.Error(context.Background(),
+		d.Logger.Error(context.Background(),
 			"unable to unmarshal merchant key delete response", zap.Error(er))
 		return err
 	}
@@ -239,7 +239,7 @@ func (d *deleteMerchantKey) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^The merchant key should be deleted successfully$`, d.theMerchantKeyShouldBeDeletedSuccessfully)
 	ctx.Step(`^merchant logs should be registered successfully$`, d.merchantLogsShouldBeRegisteredSuccessful)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := d.Instance.PersistDB.TruncateTable(context.Background(), d.Logger,
+		err := d.PersistDB.TruncateTable(context.Background(), d.Logger,
 			[]string{"activity_logs", "merchant_keys", "users", "merchants"})
 		if err != nil {
 			d.Logger.Error(ctx, "error while truncating tables")
