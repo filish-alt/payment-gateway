@@ -277,3 +277,9 @@ type Wallet interface {
 	GetQRMetaData(ctx context.Context, id uuid.UUID) (*dto.QrCode, error)
 	DeleteQRCode(ctx context.Context, merchantID, qrCodeID uuid.UUID) (*dto.QrCode, error)
 }
+type ActivityLog interface {
+	CreateActivityLog(ctx context.Context,
+		param dto.ActivityLog) (*dto.ActivityLog, error)
+	GetMerchantActivityLogs(ctx context.Context,
+		param pagewave.FilterParams) ([]dto.ActivityLog, *response.MetaData, error)
+}

@@ -3,6 +3,7 @@ package dto
 import (
 	"fmt"
 	"paymentgateway/internal/constant"
+	"regexp"
 	"time"
 
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -189,9 +190,15 @@ func (m Merchant) Validate(pm []PaymentMethod) error {
 			validation.Required.Error("phone number is required"),
 			validation.By(ValidatePhone),
 		),
-		validation.Field(&m.MerchantName, validation.Required.Error("merchant name is required")),
+		validation.Field(&m.MerchantName,
+			validation.Required.Error("merchant name is required"),
+			validation.Length(4, 0).Error("merchant name is too short"),
+		),
 		validation.Field(&m.Address, validation.Required.Error("address is required")),
-		validation.Field(&m.TINNumber, validation.Required.Error("TIN-number is required")),
+		validation.Field(&m.TINNumber,
+			validation.Required.Error("TIN is required"),
+			validation.Match(regexp.MustCompile(`^\d{10}$`)).Error("TIN must be 10 digits"),
+		),
 		validation.Field(&m.ReturnURL, validation.When(m.ReturnURL != "", is.URL.Error("invalid return URL"))),
 		validation.Field(&m.CallbackURL, validation.When(m.CallbackURL != "", is.URL.Error("invalid callback URL"))),
 		validation.Field(&m.PaymentMethodList, validation.By(func(value interface{}) error {

@@ -507,6 +507,87 @@ definitions:
         description: Timestamp when the account was last updated.
         type: string
     type: object
+  dto.ActivityLog:
+    properties:
+      action:
+        description: |-
+          Action is the HTTP method used in the request.
+          example: POST
+        example: POST
+        type: string
+      created_at:
+        description: |-
+          CreatedAt is the timestamp when the activity log was created.
+          example: 2025-03-30T15:04:05Z07:00
+        example: 2025-03-30T15:04:05Z07:00
+        type: string
+      device_info:
+        allOf:
+        - $ref: '#/definitions/dto.DeviceInfo'
+        description: DeviceInfo contains additional information about the client device.
+      domain:
+        description: |-
+          Domain indicates the source of the activity log.
+          example: merchant
+        example: merchant
+        type: string
+      error:
+        description: Error is an optional field that contains an error message if
+          the activity log status is "failed".
+        example: ""
+        type: string
+      id:
+        description: |-
+          ID is the unique identifier for the activity log.
+          example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      ip_address:
+        description: |-
+          IPAddress is the IP address of the client that initiated the request.
+          example: 192.168.1.1
+        example: 192.168.1.1
+        type: string
+      merchant_id:
+        description: |-
+          MerchantID is the unique identifier for the merchant responsible for this activity log.
+          This field is optional.
+          example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      request_object:
+        additionalProperties: {}
+        description: |-
+          RequestObject contains the JSON payload of the request.
+          example: {"order_id": "12345", "amount": 100.0}
+        type: object
+      response_object:
+        additionalProperties: {}
+        description: |-
+          ResponseObject contains the JSON payload of the response.
+          example: {"status": "success", "order_id": "12345"}
+        type: object
+      status:
+        description: Status indicates the status of the activity log entry.
+        example: success
+        type: string
+      updated_at:
+        description: |-
+          UpdatedAt is the timestamp when the activity log was last updated.
+          example: 2025-03-30T15:04:05Z07:00
+        example: 2025-03-30T15:04:05Z07:00
+        type: string
+      url:
+        description: |-
+          URL is the endpoint URL that was accessed.
+          example: https://api.example.com/v1/payment
+        example: https://api.example.com/v1/payment
+        type: string
+      user_id:
+        description: |-
+          UserID is the unique identifier for the user responsible for this activity log.
+          This field is optional.
+          example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+    type: object
   dto.CancelUserSubscriptions:
     properties:
       cancellation_reason:
@@ -960,6 +1041,21 @@ definitions:
         example: "123456789"
         type: string
     type: object
+  dto.CreateWalletsParams:
+    properties:
+      description:
+        description: Description provides additional details about the wallet.
+        type: string
+      name:
+        description: Name is the name of the wallet.
+        type: string
+      payment_channels:
+        description: PaymentChannels is a list of UUIDs representing the payment channels
+          associated with the wallet.
+        items:
+          type: string
+        type: array
+    type: object
   dto.Currency:
     properties:
       code:
@@ -1074,6 +1170,52 @@ definitions:
         description: Timestamp when the customer was last updated
         example: "2023-09-11T15:45:00Z"
         format: date-time
+        type: string
+    type: object
+  dto.DeviceInfo:
+    properties:
+      app_version:
+        description: |-
+          AppVersion is the version of the client application.
+          example: 1.0.0
+        example: 1.0.0
+        type: string
+      browser:
+        description: |-
+          Browser is the parsed browser name.
+          example: Chrome
+        example: Chrome
+        type: string
+      device_model:
+        description: |-
+          DeviceModel is the device model provided by the client.
+          example: Dell XPS 15
+        example: Dell XPS 15
+        type: string
+      device_type:
+        description: |-
+          DeviceType is the type of device (e.g. Desktop, Mobile).
+          example: Desktop
+        example: Desktop
+        type: string
+      os:
+        description: |-
+          OS is the parsed operating system.
+          example: Windows
+        example: Windows
+        type: string
+      os_version:
+        description: |-
+          OSVersion is the full operating system version.
+          example: Windows 10 Pro 21H2
+        example: Windows 10 Pro 21H2
+        type: string
+      user_agent:
+        description: |-
+          UserAgent is the raw User-Agent string from the request.
+          example: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
+          like Gecko) Chrome/90.0.4430.212 Safari/537.36
+        example: Mozilla/5.0
         type: string
     type: object
   dto.Discount:
@@ -3838,6 +3980,67 @@ paths:
       summary: Update bank account
       tags:
       - merchants
+  /merchants/{merchant_id}/activity-log:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of activity logs.
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.ActivityLog'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      summary: Get activityLog List
+      tags:
+      - activitylog
   /merchants/{merchant_id}/approve_partnership/{partnership_id}:
     patch:
       consumes:
@@ -5409,7 +5612,7 @@ paths:
       - BearerAuth: []
       summary: Deletes qr code
       tags:
-      - wallets
+      - qr-codes
   /merchants/{merchant_id}/roles:
     get:
       consumes:
@@ -6092,6 +6295,52 @@ paths:
       security:
       - BearerAuth: []
       summary: Get Merchant Wallets
+      tags:
+      - wallets
+    post:
+      consumes:
+      - application/json
+      description: Create a new gig wallet.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: wallet detail
+        in: body
+        name: wallet
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateWalletsParams'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Wallet'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create Gig Wallet
       tags:
       - wallets
   /merchants/{merchant_id}/wallets/{id}:
@@ -6924,6 +7173,67 @@ paths:
       summary: Checkout Subscription
       tags:
       - user-subscriptions
+  /system/activity-log:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of activity logs.
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.ActivityLog'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      summary: Get activityLog List
+      tags:
+      - activitylog
   /system/configs:
     get:
       consumes:

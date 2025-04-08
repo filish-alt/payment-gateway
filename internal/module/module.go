@@ -238,3 +238,10 @@ type Wallet interface {
 	GeneratePaymentToken(qrID uuid.UUID) string
 	DeleteQRCode(ctx context.Context, merchantID, qrCodeID string) (*dto.QrCode, error)
 }
+type ActivityLog interface {
+	CreateActivityLog(ctx context.Context,
+		param dto.ActivityLog) (*dto.ActivityLog, error)
+	GetActivityLogList(ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.ActivityLog,
+		*response.MetaData, error)
+}
