@@ -155,3 +155,7 @@ type Wallet interface {
 	QRPayment(c *gin.Context)
 	DeleteQRCode(c *gin.Context)
 }
+
+type Callback interface {
+	GetCallbackList(c *gin.Context)
+}

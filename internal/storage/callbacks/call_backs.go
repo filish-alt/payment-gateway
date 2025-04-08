@@ -7,11 +7,13 @@ import (
 	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -277,4 +279,40 @@ func (c *callbacks) GetLastCallbackHistory(ctx context.Context, callbackID uuid.
 		CreatedAt:    cbHistory.CreatedAt,
 		UpdatedAt:    cbHistory.UpdatedAt,
 	}, nil
+}
+
+func (c *callbacks) GetCallbackList(ctx context.Context, param pagewave.FilterParams) ([]dto.CallBack, *response.MetaData, error) {
+	callbacks, metadata, err := c.persistenceQueries.GetCallbackList(ctx, param)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get callbacks")
+		c.logger.Error(ctx, "unable to get callbacks", zap.Error(err))
+		return nil, nil, err
+	}
+
+	res := []dto.CallBack{}
+	for _, callback := range callbacks {
+		res = append(res, dto.CallBack{
+			ID:                 callback.ID,
+			MerchantID:         callback.MerchantID,
+			TransactionID:      callback.TransactionID.UUID,
+			PaymentType:        constant.PaymentType(callback.PaymentType),
+			PaymentProvider:    constant.PaymentProvider(callback.PaymentProvider.String),
+			Trials:             callback.Trials,
+			Status:             string(callback.Status),
+			URL:                callback.Url.String,
+			Method:             constant.Method(callback.Method),
+			CallBackAction:     callback.CallBackAction.String,
+			Source:             callback.Source.String,
+			PaymentIntentID:    callback.PaymentIntentID.UUID,
+			UserSubscriptionID: callback.UserSubscriptionID.UUID,
+			Locked:             constant.StatusBool(callback.Locked),
+			ReasonFailed:       callback.ReasonFailed.String,
+			LastResponseCode:   callback.LastResponseCode.Int64,
+			NextRetryAt:        callback.NextRetryAt.Time,
+			CreatedAt:          callback.CreatedAt,
+			UpdatedAt:          callback.UpdatedAt,
+		})
+	}
+
+	return res, metadata, nil
 }

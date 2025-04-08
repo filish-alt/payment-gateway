@@ -193,6 +193,7 @@ type CallBack interface {
 	GetFailedCallbacks(ctx context.Context) ([]dto.CallBack, error)
 	AddCallbackHistory(ctx context.Context, param dto.CallbackHistory) (*dto.CallbackHistory, error)
 	GetLastCallbackHistory(ctx context.Context, callbackID uuid.UUID) (*dto.CallbackHistory, error)
+	GetCallbackList(ctx context.Context, param pagewave.FilterParams) ([]dto.CallBack, *response.MetaData, error)
 }
 
 type PayOut interface {

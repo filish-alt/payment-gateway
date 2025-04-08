@@ -35,6 +35,7 @@ type CallBack struct {
 type CallbackHistory struct {
 	ID           uuid.UUID `json:"id"`
 	CallbackID   uuid.UUID `json:"callback_id"`
+	Callback     CallBack  `json:"callback"`
 	Status       string    `json:"status"`
 	ResponseCode int64     `json:"response_code"`
 	RetryCount   int64     `json:"retry_count"`

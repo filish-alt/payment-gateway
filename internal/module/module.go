@@ -213,6 +213,8 @@ type Callback interface {
 	CallBackHandler(ctx context.Context, payload []byte)
 	ListenExpiredCallback(ctx context.Context, payload []byte)
 	InitiateFailedCallbacks(ctx context.Context)
+	GetCallbackList(ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.CallBack, *response.MetaData, error)
 }
 type Account interface {
 	GetAccountDetail(ctx context.Context, merchantID string) (*dto.AccountDetail, error)

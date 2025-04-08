@@ -1545,6 +1545,114 @@ const docTemplate = `{
                 }
             }
         },
+        "/merchants/{merchant_id}/callbacks": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Retrieve a list of callbacks.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "callbacks"
+                ],
+                "summary": "Get List of callbacks",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter holds an array of object of type Filter",
+                        "name": "filter",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "LinkOperator is the operator used to link multiple filters",
+                        "name": "link_operator",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page is the page number to return",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "PerPage is the number of values per page",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search holds a search string",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sort holds an object string of type Sort",
+                        "name": "sort",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.CallBack"
+                                            }
+                                        },
+                                        "meta_data": {
+                                            "$ref": "#/definitions/doc.MetaData"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/merchants/{merchant_id}/create_partner_merchant": {
             "post": {
                 "security": [
@@ -6377,6 +6485,108 @@ const docTemplate = `{
                 }
             }
         },
+        "/system/callbacks": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Retrieve a list of callbacks.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "callbacks"
+                ],
+                "summary": "Get List of callbacks",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filter holds an array of object of type Filter",
+                        "name": "filter",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "LinkOperator is the operator used to link multiple filters",
+                        "name": "link_operator",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page is the page number to return",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "PerPage is the number of values per page",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search holds a search string",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sort holds an object string of type Sort",
+                        "name": "sort",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.CallBack"
+                                            }
+                                        },
+                                        "meta_data": {
+                                            "$ref": "#/definitions/doc.MetaData"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/system/configs": {
             "get": {
                 "security": [
@@ -9115,6 +9325,19 @@ const docTemplate = `{
                 "IDTypeThirdPartyID"
             ]
         },
+        "constant.Method": {
+            "type": "string",
+            "enum": [
+                "POST",
+                "PUT",
+                "PATCH"
+            ],
+            "x-enum-varnames": [
+                "MethodPost",
+                "MethodPut",
+                "MethodPatch"
+            ]
+        },
         "constant.PaymentProvider": {
             "type": "string",
             "enum": [
@@ -9143,12 +9366,14 @@ const docTemplate = `{
             "enum": [
                 "RECURRING",
                 "ONETIME",
-                "BILLER"
+                "BILLER",
+                "CANCEL"
             ],
             "x-enum-varnames": [
                 "PaymentTypeRecurring",
                 "PaymentTypeOneTime",
-                "PaymentTypeBiller"
+                "PaymentTypeBiller",
+                "PaymentTypeCancel"
             ]
         },
         "constant.QrCodeType": {
@@ -9176,7 +9401,8 @@ const docTemplate = `{
                 "CANCELLING",
                 "PASSDUE",
                 "ACC_TX_PENDING",
-                "WEBHOOK_PENDING"
+                "WEBHOOK_PENDING",
+                "ARCHIVED"
             ],
             "x-enum-varnames": [
                 "StatusPending",
@@ -9190,7 +9416,8 @@ const docTemplate = `{
                 "StatusCancelling",
                 "StatusPassDue",
                 "StatusAccountingTransactionPending",
-                "StatusWebHookPending"
+                "StatusWebHookPending",
+                "StatusArchieved"
             ]
         },
         "constant.StatusBool": {
@@ -9494,6 +9721,68 @@ const docTemplate = `{
                 },
                 "updated_at": {
                     "description": "Timestamp when the account was last updated.",
+                    "type": "string"
+                }
+            }
+        },
+        "dto.CallBack": {
+            "type": "object",
+            "properties": {
+                "call_back_action": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "last_response_code": {
+                    "type": "integer"
+                },
+                "locked": {
+                    "$ref": "#/definitions/constant.StatusBool"
+                },
+                "merchant_id": {
+                    "type": "string"
+                },
+                "method": {
+                    "$ref": "#/definitions/constant.Method"
+                },
+                "next_retry_at": {
+                    "type": "string"
+                },
+                "payment_intent_id": {
+                    "type": "string"
+                },
+                "payment_provider": {
+                    "$ref": "#/definitions/constant.PaymentProvider"
+                },
+                "payment_type": {
+                    "$ref": "#/definitions/constant.PaymentType"
+                },
+                "reason_failed": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "transaction_id": {
+                    "type": "string"
+                },
+                "trials": {
+                    "type": "integer"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string"
+                },
+                "user_subscription_id": {
                     "type": "string"
                 }
             }

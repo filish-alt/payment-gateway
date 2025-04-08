@@ -5,6 +5,7 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"dev.azure.com/2f-capital/go-packages/promise.git"
 	"github.com/go-redis/redis/v8"
 	"github.com/google/uuid"
@@ -158,4 +160,113 @@ func (c *callback) InitiateFailedCallbacks(ctx context.Context) {
 			continue
 		}
 	}
+}
+
+func (c *callback) GetCallbackList(ctx context.Context,
+	param pagewave.PgnFltQueryParams) ([]dto.CallBack, *response.MetaData, error) {
+	filter, err := param.ToFilterParams([]pagewave.FieldType{
+		{
+			Name: "merchant_id",
+			Type: pagewave.String,
+		},
+		{
+			Name: "transaction_id",
+			Type: pagewave.String,
+		},
+		{
+			Name: "payment_type",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.PaymentTypeOneTime),
+				string(constant.PaymentTypeRecurring),
+				string(constant.PaymentTypeBiller),
+				string(constant.PaymentTypeCancel),
+			},
+		},
+		{
+			Name: "payment_provider",
+			Type: pagewave.String,
+		},
+		{
+			Name: "trials",
+			Type: pagewave.Number,
+		},
+		{
+			Name: "status",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.StatusProcessing),
+				string(constant.StatusSucceeded),
+				string(constant.StatusFailed),
+			},
+		},
+		{
+			Name: "url",
+			Type: pagewave.String,
+		},
+		{
+			Name: "method",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.MethodPost),
+				string(constant.MethodPatch),
+				string(constant.MethodPut),
+			},
+		},
+		{
+			Name: "call_back_action",
+			Type: pagewave.String,
+		},
+		{
+			Name: "source",
+			Type: pagewave.String,
+		},
+		{
+			Name: "payment_intent_id",
+			Type: pagewave.String,
+		},
+		{
+			Name: "user_subscription_id",
+			Type: pagewave.String,
+		},
+		{
+			Name: "locked",
+			Type: pagewave.Boolean,
+		},
+		{
+			Name: "reason_failed",
+			Type: pagewave.String,
+		},
+		{
+			Name: "last_response_code",
+			Type: pagewave.Number,
+		},
+		{
+			Name: "next_retry_at",
+			Type: pagewave.Date,
+		},
+		{
+			Name: "created_at",
+			Type: pagewave.Date,
+		},
+		{
+			Name: "updated_at",
+			Type: pagewave.Date,
+		},
+	}, pagewave.Defaults{
+		Sort: []pagewave.Sort{
+			{
+				Field: "created_at",
+				Sort:  pagewave.SortDesc,
+			},
+		},
+		PerPage: 10,
+	})
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
+		c.logger.Error(ctx, "invalid filter params provided", zap.Error(err))
+		return nil, nil, err
+	}
+
+	return c.callBack.GetCallbackList(ctx, filter)
 }
