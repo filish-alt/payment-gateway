@@ -122,7 +122,7 @@ func (c *callback) ListenExpiredCallback(ctx context.Context, payload []byte) {
 		c.logger.Error(ctx, "error get callback ", zap.Error(err))
 		return
 	}
-	cb, err = c.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
+	cb, err = c.callBack.UpdateCallBack(ctx, dto.CallBack{
 		ID:     cb.ID,
 		Locked: constant.StatusBoolYes,
 	})
@@ -156,10 +156,44 @@ func (c *callback) InitiateFailedCallbacks(ctx context.Context) {
 			continue
 		}
 
+		if _, err := c.callBack.UpdateCallBack(ctx, dto.CallBack{
+			ID:     cb.ID,
+			Locked: constant.StatusBoolNO,
+		}); err != nil {
+			continue
+		}
+
 		if err := c.SetToRedis(cb.ID.String(), cb.NextRetryAt); err != nil {
 			continue
 		}
 	}
+}
+
+func (c *callback) TiggerCallbackByID(ctx context.Context, callbackID string) error {
+	cID, err := uuid.Parse(callbackID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "unable to parse callback id")
+		c.logger.Error(ctx, "error while parsing callback id",
+			zap.Error(err), zap.String("callback-id", callbackID))
+		return err
+	}
+
+	callback, err := c.callBack.GetCallBack(ctx, dto.CallBack{
+		ID: cID,
+	})
+	if err != nil {
+		return err
+	}
+
+	if callback.Locked == constant.StatusBoolYes {
+		err = errors.ErrBadRequest.New("callback is currently locked and cannot be triggered")
+		c.logger.Error(ctx,
+			"callback is currently locked and cannot be triggered",
+			zap.Error(err), zap.String("callback-id", callbackID))
+		return err
+	}
+
+	return c.SetToRedis(callbackID, time.Now().Add(1*time.Second))
 }
 
 func (c *callback) GetCallbackList(ctx context.Context,

@@ -72,6 +72,7 @@ const (
 	CreateQRCode                 Permissions = "create-wallet-qr-code"
 	DeleteWallet                 Permissions = "delete-merchant-wallet"
 	DeleteQRCode                 Permissions = "delete-qr-code"
+	TriggerCallback              Permissions = "trigger-callback"
 	GetCallbackList              Permissions = "get-callbacks-list"
 	GetCallbackHistoryList       Permissions = "get-callback-history-list"
 )
@@ -1006,6 +1007,21 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				},
 				Domains: []string{
 					authDomains.Merchant.ID,
+				},
+			},
+		},
+		TriggerCallback: {
+			{
+				Name:        "tigger callback",
+				Description: "Allows to trigger callback",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodPost,
+					Resource: "payment-gateway:callbacks:trigger-callback",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{
+					authDomains.System.ID,
 				},
 			},
 		},

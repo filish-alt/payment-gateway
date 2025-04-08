@@ -7216,6 +7216,48 @@ paths:
       summary: Get List of callbacks
       tags:
       - callbacks
+  /system/callbacks/{callback_id}/trigger:
+    post:
+      consumes:
+      - application/json
+      description: Manually trigger a specific callback using its unique ID.
+      parameters:
+      - description: Unique identifier of the callback to trigger
+        in: path
+        name: callback_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  type: object
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Trigger a callback by its ID
+      tags:
+      - callbacks
   /system/configs:
     get:
       consumes:

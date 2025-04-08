@@ -22,6 +22,19 @@ func InitRoute(grp *gin.RouterGroup,
 ) {
 	callbackRoutes := []routing.Router{
 		{
+			Method:  http.MethodPost,
+			Path:    "callbacks/:callback_id/trigger",
+			Handler: handler.TriggerCallback,
+			Domain: []state.Domain{
+				authDomains.System,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				// authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.TriggerCallback],
+		},
+		{
 			Method:  http.MethodGet,
 			Path:    "callbacks",
 			Handler: handler.GetCallbackList,

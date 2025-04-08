@@ -215,8 +215,9 @@ type Callback interface {
 	InitiateFailedCallbacks(ctx context.Context)
 	GetCallbackList(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.CallBack, *response.MetaData, error)
-	GetCallbackHistoryList(ctx context.Context, 
+	GetCallbackHistoryList(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.CallbackHistory, *response.MetaData, error)
+	TiggerCallbackByID(ctx context.Context, callbackID string) error
 }
 type Account interface {
 	GetAccountDetail(ctx context.Context, merchantID string) (*dto.AccountDetail, error)

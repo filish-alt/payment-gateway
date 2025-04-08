@@ -316,7 +316,7 @@ func (s *callback) SendWebhookEvent(
 
 		OnSuccess: func(ctx context.Context, result *string) error {
 			cb.Trials++
-			_, err := s.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
+			_, err := s.callBack.UpdateCallBack(ctx, dto.CallBack{
 				Trials:           cb.Trials,
 				ID:               cb.ID,
 				Locked:           constant.StatusBoolNO,
@@ -355,7 +355,7 @@ func (s *callback) SendWebhookEvent(
 			cb.Trials++
 			nextRetryAt := response.CalculateRedisExpiryTime(cb.Trials, s.callBackConfig)
 			if time.Since(cb.CreatedAt) > 30*24*time.Hour {
-				_, err := s.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
+				_, err := s.callBack.UpdateCallBack(ctx, dto.CallBack{
 					ID:               cb.ID,
 					Status:           string(constant.StatusArchieved),
 					Trials:           cb.Trials,
@@ -377,7 +377,7 @@ func (s *callback) SendWebhookEvent(
 					zap.String("callback-id", cb.ID.String()))
 				return err
 			}
-			_, err = s.callBack.UpdateCallBackStatus(ctx, dto.CallBack{
+			_, err = s.callBack.UpdateCallBack(ctx, dto.CallBack{
 				ID:               cb.ID,
 				Status:           string(constant.StatusFailed),
 				Trials:           cb.Trials,

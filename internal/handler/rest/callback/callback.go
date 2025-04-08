@@ -31,6 +31,30 @@ func NewCallback(logger logit.Logger,
 	}
 }
 
+// TriggerCallback
+//
+//	@Summary		Trigger a callback by its ID
+//	@Description	Manually trigger a specific callback using its unique ID.
+//	@Tags			callbacks
+//	@Accept			json
+//	@Produce		json
+//	@param			callback_id	path		string													true	"Unique identifier of the callback to trigger"
+//	@Success		200			{object}	doc.SuccessResponse{data=nil,meta_data=doc.MetaData}	//nolint:lll
+//	@Failure		400,401,500	{object}	doc.ErrorResponse										"bad request"
+//	@Router			/system/callbacks/{callback_id}/trigger [post]
+//	@security		BearerAuth
+func (cb *callback) TriggerCallback(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), cb.contextTimeout)
+	defer cancel()
+
+	err := cb.module.TiggerCallbackByID(ctx, c.Param("callback_id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
+}
+
 // GetCallbackList
 //
 //	@Summary		Get List of callbacks

@@ -79,7 +79,7 @@ func (c *callbacks) AddCallBack(ctx context.Context,
 	}, nil
 }
 
-func (c *callbacks) UpdateCallBackStatus(ctx context.Context, param dto.CallBack) (dto.CallBack, error) {
+func (c *callbacks) UpdateCallBack(ctx context.Context, param dto.CallBack) (dto.CallBack, error) {
 	cbdb, err := c.persistenceQueries.UpdateCallBack(ctx, db.UpdateCallBackParams{
 		ID: param.ID,
 		Status: db.NullCallBackStatuses{
