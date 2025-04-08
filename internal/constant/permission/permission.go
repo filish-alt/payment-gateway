@@ -72,6 +72,7 @@ const (
 	CreateQRCode                 Permissions = "create-wallet-qr-code"
 	DeleteWallet                 Permissions = "delete-merchant-wallet"
 	DeleteQRCode                 Permissions = "delete-qr-code"
+	ListActivityLogs             Permissions = "list-activity-logs"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -1005,6 +1006,19 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Domains: []string{
 					authDomains.Merchant.ID,
 				},
+			},
+		},
+		ListActivityLogs: {
+			{
+				Name:        "list activity logs",
+				Description: "Allows listing all activity logs",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:activity-logs:list",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID, authDomains.System.ID},
 			},
 		},
 	}

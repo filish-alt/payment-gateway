@@ -206,7 +206,10 @@ func Initiate(path string) (Instance, func() error) {
 	server := gin.New()
 	server.Use(middleware.GinLogger(log))
 	server.Use(ginzap.RecoveryWithZap(log.GetZapLogger().Named("gin.recovery"), true))
-
+	server.Use(middleware.ActivityLogMiddleware(
+		log.Named("activity-log-middleware"),
+		module.ActivityLog,
+		state.ActivityLog))
 	server.Use(middleware.ErrorHandler())
 	log.Info(context.Background(), "server initialized")
 
