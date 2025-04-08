@@ -45,7 +45,6 @@ func NewWallet(logger logit.Logger,
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
 //	@Router			/merchants/{merchant_id}/wallets [post]
 //	@security		BearerAuth
-
 func (w *wallet) CreateGigWallet(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, w.contextTimeout)
 	defer cancel()

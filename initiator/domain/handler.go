@@ -3,6 +3,7 @@ package domain
 import (
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/handler/rest/account"
+	"paymentgateway/internal/handler/rest/activitylog"
 	"paymentgateway/internal/handler/rest/asset"
 	"paymentgateway/internal/handler/rest/auth"
 	"paymentgateway/internal/handler/rest/biller"
@@ -53,6 +54,7 @@ type Handler struct {
 	biller           rest.Biller
 	account          rest.Account
 	wallet           rest.Wallet
+	activityLog      rest.ActivityLog
 }
 
 func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler {
@@ -83,5 +85,7 @@ func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler
 			module.merchant, timeout),
 		account: account.NewAccount(log.Named("account-handler"), module.Account, timeout),
 		wallet:  wallet.NewWallet(log.Named("wallet-handler"), module.Wallet, timeout),
+		activityLog: activitylog.NewActivityLog(log.Named("activity-log-handler"),
+			module.ActivityLog, timeout),
 	}
 }

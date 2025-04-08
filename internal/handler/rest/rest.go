@@ -155,3 +155,6 @@ type Wallet interface {
 	QRPayment(c *gin.Context)
 	DeleteQRCode(c *gin.Context)
 }
+type ActivityLog interface {
+	GetActivityLogList(c *gin.Context)
+}
