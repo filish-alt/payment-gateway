@@ -297,4 +297,4 @@ activity_log:
     - "OPTIONS"
   max_request_body_size: 1024
   max_response_body_size: 1024
-  async_save: true
+  async_save: false
