@@ -9,11 +9,11 @@ ON CONFLICT (partner_id, parent_id,third_party_id) DO UPDATE SET
     payment_delay_interval = EXCLUDED.payment_delay_interval,
     updated_at = NOW()
 RETURNING 
-    id, third_party_id, partner_id, parent_id, status, amount_type, amount, payment_delay_interval::string, created_at, updated_at;
+    id, third_party_id, partner_id, parent_id, status, amount_type, amount, payment_delay_interval::string, created_at, updated_at, is_approved;
 
 -- name: GetPartnerMerchantByPartnerAndParent :one
 SELECT 
-    id, third_party_id, partner_id, parent_id, status, amount_type, amount, payment_delay_interval::string, created_at, updated_at
+    id, third_party_id, partner_id, parent_id, status, amount_type, amount, payment_delay_interval::string, created_at, updated_at, is_approved
 FROM 
     partner_merchants
 WHERE 
@@ -25,5 +25,6 @@ SET is_approved = $1::status_bool
 WHERE id = $2::uuid AND deleted_at IS NULL;
 
 -- name: GetPartnershipByIDAndPartnerID :one
-SELECT * FROM partner_merchants
+SELECT id, third_party_id, partner_id, parent_id, status, amount_type, amount, payment_delay_interval::string, created_at, updated_at, is_approved
+FROM partner_merchants
 WHERE id = $1 AND partner_id = $2 AND deleted_at IS NULL;
