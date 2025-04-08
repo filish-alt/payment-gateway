@@ -2,6 +2,7 @@ package callbacks
 
 import (
 	"context"
+	"encoding/json"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/errors/sqlcerr"
@@ -281,7 +282,8 @@ func (c *callbacks) GetLastCallbackHistory(ctx context.Context, callbackID uuid.
 	}, nil
 }
 
-func (c *callbacks) GetCallbackList(ctx context.Context, param pagewave.FilterParams) ([]dto.CallBack, *response.MetaData, error) {
+func (c *callbacks) GetCallbackList(ctx context.Context,
+	param pagewave.FilterParams) ([]dto.CallBack, *response.MetaData, error) {
 	callbacks, metadata, err := c.persistenceQueries.GetCallbackList(ctx, param)
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get callbacks")
@@ -311,6 +313,45 @@ func (c *callbacks) GetCallbackList(ctx context.Context, param pagewave.FilterPa
 			NextRetryAt:        callback.NextRetryAt.Time,
 			CreatedAt:          callback.CreatedAt,
 			UpdatedAt:          callback.UpdatedAt,
+		})
+	}
+
+	return res, metadata, nil
+}
+
+func (c *callbacks) GetCallbackHistoryList(ctx context.Context,
+	param pagewave.FilterParams) ([]dto.CallbackHistory, *response.MetaData, error) {
+	callbackHistories, metadata, err := c.persistenceQueries.GetCallbackHistoryList(ctx, param)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get callback histories")
+		c.logger.Error(ctx, "unable to get callback histories", zap.Error(err))
+		return nil, nil, err
+	}
+
+	res := []dto.CallbackHistory{}
+	for _, ch := range callbackHistories {
+		callback := dto.CallBack{}
+		if ch.Callback.Bytes != nil {
+			if err := json.Unmarshal(ch.Callback.Bytes, &callback); err != nil {
+				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal callback fields")
+				c.logger.Error(ctx,
+					"unable to unmarshal callback fields", zap.Error(err),
+					zap.String("callback", string(ch.Callback.Bytes)))
+				return nil, nil, err
+			}
+		}
+
+		res = append(res, dto.CallbackHistory{
+			ID:           ch.ID,
+			CallbackID:   ch.CallbackID,
+			Callback:     callback,
+			Status:       string(ch.Status),
+			ResponseCode: ch.ResponseCode,
+			RetryCount:   ch.RetryCount,
+			ReasonFailed: ch.ReasonFailed.String,
+			NextRetryAt:  ch.NextRetryAt.Time,
+			CreatedAt:    ch.CreatedAt,
+			UpdatedAt:    ch.UpdatedAt,
 		})
 	}
 

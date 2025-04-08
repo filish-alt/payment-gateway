@@ -73,6 +73,7 @@ const (
 	DeleteWallet                 Permissions = "delete-merchant-wallet"
 	DeleteQRCode                 Permissions = "delete-qr-code"
 	GetCallbackList              Permissions = "get-callbacks-list"
+	GetCallbackHistoryList       Permissions = "get-callback-history-list"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -1016,6 +1017,22 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Effect:   opa.Allow,
 					Action:   http.MethodGet,
 					Resource: "payment-gateway:callbacks:get-callbacks-list",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+					authDomains.System.ID,
+				},
+			},
+		},
+		GetCallbackHistoryList: {
+			{
+				Name:        "get callback history list",
+				Description: "Allows to get callback history list",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:callbacks:get-callback-history-list",
 					Fields:   []string{"*"},
 				},
 				Domains: []string{

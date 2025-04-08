@@ -46,6 +46,31 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.AuthenticateMerchant(),
 			},
 		},
+		{
+			Method:  http.MethodGet,
+			Path:    "callback-histories",
+			Handler: handler.GetCallbackHistoryList,
+			Domain: []state.Domain{
+				authDomains.Merchant,
+				authDomains.System,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				// authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.GetCallbackHistoryList],
+		},
+		{
+			Method:  http.MethodGet,
+			Path:    "callback-histories",
+			Handler: handler.GetCallbackHistoryList,
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthenticateMerchant(),
+			},
+		},
 	}
 	routing.RegisterRoute(grp, callbackRoutes, zapLogger, authDomains)
 

@@ -158,4 +158,5 @@ type Wallet interface {
 
 type Callback interface {
 	GetCallbackList(c *gin.Context)
+	GetCallbackHistoryList(c *gin.Context)
 }

@@ -270,3 +270,174 @@ func (c *callback) GetCallbackList(ctx context.Context,
 
 	return c.callBack.GetCallbackList(ctx, filter)
 }
+
+func (c *callback) GetCallbackHistoryList(ctx context.Context,
+	param pagewave.PgnFltQueryParams) ([]dto.CallbackHistory, *response.MetaData, error) {
+	filter, err := param.ToFilterParams([]pagewave.FieldType{
+		{
+			Name:   "callback_id",
+			Type:   pagewave.String,
+			DBName: "ch.callback_id",
+		},
+		{
+			Name: "status",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.StatusFailed),
+				string(constant.StatusSucceeded),
+			},
+			DBName: "ch.status",
+		},
+		{
+			Name:   "response_code",
+			Type:   pagewave.Number,
+			DBName: "ch.response_code",
+		},
+		{
+			Name:   "retry_count",
+			Type:   pagewave.Number,
+			DBName: "ch.retry_count",
+		},
+		{
+			Name:   "reason_failed",
+			Type:   pagewave.String,
+			DBName: "ch.reason_failed",
+		},
+		{
+			Name:   "next_retry_at",
+			Type:   pagewave.Date,
+			DBName: "ch.next_retry_at",
+		},
+		{
+			Name:   "created_at",
+			Type:   pagewave.Date,
+			DBName: "ch.created_at",
+		},
+		{
+			Name:   "updated_at",
+			Type:   pagewave.Date,
+			DBName: "ch.updated_at",
+		},
+		{
+			Name:   "merchant_id",
+			Type:   pagewave.String,
+			DBName: "cb.merchant_id",
+		},
+		{
+			Name:   "transaction_id",
+			Type:   pagewave.String,
+			DBName: "cb.transaction_id",
+		},
+		{
+			Name: "payment_type",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.PaymentTypeOneTime),
+				string(constant.PaymentTypeRecurring),
+				string(constant.PaymentTypeBiller),
+				string(constant.PaymentTypeCancel),
+			},
+			DBName: "cb.payment_type",
+		},
+		{
+			Name:   "payment_provider",
+			Type:   pagewave.String,
+			DBName: "cb.payment_provider",
+		},
+		{
+			Name:   "trials",
+			Type:   pagewave.Number,
+			DBName: "cb.trials",
+		},
+		{
+			Name: "status",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.StatusProcessing),
+				string(constant.StatusSucceeded),
+				string(constant.StatusFailed),
+			},
+			DBName: "cb.status",
+		},
+		{
+			Name:   "url",
+			Type:   pagewave.String,
+			DBName: "cb.url",
+		},
+		{
+			Name: "method",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.MethodPost),
+				string(constant.MethodPatch),
+				string(constant.MethodPut),
+			},
+			DBName: "cb.method",
+		},
+		{
+			Name:   "call_back_action",
+			Type:   pagewave.String,
+			DBName: "cb.call_back_action",
+		},
+		{
+			Name:   "source",
+			Type:   pagewave.String,
+			DBName: "cb.source",
+		},
+		{
+			Name:   "payment_intent_id",
+			Type:   pagewave.String,
+			DBName: "cb.payment_intent_id",
+		},
+		{
+			Name:   "user_subscription_id",
+			Type:   pagewave.String,
+			DBName: "cb.user_subscription_id",
+		},
+		{
+			Name:   "locked",
+			Type:   pagewave.Boolean,
+			DBName: "cb.locked",
+		},
+		{
+			Name:   "reason_failed",
+			Type:   pagewave.String,
+			DBName: "cb.reason_failed",
+		},
+		{
+			Name:   "last_response_code",
+			Type:   pagewave.Number,
+			DBName: "cb.last_response_code",
+		},
+		{
+			Name:   "next_retry_at",
+			Type:   pagewave.Date,
+			DBName: "cb.next_retry_at",
+		},
+		{
+			Name:   "created_at",
+			Type:   pagewave.Date,
+			DBName: "cb.created_at",
+		},
+		{
+			Name:   "updated_at",
+			Type:   pagewave.Date,
+			DBName: "cb.updated_at",
+		},
+	}, pagewave.Defaults{
+		Sort: []pagewave.Sort{
+			{
+				Field: "created_at",
+				Sort:  pagewave.SortDesc,
+			},
+		},
+		PerPage: 10,
+	})
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
+		c.logger.Error(ctx, "invalid filter params provided", zap.Error(err))
+		return nil, nil, err
+	}
+
+	return c.callBack.GetCallbackHistoryList(ctx, filter)
+}
