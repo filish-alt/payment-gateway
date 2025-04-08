@@ -197,7 +197,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			persistence.config, persistence.merchant, persistence.paymentMethod,
 			persistence.Discount, state.AccountingParams, persistence.accounts,
 			platform.Acc, persistence.callback, platform.HTTPClient, persistence.wallet),
-		Account:     account.Init(log.Named("account-module"), platform.Acc, persistence.merchant, persistence.wallet),
+		Account: account.Init(log.Named("account-module"), platform.Acc, persistence.merchant, persistence.wallet),
 		Wallet: wallet.Init(log.Named("wallet-module"),
 			platform.Acc,
 			persistence.merchant,

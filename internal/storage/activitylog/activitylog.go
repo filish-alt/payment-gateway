@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"paymentgateway/internal/constant/errors"
-	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
@@ -31,7 +30,8 @@ func Init(persistenceQueries persistencedb.PersistenceDB,
 	}
 }
 func (a *activityLog) CreateActivityLog(ctx context.Context,
-	param dto.CreateActivityLog) (*dto.ActivityLog, error) {
+	param dto.ActivityLog) (*dto.ActivityLog, error) {
+
 	requestObjectJSON, err := json.Marshal(param.RequestObject)
 	if err != nil {
 		err := errors.ErrInternalServerError.Wrap(err, "error marshalling request object")
@@ -47,6 +47,7 @@ func (a *activityLog) CreateActivityLog(ctx context.Context,
 
 		return nil, err
 	}
+
 	savedLog, err := a.persistenceQueries.CreateActivityLog(ctx,
 		db.CreateActivityLogParams{
 			UserID:         sql.StringOrNull(param.UserID),
@@ -57,13 +58,15 @@ func (a *activityLog) CreateActivityLog(ctx context.Context,
 			ResponseObject: utils.MapJSONOrNull(responseObjectJSON),
 			Url:            param.URL,
 			IpAddress:      param.IPAddress,
-			UserAgent:      sql.StringOrNull(param.DeviceInfo.UserAgent),
-			Browser:        sql.StringOrNull(param.DeviceInfo.Browser),
-			DeviceType:     sql.StringOrNull(param.DeviceInfo.DeviceType),
-			DeviceModel:    sql.StringOrNull(param.DeviceInfo.DeviceModel),
-			AppVersion:     sql.StringOrNull(param.DeviceInfo.AppVersion),
-			Os:             sql.StringOrNull(param.DeviceInfo.OS),
-			OsVersion:      sql.StringOrNull(param.DeviceInfo.OSVersion),
+			UserAgent:      sql.StringOrNull(param.UserAgent),
+			Browser:        sql.StringOrNull(param.Browser),
+			DeviceType:     sql.StringOrNull(param.DeviceType),
+			DeviceModel:    sql.StringOrNull(param.DeviceModel),
+			AppVersion:     sql.StringOrNull(param.AppVersion),
+			Os:             sql.StringOrNull(param.OS),
+			OsVersion:      sql.StringOrNull(param.OSVersion),
+			Status:         param.Status,
+			Error:          sql.StringOrNull(param.Error),
 		})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create activity log")
@@ -91,78 +94,13 @@ func (a *activityLog) CreateActivityLog(ctx context.Context,
 		},
 	}, nil
 }
-func (a *activityLog) UpdateActivityLog(ctx context.Context,
-	param dto.UpdateActivityLog) (*dto.ActivityLog, error) {
-	requestObjectJSON, err := json.Marshal(param.RequestObject)
-	if err != nil {
-		err := errors.ErrInternalServerError.Wrap(err, "error marshalling request object")
-		a.logger.Error(ctx, "error while marshalling request object of the activity log", zap.Error(err))
 
-		return nil, err
-	}
-
-	responseObjectJSON, err := json.Marshal(param.ResponseObject)
-	if err != nil {
-		err := errors.ErrInternalServerError.Wrap(err, "error unmarshalling response object")
-		a.logger.Error(ctx, "error while unmarshalling response object of the activity log", zap.Error(err))
-
-		return nil, err
-	}
-	activityLog, err := a.persistenceQueries.UpdateActivityLog(ctx,
-		db.UpdateActivityLogParams{
-			ID:             param.ID,
-			MerchantID:     sql.UUIDOrNull(param.MerchantID),
-			Domain:         sql.StringOrNull(param.Domain),
-			UserID:         sql.StringOrNull(param.UserID),
-			Action:         sql.StringOrNull(param.Action),
-			RequestObject:  utils.MapJSONOrNull(requestObjectJSON),
-			ResponseObject: utils.MapJSONOrNull(responseObjectJSON),
-			Url:            sql.StringOrNull(param.URL),
-			IpAddress:      sql.StringOrNull(param.IPAddress),
-			UserAgent:      sql.StringOrNull(param.DeviceInfo.UserAgent),
-			Browser:        sql.StringOrNull(param.DeviceInfo.Browser),
-			DeviceType:     sql.StringOrNull(param.DeviceInfo.DeviceType),
-			DeviceModel:    sql.StringOrNull(param.DeviceInfo.DeviceModel),
-			AppVersion:     sql.StringOrNull(param.DeviceInfo.AppVersion),
-			Os:             sql.StringOrNull(param.DeviceInfo.OS),
-			OsVersion:      sql.StringOrNull(param.DeviceInfo.OSVersion),
-		})
-	if err != nil {
-		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update activity log")
-		a.logger.Error(ctx, "error while updating activity log", zap.Error(err))
-		return nil, err
-	}
-	return &dto.ActivityLog{
-		ID:             activityLog.ID,
-		UserID:         activityLog.UserID.String,
-		Action:         activityLog.Action,
-		RequestObject:  param.RequestObject,
-		ResponseObject: param.ResponseObject,
-		URL:            activityLog.Url,
-		IPAddress:      activityLog.IpAddress,
-		DeviceInfo: dto.DeviceInfo{
-			UserAgent:   activityLog.UserAgent.String,
-			Browser:     activityLog.Browser.String,
-			DeviceType:  activityLog.DeviceType.String,
-			DeviceModel: activityLog.DeviceModel.String,
-			AppVersion:  activityLog.AppVersion.String,
-			OS:          activityLog.Os.String,
-			OSVersion:   activityLog.OsVersion.String,
-		},
-	}, nil
-}
-func (a *activityLog) GetPersonalActivityLogs(ctx context.Context,
+func (a *activityLog) GetMerchantActivityLogs(ctx context.Context,
 	param pagewave.FilterParams) ([]dto.ActivityLog, *response.MetaData, error) {
-	data, metadata, err := a.persistenceQueries.GetPersonalActivityLogs(ctx, param)
+	data, metadata, err := a.persistenceQueries.GetMerchantActivityLogs(ctx, param)
 	if err != nil {
-		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err = errors.ErrUnableToGet.Wrap(err, " user activities is not exists")
-			a.logger.Info(ctx, "user activity is not found ",
-				zap.Error(err))
-			return nil, nil, err
-		}
-		err = errors.ErrUnableToGet.Wrap(err, "error while fetching user activities")
-		a.logger.Error(ctx, "unable to get user activity", zap.Error(err))
+		err = errors.ErrUnableToGet.Wrap(err, "error while fetching merchant activities")
+		a.logger.Error(ctx, "unable to get merchant activities", zap.Error(err))
 		return nil, nil, err
 	}
 
@@ -211,7 +149,8 @@ func (a *activityLog) GetPersonalActivityLogs(ctx context.Context,
 			},
 			CreatedAt: activity.CreatedAt,
 			UpdatedAt: activity.UpdatedAt,
-			DeletedAt: activity.DeletedAt.Time,
+			Status:    activity.Status,
+			Error:     activity.Error.String,
 		})
 	}
 	return activityLog, metadata, nil

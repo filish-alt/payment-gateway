@@ -37,6 +37,7 @@ type State struct {
 	SMSCred          state.SMSCred
 	Cbemobile        state.Cbemobile
 	QRCode           state.QRCodeConfig
+	ActivityLog      state.ActivityLogConfig
 }
 
 func InitState(logger logit.Logger, privateKeyPath string) State {
@@ -408,6 +409,15 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		SMSCred:         smsCred,
 		Cbemobile:       cbemobile,
 		QRCode:          qrCodeConfig,
+		ActivityLog: state.ActivityLogConfig{
+			ConfidentialFields:  viper.GetStringSlice("activity_log.confidential_fields"),
+			SkipPaths:           viper.GetStringSlice("activity_log.skip_paths"),
+			SkipRegexPaths:      viper.GetStringSlice("activity_log.skip_regex_paths"),
+			SkipMethods:         viper.GetStringSlice("activity_log.skip_methods"),
+			AsyncSave:           viper.GetBool("activity_log.async_save"),
+			MaxRequestBodySize:  viper.GetInt64("activity_log.max_request_body_size"),
+			MaxResponseBodySize: viper.GetInt64("activity_log.max_response_body_size"),
+		},
 	}
 }
 

@@ -239,9 +239,7 @@ type Wallet interface {
 }
 type ActivityLog interface {
 	CreateActivityLog(ctx context.Context,
-		param dto.CreateActivityLog) (*dto.ActivityLog, error)
-	UpdateActivityLog(ctx context.Context,
-		activity dto.UpdateActivityLog) (*dto.ActivityLog, error)
+		param dto.ActivityLog) (*dto.ActivityLog, error)
 	GetActivityLogList(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.ActivityLog,
 		*response.MetaData, error)

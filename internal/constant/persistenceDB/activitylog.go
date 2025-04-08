@@ -30,13 +30,18 @@ type ActivityLogParams struct {
 	OSVersion      sql.NullString `json:"os_version"`
 	CreatedAt      time.Time      `json:"created_at"`
 	UpdatedAt      time.Time      `json:"updated_at"`
-	DeletedAt      sql.NullTime   `json:"deleted_at"`
+	Status         string         `json:"status"`
+	Error          sql.NullString `json:"error"`
 }
 
 func (q *PersistenceDB) GetActivityLogs(
 	ctx context.Context,
 	param pagewave.FilterParams, whereClause string) ([]ActivityLogParams, *response.MetaData, error) {
-	filterParam := pagewave.GetFilterSQLWithCustomWhere(whereClause, param)
+	_, filterParam := pagewave.GetFilterSQL(param)
+	if whereClause != "" {
+		filterParam = pagewave.GetFilterSQLWithCustomWhere(whereClause, param)
+	}
+
 	rows, err := q.pool.Query(ctx, pagewave.GetSelectColumnsQueryWithJoins([]string{
 		"act.id",
 		"act.user_id",
@@ -56,7 +61,8 @@ func (q *PersistenceDB) GetActivityLogs(
 		"act.os_version",
 		"act.created_at",
 		"act.updated_at",
-		"act.deleted_at",
+		"act.status",
+		"act.error",
 	}, pagewave.Table{
 		Name:  "activity_logs",
 		Alias: "act",
@@ -67,15 +73,15 @@ func (q *PersistenceDB) GetActivityLogs(
 	defer rows.Close()
 
 	var count int
-	var items []ActivityLogParams
-	var i ActivityLogParams
+	items := []ActivityLogParams{}
 
 	for rows.Next() {
+		var i ActivityLogParams
 		if err := rows.Scan(
 			&i.ID, &i.UserID, &i.MerchantID, &i.Domain, &i.Action, &i.RequestObject, &i.ResponseObject,
 			&i.URL, &i.IPAddress, &i.UserAgent, &i.Browser, &i.DeviceModel,
 			&i.DeviceType, &i.AppVersion, &i.OS, &i.OSVersion, &i.CreatedAt,
-			&i.UpdatedAt, &i.DeletedAt, &count,
+			&i.UpdatedAt, &i.Status, &i.Error, &count,
 		); err != nil {
 			return nil, nil, err
 		}
@@ -93,8 +99,7 @@ func (q *PersistenceDB) GetActivityLogs(
 }
 
 // Wrapper functions for different log types
-func (q *PersistenceDB) GetPersonalActivityLogs(ctx context.Context,
+func (q *PersistenceDB) GetMerchantActivityLogs(ctx context.Context,
 	param pagewave.FilterParams) ([]ActivityLogParams, *response.MetaData, error) {
-	whereClause := "act.deleted_at IS NULL"
-	return q.GetActivityLogs(ctx, param, whereClause)
+	return q.GetActivityLogs(ctx, param, "")
 }

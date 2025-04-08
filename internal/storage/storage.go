@@ -276,9 +276,7 @@ type Wallet interface {
 }
 type ActivityLog interface {
 	CreateActivityLog(ctx context.Context,
-		param dto.CreateActivityLog) (*dto.ActivityLog, error)
-	UpdateActivityLog(ctx context.Context,
-		param dto.UpdateActivityLog) (*dto.ActivityLog, error)
-	GetPersonalActivityLogs(ctx context.Context,
+		param dto.ActivityLog) (*dto.ActivityLog, error)
+	GetMerchantActivityLogs(ctx context.Context,
 		param pagewave.FilterParams) ([]dto.ActivityLog, *response.MetaData, error)
 }

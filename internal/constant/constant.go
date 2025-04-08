@@ -218,6 +218,3 @@ const (
 	QrCodeTypeDynamic QrCodeType = "DYNAMIC"
 	QrCodeTypeStatic  QrCodeType = "STATIC"
 )
-
-type RequestObjectAL any
-type ResponseObjectAL any

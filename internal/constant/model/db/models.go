@@ -582,16 +582,17 @@ type ActivityLog struct {
 	ResponseObject pgtype.JSON
 	Url            string
 	IpAddress      string
+	Status         string
+	Error          sql.NullString
 	UserAgent      sql.NullString
 	Browser        sql.NullString
 	Os             sql.NullString
+	OsVersion      sql.NullString
 	DeviceType     sql.NullString
 	DeviceModel    sql.NullString
 	AppVersion     sql.NullString
-	OsVersion      sql.NullString
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
-	DeletedAt      sql.NullTime
 }
 
 type Branch struct {

@@ -25,13 +25,10 @@ func InitActivityLog(log logit.Logger, activityPersistence storage.ActivityLog) 
 	}
 }
 
-func (a *activity) CreateActivityLog(ctx context.Context, activity dto.CreateActivityLog) (*dto.ActivityLog, error) {
+func (a *activity) CreateActivityLog(ctx context.Context, activity dto.ActivityLog) (*dto.ActivityLog, error) {
 	return a.activityPersistence.CreateActivityLog(ctx, activity)
 }
-func (a *activity) UpdateActivityLog(ctx context.Context,
-	activity dto.UpdateActivityLog) (*dto.ActivityLog, error) {
-	return a.activityPersistence.UpdateActivityLog(ctx, activity)
-}
+
 func (a *activity) GetActivityLogList(ctx context.Context,
 	param pagewave.PgnFltQueryParams) ([]dto.ActivityLog,
 	*response.MetaData, error) {
@@ -95,6 +92,10 @@ func (a *activity) GetActivityLogList(ctx context.Context,
 			Name: "merchant_id",
 			Type: pagewave.String,
 		},
+		{
+			Name: "status",
+			Type: pagewave.String,
+		},
 	}, pagewave.Defaults{
 		Sort: []pagewave.Sort{
 			{
@@ -110,9 +111,6 @@ func (a *activity) GetActivityLogList(ctx context.Context,
 		a.log.Info(ctx, "invalid filter params provided", zap.Error(err))
 		return nil, nil, err
 	}
-	data, matadata, err := a.activityPersistence.GetPersonalActivityLogs(ctx, filter)
-	if err != nil {
-		return nil, nil, err
-	}
-	return data, matadata, nil
+
+	return a.activityPersistence.GetMerchantActivityLogs(ctx, filter)
 }

@@ -220,7 +220,7 @@ func (d *deleteMerchantKey) merchantLogsShouldBeRegisteredSuccessful() error {
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to unmarshal activity log list response")
-		d.Instance.Logger.Error(context.Background(),
+		d.Logger.Error(context.Background(),
 			"unable to unmarshal activity log list response", zap.Error(er))
 		return err
 	}
