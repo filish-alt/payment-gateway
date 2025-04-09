@@ -70,6 +70,7 @@ func InitPlatform(log logit.Logger, state foundation.State, publicKeyPath string
 		SMS:      InitSMS(httpClient, log.Named("sms"), state.SMSCred),
 	}
 }
+
 func InitPlatformMock(
 	state foundation.State,
 	publicKeyPath,

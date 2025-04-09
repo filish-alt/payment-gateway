@@ -11,7 +11,6 @@ COPY --from=builder /config/example_config.yaml /config/config.yaml
 COPY --from=builder /internal/constant/query/schemas /internal/constant/query/schemas
 COPY --from=builder /tradeweb.public.example.pem /tradeweb.public.example.pem
 COPY --from=builder /bin/merchant_portal .
-COPY --from=builder /assets/logo.png /assets/logo.png
 
 RUN ["apk","update"]
 RUN ["apk","add","bash"]

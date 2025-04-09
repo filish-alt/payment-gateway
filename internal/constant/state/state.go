@@ -234,3 +234,9 @@ func (e EtSwitchConfig) Validate() error {
 		validation.Field(&e.ReturnURL, validation.Required.Error("return url is required")),
 	)
 }
+
+type ActivityLogConfig struct {
+	ConfidentialFields, SkipPaths, SkipRegexPaths, SkipMethods []string
+	AsyncSave                                                  bool
+	MaxRequestBodySize, MaxResponseBodySize                    int64
+}
