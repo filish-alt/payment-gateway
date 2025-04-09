@@ -9,6 +9,15 @@ Feature: Invite user by phone
 
   @success
   Scenario: User does not exist, send invitation
-    When I request invitation to user with "0919349519"
-    Then the response should be 200 OK
+    When I request invitation to user with "0919349519" and invitation type "InviteUser"
+    Then the response should be 400 OK
 
+  @failure
+  Scenario Outline: I fail to send invitation using phone
+    When I request invitation to user with "<phone>" and invitation type "<invitationType>"
+    Then the request should fail with message "<message>" 
+    Examples:
+      | phone        | invitationType     | message                 |
+      | 0931343      | InviteUser         | invalid phone number    |
+      | 0961104567   | InviteUsers        | invalid invitation type |
+      | 0961104567   | InviteMerchants    | invalid invitation type |

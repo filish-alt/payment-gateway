@@ -117,10 +117,10 @@ func (u *inviteuserbyphone) iHaveThePermission(perm string) error {
 	return err
 }
 
-func (u *inviteuserbyphone) iRequestInvitationToUserWith(phone string) error {
+func (u *inviteuserbyphone) iRequestInvitationToUserWithAndInvitationType(phone string, invitationType string) error {
 	u.apiTest.URL = "/v2/merchants/" + u.merchant.ID.String() + "/users/invite-users"
 	u.apiTest.SetHeader("Content-Type", "application/json")
-	u.apiTest.Body = fmt.Sprintf(`{"phone_number": "%s"}`, phone)
+	u.apiTest.Body = fmt.Sprintf(`{"phone_number": "%s", "invitation_type": "%s"}`, phone, invitationType)
 	u.apiTest.Method = http.MethodPost
 	u.apiTest.SetHeader("Authorization", "Bearer "+u.acc)
 	u.apiTest.SendRequest()
@@ -131,11 +131,42 @@ func (u *inviteuserbyphone) iRequestInvitationToUserWith(phone string) error {
 func (u *inviteuserbyphone) theResponseShouldBeOK() error {
 	return u.apiTest.AssertStatusCode(http.StatusOK)
 }
+
+func (u *inviteuserbyphone) theRequestShouldFailWithMessage(message string) error {
+	err := u.apiTest.AssertStatusCode(http.StatusBadRequest)
+	if err != nil {
+		return err
+	}
+	err = u.apiTest.AssertStringValueOnPathInResponse("error.message", message)
+	if err != nil {
+		err := u.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", message)
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
 func (u *inviteuserbyphone) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I am logged in as a merchant user$`, u.iAmLoggedInAsAMerchantUser)
 	ctx.Step(`^I have the "([^"]*)" permission$`, u.iHaveThePermission)
-	ctx.Step(`^I request invitation to user with "([^"]*)"$`, u.iRequestInvitationToUserWith)
+	ctx.Step(`^I request invitation to user with "([^"]*)" and invitation type "([^"]*)"$`,
+		u.iRequestInvitationToUserWithAndInvitationType)
 	ctx.Step(`^the merchant is registered with the following information:$`,
 		u.theMerchantIsRegisteredWithTheFollowingInformation)
 	ctx.Step(`^the response should be (\d+) OK$`, u.theResponseShouldBeOK)
+	ctx.Step(`^the request should fail with message "([^"]*)"$`, u.theRequestShouldFailWithMessage)
+
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
+		if err := u.PersistDB.TruncateTable(ctx, u.Logger, []string{"merchants"}); err != nil {
+			return ctx, err
+		}
+
+		err := u.pgxSeeder.Starve(test.PgxSeederTable{
+			TableName:      "users",
+			PrimaryKeyName: "id",
+			Data:           u.user,
+		})
+		return ctx, err
+	})
 }
