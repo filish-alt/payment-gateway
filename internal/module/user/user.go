@@ -15,29 +15,34 @@ import (
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+	"github.com/dongri/phonenumber"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
 type user struct {
-	log             logit.Logger
-	opa             opa.Client
-	userPersistence storage.Users
-	sso             platform.SSO
-	sms             platform.SMS
-	inviteURL       string
+	log               logit.Logger
+	opa               opa.Client
+	userPersistence   storage.Users
+	sso               platform.SSO
+	sms               platform.SMS
+	inviteURLUser     string
+	inviteURLMerchant string
+	message           string
 }
 
 func Init(logger logit.Logger, opa opa.Client, userPersistence storage.Users, sso platform.SSO,
-	sms platform.SMS, inviteURL string) module.User {
+	sms platform.SMS, inviteURLUser string, inviteURLMerchant string, message string) module.User {
 	return &user{
-		log:             logger,
-		opa:             opa,
-		userPersistence: userPersistence,
-		sso:             sso,
-		sms:             sms,
-		inviteURL:       inviteURL,
+		log:               logger,
+		opa:               opa,
+		userPersistence:   userPersistence,
+		sso:               sso,
+		sms:               sms,
+		inviteURLUser:     inviteURLUser,
+		inviteURLMerchant: inviteURLMerchant,
+		message:           message,
 	}
 }
 
@@ -230,43 +235,66 @@ func (u *user) GetUserByPhone(ctx context.Context, phone string) (*dto.UserInfo,
 	return userInfo, nil
 }
 
-func (u *user) InviteUser(ctx context.Context, phone string) error {
-	if err := validation.Validate(phone,
-		validation.Required.Error("phone is required"),
-		validation.By(dto.ValidatePhone)); err != nil {
-		err := errors.ErrInvalidUserInput.New(err.Error())
-		u.log.Info(ctx, "invalid phone number", zap.Error(err))
-
+func (u *user) InviteUser(ctx context.Context, param string, invitationType dto.InvitationType) error {
+	phone := phonenumber.Parse(param, "ET")
+	if phone == "" {
+		err := errors.ErrInvalidUserInput.New("invalid phone number")
+		u.log.Error(ctx, "invalid phone number",
+			zap.String("phone", param),
+			zap.Error(err))
 		return err
 	}
+
 	user, err := u.sso.GetUserByPhone(ctx, phone)
 
-	if err != nil {
-		if strings.Contains(err.Error(), "user not found") {
-			u.log.Info(ctx, "User not found, sending invitation", zap.String("phone", phone))
+	if err != nil && !strings.Contains(err.Error(), "user not found") {
+		err := errors.ErrInternalServerError.Wrap(err, "failed to check user existence")
+		u.log.Error(ctx, "failed to check user existence",
+			zap.String("phone", phone),
+			zap.Error(err))
 
-			invitationLink := fmt.Sprintf(u.inviteURL)
-			u.log.Info(ctx, "Generated invitation link", zap.String("link", invitationLink))
-
-			msg := dto.Message{
-				To:      phone,
-				Body:    fmt.Sprintf("You're invited to our platform! Join using this link: %s", invitationLink),
-				SmsType: "All",
-			}
-			err = u.sms.Send(ctx, msg, nil)
-			if err != nil {
-				return fmt.Errorf("failed to send invitation SMS: %w", err)
-			}
-
-			return nil
-		}
-		return fmt.Errorf("failed to get user by phone: %w", err)
 	}
 
-	err = errors.ErrBadRequest.New("user already exist")
-	u.log.Info(ctx, "User Already Exist",
-		zap.Error(err),
-		zap.Any("user-id", user))
+	if user != nil {
+		err := errors.ErrBadRequest.New("user already exists")
+		u.log.Warn(ctx, "user already exists",
+			zap.String("phone", phone),
+			zap.Any("user_id", user.ID))
+		return err
+	}
 
-	return err
+	var inviteURL string
+
+	switch invitationType {
+	case dto.InvitationType(constant.InvitationTypeUser):
+		inviteURL = u.inviteURLUser
+	case dto.InvitationType(constant.InvitationTypeMerchant):
+		inviteURL = u.inviteURLMerchant
+	default:
+		err := errors.ErrInvalidUserInput.New("invalid invitation type")
+		u.log.Error(ctx, "invalid invitation type",
+			zap.String("phone", phone),
+			zap.String("type", string(invitationType)),
+			zap.Error(err))
+		return err
+	}
+
+	msg := dto.Message{
+		To:      phone,
+		Body:    fmt.Sprintf("%s%s", u.message, inviteURL),
+		SmsType: "Unicode",
+	}
+
+	if err := u.sms.Send(ctx, msg, nil); err != nil {
+		err := errors.ErrInternalServerError.Wrap(err, "failed to send invitation SMS")
+		u.log.Error(ctx, "failed to send invitation SMS",
+			zap.String("phone", phone),
+			zap.Error(err))
+		return err
+
+	}
+    fmt.Println("invitation link **********",inviteURL)
+	fmt.Println("invitation message **********",u.message)
+	fmt.Println("isend **********",msg)
+	return nil
 }

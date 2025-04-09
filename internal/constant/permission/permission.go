@@ -782,7 +782,7 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Description: "Allows to Invite a user using his/her phone number.",
 				Statement: opa.Statement{
 					Effect:   opa.Allow,
-					Action:   http.MethodGet,
+					Action:   http.MethodPost,
 					Resource: "payment-gateway:users:invite-user-by-phone",
 					Fields:   []string{"*"},
 				},
