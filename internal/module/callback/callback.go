@@ -185,6 +185,14 @@ func (c *callback) TiggerCallbackByID(ctx context.Context, callbackID string) er
 		return err
 	}
 
+	if callback.Status == string(constant.StatusSucceeded) {
+		err = errors.ErrBadRequest.Wrap(err, "callback has already succeeded and cannot be triggered again")
+		c.logger.Error(ctx,
+			"callback has already succeeded and cannot be triggered again",
+			zap.Error(err), zap.String("callback-id", callbackID))
+		return err
+	}
+
 	if callback.Locked == constant.StatusBoolYes {
 		err = errors.ErrBadRequest.New("callback is currently locked and cannot be triggered")
 		c.logger.Error(ctx,
