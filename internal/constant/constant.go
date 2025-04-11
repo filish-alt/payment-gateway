@@ -158,6 +158,13 @@ const (
 	PaymentPlatformSDK PaymentPlatform = "SDK"
 )
 
+type InvitationType string
+
+const (
+	InvitationTypeUser     InvitationType = "InviteUser"
+	InvitationTypeMerchant InvitationType = "InviteMerchant"
+)
+
 type TransferSource string
 
 const (

@@ -1485,6 +1485,14 @@ definitions:
         description: WalletID identifies the wallet to be used for the payment
         type: string
     type: object
+  dto.InvitationType:
+    enum:
+    - InviteUser
+    - InviteMerchant
+    type: string
+    x-enum-varnames:
+    - InvitationTypeUser
+    - InvitationTypeMerchant
   dto.Merchant:
     properties:
       address:
@@ -2644,6 +2652,13 @@ definitions:
       sub:
         description: Sub is unique and never reassigned identifier within for the
           End-User
+        type: string
+    type: object
+  dto.UserInvitation:
+    properties:
+      invitation_type:
+        $ref: '#/definitions/dto.InvitationType'
+      phone_number:
         type: string
     type: object
   dto.UserSubscription:
@@ -6183,6 +6198,46 @@ paths:
       summary: assign a role
       tags:
       - roles
+  /merchants/{merchant_id}/users/invite-users:
+    post:
+      consumes:
+      - application/json
+      description: Invites a user to the platform using phone number and invitation
+        type.
+      parameters:
+      - description: Merchant ID
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: User invitation payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UserInvitation'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Request successful
+          schema:
+            $ref: '#/definitions/doc.SuccessResponse'
+        "400":
+          description: Invalid phone number or invalid invitation type
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: Access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      summary: Invite a user using phone number
+      tags:
+      - users
   /merchants/{merchant_id}/wallets:
     get:
       consumes:

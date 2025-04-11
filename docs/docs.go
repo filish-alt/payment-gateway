@@ -4980,6 +4980,65 @@ const docTemplate = `{
                 }
             }
         },
+        "/merchants/{merchant_id}/users/invite-users": {
+            "post": {
+                "description": "Invites a user to the platform using phone number and invitation type.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Invite a user using phone number",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Merchant ID",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "User invitation payload",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UserInvitation"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Request successful",
+                        "schema": {
+                            "$ref": "#/definitions/doc.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid phone number or invalid invitation type",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Access denied",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/merchants/{merchant_id}/users/{id}/roles": {
             "post": {
                 "security": [
@@ -10950,6 +11009,17 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.InvitationType": {
+            "type": "string",
+            "enum": [
+                "InviteUser",
+                "InviteMerchant"
+            ],
+            "x-enum-varnames": [
+                "InvitationTypeUser",
+                "InvitationTypeMerchant"
+            ]
+        },
         "dto.Merchant": {
             "type": "object",
             "properties": {
@@ -12410,6 +12480,17 @@ const docTemplate = `{
                 },
                 "sub": {
                     "description": "Sub is unique and never reassigned identifier within for the End-User",
+                    "type": "string"
+                }
+            }
+        },
+        "dto.UserInvitation": {
+            "type": "object",
+            "properties": {
+                "invitation_type": {
+                    "$ref": "#/definitions/dto.InvitationType"
+                },
+                "phone_number": {
                     "type": "string"
                 }
             }
