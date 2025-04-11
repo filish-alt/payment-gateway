@@ -1,6 +1,7 @@
 .vscode/
 .idea/
 tmp/
+assets
 config/config.yaml
 config/production_test.yaml
 __debug_bin
