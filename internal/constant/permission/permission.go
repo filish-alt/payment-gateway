@@ -1021,6 +1021,7 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Fields:   []string{"*"},
 				},
 				Domains: []string{
+					authDomains.Merchant.ID,
 					authDomains.System.ID,
 				},
 			},

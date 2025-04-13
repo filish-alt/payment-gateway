@@ -18,7 +18,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 
-	// util "dev.azure.com/2f-capital/go-packages/utils.git"
+	util "dev.azure.com/2f-capital/go-packages/utils.git"
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"github.com/gofrs/uuid"
@@ -562,30 +562,30 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 		}
 
 		//check if token is from this client
-		// if len(claims.Audience) != 0 {
-		// 	if !util.Contains(a.clientID, claims.Audience) { // if this token is not for us
-		// 		// TODO: check scope
-		// 		err := errors.ErrInvalidAccessToken.New("Unauthorized")
-		// 		a.logger.Error(c, "token didn't have the required scope",
-		// 			zap.Any("claims", claims),
-		// 			zap.Error(err))
+		if len(claims.Audience) != 0 {
+			if !util.Contains(a.clientID, claims.Audience) { // if this token is not for us
+				// TODO: check scope
+				err := errors.ErrInvalidAccessToken.New("Unauthorized")
+				a.logger.Error(c, "token didn't have the required scope",
+					zap.Any("claims", claims),
+					zap.Error(err))
 
-		// 		_ = ctx.Error(err)
-		// 		ctx.Abort()
+				_ = ctx.Error(err)
+				ctx.Abort()
 
-		// 		return
-		// 	}
-		// } else {
-		// 	err := errors.ErrInvalidAccessToken.New("Unauthorized")
-		// 	a.logger.Warn(c, "token without an audience was used!",
-		// 		zap.Any("claims", claims),
-		// 		zap.Error(err))
+				return
+			}
+		} else {
+			err := errors.ErrInvalidAccessToken.New("Unauthorized")
+			a.logger.Warn(c, "token without an audience was used!",
+				zap.Any("claims", claims),
+				zap.Error(err))
 
-		// 	_ = ctx.Error(err)
-		// 	ctx.Abort()
+			_ = ctx.Error(err)
+			ctx.Abort()
 
-		// 	return
-		// }
+			return
+		}
 
 		userStatus, err := a.user.GetUserByID(ctx.Request.Context(), claims.Subject)
 		if err != nil {
