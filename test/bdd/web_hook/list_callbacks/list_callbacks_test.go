@@ -447,19 +447,6 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 		return err
 	}
 
-	// _, err = s.Instance.PersistDB.CreateTransaction(context.Background(), db.CreateTransactionParams{
-	// 	ProviderTransID: sql.StringOrNull(transaction.ProviderTransID),
-	// 	Amount:          transaction.Amount,
-	// 	PaymentID:       transaction.Payment.ID,
-	// 	CustomerID:      transaction.Customer.ID,
-	// 	PaymentMethod:   transaction.PaymentMethod.ID,
-	// 	TransTime:       transaction.TransTime,
-	// 	Status:          db.PaymentStatus(transaction.Status),
-	// })
-	// if err != nil {
-	// 	return err
-	// }
-
 	s.customer = customer
 	s.price = price
 	s.paymentMethod = method
@@ -531,8 +518,6 @@ func (s *getProductsTest) thereAreAListOfRegisteredCallbacks(callbacks *godog.Ta
 		s.callbacks[i].TransactionID = v.TransactionID
 		v.PaymentIntentID = s.paymentIntent.ID
 		s.callbacks[i].PaymentIntentID = v.PaymentIntentID
-		// v.PaymentProvider = s.paymentMethod.Name
-		// s.callbacks[i].PaymentProvider = v.PaymentProvider
 
 		err = s.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "call_backs",
@@ -579,9 +564,9 @@ func (s *getProductsTest) theMerchantShouldGetTheListOfCallbacks() error {
 	err := s.apiTest.UnmarshalResponseBodyPath("data", &callbacks)
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
-			"unable to unmarshal payment method response")
+			"unable to unmarshal callback listresponse")
 		s.Logger.Error(context.Background(),
-			"unable to unmarshal test user subscription response", zap.Error(er))
+			"unable to unmarshal callback list response", zap.Error(er))
 		return err
 	}
 
@@ -626,7 +611,9 @@ func (s *getProductsTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the merchant should get the list of callbacks$`, s.theMerchantShouldGetTheListOfCallbacks)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := s.PersistDB.TruncateTable(context.Background(), s.Logger,
-			[]string{"prices", "currencies", "products", "merchants", "users"})
+			[]string{"prices", "currencies", "products", "merchants", "users", "branches", "accounts", "user_subscriptions",
+				"user_subscription_payment_methods", "payment_intents", "transactions", "payment_methods", "call_backs",
+				"merchant_keys", "wallets"})
 		if err != nil {
 			s.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
