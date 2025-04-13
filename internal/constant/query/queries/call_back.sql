@@ -42,7 +42,9 @@ set status = COALESCE(sqlc.narg('status'), status),
     last_response_code = COALESCE(sqlc.narg('last_response_code'), last_response_code),
     next_retry_at = COALESCE(sqlc.narg('next_retry_at'), next_retry_at),
     updated_at = now(),
-    locked = COALESCE(sqlc.narg('locked'), locked)
+    locked = COALESCE(sqlc.narg('locked'), locked),
+    trigger_count = COALESCE(sqlc.narg('trigger_count'), trigger_count)
+
 where id = $1
 RETURNING "id",
     "merchant_id",
@@ -62,7 +64,8 @@ RETURNING "id",
     "next_retry_at",
     "created_at",
     "locked",
-    "updated_at";
+    "updated_at",
+    "trigger_count";
 -- name: GetCallBackByID :one 
 select id,
     merchant_id,
@@ -82,7 +85,8 @@ select id,
     created_at,
     updated_at,
     source,
-    locked
+    locked,
+    trigger_count
 from call_backs
 where id = $1
     or payment_intent_id = $2
@@ -109,7 +113,8 @@ SELECT
     created_at,
     updated_at,
     source,
-    locked
+    locked,
+    trigger_count
 FROM
     call_backs
 WHERE 

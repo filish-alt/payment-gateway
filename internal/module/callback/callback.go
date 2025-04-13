@@ -201,6 +201,29 @@ func (c *callback) TiggerCallbackByID(ctx context.Context, callbackID string) er
 		return err
 	}
 
+	if domain, ok := ctx.Value("x-domain").(string); ok {
+		if domain == string(constant.Merchant) {
+			if callback.TriggerCount >= c.callBackConfig.TriggerLimit {
+				err = errors.ErrBadRequest.New("callback trigger limit exceeded")
+				c.logger.Error(ctx, "callback trigger limit exceeded",
+					zap.Error(err), zap.String("callback-id", callbackID),
+					zap.Int64("trigger-count", callback.TriggerCount),
+					zap.Int64("trigger-limit", c.callBackConfig.TriggerLimit))
+				return err
+			}
+
+			if _, err := c.callBack.UpdateCallBack(ctx, dto.CallBack{
+				ID:           callback.ID,
+				TriggerCount: callback.TriggerCount + 1,
+			}); err != nil {
+				err = errors.ErrUnableToUpdate.Wrap(err, "error updating callback")
+				c.logger.Error(ctx, "error updating callback",
+					zap.Error(err), zap.String("callback-id", callbackID))
+				return err
+			}
+		}
+	}
+
 	return c.SetToRedis(callbackID, time.Now().Add(1*time.Second))
 }
 

@@ -697,6 +697,7 @@ type CallBack struct {
 	Method             Methods
 	LastResponseCode   sql.NullInt64
 	NextRetryAt        sql.NullTime
+	TriggerCount       int64
 }
 
 type CallbackHistory struct {

@@ -94,6 +94,7 @@ func (c *callbacks) UpdateCallBack(ctx context.Context, param dto.CallBack) (dto
 			StatusBool: db.StatusBool(param.Locked),
 			Valid:      param.Locked != constant.StatusBool(""),
 		},
+		TriggerCount: sql.PositiveInt64OrNull(param.TriggerCount),
 	})
 
 	if err != nil {
@@ -133,6 +134,7 @@ func (c *callbacks) UpdateCallBack(ctx context.Context, param dto.CallBack) (dto
 		CreatedAt:          cbdb.CreatedAt,
 		UpdatedAt:          cbdb.UpdatedAt,
 		Locked:             constant.StatusBool(cbdb.Locked),
+		TriggerCount:       cbdb.TriggerCount,
 	}, nil
 }
 
@@ -183,6 +185,7 @@ func (c *callbacks) GetCallBack(ctx context.Context, cb dto.CallBack) (dto.CallB
 		Locked:             constant.StatusBool(cbdb.Locked),
 		CreatedAt:          cbdb.CreatedAt,
 		UpdatedAt:          cbdb.UpdatedAt,
+		TriggerCount:       cbdb.TriggerCount,
 	}, nil
 }
 
@@ -221,6 +224,7 @@ func (c *callbacks) GetFailedCallbacks(
 			Locked:             constant.StatusBool(v.Locked),
 			CreatedAt:          v.CreatedAt,
 			UpdatedAt:          v.UpdatedAt,
+			TriggerCount:       v.TriggerCount,
 		})
 	}
 
@@ -313,6 +317,7 @@ func (c *callbacks) GetCallbackList(ctx context.Context,
 			NextRetryAt:        callback.NextRetryAt.Time,
 			CreatedAt:          callback.CreatedAt,
 			UpdatedAt:          callback.UpdatedAt,
+			TriggerCount:       callback.TriggerCount,
 		})
 	}
 

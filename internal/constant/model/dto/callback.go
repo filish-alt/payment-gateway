@@ -28,6 +28,7 @@ type CallBack struct {
 	ReasonFailed       string                   `json:"reason_failed"`
 	LastResponseCode   int64                    `json:"last_response_code"`
 	NextRetryAt        time.Time                `json:"next_retry_at"`
+	TriggerCount       int64                    `json:"trigger_count"`
 	CreatedAt          time.Time                `json:"created_at"`
 	UpdatedAt          time.Time                `json:"updated_at"`
 }

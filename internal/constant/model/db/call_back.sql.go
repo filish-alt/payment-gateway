@@ -206,7 +206,8 @@ select id,
     created_at,
     updated_at,
     source,
-    locked
+    locked,
+    trigger_count
 from call_backs
 where id = $1
     or payment_intent_id = $2
@@ -239,6 +240,7 @@ type GetCallBackByIDRow struct {
 	UpdatedAt          time.Time
 	Source             sql.NullString
 	Locked             StatusBool
+	TriggerCount       int64
 }
 
 func (q *Queries) GetCallBackByID(ctx context.Context, arg GetCallBackByIDParams) (GetCallBackByIDRow, error) {
@@ -264,6 +266,7 @@ func (q *Queries) GetCallBackByID(ctx context.Context, arg GetCallBackByIDParams
 		&i.UpdatedAt,
 		&i.Source,
 		&i.Locked,
+		&i.TriggerCount,
 	)
 	return i, err
 }
@@ -288,7 +291,8 @@ SELECT
     created_at,
     updated_at,
     source,
-    locked
+    locked,
+    trigger_count
 FROM
     call_backs
 WHERE 
@@ -315,6 +319,7 @@ type GetFailedCallBacksRow struct {
 	UpdatedAt          time.Time
 	Source             sql.NullString
 	Locked             StatusBool
+	TriggerCount       int64
 }
 
 func (q *Queries) GetFailedCallBacks(ctx context.Context) ([]GetFailedCallBacksRow, error) {
@@ -346,6 +351,7 @@ func (q *Queries) GetFailedCallBacks(ctx context.Context) ([]GetFailedCallBacksR
 			&i.UpdatedAt,
 			&i.Source,
 			&i.Locked,
+			&i.TriggerCount,
 		); err != nil {
 			return nil, err
 		}
@@ -394,7 +400,9 @@ set status = COALESCE($2, status),
     last_response_code = COALESCE($5, last_response_code),
     next_retry_at = COALESCE($6, next_retry_at),
     updated_at = now(),
-    locked = COALESCE($7, locked)
+    locked = COALESCE($7, locked),
+    trigger_count = COALESCE($8, trigger_count)
+
 where id = $1
 RETURNING "id",
     "merchant_id",
@@ -414,7 +422,8 @@ RETURNING "id",
     "next_retry_at",
     "created_at",
     "locked",
-    "updated_at"
+    "updated_at",
+    "trigger_count"
 `
 
 type UpdateCallBackParams struct {
@@ -425,6 +434,7 @@ type UpdateCallBackParams struct {
 	LastResponseCode sql.NullInt64
 	NextRetryAt      sql.NullTime
 	Locked           NullStatusBool
+	TriggerCount     sql.NullInt64
 }
 
 type UpdateCallBackRow struct {
@@ -447,6 +457,7 @@ type UpdateCallBackRow struct {
 	CreatedAt          time.Time
 	Locked             StatusBool
 	UpdatedAt          time.Time
+	TriggerCount       int64
 }
 
 func (q *Queries) UpdateCallBack(ctx context.Context, arg UpdateCallBackParams) (UpdateCallBackRow, error) {
@@ -458,6 +469,7 @@ func (q *Queries) UpdateCallBack(ctx context.Context, arg UpdateCallBackParams) 
 		arg.LastResponseCode,
 		arg.NextRetryAt,
 		arg.Locked,
+		arg.TriggerCount,
 	)
 	var i UpdateCallBackRow
 	err := row.Scan(
@@ -480,6 +492,7 @@ func (q *Queries) UpdateCallBack(ctx context.Context, arg UpdateCallBackParams) 
 		&i.CreatedAt,
 		&i.Locked,
 		&i.UpdatedAt,
+		&i.TriggerCount,
 	)
 	return i, err
 }

@@ -373,8 +373,9 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		)
 	}
 	callBackConfig := state.CallBackConfig{
-		MaxDelay:  time.Second * time.Duration(viper.GetInt64("callback.max_delay")),
-		BaseDelay: time.Second * time.Duration(viper.GetInt64("callback.base_delay")),
+		MaxDelay:     time.Second * time.Duration(viper.GetInt64("callback.max_delay")),
+		BaseDelay:    time.Second * time.Duration(viper.GetInt64("callback.base_delay")),
+		TriggerLimit: viper.GetInt64("callback.trigger_limit"),
 	}
 	if err := callBackConfig.Validate(); err != nil {
 		logger.Fatal(context.Background(), "missing some callback configs",

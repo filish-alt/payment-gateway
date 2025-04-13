@@ -601,7 +601,7 @@ func (s *sendWebHookTest) thereIsAFailedCallbackEvent() error {
 	return nil
 }
 
-func (s *sendWebHookTest) iSendARequestToTriggerTheCallback() error {
+func (s *sendWebHookTest) iSendARequestToManuallyTriggerTheCallback() error {
 	var err error
 	s.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/callbacks/%v/trigger", s.merchant.ID, s.callback.ID)
 	s.apiTest.SetHeader("Content-Type", "application/json")
@@ -623,8 +623,190 @@ func (s *sendWebHookTest) theWebHookEndpointShouldBeNotifiedSuccessfully() error
 		return err
 	}
 
+	if err := s.apiTest.AssertStatusCode(http.StatusOK); err != nil {
+		return err
+	}
+
 	if string(cbdb.Status) != string(constant.StatusSucceeded) {
 		return fmt.Errorf("call back is invalid state. got %v want %v", cbdb.Status, constant.StatusSucceeded)
+	}
+
+	return nil
+}
+
+func (s *sendWebHookTest) aCallbackEventExistsWithAManualTriggerCountOf(count int) error {
+	subscription := dto.UserSubscription{}
+
+	//add user subscription
+	subscription.Customer = *s.customer
+	subscription.Price = *s.price
+	subscription.ID = uuid.New()
+	subscription.ThirdPartyID = uuid.NewString()
+
+	err := s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "user_subscriptions",
+		PrimaryKeyName: "id",
+		Data: map[string]any{
+			"id":             subscription.ID,
+			"customer_id":    subscription.Customer.ID,
+			"price_id":       subscription.Price.ID,
+			"third_party_id": subscription.ThirdPartyID,
+			"call_back_url":  s.merchant.CallbackURL,
+			"return_url":     s.merchant.ReturnURL,
+		},
+	})
+
+	if err != nil {
+		s.log.Error(context.Background(),
+			"unable to seed user subscription data", zap.Error(err))
+		return err
+	}
+	config, err := s.instance.PersistDB.AddConfig(context.Background(), db.AddConfigParams{
+		MinPayout:  decimal.NewFromInt(10),
+		MaxPayout:  decimal.NewFromInt(1000000),
+		Tax:        decimal.NewFromInt(10),
+		Vat:        decimal.NewFromInt(10),
+		ServiceFee: decimal.NewFromInt(5),
+	})
+	if err != nil {
+		return err
+	}
+
+	s.userSubscriptionID = subscription.ID
+	userSubscriptionPaymentMethods := dto.UserSubscriptionPaymentMethod{}
+
+	userSubscriptionPaymentMethods.ID = uuid.New()
+	err = s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "user_subscription_payment_methods",
+		PrimaryKeyName: "id",
+		Data: map[string]any{
+			"id":                   userSubscriptionPaymentMethods.ID,
+			"user_subscription_id": subscription.ID,
+			"payment_method_id":    s.method.ID,
+			"status":               constant.StatusProcessing,
+		},
+	})
+
+	if err != nil {
+		s.log.Error(context.Background(),
+			"unable to seed user subscription data", zap.Error(err))
+		return err
+	}
+
+	wallet, err := s.instance.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), s.merchant.ID)
+	if err != nil {
+		return err
+	}
+	s.paymentIntent = &dto.PaymentIntent{
+		ID:                  uuid.New(),
+		MerchantID:          s.merchant.ID,
+		ThirdPartyPaymentID: uuid.NewString(),
+		PaymentType:         constant.PaymentTypeRecurring,
+		Amount:              decimal.NewFromInt(100),
+		Status:              constant.StatusSucceeded,
+		CurrencyID:          s.currencyID,
+		CallBackURL:         s.merchant.CallbackURL,
+		ReturnURL:           "http://test.com",
+		BranchID:            s.branchID,
+		Description:         "",
+		Extra:               nil,
+		Customer:            s.customer,
+		SplitBill:           constant.StatusBoolNO,
+		BillRefNO:           uuid.NewString(),
+		ConfigVersion:       config.Version,
+		ProviderCut:         decimal.NewFromInt(s.instance.State.TelebirrConfig.RecurringCut),
+		WalletID:            wallet.ID,
+	}
+	err = s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "payment_intents",
+		PrimaryKeyName: "id",
+		Data: map[string]any{
+			"id":                          s.paymentIntent.ID,
+			"merchant_id":                 s.paymentIntent.MerchantID,
+			"third_party_payment_id":      s.paymentIntent.ThirdPartyPaymentID,
+			"user_subscription_method_id": userSubscriptionPaymentMethods.ID,
+			"amount":                      s.paymentIntent.Amount,
+			"status":                      s.paymentIntent.Status,
+			"payment_type":                s.paymentIntent.PaymentType,
+			"currency_id":                 s.paymentIntent.CurrencyID,
+			"callback_url":                s.paymentIntent.CallBackURL,
+			"return_url":                  s.paymentIntent.ReturnURL,
+			"customer_id":                 s.customer.ID,
+			"split_bill":                  s.paymentIntent.SplitBill,
+			"bill_ref_no":                 s.paymentIntent.BillRefNO,
+			"config_version":              s.paymentIntent.ConfigVersion,
+			"provider_cut":                s.paymentIntent.ProviderCut,
+			"wallet_id":                   s.paymentIntent.WalletID,
+		},
+	})
+	if err != nil {
+		return err
+	}
+
+	trx, err := s.instance.PersistDB.CreateTransaction(context.Background(), db.CreateTransactionParams{
+		ProviderTransID: sql.StringOrNull(uuid.NewString()),
+		Amount:          s.paymentIntent.Amount,
+		PaymentID:       s.paymentIntent.ID,
+		CustomerID:      s.customer.ID,
+		PaymentMethod:   s.method.ID,
+		TransTime:       time.Now().String(),
+		Status:          db.PaymentStatus(constant.StatusSucceeded),
+	})
+	if err != nil {
+		return err
+	}
+
+	s.callback = &dto.CallBack{
+		ID:                 uuid.New(),
+		MerchantID:         s.merchant.ID,
+		TransactionID:      trx.ID,
+		PaymentType:        constant.PaymentTypeRecurring,
+		PaymentProvider:    s.method.Name,
+		Trials:             10,
+		Status:             string(constant.StatusFailed),
+		URL:                s.merchant.CallbackURL,
+		Method:             http.MethodPost,
+		CallBackAction:     string(constant.AddSubscriptionConfirmed),
+		Source:             string(constant.ChargeSuccess),
+		PaymentIntentID:    s.paymentIntent.ID,
+		UserSubscriptionID: s.userSubscriptionID,
+		Locked:             constant.StatusBoolNO,
+		TriggerCount:       int64(count),
+	}
+	if err := s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "call_backs",
+		PrimaryKeyName: "id",
+		Data: map[string]any{
+			"id":                   s.callback.ID,
+			"merchant_id":          s.callback.MerchantID,
+			"transaction_id":       s.callback.TransactionID,
+			"payment_type":         s.callback.PaymentType,
+			"payment_provider":     s.callback.PaymentProvider,
+			"trials":               s.callback.Trials,
+			"status":               s.callback.Status,
+			"url":                  s.callback.URL,
+			"method":               s.callback.Method,
+			"call_back_action":     s.callback.CallBackAction,
+			"source":               s.callback.Source,
+			"payment_intent_id":    s.callback.PaymentIntentID,
+			"user_subscription_id": s.callback.UserSubscriptionID,
+			"locked":               s.callback.Locked,
+			"trigger_count":        s.callback.TriggerCount,
+		},
+	}); err != nil {
+		return err
+	}
+
+	s.transactionID = trx.ID
+	s.paymentID = s.paymentIntent.ID
+
+	return nil
+}
+
+func (s *sendWebHookTest) iShouldReceiveAnErrorMessageIndicatingThatTheManualRetryLimitHasBeenExceeded() error {
+	time.Sleep(s.sleep)
+	if err := s.apiTest.AssertStatusCode(http.StatusBadRequest); err != nil {
+		return err
 	}
 
 	return nil
@@ -637,18 +819,28 @@ func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		return ctx, nil
 	})
 
-	ctx.Step(`^a merchant has been registered in the system$`, s.aMerchantHasBeenRegisteredInTheSystem)
-	ctx.Step(`^I am logged in as a merchant user$`, s.iAmLoggedInAsAMerchantUser)
-	ctx.Step(`^I have the "([^"]*)" permission$`, s.iHaveThePermission)
-	ctx.Step(`^there is a failed callback event$`, s.thereIsAFailedCallbackEvent)
-	ctx.Step(`^I send a request to trigger the callback$`, s.iSendARequestToTriggerTheCallback)
-	ctx.Step(`^the webhook endpoint should be notified successfully$`, s.theWebHookEndpointShouldBeNotifiedSuccessfully)
+	ctx.Step(`^a merchant has been registered in the system$`,
+		s.aMerchantHasBeenRegisteredInTheSystem)
+	ctx.Step(`^I am logged in as a merchant user$`,
+		s.iAmLoggedInAsAMerchantUser)
+	ctx.Step(`^I have the "([^"]*)" permission$`,
+		s.iHaveThePermission)
+	ctx.Step(`^there is a failed callback event$`,
+		s.thereIsAFailedCallbackEvent)
+	ctx.Step(`^I send a request to manually trigger the callback$`,
+		s.iSendARequestToManuallyTriggerTheCallback)
+	ctx.Step(`^the webhook endpoint should be notified successfully$`,
+		s.theWebHookEndpointShouldBeNotifiedSuccessfully)
+	ctx.Step(`^a callback event exists with a manual trigger count of (\d+)$`,
+		s.aCallbackEventExistsWithAManualTriggerCountOf)
+	ctx.Step(`^I should receive an error message indicating that the manual retry limit has been exceeded$`,
+		s.iShouldReceiveAnErrorMessageIndicatingThatTheManualRetryLimitHasBeenExceeded)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := s.instance.PersistDB.TruncateTable(context.Background(), s.instance.Logger,
 			[]string{"user_mandate", "transactions", "call_backs", "payment_intents",
 				"user_subscription_payment_methods", "user_subscriptions",
 				"prices", "currencies", "products", "branches",
-				"customers", "merchant_keys", "merchants"})
+				"customers", "merchant_keys", "merchants", "users"})
 		if err != nil {
 			s.instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
@@ -658,6 +850,7 @@ func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		s.paymentIntent = nil
 		s.userSubscriptionID = uuid.Nil
 		s.customer = nil
+		s.acc = ""
 
 		return ctx, nil
 	})
