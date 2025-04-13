@@ -200,27 +200,32 @@ func (c *callback) TiggerCallbackByID(ctx context.Context, callbackID string) er
 			zap.Error(err), zap.String("callback-id", callbackID))
 		return err
 	}
-
-	if domain, ok := ctx.Value("x-domain").(string); ok {
-		if domain == string(constant.Merchant) {
-			if callback.TriggerCount >= c.callBackConfig.TriggerLimit {
-				err = errors.ErrBadRequest.New("callback trigger limit exceeded")
-				c.logger.Error(ctx, "callback trigger limit exceeded",
-					zap.Error(err), zap.String("callback-id", callbackID),
-					zap.Int64("trigger-count", callback.TriggerCount),
-					zap.Int64("trigger-limit", c.callBackConfig.TriggerLimit))
-				return err
-			}
-
-			if _, err := c.callBack.UpdateCallBack(ctx, dto.CallBack{
-				ID:           callback.ID,
-				TriggerCount: callback.TriggerCount + 1,
-			}); err != nil {
-				err = errors.ErrUnableToUpdate.Wrap(err, "error updating callback")
-				c.logger.Error(ctx, "error updating callback",
-					zap.Error(err), zap.String("callback-id", callbackID))
-				return err
-			}
+	// Check if the domain is valid
+	domain, ok := ctx.Value("x-domain").(string)
+	if !ok {
+		err = errors.ErrBadRequest.New("domain not found in context")
+		c.logger.Error(ctx, "domain not found in context", zap.Error(err))
+		return err
+	}
+	if domain == string(constant.Merchant) {
+		// Check if the callback trigger count has exceeded the limit
+		if callback.TriggerCount >= c.callBackConfig.TriggerLimit {
+			err = errors.ErrBadRequest.New("callback trigger limit exceeded")
+			c.logger.Error(ctx, "callback trigger limit exceeded",
+				zap.Error(err), zap.String("callback-id", callbackID),
+				zap.Int64("trigger-count", callback.TriggerCount),
+				zap.Int64("trigger-limit", c.callBackConfig.TriggerLimit))
+			return err
+		}
+		// Update the callback trigger count
+		if _, err := c.callBack.UpdateCallBack(ctx, dto.CallBack{
+			ID:           callback.ID,
+			TriggerCount: callback.TriggerCount + 1,
+		}); err != nil {
+			err = errors.ErrUnableToUpdate.Wrap(err, "error updating callback")
+			c.logger.Error(ctx, "error updating callback",
+				zap.Error(err), zap.String("callback-id", callbackID))
+			return err
 		}
 	}
 
