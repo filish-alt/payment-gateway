@@ -191,7 +191,7 @@ func (q *PersistenceDB) GetMerchantWallets(ctx context.Context,
 				Alias: "qr",
 			},
 			JoinType: "LEFT JOIN",
-			On:       "qr.wallet_id=w.id where qr.deleted_at is null",
+			On:       "qr.wallet_id=w.id and qr.deleted_at is null",
 		},
 	}, filter)
 	rows, err := q.pool.Query(ctx, sql)
