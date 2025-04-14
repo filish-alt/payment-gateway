@@ -126,7 +126,7 @@ func (q *PersistenceDB) GetMerchantWallets(ctx context.Context,
 		   pm.deleted_at is null and
 		    qr.deleted_at is null`,
 		merchantID), param)
-	filter.GroupBy = "w.id,qr.id,total_count"
+	filter.GroupBy = "w.id,total_count"
 
 	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{
 		`
@@ -156,14 +156,15 @@ func (q *PersistenceDB) GetMerchantWallets(ctx context.Context,
         	'updated_at',pm.updated_at
          )
 	) filter (where pm.id is not null),'[]') AS payment_methods,
-json_build_object(
+		COALESCE(json_agg(json_build_object(
         'id',qr.id,
         'wallet_id',qr.wallet_id,
         'amount', qr.amount, 
         'type',qr.type,
         'created_at',qr.created_at,
-        'updated_at',qr.updated_at)
-     AS qr_code
+        'updated_at',qr.updated_at
+		)
+	) filter (where qr.id is not null),'[]') AS qr_code
 	`,
 	}, pagewave.Table{
 		Name:  "wallets",

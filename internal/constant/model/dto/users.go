@@ -21,14 +21,8 @@ type UserPermissions struct {
 	Merchant    Merchant         `json:"merchant"`
 	Permissions []opa.Permission `json:"permissions"`
 }
-type InvitationType string
-
-const (
-	InvitationTypeUser     InvitationType = "InviteUser"
-	InvitationTypeMerchant InvitationType = "InviteMerchant"
-)
 
 type UserInvitation struct {
-	PhoneNumber    string         `json:"phone_number"`
-	InvitationType InvitationType `json:"invitation_type"`
+	PhoneNumber    string                  `json:"phone_number"`
+	InvitationType constant.InvitationType `json:"invitation_type"`
 }

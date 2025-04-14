@@ -2504,6 +2504,83 @@ const docTemplate = `{
                 }
             }
         },
+        "/merchants/{merchant_id}/gig-wallets": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Create a new gig wallet.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "wallets"
+                ],
+                "summary": "Create Gig Wallet",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "wallet detail",
+                        "name": "wallet",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CreateWalletsParams"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.Wallet"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/merchants/{merchant_id}/merchant_keys": {
             "get": {
                 "security": [
@@ -5236,81 +5313,6 @@ const docTemplate = `{
                                         "meta_data": {
                                             "$ref": "#/definitions/doc.MetaData"
                                         }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            },
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Create a new gig wallet.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "wallets"
-                ],
-                "summary": "Create Gig Wallet",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "merchant id",
-                        "name": "merchant_id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "wallet detail",
-                        "name": "wallet",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.CreateWalletsParams"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.Wallet"
-                                        },
-                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -11923,6 +11925,9 @@ const docTemplate = `{
                 "amount": {
                     "type": "number"
                 },
+                "full_name": {
+                    "type": "string"
+                },
                 "phone_number": {
                     "type": "string"
                 },
@@ -12426,14 +12431,6 @@ const docTemplate = `{
                     "allOf": [
                         {
                             "$ref": "#/definitions/constant.Status"
-                        }
-                    ]
-                },
-                "type": {
-                    "description": "Type specifies the type of the wallet.\nTypes of the wallet\n* MAIN\n* GIG",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/constant.WalletType"
                         }
                     ]
                 }
@@ -12949,13 +12946,12 @@ const docTemplate = `{
                         "$ref": "#/definitions/dto.PaymentMethod"
                     }
                 },
-                "qr_code": {
+                "qr_codes": {
                     "description": "QRCode represents the qr_code of the wallet.",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/dto.QrCode"
-                        }
-                    ]
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.QrCode"
+                    }
                 },
                 "status": {
                     "description": "Status indicates the current status of the wallet.\nStatus of the wallet\n* ACTIVE\n* INACTIVE",

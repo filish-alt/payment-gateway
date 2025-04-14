@@ -235,7 +235,7 @@ func (u *user) GetUserByPhone(ctx context.Context, phone string) (*dto.UserInfo,
 	return userInfo, nil
 }
 
-func (u *user) InviteUser(ctx context.Context, param string, invitationType dto.InvitationType) error {
+func (u *user) InviteUser(ctx context.Context, param string, invitationType constant.InvitationType) error {
 	phone := phonenumber.Parse(param, "ET")
 	if phone == "" {
 		err := errors.ErrInvalidUserInput.New("invalid phone number")
@@ -266,9 +266,9 @@ func (u *user) InviteUser(ctx context.Context, param string, invitationType dto.
 	var inviteURL string
 
 	switch invitationType {
-	case dto.InvitationType(constant.InvitationTypeUser):
+	case constant.InvitationTypeUser:
 		inviteURL = u.inviteURLUser
-	case dto.InvitationType(constant.InvitationTypeMerchant):
+	case constant.InvitationTypeMerchant:
 		inviteURL = u.inviteURLMerchant
 	default:
 		err := errors.ErrInvalidUserInput.New("invalid invitation type")
@@ -293,8 +293,5 @@ func (u *user) InviteUser(ctx context.Context, param string, invitationType dto.
 		return err
 
 	}
-    fmt.Println("invitation link **********",inviteURL)
-	fmt.Println("invitation message **********",u.message)
-	fmt.Println("isend **********",msg)
 	return nil
 }

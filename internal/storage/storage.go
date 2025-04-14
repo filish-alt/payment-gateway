@@ -273,6 +273,9 @@ type Wallet interface {
 	InsertQRMetaData(ctx context.Context, param dto.CreateQrCode, walletID uuid.UUID) (*dto.QrCode, error)
 	GetQRMetaData(ctx context.Context, id uuid.UUID) (*dto.QrCode, error)
 	DeleteQRCode(ctx context.Context, merchantID, qrCodeID uuid.UUID) (*dto.QrCode, error)
+	ValidateDiscountRedemption(ctx context.Context,
+		req dto.ValidateDiscountRedemption,
+		discountID, merchantID uuid.UUID) (bool, error)
 }
 type ActivityLog interface {
 	CreateActivityLog(ctx context.Context,

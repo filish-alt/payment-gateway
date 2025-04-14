@@ -2192,6 +2192,8 @@ definitions:
     properties:
       amount:
         type: number
+      full_name:
+        type: string
       phone_number:
         type: string
       reason:
@@ -2611,14 +2613,6 @@ definitions:
           Status of the wallet
           * ACTIVE
           * INACTIVE
-      type:
-        allOf:
-        - $ref: '#/definitions/constant.WalletType'
-        description: |-
-          Type specifies the type of the wallet.
-          Types of the wallet
-          * MAIN
-          * GIG
     type: object
   dto.UserInfo:
     properties:
@@ -3004,10 +2998,11 @@ definitions:
         items:
           $ref: '#/definitions/dto.PaymentMethod'
         type: array
-      qr_code:
-        allOf:
-        - $ref: '#/definitions/dto.QrCode'
+      qr_codes:
         description: QRCode represents the qr_code of the wallet.
+        items:
+          $ref: '#/definitions/dto.QrCode'
+        type: array
       status:
         allOf:
         - $ref: '#/definitions/constant.Status'
@@ -4585,6 +4580,53 @@ paths:
       summary: Generate Merchant Key
       tags:
       - merchants
+  /merchants/{merchant_id}/gig-wallets:
+    post:
+      consumes:
+      - application/json
+      description: Create a new gig wallet.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: wallet detail
+        in: body
+        name: wallet
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateWalletsParams'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Wallet'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create Gig Wallet
+      tags:
+      - wallets
   /merchants/{merchant_id}/merchant_keys:
     get:
       description: Retrieve the list of merchant keys.
@@ -6304,52 +6346,6 @@ paths:
       security:
       - BearerAuth: []
       summary: Get Merchant Wallets
-      tags:
-      - wallets
-    post:
-      consumes:
-      - application/json
-      description: Create a new gig wallet.
-      parameters:
-      - description: merchant id
-        in: path
-        name: merchant_id
-        required: true
-        type: string
-      - description: wallet detail
-        in: body
-        name: wallet
-        required: true
-        schema:
-          $ref: '#/definitions/dto.CreateWalletsParams'
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.Wallet'
-                meta_data: {}
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Create Gig Wallet
       tags:
       - wallets
   /merchants/{merchant_id}/wallets/{id}:
