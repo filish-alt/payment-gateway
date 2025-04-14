@@ -584,11 +584,23 @@ func (p *paymentIntent) calculateDiscountWeb(ctx context.Context,
 		DiscountID: discount.ID,
 		CustomerID: pi.Customer.ID,
 	})
+	// Check if discount is valid for the current payment method
+	if len(pi.PaymentMethodList) > 0 && len(discount.PaymentMethodIDs) > 0 {
+		validPaymentMethodIDs := make([]uuid.UUID, 0)
+		for _, pm := range discount.PaymentMethodIDs {
+			if utils.Contains(pm, pi.PaymentMethodList) {
+				validPaymentMethodIDs = append(validPaymentMethodIDs, pm)
+			}
+		}
+		if len(validPaymentMethodIDs) == 0 {
+			exist = false
+		}
+	}
 	if err != nil || !exist {
 		return decimal.Zero, err
 	}
 
-	// Add discount Code to UserSubscriptions
+	// Add discount id to payment intent
 	if _, err := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ID:         pi.ID,
 		DiscountID: discount.ID,

@@ -142,11 +142,11 @@ type Discount interface {
 		param pagewave.PgnFltQueryParams,
 	) ([]dto.MerchantDiscount, *response.MetaData, error)
 	ValidateDiscount(ctx context.Context, req dto.ValidateDiscount) (
-		*dto.DiscountedSubscriptionDetail, error)
+		*dto.DiscountApplicationDetail, error)
 	GetDiscountByID(ctx context.Context, discountID, merchantID string) (*dto.DiscountList, error)
 	UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams, discountID, merchantID string) (*dto.Discount, error)
 	ValidateWebDiscount(ctx context.Context, req dto.ValidateDiscount) (
-		*dto.DiscountedSubscriptionDetail, error)
+		*dto.DiscountApplicationDetail, error)
 	DiscountCodeExists(ctx context.Context, code string) (*dto.ValidateDiscountCodeResponse, error)
 }
 type Role interface {

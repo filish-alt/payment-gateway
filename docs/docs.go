@@ -321,6 +321,71 @@ const docTemplate = `{
                 }
             }
         },
+        "/checkout/discounts/validate": {
+            "patch": {
+                "description": "validate Discount with the discount code.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "discounts"
+                ],
+                "summary": "validate Discount",
+                "parameters": [
+                    {
+                        "description": "discount detail",
+                        "name": "discounts",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ValidateDiscount"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.DiscountApplicationDetail"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/checkout/qr-codes/{qr_data}": {
             "get": {
                 "description": "Retrieve details of a QR code",
@@ -800,71 +865,6 @@ const docTemplate = `{
                                     "properties": {
                                         "data": {
                                             "$ref": "#/definitions/constant.StatusBool"
-                                        },
-                                        "meta_data": {}
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/discounts/validate": {
-            "patch": {
-                "description": "validate Discount with the discount code.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "discounts"
-                ],
-                "summary": "validate Discount",
-                "parameters": [
-                    {
-                        "description": "discount detail",
-                        "name": "discounts",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.ValidateDiscount"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.DiscountedSubscriptionDetail"
                                         },
                                         "meta_data": {}
                                     }
@@ -10726,26 +10726,16 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.DiscountList": {
-            "type": "object",
-            "properties": {
-                "discount": {
-                    "$ref": "#/definitions/dto.Discount"
-                },
-                "plan_discount": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/dto.PlanDiscount"
-                    }
-                }
-            }
-        },
-        "dto.DiscountedSubscriptionDetail": {
+        "dto.DiscountApplicationDetail": {
             "type": "object",
             "properties": {
                 "amount": {
                     "description": "Amount is discount amount",
                     "type": "number"
+                },
+                "applied": {
+                    "description": "Applied indicates whether the discount was successfully applied",
+                    "type": "boolean"
                 },
                 "code": {
                     "description": "Didcount code to be viewed by the end user",
@@ -10809,6 +10799,10 @@ const docTemplate = `{
                     "description": "merchant_id refers merchant owns the discount",
                     "type": "string"
                 },
+                "message": {
+                    "description": "Message provides feedback to the user (e.g., success or reason for failure)",
+                    "type": "string"
+                },
                 "number_of_cycles": {
                     "description": "NumberOfCycles if duration is repeating, the number of cycles to use the discount",
                     "type": "integer"
@@ -10848,6 +10842,20 @@ const docTemplate = `{
                     "type": "string",
                     "format": "date-time",
                     "example": "2023-09-12T10:15:00Z"
+                }
+            }
+        },
+        "dto.DiscountList": {
+            "type": "object",
+            "properties": {
+                "discount": {
+                    "$ref": "#/definitions/dto.Discount"
+                },
+                "plan_discount": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PlanDiscount"
+                    }
                 }
             }
         },

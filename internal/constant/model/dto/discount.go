@@ -175,7 +175,11 @@ type DiscountList struct {
 	Discount     Discount       `json:"discount,omitempty"`
 	PlanDiscount []PlanDiscount `json:"plan_discount,omitempty"`
 }
-type DiscountedSubscriptionDetail struct {
+type DiscountApplicationDetail struct {
+	// Applied indicates whether the discount was successfully applied
+	Applied bool `json:"applied,omitempty"`
+	// Message provides feedback to the user (e.g., success or reason for failure)
+	Message string `json:"message,omitempty"`
 	// Discount is Discount Detail information
 	Discount
 	// OldAmount is Amount before Discount applied

@@ -118,9 +118,9 @@ func (d *discount) GetDiscountListByCodes(c *gin.Context) {
 //	@Accept			json
 //	@Produce		json
 //	@param			discounts	body		dto.ValidateDiscount	true	"discount detail"
-//	@Success		200			{object}	doc.SuccessResponse{data=dto.DiscountedSubscriptionDetail,meta_data=interface{}}
+//	@Success		200			{object}	doc.SuccessResponse{data=dto.DiscountApplicationDetail,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
-//	@Router			/discounts/validate [patch]
+//	@Router			/checkout/discounts/validate [patch]
 func (d *discount) ValidateDiscount(c *gin.Context) {
 	var err error
 	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
@@ -133,7 +133,7 @@ func (d *discount) ValidateDiscount(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	var discount *dto.DiscountedSubscriptionDetail
+	var discount *dto.DiscountApplicationDetail
 
 	switch req.PaymentType {
 	case constant.PaymentTypeOneTime:
