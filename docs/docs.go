@@ -2504,6 +2504,83 @@ const docTemplate = `{
                 }
             }
         },
+        "/merchants/{merchant_id}/gig-wallets": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Create a new gig wallet.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "wallets"
+                ],
+                "summary": "Create Gig Wallet",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "wallet detail",
+                        "name": "wallet",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CreateWalletsParams"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.Wallet"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/merchants/{merchant_id}/merchant_keys": {
             "get": {
                 "security": [
@@ -4980,6 +5057,65 @@ const docTemplate = `{
                 }
             }
         },
+        "/merchants/{merchant_id}/users/invite-users": {
+            "post": {
+                "description": "Invites a user to the platform using phone number and invitation type.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Invite a user using phone number",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Merchant ID",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "User invitation payload",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UserInvitation"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Request successful",
+                        "schema": {
+                            "$ref": "#/definitions/doc.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid phone number or invalid invitation type",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Access denied",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/merchants/{merchant_id}/users/{id}/roles": {
             "post": {
                 "security": [
@@ -5177,81 +5313,6 @@ const docTemplate = `{
                                         "meta_data": {
                                             "$ref": "#/definitions/doc.MetaData"
                                         }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            },
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Create a new gig wallet.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "wallets"
-                ],
-                "summary": "Create Gig Wallet",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "merchant id",
-                        "name": "merchant_id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "wallet detail",
-                        "name": "wallet",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.CreateWalletsParams"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.Wallet"
-                                        },
-                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -10950,6 +11011,17 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.InvitationType": {
+            "type": "string",
+            "enum": [
+                "InviteUser",
+                "InviteMerchant"
+            ],
+            "x-enum-varnames": [
+                "InvitationTypeUser",
+                "InvitationTypeMerchant"
+            ]
+        },
         "dto.Merchant": {
             "type": "object",
             "properties": {
@@ -11853,6 +11925,9 @@ const docTemplate = `{
                 "amount": {
                     "type": "number"
                 },
+                "full_name": {
+                    "type": "string"
+                },
                 "phone_number": {
                     "type": "string"
                 },
@@ -12358,14 +12433,6 @@ const docTemplate = `{
                             "$ref": "#/definitions/constant.Status"
                         }
                     ]
-                },
-                "type": {
-                    "description": "Type specifies the type of the wallet.\nTypes of the wallet\n* MAIN\n* GIG",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/constant.WalletType"
-                        }
-                    ]
                 }
             }
         },
@@ -12410,6 +12477,17 @@ const docTemplate = `{
                 },
                 "sub": {
                     "description": "Sub is unique and never reassigned identifier within for the End-User",
+                    "type": "string"
+                }
+            }
+        },
+        "dto.UserInvitation": {
+            "type": "object",
+            "properties": {
+                "invitation_type": {
+                    "$ref": "#/definitions/dto.InvitationType"
+                },
+                "phone_number": {
                     "type": "string"
                 }
             }
@@ -12868,13 +12946,12 @@ const docTemplate = `{
                         "$ref": "#/definitions/dto.PaymentMethod"
                     }
                 },
-                "qr_code": {
+                "qr_codes": {
                     "description": "QRCode represents the qr_code of the wallet.",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/dto.QrCode"
-                        }
-                    ]
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.QrCode"
+                    }
                 },
                 "status": {
                     "description": "Status indicates the current status of the wallet.\nStatus of the wallet\n* ACTIVE\n* INACTIVE",

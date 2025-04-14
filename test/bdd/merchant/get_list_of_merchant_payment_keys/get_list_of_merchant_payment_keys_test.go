@@ -32,7 +32,7 @@ type getListOfMerchantPaymentKeysTest struct {
 	acc                 string
 }
 
-func TestGetListOfMerchantKeys(t *testing.T) {
+func TestGetListOfMerchantPaymentKeys(t *testing.T) {
 	g := &getListOfMerchantPaymentKeysTest{user: map[string]any{
 		"id":     "7a628b40-8a65-4f6d-9a45-46b825feb4cb",
 		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",

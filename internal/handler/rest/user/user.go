@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/module"
@@ -184,4 +185,40 @@ func (u *user) GetUserByPhone(c *gin.Context) {
 	}
 
 	response.SendSuccessResponse(c, http.StatusOK, userDetail, nil)
+}
+
+// InviteUser is used to invite a user to the platform using their phone number.
+//
+//	@Summary		Invite a user using phone number
+//	@Description	Invites a user to the platform using phone number and invitation type.
+//	@Tags			users
+//	@Accept			json
+//	@Produce		json
+//	@Param			merchant_id	path		string					true	"Merchant ID"
+//	@Param			request		body		dto.UserInvitation		true	"User invitation payload"
+//	@Success		200			{object}	doc.SuccessResponse		"Request successful"
+//	@Failure		400			{object}	response.ErrorResponse	"Invalid phone number or invalid invitation type"
+//	@Failure		401			{object}	response.ErrorResponse	"Unauthorized"
+//	@Failure		403			{object}	response.ErrorResponse	"Access denied"
+//	@Router			/merchants/{merchant_id}/users/invite-users [post]
+func (u *user) InviteUser(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c, u.contextTimeout)
+	defer cancel()
+
+	var req dto.UserInvitation
+	err := c.ShouldBindJSON(&req)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "Invalid request")
+		u.logger.Error(ctx, "unable to bind data", zap.Error(err))
+		_ = c.Error(err)
+		return
+	}
+
+	err = u.userModule.InviteUser(ctx, req.PhoneNumber, req.InvitationType)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
 }

@@ -54,6 +54,7 @@ const (
 	AddConfig                    Permissions = "add-config"
 	GetConfigs                   Permissions = "get-configs"
 	CreatePaymentProviderConfig  Permissions = "create-payment-provider-config"
+	InviteUser                   Permissions = "invite-user-by-phone"
 	GetUserByPhone               Permissions = "get-user-by-phone"
 	CreatePartnerMerchant        Permissions = "create-partner-merchant"
 	GenerateMerchantKey          Permissions = "generate-merchant-key"
@@ -774,6 +775,19 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Fields:   []string{"*"},
 				},
 				Domains: []string{authDomains.Merchant.ID, authDomains.System.ID},
+			},
+		},
+		InviteUser: {
+			{
+				Name:        "Invite Users",
+				Description: "Allows to Invite a user using his/her phone number.",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodPost,
+					Resource: "payment-gateway:users:invite-user-by-phone",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID},
 			},
 		},
 		CreatePartnerMerchant: {

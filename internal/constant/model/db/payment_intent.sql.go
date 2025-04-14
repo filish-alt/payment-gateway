@@ -425,3 +425,63 @@ func (q *Queries) UpdatePaymentIntent(ctx context.Context, arg UpdatePaymentInte
 	)
 	return i, err
 }
+
+const validateDiscountRedemption = `-- name: ValidateDiscountRedemption :one
+WITH customer_info AS (
+  SELECT id, merchant_id 
+  FROM customers 
+   WHERE phone_number= $2 and customers.merchant_id= $3
+  LIMIT 1
+),
+discount_usage AS (
+  SELECT     
+    COUNT(*) FILTER (WHERE ci.id IS NOT NULL AND ci.id = pi.customer_id) AS customer_usage_count,
+    COUNT(*) AS total_usage_count
+  FROM payment_intents pi
+  LEFT JOIN customer_info ci ON true  
+  WHERE pi.discount_id =  $1
+    AND (pi.status != 'FAILED' AND pi.status != 'EXPIRED')
+),
+current_amount AS (
+  SELECT $4::numeric AS amount 
+)
+SELECT 1
+FROM discounts d
+CROSS JOIN current_amount ca
+WHERE d.id =  $1
+  AND      d.max_redemption_per_user > COALESCE(
+       (SELECT customer_usage_count FROM discount_usage), 0
+     )
+   AND (
+    -- FLAT discount budget check
+    (d.discount_type = 'FLAT' AND d.max_budget >= 
+      (d.amount * COALESCE((SELECT total_usage_count FROM discount_usage), 0) + d.amount))
+    OR 
+    -- General redemption limit check
+    (d.max_redemption > COALESCE((SELECT total_usage_count FROM discount_usage), 0))
+    OR
+    -- PERCENT discount budget check
+    (d.discount_type = 'PERCENT' AND d.max_budget >= 
+      ((ca.amount * d.amount / 100) * 
+      (COALESCE((SELECT total_usage_count FROM discount_usage), 0) + 1))
+  ))
+`
+
+type ValidateDiscountRedemptionParams struct {
+	DiscountID  uuid.UUID
+	PhoneNumber string
+	MerchantID  uuid.UUID
+	Amount      decimal.Decimal
+}
+
+func (q *Queries) ValidateDiscountRedemption(ctx context.Context, arg ValidateDiscountRedemptionParams) (int32, error) {
+	row := q.db.QueryRow(ctx, validateDiscountRedemption,
+		arg.DiscountID,
+		arg.PhoneNumber,
+		arg.MerchantID,
+		arg.Amount,
+	)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}

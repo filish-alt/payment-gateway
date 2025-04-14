@@ -135,6 +135,9 @@ http:
   max_conns_per_host: 100
   timeout: 10s
 platforms:
+  message: "You're invited to our platform! Join using this link: "
+  inivitation_url_user: "https://pgsso.a2p.et/register"
+  inivitation_url_merchant: "https://pgmerchantportal.a2p.et/register"
   checkout_base_url: "https://pgcheckout.a2p.et"
   one_time_checkout_page: "/checkout/%s/onetime"
   recurring_checkout_page: "/checkout/%s/recurring"
@@ -209,7 +212,7 @@ platforms:
       call_back_notification_hour: "06"
       call_back_notification_minute: "30"
       web_payment_path: enatbillapi/ridepaymentrequest.aspx
-      facilitation_fee: 0.00
+      facilitation_fee: "0"
       source_account: 0211124407013001
     zemen:
       id: 07947fa3-ce94-4c13-882e-0a79ec6ada69
@@ -297,4 +300,4 @@ activity_log:
     - "OPTIONS"
   max_request_body_size: 1024
   max_response_body_size: 1024
-  async_save: true
+  async_save: false

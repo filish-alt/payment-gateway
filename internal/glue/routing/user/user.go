@@ -70,6 +70,17 @@ func InitRoute(
 			Permission: permissions[prm.GetUserByPhone],
 			Domain:     []state.Domain{authDomains.System, authDomains.Merchant},
 		},
+		{
+			Method:  http.MethodPost,
+			Path:    "users/invite-users",
+			Handler: user.InviteUser,
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.InviteUser],
+			Domain:     []state.Domain{authDomains.Merchant},
+		},
 	}
 
 	routing.RegisterRoute(group, roleRoutes, log, authDomains)
