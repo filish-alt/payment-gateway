@@ -86,13 +86,13 @@ func (w *wallet) GetPrimaryWalletByMerchantID(ctx context.Context, merchantID uu
 			return nil, err
 		}
 	}
-	qrCode := dto.QrCode{}
-	if wallet.QrCode.Bytes != nil {
-		if err := json.Unmarshal(wallet.QrCode.Bytes, &qrCode); err != nil {
+	qrCodes := []dto.QrCode{}
+	if wallet.QrCodes.Bytes != nil {
+		if err := json.Unmarshal(wallet.QrCodes.Bytes, &qrCodes); err != nil {
 			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal qr code fields")
 			w.logger.Error(ctx,
 				"unable to unmarshal qr code fields", zap.Error(err),
-				zap.String("qr code", string(wallet.QrCode.Bytes)))
+				zap.String("qr code", string(wallet.QrCodes.Bytes)))
 			return nil, err
 		}
 	}
@@ -107,7 +107,7 @@ func (w *wallet) GetPrimaryWalletByMerchantID(ctx context.Context, merchantID uu
 		CreatedAt:       wallet.CreatedAt,
 		UpdatedAt:       wallet.UpdatedAt,
 		PaymentChannels: pm,
-		QRCode:          &qrCode,
+		QRCodes:         qrCodes,
 	}, nil
 }
 
@@ -143,13 +143,13 @@ func (w *wallet) GetWallet(ctx context.Context, wID, merchantID uuid.UUID) (*dto
 			return nil, err
 		}
 	}
-	qrCode := dto.QrCode{}
-	if wallet.QrCode.Bytes != nil {
-		if err := json.Unmarshal(wallet.QrCode.Bytes, &qrCode); err != nil {
+	qrCodes := []dto.QrCode{}
+	if wallet.QrCodes.Bytes != nil {
+		if err := json.Unmarshal(wallet.QrCodes.Bytes, &qrCodes); err != nil {
 			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal qr code fields")
 			w.logger.Error(ctx,
 				"unable to unmarshal qr code fields", zap.Error(err),
-				zap.String("qr code", string(wallet.QrCode.Bytes)))
+				zap.String("qr code", string(wallet.QrCodes.Bytes)))
 			return nil, err
 		}
 	}
@@ -165,7 +165,7 @@ func (w *wallet) GetWallet(ctx context.Context, wID, merchantID uuid.UUID) (*dto
 		CreatedAt:       wallet.CreatedAt,
 		UpdatedAt:       wallet.UpdatedAt,
 		PaymentChannels: pm,
-		QRCode:          &qrCode,
+		QRCodes:         qrCodes,
 	}, nil
 }
 
@@ -231,9 +231,9 @@ func (w *wallet) GetMerchantWallets(ctx context.Context,
 			}
 		}
 
-		qrCode := dto.QrCode{}
+		qrCodes := []dto.QrCode{}
 		if wallet.QrCode.Bytes != nil {
-			if err := json.Unmarshal(wallet.QrCode.Bytes, &qrCode); err != nil {
+			if err := json.Unmarshal(wallet.QrCode.Bytes, &qrCodes); err != nil {
 				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal qr code fields")
 				w.logger.Error(ctx,
 					"unable to unmarshal qr code fields", zap.Error(err),
@@ -252,7 +252,7 @@ func (w *wallet) GetMerchantWallets(ctx context.Context,
 			CreatedAt:       wallet.CreatedAt,
 			UpdatedAt:       wallet.UpdatedAt,
 			PaymentChannels: pm,
-			QRCode:          &qrCode,
+			QRCodes:         qrCodes,
 		})
 	}
 
@@ -400,4 +400,34 @@ func (w *wallet) DeleteQRCode(ctx context.Context, merchantID, qrCodeID uuid.UUI
 		Amount:    qr.Amount.Decimal,
 		ExpiresAt: qr.ExpiresAt.Time,
 	}, nil
+}
+
+func (w *wallet) ValidateDiscountRedemption(ctx context.Context,
+	req dto.ValidateDiscountRedemption,
+	discountID,
+	merchantID uuid.UUID) (bool, error) {
+	if _, err := w.persistenceQueries.ValidateDiscountRedemption(ctx, db.ValidateDiscountRedemptionParams{
+		DiscountID:  discountID,
+		Amount:      req.Amount,
+		PhoneNumber: req.PhoneNumber,
+		MerchantID:  merchantID,
+	}); err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err,
+				"Discount may not be applicable due to expiration or reaching maximum usage")
+			w.logger.Error(ctx,
+				"Discount may not be applicable due to expiration or reaching maximum usage",
+				zap.Error(err),
+				zap.String("discount-id", discountID.String()))
+			return false, err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to check discount usage")
+		w.logger.Error(ctx,
+			"unable to check discount usage",
+			zap.String("discount-id", discountID.String()),
+			zap.Error(err))
+		return false, err
+	}
+
+	return true, nil
 }

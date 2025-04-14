@@ -321,7 +321,20 @@ func (p *paymentIntent) ConfirmPaymentIntent(ctx context.Context,
 		return nil, err
 	}
 
-	return py(ctx, *payment, param, discountValue, *paymentMethod)
+	res, err := py(ctx, *payment, param, discountValue, *paymentMethod)
+	if err != nil {
+		if _, err := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+			ID:           payment.ID,
+			Status:       constant.StatusFailed,
+			ReasonFailed: err.Error(),
+		}); err != nil {
+			return nil, err
+		}
+
+		return nil, err
+	}
+
+	return res, nil
 }
 
 func (p *paymentIntent) ValidateCustomer(ctx context.Context,

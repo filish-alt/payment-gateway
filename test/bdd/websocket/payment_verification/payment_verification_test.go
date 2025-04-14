@@ -471,7 +471,7 @@ func (t *TelebirrSubscription) initTransactionCallBacknotificationIsSentSuccessf
 	return nil
 }
 func (t *TelebirrSubscription) CheckWsMessage(wsres *dto.PaymentVerificationRespnse) error {
-	url := fmt.Sprintf("ws://localhost:8000/v2/payment_verification/%s", t.userSubscription.ID.String())
+	url := fmt.Sprintf("ws://localhost:8000/v2/checkout/payment_verification/%s", t.userSubscription.ID.String())
 	d := wstest.NewDialer(t.Server)
 	c, resp, err := d.Dial(url, nil)
 	if err != nil {

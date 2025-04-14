@@ -6,7 +6,7 @@ RETURNING *;
 -- name: GetWalletByID :one
 SELECT 
     wallets.*,
-        json_agg(
+     COALESCE(json_agg(
             json_build_object(
                 'id', payment_methods.id,
                 'label', payment_methods.label,
@@ -22,8 +22,9 @@ SELECT
                 'created_at', payment_methods.created_at,
                 'updated_at', payment_methods.updated_at
             )
-        )  AS payment_methods,
-    json_build_object(
+        )filter (where payment_methods.id is not null),'[]')::json AS payment_methods,
+     COALESCE(json_agg(
+            json_build_object(
         'id', qr_codes.id,
         'wallet_id', qr_codes.wallet_id,
         'amount', qr_codes.amount, 
@@ -31,7 +32,7 @@ SELECT
         'created_at', qr_codes.created_at,
         'updated_at', qr_codes.updated_at,
         'expires_at', qr_codes.expires_at
-    ) AS qr_code
+    ))filter (where qr_codes.id is not null) , '[]')::json AS qr_codes
 FROM wallets
 LEFT JOIN wallet_payment_channels ON wallets.id = wallet_payment_channels.wallet_id
 LEFT JOIN payment_methods ON payment_methods.id = wallet_payment_channels.payment_channel_id
@@ -39,7 +40,7 @@ LEFT JOIN qr_codes ON qr_codes.wallet_id = wallets.id AND qr_codes.deleted_at IS
 WHERE wallets.merchant_id = COALESCE(sqlc.narg('merchant_id'),wallets.merchant_id)
 AND wallets.id = $1
 AND wallets.deleted_at IS NULL
-GROUP BY wallets.id,qr_codes.id;
+GROUP BY wallets.id;
 
 -- name: UpdateWallet :one
 UPDATE wallets
@@ -57,7 +58,7 @@ RETURNING *;
 -- name: GetPrimaryWalletByMerchantID :one
 SELECT 
     wallets.*,
-        json_agg(
+ COALESCE(json_agg(
             json_build_object(
                 'id', payment_methods.id,
                 'label', payment_methods.label,
@@ -73,8 +74,9 @@ SELECT
                 'created_at', payment_methods.created_at,
                 'updated_at', payment_methods.updated_at
             )
-        ) AS payment_methods,
-    json_build_object(
+        )filter (where payment_methods.id is not null),'[]')::json AS payment_methods,
+COALESCE(json_agg(
+            json_build_object(
         'id', qr_codes.id,
         'wallet_id', qr_codes.wallet_id,
         'amount', qr_codes.amount, 
@@ -82,7 +84,7 @@ SELECT
         'created_at', qr_codes.created_at,
         'updated_at', qr_codes.updated_at,
         'expires_at', qr_codes.expires_at
-    ) AS qr_code
+    ))filter (where qr_codes.id is not null),'[]')::json AS qr_codes
 FROM wallets
 LEFT JOIN wallet_payment_channels ON wallets.id = wallet_payment_channels.wallet_id
 LEFT JOIN payment_methods ON payment_methods.id = wallet_payment_channels.payment_channel_id
@@ -90,7 +92,7 @@ LEFT JOIN qr_codes ON qr_codes.wallet_id = wallets.id AND qr_codes.deleted_at IS
 WHERE wallets.merchant_id = $1
   AND wallets.type = 'MAIN'
   AND wallets.deleted_at IS NULL
-GROUP BY wallets.id, qr_codes.id;
+GROUP BY wallets.id;
 
 -- name: RemoveWalletPaymentChannels :exec
 UPdate wallet_payment_channels 
@@ -143,7 +145,8 @@ qr.*,
 			'return_url', m.return_url, 
 			'callback_url', m.callback_url, 
 			'created_at',m.created_at,
-			'updated_at',m.updated_at
+			'updated_at',m.updated_at,
+      'payment_method_list',m.payment_method_list
     ),
     'payment_channels', COALESCE(
       json_agg(

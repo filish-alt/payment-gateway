@@ -27,6 +27,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/disintegration/imaging"
+	"github.com/dongri/phonenumber"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 	"github.com/skip2/go-qrcode"
@@ -46,6 +47,7 @@ type wallet struct {
 	customerPersistence      storage.Customer
 	configPersistence        storage.Config
 	currencyPersistence      storage.Currency
+	discountPersistence      storage.Discount
 }
 
 func Init(logger logit.Logger,
@@ -59,6 +61,7 @@ func Init(logger logit.Logger,
 	customerPersistence storage.Customer,
 	configPersistence storage.Config,
 	currencyPersistence storage.Currency,
+	discountPersistence storage.Discount,
 ) module.Wallet {
 	return &wallet{
 		logger:                   logger,
@@ -72,6 +75,7 @@ func Init(logger logit.Logger,
 		customerPersistence:      customerPersistence,
 		configPersistence:        configPersistence,
 		currencyPersistence:      currencyPersistence,
+		discountPersistence:      discountPersistence,
 	}
 }
 
@@ -169,13 +173,10 @@ func (w *wallet) GetWallet(ctx context.Context, id string, merchantID string) (*
 		UpdatedAt:      account.Data.UpdatedAt,
 	}
 
-	if wallet.QRCode.ID == uuid.Nil {
-		wallet.QRCode = nil
-		return wallet, nil
-	}
-
-	if err = w.generateQRWithLogo(ctx, wallet.QRCode); err != nil {
-		return nil, err
+	for i := range wallet.QRCodes {
+		if err = w.generateQRWithLogo(ctx, &wallet.QRCodes[i]); err != nil {
+			return nil, err
+		}
 	}
 
 	return wallet, nil
@@ -324,12 +325,11 @@ func (w *wallet) GetMerchantWallets(ctx context.Context,
 			CreatedAt:      account.Data.CreatedAt,
 			UpdatedAt:      account.Data.UpdatedAt,
 		}
-		if wallet.QRCode == nil {
-			continue
-		}
 
-		if err = w.generateQRWithLogo(ctx, wallets[i].QRCode); err != nil {
-			return nil, nil, err
+		for i := range wallets[i].QRCodes {
+			if err = w.generateQRWithLogo(ctx, &wallets[i].QRCodes[i]); err != nil {
+				return nil, nil, err
+			}
 		}
 	}
 
@@ -396,7 +396,7 @@ func (w *wallet) GenerateQrCode(ctx context.Context, req dto.CreateQrCode, qrID,
 		return nil, err
 	}
 
-	wallet.QRCode = nil
+	wallet.QRCodes = nil
 	qr.Wallet = wallet
 
 	if err = w.generateQRWithLogo(ctx, qr); err != nil {
@@ -643,7 +643,12 @@ func (w *wallet) GetQRCodeDetail(ctx context.Context, token string) (*dto.QrCode
 		)
 		return nil, err
 	}
+	pm, _, err := w.paymentMethodPersistence.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
+	if err != nil {
+		return nil, err
+	}
 
+	qrCode.Wallet.PaymentChannels = AllowedPaymentMethods(pm, *qrCode.Wallet)
 	return qrCode, nil
 }
 
@@ -709,9 +714,11 @@ func (w *wallet) QRPayment(ctx context.Context, token string, param dto.QRPaymen
 	}
 
 	customer, err := w.customerPersistence.CreateCustomer(ctx, dto.Customer{
-		PhoneNumber: param.PhoneNumber,
+		PhoneNumber: phonenumber.Parse(param.PhoneNumber, "ET"),
 		MerchantID:  qr.Wallet.MerchantID,
+		FullName:    param.FullName,
 	})
+
 	if err != nil {
 		return nil, err
 	}
@@ -771,4 +778,74 @@ func (w *wallet) DeleteQRCode(ctx context.Context, merchantID, qrCodeID string) 
 	}
 
 	return w.walletPersistence.DeleteQRCode(ctx, merchantIDParsed, qrCodeIDParsed)
+}
+
+func (w *wallet) ValidateDiscountRedemption(ctx context.Context,
+	token string,
+	param dto.ValidateDiscountRedemption) (*dto.Discount, error) {
+	qrID, err := w.ValidatePaymentToken(ctx, token)
+	if err != nil {
+		return nil, err
+	}
+
+	if param.PhoneNumber = phonenumber.Parse(param.PhoneNumber, "ET"); param.PhoneNumber == "" {
+		err := errors.ErrInvalidUserInput.New("invalid phone number")
+		w.logger.Error(ctx, "invalid phone number", zap.String("phone-number", param.PhoneNumber))
+		return nil, err
+	}
+
+	qrCode, err := w.walletPersistence.GetQRMetaData(ctx, qrID)
+	if err != nil {
+		return nil, err
+	}
+
+	discount, ok, err := w.discountPersistence.GetActivePaymentDiscount(ctx, dto.FetchActiveDiscountParams{
+		DiscountCode: param.DiscountCode,
+		MerchantID:   qrCode.Wallet.MerchantID,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	if !ok {
+		return nil, errors.ErrNoRecordFound.New("discount not found")
+	}
+
+	if _, err := w.walletPersistence.ValidateDiscountRedemption(ctx,
+		param,
+		discount.ID,
+		qrCode.Wallet.MerchantID); err != nil {
+		return nil, err
+	}
+
+	return discount, nil
+}
+
+func AllowedPaymentMethods(pm []dto.PaymentMethod,
+	wallet dto.Wallet) []dto.PaymentMethod {
+
+	if len(wallet.PaymentChannels) > 0 {
+		pc := []uuid.UUID{}
+		for _, p := range wallet.PaymentChannels {
+			pc = append(pc, p.ID)
+		}
+		return FilterPaymentMethods(pm, pc)
+	} else if len(wallet.Merchant.PaymentMethodList) > 0 {
+		return FilterPaymentMethods(pm, wallet.Merchant.PaymentMethodList)
+	}
+
+	return pm
+}
+
+func FilterPaymentMethods(pm []dto.PaymentMethod, id []uuid.UUID) []dto.PaymentMethod {
+	res := []dto.PaymentMethod{}
+	for _, p := range pm {
+		for _, i := range id {
+			if p.ID == i {
+				res = append(res, p)
+				break
+			}
+		}
+	}
+	return res
 }
