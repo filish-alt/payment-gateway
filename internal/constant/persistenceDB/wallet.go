@@ -123,8 +123,7 @@ func (q *PersistenceDB) GetMerchantWallets(ctx context.Context,
 		`w.deleted_at IS NULL and
 		 w.merchant_id='%v' and
 		  wpc.deleted_at is null and
-		   pm.deleted_at is null and
-		    qr.deleted_at is null`,
+		   pm.deleted_at is null`,
 		merchantID), param)
 	filter.GroupBy = "w.id,total_count"
 
@@ -192,7 +191,7 @@ func (q *PersistenceDB) GetMerchantWallets(ctx context.Context,
 				Alias: "qr",
 			},
 			JoinType: "LEFT JOIN",
-			On:       "qr.wallet_id=w.id",
+			On:       "qr.wallet_id=w.id where qr.deleted_at is null",
 		},
 	}, filter)
 	rows, err := q.pool.Query(ctx, sql)
