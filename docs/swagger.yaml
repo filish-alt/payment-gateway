@@ -1305,14 +1305,20 @@ definitions:
         format: date-time
         type: string
     type: object
-  dto.DiscountApplicationDetail:
+  dto.DiscountList:
+    properties:
+      discount:
+        $ref: '#/definitions/dto.Discount'
+      plan_discount:
+        items:
+          $ref: '#/definitions/dto.PlanDiscount'
+        type: array
+    type: object
+  dto.DiscountedSubscriptionDetail:
     properties:
       amount:
         description: Amount is discount amount
         type: number
-      applied:
-        description: Applied indicates whether the discount was successfully applied
-        type: boolean
       code:
         description: Didcount code to be viewed by the end user
         type: string
@@ -1365,10 +1371,6 @@ definitions:
       merchant_id:
         description: merchant_id refers merchant owns the discount
         type: string
-      message:
-        description: Message provides feedback to the user (e.g., success or reason
-          for failure)
-        type: string
       number_of_cycles:
         description: NumberOfCycles if duration is repeating, the number of cycles
           to use the discount
@@ -1404,15 +1406,6 @@ definitions:
         example: "2023-09-12T10:15:00Z"
         format: date-time
         type: string
-    type: object
-  dto.DiscountList:
-    properties:
-      discount:
-        $ref: '#/definitions/dto.Discount'
-      plan_discount:
-        items:
-          $ref: '#/definitions/dto.PlanDiscount'
-        type: array
     type: object
   dto.FeedBack:
     properties:
@@ -3294,7 +3287,7 @@ paths:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
                 data:
-                  $ref: '#/definitions/dto.DiscountApplicationDetail'
+                  $ref: '#/definitions/dto.DiscountedSubscriptionDetail'
                 meta_data: {}
               type: object
         "400":

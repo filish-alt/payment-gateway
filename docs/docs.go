@@ -357,7 +357,7 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.DiscountApplicationDetail"
+                                            "$ref": "#/definitions/dto.DiscountedSubscriptionDetail"
                                         },
                                         "meta_data": {}
                                     }
@@ -11138,16 +11138,26 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.DiscountApplicationDetail": {
+        "dto.DiscountList": {
+            "type": "object",
+            "properties": {
+                "discount": {
+                    "$ref": "#/definitions/dto.Discount"
+                },
+                "plan_discount": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PlanDiscount"
+                    }
+                }
+            }
+        },
+        "dto.DiscountedSubscriptionDetail": {
             "type": "object",
             "properties": {
                 "amount": {
                     "description": "Amount is discount amount",
                     "type": "number"
-                },
-                "applied": {
-                    "description": "Applied indicates whether the discount was successfully applied",
-                    "type": "boolean"
                 },
                 "code": {
                     "description": "Didcount code to be viewed by the end user",
@@ -11211,10 +11221,6 @@ const docTemplate = `{
                     "description": "merchant_id refers merchant owns the discount",
                     "type": "string"
                 },
-                "message": {
-                    "description": "Message provides feedback to the user (e.g., success or reason for failure)",
-                    "type": "string"
-                },
                 "number_of_cycles": {
                     "description": "NumberOfCycles if duration is repeating, the number of cycles to use the discount",
                     "type": "integer"
@@ -11254,20 +11260,6 @@ const docTemplate = `{
                     "type": "string",
                     "format": "date-time",
                     "example": "2023-09-12T10:15:00Z"
-                }
-            }
-        },
-        "dto.DiscountList": {
-            "type": "object",
-            "properties": {
-                "discount": {
-                    "$ref": "#/definitions/dto.Discount"
-                },
-                "plan_discount": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/dto.PlanDiscount"
-                    }
                 }
             }
         },
