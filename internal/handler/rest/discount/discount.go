@@ -9,6 +9,7 @@ import (
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/module"
+	"paymentgateway/platform/utils"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -42,6 +43,7 @@ func Init(discountModule module.Discount, log logit.Logger, timeout time.Duratio
 //	@Success		201			{object}	doc.SuccessResponse{data=dto.Discount,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
 //	@Router			/merchants/{merchant_id}/discounts [post]
+//	@Router			/discounts [post]
 //	@security		BearerAuth
 func (d *discount) CreateDiscount(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
@@ -54,7 +56,14 @@ func (d *discount) CreateDiscount(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	discount, err := d.discountModule.CreateDiscounts(ctx, req)
+	mID, err := utils.GetMerchantIDFromContext(c, d.contextTimeout)
+	if err != nil {
+		d.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+		_ = c.Error(err)
+		return
+	}
+	discount, err := d.discountModule.CreateDiscounts(ctx, mID, req)
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -76,6 +85,7 @@ func (d *discount) CreateDiscount(c *gin.Context) {
 //	@Failure		400,401,500		{object}	doc.ErrorResponse												"bad request"
 //	@Router			/merchants/{merchant_id}/discounts/{discount_code} [get]
 //	@Router			/system/discounts/{discount_code} [get]
+//	@Router			/discounts/{discount_code} [get]
 //	@security		BearerAuth
 func (d *discount) GetDiscountListByCodes(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
@@ -88,18 +98,17 @@ func (d *discount) GetDiscountListByCodes(c *gin.Context) {
 		_ = c.Error(er)
 		return
 	}
-
-	if domain, ok := ctx.Value("x-domain").(string); ok {
-		switch domain {
-		case string(constant.Merchant):
-			id := c.Param("merchant_id")
-
-			if param.Filter != "" {
-				param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+id+`"`)
-			} else {
-				param.Filter = pagewave.CreateFilter("merchant_id", "=", id)
-			}
-		}
+	mID, err := utils.GetMerchantIDFromContext(c, d.contextTimeout)
+	if err != nil {
+		d.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+		_ = c.Error(err)
+		return
+	}
+	if param.Filter != "" {
+		param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+mID+`"`)
+	} else {
+		param.Filter = pagewave.CreateFilter("merchant_id", "=", mID)
 	}
 
 	data, metadata, err := d.discountModule.GetDiscountListByCodes(ctx, param, c.Param("discount_code"))
@@ -120,7 +129,7 @@ func (d *discount) GetDiscountListByCodes(c *gin.Context) {
 //	@param			discounts	body		dto.ValidateDiscount	true	"discount detail"
 //	@Success		200			{object}	doc.SuccessResponse{data=dto.DiscountedSubscriptionDetail,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
-//	@Router			/discounts/validate [patch]
+//	@Router			/checkout/discounts/validate [patch]
 func (d *discount) ValidateDiscount(c *gin.Context) {
 	var err error
 	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
@@ -165,7 +174,14 @@ func (d *discount) ValidateDiscount(c *gin.Context) {
 func (d *discount) DiscountCodeExists(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
 	defer cancel()
-	existsYESorNO, err := d.discountModule.DiscountCodeExists(ctx, c.Param("discount_code"))
+	mID, err := utils.GetMerchantIDFromContext(c, d.contextTimeout)
+	if err != nil {
+		d.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+		_ = c.Error(err)
+		return
+	}
+	existsYESorNO, err := d.discountModule.DiscountCodeExists(ctx, mID, c.Param("discount_code"))
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -188,6 +204,7 @@ func (d *discount) DiscountCodeExists(c *gin.Context) {
 //	@Failure		403				{object}	response.ErrorResponse													"access denied"
 //	@Router			/merchants/{merchant_id}/discounts [get]
 //	@Router			/system/discounts [get]
+//	@Router			/discounts [get]
 //	@security		BearerAuth
 func (d *discount) GetDiscountCodesList(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
@@ -201,16 +218,17 @@ func (d *discount) GetDiscountCodesList(c *gin.Context) {
 		return
 	}
 
-	if domain, ok := ctx.Value("x-domain").(string); ok {
-		switch domain {
-		case string(constant.Merchant):
-			id := c.Param("merchant_id")
-			if param.Filter != "" {
-				param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+id+`"`)
-			} else {
-				param.Filter = pagewave.CreateFilter("merchant_id", "=", id)
-			}
-		}
+	mID, err := utils.GetMerchantIDFromContext(c, d.contextTimeout)
+	if err != nil {
+		d.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+		_ = c.Error(err)
+		return
+	}
+	if param.Filter != "" {
+		param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+mID+`"`)
+	} else {
+		param.Filter = pagewave.CreateFilter("merchant_id", "=", mID)
 	}
 
 	data, metadata, err := d.discountModule.GetDiscountCodesList(ctx, param)
@@ -234,6 +252,7 @@ func (d *discount) GetDiscountCodesList(c *gin.Context) {
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.Discount,meta_data=interface{}}	//nolint:lll
 //	@Failure		400,401,500		{object}	doc.ErrorResponse												"bad request"
 //	@Router			/merchants/{merchant_id}/discounts/{id} [patch]
+//	@Router			/discounts/{id} [patch]
 //	@security		BearerAuth
 func (d *discount) UpdateDiscount(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
@@ -248,8 +267,15 @@ func (d *discount) UpdateDiscount(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
+	mID, err := utils.GetMerchantIDFromContext(c, d.contextTimeout)
+	if err != nil {
+		d.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+		_ = c.Error(err)
+		return
+	}
 	discount, err := d.discountModule.UpdateDiscount(ctx,
-		req, c.Param("id"), c.Param("merchant_id"))
+		req, c.Param("id"), mID)
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -271,12 +297,20 @@ func (d *discount) UpdateDiscount(c *gin.Context) {
 //	@Failure		400,401,500	{object}	doc.ErrorResponse													"bad request"
 //	@Router			/merchants/{merchant_id}/discount/{id} [get]
 //	@Router			/system/discount/{id} [get]
+//	@Router			/discount/{id} [get]
 //	@security		BearerAuth
 func (d *discount) GetDiscountByID(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
 	defer cancel()
+	mID, err := utils.GetMerchantIDFromContext(c, d.contextTimeout)
+	if err != nil {
+		d.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+		_ = c.Error(err)
+		return
+	}
 	discount, err := d.discountModule.GetDiscountByID(ctx,
-		c.Param("id"), c.Param("merchant_id"))
+		c.Param("id"), mID)
 	if err != nil {
 		_ = c.Error(err)
 		return

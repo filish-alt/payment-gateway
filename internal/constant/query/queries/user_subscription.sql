@@ -425,51 +425,85 @@ ORDER BY
 
 
 -- name: CheckDiscountUsage :one
-WITH customer_usage AS (
-    SELECT COUNT(*) AS count
-    FROM user_subscriptions us
-    WHERE us.discount_id = @discount_id::uuid AND us.customer_id = @customer_id::uuid AND status != 'FAILED'
-    GROUP BY discount_id
+WITH usage_stats AS (
+  SELECT
+    COUNT(*) FILTER(WHERE customer_id = @customer_id::uuid) AS customer_count,
+    COUNT(*) AS total_count
+  FROM user_subscriptions
+  WHERE discount_id = @discount_id::uuid 
+    AND status NOT IN ('FAILED', 'EXPIRED')  
 ),
-total_usage AS (
-    SELECT COUNT(*) AS count
-    FROM user_subscriptions
-    WHERE discount_id = @discount_id::uuid AND status != 'FAILED'
-    GROUP BY discount_id
-),
-current_subscription_price_and_discount AS (
-  SELECT pr.amount AS price_amount, pd.amount AS discount_amount 
+current_price_and_discount AS (
+  SELECT 
+    pr.amount AS price, 
+    pd.amount AS discount
   FROM prices pr
   JOIN plan_discounts pd ON pr.id = pd.price_id 
-  WHERE pr.id = @price_id::uuid AND pd.discount_id = @discount_id::uuid
+  WHERE pr.id = @price_id::uuid 
+    AND pd.discount_id = @discount_id::uuid
 ),
-total_flat_discount_applied AS (
-  SELECT SUM(pd.amount) AS total_flat_discount_amount
+total_flat_discount AS (
+  SELECT 
+    SUM(pd.amount) AS total_amount
   FROM user_subscriptions us
-  JOIN plan_discounts pd ON us.discount_id = pd.discount_id AND us.price_id = pd.price_id
-  WHERE us.discount_id = @discount_id::uuid AND us.status != 'FAILED'
+  JOIN plan_discounts pd 
+    ON us.discount_id = pd.discount_id 
+    AND us.price_id = pd.price_id
+  WHERE us.discount_id = @discount_id::uuid 
+    AND us.status NOT IN ('FAILED', 'EXPIRED')
   GROUP BY pd.discount_id
 ),
-total_percentage_discount_applied AS (
-  SELECT SUM(pr.amount*pd.amount/100) AS total_percent_discount_amount
+total_percent_discount AS (
+  SELECT 
+    SUM(pr.amount*pd.amount/100) AS total_amount
   FROM user_subscriptions us
-  JOIN prices pr ON us.price_id = pr.id
-  JOIN plan_discounts pd ON us.discount_id = pd.discount_id AND us.price_id = pd.price_id
-  WHERE us.discount_id = @discount_id::uuid AND us.status != 'FAILED'
+  JOIN prices pr 
+    ON us.price_id = pr.id
+  JOIN plan_discounts pd 
+    ON us.discount_id = pd.discount_id 
+    AND us.price_id = pd.price_id
+  WHERE us.discount_id = @discount_id::uuid 
+    AND us.status NOT IN ('FAILED', 'EXPIRED')
+  GROUP BY pd.discount_id  
 )
 
 SELECT 1
 FROM discounts d
-WHERE
-    d.id = @discount_id::uuid 
-    AND d.max_redemption_per_user > COALESCE((SELECT count FROM customer_usage), 0)
+WHERE d.id = @discount_id::uuid 
+    -- Check if the user hasn't exceeded their personal redemption limit
+    AND d.max_redemption_per_user > COALESCE(
+      (SELECT customer_count FROM usage_stats), 0
+      )
     AND (
-        (d.discount_type = 'FLAT' AND d.max_budget IS NOT NULL AND d.max_budget >= (COALESCE((SELECT total_flat_discount_amount FROM total_flat_discount_applied), 0) + (SELECT discount_amount FROM current_subscription_price_and_discount))
-        OR
-        ((d.discount_type = 'FLAT' OR d.discount_type = 'PERCENT') AND d.max_redemption IS NOT NULL AND d.max_redemption > COALESCE((SELECT count FROM total_usage), 0))
-        OR
-        (d.discount_type = 'PERCENT' AND d.max_budget IS NOT NULL AND d.max_budget >= COALESCE((SELECT total_percent_discount_amount FROM total_percentage_discount_applied), 0) + ((SELECT price_amount FROM current_subscription_price_and_discount)*(SELECT discount_amount FROM current_subscription_price_and_discount)/ 100)))
-  );
+        -- Case 1: FLAT discount with max budget not exceeded
+        (
+          d.discount_type = 'FLAT' 
+          AND d.max_budget IS NOT NULL 
+          AND d.max_budget >= (
+            COALESCE((SELECT total_amount FROM total_flat_discount), 0) 
+            + (SELECT discount FROM current_price_and_discount)
+          )
+        )
+        -- Case 2: Either discount type with global redemption limit not reached
+        OR (
+          (d.discount_type = 'FLAT' OR d.discount_type = 'PERCENT') 
+          AND d.max_redemption IS NOT NULL 
+          AND d.max_redemption > COALESCE((SELECT total_count FROM usage_stats), 0)
+        )
+        -- Case 3: PERCENT discount with max budget not exceeded
+        OR (
+          d.discount_type = 'PERCENT' 
+          AND d.max_budget IS NOT NULL 
+          AND d.max_budget >= (
+            COALESCE((SELECT total_amount FROM total_percent_discount), 0) 
+            + (
+              (SELECT price FROM current_price_and_discount)
+              *(SELECT discount FROM current_price_and_discount)
+              / 100
+              )
+            )
+          )
+      );
 
 -- name: ExpireSubscriptions :exec
 UPDATE user_subscriptions
