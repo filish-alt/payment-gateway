@@ -151,7 +151,11 @@ func Initiate() {
 
 	server.Use(middleware.GinLogger(log.Named("gin")))
 	server.Use(ginzap.RecoveryWithZap(log.GetZapLogger().Named("gin.recovery"), true))
-
+	server.Use(middleware.ActivityLogMiddleware(
+		log.Named("activity-log-middleware"),
+		module.ActivityLog,
+		state.ActivityLog,
+	))
 	server.Use(middleware.ErrorHandler())
 	server.Use(domain.InitCORS())
 	log.Info(context.Background(), "server initialized")

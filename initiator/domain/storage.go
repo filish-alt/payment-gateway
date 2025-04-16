@@ -4,6 +4,7 @@ import (
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
 	"paymentgateway/internal/storage/account"
+	"paymentgateway/internal/storage/activitylog"
 	"paymentgateway/internal/storage/callbacks"
 	"paymentgateway/internal/storage/config"
 	"paymentgateway/internal/storage/cron"
@@ -46,6 +47,7 @@ type PersistenceLayer struct {
 	paymentProvider  storage.PaymentProvider
 	accounts         storage.Accounts
 	wallet           storage.Wallet
+	activityLog      storage.ActivityLog
 }
 
 func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) PersistenceLayer {
@@ -73,5 +75,6 @@ func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) Persisten
 		paymentProvider: paymentprovider.Init(db, log.Named("payment-provide-persistence")),
 		accounts:        account.NewAccount(db, log.Named("account-persistence")),
 		wallet:          wallet.NewWallet(db, log.Named("wallet-persistence")),
+		activityLog:     activitylog.Init(db, log.Named("activity-log-persistence")),
 	}
 }

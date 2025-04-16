@@ -3,6 +3,7 @@ package module
 import (
 	"context"
 
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/airtime"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/cbemobile"
@@ -160,6 +161,7 @@ type User interface {
 		param pagewave.PgnFltQueryParams,
 	) ([]dto.Users, *response.MetaData, error)
 	GetUserByPhone(ctx context.Context, phone string) (*dto.UserInfo, error)
+	InviteUser(ctx context.Context, phone string, invitationType constant.InvitationType) error
 }
 
 type Permission interface {
@@ -240,4 +242,14 @@ type Wallet interface {
 	ValidatePaymentToken(ctx context.Context, token string) (uuid.UUID, error)
 	GeneratePaymentToken(qrID uuid.UUID) string
 	DeleteQRCode(ctx context.Context, merchantID, qrCodeID string) (*dto.QrCode, error)
+	ValidateDiscountRedemption(ctx context.Context,
+		token string,
+		param dto.ValidateDiscountRedemption) (*dto.Discount, error)
+}
+type ActivityLog interface {
+	CreateActivityLog(ctx context.Context,
+		param dto.ActivityLog) (*dto.ActivityLog, error)
+	GetActivityLogList(ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.ActivityLog,
+		*response.MetaData, error)
 }
