@@ -10132,6 +10132,9 @@ const docTemplate = `{
                 "trials": {
                     "type": "integer"
                 },
+                "trigger_count": {
+                    "type": "integer"
+                },
                 "updated_at": {
                     "type": "string"
                 },
