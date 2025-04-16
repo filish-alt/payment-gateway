@@ -152,7 +152,8 @@ WITH usage_stats AS (
     COUNT(*) FILTER (WHERE customer_id = @customer_id::uuid) AS customer_count,
     COUNT(*) AS total_count
   FROM payment_intents 
-  WHERE discount_id = @discount_id::uuid AND status != 'FAILED'
+  WHERE discount_id = @discount_id::uuid 
+    AND status NOT IN ('FAILED', 'EXPIRED')
 ),
 current_amount AS (
   SELECT amount 
