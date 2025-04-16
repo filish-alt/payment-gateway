@@ -411,7 +411,7 @@ func (v *validateDiscount) theSystemShouldReturnAMessageSaying(message string) e
 }
 
 func (v *validateDiscount) theSystemShouldReturnPaymentDetailsAfterApplyingTheDiscount() error {
-	resp := dto.DiscountApplicationDetail{
+	resp := dto.DiscountedSubscriptionDetail{
 		Discount:         dto.Discount{},
 		OldAmount:        v.price[0].Amount,
 		DiscountedAmount: v.price[0].Amount.Sub(v.Discount[0].PriceAmount[0].Amount),

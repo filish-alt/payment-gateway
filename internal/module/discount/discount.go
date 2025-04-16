@@ -8,7 +8,6 @@ import (
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
-	"paymentgateway/platform/utils"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
@@ -249,7 +248,7 @@ func (d *discount) GetDiscountCodesList(
 }
 
 func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscount) (
-	*dto.DiscountApplicationDetail, error) {
+	*dto.DiscountedSubscriptionDetail, error) {
 	if err := validation.Validate(req); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		d.logger.Error(ctx,
@@ -277,7 +276,7 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 			zap.Error(err), zap.String("discount_code", req.DiscountCode))
 		return nil, err
 	}
-	eligible, err := d.subscriptionPersistence.CheckDiscountUsage(ctx, dto.CheckDiscountUsageParams{
+	exist, err := d.subscriptionPersistence.CheckDiscountUsage(ctx, dto.CheckDiscountUsageParams{
 		DiscountID: discount.ID,
 		CustomerID: userSubscription.Customer.ID,
 		PriceID:    userSubscription.Price.ID,
@@ -285,46 +284,29 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 	if err != nil {
 		return nil, err
 	}
-	if !eligible {
-		return &dto.DiscountApplicationDetail{
-			Applied: false,
-			Message: "Discount cannot be applied. It may be expired or has reached its usage limit.",
-		}, nil
+	if !exist {
+		err := errors.ErrNoRecordFound.Wrap(err,
+			"Discount may not be applicable due to expiration or reaching maximum usage")
+		d.logger.Error(ctx,
+			"Discount may not be applicable due to expiration or reaching maximum usage",
+			zap.Error(err),
+			zap.String("discount-id", discount.ID.String()))
+		return nil, err
 	}
-	// Check if discount is valid for the current payment method
-	if len(userSubscription.PaymentMethodList) > 0 && len(discount.PaymentMethodIDs) > 0 {
-		validPaymentMethodIDs := make([]uuid.UUID, 0)
-		for _, pm := range discount.PaymentMethodIDs {
-			if utils.Contains(pm, userSubscription.PaymentMethodList) {
-				validPaymentMethodIDs = append(validPaymentMethodIDs, pm)
-			}
-		}
-		if len(validPaymentMethodIDs) == 0 {
-			return &dto.DiscountApplicationDetail{
-				Applied: false,
-				Message: "This discount is not valid for the selected payment method.",
-			}, nil
-		}
-		discount.PaymentMethodIDs = validPaymentMethodIDs
-	}
-	// Calculate discount value
 	discountvalue := discount.PlanDiscount.Amount
 	if discount.DiscountType == constant.AmountTypePercentage {
 		discountvalue = userSubscription.Price.Amount.Mul(
 			discount.PlanDiscount.Amount.Div(decimal.NewFromInt(100)))
 	}
-	return &dto.DiscountApplicationDetail{
-		Applied:   true,
-		Message:   "Discount applied successfully",
+	return &dto.DiscountedSubscriptionDetail{
 		Discount:  *discount,
 		OldAmount: userSubscription.Price.Amount,
 		DiscountedAmount: userSubscription.Price.
 			Amount.Sub(discountvalue),
 	}, nil
 }
-
 func (d *discount) ValidateWebDiscount(ctx context.Context, req dto.ValidateDiscount) (
-	*dto.DiscountApplicationDetail, error) {
+	*dto.DiscountedSubscriptionDetail, error) {
 	if err := validation.Validate(req); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		d.logger.Error(ctx,
@@ -349,7 +331,7 @@ func (d *discount) ValidateWebDiscount(ctx context.Context, req dto.ValidateDisc
 			zap.Error(err), zap.String("discount_code", req.DiscountCode))
 		return nil, err
 	}
-	eligible, err := d.paymentIntentPersistence.CheckWebDiscountUsage(ctx, dto.CheckWebDiscountUsageParams{
+	exist, err := d.paymentIntentPersistence.CheckWebDiscountUsage(ctx, dto.CheckWebDiscountUsageParams{
 		ID:         req.ID,
 		DiscountID: discount.ID,
 		CustomerID: pi.Customer.ID,
@@ -357,36 +339,20 @@ func (d *discount) ValidateWebDiscount(ctx context.Context, req dto.ValidateDisc
 	if err != nil {
 		return nil, err
 	}
-	if !eligible {
-		return &dto.DiscountApplicationDetail{
-			Applied: false,
-			Message: "Discount cannot be applied. It may be expired or has reached its usage limit.",
-		}, nil
+	if !exist {
+		err := errors.ErrNoRecordFound.Wrap(err,
+			"Discount may not be applicable due to expiration or reaching maximum usage")
+		d.logger.Error(ctx,
+			"Discount may not be applicable due to expiration or reaching maximum usage",
+			zap.Error(err),
+			zap.String("discount-id", discount.ID.String()))
+		return nil, err
 	}
-	// Check if discount is valid for the current payment method
-	if len(pi.PaymentMethodList) > 0 && len(discount.PaymentMethodIDs) > 0 {
-		validPaymentMethodIDs := make([]uuid.UUID, 0)
-		for _, pm := range discount.PaymentMethodIDs {
-			if utils.Contains(pm, pi.PaymentMethodList) {
-				validPaymentMethodIDs = append(validPaymentMethodIDs, pm)
-			}
-		}
-		if len(validPaymentMethodIDs) == 0 {
-			return &dto.DiscountApplicationDetail{
-				Applied: false,
-				Message: "This discount is not valid for the selected payment method.",
-			}, nil
-		}
-		discount.PaymentMethodIDs = validPaymentMethodIDs
-	}
-	// Calculate discount value
 	discountValue := discount.Amount
 	if discount.DiscountType == constant.AmountTypePercentage {
 		discountValue = pi.Amount.Mul(discount.Amount.Div(decimal.NewFromInt(100)))
 	}
-	return &dto.DiscountApplicationDetail{
-		Applied:   true,
-		Message:   "Discount applied successfully",
+	return &dto.DiscountedSubscriptionDetail{
 		Discount:  *discount,
 		OldAmount: pi.Amount,
 		DiscountedAmount: pi.

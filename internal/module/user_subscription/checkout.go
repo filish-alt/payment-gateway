@@ -8,7 +8,6 @@ import (
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/state"
-	"paymentgateway/platform/utils"
 	"time"
 
 	"github.com/google/uuid"
@@ -215,18 +214,6 @@ func (s *userSubscription) calculateDiscountesubscription(ctx context.Context,
 	if err != nil {
 		return decimal.NewFromInt(0), err
 	}
-	// Check if discount is valid for the current payment method
-	if len(userSubscription.PaymentMethodList) > 0 && len(discount.PaymentMethodIDs) > 0 {
-		validPaymentMethodIDs := make([]uuid.UUID, 0)
-		for _, pm := range discount.PaymentMethodIDs {
-			if utils.Contains(pm, userSubscription.PaymentMethodList) {
-				validPaymentMethodIDs = append(validPaymentMethodIDs, pm)
-			}
-		}
-		if len(validPaymentMethodIDs) == 0 {
-			exist = false
-		}
-	}
 	discountvalue := decimal.NewFromInt(0)
 	if exist {
 		discountvalue = discount.PlanDiscount.Amount
@@ -234,7 +221,7 @@ func (s *userSubscription) calculateDiscountesubscription(ctx context.Context,
 			discountvalue = userSubscription.Price.Amount.Mul(
 				discount.PlanDiscount.Amount.Div(decimal.NewFromInt(100)))
 		}
-		// Add discount id to UserSubscriptions
+		// Add discount Code to UserSubscriptions
 		if _, err := s.userSubscriptionPersistence.UpdateUserSubscription(ctx, dto.UserSubscription{
 			ID:         userSubscription.ID,
 			DiscountID: discount.ID,
