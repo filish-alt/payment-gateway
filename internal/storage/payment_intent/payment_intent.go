@@ -381,7 +381,7 @@ func (p *paymentIntentPersistence) GetPaymentList(
 }
 func (p *paymentIntentPersistence) CheckWebDiscountUsage(ctx context.Context,
 	req dto.CheckWebDiscountUsageParams) (bool, error) {
-	_, err := p.persistenceQueries.CheckWebDiscountUsage(ctx,
+	res, err := p.persistenceQueries.CheckWebDiscountUsage(ctx,
 		db.CheckWebDiscountUsageParams{
 			ID:         req.ID,
 			DiscountID: req.DiscountID,
@@ -404,7 +404,8 @@ func (p *paymentIntentPersistence) CheckWebDiscountUsage(ctx context.Context,
 			zap.Error(err))
 		return false, err
 	}
-	return true, nil
+
+	return res != 0, nil
 }
 
 func (p *paymentIntentPersistence) CreateSplitPaymentRule(
