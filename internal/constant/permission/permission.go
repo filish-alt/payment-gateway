@@ -54,11 +54,26 @@ const (
 	AddConfig                    Permissions = "add-config"
 	GetConfigs                   Permissions = "get-configs"
 	CreatePaymentProviderConfig  Permissions = "create-payment-provider-config"
+	InviteUser                   Permissions = "invite-user-by-phone"
 	GetUserByPhone               Permissions = "get-user-by-phone"
 	CreatePartnerMerchant        Permissions = "create-partner-merchant"
 	GenerateMerchantKey          Permissions = "generate-merchant-key"
 	RevokeMerchantKey            Permissions = "revoke-merchant-key"
 	GenerateMerchantPaymentKey   Permissions = "generate-merchant-payment-key"
+	ListMerchantKeys             Permissions = "list-merchant-keys"
+	ListMerchantPaymentKeys      Permissions = "list-merchant-payment-keys"
+	DeleteMerchantKey            Permissions = "delete-merchant-key"
+	DeleteMerchantPaymentKey     Permissions = "delete-merchant-payment-key"
+	GetAccountDetails            Permissions = "get-account-details"
+	GetTransactionsList          Permissions = "get-transactions-list"
+	CreateGigWallet              Permissions = "create-gig-wallet"
+	GetWallet                    Permissions = "get-wallet-information"
+	UpdateWallet                 Permissions = "update-wallet-information"
+	GetMerchantWallets           Permissions = "get-merchant-wallets"
+	CreateQRCode                 Permissions = "create-wallet-qr-code"
+	DeleteWallet                 Permissions = "delete-merchant-wallet"
+	DeleteQRCode                 Permissions = "delete-qr-code"
+	ListActivityLogs             Permissions = "list-activity-logs"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -609,7 +624,8 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Resource: "payment-gateway:users:list",
 					Fields:   []string{"*"},
 				},
-			}},
+			},
+		},
 		CreatePaymentIntents: {
 			{
 				Name:        "create-payment-intents",
@@ -761,6 +777,19 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Domains: []string{authDomains.Merchant.ID, authDomains.System.ID},
 			},
 		},
+		InviteUser: {
+			{
+				Name:        "Invite Users",
+				Description: "Allows to Invite a user using his/her phone number.",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodPost,
+					Resource: "payment-gateway:users:invite-user-by-phone",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID},
+			},
+		},
 		CreatePartnerMerchant: {
 			{
 				Name:        "create partner merchant",
@@ -813,6 +842,197 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Fields:   []string{"*"},
 				},
 				Domains: []string{authDomains.Merchant.ID},
+			},
+		},
+
+		ListMerchantKeys: {
+			{
+				Name:        "list merchant keys",
+				Description: "Allows listing all merchant keys",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:merchant-keys:list",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID},
+			},
+		},
+		ListMerchantPaymentKeys: {
+			{
+				Name:        "list merchant payment keys",
+				Description: "Allows listing all merchant payment keys",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:merchant-payment-keys:list",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID},
+			},
+		},
+
+		DeleteMerchantKey: {
+			{
+				Name:        "Delete Merchant key",
+				Description: "Allows deleting a specific merchant key",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodDelete,
+					Resource: "payment-gateway:merchant-keys:delete",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID},
+			},
+		},
+
+		DeleteMerchantPaymentKey: {
+			{
+				Name:        "Delete Merchant Payment key",
+				Description: "Allows deleting a specific merchant payment key",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodDelete,
+					Resource: "payment-gateway:merchant-payment-keys:delete",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID},
+			},
+		},
+		GetAccountDetails: {
+			{
+				Name:        "get account details",
+				Description: "Allows to get account details",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:accounts:get-account-details",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID},
+			},
+		},
+
+		GetTransactionsList: {
+			{
+				Name:        "get transactions list",
+				Description: "Allows to get transactions list",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:transactions:get-transactions-list",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID, authDomains.System.ID},
+			},
+		},
+		CreateGigWallet: {
+			{
+				Name:        "Create gig wallet",
+				Description: "Allows to create gig wallet",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodPost,
+					Resource: "payment-gateway:wallets:create-gig-wallet",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID},
+			},
+		},
+		UpdateWallet: {
+			{
+				Name:        "Update wallet information",
+				Description: "Allows to update wallet information",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodPatch,
+					Resource: "payment-gateway:wallets:update-wallet-information",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID},
+			},
+		},
+		DeleteWallet: {
+			{
+				Name:        "Delete merchant wallet",
+				Description: "Allows to delete merchant wallet",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodDelete,
+					Resource: "payment-gateway:wallets:delete-merchant-wallet",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID},
+			},
+		},
+		DeleteQRCode: {
+			{
+				Name:        "Delete QR code",
+				Description: "Allows to delete wallet's QR code",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodDelete,
+					Resource: "payment-gateway:wallets:delete-qr-code",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID},
+			},
+		},
+		GetMerchantWallets: {
+			{
+				Name:        "Get merchant wallets list",
+				Description: "Allows to get all the merchant wallets detail",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:wallets:wallet-list",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID, authDomains.System.ID},
+			},
+		},
+		GetWallet: {
+			{
+				Name:        "Get wallet details",
+				Description: "Allows retrieving details of a specific wallet",
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:wallets:get",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+					authDomains.System.ID,
+				},
+			},
+		},
+		CreateQRCode: {
+			{
+				Name:        "Create qr code for wallet",
+				Description: "Allows creating a qr code for merchant wallet",
+				Statement: opa.Statement{
+					Action:   http.MethodPost,
+					Resource: "payment-gateway:wallets:create-qr-code",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		ListActivityLogs: {
+			{
+				Name:        "list activity logs",
+				Description: "Allows listing all activity logs",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:activity-logs:list",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID, authDomains.System.ID},
 			},
 		},
 	}

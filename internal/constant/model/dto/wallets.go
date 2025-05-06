@@ -1,0 +1,236 @@
+package dto
+
+import (
+	"fmt"
+	"paymentgateway/internal/constant"
+	"time"
+
+	validation "github.com/go-ozzo/ozzo-validation/v4"
+	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
+)
+
+type CreateWalletsParams struct {
+	// Name is the name of the wallet.
+	Name string `json:"name"`
+	// Description provides additional details about the wallet.
+	Description string `json:"description"`
+	// PaymentChannels is a list of UUIDs representing the payment channels associated with the wallet.
+	PaymentChannels []uuid.UUID `json:"payment_channels"`
+}
+
+func (w CreateWalletsParams) Validate(pm []PaymentMethod) error {
+	return validation.ValidateStruct(&w,
+		validation.Field(&w.Name, validation.Required.Error("name is required")),
+		validation.Field(&w.Description, validation.Required.Error("description is required")),
+		validation.Field(&w.PaymentChannels, validation.By(func(value interface{}) error {
+			v, ok := value.([]uuid.UUID)
+			if !ok {
+				return fmt.Errorf("invalid payment channels list")
+			}
+			if v != nil {
+				if !VerifyPaymentMethod(pm, v) {
+					return fmt.Errorf("invalid payment channel")
+				}
+			}
+			return nil
+		})),
+	)
+}
+
+// Wallet represents the structure for a wallet's details.
+// It includes fields for the wallet's ID, merchant ID, name, description, type, wallet ID, status, and timestamps.
+type Wallet struct {
+	// ID is the unique identifier for the wallet.
+	ID uuid.UUID `json:"id,omitempty"`
+	// Merchant identifies the merchant associated with the wallet
+	Merchant *Merchant `json:"merchant,omitempty"`
+	// MerchantID is the unique identifier for the merchant associated with the wallet.
+	MerchantID uuid.UUID `json:"merchant_id,omitempty"`
+	// Name is the name of the wallet.
+	Name string `json:"name,omitempty"`
+	// Description provides additional details about the wallet.
+	Description string `json:"description,omitempty"`
+	// Type specifies the type of the wallet.
+	// Types of the wallet
+	// * MAIN
+	// * GIG
+	Type constant.WalletType `json:"type,omitempty"`
+	// WalletID is the unique identifier for the wallet.
+	WalletID string `json:"wallet_id,omitempty"`
+	// Status indicates the current status of the wallet.
+	// Status of the wallet
+	// * ACTIVE
+	// * INACTIVE
+	Status constant.Status `json:"status,omitempty"`
+	// CreatedAt is the timestamp when the wallet was created.
+	CreatedAt time.Time `json:"created_at,omitempty"`
+	// UpdatedAt is the timestamp when the wallet was last updated.
+	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// PaymentChannels is a list of payment methods associated with the wallet.
+	PaymentChannels []PaymentMethod `json:"payment_channels,omitempty"`
+	// AccountDetail is the financial information of the wallet.
+	AccountDetail *AccountDetail `json:"account_detail,omitempty"`
+	// QRCode represents the qr_code of the wallet.
+	QRCodes []QrCode `json:"qr_codes,omitempty"`
+}
+
+// UpdateWallet represents the structure for updating a wallet's details.
+// It includes fields for the wallet's name, description, type, status, and associated payment channels.
+type UpdateWallet struct {
+	// Name is the name of the wallet.
+	Name string `json:"name"`
+	// Description provides additional details about the wallet.
+	Description string `json:"description"`
+	// Status indicates the current status of the wallet.
+	// Status of the wallet
+	// * ACTIVE
+	// * INACTIVE
+	Status constant.Status `json:"status"`
+	// PaymentChannels is a list of UUIDs representing the payment channels associated with the wallet.
+	PaymentChannels []uuid.UUID `json:"payment_channels"`
+}
+
+func (u *UpdateWallet) Validate(pm []PaymentMethod) error {
+	return validation.ValidateStruct(u,
+		validation.Field(&u.Status, validation.When(u.Status != constant.Status(""),
+			validation.In(
+				constant.StatusActive, constant.StatusInactive,
+			).Error(
+				fmt.Sprintf("status is invalid,it must be either %v or %v",
+					constant.StatusActive,
+					constant.StatusInactive,
+				),
+			),
+		)),
+		validation.Field(&u.PaymentChannels,
+			validation.When(
+				len(u.PaymentChannels) != 0, validation.By(func(value interface{}) error {
+					v, ok := value.([]uuid.UUID)
+					if !ok {
+						return fmt.Errorf("invalid payment channels list")
+					}
+					if v != nil {
+						if !VerifyPaymentMethod(pm, v) {
+							return fmt.Errorf("invalid payment channel")
+						}
+					}
+					return nil
+				}))),
+	)
+}
+
+// QrCode represents a QR code associated with a wallet.
+// It contains details about the QR code, such as its ID, amount, type, status, and associated wallet information.
+type QrCode struct {
+	// ID is the unique identifier of the QR code.
+	ID uuid.UUID `json:"id,omitempty"`
+	// Amount represents the monetary value associated with the QR code.
+	Amount decimal.Decimal `json:"amount,omitempty"`
+	// Type specifies the type of the QR code.
+	// Possible values:
+	// * DYNAMIC: The QR code is dynamically generated and may change.
+	// * STATIC: The QR code is static and does not change.
+	Type constant.QrCodeType `json:"type,omitempty"`
+	// Status indicates the current status of the QR code.
+	// Possible values:
+	// * ACTIVE: The QR code is active and can be used.
+	// * INACTIVE: The QR code is inactive and cannot be used.
+	Status constant.Status `json:"status,omitempty"`
+	// WalletID is the unique identifier of the wallet associated with the QR code.
+	WalletID uuid.UUID `json:"wallet_id,omitempty"`
+	// Wallet contains additional details about the wallet associated with the QR code.
+	Wallet *Wallet `json:"wallet,omitempty"`
+	// CreatedAt is the timestamp when the QR code was created.
+	CreatedAt time.Time `json:"created_at,omitempty"`
+	// UpdatedAt is the timestamp when the QR code was last updated.
+	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// ImageData contains the base64-encoded image data of the QR code.
+	ImageData string `json:"image_data,omitempty"`
+	// ExpiresAt is the timestamp when the QR code will expire.
+	ExpiresAt time.Time `json:"expires_at,omitempty"`
+}
+
+type CreateQrCode struct {
+	// Amount represents the monetary value associated with the QR code.
+	Amount decimal.Decimal `json:"amount,omitempty"`
+	// Type specifies the type of the wallet.
+	// Types of the wallet
+	// * DYNAMIC
+	// * STATIC
+	Type constant.QrCodeType `json:"type,omitempty"`
+	// ExpiresAt is the timestamp when the QR code will expire.
+	ExpiresAt time.Time `json:"expires_at,omitempty"`
+}
+
+func (c CreateQrCode) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.Amount,
+			validation.When(
+				c.Type == constant.QrCodeTypeStatic, validation.By(
+					ValidateDecimalMin(
+						decimal.NewFromInt(1),
+						fmt.Sprintf("amount must be greater than or equal to %v", 1),
+					),
+				),
+			),
+			validation.When(
+				c.Type == constant.QrCodeTypeDynamic, validation.By(func(value interface{}) error {
+					val, ok := value.(decimal.Decimal)
+					if !ok {
+						return fmt.Errorf("value must be a Decimal type: %T", value)
+					}
+					if !val.Equal(decimal.Zero) {
+						return validation.NewError("400", "amount should be zero for dynamic QR codes")
+					}
+					return nil
+				})),
+		),
+		validation.Field(&c.Type,
+			validation.Required.Error("qr code type is required"),
+			validation.In(
+				constant.QrCodeTypeDynamic, constant.QrCodeTypeStatic,
+			).Error(
+				fmt.Sprintf("invalid qr code type,it must be either %v or %v",
+					constant.QrCodeTypeDynamic, constant.QrCodeTypeStatic,
+				),
+			),
+		),
+		validation.Field(&c.ExpiresAt, validation.When(!c.ExpiresAt.IsZero(), validation.By(ValidateAfterCurrentTime))),
+	)
+}
+
+type QRPayment struct {
+	Amount      decimal.Decimal `json:"amount,omitempty"`
+	PhoneNumber string          `json:"phone_number,omitempty"`
+	Reason      string          `json:"reason,omitempty"`
+	FullName    string          `json:"full_name,omitempty"`
+}
+
+func (q QRPayment) Validate(qr *QrCode) error {
+	return validation.ValidateStruct(&q,
+		validation.Field(&q.PhoneNumber,
+			validation.Required.Error("phone number is required"),
+			validation.By(ValidatePhone)),
+		validation.Field(&q.Amount, validation.When(
+			qr.Type == constant.QrCodeTypeDynamic, validation.By(
+				ValidateDecimalMin(
+					decimal.NewFromInt(1),
+					fmt.Sprintf("amount must be greater than or equal to %v", 1),
+				),
+			),
+		),
+			validation.When(
+				qr.Type == constant.QrCodeTypeStatic, validation.By(func(value interface{}) error {
+					val, ok := value.(decimal.Decimal)
+					if !ok {
+						return fmt.Errorf("value must be a Decimal type: %T", value)
+					}
+					if !val.Equal(decimal.Zero) {
+						return validation.NewError("400", "amount should be zero for static QR codes")
+					}
+					return nil
+				})),
+		),
+	)
+}

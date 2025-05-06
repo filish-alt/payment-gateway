@@ -18,15 +18,15 @@ import (
 type product struct {
 	log                     logit.Logger
 	productStorage          storage.Product
-	SubscriptionPersistance storage.UserSubscription
+	SubscriptionPersistence storage.UserSubscription
 }
 
 func Init(log logit.Logger, productStorage storage.Product,
-	SubscriptionPersistance storage.UserSubscription) module.Product {
+	SubscriptionPersistence storage.UserSubscription) module.Product {
 	return &product{
 		log:                     log,
 		productStorage:          productStorage,
-		SubscriptionPersistance: SubscriptionPersistance,
+		SubscriptionPersistence: SubscriptionPersistence,
 	}
 }
 
@@ -381,7 +381,7 @@ func (p *product) DeleteProduct(ctx context.Context, merchantID, productID strin
 		return nil, err
 	}
 
-	err = p.SubscriptionPersistance.CancelUserSubscriptionOnProductDelete(ctx, pID)
+	err = p.SubscriptionPersistence.CancelUserSubscriptionOnProductDelete(ctx, pID)
 	if err != nil {
 		return nil, err
 	}

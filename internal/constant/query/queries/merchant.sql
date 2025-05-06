@@ -14,10 +14,7 @@ INSERT INTO "merchants" (
         "detail",
         "return_url",
         "callback_url",
-        "wallet_id",
-        "custom_wallet_id",
-        "payment_method_list",
-        "debit_wallet_id"
+        "payment_method_list"
     )
 VALUES (
         $1,
@@ -34,10 +31,7 @@ VALUES (
         $12,
         $13,
         $14,
-        $15,
-        $16,
-        $17,
-        $18
+        $15
     )
    ON CONFLICT (tin_number) WHERE deleted_at IS NULL DO UPDATE SET
     updated_at = now()
@@ -59,11 +53,8 @@ RETURNING "id",
     "callback_url",
     "created_at",
     "updated_at",
-    "wallet_id",
-    "custom_wallet_id",
     "service_fee",
-    "payment_method_list",
-    "debit_wallet_id";
+    "payment_method_list";
 -- name: GetMerchantBYLicense :one
 SELECT COUNT(license_number) AS count
 FROM merchants
@@ -87,14 +78,41 @@ select "id",
     "callback_url",
     "created_at",
     "updated_at",
-    "wallet_id",
-    "custom_wallet_id",
     "service_fee",
     "payment_method_list",
-    "debit_wallet_id"
-from merchants
-where id = $1
-    and deleted_at is null;
+    (select json_agg
+        (json_build_object
+            (
+                'id', mbc.id, 
+                'status', mbc.status, 
+                'merchant_id', mbc.merchant_id,
+                'created_at', mbc.created_at, 
+                'updated_at', mbc.updated_at,
+                'account_number', mbc.account_number,
+                'bank_id', mbc.bank_id,
+                'default_account', mbc.default_account
+            )
+        )
+    from merchant_bank_accounts mbc where mbc.merchant_id = m.id and mbc.deleted_at is null
+    ) as bank_accounts,
+    (select json_agg
+        (json_build_object
+            (
+                'id', w.id,
+                'merchant_id', w.merchant_id,
+                'type', w.type, 
+                'wallet_id', w.wallet_id, 
+                'name', w.name,
+                'description', w.description,
+                'created_at', w.created_at,
+                'updated_at', w.updated_at
+            )
+        )
+    from wallets w where w.merchant_id = m.id and w.deleted_at is null
+    ) as wallets
+from merchants m
+where m.id = $1
+    and m.deleted_at is null;
 
 -- name: GetMerchantByTinNumber :one
 select "id",
@@ -115,11 +133,8 @@ select "id",
     "callback_url",
     "created_at",
     "updated_at",
-    "wallet_id",
-    "custom_wallet_id",
     "service_fee",
-    "payment_method_list",
-    "debit_wallet_id"
+    "payment_method_list"
 from merchants m
 where m.tin_number = $1
     and deleted_at is null and 
@@ -138,9 +153,6 @@ set "name" = COALESCE(sqlc.narg('name'), name),
     "logo" = COALESCE(sqlc.narg('logo'), logo),
     "recurring" = COALESCE(sqlc.narg('recurring'), recurring),
     "detail" = COALESCE(sqlc.narg('detail'), detail),
-    "wallet_id" = COALESCE(sqlc.narg('wallet_id'), wallet_id),
-    "custom_wallet_id" = COALESCE(sqlc.narg('custom_wallet_id'), custom_wallet_id),
-    "debit_wallet_id" = COALESCE(sqlc.narg('debit_wallet_id'), debit_wallet_id),
     "return_url" = COALESCE(sqlc.narg('return_url'), return_url),
     "callback_url" = COALESCE(sqlc.narg('callback_url'), callback_url),
     "service_fee" = COALESCE(sqlc.narg('service_fee'), service_fee),
@@ -165,11 +177,8 @@ RETURNING "id",
     "callback_url",
     "created_at",
     "updated_at",
-    "wallet_id",
-    "custom_wallet_id",
     "service_fee",
-   "payment_method_list",
-    "debit_wallet_id";
+   "payment_method_list";
 -- name: GetMerchantByPriceID :one
 select "m"."id",
     "m"."name",
@@ -189,11 +198,8 @@ select "m"."id",
     "m"."callback_url",
     "m"."created_at",
     "m"."updated_at",
-    "m"."wallet_id",
-    "m"."custom_wallet_id",
     "m"."service_fee",
-    "m"."payment_method_list",
-    "m"."debit_wallet_id"
+    "m"."payment_method_list"
 from merchants m
     JOIN products p on p.merchant_id = m.id
     JOIN prices pr on pr.product_id = p.id
@@ -229,11 +235,8 @@ select
     'callback_url',m.callback_url,
     'created_at',m.created_at,
     'updated_at',m.updated_at,
-    'wallet_id',m.wallet_id,
-    'custom_wallet_id',m.custom_wallet_id,
     'service_fee',m.service_fee,
-    'payment_method_list',m.payment_method_list,
-    'debit_wallet_id',m.debit_wallet_id) as merchant
+    'payment_method_list',m.payment_method_list) as merchant
 from merchant_bank_accounts mbc
 JOIN merchants m on m.id=mbc.merchant_id
 where 

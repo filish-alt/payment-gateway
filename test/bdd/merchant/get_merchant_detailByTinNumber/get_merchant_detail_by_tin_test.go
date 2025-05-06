@@ -34,7 +34,7 @@ type getMerchantDetailTest struct {
 	acc            string
 }
 
-func TestGetMerchantDetail(t *testing.T) {
+func TestGetMerchantDetailByTinNumber(t *testing.T) {
 	p := &getMerchantDetailTest{
 		user: map[string]any{
 			"id":     uuid.NewString(),
@@ -43,11 +43,11 @@ func TestGetMerchantDetail(t *testing.T) {
 	}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("get-merchant-detail-test")
+	p.Logger.Named("get-merchant-detail-by-tin-number-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "get merchant detail",
 		&src.TestOptions{
 			Paths: []string{
@@ -163,7 +163,7 @@ func (s *getMerchantDetailTest) theUserShouldGetTheMerchantDetailInformation() e
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to unmarshal merchant detail method response")
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"unable to unmarshal test user subscription response", zap.Error(er))
 		return err
 	}
@@ -179,7 +179,6 @@ func (s *getMerchantDetailTest) theUserShouldGetTheMerchantDetailInformation() e
 		"LicenseNumber",
 		"TINNumber",
 		"Status",
-		"WalletID",
 		"CallbackURL",
 	})
 }
@@ -195,10 +194,10 @@ func (s *getMerchantDetailTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I am logged in as a merchant user$`, s.iAmLoggedInAsAMerchantUser)
 	ctx.Step(`^I have the "([^"]*)" permission$`, s.iHaveThePermission)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Instance.Logger,
+		err := s.PersistDB.TruncateTable(context.Background(), s.Logger,
 			[]string{"merchants", "users"})
 		if err != nil {
-			s.Instance.Logger.Error(ctx, "error while truncating tables")
+			s.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

@@ -17,6 +17,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/opa.git/mock"
 	"github.com/go-redis/redis/v8"
 	"github.com/spf13/viper"
+
 	"go.uber.org/zap"
 )
 
@@ -69,6 +70,7 @@ func InitPlatform(log logit.Logger, state foundation.State, publicKeyPath string
 		SMS:      InitSMS(httpClient, log.Named("sms"), state.SMSCred),
 	}
 }
+
 func InitPlatformMock(
 	state foundation.State,
 	publicKeyPath,

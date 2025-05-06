@@ -27,51 +27,54 @@ type biller struct {
 	logger                   logit.Logger
 	tokenMaker               token.Maker
 	cbeMobile                state.Cbemobile
-	customerPersistance      storage.Customer
-	currencyPersistance      storage.Currency
-	paymentPersistance       storage.PaymentIntent
+	customerPersistence      storage.Customer
+	currencyPersistence      storage.Currency
+	paymentPersistence       storage.PaymentIntent
 	config                   storage.Config
-	merchantPersistance      storage.Merchant
-	paymentMethodPersistance storage.PaymentMethod
+	merchantPersistence      storage.Merchant
+	paymentMethodPersistence storage.PaymentMethod
 	discount                 storage.Discount
 	accountingParams         state.AccountingParams
 	account                  storage.Accounts
 	acc                      accounting_client.AccountingClient
 	callBack                 storage.CallBack
-	httpClinet               platform.HTTPClient
+	httpClient               platform.HTTPClient
+	wallet                   storage.Wallet
 }
 
-func NewBiller(logger logit.Logger, cbemobile state.Cbemobile,
+func Init(logger logit.Logger, cbemobile state.Cbemobile,
 	tokenMaker token.Maker,
-	customerPersistance storage.Customer,
-	currencyPersistance storage.Currency,
-	paymentPersistance storage.PaymentIntent,
+	customerPersistence storage.Customer,
+	currencyPersistence storage.Currency,
+	paymentPersistence storage.PaymentIntent,
 	config storage.Config,
-	merchantPersistance storage.Merchant,
-	paymentMethodPersistance storage.PaymentMethod,
+	merchantPersistence storage.Merchant,
+	paymentMethodPersistence storage.PaymentMethod,
 	discount storage.Discount,
 	accountingParams state.AccountingParams,
 	account storage.Accounts,
 	acc accounting_client.AccountingClient,
 	callBack storage.CallBack,
-	httpClinet platform.HTTPClient,
+	httpClient platform.HTTPClient,
+	wallet storage.Wallet,
 ) module.Biller {
 	return &biller{
 		logger:                   logger,
 		tokenMaker:               tokenMaker,
 		cbeMobile:                cbemobile,
-		customerPersistance:      customerPersistance,
-		currencyPersistance:      currencyPersistance,
-		paymentPersistance:       paymentPersistance,
+		customerPersistence:      customerPersistence,
+		currencyPersistence:      currencyPersistence,
+		paymentPersistence:       paymentPersistence,
 		config:                   config,
-		merchantPersistance:      merchantPersistance,
-		paymentMethodPersistance: paymentMethodPersistance,
+		merchantPersistence:      merchantPersistence,
+		paymentMethodPersistence: paymentMethodPersistence,
 		discount:                 discount,
 		accountingParams:         accountingParams,
 		account:                  account,
 		acc:                      acc,
 		callBack:                 callBack,
-		httpClinet:               httpClinet,
+		httpClient:               httpClient,
+		wallet:                   wallet,
 	}
 }
 func (b *biller) GenerateBillerToken(ctx context.Context,
@@ -124,7 +127,7 @@ func (b *biller) CBEMobileQuery(ctx context.Context, req cbemobile.CBEMobileQuer
 		b.logger.Error(ctx, "invalid phone number")
 		return nil, err
 	}
-	customer, err := b.customerPersistance.CreateCustomer(ctx, dto.Customer{
+	customer, err := b.customerPersistence.CreateCustomer(ctx, dto.Customer{
 		MerchantID:  merchantKey.Merchant.ID,
 		PhoneNumber: phone,
 		FullName:    req.CustomerName,
@@ -132,7 +135,7 @@ func (b *biller) CBEMobileQuery(ctx context.Context, req cbemobile.CBEMobileQuer
 	if err != nil {
 		return nil, err
 	}
-	currency, err := b.currencyPersistance.GetCurrenciesByCode(ctx, constant.ETB)
+	currency, err := b.currencyPersistence.GetCurrenciesByCode(ctx, constant.ETB)
 	if err != nil {
 		return nil, err
 	}
@@ -148,14 +151,21 @@ func (b *biller) CBEMobileQuery(ctx context.Context, req cbemobile.CBEMobileQuer
 	}
 	amount, err := decimal.NewFromString(amountS)
 	if err != nil {
-		return nil, errors.ErrCBEMobileError.New("invalid decimal format")
+		err := errors.ErrCBEMobileError.New("invalid decimal format")
+		b.logger.Error(ctx, "invalid decimal format", zap.Error(err))
+		return nil, err
 	}
 	desc, ok := req.GetValueByKey(constant.Mark)
 	if !ok {
 		desc = "Payment for " + req.BillID
 	}
-	extra := make(map[string]interface{}, 1)
-	pay, err := b.paymentPersistance.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
+
+	wallet, err := b.wallet.GetPrimaryWalletByMerchantID(ctx, merchantKey.Merchant.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	pay, err := b.paymentPersistence.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ThirdPartyPaymentID: req.EndToEndTxnID,
 		PaymentType:         constant.PaymentTypeBiller,
 		Status:              constant.StatusProcessing,
@@ -164,16 +174,18 @@ func (b *biller) CBEMobileQuery(ctx context.Context, req cbemobile.CBEMobileQuer
 		ReturnURL:           merchantKey.Merchant.ReturnURL,
 		MerchantID:          merchantKey.Merchant.ID,
 		Description:         desc,
-		Extra:               extra,
 		BillRefNO:           req.BillID,
 		SplitBill:           constant.StatusBoolNO,
 		CurrencyID:          currency.ID,
 		CustomerID:          customer.ID,
 		ConfigVersion:       config.Version,
+		WalletID:            wallet.ID,
 	})
 	if err != nil {
 		return nil, err
 	}
+
+	fmt.Println("payment intent", pay.ID.String())
 	// some code here
 	return &cbemobile.CBEMobileQueryResponse{
 		Status:              "Success",
@@ -219,7 +231,7 @@ func (b *biller) CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePa
 		b.logger.Error(ctx, "invalid payment intent id", zap.Error(err))
 		return nil, err
 	}
-	pay, err := b.paymentPersistance.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
+	pay, err := b.paymentPersistence.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
 	if err != nil {
 		return nil, err
 	}
@@ -242,7 +254,7 @@ func (b *biller) CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePa
 			b.logger.Error(ctx, "amount should be greater than or equal to default amount", zap.Error(err))
 			return nil, err
 		}
-		if _, err = b.paymentPersistance.UpdatePaymentIntent(ctx,
+		if _, err = b.paymentPersistence.UpdatePaymentIntent(ctx,
 			dto.CreatePaymentIntent{
 				ID:     pID,
 				Amount: newAmount,
@@ -264,7 +276,7 @@ func (b *biller) CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePa
 		return nil, err
 	}
 	if account != nil {
-		sc.MerchantProviderAccount = b.accountingParams.CBEMobileCashInAccount
+		sc.MerchantProviderAccount = account.CbeAccountCbeMobileCashIn
 	}
 
 	if err = b.billerPaymentConfirmation(ctx, sc); err != nil {
@@ -283,7 +295,7 @@ func (b *biller) CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePa
 func (b *biller) billerPaymentConfirmation(ctx context.Context,
 	sc dto.WebPaymentConfirmation) error {
 	if sc.PaymentSucceeded != constant.StatusBoolYes {
-		_, err := b.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		_, err := b.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ID:           sc.PaymentID,
 			Status:       constant.StatusFailed,
 			ReasonFailed: sc.ReasonFailed,
@@ -291,7 +303,7 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 		return err
 	}
 
-	checkPayment, err := b.paymentPersistance.GetPaymentIntentDetail(ctx, sc.PaymentID, uuid.Nil)
+	checkPayment, err := b.paymentPersistence.GetPaymentIntentDetail(ctx, sc.PaymentID, uuid.Nil)
 	if err != nil {
 		return err
 	}
@@ -306,26 +318,26 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 		return err
 	}
 
-	if _, err := b.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+	if _, err := b.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ID:     checkPayment.ID,
 		Status: constant.StatusAccountingTransactionPending,
 	}); err != nil {
 		return err
 	}
 
-	pm, err := b.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, sc.PaymentMethodName)
+	pm, err := b.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, sc.PaymentMethodName)
 	if err != nil {
 		return err
 	}
 
-	trX, err := b.paymentPersistance.GetTransactionByProviderTransID(ctx,
+	trX, err := b.paymentPersistence.GetTransactionByProviderTransID(ctx,
 		sc.UniqueRefNo)
 	if err != nil {
 		if !errorx.IsOfType(err, errors.ErrNoRecordFound) {
 			return err
 		}
 
-		trX, err = b.paymentPersistance.CreateTransaction(ctx, dto.CreateTransaction{
+		trX, err = b.paymentPersistence.CreateTransaction(ctx, dto.CreateTransaction{
 			ProviderTransID: sc.UniqueRefNo,
 			Amount:          checkPayment.Amount,
 			CustomerID:      checkPayment.Customer.ID,
@@ -350,7 +362,7 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 		)
 		return err
 	}
-	merchant, err := b.merchantPersistance.GetMerchantByID(ctx, checkPayment.MerchantID)
+	merchant, err := b.merchantPersistence.GetMerchantByID(ctx, checkPayment.MerchantID)
 	if err != nil {
 		return err
 	}
@@ -366,7 +378,7 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 			return err
 		}
 		discountValue = discount.Amount
-		if discount.DiscountType == constant.AmountTypePERCENT {
+		if discount.DiscountType == constant.AmountTypePercentage {
 			discountValue = checkPayment.Amount.Mul(
 				discount.Amount.Div(decimal.NewFromInt(100)))
 		}
@@ -473,7 +485,7 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 		}
 	}
 
-	if _, err = b.paymentPersistance.UpdateTransaction(ctx, dto.CreateTransaction{
+	if _, err = b.paymentPersistence.UpdateTransaction(ctx, dto.CreateTransaction{
 		ID:               trX.ID,
 		Status:           constant.StatusSucceeded,
 		AccTransactionID: accTransaction.Data.Transaction.ID,
@@ -481,7 +493,7 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 		return err
 	}
 
-	payment, err := b.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+	payment, err := b.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ID:     checkPayment.ID,
 		Status: constant.StatusSucceeded,
 	})

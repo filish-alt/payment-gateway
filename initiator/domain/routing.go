@@ -8,6 +8,8 @@ import (
 	perm "paymentgateway/internal/constant/permission"
 
 	stateDto "paymentgateway/internal/constant/state"
+	"paymentgateway/internal/glue/routing/account"
+	"paymentgateway/internal/glue/routing/activitylog"
 	"paymentgateway/internal/glue/routing/asset"
 	"paymentgateway/internal/glue/routing/auth"
 	"paymentgateway/internal/glue/routing/biller"
@@ -28,6 +30,7 @@ import (
 	"paymentgateway/internal/glue/routing/transfer"
 	"paymentgateway/internal/glue/routing/user"
 	usersubscription "paymentgateway/internal/glue/routing/user_subscription"
+	"paymentgateway/internal/glue/routing/wallet"
 	zemenbank "paymentgateway/internal/glue/routing/zemen_bank"
 	"paymentgateway/internal/handler/middleware"
 	"paymentgateway/platform/token"
@@ -145,6 +148,12 @@ func InitRouter(
 		state.AuthDomains,
 		permissions,
 		authMiddleware)
+	biller.InitRoute(group, handler.biller, log.Named("biller-routes"),
+		state.AuthDomains, authMiddleware)
+	account.InitRoute(group, handler.account, log.Named("account-routes"), state.AuthDomains, permissions, authMiddleware)
+	wallet.InitRoute(group, handler.wallet, log.Named("wallet-routes"), state.AuthDomains, permissions, authMiddleware)
+
+	// register permissions
 	var x []opa.RegisterPermission
 	for _, v := range permissions {
 		x = append(x, v...)
@@ -152,6 +161,6 @@ func InitRouter(
 	if err := platformLayer.Opa.BulkCreatePermission(context.Background(), x); err != nil {
 		log.Fatal(context.Background(), "unable to register permissions", zap.Error(err))
 	}
-	biller.InitRoute(group, handler.biller, log.Named("biller-routes"),
-		state.AuthDomains, authMiddleware)
+	activitylog.InitRoute(group, handler.activityLog, log.Named("activity-log"),
+		state.AuthDomains, permissions, authMiddleware)
 }

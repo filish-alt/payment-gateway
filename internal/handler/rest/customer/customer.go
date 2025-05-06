@@ -41,6 +41,7 @@ func Init(customerModule module.Customer, log logit.Logger, timeout time.Duratio
 //	@param			merchant_id		path		string					false	"merchant id"
 //	@Success		200				{object}	doc.SuccessResponse{data=[]dto.CustomerList,meta_data=doc.MetaData}
 //	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
+//	@Router			/customers [get]
 //	@Router			/system/customers [get]
 //	@Router			/merchants/{merchant_id}/customers [get]
 //	@security		BearerAuth

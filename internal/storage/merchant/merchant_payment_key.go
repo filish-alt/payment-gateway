@@ -12,18 +12,18 @@ import (
 	"go.uber.org/zap"
 )
 
-func (m *merchantPersistance) GetMerchantPaymentKeyByMerchantID(ctx context.Context, merchantID, paymentID uuid.UUID) (
+func (m *merchantPersistence) GetMerchantPaymentKeyByMerchantID(ctx context.Context, merchantID, paymentID uuid.UUID) (
 	*dto.MerchantPaymentKey, error) {
-	merchantkey, err := m.persistenceQueries.GetMerchantPaymentKeyByMerchantPaymentID(ctx,
+	merchantKey, err := m.persistenceQueries.GetMerchantPaymentKeyByMerchantPaymentID(ctx,
 		db.GetMerchantPaymentKeyByMerchantPaymentIDParams{
 			MerchantID:      merchantID,
 			PaymentMethodID: paymentID,
 		})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "merchant-key is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "merchant-key not found")
 			m.logger.Error(ctx,
-				"merchant-key is not found",
+				"merchant-key not found",
 				zap.Error(err),
 				zap.String("merchant-id", merchantID.String()),
 			)
@@ -35,46 +35,45 @@ func (m *merchantPersistance) GetMerchantPaymentKeyByMerchantID(ctx context.Cont
 		return nil, err
 	}
 	return &dto.MerchantPaymentKey{
-		ID:              merchantkey.ID,
-		TokenID:         merchantkey.TokenID,
-		ClientID:        merchantkey.ClientID,
-		PaymentMethodID: merchantkey.PaymentMethodID,
-		Status:          constant.Status(merchantkey.Status),
-		CreatedAt:       merchantkey.CreatedAt,
+		ID:              merchantKey.ID,
+		TokenID:         merchantKey.TokenID,
+		ClientID:        merchantKey.ClientID,
+		PaymentMethodID: merchantKey.PaymentMethodID,
+		Status:          constant.Status(merchantKey.Status),
+		CreatedAt:       merchantKey.CreatedAt,
 		Merchant: dto.Merchant{
-			ID:                merchantkey.MerchantID,
-			Name:              merchantkey.MerchantName,
-			Email:             merchantkey.MerchantEmail,
-			PhoneNumber:       merchantkey.MerchantPhoneNumber,
-			Address:           merchantkey.MerchantAddress,
-			MerchantName:      merchantkey.MerchantName,
-			Logo:              merchantkey.MerchantLogo.String,
-			ReturnURL:         merchantkey.MerchantReturnUrl.String,
-			WalletID:          merchantkey.MerchantWalletID.String,
-			CreatedAt:         merchantkey.MerchantCreatedAt,
-			Status:            constant.Status(merchantkey.MerchantStatus),
-			Recurring:         constant.StatusBool(merchantkey.MerchantRecurring.String),
-			CallbackURL:       merchantkey.MerchantCallbackUrl.String,
-			ServiceFee:        merchantkey.MerchantServiceFee.Decimal,
-			UpdatedAt:         merchantkey.MerchantUpdatedAt,
-			PaymentMethodList: merchantkey.PaymentMethodList,
+			ID:                merchantKey.MerchantID,
+			Name:              merchantKey.MerchantName,
+			Email:             merchantKey.MerchantEmail,
+			PhoneNumber:       merchantKey.MerchantPhoneNumber,
+			Address:           merchantKey.MerchantAddress,
+			MerchantName:      merchantKey.MerchantName,
+			Logo:              merchantKey.MerchantLogo.String,
+			ReturnURL:         merchantKey.MerchantReturnUrl.String,
+			CreatedAt:         merchantKey.MerchantCreatedAt,
+			Status:            constant.Status(merchantKey.MerchantStatus),
+			Recurring:         constant.StatusBool(merchantKey.MerchantRecurring.String),
+			CallbackURL:       merchantKey.MerchantCallbackUrl.String,
+			ServiceFee:        merchantKey.MerchantServiceFee.Decimal,
+			UpdatedAt:         merchantKey.MerchantUpdatedAt,
+			PaymentMethodList: merchantKey.PaymentMethodList,
 		},
 	}, nil
 }
-func (m *merchantPersistance) CreateMerchantPaymentKey(ctx context.Context, req dto.CreateMerchantPaymentKeyParams) (
+func (m *merchantPersistence) CreateMerchantPaymentKey(ctx context.Context, req dto.CreateMerchantPaymentKeyParams) (
 	*dto.MerchantPaymentKey, error) {
-	merchantkey, err := m.persistenceQueries.GenerateMerchantPaymentKey(ctx, req)
+	merchantKey, err := m.persistenceQueries.GenerateMerchantPaymentKey(ctx, req)
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "Unable to create merchant key")
 		m.logger.Error(ctx, "Error creating merchant key", zap.Error(err))
 		return nil, err
 	}
-	return merchantkey, nil
+	return merchantKey, nil
 }
-func (m merchantPersistance) InActiveMerchantPaymentkey(ctx context.Context,
+func (m merchantPersistence) InActiveMerchantPaymentKey(ctx context.Context,
 	merchantID, paymentMethodID uuid.UUID) error {
-	err := m.persistenceQueries.InActiveMerchantPaymentkey(ctx,
-		db.InActiveMerchantPaymentkeyParams{
+	err := m.persistenceQueries.InActiveMerchantPaymentKey(ctx,
+		db.InActiveMerchantPaymentKeyParams{
 			MerchantID:      merchantID,
 			PaymentMethodID: paymentMethodID,
 		})

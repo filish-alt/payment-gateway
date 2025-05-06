@@ -34,9 +34,9 @@ func (p *persistence) GetPayOut(ctx context.Context, payoutID uuid.UUID) (*dto.P
 	payout, err := p.persistenceQueries.GetPayOut(ctx, payoutID)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "payout request is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "payout request not found")
 			p.logger.Error(ctx,
-				"payout request is not found",
+				"payout request not found",
 				zap.Error(err),
 				zap.String("payout-id", payoutID.String()),
 			)

@@ -20,20 +20,20 @@ import (
 	"go.uber.org/zap"
 )
 
-type merchantPersistance struct {
+type merchantPersistence struct {
 	persistenceQueries persistencedb.PersistenceDB
 	logger             logit.Logger
 }
 
 func InitMerchant(persistenceQueries persistencedb.PersistenceDB,
 	logger logit.Logger) storage.Merchant {
-	return &merchantPersistance{
+	return &merchantPersistence{
 		logger:             logger,
 		persistenceQueries: persistenceQueries,
 	}
 }
 
-func (m *merchantPersistance) CreateMerchant(ctx context.Context,
+func (m *merchantPersistence) CreateMerchant(ctx context.Context,
 	param dto.Merchant) (*dto.Merchant, error) {
 
 	createdMerchant, err := m.persistenceQueries.CreateMerchant(ctx,
@@ -78,13 +78,12 @@ func (m *merchantPersistance) CreateMerchant(ctx context.Context,
 		ServiceFee:        createdMerchant.ServiceFee.Decimal,
 		CreatedAt:         createdMerchant.CreatedAt,
 		UpdatedAt:         createdMerchant.UpdatedAt,
-		WalletID:          createdMerchant.WalletID.String,
 		PaymentMethodList: createdMerchant.PaymentMethodList,
 	}, nil
 
 }
 
-func (m *merchantPersistance) CheckIFExist(ctx context.Context,
+func (m *merchantPersistence) CheckIFExist(ctx context.Context,
 	licenseNumber string) (bool, error) {
 
 	merchant, err := m.persistenceQueries.GetMerchantBYLicense(ctx,
@@ -99,13 +98,13 @@ func (m *merchantPersistance) CheckIFExist(ctx context.Context,
 
 }
 
-func (m *merchantPersistance) GetMerchantByID(ctx context.Context, merchantID uuid.UUID) (*dto.Merchant, error) {
+func (m *merchantPersistence) GetMerchantByID(ctx context.Context, merchantID uuid.UUID) (*dto.Merchant, error) {
 	merchant, err := m.persistenceQueries.GetMerchantByID(ctx, merchantID)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "merchant is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "merchant not found")
 			m.logger.Error(ctx,
-				"merchant is not found",
+				"merchant not found",
 				zap.Error(err),
 				zap.String("merchant-id", merchantID.String()),
 			)
@@ -118,6 +117,29 @@ func (m *merchantPersistance) GetMerchantByID(ctx context.Context, merchantID uu
 			zap.Error(err))
 		return nil, err
 	}
+
+	wallets := []dto.Wallet{}
+	if merchant.Wallets.Bytes != nil {
+		if err := json.Unmarshal(merchant.Wallets.Bytes, &wallets); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal wallet fields")
+			m.logger.Error(ctx,
+				"unable to unmarshal wallet fields", zap.Error(err),
+				zap.String("wallet", string(merchant.Wallets.Bytes)))
+			return nil, err
+		}
+	}
+
+	bankAccounts := []dto.MerchantBankAccount{}
+	if merchant.BankAccounts.Bytes != nil {
+		if err := json.Unmarshal(merchant.BankAccounts.Bytes, &bankAccounts); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal wallet fields")
+			m.logger.Error(ctx,
+				"unable to unmarshal wallet fields", zap.Error(err),
+				zap.String("wallet", string(merchant.BankAccounts.Bytes)))
+			return nil, err
+		}
+	}
+
 	return &dto.Merchant{
 		ID:                merchant.ID,
 		Name:              merchant.Name,
@@ -136,12 +158,13 @@ func (m *merchantPersistance) GetMerchantByID(ctx context.Context, merchantID uu
 		ServiceFee:        merchant.ServiceFee.Decimal,
 		CreatedAt:         merchant.CreatedAt,
 		UpdatedAt:         merchant.UpdatedAt,
-		WalletID:          merchant.WalletID.String,
 		MerchantName:      merchant.MerchantName.String,
 		PaymentMethodList: merchant.PaymentMethodList,
+		Wallets:           wallets,
+		BankAccounts:      bankAccounts,
 	}, nil
 }
-func (m *merchantPersistance) GetMerchantByTinNumber(ctx context.Context,
+func (m *merchantPersistence) GetMerchantByTinNumber(ctx context.Context,
 	tinNumber string, merchantID uuid.UUID) (*dto.Merchant, error) {
 	merchant, err := m.persistenceQueries.GetMerchantByTinNumber(ctx,
 		db.GetMerchantByTinNumberParams{
@@ -150,9 +173,9 @@ func (m *merchantPersistance) GetMerchantByTinNumber(ctx context.Context,
 		})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "merchant is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "merchant not found")
 			m.logger.Error(ctx,
-				"merchant is not found",
+				"merchant not found",
 				zap.Error(err),
 				zap.String("tin-number", tinNumber),
 			)
@@ -183,13 +206,12 @@ func (m *merchantPersistance) GetMerchantByTinNumber(ctx context.Context,
 		ServiceFee:        merchant.ServiceFee.Decimal,
 		CreatedAt:         merchant.CreatedAt,
 		UpdatedAt:         merchant.UpdatedAt,
-		WalletID:          merchant.WalletID.String,
 		MerchantName:      merchant.MerchantName.String,
 		PaymentMethodList: merchant.PaymentMethodList,
 	}, nil
 }
 
-func (m *merchantPersistance) UpdateMerchant(ctx context.Context, param dto.Merchant) (*dto.Merchant, error) {
+func (m *merchantPersistence) UpdateMerchant(ctx context.Context, param dto.Merchant) (*dto.Merchant, error) {
 	merchant, err := m.persistenceQueries.UpdateMerchant(ctx, db.UpdateMerchantParams{
 		ID:                param.ID,
 		Name:              sql.StringOrNull(param.Name),
@@ -206,15 +228,14 @@ func (m *merchantPersistance) UpdateMerchant(ctx context.Context, param dto.Merc
 		Recurring:         sql.StringOrNull(string(param.Recurring)),
 		ReturnUrl:         sql.StringOrNull(param.ReturnURL),
 		CallbackUrl:       sql.StringOrNull(param.CallbackURL),
-		WalletID:          sql.StringOrNull(param.WalletID),
 		ServiceFee:        sql.DecimalOrNull(param.ServiceFee),
 		PaymentMethodList: param.PaymentMethodList,
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "merchant is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "merchant not found")
 			m.logger.Error(ctx,
-				"merchant is not found",
+				"merchant not found",
 				zap.Error(err),
 				zap.String("merchant-id", param.ID.String()),
 			)
@@ -245,15 +266,14 @@ func (m *merchantPersistance) UpdateMerchant(ctx context.Context, param dto.Merc
 		ServiceFee:        merchant.ServiceFee.Decimal,
 		CreatedAt:         merchant.CreatedAt,
 		UpdatedAt:         merchant.UpdatedAt,
-		WalletID:          merchant.WalletID.String,
 		MerchantName:      merchant.MerchantName.String,
 		PaymentMethodList: merchant.PaymentMethodList,
 	}, nil
 }
 
-func (m *merchantPersistance) CreateMerchantKey(ctx context.Context, req dto.CreateMerchantKeyParams) (
+func (m *merchantPersistence) CreateMerchantKey(ctx context.Context, req dto.CreateMerchantKeyParams) (
 	*dto.MerchantKey, error) {
-	merchantkey, err := m.persistenceQueries.CreateMerchantKey(ctx, db.CreateMerchantKeyParams{
+	merchantKey, err := m.persistenceQueries.CreateMerchantKey(ctx, db.CreateMerchantKeyParams{
 		MerchantID:    req.MerchantID,
 		TokenID:       req.TokenID,
 		WebhookSecret: req.WebhookSecret,
@@ -264,23 +284,23 @@ func (m *merchantPersistance) CreateMerchantKey(ctx context.Context, req dto.Cre
 		return nil, err
 	}
 	return &dto.MerchantKey{
-		ID:            merchantkey.ID,
-		TokenID:       merchantkey.TokenID,
-		Merchant:      dto.Merchant{ID: merchantkey.MerchantID},
-		WebhookSecret: merchantkey.WebhookSecret,
-		Status:        constant.Status(merchantkey.Status),
-		CreatedAt:     merchantkey.CreatedAt,
+		ID:            merchantKey.ID,
+		TokenID:       merchantKey.TokenID,
+		Merchant:      dto.Merchant{ID: merchantKey.MerchantID},
+		WebhookSecret: merchantKey.WebhookSecret,
+		Status:        constant.Status(merchantKey.Status),
+		CreatedAt:     merchantKey.CreatedAt,
 	}, nil
 }
 
-func (m *merchantPersistance) GetMerchantKeyByMerchantID(ctx context.Context, merchantID uuid.UUID) (
+func (m *merchantPersistence) GetMerchantKeyByMerchantID(ctx context.Context, merchantID uuid.UUID) (
 	*dto.MerchantKey, error) {
-	merchantkey, err := m.persistenceQueries.GetMerchantKeyByMerchantID(ctx, merchantID)
+	merchantKey, err := m.persistenceQueries.GetMerchantKeyByMerchantID(ctx, merchantID)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "merchant-key is not found")
+			err := errors.ErrNoRecordFound.Wrap(err, "merchant-key not found")
 			m.logger.Error(ctx,
-				"merchant-key is not found",
+				"merchant-key not found",
 				zap.Error(err),
 				zap.String("merchant-id", merchantID.String()),
 			)
@@ -288,37 +308,36 @@ func (m *merchantPersistance) GetMerchantKeyByMerchantID(ctx context.Context, me
 		}
 
 		err = errors.ErrUnableToGet.Wrap(err, "Unable to get merchant key")
-		m.logger.Error(ctx, "Error get merchant key", zap.Error(err))
+		m.logger.Error(ctx, "Error getting merchant key", zap.Error(err))
 		return nil, err
 	}
 	return &dto.MerchantKey{
-		ID:            merchantkey.ID,
-		TokenID:       merchantkey.TokenID,
-		WebhookSecret: merchantkey.WebhookSecret,
-		Status:        constant.Status(merchantkey.Status),
-		CreatedAt:     merchantkey.CreatedAt,
+		ID:            merchantKey.ID,
+		TokenID:       merchantKey.TokenID,
+		WebhookSecret: merchantKey.WebhookSecret,
+		Status:        constant.Status(merchantKey.Status),
+		CreatedAt:     merchantKey.CreatedAt,
 		Merchant: dto.Merchant{
-			ID:                merchantkey.MerchantID,
-			Name:              merchantkey.MerchantName,
-			Email:             merchantkey.MerchantEmail,
-			PhoneNumber:       merchantkey.MerchantPhoneNumber,
-			Address:           merchantkey.MerchantAddress,
-			MerchantName:      merchantkey.MerchantName,
-			Logo:              merchantkey.MerchantLogo.String,
-			ReturnURL:         merchantkey.MerchantReturnUrl.String,
-			WalletID:          merchantkey.MerchantWalletID.String,
-			CreatedAt:         merchantkey.MerchantCreatedAt,
-			Status:            constant.Status(merchantkey.MerchantStatus),
-			Recurring:         constant.StatusBool(merchantkey.MerchantRecurring.String),
-			CallbackURL:       merchantkey.MerchantCallbackUrl.String,
-			ServiceFee:        merchantkey.MerchantServiceFee.Decimal,
-			UpdatedAt:         merchantkey.MerchantUpdatedAt,
-			PaymentMethodList: merchantkey.PaymentMethodList,
+			ID:                merchantKey.MerchantID,
+			Name:              merchantKey.MerchantName,
+			Email:             merchantKey.MerchantEmail,
+			PhoneNumber:       merchantKey.MerchantPhoneNumber,
+			Address:           merchantKey.MerchantAddress,
+			MerchantName:      merchantKey.MerchantName,
+			Logo:              merchantKey.MerchantLogo.String,
+			ReturnURL:         merchantKey.MerchantReturnUrl.String,
+			CreatedAt:         merchantKey.MerchantCreatedAt,
+			Status:            constant.Status(merchantKey.MerchantStatus),
+			Recurring:         constant.StatusBool(merchantKey.MerchantRecurring.String),
+			CallbackURL:       merchantKey.MerchantCallbackUrl.String,
+			ServiceFee:        merchantKey.MerchantServiceFee.Decimal,
+			UpdatedAt:         merchantKey.MerchantUpdatedAt,
+			PaymentMethodList: merchantKey.PaymentMethodList,
 		},
 	}, nil
 }
 
-func (m *merchantPersistance) GetActiveMerchantBankAccount(
+func (m *merchantPersistence) GetActiveMerchantBankAccount(
 	ctx context.Context,
 	merchantID uuid.UUID,
 ) (*dto.MerchantBankAccount, error) {
@@ -326,9 +345,9 @@ func (m *merchantPersistance) GetActiveMerchantBankAccount(
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err,
-				"merchant account is not found")
+				"merchant account not found")
 			m.logger.Error(ctx,
-				"merchant account is not found",
+				"merchant account not found",
 				zap.Error(err),
 				zap.String("merchant-id",
 					merchantID.String()),
@@ -366,7 +385,7 @@ func (m *merchantPersistance) GetActiveMerchantBankAccount(
 	}, nil
 }
 
-func (m *merchantPersistance) GetListOfMerchants(ctx context.Context,
+func (m *merchantPersistence) GetListOfMerchants(ctx context.Context,
 	param pagewave.FilterParams) ([]dto.Merchant, *response.MetaData, error) {
 
 	result, metadata, err := m.persistenceQueries.GetListOfMerchants(ctx, param)
@@ -394,7 +413,6 @@ func (m *merchantPersistance) GetListOfMerchants(ctx context.Context,
 			Recurring:         constant.StatusBool(v.Recurring.String),
 			CallbackURL:       v.CallbackUrl.String,
 			Status:            constant.Status(v.Status),
-			WalletID:          v.WalletID.String,
 			ServiceFee:        v.ServiceFee.Decimal,
 			CreatedAt:         v.CreatedAt,
 			UpdatedAt:         v.UpdatedAt,
@@ -407,7 +425,7 @@ func (m *merchantPersistance) GetListOfMerchants(ctx context.Context,
 
 }
 
-func (m *merchantPersistance) AddMerchantBankAccount(
+func (m *merchantPersistence) AddMerchantBankAccount(
 	ctx context.Context,
 	merchantID uuid.UUID,
 	param dto.CreateBankAccount) (*dto.MerchantBankAccount, error) {
@@ -441,7 +459,7 @@ func (m *merchantPersistance) AddMerchantBankAccount(
 	}, nil
 }
 
-func (m *merchantPersistance) CheckBankAccount(
+func (m *merchantPersistence) CheckBankAccount(
 	ctx context.Context,
 	bankID uuid.UUID,
 	accountNumber string) (*dto.MerchantBankAccount, error) {
@@ -453,9 +471,9 @@ func (m *merchantPersistance) CheckBankAccount(
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err,
-				"bank account is not found")
+				"bank account not found")
 			m.logger.Error(ctx,
-				"bank account is not found",
+				"bank account not found",
 				zap.Error(err),
 				zap.String("bank-id", bankID.String()),
 				zap.String("account-number",
@@ -484,7 +502,7 @@ func (m *merchantPersistance) CheckBankAccount(
 	}, nil
 }
 
-func (m *merchantPersistance) UpdateMerchantBankAccount(
+func (m *merchantPersistence) UpdateMerchantBankAccount(
 	ctx context.Context,
 	param dto.UpdateMerchantBankAccount,
 	ID,
@@ -505,9 +523,9 @@ func (m *merchantPersistance) UpdateMerchantBankAccount(
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err,
-				"bank account is not found")
+				"bank account not found")
 			m.logger.Error(ctx,
-				"bank account is not found",
+				"bank account not found",
 				zap.Error(err),
 				zap.String("account-id", ID.String()),
 			)
@@ -535,9 +553,10 @@ func (m *merchantPersistance) UpdateMerchantBankAccount(
 		UpdatedAt:      account.UpdatedAt,
 	}, nil
 }
-func (m merchantPersistance) InActiveMerchantkey(ctx context.Context,
+
+func (m merchantPersistence) InActiveMerchantKey(ctx context.Context,
 	merchantID uuid.UUID) error {
-	err := m.persistenceQueries.InActiveMerchantkey(ctx, merchantID)
+	err := m.persistenceQueries.InActiveMerchantKey(ctx, merchantID)
 	if err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err,
 			"error updating the merchant key")
@@ -549,7 +568,113 @@ func (m merchantPersistance) InActiveMerchantkey(ctx context.Context,
 	}
 	return err
 }
-func (m *merchantPersistance) GenerateMerchantKey(ctx context.Context,
+func (m *merchantPersistence) GenerateMerchantKey(ctx context.Context,
 	req dto.CreateMerchantKeyParams) (err error) {
 	return m.persistenceQueries.GenerateMerchantKey(ctx, req)
+}
+
+func (m *merchantPersistence) GetListOfMerchantKeys(ctx context.Context,
+	param pagewave.FilterParams) ([]dto.MerchantKey, *response.MetaData, error) {
+
+	result, metadata, err := m.persistenceQueries.GetListOfMerchantKeys(ctx, param)
+
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "error unable to get the list of merchant keys")
+		m.logger.Error(ctx,
+			"error unable to get the list of merchant keys", zap.Error(err))
+		return nil, nil, err
+	}
+	merchantKeys := []dto.MerchantKey{}
+	for _, v := range result {
+		merchantKeys = append(merchantKeys, dto.MerchantKey{
+			ID:            v.ID,
+			TokenID:       v.TokenID,
+			WebhookSecret: v.WebhookSecret,
+			Merchant:      dto.Merchant{ID: v.MerchantID},
+			Status:        constant.Status(v.Status),
+			CreatedAt:     v.CreatedAt,
+		})
+
+	}
+
+	return merchantKeys, metadata, nil
+
+}
+
+func (m *merchantPersistence) GetListOfMerchantPaymentKeys(ctx context.Context,
+	param pagewave.FilterParams) ([]dto.MerchantPaymentKey, *response.MetaData, error) {
+
+	result, metadata, err := m.persistenceQueries.GetListOfMerchantPaymentKeys(ctx, param)
+
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "error unable to get the list of merchant payment keys")
+		m.logger.Error(ctx,
+			"error unable to get the list of merchant payment keys", zap.Error(err))
+		return nil, nil, err
+	}
+	merchantPaymentKeys := []dto.MerchantPaymentKey{}
+	for _, v := range result {
+		merchantPaymentKeys = append(merchantPaymentKeys, dto.MerchantPaymentKey{
+			ID:              v.ID,
+			TokenID:         v.TokenID,
+			ClientID:        v.ClientID,
+			Merchant:        dto.Merchant{ID: v.MerchantID},
+			Status:          constant.Status(v.Status),
+			PaymentMethodID: v.PaymentMethodID,
+			CreatedAt:       v.CreatedAt,
+		})
+
+	}
+
+	return merchantPaymentKeys, metadata, nil
+}
+
+func (m *merchantPersistence) DeleteMerchantKey(ctx context.Context,
+	merchantID, merchantKeyID uuid.UUID) (*dto.DeleteMerchantKeyConfirmation, error) {
+	status, err := m.persistenceQueries.DeleteMerchantKey(ctx, db.DeleteMerchantKeyParams{
+		MerchantID: merchantID,
+		ID:         merchantKeyID,
+	})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "merchant key not found")
+			m.logger.Error(ctx, "merchant key not found", zap.Error(err),
+				zap.String("merchant-key-id", merchantKeyID.String()))
+			return nil, err
+		}
+		err = errors.ErrUnableToUpdate.Wrap(err, "error deleting the merchant key")
+		m.logger.Error(ctx,
+			"unable to deleting merchant key", zap.Error(err),
+			zap.String("merchant-key-id", merchantKeyID.String()))
+		return nil, err
+	}
+	return &dto.DeleteMerchantKeyConfirmation{
+		Status:  string(status),
+		Message: "Merchant key deleted successfully",
+	}, nil
+}
+
+func (m *merchantPersistence) DeleteMerchantPaymentKey(ctx context.Context,
+	merchantID, merchantPaymentKeyID uuid.UUID) (*dto.DeleteMerchantKeyConfirmation, error) {
+	status, err := m.persistenceQueries.DeleteMerchantPaymentKey(ctx, db.DeleteMerchantPaymentKeyParams{
+		MerchantID: merchantID,
+		ID:         merchantPaymentKeyID,
+	})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "merchant payment key not found")
+			m.logger.Error(ctx, "merchant payment key not found", zap.Error(err),
+				zap.String("merchant-payment-key-id", merchantPaymentKeyID.String()))
+			return nil, err
+		}
+		err = errors.ErrUnableToUpdate.Wrap(err, "error deleting the merchant payment key")
+		m.logger.Error(ctx,
+			"unable to deleting merchant payment key", zap.Error(err),
+			zap.String("merchant-payment-key-id", merchantPaymentKeyID.String()))
+		return nil, err
+	}
+	return &dto.DeleteMerchantKeyConfirmation{
+		Status:  string(status),
+		Message: "Merchant payment key deleted successfully",
+	}, nil
 }

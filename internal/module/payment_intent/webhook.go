@@ -16,11 +16,11 @@ import (
 	"go.uber.org/zap"
 )
 
-func (p *paymentintent) AddWebPaymentEvent(
+func (p *paymentIntent) AddWebPaymentEvent(
 	ctx context.Context,
 	paymentIntentID uuid.UUID) error {
 
-	pd, err := p.paymentPersistance.GetPaymentIntentDetail(ctx, paymentIntentID, uuid.Nil)
+	pd, err := p.paymentPersistence.GetPaymentIntentDetail(ctx, paymentIntentID, uuid.Nil)
 	if err != nil {
 		return err
 	}
@@ -38,7 +38,7 @@ func (p *paymentintent) AddWebPaymentEvent(
 		return err
 	}
 
-	m, err := p.merchantPersistance.GetMerchantKeyByMerchantID(ctx, pd.MerchantID)
+	m, err := p.merchantPersistence.GetMerchantKeyByMerchantID(ctx, pd.MerchantID)
 	if err != nil {
 		return err
 	}
@@ -64,7 +64,7 @@ func (p *paymentintent) AddWebPaymentEvent(
 	return nil
 }
 
-func (p *paymentintent) TranslatePaymentStatus(
+func (p *paymentIntent) TranslatePaymentStatus(
 	pi *dto.PaymentIntent) dto.StatusResult {
 
 	sr := dto.StatusResult{}
@@ -79,7 +79,7 @@ func (p *paymentintent) TranslatePaymentStatus(
 	return sr
 }
 
-func (p *paymentintent) GenerateWebEvent(
+func (p *paymentIntent) GenerateWebEvent(
 	cb dto.CallBack,
 	pi *dto.PaymentIntent,
 	discount *dto.Discount,
@@ -113,7 +113,7 @@ func (p *paymentintent) GenerateWebEvent(
 	}
 }
 
-func (p *paymentintent) SendWebhookEvent(
+func (p *paymentIntent) SendWebhookEvent(
 	ctx context.Context,
 	payload []byte,
 	cb dto.CallBack,
@@ -137,7 +137,7 @@ func (p *paymentintent) SendWebhookEvent(
 				return nil, err
 			}
 
-			res, err := p.httpClinet.DoRequest(ctx,
+			res, err := p.httpClient.DoRequest(ctx,
 				http.MethodPost,
 				cb.URL,
 				"application/json",

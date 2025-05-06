@@ -47,7 +47,7 @@ func (s *userSubscription) RetryFailedCallBacks(ctx context.Context) {
 				continue
 			}
 
-			us, err := s.userSubscriptionPersistance.GetUserSubscriptionsByMethodID(ctx, pd.UserSubscriptionMethodID)
+			us, err := s.userSubscriptionPersistence.GetUserSubscriptionsByMethodID(ctx, pd.UserSubscriptionMethodID)
 			if err != nil {
 				s.handleCallbackError(ctx, cb.ID)
 				continue
@@ -62,7 +62,7 @@ func (s *userSubscription) RetryFailedCallBacks(ctx context.Context) {
 			}
 			e := s.GenerateUserSubscriptionEvent(cb, pd, us, discount, pd.Customer)
 
-			m, err := s.merchantPersistance.GetMerchantKeyByMerchantID(ctx, pd.MerchantID)
+			m, err := s.merchantPersistence.GetMerchantKeyByMerchantID(ctx, pd.MerchantID)
 			if err != nil {
 				s.handleCallbackError(ctx, cb.ID)
 				continue
@@ -79,7 +79,7 @@ func (s *userSubscription) RetryFailedCallBacks(ctx context.Context) {
 			s.SendWebhookEvent(ctx, payload, cb, m)
 
 		case string(constant.SubscriptionSuspended), string(constant.SubscriptionCancelled):
-			us, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
+			us, err := s.userSubscriptionPersistence.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
 				ID: cb.UserSubscriptionID,
 			})
 			if err != nil {
@@ -89,7 +89,7 @@ func (s *userSubscription) RetryFailedCallBacks(ctx context.Context) {
 
 			e := s.GenerateCancelUserSubscriptionEvent(cb, &us.Customer, us, &us.Price)
 
-			m, err := s.merchantPersistance.GetMerchantKeyByMerchantID(ctx, us.Customer.MerchantID)
+			m, err := s.merchantPersistence.GetMerchantKeyByMerchantID(ctx, us.Customer.MerchantID)
 			if err != nil {
 				s.handleCallbackError(ctx, cb.ID)
 				continue
@@ -124,7 +124,7 @@ func (s *userSubscription) AddUserSubscriptionPaymentEvent(
 		return err
 	}
 
-	us, err := s.userSubscriptionPersistance.GetUserSubscriptionsByMethodID(ctx, pd.UserSubscriptionMethodID)
+	us, err := s.userSubscriptionPersistence.GetUserSubscriptionsByMethodID(ctx, pd.UserSubscriptionMethodID)
 	if err != nil {
 		return err
 	}
@@ -144,7 +144,7 @@ func (s *userSubscription) AddUserSubscriptionPaymentEvent(
 		return err
 	}
 
-	m, err := s.merchantPersistance.GetMerchantKeyByMerchantID(ctx, pd.MerchantID)
+	m, err := s.merchantPersistence.GetMerchantKeyByMerchantID(ctx, pd.MerchantID)
 	if err != nil {
 		return err
 	}
@@ -170,7 +170,7 @@ func (s *userSubscription) AddUserSubscriptionPaymentEvent(
 }
 
 func (s *userSubscription) AddCancelUserSubscriptionWebhook(ctx context.Context, userSubscriptionID uuid.UUID) error {
-	us, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
+	us, err := s.userSubscriptionPersistence.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
 		ID: userSubscriptionID,
 	})
 
@@ -178,7 +178,7 @@ func (s *userSubscription) AddCancelUserSubscriptionWebhook(ctx context.Context,
 		return err
 	}
 
-	if !(us.Status == constant.StatusCancelled || us.Status == constant.StatusPassDue) {
+	if us.Status != constant.StatusCancelled && us.Status != constant.StatusPassDue {
 		err := errors.ErrInvalidUserSubscriptionStatus.New("user subscription is not cancelled")
 		s.logger.Error(ctx, "user subscription is not cancelled", zap.Error(err))
 		return err
@@ -200,7 +200,7 @@ func (s *userSubscription) AddCancelUserSubscriptionWebhook(ctx context.Context,
 	}
 	e := s.GenerateCancelUserSubscriptionEvent(cb, &us.Customer, us, &us.Price)
 
-	m, err := s.merchantPersistance.GetMerchantKeyByMerchantID(ctx, us.Customer.MerchantID)
+	m, err := s.merchantPersistence.GetMerchantKeyByMerchantID(ctx, us.Customer.MerchantID)
 	if err != nil {
 		return err
 	}
@@ -243,11 +243,11 @@ func (s *userSubscription) TranslateSubscriptionStatus(
 
 	sr := dto.StatusResult{}
 
-	switch {
-	case us.Status == constant.StatusPassDue:
+	switch us.Status {
+	case constant.StatusPassDue:
 		sr.Type = string(constant.FailedToRenewSubscription)
 		sr.Source = string(constant.SubscriptionSuspended)
-	case us.Status == constant.StatusCancelled:
+	case constant.StatusCancelled:
 		sr.Type = string(constant.UserSubscriptionCancelled)
 		sr.Source = string(constant.SubscriptionCancelled)
 	}

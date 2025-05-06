@@ -4,6 +4,7 @@ import (
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
 	"paymentgateway/internal/storage/account"
+	"paymentgateway/internal/storage/activitylog"
 	"paymentgateway/internal/storage/callbacks"
 	"paymentgateway/internal/storage/config"
 	"paymentgateway/internal/storage/cron"
@@ -20,6 +21,7 @@ import (
 	"paymentgateway/internal/storage/transfer"
 	usersubsctription "paymentgateway/internal/storage/user_subsctription"
 	"paymentgateway/internal/storage/users"
+	"paymentgateway/internal/storage/wallet"
 	zemenbank "paymentgateway/internal/storage/zemen_bank"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -44,6 +46,8 @@ type PersistenceLayer struct {
 	config           storage.Config
 	paymentProvider  storage.PaymentProvider
 	accounts         storage.Accounts
+	wallet           storage.Wallet
+	activityLog      storage.ActivityLog
 }
 
 func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) PersistenceLayer {
@@ -59,7 +63,7 @@ func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) Persisten
 		merchant: merchant.InitMerchant(db,
 			log.Named("merchant-persistence")),
 		product:         product.Init(log.Named("product-persistence"), db),
-		currency:        currency.InitCurrenciesPersistance(db, log.Named("currency-persistence")),
+		currency:        currency.Init(db, log.Named("currency-persistence")),
 		cron:            cron.Init(log.Named("cron-persistence"), db),
 		zemenbank:       zemenbank.Init(log.Named("zemen-bank-persistence"), db),
 		callback:        callbacks.Init(db, log.Named("call-back-persistence")),
@@ -70,5 +74,7 @@ func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) Persisten
 		config:          config.Init(db, log.Named("config-persistence")),
 		paymentProvider: paymentprovider.Init(db, log.Named("payment-provide-persistence")),
 		accounts:        account.NewAccount(db, log.Named("account-persistence")),
+		wallet:          wallet.NewWallet(db, log.Named("wallet-persistence")),
+		activityLog:     activitylog.Init(db, log.Named("activity-log-persistence")),
 	}
 }

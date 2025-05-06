@@ -79,7 +79,7 @@ func (a *addpaymentProviderConfig) aMerchantIsRegisteredInTheSystem(merchant *go
 	if err != nil {
 		return err
 	}
-	_, err = a.PersistDB.Queries.CreateAccounts(context.Background(), db.CreateAccountsParams{
+	_, err = a.PersistDB.CreateAccounts(context.Background(), db.CreateAccountsParams{
 		MerchantID:              a.merchant.ID,
 		AssetAccountID:          "10001",
 		LiabilityAccountID:      "20001",
@@ -253,10 +253,10 @@ func (a *addpaymentProviderConfig) InitializeScenario(ctx *godog.ScenarioContext
 	ctx.Step(`^the request should be Successful$`, a.theRequestShouldBeSuccessful)
 	ctx.Step(`^there are multiple bank options available$`, a.thereAreMultipleBankOptionsAvailable)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := a.Instance.PersistDB.TruncateTable(context.Background(), a.Instance.Logger,
+		err := a.PersistDB.TruncateTable(context.Background(), a.Logger,
 			[]string{"merchants", "payment_methods", "payment_provider_configs"})
 		if err != nil {
-			a.Instance.Logger.Error(ctx, "error while truncating tables")
+			a.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

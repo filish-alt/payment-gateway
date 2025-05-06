@@ -15,7 +15,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func (p *paymentintent) confirmPaymentWithEtSwitch(ctx context.Context,
+func (p *paymentIntent) confirmPaymentWithEtSwitch(ctx context.Context,
 	paymentIntent dto.PaymentIntent,
 	_ dto.ConfirmPaymentIntent,
 	discount decimal.Decimal,
@@ -28,7 +28,7 @@ func (p *paymentintent) confirmPaymentWithEtSwitch(ctx context.Context,
 		return nil, err
 	}
 
-	res, err := p.etswitch.InitPayment(ctx, etswitch.PaymentRequest{
+	res, err := p.etSwitch.InitPayment(ctx, etswitch.PaymentRequest{
 		OrderNumber: hash,
 		Amount:      paymentIntent.Amount.Sub(discount),
 		Currency:    "230",
@@ -36,7 +36,7 @@ func (p *paymentintent) confirmPaymentWithEtSwitch(ctx context.Context,
 		PaymentType: constant.PaymentTypeOneTime,
 	})
 	if err != nil {
-		if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		if _, err := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ID:           paymentIntent.ID,
 			Status:       constant.StatusFailed,
 			ReasonFailed: err.Error(),
@@ -80,7 +80,7 @@ func (p *paymentintent) confirmPaymentWithEtSwitch(ctx context.Context,
 		promise.Job[*etswitch.GetStatusResponse]{
 			Name: fmt.Sprintf("query order status:%v", sc.UniqueRefNo),
 			Operation: func(ctx context.Context) (*etswitch.GetStatusResponse, error) {
-				res, err := p.etswitch.GetOrderStatus(ctx, etswitch.GetStatusRequest{
+				res, err := p.etSwitch.GetOrderStatus(ctx, etswitch.GetStatusRequest{
 					MDOrderID: sc.UniqueRefNo,
 				})
 				if err != nil {

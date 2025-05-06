@@ -6,7 +6,7 @@ Feature: Check Web Discount Usage
     Background:
         Given a merchant is registered in the system with the following details:
             | name               | status | merchant_name | email            | phone_number | address           | license_document | license_number | tin_number | secret          | logo     | recurring | detail             | return_url                 | callback_url                 |
-            | sewasew multimedia | ACTIVE | abebe         | john@example.com | 0955555555   | 123 Main St, City | license.pdf      | LIC12345       | TIN67890   | merchant_secret | logo.png | yes       | Small retail store | https://example.com/return | https://example.com/callback |
+            | sewasew multimedia | ACTIVE | abebe         | john@example.com | 0955555555   | 123 Main St, City | license.pdf      | LIC12345       | 1234567890 | merchant_secret | logo.png | yes       | Small retail store | https://example.com/return | https://example.com/callback |
         And the merchant has discounts with the following details:
             | discount_code | max_redemption | max_budget | max_redemption_per_user | amount | effective_from       | effective_to         | duration | discount_type | currency | payment_type |
             | 1Seifuebs@2f  | 0              | 1000       | 1                       | 50     | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | ONCE     | FLAT          | ETB      | ONETIME      |

@@ -39,6 +39,7 @@ type merchant struct {
 	account             storage.Accounts
 	wg                  *sync.WaitGroup
 	mu                  *sync.Mutex
+	wallet              storage.Wallet
 }
 
 func InitMerchant(
@@ -52,6 +53,7 @@ func InitMerchant(
 	opa opa.Client,
 	opaConfig state.AuthDomains,
 	account storage.Accounts,
+	wallet storage.Wallet,
 ) module.Merchant {
 	return &merchant{
 		merchantPersistence: merchantPersistence,
@@ -66,6 +68,7 @@ func InitMerchant(
 		account:             account,
 		wg:                  &sync.WaitGroup{},
 		mu:                  &sync.Mutex{},
+		wallet:              wallet,
 	}
 }
 
@@ -131,7 +134,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 	})
 
 	if domain, ok := ctx.Value("x-domain").(string); ok && domain == string(constant.User) {
-		userID, ok := ctx.Value("x-user").(string)
+		userID, ok := ctx.Value("x-user-id").(string)
 		if userID == "" || !ok {
 			err := errors.ErrInvalidUserInput.New("unable to fetch user ID")
 			m.logger.Error(ctx, "unable to fetch user ID", zap.Error(err),
@@ -176,10 +179,13 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 			})
 		},
 		OnSuccess: func(ctx context.Context, account *accounting_client.AccountResponse) error {
-			if _, err := m.merchantPersistence.UpdateMerchant(ctx, dto.Merchant{
-				ID:       merchant.ID,
-				WalletID: account.Data.ID,
-			}); err != nil {
+			if _, err := m.wallet.CreateWallet(ctx, dto.Wallet{
+				MerchantID:  merchant.ID,
+				WalletID:    account.Data.ID,
+				Type:        constant.WalletTypeMain,
+				Name:        "Main Wallet",
+				Description: "Primary wallet account for merchant transactions",
+			}, []uuid.UUID{}); err != nil {
 				return err
 			}
 			return nil
@@ -350,9 +356,6 @@ func (m *merchant) GenerateMerchantKey(ctx context.Context, merchantID string) (
 	// generate webhook secret
 	webHookSecret := m.pasetoToken.GenerateRandomKey()
 	// create new merchant key with new secret
-	if err != nil {
-		return nil, err
-	}
 	merchant.SecretToken = secretToken
 	merchant.Secret = webHookSecret
 	if err = m.merchantPersistence.GenerateMerchantKey(ctx, dto.CreateMerchantKeyParams{
@@ -373,7 +376,7 @@ func (m *merchant) RevokeMerchantKey(ctx context.Context, merchantID string) err
 		return err
 	}
 
-	err = m.merchantPersistence.InActiveMerchantkey(ctx, ID)
+	err = m.merchantPersistence.InActiveMerchantKey(ctx, ID)
 	if err != nil {
 		return err
 	}
@@ -657,7 +660,7 @@ func (m *merchant) UpdateMerchantBankAccount(
 
 func (m *merchant) AssignAdminRole(ctx context.Context, tenantUserRole opa.TenantUsersRole) error {
 	err := tenantUserRole.Validate()
-	xUser, ok := ctx.Value("x-user").(string)
+	xUser, ok := ctx.Value("x-user-id").(string)
 	if !ok {
 		err := errors.ErrInvalidUserInput.New("unable to fetch user ID")
 		m.logger.Error(ctx, "unable to fetch user ID", zap.Error(err))
@@ -679,4 +682,150 @@ func (m *merchant) AssignAdminRole(ctx context.Context, tenantUserRole opa.Tenan
 	}
 
 	return nil
+}
+
+func (m *merchant) GetListOfMerchantKeys(ctx context.Context,
+	param pagewave.PgnFltQueryParams) ([]dto.MerchantKey, *response.MetaData, error) {
+	filter, err := param.ToFilterParams([]pagewave.FieldType{
+		{
+			Name: "status",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.StatusActive),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+			},
+			DBName: "status",
+		},
+		{
+			Name:   "webhook_secret",
+			Type:   pagewave.String,
+			DBName: "webhook_secret",
+		},
+		{
+			Name:   "created_at",
+			Type:   pagewave.Date,
+			DBName: "created_at",
+		},
+		{
+			Name:   "updated_at",
+			Type:   pagewave.Date,
+			DBName: "updated_at",
+		},
+		{
+			Name:   "merchant_id",
+			Type:   pagewave.String,
+			DBName: "merchant_id",
+		},
+	}, pagewave.Defaults{
+		Sort: []pagewave.Sort{
+			{
+				Field: "created_at",
+				Sort:  pagewave.SortDesc,
+			},
+		},
+		PerPage: 10,
+	})
+
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
+		m.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
+		return nil, nil, err
+	}
+	return m.merchantPersistence.GetListOfMerchantKeys(ctx, filter)
+}
+
+func (m *merchant) GetListOfMerchantPaymentKeys(ctx context.Context,
+	param pagewave.PgnFltQueryParams) ([]dto.MerchantPaymentKey, *response.MetaData, error) {
+	filter, err := param.ToFilterParams([]pagewave.FieldType{
+		{
+			Name:   "client_id",
+			Type:   pagewave.String,
+			DBName: "client_id",
+		},
+		{
+			Name:   "payment_method_id",
+			Type:   pagewave.String,
+			DBName: "payment_method_id",
+		},
+		{
+			Name: "status",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.StatusActive),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+			},
+			DBName: "status",
+		},
+		{
+			Name:   "created_at",
+			Type:   pagewave.Date,
+			DBName: "created_at",
+		},
+		{
+			Name:   "updated_at",
+			Type:   pagewave.Date,
+			DBName: "updated_at",
+		},
+		{
+			Name:   "merchant_id",
+			Type:   pagewave.String,
+			DBName: "merchant_id",
+		},
+	}, pagewave.Defaults{
+		Sort: []pagewave.Sort{
+			{
+				Field: "created_at",
+				Sort:  pagewave.SortDesc,
+			},
+		},
+		PerPage: 10,
+	})
+
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
+		m.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
+		return nil, nil, err
+	}
+	return m.merchantPersistence.GetListOfMerchantPaymentKeys(ctx, filter)
+}
+
+func (m *merchant) DeleteMerchantKey(ctx context.Context,
+	merchantID, merchantKeyID string) (*dto.DeleteMerchantKeyConfirmation, error) {
+	mkID, err := uuid.Parse(merchantKeyID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant key id")
+		m.logger.Error(ctx, "invalid merchant key id", zap.String("merchant-key-id", merchantKeyID))
+		return nil, err
+	}
+	//parse merchant id
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+		m.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
+		return nil, err
+	}
+
+	return m.merchantPersistence.DeleteMerchantKey(ctx, mID, mkID)
+}
+
+func (m *merchant) DeleteMerchantPaymentKey(ctx context.Context,
+	merchantID, merchantPaymentKeyID string) (*dto.DeleteMerchantKeyConfirmation, error) {
+	mpkID, err := uuid.Parse(merchantPaymentKeyID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant payment key id")
+		m.logger.Error(ctx, "invalid merchant payment key id",
+			zap.String("merchant-payment-key-id", merchantPaymentKeyID))
+		return nil, err
+	}
+	//parse merchant id
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+		m.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
+		return nil, err
+	}
+
+	return m.merchantPersistence.DeleteMerchantPaymentKey(ctx, mID, mpkID)
 }

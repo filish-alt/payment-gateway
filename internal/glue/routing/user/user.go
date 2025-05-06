@@ -2,7 +2,6 @@ package user
 
 import (
 	"net/http"
-	"paymentgateway/internal/constant/permission"
 	prm "paymentgateway/internal/constant/permission"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/glue/routing"
@@ -57,7 +56,7 @@ func InitRoute(
 				authMiddleware.Authenticate(),
 				authMiddleware.Authorize(),
 			},
-			Permission: permissions[permission.GetUsers],
+			Permission: permissions[prm.GetUsers],
 			Domain:     []state.Domain{authDomains.Merchant, authDomains.System},
 		},
 		{
@@ -70,6 +69,17 @@ func InitRoute(
 			},
 			Permission: permissions[prm.GetUserByPhone],
 			Domain:     []state.Domain{authDomains.System, authDomains.Merchant},
+		},
+		{
+			Method:  http.MethodPost,
+			Path:    "users/invite-users",
+			Handler: user.InviteUser,
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.InviteUser],
+			Domain:     []state.Domain{authDomains.Merchant},
 		},
 	}
 

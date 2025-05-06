@@ -14,7 +14,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func (p *paymentintent) confirmPaymentWithEnatBank(
+func (p *paymentIntent) confirmPaymentWithEnatBank(
 	ctx context.Context,
 	paymentIntent dto.PaymentIntent,
 	_ dto.ConfirmPaymentIntent,
@@ -47,7 +47,7 @@ func (p *paymentintent) confirmPaymentWithEnatBank(
 			return nil, err
 		}
 	}
-	currency, err := p.currencyPersistance.GetCurrenciesByID(ctx, paymentIntent.CurrencyID)
+	currency, err := p.currencyPersistence.GetCurrenciesByID(ctx, paymentIntent.CurrencyID)
 	if err != nil {
 		return nil, err
 	}
@@ -68,18 +68,18 @@ func (p *paymentintent) confirmPaymentWithEnatBank(
 	return p.enatBankPlatform.WebPay(ctx, param, config)
 }
 
-func (p *paymentintent) EnatbankCallBackNotification(ctx context.Context,
+func (p *paymentIntent) EnatbankCallBackNotification(ctx context.Context,
 	param enatbank.WebPayConfirmation) (*enatbank.WebPayConfirmationResponse, error) {
 
 	pID, err := uuid.Parse(param.OrderID)
 	if err != nil {
 		return nil, err
 	}
-	pi, err := p.paymentPersistance.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
+	pi, err := p.paymentPersistence.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
 	if err != nil {
 		return nil, err
 	}
-	paymentMethod, err := p.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.EnatBank)
+	paymentMethod, err := p.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, constant.EnatBank)
 	if err != nil {
 		return nil, err
 	}

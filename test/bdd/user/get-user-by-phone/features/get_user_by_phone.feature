@@ -3,7 +3,7 @@ Feature: Get user by phone
   Background:
     Given the merchant is registered with the following information:
       | name                | merchant_name | email            | phone_number | address           | merchant_name | license_document | license_number | tin_number | logo     | recurring | detail             | return_url                 | callback_url                 |
-      | sewasew multi midia | abebe         | john@example.com | 251955555555 | 123 Main St, City | JDs Shop      | license.pdf      | LIC12345       | TIN67890   | logo.png | yes       | Small retail store | https://example.com/return | https://example.com/callback |
+      | sewasew multi midia | abebe         | john@example.com | 251955555555 | 123 Main St, City | JDs Shop      | license.pdf      | LIC12345       | 1234567890   | logo.png | yes       | Small retail store | https://example.com/return | https://example.com/callback |
     And I am logged in as a merchant user
     And I have the "get-user-by-phone" permission
 

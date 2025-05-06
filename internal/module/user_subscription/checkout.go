@@ -34,7 +34,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 		return nil, err
 	}
 
-	userSubscription, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx,
+	userSubscription, err := s.userSubscriptionPersistence.GetUserSubscriptionByID(ctx,
 		dto.GetUserSubscriptionByIDParams{
 			ID: sID,
 		})
@@ -42,7 +42,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 		return nil, err
 	}
 
-	uspm, err := s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(
+	uspm, err := s.userSubscriptionPersistence.GetUserSubscriptionMethodByUserSubIDandStatus(
 		ctx,
 		dto.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: userSubscription.ID,
@@ -81,7 +81,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 		return nil, err
 	}
 	if userSubscription.TotalCyclesPaid != 0 {
-		uspm, err = s.userSubscriptionPersistance.GetUserSubscriptionMethodByUserSubIDandStatus(
+		uspm, err = s.userSubscriptionPersistence.GetUserSubscriptionMethodByUserSubIDandStatus(
 			ctx,
 			dto.GetusersubscriptionMethodsParams{
 				UserSubscriptionID: userSubscription.ID,
@@ -109,7 +109,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 	}
 
 	// Check the payment method
-	paymentMethod, err := s.paymentMethodPersistance.GetPaymentMethodByID(ctx, param.PaymentMethod)
+	paymentMethod, err := s.paymentMethodPersistence.GetPaymentMethodByID(ctx, param.PaymentMethod)
 	if err != nil {
 		return nil, err
 	}
@@ -132,7 +132,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 	}
 
 	// Create UserSubscription payment method
-	userSubscriptionPaymentMethod, err := s.userSubscriptionPersistance.
+	userSubscriptionPaymentMethod, err := s.userSubscriptionPersistence.
 		CreateUserSubscriptionPaymentMethod(ctx,
 			dto.CreateUserSubscriptionMethodsParams{
 				UserSubscriptionID: userSubscription.ID,
@@ -164,7 +164,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 
 	//update UserSubscription status to processing
 	if userSubscription.TotalCyclesPaid == 0 {
-		if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+		if _, err := s.userSubscriptionPersistence.UpdateUserSubscription(ctx, dto.UserSubscription{
 			ID:     userSubscription.ID,
 			Status: constant.StatusProcessing,
 		}); err != nil {
@@ -174,7 +174,12 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 
 	discountvalue := decimal.NewFromInt(0)
 	if param.DiscountCode != "" {
-		discountvalue, err = s.calculateDiscountesubscription(ctx, param.DiscountCode, param.PaymentMethod, *userSubscription)
+		discountvalue, err = s.calculateDiscountesubscription(
+			ctx,
+			param.DiscountCode,
+			param.PaymentMethod,
+			*userSubscription,
+		)
 		if err != nil {
 			return nil, err
 		}
@@ -201,7 +206,7 @@ func (s *userSubscription) calculateDiscountesubscription(ctx context.Context,
 			zap.Error(err), zap.String("discount_code", discountCode))
 		return decimal.NewFromInt(0), err
 	}
-	exist, err := s.userSubscriptionPersistance.CheckDiscountUsage(ctx, dto.CheckDiscountUsageParams{
+	exist, err := s.userSubscriptionPersistence.CheckDiscountUsage(ctx, dto.CheckDiscountUsageParams{
 		DiscountID: discount.ID,
 		CustomerID: userSubscription.Customer.ID,
 		PriceID:    userSubscription.Price.ID,
@@ -212,12 +217,12 @@ func (s *userSubscription) calculateDiscountesubscription(ctx context.Context,
 	discountvalue := decimal.NewFromInt(0)
 	if exist {
 		discountvalue = discount.PlanDiscount.Amount
-		if discount.DiscountType == constant.AmountTypePERCENT {
+		if discount.DiscountType == constant.AmountTypePercentage {
 			discountvalue = userSubscription.Price.Amount.Mul(
 				discount.PlanDiscount.Amount.Div(decimal.NewFromInt(100)))
 		}
 		// Add discount Code to UserSubscriptions
-		if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+		if _, err := s.userSubscriptionPersistence.UpdateUserSubscription(ctx, dto.UserSubscription{
 			ID:         userSubscription.ID,
 			DiscountID: discount.ID,
 		}); err != nil {
@@ -261,7 +266,7 @@ func (s *userSubscription) enatBankCheckout(
 	s.logger.Info(ctx, "Checkout subscription with enat bank",
 		zap.Any("Subscription Data:", subscription))
 	// get price config
-	price, err := s.pricePersistance.GetPriceByID(ctx, dto.GetPriceParams{
+	price, err := s.pricePersistence.GetPriceByID(ctx, dto.GetPriceParams{
 		ID:         subscription.Price.ID,
 		MerchantID: subscription.Customer.MerchantID,
 	})
@@ -273,7 +278,7 @@ func (s *userSubscription) enatBankCheckout(
 	if err != nil {
 		return nil, err
 	}
-	merchant, err := s.merchantPersistance.GetMerchantByID(ctx, subscription.Customer.MerchantID)
+	merchant, err := s.merchantPersistence.GetMerchantByID(ctx, subscription.Customer.MerchantID)
 	if err != nil {
 		return nil, err
 	}
@@ -302,7 +307,7 @@ func (s *userSubscription) enatBankCheckout(
 		Discount:          discountValue,
 	}
 
-	existingSubscription, ok, err := s.userSubscriptionPersistance.CheckIfCustomerHaveSubscription(ctx,
+	existingSubscription, ok, err := s.userSubscriptionPersistence.CheckIfCustomerHaveSubscription(ctx,
 		dto.GetUserSubscriptionByCustomerIDandProductIDParams{
 			CustomerID: subscription.Customer.ID,
 			ProductID:  subscription.Price.ProductID,
@@ -364,7 +369,7 @@ func (s *userSubscription) telebirrCheckout(
 		}
 	}
 	//Create mandate
-	mandate, err := s.userSubscriptionPersistance.CreateUserMandate(ctx, dto.Mandate{
+	mandate, err := s.userSubscriptionPersistence.CreateUserMandate(ctx, dto.Mandate{
 		PaymentMethodID: subscriptionMethod.ID,
 	})
 	if err != nil {
@@ -383,7 +388,7 @@ func (s *userSubscription) telebirrCheckout(
 		ExpiredDate:          constant.DateString(time.Now().AddDate(20, 0, 0))[:8],
 	}, config)
 	if err != nil {
-		if _, err := s.userSubscriptionPersistance.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
+		if _, err := s.userSubscriptionPersistence.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
 			ID:     mandate.ID,
 			Status: constant.StatusFailed,
 		}); err != nil {

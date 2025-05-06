@@ -41,12 +41,12 @@ func TestCreatePartnerMerchant(t *testing.T) {
 	}}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("init-payment-test")
+	p.Logger.Named("init-payment-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
-	p.apiTest.RunTest(t, "create parner merchant",
+	p.apiTest.InitializeServer(p.Server)
+	p.apiTest.RunTest(t, "create partner merchant",
 		&src.TestOptions{
 			Paths: []string{
 				"feature/create_partner_merchant.feature",
@@ -105,7 +105,7 @@ func (c *createPartnerMerchant) aMerchantIsRegisteredInTheSystem(merchant *godog
 		Data:           c.merchantKey,
 	})
 	if err != nil {
-		c.Instance.Logger.Error(context.Background(),
+		c.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
@@ -131,7 +131,7 @@ func (c *createPartnerMerchant) aMerchantIsRegisteredInTheSystem(merchant *godog
 		Data:           c.branch,
 	})
 	if err != nil {
-		c.Instance.Logger.Error(context.Background(),
+		c.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
 		return err
 	}
@@ -148,7 +148,7 @@ func (c *createPartnerMerchant) aMerchantIsRegisteredInTheSystem(merchant *godog
 		Data:           c.currency,
 	})
 	if err != nil {
-		c.Instance.Logger.Error(context.Background(),
+		c.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
@@ -250,7 +250,7 @@ func (c *createPartnerMerchant) iCreateAPartnerMerchantFromExistingMerchant(
 	if err != nil {
 		return err
 	}
-	cpm := dto.CreatePartnerMerchantparams{}
+	cpm := dto.CreatePartnerMerchantParams{}
 	err = json.Unmarshal([]byte(res), &cpm)
 	if err != nil {
 		return err
@@ -308,10 +308,10 @@ func (c *createPartnerMerchant) InitializeScenario(ctx *godog.ScenarioContext) {
 			return ctx, err
 		}
 
-		err := c.Instance.PersistDB.TruncateTable(context.Background(), c.Instance.Logger,
+		err := c.PersistDB.TruncateTable(context.Background(), c.Logger,
 			[]string{"payment_intents", "currencies", "branches", "merchant_keys", "customers", "merchants"})
 		if err != nil {
-			c.Instance.Logger.Error(ctx, "error while truncating tables")
+			c.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

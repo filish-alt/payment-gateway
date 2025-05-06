@@ -21,7 +21,6 @@ func (e *enatBank) WebPay(ctx context.Context, param enatbank.WebPay,
 	}
 	param.MerchantCode = providerConfig.MerchantCode
 	param.ConversationID = utils.GenerateConversationID()
-
 	facilitationFee, err := decimal.NewFromString(providerConfig.FacilitationFee)
 	if err != nil || !facilitationFee.IsPositive() {
 		err = errors.ErrEnatBankError.Wrap(err, "invalid facilitation fee")

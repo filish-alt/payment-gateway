@@ -59,7 +59,11 @@ type UserSubscription interface {
 }
 type Price interface {
 	GetPriceByID(ctx context.Context, req dto.GetPriceParams) (*dto.Price, error)
-	CreatePriceConfig(ctx context.Context, productID uuid.UUID, req dto.CreatePriceConfigParams) (*dto.PriceConfig, error)
+	CreatePriceConfig(
+		ctx context.Context,
+		productID uuid.UUID,
+		req dto.CreatePriceConfigParams,
+	) (*dto.PriceConfig, error)
 	DeletePriceConfig(ctx context.Context, priceID uuid.UUID) error
 	CheckIfAllPricesAreValid(ctx context.Context, req dto.CheckIfAllPricesAreValidParams) error
 	UpdatePriceConfig(ctx context.Context,
@@ -106,10 +110,17 @@ type Merchant interface {
 		*dto.MerchantPaymentKey, error)
 	CreateMerchantPaymentKey(ctx context.Context, req dto.CreateMerchantPaymentKeyParams) (
 		*dto.MerchantPaymentKey, error)
-	InActiveMerchantPaymentkey(ctx context.Context,
+	InActiveMerchantPaymentKey(ctx context.Context,
 		merchantID, paymentMethodID uuid.UUID) error
-	InActiveMerchantkey(ctx context.Context,
+	InActiveMerchantKey(ctx context.Context,
 		merchantID uuid.UUID) error
+	GetListOfMerchantKeys(ctx context.Context,
+		param pagewave.FilterParams) ([]dto.MerchantKey, *response.MetaData, error)
+	GetListOfMerchantPaymentKeys(ctx context.Context,
+		param pagewave.FilterParams) ([]dto.MerchantPaymentKey, *response.MetaData, error)
+	DeleteMerchantKey(ctx context.Context, merchantID, merchantKeyID uuid.UUID) (*dto.DeleteMerchantKeyConfirmation, error)
+	DeleteMerchantPaymentKey(ctx context.Context,
+		merchantID, merchantPaymentKeyID uuid.UUID) (*dto.DeleteMerchantKeyConfirmation, error)
 }
 
 type PaymentMethod interface {
@@ -136,9 +147,11 @@ type PaymentIntent interface {
 	CheckWebDiscountUsage(ctx context.Context, req dto.CheckWebDiscountUsageParams) (bool, error)
 	GetTransactionByProviderTransID(ctx context.Context,
 		id string) (*dto.CreateTransaction, error)
-	GetPaymentIntentByThirdPartyID(
+	CreateSplitPaymentRule(
 		ctx context.Context,
-		arg dto.GetPaymentIntentByThirdParty) (*dto.PaymentIntent, error)
+		params dto.CreateSplitPaymentRule,
+		paymentID uuid.UUID,
+	) (*dto.SplitPaymentRule, error)
 }
 
 type Product interface {
@@ -245,4 +258,28 @@ type Accounts interface {
 	CreateAccount(ctx context.Context, req dto.CreateAccountsParams) (*dto.Account, error)
 	UpdateAccount(ctx context.Context, req dto.UpdateAccountsParams) (*dto.Account, error)
 	GetAccount(ctx context.Context, merchantID uuid.UUID) (*dto.Account, error)
+}
+
+type Wallet interface {
+	CreateWallet(ctx context.Context, arg dto.Wallet, paymentChannels uuid.UUIDs) (*dto.Wallet, error)
+	GetPrimaryWalletByMerchantID(ctx context.Context, merchantID uuid.UUID) (*dto.Wallet, error)
+	GetWallet(ctx context.Context, id, merchantID uuid.UUID) (*dto.Wallet, error)
+	UpdateWallet(ctx context.Context, walletID, merchantID uuid.UUID, param dto.UpdateWallet) (*dto.Wallet, error)
+	GetMerchantWallets(ctx context.Context,
+		merchantID uuid.UUID,
+		param pagewave.FilterParams,
+	) ([]dto.Wallet, *response.MetaData, error)
+	DeleteWallet(ctx context.Context, merchantID, walletID uuid.UUID) (*dto.Wallet, error)
+	InsertQRMetaData(ctx context.Context, param dto.CreateQrCode, walletID uuid.UUID) (*dto.QrCode, error)
+	GetQRMetaData(ctx context.Context, id uuid.UUID) (*dto.QrCode, error)
+	DeleteQRCode(ctx context.Context, merchantID, qrCodeID uuid.UUID) (*dto.QrCode, error)
+	ValidateDiscountRedemption(ctx context.Context,
+		req dto.ValidateDiscountRedemption,
+		discountID, merchantID uuid.UUID) (bool, error)
+}
+type ActivityLog interface {
+	CreateActivityLog(ctx context.Context,
+		param dto.ActivityLog) (*dto.ActivityLog, error)
+	GetMerchantActivityLogs(ctx context.Context,
+		param pagewave.FilterParams) ([]dto.ActivityLog, *response.MetaData, error)
 }

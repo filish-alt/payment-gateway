@@ -29,7 +29,7 @@ func NewAccount(persistence persistencedb.PersistenceDB, logger logit.Logger) st
 }
 func (a *account) CreateAccount(ctx context.Context,
 	req dto.CreateAccountsParams) (*dto.Account, error) {
-	acc, err := a.persistenceQueries.Queries.CreateAccounts(ctx,
+	acc, err := a.persistenceQueries.CreateAccounts(ctx,
 		db.CreateAccountsParams{
 			MerchantID:              req.MerchantID,
 			AssetAccountID:          req.AssetAccountID,
@@ -91,7 +91,7 @@ func (a *account) CreateAccount(ctx context.Context,
 	}, nil
 }
 func (a *account) UpdateAccount(ctx context.Context, req dto.UpdateAccountsParams) (*dto.Account, error) {
-	acc, err := a.persistenceQueries.Queries.UpdateAccounts(ctx, db.UpdateAccountsParams{
+	acc, err := a.persistenceQueries.UpdateAccounts(ctx, db.UpdateAccountsParams{
 		ID:                        req.ID,
 		TelebirrAccountIn:         sql.StringOrNull(req.TelebirrAccountIn),
 		TelebirrAccountOut:        sql.StringOrNull(req.TelebirrAccountOut),
@@ -145,7 +145,7 @@ func (a *account) UpdateAccount(ctx context.Context, req dto.UpdateAccountsParam
 	}, nil
 }
 func (a *account) GetAccount(ctx context.Context, merchantID uuid.UUID) (*dto.Account, error) {
-	acc, err := a.persistenceQueries.Queries.GetAccounts(ctx, merchantID)
+	acc, err := a.persistenceQueries.GetAccounts(ctx, merchantID)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err = errors.ErrNoRecordFound.Wrap(err, "account not found for given merchant")

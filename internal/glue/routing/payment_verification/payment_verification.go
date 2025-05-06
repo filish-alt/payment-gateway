@@ -25,7 +25,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AddPaymentVerificationID(),
 			},
-			Domain: []state.Domain{authDomains.User},
+			Domain: []state.Domain{authDomains.CheckOut},
 		},
 	}
 	routing.RegisterRoute(grp, merchantRoutes, zapLogger, authDomains)

@@ -29,7 +29,7 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 		s.logger.Error(ctx, "unable to parse merchant")
 		return nil, err
 	}
-	pm, _, err := s.paymentMethodPersistance.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
+	pm, _, err := s.paymentMethodPersistence.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
 	if err != nil {
 		return nil, err
 	}
@@ -41,7 +41,7 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 	}
 
 	//check it the price exist and its status
-	price, err := s.pricePersistance.GetPriceByID(ctx, dto.GetPriceParams{
+	price, err := s.pricePersistence.GetPriceByID(ctx, dto.GetPriceParams{
 		ID:         param.PriceID,
 		MerchantID: merchant.ID,
 	})
@@ -78,7 +78,7 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 
 	//check if the customer exist this function make update or insert
 	param.Customer.PhoneNumber = phonenumber.Parse(param.Customer.PhoneNumber, "ET")
-	customer, err := s.customerPersistance.CreateCustomer(ctx, param.Customer)
+	customer, err := s.customerPersistence.CreateCustomer(ctx, param.Customer)
 	if err != nil {
 		err = errors.ErrBadRequest.Wrap(err, "unable to create customer")
 		s.logger.Error(ctx,
@@ -86,7 +86,7 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 		return nil, err
 	}
 	//check if there is existing subscripition
-	exisrtst, err := s.userSubscriptionPersistance.CheckIfCustomerHaveInProcessSubscriptions(ctx, customer.ID)
+	exisrtst, err := s.userSubscriptionPersistence.CheckIfCustomerHaveInProcessSubscriptions(ctx, customer.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -97,7 +97,7 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 		return nil, err
 	}
 	param.Customer.ID = customer.ID
-	sub, err := s.userSubscriptionPersistance.CreateUserSubscription(ctx, param)
+	sub, err := s.userSubscriptionPersistence.CreateUserSubscription(ctx, param)
 	if err != nil {
 		return nil, err
 	}
@@ -113,11 +113,11 @@ func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (
 		s.logger.Error(ctx, "invalid user-subscription-id", zap.Error(err))
 		return nil, err
 	}
-	us, err := s.userSubscriptionPersistance.GetUserSubscriptionDetailByID(ctx, userSubsID)
+	us, err := s.userSubscriptionPersistence.GetUserSubscriptionDetailByID(ctx, userSubsID)
 	if err != nil {
 		return nil, err
 	}
-	pm, _, err := s.paymentMethodPersistance.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
+	pm, _, err := s.paymentMethodPersistence.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
 	if err != nil {
 		return nil, err
 	}
@@ -344,7 +344,7 @@ func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
 		return nil, nil, err
 	}
 
-	return s.userSubscriptionPersistance.GetListOfUserSubscriptions(ctx, filter)
+	return s.userSubscriptionPersistence.GetListOfUserSubscriptions(ctx, filter)
 }
 func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	ctx context.Context,
@@ -353,13 +353,13 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	custom bool) (*dto.PaymentIntent, error) {
 
 	// Get user subscription
-	us, err := s.userSubscriptionPersistance.GetUserSubscriptionsByMethodID(ctx,
+	us, err := s.userSubscriptionPersistence.GetUserSubscriptionsByMethodID(ctx,
 		sc.Payment.UserSubscriptionMethodID)
 	if err != nil {
 		return nil, err
 	}
 
-	uspm, err := s.userSubscriptionPersistance.
+	uspm, err := s.userSubscriptionPersistence.
 		GetUserSubscriptionPaymentMethodByID(ctx, sc.Payment.UserSubscriptionMethodID)
 	if err != nil {
 		return nil, err
@@ -408,7 +408,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	}
 
 	// check if the customer have active subscription with the same productID
-	existingSubscription, ok, err := s.userSubscriptionPersistance.CheckIfCustomerHaveSubscription(ctx,
+	existingSubscription, ok, err := s.userSubscriptionPersistence.CheckIfCustomerHaveSubscription(ctx,
 		dto.GetUserSubscriptionByCustomerIDandProductIDParams{
 			CustomerID: us.Customer.ID,
 			ProductID:  us.Price.ProductID,
@@ -424,7 +424,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			Reason:   "upgrade or downgrade user subscription",
 		})
 		if err != nil {
-			_, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+			_, err := s.userSubscriptionPersistence.UpdateUserSubscription(ctx, dto.UserSubscription{
 				ID:          existingSubscription.ID,
 				Status:      constant.StatusCancelling,
 				CancelledAt: time.Now(),
@@ -456,7 +456,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	}
 
 	// Update user SubscriptionMethod to Active After first payment
-	if _, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+	if _, err := s.userSubscriptionPersistence.UpdateUserSubscriptionPaymentMethod(ctx,
 		dto.UpdateUserSubscriptionMethodsParams{
 			ID:              paymentIntent.UserSubscriptionMethodID,
 			Status:          constant.StatusActive,
@@ -483,7 +483,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			us.Price.Frequency, us.Price.FrequencyInterval))
 	}
 
-	product, err := s.productPersistance.GetProductByID(ctx, us.Price.ProductID, us.Customer.MerchantID)
+	product, err := s.productPersistence.GetProductByID(ctx, us.Price.ProductID, us.Customer.MerchantID)
 	if err != nil {
 		return nil, err
 	}
@@ -512,7 +512,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	}
 
 	//Update User subscription status
-	_, err = s.userSubscriptionPersistance.UpdateUserSubscription(ctx, updateSubscriptionParam)
+	_, err = s.userSubscriptionPersistence.UpdateUserSubscription(ctx, updateSubscriptionParam)
 	if err != nil {
 		return nil, err
 	}
@@ -525,7 +525,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		}
 	}
 
-	merchant, err := s.merchantPersistance.GetMerchantByID(ctx, product.MerchantID)
+	merchant, err := s.merchantPersistence.GetMerchantByID(ctx, product.MerchantID)
 	if err != nil {
 		return nil, err
 	}
@@ -549,19 +549,19 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	if err != nil {
 		return nil, err
 	}
-	discountvalue := decimal.NewFromInt(0)
+	discountValue := decimal.NewFromInt(0)
 	if us.DiscountID != uuid.Nil {
 		discount, err := s.Discount.GetDiscountByPriceID(ctx, us.Customer.MerchantID, us.DiscountID, us.Price.ID)
 		if err != nil {
 			return nil, err
 		}
-		discountvalue = discount.PlanDiscount.Amount
-		if discount.DiscountType == constant.AmountTypePERCENT {
-			discountvalue = us.Price.Amount.Mul(
+		discountValue = discount.PlanDiscount.Amount
+		if discount.DiscountType == constant.AmountTypePercentage {
+			discountValue = us.Price.Amount.Mul(
 				discount.PlanDiscount.Amount.Div(decimal.NewFromInt(100)))
 		}
 	}
-	amount := paymentIntent.Amount.Sub(discountvalue)
+	amount := paymentIntent.Amount.Sub(discountValue)
 	ledgers := []accounting_client.Ledgers{}
 	serviceFee := config.ServiceFee
 	if !merchant.ServiceFee.IsZero() {
@@ -585,6 +585,12 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			Mul(serviceFee.
 				Div(decimal.NewFromFloat(100))).Sub(Vat).Round(4)
 		MerchantPayment := amount.Sub(serviceFee).Sub(Vat)
+
+		wallet, err := s.wallet.GetPrimaryWalletByMerchantID(ctx, merchant.ID)
+		if err != nil {
+			return nil, err
+		}
+
 		ledgers = append(ledgers, []accounting_client.Ledgers{
 			{
 				AccountID:            sc.PaymentProviderAccount,
@@ -597,7 +603,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 				Amount:               ProviderCut,
 			},
 			{
-				AccountID:            merchant.WalletID,
+				AccountID:            wallet.WalletID,
 				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
 				Amount:               MerchantPayment,
 			},
@@ -618,14 +624,14 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			return nil, err
 		}
 
-		cash := amount.Sub(discountvalue)
-		Vat := amount.Sub(discountvalue).
+		cash := amount.Sub(discountValue)
+		Vat := amount.Sub(discountValue).
 			Mul(serviceFee.
 				Div(decimal.NewFromFloat(100))).
 			Mul(config.Vat.
 				Div(decimal.NewFromFloat(100)))
 		// this service fee does not include vat
-		serviceFee := amount.Sub(discountvalue).
+		serviceFee := amount.Sub(discountValue).
 			Mul(serviceFee.
 				Div(decimal.NewFromFloat(100))).Sub(Vat)
 		ledgers = append(ledgers, []accounting_client.Ledgers{
@@ -752,7 +758,7 @@ func (s *userSubscription) RevertUserSubscriptionStatus(
 	ctx context.Context,
 	usmID uuid.UUID, us dto.UserSubscription, reasonFailed string) error {
 
-	if _, err := s.userSubscriptionPersistance.UpdateUserSubscriptionPaymentMethod(ctx,
+	if _, err := s.userSubscriptionPersistence.UpdateUserSubscriptionPaymentMethod(ctx,
 		dto.UpdateUserSubscriptionMethodsParams{
 			ID:           usmID,
 			Status:       constant.StatusFailed,
@@ -762,7 +768,7 @@ func (s *userSubscription) RevertUserSubscriptionStatus(
 	}
 
 	if us.TotalCyclesPaid == 0 {
-		if _, err := s.userSubscriptionPersistance.UpdateUserSubscription(ctx, dto.UserSubscription{
+		if _, err := s.userSubscriptionPersistence.UpdateUserSubscription(ctx, dto.UserSubscription{
 			ID:     us.ID,
 			Status: constant.StatusPending,
 		}); err != nil {

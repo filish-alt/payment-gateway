@@ -28,8 +28,8 @@ func Init(logger logit.Logger, authModule module.Auth, contextTimeout time.Durat
 	}
 }
 
-//Token fetches a new access token for a user
-
+// Token fetches a new access token for a user
+//
 // @Summary		fetches a new access token for a user
 // @Description	fetches a new access token for a user logged on the sso
 // @Tags			auth

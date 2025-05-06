@@ -43,11 +43,11 @@ func TestCheckDiscountCode(t *testing.T) {
 	p := &CheckDiscountCode{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("create-discount-test")
+	p.Logger.Named("create-discount-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "create Discount test",
 		&src.TestOptions{
 			Paths: []string{
@@ -103,7 +103,7 @@ func (c *CheckDiscountCode) theMerchantSendsARequestToCheckIfDiscountCodeExists(
 	c.apiTest.SendRequest()
 	return nil
 }
-func (c *CheckDiscountCode) theSystemShouldReturnTrue() error {
+func (c *CheckDiscountCode) theSystemShouldReturnYes() error {
 	err := c.apiTest.AssertStatusCode(http.StatusOK)
 	if err != nil {
 		return err
@@ -151,7 +151,6 @@ func (c *CheckDiscountCode) theMerchantHasTheFollowingSubscriptionPlans(plans *g
 		ReturnURL:       "https://google.com",
 		CallbackURL:     "https://google.com",
 		Status:          constant.StatusActive,
-		WalletID:        "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
 	}
 	c.merchant = append(c.merchant, dto.Merchant{
 		ID:              uuid.New(),
@@ -170,7 +169,6 @@ func (c *CheckDiscountCode) theMerchantHasTheFollowingSubscriptionPlans(plans *g
 		ReturnURL:       "https://twofcapital.com",
 		CallbackURL:     "https://twofcapital.com",
 		Status:          constant.StatusActive,
-		WalletID:        "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
 	}, merchant2)
 	//seed test merchant data
 	for _, m := range c.merchant {
@@ -360,7 +358,7 @@ func (c *CheckDiscountCode) theMerchantNeedsToCreateDiscountWithTheFollowingDeta
 			Amount:  decimal.NewFromFloat(10),
 		},
 	}
-	_, err = c.PersistDB.Queries.CreateMerchantDiscountnew(context.Background(), db.CreateMerchantDiscountnewParams{
+	_, err = c.PersistDB.CreateMerchantDiscountnew(context.Background(), db.CreateMerchantDiscountnewParams{
 		Code:                 c.Discount.DiscountCode,
 		MerchantID:           c.merchant[0].ID,
 		PaymentType:          string(c.Discount.PaymentType),
@@ -392,17 +390,17 @@ func (c *CheckDiscountCode) InitializeScenario(ctx *godog.ScenarioContext) {
 		c.iHaveThePermission)
 	ctx.Step(`^the merchant sends a request to check if discount code exists$`,
 		c.theMerchantSendsARequestToCheckIfDiscountCodeExists)
-	ctx.Step(`^the system should return true\.$`, c.theSystemShouldReturnTrue)
+	ctx.Step(`^the system should return yes\.$`, c.theSystemShouldReturnYes)
 	ctx.Step(`^the merchant has the following subscription plans:$`,
 		c.theMerchantHasTheFollowingSubscriptionPlans)
 	ctx.Step(`^the merchant needs to create discount with the following details:$`,
 		c.theMerchantNeedsToCreateDiscountWithTheFollowingDetails)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := c.Instance.PersistDB.TruncateTable(context.Background(), c.Instance.Logger,
+		err := c.PersistDB.TruncateTable(context.Background(), c.Logger,
 			[]string{"discounts", "discount_codes", "user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
-			c.Instance.Logger.Error(ctx, "error while truncating tables")
+			c.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		c.permissions = nil

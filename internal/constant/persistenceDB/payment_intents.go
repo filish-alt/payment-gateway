@@ -4,6 +4,9 @@ import (
 	"context"
 	"database/sql"
 	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/db"
+	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
 	"time"
 
@@ -11,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgtype"
 	"github.com/shopspring/decimal"
+	"go.uber.org/zap"
 )
 
 func (q *PersistenceDB) GetPaymentList(ctx context.Context,
@@ -42,6 +46,7 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
     p.provider_cut,
 	p.config_version,
 	p.payment_method_list,
+	p.wallet_id,
     jsonb_build_object(
         'id', cu.id, 
         'full_name', cu.full_name,
@@ -69,7 +74,17 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
 	   'merchant_name',m.merchant_name,
 	   'logo',m.logo,
 	   'created_at',m.created_at
-	 ) as merchant
+	 ) as merchant,
+	json_build_object(
+    'id', w.id,
+    'merchant_id', w.merchant_id,
+    'type', w.type, 
+    'wallet_id', w.wallet_id, 
+    'name', w.name,
+    'description', w.description,
+    'created_at', w.created_at,
+    'updated_at', w.updated_at
+  ) AS wallet
 `,
 	}, pagewave.Table{
 		Name:  "payment_intents",
@@ -90,6 +105,14 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
 			},
 			JoinType: "JOIN",
 			On:       "p.currency_id=c.id",
+		},
+		{
+			Table: pagewave.Table{
+				Name:  "wallets",
+				Alias: "w",
+			},
+			JoinType: "JOIN",
+			On:       "p.wallet_id=w.id",
 		},
 		{
 			Table: pagewave.Table{
@@ -131,9 +154,11 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
 			&i.ProviderCut,
 			&i.ConfigVersion,
 			&i.PaymentMethodList,
+			&i.WalletID,
 			&i.Customer,
 			&i.Currency,
 			&i.Merchant,
+			&i.Wallet,
 			&count,
 		); err != nil {
 			return nil, nil, err
@@ -169,7 +194,57 @@ type GetPaymentListRow struct {
 	Customer                 pgtype.JSONB
 	Currency                 pgtype.JSONB
 	Merchant                 pgtype.JSONB
+	Wallet                   pgtype.JSONB
 	ConfigVersion            sql.NullInt32
 	ProviderCut              decimal.NullDecimal
 	PaymentMethodList        []uuid.UUID
+	WalletID                 uuid.UUID
+}
+
+func (q *PersistenceDB) CreatePaymentIntent(ctx context.Context,
+	param db.CreatePaymentIntentParams,
+	splitRule []dto.CreateSplitPaymentRule) (db.PaymentIntent, error) {
+
+	tx, err := q.pool.Begin(ctx)
+	if err != nil {
+		return db.PaymentIntent{}, errors.ErrUnableToCreate.Wrap(err, "error starting transaction")
+	}
+
+	defer func() {
+		if p := recover(); p != nil {
+			if rbErr := tx.Rollback(ctx); rbErr != nil {
+				q.log.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
+			}
+			panic(p) // re-throw panic after Rollback
+		} else if err != nil {
+			if rbErr := tx.Rollback(ctx); rbErr != nil {
+				q.log.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
+			}
+		}
+	}()
+
+	tQ := q.WithTx(tx)
+
+	pay, err := tQ.CreatePaymentIntent(ctx, param)
+	if err != nil {
+		return db.PaymentIntent{}, err
+	}
+
+	for _, v := range splitRule {
+		_, err = tQ.CreateSplitPaymentRule(ctx, db.CreateSplitPaymentRuleParams{
+			PaymentIntentID: pay.ID,
+			MerchantID:      v.MerchantID,
+			SplitRatio:      v.SplitRatio,
+			SplitType:       db.AmountType(v.SplitType),
+		})
+		if err != nil {
+			return db.PaymentIntent{}, err
+		}
+	}
+
+	if err = tx.Commit(ctx); err != nil {
+		return db.PaymentIntent{}, errors.ErrUnableToCreate.Wrap(err, "error committing transaction")
+	}
+
+	return pay, nil
 }

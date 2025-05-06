@@ -19,7 +19,7 @@ import (
 //	@Tags			merchants
 //	@Accept			json
 //	@Produce		json
-//	@param			merchant	body		dto.CreatePartnerMerchantparams	true	"merchant detail"
+//	@param			merchant	body		dto.CreatePartnerMerchantParams	true	"merchant detail"
 //	@Success		201			{object}	doc.SuccessResponse{data=dto.PartnerMerchant,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
 //	@Router			/merchants/{merchant_id}/create_partner_merchant [post]
@@ -28,7 +28,7 @@ func (m merchant) CreatePartnerMerchant(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
 
-	pMerchant := dto.CreatePartnerMerchantparams{}
+	pMerchant := dto.CreatePartnerMerchantParams{}
 	err := c.ShouldBind(&pMerchant)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
@@ -59,7 +59,7 @@ func (m merchant) CreatePartnerMerchant(c *gin.Context) {
 			mID = merchant.ID.String()
 		}
 	}
-	res, err := m.module.CreatepartenerMerchant(ctx, pMerchant, mID)
+	res, err := m.module.CreatePartnerMerchant(ctx, pMerchant, mID)
 	if err != nil {
 		_ = c.Error(err)
 		return

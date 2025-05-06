@@ -34,7 +34,7 @@ type UserSubscription interface {
 	ConfirmCancelDDMCallback(ctx context.Context, req telebirr.Result) error
 	ConfirmQueryDDMCallBack(ctx context.Context, req telebirr.DDMQueryResult) error
 	CancelSubscription(ctx context.Context, req dto.CancelUserSubscriptions,
-		id string) (interface{}, error)
+		id string) (*dto.UserSubscription, error)
 
 	AddUserSubscriptionPaymentEvent(ctx context.Context, paymentIntentID uuid.UUID) error
 	AddCancelUserSubscriptionWebhook(ctx context.Context, userSubscriptionID uuid.UUID) error
@@ -91,14 +91,21 @@ type Merchant interface {
 		id string,
 		param dto.UpdateMerchantBankAccount) (*dto.MerchantBankAccount, error)
 	AssignAdminRole(ctx context.Context, param opa.TenantUsersRole) error
-	CreatepartenerMerchant(ctx context.Context, req dto.CreatePartnerMerchantparams, merchantID string) (
+	CreatePartnerMerchant(ctx context.Context, req dto.CreatePartnerMerchantParams, merchantID string) (
 		*dto.PartnerMerchant, error)
 	GenerateMerchantKey(ctx context.Context, merchantID string) (*dto.Merchant, error)
 	GetMerchantByTinNumber(ctx context.Context,
-		tinNumber, merchanID string) (*dto.Merchant, error)
+		tinNumber, merchantID string) (*dto.Merchant, error)
 	GenerateMerchantPaymentKey(ctx context.Context,
 		merchantID, paymentMethodID string) (*dto.MerchantPaymentKey, error)
 	RevokeMerchantKey(ctx context.Context, merchantID string) error
+	GetListOfMerchantKeys(ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.MerchantKey, *response.MetaData, error)
+	GetListOfMerchantPaymentKeys(ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.MerchantPaymentKey, *response.MetaData, error)
+	DeleteMerchantKey(ctx context.Context, merchantID, merchantKeyID string) (*dto.DeleteMerchantKeyConfirmation, error)
+	DeleteMerchantPaymentKey(ctx context.Context,
+		merchantID, merchantPaymentKeyID string) (*dto.DeleteMerchantKeyConfirmation, error)
 }
 
 type PaymentMethod interface {
@@ -126,7 +133,8 @@ type PayOut interface {
 	PayOutCallBack(ctx context.Context, req telebirr.InitTransactionResult) (*dto.PayOut, error)
 }
 type Discount interface {
-	CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams) (*dto.Discount, error)
+	CreateDiscounts(ctx context.Context, mID string,
+		req dto.CreateDiscountParams) (*dto.Discount, error)
 	GetDiscountListByCodes(
 		ctx context.Context,
 		param pagewave.PgnFltQueryParams,
@@ -137,11 +145,14 @@ type Discount interface {
 	) ([]dto.MerchantDiscount, *response.MetaData, error)
 	ValidateDiscount(ctx context.Context, req dto.ValidateDiscount) (
 		*dto.DiscountedSubscriptionDetail, error)
-	GetDiscountByID(ctx context.Context, discountID, merchantID string) (*dto.DiscountList, error)
-	UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams, discountID, merchantID string) (*dto.Discount, error)
+	GetDiscountByID(ctx context.Context, discountID,
+		merchantID string) (*dto.DiscountList, error)
+	UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams,
+		discountID, merchantID string) (*dto.Discount, error)
 	ValidateWebDiscount(ctx context.Context, req dto.ValidateDiscount) (
 		*dto.DiscountedSubscriptionDetail, error)
-	DiscountCodeExists(ctx context.Context, code string) (constant.StatusBool, error)
+	DiscountCodeExists(ctx context.Context, mID string,
+		code string) (*dto.ValidateDiscountCodeResponse, error)
 }
 type Role interface {
 	CreateRole(ctx context.Context, authParam opa.Request, role opa.CreateRole) (*opa.Role, error)
@@ -159,6 +170,7 @@ type User interface {
 		param pagewave.PgnFltQueryParams,
 	) ([]dto.Users, *response.MetaData, error)
 	GetUserByPhone(ctx context.Context, phone string) (*dto.UserInfo, error)
+	InviteUser(ctx context.Context, phone string, invitationType constant.InvitationType) error
 }
 
 type Permission interface {
@@ -168,7 +180,7 @@ type Permission interface {
 }
 
 type PaymentIntent interface {
-	InitPaymentIntent(ctx context.Context, param dto.InitPaymentIntent) (*dto.PaymentIntent, error)
+	InitPaymentIntent(ctx context.Context, merchantID string, param dto.InitPaymentIntent) (*dto.PaymentIntent, error)
 	GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID, merchantID string) (*dto.PaymentIntentDetail, error)
 	ConfirmPaymentIntent(ctx context.Context, paymentID string,
 		param dto.ConfirmPaymentIntent) (interface{}, error)
@@ -208,4 +220,36 @@ type Biller interface {
 		*cbemobile.CBEMobileQueryResponse, error)
 	CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePaymentRequest) (
 		*cbemobile.CBEMobilePaymentResponse, error)
+}
+type Account interface {
+	GetAccountDetail(ctx context.Context, merchantID string) (*dto.AccountDetail, error)
+	ListAllTransactions(ctx context.Context,
+		param pagewave.PgnFltQueryParams) (*response.Response, error)
+}
+
+type Wallet interface {
+	CreateGigWallet(ctx context.Context, merchantID string, param dto.CreateWalletsParams) (*dto.Wallet, error)
+	GetWallet(ctx context.Context, id string, merchantID string) (*dto.Wallet, error)
+	UpdateWallet(ctx context.Context, walletID, merchantID string, param dto.UpdateWallet) (*dto.Wallet, error)
+	GetMerchantWallets(ctx context.Context,
+		param pagewave.PgnFltQueryParams,
+		merchantID string) ([]dto.Wallet, *response.MetaData, error)
+	DeleteWallet(ctx context.Context, merchantID, walletID string) (*dto.Wallet, error)
+	GenerateQrCode(ctx context.Context, req dto.CreateQrCode, qrID, mID string) (*dto.QrCode, error)
+	ProcessQrCode(ctx context.Context, qrData string) (string, error)
+	GetQRCodeDetail(ctx context.Context, token string) (*dto.QrCode, error)
+	QRPayment(ctx context.Context, token string, param dto.QRPayment) (*dto.PaymentIntent, error)
+	ValidatePaymentToken(ctx context.Context, token string) (uuid.UUID, error)
+	GeneratePaymentToken(qrID uuid.UUID) string
+	DeleteQRCode(ctx context.Context, merchantID, qrCodeID string) (*dto.QrCode, error)
+	ValidateDiscountRedemption(ctx context.Context,
+		token string,
+		param dto.ValidateDiscountRedemption) (*dto.Discount, error)
+}
+type ActivityLog interface {
+	CreateActivityLog(ctx context.Context,
+		param dto.ActivityLog) (*dto.ActivityLog, error)
+	GetActivityLogList(ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.ActivityLog,
+		*response.MetaData, error)
 }

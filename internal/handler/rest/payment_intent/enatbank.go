@@ -22,7 +22,7 @@ import (
 //	@Success		200							{object}	doc.SuccessResponse{data=enatbank.WebPayConfirmation}
 //	@Failure		400,401,500,404				{object}	doc.ErrorResponse	"bad request"
 //	@Router			/payment-intents/enatbank/confirm [post]
-func (p *paymentintent) EnatbankCallBackNotification(c *gin.Context) {
+func (p *paymentIntent) EnatbankCallBackNotification(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
 

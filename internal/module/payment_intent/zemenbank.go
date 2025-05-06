@@ -9,7 +9,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func (p *paymentintent) confirmPaymentWithZemenBank(
+func (p *paymentIntent) confirmPaymentWithZemenBank(
 	ctx context.Context,
 	paymentIntent dto.PaymentIntent,
 	param dto.ConfirmPaymentIntent,
@@ -33,7 +33,7 @@ func (p *paymentintent) confirmPaymentWithZemenBank(
 	})
 }
 
-func (p *paymentintent) validateZemenBankCustomer(
+func (p *paymentIntent) validateZemenBankCustomer(
 	ctx context.Context,
 	_ dto.PaymentIntent,
 	customerConsent dto.ValidateCustomerConsent,

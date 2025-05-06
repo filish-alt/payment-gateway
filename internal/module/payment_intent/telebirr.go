@@ -16,7 +16,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func (p *paymentintent) confirmPaymentWithTeleBirr(
+func (p *paymentIntent) confirmPaymentWithTeleBirr(
 	ctx context.Context,
 	paymentIntent dto.PaymentIntent,
 	_ dto.ConfirmPaymentIntent,
@@ -67,20 +67,13 @@ func (p *paymentintent) confirmPaymentWithTeleBirr(
 		Timestamp: fmt.Sprintf("%d", (time.Now().UnixMilli())),
 	}, config)
 	if err != nil {
-		if _, err := p.paymentPersistance.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-			ID:           paymentIntent.ID,
-			Status:       constant.StatusFailed,
-			ReasonFailed: err.Error(),
-		}); err != nil {
-			return nil, err
-		}
 		return nil, err
 	}
 
 	return res, nil
 }
 
-func (p *paymentintent) TeleBirrWebNotification(ctx context.Context, payload telebirr.C2BNotification) error {
+func (p *paymentIntent) TeleBirrWebNotification(ctx context.Context, payload telebirr.C2BNotification) error {
 	pID, err := uuid.Parse(payload.CallbackInfo)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "payment id must be valid uuid")
@@ -90,7 +83,7 @@ func (p *paymentintent) TeleBirrWebNotification(ctx context.Context, payload tel
 
 	}
 
-	paymentIntent, err := p.paymentPersistance.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
+	paymentIntent, err := p.paymentPersistence.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
 	if err != nil {
 		return err
 	}
@@ -99,7 +92,7 @@ func (p *paymentintent) TeleBirrWebNotification(ctx context.Context, payload tel
 		return nil
 	}
 
-	paymentMethod, err := p.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.Telebirr)
+	paymentMethod, err := p.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, constant.Telebirr)
 	if err != nil {
 		return err
 	}

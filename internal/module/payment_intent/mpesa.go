@@ -14,7 +14,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func (m *paymentintent) confirmPaymentWithMpesa(
+func (p *paymentIntent) confirmPaymentWithMpesa(
 	ctx context.Context,
 	paymentIntent dto.PaymentIntent,
 	_ dto.ConfirmPaymentIntent,
@@ -22,7 +22,7 @@ func (m *paymentintent) confirmPaymentWithMpesa(
 	_ dto.PaymentMethod,
 ) (interface{}, error) {
 
-	m.logger.Info(ctx, "Confirm payment with mpesa",
+	p.logger.Info(ctx, "Confirm payment with mpesa",
 		zap.Any("Payment Data:", paymentIntent))
 
 	hash, err := utils.GenerateHash(paymentIntent.ID.String()+paymentIntent.CreatedAt.String(), 12)
@@ -30,7 +30,7 @@ func (m *paymentintent) confirmPaymentWithMpesa(
 		return nil, err
 	}
 
-	return m.mpesaPlatform.InitiateOC(ctx, dto.MpesaOcInitiate{
+	return p.mpesaPlatform.InitiateOC(ctx, dto.MpesaOcInitiate{
 		Amount:           paymentIntent.Amount.Sub(discount),
 		PartyA:           paymentIntent.Customer.PhoneNumber,
 		PhoneNumber:      paymentIntent.Customer.PhoneNumber,
@@ -40,10 +40,10 @@ func (m *paymentintent) confirmPaymentWithMpesa(
 		paymentIntent.ID.String())
 }
 
-func (m *paymentintent) Validate(ctx context.Context, param dto.ValidationTransaction) error {
+func (p *paymentIntent) Validate(ctx context.Context, param dto.ValidationTransaction) error {
 
 	// TODO: to be implemented
-	if m.driver.DriverPhone != param.BillRefNumber {
+	if p.driver.DriverPhone != param.BillRefNumber {
 		return &dto.ValidationCallback{
 			ResultCode: "C2B00012",
 			ResultDesc: "Invalid Account Number",
@@ -58,36 +58,36 @@ func (m *paymentintent) Validate(ctx context.Context, param dto.ValidationTransa
 		}
 	}
 
-	if m.driver.Amount != num1 {
+	if p.driver.Amount != num1 {
 		return &dto.ValidationCallback{
 			ResultCode: "C2B00013",
 			ResultDesc: "Invalid Amount",
 		}
 	}
 
-	if m.driver.ShortCode != param.BusinessShortCode {
+	if p.driver.ShortCode != param.BusinessShortCode {
 		return &dto.ValidationCallback{
 			ResultCode: "C2B00015",
 			ResultDesc: "Invalid Shortcode",
 		}
 	}
-	m.logger.Info(ctx, "no error")
+	p.logger.Info(ctx, "no error")
 	return nil
 }
-func (m *paymentintent) MpesaCallback(ctx context.Context, param dto.Envelope, paymentID string) error {
+func (p *paymentIntent) MpesaCallback(ctx context.Context, param dto.Envelope, paymentID string) error {
 	pID, err := uuid.Parse(paymentID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "paymentID must be valid uuid")
-		m.logger.Error(ctx, "invalid paymentID", zap.String("outtradeNo", paymentID),
+		p.logger.Error(ctx, "invalid paymentID", zap.String("outtradeNo", paymentID),
 			zap.Error(err))
 		return err
 
 	}
-	pi, err := m.paymentPersistance.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
+	pi, err := p.paymentPersistence.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
 	if err != nil {
 		return err
 	}
-	paymentMethod, err := m.paymentMethodPersistance.GetPaymentMethodByDetail(ctx, constant.MPesa)
+	paymentMethod, err := p.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, constant.MPesa)
 	if err != nil {
 		return err
 	}
@@ -95,7 +95,7 @@ func (m *paymentintent) MpesaCallback(ctx context.Context, param dto.Envelope, p
 		PaymentID:              pi.ID,
 		PaymentMethodName:      constant.MPesa,
 		UniqueRefNo:            param.Envelope.Body.StkCallback.CheckoutRequestID,
-		PaymentProviderAccount: m.accountingParams.MpesaCashInAccount,
+		PaymentProviderAccount: p.accountingParams.MpesaCashInAccount,
 		PaymentSucceeded:       constant.StatusBoolYes,
 		TransTime:              time.Now().Format(time.RFC3339),
 	}
@@ -103,7 +103,7 @@ func (m *paymentintent) MpesaCallback(ctx context.Context, param dto.Envelope, p
 		sc.PaymentSucceeded = constant.StatusBoolNO
 		sc.ReasonFailed = param.Envelope.Body.StkCallback.ResultDesc
 	}
-	_, Ok, err := m.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+	_, Ok, err := p.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
 		MerchantID:        pi.MerchantID,
 		PaymentMethodID:   paymentMethod.ID,
 		PaymentMethodName: constant.MPesa,
@@ -112,12 +112,13 @@ func (m *paymentintent) MpesaCallback(ctx context.Context, param dto.Envelope, p
 		return err
 	}
 	if Ok {
-		account, err := m.account.GetAccount(ctx, pi.MerchantID)
+		account, err := p.account.GetAccount(ctx, pi.MerchantID)
 		if err != nil {
 			return err
 		}
 		sc.MerchantProviderAccount = account.MpesaAccountIn
 	}
-	_, err = m.webPaymentConfirmation(ctx, sc)
+
+	_, err = p.webPaymentConfirmation(ctx, sc)
 	return err
 }

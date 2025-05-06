@@ -42,6 +42,10 @@ type Merchant interface {
 	GetMerchantByTinNumber(c *gin.Context)
 	GenerateMerchantPaymentKey(c *gin.Context)
 	RevokeMerchantKey(c *gin.Context)
+	GetMerchantKeysList(c *gin.Context)
+	GetMerchantPaymentKeysList(c *gin.Context)
+	DeleteMerchantKey(c *gin.Context)
+	DeleteMerchantPaymentKey(c *gin.Context)
 }
 type Product interface {
 	CreateProduct(ctx *gin.Context)
@@ -90,6 +94,7 @@ type User interface {
 	RevokeRole(ctx *gin.Context)
 	GetUsers(ctx *gin.Context)
 	GetUserByPhone(ctx *gin.Context)
+	InviteUser(c *gin.Context)
 }
 
 type Permission interface {
@@ -133,4 +138,25 @@ type Biller interface {
 	GenerateBillerToken(c *gin.Context)
 	CBEMobileQuery(c *gin.Context)
 	CBEMobilePayment(c *gin.Context)
+}
+type Account interface {
+	GetAccountDetails(c *gin.Context)
+	GetTransactionsList(c *gin.Context)
+}
+
+type Wallet interface {
+	CreateGigWallet(ctx *gin.Context)
+	GetWallet(c *gin.Context)
+	GetMerchantWallets(c *gin.Context)
+	DeleteMerchantWallets(c *gin.Context)
+	UpdateWallet(c *gin.Context)
+	CreateQRCode(c *gin.Context)
+	ProcessQRCode(c *gin.Context)
+	GetQRCodeDetail(c *gin.Context)
+	QRPayment(c *gin.Context)
+	DeleteQRCode(c *gin.Context)
+	ValidateDiscountRedemption(c *gin.Context)
+}
+type ActivityLog interface {
+	GetActivityLogList(c *gin.Context)
 }

@@ -10,7 +10,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func (pm *merchantPersistance) CreatePartnerMerchant(ctx context.Context, req dto.CreatePartnerMerchant) (
+func (pm *merchantPersistence) CreatePartnerMerchant(ctx context.Context, req dto.CreatePartnerMerchant) (
 	*dto.PartnerMerchant, error) {
 	pmerchant, err := pm.persistenceQueries.CreatePartnerMerchant(ctx, db.CreatePartnerMerchantParams{
 		ThirdPartyID:         req.ThirdPartyID,

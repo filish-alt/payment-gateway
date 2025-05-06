@@ -36,11 +36,11 @@ func TestListUserSubscriptionsList(t *testing.T) {
 	p := &listUserSubscriptionsTest{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
-	p.Instance.Logger.Named("list-user-subscriptions-test")
+	p.Logger.Named("list-user-subscriptions-test")
 	p.pgxSeeder = &test.PgxSeeder{
-		DB: p.Instance.Conn,
+		DB: p.Conn,
 	}
-	p.apiTest.InitializeServer(p.Instance.Server)
+	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "list user subscriptions test",
 		&src.TestOptions{
 			Paths: []string{
@@ -157,7 +157,7 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 		Data:           s.merchant,
 	})
 	if err != nil {
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
@@ -203,7 +203,7 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 		Data:           s.branch,
 	})
 	if err != nil {
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
 		return err
 	}
@@ -227,7 +227,7 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 		},
 	})
 	if err != nil {
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
 		return err
 	}
@@ -245,7 +245,7 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 		Data:           s.currency,
 	})
 	if err != nil {
-		s.Instance.Logger.Error(context.Background(),
+		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
@@ -263,7 +263,7 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 			Data:           &s.customer[i],
 		})
 		if err != nil {
-			s.Instance.Logger.Error(context.Background(),
+			s.Logger.Error(context.Background(),
 				"error unable to seed test customer", zap.Error(err))
 			return err
 		}
@@ -286,7 +286,7 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 			},
 		})
 		if err != nil {
-			s.Instance.Logger.Error(context.Background(),
+			s.Logger.Error(context.Background(),
 				"error unable to seed test prices", zap.Error(err))
 			return err
 		}
@@ -387,11 +387,11 @@ func (s *listUserSubscriptionsTest) InitializeScenario(ctx *godog.ScenarioContex
 	ctx.Step(`^the response status code should be (\d+)$`, s.theResponseStatusCodeShouldBe)
 	ctx.Step(`^the user send get list of user subscriptions request$`, s.theUserSendGetListOfUserSubscriptionsRequest)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		err := s.Instance.PersistDB.TruncateTable(context.Background(), s.Instance.Logger,
+		err := s.PersistDB.TruncateTable(context.Background(), s.Logger,
 			[]string{"user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {
-			s.Instance.Logger.Error(ctx, "error while truncating tables")
+			s.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
 		return ctx, nil

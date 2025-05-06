@@ -67,6 +67,8 @@ definitions:
         type: array
       Bill_Id:
         type: string
+      Customer_Name:
+        type: string
       Destination_Api_Name:
         type: string
       End_To_End_Txn_Id:
@@ -118,7 +120,7 @@ definitions:
   cbemobile.KeyValuePair:
     properties:
       Key:
-        type: string
+        $ref: '#/definitions/constant.CbeMobileAdditionalField'
       Value:
         type: string
     type: object
@@ -146,14 +148,46 @@ definitions:
       token_type:
         type: string
     type: object
+  constant.AccountStatus:
+    enum:
+    - ACTIVE
+    - PENDING
+    - INACTIVE
+    - NO_CREDIT
+    - NO_DEBIT
+    type: string
+    x-enum-varnames:
+    - AccountStatusActive
+    - AccountStatusPending
+    - AccountStatusInactive
+    - AccountStatusNoCredit
+    - AccountStatusNoDebit
+  constant.AccountType:
+    enum:
+    - HEAD
+    - LEAF
+    type: string
+    x-enum-varnames:
+    - AccountTypeHead
+    - AccountTypeLeaf
   constant.AmountType:
     enum:
     - PERCENT
     - FLAT
     type: string
     x-enum-varnames:
-    - AmountTypePERCENT
-    - AmountTypeFLAT
+    - AmountTypePercentage
+    - AmountTypeFlat
+  constant.CbeMobileAdditionalField:
+    enum:
+    - amount
+    - mark
+    - payment_intent_id
+    type: string
+    x-enum-varnames:
+    - Amount
+    - Mark
+    - PaymentIntentID
   constant.Duration:
     enum:
     - FOREVER
@@ -214,6 +248,14 @@ definitions:
     - PaymentTypeRecurring
     - PaymentTypeOneTime
     - PaymentTypeBiller
+  constant.QrCodeType:
+    enum:
+    - DYNAMIC
+    - STATIC
+    type: string
+    x-enum-varnames:
+    - QrCodeTypeDynamic
+    - QrCodeTypeStatic
   constant.Status:
     enum:
     - PENDING
@@ -268,6 +310,14 @@ definitions:
     - UpgradePolicyOverwrite
     - UpgradePolicyAdded
     - UpgradePolicyCanceled
+  constant.WalletType:
+    enum:
+    - MAIN
+    - GIG
+    type: string
+    x-enum-varnames:
+    - WalletTypeMain
+    - WalletTypeGig
   doc.ErrorResponse:
     properties:
       error:
@@ -372,6 +422,171 @@ definitions:
       ok:
         description: OK is only true if the request was successful.
         type: boolean
+    type: object
+  doc.TransactionStatus:
+    enum:
+    - PENDING
+    - APPROVED
+    - REJECTED
+    type: string
+    x-enum-varnames:
+    - TransactionStatusPending
+    - TransactionStatusApproved
+    - TransactionStatusRejected
+  doc.TransactionType:
+    enum:
+    - TRANSFER
+    - DEPOSIT
+    - WITHDRAW
+    type: string
+    x-enum-varnames:
+    - TransactionTypeTransfer
+    - TransactionTypeDeposit
+    - TransactionTypeWithdraw
+  doc.Transactions:
+    properties:
+      created_at:
+        type: string
+      detail:
+        additionalProperties: true
+        type: object
+      id:
+        type: string
+      note:
+        type: string
+      payment_reference_number:
+        type: string
+      product_payment_id:
+        type: string
+      status:
+        $ref: '#/definitions/doc.TransactionStatus'
+      type:
+        $ref: '#/definitions/doc.TransactionType'
+    type: object
+  dto.AccountDetail:
+    properties:
+      account_holder:
+        description: Name of the account holder.
+        type: string
+      balance:
+        description: Current balance of the account.
+        type: number
+      can_go_negative:
+        description: Indicates if the account can have a negative balance.
+        type: boolean
+      created_at:
+        description: Timestamp when the account was created.
+        type: string
+      id:
+        description: Unique identifier for the account.
+        type: string
+      is_internal:
+        description: Indicates if the account is internal.
+        type: boolean
+      name:
+        description: Name of the account.
+        type: string
+      normal_balance:
+        description: Normal balance type of the account.
+        type: string
+      opening_balance:
+        description: Opening balance of the account.
+        type: number
+      parent_id:
+        description: Identifier of the parent account.
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.AccountStatus'
+        description: Status of the account.
+      type:
+        allOf:
+        - $ref: '#/definitions/constant.AccountType'
+        description: Type of the account.
+      updated_at:
+        description: Timestamp when the account was last updated.
+        type: string
+    type: object
+  dto.ActivityLog:
+    properties:
+      action:
+        description: |-
+          Action is the HTTP method used in the request.
+          example: POST
+        example: POST
+        type: string
+      created_at:
+        description: |-
+          CreatedAt is the timestamp when the activity log was created.
+          example: 2025-03-30T15:04:05Z07:00
+        example: 2025-03-30T15:04:05Z07:00
+        type: string
+      device_info:
+        allOf:
+        - $ref: '#/definitions/dto.DeviceInfo'
+        description: DeviceInfo contains additional information about the client device.
+      domain:
+        description: |-
+          Domain indicates the source of the activity log.
+          example: merchant
+        example: merchant
+        type: string
+      error:
+        description: Error is an optional field that contains an error message if
+          the activity log status is "failed".
+        example: ""
+        type: string
+      id:
+        description: |-
+          ID is the unique identifier for the activity log.
+          example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      ip_address:
+        description: |-
+          IPAddress is the IP address of the client that initiated the request.
+          example: 192.168.1.1
+        example: 192.168.1.1
+        type: string
+      merchant_id:
+        description: |-
+          MerchantID is the unique identifier for the merchant responsible for this activity log.
+          This field is optional.
+          example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      request_object:
+        additionalProperties: {}
+        description: |-
+          RequestObject contains the JSON payload of the request.
+          example: {"order_id": "12345", "amount": 100.0}
+        type: object
+      response_object:
+        additionalProperties: {}
+        description: |-
+          ResponseObject contains the JSON payload of the response.
+          example: {"status": "success", "order_id": "12345"}
+        type: object
+      status:
+        description: Status indicates the status of the activity log entry.
+        example: success
+        type: string
+      updated_at:
+        description: |-
+          UpdatedAt is the timestamp when the activity log was last updated.
+          example: 2025-03-30T15:04:05Z07:00
+        example: 2025-03-30T15:04:05Z07:00
+        type: string
+      url:
+        description: |-
+          URL is the endpoint URL that was accessed.
+          example: https://api.example.com/v1/payment
+        example: https://api.example.com/v1/payment
+        type: string
+      user_id:
+        description: |-
+          UserID is the unique identifier for the user responsible for this activity log.
+          This field is optional.
+          example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
     type: object
   dto.CancelUserSubscriptions:
     properties:
@@ -574,45 +789,55 @@ definitions:
           $ref: '#/definitions/dto.PriceAmount'
         type: array
     type: object
-  dto.CreatePartnerMerchantparams:
+  dto.CreatePartnerMerchantParams:
     properties:
       address:
-        description: Address of the merchant
+        description: Address is the physical address of the merchant.
         example: 1234 Merchant St, City, Country
         type: string
       amount:
+        description: Amount represents the monetary value associated with the merchant.
         example: 5
         type: number
       amount_type:
         allOf:
         - $ref: '#/definitions/constant.AmountType'
+        description: AmountType specifies the type of amount, such as "flat" or "percentage".
         example: flat
       email:
-        description: Email address of the merchant
+        description: Email is the email address of the merchant.
         example: merchant@example.com
         type: string
       merchant_name:
-        description: Trade Name
+        description: MerchantName is the trade name of the merchant.
         example: Merchant Name
         type: string
       name:
-        description: Name of the merchant
+        description: Name is the official name of the merchant.
         example: Example Merchant
         type: string
       parent_id:
+        description: ParentID is the unique identifier of the parent merchant, if
+          applicable.
         example: 550e8400-e29b-41d4-a716-446655440001
         type: string
       partner_id:
+        description: PartnerID is the unique identifier of the partner associated
+          with the merchant.
         example: 550e8400-e29b-41d4-a716-446655440001
         type: string
       payment_delay_interval:
+        description: PaymentDelayInterval specifies the delay interval for payments,
+          such as "12h" or "1d".
         example: 12h
         type: string
       phone_number:
-        description: Phone number of the merchant
+        description: PhoneNumber is the contact phone number of the merchant.
         example: "+1234567890"
         type: string
       third_party_id:
+        description: ThirdPartyID is the identifier for the third-party system associated
+          with the merchant.
         example: "1"
         type: string
     type: object
@@ -722,6 +947,32 @@ definitions:
         example: Product A
         type: string
     type: object
+  dto.CreateQrCode:
+    properties:
+      amount:
+        description: Amount represents the monetary value associated with the QR code.
+        type: number
+      expires_at:
+        description: ExpiresAt is the timestamp when the QR code will expire.
+        type: string
+      type:
+        allOf:
+        - $ref: '#/definitions/constant.QrCodeType'
+        description: |-
+          Type specifies the type of the wallet.
+          Types of the wallet
+          * DYNAMIC
+          * STATIC
+    type: object
+  dto.CreateSplitPaymentRule:
+    properties:
+      merchant_id:
+        type: string
+      split_ratio:
+        type: number
+      split_type:
+        $ref: '#/definitions/constant.AmountType'
+    type: object
   dto.CreateTransfer:
     properties:
       bank_identifier:
@@ -770,7 +1021,7 @@ definitions:
       payment_method_list:
         description: |-
           list of payment methods that are allowed to be used for this payment request.
-          this overides the default payment methods of the merchant
+          this overrides the default payment methods of the merchant
         example:
         - '[550e8400-e29b-41d4-a716-446655440001]'
         items:
@@ -789,6 +1040,21 @@ definitions:
         description: Third-party identifier for the subscription.
         example: "123456789"
         type: string
+    type: object
+  dto.CreateWalletsParams:
+    properties:
+      description:
+        description: Description provides additional details about the wallet.
+        type: string
+      name:
+        description: Name is the name of the wallet.
+        type: string
+      payment_channels:
+        description: PaymentChannels is a list of UUIDs representing the payment channels
+          associated with the wallet.
+        items:
+          type: string
+        type: array
     type: object
   dto.Currency:
     properties:
@@ -906,6 +1172,52 @@ definitions:
         format: date-time
         type: string
     type: object
+  dto.DeviceInfo:
+    properties:
+      app_version:
+        description: |-
+          AppVersion is the version of the client application.
+          example: 1.0.0
+        example: 1.0.0
+        type: string
+      browser:
+        description: |-
+          Browser is the parsed browser name.
+          example: Chrome
+        example: Chrome
+        type: string
+      device_model:
+        description: |-
+          DeviceModel is the device model provided by the client.
+          example: Dell XPS 15
+        example: Dell XPS 15
+        type: string
+      device_type:
+        description: |-
+          DeviceType is the type of device (e.g. Desktop, Mobile).
+          example: Desktop
+        example: Desktop
+        type: string
+      os:
+        description: |-
+          OS is the parsed operating system.
+          example: Windows
+        example: Windows
+        type: string
+      os_version:
+        description: |-
+          OSVersion is the full operating system version.
+          example: Windows 10 Pro 21H2
+        example: Windows 10 Pro 21H2
+        type: string
+      user_agent:
+        description: |-
+          UserAgent is the raw User-Agent string from the request.
+          example: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
+          like Gecko) Chrome/90.0.4430.212 Safari/537.36
+        example: Mozilla/5.0
+        type: string
+    type: object
   dto.Discount:
     properties:
       amount:
@@ -980,7 +1292,7 @@ definitions:
         allOf:
         - $ref: '#/definitions/constant.Status'
         description: |-
-          sttus of the discount code can be
+          status of the discount code can be
           * PENDING
           * SUCCEEDED
           * PASSDUE
@@ -1082,7 +1394,7 @@ definitions:
         allOf:
         - $ref: '#/definitions/constant.Status'
         description: |-
-          sttus of the discount code can be
+          status of the discount code can be
           * PENDING
           * SUCCEEDED
           * PASSDUE
@@ -1109,41 +1421,89 @@ definitions:
   dto.InitPaymentIntent:
     properties:
       amount:
+        description: Amount is the total value of the payment
         type: number
       bill_ref_no:
+        description: BillRefNO is a reference number for billing purposes
         type: string
       branch_id:
+        description: BranchID identifies the specific branch/location for the transaction
         type: string
       call_back_url:
+        description: CallBackURL is the endpoint to receive payment status notifications
         type: string
       currency_id:
+        description: CurrencyID specifies the currency for the payment
         type: string
       customer:
-        $ref: '#/definitions/dto.Customer'
+        allOf:
+        - $ref: '#/definitions/dto.Customer'
+        description: Customer contains payer information
       description:
+        description: Description provides details about the payment purpose
         type: string
       extra:
         additionalProperties: true
+        description: Extra contains additional metadata for the payment
         type: object
       payment_method_list:
+        description: |-
+          PaymentMethodList specifies allowed payment methods for this intent
+          Example: [CBE, TELEBIRR, AWASH]
         items:
           type: string
         type: array
       payment_type:
-        type: string
+        allOf:
+        - $ref: '#/definitions/constant.PaymentType'
+        description: |-
+          PaymentType indicates the type of payment being initiated
+          Possible values:
+          * ONETIME
+          * RECURRING
       return_url:
+        description: ReturnURL is where customers are redirected after payment completion
         type: string
       split_bill:
-        $ref: '#/definitions/constant.StatusBool'
+        allOf:
+        - $ref: '#/definitions/constant.StatusBool'
+        description: |-
+          SplitBill indicates whether the payment should be split among multiple parties
+          Possible values:
+          * YES
+          * NO
+      split_payment_rules:
+        description: SplitPaymentRules defines how to distribute the payment amount
+          when split
+        items:
+          $ref: '#/definitions/dto.CreateSplitPaymentRule'
+        type: array
       third_party_payment_id:
+        description: ThirdPartyPaymentID is the identifier from external payment processors
+        type: string
+      wallet_id:
+        description: WalletID identifies the wallet to be used for the payment
         type: string
     type: object
+  dto.InvitationType:
+    enum:
+    - InviteUser
+    - InviteMerchant
+    type: string
+    x-enum-varnames:
+    - InvitationTypeUser
+    - InvitationTypeMerchant
   dto.Merchant:
     properties:
       address:
         description: Address of the merchant
         example: 1234 Merchant St, City, Country
         type: string
+      bank_accounts:
+        description: BankAccounts is a list of bank accounts associated with the merchant
+        items:
+          $ref: '#/definitions/dto.MerchantBankAccount'
+        type: array
       callback_url:
         description: Callback URL for the merchant
         example: https://merchant.com/callback
@@ -1152,16 +1512,8 @@ definitions:
         description: CreatedAt when the merchant was created
         example: "2023-09-11T14:30:00Z"
         type: string
-      custom_wallet_id:
-        description: Wallet ID for the merchant
-        example: wallet_123
-        type: string
-      debit_wallet_id:
-        description: Wallet ID for the merchant
-        example: wallet_123
-        type: string
       detail:
-        description: Additional details about the merchant
+        description: Detail string for additional information about the merchant
         example: Additional details about the merchant
         type: string
       email:
@@ -1185,8 +1537,8 @@ definitions:
         example: Example Merchant
         type: string
       payment_method_list:
-        description: list of payment methods that are allowed to be used by the custoemrs
-          of the merchant
+        description: PaymentMethodList is list of payment methods that are allowed
+          to be used by the customers of the merchant
         example:
         - '[550e8400-e29b-41d4-a716-446655440001]'
         items:
@@ -1199,7 +1551,7 @@ definitions:
       recurring:
         allOf:
         - $ref: '#/definitions/constant.StatusBool'
-        description: Indicates if the merchant supports recurring transactions
+        description: Recurring bool indicates if the merchant supports recurring transactions
         example: "true"
       return_url:
         description: Return URL for the merchant
@@ -1219,10 +1571,11 @@ definitions:
         description: UpdatedAt when the merchant was last updated
         example: "2023-09-11T15:45:00Z"
         type: string
-      wallet_id:
-        description: Wallet ID for the merchant
-        example: wallet_123
-        type: string
+      wallets:
+        description: Wallets is a list of wallets that the merchant supports
+        items:
+          $ref: '#/definitions/dto.Wallet'
+        type: array
     type: object
   dto.MerchantBankAccount:
     properties:
@@ -1295,6 +1648,40 @@ definitions:
         description: Updated_at is Timestamp when the subscription was last updated.
         example: "2023-09-12T10:15:00Z"
         format: date-time
+        type: string
+    type: object
+  dto.MerchantKey:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: string
+      merchant:
+        $ref: '#/definitions/dto.Merchant'
+      status:
+        $ref: '#/definitions/constant.Status'
+      token_id:
+        type: string
+      webhook_secret:
+        type: string
+    type: object
+  dto.MerchantPaymentKey:
+    properties:
+      client_id:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      merchant:
+        $ref: '#/definitions/dto.Merchant'
+      payment_method_id:
+        type: string
+      secret_key:
+        type: string
+      status:
+        $ref: '#/definitions/constant.Status'
+      token_id:
         type: string
     type: object
   dto.MerchantSelfRegister:
@@ -1383,7 +1770,7 @@ definitions:
       payment_method_list:
         description: |-
           list of payment methods that are allowed to be used for this payment request.
-          this overides the default payment methods of the merchant
+          this overrides the default payment methods of the merchant
         example:
         - '[550e8400-e29b-41d4-a716-446655440001]'
         items:
@@ -1401,6 +1788,10 @@ definitions:
         type: string
       split_bill:
         $ref: '#/definitions/constant.StatusBool'
+      split_payment_rule:
+        items:
+          $ref: '#/definitions/dto.SplitPaymentRule'
+        type: array
       status:
         $ref: '#/definitions/constant.Status'
       third_party_payment_id:
@@ -1411,35 +1802,82 @@ definitions:
         type: string
       user_subscription_method_id:
         type: string
+      wallet:
+        $ref: '#/definitions/dto.Wallet'
+      wallet_id:
+        type: string
     type: object
   dto.PaymentMethod:
     properties:
       bill_support:
-        $ref: '#/definitions/constant.StatusBool'
+        allOf:
+        - $ref: '#/definitions/constant.StatusBool'
+        description: |-
+          Indicates if bill support is available.
+          * YES
+          * NO
       created_at:
+        description: Timestamp when the payment method was created.
         type: string
       id:
+        description: Unique identifier for the payment method.
         type: string
       label:
+        description: Label of the payment method.
         type: string
       logo:
+        description: Logo URL of the payment method.
         type: string
       name:
-        $ref: '#/definitions/constant.PaymentProvider'
+        allOf:
+        - $ref: '#/definitions/constant.PaymentProvider'
+        description: Name of the payment provider.
       payout_support:
-        $ref: '#/definitions/constant.StatusBool'
+        allOf:
+        - $ref: '#/definitions/constant.StatusBool'
+        description: |-
+          Indicates if payout support is available.
+          * YES
+          * NO
       recurring_support:
-        $ref: '#/definitions/constant.StatusBool'
+        allOf:
+        - $ref: '#/definitions/constant.StatusBool'
+        description: |-
+          Indicates if recurring support is available.
+          * YES
+          * NO
       require_account:
-        $ref: '#/definitions/constant.StatusBool'
+        allOf:
+        - $ref: '#/definitions/constant.StatusBool'
+        description: |-
+          Indicates if an account is required.
+          * YES
+          * NO
       require_payment_initiation:
-        $ref: '#/definitions/constant.StatusBool'
+        allOf:
+        - $ref: '#/definitions/constant.StatusBool'
+        description: |-
+          Indicates if payment initiation is required.
+          * YES
+          * NO
       status:
-        $ref: '#/definitions/constant.Status'
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: |-
+          Status of the payment method.
+          * PENDING
+          * ACTIVE
+          * INACTIVE
       updated_at:
+        description: Timestamp when the payment method was last updated.
         type: string
       web_support:
-        $ref: '#/definitions/constant.StatusBool'
+        allOf:
+        - $ref: '#/definitions/constant.StatusBool'
+        description: |-
+          Indicates if web support is available.
+          * YES
+          * NO
     type: object
   dto.PaymentPlatform:
     enum:
@@ -1750,6 +2188,63 @@ definitions:
           * CANCELED
         example: ADDED
     type: object
+  dto.QRPayment:
+    properties:
+      amount:
+        type: number
+      full_name:
+        type: string
+      phone_number:
+        type: string
+      reason:
+        type: string
+    type: object
+  dto.QrCode:
+    properties:
+      amount:
+        description: Amount represents the monetary value associated with the QR code.
+        type: number
+      created_at:
+        description: CreatedAt is the timestamp when the QR code was created.
+        type: string
+      expires_at:
+        description: ExpiresAt is the timestamp when the QR code will expire.
+        type: string
+      id:
+        description: ID is the unique identifier of the QR code.
+        type: string
+      image_data:
+        description: ImageData contains the base64-encoded image data of the QR code.
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: |-
+          Status indicates the current status of the QR code.
+          Possible values:
+          * ACTIVE: The QR code is active and can be used.
+          * INACTIVE: The QR code is inactive and cannot be used.
+      type:
+        allOf:
+        - $ref: '#/definitions/constant.QrCodeType'
+        description: |-
+          Type specifies the type of the QR code.
+          Possible values:
+          * DYNAMIC: The QR code is dynamically generated and may change.
+          * STATIC: The QR code is static and does not change.
+      updated_at:
+        description: UpdatedAt is the timestamp when the QR code was last updated.
+        type: string
+      wallet:
+        allOf:
+        - $ref: '#/definitions/dto.Wallet'
+        description: Wallet contains additional details about the wallet associated
+          with the QR code.
+      wallet_id:
+        description: WalletID is the unique identifier of the wallet associated with
+          the QR code.
+        type: string
+    type: object
   dto.SSOTokenRequest:
     properties:
       code:
@@ -1786,6 +2281,27 @@ definitions:
         type: string
       refresh_token:
         description: RefreshToken is the new refresh token.
+        type: string
+    type: object
+  dto.SplitPaymentRule:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: string
+      merchant:
+        $ref: '#/definitions/dto.Merchant'
+      merchant_id:
+        type: string
+      payment_id:
+        type: string
+      split_ratio:
+        type: number
+      split_type:
+        $ref: '#/definitions/constant.AmountType'
+      status:
+        $ref: '#/definitions/constant.Status'
+      updated_at:
         type: string
     type: object
   dto.Transfer:
@@ -2075,6 +2591,29 @@ definitions:
           * CANCELED
         example: ADDED
     type: object
+  dto.UpdateWallet:
+    properties:
+      description:
+        description: Description provides additional details about the wallet.
+        type: string
+      name:
+        description: Name is the name of the wallet.
+        type: string
+      payment_channels:
+        description: PaymentChannels is a list of UUIDs representing the payment channels
+          associated with the wallet.
+        items:
+          type: string
+        type: array
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: |-
+          Status indicates the current status of the wallet.
+          Status of the wallet
+          * ACTIVE
+          * INACTIVE
+    type: object
   dto.UserInfo:
     properties:
       email:
@@ -2107,6 +2646,13 @@ definitions:
       sub:
         description: Sub is unique and never reassigned identifier within for the
           End-User
+        type: string
+    type: object
+  dto.UserInvitation:
+    properties:
+      invitation_type:
+        $ref: '#/definitions/dto.InvitationType'
+      phone_number:
         type: string
     type: object
   dto.UserSubscription:
@@ -2420,6 +2966,66 @@ definitions:
         - $ref: '#/definitions/constant.PaymentType'
         description: PaymentType is either RECURRING OR ONETIME
     type: object
+  dto.Wallet:
+    properties:
+      account_detail:
+        allOf:
+        - $ref: '#/definitions/dto.AccountDetail'
+        description: AccountDetail is the financial information of the wallet.
+      created_at:
+        description: CreatedAt is the timestamp when the wallet was created.
+        type: string
+      description:
+        description: Description provides additional details about the wallet.
+        type: string
+      id:
+        description: ID is the unique identifier for the wallet.
+        type: string
+      merchant:
+        allOf:
+        - $ref: '#/definitions/dto.Merchant'
+        description: Merchant identifies the merchant associated with the wallet
+      merchant_id:
+        description: MerchantID is the unique identifier for the merchant associated
+          with the wallet.
+        type: string
+      name:
+        description: Name is the name of the wallet.
+        type: string
+      payment_channels:
+        description: PaymentChannels is a list of payment methods associated with
+          the wallet.
+        items:
+          $ref: '#/definitions/dto.PaymentMethod'
+        type: array
+      qr_codes:
+        description: QRCode represents the qr_code of the wallet.
+        items:
+          $ref: '#/definitions/dto.QrCode'
+        type: array
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: |-
+          Status indicates the current status of the wallet.
+          Status of the wallet
+          * ACTIVE
+          * INACTIVE
+      type:
+        allOf:
+        - $ref: '#/definitions/constant.WalletType'
+        description: |-
+          Type specifies the type of the wallet.
+          Types of the wallet
+          * MAIN
+          * GIG
+      updated_at:
+        description: UpdatedAt is the timestamp when the wallet was last updated.
+        type: string
+      wallet_id:
+        description: WalletID is the unique identifier for the wallet.
+        type: string
+    type: object
   enatbank.WebPayConfirmation:
     properties:
       amount:
@@ -2489,20 +3095,18 @@ paths:
     post:
       consumes:
       - multipart/form-data
-      description: uploads an asset file to the server storage
+      description: Uploads an asset file to the server storage
       parameters:
       - description: type
-        in: body
+        in: formData
         name: type
         required: true
-        schema:
-          type: string
+        type: string
       - description: asset
-        in: body
+        in: formData
         name: asset
         required: true
-        schema:
-          type: string
+        type: file
       produces:
       - application/json
       responses:
@@ -2516,7 +3120,7 @@ paths:
                   type: string
                 meta_data: {}
               type: object
-      summary: uploads an asset file to the server storage
+      summary: Uploads an asset file to the server storage
       tags:
       - asset
   /auth/token:
@@ -2671,6 +3275,163 @@ paths:
       summary: Generate Biller token
       tags:
       - biller
+  /checkout/discounts/validate:
+    patch:
+      consumes:
+      - application/json
+      description: validate Discount with the discount code.
+      parameters:
+      - description: discount detail
+        in: body
+        name: discounts
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ValidateDiscount'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.DiscountedSubscriptionDetail'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      summary: validate Discount
+      tags:
+      - discounts
+  /checkout/qr-codes/{qr_data}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve details of a QR code
+      parameters:
+      - description: QR Code qr_data
+        in: query
+        name: qr_data
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.QrCode'
+                meta_data: {}
+              type: object
+        "400":
+          description: Invalid qr_data | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: Invalid qr_data | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Invalid qr_data | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      summary: Get QR Code Details
+      tags:
+      - qr-codes
+  /checkout/qr-codes/{qr_data}/pay:
+    post:
+      consumes:
+      - application/json
+      description: Make payment using QR code
+      parameters:
+      - description: QR Code qr_data
+        in: path
+        name: qr_data
+        required: true
+        type: string
+      - description: Payment request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.QRPayment'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PaymentIntent'
+                meta_data: {}
+              type: object
+        "400":
+          description: Invalid input | Unauthorized | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Invalid input | Unauthorized | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Invalid input | Unauthorized | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      summary: Process QR Payment
+      tags:
+      - qr-codes
+  /checkout/qr-codes/{qr_data}/process:
+    post:
+      consumes:
+      - application/json
+      description: Redirect to payment page for QR code
+      parameters:
+      - description: QR Code data
+        in: path
+        name: qr_data
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "302":
+          description: Redirect URL
+          schema:
+            type: string
+        "400":
+          description: Invalid QR code | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: Invalid QR code | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Invalid QR code | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      summary: Process QR Code
+      tags:
+      - qr-codes
   /corporate/{company_id}/users/phone/:phone:
     get:
       consumes:
@@ -2772,18 +3533,36 @@ paths:
       summary: Get Currencies List
       tags:
       - Currencies
-  /discounts/validate:
-    patch:
+  /customers:
+    get:
       consumes:
       - application/json
-      description: validate Discount with the discount code.
+      description: Retrieve a list of customers.
       parameters:
-      - description: discount detail
-        in: body
-        name: discounts
-        required: true
-        schema:
-          $ref: '#/definitions/dto.ValidateDiscount'
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
       produces:
       - application/json
       responses:
@@ -2794,7 +3573,156 @@ paths:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
                 data:
-                  $ref: '#/definitions/dto.DiscountedSubscriptionDetail'
+                  items:
+                    $ref: '#/definitions/dto.CustomerList'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get Customers List
+      tags:
+      - Customers
+  /discount/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of Discount Codess.
+      parameters:
+      - description: discount id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.DiscountList'
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get Discount Details
+      tags:
+      - discounts
+  /discounts:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of Discount Codess.
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.MerchantDiscount'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: required field error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get List of Discount Codes
+      tags:
+      - discounts
+    post:
+      consumes:
+      - application/json
+      description: Create a new Discount with the provided details.
+      parameters:
+      - description: discount detail
+        in: body
+        name: discount
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateDiscountParams'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Discount'
                 meta_data: {}
               type: object
         "400":
@@ -2809,7 +3737,157 @@ paths:
           description: bad request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
-      summary: validate Discount
+      security:
+      - BearerAuth: []
+      summary: Create Discount
+      tags:
+      - discounts
+  /discounts/{discount_code}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of Discounts.
+      parameters:
+      - description: merchant id
+        in: path
+        name: discount_code
+        required: true
+        type: string
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.Discount'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get List of Discounts
+      tags:
+      - discounts
+  /discounts/{id}:
+    patch:
+      consumes:
+      - application/json
+      description: Update some of Discount details.
+      parameters:
+      - description: update_discount_params
+        in: body
+        name: update_discount
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateDiscountParams'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Discount'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update Discount Details
+      tags:
+      - discounts
+  /discounts/exists/{discount_code}:
+    patch:
+      consumes:
+      - application/json
+      description: check if the discount code exists.
+      parameters:
+      - description: discount code
+        in: path
+        name: discount_code
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/constant.StatusBool'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      summary: Discount Code Exists
       tags:
       - discounts
   /merchant_detail/:
@@ -3035,6 +4113,39 @@ paths:
       tags:
       - merchants
   /merchants/{merchant_id}/accounts:
+    get:
+      consumes:
+      - application/json
+      description: get account details
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.AccountDetail'
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get account details
+      tags:
+      - Account
     post:
       consumes:
       - application/json
@@ -3133,6 +4244,67 @@ paths:
       summary: Update bank account
       tags:
       - merchants
+  /merchants/{merchant_id}/activity-log:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of activity logs.
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.ActivityLog'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      summary: Get activityLog List
+      tags:
+      - activitylog
   /merchants/{merchant_id}/create_partner_merchant:
     post:
       consumes:
@@ -3144,7 +4316,7 @@ paths:
         name: merchant
         required: true
         schema:
-          $ref: '#/definitions/dto.CreatePartnerMerchantparams'
+          $ref: '#/definitions/dto.CreatePartnerMerchantParams'
       produces:
       - application/json
       responses:
@@ -3540,11 +4712,6 @@ paths:
         name: merchant_id
         required: true
         type: string
-      - description: mid
-        in: path
-        name: discount_id
-        required: true
-        type: string
       - description: update_discount_params
         in: body
         name: update_discount
@@ -3579,6 +4746,48 @@ paths:
       security:
       - BearerAuth: []
       summary: Update Discount Details
+      tags:
+      - discounts
+  /merchants/{merchant_id}/discounts/exists/{discount_code}:
+    patch:
+      consumes:
+      - application/json
+      description: check if the discount code exists.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        type: string
+      - description: discount code
+        in: path
+        name: discount_code
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/constant.StatusBool'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      summary: Discount Code Exists
       tags:
       - discounts
   /merchants/{merchant_id}/generate_key:
@@ -3620,6 +4829,263 @@ paths:
       security:
       - BearerAuth: []
       summary: Generate Merchant Key
+      tags:
+      - merchants
+  /merchants/{merchant_id}/gig-wallets:
+    post:
+      consumes:
+      - application/json
+      description: Create a new gig wallet.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: wallet detail
+        in: body
+        name: wallet
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateWalletsParams'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Wallet'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create Gig Wallet
+      tags:
+      - wallets
+  /merchants/{merchant_id}/merchant_keys:
+    get:
+      description: Retrieve the list of merchant keys.
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.MerchantKey'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get the list of Merchant Keys
+      tags:
+      - merchants
+  /merchants/{merchant_id}/merchant_keys/{id}:
+    delete:
+      description: Delete existing merchant key .
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: merchant key id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  type: string
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete Merchant key
+      tags:
+      - merchants
+  /merchants/{merchant_id}/merchant_payment_keys:
+    get:
+      description: Retrieve the list of merchant Payment keys.
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.MerchantPaymentKey'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get the list of Merchant Payment Keys
+      tags:
+      - merchants
+  /merchants/{merchant_id}/merchant_payment_keys/{id}:
+    delete:
+      description: Delete existing merchant payment key .
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: merchant payment key id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  type: string
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete Merchant Payment key
       tags:
       - merchants
   /merchants/{merchant_id}/payment-intents:
@@ -4363,6 +5829,52 @@ paths:
       summary: Create Price Configuration
       tags:
       - pricing
+  /merchants/{merchant_id}/qr-codes/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Delete the wallet's qr code.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: qr code id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.QrCode'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Deletes qr code
+      tags:
+      - qr-codes
   /merchants/{merchant_id}/roles:
     get:
       consumes:
@@ -4603,6 +6115,10 @@ paths:
         in: path
         name: merchant_id
         type: string
+      - description: subscription id
+        in: path
+        name: id
+        type: string
       - description: cancel user subscrption detail
         in: body
         name: subscription
@@ -4619,7 +6135,7 @@ paths:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
                 data:
-                  $ref: '#/definitions/dto.UserSubscriptionDetail'
+                  $ref: '#/definitions/dto.UserSubscription'
                 meta_data: {}
               type: object
         "400":
@@ -4693,6 +6209,40 @@ paths:
       summary: Get Partner Merchant Details by Tin number
       tags:
       - merchants
+  /merchants/{merchant_id}/transactions:
+    get:
+      consumes:
+      - application/json
+      description: list of merchant transactions
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/doc.Transactions'
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get list of all transactions
+      tags:
+      - Transaction
   /merchants/{merchant_id}/transfers:
     post:
       consumes:
@@ -4941,6 +6491,308 @@ paths:
       summary: assign a role
       tags:
       - roles
+  /merchants/{merchant_id}/users/invite-users:
+    post:
+      consumes:
+      - application/json
+      description: Invites a user to the platform using phone number and invitation
+        type.
+      parameters:
+      - description: Merchant ID
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: User invitation payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UserInvitation'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Request successful
+          schema:
+            $ref: '#/definitions/doc.SuccessResponse'
+        "400":
+          description: Invalid phone number or invalid invitation type
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: Access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      summary: Invite a user using phone number
+      tags:
+      - users
+  /merchants/{merchant_id}/wallets:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve all wallets of a merchant.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.Wallet'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get Merchant Wallets
+      tags:
+      - wallets
+  /merchants/{merchant_id}/wallets/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Delete the merchant wallet.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: wallet id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Wallet'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Deletes Wallet
+      tags:
+      - wallets
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a wallet.
+      parameters:
+      - description: wallet id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: wallet id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Wallet'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get Wallet
+      tags:
+      - wallets
+    patch:
+      consumes:
+      - application/json
+      description: Update the wallets detail.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: wallet id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: wallet detail
+        in: body
+        name: wallet
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateWallet'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Wallet'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update Wallet
+      tags:
+      - wallets
+  /merchants/{merchant_id}/wallets/{id}/qr-codes:
+    post:
+      consumes:
+      - application/json
+      description: Generate a new QR code for payments
+      parameters:
+      - description: Merchant ID
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: wallet ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: QR Code creation request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateQrCode'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.QrCode'
+                meta_data: {}
+              type: object
+        "400":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create QR Code
+      tags:
+      - qr-codes
   /merchants/tin_number/{tin_number}:
     get:
       consumes:
@@ -5265,8 +7117,6 @@ paths:
           description: bad request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
       summary: Get List of payment methods
       tags:
       - payment-methods
@@ -5447,6 +7297,11 @@ paths:
       consumes:
       - application/json
       description: Retrieve details of a user's subscription.
+      parameters:
+      - description: request id
+        in: path
+        name: id
+        type: string
       produces:
       - application/json
       responses:
@@ -5472,6 +7327,8 @@ paths:
           description: bad request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
       summary: Get User Subscription
       tags:
       - user-subscriptions
@@ -5481,6 +7338,10 @@ paths:
       - application/json
       description: Cancel an active subscription.
       parameters:
+      - description: subscription id
+        in: path
+        name: id
+        type: string
       - description: cancel user subscrption detail
         in: body
         name: subscription
@@ -5497,7 +7358,7 @@ paths:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
                 data:
-                  $ref: '#/definitions/dto.UserSubscriptionDetail'
+                  $ref: '#/definitions/dto.UserSubscription'
                 meta_data: {}
               type: object
         "400":
@@ -5528,9 +7389,13 @@ paths:
       description: Initiate the checkout process for a subscription using the specified
         payment method and platform.
       parameters:
+      - description: subscription id
+        in: path
+        name: id
+        type: string
       - description: user subscrption detail
         in: body
-        name: subscriptions
+        name: subscription
         required: true
         schema:
           $ref: '#/definitions/dto.CheckoutSubscription'
@@ -5564,6 +7429,67 @@ paths:
       summary: Checkout Subscription
       tags:
       - user-subscriptions
+  /system/activity-log:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of activity logs.
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.ActivityLog'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      summary: Get activityLog List
+      tags:
+      - activitylog
   /system/configs:
     get:
       consumes:
@@ -6164,6 +8090,40 @@ paths:
       summary: Update Merchant
       tags:
       - merchants
+  /system/merchants/{merchant_id}/transactions:
+    get:
+      consumes:
+      - application/json
+      description: list of merchant transactions
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/doc.Transactions'
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get list of all transactions
+      tags:
+      - Transaction
   /system/merchants/{merchant_id}/users/{user_id}/roles:
     post:
       consumes:
@@ -6208,6 +8168,52 @@ paths:
       summary: Assign Admin Role
       tags:
       - merchants
+  /system/merchants/{merchant_id}/wallets/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a wallet.
+      parameters:
+      - description: wallet id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: wallet id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Wallet'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get Wallet
+      tags:
+      - wallets
   /system/payment-intents:
     get:
       consumes:

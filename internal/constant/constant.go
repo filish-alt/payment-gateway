@@ -8,8 +8,8 @@ import (
 type AmountType string
 
 const (
-	AmountTypePERCENT AmountType = "PERCENT"
-	AmountTypeFLAT    AmountType = "FLAT"
+	AmountTypePercentage AmountType = "PERCENT"
+	AmountTypeFlat       AmountType = "FLAT"
 )
 const NoBalance = "NO_BALANCE"
 
@@ -158,6 +158,13 @@ const (
 	PaymentPlatformSDK PaymentPlatform = "SDK"
 )
 
+type InvitationType string
+
+const (
+	InvitationTypeUser     InvitationType = "InviteUser"
+	InvitationTypeMerchant InvitationType = "InviteMerchant"
+)
+
 type TransferSource string
 
 const (
@@ -186,4 +193,35 @@ const (
 	Amount          CbeMobileAdditionalField = "amount"
 	Mark            CbeMobileAdditionalField = "mark"
 	PaymentIntentID CbeMobileAdditionalField = "payment_intent_id"
+)
+
+type AccountStatus string
+
+const (
+	AccountStatusActive   AccountStatus = "ACTIVE"
+	AccountStatusPending  AccountStatus = "PENDING"
+	AccountStatusInactive AccountStatus = "INACTIVE"
+	AccountStatusNoCredit AccountStatus = "NO_CREDIT"
+	AccountStatusNoDebit  AccountStatus = "NO_DEBIT"
+)
+
+type AccountType string
+
+const (
+	AccountTypeHead AccountType = "HEAD"
+	AccountTypeLeaf AccountType = "LEAF"
+)
+
+type WalletType string
+
+const (
+	WalletTypeMain WalletType = "MAIN"
+	WalletTypeGig  WalletType = "GIG"
+)
+
+type QrCodeType string
+
+const (
+	QrCodeTypeDynamic QrCodeType = "DYNAMIC"
+	QrCodeTypeStatic  QrCodeType = "STATIC"
 )

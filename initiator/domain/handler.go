@@ -2,6 +2,8 @@ package domain
 
 import (
 	"paymentgateway/internal/handler/rest"
+	"paymentgateway/internal/handler/rest/account"
+	"paymentgateway/internal/handler/rest/activitylog"
 	"paymentgateway/internal/handler/rest/asset"
 	"paymentgateway/internal/handler/rest/auth"
 	"paymentgateway/internal/handler/rest/biller"
@@ -21,6 +23,7 @@ import (
 	"paymentgateway/internal/handler/rest/transfer"
 	"paymentgateway/internal/handler/rest/user"
 	usersubscription "paymentgateway/internal/handler/rest/user_subscription"
+	"paymentgateway/internal/handler/rest/wallet"
 	zemenbank "paymentgateway/internal/handler/rest/zemen_bank"
 
 	"time"
@@ -49,6 +52,9 @@ type Handler struct {
 	config           rest.Config
 	paymentProvider  rest.PaymentProvider
 	biller           rest.Biller
+	account          rest.Account
+	wallet           rest.Wallet
+	activityLog      rest.ActivityLog
 }
 
 func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler {
@@ -77,5 +83,9 @@ func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler
 			log.Named("payment-provider-handler"), timeout),
 		biller: biller.NewBiller(log.Named("biller-handler"), module.Biller,
 			module.merchant, timeout),
+		account: account.NewAccount(log.Named("account-handler"), module.Account, timeout),
+		wallet:  wallet.NewWallet(log.Named("wallet-handler"), module.Wallet, timeout),
+		activityLog: activitylog.NewActivityLog(log.Named("activity-log-handler"),
+			module.ActivityLog, timeout),
 	}
 }
