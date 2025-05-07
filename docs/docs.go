@@ -9857,6 +9857,17 @@ const docTemplate = `{
                 "IDTypeThirdPartyID"
             ]
         },
+        "constant.InvitationType": {
+            "type": "string",
+            "enum": [
+                "InviteUser",
+                "InviteMerchant"
+            ],
+            "x-enum-varnames": [
+                "InvitationTypeUser",
+                "InvitationTypeMerchant"
+            ]
+        },
         "constant.PaymentProvider": {
             "type": "string",
             "enum": [
@@ -11423,17 +11434,6 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.InvitationType": {
-            "type": "string",
-            "enum": [
-                "InviteUser",
-                "InviteMerchant"
-            ],
-            "x-enum-varnames": [
-                "InvitationTypeUser",
-                "InvitationTypeMerchant"
-            ]
-        },
         "dto.Merchant": {
             "type": "object",
             "properties": {
@@ -12337,6 +12337,9 @@ const docTemplate = `{
                 "amount": {
                     "type": "number"
                 },
+                "email": {
+                    "type": "string"
+                },
                 "full_name": {
                     "type": "string"
                 },
@@ -12897,7 +12900,7 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "invitation_type": {
-                    "$ref": "#/definitions/dto.InvitationType"
+                    "$ref": "#/definitions/constant.InvitationType"
                 },
                 "phone_number": {
                     "type": "string"

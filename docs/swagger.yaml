@@ -218,6 +218,14 @@ definitions:
     x-enum-varnames:
     - IDTypeSubscriptionID
     - IDTypeThirdPartyID
+  constant.InvitationType:
+    enum:
+    - InviteUser
+    - InviteMerchant
+    type: string
+    x-enum-varnames:
+    - InvitationTypeUser
+    - InvitationTypeMerchant
   constant.PaymentProvider:
     enum:
     - TELEBIRR
@@ -1485,14 +1493,6 @@ definitions:
         description: WalletID identifies the wallet to be used for the payment
         type: string
     type: object
-  dto.InvitationType:
-    enum:
-    - InviteUser
-    - InviteMerchant
-    type: string
-    x-enum-varnames:
-    - InvitationTypeUser
-    - InvitationTypeMerchant
   dto.Merchant:
     properties:
       address:
@@ -2192,6 +2192,8 @@ definitions:
     properties:
       amount:
         type: number
+      email:
+        type: string
       full_name:
         type: string
       phone_number:
@@ -2651,7 +2653,7 @@ definitions:
   dto.UserInvitation:
     properties:
       invitation_type:
-        $ref: '#/definitions/dto.InvitationType'
+        $ref: '#/definitions/constant.InvitationType'
       phone_number:
         type: string
     type: object
