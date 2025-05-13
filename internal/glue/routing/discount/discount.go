@@ -35,6 +35,17 @@ func InitRoute(grp *gin.RouterGroup,
 			},
 		},
 		{
+			Method:  http.MethodPost,
+			Handler: handler.CreateDiscount,
+			Path:    "discounts",
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthenticateMerchant(),
+			},
+		},
+		{
 			Method:  http.MethodPatch,
 			Handler: handler.ValidateDiscount,
 			Path:    "discounts/validate",
@@ -82,6 +93,17 @@ func InitRoute(grp *gin.RouterGroup,
 		},
 		{
 			Method:  http.MethodGet,
+			Handler: handler.GetDiscountListByCodes,
+			Path:    "discounts/:discount_code",
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthenticateMerchant(),
+			},
+		},
+		{
+			Method:  http.MethodGet,
 			Handler: handler.GetDiscountCodesList,
 			Path:    "discounts",
 			Domain: []state.Domain{
@@ -95,6 +117,17 @@ func InitRoute(grp *gin.RouterGroup,
 			},
 		},
 		{
+			Method:  http.MethodGet,
+			Handler: handler.GetDiscountCodesList,
+			Path:    "discounts",
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthenticateMerchant(),
+			},
+		},
+		{
 			Method:  http.MethodPatch,
 			Handler: handler.UpdateDiscount,
 			Path:    "discounts/:id",
@@ -105,6 +138,17 @@ func InitRoute(grp *gin.RouterGroup,
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.Authenticate(),
 				authMiddleware.Authorize(),
+			},
+		},
+		{
+			Method:  http.MethodPatch,
+			Handler: handler.UpdateDiscount,
+			Path:    "discounts/:id",
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthenticateMerchant(),
 			},
 		},
 		{
@@ -123,6 +167,17 @@ func InitRoute(grp *gin.RouterGroup,
 		{
 			Method:  http.MethodGet,
 			Handler: handler.GetDiscountByID,
+			Path:    "discount/:id",
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthenticateMerchant(),
+			},
+		},
+		{
+			Method:  http.MethodGet,
+			Handler: handler.GetDiscountByID,
 			Path:    "merchants/merchant_id/discount/:id",
 			Domain: []state.Domain{
 				authDomains.System,
@@ -131,6 +186,17 @@ func InitRoute(grp *gin.RouterGroup,
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.Authenticate(),
 				authMiddleware.Authorize(),
+			},
+		},
+		{
+			Method:  http.MethodGet,
+			Handler: handler.GetDiscountByID,
+			Path:    "merchants/merchant_id/discount/:id",
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthenticateMerchant(),
 			},
 		},
 	}

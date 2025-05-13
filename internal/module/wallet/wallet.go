@@ -326,8 +326,8 @@ func (w *wallet) GetMerchantWallets(ctx context.Context,
 			UpdatedAt:      account.Data.UpdatedAt,
 		}
 
-		for i := range wallets[i].QRCodes {
-			if err = w.generateQRWithLogo(ctx, &wallets[i].QRCodes[i]); err != nil {
+		for j := range wallets[i].QRCodes {
+			if err = w.generateQRWithLogo(ctx, &wallets[i].QRCodes[j]); err != nil {
 				return nil, nil, err
 			}
 		}
@@ -717,6 +717,7 @@ func (w *wallet) QRPayment(ctx context.Context, token string, param dto.QRPaymen
 		PhoneNumber: phonenumber.Parse(param.PhoneNumber, "ET"),
 		MerchantID:  qr.Wallet.MerchantID,
 		FullName:    param.FullName,
+		Email:       param.Email,
 	})
 
 	if err != nil {
