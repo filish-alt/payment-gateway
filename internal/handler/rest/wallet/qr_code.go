@@ -135,11 +135,11 @@ func (w *wallet) QRPayment(c *gin.Context) {
 	response.SendSuccessResponse(c, http.StatusOK, pay, nil)
 }
 
-// DeleteMerchantWallets
+// DeleteQRCode
 //
 //	@Summary		Deletes qr code
 //	@Description	Delete the wallet's qr code.
-//	@Tags			wallets
+//	@Tags			qr-codes
 //	@Accept			json
 //	@Produce		json
 //	@param			merchant_id	path		string	true	"merchant id"

@@ -152,7 +152,8 @@ WITH usage_stats AS (
     COUNT(*) FILTER (WHERE customer_id = @customer_id::uuid) AS customer_count,
     COUNT(*) AS total_count
   FROM payment_intents 
-  WHERE discount_id = @discount_id::uuid AND status != 'FAILED'
+  WHERE discount_id = @discount_id::uuid 
+    AND status NOT IN ('FAILED', 'EXPIRED')
 ),
 current_amount AS (
   SELECT amount 
@@ -178,4 +179,44 @@ WHERE d.id = @discount_id::uuid
     (d.discount_type = 'PERCENT' AND d.max_budget >= 
       ((ca.amount * d.amount / 100) * 
       (COALESCE((SELECT total_count FROM usage_stats), 0) + 1))
+  ));
+
+-- name: ValidateDiscountRedemption :one
+WITH customer_info AS (
+  SELECT id, merchant_id 
+  FROM customers 
+   WHERE phone_number= @phone_number and customers.merchant_id= @merchant_id
+  LIMIT 1
+),
+discount_usage AS (
+  SELECT     
+    COUNT(*) FILTER (WHERE ci.id IS NOT NULL AND ci.id = pi.customer_id) AS customer_usage_count,
+    COUNT(*) AS total_usage_count
+  FROM payment_intents pi
+  LEFT JOIN customer_info ci ON true  
+  WHERE pi.discount_id =  @discount_id
+    AND (pi.status != 'FAILED' AND pi.status != 'EXPIRED')
+),
+current_amount AS (
+  SELECT @amount::numeric AS amount 
+)
+SELECT 1
+FROM discounts d
+CROSS JOIN current_amount ca
+WHERE d.id =  @discount_id
+  AND      d.max_redemption_per_user > COALESCE(
+       (SELECT customer_usage_count FROM discount_usage), 0
+     )
+   AND (
+    -- FLAT discount budget check
+    (d.discount_type = 'FLAT' AND d.max_budget >= 
+      (d.amount * COALESCE((SELECT total_usage_count FROM discount_usage), 0) + d.amount))
+    OR 
+    -- General redemption limit check
+    (d.max_redemption > COALESCE((SELECT total_usage_count FROM discount_usage), 0))
+    OR
+    -- PERCENT discount budget check
+    (d.discount_type = 'PERCENT' AND d.max_budget >= 
+      ((ca.amount * d.amount / 100) * 
+      (COALESCE((SELECT total_usage_count FROM discount_usage), 0) + 1))
   ));

@@ -5,6 +5,7 @@ import (
 	"paymentgateway/initiator/platform"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/module/account"
+	"paymentgateway/internal/module/activitylog"
 	"paymentgateway/internal/module/asset"
 	"paymentgateway/internal/module/auth"
 	"paymentgateway/internal/module/biller"
@@ -58,6 +59,7 @@ type Module struct {
 	Biller           module.Biller
 	Account          module.Account
 	Wallet           module.Wallet
+	ActivityLog      module.ActivityLog
 }
 
 func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log logit.Logger, platform platform.Layer,
@@ -142,9 +144,14 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 		Auth: auth.Init(log.Named("auth-module"), platform.SSO, persistence.Users),
 		Discount: discount.INIT(persistence.Discount, persistence.price,
 			persistence.UserSubscription, persistence.PaymentIntent, log.Named("discount-module")),
-		role:       role.Init(log.Named("role-module"), platform.Opa),
-		user:       user.Init(log.Named("user-module"), platform.Opa, persistence.Users, platform.SSO),
-		Permission: permission.Init(log.Named("permission-module"), platform.Opa, persistence.merchant, state.AuthDomains),
+		role: role.Init(log.Named("role-module"), platform.Opa),
+		user: user.Init(
+			log.Named("user-module"), platform.Opa, persistence.Users,
+			platform.SSO, platform.SMS, viper.GetString("platforms.inivitation_url_user"),
+			viper.GetString("platforms.inivitation_url_merchant"),
+			viper.GetString("platforms.message")),
+		Permission: permission.Init(
+			log.Named("permission-module"), platform.Opa, persistence.merchant, state.AuthDomains),
 		PaymentIntent: paymentintent.Init(log.Named("payment-intent-module"),
 			persistence.PaymentIntent,
 			persistence.paymentMethod,
@@ -207,6 +214,8 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			persistence.customer,
 			persistence.config,
 			persistence.currency,
+			persistence.Discount,
 		),
+		ActivityLog: activitylog.InitActivityLog(log.Named("activity-log-module"), persistence.activityLog),
 	}
 }

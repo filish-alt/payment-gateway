@@ -67,13 +67,6 @@ func (p *paymentIntent) confirmPaymentWithTeleBirr(
 		Timestamp: fmt.Sprintf("%d", (time.Now().UnixMilli())),
 	}, config)
 	if err != nil {
-		if _, err := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-			ID:           paymentIntent.ID,
-			Status:       constant.StatusFailed,
-			ReasonFailed: err.Error(),
-		}); err != nil {
-			return nil, err
-		}
 		return nil, err
 	}
 

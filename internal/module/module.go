@@ -3,6 +3,7 @@ package module
 import (
 	"context"
 
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/airtime"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/cbemobile"
@@ -132,7 +133,8 @@ type PayOut interface {
 	PayOutCallBack(ctx context.Context, req telebirr.InitTransactionResult) (*dto.PayOut, error)
 }
 type Discount interface {
-	CreateDiscounts(ctx context.Context, req dto.CreateDiscountParams) (*dto.Discount, error)
+	CreateDiscounts(ctx context.Context, mID string,
+		req dto.CreateDiscountParams) (*dto.Discount, error)
 	GetDiscountListByCodes(
 		ctx context.Context,
 		param pagewave.PgnFltQueryParams,
@@ -143,11 +145,14 @@ type Discount interface {
 	) ([]dto.MerchantDiscount, *response.MetaData, error)
 	ValidateDiscount(ctx context.Context, req dto.ValidateDiscount) (
 		*dto.DiscountedSubscriptionDetail, error)
-	GetDiscountByID(ctx context.Context, discountID, merchantID string) (*dto.DiscountList, error)
-	UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams, discountID, merchantID string) (*dto.Discount, error)
+	GetDiscountByID(ctx context.Context, discountID,
+		merchantID string) (*dto.DiscountList, error)
+	UpdateDiscount(ctx context.Context, req dto.UpdateDiscountParams,
+		discountID, merchantID string) (*dto.Discount, error)
 	ValidateWebDiscount(ctx context.Context, req dto.ValidateDiscount) (
 		*dto.DiscountedSubscriptionDetail, error)
-	DiscountCodeExists(ctx context.Context, code string) (*dto.ValidateDiscountCodeResponse, error)
+	DiscountCodeExists(ctx context.Context, mID string,
+		code string) (*dto.ValidateDiscountCodeResponse, error)
 }
 type Role interface {
 	CreateRole(ctx context.Context, authParam opa.Request, role opa.CreateRole) (*opa.Role, error)
@@ -165,6 +170,7 @@ type User interface {
 		param pagewave.PgnFltQueryParams,
 	) ([]dto.Users, *response.MetaData, error)
 	GetUserByPhone(ctx context.Context, phone string) (*dto.UserInfo, error)
+	InviteUser(ctx context.Context, phone string, invitationType constant.InvitationType) error
 }
 
 type Permission interface {
@@ -236,4 +242,14 @@ type Wallet interface {
 	ValidatePaymentToken(ctx context.Context, token string) (uuid.UUID, error)
 	GeneratePaymentToken(qrID uuid.UUID) string
 	DeleteQRCode(ctx context.Context, merchantID, qrCodeID string) (*dto.QrCode, error)
+	ValidateDiscountRedemption(ctx context.Context,
+		token string,
+		param dto.ValidateDiscountRedemption) (*dto.Discount, error)
+}
+type ActivityLog interface {
+	CreateActivityLog(ctx context.Context,
+		param dto.ActivityLog) (*dto.ActivityLog, error)
+	GetActivityLogList(ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.ActivityLog,
+		*response.MetaData, error)
 }

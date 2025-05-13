@@ -10,10 +10,11 @@ Feature: Delete Merchant Key
         And I am logged in as a merchant user
         And I have the "delete-merchant-key" permission
         And I have merchant key with the following details:
-            | webhook_secret                   | status   |
-            | 3f1d6c128a5e4c2987bd0c8a56c3d882 | ACTIVE   |                  
+            | webhook_secret                   | status |
+            | 3f1d6c128a5e4c2987bd0c8a56c3d882 | ACTIVE |
 
     @success
     Scenario: successful delete merchant key
         When I send a request to delete the merchant key
         Then The merchant key should be deleted successfully
+        And merchant logs should be registered successfully

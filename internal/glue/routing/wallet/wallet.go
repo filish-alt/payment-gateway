@@ -238,6 +238,14 @@ func InitRoute(grp *gin.RouterGroup,
 				authDomains.CheckOut,
 			},
 		},
+		{
+			Method:  http.MethodPost,
+			Handler: handler.ValidateDiscountRedemption,
+			Path:    "/qr-codes/:qr_data/discounts/validate",
+			Domain: []state.Domain{
+				authDomains.CheckOut,
+			},
+		},
 	}
 
 	routing.RegisterRoute(grp, walletRoutes, zapLogger, authDomains)

@@ -54,6 +54,7 @@ const (
 	AddConfig                    Permissions = "add-config"
 	GetConfigs                   Permissions = "get-configs"
 	CreatePaymentProviderConfig  Permissions = "create-payment-provider-config"
+	InviteUser                   Permissions = "invite-user-by-phone"
 	GetUserByPhone               Permissions = "get-user-by-phone"
 	CreatePartnerMerchant        Permissions = "create-partner-merchant"
 	GenerateMerchantKey          Permissions = "generate-merchant-key"
@@ -72,6 +73,7 @@ const (
 	CreateQRCode                 Permissions = "create-wallet-qr-code"
 	DeleteWallet                 Permissions = "delete-merchant-wallet"
 	DeleteQRCode                 Permissions = "delete-qr-code"
+	ListActivityLogs             Permissions = "list-activity-logs"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -775,6 +777,19 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Domains: []string{authDomains.Merchant.ID, authDomains.System.ID},
 			},
 		},
+		InviteUser: {
+			{
+				Name:        "Invite Users",
+				Description: "Allows to Invite a user using his/her phone number.",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodPost,
+					Resource: "payment-gateway:users:invite-user-by-phone",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID},
+			},
+		},
 		CreatePartnerMerchant: {
 			{
 				Name:        "create partner merchant",
@@ -1005,6 +1020,19 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Domains: []string{
 					authDomains.Merchant.ID,
 				},
+			},
+		},
+		ListActivityLogs: {
+			{
+				Name:        "list activity logs",
+				Description: "Allows listing all activity logs",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:activity-logs:list",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID, authDomains.System.ID},
 			},
 		},
 	}

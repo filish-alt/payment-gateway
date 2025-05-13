@@ -269,3 +269,9 @@ func (c ConfirmPaymentIntent) Validate(pm PaymentMethod) error {
 		),
 	)
 }
+
+type ValidateDiscountRedemption struct {
+	PhoneNumber  string          `json:"phone_number,omitempty"`
+	Amount       decimal.Decimal `json:"amount,omitempty"`
+	DiscountCode string          `json:"discount_code,omitempty"`
+}
