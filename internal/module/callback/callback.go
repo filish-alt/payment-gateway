@@ -122,6 +122,18 @@ func (c *callback) ListenExpiredCallback(ctx context.Context, payload []byte) {
 		c.logger.Error(ctx, "error get callback ", zap.Error(err))
 		return
 	}
+	if cb.Locked == constant.StatusBoolYes {
+		err = errors.ErrBadRequest.New("callback is currently locked and cannot be triggered")
+		c.logger.Error(ctx, "callback is currently locked and cannot be triggered",
+			zap.Error(err), zap.String("callback-id", callBackID.String()))
+		return
+	}
+	if cb.Status != string(constant.StatusFailed) && cb.Status != string(constant.StatusArchieved) {
+		err = errors.ErrInternalServerError.New("callback status must be either failed or archived")
+		c.logger.Error(ctx, "callback status must be either failed or archived", zap.Error(err),
+			zap.String("callback-status", cb.Status))
+		return
+	}
 	cb, err = c.callBack.UpdateCallBack(ctx, dto.CallBack{
 		ID:     cb.ID,
 		Locked: constant.StatusBoolYes,
@@ -129,12 +141,6 @@ func (c *callback) ListenExpiredCallback(ctx context.Context, payload []byte) {
 	if err != nil {
 		err = errors.ErrInternalServerError.Wrap(err, "error updating callback")
 		c.logger.Error(ctx, "error updating callback ", zap.Error(err))
-		return
-	}
-	if cb.Status != string(constant.StatusFailed) {
-		err = errors.ErrInternalServerError.New("callback status must be failed")
-		c.logger.Error(ctx, "callback status must be failed", zap.Error(err),
-			zap.String("callback-status", cb.Status))
 		return
 	}
 	if err := c.ProcessCallBack(ctx, cb); err != nil {
