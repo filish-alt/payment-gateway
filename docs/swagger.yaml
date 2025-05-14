@@ -226,6 +226,7 @@ definitions:
     x-enum-varnames:
     - InvitationTypeUser
     - InvitationTypeMerchant
+<<<<<<< HEAD
   constant.Method:
     enum:
     - POST
@@ -236,6 +237,8 @@ definitions:
     - MethodPost
     - MethodPut
     - MethodPatch
+=======
+>>>>>>> origin/main
   constant.PaymentProvider:
     enum:
     - TELEBIRR
@@ -2272,6 +2275,8 @@ definitions:
     properties:
       amount:
         type: number
+      email:
+        type: string
       full_name:
         type: string
       phone_number:
@@ -3355,6 +3360,46 @@ paths:
       summary: Generate Biller token
       tags:
       - biller
+  /checkout/discounts/validate:
+    patch:
+      consumes:
+      - application/json
+      description: validate Discount with the discount code.
+      parameters:
+      - description: discount detail
+        in: body
+        name: discounts
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ValidateDiscount'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.DiscountedSubscriptionDetail'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      summary: validate Discount
+      tags:
+      - discounts
   /checkout/qr-codes/{qr_data}:
     get:
       consumes:
@@ -3636,6 +3681,262 @@ paths:
       summary: Get Customers List
       tags:
       - Customers
+  /discount/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of Discount Codess.
+      parameters:
+      - description: discount id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.DiscountList'
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get Discount Details
+      tags:
+      - discounts
+  /discounts:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of Discount Codess.
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.MerchantDiscount'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: required field error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: access denied
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get List of Discount Codes
+      tags:
+      - discounts
+    post:
+      consumes:
+      - application/json
+      description: Create a new Discount with the provided details.
+      parameters:
+      - description: discount detail
+        in: body
+        name: discount
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateDiscountParams'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Discount'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create Discount
+      tags:
+      - discounts
+  /discounts/{discount_code}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of Discounts.
+      parameters:
+      - description: merchant id
+        in: path
+        name: discount_code
+        required: true
+        type: string
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.Discount'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get List of Discounts
+      tags:
+      - discounts
+  /discounts/{id}:
+    patch:
+      consumes:
+      - application/json
+      description: Update some of Discount details.
+      parameters:
+      - description: update_discount_params
+        in: body
+        name: update_discount
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateDiscountParams'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Discount'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update Discount Details
+      tags:
+      - discounts
   /discounts/exists/{discount_code}:
     patch:
       consumes:
@@ -3674,6 +3975,7 @@ paths:
       summary: Discount Code Exists
       tags:
       - discounts
+<<<<<<< HEAD
   /discounts/validate:
     patch:
       consumes:
@@ -3760,6 +4062,8 @@ paths:
       summary: Trigger a callback by its ID
       tags:
       - callbacks
+=======
+>>>>>>> origin/main
   /merchant_detail/:
     get:
       consumes:
@@ -4714,11 +5018,6 @@ paths:
       - description: merchant_id
         in: path
         name: merchant_id
-        required: true
-        type: string
-      - description: mid
-        in: path
-        name: discount_id
         required: true
         type: string
       - description: update_discount_params
