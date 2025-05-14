@@ -226,7 +226,6 @@ definitions:
     x-enum-varnames:
     - InvitationTypeUser
     - InvitationTypeMerchant
-<<<<<<< HEAD
   constant.Method:
     enum:
     - POST
@@ -237,8 +236,6 @@ definitions:
     - MethodPost
     - MethodPut
     - MethodPatch
-=======
->>>>>>> origin/main
   constant.PaymentProvider:
     enum:
     - TELEBIRR
@@ -3975,47 +3972,6 @@ paths:
       summary: Discount Code Exists
       tags:
       - discounts
-<<<<<<< HEAD
-  /discounts/validate:
-    patch:
-      consumes:
-      - application/json
-      description: validate Discount with the discount code.
-      parameters:
-      - description: discount detail
-        in: body
-        name: discounts
-        required: true
-        schema:
-          $ref: '#/definitions/dto.ValidateDiscount'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.DiscountedSubscriptionDetail'
-                meta_data: {}
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      summary: validate Discount
-      tags:
-      - discounts
   /merchant/{merchant_id}/callbacks/{callback_id}/trigger:
     post:
       consumes:
@@ -4062,8 +4018,6 @@ paths:
       summary: Trigger a callback by its ID
       tags:
       - callbacks
-=======
->>>>>>> origin/main
   /merchant_detail/:
     get:
       consumes:

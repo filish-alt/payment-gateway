@@ -10426,7 +10426,6 @@
                 "InvitationTypeMerchant"
             ]
         },
-<<<<<<< HEAD
         "constant.Method": {
             "type": "string",
             "enum": [
@@ -10440,8 +10439,6 @@
                 "MethodPatch"
             ]
         },
-=======
->>>>>>> origin/main
         "constant.PaymentProvider": {
             "type": "string",
             "enum": [

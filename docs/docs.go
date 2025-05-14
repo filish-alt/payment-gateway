@@ -10434,7 +10434,6 @@ const docTemplate = `{
                 "InvitationTypeMerchant"
             ]
         },
-<<<<<<< HEAD
         "constant.Method": {
             "type": "string",
             "enum": [
@@ -10448,8 +10447,6 @@ const docTemplate = `{
                 "MethodPatch"
             ]
         },
-=======
->>>>>>> origin/main
         "constant.PaymentProvider": {
             "type": "string",
             "enum": [
