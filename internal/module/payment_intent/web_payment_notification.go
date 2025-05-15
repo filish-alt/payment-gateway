@@ -41,6 +41,7 @@ func (p *paymentIntent) handleFailedPayment(ctx context.Context,
 	}
 
 	p.sendWebsocketMessage(ctx, payment.ID, constant.StatusFailed)
+	// Todo: send failed callback
 	return payment, nil
 }
 
@@ -133,7 +134,7 @@ func (p *paymentIntent) processSuccessfulPayment(ctx context.Context,
 		return nil, err
 	}
 
-	return payment, p.finalizePaymentAndNotify(ctx, checkPayment.ID)
+	return payment, p.finalizePaymentAndNotify(ctx, payment.ID, transaction.ID, sc.PaymentMethodName)
 }
 
 // Helper functions below...
@@ -255,13 +256,31 @@ func (p *paymentIntent) finalizeTransactionAndPayment(ctx context.Context,
 		ID:     checkPayment.ID,
 		Status: constant.StatusSucceeded,
 	})
-
 }
 
 func (p *paymentIntent) finalizePaymentAndNotify(ctx context.Context,
-	paymentID uuid.UUID) error {
-	p.sendWebsocketMessage(ctx, paymentID, constant.StatusSucceeded)
-	return p.AddWebPaymentEvent(ctx, paymentID)
+	paymentID uuid.UUID, transactionID uuid.UUID,
+	paymentProvider constant.PaymentProvider) error {
+	payment, err := p.paymentPersistence.GetPaymentIntentDetail(ctx, paymentID, uuid.Nil)
+	if err != nil {
+		return err
+	}
+
+	p.sendWebsocketMessage(ctx, payment.ID, constant.StatusSucceeded)
+	cbs := p.TranslatePaymentStatus(payment)
+	return p.HandleOnetimeCallback(ctx, dto.CreateCallbackParams{
+		URL:             payment.CallBackURL,
+		Method:          constant.MethodPost,
+		PaymentType:     payment.PaymentType,
+		Status:          constant.StatusProcessing,
+		CallBackAction:  cbs.Type,
+		Source:          cbs.Source,
+		MerchantID:      payment.MerchantID,
+		PaymentIntentID: payment.ID,
+		PaymentProvider: paymentProvider,
+		Locked:          constant.StatusBoolYes,
+		TransactionID:   transactionID,
+	}, payment)
 }
 
 // Helper for determining service fee based on merchant/config
@@ -482,7 +501,7 @@ func (p *paymentIntent) WsMessage(ctx context.Context, sc dto.PaymentIntent) err
 	}
 	_, err = p.pubsub.SendMessage(ctx,
 		pubsub.Event{
-			Type: p.EventType,
+			Type: string(constant.PubSubPaymentConfirmation),
 			Data: data,
 		})
 	if err != nil {
@@ -491,5 +510,50 @@ func (p *paymentIntent) WsMessage(ctx context.Context, sc dto.PaymentIntent) err
 			zap.Error(err))
 		return err
 	}
+	return nil
+}
+
+func (p *paymentIntent) TranslatePaymentStatus(
+	pi *dto.PaymentIntent) dto.StatusResult {
+
+	sr := dto.StatusResult{}
+	switch pi.Status {
+	case constant.StatusSucceeded:
+		sr.Source = string(constant.ChargeSuccess)
+		sr.Type = string(constant.PaymentCompleted)
+	default:
+		sr.Source = string(constant.ChargeFailed)
+		sr.Type = string(constant.PaymentIncomplete)
+	}
+	return sr
+}
+
+func (p *paymentIntent) HandleOnetimeCallback(ctx context.Context,
+	callback dto.CreateCallbackParams, pi *dto.PaymentIntent) error {
+	if err := callback.Validate(pi); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		p.logger.Error(ctx, "invalid input", zap.Error(err))
+		return err
+	}
+
+	cb, err := p.callBack.AddCallBack(ctx, callback)
+	if err != nil {
+		return err
+	}
+
+	// publish callback id
+	_, err = p.pubsub.SendMessage(ctx, pubsub.Event{
+		Type: string(constant.PubSubCallbackNotify),
+		Data: []byte(cb.ID.String()),
+	})
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "Error while writing to redis server")
+		p.logger.Error(ctx, "Error while writing to redis server",
+			zap.Error(err),
+			zap.String("channel", string(constant.PubSubCallbackNotify)),
+			zap.String("callback-id", cb.ID.String()))
+		return err
+	}
+
 	return nil
 }

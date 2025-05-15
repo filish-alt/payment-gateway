@@ -15,7 +15,6 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
-
 	"github.com/google/uuid"
 )
 
@@ -35,9 +34,6 @@ type UserSubscription interface {
 	ConfirmQueryDDMCallBack(ctx context.Context, req telebirr.DDMQueryResult) error
 	CancelSubscription(ctx context.Context, req dto.CancelUserSubscriptions,
 		id string) (*dto.UserSubscription, error)
-
-	AddUserSubscriptionPaymentEvent(ctx context.Context, paymentIntentID uuid.UUID) error
-	AddCancelUserSubscriptionWebhook(ctx context.Context, userSubscriptionID uuid.UUID) error
 	GetListOfUserSubscriptions(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.UserSubscriptionList, *response.MetaData, error)
 	ConfirmUserSubscriptionPaymentCallBack(
@@ -49,7 +45,6 @@ type UserSubscription interface {
 	InitiateRecurringCancellSubscription(ctx context.Context)
 	WritePaymentVerification(ctx context.Context, response []byte)
 	ExpireSubscription(ctx context.Context)
-	RetryFailedCallBacks(ctx context.Context)
 	AirtimeDataSync(ctx context.Context, req airtime.Envelope) error
 	AirtimeRecurringFirstPayment(ctx context.Context)
 }
@@ -187,7 +182,6 @@ type PaymentIntent interface {
 	GetPaymentList(ctx context.Context, param pagewave.PgnFltQueryParams) ([]dto.PaymentIntent, *response.MetaData, error)
 	TeleBirrWebNotification(ctx context.Context, payload telebirr.C2BNotification) error
 	ValidateCustomer(ctx context.Context, paymentID string, param dto.ValidateCustomerConsent) error
-	AddWebPaymentEvent(ctx context.Context, paymentIntentID uuid.UUID) error
 	Validate(ctx context.Context, param dto.ValidationTransaction) error
 	MpesaCallback(ctx context.Context, param dto.Envelope, paymentID string) error
 	EnatbankCallBackNotification(ctx context.Context,
@@ -220,6 +214,16 @@ type Biller interface {
 		*cbemobile.CBEMobileQueryResponse, error)
 	CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePaymentRequest) (
 		*cbemobile.CBEMobilePaymentResponse, error)
+}
+type Callback interface {
+	CallBackHandler(ctx context.Context, payload []byte)
+	ListenExpiredCallback(ctx context.Context, payload []byte)
+	InitiateFailedCallbacks(ctx context.Context)
+	GetCallbackList(ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.CallBack, *response.MetaData, error)
+	GetCallbackHistoryList(ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.CallbackHistory, *response.MetaData, error)
+	TiggerCallbackByID(ctx context.Context, callbackID string) error
 }
 type Account interface {
 	GetAccountDetail(ctx context.Context, merchantID string) (*dto.AccountDetail, error)

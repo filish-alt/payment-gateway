@@ -160,3 +160,9 @@ type Wallet interface {
 type ActivityLog interface {
 	GetActivityLogList(c *gin.Context)
 }
+
+type Callback interface {
+	TriggerCallback(c *gin.Context)
+	GetCallbackList(c *gin.Context)
+	GetCallbackHistoryList(c *gin.Context)
+}
