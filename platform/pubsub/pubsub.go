@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
-	"dev.azure.com/2f-capital/go-packages/promise.git"
 	"github.com/go-redis/redis/v8"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -20,116 +19,144 @@ type Event struct {
 	Type string `json:"type"`
 	Data []byte `json:"data"`
 }
+
 type responseHandler func(ctx context.Context, response []byte)
+
 type PubSub interface {
 	SendMessage(ctx context.Context, eventMessage Event) (int64, error)
 	RegisterHandler(handler responseHandler, eventType string)
 	GetServerID() uuid.UUID
+	Shutdown()
 }
+
 type pubsub struct {
 	client          *redis.Client
 	logger          logit.Logger
 	serverID        uuid.UUID
-	mute            sync.Mutex
+	mu              sync.RWMutex
 	subscribers     []string
 	responseHandler map[string]responseHandler
+	wg              sync.WaitGroup
+	done            chan struct{}
 }
 
 func NewSubPub(client *redis.Client, logger logit.Logger,
 	serverID uuid.UUID, subscribers []string) PubSub {
-	pubsub := &pubsub{
+
+	ps := &pubsub{
 		client:          client,
 		logger:          logger,
 		serverID:        serverID,
-		mute:            sync.Mutex{},
 		subscribers:     subscribers,
 		responseHandler: make(map[string]responseHandler),
+		done:            make(chan struct{}),
 	}
 
-	pubsub.startPubSub()
-	return pubsub
-
+	ps.startPubSub()
+	return ps
 }
 
 func (p *pubsub) RouteEvent(ctx context.Context, msg Event) {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
 
 	if handler, ok := p.responseHandler[msg.Type]; ok {
 		handler(ctx, msg.Data)
 	} else {
-		err := fmt.Errorf("unable to find route")
-		err = errors.ErrRedisPubSubUnableToGetRoute.Wrap(err, "unable to find route")
-		p.logger.Error(context.Background(), "unable to find route", zap.Error(err), zap.Any("route", msg.Type))
-
+		err := errors.ErrRedisPubSubNoHandler.Wrap(
+			fmt.Errorf("handler not found for event type: %s", msg.Type),
+			"unroutable event",
+		)
+		p.logger.Error(ctx, "unable to route event",
+			zap.Error(err),
+			zap.String("event_type", msg.Type),
+		)
 	}
 }
 
-// send message to  servers which subscribed to the server
 func (p *pubsub) SendMessage(ctx context.Context, eventMessage Event) (int64, error) {
 	message, err := json.Marshal(eventMessage)
 	if err != nil {
-		err = errors.ErrRedisPubSubUnableToGetRoute.Wrap(err, "unable to  publish payload")
-		p.logger.Error(context.Background(), "unable to publish payload", zap.Error(err), zap.Any("event", eventMessage))
+		err = errors.ErrRedisPubSubMarshalFailed.Wrap(err, "failed to marshal event message")
+		p.logger.Error(ctx, "marshal error",
+			zap.Error(err),
+			zap.Any("event", eventMessage),
+		)
 		return 0, err
 	}
+
 	count, err := p.client.Publish(ctx, eventMessage.Type, message).Result()
 	if err != nil {
-		err = errors.ErrRedisPubSubUnableToGetRoute.Wrap(err, "unable to  publish payload")
-		p.logger.Error(context.Background(), "unable to publish payload", zap.Error(err), zap.Any("event", eventMessage))
+		err = errors.ErrRedisPubSubPublishFailed.Wrap(err, "failed to publish message")
+		p.logger.Error(ctx, "publish error",
+			zap.Error(err),
+			zap.String("channel", eventMessage.Type),
+		)
 		return 0, err
 	}
+
 	return count, nil
-
 }
 
-// send other servers payload to the handler
 func (p *pubsub) startPubSub() {
-	for i := range p.subscribers {
-		sub := p.client.Subscribe(context.Background(), p.subscribers[i])
-		promise.ExecuteRoutine(context.WithValue(
-			context.WithValue(
-				context.Background(), promise.ContextKey("request-start-time"), time.Now(),
-			),
-			promise.ContextKey("x-request-id"),
-			uuid.NewString()), promise.Routine{
-			Name: "redis-handle-response-from-servers-" + p.subscribers[i],
-			Operation: func(_ context.Context, _ logit.Logger) {
-				p.handleSubscription(context.Background(), sub)
-			},
-			NoWait: true,
-		}, p.logger)
+	p.wg.Add(len(p.subscribers))
+
+	for _, channel := range p.subscribers {
+		go func(ch string) {
+			defer p.wg.Done()
+
+			sub := p.client.Subscribe(context.Background(), ch)
+			defer sub.Close()
+
+			msgChan := sub.Channel()
+			for {
+				select {
+				case msg := <-msgChan:
+					p.handleMessage(msg)
+				case <-p.done:
+					return
+				}
+			}
+		}(channel)
 	}
 }
 
-func (p *pubsub) handleSubscription(ctx context.Context, sub *redis.PubSub) {
-	defer sub.Close()
-	ch := sub.Channel()
-	for msg := range ch {
-		var event Event
-		if msg.Channel == string(constant.PubSubRedisKeyExpired) {
-			event = Event{
-				Type: string(constant.PubSubRedisKeyExpired),
-				Data: []byte(msg.Payload),
-			}
-		} else {
-			err := json.Unmarshal([]byte(msg.Payload), &event)
-			if err != nil {
-				err = errors.ErrRedisPubSubBadEvent.Wrap(err, "unable to unmarshal event")
-				p.logger.Error(context.Background(), "unable to unmarshal event ",
-					zap.Error(err), zap.Any("event", event),
-					zap.String("channel", msg.Channel))
-				continue
-			}
+func (p *pubsub) handleMessage(msg *redis.Message) {
+	// Create fresh context with timeout for each message
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	var event Event
+	if msg.Channel == string(constant.PubSubRedisKeyExpired) {
+		event = Event{
+			Type: string(constant.PubSubRedisKeyExpired),
+			Data: []byte(msg.Payload),
 		}
-		fmt.Println("event", event.Type, string(event.Data))
-		p.RouteEvent(ctx, event)
+	} else {
+		if err := json.Unmarshal([]byte(msg.Payload), &event); err != nil {
+			err = errors.ErrRedisPubSubBadPayload.Wrap(err, "failed to unmarshal message")
+			p.logger.Error(ctx, "unmarshal error",
+				zap.Error(err),
+				zap.String("channel", msg.Channel),
+			)
+			return
+		}
 	}
 
+	p.RouteEvent(ctx, event)
 }
 
 func (p *pubsub) RegisterHandler(handler responseHandler, eventType string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
 	p.responseHandler[eventType] = handler
 }
 
 func (p *pubsub) GetServerID() uuid.UUID {
 	return p.serverID
+}
+
+func (p *pubsub) Shutdown() {
+	close(p.done) // Signal all subscribers to stop
+	p.wg.Wait()   // Wait for all goroutines to finish
 }

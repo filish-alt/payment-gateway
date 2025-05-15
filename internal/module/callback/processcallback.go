@@ -17,110 +17,104 @@ import (
 	"go.uber.org/zap"
 )
 
-func (s *callback) ProcessCallBack(
-	ctx context.Context,
-	cb dto.CallBack) error {
+func (s *callback) ProcessCallBack(ctx context.Context, cb dto.CallBack) error {
+	var (
+		pd       *dto.PaymentIntent
+		us       *dto.UserSubscription
+		discount *dto.Discount
+		err      error
+	)
+
+	m, err := s.merchantPersistance.GetMerchantKeyByMerchantID(ctx, cb.MerchantID)
+	if err != nil {
+		return err
+	}
 
 	switch cb.PaymentType {
 	case constant.PaymentTypeOneTime, constant.PaymentTypeBiller:
-		pd, err := s.paymentIntent.GetPaymentIntentDetail(ctx, cb.PaymentIntentID, uuid.Nil)
+		pd, err = s.paymentIntent.GetPaymentIntentDetail(ctx, cb.PaymentIntentID, uuid.Nil)
 		if err != nil {
 			return err
 		}
-		m, err := s.merchantPersistance.GetMerchantKeyByMerchantID(ctx, cb.MerchantID)
-		if err != nil {
-			return err
-		}
-		discount := &dto.Discount{}
-		if pd.DiscountID != uuid.Nil {
-			discount, err = s.discount.GetDiscountByID(ctx, pd.MerchantID, pd.DiscountID)
-			if err != nil {
-				return err
-			}
-		}
-		e, err := s.GenerateWebhookEvent(&cb, pd, nil, discount, pd.Customer)
-		if err != nil {
-			return err
-		}
-		payload, err := json.Marshal(&e)
-		if err != nil {
-			err := errors.ErrInternalServerError.Wrap(err, "error marshalling webhook event")
-			s.logger.Error(ctx, "error marshalling webhook event", zap.Error(err))
-			return err
-		}
+		discount, err = s.getDiscount(ctx, pd.MerchantID, pd.DiscountID, uuid.Nil)
 
-		s.SendWebhookEvent(ctx, payload, cb, m)
-
-		return nil
 	case constant.PaymentTypeRecurring:
-		pd, err := s.paymentIntent.GetPaymentIntentDetail(ctx, cb.PaymentIntentID, uuid.Nil)
+		pd, err = s.paymentIntent.GetPaymentIntentDetail(ctx, cb.PaymentIntentID, uuid.Nil)
 		if err != nil {
 			return err
 		}
-		us, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
+		us, err = s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
 			ID: cb.UserSubscriptionID,
 		})
 		if err != nil {
 			return err
 		}
-		m, err := s.merchantPersistance.GetMerchantKeyByMerchantID(ctx, cb.MerchantID)
-		if err != nil {
-			return err
-		}
-		discount := &dto.Discount{}
-		if us.DiscountID != uuid.Nil {
-			discount, err = s.discount.GetDiscountByPriceID(ctx, pd.Customer.MerchantID, us.DiscountID, us.Price.ID)
-			if err != nil {
-				return err
-			}
-		}
-		e, err := s.GenerateWebhookEvent(&cb, pd, us, discount, pd.Customer)
-		if err != nil {
-			return err
-		}
-		payload, err := json.Marshal(&e)
-		if err != nil {
-			err := errors.ErrInternalServerError.Wrap(err, "error marshalling webhook event")
-			s.logger.Error(ctx, "error marshalling webhook event", zap.Error(err))
-			return err
-		}
+		discount, err = s.getDiscount(ctx, pd.Customer.MerchantID, us.DiscountID, us.Price.ID)
 
-		s.SendWebhookEvent(ctx, payload, cb, m)
-
-		return nil
 	case constant.PaymentTypeCancel:
-		us, err := s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
+		us, err = s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
 			ID: cb.UserSubscriptionID,
 		})
 		if err != nil {
 			return err
 		}
-		m, err := s.merchantPersistance.GetMerchantKeyByMerchantID(ctx, cb.MerchantID)
-		if err != nil {
-			return err
-		}
-		e, err := s.GenerateWebhookEvent(&cb, nil, us, nil, &us.Customer)
-		if err != nil {
-			return err
-		}
-		payload, err := json.Marshal(&e)
-		if err != nil {
-			err := errors.ErrInternalServerError.Wrap(err, "error marshalling webhook event")
-			s.logger.Error(ctx, "error marshalling webhook event", zap.Error(err))
-			return err
-		}
 
-		s.SendWebhookEvent(ctx, payload, cb, m)
-
-		return nil
 	default:
 		err := errors.ErrInternalServerError.New("unknown payment type")
-		s.logger.Error(ctx, "unknown payment type", zap.Error(err),
+		s.logger.Error(ctx, "unknown payment type",
+			zap.Error(err),
 			zap.String("payment-type", string(cb.PaymentType)))
 		return err
 	}
+
+	if err != nil {
+		return err
+	}
+
+	return s.handleWebhook(ctx, cb, m, pd, us, discount)
 }
 
+func (s *callback) getDiscount(ctx context.Context, merchantID, discountID, priceID uuid.UUID) (*dto.Discount, error) {
+	if discountID == uuid.Nil {
+		return &dto.Discount{}, nil
+	}
+
+	if priceID == uuid.Nil {
+		return s.discount.GetDiscountByID(ctx, merchantID, discountID)
+	}
+	return s.discount.GetDiscountByPriceID(ctx, merchantID, discountID, priceID)
+}
+
+func (s *callback) handleWebhook(
+	ctx context.Context,
+	cb dto.CallBack,
+	m *dto.MerchantKey,
+	pd *dto.PaymentIntent,
+	us *dto.UserSubscription,
+	discount *dto.Discount,
+) error {
+	var customer *dto.Customer
+	if pd != nil {
+		customer = pd.Customer
+	} else if us != nil {
+		customer = &us.Customer
+	}
+
+	e, err := s.GenerateWebhookEvent(&cb, pd, us, discount, customer)
+	if err != nil {
+		return err
+	}
+
+	payload, err := json.Marshal(e)
+	if err != nil {
+		s.logger.Error(ctx, "error marshalling webhook event",
+			zap.Error(errors.ErrInternalServerError.Wrap(err, "marshalling error")))
+		return err
+	}
+
+	s.SendWebhookEvent(ctx, payload, cb, m)
+	return nil
+}
 func (s *callback) GenerateWebhookEvent(
 	cb *dto.CallBack,
 	pi *dto.PaymentIntent,
@@ -128,116 +122,100 @@ func (s *callback) GenerateWebhookEvent(
 	discount *dto.Discount,
 	c *dto.Customer,
 ) (*dto.Event, error) {
+	baseEvent := dto.Event{
+		Source:      cb.Source,
+		Type:        cb.CallBackAction,
+		PaymentType: string(cb.PaymentType),
+		ID:          cb.ID.String(),
+		CreatedAt:   cb.CreatedAt,
+		Livemode:    false, // TODO: determine live mode
+	}
+
+	if pi != nil {
+		baseEvent.MerchantName = pi.Merchant.MerchantName
+	}
+
+	var payload dto.EventPayload
 	switch cb.PaymentType {
 	case constant.PaymentTypeOneTime, constant.PaymentTypeBiller:
-		return &dto.Event{
-			Source:       cb.Source,
-			Type:         cb.CallBackAction,
-			PaymentType:  string(cb.PaymentType),
-			MerchantName: pi.Merchant.MerchantName,
-			ID:           cb.ID.String(),
-			CreatedAt:    cb.CreatedAt,
-			Data: dto.EventPayload{
-				Metadata: dto.Metadata{},
-				Customer: c,
-				Confirmation: &dto.Confirmation{
-					ThirdPartyRefID:  pi.ThirdPartyPaymentID,
-					PaymentIntentID:  pi.ID.String(),
-					PaymentMethods:   []string{string(cb.PaymentProvider)},
-					TransactionRefID: []string{string(cb.TransactionID.String())},
-					Status:           string(pi.Status),
-					// TODO - add invoice ID here
-					ReceiptID:    "",
-					Amount:       pi.Amount,
-					PaidAt:       pi.UpdatedAt,
-					CreatedAt:    pi.CreatedAt,
-					Currency:     pi.Currency,
-					ReasonFailed: pi.ReasonFailed,
-					Extra:        pi.Extra,
-				},
-				Discount: discount,
-			},
-			// TODO - add functionality to determine the live mode of the merchant
-			Livemode: false,
-		}, nil
+		payload = s.buildStandardPayload(c, discount, pi, cb)
 	case constant.PaymentTypeRecurring:
-		return &dto.Event{
-			Source:       cb.Source,
-			Type:         cb.CallBackAction,
-			PaymentType:  string(cb.PaymentType),
-			MerchantName: pi.Merchant.MerchantName,
-			ID:           cb.ID.String(),
-			CreatedAt:    cb.CreatedAt,
-			Data: dto.EventPayload{
-				Metadata: dto.Metadata{},
-				Price:    &us.Price,
-				Customer: c,
-				Confirmation: &dto.Confirmation{
-					ThirdPartyRefID:    pi.ThirdPartyPaymentID,
-					PaymentIntentID:    pi.ID.String(),
-					UserSubscriptionID: us.ID.String(),
-					PaymentMethods:     []string{string(cb.PaymentProvider)},
-					TransactionRefID:   []string{cb.TransactionID.String()},
-					Status:             string(pi.Status),
-					// TODO - add invoice ID here
-					ReceiptID:    "",
-					Amount:       pi.Amount,
-					PaidAt:       pi.UpdatedAt,
-					CreatedAt:    pi.CreatedAt,
-					Currency:     pi.Currency,
-					ReasonFailed: pi.ReasonFailed,
-					Extra:        pi.Extra,
-				},
-				Discount:            discount,
-				CancellationDetails: nil,
-			},
-			// TODO - add functionality to determine the live mode of the merchant
-			Livemode: false,
-		}, nil
+		payload = s.buildRecurringPayload(c, discount, pi, us, cb)
 	case constant.PaymentTypeCancel:
-		return &dto.Event{
-			Source:      cb.Source,
-			Type:        cb.CallBackAction,
-			PaymentType: string(cb.PaymentType),
-			// MerchantName: pi.Merchant.MerchantName,
-			ID:        cb.ID.String(),
-			CreatedAt: cb.CreatedAt,
-			Data: dto.EventPayload{
-				Metadata: dto.Metadata{},
-				Price:    &us.Price,
-				Customer: c,
-				Confirmation: &dto.Confirmation{
-					ThirdPartyRefID:    us.ThirdPartyID,
-					UserSubscriptionID: us.ID.String(),
-					PaymentMethods:     []string{string(cb.PaymentProvider)},
-					// TransactionRefID:   []string{cb.TransactionID.String()},
-					Status: string(us.Status),
-					// TODO - add invoice ID here
-					// ReceiptID:    "",
-					// Amount:       pi.Amount,
-					// PaidAt:       pi.UpdatedAt,
-					// CreatedAt:    pi.CreatedAt,
-					// Currency:     pi.Currency,
-					// ReasonFailed: pi.ReasonFailed,
-					Extra: us.Extra,
-				},
-				CancellationDetails: &dto.CancellationDetails{
-					CancelAt:          us.CancelledAt,
-					CancelAtPeriodEnd: string(us.CancelAtPeriodEnd),
-					CancellationDetails: dto.FeedBack{
-						Feedback: us.CancellationDetail.Feedback,
-						Reason:   us.CancellationDetail.Reason,
-					},
-				},
-			},
-			// TODO - add functionality to determine the live mode of the merchant
-			Livemode: false,
-		}, nil
+		payload = s.buildCancellationPayload(c, us, cb)
 	default:
 		err := errors.ErrInternalServerError.New("unknown payment type")
-		s.logger.Error(context.Background(), "unknown payment type", zap.Error(err),
+		s.logger.Error(context.Background(), "unknown payment type",
+			zap.Error(err),
 			zap.String("payment-type", string(cb.PaymentType)))
 		return nil, err
+	}
+
+	baseEvent.Data = payload
+	return &baseEvent, nil
+}
+
+func (s *callback) buildStandardPayload(
+	c *dto.Customer,
+	discount *dto.Discount,
+	pi *dto.PaymentIntent,
+	cb *dto.CallBack,
+) dto.EventPayload {
+	return dto.EventPayload{
+		Customer: c,
+		Confirmation: &dto.Confirmation{
+			ThirdPartyRefID:  pi.ThirdPartyPaymentID,
+			PaymentIntentID:  pi.ID.String(),
+			PaymentMethods:   []string{string(cb.PaymentProvider)},
+			TransactionRefID: []string{cb.TransactionID.String()},
+			Status:           string(pi.Status),
+			Amount:           pi.Amount,
+			PaidAt:           pi.UpdatedAt,
+			CreatedAt:        pi.CreatedAt,
+			Currency:         pi.Currency,
+			ReasonFailed:     pi.ReasonFailed,
+			Extra:            pi.Extra,
+		},
+		Discount: discount,
+	}
+}
+
+func (s *callback) buildRecurringPayload(
+	c *dto.Customer,
+	discount *dto.Discount,
+	pi *dto.PaymentIntent,
+	us *dto.UserSubscription,
+	cb *dto.CallBack,
+) dto.EventPayload {
+	payload := s.buildStandardPayload(c, discount, pi, cb)
+	payload.Price = &us.Price
+	payload.Confirmation.UserSubscriptionID = us.ID.String()
+	return payload
+}
+
+func (s *callback) buildCancellationPayload(
+	c *dto.Customer,
+	us *dto.UserSubscription,
+	cb *dto.CallBack,
+) dto.EventPayload {
+	return dto.EventPayload{
+		Customer: c,
+		Price:    &us.Price,
+		Confirmation: &dto.Confirmation{
+			ThirdPartyRefID:    us.ThirdPartyID,
+			UserSubscriptionID: us.ID.String(),
+			PaymentMethods:     []string{string(cb.PaymentProvider)},
+			Status:             string(us.Status),
+			Extra:              us.Extra,
+		},
+		CancellationDetails: &dto.CancellationDetails{
+			CancelAt:          us.CancelledAt,
+			CancelAtPeriodEnd: string(us.CancelAtPeriodEnd),
+			CancellationDetails: dto.FeedBack{
+				Feedback: us.CancellationDetail.Feedback,
+				Reason:   us.CancellationDetail.Reason,
+			},
+		},
 	}
 }
 

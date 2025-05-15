@@ -113,7 +113,7 @@ func (c *callback) ListenExpiredCallback(ctx context.Context, payload []byte) {
 		c.logger.Error(ctx, "error parsing uuid", zap.Error(err))
 		return
 	}
-	c.logger.Error(ctx, "callback expired", zap.String("callback_id", callBackID.String()))
+	c.logger.Info(ctx, "callback expired", zap.String("callback_id", callBackID.String()))
 	cb, err := c.callBack.GetCallBack(ctx, dto.CallBack{
 		ID: callBackID,
 	})
@@ -152,10 +152,6 @@ func (c *callback) InitiateFailedCallbacks(ctx context.Context) {
 	}
 
 	for _, cb := range callbacks {
-		if cb.Status == string(constant.StatusSucceeded) || cb.Status == string(constant.StatusArchieved) {
-			continue
-		}
-
 		if _, err := c.callBack.UpdateCallBack(ctx, dto.CallBack{
 			ID:     cb.ID,
 			Locked: constant.StatusBoolNO,
