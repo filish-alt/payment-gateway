@@ -9,6 +9,7 @@ import (
 	"paymentgateway/internal/module/asset"
 	"paymentgateway/internal/module/auth"
 	"paymentgateway/internal/module/biller"
+	"paymentgateway/internal/module/callback"
 	"paymentgateway/internal/module/config"
 	"paymentgateway/internal/module/cron"
 	"paymentgateway/internal/module/currency"
@@ -32,6 +33,8 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/nexus.git"
+	"dev.azure.com/2f-capital/go-packages/promise.git"
+	"github.com/go-redis/redis/v8"
 	"github.com/spf13/viper"
 )
 
@@ -57,13 +60,16 @@ type Module struct {
 	config           module.Config
 	paymentProvider  module.PaymentProvider
 	Biller           module.Biller
+	Callback         module.Callback
 	Account          module.Account
 	Wallet           module.Wallet
 	ActivityLog      module.ActivityLog
 }
 
-func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log logit.Logger, platform platform.Layer,
-	state foundation.State) Module {
+func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
+	log logit.Logger, platform platform.Layer,
+	promiseConfig promise.RetryParams,
+	state foundation.State, redisClient *redis.Client) Module {
 	return Module{
 		UserSubscription: usersubscription.InitUserSubscription(
 			state.TelebirrConfig,
@@ -80,7 +86,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			platform.Acc,
 			state.AccountingParams,
 			state.EnatbankConfig,
-			persistence.callback,
+			persistence.Callback,
 			persistence.Discount,
 			platform.HTTPClient,
 			viper.GetString("platforms.checkout_base_url")+viper.GetString("platforms.recurring_checkout_page"),
@@ -88,7 +94,6 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			state.EtSwitch,
 			persistence.config,
 			platform.Pubsub,
-			state.RedisConfig.EventType,
 			persistence.paymentProvider,
 			usersubscription.CleanUpDurationsOptions{
 
@@ -144,9 +149,14 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 		Auth: auth.Init(log.Named("auth-module"), platform.SSO, persistence.Users),
 		Discount: discount.INIT(persistence.Discount, persistence.price,
 			persistence.UserSubscription, persistence.PaymentIntent, log.Named("discount-module")),
-		role:       role.Init(log.Named("role-module"), platform.Opa),
-		user:       user.Init(log.Named("user-module"), platform.Opa, persistence.Users, platform.SSO),
-		Permission: permission.Init(log.Named("permission-module"), platform.Opa, persistence.merchant, state.AuthDomains),
+		role: role.Init(log.Named("role-module"), platform.Opa),
+		user: user.Init(
+			log.Named("user-module"), platform.Opa, persistence.Users,
+			platform.SSO, platform.SMS, viper.GetString("platforms.inivitation_url_user"),
+			viper.GetString("platforms.inivitation_url_merchant"),
+			viper.GetString("platforms.message")),
+		Permission: permission.Init(
+			log.Named("permission-module"), platform.Opa, persistence.merchant, state.AuthDomains),
 		PaymentIntent: paymentintent.Init(log.Named("payment-intent-module"),
 			persistence.PaymentIntent,
 			persistence.paymentMethod,
@@ -160,7 +170,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			platform.AmharaBank,
 			platform.ZemenBank,
 			persistence.merchant,
-			persistence.callback,
+			persistence.Callback,
 			platform.HTTPClient,
 			state.Mpesa,
 			persistence.Discount,
@@ -168,7 +178,6 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			viper.GetString("platforms.checkout_base_url")+viper.GetString("platforms.one_time_checkout_page"),
 			manager,
 			platform.Pubsub,
-			state.RedisConfig.EventType,
 			persistence.paymentProvider,
 			persistence.config,
 			persistence.accounts,
@@ -196,7 +205,11 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			persistence.customer, persistence.currency, persistence.PaymentIntent,
 			persistence.config, persistence.merchant, persistence.paymentMethod,
 			persistence.Discount, state.AccountingParams, persistence.accounts,
-			platform.Acc, persistence.callback, platform.HTTPClient, persistence.wallet),
+			platform.Acc, persistence.Callback, platform.HTTPClient, platform.Pubsub, persistence.wallet),
+		Callback: callback.NewCallback(log.Named("callback-module"), persistence.customer, persistence.currency,
+			persistence.PaymentIntent, persistence.UserSubscription, persistence.config, persistence.merchant,
+			persistence.paymentMethod, persistence.Discount,
+			persistence.Callback, platform.HTTPClient, redisClient, promiseConfig, state.CallBackConfig),
 		Account: account.Init(log.Named("account-module"), platform.Acc, persistence.merchant, persistence.wallet),
 		Wallet: wallet.Init(log.Named("wallet-module"),
 			platform.Acc,
@@ -209,6 +222,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager, log lo
 			persistence.customer,
 			persistence.config,
 			persistence.currency,
+			persistence.Discount,
 		),
 		ActivityLog: activitylog.InitActivityLog(log.Named("activity-log-module"), persistence.activityLog),
 	}

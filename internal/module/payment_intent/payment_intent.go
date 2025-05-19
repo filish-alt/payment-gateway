@@ -54,7 +54,6 @@ type paymentIntent struct {
 	etSwitch        platform.EtSwitch
 	manager         nexus.NexusManager
 	pubsub          pubsub.PubSub
-	EventType       string
 	paymentProvider storage.PaymentProvider
 	account         storage.Accounts
 	config          storage.Config
@@ -82,8 +81,7 @@ func Init(logger logit.Logger,
 	topayURL string,
 	manager nexus.NexusManager,
 	pubsub pubsub.PubSub,
-	EventType string,
-	paymentProvider storage.PaymentProvider,
+	paymenProvider storage.PaymentProvider,
 	config storage.Config,
 	account storage.Accounts,
 	wallet storage.Wallet,
@@ -111,8 +109,7 @@ func Init(logger logit.Logger,
 		etSwitch:                 etSwitch,
 		manager:                  manager,
 		pubsub:                   pubsub,
-		EventType:                EventType,
-		paymentProvider:          paymentProvider,
+		paymentProvider:          paymenProvider,
 		config:                   config,
 		account:                  account,
 		wallet:                   wallet,
@@ -321,7 +318,20 @@ func (p *paymentIntent) ConfirmPaymentIntent(ctx context.Context,
 		return nil, err
 	}
 
-	return py(ctx, *payment, param, discountValue, *paymentMethod)
+	res, err := py(ctx, *payment, param, discountValue, *paymentMethod)
+	if err != nil {
+		if _, err := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+			ID:           payment.ID,
+			Status:       constant.StatusFailed,
+			ReasonFailed: err.Error(),
+		}); err != nil {
+			return nil, err
+		}
+
+		return nil, err
+	}
+
+	return res, nil
 }
 
 func (p *paymentIntent) ValidateCustomer(ctx context.Context,

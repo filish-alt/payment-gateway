@@ -54,6 +54,7 @@ const (
 	AddConfig                    Permissions = "add-config"
 	GetConfigs                   Permissions = "get-configs"
 	CreatePaymentProviderConfig  Permissions = "create-payment-provider-config"
+	InviteUser                   Permissions = "invite-user-by-phone"
 	GetUserByPhone               Permissions = "get-user-by-phone"
 	CreatePartnerMerchant        Permissions = "create-partner-merchant"
 	ApprovePartnership           Permissions = "approve-partnership"
@@ -73,6 +74,9 @@ const (
 	CreateQRCode                 Permissions = "create-wallet-qr-code"
 	DeleteWallet                 Permissions = "delete-merchant-wallet"
 	DeleteQRCode                 Permissions = "delete-qr-code"
+	TriggerCallback              Permissions = "trigger-callback"
+	GetCallbackList              Permissions = "get-callbacks-list"
+	GetCallbackHistoryList       Permissions = "get-callback-history-list"
 	ListActivityLogs             Permissions = "list-activity-logs"
 )
 
@@ -777,6 +781,19 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Domains: []string{authDomains.Merchant.ID, authDomains.System.ID},
 			},
 		},
+		InviteUser: {
+			{
+				Name:        "Invite Users",
+				Description: "Allows to Invite a user using his/her phone number.",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodPost,
+					Resource: "payment-gateway:users:invite-user-by-phone",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID},
+			},
+		},
 		CreatePartnerMerchant: {
 			{
 				Name:        "create partner merchant",
@@ -1019,6 +1036,54 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				},
 				Domains: []string{
 					authDomains.Merchant.ID,
+				},
+			},
+		},
+		TriggerCallback: {
+			{
+				Name:        "tigger callback",
+				Description: "Allows to trigger callback",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodPost,
+					Resource: "payment-gateway:callbacks:trigger-callback",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+					authDomains.System.ID,
+				},
+			},
+		},
+		GetCallbackList: {
+			{
+				Name:        "get callbacks list",
+				Description: "Allows to get callbacks list",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:callbacks:get-callbacks-list",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+					authDomains.System.ID,
+				},
+			},
+		},
+		GetCallbackHistoryList: {
+			{
+				Name:        "get callback history list",
+				Description: "Allows to get callback history list",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:callbacks:get-callback-history-list",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+					authDomains.System.ID,
 				},
 			},
 		},

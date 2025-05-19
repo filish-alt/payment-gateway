@@ -72,7 +72,7 @@ type Wallet struct {
 	// AccountDetail is the financial information of the wallet.
 	AccountDetail *AccountDetail `json:"account_detail,omitempty"`
 	// QRCode represents the qr_code of the wallet.
-	QRCode *QrCode `json:"qr_code,omitempty"`
+	QRCodes []QrCode `json:"qr_codes,omitempty"`
 }
 
 // UpdateWallet represents the structure for updating a wallet's details.
@@ -82,11 +82,6 @@ type UpdateWallet struct {
 	Name string `json:"name"`
 	// Description provides additional details about the wallet.
 	Description string `json:"description"`
-	// Type specifies the type of the wallet.
-	// Types of the wallet
-	// * MAIN
-	// * GIG
-	Type constant.WalletType `json:"type"`
 	// Status indicates the current status of the wallet.
 	// Status of the wallet
 	// * ACTIVE
@@ -98,15 +93,6 @@ type UpdateWallet struct {
 
 func (u *UpdateWallet) Validate(pm []PaymentMethod) error {
 	return validation.ValidateStruct(u,
-		validation.Field(&u.Type, validation.When(u.Type != constant.WalletType(""),
-			validation.In(
-				constant.WalletTypeGig, constant.WalletTypeMain,
-			).Error(
-				fmt.Sprintf("type is invalid,it must be either %v or %v",
-					constant.WalletTypeGig,
-					constant.WalletTypeMain,
-				),
-			))),
 		validation.Field(&u.Status, validation.When(u.Status != constant.Status(""),
 			validation.In(
 				constant.StatusActive, constant.StatusInactive,
@@ -218,6 +204,8 @@ type QRPayment struct {
 	Amount      decimal.Decimal `json:"amount,omitempty"`
 	PhoneNumber string          `json:"phone_number,omitempty"`
 	Reason      string          `json:"reason,omitempty"`
+	FullName    string          `json:"full_name,omitempty"`
+	Email       string          `json:"email,omitempty"`
 }
 
 func (q QRPayment) Validate(qr *QrCode) error {

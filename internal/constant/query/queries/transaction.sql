@@ -78,7 +78,7 @@ from transactions t
 join payment_intents pi on pi.id=t.payment_id
 join customers cu on cu.id=t.customer_id
 join payment_methods pm on pm.id=t.payment_method
-where t.id = $1;
+where t.id = $1 AND t.deleted_at is null;
 
 -- name: UpdateTransaction :one
 UPDATE "transactions" SET
@@ -108,7 +108,7 @@ RETURNING
 SELECT EXISTS (
         SELECT 1
         FROM transactions
-        WHERE provider_trans_id = $1 AND payment_method = $2
+        WHERE provider_trans_id = $1 AND payment_method = $2 AND deleted_at IS NULL
     ) AS transaction_exists;
 
 -- name: GetTransactionByProviderTransID :one
@@ -122,4 +122,33 @@ status,
 created_at,
 updated_at,
 amount  FROM transactions
-        WHERE provider_trans_id = $1;
+        WHERE provider_trans_id = $1 AND deleted_at IS NULL;
+-- name: GetTransactionsByPaymentID :many
+SELECT
+t.id,
+t.provider_trans_id,
+t.amount,
+t.payment_id,
+t.customer_id,
+t.trans_time,
+t.status,
+t.created_at,
+t.updated_at,
+t.acc_transaction_id,
+ json_build_object(
+        'id',pm.id,
+        'label', pm.label,
+        'name', pm.name,
+        'logo', pm.logo,
+        'status', pm.status,
+        'web_support', pm.web_support,
+        'bill_support', pm.bill_support,
+        'recurring_support', pm.recurring_support,
+        'payout_support', pm.payout_support,
+        'created_at', pm.created_at,
+        'updated_at', pm.updated_at
+    ) AS payment_method
+FROM transactions t 
+JOIN payment_intents pi ON pi.id = t.payment_id
+JOIN payment_methods pm ON pm.id = t.payment_method
+WHERE pi.id = $1 AND t.status = 'SUCCEEDED' AND t.deleted_at IS NULL;       

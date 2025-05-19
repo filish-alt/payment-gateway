@@ -181,3 +181,43 @@ func (p *paymentIntentPersistence) GetTransactionByProviderTransID(ctx context.C
 		UpdatedAt:       trX.UpdatedAt,
 	}, nil
 }
+
+func (p *paymentIntentPersistence) GetTransactionsByPaymentID(ctx context.Context,
+	id uuid.UUID) ([]dto.Transaction, error) {
+	transactions, err := p.persistenceQueries.GetTransactionsByPaymentID(ctx, id)
+	if err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err, "unable to get transactions by payment id")
+		p.logger.Error(ctx,
+			"unable to get list of transaction by payment intent id", zap.Error(err))
+		return nil, err
+	}
+
+	transactionResp := []dto.Transaction{}
+	for _, v := range transactions {
+		paymentMethod := dto.PaymentMethod{}
+		if err := json.Unmarshal(v.PaymentMethod.Bytes, &paymentMethod); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal payment method fields")
+			p.logger.Error(ctx,
+				"unable to unmarshal payment method fields", zap.Error(err),
+				zap.String("extra", string(v.PaymentMethod.Bytes)))
+			return nil, err
+		}
+
+		transaction := dto.Transaction{
+			ID:               v.ID,
+			ProviderTransID:  v.ProviderTransID.String,
+			Amount:           v.Amount,
+			Payment:          dto.PaymentIntent{ID: v.PaymentID},
+			Customer:         dto.Customer{ID: v.CustomerID},
+			PaymentMethod:    paymentMethod,
+			TransTime:        v.TransTime,
+			Status:           constant.Status(v.Status),
+			CreatedAt:        v.CreatedAt,
+			UpdatedAt:        v.UpdatedAt,
+			AccTransactionID: v.AccTransactionID.UUID,
+		}
+		transactionResp = append(transactionResp, transaction)
+	}
+
+	return transactionResp, nil
+}

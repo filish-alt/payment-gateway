@@ -95,6 +95,7 @@ type User interface {
 	RevokeRole(ctx *gin.Context)
 	GetUsers(ctx *gin.Context)
 	GetUserByPhone(ctx *gin.Context)
+	InviteUser(c *gin.Context)
 }
 
 type Permission interface {
@@ -155,7 +156,14 @@ type Wallet interface {
 	GetQRCodeDetail(c *gin.Context)
 	QRPayment(c *gin.Context)
 	DeleteQRCode(c *gin.Context)
+	ValidateDiscountRedemption(c *gin.Context)
 }
 type ActivityLog interface {
 	GetActivityLogList(c *gin.Context)
+}
+
+type Callback interface {
+	TriggerCallback(c *gin.Context)
+	GetCallbackList(c *gin.Context)
+	GetCallbackHistoryList(c *gin.Context)
 }

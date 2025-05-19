@@ -43,7 +43,7 @@ func NewWallet(logger logit.Logger,
 //	@param			wallet		body		dto.CreateWalletsParams	true	"wallet detail"
 //	@Success		201			{object}	doc.SuccessResponse{data=dto.Wallet,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
-//	@Router			/merchants/{merchant_id}/wallets [post]
+//	@Router			/merchants/{merchant_id}/gig-wallets [post]
 //	@security		BearerAuth
 func (w *wallet) CreateGigWallet(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, w.contextTimeout)
@@ -213,4 +213,26 @@ func (w *wallet) DeleteMerchantWallets(c *gin.Context) {
 	}
 
 	response.SendSuccessResponse(c, http.StatusOK, result, nil)
+}
+
+func (w *wallet) ValidateDiscountRedemption(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c, w.contextTimeout)
+	defer cancel()
+
+	wallet := dto.ValidateDiscountRedemption{}
+
+	if err := c.ShouldBindJSON(&wallet); err != nil {
+		er := errors.ErrInvalidUserInput.Wrap(err, "error binding request")
+		w.logger.Error(ctx, "error binding request")
+		_ = c.Error(er)
+		return
+	}
+
+	data, err := w.module.ValidateDiscountRedemption(ctx, c.Param("qr_data"), wallet)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, data, nil)
 }
