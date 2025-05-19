@@ -299,8 +299,19 @@ func (c *partnershipApproval) InitializeScenario(ctx *godog.ScenarioContext) {
 			return ctx, err
 		}
 
-		err := c.PersistDB.TruncateTable(context.Background(), c.Logger,
-			[]string{"payment_intents", "currencies", "branches", "merchant_keys", "customers", "partner_merchants", "merchants"})
+		err := c.PersistDB.TruncateTable(
+			context.Background(),
+			c.Logger,
+			[]string{
+				"payment_intents",
+				"currencies",
+				"branches",
+				"merchant_keys",
+				"customers",
+				"partner_merchants",
+				"merchants",
+			},
+		)
 		if err != nil {
 			c.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
