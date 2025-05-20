@@ -147,6 +147,7 @@ type PaymentIntent interface {
 	CheckWebDiscountUsage(ctx context.Context, req dto.CheckWebDiscountUsageParams) (bool, error)
 	GetTransactionByProviderTransID(ctx context.Context,
 		id string) (*dto.CreateTransaction, error)
+	GetTransactionsByPaymentID(ctx context.Context, id uuid.UUID) ([]dto.Transaction, error)
 	CreateSplitPaymentRule(
 		ctx context.Context,
 		params dto.CreateSplitPaymentRule,
@@ -186,10 +187,15 @@ type ZemenBank interface {
 }
 
 type CallBack interface {
-	AddCallBack(ctx context.Context, c dto.CallBack) (dto.CallBack, error)
-	UpdateCallBackStatus(ctx context.Context, c dto.CallBack) (dto.CallBack, error)
+	AddCallBack(ctx context.Context, c dto.CreateCallbackParams) (*dto.CallBack, error)
+	UpdateCallBack(ctx context.Context, c dto.CallBack) (dto.CallBack, error)
 	GetCallBack(ctx context.Context, c dto.CallBack) (dto.CallBack, error)
 	GetFailedCallbacks(ctx context.Context) ([]dto.CallBack, error)
+	AddCallbackHistory(ctx context.Context, param dto.CallbackHistory) (*dto.CallbackHistory, error)
+	GetLastCallbackHistory(ctx context.Context, callbackID uuid.UUID) (*dto.CallbackHistory, error)
+	GetCallbackList(ctx context.Context, param pagewave.FilterParams) ([]dto.CallBack, *response.MetaData, error)
+	GetCallbackHistoryList(ctx context.Context,
+		param pagewave.FilterParams) ([]dto.CallbackHistory, *response.MetaData, error)
 }
 
 type PayOut interface {

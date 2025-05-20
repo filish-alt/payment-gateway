@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"paymentgateway/internal/constant/state"
+	"paymentgateway/internal/constant"
 	"paymentgateway/platform/pubsub"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -9,6 +9,10 @@ import (
 	"github.com/google/uuid"
 )
 
-func InitPubSub(client *redis.Client, log logit.Logger, config state.RedisConfig) pubsub.PubSub {
-	return pubsub.NewSubPub(client, log, uuid.New(), config.EventType)
+func InitPubSub(client *redis.Client, log logit.Logger) pubsub.PubSub {
+	return pubsub.NewSubPub(client, log, uuid.New(), []string{
+		string(constant.PubSubPaymentConfirmation),
+		string(constant.PubSubCallbackNotify),
+		string(constant.PubSubRedisKeyExpired),
+	})
 }

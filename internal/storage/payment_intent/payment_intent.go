@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 
-	// "database/sql"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/errors/sqlcerr"
