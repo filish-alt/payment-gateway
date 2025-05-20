@@ -76,8 +76,6 @@ func (m *merchant) ApprovePartnership(ctx context.Context, partnershipID, mercha
 
 	partnership, err := m.merchantPersistence.GetPartnershipByIDAndPartnerID(ctx, id, partnerID)
 	if err != nil {
-		err := errors.ErrUnableToGet.Wrap(err, "unable to get partnership")
-		m.logger.Info(ctx, "unable to get partnership", zap.Error(err))
 		return err
 	}
 
