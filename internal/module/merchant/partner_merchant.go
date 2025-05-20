@@ -87,8 +87,6 @@ func (m *merchant) ApprovePartnership(ctx context.Context, partnershipID, mercha
 
 	err = m.merchantPersistence.UpdateIsApproved(ctx, constant.StatusBoolYes, id)
 	if err != nil {
-		err := errors.ErrUnableToUpdate.Wrap(err, "unable to update approval status")
-		m.logger.Info(ctx, "unable to update approval status", zap.Error(err))
 		return err
 	}
 
