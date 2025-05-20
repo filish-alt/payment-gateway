@@ -21,3 +21,8 @@ Feature: Partnership Approval
         Given I request to approve partnership with parent merchant
         Then the partnership should be approved
         
+    @Failed
+    Scenario: Failed Multiple Request For One Partnership Approval
+        Given I request to approve partnership with parent merchant two times
+        Then The system should display error "partnership already approved by partner"
+        

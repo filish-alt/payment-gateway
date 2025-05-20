@@ -274,6 +274,23 @@ func (c *partnershipApproval) thePartnershipShouldBeApproved() error {
 	return nil
 }
 
+func (c *partnershipApproval) iRequestToApprovePartnershipWithParentMerchantTwoTimes() error {
+	c.apiTest.URL = "/v2/merchants/" + c.merchant.ID.String() + "/approve_partnership/" + c.partnershipID.String()
+	c.apiTest.SetHeader("Content-Type", "application/json")
+	c.apiTest.Method = http.MethodPatch
+	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
+	c.apiTest.SendRequest()
+	c.apiTest.SendRequest()
+	return nil
+}
+
+func (c *partnershipApproval) theSystemShouldDisplayError(message string) error {
+	if err := c.apiTest.AssertStatusCode(http.StatusConflict); err != nil {
+		return err
+	}
+	return c.apiTest.AssertStringValueOnPathInResponse("error.message", message)
+}
+
 func (c *partnershipApproval) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		c.apiTest.Method = http.MethodPatch
@@ -289,6 +306,10 @@ func (c *partnershipApproval) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I request to approve partnership with parent merchant$`,
 		c.iRequestToApprovePartnershipWithParentMerchant)
 	ctx.Step(`^the partnership should be approved$`, c.thePartnershipShouldBeApproved)
+
+	ctx.Step(`^I request to approve partnership with parent merchant two times$`,
+		c.iRequestToApprovePartnershipWithParentMerchantTwoTimes)
+	ctx.Step(`^The system should display error "([^"]*)"$`, c.theSystemShouldDisplayError)
 
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		if err := c.pgxSeeder.Starve(test.PgxSeederTable{
