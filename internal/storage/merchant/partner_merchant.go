@@ -4,6 +4,7 @@ import (
 	"context"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 
@@ -67,7 +68,12 @@ func (pm *merchantPersistence) GetPartnershipByIDAndPartnerID(
 			PartnerID: partnerID,
 		})
 	if err != nil {
-		err = errors.ErrUnableToUpdate.Wrap(err, "unable to get merchant partnership")
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err = errors.ErrNoRecordFound.Wrap(err, "merchant partnership not found")
+			pm.logger.Error(ctx, "merchant partnership not found", zap.Error(err))
+			return nil, err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get merchant partnership")
 		pm.logger.Error(ctx, "unable to get merchant partnership", zap.Error(err))
 		return nil, err
 	}
