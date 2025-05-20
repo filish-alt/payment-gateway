@@ -47,8 +47,8 @@ func (pm *merchantPersistence) UpdateIsApproved(
 
 	if err := pm.persistenceQueries.UpdateIsApproved(ctx,
 		db.UpdateIsApprovedParams{
-			Column1: db.StatusBool(isApproved),
-			Column2: id,
+			IsApproved: db.StatusBool(isApproved),
+			ID:         id,
 		}); err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update is approved for merchant partnership")
 		pm.logger.Error(ctx, "unable to update is approved for merchant partnership", zap.Error(err))

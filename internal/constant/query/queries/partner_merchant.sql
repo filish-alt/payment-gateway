@@ -21,8 +21,8 @@ WHERE
 
 -- name: UpdateIsApproved :exec
 UPDATE partner_merchants
-SET is_approved = $1::status_bool
-WHERE id = $2::uuid AND deleted_at IS NULL;
+SET is_approved = $1
+WHERE id = $2 AND deleted_at IS NULL;
 
 -- name: GetPartnershipByIDAndPartnerID :one
 SELECT id, third_party_id, partner_id, parent_id, status, amount_type, amount, payment_delay_interval::string, created_at, updated_at, is_approved

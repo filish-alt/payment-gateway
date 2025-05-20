@@ -169,16 +169,16 @@ func (q *Queries) GetPartnershipByIDAndPartnerID(ctx context.Context, arg GetPar
 
 const updateIsApproved = `-- name: UpdateIsApproved :exec
 UPDATE partner_merchants
-SET is_approved = $1::status_bool
-WHERE id = $2::uuid AND deleted_at IS NULL
+SET is_approved = $1
+WHERE id = $2 AND deleted_at IS NULL
 `
 
 type UpdateIsApprovedParams struct {
-	Column1 StatusBool
-	Column2 uuid.UUID
+	IsApproved StatusBool
+	ID         uuid.UUID
 }
 
 func (q *Queries) UpdateIsApproved(ctx context.Context, arg UpdateIsApprovedParams) error {
-	_, err := q.db.Exec(ctx, updateIsApproved, arg.Column1, arg.Column2)
+	_, err := q.db.Exec(ctx, updateIsApproved, arg.IsApproved, arg.ID)
 	return err
 }
