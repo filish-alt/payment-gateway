@@ -238,3 +238,15 @@ type ActivityLogConfig struct {
 	AsyncSave                                                  bool
 	MaxRequestBodySize, MaxResponseBodySize                    int64
 }
+
+type PartnerMerchantConfigs struct {
+	MessageTemplate    string
+	AdminInvitationUrl string
+}
+
+func (pm PartnerMerchantConfigs) Validate() error {
+	return validation.ValidateStruct(&pm,
+		validation.Field(&pm.MessageTemplate, validation.Required),
+		validation.Field(&pm.AdminInvitationUrl, validation.Required),
+	)
+}

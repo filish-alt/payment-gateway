@@ -10,6 +10,7 @@ import (
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
+	"paymentgateway/platform"
 	"paymentgateway/platform/token"
 	"sync"
 	"time"
@@ -27,19 +28,21 @@ import (
 )
 
 type merchant struct {
-	merchantPersistence storage.Merchant
-	paymentMethod       storage.PaymentMethod
-	logger              logit.Logger
-	acc                 accounting_client.AccountingClient
-	tokenKeyconfig      state.TokenKey
-	pasetoToken         token.Maker
-	accConfig           state.AccountingParams
-	opa                 opa.Client
-	opaConfig           state.AuthDomains
-	account             storage.Accounts
-	wg                  *sync.WaitGroup
-	mu                  *sync.Mutex
-	wallet              storage.Wallet
+	merchantPersistence    storage.Merchant
+	paymentMethod          storage.PaymentMethod
+	logger                 logit.Logger
+	acc                    accounting_client.AccountingClient
+	tokenKeyconfig         state.TokenKey
+	pasetoToken            token.Maker
+	accConfig              state.AccountingParams
+	opa                    opa.Client
+	opaConfig              state.AuthDomains
+	account                storage.Accounts
+	wg                     *sync.WaitGroup
+	mu                     *sync.Mutex
+	wallet                 storage.Wallet
+	sms                    platform.SMS
+	partnerMerchantConfigs state.PartnerMerchantConfigs
 }
 
 func InitMerchant(
@@ -54,21 +57,25 @@ func InitMerchant(
 	opaConfig state.AuthDomains,
 	account storage.Accounts,
 	wallet storage.Wallet,
+	sms platform.SMS,
+	partnerMerchantConfigs state.PartnerMerchantConfigs,
 ) module.Merchant {
 	return &merchant{
-		merchantPersistence: merchantPersistence,
-		logger:              logger,
-		acc:                 acc,
-		tokenKeyconfig:      tokenKeyconfig,
-		pasetoToken:         pasetoToken,
-		accConfig:           accConfig,
-		paymentMethod:       paymentMethod,
-		opa:                 opa,
-		opaConfig:           opaConfig,
-		account:             account,
-		wg:                  &sync.WaitGroup{},
-		mu:                  &sync.Mutex{},
-		wallet:              wallet,
+		merchantPersistence:    merchantPersistence,
+		logger:                 logger,
+		acc:                    acc,
+		tokenKeyconfig:         tokenKeyconfig,
+		pasetoToken:            pasetoToken,
+		accConfig:              accConfig,
+		paymentMethod:          paymentMethod,
+		opa:                    opa,
+		opaConfig:              opaConfig,
+		account:                account,
+		wg:                     &sync.WaitGroup{},
+		mu:                     &sync.Mutex{},
+		wallet:                 wallet,
+		sms:                    sms,
+		partnerMerchantConfigs: partnerMerchantConfigs,
 	}
 }
 

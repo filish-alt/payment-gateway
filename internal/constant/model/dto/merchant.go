@@ -44,7 +44,7 @@ type CreatePartnerMerchantParams struct {
 	// ThirdPartyID is the identifier for the third-party system associated with the merchant.
 	ThirdPartyID string `json:"third_party_id,omitempty" example:"1"`
 	// ParentID is the unique identifier of the parent merchant, if applicable.
-	ParentID uuid.UUID `json:"parent_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001"`
+	ParentID uuid.UUID `json:"-"`
 	// PartnerID is the unique identifier of the partner associated with the merchant.
 	PartnerID uuid.UUID `json:"partner_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001"`
 	// AmountType specifies the type of amount, such as "flat" or "percentage".
@@ -61,6 +61,8 @@ type CreatePartnerMerchantParams struct {
 	Email string `json:"email,omitempty" example:"merchant@example.com"`
 	// PhoneNumber is the contact phone number of the merchant.
 	PhoneNumber string `json:"phone_number,omitempty" example:"+1234567890"`
+	// AdminPhoneNumber is the admin phone number of the merchant.
+	AdminPhoneNumber string `json:"admin_phone_number,omitempty" example:"+1234567890"`
 	// Address is the physical address of the merchant.
 	Address string `json:"address,omitempty" example:"1234 Merchant St, City, Country"`
 	// TINNumber is the tax identification number or license document for the merchant.

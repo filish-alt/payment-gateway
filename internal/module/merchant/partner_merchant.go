@@ -2,6 +2,7 @@ package merchant
 
 import (
 	"context"
+	"fmt"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 
@@ -13,7 +14,8 @@ func (m merchant) CreatePartnerMerchant(ctx context.Context,
 	req dto.CreatePartnerMerchantParams, merchantID string) (
 	*dto.PartnerMerchant, error) {
 	var err error
-	if req.PartnerID == uuid.Nil {
+	invite := req.PartnerID == uuid.Nil
+	if invite {
 		// create the partner merchant as independent merchant including creating the merchant accounts
 		merchant, err := m.CreateMerchant(ctx, dto.Merchant{
 			Name:         req.Name,
@@ -55,5 +57,25 @@ func (m merchant) CreatePartnerMerchant(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
+
+	if invite {
+		msg := dto.Message{
+			To: req.AdminPhoneNumber,
+			Body: fmt.Sprintf(
+				"%s %s",
+				m.partnerMerchantConfigs.MessageTemplate,
+				m.partnerMerchantConfigs.AdminInvitationUrl,
+			),
+			SmsType: "Unicode",
+		}
+		if err := m.sms.Send(ctx, msg, nil); err != nil {
+			err := errors.ErrInternalServerError.Wrap(err, "failed to send partner merchant admin invitation SMS")
+			m.logger.Error(ctx, "failed to send partner merchant admin invitation SMS",
+				zap.String("phone", req.AdminPhoneNumber),
+				zap.Error(err))
+			return nil, err
+		}
+	}
+
 	return pmerchant, nil
 }
