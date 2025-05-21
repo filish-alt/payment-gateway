@@ -64,7 +64,7 @@ func (m merchant) CreatePartnerMerchant(ctx context.Context,
 			Body: fmt.Sprintf(
 				"%s %s",
 				m.partnerMerchantConfigs.MessageTemplate,
-				m.partnerMerchantConfigs.AdminInvitationUrl,
+				m.partnerMerchantConfigs.AdminInvitationURL,
 			),
 			SmsType: "Unicode",
 		}

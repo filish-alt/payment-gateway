@@ -400,7 +400,7 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 
 	partnerMerchantConfigs := state.PartnerMerchantConfigs{
 		MessageTemplate:    viper.GetString("partner_merchant.message_template"),
-		AdminInvitationUrl: viper.GetString("partner_merchant.admin_invitation_url"),
+		AdminInvitationURL: viper.GetString("partner_merchant.admin_invitation_url"),
 	}
 	if err := partnerMerchantConfigs.Validate(); err != nil {
 		logger.Fatal(context.Background(), "missing some partner merchant configs",
