@@ -81,11 +81,22 @@ func (c CreatePartnerMerchant) Validate() error {
 		validation.Field(&c.AmountType, validation.Required.Error("amount type is required"),
 			validation.In(constant.AmountTypeFlat, constant.AmountTypePercentage).Error(
 				"amount type must be either FLAT or PERCENTAGE")),
-		validation.Field(&c.ParentID, validation.Required.Error("parent id is required"),
-			is.UUID.Error("parent-id could be valid UUID")),
 		validation.Field(&c.ThirdPartyID, validation.Required.Error("third-party-id is required")),
 		validation.Field(&c.PaymentDelayInterval, validation.Required.Error("payment delay-interval is required"),
 			validation.By(ValidateIntervaltime)),
+	)
+}
+
+type ValidateAdminPhone struct {
+	AdminPhoneNumber string
+}
+
+func (c ValidateAdminPhone) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.AdminPhoneNumber,
+			validation.Required.Error("admin phone number is required"),
+			validation.By(ValidatePhone),
+		),
 	)
 }
 
