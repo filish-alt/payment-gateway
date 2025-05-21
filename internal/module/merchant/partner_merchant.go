@@ -17,8 +17,8 @@ func (m merchant) CreatePartnerMerchant(ctx context.Context,
 	invite := req.PartnerID == uuid.Nil
 	if invite {
 		if req.Validate() != nil {
-			err = errors.ErrInvalidUserInput.Wrap(err, "invalid create partner merchant request")
-			m.logger.Error(ctx, "invalid create partner merchant request", zap.Error(err))
+			err = errors.ErrInvalidUserInput.Wrap(err, "admin phone number is required")
+			m.logger.Error(ctx, "admin phone number is required", zap.Error(err))
 			return nil, err
 		}
 		// create the partner merchant as independent merchant including creating the merchant accounts
