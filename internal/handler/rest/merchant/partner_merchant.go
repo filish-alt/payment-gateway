@@ -3,10 +3,10 @@ package merchant
 import (
 	"context"
 	"net/http"
-	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
+	"paymentgateway/platform/utils"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -38,27 +38,12 @@ func (m merchant) CreatePartnerMerchant(c *gin.Context) {
 		_ = c.Error(er)
 		return
 	}
-	mID := ""
-	if domain, ok := ctx.Value("x-domain").(string); ok {
-		switch domain {
-		case string(constant.Merchant):
-			mID, ok = ctx.Value("x-tenant").(string)
-			if !ok {
-				err = errors.ErrInvalidUserInput.New(
-					"invalid merchant id, it should be type of string")
-				_ = c.Error(err)
-				return
-			}
-		case string(constant.User):
-			merchant, ok := ctx.Value("x-merchant").(dto.Merchant)
-			if !ok {
-				err = errors.ErrInvalidUserInput.New("invalid merchant id, it should be type of dto.Merchant")
-				_ = c.Error(err)
-				return
-			}
-
-			mID = merchant.ID.String()
-		}
+	mID, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
+	if err != nil {
+		m.logger.Error(ctx, "unable to get merchant id from context", zap.Error(err))
+		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
+		_ = c.Error(er)
+		return
 	}
 	res, err := m.module.CreatePartnerMerchant(ctx, pMerchant, mID)
 	if err != nil {
