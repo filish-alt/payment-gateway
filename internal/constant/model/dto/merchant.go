@@ -71,24 +71,10 @@ type CreatePartnerMerchantParams struct {
 
 func (c CreatePartnerMerchantParams) Validate() error {
 	return validation.ValidateStruct(&c,
-		validation.Field(&c.AdminPhoneNumber, validation.By(func(value any) error {
-			v, ok := value.(string)
-			if !ok {
-				return fmt.Errorf("invalid admin phone number")
-			}
-			// admin phone number is required if partner id is not provided
-			if c.PartnerID == uuid.Nil {
-				if v == "" {
-					return fmt.Errorf("admin phone number is required")
-				}
-			}
-			if v != "" {
-				if err := ValidatePhone(v); err != nil {
-					return fmt.Errorf("invalid admin phone number")
-				}
-			}
-			return nil
-		})),
+		validation.Field(&c.AdminPhoneNumber,
+			validation.Required.Error("admin phone number is required"),
+			validation.By(ValidatePhone),
+		),
 	)
 }
 
@@ -408,16 +394,3 @@ func (m MerchantSelfRegister) Validate() error {
 		),
 	)
 }
-
-// type ValidateAdminPhone struct {
-// 	AdminPhoneNumber string
-// }
-
-// func (c ValidateAdminPhone) Validate() error {
-// 	return validation.ValidateStruct(&c,
-// 		validation.Field(&c.AdminPhoneNumber,
-// 			validation.Required.Error("admin phone number is required"),
-// 			validation.By(ValidatePhone),
-// 		),
-// 	)
-// }
