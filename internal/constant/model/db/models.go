@@ -880,6 +880,8 @@ type PartnerMerchant struct {
 	PaymentDelayInterval string
 	CreatedAt            time.Time
 	UpdatedAt            time.Time
+	IsApproved           StatusBool
+	DeletedAt            sql.NullTime
 }
 
 type PaymentIntent struct {
