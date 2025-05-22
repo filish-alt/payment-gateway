@@ -74,7 +74,7 @@ type PriceConfig interface {
 }
 type Merchant interface {
 	CreateMerchant(ctx context.Context,
-		param dto.Merchant) (*dto.Merchant, error)
+		param dto.Merchant, isPartner bool) (*dto.Merchant, error)
 	UpdateMerchantDetails(ctx context.Context, merchantID string, param dto.UpdateMerchantParams) (*dto.Merchant, error)
 	GetMerchantByID(ctx context.Context,
 		mID1 string) (*dto.Merchant, error)

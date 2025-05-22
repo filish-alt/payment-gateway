@@ -61,7 +61,7 @@ func (m merchant) CreateMerchant(c *gin.Context) {
 		return
 	}
 
-	data, err := m.module.CreateMerchant(ctx, merchant)
+	data, err := m.module.CreateMerchant(ctx, merchant, false)
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -309,7 +309,7 @@ func (m *merchant) MerchantSelfRegister(c *gin.Context) {
 		Address:      merchant.Address,
 		MerchantName: merchant.MerchantName,
 		TINNumber:    merchant.TINNumber,
-	})
+	}, false)
 	if err != nil {
 		_ = c.Error(err)
 		return

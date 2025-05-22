@@ -23,7 +23,7 @@ func (m merchant) CreatePartnerMerchant(ctx context.Context,
 			Address:      req.Address,
 			MerchantName: req.MerchantName,
 			TINNumber:    req.TINNumber,
-		})
+		}, true)
 		if err != nil {
 			return nil, err
 		}

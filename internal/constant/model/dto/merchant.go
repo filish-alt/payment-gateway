@@ -386,3 +386,8 @@ func (m MerchantSelfRegister) Validate() error {
 		),
 	)
 }
+
+type CheckMerchantByTINOrLicenseExists struct {
+	LicenseNumber string
+	TINNumber     string
+}

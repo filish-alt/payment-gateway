@@ -245,7 +245,7 @@ func (c *partnershipApproval) parentMerchantCreatesPartnershipWithMe(partnership
 	if err != nil {
 		return err
 	}
-	pData, err := c.PersistDB.Queries.GetPartnerMerchantByPartnerAndParent(
+	pData, err := c.PersistDB.GetPartnerMerchantByPartnerAndParent(
 		context.Background(), db.GetPartnerMerchantByPartnerAndParentParams{
 			PartnerID: p.PartnerID,
 			ParentID:  p.ParentID,
