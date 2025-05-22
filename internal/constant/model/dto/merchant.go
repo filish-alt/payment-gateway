@@ -23,6 +23,7 @@ type PartnerMerchant struct {
 	PaymentDelayInterval string
 	CreatedAt            time.Time
 	UpdatedAt            time.Time
+	IsApproved           constant.StatusBool
 }
 
 type GetPartnerMerchantByPartnerAndParent struct {

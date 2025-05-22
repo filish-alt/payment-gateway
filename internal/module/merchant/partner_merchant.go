@@ -2,6 +2,7 @@ package merchant
 
 import (
 	"context"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 
@@ -56,4 +57,38 @@ func (m merchant) CreatePartnerMerchant(ctx context.Context,
 		return nil, err
 	}
 	return pmerchant, nil
+}
+
+func (m *merchant) ApprovePartnership(ctx context.Context, partnershipID, merchantID string) error {
+	id, err := uuid.Parse(partnershipID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid partnership id")
+		m.logger.Error(ctx, "invalid partnership id", zap.String("partnership-id", partnershipID))
+		return err
+	}
+
+	partnerID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+		m.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+		return err
+	}
+
+	partnership, err := m.merchantPersistence.GetPartnershipByIDAndPartnerID(ctx, id, partnerID)
+	if err != nil {
+		return err
+	}
+
+	if partnership.IsApproved == constant.StatusBoolYes {
+		err := errors.ErrAlreadyExist.New("partnership already approved by partner")
+		m.logger.Info(ctx, "partnership already approved by partner", zap.Error(err))
+		return err
+	}
+
+	err = m.merchantPersistence.UpdateIsApproved(ctx, constant.StatusBoolYes, id)
+	if err != nil {
+		return err
+	}
+
+	return nil
 }
