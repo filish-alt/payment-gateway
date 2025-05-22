@@ -931,7 +931,7 @@ func (u *userSubscriptionPersistence) CheckDiscountUsage(ctx context.Context,
 				"Discount may not be applicable due to expiration or reaching maximum usage",
 				zap.Error(err),
 				zap.String("discount-id", req.DiscountID.String()))
-			return false, err
+			return false, nil
 		}
 		err = errors.ErrUnableToGet.Wrap(err, "unable to check discount usage")
 		u.logger.Error(ctx,
