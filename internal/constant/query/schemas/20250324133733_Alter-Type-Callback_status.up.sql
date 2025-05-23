@@ -1,0 +1,1 @@
+ALTER TYPE call_back_statuses ADD VALUE 'ARCHIVED'

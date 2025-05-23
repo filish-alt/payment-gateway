@@ -11,6 +11,7 @@ import (
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
+	"paymentgateway/platform/pubsub"
 	"paymentgateway/platform/token"
 	"time"
 
@@ -38,7 +39,8 @@ type biller struct {
 	account                  storage.Accounts
 	acc                      accounting_client.AccountingClient
 	callBack                 storage.CallBack
-	httpClient               platform.HTTPClient
+	httpClinet               platform.HTTPClient
+	pubsub                   pubsub.PubSub
 	wallet                   storage.Wallet
 }
 
@@ -55,7 +57,8 @@ func Init(logger logit.Logger, cbemobile state.Cbemobile,
 	account storage.Accounts,
 	acc accounting_client.AccountingClient,
 	callBack storage.CallBack,
-	httpClient platform.HTTPClient,
+	httpClinet platform.HTTPClient,
+	pubsub pubsub.PubSub,
 	wallet storage.Wallet,
 ) module.Biller {
 	return &biller{
@@ -73,7 +76,8 @@ func Init(logger logit.Logger, cbemobile state.Cbemobile,
 		account:                  account,
 		acc:                      acc,
 		callBack:                 callBack,
-		httpClient:               httpClient,
+		httpClinet:               httpClinet,
+		pubsub:                   pubsub,
 		wallet:                   wallet,
 	}
 }
@@ -300,7 +304,11 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 			Status:       constant.StatusFailed,
 			ReasonFailed: sc.ReasonFailed,
 		})
-		return err
+		if err != nil {
+			return err
+		}
+		// Todo: send failed callback
+		return nil
 	}
 
 	checkPayment, err := b.paymentPersistence.GetPaymentIntentDetail(ctx, sc.PaymentID, uuid.Nil)
@@ -500,10 +508,67 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 	if err != nil {
 		return err
 	}
-	err = b.AddWebBillEvent(ctx, payment.ID)
+
+	cbs := b.TranslatePaymentStatus(payment)
+	if err := b.HandleBillerCallback(ctx, dto.CreateCallbackParams{
+		URL:             payment.CallBackURL,
+		Method:          constant.MethodPost,
+		PaymentType:     payment.PaymentType,
+		Status:          constant.StatusProcessing,
+		CallBackAction:  cbs.Type,
+		Source:          cbs.Source,
+		MerchantID:      payment.MerchantID,
+		PaymentIntentID: payment.ID,
+		PaymentProvider: sc.PaymentMethodName,
+		TransactionID:   trX.ID,
+		Locked:          constant.StatusBoolYes,
+	}, payment); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (b *biller) TranslatePaymentStatus(
+	pi *dto.PaymentIntent) dto.StatusResult {
+
+	sr := dto.StatusResult{}
+	switch pi.Status {
+	case constant.StatusSucceeded:
+		sr.Source = string(constant.ChargeSuccess)
+		sr.Type = string(constant.PaymentCompleted)
+	default:
+		sr.Source = string(constant.ChargeFailed)
+		sr.Type = string(constant.PaymentIncomplete)
+	}
+	return sr
+}
+
+func (b *biller) HandleBillerCallback(ctx context.Context,
+	callback dto.CreateCallbackParams, pi *dto.PaymentIntent) error {
+	if err := callback.Validate(pi); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		b.logger.Error(ctx, "invalid input", zap.Error(err))
+		return err
+	}
+
+	cb, err := b.callBack.AddCallBack(ctx, callback)
 	if err != nil {
 		return err
 	}
 
+	// publish callback id
+	_, err = b.pubsub.SendMessage(ctx, pubsub.Event{
+		Type: string(constant.PubSubCallbackNotify),
+		Data: []byte(cb.ID.String()),
+	})
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "Error while writing to redis server")
+		b.logger.Error(ctx, "Error while writing to redis server",
+			zap.Error(err),
+			zap.String("channel", string(constant.PubSubCallbackNotify)),
+			zap.String("callback-id", cb.ID.String()))
+		return err
+	}
 	return nil
 }

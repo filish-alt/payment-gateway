@@ -58,6 +58,7 @@ const (
 	StatusPassDue                      Status = "PASSDUE"
 	StatusAccountingTransactionPending Status = "ACC_TX_PENDING"
 	StatusWebHookPending               Status = "WEBHOOK_PENDING"
+	StatusArchieved                    Status = "ARCHIVED"
 )
 
 type Frequency string
@@ -134,6 +135,7 @@ const (
 	PaymentTypeRecurring PaymentType = "RECURRING"
 	PaymentTypeOneTime   PaymentType = "ONETIME"
 	PaymentTypeBiller    PaymentType = "BILLER"
+	PaymentTypeCancel    PaymentType = "CANCEL"
 )
 
 type TransactionType string
@@ -193,6 +195,28 @@ const (
 	Amount          CbeMobileAdditionalField = "amount"
 	Mark            CbeMobileAdditionalField = "mark"
 	PaymentIntentID CbeMobileAdditionalField = "payment_intent_id"
+)
+
+type Method string
+
+const (
+	MethodPost  Method = "POST"
+	MethodPut   Method = "PUT"
+	MethodPatch Method = "PATCH"
+)
+
+// type PgEvent string
+
+// const (
+// 	CallbackInsert PgEvent = "call_backs_insert"
+// )
+
+type PubSub string
+
+const (
+	PubSubPaymentConfirmation PubSub = "payment_confirmation"
+	PubSubCallbackNotify      PubSub = "callback_insert"
+	PubSubRedisKeyExpired     PubSub = "__keyevent@0__:expired"
 )
 
 type AccountStatus string

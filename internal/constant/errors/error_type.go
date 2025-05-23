@@ -23,6 +23,7 @@ var (
 	zemenBankServiceError   = errorx.NewNamespace("zemen bank service error")
 	etSwitchServiceError    = errorx.NewNamespace("etswitch service error")
 	redisServerError        = errorx.NewNamespace("redis service error")
+	alreadyExist            = errorx.NewNamespace("already exist")
 )
 
 var (
@@ -60,19 +61,22 @@ var (
 	ErrAmharaBankClientError         = errorx.NewType(serverError, "amhara bank client error")
 	ErrZemenBankError                = errorx.NewType(zemenBankServiceError, "zemen bank service failed")
 	ErrEtSwitchClient                = errorx.NewType(etSwitchServiceError, "etswitch client error")
-	ErrRedisPubSubUnableToGetRoute   = errorx.NewType(redisServerError, "redis pubsub error")
-	ErrReadError                     = errorx.NewType(redisServerError, "redis read message error")
-	ErrRedisPubSubBadEvent           = errorx.NewType(redisServerError, "redis read message error")
+	ErrRedisPubSubNoHandler          = errorx.NewType(redisServerError, "redis pubsub error")
+	ErrRedisPubSubBadPayload         = errorx.NewType(redisServerError, "redis read message error")
+	ErrRedisPubSubMarshalFailed      = errorx.NewType(redisServerError, "redis read message error")
+	ErrRedisPubSubPublishFailed      = errorx.NewType(redisServerError, "redis publish error")
 	ErrUnsupportedPublicKeyFormat    = errorx.NewType(invalidInput, "unsupported public key format")
 	ErrCBEMobileError                = errorx.NewType(invalidInput, "cbe mobile error")
 	ErrAccountingError               = errorx.NewType(serverError, "accounting error")
+	ErrAlreadyExist                  = errorx.NewType(alreadyExist, "already exist")
 )
 
 var ErrorMap = map[*errorx.Type]int{
 	ErrAuthClient:                    http.StatusBadRequest,
-	ErrReadError:                     http.StatusBadRequest,
-	ErrRedisPubSubBadEvent:           http.StatusBadRequest,
-	ErrRedisPubSubUnableToGetRoute:   http.StatusInternalServerError,
+	ErrRedisPubSubBadPayload:         http.StatusInternalServerError,
+	ErrRedisPubSubMarshalFailed:      http.StatusInternalServerError,
+	ErrRedisPubSubPublishFailed:      http.StatusInternalServerError,
+	ErrRedisPubSubNoHandler:          http.StatusInternalServerError,
 	ErrAcessError:                    http.StatusForbidden,
 	ErrInvalidUserInput:              http.StatusBadRequest,
 	ErrMpesaConn:                     http.StatusBadRequest,
@@ -105,4 +109,5 @@ var ErrorMap = map[*errorx.Type]int{
 	ErrInsufficientBalance:           http.StatusBadRequest,
 	ErrZemenBankError:                http.StatusBadRequest,
 	ErrUnsupportedPublicKeyFormat:    http.StatusBadRequest,
+	ErrAlreadyExist:                  http.StatusConflict,
 }

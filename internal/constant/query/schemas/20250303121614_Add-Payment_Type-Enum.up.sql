@@ -1,0 +1,1 @@
+CREATE TYPE payment_type AS ENUM ('ONETIME', 'RECURRING', 'BILLER', 'CANCEL');
