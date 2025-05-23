@@ -561,9 +561,14 @@ func (p *paymentIntent) GetPaymentIntentDetailByID(ctx context.Context, paymentI
 	if err != nil {
 		return nil, err
 	}
+	automaticDiscount, err := p.ValidateAutomaticWebDiscount(ctx, *pi)
+	if err != nil {
+		return nil, err
+	}
 	return &dto.PaymentIntentDetail{
 		PaymentIntent:         *pi,
 		AllowedPaymentMethods: AllowedPaymentMethods(pm, *pi),
+		AutomaticDiscount:     *automaticDiscount,
 	}, err
 }
 
@@ -617,38 +622,6 @@ func (p *paymentIntent) calculateDiscountWeb(ctx context.Context,
 	return discount.Amount, nil
 }
 
-func AllowedPaymentMethods(pm []dto.PaymentMethod,
-	pi dto.PaymentIntent) []dto.PaymentMethod {
-	if pi.PaymentMethodList != nil {
-		return FilterPaymentMethods(pm, pi.PaymentMethodList)
-	} else if pi.Merchant.PaymentMethodList != nil {
-		return FilterPaymentMethods(pm, pi.Merchant.PaymentMethodList)
-	}
-
-	return pm
-}
-
-func FilterPaymentMethods(pm []dto.PaymentMethod, id []uuid.UUID) []dto.PaymentMethod {
-	res := []dto.PaymentMethod{}
-	for _, p := range pm {
-		for _, i := range id {
-			if p.ID == i {
-				res = append(res, p)
-				break
-			}
-		}
-	}
-	return res
-}
-
-func (p *paymentIntent) getTargetWallet(ctx context.Context, merchantID, walletID uuid.UUID) (*dto.Wallet, error) {
-	if walletID != uuid.Nil {
-		return p.wallet.GetWallet(ctx, walletID, merchantID)
-	}
-
-	return p.wallet.GetPrimaryWalletByMerchantID(ctx, merchantID)
-}
-
 func (p *paymentIntent) HandleAutomaticWebDiscount(ctx context.Context,
 	paymentMethodID uuid.UUID, pi dto.PaymentIntent) (decimal.Decimal, error) {
 	autoDiscount, ok, err := p.discount.GetActiveAutomaticOneTimeDiscount(ctx, dto.FetchActiveDiscountParams{
@@ -686,4 +659,82 @@ func (p *paymentIntent) HandleAutomaticWebDiscount(ctx context.Context,
 		return pi.Amount.Mul(autoDiscount.Amount.Div(decimal.NewFromInt(100))), nil
 	}
 	return autoDiscount.Amount, nil
+}
+
+func (p *paymentIntent) ValidateAutomaticWebDiscount(ctx context.Context,
+	pi dto.PaymentIntent) (*dto.DiscountApplicationDetail, error) {
+	autoDiscount, eligible, err := p.discount.GetActiveAutomaticOneTimeDiscount(ctx, dto.FetchActiveDiscountParams{
+		MerchantID: pi.MerchantID,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if !eligible {
+		return &dto.DiscountApplicationDetail{
+			Applied: constant.StatusBoolNO,
+			Message: "Discount cannot be applied. It may be expired or has reached its usage limit.",
+		}, nil
+	}
+	// Check if discount is valid for the current payment method
+	if len(pi.PaymentMethodList) > 0 && len(autoDiscount.PaymentMethodIDs) > 0 {
+		validPaymentMethodIDs := make([]uuid.UUID, 0)
+		for _, pm := range autoDiscount.PaymentMethodIDs {
+			if utils.Contains(pm, pi.PaymentMethodList) {
+				validPaymentMethodIDs = append(validPaymentMethodIDs, pm)
+			}
+		}
+		if len(validPaymentMethodIDs) == 0 {
+			return &dto.DiscountApplicationDetail{
+				Applied: constant.StatusBoolNO,
+				Message: "This discount is not valid for the selected payment method.",
+			}, nil
+		}
+		autoDiscount.PaymentMethodIDs = validPaymentMethodIDs
+	}
+
+	discountValue := autoDiscount.Amount
+	if autoDiscount.DiscountType == constant.AmountTypePercentage {
+		discountValue = pi.Amount.Mul(autoDiscount.Amount.Div(decimal.NewFromInt(100)))
+	}
+
+	return &dto.DiscountApplicationDetail{
+		Applied:   constant.StatusBoolYes,
+		Message:   "Discount applied successfully",
+		Discount:  *autoDiscount,
+		OldAmount: pi.Amount,
+		DiscountedAmount: pi.
+			Amount.Sub(discountValue),
+	}, nil
+}
+
+func AllowedPaymentMethods(pm []dto.PaymentMethod,
+	pi dto.PaymentIntent) []dto.PaymentMethod {
+	if pi.PaymentMethodList != nil {
+		return FilterPaymentMethods(pm, pi.PaymentMethodList)
+	} else if pi.Merchant.PaymentMethodList != nil {
+		return FilterPaymentMethods(pm, pi.Merchant.PaymentMethodList)
+	}
+
+	return pm
+}
+
+func FilterPaymentMethods(pm []dto.PaymentMethod, id []uuid.UUID) []dto.PaymentMethod {
+	res := []dto.PaymentMethod{}
+	for _, p := range pm {
+		for _, i := range id {
+			if p.ID == i {
+				res = append(res, p)
+				break
+			}
+		}
+	}
+	return res
+}
+
+func (p *paymentIntent) getTargetWallet(ctx context.Context, merchantID, walletID uuid.UUID) (*dto.Wallet, error) {
+	if walletID != uuid.Nil {
+		return p.wallet.GetWallet(ctx, walletID, merchantID)
+	}
+
+	return p.wallet.GetPrimaryWalletByMerchantID(ctx, merchantID)
 }

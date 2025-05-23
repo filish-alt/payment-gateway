@@ -394,6 +394,19 @@ func (c UpdateDiscountParams) Validate(d Discount) error {
 	)
 }
 
+type DiscountApplicationDetail struct {
+	// Applied indicates whether the discount was successfully applied.
+	Applied constant.StatusBool `json:"applied,omitempty"`
+	// Message provides feedback to the user (e.g., success or reason for failure).
+	Message string `json:"message,omitempty"`
+	// Discount contains details of the applied discount.
+	Discount Discount `json:"discount,omitempty"`
+	// OldAmount is the amount before the discount was applied.
+	OldAmount decimal.Decimal `json:"old_amount,omitempty"`
+	// DiscountedAmount is the amount after the discount was applied.
+	DiscountedAmount decimal.Decimal `json:"discounted_amount,omitempty"`
+}
+
 // type GetDiscountByID struct {
 // 	ID         uuid.UUID `json:"id,omitempty"`
 // 	MerchantID uuid.UUID `json:"merchant_id,omitempty"`

@@ -14,8 +14,9 @@ import (
 )
 
 type PaymentIntentDetail struct {
-	PaymentIntent         PaymentIntent   `json:"payment_intent"`
-	AllowedPaymentMethods []PaymentMethod `json:"allowed_payment_methods,omitempty"`
+	PaymentIntent         PaymentIntent             `json:"payment_intent"`
+	AllowedPaymentMethods []PaymentMethod           `json:"allowed_payment_methods,omitempty"`
+	AutomaticDiscount     DiscountApplicationDetail `json:"automatic_discount,omitempty"`
 }
 type PaymentIntent struct {
 	ID                       uuid.UUID              `json:"id,omitempty"`
