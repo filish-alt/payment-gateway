@@ -572,7 +572,8 @@ func (p *paymentIntent) calculateDiscountWeb(ctx context.Context,
 	pi dto.PaymentIntent) (decimal.Decimal, error) {
 
 	if discountCode == "" {
-		return decimal.Zero, nil
+		// If no discount code is provided, attempt to apply an active automatic discount
+		return p.HandleAutomaticWebDiscount(ctx, paymentMethodID, pi)
 	}
 
 	// Validate Discount
@@ -646,4 +647,43 @@ func (p *paymentIntent) getTargetWallet(ctx context.Context, merchantID, walletI
 	}
 
 	return p.wallet.GetPrimaryWalletByMerchantID(ctx, merchantID)
+}
+
+func (p *paymentIntent) HandleAutomaticWebDiscount(ctx context.Context,
+	paymentMethodID uuid.UUID, pi dto.PaymentIntent) (decimal.Decimal, error) {
+	autoDiscount, ok, err := p.discount.GetActiveAutomaticOneTimeDiscount(ctx, dto.FetchActiveDiscountParams{
+		MerchantID:      pi.MerchantID,
+		PaymentMethodID: paymentMethodID,
+	})
+	if err != nil {
+		return decimal.Zero, nil
+	}
+	if !ok {
+		err := errors.ErrInvalidUserInput.New("No active automatic one-time discount found")
+		p.logger.Error(ctx, "No active automatic one-time discount is available for the selected payment method",
+			zap.Error(err), zap.String("merchant-id", pi.MerchantID.String()),
+			zap.String("payment-method-id", paymentMethodID.String()))
+		return decimal.Zero, err
+	}
+	exist, err := p.paymentPersistence.CheckWebDiscountUsage(ctx, dto.CheckWebDiscountUsageParams{
+		ID:         pi.ID,
+		DiscountID: autoDiscount.ID,
+		CustomerID: pi.Customer.ID,
+	})
+	if err != nil || !exist {
+		return decimal.Zero, err
+	}
+
+	// Mark the discount as used by attaching its ID to the payment intent
+	if _, err := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		ID:         pi.ID,
+		DiscountID: autoDiscount.ID,
+	}); err != nil {
+		return decimal.Zero, err
+	}
+
+	if autoDiscount.DiscountType == constant.AmountTypePercentage {
+		return pi.Amount.Mul(autoDiscount.Amount.Div(decimal.NewFromInt(100))), nil
+	}
+	return autoDiscount.Amount, nil
 }

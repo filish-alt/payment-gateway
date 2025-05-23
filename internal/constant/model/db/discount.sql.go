@@ -296,7 +296,7 @@ func (q *Queries) CreatePlanDiscount(ctx context.Context, arg CreatePlanDiscount
 	return err
 }
 
-const getActiveOnetimeAutomaticDiscount = `-- name: GetActiveOnetimeAutomaticDiscount :one
+const getActiveAutomaticOneTimeDiscount = `-- name: GetActiveAutomaticOneTimeDiscount :one
   SELECT
   md.id AS discount_codes_id,
   md.is_automatic AS discount_code_automatic,
@@ -331,12 +331,12 @@ WHERE md.is_automatic = 'YES' AND md.merchant_id = $1
   AND d.effective_from<now() And d.effective_to>now()
 `
 
-type GetActiveOnetimeAutomaticDiscountParams struct {
+type GetActiveAutomaticOneTimeDiscountParams struct {
 	MerchantID       uuid.UUID
 	PaymentMethodIds uuid.NullUUID
 }
 
-type GetActiveOnetimeAutomaticDiscountRow struct {
+type GetActiveAutomaticOneTimeDiscountRow struct {
 	DiscountCodesID           uuid.UUID
 	DiscountCodeAutomatic     StatusBool
 	MerchantID                uuid.UUID
@@ -361,9 +361,9 @@ type GetActiveOnetimeAutomaticDiscountRow struct {
 	UpdatedAt                 time.Time
 }
 
-func (q *Queries) GetActiveOnetimeAutomaticDiscount(ctx context.Context, arg GetActiveOnetimeAutomaticDiscountParams) (GetActiveOnetimeAutomaticDiscountRow, error) {
-	row := q.db.QueryRow(ctx, getActiveOnetimeAutomaticDiscount, arg.MerchantID, arg.PaymentMethodIds)
-	var i GetActiveOnetimeAutomaticDiscountRow
+func (q *Queries) GetActiveAutomaticOneTimeDiscount(ctx context.Context, arg GetActiveAutomaticOneTimeDiscountParams) (GetActiveAutomaticOneTimeDiscountRow, error) {
+	row := q.db.QueryRow(ctx, getActiveAutomaticOneTimeDiscount, arg.MerchantID, arg.PaymentMethodIds)
+	var i GetActiveAutomaticOneTimeDiscountRow
 	err := row.Scan(
 		&i.DiscountCodesID,
 		&i.DiscountCodeAutomatic,
@@ -387,6 +387,127 @@ func (q *Queries) GetActiveOnetimeAutomaticDiscount(ctx context.Context, arg Get
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getActiveAutomaticRecurringDiscount = `-- name: GetActiveAutomaticRecurringDiscount :one
+SELECT
+  md.id AS discount_codes_id,
+  md.is_automatic AS discount_code_automatic,
+  md.merchant_id As merchant_id,
+  md.status AS merchant_discount_Status,
+  md.created_at AS merchant_discount_created_at,
+  md.updated_at AS merchant_discount_updated_at,
+  d.id,
+  d.payment_type,
+  d.payment_method_ids,
+  d.max_budget,
+  d.max_redemption,
+  d.max_redemption_per_user,
+  d.effective_to,
+  d.effective_from,
+  d.duration,
+  d.number_of_cycles,
+  d.discount_type,
+  d.currency_id,
+  d.status,
+  d.amount,
+  d.created_at,
+  d.updated_at,
+  pd.id as per_subscription_plan_id,
+  pd.amount as per_subscription_plan_amount,
+  pd.price_id as per_subscription_plan_price_id,
+  pd.discount_id as per_subscription_plan_discount_id,
+  pd.created_at as per_subscription_plan_created_at,
+  pd.updated_at as per_subscription_plan_updated_at
+FROM discount_codes md 
+JOIN discounts d ON md.id = d.discount_codes_id
+JOIN plan_discounts pd ON pd.discount_id=d.id
+WHERE md.is_automatic = 'YES'
+  AND md.merchant_id = $1
+  AND d.status = 'ACTIVE'
+  AND md.status = 'ACTIVE'
+  AND d.payment_type = 'RECURRING'
+  AND pd.price_id = $2
+  AND (
+    (d.payment_method_ids IS NULL)
+    OR ($3::uuid IS NULL)
+    OR $3::uuid = ANY(d.payment_method_ids)
+  )
+  AND d.effective_from < now()
+  AND d.effective_to > now()
+`
+
+type GetActiveAutomaticRecurringDiscountParams struct {
+	MerchantID       uuid.UUID
+	PriceID          uuid.UUID
+	PaymentMethodIds uuid.NullUUID
+}
+
+type GetActiveAutomaticRecurringDiscountRow struct {
+	DiscountCodesID               uuid.UUID
+	DiscountCodeAutomatic         StatusBool
+	MerchantID                    uuid.UUID
+	MerchantDiscountStatus        Status
+	MerchantDiscountCreatedAt     time.Time
+	MerchantDiscountUpdatedAt     time.Time
+	ID                            uuid.UUID
+	PaymentType                   string
+	PaymentMethodIds              []uuid.UUID
+	MaxBudget                     sql.NullInt64
+	MaxRedemption                 sql.NullInt64
+	MaxRedemptionPerUser          int64
+	EffectiveTo                   time.Time
+	EffectiveFrom                 time.Time
+	Duration                      DurationEnum
+	NumberOfCycles                sql.NullInt64
+	DiscountType                  AmountType
+	CurrencyID                    uuid.UUID
+	Status                        Status
+	Amount                        decimal.Decimal
+	CreatedAt                     time.Time
+	UpdatedAt                     time.Time
+	PerSubscriptionPlanID         uuid.UUID
+	PerSubscriptionPlanAmount     decimal.Decimal
+	PerSubscriptionPlanPriceID    uuid.UUID
+	PerSubscriptionPlanDiscountID uuid.UUID
+	PerSubscriptionPlanCreatedAt  time.Time
+	PerSubscriptionPlanUpdatedAt  time.Time
+}
+
+func (q *Queries) GetActiveAutomaticRecurringDiscount(ctx context.Context, arg GetActiveAutomaticRecurringDiscountParams) (GetActiveAutomaticRecurringDiscountRow, error) {
+	row := q.db.QueryRow(ctx, getActiveAutomaticRecurringDiscount, arg.MerchantID, arg.PriceID, arg.PaymentMethodIds)
+	var i GetActiveAutomaticRecurringDiscountRow
+	err := row.Scan(
+		&i.DiscountCodesID,
+		&i.DiscountCodeAutomatic,
+		&i.MerchantID,
+		&i.MerchantDiscountStatus,
+		&i.MerchantDiscountCreatedAt,
+		&i.MerchantDiscountUpdatedAt,
+		&i.ID,
+		&i.PaymentType,
+		&i.PaymentMethodIds,
+		&i.MaxBudget,
+		&i.MaxRedemption,
+		&i.MaxRedemptionPerUser,
+		&i.EffectiveTo,
+		&i.EffectiveFrom,
+		&i.Duration,
+		&i.NumberOfCycles,
+		&i.DiscountType,
+		&i.CurrencyID,
+		&i.Status,
+		&i.Amount,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.PerSubscriptionPlanID,
+		&i.PerSubscriptionPlanAmount,
+		&i.PerSubscriptionPlanPriceID,
+		&i.PerSubscriptionPlanDiscountID,
+		&i.PerSubscriptionPlanCreatedAt,
+		&i.PerSubscriptionPlanUpdatedAt,
 	)
 	return i, err
 }

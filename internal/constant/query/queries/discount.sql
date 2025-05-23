@@ -282,7 +282,7 @@ SELECT
 FROM inserted_discount AS d
 INNER JOIN inserted_discount_codes AS md ON d.discount_codes_id = md.id;
 
--- name: GetActiveOnetimeAutomaticDiscount :one
+-- name: GetActiveAutomaticOneTimeDiscount :one
   SELECT
   md.id AS discount_codes_id,
   md.is_automatic AS discount_code_automatic,
@@ -316,8 +316,8 @@ WHERE md.is_automatic = 'YES' AND md.merchant_id = $1
   )
   AND d.effective_from<now() And d.effective_to>now();
 
-  -- name: GetActiveSubscriptionAutomaticDiscount :one
-  SELECT
+-- name: GetActiveAutomaticRecurringDiscount :one
+SELECT
   md.id AS discount_codes_id,
   md.is_automatic AS discount_code_automatic,
   md.merchant_id As merchant_id,
@@ -349,10 +349,16 @@ WHERE md.is_automatic = 'YES' AND md.merchant_id = $1
 FROM discount_codes md 
 JOIN discounts d ON md.id = d.discount_codes_id
 JOIN plan_discounts pd ON pd.discount_id=d.id
-WHERE md.is_automatic = 'YES' AND md.merchant_id = $1
-  AND d.status = 'ACTIVE' and md.status='ACTIVE' And d.payment_type='RECURRING'
-  AND pd.price_id=$3
+WHERE md.is_automatic = 'YES'
+  AND md.merchant_id = sqlc.arg('merchant_id')
+  AND d.status = 'ACTIVE'
+  AND md.status = 'ACTIVE'
+  AND d.payment_type = 'RECURRING'
+  AND pd.price_id = sqlc.arg('price_id')
   AND (
-    (d.payment_method_ids IS NULL) OR (sqlc.narg('payment_method_ids')::uuid IS NULL) OR @payment_method_ids::uuid = ANY(d.payment_method_ids)
+    (d.payment_method_ids IS NULL)
+    OR (sqlc.narg('payment_method_ids')::uuid IS NULL)
+    OR sqlc.arg('payment_method_ids')::uuid = ANY(d.payment_method_ids)
   )
-  AND d.effective_from<now() And d.effective_to>now();
+  AND d.effective_from < now()
+  AND d.effective_to > now();

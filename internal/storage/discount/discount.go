@@ -553,3 +553,114 @@ func (d *discount) CreateAutomaticDiscount(ctx context.Context,
 	merchantID uuid.UUID, param dto.CreateDiscountParams) (*dto.Discount, error) {
 	return d.persistenceQueries.CreateAutomaticDiscount(ctx, merchantID, param)
 }
+
+func (d *discount) GetActiveAutomaticOneTimeDiscount(ctx context.Context,
+	param dto.FetchActiveDiscountParams) (*dto.Discount, bool, error) {
+	discount, err := d.persistenceQueries.GetActiveAutomaticOneTimeDiscount(ctx, db.GetActiveAutomaticOneTimeDiscountParams{
+		MerchantID:       param.MerchantID,
+		PaymentMethodIds: sql.UUIDOrNull(param.PaymentMethodID),
+	})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "automatic onetime discount not found")
+			d.logger.Error(ctx, "automatic onetime discount not found",
+				zap.Error(err),
+				zap.String("merchant-id", param.MerchantID.String()),
+			)
+			return nil, false, nil
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get automatic onetime discount")
+		d.logger.Error(ctx, "unable to get automatic onetime discount",
+			zap.Error(err),
+			zap.String("merchant-id", param.MerchantID.String()))
+		return nil, false, err
+	}
+	return &dto.Discount{
+		MerchantDiscount: dto.MerchantDiscount{
+			ID:          discount.DiscountCodesID,
+			IsAutomatic: constant.StatusBool(discount.DiscountCodeAutomatic),
+			MerchantID:  discount.MerchantID,
+			Status:      constant.Status(discount.MerchantDiscountStatus),
+			CreatedAt:   discount.MerchantDiscountCreatedAt,
+			UpdatedAt:   discount.MerchantDiscountUpdatedAt,
+		},
+		ID:                   discount.ID,
+		PaymentMethodIDs:     discount.PaymentMethodIds,
+		MaxBudget:            discount.MaxBudget.Int64,
+		MaxRedemption:        discount.MaxRedemption.Int64,
+		MaxRedemptionPerUser: discount.MaxRedemptionPerUser,
+		EffectiveTo:          discount.EffectiveTo,
+		EffectiveFrom:        discount.EffectiveFrom,
+		Duration:             constant.Duration(discount.Duration),
+		NumberOfCycles:       discount.NumberOfCycles.Int64,
+		DiscountType:         constant.AmountType(discount.DiscountType),
+		CurrencyID:           discount.CurrencyID,
+		Status:               constant.Status(discount.Status),
+		PaymentType:          constant.PaymentType(discount.PaymentType),
+		Amount:               discount.Amount,
+		CreatedAt:            discount.CreatedAt,
+		UpdatedAt:            discount.UpdatedAt,
+	}, true, nil
+}
+
+func (d *discount) GetActiveAutomaticRecurringDiscount(ctx context.Context,
+	param dto.FetchActiveDiscountParams) (*dto.Discount, bool, error) {
+	discount, err := d.persistenceQueries.GetActiveAutomaticRecurringDiscount(ctx,
+		db.GetActiveAutomaticRecurringDiscountParams{
+			MerchantID:       param.MerchantID,
+			PriceID:          param.PriceID,
+			PaymentMethodIds: sql.UUIDOrNull(param.PaymentMethodID),
+		})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "automatic recurring discount not found")
+			d.logger.Error(ctx, "automatic recurring discount not found",
+				zap.Error(err),
+				zap.String("merchant-id", param.MerchantID.String()),
+				zap.String("price-id", param.PriceID.String()),
+			)
+			return nil, false, nil
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get automatic recurring discount")
+		d.logger.Error(ctx, "unable to get automatic recurring discount",
+			zap.Error(err),
+			zap.String("merchant-id", param.MerchantID.String()),
+			zap.String("price-id", param.PriceID.String()),
+		)
+		return nil, false, err
+	}
+	return &dto.Discount{
+		MerchantDiscount: dto.MerchantDiscount{
+			ID:          discount.DiscountCodesID,
+			IsAutomatic: constant.StatusBool(discount.DiscountCodeAutomatic),
+			MerchantID:  discount.MerchantID,
+			Status:      constant.Status(discount.MerchantDiscountStatus),
+			CreatedAt:   discount.MerchantDiscountCreatedAt,
+			UpdatedAt:   discount.MerchantDiscountUpdatedAt,
+		},
+		PlanDiscount: dto.PlanDiscount{
+			ID:         discount.PerSubscriptionPlanID,
+			PriceID:    discount.PerSubscriptionPlanID,
+			DiscountID: discount.PerSubscriptionPlanDiscountID,
+			Amount:     discount.PerSubscriptionPlanAmount,
+			CreatedAt:  discount.PerSubscriptionPlanCreatedAt,
+			UpdatedAt:  discount.PerSubscriptionPlanUpdatedAt,
+		},
+		ID:                   discount.ID,
+		PaymentMethodIDs:     discount.PaymentMethodIds,
+		MaxBudget:            discount.MaxBudget.Int64,
+		MaxRedemption:        discount.MaxRedemption.Int64,
+		MaxRedemptionPerUser: discount.MaxRedemptionPerUser,
+		EffectiveTo:          discount.EffectiveTo,
+		EffectiveFrom:        discount.EffectiveFrom,
+		Duration:             constant.Duration(discount.Duration),
+		NumberOfCycles:       discount.NumberOfCycles.Int64,
+		DiscountType:         constant.AmountType(discount.DiscountType),
+		CurrencyID:           discount.CurrencyID,
+		Status:               constant.Status(discount.Status),
+		Amount:               discount.Amount,
+		PaymentType:          constant.PaymentType(discount.PaymentType),
+		CreatedAt:            discount.CreatedAt,
+		UpdatedAt:            discount.UpdatedAt,
+	}, true, nil
+}
