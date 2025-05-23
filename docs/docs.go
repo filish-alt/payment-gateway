@@ -9857,6 +9857,17 @@ const docTemplate = `{
                 "IDTypeThirdPartyID"
             ]
         },
+        "constant.InvitationType": {
+            "type": "string",
+            "enum": [
+                "InviteUser",
+                "InviteMerchant"
+            ],
+            "x-enum-varnames": [
+                "InvitationTypeUser",
+                "InvitationTypeMerchant"
+            ]
+        },
         "constant.PaymentProvider": {
             "type": "string",
             "enum": [
@@ -10534,6 +10545,10 @@ const docTemplate = `{
                     "description": "EffectiveTo is the time the discount ends to be applied",
                     "type": "string"
                 },
+                "is_automatic": {
+                    "description": "IsAutomatic indicates whether the discount is an automatic (non-code) discount.",
+                    "type": "string"
+                },
                 "max_budget": {
                     "description": "MaxBudget refers maximum_budget to apply to the discount",
                     "type": "integer"
@@ -11145,6 +11160,9 @@ const docTemplate = `{
                     "description": "ID is unique identifier for the Discount",
                     "type": "string"
                 },
+                "is_automatic": {
+                    "$ref": "#/definitions/constant.StatusBool"
+                },
                 "max_budget": {
                     "description": "MaxBudget refers maximum_budget to apply to the discount",
                     "type": "integer"
@@ -11265,6 +11283,9 @@ const docTemplate = `{
                 "id": {
                     "description": "ID is unique identifier for the Discount",
                     "type": "string"
+                },
+                "is_automatic": {
+                    "$ref": "#/definitions/constant.StatusBool"
                 },
                 "max_budget": {
                     "description": "MaxBudget refers maximum_budget to apply to the discount",
@@ -11422,17 +11443,6 @@ const docTemplate = `{
                     "type": "string"
                 }
             }
-        },
-        "dto.InvitationType": {
-            "type": "string",
-            "enum": [
-                "InviteUser",
-                "InviteMerchant"
-            ],
-            "x-enum-varnames": [
-                "InvitationTypeUser",
-                "InvitationTypeMerchant"
-            ]
         },
         "dto.Merchant": {
             "type": "object",
@@ -11615,6 +11625,9 @@ const docTemplate = `{
                 "id": {
                     "description": "ID is unique identifier for the merchant discount",
                     "type": "string"
+                },
+                "is_automatic": {
+                    "$ref": "#/definitions/constant.StatusBool"
                 },
                 "merchant_id": {
                     "description": "merchant_id refers merchant owns the discount",
@@ -12897,7 +12910,7 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "invitation_type": {
-                    "$ref": "#/definitions/dto.InvitationType"
+                    "$ref": "#/definitions/constant.InvitationType"
                 },
                 "phone_number": {
                     "type": "string"

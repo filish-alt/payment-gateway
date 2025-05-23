@@ -218,6 +218,14 @@ definitions:
     x-enum-varnames:
     - IDTypeSubscriptionID
     - IDTypeThirdPartyID
+  constant.InvitationType:
+    enum:
+    - InviteUser
+    - InviteMerchant
+    type: string
+    x-enum-varnames:
+    - InvitationTypeUser
+    - InvitationTypeMerchant
   constant.PaymentProvider:
     enum:
     - TELEBIRR
@@ -759,6 +767,10 @@ definitions:
       effective_to:
         description: EffectiveTo is the time the discount ends to be applied
         type: string
+      is_automatic:
+        description: IsAutomatic indicates whether the discount is an automatic (non-code)
+          discount.
+        type: string
       max_budget:
         description: MaxBudget refers maximum_budget to apply to the discount
         type: integer
@@ -1258,6 +1270,8 @@ definitions:
       id:
         description: ID is unique identifier for the Discount
         type: string
+      is_automatic:
+        $ref: '#/definitions/constant.StatusBool'
       max_budget:
         description: MaxBudget refers maximum_budget to apply to the discount
         type: integer
@@ -1357,6 +1371,8 @@ definitions:
       id:
         description: ID is unique identifier for the Discount
         type: string
+      is_automatic:
+        $ref: '#/definitions/constant.StatusBool'
       max_budget:
         description: MaxBudget refers maximum_budget to apply to the discount
         type: integer
@@ -1485,14 +1501,6 @@ definitions:
         description: WalletID identifies the wallet to be used for the payment
         type: string
     type: object
-  dto.InvitationType:
-    enum:
-    - InviteUser
-    - InviteMerchant
-    type: string
-    x-enum-varnames:
-    - InvitationTypeUser
-    - InvitationTypeMerchant
   dto.Merchant:
     properties:
       address:
@@ -1630,6 +1638,8 @@ definitions:
       id:
         description: ID is unique identifier for the merchant discount
         type: string
+      is_automatic:
+        $ref: '#/definitions/constant.StatusBool'
       merchant_id:
         description: merchant_id refers merchant owns the discount
         type: string
@@ -2651,7 +2661,7 @@ definitions:
   dto.UserInvitation:
     properties:
       invitation_type:
-        $ref: '#/definitions/dto.InvitationType'
+        $ref: '#/definitions/constant.InvitationType'
       phone_number:
         type: string
     type: object

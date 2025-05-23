@@ -235,3 +235,124 @@ SET status = 'INACTIVE',
     updated_at = NOW()
 FROM target_discount td    
 WHERE d.discount_codes_id = td.discount_codes_id AND d.status = 'ACTIVE';
+
+-- name: CreateMerchantAutomaticDiscount :one
+WITH inserted_discount_codes AS (
+  INSERT INTO "discount_codes" ("merchant_id","is_automatic","status")
+  VALUES ($1, 'YES','ACTIVE') ON CONFLICT ("is_automatic", "merchant_id") where (deleted_at is null)
+  DO UPDATE SET "updated_at" = now() RETURNING *
+),
+inserted_discount AS (
+  INSERT INTO "discounts" ("discount_codes_id","payment_type","payment_method_ids",
+  "max_budget","max_redemption","max_redemption_per_user","effective_to",
+  "effective_from","duration","number_of_cycles","discount_type","amount","currency_id")
+  VALUES (
+    (SELECT id FROM inserted_discount_codes),
+    $2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13
+  ) 
+  RETURNING 
+  "id","payment_type","discount_codes_id","payment_method_ids",
+  "max_budget","max_redemption","max_redemption_per_user","effective_to",
+  "effective_from","duration","number_of_cycles","discount_type","amount",
+  "currency_id","status","created_at","updated_at"
+)
+SELECT
+  md.id AS discount_codes_id,
+  md.is_automatic AS discount_code_automatic,
+  md.merchant_id As merchant_id,
+  md.status AS merchant_discount_Status,
+  md.created_at AS merchant_discount_created_at,
+  md.updated_at AS merchant_discount_updated_at,
+  d.id,
+  d.payment_type,
+  d.payment_method_ids,
+  d.max_budget,
+  d.max_redemption,
+  d.max_redemption_per_user,
+  d.effective_to,
+  d.effective_from,
+  d.duration,
+  d.number_of_cycles,
+  d.discount_type,
+  d.currency_id,
+  d.status,
+  d.amount,
+  d.created_at,
+  d.updated_at
+FROM inserted_discount AS d
+INNER JOIN inserted_discount_codes AS md ON d.discount_codes_id = md.id;
+
+-- name: GetActiveOnetimeAutomaticDiscount :one
+  SELECT
+  md.id AS discount_codes_id,
+  md.is_automatic AS discount_code_automatic,
+  md.merchant_id As merchant_id,
+  md.status AS merchant_discount_Status,
+  md.created_at AS merchant_discount_created_at,
+  md.updated_at AS merchant_discount_updated_at,
+  d.id,
+  d.payment_type,
+  d.payment_method_ids,
+  d.max_budget,
+  d.max_redemption,
+  d.max_redemption_per_user,
+  d.effective_to,
+  d.effective_from,
+  d.duration,
+  d.number_of_cycles,
+  d.discount_type,
+  d.currency_id,
+  d.amount,
+  d.status,
+  d.created_at,
+  d.updated_at
+FROM discount_codes md 
+JOIN discounts d ON md.id = d.discount_codes_id
+WHERE md.is_automatic = 'YES' AND md.merchant_id = $1
+  AND d.status = 'ACTIVE' and md.status='ACTIVE'
+  And d.payment_type='ONETIME'
+  AND (
+    (d.payment_method_ids IS NULL) OR (sqlc.narg('payment_method_ids')::uuid IS NULL) OR @payment_method_ids::uuid = ANY(d.payment_method_ids)
+  )
+  AND d.effective_from<now() And d.effective_to>now();
+
+  -- name: GetActiveSubscriptionAutomaticDiscount :one
+  SELECT
+  md.id AS discount_codes_id,
+  md.is_automatic AS discount_code_automatic,
+  md.merchant_id As merchant_id,
+  md.status AS merchant_discount_Status,
+  md.created_at AS merchant_discount_created_at,
+  md.updated_at AS merchant_discount_updated_at,
+  d.id,
+  d.payment_type,
+  d.payment_method_ids,
+  d.max_budget,
+  d.max_redemption,
+  d.max_redemption_per_user,
+  d.effective_to,
+  d.effective_from,
+  d.duration,
+  d.number_of_cycles,
+  d.discount_type,
+  d.currency_id,
+  d.status,
+  d.amount,
+  d.created_at,
+  d.updated_at,
+  pd.id as per_subscription_plan_id,
+  pd.amount as per_subscription_plan_amount,
+  pd.price_id as per_subscription_plan_price_id,
+  pd.discount_id as per_subscription_plan_discount_id,
+  pd.created_at as per_subscription_plan_created_at,
+  pd.updated_at as per_subscription_plan_updated_at
+FROM discount_codes md 
+JOIN discounts d ON md.id = d.discount_codes_id
+JOIN plan_discounts pd ON pd.discount_id=d.id
+WHERE md.is_automatic = 'YES' AND md.merchant_id = $1
+  AND d.status = 'ACTIVE' and md.status='ACTIVE' And d.payment_type='RECURRING'
+  AND pd.price_id=$3
+  AND (
+    (d.payment_method_ids IS NULL) OR (sqlc.narg('payment_method_ids')::uuid IS NULL) OR @payment_method_ids::uuid = ANY(d.payment_method_ids)
+  )
+  AND d.effective_from<now() And d.effective_to>now();

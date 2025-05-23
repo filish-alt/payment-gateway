@@ -28,7 +28,8 @@ type PlanDiscount struct {
 }
 type MerchantDiscount struct {
 	// ID is unique identifier for the merchant discount
-	ID uuid.UUID `json:"id"`
+	ID          uuid.UUID           `json:"id"`
+	IsAutomatic constant.StatusBool `json:"is_automatic"`
 	// Didcount code to be viewed by the end user
 	Code string `json:"code"`
 	// merchant_id refers merchant owns the discount
@@ -90,6 +91,8 @@ func (v ValidateDiscount) Validate() error {
 }
 
 type CreateDiscountParams struct {
+	// IsAutomatic indicates whether the discount is an automatic (non-code) discount.
+	IsAutomatic string `json:"is_automatic,omitempty"`
 	// DiscountCode code to be viewed by the end user
 	DiscountCode string `json:"discount_code,omitempty"`
 	//PaymentMethodIDs refer payment methods selected to apply the discount eg. CBE,TELEBIRR
@@ -186,7 +189,27 @@ type DiscountedSubscriptionDetail struct {
 
 func (c CreateDiscountParams) Validate() error {
 	return validation.ValidateStruct(&c,
-		validation.Field(&c.DiscountCode, validation.Required.Error("discount_code is required")),
+		validation.Field(&c.IsAutomatic,
+			// Ensure only 'YES' or 'NO' are valid values
+			validation.Required.Error("is_automatic is required"),
+			validation.In("YES", "NO").Error("is_automatic must be either 'YES' or 'NO'"),
+
+			// Conditional logic
+			validation.When(c.DiscountCode != "",
+				validation.In("NO").Error("you cannot set both a discount code and automatic discount"),
+			),
+			validation.When(c.DiscountCode == "",
+				validation.In("YES").Error("automatic discount must be 'YES' if no discount code is provided"),
+			),
+		),
+		validation.Field(&c.DiscountCode,
+			validation.When(c.IsAutomatic == "YES",
+				validation.Empty.Error("you cannot set both a discount code and automatic discount"),
+			),
+			validation.When(c.IsAutomatic == "NO",
+				validation.Required.Error("discount_code is required"),
+			),
+		),
 		validation.Field(&c.EffectiveTo,
 			validation.By(func(value interface{}) error {
 				time, ok := value.(time.Time)

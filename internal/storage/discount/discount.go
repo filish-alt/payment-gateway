@@ -38,7 +38,7 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 ) (*dto.Discount, error) {
 	discount, err := d.persistenceQueries.CreateMerchantDiscountnew(ctx,
 		db.CreateMerchantDiscountnewParams{
-			Code:                 req.DiscountCode,
+			Code:                 sql.StringOrNull(req.DiscountCode),
 			MerchantID:           merchantID,
 			PaymentMethodIds:     req.PaymentMethodIDs,
 			MaxBudget:            sql.Int64OrNull(req.MaxBudget),
@@ -69,7 +69,7 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 	return &dto.Discount{
 		MerchantDiscount: dto.MerchantDiscount{
 			ID:         discount.DiscountCodesID,
-			Code:       discount.MerchantDiscountCode,
+			Code:       discount.MerchantDiscountCode.String,
 			MerchantID: discount.MerchantID,
 			Status:     constant.Status(discount.MerchantDiscountStatus),
 			CreatedAt:  discount.MerchantDiscountCreatedAt,
@@ -163,7 +163,7 @@ func (d *discount) GetActiveSubscriptionDiscount(ctx context.Context, req dto.Fe
 	discount, err := d.persistenceQueries.GetActiveSubscriptionDiscount(
 		ctx,
 		db.GetActiveSubscriptionDiscountParams{
-			Code:             req.DiscountCode,
+			Code:             sql.StringOrNull(req.DiscountCode),
 			MerchantID:       req.MerchantID,
 			PriceID:          req.PriceID,
 			PaymentMethodIds: sql.UUIDOrNull(req.PaymentMethodID),
@@ -186,7 +186,7 @@ func (d *discount) GetActiveSubscriptionDiscount(ctx context.Context, req dto.Fe
 	return &dto.Discount{
 		MerchantDiscount: dto.MerchantDiscount{
 			ID:         discount.DiscountCodesID,
-			Code:       discount.MerchantDiscountCode,
+			Code:       discount.MerchantDiscountCode.String,
 			MerchantID: discount.MerchantID,
 			Status:     constant.Status(discount.MerchantDiscountStatus),
 			CreatedAt:  discount.MerchantDiscountCreatedAt,
@@ -223,7 +223,7 @@ func (d *discount) GetActivePaymentDiscount(ctx context.Context, req dto.FetchAc
 	*dto.Discount, bool, error,
 ) {
 	discount, err := d.persistenceQueries.GetActivePaymentDiscount(ctx, db.GetActivePaymentDiscountParams{
-		Code:             req.DiscountCode,
+		Code:             sql.StringOrNull(req.DiscountCode),
 		MerchantID:       req.MerchantID,
 		PaymentMethodIds: sql.UUIDOrNull(req.PaymentMethodID),
 	})
@@ -246,7 +246,7 @@ func (d *discount) GetActivePaymentDiscount(ctx context.Context, req dto.FetchAc
 	return &dto.Discount{
 		MerchantDiscount: dto.MerchantDiscount{
 			ID:         discount.DiscountCodesID,
-			Code:       discount.MerchantDiscountCode,
+			Code:       discount.MerchantDiscountCode.String,
 			MerchantID: discount.MerchantID,
 			Status:     constant.Status(discount.MerchantDiscountStatus),
 			CreatedAt:  discount.MerchantDiscountCreatedAt,
@@ -297,7 +297,7 @@ func (d *discount) GetDiscountByID(ctx context.Context, merchantID,
 	return &dto.Discount{
 		MerchantDiscount: dto.MerchantDiscount{
 			ID:         discount.DiscountCodesID,
-			Code:       discount.MerchantDiscountCode,
+			Code:       discount.MerchantDiscountCode.String,
 			MerchantID: discount.MerchantID,
 			Status:     constant.Status(discount.MerchantDiscountStatus),
 			CreatedAt:  discount.MerchantDiscountCreatedAt,
@@ -349,7 +349,7 @@ func (d *discount) GetDiscountByPriceID(ctx context.Context, merchantID,
 	return &dto.Discount{
 		MerchantDiscount: dto.MerchantDiscount{
 			ID:         discount.DiscountCodesID,
-			Code:       discount.MerchantDiscountCode,
+			Code:       discount.MerchantDiscountCode.String,
 			MerchantID: discount.MerchantID,
 			Status:     constant.Status(discount.MerchantDiscountStatus),
 			CreatedAt:  discount.MerchantDiscountCreatedAt,
@@ -456,7 +456,7 @@ func (d *discount) DiscountCodeExists(ctx context.Context, code string,
 	merchantID uuid.UUID,
 ) (constant.StatusBool, error) {
 	_, err := d.persistenceQueries.ValidateDiscountCode(ctx, db.ValidateDiscountCodeParams{
-		Code:       code,
+		Code:       sql.StringOrNull(code),
 		MerchantID: merchantID,
 	})
 	if err != nil {
@@ -547,4 +547,9 @@ func (d *discount) DeactivateDiscounts(ctx context.Context, discountID uuid.UUID
 		}
 	}
 	return nil
+}
+
+func (d *discount) CreateAutomaticDiscount(ctx context.Context,
+	merchantID uuid.UUID, param dto.CreateDiscountParams) (*dto.Discount, error) {
+	return d.persistenceQueries.CreateAutomaticDiscount(ctx, merchantID, param)
 }
