@@ -76,6 +76,10 @@ func (c CreatePartnerMerchantParams) Validate() error {
 			validation.Required.Error("admin phone number is required"),
 			validation.By(ValidatePhone),
 		),
+		validation.Field(&c.TINNumber,
+			validation.Required.Error("TIN is required"),
+			validation.Match(regexp.MustCompile(`^\d{10}$`)).Error("TIN must be 10 digits"),
+		),
 	)
 }
 
@@ -86,12 +90,9 @@ func (c CreatePartnerMerchant) Validate() error {
 				fmt.Sprintf("value must be greater than or equal to %v", 1)))),
 		validation.Field(&c.ParentID, validation.Required.Error("parent id is required"),
 			is.UUID.Error("parent-id could be valid UUID")),
-		validation.Field(&c.PartnerID, validation.Required.Error("partner id is required"),
-			is.UUID.Error("partner-id could be valid UUID")),
 		validation.Field(&c.AmountType, validation.Required.Error("amount type is required"),
 			validation.In(constant.AmountTypeFlat, constant.AmountTypePercentage).Error(
 				"amount type must be either FLAT or PERCENTAGE")),
-		validation.Field(&c.ThirdPartyID, validation.Required.Error("third-party-id is required")),
 		validation.Field(&c.PaymentDelayInterval, validation.Required.Error("payment delay-interval is required"),
 			validation.By(ValidateIntervaltime)),
 	)
