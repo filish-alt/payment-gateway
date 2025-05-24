@@ -40,7 +40,7 @@ func (m merchant) CreatePartnerMerchant(ctx context.Context,
 	}
 	invite := req.PartnerID == uuid.Nil
 	if invite {
-		if err := req.Validate(); err != nil {
+		if err = req.Validate(); err != nil {
 			err = errors.ErrInvalidUserInput.Wrap(err, "admin phone number is required")
 			m.logger.Error(ctx, "admin phone number is required", zap.Error(err))
 			return nil, err
