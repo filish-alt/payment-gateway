@@ -1151,6 +1151,14 @@ SELECT
    us.extra,
    us.cancellation_detail,
    us.payment_method_list,
+   cu.id AS customer_id,
+   cu.full_name AS customer_full_name,
+   cu.merchant_id AS merchant_id,
+   cu.phone_number AS customer_phone,
+   cu.email AS customer_email,
+   cu.status AS customer_status,
+   cu.created_at AS customer_created_at,
+   cu.updated_at AS customer_updated_at,
     (
         SELECT JSON_AGG(
             json_build_object(
@@ -1219,9 +1227,10 @@ JOIN prices pr ON us.price_id = pr.id
 JOIN products p ON pr.product_id = p.id
 JOIN currencies c ON pr.currency_id = c.id
 JOIN merchants m ON m.id = p.merchant_id
+JOIN customers cu ON us.customer_id = cu.id
 WHERE
  us.id = $1 and pr.deleted_at is null and c.deleted_at is null 
- and us.deleted_at is null AND c.deleted_at IS NULL
+ and us.deleted_at is null AND c.deleted_at IS NULL AND cu.deleted_at IS NULL
 `
 
 type GetUserSubscriptionDetailRow struct {
@@ -1235,6 +1244,14 @@ type GetUserSubscriptionDetailRow struct {
 	Extra              pgtype.JSON
 	CancellationDetail pgtype.JSON
 	PaymentMethodList  []uuid.UUID
+	CustomerID         uuid.UUID
+	CustomerFullName   sql.NullString
+	MerchantID         uuid.UUID
+	CustomerPhone      string
+	CustomerEmail      sql.NullString
+	CustomerStatus     Status
+	CustomerCreatedAt  time.Time
+	CustomerUpdatedAt  time.Time
 	Uspm               pgtype.JSON
 	Price              pgtype.JSON
 	Product            pgtype.JSON
@@ -1256,6 +1273,14 @@ func (q *Queries) GetUserSubscriptionDetail(ctx context.Context, id uuid.UUID) (
 		&i.Extra,
 		&i.CancellationDetail,
 		&i.PaymentMethodList,
+		&i.CustomerID,
+		&i.CustomerFullName,
+		&i.MerchantID,
+		&i.CustomerPhone,
+		&i.CustomerEmail,
+		&i.CustomerStatus,
+		&i.CustomerCreatedAt,
+		&i.CustomerUpdatedAt,
 		&i.Uspm,
 		&i.Price,
 		&i.Product,
