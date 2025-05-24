@@ -52,3 +52,31 @@ func (m merchant) CreatePartnerMerchant(c *gin.Context) {
 	}
 	response.SendSuccessResponse(c, http.StatusCreated, res, nil)
 }
+
+// ApprovePartnership is used to approve partnership with parent merchant.
+//
+//	@Summary		Approve Partnership
+//	@Description	is used to approve partnership with parent merchant.
+//	@Tags			merchants
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id														path		string	true	"merchant id"
+//	@param			partnership_id													path		string	true	"partnership id"
+//	@Success		200																{boolean}	true
+//	@Failure		400																{object}	doc.ErrorResponse	"invalid input"
+//	@Failure		401																{object}	doc.ErrorResponse	"invalid credentials"
+//	@Failure		409																{object}	doc.ErrorResponse	"already exist"
+//	@Failure		500																{object}	doc.ErrorResponse	"internal server error"
+//	@Router			/merchants/{merchant_id}/approve_partnership/{partnership_id}	[patch]
+//	@security		BearerAuth
+func (m *merchant) ApprovePartnership(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
+	defer cancel()
+
+	err := m.module.ApprovePartnership(ctx, c.Param("partnership_id"), c.Param("merchant_id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
+}

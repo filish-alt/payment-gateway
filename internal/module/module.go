@@ -74,7 +74,7 @@ type PriceConfig interface {
 }
 type Merchant interface {
 	CreateMerchant(ctx context.Context,
-		param dto.Merchant) (*dto.Merchant, error)
+		param dto.Merchant, isPartner bool) (*dto.Merchant, error)
 	UpdateMerchantDetails(ctx context.Context, merchantID string, param dto.UpdateMerchantParams) (*dto.Merchant, error)
 	GetMerchantByID(ctx context.Context,
 		mID1 string) (*dto.Merchant, error)
@@ -88,6 +88,7 @@ type Merchant interface {
 	AssignAdminRole(ctx context.Context, param opa.TenantUsersRole) error
 	CreatePartnerMerchant(ctx context.Context, req dto.CreatePartnerMerchantParams, merchantID string) (
 		*dto.PartnerMerchant, error)
+	ApprovePartnership(ctx context.Context, partnershipID, merchantID string) error
 	GenerateMerchantKey(ctx context.Context, merchantID string) (*dto.Merchant, error)
 	GetMerchantByTinNumber(ctx context.Context,
 		tinNumber, merchantID string) (*dto.Merchant, error)

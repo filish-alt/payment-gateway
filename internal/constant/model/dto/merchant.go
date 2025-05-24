@@ -23,6 +23,7 @@ type PartnerMerchant struct {
 	PaymentDelayInterval string
 	CreatedAt            time.Time
 	UpdatedAt            time.Time
+	IsApproved           constant.StatusBool
 }
 
 type GetPartnerMerchantByPartnerAndParent struct {
@@ -393,4 +394,9 @@ func (m MerchantSelfRegister) Validate() error {
 			validation.By(ValidatePhone),
 		),
 	)
+}
+
+type CheckMerchantByTINOrLicenseExists struct {
+	LicenseNumber string
+	TINNumber     string
 }
