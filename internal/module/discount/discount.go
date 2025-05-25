@@ -67,7 +67,7 @@ func (d *discount) CreateDiscounts(ctx context.Context,
 			return nil, err
 		}
 	}
-	if req.IsAutomatic == string(constant.StatusBoolYes) {
+	if req.IsAutomatic {
 		return d.discountPersistence.CreateAutomaticDiscount(ctx, merchantID, req)
 	}
 	return d.discountPersistence.CreateDiscounts(ctx, req, merchantID)

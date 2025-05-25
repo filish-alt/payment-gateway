@@ -22,18 +22,20 @@ import (
 
 type validateDiscount struct {
 	test.Instance
-	apiTest          src.ApiTest
-	pgxSeeder        seed.DB
-	merchant         dto.Merchant
-	product          dto.Product
-	customer         dto.Customer
-	price            []dto.Price
-	currency         dto.Currency
-	paymentMethod    dto.PaymentMethod
-	userSubscription dto.UserSubscription
-	discountCreated  []db.CreateMerchantDiscountnewRow
-	Discount         []dto.CreateDiscountParams
-	paymentID        uuid.UUID
+	apiTest                  src.ApiTest
+	pgxSeeder                seed.DB
+	merchant                 dto.Merchant
+	product                  dto.Product
+	customer                 dto.Customer
+	price                    []dto.Price
+	currency                 dto.Currency
+	paymentMethod            dto.PaymentMethod
+	userSubscription         dto.UserSubscription
+	discountCreated          []db.CreateMerchantDiscountnewRow
+	automaticDiscountCreated []db.CreateMerchantAutomaticDiscountRow
+	Discount                 []dto.CreateDiscountParams
+	paymentID                uuid.UUID
+	discountDetail           dto.DiscountApplicationDetail
 }
 
 func TestValidateDiscount(t *testing.T) {
@@ -79,6 +81,10 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 			Kind:   src.String,
 		},
 		{
+			Column: "is_automatic",
+			Kind:   src.Bool,
+		},
+		{
 			Column: "currency",
 			Kind:   src.String,
 		},
@@ -111,38 +117,73 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 				Amount:  decimal.NewFromFloat(5),
 			},
 			{
+				PriceID: v.price[1].ID,
+				Amount:  decimal.NewFromInt(5),
+			},
+			{
 				PriceID: v.price[2].ID,
 				Amount:  decimal.NewFromFloat(5),
 			},
 		}
-		discountCreated, err := v.PersistDB.CreateMerchantDiscountnew(context.Background(),
-			db.CreateMerchantDiscountnewParams{
-				Code:                 d.DiscountCode,
-				MerchantID:           v.merchant.ID,
-				PaymentMethodIds:     nil,
-				MaxBudget:            sql.Int64OrNull(d.MaxBudget),
-				MaxRedemption:        sql.Int64OrNull(d.MaxRedemption),
-				MaxRedemptionPerUser: d.MaxRedemptionPerUser,
-				EffectiveTo:          time.Now().Add(48 * time.Hour),
-				EffectiveFrom:        time.Now().Add(-2 * time.Hour),
-				Duration:             db.DurationEnum(d.Duration),
-				NumberOfCycles:       sql.Int64OrNull(d.NumberOfCycles),
-				DiscountType:         db.AmountType(d.DiscountType),
-				Amount:               v.Discount[0].PriceAmount[0].Amount,
-				CurrencyID:           d.CurrencyID,
-				PaymentType:          string(d.PaymentType),
-			})
-		if err != nil {
-			return err
+		if d.IsAutomatic {
+			autodiscountCreated, err := v.PersistDB.CreateMerchantAutomaticDiscount(context.Background(),
+				db.CreateMerchantAutomaticDiscountParams{
+					MerchantID:           v.merchant.ID,
+					PaymentMethodIds:     nil,
+					MaxBudget:            sql.Int64OrNull(d.MaxBudget),
+					MaxRedemption:        sql.Int64OrNull(d.MaxRedemption),
+					MaxRedemptionPerUser: d.MaxRedemptionPerUser,
+					EffectiveTo:          time.Now().Add(48 * time.Hour),
+					EffectiveFrom:        time.Now().Add(-2 * time.Hour),
+					Duration:             db.DurationEnum(d.Duration),
+					NumberOfCycles:       sql.Int64OrNull(d.NumberOfCycles),
+					DiscountType:         db.AmountType(d.DiscountType),
+					Amount:               v.Discount[0].PriceAmount[0].Amount,
+					CurrencyID:           d.CurrencyID,
+					PaymentType:          string(d.PaymentType),
+				})
+			if err != nil {
+				return err
+			}
+			if err := v.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
+				dto.CreatePlanDiscount{
+					DiscountID: autodiscountCreated.ID,
+					PlanAmount: v.Discount[i].PriceAmount,
+				}); err != nil {
+				return err
+			}
+			v.automaticDiscountCreated = append(v.automaticDiscountCreated, autodiscountCreated)
+		} else {
+			discountCreated, err := v.PersistDB.CreateMerchantDiscountnew(context.Background(),
+				db.CreateMerchantDiscountnewParams{
+					Code:                 sql.StringOrNull(d.DiscountCode),
+					MerchantID:           v.merchant.ID,
+					PaymentMethodIds:     nil,
+					MaxBudget:            sql.Int64OrNull(d.MaxBudget),
+					MaxRedemption:        sql.Int64OrNull(d.MaxRedemption),
+					MaxRedemptionPerUser: d.MaxRedemptionPerUser,
+					EffectiveTo:          time.Now().Add(48 * time.Hour),
+					EffectiveFrom:        time.Now().Add(-2 * time.Hour),
+					Duration:             db.DurationEnum(d.Duration),
+					NumberOfCycles:       sql.Int64OrNull(d.NumberOfCycles),
+					DiscountType:         db.AmountType(d.DiscountType),
+					Amount:               v.Discount[0].PriceAmount[0].Amount,
+					CurrencyID:           d.CurrencyID,
+					PaymentType:          string(d.PaymentType),
+				})
+			if err != nil {
+				return err
+			}
+
+			if err := v.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
+				dto.CreatePlanDiscount{
+					DiscountID: discountCreated.ID,
+					PlanAmount: v.Discount[i].PriceAmount,
+				}); err != nil {
+				return err
+			}
+			v.discountCreated = append(v.discountCreated, discountCreated)
 		}
-		if err := v.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
-			dto.CreatePlanDiscount{
-				DiscountID: discountCreated.ID,
-				PlanAmount: v.Discount[i].PriceAmount,
-			}); err != nil {
-			return err
-		}
-		v.discountCreated = append(v.discountCreated, discountCreated)
 	}
 	//test currency data
 	v.paymentMethod = dto.PaymentMethod{
@@ -167,9 +208,12 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 		return err
 	}
 	v.userSubscription = dto.UserSubscription{
-		ID:           uuid.New(),
-		Price:        dto.Price{ID: v.price[0].ID},
-		Customer:     dto.Customer{ID: v.customer.ID},
+		ID:    uuid.New(),
+		Price: dto.Price{ID: v.price[0].ID},
+		Customer: dto.Customer{
+			ID:         v.customer.ID,
+			MerchantID: v.merchant.ID,
+		},
 		Status:       constant.StatusPending,
 		ThirdPartyID: uuid.NewString(),
 	}
@@ -430,6 +474,81 @@ func (v *validateDiscount) theSystemShouldReturnPaymentDetailsAfterApplyingTheDi
 		resp.DiscountedAmount.String())
 
 }
+func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveAutomaticDiscountCodeForRecurring() error {
+	_, err := v.PersistDB.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
+		ID: v.automaticDiscountCreated[0].ID,
+		Status: db.NullStatus{
+			Status: db.StatusACTIVE,
+			Valid:  true,
+		},
+	})
+	if err != nil {
+		return err
+	}
+	sub, err := v.Instance.Persistence.UserSubscription.GetUserSubscriptionDetailByID(context.Background(), v.userSubscription.ID)
+	if err != nil {
+		return err
+	}
+	discountDetail, err := v.Instance.Module.UserSubscription.ValidateAutomaticSubscriptionDiscount(context.Background(), *sub)
+	if err != nil {
+		return err
+	}
+	v.discountDetail = *discountDetail
+	return nil
+}
+func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveAutomaticDiscountCodeForOnetime() error {
+	v.paymentID = uuid.New()
+	wallet, err := v.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), v.merchant.ID)
+	if err != nil {
+		return err
+	}
+	err = v.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "payment_intents",
+		PrimaryKeyName: "id",
+		Data: map[string]any{
+			"id":                     v.paymentID,
+			"amount":                 10,
+			"currency_id":            v.currency.ID,
+			"customer_id":            v.customer.ID,
+			"merchant_id":            v.merchant.ID,
+			"split_bill":             "YES",
+			"status":                 constant.StatusPending,
+			"bill_ref_no":            "124uu857ythg9thg",
+			"description":            "test web discount",
+			"return_url":             "https://example.com",
+			"callback_url":           "https://example.com",
+			"payment_type":           "ONETIME",
+			"third_party_payment_id": uuid.NewString(),
+			"wallet_id":              wallet.ID,
+		},
+	})
+	if err != nil {
+		return err
+	}
+	_, err = v.PersistDB.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
+		ID: v.automaticDiscountCreated[1].ID,
+		Status: db.NullStatus{
+			Status: db.StatusACTIVE,
+			Valid:  true,
+		},
+	})
+	if err != nil {
+		return err
+	}
+	payment, err := v.Instance.Persistence.PaymentIntent.GetPaymentIntentDetail(context.Background(), v.paymentID, uuid.Nil)
+	if err != nil {
+		return err
+	}
+	discountDetail, err := v.Instance.Module.PaymentIntent.ValidateAutomaticWebDiscount(context.Background(), *payment)
+	if err != nil {
+		return err
+	}
+	v.discountDetail = *discountDetail
+	return nil
+}
+func (v *validateDiscount) theSystemShouldReturnDiscountApplicationDetailsAfterApplyingTheDiscount() error {
+	return v.apiTest.AssertEqual(v.discountDetail.Applied, constant.StatusBoolYes)
+}
 func (v *validateDiscount) thenTheSystemShouldReturnAErrorMessageSaying(message string) error {
 	if err := v.apiTest.AssertStatusCode(http.StatusBadRequest); err != nil {
 		return err
@@ -555,6 +674,12 @@ func (v *validateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 		v.theMerchantSendsARequestToValidateAnActiveDiscountCode)
 	ctx.Step(`^the system should return payment details after applying the discount\.$`,
 		v.theSystemShouldReturnPaymentDetailsAfterApplyingTheDiscount)
+	ctx.Step(`^the merchant sends a request to validate an active automatic discount code for RECURRING$`,
+		v.theMerchantSendsARequestToValidateAnActiveAutomaticDiscountCodeForRecurring)
+	ctx.Step(`^the merchant sends a request to validate an active automatic discount code for ONETIME$`,
+		v.theMerchantSendsARequestToValidateAnActiveAutomaticDiscountCodeForOnetime)
+	ctx.Step(`^the system should return discount application details after applying the discount.$`,
+		v.theSystemShouldReturnDiscountApplicationDetailsAfterApplyingTheDiscount)
 	ctx.Step(`^the system should return a message saying "([^"]*)"$`,
 		v.theSystemShouldReturnAMessageSaying)
 	ctx.Step(`^the merchant sends a request to validate an active discount code with the following details:$`,
@@ -574,8 +699,11 @@ func (v *validateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 			return ctx, err
 		}
 		v.discountCreated = nil
+		v.automaticDiscountCreated = nil
 		v.Discount = nil
 		v.price = nil
+		v.discountDetail = dto.DiscountApplicationDetail{}
+		v.userSubscription = dto.UserSubscription{}
 		return ctx, nil
 	})
 }

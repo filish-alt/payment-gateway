@@ -92,7 +92,7 @@ func (v ValidateDiscount) Validate() error {
 
 type CreateDiscountParams struct {
 	// IsAutomatic indicates whether the discount is an automatic (non-code) discount.
-	IsAutomatic string `json:"is_automatic,omitempty"`
+	IsAutomatic bool `json:"is_automatic"`
 	// DiscountCode code to be viewed by the end user
 	DiscountCode string `json:"discount_code,omitempty"`
 	//PaymentMethodIDs refer payment methods selected to apply the discount eg. CBE,TELEBIRR
@@ -189,25 +189,22 @@ type DiscountedSubscriptionDetail struct {
 
 func (c CreateDiscountParams) Validate() error {
 	return validation.ValidateStruct(&c,
-		validation.Field(&c.IsAutomatic,
-			// Ensure only 'YES' or 'NO' are valid values
-			validation.Required.Error("is_automatic is required"),
-			validation.In("YES", "NO").Error("is_automatic must be either 'YES' or 'NO'"),
-
-			// Conditional logic
-			validation.When(c.DiscountCode != "",
-				validation.In("NO").Error("you cannot set both a discount code and automatic discount"),
-			),
-			validation.When(c.DiscountCode == "",
-				validation.In("YES").Error("automatic discount must be 'YES' if no discount code is provided"),
-			),
-		),
 		validation.Field(&c.DiscountCode,
-			validation.When(c.IsAutomatic == "YES",
+			// If IsAutomatic is true, DiscountCode must be empty
+			validation.When(c.IsAutomatic,
 				validation.Empty.Error("you cannot set both a discount code and automatic discount"),
 			),
-			validation.When(c.IsAutomatic == "NO",
+			// If IsAutomatic is false, DiscountCode must be provided
+			validation.When(!c.IsAutomatic,
 				validation.Required.Error("discount_code is required"),
+			),
+		),
+		validation.Field(&c.IsAutomatic,
+			validation.When(c.DiscountCode != "",
+				validation.In(false).Error("you cannot set both a discount code and automatic discount"),
+			),
+			validation.When(c.DiscountCode == "",
+				validation.In(true).Error("automatic discount must be true if no discount code is provided"),
 			),
 		),
 		validation.Field(&c.EffectiveTo,

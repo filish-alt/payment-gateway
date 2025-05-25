@@ -359,7 +359,7 @@ func (c *CheckDiscountCode) theMerchantNeedsToCreateDiscountWithTheFollowingDeta
 		},
 	}
 	_, err = c.PersistDB.CreateMerchantDiscountnew(context.Background(), db.CreateMerchantDiscountnewParams{
-		Code:                 c.Discount.DiscountCode,
+		Code:                 sql.StringOrNull(c.Discount.DiscountCode),
 		MerchantID:           c.merchant[0].ID,
 		PaymentType:          string(c.Discount.PaymentType),
 		PaymentMethodIds:     c.Discount.PaymentMethodIDs,

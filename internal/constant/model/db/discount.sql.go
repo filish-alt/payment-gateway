@@ -17,7 +17,8 @@ import (
 const createMerchantAutomaticDiscount = `-- name: CreateMerchantAutomaticDiscount :one
 WITH inserted_discount_codes AS (
   INSERT INTO "discount_codes" ("merchant_id","is_automatic","status")
-  VALUES ($1, 'YES','ACTIVE') ON CONFLICT ("is_automatic", "merchant_id") where (deleted_at is null)
+  VALUES ($1, 'YES','ACTIVE') ON CONFLICT ("is_automatic", "merchant_id") 
+  WHERE is_automatic = 'YES' AND deleted_at IS NULL
   DO UPDATE SET "updated_at" = now() RETURNING id, code, merchant_id, status, created_at, updated_at, deleted_at, is_automatic
 ),
 inserted_discount AS (

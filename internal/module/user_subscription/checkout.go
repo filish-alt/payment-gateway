@@ -413,23 +413,21 @@ func (p *userSubscription) HandleAutomaticSubscriptionDiscount(ctx context.Conte
 		PaymentMethodID: paymentMethodID,
 	})
 	if err != nil {
-		return decimal.Zero, nil
+		return decimal.Zero, err
 	}
 	if !ok {
-		err := errors.ErrInvalidUserInput.New("No active automatic recurring discount found")
-		p.logger.Error(ctx, "No active automatic recurring discount is available for the selected payment method",
-			zap.Error(err), zap.String("merchant-id", sub.Customer.MerchantID.String()),
-			zap.String("price-id", sub.Price.ID.String()),
-			zap.String("payment-method-id", paymentMethodID.String()))
-		return decimal.Zero, err
+		return decimal.Zero, nil
 	}
 	exist, err := p.userSubscriptionPersistence.CheckDiscountUsage(ctx, dto.CheckDiscountUsageParams{
 		DiscountID: autoDiscount.ID,
 		CustomerID: sub.Customer.ID,
 		PriceID:    sub.Price.ID,
 	})
-	if err != nil || !exist {
+	if err != nil {
 		return decimal.Zero, err
+	}
+	if !exist {
+		return decimal.Zero, nil
 	}
 
 	// Mark the discount as used by attaching its ID to the user subscription

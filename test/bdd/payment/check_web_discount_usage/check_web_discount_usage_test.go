@@ -21,18 +21,19 @@ import (
 
 type checkWebDiscountUsage struct {
 	test.Instance
-	apiTest         src.ApiTest
-	pgxSeeder       seed.DB
-	merchant        dto.Merchant
-	customers       []dto.Customer
-	currency        dto.Currency
-	paymentIntent   []dto.PaymentIntent
-	paymentMethod   dto.PaymentMethod
-	discountCreated []db.CreateMerchantDiscountnewRow
-	Discount        []dto.CreateDiscountParams
-	customerID      uuid.UUID
-	discountID      uuid.UUID
-	result          bool
+	apiTest                  src.ApiTest
+	pgxSeeder                seed.DB
+	merchant                 dto.Merchant
+	customers                []dto.Customer
+	currency                 dto.Currency
+	paymentIntent            []dto.PaymentIntent
+	paymentMethod            dto.PaymentMethod
+	discountCreated          []db.CreateMerchantDiscountnewRow
+	automaticDiscountCreated []db.CreateMerchantAutomaticDiscountRow
+	Discount                 []dto.CreateDiscountParams
+	customerID               uuid.UUID
+	discountID               uuid.UUID
+	result                   bool
 }
 
 func TestCheckWebDiscountUsage(t *testing.T) {
@@ -124,6 +125,10 @@ func (c *checkWebDiscountUsage) theMerchantHasDiscountsWithTheFollowingDetails(d
 			Kind:   src.String,
 		},
 		{
+			Column: "is_automatic",
+			Kind:   src.Bool,
+		},
+		{
 			Column: "currency",
 			Kind:   src.String,
 		},
@@ -148,28 +153,60 @@ func (c *checkWebDiscountUsage) theMerchantHasDiscountsWithTheFollowingDetails(d
 	if err != nil {
 		return err
 	}
-	for _, d := range c.Discount {
+	for i, d := range c.Discount {
 		d.CurrencyID = c.currency.ID
-		discountCreated, err := c.PersistDB.CreateMerchantDiscountnew(context.Background(),
-			db.CreateMerchantDiscountnewParams{
-				Code:                 d.DiscountCode,
-				MerchantID:           c.merchant.ID,
-				PaymentMethodIds:     nil,
-				MaxBudget:            sql.Int64OrNull(d.MaxBudget),
-				MaxRedemption:        sql.Int64OrNull(d.MaxRedemption),
-				MaxRedemptionPerUser: d.MaxRedemptionPerUser,
-				EffectiveTo:          time.Now().Add(48 * time.Hour),
-				EffectiveFrom:        time.Now().Add(-2 * time.Hour),
-				Duration:             db.DurationEnum(d.Duration),
-				DiscountType:         db.AmountType(d.DiscountType),
-				Amount:               d.Amount,
-				CurrencyID:           d.CurrencyID,
-				PaymentType:          string(d.PaymentType),
-			})
-		if err != nil {
-			return err
+		if d.IsAutomatic {
+			autodiscountCreated, err := c.PersistDB.CreateMerchantAutomaticDiscount(context.Background(),
+				db.CreateMerchantAutomaticDiscountParams{
+					MerchantID:           c.merchant.ID,
+					PaymentMethodIds:     nil,
+					MaxBudget:            sql.Int64OrNull(d.MaxBudget),
+					MaxRedemption:        sql.Int64OrNull(d.MaxRedemption),
+					MaxRedemptionPerUser: d.MaxRedemptionPerUser,
+					EffectiveTo:          time.Now().Add(48 * time.Hour),
+					EffectiveFrom:        time.Now().Add(-2 * time.Hour),
+					Duration:             db.DurationEnum(d.Duration),
+					NumberOfCycles:       sql.Int64OrNull(d.NumberOfCycles),
+					DiscountType:         db.AmountType(d.DiscountType),
+					Amount:               d.Amount,
+					CurrencyID:           d.CurrencyID,
+					PaymentType:          string(d.PaymentType),
+				})
+			if err != nil {
+				return err
+			}
+			c.automaticDiscountCreated = append(c.automaticDiscountCreated, autodiscountCreated)
+		} else {
+			discountCreated, err := c.PersistDB.CreateMerchantDiscountnew(context.Background(),
+				db.CreateMerchantDiscountnewParams{
+					Code:                 sql.StringOrNull(d.DiscountCode),
+					MerchantID:           c.merchant.ID,
+					PaymentMethodIds:     nil,
+					MaxBudget:            sql.Int64OrNull(d.MaxBudget),
+					MaxRedemption:        sql.Int64OrNull(d.MaxRedemption),
+					MaxRedemptionPerUser: d.MaxRedemptionPerUser,
+					EffectiveTo:          time.Now().Add(48 * time.Hour),
+					EffectiveFrom:        time.Now().Add(-2 * time.Hour),
+					Duration:             db.DurationEnum(d.Duration),
+					NumberOfCycles:       sql.Int64OrNull(d.NumberOfCycles),
+					DiscountType:         db.AmountType(d.DiscountType),
+					Amount:               d.Amount,
+					CurrencyID:           d.CurrencyID,
+					PaymentType:          string(d.PaymentType),
+				})
+			if err != nil {
+				return err
+			}
+
+			if err := c.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
+				dto.CreatePlanDiscount{
+					DiscountID: discountCreated.ID,
+					PlanAmount: c.Discount[i].PriceAmount,
+				}); err != nil {
+				return err
+			}
+			c.discountCreated = append(c.discountCreated, discountCreated)
 		}
-		c.discountCreated = append(c.discountCreated, discountCreated)
 	}
 
 	//test payment method data
@@ -235,7 +272,7 @@ func (c *checkWebDiscountUsage) theCustomerCreatesAPaymentIntentUsingTheDiscount
 		}
 	}
 	for i, v := range c.discountCreated {
-		if v.MerchantDiscountCode == code {
+		if v.MerchantDiscountCode.String == code {
 			discountID = c.discountCreated[i].ID
 		}
 	}
@@ -304,9 +341,78 @@ func (c *checkWebDiscountUsage) theDiscountShouldBeSuccessfullyAppliedToThePayme
 	return c.apiTest.AssertEqual(c.result, true)
 }
 
+func (c *checkWebDiscountUsage) theCustomerCreatesAPaymentIntentUsingAutomaticDiscount(customer string) error {
+	var customerID, discountID uuid.UUID
+	discountID = c.automaticDiscountCreated[0].ID
+	for i, v := range c.customers {
+		if v.FullName == customer {
+			customerID = c.customers[i].ID
+		}
+	}
+
+	paymentIntent := dto.PaymentIntent{
+		ID:                  uuid.New(),
+		Amount:              decimal.NewFromInt(100),
+		MerchantID:          c.merchant.ID,
+		CurrencyID:          c.currency.ID,
+		Description:         "test payment intent",
+		Customer:            &dto.Customer{ID: customerID},
+		BillRefNO:           "1234567",
+		Status:              constant.StatusProcessing,
+		PaymentType:         constant.PaymentTypeOneTime,
+		ThirdPartyPaymentID: uuid.NewString(),
+	}
+	c.paymentIntent = append(c.paymentIntent, paymentIntent)
+	err := c.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "payment_intents",
+		PrimaryKeyName: "id",
+		Data: map[string]any{
+			"id":                     paymentIntent.ID,
+			"amount":                 paymentIntent.Amount,
+			"currency_id":            paymentIntent.CurrencyID,
+			"customer_id":            paymentIntent.Customer.ID,
+			"merchant_id":            paymentIntent.MerchantID,
+			"status":                 paymentIntent.Status,
+			"bill_ref_no":            paymentIntent.BillRefNO,
+			"description":            paymentIntent.Description,
+			"return_url":             c.merchant.ReturnURL,
+			"callback_url":           c.merchant.CallbackURL,
+			"payment_type":           paymentIntent.PaymentType,
+			"third_party_payment_id": paymentIntent.ThirdPartyPaymentID,
+		},
+	})
+
+	if err != nil {
+		return err
+	}
+	_, err = c.PersistDB.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
+		ID: discountID,
+		Status: db.NullStatus{
+			Status: db.StatusACTIVE,
+			Valid:  true,
+		},
+	})
+
+	if err != nil {
+		return err
+	}
+
+	exist, err := c.Persistence.PaymentIntent.CheckWebDiscountUsage(context.Background(), dto.CheckWebDiscountUsageParams{
+		ID:         paymentIntent.ID,
+		DiscountID: discountID,
+		CustomerID: customerID,
+	})
+
+	if err != nil {
+		return err
+	}
+	c.result = exist
+	return nil
+}
+
 func (c *checkWebDiscountUsage) theCustomerHasAlreadyUsedTheDiscountCode(customer, code string) error {
 	for i, v := range c.discountCreated {
-		if v.MerchantDiscountCode == code {
+		if v.MerchantDiscountCode.String == code {
 			c.discountID = c.discountCreated[i].ID
 		}
 	}
@@ -422,10 +528,64 @@ func (c *checkWebDiscountUsage) theDiscountCanNotAppliedToThePaymentIntent() err
 
 func (c *checkWebDiscountUsage) customersHaveCreatedPaymentIntentsUsingTheDiscountCode(arg1 int, code string) error {
 	for i, v := range c.discountCreated {
-		if v.MerchantDiscountCode == code {
+		if v.MerchantDiscountCode.String == code {
 			c.discountID = c.discountCreated[i].ID
 		}
 	}
+	_, err := c.PersistDB.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
+		ID: c.discountID,
+		Status: db.NullStatus{
+			Status: db.StatusACTIVE,
+			Valid:  true,
+		},
+	})
+	if err != nil {
+		return err
+	}
+	for i := 0; i < arg1; i++ {
+		paymentIntent := dto.PaymentIntent{
+			ID:                  uuid.New(),
+			Amount:              decimal.NewFromInt(100),
+			MerchantID:          c.merchant.ID,
+			CurrencyID:          c.currency.ID,
+			Description:         "test payment intent",
+			Customer:            &dto.Customer{ID: c.customers[i].ID},
+			BillRefNO:           "123456",
+			Status:              constant.StatusSucceeded,
+			PaymentType:         constant.PaymentTypeOneTime,
+			ThirdPartyPaymentID: uuid.NewString(),
+			DiscountID:          c.discountID,
+		}
+		c.paymentIntent = append(c.paymentIntent, paymentIntent)
+		err = c.pgxSeeder.Feed(test.PgxSeederTable{
+			TableName:      "payment_intents",
+			PrimaryKeyName: "id",
+			Data: map[string]any{
+				"id":                     paymentIntent.ID,
+				"amount":                 paymentIntent.Amount,
+				"currency_id":            paymentIntent.CurrencyID,
+				"customer_id":            paymentIntent.Customer.ID,
+				"merchant_id":            paymentIntent.MerchantID,
+				"status":                 paymentIntent.Status,
+				"bill_ref_no":            paymentIntent.BillRefNO,
+				"description":            paymentIntent.Description,
+				"return_url":             c.merchant.ReturnURL,
+				"callback_url":           c.merchant.CallbackURL,
+				"payment_type":           paymentIntent.PaymentType,
+				"third_party_payment_id": paymentIntent.ThirdPartyPaymentID,
+				"discount_id":            paymentIntent.DiscountID,
+			},
+		})
+
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (c *checkWebDiscountUsage) customersHaveCreatedPaymentIntentsUsingAutomaticDiscount(arg1 int) error {
+	c.discountID = c.automaticDiscountCreated[0].ID
 	_, err := c.PersistDB.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
 		ID: c.discountID,
 		Status: db.NullStatus{
@@ -543,6 +703,8 @@ func (c *checkWebDiscountUsage) InitializeScenario(ctx *godog.ScenarioContext) {
 		c.theCustomerCreatesAPaymentIntentUsingTheDiscountCode)
 	ctx.Step(`^the discount should be successfully applied to the payment intent$`,
 		c.theDiscountShouldBeSuccessfullyAppliedToThePaymentIntent)
+	ctx.Step(`^the customer "([^"]*)" creates a payment intent using automatic discount$`,
+		c.theCustomerCreatesAPaymentIntentUsingAutomaticDiscount)
 	ctx.Step(`^the customer "([^"]*)" has already used the discount code "([^"]*)"$`,
 		c.theCustomerHasAlreadyUsedTheDiscountCode)
 	ctx.Step(`^the customer attempts to create a payment intent using the same discount code$`,
@@ -551,6 +713,8 @@ func (c *checkWebDiscountUsage) InitializeScenario(ctx *godog.ScenarioContext) {
 		c.theDiscountCanNotAppliedToThePaymentIntent)
 	ctx.Step(`^(\d+) customers have successfully created payment intents using the discount code "([^"]*)"$`,
 		c.customersHaveCreatedPaymentIntentsUsingTheDiscountCode)
+	ctx.Step(`^(\d+) customers have successfully created payment intents using automatic discount$`,
+		c.customersHaveCreatedPaymentIntentsUsingAutomaticDiscount)
 	ctx.Step(`^the customer "([^"]*)" tries to create a payment intent using the same discount code$`,
 		c.theCustomerTriesToCreateAPaymentIntentUsingTheSameDiscountCode)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
@@ -566,6 +730,7 @@ func (c *checkWebDiscountUsage) InitializeScenario(ctx *godog.ScenarioContext) {
 		c.paymentIntent = nil
 		c.customerID = uuid.Nil
 		c.discountID = uuid.Nil
+		c.automaticDiscountCreated = nil
 		c.result = false
 		return ctx, nil
 	})

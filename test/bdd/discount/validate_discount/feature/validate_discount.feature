@@ -10,9 +10,11 @@ Feature: Validate Discount Code
       | Plan 2  | Standard Plan with more features | 20     | 2022-11-25T12:02:02.898098Z | YEAR      | 3               | YES                      |
       | Plan 3  | Premium Plan with all features   | 30     | 2022-11-25T12:02:02.898098Z | WEEK      | 6               | YES                      |
     And the merchant has discounts with the following details:
-      | discount_code | max_redemption | max_budget | max_redemption_per_user | effective_to         | effective_from       | duration  | number_of_cycles | amount | discount_type | currency | payment_type |
-      | Seifuebs@2f   | 50             | 0          | 1                       | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | REPEATING | 2                | 2      | FLAT          | ETB      | RECURRING    |
-      | Seifuebs@2f   | 50             | 0          | 1                       | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | REPEATING | 2                | 2      | FLAT          | ETB      | ONETIME      |
+      | discount_code | is_automatic | max_redemption | max_budget | max_redemption_per_user | effective_to         | effective_from       | duration  | number_of_cycles | amount | discount_type | currency | payment_type |
+      | Seifuebs@2f   | false        | 50             | 0          | 1                       | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | REPEATING | 2                | 2      | FLAT          | ETB      | RECURRING    |
+      | Seifuebs@2f   | false        | 50             | 0          | 1                       | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | REPEATING | 2                | 2      | FLAT          | ETB      | ONETIME      |
+      |               | true         | 50             | 0          | 1                       | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | ONCE      | 0                | 2      | FLAT          | ETB      | RECURRING    |
+      |               | true         | 50             | 0          | 1                       | 2009-11-10T23:00:00Z | 2009-11-12T23:00:00Z | ONCE      | 0                | 2      | FLAT          | ETB      | ONETIME      |
 
   @happy
   Scenario: Validating a Successful Discount Code
@@ -22,6 +24,14 @@ Feature: Validate Discount Code
   Scenario: Validating a Successful Discount Code for ONETIME
     When the merchant sends a request to validate an active discount code for ONETIME
     Then the system should return payment details after applying the discount.
+  @happy
+  Scenario: Validating a Successful Automatic Discount Code for RECURRING
+    When the merchant sends a request to validate an active automatic discount code for RECURRING
+    Then the system should return discount application details after applying the discount.
+  @happy
+  Scenario: Validating a Successful Automatic Discount Code for ONETIME
+    When the merchant sends a request to validate an active automatic discount code for ONETIME
+    Then the system should return discount application details after applying the discount.  
   @fail
   Scenario: Validating Discount Code with invalid input
     When the merchant sends a request to validate an active discount code with the following details:

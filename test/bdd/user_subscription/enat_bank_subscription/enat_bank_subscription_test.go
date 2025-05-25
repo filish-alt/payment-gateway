@@ -413,7 +413,7 @@ func (s *enatbankSubscriptionTest) theMerchantHasDiscountsWithTheFollowingDetail
 	}
 	s.discountCreated, err = s.PersistDB.CreateMerchantDiscountnew(context.Background(),
 		db.CreateMerchantDiscountnewParams{
-			Code:                 s.Discount.DiscountCode,
+			Code:                 sql.StringOrNull(s.Discount.DiscountCode),
 			MerchantID:           s.merchant.ID,
 			PaymentMethodIds:     nil,
 			MaxBudget:            sql.Int64OrNull(s.Discount.MaxBudget),
