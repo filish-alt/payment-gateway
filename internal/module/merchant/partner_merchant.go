@@ -38,6 +38,7 @@ func (m merchant) CreatePartnerMerchant(ctx context.Context,
 			zap.String("parent_id", merchantID))
 		return nil, err
 	}
+	var exists bool
 	invite := req.PartnerID == uuid.Nil
 	if invite {
 		if err = req.Validate(); err != nil {
@@ -46,35 +47,43 @@ func (m merchant) CreatePartnerMerchant(ctx context.Context,
 			return nil, err
 		}
 		// check if merchant exists by license number
-		exists, err := m.merchantPersistence.CheckIFExist(ctx,
+		exists, err = m.merchantPersistence.CheckIFExist(ctx,
 			dto.CheckMerchantByTINOrLicenseExists{
 				TINNumber: req.TINNumber,
 			})
 		if err != nil {
 			return nil, err
 		}
-		if exists {
-			merchantExisted, err := m.merchantPersistence.GetMerchantByTinNumber(ctx, req.TINNumber, mID)
-			if err != nil {
-				return nil, err
-			}
-			req.PartnerID = merchantExisted.ID
-			invite = false
-		} else {
-			// create the partner merchant as independent merchant including creating the merchant accounts
-			merchant, err := m.CreateMerchant(ctx, dto.Merchant{
-				Name:         req.Name,
-				Email:        req.Email,
-				PhoneNumber:  req.PhoneNumber,
-				Address:      req.Address,
-				MerchantName: req.MerchantName,
-				TINNumber:    req.TINNumber,
-			}, true)
-			if err != nil {
-				return nil, err
-			}
-			req.PartnerID = merchant.ID
+	}
+	if invite && exists {
+		merchantExisted, err := m.merchantPersistence.GetMerchantByTinNumber(ctx, req.TINNumber, mID)
+		if err != nil {
+			return nil, err
 		}
+		pMerchant.PartnerID = merchantExisted.ID
+		invite = false
+	} else if invite && !exists {
+		// create the partner merchant as independent merchant including creating the merchant accounts
+		merchant, err := m.CreateMerchant(ctx, dto.Merchant{
+			Name:         req.Name,
+			Email:        req.Email,
+			PhoneNumber:  req.PhoneNumber,
+			Address:      req.Address,
+			MerchantName: req.MerchantName,
+			TINNumber:    req.TINNumber,
+		}, true)
+		if err != nil {
+			return nil, err
+		}
+		pMerchant.PartnerID = merchant.ID
+	}
+
+	if pMerchant.PartnerID == uuid.Nil {
+		err := errors.ErrInternalServerError.New("failed to get partner id")
+		m.logger.Error(ctx, "failed to get partner id",
+			zap.String("partner id", pMerchant.PartnerID.String()),
+			zap.Error(err))
+		return nil, err
 	}
 	pmerchant, err := m.merchantPersistence.CreatePartnerMerchant(ctx, pMerchant)
 	if err != nil {

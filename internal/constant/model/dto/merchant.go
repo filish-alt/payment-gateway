@@ -85,14 +85,14 @@ func (c CreatePartnerMerchantParams) Validate() error {
 
 func (c CreatePartnerMerchant) Validate() error {
 	return validation.ValidateStruct(&c,
-		validation.Field(&c.Amount, validation.Required.Error("Amount is required"),
-			validation.By(ValidateDecimalMin(decimal.NewFromFloat(1),
-				fmt.Sprintf("value must be greater than or equal to %v", 1)))),
 		validation.Field(&c.ParentID, validation.Required.Error("parent id is required"),
 			is.UUID.Error("parent-id could be valid UUID")),
 		validation.Field(&c.AmountType, validation.Required.Error("amount type is required"),
 			validation.In(constant.AmountTypeFlat, constant.AmountTypePercentage).Error(
 				"amount type must be either FLAT or PERCENTAGE")),
+		validation.Field(&c.Amount, validation.Required.Error("Amount is required"),
+			validation.By(ValidateDecimalMin(decimal.NewFromFloat(1),
+				fmt.Sprintf("value must be greater than or equal to %v", 1)))),
 		validation.Field(&c.PaymentDelayInterval, validation.Required.Error("payment delay-interval is required"),
 			validation.By(ValidateIntervaltime)),
 	)
