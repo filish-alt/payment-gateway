@@ -551,7 +551,14 @@ func (d *discount) DeactivateDiscounts(ctx context.Context, discountID uuid.UUID
 
 func (d *discount) CreateAutomaticDiscount(ctx context.Context,
 	merchantID uuid.UUID, param dto.CreateDiscountParams) (*dto.Discount, error) {
-	return d.persistenceQueries.CreateAutomaticDiscount(ctx, merchantID, param)
+	discount, err := d.persistenceQueries.CreateAutomaticDiscount(ctx, merchantID, param)
+	if err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err, "unable to create automatic merchant discount")
+		d.logger.Error(ctx, "unable to create automatic merchant discount", zap.Error(err),
+			zap.String("merchant_id", merchantID.String()), zap.Bool("is_automatic", param.IsAutomatic))
+		return nil, err
+	}
+	return discount, nil
 }
 
 func (d *discount) GetActiveAutomaticOneTimeDiscount(ctx context.Context,

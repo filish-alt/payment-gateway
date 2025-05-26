@@ -257,7 +257,7 @@ func (q *PersistenceDB) CreateAutomaticDiscount(ctx context.Context,
 	merchantID uuid.UUID, param dto.CreateDiscountParams) (*dto.Discount, error) {
 	tx, err := q.pool.Begin(ctx)
 	if err != nil {
-		return nil, errors.ErrUnableToCreate.Wrap(err, "error starting transaction")
+		return nil, err
 	}
 	defer func() {
 		if p := recover(); p != nil {
@@ -290,9 +290,6 @@ func (q *PersistenceDB) CreateAutomaticDiscount(ctx context.Context,
 			CurrencyID:           param.CurrencyID,
 		})
 	if err != nil {
-		err = errors.ErrUnableToCreate.Wrap(err, "unable to create automatic merchant discount")
-		q.log.Error(ctx, "unable to create automatic merchant discount", zap.Error(err),
-			zap.String("merchant_id", merchantID.String()), zap.Bool("is_automatic", param.IsAutomatic))
 		return nil, err
 	}
 	for _, p := range param.PriceAmount {
@@ -303,13 +300,11 @@ func (q *PersistenceDB) CreateAutomaticDiscount(ctx context.Context,
 				DiscountID: discount.ID,
 			})
 		if err != nil {
-			err = errors.ErrUnableToCreate.Wrap(err, "unable to create price discount amounts")
-			q.log.Error(ctx, "unable to create price discount amounts", zap.Error(err))
 			return nil, err
 		}
 	}
 	if err = tx.Commit(ctx); err != nil {
-		return nil, errors.ErrUnableToCreate.Wrap(err, "error committing transaction")
+		return nil,err
 	}
 
 	return &dto.Discount{
