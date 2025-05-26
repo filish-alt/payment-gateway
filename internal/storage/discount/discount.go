@@ -563,10 +563,11 @@ func (d *discount) CreateAutomaticDiscount(ctx context.Context,
 
 func (d *discount) GetActiveAutomaticOneTimeDiscount(ctx context.Context,
 	param dto.FetchActiveDiscountParams) (*dto.Discount, bool, error) {
-	discount, err := d.persistenceQueries.GetActiveAutomaticOneTimeDiscount(ctx, db.GetActiveAutomaticOneTimeDiscountParams{
-		MerchantID:       param.MerchantID,
-		PaymentMethodIds: sql.UUIDOrNull(param.PaymentMethodID),
-	})
+	discount, err := d.persistenceQueries.GetActiveAutomaticOneTimeDiscount(ctx,
+		db.GetActiveAutomaticOneTimeDiscountParams{
+			MerchantID:       param.MerchantID,
+			PaymentMethodIds: sql.UUIDOrNull(param.PaymentMethodID),
+		})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "automatic onetime discount not found")

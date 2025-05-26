@@ -126,63 +126,13 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 			},
 		}
 		if d.IsAutomatic {
-			autodiscountCreated, err := v.PersistDB.CreateMerchantAutomaticDiscount(context.Background(),
-				db.CreateMerchantAutomaticDiscountParams{
-					MerchantID:           v.merchant.ID,
-					PaymentMethodIds:     nil,
-					MaxBudget:            sql.Int64OrNull(d.MaxBudget),
-					MaxRedemption:        sql.Int64OrNull(d.MaxRedemption),
-					MaxRedemptionPerUser: d.MaxRedemptionPerUser,
-					EffectiveTo:          time.Now().Add(48 * time.Hour),
-					EffectiveFrom:        time.Now().Add(-2 * time.Hour),
-					Duration:             db.DurationEnum(d.Duration),
-					NumberOfCycles:       sql.Int64OrNull(d.NumberOfCycles),
-					DiscountType:         db.AmountType(d.DiscountType),
-					Amount:               v.Discount[0].PriceAmount[0].Amount,
-					CurrencyID:           d.CurrencyID,
-					PaymentType:          string(d.PaymentType),
-				})
-			if err != nil {
+			if err := v.createAutomaticDiscount(d, i); err != nil {
 				return err
 			}
-			if err := v.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
-				dto.CreatePlanDiscount{
-					DiscountID: autodiscountCreated.ID,
-					PlanAmount: v.Discount[i].PriceAmount,
-				}); err != nil {
-				return err
-			}
-			v.automaticDiscountCreated = append(v.automaticDiscountCreated, autodiscountCreated)
-		} else {
-			discountCreated, err := v.PersistDB.CreateMerchantDiscountnew(context.Background(),
-				db.CreateMerchantDiscountnewParams{
-					Code:                 sql.StringOrNull(d.DiscountCode),
-					MerchantID:           v.merchant.ID,
-					PaymentMethodIds:     nil,
-					MaxBudget:            sql.Int64OrNull(d.MaxBudget),
-					MaxRedemption:        sql.Int64OrNull(d.MaxRedemption),
-					MaxRedemptionPerUser: d.MaxRedemptionPerUser,
-					EffectiveTo:          time.Now().Add(48 * time.Hour),
-					EffectiveFrom:        time.Now().Add(-2 * time.Hour),
-					Duration:             db.DurationEnum(d.Duration),
-					NumberOfCycles:       sql.Int64OrNull(d.NumberOfCycles),
-					DiscountType:         db.AmountType(d.DiscountType),
-					Amount:               v.Discount[0].PriceAmount[0].Amount,
-					CurrencyID:           d.CurrencyID,
-					PaymentType:          string(d.PaymentType),
-				})
-			if err != nil {
-				return err
-			}
+		}
 
-			if err := v.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
-				dto.CreatePlanDiscount{
-					DiscountID: discountCreated.ID,
-					PlanAmount: v.Discount[i].PriceAmount,
-				}); err != nil {
-				return err
-			}
-			v.discountCreated = append(v.discountCreated, discountCreated)
+		if err := v.createManualDiscount(d, i); err != nil {
+			return err
 		}
 	}
 	//test currency data
@@ -485,11 +435,13 @@ func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveAutomaticDi
 	if err != nil {
 		return err
 	}
-	sub, err := v.Instance.Persistence.UserSubscription.GetUserSubscriptionDetailByID(context.Background(), v.userSubscription.ID)
+	sub, err := v.Persistence.UserSubscription.GetUserSubscriptionDetailByID(context.Background(),
+		v.userSubscription.ID)
 	if err != nil {
 		return err
 	}
-	discountDetail, err := v.Instance.Module.UserSubscription.ValidateAutomaticSubscriptionDiscount(context.Background(), *sub)
+	discountDetail, err := v.Module.UserSubscription.ValidateAutomaticSubscriptionDiscount(
+		context.Background(), *sub)
 	if err != nil {
 		return err
 	}
@@ -535,11 +487,12 @@ func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveAutomaticDi
 	if err != nil {
 		return err
 	}
-	payment, err := v.Instance.Persistence.PaymentIntent.GetPaymentIntentDetail(context.Background(), v.paymentID, uuid.Nil)
+	payment, err := v.Persistence.PaymentIntent.GetPaymentIntentDetail(context.Background(),
+		v.paymentID, uuid.Nil)
 	if err != nil {
 		return err
 	}
-	discountDetail, err := v.Instance.Module.PaymentIntent.ValidateAutomaticWebDiscount(context.Background(), *payment)
+	discountDetail, err := v.Module.PaymentIntent.ValidateAutomaticWebDiscount(context.Background(), *payment)
 	if err != nil {
 		return err
 	}
@@ -663,6 +616,7 @@ func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveDiscountCod
 	v.apiTest.SendRequest()
 	return nil
 }
+
 func (v *validateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the merchant has discounts with the following details:$`,
 		v.theMerchantHasDiscountsWithTheFollowingDetails)
@@ -709,3 +663,67 @@ func (v *validateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 }
 
 const updateUserSubscription = `update user_subscriptions set price_id = $1 where id = $2`
+
+func (v *validateDiscount) createAutomaticDiscount(discount dto.CreateDiscountParams, i int) error {
+	autodiscountCreated, err := v.PersistDB.CreateMerchantAutomaticDiscount(context.Background(),
+		db.CreateMerchantAutomaticDiscountParams{
+			MerchantID:           v.merchant.ID,
+			PaymentMethodIds:     nil,
+			MaxBudget:            sql.Int64OrNull(discount.MaxBudget),
+			MaxRedemption:        sql.Int64OrNull(discount.MaxRedemption),
+			MaxRedemptionPerUser: discount.MaxRedemptionPerUser,
+			EffectiveTo:          time.Now().Add(48 * time.Hour),
+			EffectiveFrom:        time.Now().Add(-2 * time.Hour),
+			Duration:             db.DurationEnum(discount.Duration),
+			NumberOfCycles:       sql.Int64OrNull(discount.NumberOfCycles),
+			DiscountType:         db.AmountType(discount.DiscountType),
+			Amount:               v.Discount[0].PriceAmount[0].Amount,
+			CurrencyID:           discount.CurrencyID,
+			PaymentType:          string(discount.PaymentType),
+		})
+	if err != nil {
+		return err
+	}
+	if err := v.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
+		dto.CreatePlanDiscount{
+			DiscountID: autodiscountCreated.ID,
+			PlanAmount: v.Discount[i].PriceAmount,
+		}); err != nil {
+		return err
+	}
+	v.automaticDiscountCreated = append(v.automaticDiscountCreated, autodiscountCreated)
+	return nil
+}
+
+func (v *validateDiscount) createManualDiscount(discount dto.CreateDiscountParams, i int) error {
+	discountCreated, err := v.PersistDB.CreateMerchantDiscountnew(context.Background(),
+		db.CreateMerchantDiscountnewParams{
+			Code:                 sql.StringOrNull(discount.DiscountCode),
+			MerchantID:           v.merchant.ID,
+			PaymentMethodIds:     nil,
+			MaxBudget:            sql.Int64OrNull(discount.MaxBudget),
+			MaxRedemption:        sql.Int64OrNull(discount.MaxRedemption),
+			MaxRedemptionPerUser: discount.MaxRedemptionPerUser,
+			EffectiveTo:          time.Now().Add(48 * time.Hour),
+			EffectiveFrom:        time.Now().Add(-2 * time.Hour),
+			Duration:             db.DurationEnum(discount.Duration),
+			NumberOfCycles:       sql.Int64OrNull(discount.NumberOfCycles),
+			DiscountType:         db.AmountType(discount.DiscountType),
+			Amount:               v.Discount[0].PriceAmount[0].Amount,
+			CurrencyID:           discount.CurrencyID,
+			PaymentType:          string(discount.PaymentType),
+		})
+	if err != nil {
+		return err
+	}
+
+	if err := v.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
+		dto.CreatePlanDiscount{
+			DiscountID: discountCreated.ID,
+			PlanAmount: v.Discount[i].PriceAmount,
+		}); err != nil {
+		return err
+	}
+	v.discountCreated = append(v.discountCreated, discountCreated)
+	return nil
+}

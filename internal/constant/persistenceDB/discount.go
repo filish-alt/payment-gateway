@@ -304,7 +304,7 @@ func (q *PersistenceDB) CreateAutomaticDiscount(ctx context.Context,
 		}
 	}
 	if err = tx.Commit(ctx); err != nil {
-		return nil,err
+		return nil, err
 	}
 
 	return &dto.Discount{

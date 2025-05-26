@@ -405,9 +405,9 @@ func (s *userSubscription) telebirrCheckout(
 	return cm.Body, nil
 }
 
-func (p *userSubscription) HandleAutomaticSubscriptionDiscount(ctx context.Context,
+func (s *userSubscription) HandleAutomaticSubscriptionDiscount(ctx context.Context,
 	paymentMethodID uuid.UUID, sub dto.UserSubscription) (decimal.Decimal, error) {
-	autoDiscount, ok, err := p.Discount.GetActiveAutomaticRecurringDiscount(ctx, dto.FetchActiveDiscountParams{
+	autoDiscount, ok, err := s.Discount.GetActiveAutomaticRecurringDiscount(ctx, dto.FetchActiveDiscountParams{
 		MerchantID:      sub.Customer.MerchantID,
 		PriceID:         sub.Price.ID,
 		PaymentMethodID: paymentMethodID,
@@ -418,7 +418,7 @@ func (p *userSubscription) HandleAutomaticSubscriptionDiscount(ctx context.Conte
 	if !ok {
 		return decimal.Zero, nil
 	}
-	exist, err := p.userSubscriptionPersistence.CheckDiscountUsage(ctx, dto.CheckDiscountUsageParams{
+	exist, err := s.userSubscriptionPersistence.CheckDiscountUsage(ctx, dto.CheckDiscountUsageParams{
 		DiscountID: autoDiscount.ID,
 		CustomerID: sub.Customer.ID,
 		PriceID:    sub.Price.ID,
@@ -431,7 +431,7 @@ func (p *userSubscription) HandleAutomaticSubscriptionDiscount(ctx context.Conte
 	}
 
 	// Mark the discount as used by attaching its ID to the user subscription
-	if _, err := p.userSubscriptionPersistence.UpdateUserSubscription(ctx, dto.UserSubscription{
+	if _, err := s.userSubscriptionPersistence.UpdateUserSubscription(ctx, dto.UserSubscription{
 		ID:         sub.ID,
 		DiscountID: autoDiscount.ID,
 	}); err != nil {
