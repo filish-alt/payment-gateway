@@ -249,10 +249,10 @@ func (c *checkDiscountUsage) theMerchantHasDiscountsWithTheFollowingDetails(disc
 			if err := c.createAutomaticDiscount(d, i); err != nil {
 				return err
 			}
-		}
-
-		if err := c.createManualDiscount(d, i); err != nil {
-			return err
+		} else {
+			if err := c.createManualDiscount(d, i); err != nil {
+				return err
+			}
 		}
 	}
 

@@ -153,7 +153,7 @@ func (c *checkWebDiscountUsage) theMerchantHasDiscountsWithTheFollowingDetails(d
 	if err != nil {
 		return err
 	}
-	for i, d := range c.Discount {
+	for _, d := range c.Discount {
 		d.CurrencyID = c.currency.ID
 		if d.IsAutomatic {
 			autodiscountCreated, err := c.PersistDB.CreateMerchantAutomaticDiscount(context.Background(),
@@ -195,14 +195,6 @@ func (c *checkWebDiscountUsage) theMerchantHasDiscountsWithTheFollowingDetails(d
 					PaymentType:          string(d.PaymentType),
 				})
 			if err != nil {
-				return err
-			}
-
-			if err := c.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
-				dto.CreatePlanDiscount{
-					DiscountID: discountCreated.ID,
-					PlanAmount: c.Discount[i].PriceAmount,
-				}); err != nil {
 				return err
 			}
 			c.discountCreated = append(c.discountCreated, discountCreated)

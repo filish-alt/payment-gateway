@@ -129,10 +129,10 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 			if err := v.createAutomaticDiscount(d, i); err != nil {
 				return err
 			}
-		}
-
-		if err := v.createManualDiscount(d, i); err != nil {
-			return err
+		} else {
+			if err := v.createManualDiscount(d, i); err != nil {
+				return err
+			}
 		}
 	}
 	//test currency data
