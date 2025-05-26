@@ -55,10 +55,13 @@ RETURNING "id",
     "updated_at",
     "service_fee",
     "payment_method_list";
--- name: GetMerchantBYLicense :one
-SELECT COUNT(license_number) AS count
-FROM merchants
-WHERE license_number = $1;
+-- name: CheckMerchantByTINOrLicenseExists :one
+SELECT EXISTS (
+  SELECT 1
+  FROM merchants
+  WHERE deleted_at IS NULL
+    AND (license_number = $1 OR tin_number = $2)
+);
 -- name: GetMerchantByID :one
 select "id",
     "name",

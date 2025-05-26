@@ -278,6 +278,10 @@ digital_ocean:
     secret: secret
     url: url
     bucket: bucket
+callback:
+  max_delay: 259200
+  base_delay: 10
+  trigger_limit: 10 
 qr_code:
   secret: "some-secret"
   process_url: "https://g2i71qil9s7u.share.zrok.io/v2/process/qr_%s_%s"

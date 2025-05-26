@@ -36,6 +36,7 @@ type State struct {
 	AirtimeConfig    state.AirtimeConfig
 	SMSCred          state.SMSCred
 	Cbemobile        state.Cbemobile
+	CallBackConfig   state.CallBackConfig
 	QRCode           state.QRCodeConfig
 	ActivityLog      state.ActivityLogConfig
 }
@@ -335,8 +336,7 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		)
 	}
 	redisConfig := state.RedisConfig{
-		EventType: viper.GetString("redis.subscriber"),
-		RedisURL:  viper.GetString("redis.redis_url"),
+		RedisURL: viper.GetString("redis.redis_url"),
 	}
 	if err := redisConfig.Validate(); err != nil {
 		logger.Fatal(context.Background(), "missing some redis configs",
@@ -370,6 +370,16 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 	}
 	if err := smsCred.Validate(); err != nil {
 		logger.Fatal(context.Background(), "missing some sms configs",
+			zap.Error(err),
+		)
+	}
+	callBackConfig := state.CallBackConfig{
+		MaxDelay:     time.Second * time.Duration(viper.GetInt64("callback.max_delay")),
+		BaseDelay:    time.Second * time.Duration(viper.GetInt64("callback.base_delay")),
+		TriggerLimit: viper.GetInt64("callback.trigger_limit"),
+	}
+	if err := callBackConfig.Validate(); err != nil {
+		logger.Fatal(context.Background(), "missing some callback configs",
 			zap.Error(err),
 		)
 	}
@@ -408,6 +418,7 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		AirtimeConfig:   airtimeconf,
 		SMSCred:         smsCred,
 		Cbemobile:       cbemobile,
+		CallBackConfig:  callBackConfig,
 		QRCode:          qrCodeConfig,
 		ActivityLog: state.ActivityLogConfig{
 			ConfidentialFields:  viper.GetStringSlice("activity_log.confidential_fields"),

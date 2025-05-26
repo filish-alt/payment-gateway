@@ -80,7 +80,7 @@ type AccountRequest struct {
 }
 
 func (m *merchant) CreateMerchant(ctx context.Context,
-	param dto.Merchant) (*dto.Merchant, error) {
+	param dto.Merchant, isPartner bool) (*dto.Merchant, error) {
 	pm, _, err := m.paymentMethod.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
 	if err != nil {
 		return nil, err
@@ -94,11 +94,15 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 	}
 
 	// check if merchant exists by license number
-	check, err := m.merchantPersistence.CheckIFExist(ctx, param.LicenseNumber)
+	exists, err := m.merchantPersistence.CheckIFExist(ctx,
+		dto.CheckMerchantByTINOrLicenseExists{
+			TINNumber:     param.TINNumber,
+			LicenseNumber: param.LicenseDocument,
+		})
 	if err != nil {
 		return nil, err
 	}
-	if check {
+	if exists {
 		err := errors.ErrBadRequest.New("merchant already exist")
 		m.logger.Error(ctx,
 			"merchant already exist", zap.Error(err))
@@ -133,7 +137,8 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 		},
 	})
 
-	if domain, ok := ctx.Value("x-domain").(string); ok && domain == string(constant.User) {
+	if domain, ok := ctx.Value("x-domain").(string); ok &&
+		domain == string(constant.User) && !isPartner {
 		userID, ok := ctx.Value("x-user-id").(string)
 		if userID == "" || !ok {
 			err := errors.ErrInvalidUserInput.New("unable to fetch user ID")
