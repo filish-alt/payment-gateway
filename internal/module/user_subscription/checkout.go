@@ -256,7 +256,7 @@ func (s *userSubscription) enatBankCheckout(
 				"invalid payment provider configuration")
 			s.logger.Error(ctx,
 				"invalid payment provider configuration",
-				zap.String("payment_method", string(constant.Telebirr)),
+				zap.String("payment_method", string(constant.EnatBank)),
 				zap.String("merchant_id", subscription.Customer.MerchantID.String()),
 				zap.Error(err),
 			)
@@ -326,7 +326,12 @@ func (s *userSubscription) enatBankCheckout(
 		if err := s.RevertUserSubscriptionStatus(ctx,
 			subscriptionMethod.ID,
 			subscription,
-			err.Error()); err != nil {
+			err.Error(),
+			constant.EnatBank,
+			subscriptionMethod.PaymentMethodID,
+			subscription.Customer.MerchantID,
+			subscription.Customer.PhoneNumber,
+		); err != nil {
 			return nil, err
 		}
 
@@ -395,7 +400,12 @@ func (s *userSubscription) telebirrCheckout(
 			return nil, err
 		}
 		if err := s.RevertUserSubscriptionStatus(ctx, subscriptionMethod.ID,
-			subscription, err.Error()); err != nil {
+			subscription,
+			err.Error(),
+			constant.Telebirr,
+			subscriptionMethod.PaymentMethodID,
+			subscription.Customer.MerchantID,
+			subscription.Customer.PhoneNumber); err != nil {
 			return nil, err
 		}
 		return nil, err

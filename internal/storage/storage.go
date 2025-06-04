@@ -29,6 +29,7 @@ type UserSubscription interface {
 		*dto.UserSubscriptionPaymentMethod, error)
 	UpdateUserMandateStatus(ctx context.Context, req dto.UpdateUserMandateStatusParams) (*dto.Mandate, error)
 	CreateUserMandate(ctx context.Context, param dto.Mandate) (*dto.Mandate, error)
+	GetExpiredMandates(ctx context.Context) ([]dto.ExpiredMandate, error)
 	GetUserMandateByID(ctx context.Context, mandateID uuid.UUID) (*dto.Mandate, error)
 	GetUserMandateBySubscriptionPaymnetMethodID(ctx context.Context, subscriptionPaymentMethodID uuid.UUID) (
 		*dto.Mandate, error)

@@ -17,6 +17,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/dongri/phonenumber"
 	"github.com/google/uuid"
+	"github.com/joomcode/errorx"
 	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
@@ -378,7 +379,14 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		}
 
 		if uspm.TotalCyclesPaid == 0 {
-			if err = s.RevertUserSubscriptionStatus(ctx, sc.Payment.UserSubscriptionMethodID, *us, sc.ReasonFailed); err != nil {
+			if err = s.RevertUserSubscriptionStatus(ctx,
+				sc.Payment.UserSubscriptionMethodID,
+				*us, sc.ReasonFailed,
+				sc.PaymentMethodName,
+				uspm.PaymentMethodID,
+				us.Customer.MerchantID,
+				us.Customer.PhoneNumber,
+			); err != nil {
 				return nil, err
 			}
 		}
@@ -756,7 +764,13 @@ func (s *userSubscription) WsMessage(ctx context.Context, sc dto.UserSubscriptio
 }
 func (s *userSubscription) RevertUserSubscriptionStatus(
 	ctx context.Context,
-	usmID uuid.UUID, us dto.UserSubscription, reasonFailed string) error {
+	usmID uuid.UUID,
+	us dto.UserSubscription,
+	reasonFailed string,
+	paymentProviderName constant.PaymentProvider,
+	paymentProviderID,
+	merchantID uuid.UUID,
+	customerPhoneNumber string) error {
 
 	if _, err := s.userSubscriptionPersistence.UpdateUserSubscriptionPaymentMethod(ctx,
 		dto.UpdateUserSubscriptionMethodsParams{
@@ -773,6 +787,15 @@ func (s *userSubscription) RevertUserSubscriptionStatus(
 			Status: constant.StatusPending,
 		}); err != nil {
 			return err
+		}
+
+		mandate, err := s.userSubscriptionPersistence.GetUserMandateBySubscriptionPaymnetMethodID(ctx, usmID)
+		if err != nil && errorx.IsOfType(err, errors.ErrNoRecordFound) {
+			return err
+		}
+
+		if mandate.Status == constant.StatusActive {
+			return s.cancelMandate(ctx, paymentProviderName, paymentProviderID, usmID, merchantID, customerPhoneNumber)
 		}
 	}
 

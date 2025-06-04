@@ -187,7 +187,7 @@ func ParseMixedDuration(input string) (time.Duration, error) {
 
 	for i := 0; i < len(parts); i++ {
 		part := parts[i]
-		if strings.Contains(part, "day") {
+		if strings.Contains(part, "day") { //nolint:nestif
 			if i == 0 {
 				return 0, errors.New("missing number before 'day'")
 			}
@@ -305,7 +305,7 @@ func PrivateKey(privateKeyPath string) (*rsa.PrivateKey, error) {
 }
 
 func MapJSONOrNull(t []byte) pgtype.JSON {
-	if t == nil || len(t) == 0 || bytes.Equal(t, []byte("null")) {
+	if len(t) == 0 || bytes.Equal(t, []byte("null")) {
 		return pgtype.JSON{Status: pgtype.Null}
 	}
 	return pgtype.JSON{Bytes: t, Status: pgtype.Present}

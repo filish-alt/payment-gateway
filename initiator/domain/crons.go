@@ -126,10 +126,17 @@ func (j *Job) InitiateCronJobsFromModule() error {
 	if callback == "" {
 		callback = "@every 30m"
 	}
+
 	var airtimeFirstpayment = viper.GetString("cron.spec.airtime_first_payment")
 	if airtimeFirstpayment == "" {
 		airtimeFirstpayment = "@every 30m"
 	}
+
+	var CleanUpExpiredMandates = viper.GetString("cron.spec.clean_up_expired_mandates")
+	if CleanUpExpiredMandates == "" {
+		CleanUpExpiredMandates = "@every 30m"
+	}
+
 	err := j.RegisterJobs([]jobsOption{
 		// initiate jobs
 		{
@@ -171,6 +178,12 @@ func (j *Job) InitiateCronJobsFromModule() error {
 			name:          "airtime-first-payment",
 			spec:          airtimeFirstpayment,
 			scheduledFunc: j.Module.UserSubscription.AirtimeRecurringFirstPayment,
+			delay:         5 * time.Millisecond,
+		},
+		{
+			name:          "clean up expired mandates",
+			spec:          CleanUpExpiredMandates,
+			scheduledFunc: j.Module.UserSubscription.CleanUpExpiredMandates,
 			delay:         5 * time.Millisecond,
 		},
 	})
