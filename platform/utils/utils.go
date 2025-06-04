@@ -9,13 +9,12 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
-	goerrors "errors"
+	"errors"
 	"fmt"
 	"io"
 	"mime/multipart"
 	"os"
 	"paymentgateway/internal/constant"
-	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
 	"strconv"
 	"strings"
@@ -35,28 +34,29 @@ import (
 const (
 	SmallLetters   = "abcdefghijklmnopqrstuvwxyz"
 	CapitalLetters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-	Digits         = "0987654321"
+	Digits         = "0123456789"
 )
 
 func GenerateCustomRandomString(set string, length int) string {
-	randString := make([]byte, length)
-	_, _ = io.ReadAtLeast(rand.Reader, randString, length) //nolint:errcheck // since length = len(randString)
+	b := make([]byte, length)
+	setLen := len(set)
 
-	for i := 0; i < len(randString); i++ {
-		randString[i] = set[int(randString[i])%len(set)]
+	if _, err := rand.Read(b); err != nil {
+		panic("crypto/rand failed: " + err.Error())
 	}
 
-	return string(randString)
+	for i := range b {
+		b[i] = set[int(b[i])%setLen]
+	}
+	return string(b)
 }
 
-// PrepareMultipartFormFile creates a multipart/form-data body.
-//
-// NOTE: be sure to close the writer before sending the request
 func PrepareMultipartFormFile(filePath, fieldName string) (*bytes.Buffer, *multipart.Writer, error) {
 	file, err := os.Open(filePath)
 	if err != nil {
 		return nil, nil, err
 	}
+	defer file.Close()
 
 	body := &bytes.Buffer{}
 	writer := multipart.NewWriter(body)
@@ -66,13 +66,7 @@ func PrepareMultipartFormFile(filePath, fieldName string) (*bytes.Buffer, *multi
 		return nil, nil, err
 	}
 
-	_, err = io.Copy(part, file)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	err = file.Close()
-	if err != nil {
+	if _, err = io.Copy(part, file); err != nil {
 		return nil, nil, err
 	}
 
@@ -81,13 +75,12 @@ func PrepareMultipartFormFile(filePath, fieldName string) (*bytes.Buffer, *multi
 
 func CheckForNullUUID(errorMessage string) validation.RuleFunc {
 	return func(value interface{}) error {
-		s, ok := value.(uuid.UUID)
+		id, ok := value.(uuid.UUID)
 		if !ok {
-			return goerrors.New("faild to parse value to uuid")
+			return errors.New("failed to parse value to UUID")
 		}
-		nuuid := uuid.NullUUID{}
-		if s == nuuid.UUID {
-			return goerrors.New(errorMessage)
+		if id == uuid.Nil {
+			return errors.New(errorMessage)
 		}
 		return nil
 	}
@@ -97,117 +90,95 @@ func CheckForNullUUIDString(errorMessage string) validation.RuleFunc {
 	return func(value interface{}) error {
 		s, ok := value.(string)
 		if !ok {
-			return goerrors.New("faild to parse value to uuid string")
+			return errors.New("failed to parse value to string")
 		}
 		id, err := uuid.Parse(s)
 		if err != nil {
-			return goerrors.New("faild to parse value to uuid string")
+			return errors.New("invalid UUID format")
 		}
-		nuuid := uuid.NullUUID{}
-		if id == nuuid.UUID {
-			return goerrors.New(errorMessage)
+		if id == uuid.Nil {
+			return errors.New(errorMessage)
 		}
 		return nil
 	}
 }
 
-// Calculate n percentage of x
-func PercentageChange(n, x decimal.Decimal) (percentage decimal.Decimal) {
+func PercentageChange(n, x decimal.Decimal) decimal.Decimal {
 	if !x.IsZero() && !n.IsZero() {
-		percentage = (n.Mul(x)).Div(decimal.NewFromInt(100))
-		return percentage
+		return n.Mul(x).Div(decimal.NewFromInt(100))
 	}
 	return decimal.Zero
 }
 
-func Contains[T comparable](value T, array []T) bool {
-	for _, v := range array {
+func Contains[T comparable](value T, slice []T) bool {
+	for _, v := range slice {
 		if v == value {
 			return true
 		}
 	}
-
 	return false
 }
 
-func GenerateTimestamp(currentTime time.Time) string {
-	year := currentTime.Year()
-	month := currentTime.Month()
-	day := currentTime.Day()
-	hour := currentTime.Hour()
-	minute := currentTime.Minute()
-	second := currentTime.Second()
-
-	return fmt.Sprintf("%04d%02d%02d%02d%02d%02d", year, month, day, hour, minute, second)
+func GenerateTimestamp(t time.Time) string {
+	return t.Format("20060102150405")
 }
 
 func GenerateBase64EncodedString(input string) string {
-	encoded := base64.StdEncoding.EncodeToString([]byte(input))
-	return encoded
+	return base64.StdEncoding.EncodeToString([]byte(input))
 }
 
 func GenerateHash(input string, length int) (string, error) {
-
-	// Create a new SHA-256 hash instance
 	hash := sha256.New()
-
-	// Write the input string to the hash instance
-	_, err := hash.Write([]byte(input))
-	if err != nil {
+	if _, err := hash.Write([]byte(input)); err != nil {
 		return "", err
 	}
-
-	// Get the raw SHA-256 hash as a byte slice
 	hashBytes := hash.Sum(nil)
+	hashStr := hex.EncodeToString(hashBytes)
 
-	// Convert the byte slice to a hexadecimal string
-	hashString := hex.EncodeToString(hashBytes)
-
-	// Determine if the input contains alphabets, numbers, or both
-	hasAlphabets := false
-	hasNumbers := false
-	for _, char := range input {
-		if unicode.IsLetter(char) {
-			hasAlphabets = true
-		} else if unicode.IsDigit(char) {
-			hasNumbers = true
+	hasLetter := false
+	hasDigit := false
+	for _, r := range input {
+		if unicode.IsLetter(r) {
+			hasLetter = true
+		} else if unicode.IsDigit(r) {
+			hasDigit = true
 		}
 	}
 
-	// Filter out non-alphabetic characters if input has only alphabets
-	// Filter out non-numeric characters if input has only numbers
-	if hasAlphabets && !hasNumbers {
-		hashString = filterNonAlphabetic(hashString)
-	} else if !hasAlphabets && hasNumbers {
-		hashString = filterNonNumeric(hashString)
+	var result string
+	switch {
+	case hasLetter && !hasDigit:
+		result = filterNonAlphabetic(hashStr)
+	case !hasLetter && hasDigit:
+		result = filterNonNumeric(hashStr)
+	default:
+		result = hashStr
 	}
 
-	// Take the first 'length' characters from the hash string
-	if len(hashString) > length {
-		hashString = hashString[:length]
+	if len(result) > length {
+		result = result[:length]
 	}
-
-	return hashString, nil
+	return result, nil
 }
 
 func filterNonAlphabetic(s string) string {
-	result := ""
-	for _, char := range s {
-		if unicode.IsLetter(char) {
-			result += string(char)
+	var sb strings.Builder
+	for _, r := range s {
+		if unicode.IsLetter(r) {
+			sb.WriteRune(r)
 		}
 	}
-	return result
+	return sb.String()
 }
 
 func filterNonNumeric(s string) string {
-	result := ""
-	for _, char := range s {
-		if unicode.IsDigit(char) {
-			result += string(char)
+	var sb strings.Builder
+	for _, r := range s {
+		if unicode.IsDigit(r) {
+			sb.WriteRune(r)
 		}
 	}
-	return result
+	return sb.String()
 }
 
 func ParseMixedDuration(input string) (time.Duration, error) {
@@ -217,118 +188,112 @@ func ParseMixedDuration(input string) (time.Duration, error) {
 	for i := 0; i < len(parts); i++ {
 		part := parts[i]
 		if strings.Contains(part, "day") {
-			value, err := strconv.Atoi(parts[i-1])
-			if err != nil {
-				return 0, err
+			if i == 0 {
+				return 0, errors.New("missing number before 'day'")
 			}
-			days = value
+			val, err := strconv.Atoi(parts[i-1])
+			if err != nil {
+				return 0, fmt.Errorf("invalid day value: %w", err)
+			}
+			days = val
 		} else if strings.Contains(part, ":") {
 			timeParts := strings.Split(part, ":")
-			var timeValues []int
-			for _, tp := range timeParts {
-				value, err := strconv.Atoi(tp)
-				if err != nil {
-					return 0, err
-				}
-				timeValues = append(timeValues, value)
+			if len(timeParts) < 2 || len(timeParts) > 3 {
+				return 0, errors.New("invalid time format")
 			}
 
-			switch len(timeValues) {
-			case 2: // Hours and Minutes
-				hours = timeValues[0]
-				minutes = timeValues[1]
-			case 3: // Hours, Minutes, and Seconds
-				hours = timeValues[0]
-				minutes = timeValues[1]
-				seconds = timeValues[2]
+			h, err := strconv.Atoi(timeParts[0])
+			if err != nil {
+				return 0, fmt.Errorf("invalid hour: %w", err)
+			}
+			hours = h
+
+			m, err := strconv.Atoi(timeParts[1])
+			if err != nil {
+				return 0, fmt.Errorf("invalid minute: %w", err)
+			}
+			minutes = m
+
+			if len(timeParts) == 3 {
+				s, err := strconv.Atoi(timeParts[2])
+				if err != nil {
+					return 0, fmt.Errorf("invalid second: %w", err)
+				}
+				seconds = s
 			}
 		}
 	}
 
-	duration := time.Duration(days*24+hours)*time.Hour + time.Duration(minutes)*time.Minute +
-		time.Duration(seconds)*time.Second
-	return duration, nil
-
+	return time.Duration(days*24+hours)*time.Hour +
+		time.Duration(minutes)*time.Minute +
+		time.Duration(seconds)*time.Second, nil
 }
 
 func GenerateConversationID() string {
 	timestamp := time.Now().Format(constant.ENATBANKCONVERSATIONIDFORMAT)
-	conversationID := fmt.Sprintf("%v%v%v", "RIDE", timestamp, utils.GenerateRandomDigits(2))
-
-	return conversationID
+	return fmt.Sprintf("RIDE%s%s", timestamp, utils.GenerateRandomDigits(2))
 }
 
-// PaymentStatusOrNull returns properly configured sql.NullInt64
 func PaymentStatusOrNull(status string) db.NullPaymentStatus {
-	ps := db.NullPaymentStatus{
+	if status == "" {
+		return db.NullPaymentStatus{Valid: false}
+	}
+	return db.NullPaymentStatus{
 		PaymentStatus: db.PaymentStatus(status),
-		Valid:         false,
+		Valid:         true,
 	}
-
-	if status != "" {
-		ps.Valid = true
-	}
-
-	return ps
 }
-func CalculateDurationInHour(frequency constant.Frequency, frequencyinterval int64) time.Duration {
+
+func CalculateDuration(frequency constant.Frequency, interval int64) time.Duration {
 	switch frequency {
 	case constant.FrequencyDaily:
-		return 1 * time.Duration(frequencyinterval) * 24 * time.Hour
+		return time.Duration(interval) * 24 * time.Hour
 	case constant.FrequencyWeekly:
-		return 7 * time.Duration(frequencyinterval) * 24 * time.Hour
+		return time.Duration(interval) * 7 * 24 * time.Hour
 	case constant.FrequencyMonthly:
-		return 30 * time.Duration(frequencyinterval) * 24 * time.Hour
+		return time.Duration(interval) * 30 * 24 * time.Hour
 	case constant.FrequencyYearly:
-		return 365 * time.Duration(frequencyinterval) * 24 * time.Hour
+		return time.Duration(interval) * 365 * 24 * time.Hour
 	default:
-		return 0 * time.Duration(frequencyinterval) * time.Hour
+		return 0
 	}
-
 }
 
-func GetAuthParameters(c context.Context) opa.Request {
+func GetAuthParameters(ctx context.Context) opa.Request {
+	req := opa.Request{}
 
-	var req opa.Request
-
-	if user, ok := c.Value("x-user-id").(string); ok {
+	if user, ok := ctx.Value("x-user-id").(string); ok {
 		req.Subject = user
 	}
-
-	if tenant, ok := c.Value("x-tenant").(string); ok {
+	if tenant, ok := ctx.Value("x-tenant").(string); ok {
 		req.Tenant = tenant
 	}
-
-	if action, ok := c.Value("x-action").(string); ok {
+	if action, ok := ctx.Value("x-action").(string); ok {
 		req.Action = action
 	}
-
-	if resource, ok := c.Value("x-resource").(string); ok {
+	if resource, ok := ctx.Value("x-resource").(string); ok {
 		req.Resource = resource
 	}
-
-	if fields, ok := c.Value("fields").([]string); ok {
+	if fields, ok := ctx.Value("fields").([]string); ok {
 		req.Fields = fields
 	}
 
 	if len(req.Fields) == 0 {
-		req.Fields = append(req.Fields, "*")
+		req.Fields = []string{"*"}
 	}
-
 	return req
 }
+
 func GenerateTime() string {
-	t := time.Now()
-	return fmt.Sprintf("%4d%02d%02v%02v%02v%02v", t.Year(), t.Month(), t.Day(), t.Hour(), t.Minute(), t.Second())
+	return time.Now().Format("20060102150405")
 }
 
 func PublicKey(publicKeyPath string) (*rsa.PublicKey, error) {
-	certificate, err := os.ReadFile(publicKeyPath)
+	cert, err := os.ReadFile(publicKeyPath)
 	if err != nil {
 		return nil, err
 	}
-
-	return jwt.ParseRSAPublicKeyFromPEM(certificate)
+	return jwt.ParseRSAPublicKeyFromPEM(cert)
 }
 
 func PrivateKey(privateKeyPath string) (*rsa.PrivateKey, error) {
@@ -336,67 +301,44 @@ func PrivateKey(privateKeyPath string) (*rsa.PrivateKey, error) {
 	if err != nil {
 		return nil, err
 	}
-
 	return jwt.ParseRSAPrivateKeyFromPEM(keyFile)
 }
 
 func MapJSONOrNull(t []byte) pgtype.JSON {
-	if string(t) == "{}" || t == nil || string(t) == "null" || string(t) == "" {
-		return pgtype.JSON{
-			Status: pgtype.Null,
-		}
+	if t == nil || len(t) == 0 || bytes.Equal(t, []byte("null")) {
+		return pgtype.JSON{Status: pgtype.Null}
 	}
-
-	return pgtype.JSON{
-		Bytes:  t,
-		Status: pgtype.Present,
-	}
+	return pgtype.JSON{Bytes: t, Status: pgtype.Present}
 }
+
 func EATTime() (string, error) {
-	// Set the location to East Africa Time (EAT), which is UTC+3
-	loc, err := time.LoadLocation("Africa/Nairobi") // Nairobi is in East Africa Time Zone
+	loc, err := time.LoadLocation("Africa/Nairobi")
 	if err != nil {
-		fmt.Println("Error loading location:", err)
 		return "", err
 	}
-	// Get the current time in the specified location
-	now := time.Now().In(loc)
-
-	// Format the time to only include year, month, day, hour, minute, and second
-	// Layout: 2006-01-02 15:04:05 specifies the format by showing how the reference time should be represented.
-	return now.Format("2006-01-02 15:04:05"), nil
-
+	return time.Now().In(loc).Format("2006-01-02 15:04:05"), nil
 }
-func GetMerchantIDFromContext(c *gin.Context, timeOut time.Duration) (string, error) {
-	ctx, cancel := context.WithTimeout(c.Request.Context(), timeOut)
+
+func GetMerchantIDFromContext(c *gin.Context, timeout time.Duration) (string, error) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), timeout)
 	defer cancel()
 
 	domain, ok := ctx.Value("x-domain").(string)
 	if !ok {
-		return uuid.Nil.String(),
-			errors.ErrInvalidUserInput.New("x-domain is not a string")
+		return uuid.Nil.String(), errors.New("x-domain missing or invalid")
 	}
 
-	var mID = uuid.Nil.String() // Default to null UUID
-
-	if domain == string(constant.Merchant) || domain == string(constant.User) {
-		tenant, ok := ctx.Value("x-tenant").(string)
-		if !ok {
-			return uuid.Nil.String(), errors.ErrInvalidUserInput.New(
-				"invalid merchant id, expected string")
+	switch constant.Domain(domain) {
+	case constant.Merchant, constant.User:
+		if tenant, ok := ctx.Value("x-tenant").(string); ok {
+			return tenant, nil
 		}
-		mID = tenant
-	} else if domain == string(constant.CheckOut) ||
-		domain == string(constant.System) {
-		if id := c.Param("merchant_id"); id != "" {
-			mID = id
-		}
-	} else {
-		return uuid.Nil.String(), errors.ErrInvalidUserInput.New(
-			"invalid domain")
+		return uuid.Nil.String(), errors.New("x-tenant missing")
+	case constant.CheckOut, constant.System:
+		return c.Param("merchant_id"), nil
+	default:
+		return uuid.Nil.String(), errors.New("invalid domain")
 	}
-
-	return mID, nil
 }
 
 func GenerateHMAC(data, secret string) string {
@@ -406,5 +348,6 @@ func GenerateHMAC(data, secret string) string {
 }
 
 func VerifyHMAC(data, receivedMAC, secret string) bool {
-	return hmac.Equal([]byte(receivedMAC), []byte(GenerateHMAC(data, secret)))
+	expectedMAC := GenerateHMAC(data, secret)
+	return hmac.Equal([]byte(expectedMAC), []byte(receivedMAC))
 }

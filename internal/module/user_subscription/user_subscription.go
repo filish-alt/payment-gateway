@@ -471,15 +471,15 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		Status:             constant.StatusActive,
 		LastPaid:           time.Now(),
 		CurrentPeriodStart: time.Now(),
-		CurrentPeriodEnd: time.Now().Add(utils.CalculateDurationInHour(
+		CurrentPeriodEnd: time.Now().Add(utils.CalculateDuration(
 			us.Price.Frequency, us.Price.FrequencyInterval)),
 	}
 
-	updateSubscriptionParam.NextPaymentExpected = time.Now().Add(utils.CalculateDurationInHour(
+	updateSubscriptionParam.NextPaymentExpected = time.Now().Add(utils.CalculateDuration(
 		us.Price.Frequency, us.Price.FrequencyInterval))
 
 	if us.TotalCyclesPaid != 0 && time.Since(us.NextPaymentExpected).Hours() < 24 {
-		updateSubscriptionParam.NextPaymentExpected = us.NextPaymentExpected.Add(utils.CalculateDurationInHour(
+		updateSubscriptionParam.NextPaymentExpected = us.NextPaymentExpected.Add(utils.CalculateDuration(
 			us.Price.Frequency, us.Price.FrequencyInterval))
 	}
 
@@ -490,10 +490,10 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 
 	if product.UpgradePolicy == constant.UpgradePolicyAdded && ok &&
 		existingSubscription.Status == constant.StatusActive {
-		updateSubscriptionParam.CurrentPeriodEnd = time.Now().Add(utils.CalculateDurationInHour(
+		updateSubscriptionParam.CurrentPeriodEnd = time.Now().Add(utils.CalculateDuration(
 			us.Price.Frequency, us.Price.FrequencyInterval)).
 			Add(time.Until(existingSubscription.CurrentPeriodEnd))
-		updateSubscriptionParam.NextPaymentExpected = time.Now().Add(utils.CalculateDurationInHour(
+		updateSubscriptionParam.NextPaymentExpected = time.Now().Add(utils.CalculateDuration(
 			us.Price.Frequency, us.Price.FrequencyInterval)).
 			Add(time.Until(existingSubscription.NextPaymentExpected))
 	}
