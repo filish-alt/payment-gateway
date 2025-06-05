@@ -113,7 +113,7 @@ cron:
     cancel_user_subscription: "@every 30m"
     payout: "@daily"
     cancel_user_subscription_at_period_end: "@every 30m"
-    call_back_timer: "*/5 * * * *"
+    clean_up_expired_mandates: "@every 30m"
     expire_user_subscription:
       upper_limit: 1h
       lower_limit: 30m

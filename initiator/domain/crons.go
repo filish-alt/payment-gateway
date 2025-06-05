@@ -128,9 +128,14 @@ func (j *Job) InitiateCronJobsFromModule() error {
 		expireUserSubscription = "@every 30m"
 	}
 
-	airtimeFirstpayment := viper.GetString("cron.spec.airtime_first_payment")
+	var airtimeFirstpayment = viper.GetString("cron.spec.airtime_first_payment")
 	if airtimeFirstpayment == "" {
 		airtimeFirstpayment = "@every 30m"
+	}
+
+	var CleanUpExpiredMandates = viper.GetString("cron.spec.clean_up_expired_mandates")
+	if CleanUpExpiredMandates == "" {
+		CleanUpExpiredMandates = "@every 30m"
 	}
 
 	jobs := []jobsOption{
@@ -138,37 +143,43 @@ func (j *Job) InitiateCronJobsFromModule() error {
 			name:          "recurring-payment-initiator",
 			spec:          recurringPaymentSchedule,
 			scheduledFunc: j.Module.UserSubscription.InitiateRecurringPayment,
-			delay:         2 * time.Minute,
+			delay:         2 * time.Second,
 		},
 		{
 			name:          "cancel-user-subscriptions-with-status-cancelling",
 			spec:          cancelUserSubscription,
 			scheduledFunc: j.Module.UserSubscription.CancelUserSubscriptionWithStatusCancelling,
-			delay:         2 * time.Minute,
+			delay:         2 * time.Second,
 		},
 		{
 			name:          "payout-cron",
 			spec:          payOutSchedule,
 			scheduledFunc: j.Module.PayOut.Payout,
-			delay:         2 * time.Minute,
+			delay:         2 * time.Second,
 		},
 		{
 			name:          "cancel-user-subscriptions-with-cancel-at-period-end",
 			spec:          cancelUserSubscriptionAtPeriodEnd,
 			scheduledFunc: j.Module.UserSubscription.InitiateRecurringCancellSubscription,
-			delay:         2 * time.Minute,
+			delay:         2 * time.Second,
 		},
 		{
 			name:          "Expire-timed-out-subscriptions",
 			spec:          expireUserSubscription,
 			scheduledFunc: j.Module.UserSubscription.ExpireSubscription,
-			delay:         2 * time.Minute,
+			delay:         2 * time.Second,
 		},
 		{
 			name:          "airtime-first-payment",
 			spec:          airtimeFirstpayment,
 			scheduledFunc: j.Module.UserSubscription.AirtimeRecurringFirstPayment,
-			delay:         2 * time.Minute,
+			delay:         2 * time.Second,
+		},
+		{
+			name:          "clean up expired mandates",
+			spec:          CleanUpExpiredMandates,
+			scheduledFunc: j.Module.UserSubscription.CleanUpExpiredMandates,
+			delay:         2 * time.Second,
 		},
 	}
 

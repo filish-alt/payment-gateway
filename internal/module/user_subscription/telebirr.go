@@ -42,6 +42,11 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		return err
 	}
 
+	uspm, err := s.userSubscriptionPersistence.GetUserSubscriptionPaymentMethodByID(ctx, mandate.PaymentMethodID)
+	if err != nil {
+		return err
+	}
+
 	if cDDM.Body.ResultCode != "0" {
 		/*
 			************************************************************************************************
@@ -57,7 +62,12 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		}
 
 		if err := s.RevertUserSubscriptionStatus(ctx, mandate.PaymentMethodID,
-			*us, cDDM.Body.ResultDesc); err != nil {
+			*us, cDDM.Body.ResultDesc,
+			constant.Telebirr,
+			uspm.PaymentMethodID,
+			us.Customer.MerchantID,
+			us.Customer.PhoneNumber,
+		); err != nil {
 			return err
 		}
 		// err = errors.ErrTelebirrError.New(cDDM.Body.ResultDesc)
@@ -182,7 +192,11 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		}
 
 		if err := s.RevertUserSubscriptionStatus(ctx, mandate.PaymentMethodID,
-			*us, cDDM.Body.ResultDesc); err != nil {
+			*us, cDDM.Body.ResultDesc,
+			constant.Telebirr,
+			uspm.PaymentMethodID,
+			us.Customer.MerchantID,
+			us.Customer.PhoneNumber); err != nil {
 			return err
 		}
 		return errT

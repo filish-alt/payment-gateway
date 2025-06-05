@@ -291,6 +291,21 @@ func (c CheckoutSubscription) Validate() error {
 Mandate DTO
 *****************************************************************
 */
+
+type ExpiredMandate struct {
+	Mandate
+	UserSubscriptionStatus        constant.Status
+	UserSubscriptionPaymentMethod struct {
+		Status          constant.Status
+		PaymentMethodID uuid.UUID
+		ID              uuid.UUID
+	}
+	Customer struct {
+		PhoneNumber string
+		MerchantID  uuid.UUID
+	}
+}
+
 type Mandate struct {
 	ID                       uuid.UUID
 	PaymentMethodID          uuid.UUID
