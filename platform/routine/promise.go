@@ -2,9 +2,10 @@ package promise
 
 import (
 	"context"
+	"crypto/rand"
 	"fmt"
-	"math/rand"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -25,7 +26,7 @@ type workerPool struct {
 // InitializeGlobalWorkerPool creates the global worker pool (safe for concurrent calls)
 func InitializeGlobalWorkerPool(maxWorkers int) {
 	initPoolOnce.Do(func() {
-		if maxWorkers <= 0 {
+		if maxWorkers > 0 {
 			globalWorkerPool = &workerPool{
 				sem: make(chan struct{}, maxWorkers),
 			}
@@ -35,15 +36,17 @@ func InitializeGlobalWorkerPool(maxWorkers int) {
 
 type ContextKey string
 
+// Routine encapsulates a named, cancellable piece of work that can be run under concurrency control.
 type Routine struct {
 	Name           string
 	Operation      func(ctx context.Context, log logit.Logger)
-	NoWait         bool
-	Timeout        time.Duration
+	NoWait         bool          // if true, do not enforce a timeout
+	Timeout        time.Duration // maximum time this routine is allowed to run (if NoWait == false)
 	OnCancelled    func(ctx context.Context, log logit.Logger)
-	RandomDelayMax time.Duration
+	RandomDelayMax time.Duration // if >0, injects a random startup delay of up to this duration
 }
 
+// RetryParams holds parameters for exponential-backoff retries.
 type RetryParams struct {
 	InitialInterval     time.Duration
 	RandomizationFactor float64
@@ -52,15 +55,16 @@ type RetryParams struct {
 	MaxElapsedTime      time.Duration
 }
 
+// Job[T] is a generic type representing a unit of work that returns a T and may be retried.
 type Job[T any] struct {
 	Name      string
-	Operation func(ctx context.Context) (T, error)
-	OnSuccess func(ctx context.Context, result T) error
-	OnRetry   func(ctx context.Context, err error)
-	OnFailure func(ctx context.Context, err error) error
+	Operation func(ctx context.Context) (T, error)       // the actual work
+	OnSuccess func(ctx context.Context, result T) error  // called after a successful Operation
+	OnRetry   func(ctx context.Context, err error)       // called before each retry
+	OnFailure func(ctx context.Context, err error) error // called if all retries fail
 }
 
-// ExecuteRoutine runs a routine with global concurrency control
+// ExecuteRoutine runs a Routine, subject to the global worker-pool concurrency limit (if initialized).
 func ExecuteRoutine(ctx context.Context, routine Routine, log logit.Logger) {
 	if globalWorkerPool != nil {
 		globalWorkerPool.executeRoutine(ctx, routine, log)
@@ -69,7 +73,7 @@ func ExecuteRoutine(ctx context.Context, routine Routine, log logit.Logger) {
 	}
 }
 
-// executeRoutine runs a routine through the worker pool
+// executeRoutine enqueues the routine into the worker pool semaphore.
 func (wp *workerPool) executeRoutine(ctx context.Context, routine Routine, log logit.Logger) {
 	select {
 	case wp.sem <- struct{}{}: // Acquire semaphore slot
@@ -113,11 +117,12 @@ func newRoutineRunnerFunc(parentCtx context.Context, routine Routine, log logit.
 			handleRoutineTermination(parentCtx, routine, log, "timed out", context.DeadlineExceeded)
 		case <-parentCtx.Done():
 			err := parentCtx.Err()
-			if err == context.Canceled {
+			switch err {
+			case context.Canceled:
 				handleRoutineTermination(parentCtx, routine, log, "context cancelled", err)
-			} else if err == context.DeadlineExceeded {
+			case context.DeadlineExceeded:
 				handleRoutineTermination(parentCtx, routine, log, "timed out", err)
-			} else {
+			default:
 				handleRoutineTermination(parentCtx, routine, log, "context done", err)
 			}
 		}
@@ -139,7 +144,20 @@ func executeOperation(
 	}()
 
 	if routine.RandomDelayMax > 0 {
-		delay := time.Duration(rand.Int63n(int64(routine.RandomDelayMax))) //nolint:gosec
+		b := make([]byte, 8)
+		_, err := rand.Read(b)
+		var delay time.Duration
+		if err == nil {
+			n := int64(b[0])<<56 | int64(b[1])<<48 | int64(b[2])<<40 | int64(b[3])<<32 |
+				int64(b[4])<<24 | int64(b[5])<<16 | int64(b[6])<<8 | int64(b[7])
+			if n < 0 {
+				n = -n
+			}
+			delay = time.Duration(n % int64(routine.RandomDelayMax))
+		} else {
+			delay = 0
+		}
+
 		select {
 		case <-time.After(delay):
 			log.Info(ctx, "routine delayed",
@@ -212,7 +230,7 @@ func PushJobWithRetryLimit[T any](
 	log logit.Logger,
 	params RetryParams,
 	job Job[T],
-	maxAttempts int,
+	maxAttempts int32,
 ) {
 	if maxAttempts < 1 {
 		maxAttempts = 1
@@ -224,8 +242,7 @@ func PushJobWithRetryLimit[T any](
 
 func buildJobRoutine[T any](job Job[T], operation func(context.Context, logit.Logger)) Routine {
 	return Routine{
-		Name:   job.Name,
-		NoWait: true, // Disable routine-level timeout
+		Name: job.Name,
 		OnCancelled: func(ctx context.Context, log logit.Logger) {
 			if job.OnFailure != nil {
 				cleanupCtx := context.WithoutCancel(ctx)
@@ -277,7 +294,6 @@ func createRetryOperation[T any](
 			eb,
 			notify,
 		)
-
 		handleFinalJobState(ctx, log, job, err)
 	}
 }
@@ -286,16 +302,21 @@ func createLimitedRetryOperation[T any](
 	parentCtx context.Context,
 	params RetryParams,
 	job Job[T],
-	maxAttempts int,
+	maxAttempts int32,
 ) func(context.Context, logit.Logger) {
 	return func(ctx context.Context, log logit.Logger) {
 		eb := newExponentialBackoff(params)
+
+		attempt := int32(0)
+
 		ctx, cancel := context.WithTimeout(parentCtx, params.MaxElapsedTime)
 		defer cancel()
 
-		attempt := 0
-
 		operation := func(ctx context.Context) error {
+			if atomic.LoadInt32(&attempt) >= maxAttempts {
+				return backoff.Permanent(fmt.Errorf("maximum attempts reached (%d)", maxAttempts))
+			}
+
 			result, err := job.Operation(ctx)
 			if err != nil {
 				return err
@@ -307,7 +328,7 @@ func createLimitedRetryOperation[T any](
 		}
 
 		notify := func(err error, delay time.Duration) {
-			attempt++
+			current := atomic.AddInt32(&attempt, 1)
 			if job.OnRetry != nil {
 				job.OnRetry(ctx, err)
 			}
@@ -315,8 +336,8 @@ func createLimitedRetryOperation[T any](
 				zap.String("job-name", job.Name),
 				zap.Error(err),
 				zap.Duration("delay", delay),
-				zap.Int("attempt", attempt),
-				zap.Int("max_attempts", maxAttempts))
+				zap.Int32("attempt", current),
+				zap.Int32("max_attempts", maxAttempts))
 		}
 
 		limitedOp := func() error {
