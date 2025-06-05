@@ -293,7 +293,7 @@ func TestConcurrentWorkerPoolExecution(t *testing.T) {
 	for i := 0; i < numRoutines; i++ {
 		ExecuteRoutine(context.Background(), Routine{
 			Name: fmt.Sprintf("concurrent-routine-%d", i),
-			Operation: func(ctx context.Context, log logit.Logger) {
+			Operation: func(_ context.Context, _ logit.Logger) {
 				defer wg.Done()
 				// Track active workers
 				current := atomic.AddInt32(&activeWorkers, 1)
@@ -334,7 +334,7 @@ func TestWorkerPoolSaturation(t *testing.T) {
 	// First task blocks the worker
 	ExecuteRoutine(context.Background(), Routine{
 		Name: "blocking-routine",
-		Operation: func(ctx context.Context, log logit.Logger) {
+		Operation: func(_ context.Context, _ logit.Logger) {
 			mutex.Lock()
 			executionOrder = append(executionOrder, 1)
 			mutex.Unlock()
@@ -352,7 +352,7 @@ func TestWorkerPoolSaturation(t *testing.T) {
 	// Second task should queue
 	ExecuteRoutine(context.Background(), Routine{
 		Name: "queued-routine-1",
-		Operation: func(ctx context.Context, log logit.Logger) {
+		Operation: func(_ context.Context, _ logit.Logger) {
 			mutex.Lock()
 			executionOrder = append(executionOrder, 2)
 			mutex.Unlock()
@@ -363,7 +363,7 @@ func TestWorkerPoolSaturation(t *testing.T) {
 	// Third task should also queue
 	ExecuteRoutine(context.Background(), Routine{
 		Name: "queued-routine-2",
-		Operation: func(ctx context.Context, log logit.Logger) {
+		Operation: func(_ context.Context, _ logit.Logger) {
 			mutex.Lock()
 			executionOrder = append(executionOrder, 3)
 			mutex.Unlock()
@@ -444,7 +444,7 @@ func TestRoutinePanicRecovery(t *testing.T) {
 	// Fire off the routine. It will panic immediately.
 	ExecuteRoutine(context.Background(), Routine{
 		Name: "panic-routine",
-		Operation: func(ctx context.Context, log logit.Logger) {
+		Operation: func(_ context.Context, _ logit.Logger) {
 			panic("simulated panic")
 		},
 	}, logger)
@@ -536,11 +536,11 @@ func TestOnCancelledPanic(t *testing.T) {
 
 	ExecuteRoutine(ctx, Routine{
 		Name: "cleanup-panic-routine",
-		Operation: func(ctx context.Context, log logit.Logger) {
+		Operation: func(ctx context.Context, _ logit.Logger) {
 			defer wg.Done()
 			<-ctx.Done()
 		},
-		OnCancelled: func(ctx context.Context, log logit.Logger) {
+		OnCancelled: func(_ context.Context, _ logit.Logger) {
 			panic("cleanup panic")
 		},
 	}, logger)

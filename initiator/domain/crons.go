@@ -128,11 +128,6 @@ func (j *Job) InitiateCronJobsFromModule() error {
 		expireUserSubscription = "@every 30m"
 	}
 
-	var callback = viper.GetString("cron.spec.call_back_timer")
-	if callback == "" {
-		callback = "@every 30m"
-	}
-
 	var airtimeFirstpayment = viper.GetString("cron.spec.airtime_first_payment")
 	if airtimeFirstpayment == "" {
 		airtimeFirstpayment = "@every 30m"
