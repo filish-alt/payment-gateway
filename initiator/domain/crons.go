@@ -20,6 +20,7 @@ type jobsOption struct {
 	delay         time.Duration
 	timeout       time.Duration
 }
+
 type Job struct {
 	Cron   *cron.Cron
 	Module Module
@@ -43,21 +44,23 @@ func (j *Job) getCronJobRoutine(option jobsOption) promise.Routine {
 				log.Error(ctx, "error locking cron lock",
 					zap.Error(err),
 					zap.String("cron-name", option.name))
-
 				return
 			}
-			if locked {
-				option.scheduledFunc(ctx)
+			if !locked {
+				log.Info(ctx, "cron job is already running",
+					zap.String("cron-name", option.name))
+				return
+			}
+
+			defer func() {
 				if err := j.Module.cron.Unlock(ctx, option.name); err != nil {
 					log.Error(ctx, "error unlocking cron lock",
 						zap.Error(err),
 						zap.String("cron-name", option.name))
 				}
-			} else {
-				log.Info(ctx, "cron job is already running",
-					zap.String("cron-name", option.name),
-				)
-			}
+			}()
+
+			option.scheduledFunc(ctx)
 		},
 		OnCancelled: func(ctx context.Context, log logit.Logger) {
 			if err := j.Module.cron.Unlock(ctx, option.name); err != nil {
@@ -73,25 +76,22 @@ func (j *Job) getCronJobRoutine(option jobsOption) promise.Routine {
 
 func (j *Job) RegisterJobs(options []jobsOption) error {
 	for _, option := range options {
-		// create lock install if not exist
 		if err := j.Module.cron.AddCron(context.Background(), option.name); err != nil {
 			j.Log.Error(context.Background(),
-				"skipping cron job due to error while creating cron lock",
+				"skipping cron job due to error creating cron lock",
 				zap.String("cron-name", option.name),
 				zap.Error(err),
 			)
-
 			continue
 		}
 
-		_, err := j.Cron.AddFunc(option.spec,
-			promise.GetExecutableRoutine(
-				context.WithValue(context.Background(),
-					//TODO: check the use of ContextKey
-					promise.ContextKey("x-request-id"), uuid.NewString()),
-				j.getCronJobRoutine(option), j.Log))
+		_, err := j.Cron.AddFunc(option.spec, func() {
+			ctx := context.WithValue(context.Background(), promise.ContextKey("x-request-id"), uuid.NewString())
+			routine := j.getCronJobRoutine(option)
+			promise.GetExecutableRoutine(ctx, routine, j.Log)()
+		})
 		if err != nil {
-			return err
+			return fmt.Errorf("failed to register cron job %s: %w", option.name, err)
 		}
 	}
 	return nil
@@ -100,24 +100,30 @@ func (j *Job) RegisterJobs(options []jobsOption) error {
 // we should all register cron jobs here
 
 func (j *Job) InitiateCronJobsFromModule() error {
-	// add spec from config or according to the rule of cronV3
-	var recurringPaymentSchedule = viper.GetString("cron.spec.recurring_payment")
+	// Initiating all failed callbacks on startup...
+	j.Module.Callback.InitiateFailedCallbacks(context.Background())
+
+	recurringPaymentSchedule := viper.GetString("cron.spec.recurring_payment")
 	if recurringPaymentSchedule == "" {
 		recurringPaymentSchedule = "@every 30m"
 	}
-	var cancelUserSubscription = viper.GetString("cron.spec.cancel_user_subscription")
+
+	cancelUserSubscription := viper.GetString("cron.spec.cancel_user_subscription")
 	if cancelUserSubscription == "" {
 		cancelUserSubscription = "@every 5m"
 	}
-	var payOutSchedule = viper.GetString("cron.spec.payout")
+
+	payOutSchedule := viper.GetString("cron.spec.payout")
 	if payOutSchedule == "" {
 		payOutSchedule = "0 0 * * *"
 	}
-	var cancelUserSubscriptionAtPeriodEnd = viper.GetString("cron.spec.cancel_user_subscription_at_period_end")
+
+	cancelUserSubscriptionAtPeriodEnd := viper.GetString("cron.spec.cancel_user_subscription_at_period_end")
 	if cancelUserSubscriptionAtPeriodEnd == "" {
 		cancelUserSubscriptionAtPeriodEnd = "0 0 * * *"
 	}
-	var expireUserSubscription = viper.GetString("cron.spec.expire_user_subscription.timer")
+
+	expireUserSubscription := viper.GetString("cron.spec.expire_user_subscription.timer")
 	if expireUserSubscription == "" {
 		expireUserSubscription = "@every 30m"
 	}
@@ -137,55 +143,50 @@ func (j *Job) InitiateCronJobsFromModule() error {
 		CleanUpExpiredMandates = "@every 30m"
 	}
 
-	err := j.RegisterJobs([]jobsOption{
-		// initiate jobs
+	jobs := []jobsOption{
 		{
 			name:          "recurring-payment-initiator",
 			spec:          recurringPaymentSchedule,
 			scheduledFunc: j.Module.UserSubscription.InitiateRecurringPayment,
-			delay:         5 * time.Millisecond,
+			delay:         2 * time.Second,
 		},
 		{
 			name:          "cancel-user-subscriptions-with-status-cancelling",
 			spec:          cancelUserSubscription,
 			scheduledFunc: j.Module.UserSubscription.CancelUserSubscriptionWithStatusCancelling,
+			delay:         2 * time.Second,
 		},
 		{
 			name:          "payout-cron",
 			spec:          payOutSchedule,
 			scheduledFunc: j.Module.PayOut.Payout,
-			delay:         5 * time.Millisecond,
+			delay:         2 * time.Second,
 		},
 		{
 			name:          "cancel-user-subscriptions-with-cancel-at-period-end",
 			spec:          cancelUserSubscriptionAtPeriodEnd,
 			scheduledFunc: j.Module.UserSubscription.InitiateRecurringCancellSubscription,
-			delay:         5 * time.Millisecond,
+			delay:         2 * time.Second,
 		},
 		{
 			name:          "Expire-timed-out-subscriptions",
 			spec:          expireUserSubscription,
 			scheduledFunc: j.Module.UserSubscription.ExpireSubscription,
-			delay:         5 * time.Millisecond,
-		},
-		{
-			name:          "retry-failed-callbacks",
-			spec:          callback,
-			scheduledFunc: j.Module.UserSubscription.RetryFailedCallBacks,
-			delay:         5 * time.Millisecond,
+			delay:         2 * time.Second,
 		},
 		{
 			name:          "airtime-first-payment",
 			spec:          airtimeFirstpayment,
 			scheduledFunc: j.Module.UserSubscription.AirtimeRecurringFirstPayment,
-			delay:         5 * time.Millisecond,
+			delay:         2 * time.Second,
 		},
 		{
 			name:          "clean up expired mandates",
 			spec:          CleanUpExpiredMandates,
 			scheduledFunc: j.Module.UserSubscription.CleanUpExpiredMandates,
-			delay:         5 * time.Millisecond,
+			delay:         2 * time.Second,
 		},
-	})
-	return err
+	}
+
+	return j.RegisterJobs(jobs)
 }

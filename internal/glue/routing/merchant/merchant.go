@@ -195,6 +195,17 @@ func InitRoute(grp *gin.RouterGroup,
 			},
 		},
 		{
+			Method:  http.MethodPatch,
+			Path:    "/approve_partnership/:partnership_id",
+			Handler: handler.ApprovePartnership,
+			Domain:  []state.Domain{authDomains.Merchant},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.ApprovePartnership],
+		},
+		{
 			Method:  http.MethodPost,
 			Path:    "/generate_key",
 			Handler: handler.GenerateMerchantKey,

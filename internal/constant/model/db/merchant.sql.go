@@ -59,6 +59,27 @@ func (q *Queries) CheckMerchantBankAccount(ctx context.Context, arg CheckMerchan
 	return i, err
 }
 
+const checkMerchantByTINOrLicenseExists = `-- name: CheckMerchantByTINOrLicenseExists :one
+SELECT EXISTS (
+  SELECT 1
+  FROM merchants
+  WHERE deleted_at IS NULL
+    AND (license_number = $1 OR tin_number = $2)
+)
+`
+
+type CheckMerchantByTINOrLicenseExistsParams struct {
+	LicenseNumber sql.NullString
+	TinNumber     string
+}
+
+func (q *Queries) CheckMerchantByTINOrLicenseExists(ctx context.Context, arg CheckMerchantByTINOrLicenseExistsParams) (bool, error) {
+	row := q.db.QueryRow(ctx, checkMerchantByTINOrLicenseExists, arg.LicenseNumber, arg.TinNumber)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const createMerchant = `-- name: CreateMerchant :one
 INSERT INTO "merchants" (
         "name",
@@ -363,19 +384,6 @@ func (q *Queries) GetDefaultMerchantBankAccount(ctx context.Context, id uuid.UUI
 		&i.Merchant,
 	)
 	return i, err
-}
-
-const getMerchantBYLicense = `-- name: GetMerchantBYLicense :one
-SELECT COUNT(license_number) AS count
-FROM merchants
-WHERE license_number = $1
-`
-
-func (q *Queries) GetMerchantBYLicense(ctx context.Context, licenseNumber sql.NullString) (int64, error) {
-	row := q.db.QueryRow(ctx, getMerchantBYLicense, licenseNumber)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
 }
 
 const getMerchantByID = `-- name: GetMerchantByID :one

@@ -226,6 +226,16 @@ definitions:
     x-enum-varnames:
     - InvitationTypeUser
     - InvitationTypeMerchant
+  constant.Method:
+    enum:
+    - POST
+    - PUT
+    - PATCH
+    type: string
+    x-enum-varnames:
+    - MethodPost
+    - MethodPut
+    - MethodPatch
   constant.PaymentProvider:
     enum:
     - TELEBIRR
@@ -251,11 +261,13 @@ definitions:
     - RECURRING
     - ONETIME
     - BILLER
+    - CANCEL
     type: string
     x-enum-varnames:
     - PaymentTypeRecurring
     - PaymentTypeOneTime
     - PaymentTypeBiller
+    - PaymentTypeCancel
   constant.QrCodeType:
     enum:
     - DYNAMIC
@@ -278,6 +290,7 @@ definitions:
     - PASSDUE
     - ACC_TX_PENDING
     - WEBHOOK_PENDING
+    - ARCHIVED
     type: string
     x-enum-varnames:
     - StatusPending
@@ -292,6 +305,7 @@ definitions:
     - StatusPassDue
     - StatusAccountingTransactionPending
     - StatusWebHookPending
+    - StatusArchieved
   constant.StatusBool:
     enum:
     - "YES"
@@ -594,6 +608,72 @@ definitions:
           UserID is the unique identifier for the user responsible for this activity log.
           This field is optional.
           example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+    type: object
+  dto.CallBack:
+    properties:
+      call_back_action:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      last_response_code:
+        type: integer
+      locked:
+        $ref: '#/definitions/constant.StatusBool'
+      merchant_id:
+        type: string
+      method:
+        $ref: '#/definitions/constant.Method'
+      next_retry_at:
+        type: string
+      payment_intent_id:
+        type: string
+      payment_provider:
+        $ref: '#/definitions/constant.PaymentProvider'
+      payment_type:
+        $ref: '#/definitions/constant.PaymentType'
+      reason_failed:
+        type: string
+      source:
+        type: string
+      status:
+        type: string
+      transaction_id:
+        type: string
+      trials:
+        type: integer
+      trigger_count:
+        type: integer
+      updated_at:
+        type: string
+      url:
+        type: string
+      user_subscription_id:
+        type: string
+    type: object
+  dto.CallbackHistory:
+    properties:
+      callback:
+        $ref: '#/definitions/dto.CallBack'
+      callback_id:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      next_retry_at:
+        type: string
+      reason_failed:
+        type: string
+      response_code:
+        type: integer
+      retry_count:
+        type: integer
+      status:
+        type: string
+      updated_at:
         type: string
     type: object
   dto.CancelUserSubscriptions:
@@ -1721,6 +1801,8 @@ definitions:
         type: string
       id:
         type: string
+      isApproved:
+        $ref: '#/definitions/constant.StatusBool'
       parentID:
         type: string
       partnerID:
@@ -3120,7 +3202,8 @@ paths:
             - properties:
                 data:
                   type: string
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
       summary: Uploads an asset file to the server storage
       tags:
@@ -3174,7 +3257,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/cbemobile.CBEMobilePaymentResponse'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -3216,7 +3300,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/cbemobile.CBEMobileQueryResponse'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -3258,7 +3343,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/cbemobile.TokenResponse'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -3300,7 +3386,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.DiscountedSubscriptionDetail'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -3339,7 +3426,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.QrCode'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: Invalid qr_data | Not found | Server error
@@ -3384,7 +3472,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: Invalid input | Unauthorized | Server error
@@ -3725,7 +3814,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Discount'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -3835,7 +3925,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Discount'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -3875,7 +3966,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/constant.StatusBool'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -3892,6 +3984,52 @@ paths:
       summary: Discount Code Exists
       tags:
       - discounts
+  /merchant/{merchant_id}/callbacks/{callback_id}/trigger:
+    post:
+      consumes:
+      - application/json
+      description: Manually trigger a specific callback using its unique ID.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        type: string
+      - description: Unique identifier of the callback to trigger
+        in: path
+        name: callback_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  type: object
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Trigger a callback by its ID
+      tags:
+      - callbacks
   /merchant_detail/:
     get:
       consumes:
@@ -3908,7 +4046,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -3954,7 +4093,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -3995,7 +4135,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -4045,7 +4186,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -4095,7 +4237,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -4175,7 +4318,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.MerchantBankAccount'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -4227,7 +4371,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.MerchantBankAccount'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -4307,6 +4452,184 @@ paths:
       summary: Get activityLog List
       tags:
       - activitylog
+  /merchants/{merchant_id}/approve_partnership/{partnership_id}:
+    patch:
+      consumes:
+      - application/json
+      description: is used to approve partnership with parent merchant.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: partnership id
+        in: path
+        name: partnership_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: boolean
+        "400":
+          description: invalid input
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: invalid credentials
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "409":
+          description: already exist
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: internal server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Approve Partnership
+      tags:
+      - merchants
+  /merchants/{merchant_id}/callback-histories:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of callback histories.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        type: string
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.CallbackHistory'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get List of callback histories
+      tags:
+      - callbacks
+  /merchants/{merchant_id}/callbacks:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of callbacks.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        type: string
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.CallBack'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get List of callbacks
+      tags:
+      - callbacks
   /merchants/{merchant_id}/create_partner_merchant:
     post:
       consumes:
@@ -4330,7 +4653,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PartnerMerchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -4612,7 +4936,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Discount'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -4731,7 +5056,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Discount'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -4775,7 +5101,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/constant.StatusBool'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -4814,7 +5141,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -4861,7 +5189,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Wallet'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -4966,7 +5295,8 @@ paths:
             - properties:
                 data:
                   type: string
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5071,7 +5401,8 @@ paths:
             - properties:
                 data:
                   type: string
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5183,7 +5514,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5232,7 +5564,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5288,7 +5621,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentProviderConfig'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5417,7 +5751,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Price'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: Bad Request
@@ -5534,7 +5869,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Product'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5580,7 +5916,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Product'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5624,7 +5961,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Product'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5679,7 +6017,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Product'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5808,7 +6147,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PriceConfig'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5858,7 +6198,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.QrCode'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6138,7 +6479,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscription'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6188,7 +6530,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6272,7 +6615,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Transfer'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6316,7 +6660,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Transfer'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6628,7 +6973,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Wallet'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6673,7 +7019,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Wallet'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6724,7 +7071,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Wallet'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6776,7 +7124,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.QrCode'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: Invalid input | Server error
@@ -6817,7 +7166,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6863,7 +7213,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6908,7 +7259,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6956,8 +7308,10 @@ paths:
             allOf:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
-                data: {}
-                meta_data: {}
+                data:
+                  type: object
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -7275,7 +7629,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscription'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -7315,7 +7670,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscriptionDetail'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -7361,7 +7717,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscription'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -7412,7 +7769,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscription'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -7492,6 +7850,174 @@ paths:
       summary: Get activityLog List
       tags:
       - activitylog
+  /system/callback-histories:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of callback histories.
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.CallbackHistory'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get List of callback histories
+      tags:
+      - callbacks
+  /system/callbacks:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of callbacks.
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.CallBack'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get List of callbacks
+      tags:
+      - callbacks
+  /system/callbacks/{callback_id}/trigger:
+    post:
+      consumes:
+      - application/json
+      description: Manually trigger a specific callback using its unique ID.
+      parameters:
+      - description: Unique identifier of the callback to trigger
+        in: path
+        name: callback_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  type: object
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Trigger a callback by its ID
+      tags:
+      - callbacks
   /system/configs:
     get:
       consumes:
@@ -7577,7 +8103,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Config'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -7978,7 +8505,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -8019,7 +8547,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -8069,7 +8598,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -8151,7 +8681,8 @@ paths:
             allOf:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -8197,7 +8728,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Wallet'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -8301,7 +8833,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -8436,7 +8969,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Product'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -8827,7 +9361,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/telebirr.CallBackResponse'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: Bad Request
@@ -8871,7 +9406,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Transfer'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -8911,7 +9447,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Transfer'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request

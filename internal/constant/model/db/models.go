@@ -63,6 +63,7 @@ const (
 	CallBackStatusesPROCESSING CallBackStatuses = "PROCESSING"
 	CallBackStatusesSUCCEEDED  CallBackStatuses = "SUCCEEDED"
 	CallBackStatusesFAILED     CallBackStatuses = "FAILED"
+	CallBackStatusesARCHIVED   CallBackStatuses = "ARCHIVED"
 )
 
 func (e *CallBackStatuses) Scan(src interface{}) error {
@@ -187,6 +188,49 @@ func (ns NullFrequency) Value() (driver.Value, error) {
 	return string(ns.Frequency), nil
 }
 
+type Methods string
+
+const (
+	MethodsPOST  Methods = "POST"
+	MethodsPUT   Methods = "PUT"
+	MethodsPATCH Methods = "PATCH"
+)
+
+func (e *Methods) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = Methods(s)
+	case string:
+		*e = Methods(s)
+	default:
+		return fmt.Errorf("unsupported scan type for Methods: %T", src)
+	}
+	return nil
+}
+
+type NullMethods struct {
+	Methods Methods
+	Valid   bool // Valid is true if Methods is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullMethods) Scan(value interface{}) error {
+	if value == nil {
+		ns.Methods, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.Methods.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullMethods) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.Methods), nil
+}
+
 type PaymentStatus string
 
 const (
@@ -232,6 +276,50 @@ func (ns NullPaymentStatus) Value() (driver.Value, error) {
 		return nil, nil
 	}
 	return string(ns.PaymentStatus), nil
+}
+
+type PaymentType string
+
+const (
+	PaymentTypeONETIME   PaymentType = "ONETIME"
+	PaymentTypeRECURRING PaymentType = "RECURRING"
+	PaymentTypeBILLER    PaymentType = "BILLER"
+	PaymentTypeCANCEL    PaymentType = "CANCEL"
+)
+
+func (e *PaymentType) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = PaymentType(s)
+	case string:
+		*e = PaymentType(s)
+	default:
+		return fmt.Errorf("unsupported scan type for PaymentType: %T", src)
+	}
+	return nil
+}
+
+type NullPaymentType struct {
+	PaymentType PaymentType
+	Valid       bool // Valid is true if PaymentType is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullPaymentType) Scan(value interface{}) error {
+	if value == nil {
+		ns.PaymentType, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.PaymentType.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullPaymentType) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.PaymentType), nil
 }
 
 type QrCodesType string
@@ -625,6 +713,27 @@ type CallBack struct {
 	UserSubscriptionID uuid.NullUUID
 	ReasonFailed       sql.NullString
 	Locked             StatusBool
+	MerchantID         uuid.UUID
+	TransactionID      uuid.NullUUID
+	PaymentType        PaymentType
+	PaymentProvider    sql.NullString
+	Method             Methods
+	LastResponseCode   sql.NullInt64
+	NextRetryAt        sql.NullTime
+	TriggerCount       int64
+}
+
+type CallbackHistory struct {
+	ID           uuid.UUID
+	CallbackID   uuid.UUID
+	Status       CallBackStatuses
+	ResponseCode int64
+	ReasonFailed sql.NullString
+	RetryCount   int64
+	NextRetryAt  sql.NullTime
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+	DeletedAt    sql.NullTime
 }
 
 type Config struct {
@@ -771,6 +880,8 @@ type PartnerMerchant struct {
 	PaymentDelayInterval string
 	CreatedAt            time.Time
 	UpdatedAt            time.Time
+	IsApproved           StatusBool
+	DeletedAt            sql.NullTime
 }
 
 type PaymentIntent struct {

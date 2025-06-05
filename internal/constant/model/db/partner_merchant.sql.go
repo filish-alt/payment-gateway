@@ -24,7 +24,7 @@ ON CONFLICT (partner_id, parent_id,third_party_id) DO UPDATE SET
     payment_delay_interval = EXCLUDED.payment_delay_interval,
     updated_at = NOW()
 RETURNING 
-    id, third_party_id, partner_id, parent_id, status, amount_type, amount, payment_delay_interval::string, created_at, updated_at
+    id, third_party_id, partner_id, parent_id, status, amount_type, amount, payment_delay_interval::string, created_at, updated_at, is_approved
 `
 
 type CreatePartnerMerchantParams struct {
@@ -47,6 +47,7 @@ type CreatePartnerMerchantRow struct {
 	PaymentDelayInterval string
 	CreatedAt            time.Time
 	UpdatedAt            time.Time
+	IsApproved           StatusBool
 }
 
 func (q *Queries) CreatePartnerMerchant(ctx context.Context, arg CreatePartnerMerchantParams) (CreatePartnerMerchantRow, error) {
@@ -70,17 +71,18 @@ func (q *Queries) CreatePartnerMerchant(ctx context.Context, arg CreatePartnerMe
 		&i.PaymentDelayInterval,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.IsApproved,
 	)
 	return i, err
 }
 
 const getPartnerMerchantByPartnerAndParent = `-- name: GetPartnerMerchantByPartnerAndParent :one
 SELECT 
-    id, third_party_id, partner_id, parent_id, status, amount_type, amount, payment_delay_interval::string, created_at, updated_at
+    id, third_party_id, partner_id, parent_id, status, amount_type, amount, payment_delay_interval::string, created_at, updated_at, is_approved
 FROM 
     partner_merchants
 WHERE 
-    partner_id = $1 AND parent_id = $2
+    partner_id = $1 AND parent_id = $2 AND deleted_at IS NULL
 `
 
 type GetPartnerMerchantByPartnerAndParentParams struct {
@@ -99,6 +101,7 @@ type GetPartnerMerchantByPartnerAndParentRow struct {
 	PaymentDelayInterval string
 	CreatedAt            time.Time
 	UpdatedAt            time.Time
+	IsApproved           StatusBool
 }
 
 func (q *Queries) GetPartnerMerchantByPartnerAndParent(ctx context.Context, arg GetPartnerMerchantByPartnerAndParentParams) (GetPartnerMerchantByPartnerAndParentRow, error) {
@@ -115,6 +118,67 @@ func (q *Queries) GetPartnerMerchantByPartnerAndParent(ctx context.Context, arg 
 		&i.PaymentDelayInterval,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.IsApproved,
 	)
 	return i, err
+}
+
+const getPartnershipByIDAndPartnerID = `-- name: GetPartnershipByIDAndPartnerID :one
+SELECT id, third_party_id, partner_id, parent_id, status, amount_type, amount, payment_delay_interval::string, created_at, updated_at, is_approved
+FROM partner_merchants
+WHERE id = $1 AND partner_id = $2 AND deleted_at IS NULL
+`
+
+type GetPartnershipByIDAndPartnerIDParams struct {
+	ID        uuid.UUID
+	PartnerID uuid.UUID
+}
+
+type GetPartnershipByIDAndPartnerIDRow struct {
+	ID                   uuid.UUID
+	ThirdPartyID         string
+	PartnerID            uuid.UUID
+	ParentID             uuid.UUID
+	Status               Status
+	AmountType           AmountType
+	Amount               decimal.Decimal
+	PaymentDelayInterval string
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+	IsApproved           StatusBool
+}
+
+func (q *Queries) GetPartnershipByIDAndPartnerID(ctx context.Context, arg GetPartnershipByIDAndPartnerIDParams) (GetPartnershipByIDAndPartnerIDRow, error) {
+	row := q.db.QueryRow(ctx, getPartnershipByIDAndPartnerID, arg.ID, arg.PartnerID)
+	var i GetPartnershipByIDAndPartnerIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.ThirdPartyID,
+		&i.PartnerID,
+		&i.ParentID,
+		&i.Status,
+		&i.AmountType,
+		&i.Amount,
+		&i.PaymentDelayInterval,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.IsApproved,
+	)
+	return i, err
+}
+
+const updateIsApproved = `-- name: UpdateIsApproved :exec
+UPDATE partner_merchants
+SET is_approved = $1
+WHERE id = $2 AND deleted_at IS NULL
+`
+
+type UpdateIsApprovedParams struct {
+	IsApproved StatusBool
+	ID         uuid.UUID
+}
+
+func (q *Queries) UpdateIsApproved(ctx context.Context, arg UpdateIsApprovedParams) error {
+	_, err := q.db.Exec(ctx, updateIsApproved, arg.IsApproved, arg.ID)
+	return err
 }

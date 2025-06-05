@@ -390,6 +390,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 				return nil, err
 			}
 		}
+		// Todo: send failed callback
 		return p, nil
 	}
 
@@ -524,7 +525,11 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	if err != nil {
 		return nil, err
 	}
-
+	us, err = s.userSubscriptionPersistence.GetUserSubscriptionsByMethodID(ctx,
+		sc.Payment.UserSubscriptionMethodID)
+	if err != nil {
+		return nil, err
+	}
 	if uspm.TotalCyclesPaid == 0 {
 		err = s.WsMessage(ctx, updateSubscriptionParam)
 		if err != nil {
@@ -729,13 +734,27 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		return nil, err
 	}
 
-	err = s.AddUserSubscriptionPaymentEvent(ctx, paymentIntent.ID)
-	if err != nil {
+	cbs := s.TranslateSubscriptionPaymentStatus(paymentIntent, us)
+	if err := s.HandleSubscriptionCallback(ctx, dto.CreateCallbackParams{
+		URL:                paymentIntent.CallBackURL,
+		Method:             constant.MethodPost,
+		PaymentType:        paymentIntent.PaymentType,
+		Status:             constant.StatusProcessing,
+		CallBackAction:     cbs.Type,
+		Source:             cbs.Source,
+		MerchantID:         paymentIntent.MerchantID,
+		PaymentIntentID:    paymentIntent.ID,
+		UserSubscriptionID: us.ID,
+		PaymentProvider:    sc.PaymentMethodName,
+		TransactionID:      trx.ID,
+		Locked:             constant.StatusBoolYes,
+	}, paymentIntent); err != nil {
 		return nil, err
 	}
 
 	return paymentIntent, nil
 }
+
 func (s *userSubscription) WsMessage(ctx context.Context, sc dto.UserSubscription) error {
 	res := dto.PaymentVerificationRespnse{
 		ID:          sc.ID.String(),
@@ -751,7 +770,7 @@ func (s *userSubscription) WsMessage(ctx context.Context, sc dto.UserSubscriptio
 		return err
 	}
 	_, err = s.pubsub.SendMessage(ctx, pubsub.Event{
-		Type: s.eventType,
+		Type: string(constant.PubSubPaymentConfirmation),
 		Data: data,
 	})
 	if err != nil {
@@ -790,11 +809,11 @@ func (s *userSubscription) RevertUserSubscriptionStatus(
 		}
 
 		mandate, err := s.userSubscriptionPersistence.GetUserMandateBySubscriptionPaymnetMethodID(ctx, usmID)
-		if err != nil && errorx.IsOfType(err, errors.ErrNoRecordFound) {
+		if err != nil && !errorx.IsOfType(err, errors.ErrNoRecordFound) {
 			return err
 		}
 
-		if mandate.Status == constant.StatusActive {
+		if mandate != nil && mandate.Status == constant.StatusActive {
 			return s.cancelMandate(ctx, paymentProviderName, paymentProviderID, usmID, merchantID, customerPhoneNumber)
 		}
 	}
@@ -849,4 +868,72 @@ func FilterPaymentMethods(pm []dto.PaymentMethod, id []uuid.UUID) []dto.PaymentM
 		}
 	}
 	return res
+}
+
+func (s *userSubscription) TranslateSubscriptionPaymentStatus(
+	p *dto.PaymentIntent,
+	us *dto.UserSubscription) dto.StatusResult {
+
+	sr := dto.StatusResult{}
+	switch p.Status {
+	case constant.StatusSucceeded:
+		sr.Source = string(constant.ChargeSuccess)
+	default:
+		sr.Source = string(constant.ChargeFailed)
+	}
+
+	switch {
+	case us.TotalCyclesPaid == 1 && constant.Status(p.Status) == constant.StatusSucceeded:
+		sr.Type = string(constant.AddSubscriptionConfirmed)
+	case us.TotalCyclesPaid > 1 && constant.Status(p.Status) == constant.StatusSucceeded:
+		sr.Type = string(constant.SubscriptionRenewed)
+	}
+
+	return sr
+}
+
+func (s *userSubscription) TranslateSubscriptionStatus(
+	us *dto.UserSubscription) dto.StatusResult {
+
+	sr := dto.StatusResult{}
+
+	switch us.Status {
+	case constant.StatusPassDue:
+		sr.Type = string(constant.FailedToRenewSubscription)
+		sr.Source = string(constant.SubscriptionSuspended)
+	case constant.StatusCancelled:
+		sr.Type = string(constant.UserSubscriptionCancelled)
+		sr.Source = string(constant.SubscriptionCancelled)
+	}
+
+	return sr
+}
+
+func (s *userSubscription) HandleSubscriptionCallback(ctx context.Context,
+	callback dto.CreateCallbackParams, pi *dto.PaymentIntent) error {
+	if err := callback.Validate(pi); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		s.logger.Error(ctx, "invalid input", zap.Error(err))
+		return err
+	}
+
+	cb, err := s.callBack.AddCallBack(ctx, callback)
+	if err != nil {
+		return err
+	}
+
+	// publish callback id
+	_, err = s.pubsub.SendMessage(ctx, pubsub.Event{
+		Type: string(constant.PubSubCallbackNotify),
+		Data: []byte(cb.ID.String()),
+	})
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "Error while writing to redis server")
+		s.logger.Error(ctx, "Error while writing to redis server",
+			zap.Error(err),
+			zap.String("channel", string(constant.PubSubCallbackNotify)),
+			zap.String("callback-id", cb.ID.String()))
+		return err
+	}
+	return nil
 }
