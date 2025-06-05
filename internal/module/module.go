@@ -45,6 +45,7 @@ type UserSubscription interface {
 	InitiateRecurringCancellSubscription(ctx context.Context)
 	WritePaymentVerification(ctx context.Context, response []byte)
 	ExpireSubscription(ctx context.Context)
+	CleanUpExpiredMandates(ctx context.Context)
 	AirtimeDataSync(ctx context.Context, req airtime.Envelope) error
 	AirtimeRecurringFirstPayment(ctx context.Context)
 }

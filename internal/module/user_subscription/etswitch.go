@@ -62,7 +62,11 @@ func (u *userSubscription) etSwitchCheckout(
 		if err := u.RevertUserSubscriptionStatus(ctx,
 			subscriptionMethod.ID,
 			subscription,
-			err.Error()); err != nil {
+			err.Error(),
+			constant.EtSwitch,
+			subscriptionMethod.PaymentMethodID,
+			subscription.Customer.MerchantID,
+			subscription.Customer.PhoneNumber); err != nil {
 			return nil, err
 		}
 
