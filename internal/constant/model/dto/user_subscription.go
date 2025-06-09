@@ -345,8 +345,11 @@ type CreateUserSubscriptionMethodsParams struct {
 }
 type UpdateUserSubscriptionMethodsParams struct {
 	Status          constant.Status
-	ReasonFailed    string
 	ID              uuid.UUID
+	FailedAttempts  *int32
+	LastFailedAt    *time.Time
+	NextRetryAt     *time.Time
+	FailureReason   *string
 	TotalCyclesPaid int64
 }
 
@@ -355,6 +358,10 @@ type UserSubscriptionPaymentMethod struct {
 	UserSubscriptionID uuid.UUID       `json:"user_subscription_id"`
 	PaymentMethodID    uuid.UUID       `json:"payment_method_id"`
 	Status             constant.Status `json:"status"`
+	FailedAttempts     int32           `json:"failed_attempts"`
+	LastFailedAt       time.Time       `json:"last_failed_at,omitempty"`
+	NextRetryAt        time.Time       `json:"next_retry_at,omitempty"`
+	FailureReason      string          `json:"failure_reason,omitempty"`
 	TotalCyclesPaid    int64           `json:"total_cycles_paid"`
 	CreatedAt          time.Time       `json:"created_at"`
 	UpdatedAt          time.Time       `json:"updated_at"`

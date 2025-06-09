@@ -305,3 +305,11 @@ activity_log:
   max_request_body_size: 1024
   max_response_body_size: 1024
   async_save: false
+circute_breaker:
+  max_consecutive_failures: 50
+  half_open_max_requests: 5
+  circute_open_period: 2h
+retry_config:
+  max_delay: 24h
+  base_delay: 1h
+  max_attempts: 10

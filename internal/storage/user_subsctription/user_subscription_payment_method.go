@@ -50,8 +50,11 @@ func (s *userSubscriptionPersistence) UpdateUserSubscriptionPaymentMethod(ctx co
 				SubscriptionStatus: db.SubscriptionStatus(req.Status),
 				Valid:              req.Status != "",
 			},
-			ReasonFailed:    sql.StringOrNull(req.ReasonFailed),
+			ReasonFailed:    sql.StringOrNullPntr(req.FailureReason),
 			TotalCyclesPaid: sql.Int64OrNull(req.TotalCyclesPaid),
+			FailedAttempts:  sql.Int32OrNullpntr(req.FailedAttempts),
+			LastFailedAt:    sql.TimeOrNullpntr(req.LastFailedAt),
+			NextRetryAt:     sql.TimeOrNullpntr(req.NextRetryAt),
 		})
 	if err != nil {
 
@@ -103,6 +106,10 @@ func (s *userSubscriptionPersistence) GetUserSubscriptionMethodByUserSubIDandSta
 		TotalCyclesPaid:    usermethod.TotalCyclesPaid.Int64,
 		CreatedAt:          usermethod.CreatedAt,
 		UpdatedAt:          usermethod.UpdatedAt,
+		FailedAttempts:     usermethod.FailedAttempts.Int32,
+		LastFailedAt:       usermethod.LastFailedAt.Time,
+		NextRetryAt:        usermethod.NextRetryAt.Time,
+		FailureReason:      usermethod.ReasonFailed.String,
 	}, nil
 }
 
@@ -227,5 +234,9 @@ func (s *userSubscriptionPersistence) GetUserSubscriptionPaymentMethodByID(ctx c
 		TotalCyclesPaid:    usermethod.TotalCyclesPaid.Int64,
 		CreatedAt:          usermethod.CreatedAt,
 		UpdatedAt:          usermethod.UpdatedAt,
+		FailedAttempts:     usermethod.FailedAttempts.Int32,
+		LastFailedAt:       usermethod.LastFailedAt.Time,
+		NextRetryAt:        usermethod.NextRetryAt.Time,
+		FailureReason:      usermethod.ReasonFailed.String,
 	}, nil
 }

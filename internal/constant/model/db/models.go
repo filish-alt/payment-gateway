@@ -1126,6 +1126,9 @@ type UserSubscriptionPaymentMethod struct {
 	DeletedAt          sql.NullTime
 	ReasonFailed       sql.NullString
 	TotalCyclesPaid    sql.NullInt64
+	FailedAttempts     sql.NullInt32
+	LastFailedAt       sql.NullTime
+	NextRetryAt        sql.NullTime
 }
 
 type Wallet struct {
