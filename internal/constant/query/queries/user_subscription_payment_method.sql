@@ -13,16 +13,23 @@ RETURNING "id",
 UPDATE "user_subscription_payment_methods" as uspm
 SET
 "status" = COALESCE(sqlc.narg('status'), status),
-"reason_failed" = COALESCE(sqlc.narg('reason_failed'), reason_failed),
+"failed_attempts" = $1,
+"last_failed_at" =  $2,
+"next_retry_at" = $3,
+"reason_failed" =  $4,
 "total_cycles_paid" = COALESCE(sqlc.narg('total_cycles_paid'), total_cycles_paid),
 "updated_at"=now()
-WHERE "id" = $1
+WHERE "id" = $5
     AND "deleted_at" IS NULL
 RETURNING 
     "id",
     "user_subscription_id",
     "payment_method_id",
     "status",
+    "failed_attempts",
+    "last_failed_at",
+    "next_retry_at",
+    "reason_failed",
     "total_cycles_paid",
     "created_at",
     "updated_at";
@@ -31,6 +38,10 @@ select "id",
     "user_subscription_id",
     "payment_method_id",
     "status",
+    "failed_attempts",
+    "last_failed_at",
+    "next_retry_at",
+    "reason_failed",
     "total_cycles_paid",
     "created_at",
     "updated_at"
@@ -43,6 +54,10 @@ select "id",
     "user_subscription_id",
     "payment_method_id",
     "status",
+    "failed_attempts",
+    "last_failed_at",
+    "next_retry_at",
+    "reason_failed",
     "total_cycles_paid",
     "created_at",
     "updated_at"

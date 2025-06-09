@@ -485,3 +485,76 @@ func (s *userSubscription) telebirrCancelUserSubscription(
 
 	return nil
 }
+
+func (s *userSubscription) telebirrCheckout(
+	ctx context.Context,
+	subscriptionMethod dto.UserSubscriptionPaymentMethod,
+	subscription dto.UserSubscription,
+	// flat discount value
+	_ decimal.Decimal,
+) (interface{}, error) {
+	// get provider config
+	providerConfig, ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        subscription.Customer.MerchantID,
+		PaymentMethodID:   subscriptionMethod.PaymentMethodID,
+		PaymentMethodName: constant.Telebirr,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	config := &s.teleBirrConfig
+	if ok {
+		config, ok = providerConfig.Config.(*state.TLConfig)
+		if !ok {
+			err = errors.ErrBadRequest.New(
+				"invalid payment provider configuration")
+			s.logger.Error(ctx,
+				"invalid payment provider configuration",
+				zap.String("payment_method", string(constant.Telebirr)),
+				zap.String("merchant_id", subscription.Customer.MerchantID.String()),
+				zap.Error(err),
+			)
+			return nil, err
+		}
+	}
+	//Create mandate
+	mandate, err := s.userSubscriptionPersistence.CreateUserMandate(ctx, dto.Mandate{
+		PaymentMethodID: subscriptionMethod.ID,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	//Send CreateMandate Request
+	timestamp := constant.DateString(time.Now())
+	cm, err := s.telebirrPlatform.CreateDDM(ctx, telebirr.CreateDDMRequest{
+		ID:                   mandate.ID,
+		TimeStamp:            timestamp,
+		ReceiverParty:        subscription.Customer.PhoneNumber,
+		PayerReferenceNumber: mandate.PayerRefID.String(),
+		FirstPaymentDate:     timestamp[:8],
+		Frequency:            string(subscription.Price.Frequency),
+		ExpiredDate:          constant.DateString(time.Now().AddDate(20, 0, 0))[:8],
+	}, config)
+	if err != nil {
+		if _, err := s.userSubscriptionPersistence.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
+			ID:     mandate.ID,
+			Status: constant.StatusFailed,
+		}); err != nil {
+			return nil, err
+		}
+		if err := s.RevertUserSubscriptionStatus(ctx, subscriptionMethod.ID,
+			subscription,
+			err.Error(),
+			constant.Telebirr,
+			subscriptionMethod.PaymentMethodID,
+			subscription.Customer.MerchantID,
+			subscription.Customer.PhoneNumber); err != nil {
+			return nil, err
+		}
+		return nil, err
+	}
+
+	return cm.Body, nil
+}

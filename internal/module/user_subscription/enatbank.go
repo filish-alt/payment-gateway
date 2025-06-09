@@ -178,3 +178,112 @@ func (s *userSubscription) enatBankCancelUserSubscription(
 
 	return nil
 }
+
+func (s *userSubscription) enatBankCheckout(
+	ctx context.Context,
+	subscriptionMethod dto.UserSubscriptionPaymentMethod,
+	subscription dto.UserSubscription,
+	// flat discount value
+	discountValue decimal.Decimal,
+) (interface{}, error) {
+	// get provider config
+	providerConfig, ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        subscription.Customer.MerchantID,
+		PaymentMethodID:   subscriptionMethod.PaymentMethodID,
+		PaymentMethodName: constant.EnatBank,
+	})
+	if err != nil {
+		return nil, err
+	}
+	pConfig := &s.enatBankParams
+	if ok {
+		pConfig, ok = providerConfig.Config.(*state.EnatBankConfig)
+		if !ok {
+			err = errors.ErrBadRequest.New(
+				"invalid payment provider configuration")
+			s.logger.Error(ctx,
+				"invalid payment provider configuration",
+				zap.String("payment_method", string(constant.EnatBank)),
+				zap.String("merchant_id", subscription.Customer.MerchantID.String()),
+				zap.Error(err),
+			)
+			return nil, err
+		}
+	}
+	s.logger.Info(ctx, "Checkout subscription with enat bank",
+		zap.Any("Subscription Data:", subscription))
+	// get price config
+	price, err := s.pricePersistence.GetPriceByID(ctx, dto.GetPriceParams{
+		ID:         subscription.Price.ID,
+		MerchantID: subscription.Customer.MerchantID,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	config, err := s.config.GetConfig(ctx)
+	if err != nil {
+		return nil, err
+	}
+	merchant, err := s.merchantPersistence.GetMerchantByID(ctx, subscription.Customer.MerchantID)
+	if err != nil {
+		return nil, err
+	}
+	serviceFee := config.ServiceFee
+	if !merchant.ServiceFee.IsZero() {
+		serviceFee = merchant.ServiceFee
+	}
+	surCharge := decimal.Zero
+	if price.SurchargeMerchant == constant.StatusBoolNO {
+		surCharge = subscription.Price.Amount.Mul(
+			serviceFee.Div(decimal.NewFromInt(100)))
+	}
+
+	param := enatbank.SubscriptionRequest{
+		PhoneNumber:       subscription.Customer.PhoneNumber,
+		SubscriptionID:    subscriptionMethod.ID.String(),
+		Frequency:         string(subscription.Price.Frequency),
+		Amount:            subscription.Price.Amount.Add(surCharge),
+		Currency:          price.Currency.Code,
+		RequestDateTime:   time.Now().String(),
+		Remark:            subscription.Remark,
+		SubscriptionType:  constant.NEWSUBSCRIPTION,
+		EffectiveDate:     time.Now(),
+		NumberOfCycles:    int(subscription.Price.RecurringCycle),
+		FrequencyInterval: subscription.Price.FrequencyInterval,
+		Discount:          discountValue,
+	}
+
+	existingSubscription, ok, err := s.userSubscriptionPersistence.CheckIfCustomerHaveSubscription(ctx,
+		dto.GetUserSubscriptionByCustomerIDandProductIDParams{
+			CustomerID: subscription.Customer.ID,
+			ProductID:  subscription.Price.ProductID,
+			PriceID:    subscription.Price.ID,
+		})
+	if err != nil {
+		return nil, err
+	}
+
+	if ok {
+		param.EffectiveDate = existingSubscription.CurrentPeriodEnd
+	}
+
+	result, err := s.enatBankPlatform.CreateMandate(ctx, param, pConfig)
+	if err != nil {
+		if err := s.RevertUserSubscriptionStatus(ctx,
+			subscriptionMethod.ID,
+			subscription,
+			err.Error(),
+			constant.EnatBank,
+			subscriptionMethod.PaymentMethodID,
+			subscription.Customer.MerchantID,
+			subscription.Customer.PhoneNumber,
+		); err != nil {
+			return nil, err
+		}
+
+		return nil, err
+	}
+
+	return result, nil
+}

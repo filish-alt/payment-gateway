@@ -366,8 +366,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		return nil, err
 	}
 	// failure payment path
-	if sc.PaymentSucceeded != constant.StatusBoolYes {
-
+	if sc.PaymentSucceeded != constant.StatusBoolYes { //nolint:nestif
 		p, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ID:           sc.Payment.ID,
 			Status:       constant.StatusFailed,
@@ -390,6 +389,18 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 				return nil, err
 			}
 		}
+
+		pm, err := s.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, sc.PaymentMethodName)
+		if err != nil {
+			return p, err
+		}
+
+		if pm.RequirePaymentInitiation == constant.StatusBoolYes {
+			if err := s.updateRetryMechanismAfterFailure(ctx, uspm.FailedAttempts, uspm.ID, sc.ReasonFailed); err != nil {
+				return nil, err
+			}
+		}
+
 		// Todo: send failed callback
 		return p, nil
 	}
@@ -465,11 +476,17 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	}
 
 	// Update user SubscriptionMethod to Active After first payment
+	failedAttempts := int32(0)
+	failureReason := ""
+	nextRetryAt := time.Time{}
 	if _, err := s.userSubscriptionPersistence.UpdateUserSubscriptionPaymentMethod(ctx,
 		dto.UpdateUserSubscriptionMethodsParams{
 			ID:              paymentIntent.UserSubscriptionMethodID,
 			Status:          constant.StatusActive,
 			TotalCyclesPaid: uspm.TotalCyclesPaid + 1,
+			FailedAttempts:  &failedAttempts,
+			FailureReason:   &failureReason,
+			NextRetryAt:     &nextRetryAt,
 		}); err != nil {
 		return nil, err
 	}
@@ -793,9 +810,9 @@ func (s *userSubscription) RevertUserSubscriptionStatus(
 
 	if _, err := s.userSubscriptionPersistence.UpdateUserSubscriptionPaymentMethod(ctx,
 		dto.UpdateUserSubscriptionMethodsParams{
-			ID:           usmID,
-			Status:       constant.StatusFailed,
-			ReasonFailed: reasonFailed,
+			ID:            usmID,
+			Status:        constant.StatusFailed,
+			FailureReason: &reasonFailed,
 		}); err != nil {
 		return err
 	}

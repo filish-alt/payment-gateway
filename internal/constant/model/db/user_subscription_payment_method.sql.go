@@ -76,6 +76,10 @@ select "id",
     "user_subscription_id",
     "payment_method_id",
     "status",
+    "failed_attempts",
+    "last_failed_at",
+    "next_retry_at",
+    "reason_failed",
     "total_cycles_paid",
     "created_at",
     "updated_at"
@@ -89,6 +93,10 @@ type GetUserSubscriptionPaymentMethodByIDRow struct {
 	UserSubscriptionID uuid.UUID
 	PaymentMethodID    uuid.UUID
 	Status             SubscriptionStatus
+	FailedAttempts     sql.NullInt32
+	LastFailedAt       sql.NullTime
+	NextRetryAt        sql.NullTime
+	ReasonFailed       sql.NullString
 	TotalCyclesPaid    sql.NullInt64
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
@@ -102,6 +110,10 @@ func (q *Queries) GetUserSubscriptionPaymentMethodByID(ctx context.Context, id u
 		&i.UserSubscriptionID,
 		&i.PaymentMethodID,
 		&i.Status,
+		&i.FailedAttempts,
+		&i.LastFailedAt,
+		&i.NextRetryAt,
+		&i.ReasonFailed,
 		&i.TotalCyclesPaid,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -114,6 +126,10 @@ select "id",
     "user_subscription_id",
     "payment_method_id",
     "status",
+    "failed_attempts",
+    "last_failed_at",
+    "next_retry_at",
+    "reason_failed",
     "total_cycles_paid",
     "created_at",
     "updated_at"
@@ -133,6 +149,10 @@ type GetusersubscriptionMethodsRow struct {
 	UserSubscriptionID uuid.UUID
 	PaymentMethodID    uuid.UUID
 	Status             SubscriptionStatus
+	FailedAttempts     sql.NullInt32
+	LastFailedAt       sql.NullTime
+	NextRetryAt        sql.NullTime
+	ReasonFailed       sql.NullString
 	TotalCyclesPaid    sql.NullInt64
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
@@ -146,6 +166,10 @@ func (q *Queries) GetusersubscriptionMethods(ctx context.Context, arg Getusersub
 		&i.UserSubscriptionID,
 		&i.PaymentMethodID,
 		&i.Status,
+		&i.FailedAttempts,
+		&i.LastFailedAt,
+		&i.NextRetryAt,
+		&i.ReasonFailed,
 		&i.TotalCyclesPaid,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -156,26 +180,36 @@ func (q *Queries) GetusersubscriptionMethods(ctx context.Context, arg Getusersub
 const updateUserSubscriptionMethods = `-- name: UpdateUserSubscriptionMethods :one
 UPDATE "user_subscription_payment_methods" as uspm
 SET
-"status" = COALESCE($2, status),
-"reason_failed" = COALESCE($3, reason_failed),
-"total_cycles_paid" = COALESCE($4, total_cycles_paid),
+"status" = COALESCE($6, status),
+"failed_attempts" = $1,
+"last_failed_at" =  $2,
+"next_retry_at" = $3,
+"reason_failed" =  $4,
+"total_cycles_paid" = COALESCE($7, total_cycles_paid),
 "updated_at"=now()
-WHERE "id" = $1
+WHERE "id" = $5
     AND "deleted_at" IS NULL
 RETURNING 
     "id",
     "user_subscription_id",
     "payment_method_id",
     "status",
+    "failed_attempts",
+    "last_failed_at",
+    "next_retry_at",
+    "reason_failed",
     "total_cycles_paid",
     "created_at",
     "updated_at"
 `
 
 type UpdateUserSubscriptionMethodsParams struct {
+	FailedAttempts  sql.NullInt32
+	LastFailedAt    sql.NullTime
+	NextRetryAt     sql.NullTime
+	ReasonFailed    sql.NullString
 	ID              uuid.UUID
 	Status          NullSubscriptionStatus
-	ReasonFailed    sql.NullString
 	TotalCyclesPaid sql.NullInt64
 }
 
@@ -184,6 +218,10 @@ type UpdateUserSubscriptionMethodsRow struct {
 	UserSubscriptionID uuid.UUID
 	PaymentMethodID    uuid.UUID
 	Status             SubscriptionStatus
+	FailedAttempts     sql.NullInt32
+	LastFailedAt       sql.NullTime
+	NextRetryAt        sql.NullTime
+	ReasonFailed       sql.NullString
 	TotalCyclesPaid    sql.NullInt64
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
@@ -191,9 +229,12 @@ type UpdateUserSubscriptionMethodsRow struct {
 
 func (q *Queries) UpdateUserSubscriptionMethods(ctx context.Context, arg UpdateUserSubscriptionMethodsParams) (UpdateUserSubscriptionMethodsRow, error) {
 	row := q.db.QueryRow(ctx, updateUserSubscriptionMethods,
+		arg.FailedAttempts,
+		arg.LastFailedAt,
+		arg.NextRetryAt,
+		arg.ReasonFailed,
 		arg.ID,
 		arg.Status,
-		arg.ReasonFailed,
 		arg.TotalCyclesPaid,
 	)
 	var i UpdateUserSubscriptionMethodsRow
@@ -202,6 +243,10 @@ func (q *Queries) UpdateUserSubscriptionMethods(ctx context.Context, arg UpdateU
 		&i.UserSubscriptionID,
 		&i.PaymentMethodID,
 		&i.Status,
+		&i.FailedAttempts,
+		&i.LastFailedAt,
+		&i.NextRetryAt,
+		&i.ReasonFailed,
 		&i.TotalCyclesPaid,
 		&i.CreatedAt,
 		&i.UpdatedAt,
