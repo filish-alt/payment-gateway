@@ -42,13 +42,23 @@ var defaultRetryConfig = RetryConfig{
 
 // Valid subscription status transitions
 var validStatusTransitions = map[constant.Status][]constant.Status{
-	constant.StatusActive:     {constant.StatusPassDue, constant.StatusCancelling},
-	constant.StatusPassDue:    {constant.StatusActive, constant.StatusFailed, constant.StatusCancelling},
-	constant.StatusFailed:     {constant.StatusActive, constant.StatusPassDue, constant.StatusCancelling},
+	constant.StatusActive: {constant.StatusPassDue, constant.StatusCancelling, constant.StatusCancelled},
+	constant.StatusPassDue: {
+		constant.StatusActive,
+		constant.StatusFailed,
+		constant.StatusCancelling,
+		constant.StatusCancelled,
+	},
+	constant.StatusFailed: {
+		constant.StatusActive,
+		constant.StatusPassDue,
+		constant.StatusCancelling,
+		constant.StatusCancelled,
+	},
 	constant.StatusCancelling: {constant.StatusCancelled},
-	constant.StatusCancelled:  {},                                                                     // Terminal state
-	constant.StatusExpired:    {constant.StatusActive, constant.StatusPassDue, constant.StatusFailed}, // Terminal state
-	constant.StatusPending:    {constant.StatusActive, constant.StatusFailed},                         // Initial state
+	constant.StatusCancelled:  {},
+	constant.StatusExpired:    {constant.StatusActive, constant.StatusPassDue, constant.StatusFailed},
+	constant.StatusPending:    {constant.StatusActive, constant.StatusFailed},
 }
 
 // calculateNextRetryTime implements exponential backoff for failed payment attempts
