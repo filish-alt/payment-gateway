@@ -57,6 +57,8 @@ type userSubscription struct {
 	cleanUp         CleanUpDurationsOptions
 	accounting      storage.Accounts
 	wallet          storage.Wallet
+
+	retryConfig RetryConfig
 }
 type CleanUpDurationsOptions struct {
 	ExpiredSubscriptions Boundaries
@@ -99,6 +101,7 @@ func InitUserSubscription(
 	sms platform.SMS,
 	smsConfig state.SMSCred,
 	wallet storage.Wallet,
+	retryConfig RetryConfig,
 ) module.UserSubscription {
 	return &userSubscription{
 		teleBirrConfig:              teleBirrConfig,
@@ -132,5 +135,6 @@ func InitUserSubscription(
 		sms:                         sms,
 		smsConfig:                   smsConfig,
 		wallet:                      wallet,
+		retryConfig:                 retryConfig,
 	}
 }

@@ -239,7 +239,7 @@ func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans
 	}
 	return nil
 }
-func TestRecurringSubscription(t *testing.T) {
+func TestRecurringSubscriptionCancel(t *testing.T) {
 	p := &RecurringSubscription{}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance

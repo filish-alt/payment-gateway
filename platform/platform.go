@@ -54,10 +54,14 @@ type Telebirr interface {
 	C2BWebPayment(ctx context.Context, payload telebirr.C2BCreateOrderRequest,
 		tl *state.TLConfig) (string, error)
 }
+type CircuitBreaker interface {
+	CheckHealth(ctx context.Context, host string) error
+}
+
 type HTTPClient interface {
-	DoRequest(ctx context.Context, method, url string,
-		contentTypeAccept string, modifyRequest func(*http.Request),
-		body interface{}, response interface{}) (*http.Response, error)
+	DoRequest(ctx context.Context, method, url string, contentTypeAccept string,
+		modifyRequest func(*http.Request), body interface{}, response interface{}) (*http.Response, error)
+	CircuitBreaker
 }
 
 type MPesa interface {
