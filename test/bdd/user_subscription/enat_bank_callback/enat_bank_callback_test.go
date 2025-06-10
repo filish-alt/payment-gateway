@@ -91,6 +91,7 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		Detail:          "this is test merchant info",
 		ReturnURL:       "https://twofcapital.com",
 		Status:          constant.StatusActive,
+		CallbackURL:     "http://localhost:8080/callback",
 	}
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",

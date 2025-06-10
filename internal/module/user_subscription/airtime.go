@@ -8,6 +8,7 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/airtime"
 	"paymentgateway/internal/constant/state"
+	"paymentgateway/platform/pubsub"
 	"paymentgateway/platform/utils"
 	"time"
 
@@ -164,9 +165,9 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 	} else {
 		if _, err := s.userSubscriptionPersistence.UpdateUserSubscriptionPaymentMethod(ctx,
 			dto.UpdateUserSubscriptionMethodsParams{
-				ID:           uspm.ID,
-				Status:       constant.StatusCancelled,
-				ReasonFailed: req.Body.SyncOrderRelation.Text,
+				ID:            uspm.ID,
+				Status:        constant.StatusCancelled,
+				FailureReason: &req.Body.SyncOrderRelation.Text,
 			}); err != nil {
 			return err
 		}
@@ -199,10 +200,21 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 		if err != nil {
 			return err
 		}
-		if err := s.AddCancelUserSubscriptionWebhook(ctx, us.ID); err != nil {
-			err = errors.ErrBadRequest.New("failed to add cancel user subscription webhook")
-			s.logger.Error(ctx, "failed to add cancel user subscription webhook",
-				zap.Error(err))
+
+		cbs := s.TranslateSubscriptionStatus(us)
+		if err := s.HandleAirtimeCallback(ctx, dto.CreateCallbackParams{
+			URL:                us.CallBackURL,
+			Method:             constant.MethodPost,
+			PaymentType:        constant.PaymentTypeCancel,
+			Status:             constant.StatusProcessing,
+			CallBackAction:     cbs.Type,
+			Source:             cbs.Source,
+			MerchantID:         us.Customer.MerchantID,
+			UserSubscriptionID: us.ID,
+			PaymentProvider:    constant.Airtime,
+			Locked:             constant.StatusBoolYes,
+		}); err != nil {
+			return err
 		}
 	}
 	sms := dto.Message{
@@ -463,4 +475,32 @@ func (s *userSubscription) InitiateRecurringPaymentsWithAirtime(
 		s.logger.Error(ctx, "failed to confirm user subscription payment callback", zap.Error(err))
 		return
 	}
+}
+
+func (s *userSubscription) HandleAirtimeCallback(ctx context.Context, callback dto.CreateCallbackParams) error {
+	if err := callback.Validate(nil); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		s.logger.Error(ctx, "invalid input", zap.Error(err))
+		return err
+	}
+
+	cb, err := s.callBack.AddCallBack(ctx, callback)
+	if err != nil {
+		return err
+	}
+
+	// publish callback id
+	_, err = s.pubsub.SendMessage(ctx, pubsub.Event{
+		Type: string(constant.PubSubCallbackNotify),
+		Data: []byte(cb.ID.String()),
+	})
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "Error while writing to redis server")
+		s.logger.Error(ctx, "Error while writing to redis server",
+			zap.Error(err),
+			zap.String("channel", string(constant.PubSubCallbackNotify)),
+			zap.String("callback-id", cb.ID.String()))
+		return err
+	}
+	return nil
 }

@@ -4,24 +4,8 @@ import (
 	"paymentgateway/internal/constant"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 )
-
-type CallBack struct {
-	ID                 uuid.UUID           `json:"id"`
-	Trials             int64               `json:"trials"`
-	Status             string              `json:"status"`
-	URL                string              `json:"url"`
-	CallBackAction     string              `json:"call_back_action"`
-	Source             string              `json:"source"`
-	PaymentIntentID    uuid.UUID           `json:"payment_intent_id"`
-	UserSubscriptionID uuid.UUID           `json:"user_subscription_id"`
-	Locked             constant.StatusBool `json:"locked"`
-	ReasonFailed       string              `json:"reason_failed"`
-	CreatedAt          time.Time           `json:"created_at"`
-	UpdatedAt          time.Time           `json:"updated_at"`
-}
 
 type StatusResult struct {
 	Source string
@@ -33,6 +17,10 @@ type Event struct {
 	Source string `json:"source"`
 	// Type represents a brief description what the event is for
 	Type string `json:"type"`
+	// PaymentType indicates the type of payment, which can be "RECURRING", "ONETIME", or "BILLER"
+	PaymentType string `json:"payment_type"`
+	// MerchantName represents the name of the merchant receiving the callback notification
+	MerchantName string `json:"merchant_name"`
 	// ID represents call back ID
 	ID string `json:"id"`
 	//CreatedAt represents when the call back was created
@@ -47,7 +35,7 @@ type EventPayload struct {
 	// Metadata holds additional info regarding the event
 	Metadata Metadata `json:"metadata"`
 	// Price holds the price config if the customer subscribed
-	Price *Price `json:"price"`
+	Price *Price `json:"price,omitempty"`
 	// Customer holds the customer info for the specific merchant
 	Customer *Customer `json:"customer"`
 	// Confirmation
@@ -62,10 +50,12 @@ type Metadata struct {
 }
 
 type Confirmation struct {
-	ThirdPartyRefID    string                 `json:"third_party_ref_id"`
-	PaymentIntentID    string                 `json:"payment_intent_id"`
-	UserSubscriptionID string                 `json:"user_subscription_id"`
-	TransactionRefID   []string               `json:"transaction_ref_id"`
+	ThirdPartyRefID    string                 `json:"third_party_ref_id,omitempty"`
+	PaymentIntentID    string                 `json:"payment_intent_id,omitempty"`
+	UserSubscriptionID string                 `json:"user_subscription_id,omitempty"`
+	PaymentMethods     []string               `json:"payment_methods,omitempty"`
+	TransactionRefID   []string               `json:"transaction_ref_id,omitempty"`
+	SplitBill          constant.StatusBool    `json:"split_bill,omitempty"`
 	ReceiptID          string                 `json:"receipt_id"`
 	Status             string                 `json:"status"`
 	Amount             decimal.Decimal        `json:"amount"`
@@ -73,7 +63,7 @@ type Confirmation struct {
 	CreatedAt          time.Time              `json:"created_at"`
 	Channel            string                 `json:"channel"`
 	Currency           Currency               `json:"currency"`
-	ReasonFailed       string                 `json:"reason_failed"`
+	ReasonFailed       string                 `json:"reason_failed,omitempty"`
 	Extra              map[string]interface{} `json:"extra,omitempty"`
 }
 

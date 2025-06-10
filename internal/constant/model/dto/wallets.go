@@ -205,6 +205,7 @@ type QRPayment struct {
 	PhoneNumber string          `json:"phone_number,omitempty"`
 	Reason      string          `json:"reason,omitempty"`
 	FullName    string          `json:"full_name,omitempty"`
+	Email       string          `json:"email,omitempty"`
 }
 
 func (q QRPayment) Validate(qr *QrCode) error {

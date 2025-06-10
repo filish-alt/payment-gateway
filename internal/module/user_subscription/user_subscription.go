@@ -17,6 +17,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/dongri/phonenumber"
 	"github.com/google/uuid"
+	"github.com/joomcode/errorx"
 	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
@@ -365,8 +366,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		return nil, err
 	}
 	// failure payment path
-	if sc.PaymentSucceeded != constant.StatusBoolYes {
-
+	if sc.PaymentSucceeded != constant.StatusBoolYes { //nolint:nestif
 		p, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 			ID:           sc.Payment.ID,
 			Status:       constant.StatusFailed,
@@ -378,10 +378,30 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		}
 
 		if uspm.TotalCyclesPaid == 0 {
-			if err = s.RevertUserSubscriptionStatus(ctx, sc.Payment.UserSubscriptionMethodID, *us, sc.ReasonFailed); err != nil {
+			if err = s.RevertUserSubscriptionStatus(ctx,
+				sc.Payment.UserSubscriptionMethodID,
+				*us, sc.ReasonFailed,
+				sc.PaymentMethodName,
+				uspm.PaymentMethodID,
+				us.Customer.MerchantID,
+				us.Customer.PhoneNumber,
+			); err != nil {
 				return nil, err
 			}
 		}
+
+		pm, err := s.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, sc.PaymentMethodName)
+		if err != nil {
+			return p, err
+		}
+
+		if pm.RequirePaymentInitiation == constant.StatusBoolYes {
+			if err := s.updateRetryMechanismAfterFailure(ctx, uspm.FailedAttempts, uspm.ID, sc.ReasonFailed); err != nil {
+				return nil, err
+			}
+		}
+
+		// Todo: send failed callback
 		return p, nil
 	}
 
@@ -456,11 +476,17 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	}
 
 	// Update user SubscriptionMethod to Active After first payment
+	failedAttempts := int32(0)
+	failureReason := ""
+	nextRetryAt := time.Time{}
 	if _, err := s.userSubscriptionPersistence.UpdateUserSubscriptionPaymentMethod(ctx,
 		dto.UpdateUserSubscriptionMethodsParams{
 			ID:              paymentIntent.UserSubscriptionMethodID,
 			Status:          constant.StatusActive,
 			TotalCyclesPaid: uspm.TotalCyclesPaid + 1,
+			FailedAttempts:  &failedAttempts,
+			FailureReason:   &failureReason,
+			NextRetryAt:     &nextRetryAt,
 		}); err != nil {
 		return nil, err
 	}
@@ -471,15 +497,15 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		Status:             constant.StatusActive,
 		LastPaid:           time.Now(),
 		CurrentPeriodStart: time.Now(),
-		CurrentPeriodEnd: time.Now().Add(utils.CalculateDurationInHour(
+		CurrentPeriodEnd: time.Now().Add(utils.CalculateDuration(
 			us.Price.Frequency, us.Price.FrequencyInterval)),
 	}
 
-	updateSubscriptionParam.NextPaymentExpected = time.Now().Add(utils.CalculateDurationInHour(
+	updateSubscriptionParam.NextPaymentExpected = time.Now().Add(utils.CalculateDuration(
 		us.Price.Frequency, us.Price.FrequencyInterval))
 
 	if us.TotalCyclesPaid != 0 && time.Since(us.NextPaymentExpected).Hours() < 24 {
-		updateSubscriptionParam.NextPaymentExpected = us.NextPaymentExpected.Add(utils.CalculateDurationInHour(
+		updateSubscriptionParam.NextPaymentExpected = us.NextPaymentExpected.Add(utils.CalculateDuration(
 			us.Price.Frequency, us.Price.FrequencyInterval))
 	}
 
@@ -490,10 +516,10 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 
 	if product.UpgradePolicy == constant.UpgradePolicyAdded && ok &&
 		existingSubscription.Status == constant.StatusActive {
-		updateSubscriptionParam.CurrentPeriodEnd = time.Now().Add(utils.CalculateDurationInHour(
+		updateSubscriptionParam.CurrentPeriodEnd = time.Now().Add(utils.CalculateDuration(
 			us.Price.Frequency, us.Price.FrequencyInterval)).
 			Add(time.Until(existingSubscription.CurrentPeriodEnd))
-		updateSubscriptionParam.NextPaymentExpected = time.Now().Add(utils.CalculateDurationInHour(
+		updateSubscriptionParam.NextPaymentExpected = time.Now().Add(utils.CalculateDuration(
 			us.Price.Frequency, us.Price.FrequencyInterval)).
 			Add(time.Until(existingSubscription.NextPaymentExpected))
 	}
@@ -516,7 +542,11 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	if err != nil {
 		return nil, err
 	}
-
+	us, err = s.userSubscriptionPersistence.GetUserSubscriptionsByMethodID(ctx,
+		sc.Payment.UserSubscriptionMethodID)
+	if err != nil {
+		return nil, err
+	}
 	if uspm.TotalCyclesPaid == 0 {
 		err = s.WsMessage(ctx, updateSubscriptionParam)
 		if err != nil {
@@ -721,13 +751,27 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		return nil, err
 	}
 
-	err = s.AddUserSubscriptionPaymentEvent(ctx, paymentIntent.ID)
-	if err != nil {
+	cbs := s.TranslateSubscriptionPaymentStatus(paymentIntent, us)
+	if err := s.HandleSubscriptionCallback(ctx, dto.CreateCallbackParams{
+		URL:                paymentIntent.CallBackURL,
+		Method:             constant.MethodPost,
+		PaymentType:        paymentIntent.PaymentType,
+		Status:             constant.StatusProcessing,
+		CallBackAction:     cbs.Type,
+		Source:             cbs.Source,
+		MerchantID:         paymentIntent.MerchantID,
+		PaymentIntentID:    paymentIntent.ID,
+		UserSubscriptionID: us.ID,
+		PaymentProvider:    sc.PaymentMethodName,
+		TransactionID:      trx.ID,
+		Locked:             constant.StatusBoolYes,
+	}, paymentIntent); err != nil {
 		return nil, err
 	}
 
 	return paymentIntent, nil
 }
+
 func (s *userSubscription) WsMessage(ctx context.Context, sc dto.UserSubscription) error {
 	res := dto.PaymentVerificationRespnse{
 		ID:          sc.ID.String(),
@@ -743,7 +787,7 @@ func (s *userSubscription) WsMessage(ctx context.Context, sc dto.UserSubscriptio
 		return err
 	}
 	_, err = s.pubsub.SendMessage(ctx, pubsub.Event{
-		Type: s.eventType,
+		Type: string(constant.PubSubPaymentConfirmation),
 		Data: data,
 	})
 	if err != nil {
@@ -756,13 +800,19 @@ func (s *userSubscription) WsMessage(ctx context.Context, sc dto.UserSubscriptio
 }
 func (s *userSubscription) RevertUserSubscriptionStatus(
 	ctx context.Context,
-	usmID uuid.UUID, us dto.UserSubscription, reasonFailed string) error {
+	usmID uuid.UUID,
+	us dto.UserSubscription,
+	reasonFailed string,
+	paymentProviderName constant.PaymentProvider,
+	paymentProviderID,
+	merchantID uuid.UUID,
+	customerPhoneNumber string) error {
 
 	if _, err := s.userSubscriptionPersistence.UpdateUserSubscriptionPaymentMethod(ctx,
 		dto.UpdateUserSubscriptionMethodsParams{
-			ID:           usmID,
-			Status:       constant.StatusFailed,
-			ReasonFailed: reasonFailed,
+			ID:            usmID,
+			Status:        constant.StatusFailed,
+			FailureReason: &reasonFailed,
 		}); err != nil {
 		return err
 	}
@@ -773,6 +823,15 @@ func (s *userSubscription) RevertUserSubscriptionStatus(
 			Status: constant.StatusPending,
 		}); err != nil {
 			return err
+		}
+
+		mandate, err := s.userSubscriptionPersistence.GetUserMandateBySubscriptionPaymnetMethodID(ctx, usmID)
+		if err != nil && !errorx.IsOfType(err, errors.ErrNoRecordFound) {
+			return err
+		}
+
+		if mandate != nil && mandate.Status == constant.StatusActive {
+			return s.cancelMandate(ctx, paymentProviderName, paymentProviderID, usmID, merchantID, customerPhoneNumber)
 		}
 	}
 
@@ -826,4 +885,72 @@ func FilterPaymentMethods(pm []dto.PaymentMethod, id []uuid.UUID) []dto.PaymentM
 		}
 	}
 	return res
+}
+
+func (s *userSubscription) TranslateSubscriptionPaymentStatus(
+	p *dto.PaymentIntent,
+	us *dto.UserSubscription) dto.StatusResult {
+
+	sr := dto.StatusResult{}
+	switch p.Status {
+	case constant.StatusSucceeded:
+		sr.Source = string(constant.ChargeSuccess)
+	default:
+		sr.Source = string(constant.ChargeFailed)
+	}
+
+	switch {
+	case us.TotalCyclesPaid == 1 && constant.Status(p.Status) == constant.StatusSucceeded:
+		sr.Type = string(constant.AddSubscriptionConfirmed)
+	case us.TotalCyclesPaid > 1 && constant.Status(p.Status) == constant.StatusSucceeded:
+		sr.Type = string(constant.SubscriptionRenewed)
+	}
+
+	return sr
+}
+
+func (s *userSubscription) TranslateSubscriptionStatus(
+	us *dto.UserSubscription) dto.StatusResult {
+
+	sr := dto.StatusResult{}
+
+	switch us.Status {
+	case constant.StatusPassDue:
+		sr.Type = string(constant.FailedToRenewSubscription)
+		sr.Source = string(constant.SubscriptionSuspended)
+	case constant.StatusCancelled:
+		sr.Type = string(constant.UserSubscriptionCancelled)
+		sr.Source = string(constant.SubscriptionCancelled)
+	}
+
+	return sr
+}
+
+func (s *userSubscription) HandleSubscriptionCallback(ctx context.Context,
+	callback dto.CreateCallbackParams, pi *dto.PaymentIntent) error {
+	if err := callback.Validate(pi); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		s.logger.Error(ctx, "invalid input", zap.Error(err))
+		return err
+	}
+
+	cb, err := s.callBack.AddCallBack(ctx, callback)
+	if err != nil {
+		return err
+	}
+
+	// publish callback id
+	_, err = s.pubsub.SendMessage(ctx, pubsub.Event{
+		Type: string(constant.PubSubCallbackNotify),
+		Data: []byte(cb.ID.String()),
+	})
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "Error while writing to redis server")
+		s.logger.Error(ctx, "Error while writing to redis server",
+			zap.Error(err),
+			zap.String("channel", string(constant.PubSubCallbackNotify)),
+			zap.String("callback-id", cb.ID.String()))
+		return err
+	}
+	return nil
 }

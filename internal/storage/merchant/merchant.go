@@ -84,17 +84,20 @@ func (m *merchantPersistence) CreateMerchant(ctx context.Context,
 }
 
 func (m *merchantPersistence) CheckIFExist(ctx context.Context,
-	licenseNumber string) (bool, error) {
+	req dto.CheckMerchantByTINOrLicenseExists) (bool, error) {
 
-	merchant, err := m.persistenceQueries.GetMerchantBYLicense(ctx,
-		sql.StringOrNull(licenseNumber))
+	exist, err := m.persistenceQueries.CheckMerchantByTINOrLicenseExists(ctx,
+		db.CheckMerchantByTINOrLicenseExistsParams{
+			LicenseNumber: sql.StringOrNull(req.LicenseNumber),
+			TinNumber:     req.TINNumber,
+		})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to get merchant by license")
 		m.logger.Error(ctx, "unable to get merchant by license", zap.Error(err))
 		return false, err
 	}
 
-	return merchant != 0, nil
+	return exist, nil
 
 }
 

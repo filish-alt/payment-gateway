@@ -12,10 +12,13 @@ import (
 	"testing"
 	"time"
 
+	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
@@ -257,6 +260,29 @@ func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans
 	if err != nil {
 		return err
 	}
+
+	// Create main wallet for merchant
+	merchantAccount, err := r.Platform.Acc.CreateAccount(
+		context.Background(), accounting_client.CreateAccountRequest{
+			ParentID:      r.State.AccountingParams.MerchantsAccountParentID,
+			AccountHolder: r.merchant.ID.String(),
+			Name:          r.merchant.Name,
+			Balance:       decimal.NewFromFloat(10000.00),
+		})
+	if err != nil {
+		return err
+	}
+
+	if _, err := r.PersistDB.Queries.CreateWallet(context.Background(), db.CreateWalletParams{
+		WalletID:    merchantAccount.Data.ID,
+		MerchantID:  r.merchant.ID,
+		Type:        db.WalletTypeMAIN,
+		Name:        "Main Wallet",
+		Description: sql.StringOrNull("Main wallet"),
+	}); err != nil {
+		return err
+	}
+
 	//seed test branch data
 	r.branch = dto.Branch{
 		ID:                 uuid.New(),

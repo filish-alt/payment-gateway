@@ -50,7 +50,6 @@ type userSubscription struct {
 
 	// TopayURl string
 	topayURL        string
-	eventType       string
 	manager         nexus.NexusManager
 	pubsub          pubsub.PubSub
 	ExpireTime      string
@@ -58,6 +57,8 @@ type userSubscription struct {
 	cleanUp         CleanUpDurationsOptions
 	accounting      storage.Accounts
 	wallet          storage.Wallet
+
+	retryConfig RetryConfig
 }
 type CleanUpDurationsOptions struct {
 	ExpiredSubscriptions Boundaries
@@ -92,7 +93,6 @@ func InitUserSubscription(
 	etSwitchConfig state.EtSwitchConfig,
 	config storage.Config,
 	pubsub pubsub.PubSub,
-	eventType string,
 	paymentProvider storage.PaymentProvider,
 	cleanUp CleanUpDurationsOptions,
 	accounting storage.Accounts,
@@ -101,6 +101,7 @@ func InitUserSubscription(
 	sms platform.SMS,
 	smsConfig state.SMSCred,
 	wallet storage.Wallet,
+	retryConfig RetryConfig,
 ) module.UserSubscription {
 	return &userSubscription{
 		teleBirrConfig:              teleBirrConfig,
@@ -126,7 +127,6 @@ func InitUserSubscription(
 		etSwitchConfig:              etSwitchConfig,
 		config:                      config,
 		pubsub:                      pubsub,
-		eventType:                   eventType,
 		paymentProvider:             paymentProvider,
 		cleanUp:                     cleanUp,
 		accounting:                  accounting,
@@ -135,5 +135,6 @@ func InitUserSubscription(
 		sms:                         sms,
 		smsConfig:                   smsConfig,
 		wallet:                      wallet,
+		retryConfig:                 retryConfig,
 	}
 }

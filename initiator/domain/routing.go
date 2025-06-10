@@ -13,6 +13,7 @@ import (
 	"paymentgateway/internal/glue/routing/asset"
 	"paymentgateway/internal/glue/routing/auth"
 	"paymentgateway/internal/glue/routing/biller"
+	"paymentgateway/internal/glue/routing/callback"
 	"paymentgateway/internal/glue/routing/config"
 	"paymentgateway/internal/glue/routing/currency"
 	"paymentgateway/internal/glue/routing/customer"
@@ -152,6 +153,11 @@ func InitRouter(
 		state.AuthDomains, authMiddleware)
 	account.InitRoute(group, handler.account, log.Named("account-routes"), state.AuthDomains, permissions, authMiddleware)
 	wallet.InitRoute(group, handler.wallet, log.Named("wallet-routes"), state.AuthDomains, permissions, authMiddleware)
+	callback.InitRoute(group, handler.callback,
+		log.Named("callback-routes"),
+		state.AuthDomains,
+		authMiddleware,
+		permissions)
 
 	// register permissions
 	var x []opa.RegisterPermission

@@ -38,6 +38,7 @@ type Merchant interface {
 	MerchantSelfRegister(c *gin.Context)
 	AssignAdminRole(ctx *gin.Context)
 	CreatePartnerMerchant(c *gin.Context)
+	ApprovePartnership(c *gin.Context)
 	GenerateMerchantKey(c *gin.Context)
 	GetMerchantByTinNumber(c *gin.Context)
 	GenerateMerchantPaymentKey(c *gin.Context)
@@ -159,4 +160,10 @@ type Wallet interface {
 }
 type ActivityLog interface {
 	GetActivityLogList(c *gin.Context)
+}
+
+type Callback interface {
+	TriggerCallback(c *gin.Context)
+	GetCallbackList(c *gin.Context)
+	GetCallbackHistoryList(c *gin.Context)
 }

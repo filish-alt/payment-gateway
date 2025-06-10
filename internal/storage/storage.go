@@ -29,6 +29,7 @@ type UserSubscription interface {
 		*dto.UserSubscriptionPaymentMethod, error)
 	UpdateUserMandateStatus(ctx context.Context, req dto.UpdateUserMandateStatusParams) (*dto.Mandate, error)
 	CreateUserMandate(ctx context.Context, param dto.Mandate) (*dto.Mandate, error)
+	GetExpiredMandates(ctx context.Context) ([]dto.ExpiredMandate, error)
 	GetUserMandateByID(ctx context.Context, mandateID uuid.UUID) (*dto.Mandate, error)
 	GetUserMandateBySubscriptionPaymnetMethodID(ctx context.Context, subscriptionPaymentMethodID uuid.UUID) (
 		*dto.Mandate, error)
@@ -82,7 +83,7 @@ type Customer interface {
 type Merchant interface {
 	CreateMerchant(ctx context.Context, param dto.Merchant) (*dto.Merchant, error)
 	UpdateMerchant(ctx context.Context, param dto.Merchant) (*dto.Merchant, error)
-	CheckIFExist(ctx context.Context, license string) (bool, error)
+	CheckIFExist(ctx context.Context, req dto.CheckMerchantByTINOrLicenseExists) (bool, error)
 	GetMerchantByID(ctx context.Context, merchanID uuid.UUID) (*dto.Merchant, error)
 	GetListOfMerchants(ctx context.Context,
 		param pagewave.FilterParams) ([]dto.Merchant, *response.MetaData, error)
@@ -101,6 +102,9 @@ type Merchant interface {
 		merchantID uuid.UUID) (*dto.MerchantBankAccount, error)
 	CreatePartnerMerchant(ctx context.Context, req dto.CreatePartnerMerchant) (
 		*dto.PartnerMerchant, error)
+	UpdateIsApproved(ctx context.Context, isApproved constant.StatusBool, id uuid.UUID) error
+	GetPartnershipByIDAndPartnerID(
+		ctx context.Context, id, partnerID uuid.UUID) (*dto.PartnerMerchant, error)
 	GenerateMerchantKey(ctx context.Context,
 		req dto.CreateMerchantKeyParams) error
 	GetMerchantByTinNumber(ctx context.Context,
@@ -147,6 +151,7 @@ type PaymentIntent interface {
 	CheckWebDiscountUsage(ctx context.Context, req dto.CheckWebDiscountUsageParams) (bool, error)
 	GetTransactionByProviderTransID(ctx context.Context,
 		id string) (*dto.CreateTransaction, error)
+	GetTransactionsByPaymentID(ctx context.Context, id uuid.UUID) ([]dto.Transaction, error)
 	CreateSplitPaymentRule(
 		ctx context.Context,
 		params dto.CreateSplitPaymentRule,
@@ -186,10 +191,15 @@ type ZemenBank interface {
 }
 
 type CallBack interface {
-	AddCallBack(ctx context.Context, c dto.CallBack) (dto.CallBack, error)
-	UpdateCallBackStatus(ctx context.Context, c dto.CallBack) (dto.CallBack, error)
+	AddCallBack(ctx context.Context, c dto.CreateCallbackParams) (*dto.CallBack, error)
+	UpdateCallBack(ctx context.Context, c dto.CallBack) (dto.CallBack, error)
 	GetCallBack(ctx context.Context, c dto.CallBack) (dto.CallBack, error)
 	GetFailedCallbacks(ctx context.Context) ([]dto.CallBack, error)
+	AddCallbackHistory(ctx context.Context, param dto.CallbackHistory) (*dto.CallbackHistory, error)
+	GetLastCallbackHistory(ctx context.Context, callbackID uuid.UUID) (*dto.CallbackHistory, error)
+	GetCallbackList(ctx context.Context, param pagewave.FilterParams) ([]dto.CallBack, *response.MetaData, error)
+	GetCallbackHistoryList(ctx context.Context,
+		param pagewave.FilterParams) ([]dto.CallbackHistory, *response.MetaData, error)
 }
 
 type PayOut interface {
