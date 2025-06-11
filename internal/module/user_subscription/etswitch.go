@@ -280,7 +280,7 @@ func (u *userSubscription) etSwitchCancelUserSubscription(
 		return err
 	}
 
-	_, err = u.userSubscriptionPersistence.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
+	_, err = u.userSubscriptionPersistence.UpdateUserMandate(ctx, dto.UpdateUserMandateParams{
 		ID:     mandate.ID,
 		Status: constant.StatusCancelled,
 	})

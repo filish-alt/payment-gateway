@@ -84,10 +84,10 @@ func (p *userSubscriptionPersistence) GetExpiredMandates(ctx context.Context) ([
 	return mandates, nil
 }
 
-func (p *userSubscriptionPersistence) UpdateUserMandateStatus(ctx context.Context,
-	req dto.UpdateUserMandateStatusParams) (
+func (p *userSubscriptionPersistence) UpdateUserMandate(ctx context.Context,
+	req dto.UpdateUserMandateParams) (
 	*dto.Mandate, error) {
-	mandate, err := p.persistenceQueries.UpdateUserMandateStatus(ctx, db.UpdateUserMandateStatusParams{
+	mandate, err := p.persistenceQueries.UpdateUserMandate(ctx, db.UpdateUserMandateParams{
 		Status: db.NullSubscriptionStatus{
 			SubscriptionStatus: db.SubscriptionStatus(req.Status),
 			Valid:              req.Status != "",

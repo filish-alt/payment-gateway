@@ -147,7 +147,6 @@ func (s *getListofActivityLog) thereAreAListOfRegisteredActivityLogs(activityLog
 			return fmt.Errorf("invalid user id")
 		}
 		v.UserID = user
-		fmt.Println("method", v.Action)
 		if _, err := s.Module.ActivityLog.CreateActivityLog(context.Background(),
 			dto.ActivityLog{
 				MerchantID:     v.MerchantID,

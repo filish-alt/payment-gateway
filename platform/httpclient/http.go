@@ -145,9 +145,8 @@ func (c *client) DoRequest(
 	if len(req.Header["Content-Type"]) < 1 {
 		req.Header.Set("Content-Type", "application/json")
 	}
-
 	// Get circuit breaker for host
-	host := req.URL.Host
+	host := req.URL.String()
 	cb := c.getOrCreateBreaker(ctx, host)
 
 	var resp *http.Response

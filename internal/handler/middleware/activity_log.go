@@ -265,11 +265,11 @@ func parseResponse(writer *responseWriter) map[string]interface{} {
 func saveActivityLog(originalGinCtx *gin.Context,
 	activity dto.ActivityLog,
 	activityModule module.ActivityLog, log logit.Logger) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(originalGinCtx), 5*time.Second)
 	defer cancel()
 
 	if originalCtx := originalGinCtx.Request.Context(); originalCtx != nil {
-		for _, key := range []string{"x-user-id", "x-tenant", "x-domain"} {
+		for _, key := range []string{"x-user-id", "x-tenant", "x-domain", "x-request-id", "request-start-time"} {
 			if val, ok := originalCtx.Value(key).(string); ok {
 				ctx = context.WithValue(ctx, constant.ContextKey(key), val)
 			}

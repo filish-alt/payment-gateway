@@ -44,7 +44,7 @@ func newTestClient(handler http.Handler) (*client, string) {
 	}, server.URL
 }
 
-func TestDoRequest_JSON_Success(t *testing.T) {
+func TestDoRequestJSON_Success(t *testing.T) {
 	handler := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
@@ -57,7 +57,7 @@ func TestDoRequest_JSON_Success(t *testing.T) {
 	})
 	c, url := newTestClient(handler)
 	var resp testResponse
-	httpResp, err := c.DoRequest(context.Background(), "GET", url, "application/json", nil, nil, &resp)
+	httpResp, err := c.DoRequest(context.Background(), "GET", url+"/test", "application/json", nil, nil, &resp)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -67,7 +67,7 @@ func TestDoRequest_JSON_Success(t *testing.T) {
 	}
 }
 
-func TestDoRequest_XML_Success(t *testing.T) {
+func TestDoRequestXML_Success(t *testing.T) {
 	handler := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/xml")
 		w.WriteHeader(http.StatusOK)
@@ -90,7 +90,7 @@ func TestDoRequest_XML_Success(t *testing.T) {
 	}
 }
 
-func TestDoRequest_WithBody(t *testing.T) {
+func TestDoRequestWithBody(t *testing.T) {
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req testResponse
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -118,7 +118,7 @@ func TestDoRequest_WithBody(t *testing.T) {
 	}
 }
 
-func TestDoRequest_ServerError(t *testing.T) {
+func TestDoRequestServerError(t *testing.T) {
 	handler := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
 
@@ -172,7 +172,7 @@ func TestDoRequest_ServerError(t *testing.T) {
 // 	}
 // }
 
-func TestHandleResponse_UnmarshalError(t *testing.T) {
+func TestHandleResponseUnmarshalError(t *testing.T) {
 	c, _ := newTestClient(nil)
 	resp := &http.Response{
 		Body: io.NopCloser(bytes.NewBufferString("notjson")),
@@ -184,7 +184,7 @@ func TestHandleResponse_UnmarshalError(t *testing.T) {
 	}
 }
 
-func TestHandleResponse_NoResponseStruct(t *testing.T) {
+func TestHandleResponseNoResponseStruct(t *testing.T) {
 	c, _ := newTestClient(nil)
 	resp := &http.Response{
 		Body: io.NopCloser(bytes.NewBufferString("anything")),

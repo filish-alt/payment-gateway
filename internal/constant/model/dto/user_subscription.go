@@ -7,7 +7,6 @@ import (
 	"time"
 
 	validation "github.com/go-ozzo/ozzo-validation/v4"
-	"github.com/go-ozzo/ozzo-validation/v4/is"
 	"github.com/google/uuid"
 )
 
@@ -315,18 +314,10 @@ type Mandate struct {
 	CreatedAt                time.Time
 	UpdatedAt                time.Time
 }
-type UpdateUserMandateStatusParams struct {
+type UpdateUserMandateParams struct {
 	ID                       uuid.UUID
 	Status                   constant.Status
 	PaymentProviderMandateID string
-}
-
-func (c UpdateUserMandateStatusParams) Validate() error {
-	return validation.ValidateStruct(&c,
-		validation.Field(&c.ID, validation.Required.Error("mandateID is required"),
-			is.UUID.Error("Should be valid UUID")),
-		validation.Field(&c.Status, validation.Required.Error("Status is required")),
-	)
 }
 
 /*
