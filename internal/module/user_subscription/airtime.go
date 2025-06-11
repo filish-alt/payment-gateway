@@ -273,6 +273,10 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 		custom = true
 	}
 
+	if err := s.checkServiceHealth(ctx, providerConfig.SDPChargeURL); err != nil {
+		return err
+	}
+
 	uspm, err := s.userSubscriptionPersistence.CreateUserSubscriptionPaymentMethod(ctx,
 		dto.CreateUserSubscriptionMethodsParams{
 			UserSubscriptionID: us.ID,

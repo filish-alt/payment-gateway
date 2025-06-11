@@ -54,7 +54,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 			************************************************************************************************
 		*/
 
-		if _, err := s.userSubscriptionPersistence.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
+		if _, err := s.userSubscriptionPersistence.UpdateUserMandate(ctx, dto.UpdateUserMandateParams{
 			ID:     mandate.ID,
 			Status: constant.StatusFailed,
 		}); err != nil {
@@ -177,7 +177,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		Remark:     us.Price.Description,
 	}, providerConfig); errT != nil {
 
-		if _, err := s.userSubscriptionPersistence.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
+		if _, err := s.userSubscriptionPersistence.UpdateUserMandate(ctx, dto.UpdateUserMandateParams{
 			ID:     ddmID,
 			Status: constant.StatusFailed,
 		}); err != nil {
@@ -202,7 +202,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		return errT
 	}
 
-	if _, err = s.userSubscriptionPersistence.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
+	if _, err = s.userSubscriptionPersistence.UpdateUserMandate(ctx, dto.UpdateUserMandateParams{
 		ID:     ddmID,
 		Status: constant.StatusActive,
 	}); err != nil {
@@ -327,7 +327,7 @@ func (s *userSubscription) ConfirmCancelDDMCallback(ctx context.Context, req tel
 		return err
 	}
 
-	_, err = s.userSubscriptionPersistence.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
+	_, err = s.userSubscriptionPersistence.UpdateUserMandate(ctx, dto.UpdateUserMandateParams{
 		ID:     mandate.ID,
 		Status: constant.StatusCancelled,
 	})
@@ -394,7 +394,7 @@ func (s *userSubscription) ConfirmQueryDDMCallBack(ctx context.Context, req tele
 				continue
 			}
 			if mandate.PayerRefID == payerRefID {
-				_, err := s.userSubscriptionPersistence.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
+				_, err := s.userSubscriptionPersistence.UpdateUserMandate(ctx, dto.UpdateUserMandateParams{
 					ID:                       mandate.ID,
 					PaymentProviderMandateID: ddms[i].DirectDebitMandateInfo.MandateID,
 				})
@@ -538,7 +538,7 @@ func (s *userSubscription) telebirrCheckout(
 		ExpiredDate:          constant.DateString(time.Now().AddDate(20, 0, 0))[:8],
 	}, config)
 	if err != nil {
-		if _, err := s.userSubscriptionPersistence.UpdateUserMandateStatus(ctx, dto.UpdateUserMandateStatusParams{
+		if _, err := s.userSubscriptionPersistence.UpdateUserMandate(ctx, dto.UpdateUserMandateParams{
 			ID:     mandate.ID,
 			Status: constant.StatusFailed,
 		}); err != nil {

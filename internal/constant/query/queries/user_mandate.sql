@@ -3,7 +3,7 @@
   VALUES ($1,$2,  COALESCE(sqlc.narg('status')::subscription_status, 'PENDING'))
   RETURNING "id","payment_method_id","payer_ref_id","status","payment_provider_mandate_id","created_at","updated_at";
 
--- name: UpdateUserMandateStatus :one
+-- name: UpdateUserMandate :one
 UPDATE "user_mandate"
 SET
 "status" = COALESCE(sqlc.narg('status'), status),
@@ -11,6 +11,7 @@ SET
 "updated_at"=now()
 WHERE "id" = $1 AND "deleted_at" IS NULL 
 RETURNING "id","payment_method_id","payer_ref_id","status","payment_provider_mandate_id","created_at","updated_at";
+
 -- name: GetuserMandateByID :one
 select "id","payment_method_id","payer_ref_id","status","payment_provider_mandate_id","created_at","updated_at"
 from "user_mandate" where "id" = $1 and deleted_at is NULL;
