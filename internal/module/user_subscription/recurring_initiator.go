@@ -264,7 +264,7 @@ func (s *userSubscription) processSubscription(
 			c,
 		)
 	case *state.EtSwitchConfig:
-		if err := s.checkServiceHealth(ctx, c.BaseURL); err != nil {
+		if err := s.checkServiceHealth(ctx, c.BaseURL+c.RecurringRequestPath); err != nil {
 			return err
 		}
 
@@ -591,15 +591,6 @@ func (s *userSubscription) cancelMandate(ctx context.Context,
 				MerchantID:  merchantID,
 			},
 		}, c)
-	case *state.EnatBankConfig:
-		providerErr = s.enatBankCancelUserSubscription(ctx, &dto.UserSubscriptionPaymentMethod{
-			ID: uspmID,
-		}, dto.UserSubscription{
-			Customer: dto.Customer{
-				PhoneNumber: phoneNumber,
-				MerchantID:  merchantID,
-			},
-		}, dto.FeedBack{Feedback: "subscription expired", Reason: "expired"}, c)
 	case *state.EtSwitchConfig:
 		providerErr = s.etSwitchCancelUserSubscription(ctx, &dto.UserSubscriptionPaymentMethod{
 			ID: uspmID,
