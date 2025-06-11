@@ -267,7 +267,7 @@ func (c *callbacks) GetLastCallbackHistory(ctx context.Context, callbackID uuid.
 	cbHistory, err := c.persistenceQueries.GetLastCallbackHistory(ctx, callbackID)
 	if err != nil {
 		err := errors.ErrUnableToGet.Wrap(err, "unable to get last callback history")
-		c.logger.Error(ctx,
+		c.logger.Warn(ctx,
 			"unable to get last callback history",
 			zap.Error(err))
 		return nil, err

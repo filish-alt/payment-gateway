@@ -191,7 +191,7 @@ func (q *Queries) GetuserMandateByID(ctx context.Context, id uuid.UUID) (Getuser
 	return i, err
 }
 
-const updateUserMandateStatus = `-- name: UpdateUserMandateStatus :one
+const updateUserMandate = `-- name: UpdateUserMandate :one
 UPDATE "user_mandate"
 SET
 "status" = COALESCE($2, status),
@@ -201,13 +201,13 @@ WHERE "id" = $1 AND "deleted_at" IS NULL
 RETURNING "id","payment_method_id","payer_ref_id","status","payment_provider_mandate_id","created_at","updated_at"
 `
 
-type UpdateUserMandateStatusParams struct {
+type UpdateUserMandateParams struct {
 	ID                       uuid.UUID
 	Status                   NullSubscriptionStatus
 	PaymentProviderMandateID sql.NullString
 }
 
-type UpdateUserMandateStatusRow struct {
+type UpdateUserMandateRow struct {
 	ID                       uuid.UUID
 	PaymentMethodID          uuid.UUID
 	PayerRefID               uuid.UUID
@@ -217,9 +217,9 @@ type UpdateUserMandateStatusRow struct {
 	UpdatedAt                time.Time
 }
 
-func (q *Queries) UpdateUserMandateStatus(ctx context.Context, arg UpdateUserMandateStatusParams) (UpdateUserMandateStatusRow, error) {
-	row := q.db.QueryRow(ctx, updateUserMandateStatus, arg.ID, arg.Status, arg.PaymentProviderMandateID)
-	var i UpdateUserMandateStatusRow
+func (q *Queries) UpdateUserMandate(ctx context.Context, arg UpdateUserMandateParams) (UpdateUserMandateRow, error) {
+	row := q.db.QueryRow(ctx, updateUserMandate, arg.ID, arg.Status, arg.PaymentProviderMandateID)
+	var i UpdateUserMandateRow
 	err := row.Scan(
 		&i.ID,
 		&i.PaymentMethodID,

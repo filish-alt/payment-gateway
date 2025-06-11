@@ -817,7 +817,7 @@ func (s *userSubscription) RevertUserSubscriptionStatus(
 		return err
 	}
 
-	if us.TotalCyclesPaid == 0 {
+	if us.TotalCyclesPaid == 0 { //nolint:nestif
 		if _, err := s.userSubscriptionPersistence.UpdateUserSubscription(ctx, dto.UserSubscription{
 			ID:     us.ID,
 			Status: constant.StatusPending,
@@ -825,13 +825,22 @@ func (s *userSubscription) RevertUserSubscriptionStatus(
 			return err
 		}
 
-		mandate, err := s.userSubscriptionPersistence.GetUserMandateBySubscriptionPaymnetMethodID(ctx, usmID)
-		if err != nil && !errorx.IsOfType(err, errors.ErrNoRecordFound) {
-			return err
-		}
+		if paymentProviderName == constant.Telebirr || paymentProviderName == constant.EtSwitch {
+			mandate, err := s.userSubscriptionPersistence.GetUserMandateBySubscriptionPaymnetMethodID(ctx, usmID)
+			if err != nil && !errorx.IsOfType(err, errors.ErrNoRecordFound) {
+				return err
+			}
 
-		if mandate != nil && mandate.Status == constant.StatusActive {
-			return s.cancelMandate(ctx, paymentProviderName, paymentProviderID, usmID, merchantID, customerPhoneNumber)
+			if mandate != nil && mandate.Status == constant.StatusActive {
+				if err := s.cancelMandate(ctx,
+					paymentProviderName,
+					paymentProviderID,
+					usmID,
+					merchantID,
+					customerPhoneNumber); err != nil {
+					return err
+				}
+			}
 		}
 	}
 
