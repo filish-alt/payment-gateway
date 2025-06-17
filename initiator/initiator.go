@@ -61,11 +61,11 @@ func Initiate() {
 	// Initiate Logger
 	log := logit.New(platform.InitLogger(), logit.Options{})
 	log.Info(context.Background(), "logger initialized")
-	
+
 	log.Info(context.Background(), "initializing state")
 	state := foundation.InitState(log, viper.GetString("platforms.banks.telebirr.web.private_key"))
 	log.Info(context.Background(), "state initialized")
-	
+
 	// Initiate Database connection, in this case pgx conn
 	log.Info(context.Background(), "initializing database")
 	pgxConn := foundation.InitDB(viper.GetString("database.url"), log)

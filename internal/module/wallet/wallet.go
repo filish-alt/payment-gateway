@@ -822,6 +822,206 @@ func (w *wallet) ValidateDiscountRedemption(ctx context.Context,
 	return discount, nil
 }
 
+func (w *wallet) TransferBalance(ctx context.Context,
+	fromMerchantID string,
+	param dto.CreateWalletTransfer) (*dto.WalletTransfer, error) {
+	// Parse fromMerchantID
+	fromMerchantUUID, err := uuid.Parse(fromMerchantID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid from merchant id")
+		w.logger.Error(ctx, "invalid from merchant id", zap.String("merchant-id", fromMerchantID))
+		return nil, err
+	}
+
+	// Validate that the to merchant ID is different from from merchant ID
+	if fromMerchantUUID == param.ToMerchantID {
+		err := errors.ErrBadRequest.New("cannot transfer to the same merchant")
+		w.logger.Error(ctx, "cannot transfer to the same merchant",
+			zap.String("from_merchant_id", fromMerchantID),
+			zap.String("to_merchant_id", param.ToMerchantID.String()))
+		return nil, err
+	}
+
+	partnership, err := w.merchantPersistence.GetPartnerMerchantByPartnerAndParent(
+		ctx,
+		param.ToMerchantID,
+		fromMerchantUUID)
+	if err != nil {
+		return nil, err
+	}
+
+	// Check if partnership is approved
+	if partnership.IsApproved != constant.StatusBoolYes {
+		err := errors.ErrBadRequest.New("partnership is not approved")
+		w.logger.Error(ctx, "partnership not approved",
+			zap.String("partnership_id", partnership.ID.String()),
+			zap.String("approval_status", string(partnership.IsApproved)))
+		return nil, err
+	}
+
+	// Use partnership defaults if amount or amount_type not provided
+	if param.Amount.IsZero() {
+		param.Amount = partnership.Amount
+	}
+	if param.AmountType == "" {
+		param.AmountType = partnership.AmountType
+	}
+
+	// Validate the transfer parameters
+	if err := param.Validate(); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid transfer parameters")
+		w.logger.Error(ctx, "invalid transfer parameters", zap.Error(err))
+		return nil, err
+	}
+
+	// Get source merchant to validate existence
+	_, err = w.merchantPersistence.GetMerchantByID(ctx, fromMerchantUUID)
+	if err != nil {
+		return nil, err
+	}
+
+	// Get destination merchant to validate existence
+	_, err = w.merchantPersistence.GetMerchantByID(ctx, param.ToMerchantID)
+	if err != nil {
+		return nil, err
+	}
+
+	// Get source wallet
+	fromWallet, err := w.walletPersistence.GetPrimaryWalletByMerchantID(ctx, fromMerchantUUID)
+	if err != nil {
+		return nil, err
+	}
+
+	// Get destination wallet
+	toWallet, err := w.walletPersistence.GetPrimaryWalletByMerchantID(ctx, param.ToMerchantID)
+	if err != nil {
+		return nil, err
+	}
+
+	// Check wallet statuses
+	if fromWallet.Status != constant.StatusActive {
+		err := errors.ErrBadRequest.New("source wallet is not active")
+		w.logger.Error(ctx, "source wallet is not active",
+			zap.String("wallet_id", fromWallet.ID.String()),
+			zap.String("status", string(fromWallet.Status)))
+		return nil, err
+	}
+
+	if toWallet.Status != constant.StatusActive {
+		err := errors.ErrBadRequest.New("destination wallet is not active")
+		w.logger.Error(ctx, "destination wallet is not active",
+			zap.String("wallet_id", toWallet.ID.String()),
+			zap.String("status", string(toWallet.Status)))
+		return nil, err
+	}
+
+	// Get source account balance
+	fromAccount, err := w.acc.GetAccount(ctx, fromWallet.WalletID)
+	if err != nil {
+		err = errors.ErrAccountingError.Wrap(err, "unable to get source account")
+		w.logger.Error(ctx, "unable to get source account", zap.Error(err))
+		return nil, err
+	}
+
+	payment, err := w.paymentIntentPersistence.GetPaymentIntentDetail(ctx, param.PaymentIntentID, fromMerchantUUID)
+	if err != nil {
+		return nil, err
+	}
+
+	if payment.Status != constant.StatusSucceeded {
+		err = errors.ErrBadRequest.New("payment is not completed")
+		w.logger.Error(ctx, "payment is not completed", zap.Error(err))
+		return nil, err
+	}
+
+	// Calculate actual transfer amount based on amount type
+	var actualTransferAmount decimal.Decimal
+	if param.AmountType == constant.AmountTypePercentage {
+		// Calculate percentage of balance
+		actualTransferAmount = payment.Amount.Mul(param.Amount).Div(decimal.NewFromInt(100))
+		w.logger.Info(ctx, "calculated percentage transfer amount",
+			zap.String("balance", fromAccount.Data.Balance.String()),
+			zap.String("percentage", param.Amount.String()),
+			zap.String("calculated_amount", actualTransferAmount.String()))
+	} else {
+		// Use flat amount
+		actualTransferAmount = param.Amount
+	}
+
+	// Check if source account has sufficient balance
+	if fromAccount.Data.Balance.LessThan(actualTransferAmount) {
+		err := errors.ErrBadRequest.New("insufficient balance")
+		w.logger.Error(ctx, "insufficient balance",
+			zap.String("current_balance", fromAccount.Data.Balance.String()),
+			zap.String("transfer_amount", actualTransferAmount.String()))
+		return nil, err
+	}
+
+	// Validate minimum transfer amount
+	if actualTransferAmount.LessThan(decimal.NewFromFloat(0.01)) {
+		err := errors.ErrBadRequest.New("transfer amount too small")
+		w.logger.Error(ctx, "transfer amount too small",
+			zap.String("transfer_amount", actualTransferAmount.String()))
+		return nil, err
+	}
+
+	transfer, err := w.walletPersistence.TransferBalance(ctx, fromMerchantUUID, dto.WalletTransfer{
+		ToMerchantID:         param.ToMerchantID,
+		Amount:               param.Amount,
+		AmountType:           param.AmountType,
+		Reference:            param.Reference,
+		ActualTransferAmount: actualTransferAmount,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	trn, err := w.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
+		Ledgers: []accounting_client.Ledgers{
+			{
+				AccountID:            fromWallet.WalletID,
+				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+				Amount:               actualTransferAmount,
+			},
+			{
+				AccountID:            toWallet.WalletID,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               actualTransferAmount,
+			},
+		},
+		Transaction: accounting_client.Transaction{
+			ProductPaymentID: transfer.ID.String(),
+			Note:             param.Reference,
+			Type:             accounting_client.TransactionTypeTransfer,
+			Detail: map[string]interface{}{
+				"from_merchant_id": fromMerchantUUID.String(),
+				"to_merchant_id":   param.ToMerchantID.String(),
+				"amount":           actualTransferAmount.String(),
+				"amount_type":      param.AmountType,
+				"reference":        param.Reference,
+				"type":             "wallet_transfer",
+			},
+		},
+	})
+	if err != nil {
+		if _, err := w.walletPersistence.UpdateWalletTransfer(ctx, dto.WalletTransfer{
+			ID:     transfer.ID,
+			Status: constant.StatusFailed,
+		}); err != nil {
+			return nil, err
+		}
+		err = errors.ErrAccountingError.Wrap(err, "unable to process transfer")
+		w.logger.Error(ctx, "unable to process transfer", zap.Error(err))
+		return nil, err
+	}
+
+	return w.walletPersistence.UpdateWalletTransfer(ctx, dto.WalletTransfer{
+		ID:            transfer.ID,
+		TransactionID: trn.Data.Transaction.ID,
+		Status:        constant.StatusCompleted,
+	})
+}
+
 func AllowedPaymentMethods(pm []dto.PaymentMethod,
 	wallet dto.Wallet) []dto.PaymentMethod {
 

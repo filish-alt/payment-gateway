@@ -105,6 +105,7 @@ type Merchant interface {
 	UpdateIsApproved(ctx context.Context, isApproved constant.StatusBool, id uuid.UUID) error
 	GetPartnershipByIDAndPartnerID(
 		ctx context.Context, id, partnerID uuid.UUID) (*dto.PartnerMerchant, error)
+	GetPartnerMerchantByPartnerAndParent(ctx context.Context, partnerID, parentID uuid.UUID) (*dto.PartnerMerchant, error)
 	GenerateMerchantKey(ctx context.Context,
 		req dto.CreateMerchantKeyParams) error
 	GetMerchantByTinNumber(ctx context.Context,
@@ -286,6 +287,8 @@ type Wallet interface {
 	ValidateDiscountRedemption(ctx context.Context,
 		req dto.ValidateDiscountRedemption,
 		discountID, merchantID uuid.UUID) (bool, error)
+	TransferBalance(ctx context.Context, fromMerchantID uuid.UUID, param dto.WalletTransfer) (*dto.WalletTransfer, error)
+	UpdateWalletTransfer(ctx context.Context, param dto.WalletTransfer) (*dto.WalletTransfer, error)
 }
 type ActivityLog interface {
 	CreateActivityLog(ctx context.Context,

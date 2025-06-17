@@ -1153,3 +1153,17 @@ type WalletPaymentChannel struct {
 	UpdatedAt        time.Time
 	DeletedAt        sql.NullTime
 }
+
+type WalletTransfer struct {
+	ID                   uuid.UUID
+	FromMerchantID       uuid.UUID
+	ToMerchantID         uuid.UUID
+	Amount               decimal.Decimal
+	AmountType           AmountType
+	TransactionID        uuid.NullUUID
+	Reference            string
+	ActualTransferAmount decimal.Decimal
+	Status               Status
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+}

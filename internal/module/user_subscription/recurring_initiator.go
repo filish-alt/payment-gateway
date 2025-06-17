@@ -124,10 +124,6 @@ func (s *userSubscription) processSubscription(
 
 	if currentGracePeriodInterval > expectedGracePeriodInterval.Hours() &&
 		subscription.Status == constant.StatusActive {
-		logger.Info(ctx, "Subscription past grace period, marking as past due",
-			zap.Float64("current_interval_hours", currentGracePeriodInterval),
-			zap.Float64("expected_interval_hours", expectedGracePeriodInterval.Hours()))
-
 		if err := s.handleSubscriptionStatusAndWebhook(ctx, subscription, constant.StatusPassDue); err != nil {
 			logger.Error(ctx, "Failed to update subscription to past due", zap.Error(err))
 		}
@@ -148,18 +144,11 @@ func (s *userSubscription) processSubscription(
 	// Skip this payment attempt if we're still in the backoff period
 	if !userSubscriptionPaymentMethod.NextRetryAt.IsZero() &&
 		time.Now().Before(userSubscriptionPaymentMethod.NextRetryAt) {
-		logger.Info(ctx, "Skipping payment attempt due to retry backoff",
-			zap.Time("next_retry", userSubscriptionPaymentMethod.NextRetryAt),
-			zap.Int32("failed_attempts", userSubscriptionPaymentMethod.FailedAttempts))
 		return nil
 	}
 
 	// Check for max retries - handle this case separately from normal processing
 	if userSubscriptionPaymentMethod.FailedAttempts >= defaultRetryConfig.MaxAttempts {
-		logger.Warn(ctx, "Maximum retry attempts exceeded, marking subscription as past due",
-			zap.Int32("failed_attempts", userSubscriptionPaymentMethod.FailedAttempts),
-			zap.String("failure_reason", userSubscriptionPaymentMethod.FailureReason))
-
 		if err := s.handleSubscriptionStatusAndWebhook(ctx, subscription, constant.StatusPassDue); err != nil {
 			return err
 		}
@@ -321,16 +310,8 @@ func (s *userSubscription) processSubscription(
 func (s *userSubscription) checkServiceHealth(ctx context.Context, host string) error {
 	if err := s.httpClient.CheckHealth(ctx, host); err != nil {
 		if cbErr, ok := err.(*httpclient.CircuitBreakerError); ok {
-			s.logger.Error(ctx, "Service unavailable",
-				zap.String("host", host),
-				zap.String("state", cbErr.State))
-			return errors.ErrServiceUnavailable.New("payment service is temporarily unavailable")
+			return errors.ErrServiceUnavailable.New("payment service is temporarily unavailable " + cbErr.Error())
 		}
-
-		err := errors.ErrBadRequest.New("invalid error type")
-		s.logger.Error(ctx, "invalid error type",
-			zap.String("host", host),
-			zap.Error(err))
 		return err
 	}
 	return nil

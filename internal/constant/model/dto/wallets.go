@@ -235,3 +235,114 @@ func (q QRPayment) Validate(qr *QrCode) error {
 		),
 	)
 }
+
+// WalletTransfer represents a transfer request between merchant wallets
+// WalletTransfer represents the details of a wallet-to-wallet transfer between merchants.
+// It includes information about the sender and receiver merchant IDs, the amount and type of transfer,
+// a reference description, unique identifiers, status, timestamps,
+// the actual transferred amount (for percentage-based transfers),
+// and the associated transaction ID.
+type WalletTransfer struct {
+	// FromMerchantID is the merchant ID of the sender
+	FromMerchantID uuid.UUID `json:"from_merchant_id,omitempty"`
+	// ToMerchantID is the merchant ID of the receiver
+	ToMerchantID uuid.UUID `json:"to_merchant_id,omitempty"`
+	// Amount is the transfer amount (can be flat amount or percentage)
+	Amount decimal.Decimal `json:"amount,omitempty"`
+	// AmountType specifies whether the amount is "FLAT" or "PERCENT"
+	AmountType constant.AmountType `json:"amount_type,omitempty"`
+	// Reference is a description/reference for the transfer
+	Reference string `json:"reference,omitempty"`
+	// ID is the unique identifier for the transfer
+	ID uuid.UUID `json:"id,omitempty"`
+	// Status indicates the current status of the transfer
+	Status constant.Status `json:"status,omitempty"`
+	// CreatedAt is the timestamp when the transfer was created
+	CreatedAt time.Time `json:"created_at,omitempty"`
+	// UpdatedAt is the timestamp when the transfer was last updated
+	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// ActualTransferAmount is the calculated amount that was transferred (for percentage types)
+	ActualTransferAmount decimal.Decimal `json:"actual_transfer_amount,omitempty"`
+	// TransactionID represents the unique identifier of the transaction associated with the wallet.
+	TransactionID uuid.UUID `json:"transaction_id,omitempty"`
+}
+
+// CreateWalletTransfer represents the request structure for creating a wallet transfer
+type CreateWalletTransfer struct {
+	// ToMerchantID is the merchant ID of the receiver
+	ToMerchantID uuid.UUID `json:"to_merchant_id,omitempty"`
+	// Amount is the transfer amount (can be flat amount or percentage)
+	// Optional - if not provided, will use partner configuration defaults
+	Amount decimal.Decimal `json:"amount,omitempty"`
+	// AmountType specifies whether the amount is "FLAT" or "PERCENT"
+	// Optional - if not provided, will use partner configuration defaults
+	AmountType constant.AmountType `json:"amount_type,omitempty"`
+	// Reference is a description/reference for the transfer
+	Reference string `json:"reference,omitempty"`
+	// PaymentIntentID is the payment detail associated with the request
+	PaymentIntentID uuid.UUID `json:"payment_intent_id,omitempty"`
+}
+
+// Validate validates the wallet transfer request
+// ValidateDecimalMax validates that a decimal value does not exceed a maximum value
+func ValidateDecimalMax(maxValue decimal.Decimal, message string) validation.RuleFunc {
+	return func(value interface{}) error {
+		val, ok := value.(decimal.Decimal)
+		if !ok {
+			return fmt.Errorf("value must be a Decimal type: %T", value)
+		}
+		if val.GreaterThan(maxValue) {
+			return validation.NewError("400", message)
+		}
+		return nil
+	}
+}
+
+func (w CreateWalletTransfer) Validate() error {
+	return validation.ValidateStruct(&w,
+		validation.Field(&w.ToMerchantID,
+			validation.Required.Error("to_merchant_id is required"),
+			validation.By(func(value interface{}) error {
+				id, ok := value.(uuid.UUID)
+				if !ok {
+					return fmt.Errorf("invalid merchant ID format")
+				}
+				if id == uuid.Nil {
+					return fmt.Errorf("merchant ID cannot be empty")
+				}
+				return nil
+			})),
+		validation.Field(&w.PaymentIntentID,
+			validation.Required.Error("payment_intent_id is required"),
+			validation.By(func(value interface{}) error {
+				id, ok := value.(uuid.UUID)
+				if !ok {
+					return fmt.Errorf("invalid payment intent ID format")
+				}
+				if id == uuid.Nil {
+					return fmt.Errorf("payment intent ID cannot be empty")
+				}
+				return nil
+			})),
+		validation.Field(&w.Amount,
+			validation.When(!w.Amount.IsZero(),
+				validation.By(ValidateDecimalMin(
+					decimal.NewFromFloat(1),
+					fmt.Sprintf("amount must be greater than or equal to %v", 1),
+				))),
+			validation.When(w.AmountType == constant.AmountTypePercentage,
+				validation.By(ValidateDecimalMax(
+					decimal.NewFromInt(100),
+					"percentage amount cannot exceed 100",
+				))),
+		),
+		validation.Field(&w.AmountType,
+			validation.When(!w.Amount.IsZero(),
+				validation.In(constant.AmountTypeFlat, constant.AmountTypePercentage).Error(
+					"amount type must be either FLAT or PERCENT")),
+		),
+		validation.Field(&w.Reference,
+			validation.Required.Error("reference is required"),
+			validation.Length(1, 255).Error("reference must be between 1 and 255 characters")),
+	)
+}

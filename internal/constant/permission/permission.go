@@ -78,6 +78,7 @@ const (
 	GetCallbackList              Permissions = "get-callbacks-list"
 	GetCallbackHistoryList       Permissions = "get-callback-history-list"
 	ListActivityLogs             Permissions = "list-activity-logs"
+	WalletTransfer               Permissions = "wallet-to-wallet-transfer"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -448,6 +449,21 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Statement: opa.Statement{
 					Action:   http.MethodGet,
 					Resource: "payment-gateway:subscriptions:details",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		WalletTransfer: {
+			{
+				Name:        "Transfer balance between wallets",
+				Description: "Allows to transfer balance between wallets",
+				Statement: opa.Statement{
+					Action:   http.MethodPost,
+					Resource: "payment-gateway:wallets:transfer",
 					Fields:   []string{"*"},
 					Effect:   opa.Allow,
 				},

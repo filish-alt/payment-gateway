@@ -192,12 +192,15 @@ func (p *paymentIntentPersistence) GetPaymentIntentDetail(ctx context.Context,
 				"payment intent not found",
 				zap.Error(err),
 				zap.String("payment_intent_id", id.String()),
+				zap.String("merchant_id", merchantID.String()),
 			)
 			return nil, err
 		}
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get payment intent")
 		p.logger.Error(ctx, "unable to unable to get payment intent detail",
-			zap.String("payment_intent_id", id.String()), zap.Error(err))
+			zap.String("payment_intent_id", id.String()),
+			zap.String("merchant_id", merchantID.String()),
+			zap.Error(err))
 		return nil, err
 	}
 

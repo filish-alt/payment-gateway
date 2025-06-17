@@ -13,17 +13,17 @@ import (
 )
 
 type PartnerMerchant struct {
-	ID                   uuid.UUID
-	ThirdPartyID         string
-	PartnerID            uuid.UUID
-	ParentID             uuid.UUID
-	Status               constant.Status
-	AmountType           constant.AmountType
-	Amount               decimal.Decimal
-	PaymentDelayInterval string
-	CreatedAt            time.Time
-	UpdatedAt            time.Time
-	IsApproved           constant.StatusBool
+	ID                   uuid.UUID           `json:"id,omitempty"`
+	ThirdPartyID         string              `json:"third_party_id,omitempty"`
+	PartnerID            uuid.UUID           `json:"partner_id,omitempty"`
+	ParentID             uuid.UUID           `json:"parent_id,omitempty"`
+	Status               constant.Status     `json:"status,omitempty"`
+	AmountType           constant.AmountType `json:"amount_type,omitempty"`
+	Amount               decimal.Decimal     `json:"amount,omitempty"`
+	PaymentDelayInterval string              `json:"payment_delay_interval,omitempty"`
+	CreatedAt            time.Time           `json:"created_at,omitempty"`
+	UpdatedAt            time.Time           `json:"updated_at,omitempty"`
+	IsApproved           constant.StatusBool `json:"is_approved,omitempty"`
 }
 
 type GetPartnerMerchantByPartnerAndParent struct {

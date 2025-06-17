@@ -431,3 +431,70 @@ func (w *wallet) ValidateDiscountRedemption(ctx context.Context,
 
 	return true, nil
 }
+
+func (w *wallet) TransferBalance(ctx context.Context,
+	fromMerchantID uuid.UUID,
+	param dto.WalletTransfer) (*dto.WalletTransfer, error) {
+	transfer, err := w.persistenceQueries.CreateWalletTransfer(ctx, db.CreateWalletTransferParams{
+		FromMerchantID:       fromMerchantID,
+		ToMerchantID:         param.ToMerchantID,
+		Amount:               param.Amount,
+		AmountType:           db.AmountType(param.AmountType),
+		Reference:            param.Reference,
+		ActualTransferAmount: param.ActualTransferAmount,
+	})
+	if err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err, "unable to create wallet transfer record")
+		w.logger.Error(ctx, "unable to create wallet transfer record", zap.Error(err))
+		return nil, err
+	}
+
+	return &dto.WalletTransfer{
+		ID:                   transfer.ID,
+		FromMerchantID:       transfer.FromMerchantID,
+		ToMerchantID:         transfer.ToMerchantID,
+		Amount:               transfer.Amount,
+		AmountType:           constant.AmountType(transfer.AmountType),
+		Reference:            transfer.Reference,
+		ActualTransferAmount: transfer.ActualTransferAmount,
+		Status:               constant.Status(transfer.Status),
+		CreatedAt:            transfer.CreatedAt,
+		UpdatedAt:            transfer.UpdatedAt,
+	}, nil
+}
+
+func (w *wallet) UpdateWalletTransfer(ctx context.Context, param dto.WalletTransfer) (*dto.WalletTransfer, error) {
+	transfer, err := w.persistenceQueries.UpdateWalletTransfer(ctx, db.UpdateWalletTransferParams{
+		ID:            param.ID,
+		Status:        db.NullStatus{Status: db.Status(param.Status), Valid: param.Status != constant.Status("")},
+		TransactionID: sql.UUIDOrNull(param.TransactionID),
+	})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "transfer request not found")
+			w.logger.Error(ctx,
+				"transfer request not found",
+				zap.Error(err),
+				zap.String("request-id", param.ID.String()),
+			)
+			return nil, err
+		}
+		err := errors.ErrUnableToUpdate.Wrap(err, "error updating the transfer request")
+		w.logger.Error(ctx, "unable to update the transfer request", zap.Error(err), zap.Any("request-id", param))
+		return nil, err
+	}
+
+	return &dto.WalletTransfer{
+		ID:                   transfer.ID,
+		FromMerchantID:       transfer.FromMerchantID,
+		ToMerchantID:         transfer.ToMerchantID,
+		Amount:               transfer.Amount,
+		AmountType:           constant.AmountType(transfer.AmountType),
+		Reference:            transfer.Reference,
+		ActualTransferAmount: transfer.ActualTransferAmount,
+		Status:               constant.Status(transfer.Status),
+		CreatedAt:            transfer.CreatedAt,
+		UpdatedAt:            transfer.UpdatedAt,
+		TransactionID:        transfer.TransactionID.UUID,
+	}, nil
+}

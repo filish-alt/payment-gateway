@@ -236,3 +236,47 @@ func (w *wallet) ValidateDiscountRedemption(c *gin.Context) {
 
 	response.SendSuccessResponse(c, http.StatusOK, data, nil)
 }
+
+// TransferBalance
+//
+//	@Summary		Transfer Balance
+//	@Description	Transfer balance between merchant wallets.
+//	@Tags			wallets
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id	path		string						false	"merchant id"
+//	@param			transfer	body		dto.CreateWalletTransfer	true	"wallet transfer details"
+//	@Success		200			{object}	doc.SuccessResponse{data=dto.WalletTransfer,meta_data=interface{}}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants/{merchant_id}/wallets/transfer [post]
+//	@Router			/wallets/transfer [post]
+//	@security		BearerAuth
+func (w *wallet) TransferBalance(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c, w.contextTimeout)
+	defer cancel()
+
+	transferRequest := dto.CreateWalletTransfer{}
+
+	if err := c.ShouldBindJSON(&transferRequest); err != nil {
+		er := errors.ErrInvalidUserInput.Wrap(err, "error binding request")
+		w.logger.Error(ctx, "error binding request")
+		_ = c.Error(er)
+		return
+	}
+
+	mID, err := utils.GetMerchantIDFromContext(c, w.contextTimeout)
+	if err != nil {
+		w.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+		_ = c.Error(err)
+		return
+	}
+
+	data, err := w.module.TransferBalance(ctx, mID, transferRequest)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, data, nil)
+}
