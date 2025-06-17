@@ -10,10 +10,12 @@ CREATE TABLE IF NOT EXISTS wallet_transfers (
     status status NOT NULL DEFAULT 'PENDING',
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    reference_key VARCHAR NOT NULL,
     FOREIGN KEY (from_merchant_id) REFERENCES merchants(id) ON DELETE CASCADE,
     FOREIGN KEY (to_merchant_id) REFERENCES merchants(id) ON DELETE CASCADE
 );
 
+CREATE UNIQUE INDEX idx_wallet_transfers_reference_key on wallet_transfers (reference_key);
 CREATE INDEX idx_wallet_transfers_from_merchant ON wallet_transfers (from_merchant_id);
 CREATE INDEX idx_wallet_transfers_to_merchant ON wallet_transfers (to_merchant_id);
 CREATE INDEX idx_wallet_transfers_status ON wallet_transfers (status);

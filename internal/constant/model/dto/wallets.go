@@ -265,6 +265,8 @@ type WalletTransfer struct {
 	ActualTransferAmount decimal.Decimal `json:"actual_transfer_amount,omitempty"`
 	// TransactionID represents the unique identifier of the transaction associated with the wallet.
 	TransactionID uuid.UUID `json:"transaction_id,omitempty"`
+	// ReferenceKey represents a unique reference identifier associated with the wallet transaction or operation.
+	ReferenceKey string `json:"reference_key,omitempty"`
 }
 
 // CreateWalletTransfer represents the request structure for creating a wallet transfer
@@ -281,6 +283,8 @@ type CreateWalletTransfer struct {
 	Reference string `json:"reference,omitempty"`
 	// PaymentIntentID is the payment detail associated with the request
 	PaymentIntentID uuid.UUID `json:"payment_intent_id,omitempty"`
+	// ReferenceKey represents a unique reference identifier associated with the wallet transaction or operation.
+	ReferenceKey string `json:"reference_key,omitempty"`
 }
 
 // Validate validates the wallet transfer request
@@ -344,5 +348,6 @@ func (w CreateWalletTransfer) Validate() error {
 		validation.Field(&w.Reference,
 			validation.Required.Error("reference is required"),
 			validation.Length(1, 255).Error("reference must be between 1 and 255 characters")),
+		validation.Field(&w.ReferenceKey, validation.Required.Error("reference key is required")),
 	)
 }

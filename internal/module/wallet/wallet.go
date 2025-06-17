@@ -842,6 +842,17 @@ func (w *wallet) TransferBalance(ctx context.Context,
 		return nil, err
 	}
 
+	payment, err := w.paymentIntentPersistence.GetPaymentIntentDetail(ctx, param.PaymentIntentID, fromMerchantUUID)
+	if err != nil {
+		return nil, err
+	}
+
+	if payment.Status != constant.StatusSucceeded {
+		err = errors.ErrBadRequest.New("payment is not completed")
+		w.logger.Error(ctx, "payment is not completed", zap.Error(err))
+		return nil, err
+	}
+
 	partnership, err := w.merchantPersistence.GetPartnerMerchantByPartnerAndParent(
 		ctx,
 		param.ToMerchantID,
@@ -875,13 +886,13 @@ func (w *wallet) TransferBalance(ctx context.Context,
 	}
 
 	// Get source merchant to validate existence
-	_, err = w.merchantPersistence.GetMerchantByID(ctx, fromMerchantUUID)
+	sourceMerchant, err := w.merchantPersistence.GetMerchantByID(ctx, fromMerchantUUID)
 	if err != nil {
 		return nil, err
 	}
 
 	// Get destination merchant to validate existence
-	_, err = w.merchantPersistence.GetMerchantByID(ctx, param.ToMerchantID)
+	destinationMerchant, err := w.merchantPersistence.GetMerchantByID(ctx, param.ToMerchantID)
 	if err != nil {
 		return nil, err
 	}
@@ -922,30 +933,22 @@ func (w *wallet) TransferBalance(ctx context.Context,
 		w.logger.Error(ctx, "unable to get source account", zap.Error(err))
 		return nil, err
 	}
-
-	payment, err := w.paymentIntentPersistence.GetPaymentIntentDetail(ctx, param.PaymentIntentID, fromMerchantUUID)
-	if err != nil {
-		return nil, err
-	}
-
-	if payment.Status != constant.StatusSucceeded {
-		err = errors.ErrBadRequest.New("payment is not completed")
-		w.logger.Error(ctx, "payment is not completed", zap.Error(err))
-		return nil, err
-	}
-
 	// Calculate actual transfer amount based on amount type
 	var actualTransferAmount decimal.Decimal
 	if param.AmountType == constant.AmountTypePercentage {
 		// Calculate percentage of balance
 		actualTransferAmount = payment.Amount.Mul(param.Amount).Div(decimal.NewFromInt(100))
-		w.logger.Info(ctx, "calculated percentage transfer amount",
-			zap.String("balance", fromAccount.Data.Balance.String()),
-			zap.String("percentage", param.Amount.String()),
-			zap.String("calculated_amount", actualTransferAmount.String()))
 	} else {
 		// Use flat amount
 		actualTransferAmount = param.Amount
+	}
+
+	// Validate minimum transfer amount
+	if actualTransferAmount.LessThan(decimal.NewFromFloat(0.01)) {
+		err := errors.ErrBadRequest.New("transfer amount too small")
+		w.logger.Error(ctx, "transfer amount too small",
+			zap.String("transfer_amount", actualTransferAmount.String()))
+		return nil, err
 	}
 
 	// Check if source account has sufficient balance
@@ -957,20 +960,13 @@ func (w *wallet) TransferBalance(ctx context.Context,
 		return nil, err
 	}
 
-	// Validate minimum transfer amount
-	if actualTransferAmount.LessThan(decimal.NewFromFloat(0.01)) {
-		err := errors.ErrBadRequest.New("transfer amount too small")
-		w.logger.Error(ctx, "transfer amount too small",
-			zap.String("transfer_amount", actualTransferAmount.String()))
-		return nil, err
-	}
-
 	transfer, err := w.walletPersistence.TransferBalance(ctx, fromMerchantUUID, dto.WalletTransfer{
 		ToMerchantID:         param.ToMerchantID,
 		Amount:               param.Amount,
 		AmountType:           param.AmountType,
 		Reference:            param.Reference,
 		ActualTransferAmount: actualTransferAmount,
+		ReferenceKey:         param.ReferenceKey,
 	})
 	if err != nil {
 		return nil, err
@@ -994,12 +990,18 @@ func (w *wallet) TransferBalance(ctx context.Context,
 			Note:             param.Reference,
 			Type:             accounting_client.TransactionTypeTransfer,
 			Detail: map[string]interface{}{
-				"from_merchant_id": fromMerchantUUID.String(),
-				"to_merchant_id":   param.ToMerchantID.String(),
-				"amount":           actualTransferAmount.String(),
-				"amount_type":      param.AmountType,
-				"reference":        param.Reference,
-				"type":             "wallet_transfer",
+				"beneficiary_merchant_id":    destinationMerchant.ID,
+				"beneficiary_merchant_name":  destinationMerchant.Name,
+				"beneficiary_merchant_phone": phonenumber.Parse(destinationMerchant.PhoneNumber, "ET"),
+				"beneficiary_merchant_email": destinationMerchant.Email,
+				"merchant_id":                sourceMerchant.ID,
+				"merchant_name":              sourceMerchant.Name,
+				"merchant_phone":             phonenumber.Parse(sourceMerchant.PhoneNumber, "ET"),
+				"merchant_email":             sourceMerchant.Email,
+				"amount":                     actualTransferAmount.String(),
+				"amount_type":                param.AmountType,
+				"reference":                  param.Reference,
+				"type":                       constant.TransactionTypeTransfer,
 			},
 		},
 	})

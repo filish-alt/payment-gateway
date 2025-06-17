@@ -367,9 +367,10 @@ func (ns NullQrCodesType) Value() (driver.Value, error) {
 type Status string
 
 const (
-	StatusACTIVE   Status = "ACTIVE"
-	StatusINACTIVE Status = "INACTIVE"
-	StatusPENDING  Status = "PENDING"
+	StatusACTIVE    Status = "ACTIVE"
+	StatusINACTIVE  Status = "INACTIVE"
+	StatusPENDING   Status = "PENDING"
+	StatusCOMPLETED Status = "COMPLETED"
 )
 
 func (e *Status) Scan(src interface{}) error {
@@ -1166,4 +1167,5 @@ type WalletTransfer struct {
 	Status               Status
 	CreatedAt            time.Time
 	UpdatedAt            time.Time
+	ReferenceKey         string
 }

@@ -442,6 +442,7 @@ func (w *wallet) TransferBalance(ctx context.Context,
 		AmountType:           db.AmountType(param.AmountType),
 		Reference:            param.Reference,
 		ActualTransferAmount: param.ActualTransferAmount,
+		ReferenceKey:         param.ReferenceKey,
 	})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create wallet transfer record")
@@ -460,6 +461,7 @@ func (w *wallet) TransferBalance(ctx context.Context,
 		Status:               constant.Status(transfer.Status),
 		CreatedAt:            transfer.CreatedAt,
 		UpdatedAt:            transfer.UpdatedAt,
+		ReferenceKey:         transfer.ReferenceKey,
 	}, nil
 }
 
@@ -496,5 +498,6 @@ func (w *wallet) UpdateWalletTransfer(ctx context.Context, param dto.WalletTrans
 		CreatedAt:            transfer.CreatedAt,
 		UpdatedAt:            transfer.UpdatedAt,
 		TransactionID:        transfer.TransactionID.UUID,
+		ReferenceKey:         transfer.ReferenceKey,
 	}, nil
 }
