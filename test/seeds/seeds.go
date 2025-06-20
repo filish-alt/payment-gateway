@@ -51,11 +51,13 @@ func SeedDB(db *pgxpool.Pool, DBNames []string, logger logit.Logger) error {
 
 func CreateTable(db *pgxpool.Pool, log logit.Logger) error {
 	var err error
+
 	_, err = db.Exec(context.Background(), createSSODBStatement)
 	if err != nil {
 		log.Error(context.Background(), "unable to create users table on sso", zap.Error(err))
 		return nil
 	}
+
 	_, err = db.Exec(context.Background(), AuthzService)
 	if err != nil {
 		log.Error(context.Background(), "unable to create services table on authz", zap.Error(err))
@@ -67,16 +69,19 @@ func CreateTable(db *pgxpool.Pool, log logit.Logger) error {
 		log.Error(context.Background(), "unable to create tenants table on authz", zap.Error(err))
 		return nil
 	}
+
 	_, err = db.Exec(context.Background(), AuthzUsers)
 	if err != nil {
 		log.Error(context.Background(), "unable to create users table on authz", zap.Error(err))
 		return nil
 	}
+
 	_, err = db.Exec(context.Background(), AuthzRole)
 	if err != nil {
 		log.Error(context.Background(), "unable to create role table on authz", zap.Error(err))
 		return nil
 	}
+
 	_, err = db.Exec(context.Background(), AuthzPermission)
 	if err != nil {
 		log.Error(context.Background(), "unable to create permission table on authz", zap.Error(err))
@@ -88,6 +93,7 @@ func CreateTable(db *pgxpool.Pool, log logit.Logger) error {
 		log.Error(context.Background(), "unable to create users role table on authz", zap.Error(err))
 		return nil
 	}
+
 	_, err = db.Exec(context.Background(), AuthzRolePermissions)
 	if err != nil {
 		log.Error(context.Background(), "unable to create role permission table on authz", zap.Error(err))
@@ -99,7 +105,6 @@ func CreateTable(db *pgxpool.Pool, log logit.Logger) error {
 
 // seed sso users
 func SeeSSOUsers(db *pgxpool.Pool, log logit.Logger) error {
-
 	users := []UserInfo{
 		{
 			ID:             uuid.MustParse("cef6dd6d-9a45-4f76-b43c-db73561e6a14"),
@@ -182,6 +187,7 @@ func SeeSSOUsers(db *pgxpool.Pool, log logit.Logger) error {
 			return nil
 		}
 	}
+
 	err := AddConfig(db, &dto.CreateConfig{
 		MaxPayout:  decimal.NewFromInt(10000),
 		MinPayout:  decimal.NewFromInt(100),
@@ -193,6 +199,7 @@ func SeeSSOUsers(db *pgxpool.Pool, log logit.Logger) error {
 		log.Error(context.Background(), "unable to add config", zap.Error(err))
 		return err
 	}
+
 	return nil
 }
 
@@ -227,6 +234,7 @@ func CreateUsers(db *pgxpool.Pool, user UserInfo, log logit.Logger) error {
 		log.Error(context.Background(), "unable to seed users to sso table", zap.Error(err))
 		return nil
 	}
+
 	return nil
 }
 func AddConfig(db *pgxpool.Pool, param *dto.CreateConfig) error {
@@ -244,6 +252,7 @@ func AddConfig(db *pgxpool.Pool, param *dto.CreateConfig) error {
 		param.Vat,
 		param.ServiceFee,
 	)
+
 	return err
 }
 

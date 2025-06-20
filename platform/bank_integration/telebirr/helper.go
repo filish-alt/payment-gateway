@@ -27,6 +27,7 @@ func (t *TeleBirr) signRequestObject(ctx context.Context,
 	privateKey string,
 	requestObject interface{}) (string, error) {
 	var fields []string
+
 	fieldMap := make(map[string]interface{})
 
 	value := reflect.ValueOf(requestObject)
@@ -40,6 +41,7 @@ func (t *TeleBirr) signRequestObject(ctx context.Context,
 			if !ok {
 				err := errors.ErrTelebirrError.New("unable to cast biz content")
 				t.log.Error(ctx, "unable to cast biz content", zap.Error(err))
+
 				return "", err
 			}
 
@@ -56,6 +58,7 @@ func (t *TeleBirr) signRequestObject(ctx context.Context,
 				fields = append(fields, key)
 				fieldMap[key] = value
 			}
+
 			continue
 		}
 
@@ -68,11 +71,14 @@ func (t *TeleBirr) signRequestObject(ctx context.Context,
 	}
 
 	sort.Strings(fields)
+
 	signStrList := make([]string, 0, len(fields))
 	for _, key := range fields {
 		signStrList = append(signStrList, fmt.Sprintf("%s=%v", key, fieldMap[key]))
 	}
+
 	signOriginStr := strings.Join(signStrList, "&")
+
 	return t.signString(ctx, signOriginStr, privateKey)
 }
 
@@ -81,6 +87,7 @@ func (t *TeleBirr) signString(ctx context.Context, data, key string) (string, er
 	if err != nil {
 		err := errors.ErrTelebirrError.Wrap(err, "unable to process private key")
 		t.log.Error(ctx, "unable to process private key", zap.Error(err))
+
 		return "", err
 	}
 
@@ -94,6 +101,7 @@ func (t *TeleBirr) signString(ctx context.Context, data, key string) (string, er
 	if err != nil {
 		err := errors.ErrTelebirrError.Wrap(err, "sign string error")
 		t.log.Error(ctx, "sign string error", zap.Error(err))
+
 		return "", err
 	}
 
@@ -106,12 +114,16 @@ func createTimeStamp() string {
 
 func createNonceStr(length int) string {
 	chars := []rune("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+
 	var str strings.Builder
+
 	mrand.New(mrand.NewSource(time.Now().UnixNano())) //nolint:gosec
+
 	for i := 0; i < length; i++ {
 		index := mrand.Intn(len(chars)) //nolint:gosec
 		str.WriteRune(chars[index])
 	}
+
 	return str.String()
 }
 
@@ -121,5 +133,6 @@ func contains(s []string, str string) bool {
 			return true
 		}
 	}
+
 	return false
 }

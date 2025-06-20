@@ -22,5 +22,6 @@ func CreateCustomer(db *pgxpool.Pool, param *dto.Customer) error {
 		param.Email,
 		param.Status,
 	)
+
 	return err
 }

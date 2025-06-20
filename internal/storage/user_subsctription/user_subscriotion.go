@@ -43,6 +43,7 @@ func (u *userSubscriptionPersistence) CreateUserSubscription(ctx context.Context
 	if err != nil {
 		err := errors.ErrInternalServerError.Wrap(err, "error marshalling column extra")
 		u.logger.Error(ctx, "error marshalling column extra", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -60,6 +61,7 @@ func (u *userSubscriptionPersistence) CreateUserSubscription(ctx context.Context
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 		u.logger.Error(ctx,
 			"unable to create user subscription", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -70,6 +72,7 @@ func (u *userSubscriptionPersistence) CreateUserSubscription(ctx context.Context
 			u.logger.Error(ctx,
 				"unable to unmarshal price extra fields", zap.Error(err),
 				zap.String("extra", string(createdUserSubscription.PriceExtra.Bytes)))
+
 			return nil, err
 		}
 	}
@@ -129,11 +132,14 @@ func (u *userSubscriptionPersistence) GetUserSubscriptionByID(ctx context.Contex
 				zap.Error(err),
 				zap.String("user-subscription-id", req.ID.String()),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get user subscription")
 		u.logger.Error(ctx,
 			"unable to get user subscription", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -144,9 +150,11 @@ func (u *userSubscriptionPersistence) GetUserSubscriptionByID(ctx context.Contex
 			u.logger.Error(ctx,
 				"unable to unmarshal extra fields", zap.Error(err),
 				zap.String("extra", string(userSubscription.Extra.Bytes)))
+
 			return nil, err
 		}
 	}
+
 	cancellationDetailMap := dto.FeedBack{}
 	if userSubscription.CancellationDetail.Bytes != nil {
 		if err := json.Unmarshal(userSubscription.CancellationDetail.Bytes, &cancellationDetailMap); err != nil {
@@ -154,6 +162,7 @@ func (u *userSubscriptionPersistence) GetUserSubscriptionByID(ctx context.Contex
 			u.logger.Error(ctx,
 				"unable to unmarshal cancellation detail fields", zap.Error(err),
 				zap.String("cancellationDetail", string(userSubscription.CancellationDetail.Bytes)))
+
 			return nil, err
 		}
 	}
@@ -165,6 +174,7 @@ func (u *userSubscriptionPersistence) GetUserSubscriptionByID(ctx context.Contex
 			u.logger.Error(ctx,
 				"unable to unmarshal price extra fields", zap.Error(err),
 				zap.String("extra", string(userSubscription.PriceExtra.Bytes)))
+
 			return nil, err
 		}
 	}
@@ -231,8 +241,10 @@ func (u *userSubscriptionPersistence) UpdateUserSubscription(ctx context.Context
 	if err != nil {
 		err := errors.ErrInternalServerError.Wrap(err, "error marshalling column CancellationDetail")
 		u.logger.Error(ctx, "error marshalling column CancellationDetail", zap.Error(err))
+
 		return nil, err
 	}
+
 	updatedUserSubscription, err := u.persistenceQueries.UpdateUserSubscription(ctx,
 		db.UpdateUserSubscriptionParams{
 			ID:       param.ID,
@@ -259,20 +271,22 @@ func (u *userSubscriptionPersistence) UpdateUserSubscription(ctx context.Context
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update user subscription")
 		u.logger.Error(ctx,
 			"unable to update user subscription", zap.Error(err))
+
 		return nil, err
 	}
 
 	extraMap := make(map[string]any)
 	if updatedUserSubscription.Extra.Bytes != nil {
-
 		if err := json.Unmarshal(updatedUserSubscription.Extra.Bytes, &extraMap); err != nil {
 			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
 			u.logger.Error(ctx,
 				"unable to unmarshal extra fields", zap.Error(err),
 				zap.String("extra", string(updatedUserSubscription.Extra.Bytes)))
+
 			return nil, err
 		}
 	}
+
 	cancellationDetailMap := dto.FeedBack{}
 	if updatedUserSubscription.CancellationDetail.Bytes != nil {
 		if err := json.Unmarshal(updatedUserSubscription.CancellationDetail.Bytes, &cancellationDetailMap); err != nil {
@@ -280,6 +294,7 @@ func (u *userSubscriptionPersistence) UpdateUserSubscription(ctx context.Context
 			u.logger.Error(ctx,
 				"unable to unmarshal extra fields", zap.Error(err),
 				zap.String("extra", string(updatedUserSubscription.CancellationDetail.Bytes)))
+
 			return nil, err
 		}
 	}
@@ -308,22 +323,24 @@ func (u *userSubscriptionPersistence) UpdateUserSubscription(ctx context.Context
 func (u *userSubscriptionPersistence) GetActiveUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error) {
 	usersub, err := u.persistenceQueries.GetActiveUserSubscriptions(ctx)
 	if err != nil {
-
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get user subscription")
 		u.logger.Error(ctx,
 			"unable to get user subscription", zap.Error(err))
+
 		return nil, err
 	}
+
 	result := []dto.UserSubscription{}
+
 	for _, userSubscription := range usersub {
 		extraMap := make(map[string]any)
 		if userSubscription.Extra.Bytes != nil {
-
 			if err := json.Unmarshal(userSubscription.Extra.Bytes, &extraMap); err != nil {
 				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
 				u.logger.Error(ctx,
 					"unable to unmarshal extra fields", zap.Error(err),
 					zap.String("extra", string(userSubscription.Extra.Bytes)))
+
 				return nil, err
 			}
 		}
@@ -335,6 +352,7 @@ func (u *userSubscriptionPersistence) GetActiveUserSubscriptions(ctx context.Con
 				u.logger.Error(ctx,
 					"unable to unmarshal price extra fields", zap.Error(err),
 					zap.String("extra", string(userSubscription.PriceExtra.Bytes)))
+
 				return nil, err
 			}
 		}
@@ -347,9 +365,11 @@ func (u *userSubscriptionPersistence) GetActiveUserSubscriptions(ctx context.Con
 				u.logger.Error(ctx,
 					"unable to unmarshal extra fields", zap.Error(err),
 					zap.String("extra", string(userSubscription.CancellationDetail.Bytes)))
+
 				return nil, err
 			}
 		}
+
 		result = append(result, dto.UserSubscription{
 			ID: userSubscription.ID,
 			Customer: dto.Customer{
@@ -404,28 +424,31 @@ func (u *userSubscriptionPersistence) GetActiveUserSubscriptions(ctx context.Con
 			PaymentMethodList:   userSubscription.PaymentMethodList,
 		})
 	}
+
 	return result, nil
 }
 func (u *userSubscriptionPersistence) GetUserSubscriptionsToBeCancelled(ctx context.Context) (
 	[]dto.UserSubscription, error) {
 	usersub, err := u.persistenceQueries.GetUserSubscriptionsToBeCancelled(ctx)
 	if err != nil {
-
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get user subscription")
 		u.logger.Error(ctx,
 			"unable to get user subscription", zap.Error(err))
+
 		return nil, err
 	}
+
 	result := []dto.UserSubscription{}
+
 	for _, userSubscription := range usersub {
 		extraMap := make(map[string]any)
 		if userSubscription.Extra.Bytes != nil {
-
 			if err := json.Unmarshal(userSubscription.Extra.Bytes, &extraMap); err != nil {
 				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
 				u.logger.Error(ctx,
 					"unable to unmarshal extra fields", zap.Error(err),
 					zap.String("extra", string(userSubscription.Extra.Bytes)))
+
 				return nil, err
 			}
 		}
@@ -437,6 +460,7 @@ func (u *userSubscriptionPersistence) GetUserSubscriptionsToBeCancelled(ctx cont
 				u.logger.Error(ctx,
 					"unable to unmarshal price extra fields", zap.Error(err),
 					zap.String("extra", string(userSubscription.PriceExtra.Bytes)))
+
 				return nil, err
 			}
 		}
@@ -448,9 +472,11 @@ func (u *userSubscriptionPersistence) GetUserSubscriptionsToBeCancelled(ctx cont
 				u.logger.Error(ctx,
 					"unable to unmarshal extra fields", zap.Error(err),
 					zap.String("extra", string(userSubscription.CancellationDetail.Bytes)))
+
 				return nil, err
 			}
 		}
+
 		result = append(result, dto.UserSubscription{
 			ID: userSubscription.ID,
 			Customer: dto.Customer{
@@ -505,6 +531,7 @@ func (u *userSubscriptionPersistence) GetUserSubscriptionsToBeCancelled(ctx cont
 			PaymentMethodList:   userSubscription.PaymentMethodList,
 		})
 	}
+
 	return result, nil
 }
 func (u *userSubscriptionPersistence) GetUserSubscriptionDetailByID(
@@ -520,44 +547,53 @@ func (u *userSubscriptionPersistence) GetUserSubscriptionDetailByID(
 				zap.Error(err),
 				zap.String("user-subscription-id", ID.String()),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get user subscription")
 		u.logger.Error(ctx,
 			"unable to get user subscription", zap.Error(err))
+
 		return nil, err
 	}
 
 	//bind product data to dto
 	product := dto.Product{}
+
 	err = json.Unmarshal(sub.Product.Bytes, &product)
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err,
 			"unable to bind product json to products dto")
 		u.logger.Error(ctx,
 			"unable to bind product json to products dto", zap.Error(err))
+
 		return nil, err
 	}
 
 	//bind prices data to dto
 	prices := dto.Price{}
+
 	err = json.Unmarshal(sub.Price.Bytes, &prices)
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err,
 			"unable to bind prices json to prices dto")
 		u.logger.Error(ctx,
 			"unable to bind prices json to prices dto", zap.Error(err))
+
 		return nil, err
 	}
 
 	//bind prices data to dto
 	merchant := dto.Merchant{}
+
 	err = json.Unmarshal(sub.Merchant.Bytes, &merchant)
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err,
 			"unable to bind merchant json to merchant dto")
 		u.logger.Error(ctx,
 			"unable to bind merchant json to merchant dto", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -570,6 +606,7 @@ func (u *userSubscriptionPersistence) GetUserSubscriptionDetailByID(
 				"unable to bind currency json to currency dto")
 			u.logger.Error(ctx,
 				"unable to bind currency json to currency dto", zap.Error(err))
+
 			return nil, err
 		}
 	}
@@ -582,20 +619,23 @@ func (u *userSubscriptionPersistence) GetUserSubscriptionDetailByID(
 				"unable to bind uspm json to currency dto")
 			u.logger.Error(ctx,
 				"unable to bind uspm json to array of uspm dto", zap.Error(err))
+
 			return nil, err
 		}
 	}
+
 	extraMap := make(map[string]any)
 	if sub.Extra.Bytes != nil {
-
 		if err := json.Unmarshal(sub.Extra.Bytes, &extraMap); err != nil {
 			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
 			u.logger.Error(ctx,
 				"unable to unmarshal extra fields", zap.Error(err),
 				zap.String("extra", string(sub.Extra.Bytes)))
+
 			return nil, err
 		}
 	}
+
 	cancellationDetailMap := dto.FeedBack{}
 	if sub.CancellationDetail.Bytes != nil {
 		if err := json.Unmarshal(sub.CancellationDetail.Bytes, &cancellationDetailMap); err != nil {
@@ -603,9 +643,11 @@ func (u *userSubscriptionPersistence) GetUserSubscriptionDetailByID(
 			u.logger.Error(ctx,
 				"unable to unmarshal extra fields", zap.Error(err),
 				zap.String("extra", string(sub.CancellationDetail.Bytes)))
+
 			return nil, err
 		}
 	}
+
 	return &dto.UserSubscriptionDetail{
 		ID:                 sub.ID,
 		Price:              prices,
@@ -633,9 +675,12 @@ func (u *userSubscriptionPersistence) GetListOfUserSubscriptions(
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get user subscriptions list")
 		u.logger.Error(ctx,
 			"unable to get user subscription", zap.Error(err))
+
 		return nil, nil, err
 	}
+
 	userSubscriptionList := []dto.UserSubscriptionList{}
+
 	for _, v := range data {
 		cancellationDetailMap := dto.FeedBack{}
 		if v.CancellationDetail.Bytes != nil {
@@ -644,6 +689,7 @@ func (u *userSubscriptionPersistence) GetListOfUserSubscriptions(
 				u.logger.Error(ctx,
 					"unable to unmarshal extra fields", zap.Error(err),
 					zap.String("extra", string(v.CancellationDetail.Bytes)))
+
 				return nil, nil, err
 			}
 		}
@@ -656,9 +702,11 @@ func (u *userSubscriptionPersistence) GetListOfUserSubscriptions(
 					"unable to bind uspm json to currency dto")
 				u.logger.Error(ctx,
 					"unable to bind uspm json to array of uspm dto", zap.Error(err))
+
 				return nil, nil, err
 			}
 		}
+
 		userSubscriptionList = append(userSubscriptionList, dto.UserSubscriptionList{
 			PaymentMethod: v.PaymentMethod,
 			UserSubscriptionDetail: dto.UserSubscriptionDetail{
@@ -708,13 +756,17 @@ func (u *userSubscriptionPersistence) CheckIfCustomerHaveSubscription(ctx contex
 				zap.Error(err),
 				zap.String("customer-id", param.CustomerID.String()),
 			)
+
 			return nil, false, nil
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get user subscription")
 		u.logger.Warn(ctx,
 			"unable to get user subscription", zap.Error(err))
+
 		return nil, false, err
 	}
+
 	extraMap := make(map[string]any)
 
 	if userSubscription.Extra.Bytes != nil {
@@ -723,6 +775,7 @@ func (u *userSubscriptionPersistence) CheckIfCustomerHaveSubscription(ctx contex
 			u.logger.Error(ctx,
 				"unable to unmarshal extra fields", zap.Error(err),
 				zap.String("extra", string(userSubscription.Extra.Bytes)))
+
 			return nil, false, err
 		}
 	}
@@ -734,6 +787,7 @@ func (u *userSubscriptionPersistence) CheckIfCustomerHaveSubscription(ctx contex
 			u.logger.Error(ctx,
 				"unable to unmarshal price extra fields", zap.Error(err),
 				zap.String("extra", string(userSubscription.PriceExtra.Bytes)))
+
 			return nil, false, err
 		}
 	}
@@ -800,6 +854,7 @@ func (u *userSubscriptionPersistence) CancelUserSubscriptionOnProductDelete(ctx 
 		u.logger.Error(ctx,
 			"unable to update user subscription to cancelling", zap.Error(err))
 	}
+
 	return err
 }
 func (u *userSubscriptionPersistence) CancelSubscriptionsOnPlanDeletion(ctx context.Context,
@@ -811,8 +866,10 @@ func (u *userSubscriptionPersistence) CancelSubscriptionsOnPlanDeletion(ctx cont
 		err = errors.ErrUnableToGet.Wrap(err, "unable to cancel user subscriptions by price id")
 		u.logger.Error(ctx,
 			"unable to cancel user subscriptions by price id", zap.Error(err))
+
 		return err
 	}
+
 	return nil
 }
 
@@ -823,18 +880,21 @@ func (u *userSubscriptionPersistence) GetCancellingUserSubscriptions(
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get user subscription")
 		u.logger.Error(ctx,
 			"unable to get user subscription", zap.Error(err))
+
 		return nil, err
 	}
+
 	result := []dto.UserSubscription{}
+
 	for _, userSubscription := range usersub {
 		extraMap := make(map[string]any)
 		if userSubscription.Extra.Bytes != nil {
-
 			if err := json.Unmarshal(userSubscription.Extra.Bytes, &extraMap); err != nil {
 				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
 				u.logger.Error(ctx,
 					"unable to unmarshal extra fields", zap.Error(err),
 					zap.String("extra", string(userSubscription.Extra.Bytes)))
+
 				return nil, err
 			}
 		}
@@ -846,6 +906,7 @@ func (u *userSubscriptionPersistence) GetCancellingUserSubscriptions(
 				u.logger.Error(ctx,
 					"unable to unmarshal price extra fields", zap.Error(err),
 					zap.String("extra", string(userSubscription.PriceExtra.Bytes)))
+
 				return nil, err
 			}
 		}
@@ -857,9 +918,11 @@ func (u *userSubscriptionPersistence) GetCancellingUserSubscriptions(
 				u.logger.Error(ctx,
 					"unable to unmarshal extra fields", zap.Error(err),
 					zap.String("extra", string(userSubscription.CancellationDetail.Bytes)))
+
 				return nil, err
 			}
 		}
+
 		result = append(result, dto.UserSubscription{
 			ID: userSubscription.ID,
 			Customer: dto.Customer{
@@ -914,6 +977,7 @@ func (u *userSubscriptionPersistence) GetCancellingUserSubscriptions(
 			PaymentMethodList:   userSubscription.PaymentMethodList,
 		})
 	}
+
 	return result, nil
 }
 func (u *userSubscriptionPersistence) CheckDiscountUsage(ctx context.Context,
@@ -931,15 +995,19 @@ func (u *userSubscriptionPersistence) CheckDiscountUsage(ctx context.Context,
 				"Discount may not be applicable due to expiration or reaching maximum usage",
 				zap.Error(err),
 				zap.String("discount-id", req.DiscountID.String()))
+
 			return false, nil
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "unable to check discount usage")
 		u.logger.Error(ctx,
 			"unable to check discount usage",
 			zap.String("discount-id", req.DiscountID.String()),
 			zap.Error(err))
+
 		return false, err
 	}
+
 	return true, nil
 }
 
@@ -951,8 +1019,10 @@ func (u *userSubscriptionPersistence) ExpireSubscription(
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "unable to expire subscription")
 		u.logger.Error(ctx, "unable to expire subscription", zap.Error(err))
+
 		return err
 	}
+
 	return nil
 }
 
@@ -965,8 +1035,10 @@ func (u *userSubscriptionPersistence) CheckIfCustomerHaveInProcessSubscriptions(
 			zap.Error(err),
 			zap.String("customer_id", customerID.String()),
 		)
+
 		return false, err
 	}
+
 	return Yes, nil
 }
 func (u *userSubscriptionPersistence) GetUserSubscriptionByStatus(ctx context.Context,
@@ -985,15 +1057,19 @@ func (u *userSubscriptionPersistence) GetUserSubscriptionByStatus(ctx context.Co
 				zap.String("customer-id", param.CustomerID.String()),
 				zap.String("price-id", param.PriceID.String()),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get user subscription")
 		u.logger.Warn(ctx,
 			"unable to get user subscription", zap.Error(err),
 			zap.String("customer-id", param.CustomerID.String()),
 			zap.String("price-id", param.PriceID.String()))
+
 		return nil, err
 	}
+
 	extraMap := make(map[string]any)
 
 	if userSubscription.Extra.Bytes != nil {
@@ -1002,6 +1078,7 @@ func (u *userSubscriptionPersistence) GetUserSubscriptionByStatus(ctx context.Co
 			u.logger.Error(ctx,
 				"unable to unmarshal extra fields", zap.Error(err),
 				zap.String("extra", string(userSubscription.Extra.Bytes)))
+
 			return nil, err
 		}
 	}
@@ -1013,6 +1090,7 @@ func (u *userSubscriptionPersistence) GetUserSubscriptionByStatus(ctx context.Co
 			u.logger.Error(ctx,
 				"unable to unmarshal price extra fields", zap.Error(err),
 				zap.String("extra", string(userSubscription.PriceExtra.Bytes)))
+
 			return nil, err
 		}
 	}
@@ -1078,18 +1156,21 @@ func (u *userSubscriptionPersistence) GetUserSubscriptionsWithStatusPending(
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get user subscription")
 		u.logger.Error(ctx,
 			"unable to get user subscription", zap.Error(err))
+
 		return nil, err
 	}
+
 	result := []dto.UserSubscription{}
+
 	for _, userSubscription := range usersub {
 		extraMap := make(map[string]any)
 		if userSubscription.Extra.Bytes != nil {
-
 			if err := json.Unmarshal(userSubscription.Extra.Bytes, &extraMap); err != nil {
 				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
 				u.logger.Error(ctx,
 					"unable to unmarshal extra fields", zap.Error(err),
 					zap.String("extra", string(userSubscription.Extra.Bytes)))
+
 				return nil, err
 			}
 		}
@@ -1101,6 +1182,7 @@ func (u *userSubscriptionPersistence) GetUserSubscriptionsWithStatusPending(
 				u.logger.Error(ctx,
 					"unable to unmarshal price extra fields", zap.Error(err),
 					zap.String("extra", string(userSubscription.PriceExtra.Bytes)))
+
 				return nil, err
 			}
 		}
@@ -1112,9 +1194,11 @@ func (u *userSubscriptionPersistence) GetUserSubscriptionsWithStatusPending(
 				u.logger.Error(ctx,
 					"unable to unmarshal extra fields", zap.Error(err),
 					zap.String("extra", string(userSubscription.CancellationDetail.Bytes)))
+
 				return nil, err
 			}
 		}
+
 		result = append(result, dto.UserSubscription{
 			ID: userSubscription.ID,
 			Customer: dto.Customer{
@@ -1169,6 +1253,7 @@ func (u *userSubscriptionPersistence) GetUserSubscriptionsWithStatusPending(
 			PaymentMethodList:   userSubscription.PaymentMethodList,
 		})
 	}
+
 	return result, nil
 }
 func (u *userSubscriptionPersistence) CheckExistedUSPMToday(ctx context.Context,
@@ -1177,8 +1262,10 @@ func (u *userSubscriptionPersistence) CheckExistedUSPMToday(ctx context.Context,
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "unable to check failed payment intent today")
 		u.logger.Error(ctx, "unable to check failed payment intent today", zap.Error(err))
+
 		return false, err
 	}
+
 	return Yes, nil
 }
 func (u *userSubscriptionPersistence) CheckIfCustomerHaveActiveSubscription(ctx context.Context,
@@ -1188,12 +1275,15 @@ func (u *userSubscriptionPersistence) CheckIfCustomerHaveActiveSubscription(ctx 
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			return nil, false, nil
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get Active user subscription")
 		u.logger.Warn(ctx,
 			"unable to get Active user subscription", zap.Error(err),
 			zap.String("customer-id", customerID.String()))
+
 		return nil, false, err
 	}
+
 	extraMap := make(map[string]any)
 
 	if userSubscription.Extra.Bytes != nil {
@@ -1202,6 +1292,7 @@ func (u *userSubscriptionPersistence) CheckIfCustomerHaveActiveSubscription(ctx 
 			u.logger.Error(ctx,
 				"unable to unmarshal extra fields", zap.Error(err),
 				zap.String("extra", string(userSubscription.Extra.Bytes)))
+
 			return nil, false, err
 		}
 	}
@@ -1213,6 +1304,7 @@ func (u *userSubscriptionPersistence) CheckIfCustomerHaveActiveSubscription(ctx 
 			u.logger.Error(ctx,
 				"unable to unmarshal price extra fields", zap.Error(err),
 				zap.String("extra", string(userSubscription.PriceExtra.Bytes)))
+
 			return nil, false, err
 		}
 	}

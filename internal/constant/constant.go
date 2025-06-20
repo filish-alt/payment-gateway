@@ -59,6 +59,7 @@ const (
 	StatusAccountingTransactionPending Status = "ACC_TX_PENDING"
 	StatusWebHookPending               Status = "WEBHOOK_PENDING"
 	StatusArchieved                    Status = "ARCHIVED"
+	StatusCompleted                    Status = "COMPLETED"
 )
 
 type Frequency string

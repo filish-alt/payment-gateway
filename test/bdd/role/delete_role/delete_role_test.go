@@ -80,10 +80,12 @@ func (d *deleteRoleTest) aRegisteredPermission(prms *godog.Table) error {
 	}
 
 	permissions := []opa.RegisterTenantPermission{}
+
 	err = json.Unmarshal([]byte(body), &permissions)
 	if err != nil {
 		return err
 	}
+
 	pgxData, ok := d.merchant.Data.(test.PgxSeederTable)
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
@@ -93,6 +95,7 @@ func (d *deleteRoleTest) aRegisteredPermission(prms *godog.Table) error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	for i := range permissions {
 		p, err := d.Platform.Opa.CreateTenantPermission(context.Background(), opa.Request{
 			Tenant: merchant.ID.String(),
@@ -100,6 +103,7 @@ func (d *deleteRoleTest) aRegisteredPermission(prms *godog.Table) error {
 		if err != nil {
 			return err
 		}
+
 		d.permissions = append(d.permissions, *p)
 	}
 
@@ -111,6 +115,7 @@ func (d *deleteRoleTest) aRoleWithTheAbovePermission(role *godog.Table) error {
 	if err != nil {
 		return err
 	}
+
 	pgxData, ok := d.merchant.Data.(test.PgxSeederTable)
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
@@ -120,6 +125,7 @@ func (d *deleteRoleTest) aRoleWithTheAbovePermission(role *godog.Table) error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	tenant := merchant.ID.String()
 
 	permissions := []string{}
@@ -146,12 +152,14 @@ func (d *deleteRoleTest) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := d.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	d.acc, err = sso.GetAccessTokenFor(user, &d.Platform.SSO)
+
 	return err
 }
 
@@ -170,8 +178,10 @@ func (d *deleteRoleTest) iHaveThePermission(perm string) error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	tenant := merchant.ID.String()
 	_, err := d.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 
@@ -180,6 +190,7 @@ func (d *deleteRoleTest) iSendARequestToDeleteTheRole() error {
 	d.apiTest.Method = http.MethodDelete
 	d.apiTest.SetHeader("Authorization", "Bearer "+d.acc)
 	d.apiTest.SendRequest()
+
 	return nil
 }
 func (d *deleteRoleTest) iWantToDeleteRole(_ string) error {
@@ -192,8 +203,10 @@ func (d *deleteRoleTest) iWantToDeleteRole(_ string) error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	tenant := merchant.ID.String()
 	d.apiTest.URL = "/v2/merchants/" + tenant + "/roles/" + d.role.ID
+
 	return nil
 }
 
@@ -208,10 +221,12 @@ func (d *deleteRoleTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Table)
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 
 	d.merchant = seed.Seed{
@@ -249,12 +264,14 @@ func (d *deleteRoleTest) InitializeScenario(ctx *godog.ScenarioContext) {
 			d.Logger.Error(ctx, "error after scenario", zap.Error(err))
 			return ctx, nil
 		}
+
 		err = d.PersistDB.TruncateTable(context.Background(), d.Logger,
 			[]string{"users"})
 		if err != nil {
 			d.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

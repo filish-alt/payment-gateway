@@ -23,6 +23,7 @@ func (p *paymentIntent) confirmPaymentWithEtSwitch(ctx context.Context,
 ) (interface{}, error) {
 	p.logger.Info(ctx, "Confirm payment with etswitch",
 		zap.Any("Payment Data:", paymentIntent))
+
 	hash, err := utils.GenerateHash("1234567890"+utils.GenerateTimestamp(paymentIntent.CreatedAt), 12)
 	if err != nil {
 		return nil, err
@@ -55,6 +56,7 @@ func (p *paymentIntent) confirmPaymentWithEtSwitch(ctx context.Context,
 		TransTime:              time.Now().Format(time.RFC3339),
 		UniqueRefNo:            res.OrderID,
 	}
+
 	_, Ok, err := p.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
 		MerchantID:        paymentIntent.MerchantID,
 		PaymentMethodID:   paymentMethod.ID,
@@ -63,13 +65,16 @@ func (p *paymentIntent) confirmPaymentWithEtSwitch(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
+
 	if Ok {
 		account, err := p.account.GetAccount(ctx, paymentIntent.MerchantID)
 		if err != nil {
 			return nil, err
 		}
+
 		sc.MerchantProviderAccount = account.EtswitchAccountIn
 	}
+
 	promise.PushJob(ctx, p.logger, promise.RetryParams{
 		InitialInterval:     time.Second * 2,
 		RandomizationFactor: 0,

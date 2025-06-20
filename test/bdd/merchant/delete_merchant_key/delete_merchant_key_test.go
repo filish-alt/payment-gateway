@@ -65,6 +65,7 @@ func (d *deleteMerchantKey) aMerchantHasBeenRegisteredInTheSystem(merchant *godo
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &d.merchant)
 	if err != nil {
 		d.Logger.Error(context.Background(),
@@ -80,6 +81,7 @@ func (d *deleteMerchantKey) aMerchantHasBeenRegisteredInTheSystem(merchant *godo
 	}); err != nil {
 		return err
 	}
+
 	return d.Platform.Opa.CreateTenant(context.Background(),
 		opa.CreateTenant{
 			TenantName: d.merchant.ID.String(),
@@ -114,10 +116,12 @@ func (d *deleteMerchantKey) iHaveThePermission(perm string) error {
 	}
 
 	tenant := d.merchant.ID.String()
+
 	_, err := d.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
 	if err != nil {
 		return err
 	}
+
 	return nil
 }
 
@@ -150,6 +154,7 @@ func (d *deleteMerchantKey) iHaveMerchantKeyWithTheFollowingDetails(key *godog.T
 	if err != nil {
 		return err
 	}
+
 	return nil
 }
 
@@ -159,6 +164,7 @@ func (d *deleteMerchantKey) iSendARequestToDeleteTheMerchantKey() error {
 	d.apiTest.SetHeader("Authorization", "Bearer "+d.acc)
 	d.apiTest.SetHeader("Content-Type", "application/json")
 	d.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -173,6 +179,7 @@ func (d *deleteMerchantKey) theMerchantKeyShouldBeDeletedSuccessfully() error {
 			"unable to unmarshal merchant key delete response")
 		d.Logger.Error(context.Background(),
 			"unable to unmarshal merchant key delete response", zap.Error(er))
+
 		return err
 	}
 
@@ -181,6 +188,7 @@ func (d *deleteMerchantKey) theMerchantKeyShouldBeDeletedSuccessfully() error {
 	}
 
 	var deletedAt time.Time
+
 	query := "SELECT deleted_at FROM merchant_keys WHERE id = $1"
 	if err := d.Conn.QueryRow(context.Background(), query, d.merchantKey.ID).Scan(&deletedAt); err != nil {
 		d.Logger.Error(context.Background(),
@@ -191,43 +199,52 @@ func (d *deleteMerchantKey) theMerchantKeyShouldBeDeletedSuccessfully() error {
 	if deletedAt.IsZero() {
 		return fmt.Errorf("expected to get deleted_at is not null, but got null")
 	}
+
 	return nil
 }
 func (d *deleteMerchantKey) merchantLogsShouldBeRegisteredSuccessful() error {
 	perm := "list-activity-logs"
+
 	user, ok := d.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	tenant := d.merchant.ID.String()
+
 	_, err := d.AssignRole(user, tenant, "mod1", []permission.Permissions{permission.Permissions(perm)})
 	if err != nil {
 		return err
 	}
+
 	d.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/activity-log",
 		d.merchant.ID.String())
 	d.apiTest.Method = http.MethodGet
 	d.apiTest.SetHeader("Content-Type", "application/json")
 	d.apiTest.SetHeader("Authorization", "Bearer "+d.acc)
 	d.apiTest.SendRequest()
+
 	if err := d.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
 
 	activityLog := []dto.ActivityLog{}
+
 	err = d.apiTest.UnmarshalResponseBodyPath("data", &activityLog)
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to unmarshal activity log list response")
 		d.Logger.Error(context.Background(),
 			"unable to unmarshal activity log list response", zap.Error(er))
+
 		return err
 	}
+
 	if len(activityLog) != 1 {
 		d.Logger.Error(context.Background(), "invalid activity log")
 		return fmt.Errorf("%v activity log found, expected 1", len(activityLog))
 	}
+
 	return nil
 }
 func (d *deleteMerchantKey) InitializeScenario(ctx *godog.ScenarioContext) {

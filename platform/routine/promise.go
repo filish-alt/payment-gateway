@@ -92,11 +92,13 @@ func newRoutineRunnerFunc(parentCtx context.Context, routine Routine, log logit.
 		log = log.Named(fmt.Sprintf("routine.%s", routine.Name))
 
 		var timeoutCh <-chan time.Time
+
 		if !routine.NoWait {
 			timeout := routine.Timeout
 			if timeout <= 0 {
 				timeout = 5 * time.Minute
 			}
+
 			timer := time.NewTimer(timeout)
 			defer timer.Stop()
 			timeoutCh = timer.C
@@ -140,19 +142,23 @@ func executeOperation(
 		if r := recover(); r != nil {
 			panicCh <- r
 		}
+
 		close(done)
 	}()
 
 	if routine.RandomDelayMax > 0 {
 		b := make([]byte, 8)
 		_, err := rand.Read(b)
+
 		var delay time.Duration
+
 		if err == nil {
 			n := int64(b[0])<<56 | int64(b[1])<<48 | int64(b[2])<<40 | int64(b[3])<<32 |
 				int64(b[4])<<24 | int64(b[5])<<16 | int64(b[6])<<8 | int64(b[7])
 			if n < 0 {
 				n = -n
 			}
+
 			delay = time.Duration(n % int64(routine.RandomDelayMax))
 		} else {
 			delay = 0
@@ -178,6 +184,7 @@ func handleRoutineTermination(ctx context.Context, routine Routine, log logit.Lo
 
 	if routine.OnCancelled != nil {
 		cleanupCtx := context.WithoutCancel(ctx)
+
 		cleanupCtx, cancel := context.WithTimeout(cleanupCtx, 30*time.Second)
 		defer cancel()
 
@@ -204,18 +211,23 @@ func applyDefaultRetryParams(params RetryParams) RetryParams {
 	if params.InitialInterval == 0 {
 		params.InitialInterval = 10 * time.Second
 	}
+
 	if params.RandomizationFactor == 0 {
 		params.RandomizationFactor = 0.1
 	}
+
 	if params.Multiplier == 0 {
 		params.Multiplier = 5
 	}
+
 	if params.MaxInterval == 0 {
 		params.MaxInterval = 24 * time.Hour
 	}
+
 	if params.MaxElapsedTime == 0 {
 		params.MaxElapsedTime = 7 * 24 * time.Hour
 	}
+
 	return params
 }
 
@@ -235,6 +247,7 @@ func PushJobWithRetryLimit[T any](
 	if maxAttempts < 1 {
 		maxAttempts = 1
 	}
+
 	params = applyDefaultRetryParams(params)
 	operation := createLimitedRetryOperation(ctx, params, job, maxAttempts)
 	ExecuteRoutine(ctx, buildJobRoutine(job, operation), log)
@@ -265,6 +278,7 @@ func createRetryOperation[T any](
 ) func(context.Context, logit.Logger) {
 	return func(ctx context.Context, log logit.Logger) {
 		eb := newExponentialBackoff(params)
+
 		ctx, cancel := context.WithTimeout(parentCtx, params.MaxElapsedTime)
 		defer cancel()
 
@@ -273,9 +287,11 @@ func createRetryOperation[T any](
 			if err != nil {
 				return err
 			}
+
 			if job.OnSuccess != nil {
 				return job.OnSuccess(ctx, result)
 			}
+
 			return nil
 		}
 
@@ -283,6 +299,7 @@ func createRetryOperation[T any](
 			if job.OnRetry != nil {
 				job.OnRetry(ctx, err)
 			}
+
 			log.Warn(ctx, "retrying job",
 				zap.String("job-name", job.Name),
 				zap.Error(err),
@@ -321,17 +338,21 @@ func createLimitedRetryOperation[T any](
 			if err != nil {
 				return err
 			}
+
 			if job.OnSuccess != nil {
 				return job.OnSuccess(ctx, result)
 			}
+
 			return nil
 		}
 
 		notify := func(err error, delay time.Duration) {
 			current := atomic.AddInt32(&attempt, 1)
+
 			if job.OnRetry != nil {
 				job.OnRetry(ctx, err)
 			}
+
 			log.Warn(ctx, "retrying job",
 				zap.String("job-name", job.Name),
 				zap.Error(err),
@@ -344,9 +365,11 @@ func createLimitedRetryOperation[T any](
 			if attempt >= maxAttempts {
 				return backoff.Permanent(fmt.Errorf("maximum attempts reached (%d)", maxAttempts))
 			}
+
 			if err := ctx.Err(); err != nil {
 				return backoff.Permanent(err)
 			}
+
 			return operation(ctx)
 		}
 
@@ -363,6 +386,7 @@ func newExponentialBackoff(params RetryParams) *backoff.ExponentialBackOff {
 	eb.MaxInterval = params.MaxInterval
 	eb.MaxElapsedTime = params.MaxElapsedTime
 	eb.Reset()
+
 	return eb
 }
 
@@ -374,6 +398,7 @@ func wrapOperation(
 		if err := ctx.Err(); err != nil {
 			return backoff.Permanent(err)
 		}
+
 		return operation(ctx)
 	}
 }

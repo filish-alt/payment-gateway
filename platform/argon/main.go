@@ -105,6 +105,7 @@ func CreateHash(password string, params *Params) (hash string, err error) {
 		b64Salt,
 		b64Key,
 	)
+
 	return hash, nil
 }
 
@@ -144,14 +145,17 @@ func CheckHash(password, hash string) (match bool, params *Params, err error) {
 	if subtle.ConstantTimeEq(int32(keyLen), int32(otherKeyLen)) == 0 {
 		return false, params, nil
 	}
+
 	if subtle.ConstantTimeCompare(key, otherKey) == 1 {
 		return true, params, nil
 	}
+
 	return false, params, nil
 }
 
 func generateRandomBytes(n uint32) ([]byte, error) {
 	b := make([]byte, n)
+
 	_, err := rand.Read(b)
 	if err != nil {
 		return nil, err
@@ -173,15 +177,18 @@ func DecodeHash(hash string) (params *Params, salt, key []byte, err error) {
 	}
 
 	var version int
+
 	_, err = fmt.Sscanf(vals[2], "v=%d", &version)
 	if err != nil {
 		return nil, nil, nil, err
 	}
+
 	if version != argon2.Version {
 		return nil, nil, nil, ErrIncompatibleVersion
 	}
 
 	params = &Params{}
+
 	_, err = fmt.Sscanf(vals[3], "m=%d,t=%d,p=%d", &params.Memory, &params.Iterations, &params.Parallelism)
 	if err != nil {
 		return nil, nil, nil, err
@@ -197,6 +204,7 @@ func DecodeHash(hash string) (params *Params, salt, key []byte, err error) {
 	if err != nil {
 		return nil, nil, nil, err
 	}
+
 	if len(key) > int(^uint32(0)) {
 		return nil, nil, nil, fmt.Errorf("key length exceeds uint32 max value")
 	}

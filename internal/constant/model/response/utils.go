@@ -12,7 +12,6 @@ import (
 
 func SendSuccessResponse(ctx *gin.Context, statusCode int, data interface{},
 	metaData *MetaData) {
-
 	ctx.JSON(
 		statusCode,
 		Response{

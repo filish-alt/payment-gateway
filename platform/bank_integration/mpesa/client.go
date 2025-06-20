@@ -27,7 +27,6 @@ type mpesa struct {
 }
 
 func Init(httpClient platform.HTTPClient, config state.MPesaConfig, log logit.Logger) platform.MPesa {
-
 	mpesa := mpesa{
 		httpClient: httpClient,
 		config:     config,

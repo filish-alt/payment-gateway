@@ -28,6 +28,7 @@ func (s *userSubscriptionPersistence) CreateUserSubscriptionPaymentMethod(ctx co
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create the user subscription")
 		s.logger.Error(ctx,
 			"unable to create the user subscription", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -57,10 +58,10 @@ func (s *userSubscriptionPersistence) UpdateUserSubscriptionPaymentMethod(ctx co
 			NextRetryAt:     sql.TimeOrNullpntr(req.NextRetryAt),
 		})
 	if err != nil {
-
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update the user subscription")
 		s.logger.Error(ctx,
 			"unable to update the user subscription", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -90,14 +91,17 @@ func (s *userSubscriptionPersistence) GetUserSubscriptionMethodByUserSubIDandSta
 				zap.Any("user_subscription_id", req.UserSubscriptionID),
 				zap.Any("status", req.Status),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get the user subscription with the specified status")
 		s.logger.Error(ctx, "unable to get the user subscription with the specified status",
 			zap.Any("userSubscriptionID", req.UserSubscriptionID),
 			zap.Any("status", req.Status),
 			zap.Error(err))
 	}
+
 	return &dto.UserSubscriptionPaymentMethod{
 		ID:                 usermethod.ID,
 		UserSubscriptionID: usermethod.UserSubscriptionID,
@@ -124,21 +128,25 @@ func (s *userSubscriptionPersistence) GetUserSubscriptionsByMethodID(ctx context
 				zap.Error(err),
 				zap.Any("user-subscription-method-id", id),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "Unable to get usersubscription")
 		s.logger.Error(ctx, "Unable to get usersubscription", zap.Any("user-subscription-method-id", id),
 			zap.Error(err))
+
 		return nil, err
 	}
+
 	extraMap := make(map[string]any)
 	if userSubscription.Extra.Bytes != nil {
-
 		if err := json.Unmarshal(userSubscription.Extra.Bytes, &extraMap); err != nil {
 			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
 			s.logger.Error(ctx,
 				"unable to unmarshal extra fields", zap.Error(err),
 				zap.String("extra", string(userSubscription.Extra.Bytes)))
+
 			return nil, err
 		}
 	}
@@ -150,6 +158,7 @@ func (s *userSubscriptionPersistence) GetUserSubscriptionsByMethodID(ctx context
 			s.logger.Error(ctx,
 				"unable to unmarshal price extra fields", zap.Error(err),
 				zap.String("extra", string(userSubscription.PriceExtra.Bytes)))
+
 			return nil, err
 		}
 	}
@@ -210,7 +219,6 @@ func (s *userSubscriptionPersistence) GetUserSubscriptionsByMethodID(ctx context
 
 func (s *userSubscriptionPersistence) GetUserSubscriptionPaymentMethodByID(ctx context.Context,
 	id uuid.UUID) (*dto.UserSubscriptionPaymentMethod, error) {
-
 	usermethod, err := s.persistenceQueries.GetUserSubscriptionPaymentMethodByID(ctx, id)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
@@ -220,12 +228,15 @@ func (s *userSubscriptionPersistence) GetUserSubscriptionPaymentMethodByID(ctx c
 				zap.Error(err),
 				zap.Any("user_subscription_payment_method_id", id),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "Unable to get user subscription method")
 		s.logger.Error(ctx, "Unable to get user subscription method", zap.Any("userSubscriptionMethodID",
 			id), zap.Error(err))
 	}
+
 	return &dto.UserSubscriptionPaymentMethod{
 		ID:                 usermethod.ID,
 		UserSubscriptionID: usermethod.UserSubscriptionID,

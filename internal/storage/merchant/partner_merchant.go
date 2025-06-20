@@ -27,8 +27,10 @@ func (pm *merchantPersistence) CreatePartnerMerchant(ctx context.Context, req dt
 		pm.logger.Error(ctx, "unable to create partner merchant", zap.Error(err),
 			zap.String("partner_id", req.PartnerID.String()), zap.String("third_party_id",
 				req.ThirdPartyID), zap.String("parent_id", req.ParentID.String()))
+
 		return nil, err
 	}
+
 	return &dto.PartnerMerchant{
 		ID:                   pmerchant.ID,
 		ThirdPartyID:         pmerchant.ThirdPartyID,
@@ -45,7 +47,6 @@ func (pm *merchantPersistence) CreatePartnerMerchant(ctx context.Context, req dt
 
 func (pm *merchantPersistence) UpdateIsApproved(
 	ctx context.Context, isApproved constant.StatusBool, id uuid.UUID) error {
-
 	if err := pm.persistenceQueries.UpdateIsApproved(ctx,
 		db.UpdateIsApprovedParams{
 			IsApproved: db.StatusBool(isApproved),
@@ -53,6 +54,7 @@ func (pm *merchantPersistence) UpdateIsApproved(
 		}); err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update is approved for merchant partnership")
 		pm.logger.Error(ctx, "unable to update is approved for merchant partnership", zap.Error(err))
+
 		return err
 	}
 
@@ -61,7 +63,6 @@ func (pm *merchantPersistence) UpdateIsApproved(
 
 func (pm *merchantPersistence) GetPartnershipByIDAndPartnerID(
 	ctx context.Context, id, partnerID uuid.UUID) (*dto.PartnerMerchant, error) {
-
 	partnership, err := pm.persistenceQueries.GetPartnershipByIDAndPartnerID(ctx,
 		db.GetPartnershipByIDAndPartnerIDParams{
 			ID:        id,
@@ -71,10 +72,52 @@ func (pm *merchantPersistence) GetPartnershipByIDAndPartnerID(
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err = errors.ErrNoRecordFound.Wrap(err, "merchant partnership not found")
 			pm.logger.Error(ctx, "merchant partnership not found", zap.Error(err))
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get merchant partnership")
 		pm.logger.Error(ctx, "unable to get merchant partnership", zap.Error(err))
+
+		return nil, err
+	}
+
+	return &dto.PartnerMerchant{
+		ID:                   partnership.ID,
+		ThirdPartyID:         partnership.ThirdPartyID,
+		PartnerID:            partnership.PartnerID,
+		ParentID:             partnership.ParentID,
+		Status:               constant.Status(partnership.Status),
+		AmountType:           constant.AmountType(partnership.AmountType),
+		Amount:               partnership.Amount,
+		PaymentDelayInterval: partnership.PaymentDelayInterval,
+		CreatedAt:            partnership.CreatedAt,
+		UpdatedAt:            partnership.UpdatedAt,
+		IsApproved:           constant.StatusBool(partnership.IsApproved),
+	}, nil
+}
+
+func (pm *merchantPersistence) GetPartnerMerchantByPartnerAndParent(
+	ctx context.Context, partnerID, parentID uuid.UUID) (*dto.PartnerMerchant, error) {
+	partnership, err := pm.persistenceQueries.GetPartnerMerchantByPartnerAndParent(ctx,
+		db.GetPartnerMerchantByPartnerAndParentParams{
+			PartnerID: partnerID,
+			ParentID:  parentID,
+		})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err = errors.ErrNoRecordFound.Wrap(err, "merchant partnership not found")
+			pm.logger.Error(ctx, "merchant partnership not found",
+				zap.String("partner_id", partnerID.String()),
+				zap.String("parent_id", parentID.String()),
+				zap.Error(err))
+
+			return nil, err
+		}
+
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get merchant partnership")
+		pm.logger.Error(ctx, "unable to get merchant partnership", zap.Error(err))
+
 		return nil, err
 	}
 

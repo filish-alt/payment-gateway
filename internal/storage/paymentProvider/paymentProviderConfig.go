@@ -41,6 +41,7 @@ func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context,
 			"unable to create payment provider configuration")
 		p.logger.Error(ctx,
 			"unable to create payment provider configuration", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -52,6 +53,7 @@ func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context,
 		p.logger.Error(ctx,
 			"error marshalling payment provider configuration",
 			zap.Error(err))
+
 		return nil, err
 	}
 
@@ -81,14 +83,17 @@ func (p *PaymentProvider) GetPaymentProvider(ctx context.Context,
 				zap.Error(err),
 				zap.String("payment-method-id", req.PaymentMethodID.String()),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err,
 			"unable to get merchant payment provider configuration")
 		p.logger.Error(ctx,
 			"unable to get merchant payment provider configuration",
 			zap.String("merchant-id", req.MerchantID.String()),
 			zap.Error(err))
+
 		return nil, err
 	}
 
@@ -100,8 +105,10 @@ func (p *PaymentProvider) GetPaymentProvider(ctx context.Context,
 		p.logger.Error(ctx,
 			"error marshalling payment provider configuration",
 			zap.Error(err))
+
 		return nil, err
 	}
+
 	return &dto.PaymentProviderConfig{
 		ID:              pr.ID,
 		MerchantID:      pr.MerchantID,
@@ -124,12 +131,14 @@ func (p *PaymentProvider) CheckPaymentProvider(ctx context.Context,
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			return nil, false, nil
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err,
 			"unable to get merchant payment provider configuration")
 		p.logger.Error(ctx,
 			"unable to get merchant payment provider configuration",
 			zap.String("merchant-id", req.MerchantID.String()),
 			zap.Error(err))
+
 		return nil, false, err
 	}
 
@@ -140,8 +149,10 @@ func (p *PaymentProvider) CheckPaymentProvider(ctx context.Context,
 		p.logger.Error(ctx,
 			"error marshalling payment provider configuration",
 			zap.Error(err))
+
 		return nil, false, err
 	}
+
 	return &dto.PaymentProviderConfig{
 		ID:              pr.ID,
 		MerchantID:      pr.MerchantID,

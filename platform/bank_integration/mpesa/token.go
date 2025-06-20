@@ -18,6 +18,7 @@ func (m *mpesa) isExpired() bool {
 func (m *mpesa) refresh(ctx context.Context) error {
 	// Logic to refresh token
 	response := TokenResponse{}
+
 	res, err := m.httpClient.DoRequest(
 		ctx,
 		http.MethodGet,
@@ -33,6 +34,7 @@ func (m *mpesa) refresh(ctx context.Context) error {
 	if err != nil {
 		err := errors.ErrMpesaConn.Wrap(err, "unable to refresh the token")
 		m.log.Error(ctx, "unable to refresh the token", zap.Error(err))
+
 		return err
 	}
 
@@ -50,5 +52,6 @@ func (m *mpesa) refresh(ctx context.Context) error {
 
 	m.Token = response.AccessToken
 	m.Expiry = time.Now().Add(time.Second * time.Duration(expiresIn))
+
 	return nil
 }

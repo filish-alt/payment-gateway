@@ -15,6 +15,7 @@ func (t *TeleBirr) PayOut(ctx context.Context, req telebirr.PayOut,
 	if err := req.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "payout fields are required")
 		t.log.Error(ctx, "payout fields are required", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -47,6 +48,7 @@ func (t *TeleBirr) PayOut(ctx context.Context, req telebirr.PayOut,
 		err := errors.ErrTelebirrError.Wrap(err,
 			"unable to send cancel ddm request")
 		t.log.Error(ctx, "unable to send cancel ddm request", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -60,7 +62,9 @@ func (t *TeleBirr) PayOut(ctx context.Context, req telebirr.PayOut,
 	if res.Body.Response.Body.ResponseCode != "0" {
 		err := errors.ErrTelebirrError.New(res.Body.Response.Body.ResponseDesc)
 		t.log.Error(ctx, res.Body.Response.Body.ResponseDesc, zap.Error(err))
+
 		return nil, err
 	}
+
 	return res.Body.Response, nil
 }

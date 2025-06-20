@@ -56,7 +56,6 @@ func TestCreateUserSubscription(t *testing.T) {
 				}
 			})
 		})
-
 }
 func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(plans *godog.Table) error {
 	body, err := s.apiTest.ReadRows(plans, []src.Type{
@@ -105,6 +104,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		PrimaryKeyName: "id",
 		Data:           s.merchant,
 	})
+
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
@@ -128,6 +128,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		PrimaryKeyName: "id",
 		Data:           s.branch,
 	})
+
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
@@ -152,6 +153,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 			"merchant_id": s.product.MerchantID,
 		},
 	})
+
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
@@ -172,6 +174,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		PrimaryKeyName: "id",
 		Data:           &s.customer,
 	})
+
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test customer", zap.Error(err))
@@ -190,6 +193,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		PrimaryKeyName: "id",
 		Data:           s.currency,
 	})
+
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
@@ -198,7 +202,6 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 
 	//add test  prices
 	for i := 0; i < len(s.price); i++ {
-
 		s.price[i].CurrencyID = s.currency.ID
 		s.price[i].ProductID = s.product.ID
 		s.price[i].ID = uuid.New()
@@ -229,6 +232,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 			return err
 		}
 	}
+
 	s.paymentMethod = dto.PaymentMethod{
 		ID:    uuid.New(),
 		Label: "telebirrWallet",
@@ -236,6 +240,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		Logo:  "tele",
 		// Status: dto.StatusBoolYES,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
 		PrimaryKeyName: "id",
@@ -249,6 +254,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 	if err != nil {
 		return err
 	}
+
 	s.userSubscription = dto.UserSubscription{
 		ID:           uuid.New(),
 		ThirdPartyID: uuid.NewString(),
@@ -284,6 +290,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 			UpdatedAt:          time.Time{},
 		})
 	}
+
 	for _, uspm := range s.uspm {
 		err = s.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "user_subscription_payment_methods",
@@ -299,6 +306,7 @@ func (s *createUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 			return err
 		}
 	}
+
 	return nil
 }
 
@@ -307,6 +315,7 @@ func (s *createUserSubscriptionTest) theSystemShouldReturnTheSubscriptionDetails
 	if err = s.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
+
 	if err = s.apiTest.AssertStringValueOnPathInResponse("data.id", s.userSubscription.ID.String()); err != nil {
 		return err
 	}
@@ -325,17 +334,21 @@ func (s *createUserSubscriptionTest) theSystemShouldReturnTheSubscriptionDetails
 		s.currency.ID.String()); err != nil {
 		return err
 	}
+
 	if err = s.apiTest.AssertStringValueOnPathInResponse("data.third_party_id",
 		s.userSubscription.ThirdPartyID); err != nil {
 		return err
 	}
+
 	uspayment := []dto.UserSubscriptionPaymentMethod{}
 	if err := s.apiTest.UnmarshalResponseBodyPath("data.uspm", &uspayment); err != nil {
 		return err
 	}
+
 	if len(uspayment) != len(s.uspm) {
 		return fmt.Errorf("uspm must have equal length")
 	}
+
 	return s.apiTest.AssertStringValueOnPathInResponse("data.product.id", s.product.ID.String())
 }
 func (s *createUserSubscriptionTest) theResponseStatusCodeShouldBe(arg1 int) error {
@@ -348,16 +361,19 @@ func (s *createUserSubscriptionTest) theUserRequestsTheirSubscriptionWithTheVali
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	// send the request
 	s.apiTest.SendRequest()
+
 	return nil
 }
 func (s *createUserSubscriptionTest) theResponseStatusCodeShouldBeAndErrorMessageShouldBe(arg1 int, arg2 string) error {
 	if err := s.apiTest.AssertStringValueOnPathInResponse("error.message", arg2); err != nil {
 		return err
 	}
+
 	err := s.apiTest.AssertStatusCode(arg1)
 	if err != nil {
 		return s.apiTest.AssertStatusCode(404)
 	}
+
 	return err
 }
 func (s *createUserSubscriptionTest) theUserRequestsTheirSubscriptionWithAnInvalid(arg1 string) error {
@@ -366,6 +382,7 @@ func (s *createUserSubscriptionTest) theUserRequestsTheirSubscriptionWithAnInval
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	// send the request
 	s.apiTest.SendRequest()
+
 	return nil
 }
 func (s *createUserSubscriptionTest) InitializeScenario(ctx *godog.ScenarioContext) {
@@ -385,8 +402,10 @@ func (s *createUserSubscriptionTest) InitializeScenario(ctx *godog.ScenarioConte
 			s.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		s.price = nil
 		s.uspm = nil
+
 		return ctx, nil
 	})
 }

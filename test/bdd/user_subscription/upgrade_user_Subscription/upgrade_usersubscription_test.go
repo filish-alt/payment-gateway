@@ -61,7 +61,6 @@ func TestUpgradeSubscription(t *testing.T) {
 				}
 			})
 		})
-
 }
 func (t *UpgradeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *godog.Table) error {
 	body, err := t.apiTest.ReadRows(plans, []src.Type{
@@ -167,6 +166,7 @@ func (t *UpgradeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *go
 		PrimaryKeyName: "id",
 		Data:           t.branch,
 	})
+
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
@@ -191,6 +191,7 @@ func (t *UpgradeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *go
 			"merchant_id": t.product.MerchantID,
 		},
 	})
+
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
@@ -230,6 +231,7 @@ func (t *UpgradeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *go
 		PrimaryKeyName: "id",
 		Data:           t.currency,
 	})
+
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
@@ -285,11 +287,13 @@ func (t *UpgradeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *go
 			"logo":  t.paymentMethod.Logo,
 		},
 	})
+
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+
 	return nil
 }
 func (t *UpgradeSubscription) aUserSubscribesForFirstPlan() error {
@@ -318,8 +322,10 @@ func (t *UpgradeSubscription) aUserSubscribesForFirstPlan() error {
 		er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 		t.Instance.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
 			"unable to create user subscription", zap.Error(er))
+
 		return err
 	}
+
 	t.userSubscriptionPaymentMethod = dto.UserSubscriptionPaymentMethod{
 		ID:                 uuid.New(),
 		UserSubscriptionID: t.userSubscription[0].ID,
@@ -336,11 +342,13 @@ func (t *UpgradeSubscription) aUserSubscribesForFirstPlan() error {
 			"status":               t.userSubscriptionPaymentMethod.Status,
 		},
 	})
+
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+
 	t.usermandate = dto.Mandate{
 		ID:                       uuid.New(),
 		PaymentMethodID:          t.userSubscriptionPaymentMethod.ID,
@@ -359,15 +367,18 @@ func (t *UpgradeSubscription) aUserSubscribesForFirstPlan() error {
 			"payment_provider_mandate_id": t.usermandate.PaymentProviderMandateID,
 		},
 	})
+
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+
 	wallet, err := t.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), t.merchant.ID)
 	if err != nil {
 		return err
 	}
+
 	t.paymentIntent = dto.CreatePaymentIntent{
 		ID:                       uuid.New(),
 		ThirdPartyPaymentID:      uuid.New().String(),
@@ -406,11 +417,13 @@ func (t *UpgradeSubscription) aUserSubscribesForFirstPlan() error {
 			"wallet_id":                   t.paymentIntent.WalletID,
 		},
 	})
+
 	if err != nil {
 		t.Instance.Logger.Named("Create Payment Intent Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+
 	return nil
 }
 
@@ -425,6 +438,7 @@ func (t *UpgradeSubscription) theSystemShouldCancelTheUsersubscriptionForFirstPl
 
 	// send the request
 	t.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -432,17 +446,20 @@ func (t *UpgradeSubscription) theUsersubscriptionForThirdPlanShouldBeACTIVE() er
 	if err := t.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
+
 	usersubold, err := t.PersistDB.GetUserSubscriptionByID(context.Background(), db.GetUserSubscriptionByIDParams{
 		ID: t.userSubscription[0].ID,
 	})
 	if err != nil {
 		return err
 	}
+
 	if usersubold.Status != db.SubscriptionStatus(constant.StatusCancelled) &&
 		db.SubscriptionStatus(usersubold.CancelAtPeriodEnd.StatusBool) !=
 			db.SubscriptionStatus(constant.StatusBoolYes) {
 		return fmt.Errorf("the first subscription should be cancelled")
 	}
+
 	userSubNEw, err := t.PersistDB.GetUserSubscriptionByID(context.Background(),
 		db.GetUserSubscriptionByIDParams{
 			ID: t.userSubscription[1].ID,
@@ -450,10 +467,12 @@ func (t *UpgradeSubscription) theUsersubscriptionForThirdPlanShouldBeACTIVE() er
 	if err != nil {
 		return err
 	}
+
 	if userSubNEw.Status != db.SubscriptionStatus(constant.StatusActive) {
 		return fmt.Errorf("user Subscription status mismatch: got %v, want %v",
 			userSubNEw.Status, db.SubscriptionStatus(constant.StatusActive))
 	}
+
 	userSubMethod, err := t.PersistDB.GetusersubscriptionMethods(context.Background(),
 		db.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: t.userSubscription[1].ID,
@@ -463,17 +482,21 @@ func (t *UpgradeSubscription) theUsersubscriptionForThirdPlanShouldBeACTIVE() er
 	if err != nil {
 		return err
 	}
+
 	if userSubMethod.Status != db.SubscriptionStatusACTIVE {
 		return fmt.Errorf("user subscription status mismatch: got %v want:%v",
 			userSubMethod.Status, db.SubscriptionStatusACTIVE)
 	}
+
 	usermandate, err := t.PersistDB.GetuserMandateByID(context.Background(), t.usermandate.ID)
 	if err != nil {
 		return err
 	}
+
 	if usermandate.Status != db.SubscriptionStatusACTIVE {
 		return fmt.Errorf("user Mandate status mismatch: got %v want:%v", usermandate.Status, db.SubscriptionStatusACTIVE)
 	}
+
 	return nil
 }
 
@@ -503,8 +526,10 @@ func (t *UpgradeSubscription) userNeedsToUpgradeToThirdPlan() error {
 		er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 		t.Instance.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
 			"unable to create user subscription", zap.Error(er))
+
 		return err
 	}
+
 	t.userSubscriptionPaymentMethod = dto.UserSubscriptionPaymentMethod{
 		ID:                 uuid.New(),
 		UserSubscriptionID: t.userSubscription[1].ID,
@@ -521,11 +546,13 @@ func (t *UpgradeSubscription) userNeedsToUpgradeToThirdPlan() error {
 			"status":               t.userSubscriptionPaymentMethod.Status,
 		},
 	})
+
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+
 	t.usermandate = dto.Mandate{
 		ID:                       uuid.New(),
 		PaymentMethodID:          t.userSubscriptionPaymentMethod.ID,
@@ -544,15 +571,18 @@ func (t *UpgradeSubscription) userNeedsToUpgradeToThirdPlan() error {
 			"payment_provider_mandate_id": t.usermandate.PaymentProviderMandateID,
 		},
 	})
+
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+
 	wallet, err := t.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), t.merchant.ID)
 	if err != nil {
 		return err
 	}
+
 	t.paymentIntent = dto.CreatePaymentIntent{
 		ID:                       uuid.New(),
 		ThirdPartyPaymentID:      uuid.New().String(),
@@ -591,11 +621,13 @@ func (t *UpgradeSubscription) userNeedsToUpgradeToThirdPlan() error {
 			"wallet_id":                   t.paymentIntent.WalletID,
 		},
 	})
+
 	if err != nil {
 		t.Instance.Logger.Named("Create Payment Intent Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+
 	return nil
 }
 func (t *UpgradeSubscription) InitializeScenario(ctx *godog.ScenarioContext) {

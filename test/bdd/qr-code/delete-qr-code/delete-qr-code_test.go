@@ -71,10 +71,12 @@ func (d *deleteQrCodeTest) aMerchantIsRegisteredInTheSystem(req *godog.Table) er
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 
 	merchant := seed.Seed{
@@ -158,6 +160,7 @@ func (d *deleteQrCodeTest) aMerchantIsRegisteredInTheSystem(req *godog.Table) er
 
 func (d *deleteQrCodeTest) theMerchantHasAnExistingWallet(req *godog.Table) error {
 	var err error
+
 	d.wallet, err = d.apiTest.ReadRowToMapString(req)
 	if err != nil {
 		return err
@@ -205,6 +208,7 @@ func (d *deleteQrCodeTest) iAmLoggedInAsAMerchantUserWithPermissions(perm string
 	if err != nil {
 		return err
 	}
+
 	user, ok := d.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
@@ -226,6 +230,7 @@ func (d *deleteQrCodeTest) iHaveTheDeleteQRCodePermission(perm string) error {
 
 	tenant := d.merchant.ID.String()
 	_, err := d.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 

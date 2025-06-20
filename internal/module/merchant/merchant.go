@@ -90,6 +90,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		m.logger.Error(ctx,
 			"Invalid Input", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -102,13 +103,17 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
+
 	if exists {
 		err := errors.ErrBadRequest.New("merchant already exist")
 		m.logger.Error(ctx,
 			"merchant already exist", zap.Error(err))
+
 		return nil, err
 	}
+
 	param.PhoneNumber = phonenumber.Parse(param.PhoneNumber, "ET")
+
 	merchant, err := m.merchantPersistence.CreateMerchant(ctx, param)
 	if err != nil {
 		return nil, err
@@ -144,6 +149,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 			err := errors.ErrInvalidUserInput.New("unable to fetch user ID")
 			m.logger.Error(ctx, "unable to fetch user ID", zap.Error(err),
 				zap.Any("user-id", userID))
+
 			return nil, err
 		}
 
@@ -152,7 +158,6 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 		}), promise.Job[any]{
 			Name: fmt.Sprintf("assign-merchant-admin-%v", merchant.ID),
 			Operation: func(ctx context.Context) (any, error) {
-
 				if err := m.opa.SystemAssignRole(ctx, opa.TenantUsersRole{
 					RoleTenant: opa.RoleTenant{
 						RoleName:   "admin",
@@ -175,7 +180,6 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 	}), promise.Job[*accounting_client.AccountResponse]{
 		Name: fmt.Sprintf("create-merchant-wallet-%v", merchant.ID),
 		Operation: func(ctx context.Context) (*accounting_client.AccountResponse, error) {
-
 			return m.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
 				ParentID:      m.accConfig.MerchantsAccountParentID,
 				AccountHolder: merchant.ID.String(),
@@ -308,7 +312,6 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 				OperationalCostAccount:  createdAccounts["operation"],
 				PgPayable:               createdAccounts["pgPayable"],
 			}, nil
-
 		},
 		OnSuccess: func(ctx context.Context, account *dto.CreateAccountsParams) error {
 			fmt.Println("Create account start execution")
@@ -328,7 +331,9 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
+
 	webHookSecret := m.pasetoToken.GenerateRandomKey()
+
 	_, err = m.merchantPersistence.CreateMerchantKey(ctx, dto.CreateMerchantKeyParams{
 		TokenID:       tokenID,
 		MerchantID:    merchant.ID,
@@ -337,17 +342,22 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
+
 	merchant.SecretToken = secretToken
 	merchant.Secret = webHookSecret
+
 	return merchant, nil
 }
 func (m *merchant) GenerateMerchantKey(ctx context.Context, merchantID string) (*dto.Merchant, error) {
 	ID, err := uuid.Parse(merchantID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+
 		m.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+
 		return nil, err
 	}
+
 	merchant, err := m.merchantPersistence.GetMerchantByID(ctx, ID)
 	if err != nil {
 		return nil, err
@@ -363,6 +373,7 @@ func (m *merchant) GenerateMerchantKey(ctx context.Context, merchantID string) (
 	// create new merchant key with new secret
 	merchant.SecretToken = secretToken
 	merchant.Secret = webHookSecret
+
 	if err = m.merchantPersistence.GenerateMerchantKey(ctx, dto.CreateMerchantKeyParams{
 		TokenID:       tokenID,
 		MerchantID:    merchant.ID,
@@ -370,6 +381,7 @@ func (m *merchant) GenerateMerchantKey(ctx context.Context, merchantID string) (
 	}); err != nil {
 		return nil, err
 	}
+
 	return merchant, nil
 }
 
@@ -377,7 +389,9 @@ func (m *merchant) RevokeMerchantKey(ctx context.Context, merchantID string) err
 	ID, err := uuid.Parse(merchantID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+
 		m.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+
 		return err
 	}
 
@@ -397,8 +411,10 @@ func (m *merchant) AccountRegister(
 ) {
 	for i := range accounts {
 		m.wg.Add(1)
+
 		go func(i string) {
 			defer m.wg.Done()
+
 			acc := accounts[i].ParentID
 			if acc == "" {
 				acc = parentID
@@ -416,6 +432,7 @@ func (m *merchant) AccountRegister(
 
 			m.mu.Lock()
 			defer m.mu.Unlock()
+
 			createdAccounts[i] = account.Data.ID
 			m.AccountRegister(ctx, accounts[i].ChildAccounts, createdAccounts, account.Data.ID)
 		}(i)
@@ -429,14 +446,19 @@ func (m *merchant) UpdateMerchantDetails(
 	if err := param.Validate(); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
 		m.logger.Error(ctx, "invalid user input", zap.Error(err))
+
 		return nil, err
 	}
+
 	ID, err := uuid.Parse(merchantID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+
 		m.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+
 		return nil, err
 	}
+
 	return m.merchantPersistence.UpdateMerchant(ctx, dto.Merchant{
 		ID:              ID,
 		Name:            param.Name,
@@ -455,14 +477,15 @@ func (m *merchant) UpdateMerchantDetails(
 }
 func (m *merchant) GetMerchantByID(ctx context.Context,
 	mID1 string) (*dto.Merchant, error) {
-
 	// parse merchant id on param
 	merchantID, err := uuid.Parse(mID1)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "unable to parse merchant id to uuid")
 		m.logger.Error(ctx, "unable to parse merchant id to uuid", zap.Error(err))
+
 		return nil, err
 	}
+
 	return m.merchantPersistence.GetMerchantByID(ctx, merchantID)
 }
 func (m *merchant) GetMerchantByTinNumber(ctx context.Context,
@@ -472,13 +495,14 @@ func (m *merchant) GetMerchantByTinNumber(ctx context.Context,
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "unable to parse merchant id to uuid")
 		m.logger.Error(ctx, "unable to parse merchant id to uuid", zap.Error(err))
+
 		return nil, err
 	}
+
 	return m.merchantPersistence.GetMerchantByTinNumber(ctx, tinNumber, mID)
 }
 func (m *merchant) GetListOfMerchants(ctx context.Context,
 	param pagewave.PgnFltQueryParams) ([]dto.Merchant, *response.MetaData, error) {
-
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
 			Name:   "name",
@@ -582,15 +606,16 @@ func (m *merchant) GetListOfMerchants(ctx context.Context,
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		m.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
+
 		return nil, nil, err
 	}
+
 	return m.merchantPersistence.GetListOfMerchants(ctx, filter)
 }
 
 func (m *merchant) AddMerchantBankAccount(
 	ctx context.Context,
 	param dto.CreateBankAccount) (*dto.MerchantBankAccount, error) {
-
 	paymentmethods, _, err := m.paymentMethod.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
 	if err != nil {
 		return nil, err
@@ -611,13 +636,18 @@ func (m *merchant) AddMerchantBankAccount(
 		return nil, err
 	} else if account != nil {
 		err := errors.ErrBadRequest.New("duplicated bank account")
+
 		m.logger.Error(ctx, "account already exists")
+
 		return nil, err
 	}
+
 	mID, ok := ctx.Value("x-tenant").(string)
 	if !ok {
 		err := errors.ErrInvalidUserInput.New("unable to fetch merchant id")
+
 		m.logger.Error(ctx, "unable to fetch merchant id", zap.String("merchant-id", mID))
+
 		return nil, err
 	}
 
@@ -625,6 +655,7 @@ func (m *merchant) AddMerchantBankAccount(
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
 		m.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
+
 		return nil, err
 	}
 
@@ -638,18 +669,24 @@ func (m *merchant) UpdateMerchantBankAccount(
 	if err := param.Validate(); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input for update merchant bank account")
 		m.logger.Error(ctx, "invalid user input for update merchant bank account", zap.Error(err))
+
 		return nil, err
 	}
+
 	mID, ok := ctx.Value("x-tenant").(string)
 	if !ok {
 		err := errors.ErrInvalidUserInput.New("unable to fetch merchant id")
+
 		m.logger.Error(ctx, "unable to fetch merchant id", zap.String("merchant-id", mID))
+
 		return nil, err
 	}
+
 	merchantID, err := uuid.Parse(mID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "unable to parse merchant id to uuid")
 		m.logger.Error(ctx, "unable to parse merchant id to uuid", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -657,6 +694,7 @@ func (m *merchant) UpdateMerchantBankAccount(
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid account id")
 		m.logger.Error(ctx, "unable to parse account id to uuid", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -666,10 +704,12 @@ func (m *merchant) UpdateMerchantBankAccount(
 func (m *merchant) AssignAdminRole(ctx context.Context, tenantUserRole opa.TenantUsersRole) error {
 	err := tenantUserRole.Validate()
 	xUser, ok := ctx.Value("x-user-id").(string)
+
 	if !ok {
 		err := errors.ErrInvalidUserInput.New("unable to fetch user ID")
 		m.logger.Error(ctx, "unable to fetch user ID", zap.Error(err))
 	}
+
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
 		m.logger.Info(ctx, "invalid input", zap.Error(err),
@@ -677,12 +717,14 @@ func (m *merchant) AssignAdminRole(ctx context.Context, tenantUserRole opa.Tenan
 			zap.String("admin user-id", tenantUserRole.UserID),
 			zap.String("corporate-id", tenantUserRole.TenantName),
 		)
+
 		return err
 	}
 
 	if err := m.opa.SystemAssignRole(ctx, tenantUserRole); err != nil {
 		err := errors.ErrAuthClient.Wrap(err, err.Error())
 		m.logger.Warn(ctx, "error assigning role", zap.Error(err))
+
 		return err
 	}
 
@@ -735,8 +777,10 @@ func (m *merchant) GetListOfMerchantKeys(ctx context.Context,
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		m.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
+
 		return nil, nil, err
 	}
+
 	return m.merchantPersistence.GetListOfMerchantKeys(ctx, filter)
 }
 
@@ -791,8 +835,10 @@ func (m *merchant) GetListOfMerchantPaymentKeys(ctx context.Context,
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		m.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
+
 		return nil, nil, err
 	}
+
 	return m.merchantPersistence.GetListOfMerchantPaymentKeys(ctx, filter)
 }
 
@@ -801,7 +847,9 @@ func (m *merchant) DeleteMerchantKey(ctx context.Context,
 	mkID, err := uuid.Parse(merchantKeyID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant key id")
+
 		m.logger.Error(ctx, "invalid merchant key id", zap.String("merchant-key-id", merchantKeyID))
+
 		return nil, err
 	}
 	//parse merchant id
@@ -809,6 +857,7 @@ func (m *merchant) DeleteMerchantKey(ctx context.Context,
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
 		m.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
+
 		return nil, err
 	}
 
@@ -820,8 +869,10 @@ func (m *merchant) DeleteMerchantPaymentKey(ctx context.Context,
 	mpkID, err := uuid.Parse(merchantPaymentKeyID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant payment key id")
+
 		m.logger.Error(ctx, "invalid merchant payment key id",
 			zap.String("merchant-payment-key-id", merchantPaymentKeyID))
+
 		return nil, err
 	}
 	//parse merchant id
@@ -829,6 +880,7 @@ func (m *merchant) DeleteMerchantPaymentKey(ctx context.Context,
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
 		m.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
+
 		return nil, err
 	}
 

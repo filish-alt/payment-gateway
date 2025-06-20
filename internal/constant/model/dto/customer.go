@@ -37,6 +37,7 @@ func ValidatePhone(phone any) error {
 	if str == "" {
 		return fmt.Errorf("invalid phone number")
 	}
+
 	return nil
 }
 
@@ -80,6 +81,7 @@ func (c ValidateCustomerConsent) Validate() error {
 				if v, ok := value.(uuid.UUID); !ok || v == uuid.Nil {
 					return fmt.Errorf("payment method cannot be null")
 				}
+
 				return nil
 			}),
 		),

@@ -73,7 +73,9 @@ func (c *currency) GetAllCurrencies(ctx context.Context, param pagewave.PgnFltQu
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		c.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
+
 		return nil, nil, err
 	}
+
 	return c.currencyPersistence.GetAllCurrencies(ctx, filter)
 }

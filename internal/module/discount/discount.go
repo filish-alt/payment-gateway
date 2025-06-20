@@ -45,18 +45,23 @@ func (d *discount) CreateDiscounts(ctx context.Context,
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
 		d.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
+
 		return nil, err
 	}
+
 	if err := validation.Validate(req); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		d.logger.Error(ctx,
 			"Invalid Input", zap.Error(err), zap.String("merchant-id", merchantID.String()))
+
 		return nil, err
 	}
+
 	priceIDs := []uuid.UUID{}
 	for _, p := range req.PriceAmount {
 		priceIDs = append(priceIDs, p.PriceID)
 	}
+
 	if len(priceIDs) != 0 {
 		if err := d.pricePersistence.CheckIfAllPricesAreValid(ctx,
 			dto.CheckIfAllPricesAreValidParams{
@@ -67,6 +72,7 @@ func (d *discount) CreateDiscounts(ctx context.Context,
 			return nil, err
 		}
 	}
+
 	return d.discountPersistence.CreateDiscounts(ctx, req, merchantID)
 }
 
@@ -192,8 +198,10 @@ func (d *discount) GetDiscountListByCodes(ctx context.Context,
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		d.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
+
 		return nil, nil, err
 	}
+
 	return d.discountPersistence.GetDiscountListByCodes(ctx, filter, discountCode)
 }
 
@@ -242,8 +250,10 @@ func (d *discount) GetDiscountCodesList(
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		d.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
+
 		return nil, nil, err
 	}
+
 	return d.discountPersistence.GetDiscountCodesList(ctx, filter)
 }
 
@@ -254,14 +264,17 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 		d.logger.Error(ctx,
 			"Invalid Input", zap.Error(err), zap.String("subscription-id",
 				req.ID.String()), zap.String("discount-code", req.DiscountCode))
+
 		return nil, err
 	}
+
 	userSubscription, err := d.subscriptionPersistence.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
 		ID: req.ID,
 	})
 	if err != nil {
 		return nil, err
 	}
+
 	discount, ok, err := d.discountPersistence.GetActiveSubscriptionDiscount(ctx, dto.FetchActiveDiscountParams{
 		DiscountCode: req.DiscountCode,
 		MerchantID:   userSubscription.Customer.MerchantID,
@@ -270,12 +283,15 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 	if err != nil {
 		return nil, err
 	}
+
 	if !ok {
 		err := errors.ErrInvalidUserInput.New("The discount is not currently active")
 		d.logger.Error(ctx, "The discount is not currently active",
 			zap.Error(err), zap.String("discount_code", req.DiscountCode))
+
 		return nil, err
 	}
+
 	exist, err := d.subscriptionPersistence.CheckDiscountUsage(ctx, dto.CheckDiscountUsageParams{
 		DiscountID: discount.ID,
 		CustomerID: userSubscription.Customer.ID,
@@ -284,6 +300,7 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 	if err != nil {
 		return nil, err
 	}
+
 	if !exist {
 		err := errors.ErrNoRecordFound.Wrap(err,
 			"Discount may not be applicable due to expiration or reaching maximum usage")
@@ -291,13 +308,16 @@ func (d *discount) ValidateDiscount(ctx context.Context, req dto.ValidateDiscoun
 			"Discount may not be applicable due to expiration or reaching maximum usage",
 			zap.Error(err),
 			zap.String("discount-id", discount.ID.String()))
+
 		return nil, err
 	}
+
 	discountvalue := discount.PlanDiscount.Amount
 	if discount.DiscountType == constant.AmountTypePercentage {
 		discountvalue = userSubscription.Price.Amount.Mul(
 			discount.PlanDiscount.Amount.Div(decimal.NewFromInt(100)))
 	}
+
 	return &dto.DiscountedSubscriptionDetail{
 		Discount:  *discount,
 		OldAmount: userSubscription.Price.Amount,
@@ -312,12 +332,15 @@ func (d *discount) ValidateWebDiscount(ctx context.Context, req dto.ValidateDisc
 		d.logger.Error(ctx,
 			"Invalid Input", zap.Error(err), zap.String("subscription-id",
 				req.ID.String()), zap.String("discount-code", req.DiscountCode))
+
 		return nil, err
 	}
+
 	pi, err := d.paymentIntentPersistence.GetPaymentIntentDetail(ctx, req.ID, uuid.Nil)
 	if err != nil {
 		return nil, err
 	}
+
 	discount, ok, err := d.discountPersistence.GetActivePaymentDiscount(ctx, dto.FetchActiveDiscountParams{
 		DiscountCode: req.DiscountCode,
 		MerchantID:   pi.MerchantID,
@@ -325,12 +348,15 @@ func (d *discount) ValidateWebDiscount(ctx context.Context, req dto.ValidateDisc
 	if err != nil {
 		return nil, err
 	}
+
 	if !ok {
 		err := errors.ErrInvalidUserInput.New("The discount is not currently active")
 		d.logger.Error(ctx, "The discount is not currently active",
 			zap.Error(err), zap.String("discount_code", req.DiscountCode))
+
 		return nil, err
 	}
+
 	exist, err := d.paymentIntentPersistence.CheckWebDiscountUsage(ctx, dto.CheckWebDiscountUsageParams{
 		ID:         req.ID,
 		DiscountID: discount.ID,
@@ -339,6 +365,7 @@ func (d *discount) ValidateWebDiscount(ctx context.Context, req dto.ValidateDisc
 	if err != nil {
 		return nil, err
 	}
+
 	if !exist {
 		err := errors.ErrNoRecordFound.Wrap(err,
 			"Discount may not be applicable due to expiration or reaching maximum usage")
@@ -346,12 +373,15 @@ func (d *discount) ValidateWebDiscount(ctx context.Context, req dto.ValidateDisc
 			"Discount may not be applicable due to expiration or reaching maximum usage",
 			zap.Error(err),
 			zap.String("discount-id", discount.ID.String()))
+
 		return nil, err
 	}
+
 	discountValue := discount.Amount
 	if discount.DiscountType == constant.AmountTypePercentage {
 		discountValue = pi.Amount.Mul(discount.Amount.Div(decimal.NewFromInt(100)))
 	}
+
 	return &dto.DiscountedSubscriptionDetail{
 		Discount:  *discount,
 		OldAmount: pi.Amount,
@@ -365,23 +395,30 @@ func (d *discount) GetDiscountByID(ctx context.Context, discountID, merchantID s
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "discount_id must be valid uuid")
 		d.logger.Error(ctx, "invalid discount id", zap.String("discount-id", merchantID), zap.Error(err))
+
 		return nil, err
 	}
+
 	var mID uuid.UUID
+
 	mID, err = uuid.Parse(merchantID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
 		d.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID), zap.Error(err))
+
 		return nil, err
 	}
+
 	discount, err := d.discountPersistence.GetDiscountByID(ctx, mID, dID)
 	if err != nil {
 		return nil, err
 	}
+
 	planDiscount, err := d.discountPersistence.GetPerPlanDiscountByDiscountID(ctx, dID)
 	if err != nil {
 		return nil, err
 	}
+
 	return &dto.DiscountList{
 		Discount:     *discount,
 		PlanDiscount: planDiscount,
@@ -394,29 +431,38 @@ func (d *discount) UpdateDiscount(ctx context.Context,
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "discount_id must be valid uuid")
 		d.logger.Error(ctx, "invalid discount id", zap.String("discount-id", discountID), zap.Error(err))
+
 		return nil, err
 	}
+
 	mID, err := uuid.Parse(merchantID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
 		d.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", discountID), zap.Error(err))
+
 		return nil, err
 	}
+
 	discount, err := d.discountPersistence.GetDiscountByID(ctx, mID, dID)
 	if err != nil {
 		return nil, err
 	}
+
 	if err := req.Validate(*discount); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input to update discount")
 		d.logger.Error(ctx,
 			"Invalid Input to update discount", zap.Error(err), zap.String("discount-id",
 				discountID))
+
 		return nil, err
 	}
+
 	if req.Status == constant.StatusActive {
 		return d.discountPersistence.UpdateDiscountStatus(ctx, dID)
 	}
+
 	req.PaymentMethodIDs = AppendUniqueUUIDs(discount.PaymentMethodIDs, req.PaymentMethodIDs)
+
 	return d.discountPersistence.UpdateDiscount(ctx,
 		dto.UpdateDiscountParams{
 			Status:               req.Status,
@@ -435,9 +481,12 @@ func (d *discount) DiscountCodeExists(ctx context.Context,
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
 		d.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", mID), zap.Error(err))
+
 		return nil, err
 	}
+
 	existsYESorNO, err := d.discountPersistence.DiscountCodeExists(ctx, code, merchantID)
+
 	return &dto.ValidateDiscountCodeResponse{
 		Exists: existsYESorNO,
 	}, err
@@ -448,10 +497,12 @@ func AppendUniqueUUIDs(destination, source []uuid.UUID) []uuid.UUID {
 	for _, v := range destination {
 		destMap[v] = true
 	}
+
 	for _, v := range source {
 		if !destMap[v] {
 			destination = append(destination, v)
 		}
 	}
+
 	return destination
 }

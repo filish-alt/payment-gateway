@@ -215,6 +215,7 @@ func (c CreateUserSubscription) Validate(pm []PaymentMethod) error {
 				if v, ok := value.(uuid.UUID); !ok || v == uuid.Nil {
 					return errors.New("price id cannot be a null")
 				}
+
 				return nil
 			}),
 		),
@@ -237,11 +238,13 @@ func (c CreateUserSubscription) Validate(pm []PaymentMethod) error {
 			if !ok {
 				return fmt.Errorf("invalid payment method list")
 			}
+
 			if v != nil {
 				if !VerifyPaymentMethod(pm, v) {
 					return fmt.Errorf("invalid payment method")
 				}
 			}
+
 			return nil
 		})),
 	)
@@ -275,6 +278,7 @@ func (c CheckoutSubscription) Validate() error {
 				if v, ok := value.(uuid.UUID); !ok || v == uuid.Nil {
 					return errors.New("payment method id cannot be a null")
 				}
+
 				return nil
 			}),
 		),

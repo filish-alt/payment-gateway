@@ -60,6 +60,7 @@ func (p *paymentIntent) InitPaymentIntent(c *gin.Context) {
 		p.logger.Error(ctx, "unable to bind payment intent", zap.Error(err))
 
 		_ = c.Error(er)
+
 		return
 	}
 
@@ -67,7 +68,9 @@ func (p *paymentIntent) InitPaymentIntent(c *gin.Context) {
 	if err != nil {
 		p.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
 
@@ -83,12 +86,15 @@ func (p *paymentIntent) InitPaymentIntent(c *gin.Context) {
 func (p *paymentIntent) EnatBankWebPaymentNotification(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
+
 	enatResponse := &enatbank.WebPayConfirmation{}
+
 	err := c.ShouldBindJSON(enatResponse)
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "EnatBankWebPaymentNotification Invalid Binding Error")
 		p.logger.Error(ctx, "error reading enat bank request body", zap.Error(err))
 		_ = c.Error(err)
+
 		return
 	}
 
@@ -126,11 +132,12 @@ func (p *paymentIntent) ConfirmPaymentIntent(c *gin.Context) {
 		p.logger.Error(ctx, "unable to bind payment intent", zap.Error(err))
 
 		_ = c.Error(er)
+
 		return
 	}
+
 	paymentConfirmation, err := p.module.ConfirmPaymentIntent(ctx, c.Param("id"), confirmPayment)
 	if err != nil {
-
 		_ = c.Error(err)
 		return
 	}
@@ -158,18 +165,23 @@ func (p *paymentIntent) ConfirmPaymentIntent(c *gin.Context) {
 func (p *paymentIntent) GetPaymentIntentDetailByID(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
+
 	mID, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
 	if err != nil {
 		p.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
+
 	payment, err := p.module.GetPaymentIntentDetailByID(ctx, c.Param("id"), mID)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, payment, nil)
 }
 
@@ -190,12 +202,15 @@ func (p *paymentIntent) GetPaymentIntentDetailByID(c *gin.Context) {
 func (p *paymentIntent) GetPaymentList(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
+
 	param := pagewave.PgnFltQueryParams{}
+
 	err := c.ShouldBindQuery(&param)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind payment filter param data")
 		p.logger.Error(ctx, "unable to bind payment filter param data", zap.Error(err))
 		_ = c.Error(er)
+
 		return
 	}
 
@@ -203,9 +218,12 @@ func (p *paymentIntent) GetPaymentList(c *gin.Context) {
 	if err != nil {
 		p.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
+
 	if param.Filter != "" {
 		param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+mID+`"`)
 	} else {
@@ -217,6 +235,7 @@ func (p *paymentIntent) GetPaymentList(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
 }
 
@@ -244,6 +263,7 @@ func (p *paymentIntent) ValidateCustomer(c *gin.Context) {
 		p.logger.Error(ctx, "unable to bind payment intent", zap.Error(err))
 
 		_ = c.Error(er)
+
 		return
 	}
 

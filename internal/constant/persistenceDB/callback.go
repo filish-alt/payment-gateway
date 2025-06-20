@@ -14,7 +14,6 @@ import (
 
 func (q *PersistenceDB) GetCallbackList(ctx context.Context,
 	param pagewave.FilterParams) ([]db.GetCallBackByIDRow, *response.MetaData, error) {
-
 	filterParam := pagewave.GetFilterSQLWithCustomWhere("deleted_at IS NULL", param)
 
 	sql := pagewave.GetSelectColumnsQuery([]string{`
@@ -40,13 +39,18 @@ func (q *PersistenceDB) GetCallbackList(ctx context.Context,
 	updated_at
 `,
 	}, "call_backs", filterParam)
+
 	rows, err := q.pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
 	}
+
 	defer rows.Close()
+
 	var count int
+
 	var items []db.GetCallBackByIDRow
+
 	for rows.Next() {
 		var i db.GetCallBackByIDRow
 		if err := rows.Scan(
@@ -74,17 +78,19 @@ func (q *PersistenceDB) GetCallbackList(ctx context.Context,
 		); err != nil {
 			return nil, nil, err
 		}
+
 		items = append(items, i)
 	}
+
 	if err := rows.Err(); err != nil {
 		return nil, nil, err
 	}
+
 	return items, &response.MetaData{Total: count, FilterParams: param}, nil
 }
 
 func (q *PersistenceDB) GetCallbackHistoryList(ctx context.Context,
 	param pagewave.FilterParams) ([]GetCallbackHistoryRow, *response.MetaData, error) {
-
 	filterParam := pagewave.GetFilterSQLWithCustomWhere("ch.deleted_at IS NULL", param)
 
 	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{`
@@ -133,13 +139,18 @@ func (q *PersistenceDB) GetCallbackHistoryList(ctx context.Context,
 			On:       "ch.callback_id=cb.id",
 		},
 	}, filterParam)
+
 	rows, err := q.pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
 	}
+
 	defer rows.Close()
+
 	var count int
+
 	var items []GetCallbackHistoryRow
+
 	for rows.Next() {
 		var i GetCallbackHistoryRow
 		if err := rows.Scan(
@@ -157,11 +168,14 @@ func (q *PersistenceDB) GetCallbackHistoryList(ctx context.Context,
 		); err != nil {
 			return nil, nil, err
 		}
+
 		items = append(items, i)
 	}
+
 	if err := rows.Err(); err != nil {
 		return nil, nil, err
 	}
+
 	return items, &response.MetaData{Total: count, FilterParams: param}, nil
 }
 

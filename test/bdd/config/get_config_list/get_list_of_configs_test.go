@@ -55,7 +55,6 @@ func TestListConfigs(t *testing.T) {
 				}
 			})
 		})
-
 }
 
 func (m *listConfigsTest) iAmLoggedInAsASystemUser() error {
@@ -67,17 +66,18 @@ func (m *listConfigsTest) iAmLoggedInAsASystemUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := m.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	m.acc, err = sso.GetAccessTokenFor(user, &m.Platform.SSO)
+
 	return err
 }
 
 func (m *listConfigsTest) iHaveThePermission(perm string) error {
-
 	err := m.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
 		TenantName: "system",
 		DomainID:   m.State.AuthDomains.System.ID,
@@ -90,10 +90,12 @@ func (m *listConfigsTest) iHaveThePermission(perm string) error {
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
+
 	_, err = m.AssignRole(user, "system", "mod", []permission.Permissions{permission.Permissions(perm)})
 	if err != nil {
 		m.Logger.Error(context.Background(), "unable to assign role", zap.Error(err))
 	}
+
 	return nil
 }
 func (m *listConfigsTest) thereAreListOfConfigsInTheSystem(configs *godog.Table) error {
@@ -126,6 +128,7 @@ func (m *listConfigsTest) thereAreListOfConfigsInTheSystem(configs *godog.Table)
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &m.config)
 	if err != nil {
 		return err
@@ -147,7 +150,6 @@ func (m *listConfigsTest) thereAreListOfConfigsInTheSystem(configs *godog.Table)
 		if err != nil {
 			return err
 		}
-
 	}
 
 	return nil
@@ -160,6 +162,7 @@ func (m *listConfigsTest) theUserSendsGetConfigsListRequest() error {
 
 	m.apiTest.SetHeader("Content-Type", "application/json")
 	m.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -168,14 +171,15 @@ func (m *listConfigsTest) theSystemShouldReturnTheListOfConfigs() error {
 }
 
 func (m *listConfigsTest) theConfigsListShouldMatchWithTheListOfConfigsInTheSystem() error {
-
 	config := []dto.Config{}
+
 	err := m.apiTest.UnmarshalResponseBodyPath("data", &config)
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to unmarshal config registration response")
 		m.Logger.Error(context.Background(),
 			"unmarshal response error", zap.Error(er))
+
 		return err
 	}
 
@@ -194,19 +198,20 @@ func (m *listConfigsTest) theConfigsListShouldMatchWithTheListOfConfigsInTheSyst
 				break
 			}
 		}
+
 		if err != nil {
 			return err
 		}
 	}
-	return nil
 
+	return nil
 }
 
 func (m *listConfigsTest) InitializeScenario(ctx *godog.ScenarioContext) {
-
 	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		m.apiTest.Method = http.MethodGet
 		m.apiTest.SetHeader("Content-Type", "application/json")
+
 		return ctx, nil
 	})
 	ctx.Step(`^I am logged in as a system user$`, m.iAmLoggedInAsASystemUser)

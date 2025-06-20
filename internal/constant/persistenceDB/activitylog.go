@@ -73,6 +73,7 @@ func (q *PersistenceDB) GetActivityLogs(
 	defer rows.Close()
 
 	var count int
+
 	items := []ActivityLogParams{}
 
 	for rows.Next() {
@@ -85,6 +86,7 @@ func (q *PersistenceDB) GetActivityLogs(
 		); err != nil {
 			return nil, nil, err
 		}
+
 		items = append(items, i)
 	}
 

@@ -21,7 +21,6 @@ type User struct {
 }
 
 func CreateUser(db *pgxpool.Pool, user User) error {
-
 	_, err := db.Exec(context.Background(), `INSERT INTO authz.users (
 user_id,
 service_id
@@ -34,6 +33,7 @@ service_id
 	if err != nil {
 		return err
 	}
+
 	return nil
 }
 
@@ -55,8 +55,10 @@ name
 ) returning id`,
 		service.Name,
 	)
+
 	var id uuid.UUID
 	err := row.Scan(&id)
+
 	return id, err
 }
 
@@ -85,8 +87,10 @@ func CreatePermission(
 		arg.ServiceID,
 		arg.Tenant,
 	)
+
 	var id uuid.UUID
 	err := row.Scan(&id)
+
 	return id, err
 }
 
@@ -105,8 +109,10 @@ type CreateTenentParams struct {
 func CreateTenent(ctx context.Context, db *pgxpool.Pool,
 	arg CreateTenentParams) (uuid.UUID, error) {
 	row := db.QueryRow(ctx, createTenent, arg.TenantName, arg.ServiceID)
+
 	var id uuid.UUID
 	err := row.Scan(&id)
+
 	return id, err
 }
 
@@ -140,10 +146,12 @@ func CreateRole(ctx context.Context, db *pgxpool.Pool, arg CreateRoleParams) (uu
 		arg.Name,
 		arg.Column4,
 	)
+
 	var i uuid.UUID
 	err := row.Scan(
 		&i,
 	)
+
 	return i, err
 }
 
@@ -178,5 +186,6 @@ func AssignRole(ctx context.Context, db *pgxpool.Pool, arg AssignRoleParams) err
 		arg.ID,
 		arg.TenantName,
 	)
+
 	return err
 }

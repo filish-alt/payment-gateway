@@ -39,7 +39,6 @@ func (a *amharaBank) ValidateTransaction(_ context.Context,
 func (a *amharaBank) MakeTransaction(_ context.Context,
 	pi dto.PaymentIntent,
 	concent dto.CustomerConsent) (*amharabank.MakeTransactionResponseData, error) {
-
 	return &amharabank.MakeTransactionResponseData{
 		OrderID:               pi.ID.String(),
 		TransactionID:         "1234567890",
@@ -47,5 +46,4 @@ func (a *amharaBank) MakeTransaction(_ context.Context,
 		TransactionAmount:     int(pi.Amount.InexactFloat64()),
 		CustomerAccountNumber: concent.AccountNumber,
 	}, nil
-
 }

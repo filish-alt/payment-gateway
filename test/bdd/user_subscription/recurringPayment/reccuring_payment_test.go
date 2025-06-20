@@ -62,7 +62,6 @@ func TestRecurringSubscription(t *testing.T) {
 				}
 			})
 		})
-
 }
 
 //nolint:all
@@ -238,6 +237,7 @@ func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
 	_, err = r.PersistDB.CreateAccounts(context.Background(), db.CreateAccountsParams{
 		MerchantID:              r.merchant.ID,
 		AssetAccountID:          "10001",
@@ -301,6 +301,7 @@ func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans
 		PrimaryKeyName: "id",
 		Data:           r.branch,
 	})
+
 	if err != nil {
 		r.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
@@ -325,6 +326,7 @@ func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans
 			"description": "Sewasew music stream",
 		},
 	})
+
 	if err != nil {
 		r.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
@@ -364,6 +366,7 @@ func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans
 		PrimaryKeyName: "id",
 		Data:           r.currency,
 	})
+
 	if err != nil {
 		r.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
@@ -421,11 +424,13 @@ func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans
 			"require_payment_initiation": r.paymentMethod.RequirePaymentInitiation,
 		},
 	})
+
 	if err != nil {
 		r.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+
 	return nil
 }
 
@@ -474,8 +479,8 @@ func (r *RecurringSubscription) thereMustBePaymentIntentForThoseSubscriptions() 
 		}
 
 		defer rows.Close()
-
 	}
+
 	return nil
 }
 
@@ -508,6 +513,7 @@ func (r *RecurringSubscription) subscribersSubscribeFromTheAboveGivenPlansAndThe
 			er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 			r.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 				"unable to create user subscription", zap.Error(er))
+
 			return err
 		}
 
@@ -527,11 +533,13 @@ func (r *RecurringSubscription) subscribersSubscribeFromTheAboveGivenPlansAndThe
 				"status":               r.userSubscriptionPaymentMethod[i].Status,
 			},
 		})
+
 		if err != nil {
 			r.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 				"error unable to seed test paymentMethod", zap.Error(err))
 			return err
 		}
+
 		r.usermandate = append(r.usermandate, dto.Mandate{
 			ID:              uuid.New(),
 			PaymentMethodID: r.userSubscriptionPaymentMethod[i].ID,
@@ -546,11 +554,13 @@ func (r *RecurringSubscription) subscribersSubscribeFromTheAboveGivenPlansAndThe
 				"status":            r.usermandate[i].Status,
 			},
 		})
+
 		if err != nil {
 			r.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 				"error unable to seed test paymentMethod", zap.Error(err))
 			return err
 		}
+
 		r.paymentIntent = append(r.paymentIntent, dto.CreatePaymentIntent{
 			ID:                       uuid.New(),
 			ThirdPartyPaymentID:      uuid.New().String(),
@@ -587,12 +597,14 @@ func (r *RecurringSubscription) subscribersSubscribeFromTheAboveGivenPlansAndThe
 				"merchant_id":                 r.paymentIntent[i].MerchantID,
 			},
 		})
+
 		if err != nil {
 			r.Instance.Logger.Named("Create Payment Intent Test").Error(context.Background(),
 				"error unable to seed test paymentMethod", zap.Error(err))
 			return err
 		}
 	}
+
 	return nil
 }
 
@@ -605,10 +617,12 @@ func (r *RecurringSubscription) theUserSubscriptionStatusShouldBe(arg1 string) e
 		if err != nil {
 			return err
 		}
+
 		if sub.Status != db.SubscriptionStatus(arg1) {
 			return fmt.Errorf("status could be%s", arg1)
 		}
 	}
+
 	return nil
 }
 
@@ -629,6 +643,7 @@ func (r *RecurringSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 			r.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		r.price = []dto.Price{}
 		r.userSubscription = []UserSubscription{}
 		r.paymentIntent = []dto.CreatePaymentIntent{}

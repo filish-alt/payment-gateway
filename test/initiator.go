@@ -45,12 +45,14 @@ func (p *PgxSeeder) Feed(data interface{}) error {
 	if !ok {
 		return fmt.Errorf("data must be a type of PgxSeederTable")
 	}
+
 	js, err := json.Marshal(table.Data)
 	if err != nil {
 		return err
 	}
 
 	var dataMap map[string]any
+
 	err = json.Unmarshal(js, &dataMap)
 	if err != nil {
 		return err
@@ -87,6 +89,7 @@ func (p *PgxSeeder) Starve(data interface{}) error {
 	}
 
 	var dataMap map[string]any
+
 	err = json.Unmarshal(js, &dataMap)
 	if err != nil {
 		return err
@@ -128,6 +131,7 @@ func Initiate(path string) (Instance, func() error) {
 	} else {
 		log.Info(context.Background(), "using default config name 'config'")
 	}
+
 	log.Info(context.Background(), "initializing config")
 	foundation.InitConfig(configName, path+"config", log.GetZapLogger())
 	log.Info(context.Background(), "config initialized")
@@ -141,12 +145,16 @@ func Initiate(path string) (Instance, func() error) {
 	log.Info(context.Background(), "database initialized")
 	// create database for this specific test
 	log.Info(context.Background(), "initializing test database")
+
 	dbName := utils.GenerateCustomRandomString(utils.SmallLetters, 10)
+
 	_, err := pgxConn.Exec(context.Background(), fmt.Sprintf("CREATE DATABASE %s", dbName))
 	if err != nil {
 		log.Fatal(context.Background(), "failed to create test database")
 	}
+
 	log.Info(context.Background(), "initializing kafka dailer")
+
 	testConnURL := fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=disable",
 		viper.GetString("test_database.user"),
 		viper.GetString("test_database.password"),
@@ -187,6 +195,7 @@ func Initiate(path string) (Instance, func() error) {
 	log.Info(context.Background(), "initializing platform")
 	platform := platform.InitPlatformMock(state, path+viper.GetString("public_key"),
 		path+viper.GetString("private_key"), log, redisClient)
+
 	log.Info(context.Background(), "initialized platform")
 
 	log.Info(context.Background(), "initializing persistence layer")
@@ -205,6 +214,7 @@ func Initiate(path string) (Instance, func() error) {
 			MaxElapsedTime:      time.Second * 10,
 		},
 		state, redisClient)
+
 	log.Info(context.Background(), "module initialized")
 
 	//Register handler for pubsub
@@ -215,6 +225,7 @@ func Initiate(path string) (Instance, func() error) {
 	log.Info(context.Background(), "handler initialized")
 
 	log.Info(context.Background(), "initializing server")
+
 	server := gin.New()
 	server.Use(middleware.GinLogger(log))
 	server.Use(ginzap.RecoveryWithZap(log.GetZapLogger().Named("gin.recovery"), true))
@@ -226,6 +237,7 @@ func Initiate(path string) (Instance, func() error) {
 	log.Info(context.Background(), "server initialized")
 
 	log.Info(context.Background(), "initializing router")
+
 	v2 := server.Group("/v2")
 	domain.InitRouter(v2, handler, persistence, log, state, platform.Token, platform, wsManager)
 	log.Info(context.Background(), "router initialized")
@@ -250,12 +262,14 @@ func Initiate(path string) (Instance, func() error) {
 
 			testConn.Close()
 			log.Info(context.Background(), fmt.Sprintf("dropped test database %s", dbName))
+
 			return nil
 		}
 }
 
 func (i *Instance) AssignRole(user, tenant, role string, permissionList []permission.Permissions) (*opa.Role, error) {
 	perms := []string{}
+
 	permissions, err := i.Platform.Opa.GetPermissions(context.Background(), opa.Request{
 		Tenant: tenant,
 	})
@@ -264,6 +278,7 @@ func (i *Instance) AssignRole(user, tenant, role string, permissionList []permis
 	}
 
 	perm := permission.GetPermissions(i.State.AuthDomains)
+
 	for _, p := range permissions {
 		for _, permission := range permissionList {
 			pr, ok := perm[permission]
@@ -296,5 +311,6 @@ func (i *Instance) AssignRole(user, tenant, role string, permissionList []permis
 		}); err != nil {
 		return nil, err
 	}
+
 	return r, nil
 }

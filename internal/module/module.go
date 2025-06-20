@@ -251,6 +251,9 @@ type Wallet interface {
 	ValidateDiscountRedemption(ctx context.Context,
 		token string,
 		param dto.ValidateDiscountRedemption) (*dto.Discount, error)
+	TransferBalance(ctx context.Context,
+		fromMerchantID string,
+		param dto.CreateWalletTransfer) (*dto.WalletTransfer, error)
 }
 type ActivityLog interface {
 	CreateActivityLog(ctx context.Context,

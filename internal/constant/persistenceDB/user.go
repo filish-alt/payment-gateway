@@ -131,8 +131,11 @@ func (q *PersistenceDB) GetUsers(
 	if err != nil {
 		return nil, nil, err
 	}
+
 	defer rows.Close()
+
 	var count int
+
 	var items []SystemUsers
 
 	for rows.Next() {
@@ -158,9 +161,11 @@ func (q *PersistenceDB) GetUsers(
 
 		items = append(items, i)
 	}
+
 	if err := rows.Err(); err != nil {
 		return nil, nil, err
 	}
+
 	return items, &response.MetaData{
 		Total:        count,
 		FilterParams: param,
@@ -184,7 +189,9 @@ func (q *PersistenceDB) GetUserByID(ctx context.Context, id uuid.UUID) (UserWith
 	JOIN  ` + fmt.Sprintf("%s.users", q.options.SSODB) + ` ssou ON u.sso_id = ssou.id::string
 	WHERE u.sso_id = $1 and u.deleted_at is null
 	`
+
 	row := q.pool.QueryRow(ctx, getUserByID, id)
+
 	var i UserWithInfo
 	err := row.Scan(
 		&i.ID,
@@ -198,5 +205,6 @@ func (q *PersistenceDB) GetUserByID(ctx context.Context, id uuid.UUID) (UserWith
 		&i.Gender,
 		&i.ProfilePicture,
 	)
+
 	return i, err
 }

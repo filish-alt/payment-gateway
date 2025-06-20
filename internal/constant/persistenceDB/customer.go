@@ -25,7 +25,6 @@ type Customer struct {
 
 func (q *PersistenceDB) GetAllCustomers(ctx context.Context,
 	param pagewave.FilterParams) ([]Customer, *response.MetaData, error) {
-
 	filterParam := pagewave.GetFilterSQLWithCustomWhere("c.deleted_at IS NULL",
 		param)
 
@@ -70,13 +69,16 @@ func (q *PersistenceDB) GetAllCustomers(ctx context.Context,
 			On:       "m.id = c.merchant_id",
 		},
 	}, filterParam)
+
 	rows, err := q.pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
 	}
+
 	defer rows.Close()
 
 	customers := []Customer{}
+
 	var count int
 
 	for rows.Next() {
@@ -97,8 +99,10 @@ func (q *PersistenceDB) GetAllCustomers(ctx context.Context,
 
 		customers = append(customers, i)
 	}
+
 	if err := rows.Err(); err != nil {
 		return nil, nil, err
 	}
+
 	return customers, &response.MetaData{Total: count, FilterParams: param}, nil
 }

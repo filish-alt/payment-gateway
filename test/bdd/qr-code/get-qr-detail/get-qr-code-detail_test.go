@@ -60,10 +60,12 @@ func (g *getQrCodeDetailTest) aMerchantIsRegisteredInTheSystem(req *godog.Table)
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 
 	merchant := seed.Seed{
@@ -117,6 +119,7 @@ func (g *getQrCodeDetailTest) aMerchantIsRegisteredInTheSystem(req *godog.Table)
 
 func (g *getQrCodeDetailTest) theMerchantHasAnExistingWallet(req *godog.Table) error {
 	var err error
+
 	g.wallet, err = g.apiTest.ReadRowToMapString(req)
 	if err != nil {
 		return err
@@ -192,6 +195,7 @@ func (g *getQrCodeDetailTest) iRequestDetailsForTheQRCode() error {
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.URL = fmt.Sprintf("/v2/checkout/qr-codes/%v", token)
 	g.apiTest.SendRequest()
+
 	return nil
 }
 

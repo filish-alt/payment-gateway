@@ -20,6 +20,7 @@ func InitRoute(
 ) {
 	assetGroup := group.Group("assets")
 	assetGroup.Static("", "assets")
+
 	assetRoutes := []routing.Router{
 		{
 			Method:  http.MethodPost,

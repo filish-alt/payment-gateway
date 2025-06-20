@@ -33,12 +33,14 @@ func (p *paymentIntent) TelebirrWebPaymentNotification(c *gin.Context) {
 	}
 
 	p.logger.Info(ctx, "telebirr response", zap.Any("telebirr response body", string(b)))
+
 	var notification telebirr.C2BNotification
 	if err := c.ShouldBindJSON(&notification); err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
 		p.logger.Error(ctx, "unable to bind payment intent", zap.Error(err))
 
 		_ = c.Error(er)
+
 		return
 	}
 

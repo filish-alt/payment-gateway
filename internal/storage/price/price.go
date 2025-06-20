@@ -35,7 +35,6 @@ func InitPrice(persistenceQueries persistencedb.PersistenceDB,
 
 func (p *pricePersistence) GetPriceByID(ctx context.Context,
 	req dto.GetPriceParams) (*dto.Price, error) {
-
 	price, err := p.persistenceQueries.GetPriceByID(ctx, db.GetPriceByIDParams{
 		ID:         req.ID,
 		MerchantID: req.MerchantID,
@@ -50,14 +49,17 @@ func (p *pricePersistence) GetPriceByID(ctx context.Context,
 				zap.String("price-id", req.ID.String()),
 				zap.String("service-id", req.ServiceID),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get product price")
 		p.logger.Error(ctx,
 			"unable to get product price",
 			zap.String("price-id", req.ID.String()),
 			zap.String("service-id", req.ServiceID),
 			zap.Error(err))
+
 		return nil, err
 	}
 
@@ -68,27 +70,32 @@ func (p *pricePersistence) GetPriceByID(ctx context.Context,
 			p.logger.Error(ctx,
 				"unable to unmarshal extra fields", zap.Error(err),
 				zap.String("extra", string(price.Extra.Bytes)))
+
 			return nil, err
 		}
 	}
 
 	//bind product data to dto
 	product := dto.Product{}
+
 	err = json.Unmarshal(price.Product.Bytes, &product)
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err,
 			"unable to bind product json to products dto")
 		p.logger.Error(ctx,
 			"unable to bind product json to products dto", zap.Error(err))
+
 		return nil, err
 	}
 
 	currency := dto.Currency{}
+
 	err = json.Unmarshal(price.Currency.Bytes, &currency)
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to bind currency json to currency dto")
 		p.logger.Error(ctx,
 			"unable to bind currency json to currency dto", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -113,7 +120,6 @@ func (p *pricePersistence) GetPriceByID(ctx context.Context,
 		SurchargeMerchant:      constant.StatusBool(price.SurchargeMerchant.StatusBool),
 		ServiceID:              price.ServiceID.String,
 	}, nil
-
 }
 func (p *pricePersistence) CreatePriceConfig(ctx context.Context,
 	productID uuid.UUID,
@@ -122,6 +128,7 @@ func (p *pricePersistence) CreatePriceConfig(ctx context.Context,
 	if err != nil {
 		err := errors.ErrInternalServerError.Wrap(err, "error marshalling column extra")
 		p.logger.Error(ctx, "error marshalling column extra", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -148,8 +155,10 @@ func (p *pricePersistence) CreatePriceConfig(ctx context.Context,
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 		p.logger.Error(ctx,
 			"unable to create Price Config", zap.Error(err))
+
 		return nil, err
 	}
+
 	return &dto.PriceConfig{
 		ID:                     price.ID,
 		Name:                   price.Name,
@@ -184,13 +193,16 @@ func (p *pricePersistence) DeletePriceConfig(ctx context.Context,
 				zap.Error(err),
 				zap.String("price-id", priceID.String()),
 			)
+
 			return err
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get product price")
 		p.logger.Error(ctx,
 			"unable to get product price",
 			zap.String("price-id", priceID.String()),
 			zap.Error(err))
+
 		return err
 	}
 
@@ -205,14 +217,18 @@ func (p *pricePersistence) CheckIfAllPricesAreValid(ctx context.Context, req dto
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "unable to validate prices")
 		p.logger.Error(ctx, "unable to validate prices", zap.String("merchant-id", req.MerchantID.String()), zap.Error(err))
+
 		return err
 	}
+
 	if count != int64(len(req.PricesID)) {
 		err = errors.ErrInvalidUserInput.New("Invalid subscription plan selected")
 		p.logger.Error(ctx, "Invalid subscription plan selected", zap.String("merchant-id",
 			req.MerchantID.String()), zap.Error(err))
+
 		return err
 	}
+
 	return nil
 }
 
@@ -222,6 +238,7 @@ func (p *pricePersistence) UpdatePriceConfig(ctx context.Context,
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "error marshalling column extra")
 		p.logger.Error(ctx, "error marshalling column extra", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -261,13 +278,16 @@ func (p *pricePersistence) UpdatePriceConfig(ctx context.Context,
 				zap.Error(err),
 				zap.String("price-id", priceID.String()),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update product price")
 		p.logger.Error(ctx,
 			"unable to update product price",
 			zap.String("price-id", priceID.String()),
 			zap.Error(err))
+
 		return nil, err
 	}
 
@@ -290,5 +310,4 @@ func (p *pricePersistence) UpdatePriceConfig(ctx context.Context,
 		SurchargeMerchant:      constant.StatusBool(priceDB.SurchargeMerchant.StatusBool),
 		ServiceID:              priceDB.ServiceID.String,
 	}, nil
-
 }

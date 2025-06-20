@@ -27,6 +27,7 @@ func (m merchant) CreatePartnerMerchant(ctx context.Context,
 		if err != nil {
 			return nil, err
 		}
+
 		req.PartnerID = merchant.ID
 	}
 
@@ -37,25 +38,31 @@ func (m merchant) CreatePartnerMerchant(ctx context.Context,
 		Amount:               req.Amount,
 		PaymentDelayInterval: req.PaymentDelayInterval,
 	}
+
 	pMerchant.ParentID, err = uuid.Parse(merchantID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id, it should be type of valid uuid")
 		m.logger.Error(ctx, "invalid merchant id", zap.Error(err),
 			zap.String("merchant_id", merchantID))
+
 		return nil, err
 	}
+
 	if err := pMerchant.Validate(); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid partner merchant data")
 		m.logger.Error(ctx, "invalid partner merchant data", zap.Error(err),
 			zap.String("partner_id", pMerchant.PartnerID.String()),
 			zap.String("third_party_id", pMerchant.ThirdPartyID),
 			zap.String("parent_id", merchantID))
+
 		return nil, err
 	}
+
 	pmerchant, err := m.merchantPersistence.CreatePartnerMerchant(ctx, pMerchant)
 	if err != nil {
 		return nil, err
 	}
+
 	return pmerchant, nil
 }
 
@@ -63,14 +70,18 @@ func (m *merchant) ApprovePartnership(ctx context.Context, partnershipID, mercha
 	id, err := uuid.Parse(partnershipID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid partnership id")
+
 		m.logger.Error(ctx, "invalid partnership id", zap.String("partnership-id", partnershipID))
+
 		return err
 	}
 
 	partnerID, err := uuid.Parse(merchantID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+
 		m.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+
 		return err
 	}
 
@@ -82,6 +93,7 @@ func (m *merchant) ApprovePartnership(ctx context.Context, partnershipID, mercha
 	if partnership.IsApproved == constant.StatusBoolYes {
 		err := errors.ErrAlreadyExist.New("partnership already approved by partner")
 		m.logger.Info(ctx, "partnership already approved by partner", zap.Error(err))
+
 		return err
 	}
 

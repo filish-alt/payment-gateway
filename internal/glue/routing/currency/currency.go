@@ -24,5 +24,4 @@ func InitRoute(grp *gin.RouterGroup,
 		},
 	}
 	routing.RegisterRoute(grp, currencyRoutes, zapLogger, authDomains)
-
 }
