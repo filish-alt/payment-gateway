@@ -23,6 +23,7 @@ func (m *mpesa) InitiateOC(ctx context.Context, param dto.MpesaOcInitiate,
 	if err := param.Validate(); err != nil {
 		err := errors.ErrMpesaConn.Wrap(err, "required fields missing")
 		m.log.Error(ctx, "required fields missing", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -49,6 +50,7 @@ func (m *mpesa) InitiateOC(ctx context.Context, param dto.MpesaOcInitiate,
 	if err != nil {
 		err := errors.ErrMpesaConn.Wrap(err, "unable to initiate the payment process")
 		m.log.Error(ctx, "unable to initiate the payment process", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -65,6 +67,7 @@ func (m *mpesa) InitiateOC(ctx context.Context, param dto.MpesaOcInitiate,
 			"error initiating the payment process",
 			zap.Error(err), zap.String("response",
 				response.ResponseDescription))
+
 		return nil, err
 	}
 

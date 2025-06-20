@@ -74,14 +74,18 @@ func (c CreateTransfer) Validate(paymentMethods []PaymentMethod) error {
 				if !ok {
 					return fmt.Errorf("invalid bank identifier")
 				}
+
 				id, err := uuid.Parse(v)
 				if err != nil || id == uuid.Nil {
 					return fmt.Errorf("invalid bank identifier")
 				}
+
 				exists := false
+
 				for _, p := range paymentMethods {
 					if id == p.ID {
 						exists = true
+
 						if p.PayoutSupport != constant.StatusBoolYes {
 							return fmt.Errorf("payout is not supported with the chosen payment method")
 						}
@@ -91,6 +95,7 @@ func (c CreateTransfer) Validate(paymentMethods []PaymentMethod) error {
 				if !exists {
 					return fmt.Errorf("unsupported bank code")
 				}
+
 				return nil
 			}
 		}(paymentMethods))),

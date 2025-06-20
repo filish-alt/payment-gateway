@@ -43,10 +43,12 @@ func (z *zemenBank) ValidateCustomer(ctx context.Context,
 			"error occurred on zemen bank customer validation payload marshalling")
 		z.log.Error(ctx,
 			"error occurred on zemen bank customer validation payload marshalling", zap.Error(err))
+
 		return err
 	}
 
 	validateCustomerResponse := zb.ValidateCustomerResponse{}
+
 	res, err := z.client.DoRequest(
 		ctx, http.MethodPost,
 		z.config.BaseURL+z.config.ValidateCustomerPath,
@@ -60,6 +62,7 @@ func (z *zemenBank) ValidateCustomer(ctx context.Context,
 			"error occurred on zemen bank customer validation request")
 		z.log.Error(ctx,
 			"error occurred on zemen bank customer validation request", zap.Error(err))
+
 		return err
 	}
 
@@ -69,8 +72,8 @@ func (z *zemenBank) ValidateCustomer(ctx context.Context,
 			z.log.Error(ctx, "Failed to close the response body", zap.Error(err))
 		}
 	}()
-	if validateCustomerResponse.Authenticate != nil {
 
+	if validateCustomerResponse.Authenticate != nil {
 		err := errors.ErrZemenBankError.New(validateCustomerResponse.Authenticate.Error)
 		z.log.Error(ctx,
 			"zemen bank reject validate customer request",
@@ -96,6 +99,7 @@ func (z *zemenBank) MakeTransaction(ctx context.Context,
 			"error occurred on zemen bank payment request payload marshalling")
 		z.log.Error(ctx,
 			"error occurred on zemen bank payment request payload marshalling", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -114,6 +118,7 @@ func (z *zemenBank) MakeTransaction(ctx context.Context,
 			"error occurred while making web payment with zemen bank")
 		z.log.Error(ctx,
 			"error occurred while making web payment with zemen bank", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -126,8 +131,10 @@ func (z *zemenBank) MakeTransaction(ctx context.Context,
 
 	if zPres.PaymentInfo.Status != constant.ZemenBankSuccess {
 		err := errors.ErrZemenBankError.New("zemen bank payment request rejected")
+
 		z.log.Error(ctx, "zemen bank payment request rejected",
 			zap.Any("response", zPres), zap.String("payload", string(p)))
+
 		return nil, err
 	}
 

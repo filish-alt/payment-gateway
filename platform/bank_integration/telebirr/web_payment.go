@@ -17,7 +17,6 @@ import (
 func (t *TeleBirr) C2BWebPayment(ctx context.Context,
 	payload telebirr.C2BCreateOrderRequest,
 	providerConfig *state.TLConfig) (string, error) {
-
 	t.log.Info(ctx,
 		"payload sent to telebirr",
 		zap.String("payload-action", "ToTradeWeb"),
@@ -32,7 +31,6 @@ func (t *TeleBirr) C2BWebPayment(ctx context.Context,
 }
 
 func (t *TeleBirr) ApplyFabricToken(ctx context.Context, providerConfig *state.TLConfig) (*telebirr.AuthResult, error) {
-
 	res := telebirr.AuthResult{}
 	resp, err := t.httpClient.DoRequest(
 		ctx,
@@ -42,7 +40,6 @@ func (t *TeleBirr) ApplyFabricToken(ctx context.Context, providerConfig *state.T
 		func(r *http.Request) {
 			r.Header.Set("Content-Type", "application/json")
 			r.Header.Set("X-APP-Key", providerConfig.C2BWebCheckOut.FabricAppID)
-
 		},
 		map[string]string{"appSecret": providerConfig.C2BWebCheckOut.AppSecret},
 		&res,
@@ -51,6 +48,7 @@ func (t *TeleBirr) ApplyFabricToken(ctx context.Context, providerConfig *state.T
 	if err != nil {
 		err := errors.ErrTelebirrError.Wrap(err, "unable to send cancel ddm request")
 		t.log.Error(ctx, "unable to send cancel ddm request", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -64,6 +62,7 @@ func (t *TeleBirr) ApplyFabricToken(ctx context.Context, providerConfig *state.T
 	if resp.StatusCode != http.StatusOK {
 		err := errors.ErrTelebirrError.New("unable to get token")
 		t.log.Error(ctx, "unable to get the token", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -101,6 +100,7 @@ func (t *TeleBirr) CreateOrder(ctx context.Context,
 	if err != nil {
 		err := errors.ErrTelebirrError.Wrap(err, "unable to send cancel ddm request")
 		t.log.Error(ctx, "unable to send cancel ddm request", zap.Error(err))
+
 		return "", err
 	}
 
@@ -116,6 +116,7 @@ func (t *TeleBirr) CreateOrder(ctx context.Context,
 		if err != nil {
 			err := errors.ErrTelebirrError.New("unable to read the error response")
 			t.log.Error(ctx, "unable to read the error response", zap.Error(err))
+
 			return "", err
 		}
 
@@ -123,6 +124,7 @@ func (t *TeleBirr) CreateOrder(ctx context.Context,
 		if err := json.Unmarshal(body, &errResponse); err != nil {
 			err := errors.ErrTelebirrError.New("unable to marshall the error response")
 			t.log.Error(ctx, "unable to marshall the error response", zap.Error(err))
+
 			return "", err
 		}
 
@@ -132,12 +134,14 @@ func (t *TeleBirr) CreateOrder(ctx context.Context,
 				" " + errResponse.ErrorSolution,
 		)
 		t.log.Error(ctx, errResponse.ExceptionInfo, zap.Error(err))
+
 		return "", err
 	}
 
 	if res.Code != "0" {
 		err := errors.ErrTelebirrError.New(res.Msg)
 		t.log.Error(ctx, res.Msg, zap.Error(err))
+
 		return "", err
 	}
 
@@ -183,6 +187,7 @@ func (t *TeleBirr) CreateRequestObject(
 
 	req.Sign = sign
 	req.SignType = "SHA256WithRSA"
+
 	return &req, nil
 }
 

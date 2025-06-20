@@ -34,6 +34,7 @@ func (u *Users) CreateUsers(ctx context.Context, SSOID string) (*dto.Users, erro
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create user")
 		u.logger.Error(ctx,
 			"unable to create user", zap.Error(err), zap.String("user-sso-id", SSOID))
+
 		return nil, err
 	}
 
@@ -54,15 +55,19 @@ func (u *Users) CheckIfUserExists(ctx context.Context, SSOID string) (bool, erro
 				"user not found",
 				zap.String("user-id", SSOID),
 			)
+
 			return false, nil
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get the user")
 		u.logger.Error(ctx,
 			"unable to get the user",
 			zap.String("user-sso-id", SSOID),
 			zap.Error(err))
+
 		return false, err
 	}
+
 	return true, nil
 }
 func (u *Users) GetUserByID(ctx context.Context, SSOID string) (*dto.Users, error) {
@@ -75,15 +80,19 @@ func (u *Users) GetUserByID(ctx context.Context, SSOID string) (*dto.Users, erro
 				zap.Error(err),
 				zap.String("sso-id", SSOID),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get the user")
 		u.logger.Error(ctx,
 			"unable to get the user",
 			zap.String("user-sso-id", SSOID),
 			zap.Error(err))
+
 		return nil, err
 	}
+
 	return &dto.Users{
 		ID:        user.ID,
 		SsoID:     user.SsoID,
@@ -98,8 +107,10 @@ func (u *Users) GetUsers(ctx context.Context, param pagewave.FilterParams, tenan
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "could not get list of users")
 		u.logger.Error(ctx, "unable to get users list", zap.Error(err))
+
 		return nil, nil, err
 	}
+
 	var users = make([]dto.Users, 0, len(data))
 	for _, user := range data {
 		users = append(users, dto.Users{
@@ -120,6 +131,7 @@ func (u *Users) GetUsers(ctx context.Context, param pagewave.FilterParams, tenan
 			UpdatedAt: user.UpdatedAt.Time,
 		})
 	}
+
 	return users, metadata, nil
 }
 
@@ -134,6 +146,7 @@ func (u *Users) UserExists(ctx context.Context, userID uuid.UUID) (bool, error) 
 		u.logger.Error(ctx, "error while getting a user by id",
 			zap.Error(err),
 			zap.String("user-id", userID.String()))
+
 		return false, err
 	}
 

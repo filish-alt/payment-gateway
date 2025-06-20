@@ -12,6 +12,7 @@ func InitConfig(name, path string, log *zap.Logger) {
 	viper.SetConfigName(name)
 	viper.AddConfigPath(path)
 	viper.SetConfigType("yaml")
+
 	err := viper.ReadInConfig()
 	if err != nil {
 		log.Fatal(fmt.Sprintf("Failed to read config: %v", err))

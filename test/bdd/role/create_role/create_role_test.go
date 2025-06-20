@@ -99,16 +99,20 @@ func (c *createRole) iWantToCreateARoleWithTheAbovePermissions(role *godog.Table
 	if err != nil {
 		return err
 	}
+
 	if err := c.apiTest.UnmarshalJSON([]byte(body), &c.role); err != nil {
 		return err
 	}
 
 	c.role.PermissionsID = []string{c.permission.ID}
+
 	req, err := json.Marshal(&c.role)
 	if err != nil {
 		return err
 	}
+
 	c.apiTest.Body = string(req)
+
 	return nil
 }
 
@@ -121,6 +125,7 @@ func (c *createRole) iSendTheRequest() error {
 	c.apiTest.Method = http.MethodPost
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -133,12 +138,14 @@ func (c *createRole) iAmLoggedIn() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := c.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	c.acc, err = sso.GetAccessTokenFor(user, &c.Platform.SSO)
+
 	return err
 }
 
@@ -150,6 +157,7 @@ func (c *createRole) theDetailsOfTheCreatedRoleShouldBeReturned() error {
 	if err := c.apiTest.AssertEqual(c.result.OK, true); err != nil {
 		return err
 	}
+
 	if err := c.apiTest.AssertEqual(c.result.Data.Name, c.role.Name); err != nil {
 		return err
 	}
@@ -161,6 +169,7 @@ func (c *createRole) myRequestShouldFailWith(message string) error {
 	if err := c.apiTest.AssertStatusCode(http.StatusBadRequest); err != nil {
 		return err
 	}
+
 	return c.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", message)
 }
 
@@ -181,6 +190,7 @@ func (c *createRole) iWantToCreateARoleWithTheFollowingPermissions(roleData *god
 	}
 
 	c.apiTest.Body = string(body)
+
 	return nil
 }
 func (c *createRole) aRegisteredMerchant(merchant *godog.Table) error {
@@ -188,6 +198,7 @@ func (c *createRole) aRegisteredMerchant(merchant *godog.Table) error {
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &c.merchant)
 	if err != nil {
 		return err
@@ -201,6 +212,7 @@ func (c *createRole) aRegisteredMerchant(merchant *godog.Table) error {
 	}); err != nil {
 		return err
 	}
+
 	return c.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
 		TenantName: c.merchant.ID.String(),
 		DomainID:   c.State.AuthDomains.Merchant.ID,
@@ -217,6 +229,7 @@ func (c *createRole) InitializeScenario(ctx *godog.ScenarioContext) {
 		if err != nil {
 			return nil, err
 		}
+
 		return ctx, nil
 	})
 	ctx.Step(`^a registered merchant$`, c.aRegisteredMerchant)

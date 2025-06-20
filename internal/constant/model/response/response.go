@@ -51,6 +51,7 @@ func SendWsSuccessResponse(m nexus.NexusManager, room string, data nexus.Message
 	if ack != uuid.Nil {
 		data.ID = ack
 	}
+
 	m.Send(nexus.Response{
 		OK:       true,
 		Data:     data,
@@ -63,6 +64,7 @@ func SendWsErrorResponse(m nexus.NexusManager, room string, err error, ack uuid.
 	if ack != uuid.Nil {
 		data.ID = ack
 	}
+
 	m.Send(nexus.Response{
 		ID:       [16]byte{},
 		OK:       false,

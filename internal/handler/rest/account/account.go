@@ -53,14 +53,18 @@ func (a *account) GetAccountDetails(c *gin.Context) {
 	if err != nil {
 		a.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
+
 	res, err := a.module.GetAccountDetail(ctx, mID)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, res, nil)
 }
 
@@ -82,13 +86,16 @@ func (a *account) GetAccountDetails(c *gin.Context) {
 func (a *account) GetTransactionsList(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, a.contextTimeout)
 	defer cancel()
+
 	param := pagewave.PgnFltQueryParams{}
+
 	err := c.BindQuery(&param)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
 		a.logger.Info(c, "unable to bind program data", zap.Error(err))
 
 		_ = c.Error(er)
+
 		return
 	}
 
@@ -96,7 +103,9 @@ func (a *account) GetTransactionsList(c *gin.Context) {
 	if err != nil {
 		a.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
 

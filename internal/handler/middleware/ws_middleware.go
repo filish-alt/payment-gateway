@@ -12,12 +12,15 @@ import (
 func (a *authMiddleware) AddPaymentVerificationID() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		paymentID := ctx.Param("id")
+
 		ID, err := uuid.Parse(paymentID)
 		if err != nil {
 			err := errors.ErrBadRequest.Wrap(err, "invalid subscription id")
+
 			a.logger.Error(ctx, "invalid subscription id", zap.String("subscription-id", paymentID))
 			_ = ctx.Error(err)
 			ctx.Abort()
+
 			return
 		}
 
@@ -30,6 +33,7 @@ func (a *authMiddleware) AddPaymentVerificationID() gin.HandlerFunc {
 			if err != nil {
 				_ = ctx.Error(err)
 				ctx.Abort()
+
 				return
 			}
 		}

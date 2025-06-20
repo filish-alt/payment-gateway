@@ -111,6 +111,7 @@ func (c CreateDDMRequest) Validate() error {
 }
 func (c *CreateDDMRequest) String(t state.TLConfig) string {
 	var ddmInfo string
+
 	caller := t.Caller
 	spInitiator := t.SPInitiator
 	payee := t.Payee
@@ -236,10 +237,10 @@ func (c DDMInitTransDDMRequest) Validate() error {
 	)
 }
 func (c *DDMInitTransDDMRequest) String(t state.TLConfig) string {
-
 	caller := t.Caller
 	opInitiator := t.OpInitiator
 	resultURL := fmt.Sprintf(t.DDMUrl.DDMHost+t.DDMUrl.InitTransResultURL, c.ID.String())
+
 	return fmt.Sprintf(InitTrans,
 		c.ID.String(),
 		tostr(caller.CallerType),
@@ -363,6 +364,7 @@ func (c *CancelDDMRequest) String(t state.TLConfig) string {
 	caller := t.Caller
 	spInitiator := t.SPInitiator
 	resultURL := fmt.Sprintf(t.DDMUrl.DDMHost+t.DDMUrl.CancelResultURL, c.ID.String())
+
 	return fmt.Sprintf(cancelDDM,
 		c.ID.String(),
 		tostr(caller.CallerType),
@@ -459,10 +461,10 @@ func (c QueryDDMRequest) Validate() error {
 	)
 }
 func (c *QueryDDMRequest) String(t state.TLConfig) string {
-
 	caller := t.Caller
 	opInitiator := t.OpInitiator
 	resultURL := fmt.Sprintf(t.DDMUrl.DDMHost+t.DDMUrl.QueryResultURL, c.ID.String())
+
 	return fmt.Sprintf(queryDDM,
 		c.ID.String(),
 		constant.DateString(time.Now())[:8],
@@ -620,7 +622,6 @@ func (p PayOut) Validate() error {
 		validation.Field(&p.ID,
 			validation.Required.Error("ID is required"),
 			validation.By(func(value interface{}) error {
-
 				if ID, err := uuid.Parse(fmt.Sprint(value)); err != nil {
 					return err
 				} else if ID == uuid.Nil {
@@ -643,6 +644,7 @@ func (p *PayOut) String(t state.TLConfig) string {
 	opInitiator := t.OpInitiator
 	b2cRequestTemplate := t.B2CRequestTemplate
 	resultURL := fmt.Sprintf(t.DDMUrl.DDMHost+t.DDMUrl.B2CResultURL, p.ID.String())
+
 	return fmt.Sprintf(TeleBirrB2CRequestTemplate,
 		p.ID.String(),
 		tostr(caller.CallerType),

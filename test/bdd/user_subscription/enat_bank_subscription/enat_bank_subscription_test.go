@@ -65,7 +65,6 @@ func TestEnatBankSubscription(t *testing.T) {
 				}
 			})
 		})
-
 }
 
 func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(plans *godog.Table) error {
@@ -91,6 +90,7 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 	if err != nil {
 		return err
 	}
+
 	mID, err := uuid.Parse("40623a89-8f64-4312-95a9-5d67c120d123")
 	if err != nil {
 		return err
@@ -119,6 +119,7 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 		PrimaryKeyName: "id",
 		Data:           s.merchant,
 	})
+
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
@@ -142,6 +143,7 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 		PrimaryKeyName: "id",
 		Data:           s.branch,
 	})
+
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
@@ -166,6 +168,7 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 			"description": "Sewasew music stream",
 		},
 	})
+
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
@@ -186,6 +189,7 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 		PrimaryKeyName: "id",
 		Data:           &s.customer,
 	})
+
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test customer", zap.Error(err))
@@ -209,6 +213,7 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 		PrimaryKeyName: "id",
 		Data:           &s.method,
 	})
+
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test customer", zap.Error(err))
@@ -227,6 +232,7 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 		PrimaryKeyName: "id",
 		Data:           s.currency,
 	})
+
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
@@ -235,7 +241,6 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 
 	//add test  prices
 	for i := 0; i < len(s.price); i++ {
-
 		s.price[i].CurrencyID = s.currency.ID
 		s.price[i].ProductID = s.product.ID
 		s.price[i].ID = uuid.New()
@@ -298,6 +303,7 @@ func (s *enatbankSubscriptionTest) theUserAlreadySubscribeFor(plan string) error
 			}
 		}
 	}
+
 	return nil
 }
 
@@ -306,39 +312,46 @@ func (s *enatbankSubscriptionTest) theUserSendsCheckoutSubscriptionRequestWithEn
 		PaymentMethod:   s.method.ID,
 		PaymentPlatform: dto.PaymentPlatformWEB,
 	}
+
 	body, err := json.Marshal(&request)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "unable to marshal payment method data")
 		s.Logger.Error(context.Background(),
 			"unable to marshal payment method data", zap.Error(er))
+
 		return err
 	}
+
 	s.apiTest.Body = string(body)
 	s.apiTest.URL = fmt.Sprintf("%s/%s/%s", "/v2/checkout/subscriptions", s.subscription.ID.String(), "checkout")
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SendRequest()
+
 	return nil
 }
 
 func (s *enatbankSubscriptionTest) theSystemShouldReturnTopayURLForTheUser() error {
-
 	if err := s.apiTest.AssertStatusCode(http.StatusCreated); err != nil {
 		return err
 	}
 
 	subscriptionResponse := enatbank.EBSubscriptionRespone{}
+
 	err := s.apiTest.UnmarshalResponseBodyPath("data", &subscriptionResponse)
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to unmarshal user subscription response")
 		s.Logger.Error(context.Background(),
 			"unable to unmarshal test user subscription response", zap.Error(er))
+
 		return err
 	}
+
 	err = s.apiTest.AssertEqual(subscriptionResponse.ErrorCode, 0)
 	if err != nil {
 		return err
 	}
+
 	userSub, err := s.PersistDB.GetUserSubscriptionByID(context.Background(),
 		db.GetUserSubscriptionByIDParams{
 			ID: s.subscription.ID,
@@ -346,6 +359,7 @@ func (s *enatbankSubscriptionTest) theSystemShouldReturnTopayURLForTheUser() err
 	if err != nil {
 		return err
 	}
+
 	if s.Discount.DiscountCode != "" {
 		if userSub.DiscountID.UUID == uuid.Nil {
 			return fmt.Errorf("User Should have Discount")
@@ -355,6 +369,7 @@ func (s *enatbankSubscriptionTest) theSystemShouldReturnTopayURLForTheUser() err
 			return fmt.Errorf("User Should not have Discount")
 		}
 	}
+
 	return nil
 }
 func (s *enatbankSubscriptionTest) theMerchantHasDiscountsWithTheFollowingDetails(discount *godog.Table) error {
@@ -404,6 +419,7 @@ func (s *enatbankSubscriptionTest) theMerchantHasDiscountsWithTheFollowingDetail
 	if err != nil {
 		return err
 	}
+
 	s.Discount.CurrencyID = s.currency.ID
 	s.Discount.PriceAmount = []dto.PriceAmount{
 		{
@@ -411,6 +427,7 @@ func (s *enatbankSubscriptionTest) theMerchantHasDiscountsWithTheFollowingDetail
 			Amount:  decimal.NewFromFloat(10),
 		},
 	}
+
 	s.discountCreated, err = s.PersistDB.CreateMerchantDiscountnew(context.Background(),
 		db.CreateMerchantDiscountnewParams{
 			Code:                 s.Discount.DiscountCode,
@@ -430,6 +447,7 @@ func (s *enatbankSubscriptionTest) theMerchantHasDiscountsWithTheFollowingDetail
 	if err != nil {
 		return err
 	}
+
 	return s.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
 		dto.CreatePlanDiscount{
 			DiscountID: s.discountCreated.ID,
@@ -448,28 +466,34 @@ func (s *enatbankSubscriptionTest) theUserSendsCheckoutSubscriptionRequestWithEn
 	if err != nil {
 		return err
 	}
+
 	request := dto.CheckoutSubscription{
 		PaymentMethod:   s.method.ID,
 		PaymentPlatform: dto.PaymentPlatformWEB,
 		DiscountCode:    s.Discount.DiscountCode,
 	}
+
 	body, err := json.Marshal(&request)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "unable to marshal payment method data")
 		s.Logger.Error(context.Background(),
 			"unable to marshal payment method data", zap.Error(er))
+
 		return err
 	}
+
 	s.apiTest.Body = string(body)
 	s.apiTest.URL = fmt.Sprintf("%s/%s/%s", "/v2/checkout/subscriptions", s.subscription.ID.String(), "checkout")
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SendRequest()
+
 	return nil
 }
 func (s *enatbankSubscriptionTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		s.apiTest.Method = http.MethodPost
 		s.apiTest.SetHeader("Content-Type", "application/json")
+
 		return ctx, nil
 	})
 	ctx.Step(`^the user already subscribe for "([^"]*)"$`, s.theUserAlreadySubscribeFor)
@@ -490,6 +514,7 @@ func (s *enatbankSubscriptionTest) InitializeScenario(ctx *godog.ScenarioContext
 			s.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

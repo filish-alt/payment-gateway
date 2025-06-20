@@ -66,7 +66,6 @@ func TestCreateSubscription(t *testing.T) {
 				}
 			})
 		})
-
 }
 func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *godog.Table) error {
 	body, err := t.apiTest.ReadRows(plans, []src.Type{
@@ -172,6 +171,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		PrimaryKeyName: "id",
 		Data:           t.branch,
 	})
+
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
@@ -196,6 +196,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 			"description": "Sewasew music stream",
 		},
 	})
+
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
@@ -235,6 +236,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		PrimaryKeyName: "id",
 		Data:           t.currency,
 	})
+
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
@@ -290,11 +292,13 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 			"logo":  t.paymentMethod.Logo,
 		},
 	})
+
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+
 	return nil
 }
 
@@ -325,8 +329,10 @@ func (t *TelebirrSubscription,
 		er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 		t.Instance.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
 			"unable to create user subscription", zap.Error(er))
+
 		return err
 	}
+
 	t.userSubscriptionPaymentMethod = dto.UserSubscriptionPaymentMethod{
 		ID:                 uuid.New(),
 		UserSubscriptionID: t.userSubscription.ID,
@@ -343,11 +349,13 @@ func (t *TelebirrSubscription,
 			"status":               t.userSubscriptionPaymentMethod.Status,
 		},
 	})
+
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+
 	t.usermandate = dto.Mandate{
 		ID:              uuid.New(),
 		PaymentMethodID: t.userSubscriptionPaymentMethod.ID,
@@ -364,11 +372,13 @@ func (t *TelebirrSubscription,
 			"payer_ref_id":      t.usermandate.PayerRefID,
 		},
 	})
+
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+
 	config, err := t.PersistDB.AddConfig(context.Background(), db.AddConfigParams{
 		MinPayout:  decimal.NewFromInt(10),
 		MaxPayout:  decimal.NewFromInt(1000000),
@@ -384,6 +394,7 @@ func (t *TelebirrSubscription,
 	if err != nil {
 		return err
 	}
+
 	t.paymentIntent = dto.CreatePaymentIntent{
 		ID:                       uuid.New(),
 		ThirdPartyPaymentID:      uuid.New().String(),
@@ -426,20 +437,24 @@ func (t *TelebirrSubscription,
 			"wallet_id":                   t.paymentIntent.WalletID,
 		},
 	})
+
 	if err != nil {
 		t.Instance.Logger.Named("Create Payment Intent Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
-	return nil
 
+	return nil
 }
 
 func (t *TelebirrSubscription) initTransactionCallBacknotificationIsSentSuccessfully() error {
 	var wg sync.WaitGroup
+
 	wg.Add(1)
+
 	wsres := &dto.PaymentVerificationRespnse{}
 	errCh := make(chan error, 1)
+
 	go func() {
 		defer wg.Done()
 
@@ -447,6 +462,7 @@ func (t *TelebirrSubscription) initTransactionCallBacknotificationIsSentSuccessf
 		err := t.CheckWsMessage(wsres)
 		errCh <- err
 	}()
+
 	InitTransaction := bdd.BindInitTransactDDMCallBack(t.paymentIntent.ID.String(), "telebirr.InitResult",
 		"0", "Test successful")
 	t.apiTest.Body = InitTransaction
@@ -458,6 +474,7 @@ func (t *TelebirrSubscription) initTransactionCallBacknotificationIsSentSuccessf
 	// send the request
 	t.apiTest.SendRequest()
 	wg.Wait()
+
 	err := <-errCh
 	if err != nil {
 		return err
@@ -466,41 +483,52 @@ func (t *TelebirrSubscription) initTransactionCallBacknotificationIsSentSuccessf
 	if wsres == nil || wsres.Status != constant.StatusActive {
 		return fmt.Errorf(" status should be:%s but we got %s", constant.StatusActive, wsres.Status)
 	}
+
 	t.Instance.Logger.Named("Request_sender").Info(context.Background(), "sync work successfully work",
 		zap.String("message_status", string(wsres.Status)))
+
 	return nil
 }
 func (t *TelebirrSubscription) CheckWsMessage(wsres *dto.PaymentVerificationRespnse) error {
 	url := fmt.Sprintf("ws://localhost:8000/v2/checkout/payment_verification/%s", t.userSubscription.ID.String())
 	d := wstest.NewDialer(t.Server)
+
 	c, resp, err := d.Dial(url, nil)
 	if err != nil {
 		return err
 	}
+
 	defer c.Close()
+
 	if got, want := resp.StatusCode, http.StatusSwitchingProtocols; got != want {
 		return fmt.Errorf("resp.StatusCode = %q, want %q", got, want)
 	}
+
 	t.wsConn = c
+
 	for {
 		_, res, err := t.wsConn.ReadMessage()
 		if err != nil {
 			return err
 		}
+
 		err = t.apiTest.UnmarshalJSONAt(res, "data.data", wsres)
 		if err != nil {
 			return err
 		}
+
 		if wsres == nil || wsres.Status != constant.StatusActive {
 			return fmt.Errorf("status should be: %v",
 				constant.StatusActive)
 		}
+
 		if wsres != nil {
 			t.Instance.Logger.Named("websocket reader").Info(context.Background(), "Message Sent successfully",
 				zap.String("message_status", string(wsres.Status)))
 			break
 		}
 	}
+
 	return nil
 }
 func (t *TelebirrSubscription) theUserSubscriptionStatusShouldBeActive() error {
@@ -514,10 +542,12 @@ func (t *TelebirrSubscription) thePaymentIntentStatusShouldBeSucceeded() error {
 	if err != nil {
 		return err
 	}
+
 	if userSub.Status != db.SubscriptionStatus(constant.StatusActive) {
 		return fmt.Errorf("user Subscription status mismatch: got %v, want %v",
 			userSub.Status, db.SubscriptionStatus(constant.StatusActive))
 	}
+
 	userSubMethod, err := t.PersistDB.GetusersubscriptionMethods(context.Background(),
 		db.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: t.userSubscription.ID,
@@ -527,17 +557,21 @@ func (t *TelebirrSubscription) thePaymentIntentStatusShouldBeSucceeded() error {
 	if err != nil {
 		return err
 	}
+
 	if userSubMethod.Status != db.SubscriptionStatusACTIVE {
 		return fmt.Errorf("user subscription status mismatch: got %v want:%v",
 			userSubMethod.Status, db.SubscriptionStatusACTIVE)
 	}
+
 	usermandate, err := t.PersistDB.GetuserMandateByID(context.Background(), t.usermandate.ID)
 	if err != nil {
 		return err
 	}
+
 	if usermandate.Status != db.SubscriptionStatusACTIVE {
 		return fmt.Errorf("user Mandate status mismatch: got %v want:%v", usermandate.Status, db.SubscriptionStatusACTIVE)
 	}
+
 	return nil
 }
 func (t *TelebirrSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
@@ -558,6 +592,7 @@ func (t *TelebirrSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 			t.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

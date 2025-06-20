@@ -18,6 +18,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid checkout subscription data")
 		s.logger.Error(ctx, "invalid checkout subscription data",
 			zap.Any("checkout subscription data", param), zap.Error(err))
+
 		return nil, err
 	}
 
@@ -27,6 +28,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 		s.logger.Error(ctx, "invalid subscription id",
 			zap.Error(err),
 			zap.String("subscription-id", id))
+
 		return nil, err
 	}
 
@@ -58,6 +60,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 			zap.String("plan-id", userSubscription.Price.ID.String()),
 			zap.String("payment-method", param.PaymentMethod.String()),
 		)
+
 		return nil, err
 	}
 
@@ -67,6 +70,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 		err := errors.ErrBadRequest.New("the request has already been processed, cancelled, or has expired")
 		s.logger.Error(ctx, "the request has already been processed, cancelled, or has expired",
 			zap.Any("subscription-id", userSubscription.ID), zap.Error(err))
+
 		return nil, err
 	}
 
@@ -74,8 +78,10 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 		err := errors.ErrBadRequest.New("your request is being processed")
 		s.logger.Error(ctx, "userSubscription is on process",
 			zap.Any("subscription-id", userSubscription.ID), zap.Error(err))
+
 		return nil, err
 	}
+
 	if userSubscription.TotalCyclesPaid != 0 {
 		uspm, err = s.userSubscriptionPersistence.GetUserSubscriptionMethodByUserSubIDandStatus(
 			ctx,
@@ -92,6 +98,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 			err := errors.ErrBadRequest.New("your request is being processed")
 			s.logger.Error(ctx, "userSubscription is on process",
 				zap.Any("subscription-id", userSubscription.ID), zap.Error(err))
+
 			return nil, err
 		}
 	}
@@ -101,6 +108,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 		err := errors.ErrBadRequest.New("the subscription plan is not active")
 		s.logger.Error(ctx,
 			"the subscription plan is not active", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -115,6 +123,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 		err := errors.ErrBadRequest.New("recurring is not supported with the chosen payment method")
 		s.logger.Error(ctx,
 			"recurring is supported with the chosen payment method", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -124,6 +133,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 		s.logger.Error(ctx,
 			"the payment method is not active", zap.String("method status",
 				string(paymentMethod.Status)), zap.Error(err))
+
 		return nil, err
 	}
 
@@ -150,11 +160,13 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 		constant.Telebirr: s.telebirrCheckout,
 		constant.EtSwitch: s.etSwitchCheckout,
 	}
+
 	py, ok := method[paymentMethod.Name]
 	if !ok {
 		err := errors.ErrBadRequest.New("unsupported payment method provided")
 		s.logger.Error(ctx,
 			"unsupported payment method provided", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -196,12 +208,15 @@ func (s *userSubscription) calculateDiscountesubscription(ctx context.Context,
 	if err != nil {
 		return decimal.NewFromInt(0), err
 	}
+
 	if !oK {
 		err := errors.ErrInvalidUserInput.New("The discount is not currently active")
 		s.logger.Error(ctx, "The discount is not currently active",
 			zap.Error(err), zap.String("discount_code", discountCode))
+
 		return decimal.NewFromInt(0), err
 	}
+
 	exist, err := s.userSubscriptionPersistence.CheckDiscountUsage(ctx, dto.CheckDiscountUsageParams{
 		DiscountID: discount.ID,
 		CustomerID: userSubscription.Customer.ID,
@@ -210,6 +225,7 @@ func (s *userSubscription) calculateDiscountesubscription(ctx context.Context,
 	if err != nil {
 		return decimal.NewFromInt(0), err
 	}
+
 	discountvalue := decimal.NewFromInt(0)
 	if exist {
 		discountvalue = discount.PlanDiscount.Amount
@@ -225,6 +241,6 @@ func (s *userSubscription) calculateDiscountesubscription(ctx context.Context,
 			return decimal.NewFromInt(0), err
 		}
 	}
-	return discountvalue, nil
 
+	return discountvalue, nil
 }

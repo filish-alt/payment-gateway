@@ -28,7 +28,6 @@ func Init(log logit.Logger, customerStorage storage.Customer) module.Customer {
 
 func (c *customer) GetAllCustomers(ctx context.Context,
 	param pagewave.PgnFltQueryParams) ([]dto.CustomerList, *response.MetaData, error) {
-
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
 			Name:   "full_name",
@@ -122,7 +121,9 @@ func (c *customer) GetAllCustomers(ctx context.Context,
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		c.log.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
+
 		return nil, nil, err
 	}
+
 	return c.customerStorage.GetAllCustomers(ctx, filter)
 }

@@ -58,7 +58,6 @@ func TestGetPaymentDetail(t *testing.T) {
 				}
 			})
 		})
-
 }
 func (g *getPaymentDetail) iHaveThePermission(perm string) error {
 	user, ok := g.user["sso_id"].(string)
@@ -68,6 +67,7 @@ func (g *getPaymentDetail) iHaveThePermission(perm string) error {
 
 	tenant := g.merchant.ID.String()
 	_, err := g.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 func (g *getPaymentDetail) iAmLoggedInAsAMerchantUser() error {
@@ -75,6 +75,7 @@ func (g *getPaymentDetail) iAmLoggedInAsAMerchantUser() error {
 		"id":     uuid.NewString(),
 		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
 	}
+
 	err := g.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "users",
 		PrimaryKeyName: "id",
@@ -83,12 +84,14 @@ func (g *getPaymentDetail) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := g.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	g.acc, err = sso.GetAccessTokenFor(user, &g.Platform.SSO)
+
 	return err
 }
 func (g *getPaymentDetail) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Table) error {
@@ -96,6 +99,7 @@ func (g *getPaymentDetail) aMerchantHasBeenRegisteredInTheSystem(merchant *godog
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &g.merchant)
 	if err != nil {
 		g.Logger.Error(context.Background(),
@@ -133,11 +137,13 @@ func (g *getPaymentDetail) aMerchantHasBeenRegisteredInTheSystem(merchant *godog
 		PrimaryKeyName: "id",
 		Data:           g.currency,
 	})
+
 	if err != nil {
 		g.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
 	if err := g.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
 		TenantName: g.merchant.ID.String(),
 		DomainID:   g.State.AuthDomains.Merchant.ID,
@@ -162,11 +168,13 @@ func (g *getPaymentDetail) aMerchantHasBeenRegisteredInTheSystem(merchant *godog
 		PrimaryKeyName: "id",
 		Data:           g.branch,
 	})
+
 	if err != nil {
 		g.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
 		return err
 	}
+
 	return nil
 }
 
@@ -224,10 +232,12 @@ func (g *getPaymentDetail) theMerchantCreatesPaymentWithTheFollowingDetails(paym
 	pID := uuid.New()
 	g.paymentID = pID
 	g.payment.Customer.ID = cID
+
 	wallet, err := g.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), g.merchant.ID)
 	if err != nil {
 		return err
 	}
+
 	err = g.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
 		PrimaryKeyName: "id",
@@ -262,6 +272,7 @@ func (g *getPaymentDetail) theMerchantSendsGetPaymentDetailsRequest() error {
 	g.apiTest.SetHeader("Content-Type", "application/json")
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
 	g.apiTest.SendRequest()
+
 	return nil
 }
 func (g *getPaymentDetail) theMerchantSendsGetPaymentDetailsRequestWithUnknownID() error {
@@ -271,32 +282,39 @@ func (g *getPaymentDetail) theMerchantSendsGetPaymentDetailsRequestWithUnknownID
 	g.apiTest.SetHeader("Content-Type", "application/json")
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
 	g.apiTest.SendRequest()
+
 	return nil
 }
 func (g *getPaymentDetail) theMerchantShouldSeeThePaymentDetailsSuccessfully() error {
 	if err := g.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
+
 	if err := g.apiTest.AssertStringValueOnPathInResponse("data.payment_intent.id",
 		g.paymentID.String()); err != nil {
 		return err
 	}
+
 	if err := g.apiTest.AssertStringValueOnPathInResponse("data.payment_intent.merchant_id",
 		g.merchant.ID.String()); err != nil {
 		return err
 	}
+
 	if err := g.apiTest.AssertStringValueOnPathInResponse("data.payment_intent.currency_id",
 		g.payment.CurrencyID.String()); err != nil {
 		return err
 	}
+
 	if err := g.apiTest.AssertStringValueOnPathInResponse("data.payment_intent.customer.id",
 		g.payment.Customer.ID.String()); err != nil {
 		return err
 	}
+
 	if err := g.apiTest.AssertStringValueOnPathInResponse("data.payment_intent.amount",
 		g.payment.Amount.String()); err != nil {
 		return err
 	}
+
 	return g.apiTest.AssertStringValueOnPathInResponse("data.payment_intent.return_url",
 		g.payment.ReturnURL)
 }
@@ -335,6 +353,7 @@ func (g *getPaymentDetail) InitializeScenario(ctx *godog.ScenarioContext) {
 			g.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

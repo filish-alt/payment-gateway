@@ -72,9 +72,11 @@ func ValidateAfterCurrentTime(timeval interface{}) error {
 	if !ok {
 		return fmt.Errorf("value must be an int64 type: %T", timeval)
 	}
+
 	if !val.After(time.Now()) {
 		return validation.NewError("400", "time must be in the future")
 	}
+
 	return nil
 }
 
@@ -84,9 +86,11 @@ func ValidateDecimalMin(minValue decimal.Decimal, message string) validation.Rul
 		if !ok {
 			return fmt.Errorf("value must be a Decimal type: %T", value)
 		}
+
 		if val.LessThan(minValue) {
 			return validation.NewError("400", message)
 		}
+
 		return nil
 	}
 }
@@ -96,13 +100,16 @@ func ValidateIntervaltime(timeval interface{}) error {
 	if !ok {
 		return fmt.Errorf("value must be an int64 type: %T", timeval)
 	}
+
 	duration, err := time.ParseDuration(t)
 	if err != nil {
 		return validation.NewError("400", "invalid grace period")
 	}
+
 	if duration.Hours() < 1 {
 		return validation.NewError("400", "value must be greater than or equal to 1 hour")
 	}
+
 	return nil
 }
 

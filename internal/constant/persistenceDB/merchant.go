@@ -14,7 +14,6 @@ import (
 
 func (q *PersistenceDB) GetListOfMerchants(ctx context.Context,
 	param pagewave.FilterParams) ([]db.Merchant, *response.MetaData, error) {
-
 	filterParam := pagewave.GetFilterSQLWithCustomWhere("deleted_at IS NULL", param)
 	sql := pagewave.GetSelectColumnsQuery([]string{
 		"id",
@@ -37,13 +36,16 @@ func (q *PersistenceDB) GetListOfMerchants(ctx context.Context,
 		"updated_at",
 		"payment_method_list",
 	}, "merchants", filterParam)
+
 	rows, err := q.pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
 	}
+
 	defer rows.Close()
 
 	merchants := []db.Merchant{}
+
 	var count int
 
 	for rows.Next() {
@@ -72,11 +74,14 @@ func (q *PersistenceDB) GetListOfMerchants(ctx context.Context,
 		); err != nil {
 			return nil, nil, err
 		}
+
 		merchants = append(merchants, i)
 	}
+
 	if err := rows.Err(); err != nil {
 		return nil, nil, err
 	}
+
 	return merchants, &response.MetaData{Total: count, FilterParams: param}, nil
 }
 func (q *PersistenceDB) GenerateMerchantKey(ctx context.Context,
@@ -85,11 +90,13 @@ func (q *PersistenceDB) GenerateMerchantKey(ctx context.Context,
 	if err != nil {
 		return errors.ErrUnableToCreate.Wrap(err, "error starting transaction")
 	}
+
 	defer func() {
 		if p := recover(); p != nil {
 			if rbErr := tx.Rollback(ctx); rbErr != nil {
 				q.log.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
 			}
+
 			panic(p) // re-throw panic after Rollback
 		} else if err != nil {
 			if rbErr := tx.Rollback(ctx); rbErr != nil {
@@ -103,8 +110,10 @@ func (q *PersistenceDB) GenerateMerchantKey(ctx context.Context,
 		err = errors.ErrUnableToUpdate.Wrap(err, "error updating the merchant key")
 		q.log.Error(ctx, "unable to update merchant key", zap.Error(err),
 			zap.String("merchant-id", req.MerchantID.String()))
+
 		return err
 	}
+
 	if _, err = tQ.CreateMerchantKey(ctx, db.CreateMerchantKeyParams{
 		TokenID:       req.TokenID,
 		MerchantID:    req.MerchantID,
@@ -114,17 +123,19 @@ func (q *PersistenceDB) GenerateMerchantKey(ctx context.Context,
 		q.log.Error(ctx, "unable to create merchant key",
 			zap.Error(err), zap.String("merchant-id", req.MerchantID.String()),
 			zap.String("token-id", req.TokenID.String()))
+
 		return err
 	}
+
 	if err = tx.Commit(ctx); err != nil {
 		return errors.ErrUnableToCreate.Wrap(err, "error committing transaction")
 	}
+
 	return nil
 }
 
 func (q *PersistenceDB) GetListOfMerchantKeys(ctx context.Context,
 	param pagewave.FilterParams) ([]db.MerchantKey, *response.MetaData, error) {
-
 	filterParam := pagewave.GetFilterSQLWithCustomWhere("deleted_at IS NULL", param)
 	sql := pagewave.GetSelectColumnsQuery([]string{
 		"id",
@@ -135,13 +146,16 @@ func (q *PersistenceDB) GetListOfMerchantKeys(ctx context.Context,
 		"created_at",
 		"updated_at",
 	}, "merchant_keys", filterParam)
+
 	rows, err := q.pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
 	}
+
 	defer rows.Close()
 
 	merchantKeys := []db.MerchantKey{}
+
 	var count int
 
 	for rows.Next() {
@@ -158,17 +172,19 @@ func (q *PersistenceDB) GetListOfMerchantKeys(ctx context.Context,
 		); err != nil {
 			return nil, nil, err
 		}
+
 		merchantKeys = append(merchantKeys, i)
 	}
+
 	if err := rows.Err(); err != nil {
 		return nil, nil, err
 	}
+
 	return merchantKeys, &response.MetaData{Total: count, FilterParams: param}, nil
 }
 
 func (q *PersistenceDB) GetListOfMerchantPaymentKeys(ctx context.Context,
 	param pagewave.FilterParams) ([]db.MerchantPaymentKey, *response.MetaData, error) {
-
 	filterParam := pagewave.GetFilterSQLWithCustomWhere("deleted_at IS NULL", param)
 	sql := pagewave.GetSelectColumnsQuery([]string{
 		"id",
@@ -180,13 +196,16 @@ func (q *PersistenceDB) GetListOfMerchantPaymentKeys(ctx context.Context,
 		"created_at",
 		"updated_at",
 	}, "merchant_payment_keys", filterParam)
+
 	rows, err := q.pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
 	}
+
 	defer rows.Close()
 
 	merchantPaymentKeys := []db.MerchantPaymentKey{}
+
 	var count int
 
 	for rows.Next() {
@@ -204,11 +223,14 @@ func (q *PersistenceDB) GetListOfMerchantPaymentKeys(ctx context.Context,
 		); err != nil {
 			return nil, nil, err
 		}
+
 		merchantPaymentKeys = append(merchantPaymentKeys, i)
 	}
+
 	if err := rows.Err(); err != nil {
 		return nil, nil, err
 	}
+
 	return merchantPaymentKeys, &response.MetaData{Total: count, FilterParams: param}, nil
 }
 func (q *PersistenceDB) GenerateMerchantPaymentKey(ctx context.Context,
@@ -217,11 +239,13 @@ func (q *PersistenceDB) GenerateMerchantPaymentKey(ctx context.Context,
 	if err != nil {
 		return nil, errors.ErrUnableToCreate.Wrap(err, "error starting transaction")
 	}
+
 	defer func() {
 		if p := recover(); p != nil {
 			if rbErr := tx.Rollback(ctx); rbErr != nil {
 				q.log.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
 			}
+
 			panic(p) // re-throw panic after Rollback
 		} else if err != nil {
 			if rbErr := tx.Rollback(ctx); rbErr != nil {
@@ -239,8 +263,10 @@ func (q *PersistenceDB) GenerateMerchantPaymentKey(ctx context.Context,
 		q.log.Error(ctx, "unable to update merchant payment key", zap.Error(err),
 			zap.String("merchant-id", req.MerchantID.String()),
 			zap.String("payment-method-id", req.PaymentMethodID.String()))
+
 		return nil, err
 	}
+
 	merchantKey, err := tQ.CreateMerchantPaymentKey(ctx, db.CreateMerchantPaymentKeyParams{
 		TokenID:         req.TokenID,
 		MerchantID:      req.MerchantID,
@@ -252,11 +278,14 @@ func (q *PersistenceDB) GenerateMerchantPaymentKey(ctx context.Context,
 		q.log.Error(ctx, "unable to create merchant payment key",
 			zap.Error(err), zap.String("merchant-id", req.MerchantID.String()),
 			zap.String("token-id", req.TokenID.String()))
+
 		return nil, err
 	}
+
 	if err = tx.Commit(ctx); err != nil {
 		return nil, errors.ErrUnableToCreate.Wrap(err, "error committing transaction")
 	}
+
 	return &dto.MerchantPaymentKey{
 		ID:              merchantKey.ID,
 		TokenID:         merchantKey.TokenID,

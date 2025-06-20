@@ -39,9 +39,13 @@ func (q *PersistenceDB) GetAllCurrencies(ctx context.Context,
 	if err != nil {
 		return nil, nil, err
 	}
+
 	defer rows.Close()
+
 	var items []Currencies
+
 	var count int
+
 	for rows.Next() {
 		var i Currencies
 		if err := rows.Scan(
@@ -55,10 +59,13 @@ func (q *PersistenceDB) GetAllCurrencies(ctx context.Context,
 		); err != nil {
 			return nil, nil, err
 		}
+
 		items = append(items, i)
 	}
+
 	if err := rows.Err(); err != nil {
 		return nil, nil, err
 	}
+
 	return items, &response.MetaData{Total: count, FilterParams: param}, nil
 }

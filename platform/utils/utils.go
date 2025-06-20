@@ -48,6 +48,7 @@ func GenerateCustomRandomString(set string, length int) string {
 	for i := range b {
 		b[i] = set[int(b[i])%setLen]
 	}
+
 	return string(b)
 }
 
@@ -79,9 +80,11 @@ func CheckForNullUUID(errorMessage string) validation.RuleFunc {
 		if !ok {
 			return errors.New("failed to parse value to UUID")
 		}
+
 		if id == uuid.Nil {
 			return errors.New(errorMessage)
 		}
+
 		return nil
 	}
 }
@@ -92,13 +95,16 @@ func CheckForNullUUIDString(errorMessage string) validation.RuleFunc {
 		if !ok {
 			return errors.New("failed to parse value to string")
 		}
+
 		id, err := uuid.Parse(s)
 		if err != nil {
 			return errors.New("invalid UUID format")
 		}
+
 		if id == uuid.Nil {
 			return errors.New(errorMessage)
 		}
+
 		return nil
 	}
 }
@@ -107,6 +113,7 @@ func PercentageChange(n, x decimal.Decimal) decimal.Decimal {
 	if !x.IsZero() && !n.IsZero() {
 		return n.Mul(x).Div(decimal.NewFromInt(100))
 	}
+
 	return decimal.Zero
 }
 
@@ -116,6 +123,7 @@ func Contains[T comparable](value T, slice []T) bool {
 			return true
 		}
 	}
+
 	return false
 }
 
@@ -132,11 +140,13 @@ func GenerateHash(input string, length int) (string, error) {
 	if _, err := hash.Write([]byte(input)); err != nil {
 		return "", err
 	}
+
 	hashBytes := hash.Sum(nil)
 	hashStr := hex.EncodeToString(hashBytes)
 
 	hasLetter := false
 	hasDigit := false
+
 	for _, r := range input {
 		if unicode.IsLetter(r) {
 			hasLetter = true
@@ -146,6 +156,7 @@ func GenerateHash(input string, length int) (string, error) {
 	}
 
 	var result string
+
 	switch {
 	case hasLetter && !hasDigit:
 		result = filterNonAlphabetic(hashStr)
@@ -158,31 +169,37 @@ func GenerateHash(input string, length int) (string, error) {
 	if len(result) > length {
 		result = result[:length]
 	}
+
 	return result, nil
 }
 
 func filterNonAlphabetic(s string) string {
 	var sb strings.Builder
+
 	for _, r := range s {
 		if unicode.IsLetter(r) {
 			sb.WriteRune(r)
 		}
 	}
+
 	return sb.String()
 }
 
 func filterNonNumeric(s string) string {
 	var sb strings.Builder
+
 	for _, r := range s {
 		if unicode.IsDigit(r) {
 			sb.WriteRune(r)
 		}
 	}
+
 	return sb.String()
 }
 
 func ParseMixedDuration(input string) (time.Duration, error) {
 	parts := strings.Fields(input)
+
 	var days, hours, minutes, seconds int
 
 	for i := 0; i < len(parts); i++ {
@@ -191,10 +208,12 @@ func ParseMixedDuration(input string) (time.Duration, error) {
 			if i == 0 {
 				return 0, errors.New("missing number before 'day'")
 			}
+
 			val, err := strconv.Atoi(parts[i-1])
 			if err != nil {
 				return 0, fmt.Errorf("invalid day value: %w", err)
 			}
+
 			days = val
 		} else if strings.Contains(part, ":") {
 			timeParts := strings.Split(part, ":")
@@ -206,12 +225,14 @@ func ParseMixedDuration(input string) (time.Duration, error) {
 			if err != nil {
 				return 0, fmt.Errorf("invalid hour: %w", err)
 			}
+
 			hours = h
 
 			m, err := strconv.Atoi(timeParts[1])
 			if err != nil {
 				return 0, fmt.Errorf("invalid minute: %w", err)
 			}
+
 			minutes = m
 
 			if len(timeParts) == 3 {
@@ -219,6 +240,7 @@ func ParseMixedDuration(input string) (time.Duration, error) {
 				if err != nil {
 					return 0, fmt.Errorf("invalid second: %w", err)
 				}
+
 				seconds = s
 			}
 		}
@@ -238,6 +260,7 @@ func PaymentStatusOrNull(status string) db.NullPaymentStatus {
 	if status == "" {
 		return db.NullPaymentStatus{Valid: false}
 	}
+
 	return db.NullPaymentStatus{
 		PaymentStatus: db.PaymentStatus(status),
 		Valid:         true,
@@ -265,15 +288,19 @@ func GetAuthParameters(ctx context.Context) opa.Request {
 	if user, ok := ctx.Value("x-user-id").(string); ok {
 		req.Subject = user
 	}
+
 	if tenant, ok := ctx.Value("x-tenant").(string); ok {
 		req.Tenant = tenant
 	}
+
 	if action, ok := ctx.Value("x-action").(string); ok {
 		req.Action = action
 	}
+
 	if resource, ok := ctx.Value("x-resource").(string); ok {
 		req.Resource = resource
 	}
+
 	if fields, ok := ctx.Value("fields").([]string); ok {
 		req.Fields = fields
 	}
@@ -281,6 +308,7 @@ func GetAuthParameters(ctx context.Context) opa.Request {
 	if len(req.Fields) == 0 {
 		req.Fields = []string{"*"}
 	}
+
 	return req
 }
 
@@ -293,6 +321,7 @@ func PublicKey(publicKeyPath string) (*rsa.PublicKey, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	return jwt.ParseRSAPublicKeyFromPEM(cert)
 }
 
@@ -301,6 +330,7 @@ func PrivateKey(privateKeyPath string) (*rsa.PrivateKey, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	return jwt.ParseRSAPrivateKeyFromPEM(keyFile)
 }
 
@@ -308,6 +338,7 @@ func MapJSONOrNull(t []byte) pgtype.JSON {
 	if len(t) == 0 || bytes.Equal(t, []byte("null")) {
 		return pgtype.JSON{Status: pgtype.Null}
 	}
+
 	return pgtype.JSON{Bytes: t, Status: pgtype.Present}
 }
 
@@ -316,6 +347,7 @@ func EATTime() (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	return time.Now().In(loc).Format("2006-01-02 15:04:05"), nil
 }
 
@@ -333,6 +365,7 @@ func GetMerchantIDFromContext(c *gin.Context, timeout time.Duration) (string, er
 		if tenant, ok := ctx.Value("x-tenant").(string); ok {
 			return tenant, nil
 		}
+
 		return uuid.Nil.String(), errors.New("x-tenant missing")
 	case constant.CheckOut, constant.System:
 		return c.Param("merchant_id"), nil
@@ -344,6 +377,7 @@ func GetMerchantIDFromContext(c *gin.Context, timeout time.Duration) (string, er
 func GenerateHMAC(data, secret string) string {
 	h := hmac.New(sha256.New, []byte(secret))
 	h.Write([]byte(data))
+
 	return base64.URLEncoding.EncodeToString(h.Sum(nil))
 }
 

@@ -66,6 +66,7 @@ func (g *getUserByPhone) theMerchantIsRegistersWithTheFollowingInformation(merch
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &g.merchant)
 	if err != nil {
 		g.Logger.Error(context.Background(),
@@ -157,12 +158,14 @@ func (g *getUserByPhone) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := g.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	g.acc, err = sso.GetAccessTokenFor(user, &g.Platform.SSO)
+
 	return err
 }
 
@@ -173,6 +176,7 @@ func (g *getUserByPhone) iHaveThePermission(perm string) error {
 	}
 
 	_, err := g.AssignRole(user, g.merchant.ID.String(), "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 
@@ -194,6 +198,7 @@ func (g *getUserByPhone) InitializeScenario(ctx *godog.ScenarioContext) {
 			PrimaryKeyName: "id",
 			Data:           g.user,
 		})
+
 		return ctx, err
 	})
 }

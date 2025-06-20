@@ -54,6 +54,7 @@ func (p *paymentMethod) GetAllPaymentMethods(c *gin.Context) {
 		p.logger.Error(ctx, "unable to bind filter params", zap.Error(err))
 
 		_ = c.Error(er)
+
 		return
 	}
 
@@ -62,6 +63,6 @@ func (p *paymentMethod) GetAllPaymentMethods(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
 
+	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
 }

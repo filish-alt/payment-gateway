@@ -75,10 +75,12 @@ func (c *confirmTransferRequest) aMerchantIsRegisteredInTheSystem(merchant *godo
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 
 	c.merchant = seed.Seed{
@@ -163,6 +165,7 @@ func (c *confirmTransferRequest) aRegisteredTranferIsAvailable(arg1 *godog.Table
 	}
 
 	var requestBody []dto.CreateTransfer
+
 	err = json.Unmarshal([]byte(body), &requestBody)
 	if err != nil {
 		return err
@@ -172,8 +175,8 @@ func (c *confirmTransferRequest) aRegisteredTranferIsAvailable(arg1 *godog.Table
 	if !ok {
 		return errors.New("invalid Merchant data")
 	}
-	for _, v := range requestBody {
 
+	for _, v := range requestBody {
 		for _, b := range c.banks {
 			bank, ok := b.Data.(test.PgxSeederTable).Data.(dto.PaymentMethod)
 			if !ok {
@@ -181,7 +184,6 @@ func (c *confirmTransferRequest) aRegisteredTranferIsAvailable(arg1 *godog.Table
 			}
 
 			if string(bank.Name) == v.BankIdentifier {
-
 				transfer := seed.Seed{
 					Name: "transfer",
 					DB:   c.pgxSeeder,
@@ -212,6 +214,7 @@ func (c *confirmTransferRequest) aRegisteredTranferIsAvailable(arg1 *godog.Table
 					Method: string(bank.Name),
 					seed:   transfer,
 				})
+
 				break
 			}
 		}
@@ -229,12 +232,14 @@ func (c *confirmTransferRequest) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := c.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	c.acc, err = sso.GetAccessTokenFor(user, &c.Platform.SSO)
+
 	return err
 }
 
@@ -243,6 +248,7 @@ func (c *confirmTransferRequest) iHaveThePermission(perm string) error {
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
+
 	pgxData, ok := c.merchant.Data.(test.PgxSeederTable)
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
@@ -252,8 +258,10 @@ func (c *confirmTransferRequest) iHaveThePermission(perm string) error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	tenant := merchant.ID.String()
 	_, err := c.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 
@@ -262,34 +270,41 @@ func (c *confirmTransferRequest) iSendARequestToConfirmTheTransferRequest() erro
 	c.apiTest.SetHeader("Content-Type", "application/json")
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.token)
 	c.apiTest.SendRequest()
+
 	return nil
 }
 
 func (c *confirmTransferRequest) iWantedToConfirmTheTransferRequest(method string) error {
 	var err error
+
 	for _, r := range c.transfers {
 		seeder, ok := r.seed.Data.(test.PgxSeederTable)
 		if !ok {
 			return fmt.Errorf("invalid transfer data")
 		}
+
 		data, ok := seeder.Data.(map[string]interface{})
 		if !ok {
 			return fmt.Errorf("invalid transfer data")
 		}
+
 		id, ok := data["id"].(string)
 		if !ok {
 			return fmt.Errorf("invalid transfer data")
 		}
+
 		if method == r.Method {
 			c.id, err = uuid.Parse(id)
 			if err != nil {
 				return err
 			}
+
 			break
 		}
 	}
 
 	c.apiTest.URL = "/v2/transfers/" + c.id.String()
+
 	return nil
 }
 
@@ -297,6 +312,7 @@ func (c *confirmTransferRequest) theRequestShouldBeSuccessful() error {
 	if err := c.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
+
 	pgxData, ok := c.merchant.Data.(test.PgxSeederTable)
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
@@ -306,6 +322,7 @@ func (c *confirmTransferRequest) theRequestShouldBeSuccessful() error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	tranfer, err := c.PersistDB.GetTransferRequest(context.Background(), db.GetTransferRequestParams{
 		ID: c.id,
 		MerchantID: uuid.NullUUID{
@@ -376,6 +393,7 @@ func (c *confirmTransferRequest) theTransferIsSuccessfullyProcessedByThePaymentP
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	tranfer, err := c.PersistDB.GetTransferRequest(context.Background(), db.GetTransferRequestParams{
 		ID: c.id,
 		MerchantID: uuid.NullUUID{
@@ -401,6 +419,7 @@ func (c *confirmTransferRequest) theTransferIsSuccessfullyProcessedByThePaymentP
 
 	// send the request
 	c.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -414,6 +433,7 @@ func (c *confirmTransferRequest) theRequestShouldBeFailAsWell() error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	transfer, err := c.PersistDB.GetTransferRequest(context.Background(), db.GetTransferRequestParams{
 		ID: c.id,
 		MerchantID: uuid.NullUUID{
@@ -438,6 +458,7 @@ func (c *confirmTransferRequest) theTransferIsFailedToBeProcessedByThePaymentPro
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	transfer, err := c.PersistDB.GetTransferRequest(context.Background(), db.GetTransferRequestParams{
 		ID: c.id,
 		MerchantID: uuid.NullUUID{
@@ -448,6 +469,7 @@ func (c *confirmTransferRequest) theTransferIsFailedToBeProcessedByThePaymentPro
 	if err != nil {
 		return err
 	}
+
 	if err := c.apiTest.AssertEqual(transfer.Status, db.PaymentStatus(constant.StatusProcessing)); err != nil {
 		return err
 	}
@@ -501,6 +523,7 @@ func (c *confirmTransferRequest) InitializeScenario(ctx *godog.ScenarioContext) 
 		); err != nil {
 			return ctx, err
 		}
+
 		c.banks = []seed.Seed{}
 		c.transfers = []struct {
 			Method string
@@ -508,7 +531,6 @@ func (c *confirmTransferRequest) InitializeScenario(ctx *godog.ScenarioContext) 
 		}{}
 
 		return ctx, nil
-
 	})
 
 	ctx.Step(`^A merchant is registered in the system$`, c.aMerchantIsRegisteredInTheSystem)

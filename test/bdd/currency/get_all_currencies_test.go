@@ -46,19 +46,21 @@ func TestGetAllCurrencies(t *testing.T) {
 				}
 			})
 		})
-
 }
 func (c *getListofCurrencies) allCurrenciesCouldBeSelected() error {
 	if err := c.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
+
 	currency := []dto.Currency{}
 	if err := c.apiTest.UnmarshalResponseBodyPath("data", &currency); err != nil {
 		return err
 	}
+
 	if len(currency) != len(c.currency) {
 		return fmt.Errorf("length must be equal with the number of currency registered")
 	}
+
 	return nil
 }
 
@@ -67,12 +69,15 @@ func (c *getListofCurrencies) thereAreCurrencyWithTheFollowingDetails(currencies
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &c.currency)
 	if err != nil {
 		return err
 	}
+
 	for _, cr := range c.currency {
 		cr.ID = uuid.New()
+
 		err := c.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "currencies",
 			PrimaryKeyName: "id",
@@ -84,6 +89,7 @@ func (c *getListofCurrencies) thereAreCurrencyWithTheFollowingDetails(currencies
 			return err
 		}
 	}
+
 	return nil
 }
 
@@ -92,6 +98,7 @@ func (c *getListofCurrencies) theUserOrMerchantSendRequestToGetAllCurrencies() e
 	c.apiTest.Method = http.MethodGet
 	c.apiTest.SetHeader("Content-Type", "application/json")
 	c.apiTest.SendRequest()
+
 	return nil
 }
 func (c *getListofCurrencies) InitializeScenario(ctx *godog.ScenarioContext) {
@@ -106,6 +113,7 @@ func (c *getListofCurrencies) InitializeScenario(ctx *godog.ScenarioContext) {
 			c.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

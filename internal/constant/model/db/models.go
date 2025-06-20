@@ -367,9 +367,10 @@ func (ns NullQrCodesType) Value() (driver.Value, error) {
 type Status string
 
 const (
-	StatusACTIVE   Status = "ACTIVE"
-	StatusINACTIVE Status = "INACTIVE"
-	StatusPENDING  Status = "PENDING"
+	StatusACTIVE    Status = "ACTIVE"
+	StatusINACTIVE  Status = "INACTIVE"
+	StatusPENDING   Status = "PENDING"
+	StatusCOMPLETED Status = "COMPLETED"
 )
 
 func (e *Status) Scan(src interface{}) error {
@@ -1152,4 +1153,19 @@ type WalletPaymentChannel struct {
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
 	DeletedAt        sql.NullTime
+}
+
+type WalletTransfer struct {
+	ID                   uuid.UUID
+	FromMerchantID       uuid.UUID
+	ToMerchantID         uuid.UUID
+	Amount               decimal.Decimal
+	AmountType           AmountType
+	TransactionID        uuid.NullUUID
+	Description          sql.NullString
+	ActualTransferAmount decimal.Decimal
+	Status               Status
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+	ReferenceKey         string
 }

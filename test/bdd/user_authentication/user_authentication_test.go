@@ -51,19 +51,21 @@ func TestUserAuthentication(t *testing.T) {
 				}
 			})
 		})
-
 }
 func (u *userAuthenticationTest) iShouldSuccessfullyLoginWithANewAccount() error {
 	if err := u.apiTest.AssertStatusCode(http.StatusCreated); err != nil {
 		return err
 	}
+
 	accessToken, err := sso.GetAccessTokenFor(u.user.SsoID, &u.Platform.SSO)
 	if err != nil {
 		return err
 	}
+
 	if err := u.apiTest.AssertStringValueOnPathInResponse("data.access_token", accessToken); err != nil {
 		return err
 	}
+
 	if err := u.apiTest.AssertStringValueOnPathInResponse("data.refresh_token", "refresh-token-for-user-1"); err != nil {
 		return err
 	}
@@ -72,6 +74,7 @@ func (u *userAuthenticationTest) iShouldSuccessfullyLoginWithANewAccount() error
 	if err != nil {
 		return err
 	}
+
 	return u.apiTest.AssertStringValueOnPathInResponse("data.id_token", idToken)
 }
 
@@ -79,13 +82,16 @@ func (u *userAuthenticationTest) iShouldSuccessfullyLoginWithMyExistingAccount()
 	if err := u.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
+
 	accessToken, err := sso.GetAccessTokenFor(u.user.SsoID, &u.Platform.SSO)
 	if err != nil {
 		return err
 	}
+
 	if err := u.apiTest.AssertStringValueOnPathInResponse("data.access_token", accessToken); err != nil {
 		return err
 	}
+
 	if err := u.apiTest.AssertStringValueOnPathInResponse("data.refresh_token", "refresh-token-for-user-1"); err != nil {
 		return err
 	}
@@ -94,6 +100,7 @@ func (u *userAuthenticationTest) iShouldSuccessfullyLoginWithMyExistingAccount()
 	if err != nil {
 		return err
 	}
+
 	return u.apiTest.AssertStringValueOnPathInResponse("data.id_token", idToken)
 }
 
@@ -104,10 +111,12 @@ func (u *userAuthenticationTest) iTryToLoginWithMySsoAccount() error {
 		"redirect_uri": "redirect-uri-for-user-1",
 		"grant_type":   "authorization_code",
 	})
+
 	u.apiTest.Method = http.MethodPost
 	u.apiTest.URL = "/v2/auth/token"
 	u.apiTest.SetHeader("Content-Type", "application/json")
 	u.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -150,6 +159,7 @@ func (u *userAuthenticationTest) InitializeScenario(ctx *godog.ScenarioContext) 
 			u.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

@@ -71,10 +71,12 @@ func (l *listMerchantWalletsTest) aMerchantIsRegisteredInTheSystem(req *godog.Ta
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 
 	merchant := seed.Seed{
@@ -215,6 +217,7 @@ func (l *listMerchantWalletsTest) iAmLoggedInAsAMerchantUserWithPermissions(perm
 	if err != nil {
 		return err
 	}
+
 	user, ok := l.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
@@ -236,6 +239,7 @@ func (l *listMerchantWalletsTest) iHaveTheListMerchantWalletPermission(perm stri
 
 	tenant := l.merchant.ID.String()
 	_, err := l.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 
@@ -247,6 +251,7 @@ func (l *listMerchantWalletsTest) theMerchantHasMultipleGIGWallets(wallets *godo
 
 	for _, row := range rows {
 		status := row["status"]
+
 		name, ok := row["name"].(string)
 		if !ok {
 			return fmt.Errorf("invalid wallet name")
@@ -299,6 +304,7 @@ func (l *listMerchantWalletsTest) iRequestAListOfAllGIGWallets() error {
 	l.apiTest.URL = "/v2/merchants/" + l.merchant.ID.String() + "/wallets" + filter
 	l.apiTest.SetHeader("Authorization", "Bearer "+l.acc)
 	l.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -314,12 +320,13 @@ func (l *listMerchantWalletsTest) theResponseShouldContainWallets(count int) err
 	if len(l.response) != count {
 		return fmt.Errorf("expected %d wallets, got %d", count, len(l.response))
 	}
+
 	return nil
 }
 
 func (l *listMerchantWalletsTest) walletsShouldHaveStatus(status string, count int) error {
-
 	var matching int
+
 	for _, wallet := range l.response {
 		if wallet.Status == constant.Status(status) {
 			matching++

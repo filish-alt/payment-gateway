@@ -42,7 +42,6 @@ type State struct {
 }
 
 func InitState(logger logit.Logger, privateKeyPath string) State {
-
 	authDomains := state.AuthDomains{
 		Merchant: state.Domain{
 			ID:   viper.GetString("service.authorization.domain.merchant"),
@@ -90,6 +89,7 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 			zap.Error(err),
 		)
 	}
+
 	amharaBankConfig := state.AmharaBankConfig{
 		BaseURL:                 viper.GetString("platforms.banks.amhara_bank.baseurl"),
 		AuthenticatePath:        viper.GetString("platforms.banks.amhara_bank.authentication_path"),
@@ -104,6 +104,7 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 			zap.Error(err),
 		)
 	}
+
 	MPesaConfig := state.MPesaConfig{
 		Username:                  viper.GetString("platforms.banks.mpesa.username"),
 		Password:                  viper.GetString("platforms.banks.mpesa.password"),
@@ -335,6 +336,7 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 			zap.Error(err),
 		)
 	}
+
 	redisConfig := state.RedisConfig{
 		RedisURL: viper.GetString("redis.redis_url"),
 	}
@@ -343,6 +345,7 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 			zap.Error(err),
 		)
 	}
+
 	airtimeconf := state.AirtimeConfig{
 		SpID:         viper.GetString("platforms.airtime.sp_id"),
 		SpPassword:   viper.GetString("platforms.airtime.sp_password"),
@@ -355,10 +358,12 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 			zap.Error(err),
 		)
 	}
+
 	smsCred := state.SMSCred{
 		Token: viper.GetString("platforms.sms.token"),
 		URL:   viper.GetString("platforms.sms.url"),
 	}
+
 	cbemobile := state.Cbemobile{
 		ExpireAt: time.Second * time.Duration(viper.GetInt64(
 			"platforms.biller.cbe_mobile.expire_time")),
@@ -368,11 +373,13 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 			zap.Error(err),
 		)
 	}
+
 	if err := smsCred.Validate(); err != nil {
 		logger.Fatal(context.Background(), "missing some sms configs",
 			zap.Error(err),
 		)
 	}
+
 	callBackConfig := state.CallBackConfig{
 		MaxDelay:     time.Second * time.Duration(viper.GetInt64("callback.max_delay")),
 		BaseDelay:    time.Second * time.Duration(viper.GetInt64("callback.base_delay")),
@@ -434,12 +441,14 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 
 func GetMapSlice(path string) []map[string]any {
 	value := viper.Get(path)
+
 	mapInterfaceSlice, ok := value.([]any)
 	if !ok {
 		return nil
 	}
 
 	var mapStringAny []map[string]any
+
 	for _, v := range mapInterfaceSlice {
 		v, ok := v.(map[string]any)
 		if ok {

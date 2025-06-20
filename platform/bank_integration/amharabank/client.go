@@ -16,7 +16,6 @@ type amharaBank struct {
 
 func Init(httpClient platform.HTTPClient, log logit.Logger,
 	config state.AmharaBankConfig) platform.AmharaBank {
-
 	return &amharaBank{
 		config:     config,
 		log:        log.Named("amhara_bank"),

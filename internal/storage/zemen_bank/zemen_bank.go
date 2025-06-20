@@ -29,6 +29,7 @@ func (z *zemenbank) Query(_ context.Context, id string) (*zemenbankDto.Payment, 
 	if id != "87sdhj32298" {
 		return nil, errors.ErrNoRecordFound.New("record not found")
 	}
+
 	return &zemenbankDto.Payment{
 		Amount:      decimal.NewFromFloat(31267),
 		Description: "some description",
@@ -45,6 +46,7 @@ func (z *zemenbank) Confirm(_ context.Context,
 	if id != "87sdhj32298" {
 		return nil, errors.ErrNoRecordFound.New("record not found")
 	}
+
 	return &zemenbankDto.Payment{
 		Amount:      decimal.NewFromFloat(31267),
 		Description: "some description",

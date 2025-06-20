@@ -40,6 +40,7 @@ func (p *paymentIntentPersistence) CreatePaymentIntent(ctx context.Context,
 	if err != nil {
 		err := errors.ErrInternalServerError.Wrap(err, "error marshalling column extra")
 		p.logger.Error(ctx, "error marshalling column extra", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -69,6 +70,7 @@ func (p *paymentIntentPersistence) CreatePaymentIntent(ctx context.Context,
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create payment intent")
 		p.logger.Named("Create Payment Intent Storage").Error(ctx,
 			"unable to create payment intent", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -79,6 +81,7 @@ func (p *paymentIntentPersistence) CreatePaymentIntent(ctx context.Context,
 			p.logger.Error(ctx,
 				"unable to unmarshal extra fields", zap.Error(err),
 				zap.String("extra", string(paymentIntent.Extra.Bytes)))
+
 			return nil, err
 		}
 	}
@@ -117,6 +120,7 @@ func (p *paymentIntentPersistence) UpdatePaymentIntent(ctx context.Context,
 	if err != nil {
 		err := errors.ErrInternalServerError.Wrap(err, "error marshalling column extra")
 		p.logger.Error(ctx, "error marshalling column extra", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -138,6 +142,7 @@ func (p *paymentIntentPersistence) UpdatePaymentIntent(ctx context.Context,
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update payment intent")
 		p.logger.Error(ctx,
 			"unable to update payment intent", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -148,6 +153,7 @@ func (p *paymentIntentPersistence) UpdatePaymentIntent(ctx context.Context,
 			p.logger.Error(ctx,
 				"unable to unmarshal extra fields", zap.Error(err),
 				zap.String("extra", string(paymentIntent.Extra.Bytes)))
+
 			return nil, err
 		}
 	}
@@ -180,7 +186,6 @@ func (p *paymentIntentPersistence) UpdatePaymentIntent(ctx context.Context,
 
 func (p *paymentIntentPersistence) GetPaymentIntentDetail(ctx context.Context,
 	id, merchantID uuid.UUID) (*dto.PaymentIntent, error) {
-
 	paymentIntent, err := p.persistenceQueries.GetPaymentIntentDetail(ctx, db.GetPaymentIntentDetailParams{
 		ID:         id,
 		MerchantID: sql.UUIDOrNull(merchantID),
@@ -192,12 +197,18 @@ func (p *paymentIntentPersistence) GetPaymentIntentDetail(ctx context.Context,
 				"payment intent not found",
 				zap.Error(err),
 				zap.String("payment_intent_id", id.String()),
+				zap.String("merchant_id", merchantID.String()),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get payment intent")
 		p.logger.Error(ctx, "unable to unable to get payment intent detail",
-			zap.String("payment_intent_id", id.String()), zap.Error(err))
+			zap.String("payment_intent_id", id.String()),
+			zap.String("merchant_id", merchantID.String()),
+			zap.Error(err))
+
 		return nil, err
 	}
 
@@ -208,9 +219,11 @@ func (p *paymentIntentPersistence) GetPaymentIntentDetail(ctx context.Context,
 			p.logger.Error(ctx,
 				"unable to unmarshal extra fields", zap.Error(err),
 				zap.String("extra", string(paymentIntent.Extra.Bytes)))
+
 			return nil, err
 		}
 	}
+
 	currency := dto.Currency{}
 	if paymentIntent.Currency.Bytes != nil {
 		if err := json.Unmarshal(paymentIntent.Currency.Bytes, &currency); err != nil {
@@ -218,9 +231,11 @@ func (p *paymentIntentPersistence) GetPaymentIntentDetail(ctx context.Context,
 			p.logger.Error(ctx,
 				"unable to unmarshal currency fields", zap.Error(err),
 				zap.String("currency", string(paymentIntent.Currency.Bytes)))
+
 			return nil, err
 		}
 	}
+
 	merchant := dto.Merchant{}
 	if paymentIntent.Merchant.Bytes != nil {
 		if err := json.Unmarshal(paymentIntent.Merchant.Bytes, &merchant); err != nil {
@@ -228,6 +243,7 @@ func (p *paymentIntentPersistence) GetPaymentIntentDetail(ctx context.Context,
 			p.logger.Error(ctx,
 				"unable to unmarshal merchant fields", zap.Error(err),
 				zap.String("merchant", string(paymentIntent.Merchant.Bytes)))
+
 			return nil, err
 		}
 	}
@@ -240,6 +256,7 @@ func (p *paymentIntentPersistence) GetPaymentIntentDetail(ctx context.Context,
 			p.logger.Error(ctx,
 				"unable to unmarshal payment split rule field", zap.Error(err),
 				zap.String("split rule", string(paymentIntent.SplitPaymentRules.Bytes)))
+
 			return nil, err
 		}
 	}
@@ -251,9 +268,11 @@ func (p *paymentIntentPersistence) GetPaymentIntentDetail(ctx context.Context,
 			p.logger.Error(ctx,
 				"unable to unmarshal customer fields", zap.Error(err),
 				zap.String("customer", string(paymentIntent.Customer.Bytes)))
+
 			return nil, err
 		}
 	}
+
 	return &dto.PaymentIntent{
 		ID:                       paymentIntent.ID,
 		DiscountID:               paymentIntent.DiscountID.UUID,
@@ -293,6 +312,7 @@ func (p *paymentIntentPersistence) GetPaymentList(
 	}
 
 	res := []dto.PaymentIntent{}
+
 	for _, payment := range payments {
 		cus := dto.Customer{}
 		if payment.Customer.Bytes != nil {
@@ -301,9 +321,11 @@ func (p *paymentIntentPersistence) GetPaymentList(
 				p.logger.Error(ctx,
 					"unable to unmarshal customer fields", zap.Error(err),
 					zap.String("extra", string(payment.Customer.Bytes)))
+
 				return nil, nil, err
 			}
 		}
+
 		currency := dto.Currency{}
 		if payment.Currency.Bytes != nil {
 			if err := json.Unmarshal(payment.Currency.Bytes, &currency); err != nil {
@@ -311,9 +333,11 @@ func (p *paymentIntentPersistence) GetPaymentList(
 				p.logger.Error(ctx,
 					"unable to unmarshal currency fields", zap.Error(err),
 					zap.String("currency", string(payment.Currency.Bytes)))
+
 				return nil, nil, err
 			}
 		}
+
 		merchant := dto.Merchant{}
 		if payment.Merchant.Bytes != nil {
 			if err := json.Unmarshal(payment.Merchant.Bytes, &merchant); err != nil {
@@ -321,9 +345,11 @@ func (p *paymentIntentPersistence) GetPaymentList(
 				p.logger.Error(ctx,
 					"unable to unmarshal merchant fields", zap.Error(err),
 					zap.String("merchant", string(payment.Merchant.Bytes)))
+
 				return nil, nil, err
 			}
 		}
+
 		extraMap := make(map[string]any)
 		if payment.Extra.Bytes != nil {
 			if err := json.Unmarshal(payment.Extra.Bytes, &extraMap); err != nil {
@@ -331,6 +357,7 @@ func (p *paymentIntentPersistence) GetPaymentList(
 				p.logger.Error(ctx,
 					"unable to unmarshal extra fields", zap.Error(err),
 					zap.String("extra", string(payment.Extra.Bytes)))
+
 				return nil, nil, err
 			}
 		}
@@ -342,6 +369,7 @@ func (p *paymentIntentPersistence) GetPaymentList(
 				p.logger.Error(ctx,
 					"unable to unmarshal wallet fields", zap.Error(err),
 					zap.String("wallet", string(payment.Wallet.Bytes)))
+
 				return nil, nil, err
 			}
 		}
@@ -376,6 +404,7 @@ func (p *paymentIntentPersistence) GetPaymentList(
 			WalletID:                 payment.WalletID,
 		})
 	}
+
 	return res, metadata, nil
 }
 func (p *paymentIntentPersistence) CheckWebDiscountUsage(ctx context.Context,
@@ -394,13 +423,16 @@ func (p *paymentIntentPersistence) CheckWebDiscountUsage(ctx context.Context,
 				"Discount may not be applicable due to expiration or reaching maximum usage",
 				zap.Error(err),
 				zap.String("discount-id", req.DiscountID.String()))
+
 			return false, nil
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "unable to check discount usage")
 		p.logger.Error(ctx,
 			"unable to check discount usage",
 			zap.String("discount-id", req.DiscountID.String()),
 			zap.Error(err))
+
 		return false, err
 	}
 
@@ -422,6 +454,7 @@ func (p *paymentIntentPersistence) CreateSplitPaymentRule(
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create split payment rule")
 		p.logger.Error(ctx,
 			"unable to create split payment rule", zap.Error(err))
+
 		return nil, err
 	}
 

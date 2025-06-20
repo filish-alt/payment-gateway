@@ -21,6 +21,7 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 	if providerConfig == nil {
 		providerConfig = &e.paymentConfig
 	}
+
 	payload := enatbank.SubscriptionRequestPayload{
 		PhoneNumber:      param.PhoneNumber,
 		SubscriptionID:   param.SubscriptionID,
@@ -38,16 +39,19 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 		ServiceCode:      providerConfig.ServiceCode,
 		Discount:         param.Discount,
 	}
+
 	numberOfDays, err := GetDuration(param.Frequency, param.FrequencyInterval)
 	if err != nil {
 		e.log.Error(ctx, "invalid frequency provided", zap.Error(err))
 		return nil, err
 	}
+
 	payload.NumberOfDays = numberOfDays
 	if err := payload.Validate(); err != nil {
 		err := errors.ErrEnatBankInvalidRequest.Wrap(err,
 			"All fields are required to create a new EnatBankSubscriptionRespone")
 		e.log.Error(ctx, "All fields are required to create a new EnatBankSubscriptionRespone", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -69,6 +73,7 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 	if err != nil {
 		err := errors.ErrEnatBankError.Wrap(err, "unable to send create subscription request to Enat Bank")
 		e.log.Error(ctx, "unable to send create subscription request to Enat Bank", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -82,13 +87,14 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 	if createMandateRes.ErrorCode != 0 {
 		err := errors.ErrEnatBankError.New(createMandateRes.ErrorDescription)
 		e.log.Error(ctx, createMandateRes.ErrorDescription, zap.Error(err))
+
 		return nil, err
 	}
+
 	return &createMandateRes, nil
 }
 
 func GetDuration(frequency string, duration int64) (string, error) {
-
 	switch frequency {
 	case string(constant.FrequencyDaily):
 		return fmt.Sprint(1 * duration), nil
@@ -114,8 +120,10 @@ func (e *enatBank) CancelSubscriptionEnatBank(ctx context.Context, stopRequest e
 		err := errors.ErrEnatBankInvalidRequest.Wrap(err,
 			"All fields are required to Cancel Subscription in Enat Bank")
 		e.log.Error(ctx, "All fields are required to Cancel Subscription in Enat Bank", zap.Error(err))
+
 		return nil, err
 	}
+
 	resp := &enatbank.SubscriptionStopResponse{}
 	res, err := e.httpclient.DoRequest(
 		ctx,
@@ -134,6 +142,7 @@ func (e *enatBank) CancelSubscriptionEnatBank(ctx context.Context, stopRequest e
 	if err != nil {
 		err := errors.ErrEnatBankError.Wrap(err, "error during sending stop subscriptions to enat bank")
 		e.log.Error(ctx, "error during sending stop subscriptions to enat bank", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -147,6 +156,7 @@ func (e *enatBank) CancelSubscriptionEnatBank(ctx context.Context, stopRequest e
 	if resp.ErrorCode != 0 {
 		err := errors.ErrEnatBankError.New(resp.ErrorDesc)
 		e.log.Error(ctx, resp.ErrorDesc, zap.Error(err))
+
 		return nil, err
 	}
 

@@ -16,11 +16,13 @@ import (
 func ErrorHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		c.Next()
+
 		if len(c.Errors) > 0 {
 			e := c.Errors[0] // FIXME: how to handle multiple errors?
 			err := e.Unwrap()
 
 			response2.SendErrorResponse(c, CastErrorResponse(err))
+
 			return
 		}
 	}
@@ -45,6 +47,7 @@ func ErrorFields(err error) []response2.FieldError {
 
 func CastErrorResponse(err error) *response2.ErrorResponse {
 	debugMode := viper.GetBool("debug")
+
 	er := errorx.Cast(err)
 	if er == nil {
 		return &response2.ErrorResponse{
@@ -55,6 +58,7 @@ func CastErrorResponse(err error) *response2.ErrorResponse {
 
 	response := response2.ErrorResponse{}
 	code, ok := errors.ErrorMap[er.Type()]
+
 	if !ok {
 		response = response2.ErrorResponse{
 			Code:    http.StatusInternalServerError,

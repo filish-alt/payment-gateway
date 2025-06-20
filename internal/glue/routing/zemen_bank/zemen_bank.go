@@ -38,5 +38,4 @@ func InitRoute(grp *gin.RouterGroup,
 		},
 	}
 	routing.RegisterRoute(grp.Group("zemen"), userSubscriptionRoutes, zapLogger, authDomains)
-
 }

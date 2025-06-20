@@ -57,6 +57,7 @@ func Init(clientconfig state.HTTPTransport,
 	t.MaxConnsPerHost = clientconfig.MaxIdleConns
 	t.MaxIdleConnsPerHost = clientconfig.MaxIdleConnsPerHost
 	t.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} //nolint:all
+
 	return &client{
 		client: &http.Client{
 			Transport: t,
@@ -96,6 +97,7 @@ func (c *client) getOrCreateBreaker(ctx context.Context, host string) *gobreaker
 
 	cb := gobreaker.NewCircuitBreaker(settings)
 	c.breakers.Store(host, cb)
+
 	return cb
 }
 
@@ -108,6 +110,7 @@ func (c *client) CheckHealth(ctx context.Context, host string) error {
 			State: "open",
 		}
 	}
+
 	return nil
 }
 
@@ -122,14 +125,17 @@ func (c *client) DoRequest(
 ) (*http.Response, error) {
 	// Convert body to []byte
 	var reqBody []byte
+
 	if body != nil {
 		var ok bool
+
 		reqBody, ok = body.([]byte)
 		if !ok {
 			jsonBody, err := json.Marshal(body)
 			if err != nil {
 				return nil, err
 			}
+
 			reqBody = jsonBody
 		}
 	}
@@ -142,6 +148,7 @@ func (c *client) DoRequest(
 	if modifyRequest != nil {
 		modifyRequest(req)
 	}
+
 	if len(req.Header["Content-Type"]) < 1 {
 		req.Header.Set("Content-Type", "application/json")
 	}
@@ -150,6 +157,7 @@ func (c *client) DoRequest(
 	cb := c.getOrCreateBreaker(ctx, host)
 
 	var resp *http.Response
+
 	breakerResp, breakerErr := cb.Execute(func() (interface{}, error) {
 		// Perform HTTP request
 		r, err := c.client.Do(req)
@@ -161,6 +169,7 @@ func (c *client) DoRequest(
 		if r.StatusCode >= 500 {
 			return r, &ServerError{StatusCode: r.StatusCode}
 		}
+
 		return r, nil
 	})
 
@@ -175,8 +184,10 @@ func (c *client) DoRequest(
 					zap.String("host", host),
 					zap.Error(breakerErr),
 				)
+
 				return nil, fmt.Errorf("unexpected response type from circuit breaker: %w", breakerErr)
 			}
+
 			return c.handleResponse(resp, contentTypeAccept, response, serverErr)
 		}
 		// Circuit breaker open or other errors
@@ -189,6 +200,7 @@ func (c *client) DoRequest(
 				zap.String("host", host),
 				zap.Error(breakerErr),
 			)
+
 			return nil, fmt.Errorf("unexpected response type from circuit breaker: %w", breakerErr)
 		}
 
@@ -211,15 +223,18 @@ func (c *client) handleResponse(
 	// Capture response body
 	var responseBodyBuffer bytes.Buffer
 	teeReader := io.TeeReader(resp.Body, &responseBodyBuffer)
+
 	respBody, err := io.ReadAll(teeReader)
 	if err != nil {
 		resp.Body.Close()
 		return nil, err
 	}
+
 	resp.Body = io.NopCloser(&responseBodyBuffer)
 
 	// Unmarshal based on content type
 	var unmarshalErr error
+
 	switch contentTypeAccept {
 	case "text/json", "", "application/json":
 		unmarshalErr = json.Unmarshal(respBody, response)
@@ -231,5 +246,6 @@ func (c *client) handleResponse(
 	if cbErr != nil {
 		return resp, cbErr
 	}
+
 	return resp, unmarshalErr
 }

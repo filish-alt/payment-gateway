@@ -71,6 +71,7 @@ func (g *GetDiscountList) iHaveThePermission(perm string) error {
 
 	tenant := g.merchant.ID.String()
 	_, err := g.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 func (g *GetDiscountList) iAmLoggedInAsAMerchantUser() error {
@@ -78,6 +79,7 @@ func (g *GetDiscountList) iAmLoggedInAsAMerchantUser() error {
 		"id":     uuid.NewString(),
 		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
 	}
+
 	err := g.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "users",
 		PrimaryKeyName: "id",
@@ -86,12 +88,14 @@ func (g *GetDiscountList) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := g.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	g.acc, err = sso.GetAccessTokenFor(user, &g.Platform.SSO)
+
 	return err
 }
 func (g *GetDiscountList) merchantNeedsToGetTheDiscountList() error {
@@ -101,6 +105,7 @@ func (g *GetDiscountList) merchantNeedsToGetTheDiscountList() error {
 	g.apiTest.SetHeader("Content-Type", "application/json")
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
 	g.apiTest.SendRequest()
+
 	return nil
 }
 func (g *GetDiscountList) theMerchantHasDiscountsWithTheFollowingDetails(discount *godog.Table) error {
@@ -151,11 +156,13 @@ func (g *GetDiscountList) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 	if err != nil {
 		return err
 	}
+
 	for i := range g.Discount {
 		prid := g.price[0].ID
 		if i%2 != 0 {
 			prid = g.price[1].ID
 		}
+
 		g.Discount[i].CurrencyID = g.currency.ID
 		g.Discount[i].PriceAmount = []dto.PriceAmount{
 			{
@@ -164,11 +171,13 @@ func (g *GetDiscountList) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 			},
 		}
 	}
+
 	for i, d := range g.Discount {
 		mid := g.merchant.ID
 		if i%2 != 0 {
 			mid = g.merchant.ID
 		}
+
 		discount, err := g.PersistDB.CreateMerchantDiscountnew(context.Background(),
 			db.CreateMerchantDiscountnewParams{
 				Code:                 d.DiscountCode,
@@ -190,6 +199,7 @@ func (g *GetDiscountList) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 				"error unable to seed discount_codes", zap.Error(err))
 			return err
 		}
+
 		if err := g.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
 			dto.CreatePlanDiscount{
 				DiscountID: discount.ID,
@@ -197,8 +207,10 @@ func (g *GetDiscountList) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 			}); err != nil {
 			return err
 		}
+
 		g.discountCreated = append(g.discountCreated, discount)
 	}
+
 	g.paymentMethod = dto.PaymentMethod{
 		ID:                       uuid.New(),
 		Label:                    "telebirrWallet",
@@ -216,6 +228,7 @@ func (g *GetDiscountList) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 			"logo":  g.paymentMethod.Logo,
 		},
 	})
+
 	if err != nil {
 		g.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
@@ -248,6 +261,7 @@ func (g *GetDiscountList) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 	if err != nil {
 		return err
 	}
+
 	g.merchant = dto.Merchant{
 		ID:              uuid.New(),
 		Name:            "Twof Capital",
@@ -277,6 +291,7 @@ func (g *GetDiscountList) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
 	err = g.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
 		TenantName: g.merchant.ID.String(),
 		DomainID:   g.State.AuthDomains.Merchant.ID,
@@ -284,6 +299,7 @@ func (g *GetDiscountList) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 	if err != nil {
 		return err
 	}
+
 	g.product = dto.Product{
 		ID:          uuid.New(),
 		Name:        "1sewasew multi midea",
@@ -300,11 +316,13 @@ func (g *GetDiscountList) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 			"merchant_id": g.product.MerchantID,
 		},
 	})
+
 	if err != nil {
 		g.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
 		return err
 	}
+
 	g.currency = dto.Currency{
 		ID:     uuid.New(),
 		Name:   "ETB",
@@ -316,11 +334,13 @@ func (g *GetDiscountList) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 		PrimaryKeyName: "id",
 		Data:           g.currency,
 	})
+
 	if err != nil {
 		g.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
 	for i := range g.price {
 		g.price[i].CurrencyID = g.currency.ID
 		g.price[i].ProductID = g.product.ID
@@ -350,6 +370,7 @@ func (g *GetDiscountList) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 			return err
 		}
 	}
+
 	g.paymentMethod = dto.PaymentMethod{
 		ID:                       uuid.New(),
 		Label:                    "telebirrWallet",
@@ -367,11 +388,13 @@ func (g *GetDiscountList) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 			"logo":  g.paymentMethod.Logo,
 		},
 	})
+
 	if err != nil {
 		g.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+
 	return nil
 }
 
@@ -379,32 +402,40 @@ func (g *GetDiscountList) theSystemShouldRespondAllDiscountsOfTheMerchant() erro
 	if err := g.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
+
 	discountList := &[]dto.Discount{}
 	if err := g.apiTest.UnmarshalJSONAt(g.apiTest.ResponseBody, "data", discountList); err != nil {
 		return err
 	}
+
 	count := 0
+
 	for _, d := range g.discountCreated {
 		if d.MerchantDiscountCode == g.Discount[0].DiscountCode {
 			count++
 		}
 	}
+
 	if count != len(*discountList) {
 		return fmt.Errorf("some price data is missing")
 	}
+
 	return nil
 }
 func (g *GetDiscountList) theSystemShouldRespondAllDiscountcodesOfTheMerchant() error {
 	if err := g.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
+
 	discountList := &[]dto.Discount{}
 	if err := g.apiTest.UnmarshalJSONAt(g.apiTest.ResponseBody, "data", discountList); err != nil {
 		return err
 	}
+
 	if len(g.discountCreated) != len(*discountList) {
 		return fmt.Errorf("some price data is missing")
 	}
+
 	return nil
 }
 
@@ -415,6 +446,7 @@ func (g *GetDiscountList) merchantNeedsToGetTheDiscountcodesList() error {
 	g.apiTest.SetHeader("Content-Type", "application/json")
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
 	g.apiTest.SendRequest()
+
 	return nil
 }
 func (g *GetDiscountList) InitializeScenario(ctx *godog.ScenarioContext) {
@@ -442,10 +474,12 @@ func (g *GetDiscountList) InitializeScenario(ctx *godog.ScenarioContext) {
 			g.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		g.discountCreated = nil
 		g.price = nil
 		g.Discount = nil
 		g.permissions = nil
+
 		return ctx, nil
 	})
 }

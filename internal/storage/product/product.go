@@ -41,8 +41,10 @@ func (p *product) CreateProduct(ctx context.Context, param dto.Product) (*dto.Pr
 	if err != nil {
 		err := errors.ErrUnableToCreate.Wrap(err, "error creating the product")
 		p.log.Error(ctx, "unable to create the product", zap.Error(err), zap.Any("product", param))
+
 		return nil, err
 	}
+
 	return &dto.Product{
 		ID:          product.ID,
 		Name:        product.Name,
@@ -84,11 +86,14 @@ func (p *product) GetProductByID(ctx context.Context, id, merchantID uuid.UUID) 
 				zap.Error(err),
 				zap.String("product-id", id.String()),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get currency")
 		p.log.Error(ctx,
 			"unable to get product", zap.Any("product-id", id), zap.Error(err))
+
 		return nil, err
 	}
 
@@ -98,6 +103,7 @@ func (p *product) GetProductByID(ctx context.Context, id, merchantID uuid.UUID) 
 		p.log.Error(ctx,
 			"unable to unmarshal product prices fields", zap.Error(err),
 			zap.String("extra", string(product.Prices.Bytes)))
+
 		return nil, err
 	}
 
@@ -122,14 +128,15 @@ func (p *product) GetAllProducts(ctx context.Context,
 	if err != nil {
 		err := errors.ErrUnableToGet.Wrap(err, "unable to get products")
 		p.log.Error(ctx, "unable to get products", zap.Error(err))
+
 		return nil, nil, err
 	}
 
 	productsResp := []dto.Product{}
+
 	for _, v := range products {
 		price := []dto.Price{}
 		for _, pr := range v.Prices {
-
 			price = append(price, dto.Price{
 				ID:        pr.ID,
 				Name:      pr.Name,
@@ -153,8 +160,8 @@ func (p *product) GetAllProducts(ctx context.Context,
 				CreatedAt:         pr.CreatedAt,
 				UpdatedAt:         pr.UpdatedAt,
 			})
-
 		}
+
 		productsResp = append(productsResp, dto.Product{
 			ID:          v.ID,
 			Name:        v.Name.String,
@@ -167,6 +174,7 @@ func (p *product) GetAllProducts(ctx context.Context,
 			Prices:      price,
 		})
 	}
+
 	return productsResp, metadata, nil
 }
 func (p *product) GetProductPricesList(ctx context.Context, param pagewave.FilterParams,
@@ -176,9 +184,12 @@ func (p *product) GetProductPricesList(ctx context.Context, param pagewave.Filte
 	if err != nil {
 		err := errors.ErrUnableToGet.Wrap(err, "unable to get prices")
 		p.log.Error(ctx, "unable to get prices", zap.Error(err))
+
 		return nil, nil, err
 	}
+
 	prices := []dto.Price{}
+
 	for _, price := range result {
 		extraMap := make(map[string]any)
 		if price.Extra.Bytes != nil {
@@ -187,6 +198,7 @@ func (p *product) GetProductPricesList(ctx context.Context, param pagewave.Filte
 				p.log.Error(ctx,
 					"unable to unmarshal extra fields", zap.Error(err),
 					zap.String("extra", string(price.Extra.Bytes)))
+
 				return nil, nil, err
 			}
 		}
@@ -227,6 +239,7 @@ func (p *product) GetProductPricesList(ctx context.Context, param pagewave.Filte
 			},
 		})
 	}
+
 	return prices, metadata, nil
 }
 func (p *product) UpdateProduct(
@@ -234,7 +247,6 @@ func (p *product) UpdateProduct(
 	productID,
 	merchantID uuid.UUID,
 	param dto.UpdateProduct) (*dto.Product, error) {
-
 	product, err := p.db.UpdateProduct(ctx, db.UpdateProductParams{
 		ID:          productID,
 		MerchantID:  merchantID,
@@ -252,12 +264,16 @@ func (p *product) UpdateProduct(
 				zap.Error(err),
 				zap.String("product-id", productID.String()),
 			)
+
 			return nil, err
 		}
+
 		err := errors.ErrUnableToUpdate.Wrap(err, "error updating the product")
 		p.log.Error(ctx, "unable to update the product", zap.Error(err), zap.Any("product", param))
+
 		return nil, err
 	}
+
 	return &dto.Product{
 		ID:            product.ID,
 		Name:          product.Name,
@@ -280,12 +296,16 @@ func (p *product) DeleteProduct(ctx context.Context, productID uuid.UUID) (*dto.
 				zap.Error(err),
 				zap.String("product-id", productID.String()),
 			)
+
 			return nil, err
 		}
+
 		err := errors.ErrUnableToUpdate.Wrap(err, "error deleting the product")
 		p.log.Error(ctx, "unable to deleting the product", zap.Error(err), zap.Any("product-id", productID))
+
 		return nil, err
 	}
+
 	return &dto.Product{
 		ID:            product.ID,
 		Name:          product.Name,

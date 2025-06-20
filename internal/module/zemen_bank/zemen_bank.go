@@ -38,7 +38,9 @@ func (z *zemenbank) Confirm(ctx context.Context,
 	ppbc, ok := ctx.Value("x-payment-provider").(state.Biller)
 	if !ok {
 		err := errors.ErrInternalServerError.New("unable to parse merchant")
+
 		z.log.Error(ctx, "unable to parse merchant")
+
 		return nil, err
 	}
 
@@ -54,10 +56,13 @@ func (z *zemenbank) Confirm(ctx context.Context,
 
 	if sign != param.Signature {
 		err := errors.ErrBadRequest.New("invalid signiture")
+
 		z.log.Error(ctx, "invalid signiture")
+
 		return nil, err
 	}
 
 	biller.Status = string(constant.StatusActive)
+
 	return biller, nil
 }

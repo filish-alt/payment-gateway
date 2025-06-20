@@ -59,13 +59,13 @@ func TestTelebirrCallBack(t *testing.T) {
 				}
 			})
 		})
-
 }
 func (t *telebirrCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Table) error {
 	body, err := t.apiTest.ReadRow(merchant, nil, true)
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &t.merchant)
 	if err != nil {
 		t.Logger.Error(context.Background(),
@@ -119,6 +119,7 @@ func (t *telebirrCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog
 	if err != nil {
 		return err
 	}
+
 	webHookSecret := t.Platform.Token.GenerateRandomKey()
 	merchantKey := map[string]any{
 		"id":             uuid.New(),
@@ -127,6 +128,7 @@ func (t *telebirrCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog
 		"merchant_id":    t.merchant.ID,
 		"status":         constant.StatusActive,
 	}
+
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchant_keys",
 		PrimaryKeyName: "id",
@@ -149,11 +151,13 @@ func (t *telebirrCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog
 		PrimaryKeyName: "id",
 		Data:           t.currency,
 	})
+
 	if err != nil {
 		t.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
 	if err := t.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
 		TenantName: t.merchant.ID.String(),
 		DomainID:   t.State.AuthDomains.Merchant.ID,
@@ -178,11 +182,13 @@ func (t *telebirrCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog
 		PrimaryKeyName: "id",
 		Data:           t.branch,
 	})
+
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
 		return err
 	}
+
 	t.paymentMethod = dto.PaymentMethod{
 		ID:    uuid.New(),
 		Label: "telebirrWallet",
@@ -200,11 +206,13 @@ func (t *telebirrCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog
 			"logo":  t.paymentMethod.Logo,
 		},
 	})
+
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+
 	if t.config, err = t.PersistDB.AddConfig(context.Background(), db.AddConfigParams{
 		MinPayout:  decimal.NewFromInt(10),
 		MaxPayout:  decimal.NewFromInt(1000000),
@@ -214,6 +222,7 @@ func (t *telebirrCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog
 	}); err != nil {
 		return err
 	}
+
 	return nil
 }
 
@@ -233,6 +242,7 @@ func (t *telebirrCallBack) telebirrSendsSuccessfullPaymentConfirmation() error {
 		SignType:       "",
 		CallbackInfo:   t.paymentID.String(),
 	}
+
 	body, err := json.Marshal(payload)
 	if err != nil {
 		return err
@@ -243,6 +253,7 @@ func (t *telebirrCallBack) telebirrSendsSuccessfullPaymentConfirmation() error {
 	t.apiTest.Method = http.MethodPost
 	t.apiTest.SetHeader("Content-Type", "application/json")
 	t.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -300,10 +311,12 @@ func (t *telebirrCallBack) theMerchantCreatesPaymentWithTheFollowingDetails(paym
 	pID := uuid.New()
 	t.paymentID = pID
 	t.payment.Customer.ID = cID
+
 	wallet, err := t.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), t.merchant.ID)
 	if err != nil {
 		return err
 	}
+
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
 		PrimaryKeyName: "id",
@@ -345,6 +358,7 @@ func (t *telebirrCallBack) thePaymentIntentStatusShouldBeSuccededAndTransactionM
 	if err := t.apiTest.AssertEqual(pi.Status, db.PaymentStatus(constant.StatusSucceeded)); err != nil {
 		return err
 	}
+
 	return t.apiTest.AssertStatusCode(http.StatusOK)
 }
 
@@ -372,6 +386,7 @@ func (t *telebirrCallBack) InitializeScenario(ctx *godog.ScenarioContext) {
 			t.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

@@ -33,8 +33,10 @@ func (w *wallet) CreateQRCode(c *gin.Context) {
 	req := dto.CreateQrCode{}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "error binding request")
+
 		w.logger.Error(ctx, "error binding request")
 		_ = c.Error(er)
+
 		return
 	}
 
@@ -42,7 +44,9 @@ func (w *wallet) CreateQRCode(c *gin.Context) {
 	if err != nil {
 		w.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
 
@@ -51,6 +55,7 @@ func (w *wallet) CreateQRCode(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusCreated, qr, nil)
 }
 
@@ -121,8 +126,10 @@ func (w *wallet) QRPayment(c *gin.Context) {
 	req := dto.QRPayment{}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "error binding request")
+
 		w.logger.Error(ctx, "error binding request")
 		_ = c.Error(er)
+
 		return
 	}
 
@@ -156,7 +163,9 @@ func (w *wallet) DeleteQRCode(c *gin.Context) {
 	if err != nil {
 		w.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
 

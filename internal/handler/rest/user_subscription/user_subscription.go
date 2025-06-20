@@ -32,12 +32,14 @@ func (s *userSubscription) CreateUserSubscription(c *gin.Context) {
 	defer cancel()
 
 	userSubscription := dto.CreateUserSubscription{}
+
 	err := c.ShouldBind(&userSubscription)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
 		s.logger.Error(ctx, "unable to bind user subscription data", zap.Error(err))
 
 		_ = c.Error(er)
+
 		return
 	}
 
@@ -46,8 +48,8 @@ func (s *userSubscription) CreateUserSubscription(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	response.SendSuccessResponse(c, http.StatusCreated, data, nil)
 
+	response.SendSuccessResponse(c, http.StatusCreated, data, nil)
 }
 
 // CheckoutSubscription
@@ -68,12 +70,14 @@ func (s *userSubscription) CheckoutSubscription(c *gin.Context) {
 	defer cancel()
 
 	param := dto.CheckoutSubscription{}
+
 	err := c.ShouldBind(&param)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
 		s.logger.Error(ctx, "unable to bind user subscription data", zap.Error(err))
 
 		_ = c.Error(er)
+
 		return
 	}
 
@@ -82,26 +86,30 @@ func (s *userSubscription) CheckoutSubscription(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	response.SendSuccessResponse(c, http.StatusCreated, data, nil)
 
+	response.SendSuccessResponse(c, http.StatusCreated, data, nil)
 }
 func (s *userSubscription) EnatbankCallBackNotification(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
 	defer cancel()
 
 	subPayment := enatbank.SubscriptionConfirmationResponse{}
+
 	err := c.ShouldBindJSON(&subPayment)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "Enat bank Error parsing subscription confirmation")
 		s.logger.Error(ctx, "Error parsing subscription confirmation", zap.Error(err))
 		_ = c.Error(er)
+
 		return
 	}
+
 	confirm, err := s.module.ConfirmCallBack(ctx, subPayment)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, confirm, nil)
 }
 
@@ -120,11 +128,13 @@ func (s *userSubscription) EnatbankCallBackNotification(c *gin.Context) {
 func (s *userSubscription) GetUserSubscription(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
 	defer cancel()
+
 	userSubscription, err := s.module.GetUserSubscription(ctx, c.Param("id"))
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, userSubscription, nil)
 }
 
@@ -146,12 +156,15 @@ func (s *userSubscription) GetUserSubscription(c *gin.Context) {
 func (s *userSubscription) CancelUserSubscription(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
 	defer cancel()
+
 	req := &dto.CancelUserSubscriptions{}
+
 	err := c.ShouldBindJSON(req)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "Error parsing cancel subscription request body")
 		s.logger.Error(ctx, "Error parsing cancel subscription request body", zap.Error(err))
 		_ = c.Error(er)
+
 		return
 	}
 
@@ -184,15 +197,18 @@ func (s *userSubscription) GetListOfUserSubscriptions(c *gin.Context) {
 	defer cancel()
 
 	param := pagewave.PgnFltQueryParams{}
+
 	err := c.ShouldBindQuery(&param)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind filter param data")
 		s.logger.Error(ctx, "unable to bind filter param data", zap.Error(err))
 		_ = c.Error(er)
+
 		return
 	}
 
 	mID := ""
+
 	if domain, ok := ctx.Value("x-domain").(string); ok {
 		switch domain {
 		case string(constant.Merchant):
@@ -201,6 +217,7 @@ func (s *userSubscription) GetListOfUserSubscriptions(c *gin.Context) {
 				err = errors.ErrInvalidUserInput.New(
 					"invalid merchant id, it should be type of string")
 				_ = c.Error(err)
+
 				return
 			}
 		case string(constant.User):
@@ -208,6 +225,7 @@ func (s *userSubscription) GetListOfUserSubscriptions(c *gin.Context) {
 			if !ok {
 				err = errors.ErrInvalidUserInput.New("invalid merchant id, it should be type of dto.Merchant")
 				_ = c.Error(err)
+
 				return
 			}
 

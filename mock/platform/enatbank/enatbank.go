@@ -32,7 +32,6 @@ func InitEnatBankMock(httpclient platform.HTTPClient,
 func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.SubscriptionRequest,
 	_ *state.EnatBankConfig) (
 	*enatbank.EBSubscriptionRespone, error) {
-
 	payload := enatbank.SubscriptionRequestPayload{
 		PhoneNumber:      param.PhoneNumber,
 		SubscriptionID:   param.SubscriptionID,
@@ -49,19 +48,23 @@ func (e *enatBank) CreateMandate(ctx context.Context, param enatbank.Subscriptio
 		ReturnURL:        e.paymentConfig.ReturnURL,
 		ServiceCode:      e.paymentConfig.ServiceCode,
 	}
+
 	numberOfDays, err := enatbankPlatform.GetDuration(param.Frequency, param.FrequencyInterval)
 	if err != nil {
 		e.log.Error(ctx, "invalid frequency provided", zap.Error(err))
 		return nil, err
 	}
+
 	payload.NumberOfDays = numberOfDays
 	if err := payload.Validate(); err != nil {
 		err := errors.ErrEnatBankInvalidRequest.Wrap(err,
 			"All fields are required to create a new EnatBankSubscriptionRespone")
 		e.log.Error(ctx, "All fields are required to create a new Enat Bank Subscription Response",
 			zap.Error(err))
+
 		return nil, err
 	}
+
 	return &enatbank.EBSubscriptionRespone{
 		URL:              "https://enatbanksubscription",
 		ErrorCode:        0,
@@ -77,8 +80,10 @@ func (e *enatBank) CancelSubscriptionEnatBank(ctx context.Context,
 		err := errors.ErrEnatBankInvalidRequest.Wrap(err,
 			"All fields are required to Cancel Subscription in Enat Bank")
 		e.log.Error(ctx, "All fields are required to Cancel Subscription in Enat Bank", zap.Error(err))
+
 		return nil, err
 	}
+
 	resp := &enatbank.SubscriptionStopResponse{
 		ErrorCode:         0,
 		ErrorDesc:         "Stop Subscription Success",
@@ -88,6 +93,7 @@ func (e *enatBank) CancelSubscriptionEnatBank(ctx context.Context,
 	if resp.ErrorCode != 0 {
 		err := errors.ErrEnatBankError.New(resp.ErrorDesc)
 		e.log.Error(ctx, resp.ErrorDesc, zap.Error(err))
+
 		return nil, err
 	}
 

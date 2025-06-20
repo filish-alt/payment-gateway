@@ -103,7 +103,6 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 		if err := s.processSubscription(ctx, subscription, subLogger); err != nil {
 			subLogger.Error(ctx, "Error processing subscription", zap.Error(err))
 		}
-
 	}
 }
 
@@ -115,6 +114,7 @@ func (s *userSubscription) processSubscription(
 	logger logit.Logger) error {
 	// Check grace period and update status if needed
 	currentGracePeriodInterval := time.Since(subscription.NextPaymentExpected).Hours()
+
 	expectedGracePeriodInterval, err := utils.ParseMixedDuration(subscription.Price.GracePeriod)
 	if err != nil {
 		logger.Error(ctx, "Failed to parse grace period", zap.Error(err),
@@ -124,10 +124,6 @@ func (s *userSubscription) processSubscription(
 
 	if currentGracePeriodInterval > expectedGracePeriodInterval.Hours() &&
 		subscription.Status == constant.StatusActive {
-		logger.Info(ctx, "Subscription past grace period, marking as past due",
-			zap.Float64("current_interval_hours", currentGracePeriodInterval),
-			zap.Float64("expected_interval_hours", expectedGracePeriodInterval.Hours()))
-
 		if err := s.handleSubscriptionStatusAndWebhook(ctx, subscription, constant.StatusPassDue); err != nil {
 			logger.Error(ctx, "Failed to update subscription to past due", zap.Error(err))
 		}
@@ -148,21 +144,15 @@ func (s *userSubscription) processSubscription(
 	// Skip this payment attempt if we're still in the backoff period
 	if !userSubscriptionPaymentMethod.NextRetryAt.IsZero() &&
 		time.Now().Before(userSubscriptionPaymentMethod.NextRetryAt) {
-		logger.Info(ctx, "Skipping payment attempt due to retry backoff",
-			zap.Time("next_retry", userSubscriptionPaymentMethod.NextRetryAt),
-			zap.Int32("failed_attempts", userSubscriptionPaymentMethod.FailedAttempts))
 		return nil
 	}
 
 	// Check for max retries - handle this case separately from normal processing
 	if userSubscriptionPaymentMethod.FailedAttempts >= defaultRetryConfig.MaxAttempts {
-		logger.Warn(ctx, "Maximum retry attempts exceeded, marking subscription as past due",
-			zap.Int32("failed_attempts", userSubscriptionPaymentMethod.FailedAttempts),
-			zap.String("failure_reason", userSubscriptionPaymentMethod.FailureReason))
-
 		if err := s.handleSubscriptionStatusAndWebhook(ctx, subscription, constant.StatusPassDue); err != nil {
 			return err
 		}
+
 		return nil
 	}
 
@@ -222,6 +212,7 @@ func (s *userSubscription) processSubscription(
 
 		return err
 	}
+
 	logger = logger.With(zap.Bool("is_custom_config", isCustom))
 
 	// Get wallet information
@@ -240,7 +231,6 @@ func (s *userSubscription) processSubscription(
 
 	switch c := providerConfig.(type) {
 	case *state.TLConfig:
-
 		if err := s.checkServiceHealth(ctx, c.DDMUrl.DDMURL); err != nil {
 			return err
 		}
@@ -321,18 +311,12 @@ func (s *userSubscription) processSubscription(
 func (s *userSubscription) checkServiceHealth(ctx context.Context, host string) error {
 	if err := s.httpClient.CheckHealth(ctx, host); err != nil {
 		if cbErr, ok := err.(*httpclient.CircuitBreakerError); ok {
-			s.logger.Error(ctx, "Service unavailable",
-				zap.String("host", host),
-				zap.String("state", cbErr.State))
-			return errors.ErrServiceUnavailable.New("payment service is temporarily unavailable")
+			return errors.ErrServiceUnavailable.New("payment service is temporarily unavailable " + cbErr.Error())
 		}
 
-		err := errors.ErrBadRequest.New("invalid error type")
-		s.logger.Error(ctx, "invalid error type",
-			zap.String("host", host),
-			zap.Error(err))
 		return err
 	}
+
 	return nil
 }
 
@@ -416,6 +400,7 @@ func (s *userSubscription) handleSubscriptionStatusAndWebhook(
 
 	// Trigger webhook notification
 	cbs := s.TranslateSubscriptionStatus(us)
+
 	return s.HandleCancelCallback(ctx, dto.CreateCallbackParams{
 		URL:                us.CallBackURL,
 		Method:             constant.MethodPost,
@@ -434,7 +419,6 @@ func (s *userSubscription) isValidStatusTransition(
 	ctx context.Context,
 	subscription dto.UserSubscription,
 	newStatus constant.Status) bool {
-
 	// Check if the transition is valid
 	validTransitions, exists := validStatusTransitions[subscription.Status]
 	if !exists {
@@ -467,6 +451,7 @@ func (s *userSubscription) statusesToStrings(statuses []constant.Status) []strin
 	for i, status := range statuses {
 		result[i] = string(status)
 	}
+
 	return result
 }
 
@@ -507,6 +492,7 @@ func (s *userSubscription) InitiateRecurringCancellSubscription(ctx context.Cont
 		s.logger.Error(ctx, "Recurring Payment to cancel Not proceeding")
 		return
 	}
+
 	for _, subscription := range uscancell {
 		if err := s.handleSubscriptionStatusAndWebhook(ctx, subscription, constant.StatusCancelled); err != nil {
 			s.logger.Error(ctx, "Failed to update subscription to past due", zap.Error(err))
@@ -545,6 +531,7 @@ func (s *userSubscription) CleanUpExpiredMandates(ctx context.Context) {
 				zap.String("user-subscription-status", string(m.UserSubscriptionStatus)),
 				zap.String("payment-method-status", string(m.UserSubscriptionPaymentMethod.Status)),
 			)
+
 			continue
 		}
 
@@ -559,6 +546,7 @@ func (s *userSubscription) CleanUpExpiredMandates(ctx context.Context) {
 				zap.String("mandate-id", m.ID.String()),
 				zap.String("payment-method-id", m.UserSubscriptionPaymentMethod.PaymentMethodID.String()),
 			)
+
 			continue
 		}
 	}
@@ -570,13 +558,13 @@ func (s *userSubscription) cancelMandate(ctx context.Context,
 	uspmID,
 	merchantID uuid.UUID,
 	phoneNumber string) (err error) {
-
 	config, _, _, err := s.getProviderConfig(ctx, paymentProviderName, paymentProviderID, merchantID)
 	if err != nil {
 		s.logger.Error(ctx, "failed to get provider config for mandate cancellation",
 			zap.Error(err),
 			zap.String("payment-provider", string(paymentProviderName)),
 			zap.String("uspm-id", uspmID.String()))
+
 		return err
 	}
 
@@ -599,6 +587,7 @@ func (s *userSubscription) cancelMandate(ctx context.Context,
 		s.logger.Error(ctx, "unsupported provider for mandate cancellation",
 			zap.String("payment-provider", string(paymentProviderName)),
 			zap.String("uspm-id", uspmID.String()))
+
 		return errors.ErrBadRequest.New("unsupported payment provider for mandate cancellation")
 	}
 
@@ -607,6 +596,7 @@ func (s *userSubscription) cancelMandate(ctx context.Context,
 			zap.Error(providerErr),
 			zap.String("payment-provider", string(paymentProviderName)),
 			zap.String("uspm-id", uspmID.String()))
+
 		return providerErr
 	}
 
@@ -617,7 +607,6 @@ func (s *userSubscription) getProviderConfig(ctx context.Context,
 	paymentProviderName constant.PaymentProvider,
 	paymentProviderID,
 	merchantID uuid.UUID) (any, decimal.Decimal, bool, error) {
-
 	paymentProviderConfig,
 		customConfigExists,
 		err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
@@ -635,6 +624,7 @@ func (s *userSubscription) getProviderConfig(ctx context.Context,
 	}
 
 	conf, cut, err := s.handleDefaultProviderConfig(paymentProviderName)
+
 	return conf, cut, false, err
 }
 
@@ -657,6 +647,7 @@ func (s *userSubscription) handleCustomProviderConfig(
 	config *dto.PaymentProviderConfig,
 	providerName constant.PaymentProvider) (any, decimal.Decimal, error) {
 	var providerCut decimal.Decimal
+
 	var providerConfig any
 
 	switch providerName {
@@ -687,5 +678,6 @@ func (s *userSubscription) handleCustomProviderConfig(
 			decimal.Zero,
 			errors.ErrAccountingClientError.New("provider config is nil for " + string(providerName))
 	}
+
 	return providerConfig, providerCut, nil
 }

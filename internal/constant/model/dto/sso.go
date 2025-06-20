@@ -29,6 +29,7 @@ func (sso *SSOTokenRequest) Validate() error {
 	} else if sso.Code == "" && sso.RefreshToken == "" {
 		return errors.New(" both Authorization Code and Refresh token Can not be empty")
 	}
+
 	return nil
 }
 
