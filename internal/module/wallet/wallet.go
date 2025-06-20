@@ -532,13 +532,22 @@ func (w *wallet) generateQRWithLogo(ctx context.Context, q *dto.QrCode) error {
 
 	qrImg := qr.Image(256)
 
-	resp, err := http.NewRequestWithContext(ctx, http.MethodGet, w.qRCodeConfig.Logo, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, w.qRCodeConfig.Logo, nil)
+	if err != nil {
+		err := errors.ErrInternalServerError.Wrap(err, "Failed to prepare logo image request")
+		w.logger.Error(ctx, "Failed to prepare logo image request", zap.Error(err))
+
+		return err
+	}
+
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		err := errors.ErrInternalServerError.Wrap(err, "Failed to fetch logo image")
 		w.logger.Error(ctx, "Failed to fetch logo image", zap.Error(err))
 
 		return err
 	}
+
 	defer resp.Body.Close()
 
 	logoImg, _, err := image.Decode(resp.Body)
