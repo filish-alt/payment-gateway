@@ -50,7 +50,6 @@ type Price struct {
 
 func (q *PersistenceDB) GetAllProducts(ctx context.Context,
 	param pagewave.FilterParams) ([]Product, *response.MetaData, error) {
-
 	//filter := pagewave.GetFilterSQLWithCustomWhere(query, param)
 	filterParam := pagewave.GetFilterSQLWithCustomWhere("p.deleted_at IS NULL and pr.deleted_at IS NULL", param)
 	filterParam.GroupBy = `p.id,total_count`
@@ -108,13 +107,16 @@ func (q *PersistenceDB) GetAllProducts(ctx context.Context,
 			On:       "cu.id = pr.currency_id",
 		},
 	}, filterParam)
+
 	rows, err := q.pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
 	}
+
 	defer rows.Close()
 
 	products := []Product{}
+
 	var count int
 
 	for rows.Next() {
@@ -136,9 +138,11 @@ func (q *PersistenceDB) GetAllProducts(ctx context.Context,
 
 		products = append(products, i)
 	}
+
 	if err := rows.Err(); err != nil {
 		return nil, nil, err
 	}
+
 	return products, &response.MetaData{Total: count, FilterParams: param}, nil
 }
 
@@ -178,7 +182,6 @@ type Prices struct {
 
 func (q *PersistenceDB) GetAllProductPrices(ctx context.Context,
 	param pagewave.FilterParams, productID uuid.UUID) ([]Prices, *response.MetaData, error) {
-
 	filter := pagewave.GetFilterSQLWithCustomWhere(fmt.Sprintf(
 		"p.deleted_at IS NULL and pr.deleted_at IS NULL and pr.product_id='%v'",
 		productID), param)
@@ -241,8 +244,11 @@ func (q *PersistenceDB) GetAllProductPrices(ctx context.Context,
 	if err != nil {
 		return nil, nil, err
 	}
+
 	defer rows.Close()
+
 	pricesList := []Prices{}
+
 	var count int
 
 	for rows.Next() {
@@ -273,8 +279,10 @@ func (q *PersistenceDB) GetAllProductPrices(ctx context.Context,
 
 		pricesList = append(pricesList, i)
 	}
+
 	if err := rows.Err(); err != nil {
 		return nil, nil, err
 	}
+
 	return pricesList, &response.MetaData{Total: count, FilterParams: param}, nil
 }

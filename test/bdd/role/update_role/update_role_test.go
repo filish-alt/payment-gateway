@@ -61,10 +61,12 @@ func (u *updateRole) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) err
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 
 	u.merchant = seed.Seed{
@@ -97,6 +99,7 @@ func (u *updateRole) aRoleExistsWithPermission(role, perm string) error {
 			Fields:   []string{"*"},
 		},
 	}
+
 	pgxData, ok := u.merchant.Data.(test.PgxSeederTable)
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
@@ -106,6 +109,7 @@ func (u *updateRole) aRoleExistsWithPermission(role, perm string) error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	permission, err := u.Platform.Opa.CreateTenantPermission(context.Background(), opa.Request{
 		Tenant: merchant.ID.String(),
 	}, p)
@@ -132,12 +136,14 @@ func (u *updateRole) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := u.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	u.acc, err = sso.GetAccessTokenFor(user, &u.Platform.SSO)
+
 	return err
 }
 
@@ -156,8 +162,10 @@ func (u *updateRole) iHaveThePermission(perm string) error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	tenant := merchant.ID.String()
 	_, err := u.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 
@@ -171,11 +179,13 @@ func (u *updateRole) iSendARequestToUpdateTheRole() error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	tenant := merchant.ID.String()
 	u.apiTest.URL = "/v2/merchants/" + tenant + "/roles/" + u.role.ID
 	u.apiTest.Method = http.MethodPatch
 	u.apiTest.SetHeader("Authorization", "Bearer "+u.acc)
 	u.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -200,6 +210,7 @@ func (u *updateRole) iWantToUpdateTheRoleWithTheFollowingPermissions(perms *godo
 	}
 
 	tenantPermissions := []string{}
+
 	pgxData, ok := u.merchant.Data.(test.PgxSeederTable)
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
@@ -209,6 +220,7 @@ func (u *updateRole) iWantToUpdateTheRoleWithTheFollowingPermissions(perms *godo
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	for _, perm := range permissions.PermissionsID {
 		p := opa.RegisterTenantPermission{
 			Name: perm,
@@ -219,6 +231,7 @@ func (u *updateRole) iWantToUpdateTheRoleWithTheFollowingPermissions(perms *godo
 				Fields:   []string{"*"},
 			},
 		}
+
 		permission, err := u.Platform.Opa.CreateTenantPermission(context.Background(), opa.Request{
 			Tenant: merchant.ID.String(),
 		}, p)
@@ -232,6 +245,7 @@ func (u *updateRole) iWantToUpdateTheRoleWithTheFollowingPermissions(perms *godo
 	u.apiTest.SetBodyMap(map[string]interface{}{
 		"permissions_id": tenantPermissions,
 	})
+
 	return nil
 }
 
@@ -260,6 +274,7 @@ func (u *updateRole) InitializeScenario(ctx *godog.ScenarioContext) {
 			u.Logger.Error(ctx, "error after scenario", zap.Error(err))
 			return ctx, err
 		}
+
 		return ctx, seed.StarveSeeds([]seed.Seed{
 			u.merchant})
 	})

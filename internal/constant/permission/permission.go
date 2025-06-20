@@ -82,7 +82,6 @@ const (
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
-
 	return map[Permissions][]opa.RegisterPermission{
 		ListCustomers: {
 			{

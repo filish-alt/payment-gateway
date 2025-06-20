@@ -17,7 +17,6 @@ import (
 func (a *amharaBank) MakeTransaction(ctx context.Context,
 	pi dto.PaymentIntent,
 	cc dto.CustomerConsent) (*amharabank.MakeTransactionResponseData, error) {
-
 	if err := a.Authenticate(ctx); err != nil {
 		return nil, err
 	}
@@ -41,6 +40,7 @@ func (a *amharaBank) MakeTransaction(ctx context.Context,
 		err = errors.ErrAmharaBankClientError.Wrap(err,
 			"unable to initiate payment process")
 		a.log.Error(ctx, "error during make transaction payload marshalling", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -58,6 +58,7 @@ func (a *amharaBank) MakeTransaction(ctx context.Context,
 		err = errors.ErrAmharaBankClientError.Wrap(err,
 			"unable to initiate payment process")
 		a.log.Error(ctx, "unable to send make transaction request to amhara bank", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -85,7 +86,6 @@ func (a *amharaBank) MakeTransaction(ctx context.Context,
 func (a *amharaBank) ValidateTransaction(ctx context.Context,
 	pi dto.PaymentIntent,
 	concent dto.ValidateCustomerConsent) error {
-
 	if err := a.Authenticate(ctx); err != nil {
 		return err
 	}
@@ -107,6 +107,7 @@ func (a *amharaBank) ValidateTransaction(ctx context.Context,
 	if err != nil {
 		err = errors.ErrAmharaBankClientError.Wrap(err, "unable to process payment")
 		a.log.Error(ctx, "error during validate transaction payload marshalling", zap.Error(err))
+
 		return err
 	}
 
@@ -126,6 +127,7 @@ func (a *amharaBank) ValidateTransaction(ctx context.Context,
 	if err != nil {
 		err = errors.ErrAmharaBankClientError.Wrap(err, "unable to process payment")
 		a.log.Error(ctx, "unable to send validate transaction request to amhara bank", zap.Error(err))
+
 		return err
 	}
 

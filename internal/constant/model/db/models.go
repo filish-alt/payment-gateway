@@ -1162,7 +1162,7 @@ type WalletTransfer struct {
 	Amount               decimal.Decimal
 	AmountType           AmountType
 	TransactionID        uuid.NullUUID
-	Reference            string
+	Description          sql.NullString
 	ActualTransferAmount decimal.Decimal
 	Status               Status
 	CreatedAt            time.Time

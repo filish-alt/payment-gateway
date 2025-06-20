@@ -39,8 +39,10 @@ func (t *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRe
 	if err := createReq.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
 		t.log.Error(ctx, "All fields are required", zap.Error(err))
+
 		return nil, err
 	}
+
 	createDDMRes := &telebirr.ResponseBody{
 		Body: &telebirr.Body{
 			Response: &telebirr.Response{
@@ -57,7 +59,9 @@ func (t *TeleBirr) CreateDDM(ctx context.Context, createReq telebirr.CreateDDMRe
 			},
 		},
 	}
+
 	t.CreateMandateCallBackConfirmation(ctx, createReq.ID.String(), tl)
+
 	return createDDMRes.Body.Response, nil
 }
 
@@ -67,8 +71,10 @@ func (t *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans telebirr.D
 	if err := initTrans.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
 		t.log.Error(ctx, "All fields are required", zap.Error(err))
+
 		return nil, err
 	}
+
 	InitDDMRes := &telebirr.DDMInitTransactionResponse{
 		Body: &telebirr.InitTransaction{
 			Response: &telebirr.Response{
@@ -85,6 +91,7 @@ func (t *TeleBirr) InitTransDDMRequest(ctx context.Context, initTrans telebirr.D
 			},
 		},
 	}
+
 	return InitDDMRes.Body.Response, nil
 }
 
@@ -94,8 +101,10 @@ func (t *TeleBirr) CancelDDMSubscription(ctx context.Context,
 	if err := cancelReq.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
 		t.log.Error(ctx, "All fields are required", zap.Error(err))
+
 		return nil, err
 	}
+
 	res := &telebirr.ResponseBody{
 		Body: &telebirr.Body{
 			Response: &telebirr.Response{
@@ -122,8 +131,10 @@ func (t *TeleBirr) QueryDDMSubscription(ctx context.Context,
 	if err := query.Validate(); err != nil {
 		err := errors.ErrTelebirrInvalidRequest.Wrap(err, "All fields are required")
 		t.log.Error(ctx, "All fields are required", zap.Error(err))
+
 		return nil, err
 	}
+
 	res := &telebirr.DDMQueryResponse{
 		Body: &telebirr.DDMQuery{
 			Response: &telebirr.Response{
@@ -140,6 +151,7 @@ func (t *TeleBirr) QueryDDMSubscription(ctx context.Context,
 			},
 		},
 	}
+
 	return res.Body.Response, nil
 }
 
@@ -164,6 +176,7 @@ func (t *TeleBirr) CreateMandateCallBackConfirmation(_ context.Context,
 		},
 	}
 	router := gin.Default()
+
 	body, err := json.Marshal(createDDMRes)
 	if err != nil {
 		panic("failed to marshal when sending createDDMResponse body callback Notification: " + err.Error())
@@ -197,6 +210,7 @@ func (t *TeleBirr) InitTransCallBackConfirmation(ctx context.Context,
 		},
 	}
 	router := gin.Default()
+
 	body, err := json.Marshal(InitDDMRes)
 	if err != nil {
 		t.log.Error(ctx,

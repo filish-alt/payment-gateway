@@ -54,7 +54,6 @@ func TestGetDomainPermissionDetail(t *testing.T) {
 			}
 		})
 	})
-
 }
 
 func (g *getTenantPermissionList) aRegisteredPermission(prms *godog.Table) error {
@@ -83,6 +82,7 @@ func (g *getTenantPermissionList) aRegisteredPermission(prms *godog.Table) error
 	}
 
 	permission := opa.RegisterTenantPermission{}
+
 	err = json.Unmarshal([]byte(body), &permission)
 	if err != nil {
 		return err
@@ -114,6 +114,7 @@ func (g *getTenantPermissionList) iAmLoggedInAsASystemUserAndHaveTheAbovePermiss
 	if err != nil {
 		return err
 	}
+
 	user, ok := g.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
@@ -139,6 +140,7 @@ func (g *getTenantPermissionList) iHaveThePermission() error {
 		"mod",
 		[]permission.Permissions{permission.Permissions(g.permission.Name)},
 	)
+
 	return err
 }
 
@@ -148,6 +150,7 @@ func (g *getTenantPermissionList) iSendRequestToGetMyPermissionsWithinTheSystemD
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -157,6 +160,7 @@ func (g *getTenantPermissionList) TheRequestShouldSuccessfully() error {
 	}
 
 	res := &[]opa.Permission{}
+
 	err := g.apiTest.UnmarshalJSONAt(g.apiTest.ResponseBody, "data", res)
 	if err != nil {
 		return err
@@ -176,6 +180,7 @@ func (g *getTenantPermissionList) InitializeScenario(ctx *godog.ScenarioContext)
 			PrimaryKeyName: "id",
 			Data:           g.user,
 		})
+
 		return ctx, err
 	})
 

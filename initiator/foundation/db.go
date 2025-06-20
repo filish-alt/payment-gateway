@@ -23,10 +23,12 @@ func InitDB(url string, log logit.Logger) *pgxpool.Pool {
 
 	config.ConnConfig.Logger = log.Named("pgx")
 	config.MaxConnIdleTime = idleConnTimeout
+
 	conn, err := pgxpool.ConnectConfig(context.Background(), config)
 	if err != nil {
 		log.Fatal(context.Background(), fmt.Sprintf("Failed to connect to database: %v", err))
 	}
+
 	if _, err := conn.Exec(context.Background(), "show tables"); err != nil {
 		log.Fatal(context.Background(), fmt.Sprintf("Failed to ping database: %v", err))
 	}

@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"database/sql"
 	"time"
 
 	"github.com/google/uuid"
@@ -15,12 +16,12 @@ import (
 
 const createWalletTransfer = `-- name: CreateWalletTransfer :one
 INSERT INTO wallet_transfers (
-    from_merchant_id, to_merchant_id, amount, amount_type, reference, actual_transfer_amount,reference_key
+    from_merchant_id, to_merchant_id, amount, amount_type, description, actual_transfer_amount,reference_key
 ) VALUES (
     $1, $2, $3, $4, $5, $6,$7
 )
 RETURNING 
-    id, from_merchant_id, to_merchant_id, amount, amount_type, reference, actual_transfer_amount, status, created_at, updated_at,transaction_id,reference_key
+    id, from_merchant_id, to_merchant_id, amount, amount_type, description, actual_transfer_amount, status, created_at, updated_at,transaction_id,reference_key
 `
 
 type CreateWalletTransferParams struct {
@@ -28,7 +29,7 @@ type CreateWalletTransferParams struct {
 	ToMerchantID         uuid.UUID
 	Amount               decimal.Decimal
 	AmountType           AmountType
-	Reference            string
+	Description          sql.NullString
 	ActualTransferAmount decimal.Decimal
 	ReferenceKey         string
 }
@@ -39,7 +40,7 @@ type CreateWalletTransferRow struct {
 	ToMerchantID         uuid.UUID
 	Amount               decimal.Decimal
 	AmountType           AmountType
-	Reference            string
+	Description          sql.NullString
 	ActualTransferAmount decimal.Decimal
 	Status               Status
 	CreatedAt            time.Time
@@ -54,7 +55,7 @@ func (q *Queries) CreateWalletTransfer(ctx context.Context, arg CreateWalletTran
 		arg.ToMerchantID,
 		arg.Amount,
 		arg.AmountType,
-		arg.Reference,
+		arg.Description,
 		arg.ActualTransferAmount,
 		arg.ReferenceKey,
 	)
@@ -65,7 +66,7 @@ func (q *Queries) CreateWalletTransfer(ctx context.Context, arg CreateWalletTran
 		&i.ToMerchantID,
 		&i.Amount,
 		&i.AmountType,
-		&i.Reference,
+		&i.Description,
 		&i.ActualTransferAmount,
 		&i.Status,
 		&i.CreatedAt,
@@ -82,7 +83,7 @@ SET "status" = COALESCE($2, status),
 "transaction_id" = COALESCE($3, transaction_id), updated_at = NOW()
 WHERE id = $1
 RETURNING 
-    id, from_merchant_id, to_merchant_id, amount, amount_type, reference, actual_transfer_amount, status, created_at, updated_at,transaction_id,reference_key
+    id, from_merchant_id, to_merchant_id, amount, amount_type, description, actual_transfer_amount, status, created_at, updated_at,transaction_id,reference_key
 `
 
 type UpdateWalletTransferParams struct {
@@ -97,7 +98,7 @@ type UpdateWalletTransferRow struct {
 	ToMerchantID         uuid.UUID
 	Amount               decimal.Decimal
 	AmountType           AmountType
-	Reference            string
+	Description          sql.NullString
 	ActualTransferAmount decimal.Decimal
 	Status               Status
 	CreatedAt            time.Time
@@ -115,7 +116,7 @@ func (q *Queries) UpdateWalletTransfer(ctx context.Context, arg UpdateWalletTran
 		&i.ToMerchantID,
 		&i.Amount,
 		&i.AmountType,
-		&i.Reference,
+		&i.Description,
 		&i.ActualTransferAmount,
 		&i.Status,
 		&i.CreatedAt,

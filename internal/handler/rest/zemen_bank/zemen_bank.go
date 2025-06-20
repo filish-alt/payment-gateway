@@ -46,11 +46,13 @@ func (z *zemenbank) Confirm(c *gin.Context) {
 	defer cancel()
 
 	payment := zemenbankDto.PaymentConfirmation{}
+
 	err := c.ShouldBind(&payment)
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid payment confirmation body")
 		z.log.Error(ctx, "invalid payment confirmation body", zap.Error(err))
 		_ = c.Error(err)
+
 		return
 	}
 

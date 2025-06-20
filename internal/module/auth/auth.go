@@ -43,6 +43,7 @@ func (a *auth) Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*d
 	if err != nil {
 		return nil, false, err
 	}
+
 	if !ok { // if user does not exis
 		_, err := a.userPersistence.CreateUsers(ctx, userInfo.Sub)
 		if err != nil {

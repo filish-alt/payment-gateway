@@ -46,7 +46,6 @@ type UserSubscription struct {
 
 func (q *PersistenceDB) GetAllUserSubscriptions(ctx context.Context,
 	param pagewave.FilterParams) ([]UserSubscription, *response.MetaData, error) {
-
 	filterParam := pagewave.GetFilterSQLWithCustomWhere("us.deleted_at IS NULL", param)
 
 	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{
@@ -214,13 +213,16 @@ func (q *PersistenceDB) GetAllUserSubscriptions(ctx context.Context,
 			On:       "pm.id = uspm.payment_method_id",
 		},
 	}, filterParam)
+
 	rows, err := q.pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
 	}
+
 	defer rows.Close()
 
 	result := []UserSubscription{}
+
 	var count int
 
 	for rows.Next() {
@@ -258,9 +260,11 @@ func (q *PersistenceDB) GetAllUserSubscriptions(ctx context.Context,
 
 		result = append(result, i)
 	}
+
 	if err := rows.Err(); err != nil {
 		return nil, nil, err
 	}
+
 	return result, &response.MetaData{Total: count, FilterParams: param}, nil
 }
 

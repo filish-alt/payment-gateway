@@ -156,5 +156,4 @@ func InitRoute(grp *gin.RouterGroup,
 		},
 	}
 	routing.RegisterRoute(grp, userSubscriptionRoutes, zapLogger, authDomains)
-
 }

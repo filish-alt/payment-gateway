@@ -102,6 +102,7 @@ func (c *checkDiscountUsage) theMerchantHasTheFollowingSubscriptionPlans(plans *
 		CallbackURL:     "https://twofcapital.com",
 		Status:          constant.StatusActive,
 	}
+
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
@@ -117,6 +118,7 @@ func (c *checkDiscountUsage) theMerchantHasTheFollowingSubscriptionPlans(plans *
 		Description: "Sewasew music stream",
 		MerchantID:  c.merchant.ID,
 	}
+
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
 		PrimaryKeyName: "id",
@@ -138,6 +140,7 @@ func (c *checkDiscountUsage) theMerchantHasTheFollowingSubscriptionPlans(plans *
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
@@ -220,6 +223,7 @@ func (c *checkDiscountUsage) theMerchantHasDiscountsWithTheFollowingDetails(disc
 	if err != nil {
 		return err
 	}
+
 	for i, d := range c.Discount {
 		d.CurrencyID = c.currency.ID
 		c.Discount[i].PriceAmount = []dto.PriceAmount{
@@ -240,6 +244,7 @@ func (c *checkDiscountUsage) theMerchantHasDiscountsWithTheFollowingDetails(disc
 				Amount:  decimal.NewFromFloat(20),
 			},
 		}
+
 		discountCreated, err := c.PersistDB.CreateMerchantDiscountnew(context.Background(),
 			db.CreateMerchantDiscountnewParams{
 				Code:                 d.DiscountCode,
@@ -259,6 +264,7 @@ func (c *checkDiscountUsage) theMerchantHasDiscountsWithTheFollowingDetails(disc
 		if err != nil {
 			return err
 		}
+
 		if err := c.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
 			dto.CreatePlanDiscount{
 				DiscountID: discountCreated.ID,
@@ -266,6 +272,7 @@ func (c *checkDiscountUsage) theMerchantHasDiscountsWithTheFollowingDetails(disc
 			}); err != nil {
 			return err
 		}
+
 		c.discountCreated = append(c.discountCreated, discountCreated)
 	}
 
@@ -277,6 +284,7 @@ func (c *checkDiscountUsage) theMerchantHasDiscountsWithTheFollowingDetails(disc
 		Logo:                     "tele",
 		RequirePaymentInitiation: constant.StatusBoolNO,
 	}
+
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
 		PrimaryKeyName: "id",
@@ -290,6 +298,7 @@ func (c *checkDiscountUsage) theMerchantHasDiscountsWithTheFollowingDetails(disc
 	if err != nil {
 		return err
 	}
+
 	return nil
 }
 
@@ -310,6 +319,7 @@ func (c *checkDiscountUsage) thereAreAListOfRegisteredCustomers(customers *godog
 		c.customers[i].ID = uuid.New()
 		v.MerchantID = c.customers[i].MerchantID
 		v.ID = c.customers[i].ID
+
 		err = c.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "customers",
 			PrimaryKeyName: "id",
@@ -321,26 +331,31 @@ func (c *checkDiscountUsage) thereAreAListOfRegisteredCustomers(customers *godog
 			return err
 		}
 	}
+
 	return nil
 }
 
 func (c *checkDiscountUsage) theCustomerSubscribesToUsingDiscountCode(customer, plan, code string) error {
 	var customerID, priceID, discountID uuid.UUID
+
 	for i, v := range c.customers {
 		if v.FullName == customer {
 			customerID = c.customers[i].ID
 		}
 	}
+
 	for i, v := range c.price {
 		if v.Name == plan {
 			priceID = c.price[i].ID
 		}
 	}
+
 	for i, v := range c.discountCreated {
 		if v.MerchantDiscountCode == code {
 			discountID = c.discountCreated[i].ID
 		}
 	}
+
 	_, err := c.PersistDB.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
 		ID: discountID,
 		Status: db.NullStatus{
@@ -351,6 +366,7 @@ func (c *checkDiscountUsage) theCustomerSubscribesToUsingDiscountCode(customer, 
 	if err != nil {
 		return err
 	}
+
 	exist, err := c.Persistence.UserSubscription.CheckDiscountUsage(context.Background(), dto.CheckDiscountUsageParams{
 		DiscountID: discountID,
 		CustomerID: customerID,
@@ -359,7 +375,9 @@ func (c *checkDiscountUsage) theCustomerSubscribesToUsingDiscountCode(customer, 
 	if err != nil {
 		return err
 	}
+
 	c.result = exist
+
 	return nil
 }
 
@@ -373,6 +391,7 @@ func (c *checkDiscountUsage) theCustomerHasAlreadyUsedDiscountCodeFor(customer, 
 			c.discountID = c.discountCreated[i].ID
 		}
 	}
+
 	_, err := c.PersistDB.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
 		ID: c.discountID,
 		Status: db.NullStatus{
@@ -383,23 +402,27 @@ func (c *checkDiscountUsage) theCustomerHasAlreadyUsedDiscountCodeFor(customer, 
 	if err != nil {
 		return err
 	}
+
 	userSubscription := dto.UserSubscription{
 		ID:           uuid.New(),
 		ThirdPartyID: uuid.NewString(),
 		Status:       constant.StatusActive,
 		DiscountID:   c.discountID,
 	}
+
 	for i, v := range c.customers {
 		if v.FullName == customer {
 			c.customerID = c.customers[i].ID
 			userSubscription.Customer = dto.Customer{ID: c.customers[i].ID}
 		}
 	}
+
 	for i, v := range c.price {
 		if v.Name == plan {
 			userSubscription.Price.ID = c.price[i].ID
 		}
 	}
+
 	c.userSubscription = append(c.userSubscription, userSubscription)
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscriptions",
@@ -425,11 +448,13 @@ func (c *checkDiscountUsage) theCustomerHasAlreadyUsedDiscountCodeFor(customer, 
 
 func (c *checkDiscountUsage) theCustomerAttemptsToSubscribeToUsingTheSameDiscountCode(plan string) error {
 	var priceID uuid.UUID
+
 	for i, v := range c.price {
 		if v.Name == plan {
 			priceID = c.price[i].ID
 		}
 	}
+
 	exist, err := c.Persistence.UserSubscription.CheckDiscountUsage(context.Background(), dto.CheckDiscountUsageParams{
 		DiscountID: c.discountID,
 		CustomerID: c.customerID,
@@ -438,7 +463,9 @@ func (c *checkDiscountUsage) theCustomerAttemptsToSubscribeToUsingTheSameDiscoun
 	if err != nil {
 		return err
 	}
+
 	c.result = exist
+
 	return nil
 }
 
@@ -452,6 +479,7 @@ func (c *checkDiscountUsage) subscribersSubscribeFromTheAboveGivenPlansWithDisco
 			c.discountID = c.discountCreated[i].ID
 		}
 	}
+
 	_, err := c.PersistDB.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
 		ID: c.discountID,
 		Status: db.NullStatus{
@@ -462,6 +490,7 @@ func (c *checkDiscountUsage) subscribersSubscribeFromTheAboveGivenPlansWithDisco
 	if err != nil {
 		return err
 	}
+
 	for i := 0; i < arg1; i++ {
 		c.userSubscription = append(c.userSubscription, dto.UserSubscription{
 			ID:           uuid.New(),
@@ -490,24 +519,29 @@ func (c *checkDiscountUsage) subscribersSubscribeFromTheAboveGivenPlansWithDisco
 			er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 			c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 				"unable to create user subscription", zap.Error(er))
+
 			return err
 		}
 	}
+
 	return nil
 }
 
 func (c *checkDiscountUsage) theCustomerTriesToSubscribeToUsingTheSameDiscountCode(customer, plan string) error {
 	var priceID, customerID uuid.UUID
+
 	for i, v := range c.price {
 		if v.Name == plan {
 			priceID = c.price[i].ID
 		}
 	}
+
 	for i, v := range c.customers {
 		if v.FullName == customer {
 			customerID = c.customers[i].ID
 		}
 	}
+
 	exist, err := c.Persistence.UserSubscription.CheckDiscountUsage(context.Background(), dto.CheckDiscountUsageParams{
 		DiscountID: c.discountID,
 		CustomerID: customerID,
@@ -516,7 +550,9 @@ func (c *checkDiscountUsage) theCustomerTriesToSubscribeToUsingTheSameDiscountCo
 	if err != nil {
 		return err
 	}
+
 	c.result = exist
+
 	return nil
 }
 
@@ -549,6 +585,7 @@ func (c *checkDiscountUsage) InitializeScenario(ctx *godog.ScenarioContext) {
 			c.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		c.userSubscription = nil
 		c.discountCreated = nil
 		c.Discount = nil
@@ -557,6 +594,7 @@ func (c *checkDiscountUsage) InitializeScenario(ctx *godog.ScenarioContext) {
 		c.customerID = uuid.Nil
 		c.discountID = uuid.Nil
 		c.result = false
+
 		return ctx, nil
 	})
 }

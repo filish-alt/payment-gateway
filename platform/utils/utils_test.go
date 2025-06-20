@@ -19,6 +19,7 @@ func TestEATTime(t *testing.T) {
 	// Get the current time in the expected location
 	extime := time.Now().In(expectedLoc)
 	extstring := extime.Format("2006-01-02 15:04:05")
+
 	expectedTime, err := time.Parse(expectedLayout, extstring)
 	if err != nil {
 		t.Errorf("Error parsing time: %v", err)
@@ -28,12 +29,14 @@ func TestEATTime(t *testing.T) {
 	if err != nil {
 		t.Errorf("Error calling EATTime: %v", err)
 	}
+
 	fmt.Println("expectedTime", actualTime)
 	// Parse the actual time string using the expected layout
 	parsedTime, err := time.Parse(expectedLayout, actualTime)
 	if err != nil {
 		t.Errorf("Error parsing time: %v", err)
 	}
+
 	fmt.Println("expectedTime", expectedTime)
 	// Compare the parsed time with the expected time
 	if parsedTime.Equal(expectedTime) != true {

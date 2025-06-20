@@ -59,7 +59,6 @@ func TestEnatbankCallback(t *testing.T) {
 				}
 			})
 		})
-
 }
 
 func (p *enatbankCallbackTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) error {
@@ -69,10 +68,12 @@ func (p *enatbankCallbackTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
@@ -95,10 +96,12 @@ func (p *enatbankCallbackTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 	}
 
 	p.merchant = m
+
 	_, tokenID, err := p.Platform.Token.CreatePasetoToken(m.ID, uuid.New(), time.Hour*24)
 	if err != nil {
 		return err
 	}
+
 	webHookSecret := p.Platform.Token.GenerateRandomKey()
 	merchantKey := map[string]any{
 		"id":             uuid.New(),
@@ -107,6 +110,7 @@ func (p *enatbankCallbackTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 		"merchant_id":    p.merchant.ID,
 		"status":         constant.StatusActive,
 	}
+
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchant_keys",
 		PrimaryKeyName: "id",
@@ -117,6 +121,7 @@ func (p *enatbankCallbackTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
 	_, err = p.PersistDB.CreateAccounts(context.Background(), db.CreateAccountsParams{
 		MerchantID:              p.merchant.ID,
 		AssetAccountID:          "10001",
@@ -157,6 +162,7 @@ func (p *enatbankCallbackTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 		PrimaryKeyName: "id",
 		Data:           p.branch,
 	})
+
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
@@ -174,6 +180,7 @@ func (p *enatbankCallbackTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 		PrimaryKeyName: "id",
 		Data:           p.currency,
 	})
+
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
@@ -198,6 +205,7 @@ func (p *enatbankCallbackTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 	if err != nil {
 		return err
 	}
+
 	if p.config, err = p.PersistDB.AddConfig(context.Background(), db.AddConfigParams{
 		MinPayout:  decimal.NewFromInt(10),
 		MaxPayout:  decimal.NewFromInt(1000000),
@@ -207,11 +215,11 @@ func (p *enatbankCallbackTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 	}); err != nil {
 		return err
 	}
+
 	return nil
 }
 
 func (p *enatbankCallbackTest) thereIsAProcessingPayment(paymentData *godog.Table) error {
-
 	body, err := p.apiTest.ReadRow(paymentData, []src.Type{
 		{
 			Column: "amount",
@@ -264,10 +272,12 @@ func (p *enatbankCallbackTest) thereIsAProcessingPayment(paymentData *godog.Tabl
 
 	pID := uuid.New()
 	p.paymentID = pID
+
 	wallet, err := p.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), p.merchant.ID)
 	if err != nil {
 		return err
 	}
+
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
 		PrimaryKeyName: "id",
@@ -302,16 +312,21 @@ func (p *enatbankCallbackTest) theCallbackConfirmationData(callback *godog.Table
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &p.request)
 	if err != nil {
 		return err
 	}
+
 	p.request.OrderID = p.paymentID.String()
+
 	b, err := json.Marshal(p.request)
 	if err != nil {
 		return err
 	}
+
 	p.apiTest.Body = string(b)
+
 	return nil
 }
 
@@ -319,6 +334,7 @@ func (p *enatbankCallbackTest) theBankSendCallbackForProcessingPayment() error {
 	p.apiTest.URL = "/v2/payment-intents/enatbank/confirm"
 	p.apiTest.SetHeader("Content-Type", "application/json")
 	p.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -330,9 +346,9 @@ func (p *enatbankCallbackTest) theCallbackShouldSuccessful() error {
 	return p.apiTest.AssertStatusCode(http.StatusOK)
 }
 func (p *enatbankCallbackTest) thePaymentShouldBe(PaymentStatus string) error {
-
 	//get the payment intent and check it is succeeded
 	response := enatbank.EBSubscriptionConfirmationForSystem{}
+
 	err := p.apiTest.UnmarshalResponseBodyPath("data", &response)
 	if err != nil {
 		return err
@@ -344,6 +360,7 @@ func (p *enatbankCallbackTest) thePaymentShouldBe(PaymentStatus string) error {
 	if err != nil {
 		return err
 	}
+
 	return p.apiTest.AssertEqual(string(payment.Status), PaymentStatus)
 }
 
@@ -351,6 +368,7 @@ func (p *enatbankCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		p.apiTest.Method = http.MethodPost
 		p.apiTest.SetHeader("Content-Type", "application/json")
+
 		return ctx, nil
 	})
 
@@ -370,6 +388,7 @@ func (p *enatbankCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
 			p.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

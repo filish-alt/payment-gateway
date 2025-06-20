@@ -30,5 +30,6 @@ func CreateBranch(db *pgxpool.Pool, param *dto.Branch) error {
 		param.Website,
 		param.IsDefault,
 	)
+
 	return err
 }

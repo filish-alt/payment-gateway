@@ -61,10 +61,12 @@ func (q *qrPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) 
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 
 	merchantSeed := seed.Seed{
@@ -131,6 +133,7 @@ func (q *qrPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) 
 
 func (q *qrPaymentTest) theMerchantHasAnExistingWallet(wallet *godog.Table) error {
 	var err error
+
 	q.wallet, err = q.apiTest.ReadRowToMapString(wallet)
 	if err != nil {
 		return err
@@ -296,6 +299,7 @@ func (q *qrPaymentTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		}
 
 		q.qrCode = nil
+
 		return ctx, nil
 	})
 

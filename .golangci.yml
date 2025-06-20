@@ -1,7 +1,7 @@
 version: "2"
 output:
   formats:
-    junit-xml:
+    checkstyle:
       path: lint_report.xml
 linters:
   enable:
@@ -18,9 +18,20 @@ linters:
     - revive
     - tagliatelle
     - unparam
+    - wsl           
+    - whitespace    
+    - noctx         
+    - errname       
   disable:
     - govet
+  presets:
+    - comment
+    - bugs
+    - performance
+    - error
   settings:
+    cyclop:
+      max-complexity: 15
     errcheck:
       check-type-assertions: true
       check-blank: true
@@ -47,8 +58,6 @@ issues:
   max-same-issues: 0
   fix: true
 formatters:
-  enable:
-    - gofmt
   exclusions:
     generated: lax
     paths:

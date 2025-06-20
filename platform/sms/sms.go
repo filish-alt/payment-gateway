@@ -19,6 +19,7 @@ func (s *sms) Send(ctx context.Context, msg dto.Message, cred *state.SMSCred) er
 		err := errors.ErrAirtimeInvalidRequest.Wrap(err,
 			"All fields are required")
 		s.log.Error(ctx, "All fields are required", zap.Error(err))
+
 		return err
 	}
 

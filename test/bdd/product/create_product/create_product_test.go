@@ -87,6 +87,7 @@ func (c *createProduct) fillOutTheFollowingDetailsAboutTheProgram(product *godog
 	}
 
 	c.apiTest.Body = body
+
 	return c.apiTest.UnmarshalJSON([]byte(body), &c.product)
 }
 
@@ -96,6 +97,7 @@ func (c *createProduct) iSendARequestToCreateTheProduct() error {
 	c.apiTest.SetHeader("Content-Type", "application/json")
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -127,12 +129,14 @@ func (c *createProduct) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := c.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	c.acc, err = sso.GetAccessTokenFor(user, &c.Platform.SSO)
+
 	return err
 }
 
@@ -144,6 +148,7 @@ func (c *createProduct) iHaveThePermission(perm string) error {
 
 	tenant := c.merchant.ID.String()
 	_, err := c.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 
@@ -155,6 +160,7 @@ func (c *createProduct) InitializeScenario(ctx *godog.ScenarioContext) {
 		if err != nil {
 			return nil, err
 		}
+
 		return ctx, nil
 	})
 	ctx.Step(`^a merchant has been registered in the system$`, c.aMerchantHasBeenRegisteredInTheSystem)

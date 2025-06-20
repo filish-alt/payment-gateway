@@ -30,6 +30,7 @@ func (s *userSubscription) AirtimeDataSync(ctx context.Context,
 		//unsubscription
 		return s.AirtimeUnsubscribe(ctx, req)
 	}
+
 	return fmt.Errorf("not implemented")
 }
 func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
@@ -40,18 +41,22 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 	if err != nil {
 		return err
 	}
+
 	cu := dto.Customer{}
 	cu.MerchantID = pr.Product.MerchantID
+
 	switch req.Body.SyncOrderRelation.UserID.Type {
 	case 0:
 		phoneNum := phonenumber.Parse(req.Body.SyncOrderRelation.UserID.ID, "ET")
 		if phoneNum == "" {
 			return errors.ErrInvalidUserInput.New("Please provide a valid phone number")
 		}
+
 		cu.PhoneNumber = phoneNum
 	case 11:
 		cu.Email = req.Body.SyncOrderRelation.UserID.ID
 	}
+
 	cust, err := s.customerPersistence.CreateCustomer(ctx, cu)
 	if err != nil {
 		return err
@@ -61,10 +66,12 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 	if err != nil {
 		return err
 	}
+
 	if exist {
 		err := errors.ErrBadRequest.New("you have active subscription")
 		s.logger.Error(ctx, "Already have subscription",
 			zap.Any("customer-id", cu.ID), zap.Error(err))
+
 		sms := dto.Message{
 			To: cu.PhoneNumber,
 			Body: fmt.Sprintf(`Sorry, you have already subscribed for %v.
@@ -75,16 +82,20 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 		if err := s.sms.Send(ctx, sms, nil); err != nil {
 			s.logger.Error(ctx, "failed to send sms", zap.Error(err))
 		}
+
 		return err
 	}
+
 	exists, err := s.userSubscriptionPersistence.CheckIfCustomerHaveInProcessSubscriptions(ctx, cu.ID)
 	if err != nil {
 		return err
 	}
+
 	if exists {
 		err := errors.ErrBadRequest.New("you have subscription in progres")
 		s.logger.Error(ctx, "userSubscription is on process",
 			zap.Any("customer-id", cu.ID), zap.Error(err))
+
 		sms := dto.Message{
 			To: cu.PhoneNumber,
 			Body: `Sorry, you have subscription in process.
@@ -95,12 +106,15 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 		if err := s.sms.Send(ctx, sms, nil); err != nil {
 			s.logger.Error(ctx, "failed to send sms", zap.Error(err))
 		}
+
 		return err
 	}
+
 	merchant, err := s.merchantPersistence.GetMerchantByID(ctx, pr.Product.MerchantID)
 	if err != nil {
 		return err
 	}
+
 	us, err := s.userSubscriptionPersistence.CreateUserSubscription(ctx,
 		dto.CreateUserSubscription{
 			Customer:     *cust,
@@ -112,7 +126,9 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 	if err != nil {
 		return err
 	}
+
 	us.Price = *pr
+
 	return s.AirtimeFirstPaymentInitiator(ctx, *us)
 }
 func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.Envelope) error {
@@ -122,12 +138,14 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 	if err != nil {
 		return err
 	}
+
 	cu, err := s.customerPersistence.GetCustomerByPhoneNum(ctx,
 		req.Body.SyncOrderRelation.UserID.ID,
 		pr.Product.MerchantID)
 	if err != nil {
 		return err
 	}
+
 	us, err := s.userSubscriptionPersistence.GetUserSubscriptionByStatus(ctx,
 		dto.GetUserSubscriptionsStatus{
 			CustomerID: cu.ID,
@@ -161,7 +179,6 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 		} else {
 			return err
 		}
-
 	} else {
 		if _, err := s.userSubscriptionPersistence.UpdateUserSubscriptionPaymentMethod(ctx,
 			dto.UpdateUserSubscriptionMethodsParams{
@@ -172,6 +189,7 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 			return err
 		}
 	}
+
 	if pr.ImmediateCancelRequire == constant.StatusBoolNO &&
 		us.Status == constant.StatusActive {
 		_, err = s.userSubscriptionPersistence.UpdateUserSubscription(ctx,
@@ -217,14 +235,15 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 			return err
 		}
 	}
+
 	sms := dto.Message{
 		To: cu.PhoneNumber,
 		Body: fmt.Sprintf(`Dear Customer, you have successfully unsubscribed from %s.
 		 No more service will be delivered via our portal. Thank You!`, pr.Name),
 		SmsType: "Unicode",
 	}
-	return s.sms.Send(ctx, sms, nil)
 
+	return s.sms.Send(ctx, sms, nil)
 }
 func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 	us dto.UserSubscription) error {
@@ -233,6 +252,7 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 	if err != nil {
 		return err
 	}
+
 	pr, err := s.pricePersistence.GetPriceByID(ctx, dto.GetPriceParams{
 		ID:         us.Price.ID,
 		ServiceID:  "",
@@ -241,12 +261,15 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 	if err != nil {
 		return err
 	}
+
 	paymentMethod, err := s.paymentMethodPersistence.GetPaymentMethodByDetail(ctx,
 		constant.Airtime)
 	if err != nil {
 		return err
 	}
+
 	custom := false
+
 	paymentProviderConfig, ok, err := s.paymentProvider.CheckPaymentProvider(ctx,
 		dto.CheckMerchantProviderConfig{
 			MerchantID:        merchant.ID,
@@ -256,6 +279,7 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 	if err != nil {
 		return err
 	}
+
 	providerConfig := &s.airtimeConfig
 	if ok {
 		providerConfig, ok = paymentProviderConfig.Config.(*state.AirtimeConfig)
@@ -268,8 +292,10 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 				zap.String("merchant_id", us.Customer.MerchantID.String()),
 				zap.Error(err),
 			)
+
 			return err
 		}
+
 		custom = true
 	}
 
@@ -286,14 +312,17 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 	if err != nil {
 		return err
 	}
+
 	config, err := s.config.GetConfig(ctx)
 	if err != nil {
 		return err
 	}
+
 	serviceFee := config.ServiceFee
 	if !merchant.ServiceFee.IsZero() {
 		serviceFee = merchant.ServiceFee
 	}
+
 	surCharge := decimal.Zero
 	if us.Price.SurchargeMerchant == constant.StatusBoolNO {
 		surCharge = us.Price.Amount.Mul(
@@ -328,6 +357,7 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 	if err != nil {
 		return err
 	}
+
 	sc := dto.SubscriptionPaymentConfirmation{
 		Payment:                *paymentIntent,
 		PaymentMethodName:      constant.Airtime,
@@ -341,12 +371,15 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 		if err != nil {
 			return err
 		}
+
 		sc.MerchantProviderAccount = account.AirtimeAccountIn
 	}
+
 	cust, err := s.customerPersistence.GetCustomerByID(ctx, us.Customer.ID)
 	if err != nil {
 		return err
 	}
+
 	MSISDN := cust.PhoneNumber
 	if MSISDN == "" {
 		MSISDN = cust.Email
@@ -359,13 +392,14 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 			Amount:           pr.Amount,
 			AcknowledgmentID: us.ThirdPartyID,
 		}, providerConfig); errA != nil {
-
 		sc.PaymentSucceeded = constant.StatusBoolNO
 		sc.ReasonFailed = errA.Error()
+
 		exist, err := s.userSubscriptionPersistence.CheckExistedUSPMToday(ctx, us.ID)
 		if err != nil {
 			return err
 		}
+
 		if !exist {
 			sms := dto.Message{
 				To: us.Customer.PhoneNumber,
@@ -378,6 +412,7 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 					service %v, when you recharge the balance, we will notify 
 					your subscription information.`, pr.Name)
 			}
+
 			err = s.sms.Send(ctx, sms, nil)
 			if err != nil {
 				s.logger.Error(ctx, "failed to send sms", zap.Error(err))
@@ -390,10 +425,12 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 	if _, err = s.ConfirmUserSubscriptionPaymentCallBack(ctx, sc, providerConfig, custom); err != nil {
 		return err
 	}
+
 	effectiveTime, err := utils.EATTime()
 	if err != nil {
 		return errors.ErrInternalServerError.New("failed to get effective time")
 	}
+
 	if sc.PaymentSucceeded == constant.StatusBoolYes {
 		sms := dto.Message{
 			To: us.Customer.PhoneNumber,
@@ -407,6 +444,7 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 			s.logger.Error(ctx, "failed to send sms", zap.Error(err))
 		}
 	}
+
 	return nil
 }
 func (s *userSubscription) AirtimeRecurringFirstPayment(ctx context.Context) {
@@ -415,6 +453,7 @@ func (s *userSubscription) AirtimeRecurringFirstPayment(ctx context.Context) {
 		s.logger.Error(ctx, "failed to get user subscriptions with status pending", zap.Error(err))
 		return
 	}
+
 	for i := range us {
 		err := s.AirtimeFirstPaymentInitiator(ctx, us[i])
 		if err != nil {
@@ -472,6 +511,7 @@ func (s *userSubscription) InitiateRecurringPaymentsWithAirtime(
 			s.logger.Error(ctx, "failed to get account", zap.Error(err))
 			return
 		}
+
 		sc.MerchantProviderAccount = account.AirtimeAccountIn
 	}
 
@@ -485,6 +525,7 @@ func (s *userSubscription) HandleAirtimeCallback(ctx context.Context, callback d
 	if err := callback.Validate(nil); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		s.logger.Error(ctx, "invalid input", zap.Error(err))
+
 		return err
 	}
 
@@ -504,7 +545,9 @@ func (s *userSubscription) HandleAirtimeCallback(ctx context.Context, callback d
 			zap.Error(err),
 			zap.String("channel", string(constant.PubSubCallbackNotify)),
 			zap.String("callback-id", cb.ID.String()))
+
 		return err
 	}
+
 	return nil
 }

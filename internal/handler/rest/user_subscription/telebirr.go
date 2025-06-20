@@ -12,6 +12,7 @@ import (
 func (s *userSubscription) TeleDDMCreateCallback(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
 	defer cancel()
+
 	create := &telebirr.ResponseBody{}
 	if err := c.ShouldBindXML(&create); err != nil {
 		c.XML(http.StatusBadRequest, nil)
@@ -22,6 +23,7 @@ func (s *userSubscription) TeleDDMCreateCallback(c *gin.Context) {
 	if err != nil {
 		s.logger.Error(context.Background(), "Error on TeleBirr CreateMandate Module", zap.Error(err))
 	}
+
 	c.Header("Content-Type", "text/plain;charset=UTF-8")
 	c.Header("Transfer-Encoding", "chunked")
 	c.Header("Connection", "keep-alive")
@@ -36,11 +38,13 @@ func (s *userSubscription) TeleDDMCreateCallback(c *gin.Context) {
 func (s *userSubscription) TeleDDMInitTransCallback(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
 	defer cancel()
+
 	trans := &telebirr.DDMInitTransactionResponse{}
 	if err := c.ShouldBindXML(&trans); err != nil {
 		c.XML(http.StatusBadRequest, nil)
 		return
 	}
+
 	err := s.module.ConfirmInitTransDDMCallback(ctx, trans.Body.Result)
 	if err != nil {
 		s.logger.Error(context.Background(), "Error in inittrans callback module")
@@ -59,14 +63,17 @@ func (s *userSubscription) TeleDDMInitTransCallback(c *gin.Context) {
 func (s *userSubscription) TeleDDMCancelSubscriptionCallback(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
 	defer cancel()
+
 	req := &telebirr.ResponseBody{}
 	if err := c.ShouldBindXML(req); err != nil {
 		c.XML(http.StatusBadRequest, nil)
 		return
 	}
+
 	if err := s.module.ConfirmCancelDDMCallback(ctx, *req.Body.Result); err != nil {
 		s.logger.Error(ctx, "Error while updating user mandate")
 	}
+
 	c.Header("Content-Type", "text/plain;charset=UTF-8")
 	c.Header("Transfer-Encoding", "chunked")
 	c.Header("Connection", "keep-alive")
@@ -76,21 +83,23 @@ func (s *userSubscription) TeleDDMCancelSubscriptionCallback(c *gin.Context) {
 	if err != nil {
 		s.logger.Error(ctx, "error writing response")
 	}
-
 }
 
 func (s *userSubscription) TeleDDMQueryCallback(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
 	defer cancel()
+
 	query := &telebirr.DDMQueryResponse{}
 	if err := c.ShouldBindXML(&query); err != nil {
 		c.XML(http.StatusBadRequest, nil)
 		return
 	}
+
 	err := s.module.ConfirmQueryDDMCallBack(ctx, *query.Body.Result)
 	if err != nil {
 		s.logger.Error(ctx, "unable to send update user mandates paymentprovider mandateID")
 	}
+
 	c.Header("Content-Type", "text/plain;charset=UTF-8")
 	c.Header("Transfer-Encoding", "chunked")
 	c.Header("Connection", "keep-alive")

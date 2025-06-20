@@ -67,13 +67,13 @@ func TestGenerateMerchantKeyS(t *testing.T) {
 				}
 			})
 		})
-
 }
 func (c *generateToken) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) error {
 	body, err := c.apiTest.ReadRow(merchant, nil, true)
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &c.merchant)
 	if err != nil {
 		return err
@@ -106,6 +106,7 @@ func (c *generateToken) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) 
 	if err != nil {
 		return err
 	}
+
 	webHookSecret := c.Platform.Token.GenerateRandomKey()
 
 	c.merchantKey = map[string]any{
@@ -120,12 +121,15 @@ func (c *generateToken) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) 
 		PrimaryKeyName: "id",
 		Data:           c.merchantKey,
 	})
+
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
 	c.token = token
+
 	account, err := c.PersistDB.CreateAccounts(context.Background(), db.CreateAccountsParams{
 		MerchantID:              c.merchant.ID,
 		AssetAccountID:          "1000",
@@ -148,6 +152,7 @@ func (c *generateToken) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) 
 	if err != nil {
 		return err
 	}
+
 	if _, err = c.PersistDB.UpdateAccounts(context.Background(),
 		db.UpdateAccountsParams{
 			ID:                        account.ID,
@@ -174,6 +179,7 @@ func (c *generateToken) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) 
 		PrimaryKeyName: "id",
 		Data:           c.branch,
 	})
+
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
@@ -191,11 +197,13 @@ func (c *generateToken) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) 
 		PrimaryKeyName: "id",
 		Data:           c.currency,
 	})
+
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
 	c.paymentMethod = dto.PaymentMethod{
 		ID:    uuid.New(),
 		Label: "cbemobile",
@@ -203,6 +211,7 @@ func (c *generateToken) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) 
 		Logo:  "cbe",
 		// Status: dto.StatusBoolYES,
 	}
+
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
 		PrimaryKeyName: "id",
@@ -216,6 +225,7 @@ func (c *generateToken) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) 
 	if err != nil {
 		return err
 	}
+
 	return c.Platform.Opa.CreateTenant(context.Background(),
 		opa.CreateTenant{
 			TenantName: c.merchant.ID.String(),
@@ -242,7 +252,9 @@ func (c *generateToken) generateMerchantPaymentKeySuccessfully() error {
 	if err != nil {
 		return err
 	}
+
 	c.acc = secretToken
+
 	return nil
 }
 
@@ -251,6 +263,7 @@ func (c *generateToken) iAmLoggedInAsAMerchantUser() error {
 		"id":     uuid.NewString(),
 		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
 	}
+
 	err := c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "users",
 		PrimaryKeyName: "id",
@@ -259,12 +272,14 @@ func (c *generateToken) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := c.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	_, err = sso.GetAccessTokenFor(user, &c.Platform.SSO)
+
 	return err
 }
 
@@ -281,6 +296,7 @@ func (c *generateToken) iRequestToGenerateBillerToken() error {
 	c.apiTest.URL = "/v2/cbemobile/token"
 	c.apiTest.SetHeader("Content-Type", "application/x-www-form-urlencoded")
 	c.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -289,10 +305,12 @@ func (c *generateToken) iSendQueryRequest() error {
 		return fmt.Errorf("expected status code %d but got %d",
 			http.StatusOK, c.apiTest.Response.Code)
 	}
+
 	var res cbemobile.TokenResponse
 	if err := c.apiTest.UnmarshalJSON(c.apiTest.ResponseBody, &res); err != nil {
 		return err
 	}
+
 	c.acc = res.AccessToken
 	body := cbemobile.CBEMobileQueryRequest{
 		DestinationAPIName: "THIRD PARTY_QUERY",
@@ -306,16 +324,19 @@ func (c *generateToken) iSendQueryRequest() error {
 			},
 		},
 	}
+
 	jbody, err := json.Marshal(body)
 	if err != nil {
 		return err
 	}
+
 	c.apiTest.Body = string(jbody)
 	c.apiTest.Method = http.MethodPost
 	c.apiTest.URL = "/v2/cbemobile/query"
 	c.apiTest.SetHeader("Content-Type", "application/x-www-form-urlencoded")
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
+
 	return nil
 }
 func (c *generateToken) iSendPaymentRequest() error {
@@ -323,10 +344,12 @@ func (c *generateToken) iSendPaymentRequest() error {
 		return fmt.Errorf("expected status code %d but got %d",
 			http.StatusOK, c.apiTest.Response.Code)
 	}
+
 	var resq cbemobile.CBEMobileQueryResponse
 	if err := c.apiTest.UnmarshalJSON(c.apiTest.ResponseBody, &resq); err != nil {
 		return err
 	}
+
 	c.cbemobileQueryRes = resq
 	body := cbemobile.CBEMobilePaymentRequest{
 		DestinationAPIName: "THIRD PARTY_PAYMENT",
@@ -342,32 +365,39 @@ func (c *generateToken) iSendPaymentRequest() error {
 			},
 		},
 	}
+
 	jbody, err := json.Marshal(body)
 	if err != nil {
 		return err
 	}
+
 	c.apiTest.Body = string(jbody)
 	c.apiTest.Method = http.MethodPost
 	c.apiTest.URL = "/v2/cbemobile/payment"
 	c.apiTest.SetHeader("Content-Type", "application/x-www-form-urlencoded")
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
+
 	return nil
 }
 func (c *generateToken) iSendQueryRequestWithInvalidToken() error {
 	var err error
+
 	token, _, err := c.Platform.Token.CreatePasetoToken(uuid.New(), uuid.New(), time.Hour)
 	if err != nil {
 		return err
 	}
+
 	if c.apiTest.Response.Code != http.StatusOK {
 		return fmt.Errorf("expected status code %d but got %d",
 			http.StatusOK, c.apiTest.Response.Code)
 	}
+
 	var res cbemobile.TokenResponse
 	if err := c.apiTest.UnmarshalJSON(c.apiTest.ResponseBody, &res); err != nil {
 		return err
 	}
+
 	c.acc = res.AccessToken
 	body := cbemobile.CBEMobileQueryRequest{
 		DestinationAPIName: "THIRD PARTY_QUERY",
@@ -381,16 +411,19 @@ func (c *generateToken) iSendQueryRequestWithInvalidToken() error {
 			},
 		},
 	}
+
 	jbody, err := json.Marshal(body)
 	if err != nil {
 		return err
 	}
+
 	c.apiTest.Body = string(jbody)
 	c.apiTest.Method = http.MethodPost
 	c.apiTest.URL = "/v2/cbemobile/query"
 	c.apiTest.SetHeader("Content-Type", "application/x-www-form-urlencoded")
 	c.apiTest.SetHeader("Authorization", "Bearer "+token)
 	c.apiTest.SendRequest()
+
 	return nil
 }
 func (c *generateToken) iRequestToGenerateBillerTokenWithTheFollowingDetails(token *godog.Table) error {
@@ -398,7 +431,9 @@ func (c *generateToken) iRequestToGenerateBillerTokenWithTheFollowingDetails(tok
 	if err != nil {
 		return err
 	}
+
 	req := cbemobile.TokenRequest{}
+
 	err = json.Unmarshal([]byte(bodyJSON), &req)
 	if err != nil {
 		return err
@@ -408,6 +443,7 @@ func (c *generateToken) iRequestToGenerateBillerTokenWithTheFollowingDetails(tok
 	body.Set("grant_type", req.GrantType)
 	body.Set("client_secret", c.acc)
 	body.Set("scope", req.Scope)
+
 	if req.ClientID != "" {
 		body.Set("client_id", c.merchantPaymentKey.ClientID)
 	}
@@ -418,6 +454,7 @@ func (c *generateToken) iRequestToGenerateBillerTokenWithTheFollowingDetails(tok
 	c.apiTest.URL = "/v2/cbemobile/token"
 	c.apiTest.SetHeader("Content-Type", "application/x-www-form-urlencoded")
 	c.apiTest.SendRequest()
+
 	return nil
 }
 func (c *generateToken) iSendQueryRequestWithTheFollowingDetails(query *godog.Table) error {
@@ -425,35 +462,43 @@ func (c *generateToken) iSendQueryRequestWithTheFollowingDetails(query *godog.Ta
 		return fmt.Errorf("expected status code %d but got %d",
 			http.StatusOK, c.apiTest.Response.Code)
 	}
+
 	var res cbemobile.TokenResponse
 	if err := c.apiTest.UnmarshalJSON(c.apiTest.ResponseBody, &res); err != nil {
 		return err
 	}
+
 	c.acc = res.AccessToken
 	// read body from table
 	bodyJSON, err := c.apiTest.ReadRow(query, nil, true)
 	if err != nil {
 		return err
 	}
+
 	req := cbemobile.CBEMobileQueryRequest{}
+
 	err = json.Unmarshal([]byte(bodyJSON), &req)
 	if err != nil {
 		return err
 	}
+
 	req.AdditionalFields = []cbemobile.KeyValuePair{{
 		Key:   "amount",
 		Value: "10.00",
 	}}
+
 	jbody, err := json.Marshal(req)
 	if err != nil {
 		return err
 	}
+
 	c.apiTest.Body = string(jbody)
 	c.apiTest.Method = http.MethodPost
 	c.apiTest.URL = "/v2/cbemobile/query"
 	c.apiTest.SetHeader("Content-Type", "application/x-www-form-urlencoded")
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
+
 	return nil
 }
 func (c *generateToken) iSendPaymentRequestWithTheFollowingDetails(payment *godog.Table) error {
@@ -461,21 +506,26 @@ func (c *generateToken) iSendPaymentRequestWithTheFollowingDetails(payment *godo
 		return fmt.Errorf("expected status code %d but got %d",
 			http.StatusOK, c.apiTest.Response.Code)
 	}
+
 	var resq cbemobile.CBEMobileQueryResponse
 	if err := c.apiTest.UnmarshalJSON(c.apiTest.ResponseBody, &resq); err != nil {
 		return err
 	}
+
 	c.cbemobileQueryRes = resq
 	// read body from table
 	bodyJSON, err := c.apiTest.ReadRow(payment, nil, true)
 	if err != nil {
 		return err
 	}
+
 	req := cbemobile.CBEMobilePaymentRequest{}
+
 	err = json.Unmarshal([]byte(bodyJSON), &req)
 	if err != nil {
 		return err
 	}
+
 	req.AdditionalFields = []cbemobile.KeyValuePair{
 		{
 			Key:   constant.PaymentIntentID,
@@ -483,22 +533,27 @@ func (c *generateToken) iSendPaymentRequestWithTheFollowingDetails(payment *godo
 		},
 	}
 	req.Timestamp = time.Now().Format(time.RFC3339)
+
 	if req.EndToEndTxnID != "" {
 		req.EndToEndTxnID = c.cbemobileQueryRes.EndToEndTxnID
 	}
+
 	if req.BillID != "" {
 		req.BillID = c.cbemobileQueryRes.BillId
 	}
+
 	body, err := json.Marshal(req)
 	if err != nil {
 		return err
 	}
+
 	c.apiTest.Body = string(body)
 	c.apiTest.Method = http.MethodPost
 	c.apiTest.URL = "/v2/cbemobile/payment"
 	c.apiTest.SetHeader("Content-Type", "application/x-www-form-urlencoded")
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
+
 	return nil
 }
 func (c *generateToken) iShouldSeeFailedPaymentResponseWithErrorMessage(message string) error {
@@ -506,18 +561,22 @@ func (c *generateToken) iShouldSeeFailedPaymentResponseWithErrorMessage(message 
 		return fmt.Errorf("expected status code %d but got %d",
 			http.StatusOK, c.apiTest.Response.Code)
 	}
+
 	var res cbemobile.CBEMobilePaymentResponse
 	if err := c.apiTest.UnmarshalJSON(c.apiTest.ResponseBody, &res); err != nil {
 		return err
 	}
+
 	if res.ResponseCode != "1" {
 		return fmt.Errorf("expected response code 1 but got %s",
 			res.ResponseCode)
 	}
+
 	if res.ResponseDescription != message {
 		return fmt.Errorf("expected response description %s but got %s",
 			message, res.ResponseDescription)
 	}
+
 	return nil
 }
 func (c *generateToken) iShouldSeeFailedQueryResponseWithErrorMessage(message string) error {
@@ -525,18 +584,22 @@ func (c *generateToken) iShouldSeeFailedQueryResponseWithErrorMessage(message st
 		return fmt.Errorf("expected status code %d but got %d",
 			http.StatusOK, c.apiTest.Response.Code)
 	}
+
 	var res cbemobile.CBEMobileQueryResponse
 	if err := c.apiTest.UnmarshalJSON(c.apiTest.ResponseBody, &res); err != nil {
 		return err
 	}
+
 	if res.ResponseCode != "1" {
 		return fmt.Errorf("expected response code 1 but got %s",
 			res.ResponseCode)
 	}
+
 	if res.ResponseDescription != message {
 		return fmt.Errorf("expected response description %s but got %s",
 			message, res.ResponseDescription)
 	}
+
 	return nil
 }
 func (c *generateToken) iShouldSeeFailedTokenResponseWithErrorMessage(message string) error {
@@ -544,10 +607,12 @@ func (c *generateToken) iShouldSeeFailedTokenResponseWithErrorMessage(message st
 		return fmt.Errorf("expected status code %d but got %d",
 			http.StatusOK, c.apiTest.Response.Code)
 	}
+
 	err := c.apiTest.AssertStringValueOnPathInResponse("error", message)
 	if err != nil {
 		return err
 	}
+
 	return nil
 }
 func (c *generateToken) iShouldSeeFailedQueryResponse() error {
@@ -555,13 +620,16 @@ func (c *generateToken) iShouldSeeFailedQueryResponse() error {
 		return fmt.Errorf("expected status code %d but got %d",
 			http.StatusOK, c.apiTest.Response.Code)
 	}
+
 	var res cbemobile.CBEMobileQueryResponse
 	if err := c.apiTest.UnmarshalJSON(c.apiTest.ResponseBody, &res); err != nil {
 		return err
 	}
+
 	if res.ResponseCode != "1" {
 		return fmt.Errorf("expected response code 1 but got %s", res.ResponseCode)
 	}
+
 	return nil
 }
 func (c *generateToken) iShouldSeeBillerTokenDetails() error {
@@ -569,10 +637,12 @@ func (c *generateToken) iShouldSeeBillerTokenDetails() error {
 		return fmt.Errorf("expected status code %d but got %d",
 			http.StatusOK, c.apiTest.Response.Code)
 	}
+
 	var res cbemobile.TokenResponse
 	if err := c.apiTest.UnmarshalJSON(c.apiTest.ResponseBody, &res); err != nil {
 		return err
 	}
+
 	if res.AccessToken == "" || res.TokenType == "" || res.Scope == "" ||
 		res.ExpiresIn == 0 {
 		return fmt.Errorf("expected response to have access token, token type, scope and expires in")
@@ -589,24 +659,30 @@ func (c *generateToken) iShouldSeeSucessQueryResponse() error {
 		return fmt.Errorf("expected status code %d but got %d",
 			http.StatusOK, c.apiTest.Response.Code)
 	}
+
 	var res cbemobile.CBEMobileQueryResponse
 	if err := c.apiTest.UnmarshalJSON(c.apiTest.ResponseBody, &res); err != nil {
 		return err
 	}
+
 	if res.ResponseCode != "0" ||
 		res.BillId == "" ||
 		res.EndToEndTxnID == "" ||
 		res.DestinationAPIName != "THIRD PARTY_QUERY" {
 		return fmt.Errorf("expected response not achieved")
 	}
+
 	if res.PaymentReason == "" {
 		return fmt.Errorf("expected response to have third party payment id")
 	}
+
 	_, err := uuid.Parse(res.PaymentReason)
 	if err != nil {
 		return fmt.Errorf("expected response to have third party payment id in uuid format")
 	}
+
 	c.cbemobileQueryRes = res
+
 	return nil
 }
 func (c *generateToken) iShouldSeeSucessPaymentResponse() error {
@@ -614,16 +690,20 @@ func (c *generateToken) iShouldSeeSucessPaymentResponse() error {
 		return fmt.Errorf("expected status code %d but got %d",
 			http.StatusOK, c.apiTest.Response.Code)
 	}
+
 	var res cbemobile.CBEMobilePaymentResponse
 	if err := c.apiTest.UnmarshalJSON(c.apiTest.ResponseBody, &res); err != nil {
 		return err
 	}
+
 	fmt.Printf("Biller payment response: %+#v \n", res)
+
 	if res.ResponseCode != "0" ||
 		res.DestinationAPIName != "THIRD PARTY_PAYMENT" ||
 		res.EndToEndTxnID == "" {
 		return fmt.Errorf("expected response not achieved")
 	}
+
 	return nil
 }
 func (c *generateToken) InitializeScenario(ctx *godog.ScenarioContext) {
@@ -669,7 +749,9 @@ func (c *generateToken) InitializeScenario(ctx *godog.ScenarioContext) {
 			c.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		c.user = nil
+
 		return ctx, nil
 	})
 }

@@ -29,7 +29,6 @@ func Init(
 
 func (p *paymentMethod) GetAllPaymentMethods(ctx context.Context,
 	param pagewave.PgnFltQueryParams) ([]dto.PaymentMethod, *response.MetaData, error) {
-
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
 			Name: "name",
@@ -80,7 +79,9 @@ func (p *paymentMethod) GetAllPaymentMethods(ctx context.Context,
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		p.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
+
 		return nil, nil, err
 	}
+
 	return p.paymentMethodPersistence.GetAllPaymentMethods(ctx, filter)
 }

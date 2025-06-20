@@ -85,12 +85,13 @@ func (a *authMiddleware) BasicAuth() gin.HandlerFunc {
 			a.logger.Error(c, "extract error", zap.Error(err))
 			_ = ctx.Error(err)
 			ctx.Abort()
+
 			return
 		}
 
 		ppbc := state.Biller{}
 		if strings.Contains(ctx.Request.URL.Path, strings.ToLower(string(constant.Zemen))) {
-			ppbc = a.biller[constant.PaymentProvider(constant.Zemen)]
+			ppbc = a.biller[constant.Zemen]
 		}
 
 		if ID != ppbc.Username {
@@ -103,6 +104,7 @@ func (a *authMiddleware) BasicAuth() gin.HandlerFunc {
 
 			_ = ctx.Error(err)
 			ctx.Abort()
+
 			return
 		}
 
@@ -115,10 +117,11 @@ func (a *authMiddleware) BasicAuth() gin.HandlerFunc {
 				zap.String("payment-provider-id", ID),
 				zap.String("provided-password", secret),
 			)
+
 			_ = ctx.Error(err)
 			ctx.Abort()
-			return
 
+			return
 		}
 
 		if !ok {
@@ -129,10 +132,11 @@ func (a *authMiddleware) BasicAuth() gin.HandlerFunc {
 				zap.String("payment-provider-id", ID),
 				zap.String("provided-password", secret),
 			)
+
 			_ = ctx.Error(err)
 			ctx.Abort()
-			return
 
+			return
 		}
 
 		ctx.Request = ctx.Request.WithContext(
@@ -147,6 +151,7 @@ func (a *authMiddleware) BasicAuth() gin.HandlerFunc {
 func (a *authMiddleware) AuthenticateMerchant() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		c := ctx.Request.Context()
+
 		payload, err := a.VerifyPasetoToken(ctx)
 		if err != nil {
 			_ = ctx.Error(err)
@@ -154,6 +159,7 @@ func (a *authMiddleware) AuthenticateMerchant() gin.HandlerFunc {
 
 			return
 		}
+
 		merchantKey, err := a.merchant.GetMerchantKeyByMerchantID(ctx, payload.MerchantID)
 		if err != nil {
 			_ = ctx.Error(err)
@@ -161,6 +167,7 @@ func (a *authMiddleware) AuthenticateMerchant() gin.HandlerFunc {
 
 			return
 		}
+
 		if merchantKey.TokenID != payload.TokenID {
 			err := errors.ErrAuthError.New("merchant unauthorized")
 			a.logger.Error(c, "merchant unauthorized", zap.Error(err))
@@ -169,6 +176,7 @@ func (a *authMiddleware) AuthenticateMerchant() gin.HandlerFunc {
 
 			return
 		}
+
 		if merchantKey.Merchant.Status != constant.StatusActive {
 			err := errors.ErrInvalidAccessToken.New(
 				fmt.Sprintf("unable to proced with the request, merchant status is %v",
@@ -177,8 +185,10 @@ func (a *authMiddleware) AuthenticateMerchant() gin.HandlerFunc {
 				fmt.Sprintf("unable to proced with the request, merchant status is %v",
 					merchantKey.Merchant.Status),
 				zap.Error(err))
+
 			_ = ctx.Error(err)
 			ctx.Abort()
+
 			return
 		}
 
@@ -208,83 +218,108 @@ func (a *authMiddleware) VerifyPasetoToken(ctx *gin.Context) (*token.Payload, er
 	authorizationHeader := ctx.GetHeader(constant.AuthorizationHeaderkey)
 	if len(authorizationHeader) == 0 {
 		err := errors.ErrAuthError.New("authorization Header is not provided")
+
 		a.logger.Error(c, "authorization Header is not provided")
+
 		return nil, err
 	}
 
 	fields := strings.Fields(authorizationHeader)
 	if len(fields) < 2 {
 		err := errors.ErrAuthError.New("invalid authorization header format")
+
 		a.logger.Error(c, "invalid authorization header format")
+
 		return nil, err
 	}
+
 	authorizationType := fields[0]
 	if authorizationType != constant.AuthorizationTypeBearer {
 		err := errors.ErrAuthError.New(fmt.Sprintf("unsupported authorization type: %s", authorizationType))
 		a.logger.Error(c, "unsupported authorization type: "+authorizationType, zap.Error(err))
+
 		return nil, err
 	}
+
 	accessToken := fields[1]
+
 	payload, err := a.maker.VerifyPasetoToken(accessToken)
 	if payload == nil {
 		a.logger.Error(ctx, "the payload is nil", zap.Error(err))
 		return nil, err
 	}
+
 	if err != nil {
 		err = errors.ErrAuthError.Wrap(err, "unsupported authorization type")
 		a.logger.Error(c, "unsupported authorization type", zap.Error(err))
+
 		return nil, err
 	}
+
 	return payload, nil
 }
 
 func (a *authMiddleware) AuthenticateThirdParty() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		c := ctx.Request.Context()
+
 		reqToken := cbemobile.TokenRequest{}
 		if err := ctx.ShouldBind(&reqToken); err != nil {
 			err := errors.ErrBadRequest.Wrap(err, "error binding request")
+
 			a.logger.Error(ctx, "error binding request")
 			response.CBETokenErrorResponse(ctx, err)
 			ctx.Abort()
+
 			return
 		}
+
 		payload, err := a.maker.VerifyPasetoToken(reqToken.ClientSecret)
 		if payload == nil {
 			a.logger.Error(ctx, "the payload is nil", zap.Error(err))
 			err := errors.ErrAuthError.New("invalid token")
 			response.CBETokenErrorResponse(ctx, err)
 			ctx.Abort()
+
 			return
 		}
+
 		if err != nil {
 			err = errors.ErrAuthError.Wrap(err, "unsupported authorization type")
 			a.logger.Error(c, "unsupported authorization type", zap.Error(err))
 			response.CBETokenErrorResponse(ctx, err)
 			ctx.Abort()
+
 			return
 		}
+
 		merchantKey, err := a.merchant.GetMerchantPaymentKeyByMerchantID(ctx, payload.MerchantID,
 			payload.ThirdPartyID)
 		if err != nil {
 			response.CBETokenErrorResponse(ctx, err)
 			ctx.Abort()
+
 			return
 		}
+
 		if merchantKey.TokenID != payload.TokenID {
 			err := errors.ErrAuthError.New("merchant unauthorized")
 			a.logger.Error(c, "merchant unauthorized", zap.Error(err))
 			response.CBETokenErrorResponse(ctx, err)
 			ctx.Abort()
+
 			return
 		}
+
 		if merchantKey.PaymentMethodID != payload.ThirdPartyID {
 			err := errors.ErrAuthError.New("third party unauthorized")
 			a.logger.Error(c, "third party unauthorized", zap.Error(err))
 			response.CBETokenErrorResponse(ctx, err)
 			ctx.Abort()
+
 			return
 		}
+
 		if merchantKey.Merchant.Status != constant.StatusActive {
 			err := errors.ErrInvalidAccessToken.New(
 				fmt.Sprintf("unable to proced with the request, merchant status is %v",
@@ -295,15 +330,19 @@ func (a *authMiddleware) AuthenticateThirdParty() gin.HandlerFunc {
 				zap.Error(err))
 			response.CBETokenErrorResponse(ctx, err)
 			ctx.Abort()
+
 			return
 		}
+
 		if reqToken.ClientID != merchantKey.ClientID {
 			err := errors.ErrAuthError.New("client id mismatch")
 			a.logger.Error(c, "client id mismatch", zap.Error(err))
 			response.CBETokenErrorResponse(ctx, err)
 			ctx.Abort()
+
 			return
 		}
+
 		ctx.Request = ctx.Request.WithContext(
 			context.WithValue(
 				ctx.Request.Context(), constant.ContextKey("x-merchant-key"), *merchantKey,
@@ -321,19 +360,24 @@ func (a *authMiddleware) AuthenticateThirdParty() gin.HandlerFunc {
 func (a *authMiddleware) AuthenticateBiller() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		c := ctx.Request.Context()
+
 		payload, err := a.VerifyPasetoToken(ctx)
 		if err != nil {
 			response.CBEMobileErrorResponse(ctx, err)
 			ctx.Abort()
+
 			return
 		}
+
 		merchantKey, err := a.merchant.GetMerchantPaymentKeyByMerchantID(ctx, payload.MerchantID,
 			payload.ThirdPartyID)
 		if err != nil {
 			response.CBEMobileErrorResponse(ctx, err)
 			ctx.Abort()
+
 			return
 		}
+
 		if merchantKey.Merchant.Status != constant.StatusActive {
 			err := errors.ErrInvalidAccessToken.New(
 				fmt.Sprintf("unable to proced with the request, merchant status is %v",
@@ -344,15 +388,19 @@ func (a *authMiddleware) AuthenticateBiller() gin.HandlerFunc {
 				zap.Error(err))
 			response.CBEMobileErrorResponse(ctx, err)
 			ctx.Abort()
+
 			return
 		}
+
 		if merchantKey.PaymentMethodID != payload.ThirdPartyID {
 			err := errors.ErrAuthError.New("third party unauthorized")
 			a.logger.Error(c, "third party unauthorized", zap.Error(err))
 			response.CBETokenErrorResponse(ctx, err)
 			ctx.Abort()
+
 			return
 		}
+
 		ctx.Request = ctx.Request.WithContext(
 			context.WithValue(
 				ctx.Request.Context(), constant.ContextKey("x-merchant-key"), *merchantKey,
@@ -369,7 +417,6 @@ func (a *authMiddleware) AuthenticateBiller() gin.HandlerFunc {
 }
 func AddDomainAndTenantInfo(domain state.Domain) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
-
 		var tenant string
 		if domain.Name == string(constant.Merchant) {
 			tenant = ctx.Param("merchant_id")
@@ -384,7 +431,6 @@ func AddDomainAndTenantInfo(domain state.Domain) gin.HandlerFunc {
 				),
 				constant.ContextKey("x-domain"), domain.Name),
 		)
-
 	}
 }
 
@@ -402,6 +448,7 @@ func (a *authMiddleware) Authorize() gin.HandlerFunc {
 
 			return
 		}
+
 		allow, err := a.opa.Authorize(ctx, request)
 		if err != nil {
 			Err := errors.ErrAcessError.Wrap(err, "Access denied")
@@ -412,6 +459,7 @@ func (a *authMiddleware) Authorize() gin.HandlerFunc {
 				zap.String("action", request.Action),
 				zap.String("resource", request.Resource),
 			)
+
 			_ = ctx.Error(Err)
 			ctx.Abort()
 
@@ -428,6 +476,7 @@ func (a *authMiddleware) Authorize() gin.HandlerFunc {
 				zap.String("action", request.Action),
 				zap.String("resource", request.Resource),
 			)
+
 			_ = ctx.Error(Err)
 			ctx.Abort()
 
@@ -460,7 +509,6 @@ func AddPermissionData(statement opa.Statement) gin.HandlerFunc {
 //nolint:revive //to be used in the future for resource authorization
 func (a *authMiddleware) ExtractsResource(param, resource string) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
-
 		var owner uuid.UUID
 		//resource to be searched for
 		switch resource {
@@ -473,14 +521,17 @@ func (a *authMiddleware) ExtractsResource(param, resource string) gin.HandlerFun
 			// }
 			// owner = payment.UserID
 		}
+
 		rs, ok := ctx.Request.Context().Value("x-resource").(string)
 		if !ok {
 			err := errors.ErrAuthError.New("unable to extract resource")
 			a.logger.Error(ctx.Request.Context(), "unable to extract resource", zap.Error(err))
 			_ = ctx.Error(err)
 			ctx.Abort()
+
 			return
 		}
+
 		ctx.Request = ctx.Request.WithContext(
 			context.WithValue(
 				ctx.Request.Context(), constant.ContextKey("x-resource"), strings.Replace(
@@ -507,15 +558,19 @@ func (a *authMiddleware) ExtractFields() gin.HandlerFunc {
 			a.logger.Error(c, "unable to bind input", zap.Error(err))
 			_ = ctx.Error(err)
 			ctx.Abort()
+
 			return
 		}
+
 		var keys []string
+
 		r := reflect.ValueOf(input)
 
 		iter := r.MapRange()
 		for iter.Next() {
 			keys = append(keys, fmt.Sprint(iter.Key()))
 		}
+
 		if len(keys) == 0 {
 			keys = append(keys, "*")
 		}
@@ -550,6 +605,7 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 		}
 
 		tokenString := authHeader[len(bearer):]
+
 		valid, claims := a.maker.VerifyJwtToken(jwt.SigningMethodPS512, tokenString)
 		if !valid {
 			err := errors.ErrInvalidAccessToken.New("Unauthorized")
@@ -592,6 +648,7 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 			a.logger.Warn(c, "error while getting user status",
 				zap.Any("claims", claims),
 				zap.Error(err))
+
 			_ = ctx.Error(err)
 			ctx.Abort()
 
@@ -604,6 +661,7 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 			a.logger.Error(c, "user is deactivated!",
 				zap.Any("claims", claims),
 				zap.Error(err))
+
 			_ = ctx.Error(err)
 			ctx.Abort()
 

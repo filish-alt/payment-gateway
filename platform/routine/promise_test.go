@@ -19,6 +19,7 @@ func TestExecuteRoutine_Success(t *testing.T) {
 	logger, logs := newTestLoggerAndObserver()
 
 	var wg sync.WaitGroup
+
 	wg.Add(1)
 
 	ExecuteRoutine(context.Background(), Routine{
@@ -66,6 +67,7 @@ func TestPushJob_RetrySuccess(t *testing.T) {
 	logger, logs := newTestLoggerAndObserver()
 
 	var attempts int
+
 	params := RetryParams{
 		InitialInterval: 10 * time.Millisecond,
 		MaxInterval:     100 * time.Millisecond,
@@ -98,6 +100,7 @@ func TestPushJobWithRetryLimit_MaxAttempts(t *testing.T) {
 	logger, logs := newTestLoggerAndObserver()
 
 	var attempts int32
+
 	maxAttempts := int32(3)
 
 	params := RetryParams{
@@ -125,6 +128,7 @@ func TestContextCancel(t *testing.T) {
 	logger, logs := newTestLoggerAndObserver()
 
 	ctx, cancel := context.WithCancel(context.Background())
+
 	var cleanupCalled bool
 
 	ExecuteRoutine(ctx, Routine{
@@ -277,6 +281,7 @@ func TestConcurrentWorkerPoolExecution(t *testing.T) {
 	// Reset and initialize pool with 2 workers
 	globalWorkerPool = nil
 	initPoolOnce = sync.Once{}
+
 	InitializeGlobalWorkerPool(2)
 
 	var (
@@ -318,6 +323,7 @@ func TestWorkerPoolSaturation(t *testing.T) {
 	// Reset and initialize pool with 1 worker
 	globalWorkerPool = nil
 	initPoolOnce = sync.Once{}
+
 	InitializeGlobalWorkerPool(1)
 
 	var (
@@ -329,6 +335,7 @@ func TestWorkerPoolSaturation(t *testing.T) {
 
 	// Create a long-running task that blocks the worker
 	wg.Add(3)
+
 	blockingDone := make(chan struct{})
 
 	// First task blocks the worker
@@ -383,6 +390,7 @@ func TestRoutineSuccess(t *testing.T) {
 	logger, logs := newTestLoggerAndObserver()
 
 	var wg sync.WaitGroup
+
 	wg.Add(1)
 
 	ExecuteRoutine(context.Background(), Routine{
@@ -407,6 +415,7 @@ func TestRoutineTimeout(t *testing.T) {
 		cleanupCalled bool
 		wg            sync.WaitGroup
 	)
+
 	wg.Add(1)
 
 	ExecuteRoutine(context.Background(), Routine{
@@ -463,6 +472,7 @@ func TestContextCancellation(t *testing.T) {
 	logger, logs := newTestLoggerAndObserver()
 
 	ctx, cancel := context.WithCancel(context.Background())
+
 	var (
 		cleanupCalled bool
 		routineDone   = make(chan struct{})
@@ -504,7 +514,9 @@ func TestNoWaitRoutine(t *testing.T) {
 	logger, logs := newTestLoggerAndObserver()
 
 	var executed bool
+
 	var wg sync.WaitGroup
+
 	wg.Add(1)
 
 	ExecuteRoutine(context.Background(), Routine{
@@ -531,7 +543,9 @@ func TestOnCancelledPanic(t *testing.T) {
 	logger, logs := newTestLoggerAndObserver()
 
 	ctx, cancel := context.WithCancel(context.Background())
+
 	var wg sync.WaitGroup
+
 	wg.Add(1)
 
 	ExecuteRoutine(ctx, Routine{
@@ -562,5 +576,6 @@ func TestOnCancelledPanic(t *testing.T) {
 func newTestLoggerAndObserver() (logit.Logger, *observer.ObservedLogs) {
 	core, logs := observer.New(zap.InfoLevel)
 	logger := logit.New(zap.New(core), logit.Options{})
+
 	return logger, logs
 }

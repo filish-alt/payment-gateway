@@ -28,11 +28,13 @@ func (w CreateWalletsParams) Validate(pm []PaymentMethod) error {
 			if !ok {
 				return fmt.Errorf("invalid payment channels list")
 			}
+
 			if v != nil {
 				if !VerifyPaymentMethod(pm, v) {
 					return fmt.Errorf("invalid payment channel")
 				}
 			}
+
 			return nil
 		})),
 	)
@@ -110,11 +112,13 @@ func (u *UpdateWallet) Validate(pm []PaymentMethod) error {
 					if !ok {
 						return fmt.Errorf("invalid payment channels list")
 					}
+
 					if v != nil {
 						if !VerifyPaymentMethod(pm, v) {
 							return fmt.Errorf("invalid payment channel")
 						}
 					}
+
 					return nil
 				}))),
 	)
@@ -180,9 +184,11 @@ func (c CreateQrCode) Validate() error {
 					if !ok {
 						return fmt.Errorf("value must be a Decimal type: %T", value)
 					}
+
 					if !val.Equal(decimal.Zero) {
 						return validation.NewError("400", "amount should be zero for dynamic QR codes")
 					}
+
 					return nil
 				})),
 		),
@@ -227,9 +233,11 @@ func (q QRPayment) Validate(qr *QrCode) error {
 					if !ok {
 						return fmt.Errorf("value must be a Decimal type: %T", value)
 					}
+
 					if !val.Equal(decimal.Zero) {
 						return validation.NewError("400", "amount should be zero for static QR codes")
 					}
+
 					return nil
 				})),
 		),
@@ -251,8 +259,8 @@ type WalletTransfer struct {
 	Amount decimal.Decimal `json:"amount,omitempty"`
 	// AmountType specifies whether the amount is "FLAT" or "PERCENT"
 	AmountType constant.AmountType `json:"amount_type,omitempty"`
-	// Reference is a description/reference for the transfer
-	Reference string `json:"reference,omitempty"`
+	// Description is a description for the transfer
+	Description string `json:"description,omitempty"`
 	// ID is the unique identifier for the transfer
 	ID uuid.UUID `json:"id,omitempty"`
 	// Status indicates the current status of the transfer
@@ -279,8 +287,8 @@ type CreateWalletTransfer struct {
 	// AmountType specifies whether the amount is "FLAT" or "PERCENT"
 	// Optional - if not provided, will use partner configuration defaults
 	AmountType constant.AmountType `json:"amount_type,omitempty"`
-	// Reference is a description/reference for the transfer
-	Reference string `json:"reference,omitempty"`
+	// Description is a description for the transfer
+	Description string `json:"description,omitempty"`
 	// PaymentIntentID is the payment detail associated with the request
 	PaymentIntentID uuid.UUID `json:"payment_intent_id,omitempty"`
 	// ReferenceKey represents a unique reference identifier associated with the wallet transaction or operation.
@@ -295,9 +303,11 @@ func ValidateDecimalMax(maxValue decimal.Decimal, message string) validation.Rul
 		if !ok {
 			return fmt.Errorf("value must be a Decimal type: %T", value)
 		}
+
 		if val.GreaterThan(maxValue) {
 			return validation.NewError("400", message)
 		}
+
 		return nil
 	}
 }
@@ -311,9 +321,11 @@ func (w CreateWalletTransfer) Validate() error {
 				if !ok {
 					return fmt.Errorf("invalid merchant ID format")
 				}
+
 				if id == uuid.Nil {
 					return fmt.Errorf("merchant ID cannot be empty")
 				}
+
 				return nil
 			})),
 		validation.Field(&w.PaymentIntentID,
@@ -323,9 +335,11 @@ func (w CreateWalletTransfer) Validate() error {
 				if !ok {
 					return fmt.Errorf("invalid payment intent ID format")
 				}
+
 				if id == uuid.Nil {
 					return fmt.Errorf("payment intent ID cannot be empty")
 				}
+
 				return nil
 			})),
 		validation.Field(&w.Amount,
@@ -345,9 +359,6 @@ func (w CreateWalletTransfer) Validate() error {
 				validation.In(constant.AmountTypeFlat, constant.AmountTypePercentage).Error(
 					"amount type must be either FLAT or PERCENT")),
 		),
-		validation.Field(&w.Reference,
-			validation.Required.Error("reference is required"),
-			validation.Length(1, 255).Error("reference must be between 1 and 255 characters")),
 		validation.Field(&w.ReferenceKey, validation.Required.Error("reference key is required")),
 	)
 }

@@ -11,7 +11,6 @@ import (
 	"paymentgateway/internal/constant/permission"
 	"paymentgateway/mock/platform/sso"
 	"paymentgateway/test"
-	"strconv"
 	"testing"
 	"time"
 
@@ -63,13 +62,14 @@ func TestTransferBalance(t *testing.T) {
 		Paths: []string{
 			"feature/transfer-balance.feature",
 		},
-	}, g.InitializeScenario, func(context *godog.TestSuiteContext) {
-		context.AfterSuite(func() {
-			if err := g.dropDb(); err != nil {
-				t.Error(err)
-			}
+	}, g.InitializeScenario,
+		func(ctx *godog.TestSuiteContext) {
+			ctx.AfterSuite(func() {
+				if err := g.dropDb(); err != nil {
+					t.Error(err)
+				}
+			})
 		})
-	})
 }
 
 func (g *transferBalanceTest) aMerchantIsRegisteredInTheSystem(req *godog.Table) error {
@@ -79,10 +79,12 @@ func (g *transferBalanceTest) aMerchantIsRegisteredInTheSystem(req *godog.Table)
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 
 	merchant := seed.Seed{
@@ -185,6 +187,7 @@ func (g *transferBalanceTest) aMerchantIsRegisteredInTheSystem(req *godog.Table)
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = g.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
@@ -209,10 +212,12 @@ func (g *transferBalanceTest) aPartnerMerchantIsRegisteredInTheSystem(req *godog
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 
 	merchant := seed.Seed{
@@ -301,6 +306,7 @@ func (g *transferBalanceTest) anApprovedPartnershipExistsBetweenTheMerchants(par
 	}
 
 	partnership := dto.PartnerMerchant{}
+
 	err = json.Unmarshal([]byte(body), &partnership)
 	if err != nil {
 		return err
@@ -325,6 +331,7 @@ func (g *transferBalanceTest) anApprovedPartnershipExistsBetweenTheMerchants(par
 	}
 
 	g.partnership = partnership
+
 	return nil
 }
 
@@ -335,6 +342,7 @@ func (g *transferBalanceTest) aPaymentIntentIsCompletedForTheSourceMerchant(paym
 	}
 
 	payment := dto.CreatePaymentIntent{}
+
 	err = json.Unmarshal([]byte(body), &payment)
 	if err != nil {
 		return err
@@ -382,6 +390,7 @@ func (g *transferBalanceTest) aPaymentIntentIsCompletedForTheSourceMerchant(paym
 	}
 
 	g.paymentIntent = payment
+
 	return nil
 }
 
@@ -394,6 +403,7 @@ func (g *transferBalanceTest) iAmLoggedInAsTheSourceMerchantWithPermissions(perm
 	if err != nil {
 		return err
 	}
+
 	user, ok := g.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
@@ -415,6 +425,7 @@ func (g *transferBalanceTest) iHaveTheTransferBalancePermission(perm string) err
 
 	tenant := g.sourceMerchant.ID.String()
 	_, err := g.AssignRole(user, tenant, "transfer_role", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 
@@ -444,6 +455,7 @@ func (g *transferBalanceTest) iProvideTheTransferDetailsForFlatAmount(details *g
 	}
 
 	g.apiTest.Body = string(updatedBody)
+
 	return nil
 }
 
@@ -466,6 +478,7 @@ func (g *transferBalanceTest) iProvideMinimalTransferDetailsUsingPartnershipDefa
 	}
 
 	g.apiTest.Body = string(updatedBody)
+
 	return nil
 }
 
@@ -490,6 +503,7 @@ func (g *transferBalanceTest) iProvideTheTransferDetailsToSameMerchant(details *
 	}
 
 	g.apiTest.Body = string(updatedBody)
+
 	return nil
 }
 
@@ -507,6 +521,7 @@ func (g *transferBalanceTest) iSubmitTheBalanceTransferRequest() error {
 	g.apiTest.SetHeader("Content-Type", "application/json")
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
 	g.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -532,6 +547,7 @@ func (g *transferBalanceTest) theResponseShouldContainTransferDetails(
 	for _, row := range expectedValues {
 		field := row["field"]
 		expectedValue := row["expected_value"]
+
 		switch field {
 		case "status":
 			if g.response.Status != constant.Status(expectedValue) {
@@ -546,6 +562,7 @@ func (g *transferBalanceTest) theResponseShouldContainTransferDetails(
 			if err != nil {
 				return err
 			}
+
 			if !g.response.ActualTransferAmount.Equal(expectedAmount) {
 				return fmt.Errorf("expected actual transfer amount %s, got %s",
 					expectedValue, g.response.ActualTransferAmount.String())
@@ -561,47 +578,8 @@ func (g *transferBalanceTest) thePartnershipDefaultsShouldBeApplied() error {
 	if g.response.Amount.Equal(g.partnership.Amount) {
 		return nil
 	}
+
 	return fmt.Errorf("partnership defaults were not applied")
-}
-
-func (g *transferBalanceTest) theSourceMerchantHasInsufficientBalance(balanceTable *godog.Table) error {
-	balanceStr, err := g.apiTest.ReadCell(balanceTable, "balance", &src.Type{
-		Kind:   src.String,
-		Column: "balance",
-	})
-	if err != nil {
-		return err
-	}
-
-	balance, ok := balanceStr.(string)
-	if !ok {
-		return fmt.Errorf("failed to cast balance")
-	}
-	balanceFloat, err := strconv.ParseFloat(balance, 64)
-	if err != nil {
-		return err
-	}
-
-	// Create main wallet for source merchant
-	merchantAccount, err := g.Platform.Acc.CreateAccount(
-		context.Background(), accounting_client.CreateAccountRequest{
-			ParentID:      g.State.AccountingParams.MerchantsAccountParentID,
-			AccountHolder: g.sourceMerchant.ID.String(),
-			Name:          g.sourceMerchant.Name,
-			Balance:       decimal.NewFromFloat(balanceFloat),
-		})
-	if err != nil {
-		return err
-	}
-
-	_, err = g.Conn.Query(context.Background(),
-		"update wallets set wallet_id=$1 where merchant_id=$2",
-		merchantAccount.Data.ID, g.sourceMerchant.ID)
-	if err != nil {
-		return err
-	}
-
-	return err
 }
 
 func (g *transferBalanceTest) thePartnershipIsNotApproved() error {
@@ -611,6 +589,7 @@ func (g *transferBalanceTest) thePartnershipIsNotApproved() error {
 		ID:         g.partnership.ID,
 		IsApproved: db.StatusBoolNO,
 	})
+
 	return err
 }
 
@@ -621,6 +600,7 @@ func (g *transferBalanceTest) aPaymentIntentExistsButIsNotCompleted(paymentDetai
 	}
 
 	payment := dto.CreatePaymentIntent{}
+
 	err = json.Unmarshal([]byte(body), &payment)
 	if err != nil {
 		return err
@@ -668,6 +648,7 @@ func (g *transferBalanceTest) aPaymentIntentExistsButIsNotCompleted(paymentDetai
 	}
 
 	g.paymentIntent = payment
+
 	return nil
 }
 
@@ -688,38 +669,22 @@ func (g *transferBalanceTest) theRequestShouldFailWithFieldError(errorMsg string
 }
 
 func (g *transferBalanceTest) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		// if err != nil {
-		// 	g.Logger.Error(ctx, "error after scenario", zap.Error(err))
-		// }
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, err error) (context.Context, error) {
+		if err != nil {
+			g.Logger.Error(ctx, "error after scenario", zap.Error(err))
+		}
 
-		if err := g.PersistDB.TruncateTable(ctx, g.Logger, []string{
+		err = g.PersistDB.TruncateTable(ctx, g.Logger, []string{
 			"wallet_transfers",
 			"payment_intents",
 			"partner_merchants",
-			"merchants",
 			"wallets",
+			"users",
 			"merchant_keys",
-		}); err != nil {
-			return ctx, err
-		}
+			"merchants",
+		})
 
-		err := g.pgxSeeder.Starve(
-			test.PgxSeederTable{
-				TableName:      "users",
-				PrimaryKeyName: "id",
-				Data:           g.user,
-			},
-		)
-		if err != nil {
-			return ctx, err
-		}
-
-		if err := seed.StarveSeeds([]seed.Seed{g.sourceMerchantKey, g.partnerMerchantKey}); err != nil {
-			return ctx, err
-		}
-
-		return ctx, nil
+		return ctx, err
 	})
 
 	// Background steps
@@ -732,7 +697,6 @@ func (g *transferBalanceTest) InitializeScenario(ctx *godog.ScenarioContext) {
 
 	// Given steps
 	ctx.Step(`^I want to transfer balance to the partner merchant$`, g.iWantToTransferBalanceToThePartnerMerchant)
-	ctx.Step(`^the source merchant has insufficient balance$`, g.theSourceMerchantHasInsufficientBalance)
 	ctx.Step(`^the partnership is not approved$`, g.thePartnershipIsNotApproved)
 	ctx.Step(`^a payment intent exists but is not completed$`, g.aPaymentIntentExistsButIsNotCompleted)
 

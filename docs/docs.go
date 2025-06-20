@@ -11811,12 +11811,16 @@ const docTemplate = `{
                         }
                     ]
                 },
+                "description": {
+                    "description": "Description is a description for the transfer",
+                    "type": "string"
+                },
                 "payment_intent_id": {
                     "description": "PaymentIntentID is the payment detail associated with the request",
                     "type": "string"
                 },
-                "reference": {
-                    "description": "Reference is a description/reference for the transfer",
+                "reference_key": {
+                    "description": "ReferenceKey represents a unique reference identifier associated with the wallet transaction or operation.",
                     "type": "string"
                 },
                 "to_merchant_id": {
@@ -14360,6 +14364,10 @@ const docTemplate = `{
                     "description": "CreatedAt is the timestamp when the transfer was created",
                     "type": "string"
                 },
+                "description": {
+                    "description": "Description is a description for the transfer",
+                    "type": "string"
+                },
                 "from_merchant_id": {
                     "description": "FromMerchantID is the merchant ID of the sender",
                     "type": "string"
@@ -14368,8 +14376,8 @@ const docTemplate = `{
                     "description": "ID is the unique identifier for the transfer",
                     "type": "string"
                 },
-                "reference": {
-                    "description": "Reference is a description/reference for the transfer",
+                "reference_key": {
+                    "description": "ReferenceKey represents a unique reference identifier associated with the wallet transaction or operation.",
                     "type": "string"
                 },
                 "status": {

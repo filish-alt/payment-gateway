@@ -35,14 +35,17 @@ func (u *userSubscription) etSwitchCheckout(
 	if err != nil {
 		return nil, err
 	}
+
 	merchant, err := u.merchantPersistence.GetMerchantByID(ctx, subscription.Customer.MerchantID)
 	if err != nil {
 		return nil, err
 	}
+
 	serviceFee := config.ServiceFee
 	if !merchant.ServiceFee.IsZero() {
 		serviceFee = merchant.ServiceFee
 	}
+
 	surCharge := decimal.Zero
 	if subscription.Price.SurchargeMerchant == constant.StatusBoolNO {
 		surCharge = subscription.Price.Amount.
@@ -74,6 +77,7 @@ func (u *userSubscription) etSwitchCheckout(
 	}
 
 	paymentProviderConfig := &u.etSwitchConfig
+
 	paymentConfig, Ok, err := u.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
 		MerchantID:        merchant.ID,
 		PaymentMethodID:   subscriptionMethod.PaymentMethodID,
@@ -93,6 +97,7 @@ func (u *userSubscription) etSwitchCheckout(
 				zap.String("merchant_id", merchant.ID.String()),
 				zap.Error(err),
 			)
+
 			return nil, err
 		}
 	}
@@ -101,6 +106,7 @@ func (u *userSubscription) etSwitchCheckout(
 	if err != nil {
 		return nil, err
 	}
+
 	paymentIntent, err := u.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		Status:                   constant.StatusProcessing,
 		ThirdPartyPaymentID:      subscription.ThirdPartyID,
@@ -138,8 +144,10 @@ func (u *userSubscription) etSwitchCheckout(
 		if err != nil {
 			return nil, err
 		}
+
 		sc.MerchantProviderAccount = account.EtswitchAccountIn
 	}
+
 	promise.PushJob(ctx, u.logger, promise.RetryParams{
 		InitialInterval:     time.Second * 2,
 		RandomizationFactor: 0,
@@ -198,7 +206,6 @@ func (u *userSubscription) InitiateRecurringPaymentsWithETSwitch(
 	config *state.EtSwitchConfig,
 	custom bool,
 ) {
-
 	mandate, err := u.userSubscriptionPersistence.GetUserMandateBySubscriptionPaymnetMethodID(ctx,
 		paymentIntent.UserSubscriptionMethodID)
 	if err != nil {
@@ -218,6 +225,7 @@ func (u *userSubscription) InitiateRecurringPaymentsWithETSwitch(
 		if err != nil {
 			return
 		}
+
 		sc.MerchantProviderAccount = account.EtswitchAccountIn
 	}
 
@@ -266,8 +274,10 @@ func (u *userSubscription) etSwitchCancelUserSubscription(
 	if mandate.PaymentProviderMandateID == "" {
 		err = errors.ErrUnableToGet.New("unable to cancel user subscription")
 		u.logger.Error(ctx, "unable to cancel user subscription", zap.Any("user-mandate-id", mandate.ID), zap.Error(err))
+
 		return err
 	}
+
 	if err := u.etswitch.Cancel(ctx, mandate.PaymentProviderMandateID, config); err != nil {
 		return err
 	}

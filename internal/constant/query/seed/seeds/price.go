@@ -33,5 +33,6 @@ func CreatePrice(db *pgxpool.Pool, param *dto.Price) error {
 		param.RecurringCycle,
 		param.FrequencyInterval,
 	)
+
 	return err
 }

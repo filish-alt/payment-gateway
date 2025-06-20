@@ -206,11 +206,13 @@ func (m Merchant) Validate(pm []PaymentMethod) error {
 			if !ok {
 				return fmt.Errorf("invalid payment method list")
 			}
+
 			if v != nil {
 				if !VerifyPaymentMethod(pm, v) {
 					return fmt.Errorf("invalid payment method")
 				}
 			}
+
 			return nil
 		})),
 	)
@@ -220,11 +222,13 @@ func VerifyPaymentMethod(pm []PaymentMethod, ids []uuid.UUID) bool {
 	for _, method := range pm {
 		pmIDSet[method.ID] = true
 	}
+
 	for _, id := range ids {
 		if !pmIDSet[id] {
 			return false
 		}
 	}
+
 	return true
 }
 
@@ -270,7 +274,9 @@ func (c CreateBankAccount) Validate(paymentMethods []PaymentMethod) error {
 				if !ok || id == uuid.Nil {
 					return fmt.Errorf("invalid bank id")
 				}
+
 				exists := false
+
 				for _, p := range paymentMethods {
 					if id == p.ID {
 						exists = true
@@ -280,6 +286,7 @@ func (c CreateBankAccount) Validate(paymentMethods []PaymentMethod) error {
 				if !exists {
 					return fmt.Errorf("unsupported bank")
 				}
+
 				return nil
 			}
 		}(paymentMethods))),

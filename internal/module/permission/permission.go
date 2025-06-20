@@ -61,6 +61,7 @@ func (p *permission) ListDomainPermissions(ctx context.Context) ([]dto.UserPermi
 		err := errors.ErrInvalidUserInput.New("unable to fetch user ID")
 		p.log.Error(ctx, "unable to fetch user ID", zap.Error(err),
 			zap.Any("user-id", userID))
+
 		return nil, err
 	}
 
@@ -70,16 +71,19 @@ func (p *permission) ListDomainPermissions(ctx context.Context) ([]dto.UserPermi
 		p.log.Error(ctx, "error during fetching user permission",
 			zap.Error(err),
 			zap.Any("user-id", userID))
+
 		return nil, err
 	}
 
 	var userPermissions = make([]dto.UserPermissions, 0, len(permissions))
+
 	for _, v := range permissions {
 		merchantID, err := uuid.Parse(v.Tenant)
 		if err != nil {
 			err := errors.ErrInvalidUserInput.Wrap(err, err.Error())
 			p.log.Warn(ctx, "invalid merchant ID", zap.Error(err),
 				zap.Any("user-id", merchantID.String()))
+
 			return nil, err
 		}
 
@@ -109,13 +113,16 @@ func (p *permission) GetUserPermissionsWithinTenant(ctx context.Context) ([]opa.
 		err := errors.ErrInvalidUserInput.New("unable to fetch user ID")
 		p.log.Error(ctx, "unable to fetch user ID", zap.Error(err),
 			zap.Any("user-id", userID))
+
 		return nil, err
 	}
 
 	tenant, ok := ctx.Value("x-tenant").(string)
 	if !ok {
 		err := errors.ErrInvalidUserInput.New("unable to fetch tenant data")
+
 		p.log.Error(ctx, "unable to fetch tenant data", zap.String("tenant data", tenant))
+
 		return nil, err
 	}
 

@@ -53,8 +53,10 @@ func (a *account) CreateAccount(ctx context.Context,
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create account")
 		a.logger.Error(ctx,
 			"unable to create account", zap.Error(err))
+
 		return nil, err
 	}
+
 	return &dto.Account{
 		ID:                        acc.ID,
 		MerchantID:                acc.MerchantID,
@@ -109,6 +111,7 @@ func (a *account) UpdateAccount(ctx context.Context, req dto.UpdateAccountsParam
 	if err != nil {
 		return nil, err
 	}
+
 	return &dto.Account{
 		ID:                        acc.ID,
 		MerchantID:                acc.MerchantID,
@@ -150,12 +153,16 @@ func (a *account) GetAccount(ctx context.Context, merchantID uuid.UUID) (*dto.Ac
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err = errors.ErrNoRecordFound.Wrap(err, "account not found for given merchant")
 			a.logger.Error(ctx, "account not found for given merchant", zap.Error(err))
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get account information")
 		a.logger.Error(ctx, "unable to find account information due to db error", zap.Error(err))
+
 		return nil, err
 	}
+
 	return &dto.Account{
 		ID:                        acc.ID,
 		MerchantID:                acc.MerchantID,

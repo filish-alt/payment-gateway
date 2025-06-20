@@ -36,6 +36,7 @@ func (s *callback) ProcessCallBack(ctx context.Context, cb dto.CallBack) error {
 		if err != nil {
 			return err
 		}
+
 		discount, err = s.getDiscount(ctx, pd.MerchantID, pd.DiscountID, uuid.Nil)
 
 	case constant.PaymentTypeRecurring:
@@ -43,12 +44,14 @@ func (s *callback) ProcessCallBack(ctx context.Context, cb dto.CallBack) error {
 		if err != nil {
 			return err
 		}
+
 		us, err = s.userSubscriptionPersistance.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
 			ID: cb.UserSubscriptionID,
 		})
 		if err != nil {
 			return err
 		}
+
 		discount, err = s.getDiscount(ctx, pd.Customer.MerchantID, us.DiscountID, us.Price.ID)
 
 	case constant.PaymentTypeCancel:
@@ -64,6 +67,7 @@ func (s *callback) ProcessCallBack(ctx context.Context, cb dto.CallBack) error {
 		s.logger.Error(ctx, "unknown payment type",
 			zap.Error(err),
 			zap.String("payment-type", string(cb.PaymentType)))
+
 		return err
 	}
 
@@ -82,6 +86,7 @@ func (s *callback) getDiscount(ctx context.Context, merchantID, discountID, pric
 	if priceID == uuid.Nil {
 		return s.discount.GetDiscountByID(ctx, merchantID, discountID)
 	}
+
 	return s.discount.GetDiscountByPriceID(ctx, merchantID, discountID, priceID)
 }
 
@@ -113,6 +118,7 @@ func (s *callback) handleWebhook(
 	}
 
 	s.SendWebhookEvent(ctx, payload, cb, m)
+
 	return nil
 }
 func (s *callback) GenerateWebhookEvent(
@@ -136,6 +142,7 @@ func (s *callback) GenerateWebhookEvent(
 	}
 
 	var payload dto.EventPayload
+
 	switch cb.PaymentType {
 	case constant.PaymentTypeOneTime, constant.PaymentTypeBiller:
 		payload = s.buildStandardPayload(c, discount, pi, cb)
@@ -148,10 +155,12 @@ func (s *callback) GenerateWebhookEvent(
 		s.logger.Error(context.Background(), "unknown payment type",
 			zap.Error(err),
 			zap.String("payment-type", string(cb.PaymentType)))
+
 		return nil, err
 	}
 
 	baseEvent.Data = payload
+
 	return &baseEvent, nil
 }
 
@@ -190,6 +199,7 @@ func (s *callback) buildRecurringPayload(
 	payload := s.buildStandardPayload(c, discount, pi, cb)
 	payload.Price = &us.Price
 	payload.Confirmation.UserSubscriptionID = us.ID.String()
+
 	return payload
 }
 
@@ -289,7 +299,6 @@ func (s *callback) SendWebhookEvent(
 
 			success := string(constant.StatusSucceeded)
 			return &success, nil
-
 		},
 
 		OnSuccess: func(ctx context.Context, result *string) error {

@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS wallet_transfers (
     amount DECIMAL NOT NULL,
     amount_type amount_type NOT NULL,
     transaction_id uuid,
-    reference VARCHAR(255) NOT NULL,
+    description VARCHAR(255),
     actual_transfer_amount DECIMAL NOT NULL,
     status status NOT NULL DEFAULT 'PENDING',
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS wallet_transfers (
 );
 
 CREATE UNIQUE INDEX idx_wallet_transfers_reference_key on wallet_transfers (reference_key);
+CREATE UNIQUE INDEX idx_wallet_transfers_transaction_id on wallet_transfers (transaction_id);
 CREATE INDEX idx_wallet_transfers_from_merchant ON wallet_transfers (from_merchant_id);
 CREATE INDEX idx_wallet_transfers_to_merchant ON wallet_transfers (to_merchant_id);
 CREATE INDEX idx_wallet_transfers_status ON wallet_transfers (status);

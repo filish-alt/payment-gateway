@@ -28,6 +28,7 @@ func (p *userSubscriptionPersistence) CreateUserMandate(ctx context.Context, par
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create user mandate")
 		p.logger.Error(ctx,
 			"unable to create user mandate", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -47,8 +48,10 @@ func (p *userSubscriptionPersistence) GetExpiredMandates(ctx context.Context) ([
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "Unable to get expired mandates")
 		p.logger.Error(ctx, "Unable to get expired mandates", zap.Error(err))
+
 		return nil, err
 	}
+
 	mandates := []dto.ExpiredMandate{}
 	for _, m := range res {
 		mandates = append(mandates, dto.ExpiredMandate{
@@ -103,11 +106,14 @@ func (p *userSubscriptionPersistence) UpdateUserMandate(ctx context.Context,
 				zap.Error(err),
 				zap.Any("mandate-id", req.ID),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update user mandate")
 		p.logger.Error(ctx,
 			"unable to update user mandate", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -132,12 +138,15 @@ func (p *userSubscriptionPersistence) GetUserMandateByID(ctx context.Context, ma
 				zap.Error(err),
 				zap.Any("mandate-id", mandateID),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "Unable to get User Mandate")
 		p.logger.Error(ctx, "Unable to get User Mandate", zap.Any("userSubscriptionMethodID",
 			mandateID), zap.Error(err))
 	}
+
 	return &dto.Mandate{
 		ID:                       mandate.ID,
 		PaymentMethodID:          mandate.PaymentMethodID,
@@ -160,11 +169,14 @@ func (p *userSubscriptionPersistence) GetUserMandateBySubscriptionPaymnetMethodI
 				zap.Error(err),
 				zap.Any("subscription-payment-method-id", subscriptionPaymentMethodID),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "Unable to get User Mandate")
 		p.logger.Error(ctx, "Unable to get User Mandate", zap.Any("user-subscription-method-id",
 			subscriptionPaymentMethodID), zap.Error(err))
+
 		return nil, err
 	}
 

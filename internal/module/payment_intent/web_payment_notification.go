@@ -58,6 +58,7 @@ func (p *paymentIntent) getAndValidatePaymentIntent(ctx context.Context,
 			zap.Error(err),
 			zap.String("payment-status", string(checkPayment.Status)),
 		)
+
 		return nil, err
 	}
 
@@ -92,6 +93,7 @@ func (p *paymentIntent) processSuccessfulPayment(ctx context.Context,
 			zap.String("payment_method_id", pm.ID.String()),
 			zap.String("bill_ref_no", sc.UniqueRefNo),
 		)
+
 		return nil, err
 	}
 
@@ -159,6 +161,7 @@ func (p *paymentIntent) getOrCreateTransaction(ctx context.Context,
 		if !errorx.IsOfType(err, errors.ErrNoRecordFound) {
 			return nil, err
 		}
+
 		return p.paymentPersistence.CreateTransaction(ctx, dto.CreateTransaction{
 			ProviderTransID: sc.UniqueRefNo,
 			Amount:          checkPayment.Amount,
@@ -169,6 +172,7 @@ func (p *paymentIntent) getOrCreateTransaction(ctx context.Context,
 			Status:          constant.StatusAccountingTransactionPending,
 		})
 	}
+
 	return transaction, nil
 }
 
@@ -187,6 +191,7 @@ func (p *paymentIntent) calculateDiscount(ctx context.Context,
 	if discount.DiscountType == constant.AmountTypePercentage {
 		return checkPayment.Amount.Mul(discount.Amount.Div(decimal.NewFromInt(100))), nil
 	}
+
 	return discount.Amount, nil
 }
 
@@ -203,6 +208,7 @@ func (p *paymentIntent) buildLedgers(ctx context.Context,
 	if custom {
 		return p.buildCustomLedgers(ctx, checkPayment, merchant, sc, discountValue, providerCut, serviceFee, config)
 	}
+
 	return p.buildStandardLedgers(ctx, checkPayment, merchant, sc, discountValue, providerCut, serviceFee, config)
 }
 
@@ -235,8 +241,10 @@ func (p *paymentIntent) executeAccountingTransaction(ctx context.Context,
 			zap.String("service", "payment_intent"),
 			zap.String("operation", "web_payment_confirmation"),
 		)
+
 		return nil, errors.ErrAccountingClientError.Wrap(err, "unable to make transaction on accounting system")
 	}
+
 	return accTransaction, nil
 }
 
@@ -268,6 +276,7 @@ func (p *paymentIntent) finalizePaymentAndNotify(ctx context.Context,
 
 	p.sendWebsocketMessage(ctx, payment.ID, constant.StatusSucceeded)
 	cbs := p.TranslatePaymentStatus(payment)
+
 	return p.HandleOnetimeCallback(ctx, dto.CreateCallbackParams{
 		URL:             payment.CallBackURL,
 		Method:          constant.MethodPost,
@@ -288,6 +297,7 @@ func (p *paymentIntent) determineServiceFee(config *dto.Config, merchant *dto.Me
 	if !merchant.ServiceFee.IsZero() {
 		return merchant.ServiceFee
 	}
+
 	return config.ServiceFee
 }
 
@@ -481,8 +491,10 @@ func calculateSplitAmount(spr dto.SplitPaymentRule, merchantPayment decimal.Deci
 		if spr.SplitRatio.GreaterThan(merchantPayment) {
 			return decimal.Zero, errors.ErrBadRequest.New("split amount exceeds merchant payment")
 		}
+
 		return spr.SplitRatio, nil
 	}
+
 	return merchantPayment.Mul(spr.SplitRatio.Div(decimal.NewFromInt(100))), nil
 }
 
@@ -493,12 +505,15 @@ func (p *paymentIntent) WsMessage(ctx context.Context, sc dto.PaymentIntent) err
 		PaymentType: constant.PaymentTypeOneTime,
 		Status:      sc.Status,
 	}
+
 	data, err := json.Marshal(res)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "Error while marshaling payment verification response")
 		p.logger.Error(ctx, "Error while marshaling payment verification response", zap.Error(err))
+
 		return err
 	}
+
 	_, err = p.pubsub.SendMessage(ctx,
 		pubsub.Event{
 			Type: string(constant.PubSubPaymentConfirmation),
@@ -508,15 +523,17 @@ func (p *paymentIntent) WsMessage(ctx context.Context, sc dto.PaymentIntent) err
 		err := errors.ErrBadRequest.Wrap(err, "Error while writing to redis server")
 		p.logger.Error(ctx, "Error while writing to redis server",
 			zap.Error(err))
+
 		return err
 	}
+
 	return nil
 }
 
 func (p *paymentIntent) TranslatePaymentStatus(
 	pi *dto.PaymentIntent) dto.StatusResult {
-
 	sr := dto.StatusResult{}
+
 	switch pi.Status {
 	case constant.StatusSucceeded:
 		sr.Source = string(constant.ChargeSuccess)
@@ -525,6 +542,7 @@ func (p *paymentIntent) TranslatePaymentStatus(
 		sr.Source = string(constant.ChargeFailed)
 		sr.Type = string(constant.PaymentIncomplete)
 	}
+
 	return sr
 }
 
@@ -533,6 +551,7 @@ func (p *paymentIntent) HandleOnetimeCallback(ctx context.Context,
 	if err := callback.Validate(pi); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		p.logger.Error(ctx, "invalid input", zap.Error(err))
+
 		return err
 	}
 
@@ -552,6 +571,7 @@ func (p *paymentIntent) HandleOnetimeCallback(ctx context.Context,
 			zap.Error(err),
 			zap.String("channel", string(constant.PubSubCallbackNotify)),
 			zap.String("callback-id", cb.ID.String()))
+
 		return err
 	}
 

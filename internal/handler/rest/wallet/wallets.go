@@ -53,8 +53,10 @@ func (w *wallet) CreateGigWallet(c *gin.Context) {
 
 	if err := c.ShouldBindJSON(&wallet); err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "error binding request")
+
 		w.logger.Error(ctx, "error binding request")
 		_ = c.Error(er)
+
 		return
 	}
 
@@ -89,7 +91,9 @@ func (w *wallet) GetWallet(c *gin.Context) {
 	if err != nil {
 		w.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
 
@@ -120,11 +124,13 @@ func (w *wallet) GetMerchantWallets(c *gin.Context) {
 	defer cancel()
 
 	param := pagewave.PgnFltQueryParams{}
+
 	err := c.ShouldBindQuery(&param)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind filter param data")
 		w.logger.Error(ctx, "unable to bind filter param data", zap.Error(err))
 		_ = c.Error(er)
+
 		return
 	}
 
@@ -132,7 +138,9 @@ func (w *wallet) GetMerchantWallets(c *gin.Context) {
 	if err != nil {
 		w.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
 
@@ -167,8 +175,10 @@ func (w *wallet) UpdateWallet(c *gin.Context) {
 
 	if err := c.ShouldBindJSON(&wallet); err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "error binding request")
+
 		w.logger.Error(ctx, "error binding request")
 		_ = c.Error(er)
+
 		return
 	}
 
@@ -202,7 +212,9 @@ func (w *wallet) DeleteMerchantWallets(c *gin.Context) {
 	if err != nil {
 		w.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
 
@@ -223,8 +235,10 @@ func (w *wallet) ValidateDiscountRedemption(c *gin.Context) {
 
 	if err := c.ShouldBindJSON(&wallet); err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "error binding request")
+
 		w.logger.Error(ctx, "error binding request")
 		_ = c.Error(er)
+
 		return
 	}
 
@@ -259,8 +273,10 @@ func (w *wallet) TransferBalance(c *gin.Context) {
 
 	if err := c.ShouldBindJSON(&transferRequest); err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "error binding request")
+
 		w.logger.Error(ctx, "error binding request")
 		_ = c.Error(er)
+
 		return
 	}
 
@@ -268,7 +284,9 @@ func (w *wallet) TransferBalance(c *gin.Context) {
 	if err != nil {
 		w.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
 

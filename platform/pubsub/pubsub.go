@@ -42,7 +42,6 @@ type pubsub struct {
 
 func NewSubPub(client *redis.Client, logger logit.Logger,
 	serverID uuid.UUID, subscribers []string) PubSub {
-
 	ps := &pubsub{
 		client:          client,
 		logger:          logger,
@@ -53,6 +52,7 @@ func NewSubPub(client *redis.Client, logger logit.Logger,
 	}
 
 	ps.startPubSub()
+
 	return ps
 }
 
@@ -82,6 +82,7 @@ func (p *pubsub) SendMessage(ctx context.Context, eventMessage Event) (int64, er
 			zap.Error(err),
 			zap.Any("event", eventMessage),
 		)
+
 		return 0, err
 	}
 
@@ -92,6 +93,7 @@ func (p *pubsub) SendMessage(ctx context.Context, eventMessage Event) (int64, er
 			zap.Error(err),
 			zap.String("channel", eventMessage.Type),
 		)
+
 		return 0, err
 	}
 
@@ -109,6 +111,7 @@ func (p *pubsub) startPubSub() {
 			defer sub.Close()
 
 			msgChan := sub.Channel()
+
 			for {
 				select {
 				case msg := <-msgChan:
@@ -139,6 +142,7 @@ func (p *pubsub) handleMessage(msg *redis.Message) {
 				zap.Error(err),
 				zap.String("channel", msg.Channel),
 			)
+
 			return
 		}
 	}

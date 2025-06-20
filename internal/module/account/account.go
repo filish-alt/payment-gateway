@@ -41,9 +41,12 @@ func (a *account) GetAccountDetail(ctx context.Context,
 	id, err := uuid.Parse(merchantID)
 	if err != nil {
 		err = errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+
 		a.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+
 		return nil, err
 	}
+
 	merchant, err := a.merchantStorage.GetMerchantByID(ctx, id)
 	if err != nil {
 		return nil, err
@@ -62,6 +65,7 @@ func (a *account) GetAccountDetail(ctx context.Context,
 
 		return nil, err
 	}
+
 	return &dto.AccountDetail{
 		ID:             account.Data.ID,
 		ParentID:       account.Data.ParentID,
@@ -81,14 +85,15 @@ func (a *account) GetAccountDetail(ctx context.Context,
 
 func (a *account) ListAllTransactions(ctx context.Context,
 	param pagewave.PgnFltQueryParams) (*response.Response, error) {
-
 	resp, err := a.acc.GetTransactions(ctx, param)
 	if err != nil {
 		err = errors.ErrAccountingError.Wrap(err, "unable to get transactions")
 		a.logger.Error(context.Background(),
 			"Error Transaction Module, unable to get accounting transactions", zap.Error(err))
+
 		return nil, err
 	}
+
 	var transactions = []accounting_client.Transactions{}
 	for _, v := range resp.Data {
 		transactions = append(transactions, *v.Transaction)

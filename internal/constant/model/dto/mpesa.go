@@ -36,12 +36,12 @@ type ValidationTransaction struct {
 	LastName          string `json:"LastName"`          //nolint:tagliatelle
 }
 
-type ValidationCallback struct {
+type ValidationCallbackError struct {
 	ResultCode string `json:"ResultCode"` //nolint:tagliatelle
 	ResultDesc string `json:"ResultDesc"` //nolint:tagliatelle
 }
 
-func (v *ValidationCallback) Error() string {
+func (v *ValidationCallbackError) Error() string {
 	return v.ResultCode
 }
 

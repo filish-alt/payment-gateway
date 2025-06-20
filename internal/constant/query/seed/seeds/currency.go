@@ -20,5 +20,6 @@ func CreateCurrency(db *pgxpool.Pool, param *dto.Currency) error {
 		param.Code,
 		param.Status,
 	)
+
 	return err
 }

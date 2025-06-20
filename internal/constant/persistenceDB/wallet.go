@@ -28,6 +28,7 @@ func (q *PersistenceDB) UpdateWallet(ctx context.Context,
 			if rbErr := tx.Rollback(ctx); rbErr != nil {
 				q.log.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
 			}
+
 			panic(p) // re-throw panic after Rollback
 		} else if err != nil {
 			if rbErr := tx.Rollback(ctx); rbErr != nil {
@@ -73,6 +74,7 @@ func (q *PersistenceDB) CreateWallet(ctx context.Context,
 			if rbErr := tx.Rollback(ctx); rbErr != nil {
 				q.log.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
 			}
+
 			panic(p) // re-throw panic after Rollback
 		} else if err != nil {
 			if rbErr := tx.Rollback(ctx); rbErr != nil {
@@ -118,7 +120,6 @@ type Wallet struct {
 
 func (q *PersistenceDB) GetMerchantWallets(ctx context.Context,
 	param pagewave.FilterParams, merchantID uuid.UUID) ([]Wallet, *response.MetaData, error) {
-
 	filter := pagewave.GetFilterSQLWithCustomWhere(fmt.Sprintf(
 		`w.deleted_at IS NULL and
 		 w.merchant_id='%v' and
@@ -199,8 +200,11 @@ func (q *PersistenceDB) GetMerchantWallets(ctx context.Context,
 	if err != nil {
 		return nil, nil, err
 	}
+
 	defer rows.Close()
+
 	walletList := []Wallet{}
+
 	var count int
 
 	for rows.Next() {
@@ -224,8 +228,10 @@ func (q *PersistenceDB) GetMerchantWallets(ctx context.Context,
 
 		walletList = append(walletList, i)
 	}
+
 	if err := rows.Err(); err != nil {
 		return nil, nil, err
 	}
+
 	return walletList, &response.MetaData{Total: count, FilterParams: param}, nil
 }

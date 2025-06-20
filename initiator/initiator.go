@@ -45,6 +45,7 @@ func Initiate() {
 `, err)
 		os.Exit(1)
 	}
+
 	sampleLogger.Info("initializing config")
 
 	// Initiate Config
@@ -55,6 +56,7 @@ func Initiate() {
 	} else {
 		sampleLogger.Info("using default config name 'config'")
 	}
+
 	foundation.InitConfig(configName, "config", sampleLogger)
 	sampleLogger.Info("config initialized")
 
@@ -70,6 +72,7 @@ func Initiate() {
 	log.Info(context.Background(), "initializing database")
 	pgxConn := foundation.InitDB(viper.GetString("database.url"), log)
 	log.Info(context.Background(), "database initialized")
+
 	if viper.GetBool("migration.active") {
 		log.Info(context.Background(), "initializing migration")
 		m := foundation.InitiateMigration(viper.GetString("migration.path"), viper.GetString("database.url"), log)
@@ -79,6 +82,7 @@ func Initiate() {
 	// Seed tables if they are not seeded. And create a seed record.
 	if viper.GetBool("migration.seed_active") {
 		log.Info(context.Background(), "seeding database")
+
 		err = foundation.SeedDB(pgxConn)
 		if err != nil {
 			log.Fatal(context.Background(), "failed to seed database", zap.Error(err))
@@ -93,6 +97,7 @@ func Initiate() {
 	log.Info(context.Background(), "initializing platform")
 	platform := platform.InitPlatform(log, state,
 		viper.GetString("public_key"), redisClient)
+
 	log.Info(context.Background(), "initialized platform")
 
 	// Initiate Persistence layer
@@ -111,6 +116,7 @@ func Initiate() {
 			MaxElapsedTime:      time.Minute * 5,
 		},
 		state, redisClient)
+
 	log.Info(context.Background(), "module initialized")
 
 	//Register handlers for pubsub
@@ -123,10 +129,12 @@ func Initiate() {
 	log.Info(context.Background(), "initializing cron jobs")
 	cronWorker := domain.InitCronWorker(module, log)
 	log.Info(context.Background(), "cron job initialized")
+
 	err = cronWorker.InitiateCronJobsFromModule()
 	if err != nil {
 		log.Fatal(context.Background(), fmt.Sprintf("failed to register all cron jobs: %v", err))
 	}
+
 	log.Info(context.Background(), "cron jobs registered")
 	promise.ExecuteRoutine(context.WithValue(
 		context.WithValue(
@@ -142,6 +150,7 @@ func Initiate() {
 	}, log)
 	// Initiate Server
 	log.Info(context.Background(), "initializing server")
+
 	server := gin.New()
 	gin.SetMode(gin.ReleaseMode)
 
@@ -196,6 +205,7 @@ func Initiate() {
 	// listen server failure
 	sig := <-quit
 	log.Info(context.Background(), fmt.Sprintf("server shutting down with signal %v", sig))
+
 	ctx, cancel := context.WithTimeout(context.Background(), viper.GetDuration("server.timeout"))
 	defer cancel()
 	log.Info(ctx, "shutting down server")
@@ -204,9 +214,10 @@ func Initiate() {
 
 	// wait for separate routines
 	promise.RoutineWaitGroup.Wait()
+
 	if err != nil {
 		log.Fatal(context.Background(), fmt.Sprintf("error while shutting down server: %v", err))
 	}
-	log.Info(context.Background(), "server shutdown complete")
 
+	log.Info(context.Background(), "server shutdown complete")
 }

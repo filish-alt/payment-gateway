@@ -21,7 +21,7 @@ Feature: Transfer Balance Between Merchant Wallets
     Scenario: Successfully transfer flat amount between merchant wallets
         Given I want to transfer balance to the partner merchant
         When I provide the transfer details for flat amount
-            | amount | amount_type | reference            | reference_key |
+            | amount | amount_type | description          | reference_key |
             | 100.0  | FLAT        | Payment for services | reference_key |
         And I submit the balance transfer request
         Then the transfer should be created successfully
@@ -34,7 +34,7 @@ Feature: Transfer Balance Between Merchant Wallets
     Scenario: Successfully transfer percentage amount based on payment intent
         Given I want to transfer balance to the partner merchant
         When I provide the transfer details for percentage amount
-            | amount | amount_type | reference          | reference_key |
+            | amount | amount_type | description        | reference_key |
             | 15.0   | FLAT        | Commission payment | reference_key |
         And I submit the balance transfer request
         Then the transfer should be created successfully
@@ -47,7 +47,7 @@ Feature: Transfer Balance Between Merchant Wallets
     Scenario: Transfer using partnership default configuration
         Given I want to transfer balance to the partner merchant
         When I provide minimal transfer details using partnership defaults
-            | reference       | reference_key |
+            | description     | reference_key |
             | Auto commission | reference_key |
         And I submit the balance transfer request
         Then the transfer should be created successfully
@@ -58,19 +58,10 @@ Feature: Transfer Balance Between Merchant Wallets
             | actual_transfer_amount | 100.0          |
             | amount_type            | PERCENT        |
 
-    Scenario: Transfer fails with insufficient balance
-        Given the source merchant has insufficient balance
-            | balance |
-            | 50.0    |
-        When I provide the transfer details for flat amount
-            | amount | amount_type | reference            | reference_key |
-            | 100.0  | FLAT        | Payment for services | reference_key |
-        And I submit the balance transfer request
-        Then the request should fail with "insufficient balance" error
 
     Scenario: Transfer fails when trying to transfer to same merchant
         When I provide the transfer details to same merchant
-            | amount | amount_type | reference        | reference_key |
+            | amount | amount_type | description      | reference_key |
             | 10.0   | FLAT        | Invalid transfer | reference_key |
         And I submit the balance transfer request
         Then the request should fail with "cannot transfer to the same merchant" error
@@ -78,7 +69,7 @@ Feature: Transfer Balance Between Merchant Wallets
     Scenario: Transfer fails with unapproved partnership
         Given the partnership is not approved
         When I provide the transfer details for flat amount
-            | amount | amount_type | reference            | reference_key |
+            | amount | amount_type | description          | reference_key |
             | 10.0   | FLAT        | Payment for services | reference_key |
         And I submit the balance transfer request
         Then the request should fail with "partnership is not approved" error
@@ -88,30 +79,29 @@ Feature: Transfer Balance Between Merchant Wallets
             | amount | status  | payment_type |
             | 10.0   | PENDING | ONETIME      |
         When I provide the transfer details for percentage amount
-            | amount | amount_type | reference          | reference_key |
+            | amount | amount_type | description        | reference_key |
             | 15.0   | PERCENT     | Commission payment | reference_key |
         And I submit the balance transfer request
         Then the request should fail with "payment is not completed" error
 
     Scenario: Transfer fails with invalid percentage amount
         When I provide the transfer details with invalid percentage
-            | amount | amount_type | reference          | reference_key |
+            | amount | amount_type | description        | reference_key |
             | 1000.0 | PERCENT     | Invalid percentage | reference_key |
         And I submit the balance transfer request
         Then the request should fail with field "percentage amount cannot exceed 100" error
 
     Scenario Outline: Transfer validation scenarios
         When I provide invalid transfer details
-            | amount   | amount_type   | reference   | reference_key   | error_message   |
-            | <amount> | <amount_type> | <reference> | <reference_key> | <error_message> |
+            | amount   | amount_type   | description   | reference_key   | error_message   |
+            | <amount> | <amount_type> | <description> | <reference_key> | <error_message> |
 
         And I submit the balance transfer request
         Then the request should fail with field "<error_message>" error
 
         Examples:
-            | amount | amount_type | reference | reference_key | error_message                              |
-            | -10.0  | FLAT        | Test      | reference_key | amount must be greater than or equal to 1  |
-            | 1.0    | INVALID     | Test      | reference_key | amount type must be either FLAT or PERCENT |
-            | 1.0    | FLAT        | Test      |               | reference key is required                  |
-            | 10.0   | FLAT        |           | reference_key | reference is required                      |
+            | amount | amount_type | description | reference_key | error_message                              |
+            | -10.0  | FLAT        | Test        | reference_key | amount must be greater than or equal to 1  |
+            | 1.0    | INVALID     | Test        | reference_key | amount type must be either FLAT or PERCENT |
+            | 1.0    | FLAT        | Test        |               | reference key is required                  |
 

@@ -104,7 +104,6 @@ func (u *user) GetUsers(
 	ctx context.Context,
 	param pagewave.PgnFltQueryParams,
 ) ([]dto.Users, *response.MetaData, error) {
-
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
 			Name:   "first_name",
@@ -188,8 +187,10 @@ func (u *user) GetUsers(
 	if !ok {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
 		u.log.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
+
 		return nil, nil, err
 	}
+
 	return u.userPersistence.GetUsers(ctx, filter, tenant)
 }
 
@@ -242,6 +243,7 @@ func (u *user) InviteUser(ctx context.Context, param string, invitationType cons
 		u.log.Error(ctx, "invalid phone number",
 			zap.String("phone", param),
 			zap.Error(err))
+
 		return err
 	}
 
@@ -252,14 +254,15 @@ func (u *user) InviteUser(ctx context.Context, param string, invitationType cons
 		u.log.Error(ctx, "failed to check user existence",
 			zap.String("phone", phone),
 			zap.Error(err))
-
 	}
 
 	if user != nil {
 		err := errors.ErrBadRequest.New("user already exists")
+
 		u.log.Warn(ctx, "user already exists",
 			zap.String("phone", phone),
 			zap.Any("user_id", user.ID))
+
 		return err
 	}
 
@@ -276,6 +279,7 @@ func (u *user) InviteUser(ctx context.Context, param string, invitationType cons
 			zap.String("phone", phone),
 			zap.String("type", string(invitationType)),
 			zap.Error(err))
+
 		return err
 	}
 
@@ -290,8 +294,9 @@ func (u *user) InviteUser(ctx context.Context, param string, invitationType cons
 		u.log.Error(ctx, "failed to send invitation SMS",
 			zap.String("phone", phone),
 			zap.Error(err))
-		return err
 
+		return err
 	}
+
 	return nil
 }

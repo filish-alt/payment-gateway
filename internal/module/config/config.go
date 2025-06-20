@@ -31,14 +31,15 @@ func (c *config) AddConfig(ctx context.Context, param dto.CreateConfig) (*dto.Co
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
 		c.log.Error(ctx, "invalid user input", zap.Error(err))
+
 		return nil, err
 	}
+
 	return c.configStorage.AddConfig(ctx, param)
 }
 
 func (c *config) GetConfigs(ctx context.Context,
 	param pagewave.PgnFltQueryParams) ([]dto.Config, *response.MetaData, error) {
-
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
 			Name:   "max_payout",
@@ -93,9 +94,9 @@ func (c *config) GetConfigs(ctx context.Context,
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		c.log.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
+
 		return nil, nil, err
 	}
 
 	return c.configStorage.GetConfigs(ctx, filter)
-
 }

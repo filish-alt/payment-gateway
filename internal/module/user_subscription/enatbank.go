@@ -22,6 +22,7 @@ func (s *userSubscription) ConfirmCallBack(
 	if err != nil {
 		err = errors.ErrEnatBankInvalidRequest.Wrap(err, "unable to parse subscription method id")
 		s.logger.Error(ctx, "unable to parse subscription method id", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -29,6 +30,7 @@ func (s *userSubscription) ConfirmCallBack(
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		s.logger.Error(ctx,
 			"Invalid Input", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -47,14 +49,17 @@ func (s *userSubscription) ConfirmCallBack(
 	if err != nil {
 		return nil, err
 	}
+
 	merchant, err := s.merchantPersistence.GetMerchantByID(ctx, subscription.Customer.MerchantID)
 	if err != nil {
 		return nil, err
 	}
+
 	serviceFee := config.ServiceFee
 	if !merchant.ServiceFee.IsZero() {
 		serviceFee = merchant.ServiceFee
 	}
+
 	surCharge := decimal.Zero
 	if subscription.Price.SurchargeMerchant == constant.StatusBoolNO {
 		surCharge = subscription.Price.Amount.
@@ -69,6 +74,7 @@ func (s *userSubscription) ConfirmCallBack(
 	}
 
 	paymentProviderConfig := &s.enatBankParams
+
 	providerConfig, Ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
 		MerchantID:        product.MerchantID,
 		PaymentMethodID:   paymentMethod.ID,
@@ -88,13 +94,16 @@ func (s *userSubscription) ConfirmCallBack(
 				zap.String("merchant_id", product.MerchantID.String()),
 				zap.Error(err),
 			)
+
 			return nil, err
 		}
 	}
+
 	wallet, err := s.wallet.GetPrimaryWalletByMerchantID(ctx, product.MerchantID)
 	if err != nil {
 		return nil, err
 	}
+
 	paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		Status:                   constant.StatusProcessing,
 		ThirdPartyPaymentID:      subscription.ThirdPartyID,
@@ -133,6 +142,7 @@ func (s *userSubscription) ConfirmCallBack(
 		if err != nil {
 			return nil, err
 		}
+
 		sc.MerchantProviderAccount = account.EnatBankAccountIn
 	}
 
@@ -195,6 +205,7 @@ func (s *userSubscription) enatBankCheckout(
 	if err != nil {
 		return nil, err
 	}
+
 	pConfig := &s.enatBankParams
 	if ok {
 		pConfig, ok = providerConfig.Config.(*state.EnatBankConfig)
@@ -207,9 +218,11 @@ func (s *userSubscription) enatBankCheckout(
 				zap.String("merchant_id", subscription.Customer.MerchantID.String()),
 				zap.Error(err),
 			)
+
 			return nil, err
 		}
 	}
+
 	s.logger.Info(ctx, "Checkout subscription with enat bank",
 		zap.Any("Subscription Data:", subscription))
 	// get price config
@@ -225,14 +238,17 @@ func (s *userSubscription) enatBankCheckout(
 	if err != nil {
 		return nil, err
 	}
+
 	merchant, err := s.merchantPersistence.GetMerchantByID(ctx, subscription.Customer.MerchantID)
 	if err != nil {
 		return nil, err
 	}
+
 	serviceFee := config.ServiceFee
 	if !merchant.ServiceFee.IsZero() {
 		serviceFee = merchant.ServiceFee
 	}
+
 	surCharge := decimal.Zero
 	if price.SurchargeMerchant == constant.StatusBoolNO {
 		surCharge = subscription.Price.Amount.Mul(
