@@ -10,7 +10,6 @@ import (
 )
 
 func InitMPesa(httpClient platform.HTTPClient, log logit.Logger, config state.MPesaConfig) platform.MPesa {
-
 	return mpesa.Init(
 		httpClient,
 		config,

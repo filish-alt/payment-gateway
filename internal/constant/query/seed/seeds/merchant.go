@@ -45,5 +45,6 @@ func CreateMerchant(db *pgxpool.Pool, param *dto.Merchant) error {
 		param.CallbackURL,
 		param.Status,
 	)
+
 	return err
 }

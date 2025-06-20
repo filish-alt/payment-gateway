@@ -89,12 +89,14 @@ func (r *role) CreateRole(c *gin.Context) {
 func (r *role) ListRoles(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, r.contextTimeout)
 	defer cancel()
+
 	result, err := r.roleModule.List(ctx, utils.GetAuthParameters(c.Request.Context()), c.Request.URL.Query().Encode())
 	if err != nil {
 		_ = c.Error(err)
 
 		return
 	}
+
 	response.SendSuccessResponse(c,
 		http.StatusOK,
 		result.Data,
@@ -150,6 +152,7 @@ func (r *role) UpdateRole(c *gin.Context) {
 func (r *role) GetRole(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, r.contextTimeout)
 	defer cancel()
+
 	role, err := r.roleModule.GetRole(ctx, utils.GetAuthParameters(c.Request.Context()), c.Param("id"))
 	if err != nil {
 		_ = c.Error(err)

@@ -16,5 +16,4 @@ func InitHTTPClient(httpConfig state.HTTPTransport, log logit.Logger) platform.H
 		viper.GetUint32("circute_breaker.half_open_max_requests"),
 		viper.GetDuration("circute_breaker.circute_open_period"),
 	)
-
 }

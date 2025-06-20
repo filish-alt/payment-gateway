@@ -56,16 +56,17 @@ func TestGetActivityLogs(t *testing.T) {
 				}
 			})
 		})
-
 }
 func (s *getListofActivityLog) iAmLoggedInAsAMerchantUser() error {
 	var err error
+
 	user, ok := s.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	s.acc, err = sso.GetAccessTokenFor(user, &s.Platform.SSO)
+
 	return err
 }
 
@@ -76,10 +77,12 @@ func (s *getListofActivityLog) iHaveThePermission(perm string) error {
 	}
 
 	tenant := s.merchant.ID.String()
+
 	_, err := s.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
 	if err != nil {
 		return err
 	}
+
 	return nil
 }
 func (s *getListofActivityLog) thereAreAListOfRegisteredActivityLogs(activityLog *godog.Table) error {
@@ -87,6 +90,7 @@ func (s *getListofActivityLog) thereAreAListOfRegisteredActivityLogs(activityLog
 		"id":     uuid.NewString(),
 		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
 	}
+
 	err := s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "users",
 		PrimaryKeyName: "id",
@@ -95,6 +99,7 @@ func (s *getListofActivityLog) thereAreAListOfRegisteredActivityLogs(activityLog
 	if err != nil {
 		return err
 	}
+
 	body, err := s.apiTest.ReadRows(activityLog, nil, true)
 	if err != nil {
 		return err
@@ -128,11 +133,13 @@ func (s *getListofActivityLog) thereAreAListOfRegisteredActivityLogs(activityLog
 		PrimaryKeyName: "id",
 		Data:           s.merchant,
 	})
+
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
 	if err := s.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
 		TenantName: s.merchant.ID.String(),
 		DomainID:   s.State.AuthDomains.Merchant.ID,
@@ -142,10 +149,12 @@ func (s *getListofActivityLog) thereAreAListOfRegisteredActivityLogs(activityLog
 	//seed payment methods
 	for _, v := range s.activityLog {
 		v.MerchantID = s.merchant.ID
+
 		user, ok := s.user["sso_id"].(string)
 		if !ok {
 			return fmt.Errorf("invalid user id")
 		}
+
 		v.UserID = user
 		if _, err := s.Module.ActivityLog.CreateActivityLog(context.Background(),
 			dto.ActivityLog{
@@ -173,6 +182,7 @@ func (s *getListofActivityLog) thereAreAListOfRegisteredActivityLogs(activityLog
 			return err
 		}
 	}
+
 	return nil
 }
 func (s *getListofActivityLog) theUserSendsGetActivitylogListRequest() error {
@@ -181,6 +191,7 @@ func (s *getListofActivityLog) theUserSendsGetActivitylogListRequest() error {
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)
 	s.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -190,14 +201,17 @@ func (s *getListofActivityLog) theUserShouldGetTheListOfActivitylogs() error {
 	}
 
 	activityLog := []dto.ActivityLog{}
+
 	err := s.apiTest.UnmarshalResponseBodyPath("data", &activityLog)
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to unmarshal activity log list response")
 		s.Logger.Error(context.Background(),
 			"unable to unmarshal activity log list response", zap.Error(er))
+
 		return err
 	}
+
 	if len(s.activityLog) != len(activityLog) {
 		s.Logger.Error(context.Background(), "invalid activity log")
 		return err
@@ -222,7 +236,9 @@ func (s *getListofActivityLog) InitializeScenario(ctx *godog.ScenarioContext) {
 			s.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		s.user = nil
+
 		return ctx, nil
 	})
 }

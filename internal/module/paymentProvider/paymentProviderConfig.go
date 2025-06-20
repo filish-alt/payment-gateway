@@ -44,20 +44,23 @@ func Init(log logit.Logger, persistence storage.PaymentProvider,
 
 func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context, merchantID,
 	paymentMethodID string, req []byte) (*dto.PaymentProviderConfig, error) {
-
 	merchantIDUUID, err := uuid.Parse(merchantID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
 		p.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", merchantID), zap.Error(err))
+
 		return nil, err
 	}
+
 	paymentMethodIDUUID, err := uuid.Parse(paymentMethodID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid paymentMethod id")
 		p.logger.Error(ctx, "invalid paymentMethod id", zap.Any("payment-method-id",
 			paymentMethodID), zap.Error(err))
+
 		return nil, err
 	}
+
 	paymentMethod, err := p.paymentMethod.GetPaymentMethodByID(ctx, paymentMethodIDUUID)
 	if err != nil {
 		return nil, err
@@ -67,8 +70,10 @@ func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context, merchantID,
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input for creating payment provider config")
 		p.logger.Error(ctx,
 			"invalid user input for creating payment provider config", zap.Error(err))
+
 		return nil, err
 	}
+
 	pr, err := p.persistence.CreatePaymentProvider(ctx, dto.CreatePaymentProvider{
 		MerchantID:        merchantIDUUID,
 		PaymentMethodID:   paymentMethodIDUUID,
@@ -78,14 +83,17 @@ func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context, merchantID,
 	if err != nil {
 		return nil, err
 	}
+
 	merchant, err := p.merchant.GetMerchantByID(ctx, merchantIDUUID)
 	if err != nil {
 		return nil, err
 	}
+
 	account, err := p.account.GetAccount(ctx, merchantIDUUID)
 	if err != nil {
 		return nil, err
 	}
+
 	promise.PushJob(ctx, p.logger, promise.SetParams(promise.RetryParams{
 		InitialInterval: 1 * time.Minute,
 	}), promise.Job[*dto.UpdateAccountsParams]{
@@ -137,5 +145,6 @@ func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context, merchantID,
 			return nil
 		},
 	})
+
 	return pr, nil
 }

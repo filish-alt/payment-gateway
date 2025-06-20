@@ -63,7 +63,6 @@ func TestPartnershipApproval(t *testing.T) {
 				}
 			})
 		})
-
 }
 
 func (c *partnershipApproval) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) error {
@@ -73,10 +72,12 @@ func (c *partnershipApproval) aMerchantIsRegisteredInTheSystem(merchant *godog.T
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
@@ -87,12 +88,14 @@ func (c *partnershipApproval) aMerchantIsRegisteredInTheSystem(merchant *godog.T
 	if err != nil {
 		return err
 	}
+
 	c.merchant = m
 
 	token, tokenID, err := c.Platform.Token.CreatePasetoToken(m.ID, uuid.New(), time.Hour*24)
 	if err != nil {
 		return err
 	}
+
 	webHookSecret := c.Platform.Token.GenerateRandomKey()
 
 	c.merchantKey = map[string]any{
@@ -107,11 +110,13 @@ func (c *partnershipApproval) aMerchantIsRegisteredInTheSystem(merchant *godog.T
 		PrimaryKeyName: "id",
 		Data:           c.merchantKey,
 	})
+
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
 	c.token = token
 
 	// seed branch and currency
@@ -133,6 +138,7 @@ func (c *partnershipApproval) aMerchantIsRegisteredInTheSystem(merchant *godog.T
 		PrimaryKeyName: "id",
 		Data:           c.branch,
 	})
+
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
@@ -150,6 +156,7 @@ func (c *partnershipApproval) aMerchantIsRegisteredInTheSystem(merchant *godog.T
 		PrimaryKeyName: "id",
 		Data:           c.currency,
 	})
+
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
@@ -166,6 +173,7 @@ func (c *partnershipApproval) iAmLoggedInAsAMerchantUser() error {
 		"id":     uuid.NewString(),
 		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
 	}
+
 	err := c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "users",
 		PrimaryKeyName: "id",
@@ -174,12 +182,14 @@ func (c *partnershipApproval) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := c.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	c.acc, err = sso.GetAccessTokenFor(user, &c.Platform.SSO)
+
 	return err
 }
 
@@ -190,10 +200,12 @@ func (c *partnershipApproval) iHaveThePermission(perm string) error {
 	}
 
 	tenant := c.merchant.ID.String()
+
 	_, err := c.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
 	if err != nil {
 		return err
 	}
+
 	return nil
 }
 
@@ -204,10 +216,12 @@ func (c *partnershipApproval) iHaveParentMerchant(parentMerchant *godog.Table) e
 	}
 
 	pm := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &pm)
 	if err != nil {
 		return err
 	}
+
 	pm.ID = uuid.New()
 
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
@@ -218,6 +232,7 @@ func (c *partnershipApproval) iHaveParentMerchant(parentMerchant *godog.Table) e
 	if err != nil {
 		return err
 	}
+
 	c.parentMerchant = pm
 
 	return nil
@@ -230,10 +245,12 @@ func (c *partnershipApproval) parentMerchantCreatesPartnershipWithMe(partnership
 	}
 
 	p := dto.CreatePartnerMerchantParams{}
+
 	err = json.Unmarshal([]byte(body), &p)
 	if err != nil {
 		return err
 	}
+
 	p.PartnerID = c.merchant.ID
 	p.ParentID = c.parentMerchant.ID
 
@@ -245,6 +262,7 @@ func (c *partnershipApproval) parentMerchantCreatesPartnershipWithMe(partnership
 	if err != nil {
 		return err
 	}
+
 	pData, err := c.PersistDB.GetPartnerMerchantByPartnerAndParent(
 		context.Background(), db.GetPartnerMerchantByPartnerAndParentParams{
 			PartnerID: p.PartnerID,
@@ -253,6 +271,7 @@ func (c *partnershipApproval) parentMerchantCreatesPartnershipWithMe(partnership
 	if err != nil {
 		return err
 	}
+
 	c.partnershipID = pData.ID
 
 	return nil
@@ -264,6 +283,7 @@ func (c *partnershipApproval) iRequestToApprovePartnershipWithParentMerchant() e
 	c.apiTest.Method = http.MethodPatch
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -271,6 +291,7 @@ func (c *partnershipApproval) thePartnershipShouldBeApproved() error {
 	if err := c.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
+
 	return nil
 }
 
@@ -281,6 +302,7 @@ func (c *partnershipApproval) iRequestToApprovePartnershipWithParentMerchantTwoT
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
 	c.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -288,6 +310,7 @@ func (c *partnershipApproval) theSystemShouldDisplayError(message string) error 
 	if err := c.apiTest.AssertStatusCode(http.StatusConflict); err != nil {
 		return err
 	}
+
 	return c.apiTest.AssertStringValueOnPathInResponse("error.message", message)
 }
 
@@ -295,6 +318,7 @@ func (c *partnershipApproval) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		c.apiTest.Method = http.MethodPatch
 		c.apiTest.SetHeader("Content-Type", "application/json")
+
 		return ctx, nil
 	})
 	ctx.Step(`^A merchant is registered in the system$`, c.aMerchantIsRegisteredInTheSystem)
@@ -337,6 +361,7 @@ func (c *partnershipApproval) InitializeScenario(ctx *godog.ScenarioContext) {
 			c.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

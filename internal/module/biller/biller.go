@@ -87,19 +87,25 @@ func (b *biller) GenerateBillerToken(ctx context.Context,
 	if err := req.Validate(); err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "error validating request")
 		b.logger.Error(ctx, "error validating request", zap.Error(err))
+
 		return nil, err
 	}
+
 	merchantKey, ok := ctx.Value("x-merchant-key").(dto.MerchantPaymentKey)
 	if !ok {
 		err := errors.ErrInternalServerError.New("unable to parse merchant")
+
 		b.logger.Error(ctx, "unable to parse merchant")
+
 		return nil, err
 	}
+
 	token, _, err := b.tokenMaker.CreatePasetoToken(merchantKey.Merchant.ID,
 		merchantKey.PaymentMethodID, b.cbeMobile.ExpireAt)
 	if err != nil {
 		return nil, err
 	}
+
 	return &cbemobile.TokenResponse{
 		TokenType:   "Bearer",
 		AccessToken: token,
@@ -111,26 +117,35 @@ func (b *biller) GenerateBillerToken(ctx context.Context,
 func (b *biller) CBEMobileQuery(ctx context.Context, req cbemobile.CBEMobileQueryRequest) (
 	*cbemobile.CBEMobileQueryResponse, error) {
 	ok := false
+
 	if err := req.Validate(); err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "error validating request")
 		b.logger.Error(ctx, "error validating request", zap.Error(err))
+
 		return nil, err
 	}
+
 	merchantKey := dto.MerchantPaymentKey{}
 	if data := ctx.Value("x-merchant-key"); data != nil {
 		merchantKey, ok = data.(dto.MerchantPaymentKey)
 		if !ok {
 			err := errors.ErrInternalServerError.New("unable to parse merchant")
+
 			b.logger.Error(ctx, "unable to parse merchant")
+
 			return nil, err
 		}
 	}
+
 	phone := phonenumber.Parse(fmt.Sprintf("%v", req.Phone_No), "ET")
 	if phone == "" {
 		err := errors.ErrInvalidUserInput.New("invalid phone number")
+
 		b.logger.Error(ctx, "invalid phone number")
+
 		return nil, err
 	}
+
 	customer, err := b.customerPersistence.CreateCustomer(ctx, dto.Customer{
 		MerchantID:  merchantKey.Merchant.ID,
 		PhoneNumber: phone,
@@ -139,26 +154,34 @@ func (b *biller) CBEMobileQuery(ctx context.Context, req cbemobile.CBEMobileQuer
 	if err != nil {
 		return nil, err
 	}
+
 	currency, err := b.currencyPersistence.GetCurrenciesByCode(ctx, constant.ETB)
 	if err != nil {
 		return nil, err
 	}
+
 	config, err := b.config.GetConfig(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	amountS, ok := req.GetValueByKey(constant.Amount)
 	if !ok {
 		err := errors.ErrBadRequest.New("amount is required")
+
 		b.logger.Error(ctx, "amount is required")
+
 		return nil, err
 	}
+
 	amount, err := decimal.NewFromString(amountS)
 	if err != nil {
 		err := errors.ErrCBEMobileError.New("invalid decimal format")
 		b.logger.Error(ctx, "invalid decimal format", zap.Error(err))
+
 		return nil, err
 	}
+
 	desc, ok := req.GetValueByKey(constant.Mark)
 	if !ok {
 		desc = "Payment for " + req.BillID
@@ -208,56 +231,75 @@ func (b *biller) CBEMobileQuery(ctx context.Context, req cbemobile.CBEMobileQuer
 func (b *biller) CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePaymentRequest) (
 	*cbemobile.CBEMobilePaymentResponse, error) {
 	var err error
+
 	ok := false
+
 	if err := req.Validate(); err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "error validating request")
 		b.logger.Error(ctx, "error validating request", zap.Error(err))
+
 		return nil, err
 	}
+
 	merchantKey := dto.MerchantPaymentKey{}
 	if data := ctx.Value("x-merchant-key"); data != nil {
 		merchantKey, ok = data.(dto.MerchantPaymentKey)
 		if !ok {
 			err := errors.ErrInternalServerError.New("unable to parse merchant")
+
 			b.logger.Error(ctx, "unable to parse merchant")
+
 			return nil, err
 		}
 	}
+
 	pIDs, ok := req.GetValueByKey(constant.PaymentIntentID)
 	if !ok {
 		err := errors.ErrBadRequest.New("payment intent id is required")
+
 		b.logger.Error(ctx, "payment intent id is required")
+
 		return nil, err
 	}
+
 	pID, err := uuid.Parse(pIDs)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "inavalid request")
 		b.logger.Error(ctx, "invalid payment intent id", zap.Error(err))
+
 		return nil, err
 	}
+
 	pay, err := b.paymentPersistence.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
 	if err != nil {
 		return nil, err
 	}
+
 	if pay.BillRefNO != req.BillID {
 		err := errors.ErrBadRequest.New("bill id does not match")
 		b.logger.Error(ctx, "bill id does not match", zap.Error(err))
+
 		return nil, err
 	}
+
 	extra := make(map[string]interface{}, 1)
 	if req.PhoneNo != "" {
 		extra["phoneNo"] = req.PhoneNo
 	}
+
 	if req.Amount != "" {
 		newAmount, err := decimal.NewFromString(req.Amount)
 		if err != nil {
 			return nil, errors.ErrCBEMobileError.New("invalid decimal format")
 		}
+
 		if newAmount.LessThan(pay.Amount) {
 			err := errors.ErrBadRequest.New("amount should be greater than or equal to default amount")
 			b.logger.Error(ctx, "amount should be greater than or equal to default amount", zap.Error(err))
+
 			return nil, err
 		}
+
 		if _, err = b.paymentPersistence.UpdatePaymentIntent(ctx,
 			dto.CreatePaymentIntent{
 				ID:     pID,
@@ -267,6 +309,7 @@ func (b *biller) CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePa
 			return nil, err
 		}
 	}
+
 	sc := dto.WebPaymentConfirmation{
 		PaymentID:              pID,
 		PaymentMethodName:      constant.CBEMobile,
@@ -275,10 +318,12 @@ func (b *biller) CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePa
 		PaymentSucceeded:       constant.StatusBoolYes,
 		TransTime:              time.Now().Format(time.RFC3339),
 	}
+
 	account, err := b.account.GetAccount(ctx, merchantKey.Merchant.ID)
 	if err != nil {
 		return nil, err
 	}
+
 	if account != nil {
 		sc.MerchantProviderAccount = account.CbeAccountCbeMobileCashIn
 	}
@@ -286,6 +331,7 @@ func (b *biller) CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePa
 	if err = b.billerPaymentConfirmation(ctx, sc); err != nil {
 		return nil, err
 	}
+
 	return &cbemobile.CBEMobilePaymentResponse{
 		DestinationAPIName:  req.DestinationAPIName,
 		EndToEndTxnID:       req.EndToEndTxnID,
@@ -323,6 +369,7 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 			zap.Error(err),
 			zap.String("payment-status", string(checkPayment.Status)),
 		)
+
 		return err
 	}
 
@@ -368,23 +415,28 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 			zap.String("payment_method_id", pm.ID.String()),
 			zap.String("bill_ref_no", sc.UniqueRefNo),
 		)
+
 		return err
 	}
+
 	merchant, err := b.merchantPersistence.GetMerchantByID(ctx, checkPayment.MerchantID)
 	if err != nil {
 		return err
 	}
+
 	config, err := b.config.GetConfigByVersion(ctx, checkPayment.ConfigVersion)
 	if err != nil {
 		return err
 	}
 
 	discountValue := decimal.NewFromInt(0)
+
 	if checkPayment.DiscountID != uuid.Nil {
 		discount, err := b.discount.GetDiscountByID(ctx, merchant.ID, checkPayment.DiscountID)
 		if err != nil {
 			return err
 		}
+
 		discountValue = discount.Amount
 		if discount.DiscountType == constant.AmountTypePercentage {
 			discountValue = checkPayment.Amount.Mul(
@@ -397,19 +449,24 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 			Div(decimal.NewFromFloat(100)))
 
 	ledgers := []accounting_client.Ledgers{}
+
 	serviceFee := config.ServiceFee
 	if !merchant.ServiceFee.IsZero() {
 		serviceFee = merchant.ServiceFee
 	}
+
 	account, err := b.account.GetAccount(ctx, merchant.ID)
 	if err != nil {
 		return err
 	}
+
 	if account == nil {
 		err := errors.ErrNoRecordFound.New("account not found")
 		b.logger.Error(ctx, "account not found", zap.Error(err))
+
 		return err
 	}
+
 	cash := checkPayment.Amount.Sub(discountValue)
 	Vat := checkPayment.Amount.Sub(discountValue).
 		Mul(serviceFee.
@@ -461,7 +518,6 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 
 	accTransaction := &accounting_client.MakeTransactionResponse{}
 	if trX.Status == constant.StatusAccountingTransactionPending {
-
 		accTransaction, err = b.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 			Transaction: accounting_client.Transaction{
 				Type:                   accounting_client.TransactionTypeTransfer,
@@ -489,6 +545,7 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 				"unable to make transaction on accounting system")
 			b.logger.Error(ctx,
 				"unable to make transaction on accounting system", zap.Error(err))
+
 			return err
 		}
 	}
@@ -531,8 +588,8 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 
 func (b *biller) TranslatePaymentStatus(
 	pi *dto.PaymentIntent) dto.StatusResult {
-
 	sr := dto.StatusResult{}
+
 	switch pi.Status {
 	case constant.StatusSucceeded:
 		sr.Source = string(constant.ChargeSuccess)
@@ -541,6 +598,7 @@ func (b *biller) TranslatePaymentStatus(
 		sr.Source = string(constant.ChargeFailed)
 		sr.Type = string(constant.PaymentIncomplete)
 	}
+
 	return sr
 }
 
@@ -549,6 +607,7 @@ func (b *biller) HandleBillerCallback(ctx context.Context,
 	if err := callback.Validate(pi); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		b.logger.Error(ctx, "invalid input", zap.Error(err))
+
 		return err
 	}
 
@@ -568,7 +627,9 @@ func (b *biller) HandleBillerCallback(ctx context.Context,
 			zap.Error(err),
 			zap.String("channel", string(constant.PubSubCallbackNotify)),
 			zap.String("callback-id", cb.ID.String()))
+
 		return err
 	}
+
 	return nil
 }

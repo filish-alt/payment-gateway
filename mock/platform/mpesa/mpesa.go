@@ -16,13 +16,11 @@ type mpesa struct {
 }
 
 func Init(httpClient platform.HTTPClient, config state.MPesaConfig, log logit.Logger) platform.MPesa {
-
 	return &mpesa{
 		httpClient: httpClient,
 		config:     config,
 		log:        log,
 	}
-
 }
 func (m *mpesa) InitiateOC(_ context.Context, _ dto.MpesaOcInitiate,
 	_ string) (*dto.MpesaOcInitiateResponse, error) {

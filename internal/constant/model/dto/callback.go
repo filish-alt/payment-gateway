@@ -100,9 +100,11 @@ func (c CreateCallbackParams) Validate(pi *PaymentIntent) error {
 				if !ok {
 					return fmt.Errorf("merchant id must be must be type of UUID")
 				}
+
 				if v == uuid.Nil {
 					return fmt.Errorf("merchant id must be valid uuid")
 				}
+
 				return nil
 			})),
 		validation.Field(&c.PaymentIntentID,
@@ -113,9 +115,11 @@ func (c CreateCallbackParams) Validate(pi *PaymentIntent) error {
 					if !ok {
 						return fmt.Errorf("payment intent id must be must be type of UUID")
 					}
+
 					if v == uuid.Nil {
 						return fmt.Errorf("payment intent id must be valid uuid")
 					}
+
 					return nil
 				}),
 			),
@@ -125,9 +129,11 @@ func (c CreateCallbackParams) Validate(pi *PaymentIntent) error {
 					if !ok {
 						return fmt.Errorf("payment intent id must be must be type of UUID")
 					}
+
 					if v != uuid.Nil {
 						return fmt.Errorf("payment intent id must be nil")
 					}
+
 					return nil
 				})),
 		),
@@ -140,9 +146,11 @@ func (c CreateCallbackParams) Validate(pi *PaymentIntent) error {
 					if !ok {
 						return fmt.Errorf("user subscription id must be type of UUID")
 					}
+
 					if v == uuid.Nil {
 						return fmt.Errorf("user subscription id must be valid uuid")
 					}
+
 					return nil
 				}),
 			),
@@ -153,9 +161,11 @@ func (c CreateCallbackParams) Validate(pi *PaymentIntent) error {
 					if !ok {
 						return fmt.Errorf("user subscription id must be type of UUID")
 					}
+
 					if v != uuid.Nil {
 						return fmt.Errorf("user subscription id must be nil")
 					}
+
 					return nil
 				})),
 		),
@@ -168,16 +178,20 @@ func (c CreateCallbackParams) Validate(pi *PaymentIntent) error {
 				if pi == nil {
 					return nil
 				}
+
 				if pi.Status != constant.StatusSucceeded {
 					return nil
 				}
+
 				v, ok := value.(uuid.UUID)
 				if !ok {
 					return fmt.Errorf("transaction id must be type of UUID")
 				}
+
 				if v == uuid.Nil {
 					return fmt.Errorf("transaction id must be valid uuid")
 				}
+
 				return nil
 			}),
 			validation.When(
@@ -187,9 +201,11 @@ func (c CreateCallbackParams) Validate(pi *PaymentIntent) error {
 					if !ok {
 						return fmt.Errorf("transaction id must be type of UUID")
 					}
+
 					if v != uuid.Nil {
 						return fmt.Errorf("transaction id must be nil")
 					}
+
 					return nil
 				})),
 		),

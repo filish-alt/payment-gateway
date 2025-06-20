@@ -11,7 +11,6 @@ import (
 )
 
 func (a *amharaBank) Authenticate(ctx context.Context) error {
-
 	lrq := amharabank.LoginRequest{
 		Username: a.config.UserName,
 		Password: a.config.Password,
@@ -33,6 +32,7 @@ func (a *amharaBank) Authenticate(ctx context.Context) error {
 			"unable to send authentication request",
 		)
 		a.log.Error(ctx, "unable to build auth request", zap.Error(err))
+
 		return err
 	}
 
@@ -50,6 +50,7 @@ func (a *amharaBank) Authenticate(ctx context.Context) error {
 			zap.Any("response", lres),
 			zap.Any("request", lrq),
 			zap.Error(err))
+
 		return err
 	}
 

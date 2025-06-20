@@ -22,5 +22,6 @@ func AddConfig(db *pgxpool.Pool, param *dto.CreateConfig) error {
 		param.Vat,
 		param.ServiceFee,
 	)
+
 	return err
 }

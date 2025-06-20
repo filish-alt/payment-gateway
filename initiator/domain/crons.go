@@ -82,6 +82,7 @@ func (j *Job) RegisterJobs(options []jobsOption) error {
 				zap.String("cron-name", option.name),
 				zap.Error(err),
 			)
+
 			continue
 		}
 
@@ -94,6 +95,7 @@ func (j *Job) RegisterJobs(options []jobsOption) error {
 			return fmt.Errorf("failed to register cron job %s: %w", option.name, err)
 		}
 	}
+
 	return nil
 }
 

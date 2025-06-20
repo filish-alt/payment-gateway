@@ -112,6 +112,7 @@ func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans
 		PrimaryKeyName: "id",
 		Data:           r.branch,
 	})
+
 	if err != nil {
 		r.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
@@ -136,6 +137,7 @@ func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans
 			"description": "Sewasew music stream",
 		},
 	})
+
 	if err != nil {
 		r.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
@@ -175,6 +177,7 @@ func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans
 		PrimaryKeyName: "id",
 		Data:           r.currency,
 	})
+
 	if err != nil {
 		r.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
@@ -232,11 +235,13 @@ func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans
 			"require_payment_initiation": r.paymentMethod.RequirePaymentInitiation,
 		},
 	})
+
 	if err != nil {
 		r.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+
 	return nil
 }
 func TestRecurringSubscriptionCancel(t *testing.T) {
@@ -262,7 +267,6 @@ func TestRecurringSubscriptionCancel(t *testing.T) {
 				}
 			})
 		})
-
 }
 func (r *RecurringSubscription) firstUserCancelsSubscriptionAndTheSubscriptionIgnoreImmediateCancellation() error {
 	_, err := r.PersistDB.UpdateUserSubscription(context.Background(), db.UpdateUserSubscriptionParams{
@@ -276,6 +280,7 @@ func (r *RecurringSubscription) firstUserCancelsSubscriptionAndTheSubscriptionIg
 	if err != nil {
 		return err
 	}
+
 	_, err = r.PersistDB.UpdateUserSubscriptionMethods(context.Background(),
 		db.UpdateUserSubscriptionMethodsParams{
 			ID: r.userSubscriptionPaymentMethod[0].ID,
@@ -287,6 +292,7 @@ func (r *RecurringSubscription) firstUserCancelsSubscriptionAndTheSubscriptionIg
 	if err != nil {
 		return err
 	}
+
 	return nil
 }
 
@@ -416,6 +422,7 @@ func (r *RecurringSubscription) theFirstUserSubscriptionCouldNotHavePaymentInten
 	if err != nil {
 		return err
 	}
+
 	if sub.Status != db.SubscriptionStatus(constant.StatusCancelled) {
 		return fmt.Errorf("status could be Cancele")
 	}
@@ -455,6 +462,7 @@ func (r *RecurringSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 			r.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		r.price = []dto.Price{}
 		r.userSubscription = []UserSubscription{}
 		r.paymentIntent = []dto.CreatePaymentIntent{}

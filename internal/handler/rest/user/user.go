@@ -51,6 +51,7 @@ func Init(logger logit.Logger, userModule module.User, contextTimeout time.Durat
 func (u *user) AssignRole(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, u.contextTimeout)
 	defer cancel()
+
 	role := opa.RoleBody{}
 
 	err := c.ShouldBindJSON(&role)
@@ -96,6 +97,7 @@ func (u *user) AssignRole(c *gin.Context) {
 func (u *user) RevokeRole(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, u.contextTimeout)
 	defer cancel()
+
 	role := opa.RevokeRole{}
 
 	err := c.ShouldBindJSON(&role)
@@ -138,12 +140,15 @@ func (u *user) RevokeRole(c *gin.Context) {
 func (u *user) GetUsers(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), u.contextTimeout)
 	defer cancel()
+
 	param := pagewave.PgnFltQueryParams{}
+
 	err := c.BindQuery(&param)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
 		u.logger.Error(ctx, "unable to bind driver data", zap.Error(err))
 		_ = c.Error(err)
+
 		return
 	}
 
@@ -206,11 +211,13 @@ func (u *user) InviteUser(c *gin.Context) {
 	defer cancel()
 
 	var req dto.UserInvitation
+
 	err := c.ShouldBindJSON(&req)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "Invalid request")
 		u.logger.Error(ctx, "unable to bind data", zap.Error(err))
 		_ = c.Error(err)
+
 		return
 	}
 

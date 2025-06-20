@@ -71,10 +71,12 @@ func (g *createGigWalletTest) aMerchantIsRegisteredInTheSystem(req *godog.Table)
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 
 	merchant := seed.Seed{
@@ -215,6 +217,7 @@ func (g *createGigWalletTest) iAmLoggedInAsAMerchantUserWithPermissions(perm str
 	if err != nil {
 		return err
 	}
+
 	user, ok := g.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
@@ -236,6 +239,7 @@ func (g *createGigWalletTest) iHaveTheCreateWalletPermission(perm string) error 
 
 	tenant := g.merchant.ID.String()
 	_, err := g.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 
@@ -246,6 +250,7 @@ func (g *createGigWalletTest) iProvideTheWalletDetails(walletDetails *godog.Tabl
 	}
 
 	g.apiTest.Body = body
+
 	return nil
 }
 
@@ -264,6 +269,7 @@ func (g *createGigWalletTest) iSelectAvailablePaymentChannels(channels *godog.Ta
 	}
 
 	paymentChannels := make(uuid.UUIDs, 0)
+
 	for _, i := range g.paymentMethods {
 		pc, ok := paymentChannel.(string)
 		if !ok {
@@ -276,12 +282,14 @@ func (g *createGigWalletTest) iSelectAvailablePaymentChannels(channels *godog.Ta
 	}
 
 	walletData["payment_channels"] = paymentChannels
+
 	mergedBody, err := json.Marshal(walletData)
 	if err != nil {
 		return err
 	}
 
 	g.apiTest.Body = string(mergedBody)
+
 	return nil
 }
 
@@ -291,6 +299,7 @@ func (g *createGigWalletTest) iSubmitTheWalletCreationRequest() error {
 	g.apiTest.SetHeader("Content-Type", "application/json")
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
 	g.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -307,7 +316,6 @@ func (g *createGigWalletTest) theWalletShouldBeCreatedSuccessfully() error {
 }
 
 func (g *createGigWalletTest) theResponseShouldContainWalletDetails(details *godog.Table) error {
-
 	expectedValues, err := g.apiTest.ReadRowsToMapString(details)
 	if err != nil {
 		return err
@@ -316,6 +324,7 @@ func (g *createGigWalletTest) theResponseShouldContainWalletDetails(details *god
 	for _, row := range expectedValues {
 		field := row["field"]
 		expectedValue := row["expected_value"]
+
 		switch field {
 		case "type":
 			if g.response.Type != constant.WalletType(expectedValue) {

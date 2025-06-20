@@ -103,6 +103,7 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 	if err != nil {
 		return err
 	}
+
 	for i, d := range v.Discount {
 		d.CurrencyID = v.currency.ID
 		v.Discount[i].PriceAmount = []dto.PriceAmount{
@@ -115,6 +116,7 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 				Amount:  decimal.NewFromFloat(5),
 			},
 		}
+
 		discountCreated, err := v.PersistDB.CreateMerchantDiscountnew(context.Background(),
 			db.CreateMerchantDiscountnewParams{
 				Code:                 d.DiscountCode,
@@ -135,6 +137,7 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 		if err != nil {
 			return err
 		}
+
 		if err := v.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
 			dto.CreatePlanDiscount{
 				DiscountID: discountCreated.ID,
@@ -142,6 +145,7 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 			}); err != nil {
 			return err
 		}
+
 		v.discountCreated = append(v.discountCreated, discountCreated)
 	}
 	//test currency data
@@ -153,6 +157,7 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 		RequirePaymentInitiation: constant.StatusBoolNO,
 		// Status: constant.StatusBoolYES,
 	}
+
 	err = v.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
 		PrimaryKeyName: "id",
@@ -166,6 +171,7 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 	if err != nil {
 		return err
 	}
+
 	v.userSubscription = dto.UserSubscription{
 		ID:           uuid.New(),
 		Price:        dto.Price{ID: v.price[0].ID},
@@ -190,6 +196,7 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 	if err != nil {
 		return errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 	}
+
 	return nil
 }
 
@@ -235,6 +242,7 @@ func (v *validateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *go
 		CallbackURL:     "https://twofcapital.com",
 		Status:          constant.StatusActive,
 	}
+
 	err = v.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
@@ -261,6 +269,7 @@ func (v *validateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *go
 		Description: "Sewasew music stream",
 		MerchantID:  v.merchant.ID,
 	}
+
 	err = v.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
 		PrimaryKeyName: "id",
@@ -285,6 +294,7 @@ func (v *validateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *go
 		Email:       "abebe@gmail.com",
 		Status:      constant.StatusActive,
 	}
+
 	err = v.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "customers",
 		PrimaryKeyName: "id",
@@ -301,6 +311,7 @@ func (v *validateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *go
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = v.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
@@ -312,7 +323,6 @@ func (v *validateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *go
 
 	//add test  prices
 	for i := 0; i < len(v.price); i++ {
-
 		v.price[i].CurrencyID = v.currency.ID
 		v.price[i].ProductID = v.product.ID
 		v.price[i].ID = uuid.New()
@@ -356,21 +366,25 @@ func (v *validateDiscount) theMerchantSendsADiscountCodeThatIsNotCurrentlyActive
 	if err != nil {
 		return err
 	}
+
 	req := dto.ValidateDiscount{
 		PaymentType:  v.Discount[0].PaymentType,
 		DiscountCode: v.Discount[0].DiscountCode,
 		ID:           v.userSubscription.ID,
 	}
+
 	reqbody, err := json.Marshal(req)
 	if err != nil {
 		return err
 	}
+
 	v.apiTest.Body = string(reqbody)
 	v.apiTest.URL = "/v2/checkout/discounts/validate"
 	v.apiTest.Method = http.MethodPatch
 	v.apiTest.SetHeader("Content-Type", "application/json")
 	// send the request
 	v.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -385,21 +399,25 @@ func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveDiscountCod
 	if err != nil {
 		return err
 	}
+
 	req := dto.ValidateDiscount{
 		PaymentType:  v.Discount[0].PaymentType,
 		DiscountCode: v.Discount[0].DiscountCode,
 		ID:           v.userSubscription.ID,
 	}
+
 	reqbody, err := json.Marshal(req)
 	if err != nil {
 		return err
 	}
+
 	v.apiTest.Body = string(reqbody)
 	v.apiTest.URL = "/v2/checkout/discounts/validate"
 	v.apiTest.Method = http.MethodPatch
 	v.apiTest.SetHeader("Content-Type", "application/json")
 	// send the request
 	v.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -407,6 +425,7 @@ func (v *validateDiscount) theSystemShouldReturnAMessageSaying(message string) e
 	if err := v.apiTest.AssertStatusCode(http.StatusBadRequest); err != nil {
 		return err
 	}
+
 	return v.apiTest.AssertStringValueOnPathInResponse("error.message", message)
 }
 
@@ -416,24 +435,28 @@ func (v *validateDiscount) theSystemShouldReturnPaymentDetailsAfterApplyingTheDi
 		OldAmount:        v.price[0].Amount,
 		DiscountedAmount: v.price[0].Amount.Sub(v.Discount[0].PriceAmount[0].Amount),
 	}
+
 	if err := v.apiTest.AssertBodyColumnsMatch(); err != nil {
 		return err
 	}
+
 	if err := v.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
+
 	if err := v.apiTest.AssertStringValueOnPathInResponse("data.old_amount",
 		resp.OldAmount.String()); err != nil {
 		return err
 	}
+
 	return v.apiTest.AssertStringValueOnPathInResponse("data.discounted_amount",
 		resp.DiscountedAmount.String())
-
 }
 func (v *validateDiscount) thenTheSystemShouldReturnAErrorMessageSaying(message string) error {
 	if err := v.apiTest.AssertStatusCode(http.StatusBadRequest); err != nil {
 		return err
 	}
+
 	return v.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", message)
 }
 func (v *validateDiscount) theMerchantSendsADiscountCodeThatWithSubscriptionPlanThatDoesNotIncludeDiscount() error {
@@ -442,21 +465,25 @@ func (v *validateDiscount) theMerchantSendsADiscountCodeThatWithSubscriptionPlan
 	if err != nil {
 		return err
 	}
+
 	req := dto.ValidateDiscount{
 		PaymentType:  v.Discount[0].PaymentType,
 		DiscountCode: v.Discount[0].DiscountCode,
 		ID:           v.userSubscription.ID,
 	}
+
 	reqbody, err := json.Marshal(req)
 	if err != nil {
 		return err
 	}
+
 	v.apiTest.Body = string(reqbody)
 	v.apiTest.URL = "/v2/checkout/discounts/validate"
 	v.apiTest.Method = http.MethodPatch
 	v.apiTest.SetHeader("Content-Type", "application/json")
 	// send the request
 	v.apiTest.SendRequest()
+
 	return nil
 }
 func (v *validateDiscount,
@@ -470,30 +497,37 @@ func (v *validateDiscount,
 	if err != nil {
 		return err
 	}
+
 	req := dto.ValidateDiscount{}
+
 	err = json.Unmarshal([]byte(body), &req)
 	if err != nil {
 		return err
 	}
+
 	reqbody, err := json.Marshal(req)
 	if err != nil {
 		return err
 	}
+
 	v.apiTest.Body = string(reqbody)
 	v.apiTest.URL = "/v2/checkout/discounts/validate"
 	v.apiTest.Method = http.MethodPatch
 	v.apiTest.SetHeader("Content-Type", "application/json")
 	// send the request
 	v.apiTest.SendRequest()
+
 	return nil
 }
 
 func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveDiscountCodeForONETIME() error {
 	v.paymentID = uuid.New()
+
 	wallet, err := v.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), v.merchant.ID)
 	if err != nil {
 		return err
 	}
+
 	err = v.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
 		PrimaryKeyName: "id",
@@ -517,6 +551,7 @@ func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveDiscountCod
 	if err != nil {
 		return err
 	}
+
 	_, err = v.PersistDB.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
 		ID: v.discountCreated[1].ID,
 		Status: db.NullStatus{
@@ -527,21 +562,25 @@ func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveDiscountCod
 	if err != nil {
 		return err
 	}
+
 	req := dto.ValidateDiscount{
 		PaymentType:  v.Discount[1].PaymentType,
 		DiscountCode: v.Discount[1].DiscountCode,
 		ID:           v.paymentID,
 	}
+
 	reqbody, err := json.Marshal(req)
 	if err != nil {
 		return err
 	}
+
 	v.apiTest.Body = string(reqbody)
 	v.apiTest.URL = "/v2/checkout/discounts/validate"
 	v.apiTest.Method = http.MethodPatch
 	v.apiTest.SetHeader("Content-Type", "application/json")
 	// send the request
 	v.apiTest.SendRequest()
+
 	return nil
 }
 func (v *validateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
@@ -573,9 +612,11 @@ func (v *validateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 			v.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		v.discountCreated = nil
 		v.Discount = nil
 		v.price = nil
+
 		return ctx, nil
 	})
 }

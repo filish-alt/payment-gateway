@@ -40,8 +40,10 @@ func (p *prices) CreatePriceConfig(ctx context.Context, merchantID, productID st
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input for create price config")
 		p.logger.Error(ctx,
 			"invalid user input for create price config", zap.Any("Create Price Config", "Validation"), zap.Error(err))
+
 		return nil, err
 	}
+
 	currency, err := p.currency.GetCurrenciesByID(ctx, req.CurrencyID)
 	if err != nil {
 		return nil, err
@@ -54,13 +56,16 @@ func (p *prices) CreatePriceConfig(ctx context.Context, merchantID, productID st
 			zap.String("currency-id", currency.ID.String()),
 			zap.Error(err),
 		)
+
 		return nil, err
 	}
 
 	pID, err := uuid.Parse(productID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid product id")
+
 		p.logger.Error(ctx, "invalid product id", zap.String("product-id", productID))
+
 		return nil, err
 	}
 
@@ -68,6 +73,7 @@ func (p *prices) CreatePriceConfig(ctx context.Context, merchantID, productID st
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "unable to parse merchant id to uuid")
 		p.logger.Error(ctx, "unable to parse merchant id to uuid", zap.Error(err), zap.String("merchant-id", merchantID))
+
 		return nil, err
 	}
 
@@ -83,6 +89,7 @@ func (p *prices) CreatePriceConfig(ctx context.Context, merchantID, productID st
 			zap.String("product-id", product.ID.String()),
 			zap.Error(err),
 		)
+
 		return nil, err
 	}
 
@@ -90,17 +97,21 @@ func (p *prices) CreatePriceConfig(ctx context.Context, merchantID, productID st
 }
 
 func (p *prices) DeletePriceConfig(ctx context.Context, merchantID, ID string) error {
-
 	mID, err := uuid.Parse(merchantID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+
 		p.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+
 		return err
 	}
+
 	pID, err := uuid.Parse(ID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid price id")
+
 		p.logger.Error(ctx, "invalid price id", zap.String("price-id", merchantID))
+
 		return err
 	}
 
@@ -124,6 +135,7 @@ func (p *prices) UpdatePriceConfig(ctx context.Context,
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input for update price config")
 		p.logger.Error(ctx,
 			"invalid user input for update price config", zap.Any("Update Price Config", "Validation"), zap.Error(err))
+
 		return nil, err
 	}
 
@@ -132,6 +144,7 @@ func (p *prices) UpdatePriceConfig(ctx context.Context,
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "error unable to parse price id")
 		p.logger.Error(ctx, "error unable to parse price id", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -149,6 +162,7 @@ func (p *prices) UpdatePriceConfig(ctx context.Context,
 				zap.String("currency-id", currency.ID.String()),
 				zap.Error(err),
 			)
+
 			return nil, err
 		}
 	}

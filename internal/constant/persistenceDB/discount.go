@@ -54,7 +54,6 @@ func (q *PersistenceDB) GetAllDiscounts(
 	ctx context.Context,
 	param pagewave.FilterParams,
 	discountCode string) ([]GetDiscountListRow, *response.MetaData, error) {
-
 	filter := pagewave.GetFilterSQLWithCustomWhere(
 		fmt.Sprintf("md.deleted_at IS NULL and d.deleted_at IS NULL and md.code='%v'", discountCode),
 		param)
@@ -104,13 +103,18 @@ func (q *PersistenceDB) GetAllDiscounts(
 			On:       "d.id = pd.discount_id",
 		},
 	}, filter)
+
 	rows, err := q.pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
 	}
+
 	defer rows.Close()
+
 	var items []GetDiscountListRow
+
 	var count int
+
 	for rows.Next() {
 		var i GetDiscountListRow
 		if err := rows.Scan(
@@ -140,16 +144,18 @@ func (q *PersistenceDB) GetAllDiscounts(
 		); err != nil {
 			return nil, nil, err
 		}
+
 		items = append(items, i)
 	}
+
 	if err := rows.Err(); err != nil {
 		return nil, nil, err
 	}
+
 	return items, &response.MetaData{Total: count, FilterParams: param}, nil
 }
 func (q *PersistenceDB) GetAllDiscountCodes(ctx context.Context,
 	param pagewave.FilterParams) ([]GetDiscountCodesListRow, *response.MetaData, error) {
-
 	filter := pagewave.GetFilterSQLWithCustomWhere("md.deleted_at IS NULL", param)
 	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{
 		`
@@ -163,13 +169,18 @@ func (q *PersistenceDB) GetAllDiscountCodes(ctx context.Context,
 		Name:  "discount_codes",
 		Alias: "md",
 	}, nil, filter)
+
 	rows, err := q.pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
 	}
+
 	defer rows.Close()
+
 	var items []GetDiscountCodesListRow
+
 	var count int
+
 	for rows.Next() {
 		var i GetDiscountCodesListRow
 		if err := rows.Scan(
@@ -183,11 +194,14 @@ func (q *PersistenceDB) GetAllDiscountCodes(ctx context.Context,
 		); err != nil {
 			return nil, nil, err
 		}
+
 		items = append(items, i)
 	}
+
 	if err := rows.Err(); err != nil {
 		return nil, nil, err
 	}
+
 	return items, &response.MetaData{Total: count, FilterParams: param}, nil
 }
 func (q *PersistenceDB) UpdateDiscountStatus(ctx context.Context,
@@ -196,11 +210,13 @@ func (q *PersistenceDB) UpdateDiscountStatus(ctx context.Context,
 	if err != nil {
 		return nil, errors.ErrUnableToCreate.Wrap(err, "error starting transaction")
 	}
+
 	defer func() {
 		if p := recover(); p != nil {
 			if rbErr := tx.Rollback(ctx); rbErr != nil {
 				q.log.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
 			}
+
 			panic(p) // re-throw panic after Rollback
 		} else if err != nil {
 			if rbErr := tx.Rollback(ctx); rbErr != nil {
@@ -214,8 +230,10 @@ func (q *PersistenceDB) UpdateDiscountStatus(ctx context.Context,
 		err = errors.ErrUnableToUpdate.Wrap(err, "error updating discount status")
 		q.log.Error(ctx, "unable to update discount status", zap.Error(err),
 			zap.String("discount-id", id.String()))
+
 		return nil, err
 	}
+
 	discount, err := tQ.UpdateDiscount(ctx, db.UpdateDiscountParams{
 		ID: id,
 		Status: db.NullStatus{
@@ -227,11 +245,14 @@ func (q *PersistenceDB) UpdateDiscountStatus(ctx context.Context,
 		err = errors.ErrUnableToCreate.Wrap(err, "error updating discount status")
 		q.log.Error(ctx, "error updating discount status",
 			zap.Error(err), zap.String("discount-id", id.String()))
+
 		return nil, err
 	}
+
 	if err = tx.Commit(ctx); err != nil {
 		return nil, errors.ErrUnableToCreate.Wrap(err, "error committing transaction")
 	}
+
 	return &dto.Discount{
 		ID:                   discount.ID,
 		PaymentMethodIDs:     discount.PaymentMethodIds,

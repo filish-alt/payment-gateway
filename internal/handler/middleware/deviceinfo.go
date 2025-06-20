@@ -56,6 +56,7 @@ func mergeCustomInfoWithUA(deviceInfo dto.DeviceInfo, headers map[string]string,
 	)
 
 	deviceInfo.Browser = detectBrowser(uaLower)
+
 	return deviceInfo
 }
 
@@ -65,6 +66,7 @@ func extractFromUserAgent(deviceInfo dto.DeviceInfo, uaLower string) dto.DeviceI
 	deviceInfo.DeviceType = detectDeviceType(uaLower)
 	deviceInfo.OS = detectOS(uaLower)
 	deviceInfo.DeviceModel = determineDeviceModel(deviceInfo.OS)
+
 	return deviceInfo
 }
 
@@ -91,6 +93,7 @@ func firstNonEmpty(values ...string) string {
 			return v
 		}
 	}
+
 	return ""
 }
 

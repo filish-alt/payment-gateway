@@ -33,7 +33,6 @@ func InitPaymentMethod(persistenceQueries persistencedb.PersistenceDB,
 
 func (p *paymentMethodPersistence) GetPaymentMethodByID(ctx context.Context,
 	id uuid.UUID) (*dto.PaymentMethod, error) {
-
 	paymentMethod, err := p.persistenceQueries.GetPaymentMethodByID(ctx, id)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
@@ -43,11 +42,14 @@ func (p *paymentMethodPersistence) GetPaymentMethodByID(ctx context.Context,
 				zap.Error(err),
 				zap.String("payment-method-id", id.String()),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "error getting payment method")
 		p.logger.Error(ctx,
 			"error getting payment method", zap.String("payment-method-id", id.String()), zap.Error(err))
+
 		return nil, err
 	}
 
@@ -66,11 +68,9 @@ func (p *paymentMethodPersistence) GetPaymentMethodByID(ctx context.Context,
 		Label:                    paymentMethod.Label,
 		RequireAccount:           constant.StatusBool(paymentMethod.RequireAccount),
 	}, nil
-
 }
 func (p *paymentMethodPersistence) GetPaymentMethodByDetail(ctx context.Context,
 	name constant.PaymentProvider) (*dto.PaymentMethod, error) {
-
 	paymentMethod, err := p.persistenceQueries.GetPaymentMethodDetail(ctx, string(name))
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
@@ -80,11 +80,14 @@ func (p *paymentMethodPersistence) GetPaymentMethodByDetail(ctx context.Context,
 				zap.Error(err),
 				zap.String("payment-method-name", string(name)),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "error getting payment method")
 		p.logger.Error(ctx,
 			"error getting payment method", zap.String("payment-method-name", string(name)), zap.Error(err))
+
 		return nil, err
 	}
 
@@ -103,12 +106,10 @@ func (p *paymentMethodPersistence) GetPaymentMethodByDetail(ctx context.Context,
 		Label:                    paymentMethod.Label,
 		RequireAccount:           constant.StatusBool(paymentMethod.RequireAccount),
 	}, nil
-
 }
 
 func (p *paymentMethodPersistence) CreatePaymentMethod(ctx context.Context,
 	param *dto.PaymentMethod) (*dto.PaymentMethod, error) {
-
 	paymentMethod, err := p.persistenceQueries.CreatePaymentMethod(ctx, db.CreatePaymentMethodParams{
 		Label:                    param.Label,
 		Name:                     string(param.Name),
@@ -125,6 +126,7 @@ func (p *paymentMethodPersistence) CreatePaymentMethod(ctx context.Context,
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create payment method")
 		p.logger.Named("Create Payment Method Storage").Error(ctx,
 			"unable to create payment method", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -146,7 +148,6 @@ func (p *paymentMethodPersistence) CreatePaymentMethod(ctx context.Context,
 
 func (p *paymentMethodPersistence) UpdatePaymentMethod(ctx context.Context,
 	param *dto.PaymentMethod) (*dto.PaymentMethod, error) {
-
 	paymentMethod, err := p.persistenceQueries.UpdatePaymentMethod(ctx, db.UpdatePaymentMethodParams{
 		ID:         param.ID,
 		Label:      sql.StringOrNull(param.Label),
@@ -171,6 +172,7 @@ func (p *paymentMethodPersistence) UpdatePaymentMethod(ctx context.Context,
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to update payment method")
 		p.logger.Named("Update Payment Method Storage").Error(ctx,
 			"unable to update payment method", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -192,18 +194,17 @@ func (p *paymentMethodPersistence) UpdatePaymentMethod(ctx context.Context,
 
 func (p *paymentMethodPersistence) GetAllPaymentMethods(ctx context.Context,
 	param pagewave.FilterParams) ([]dto.PaymentMethod, *response.MetaData, error) {
-
 	paymentMethod, metadata, err := p.persistenceQueries.GetAllPaymentMethods(ctx, param)
 
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "error unable to get the list of payment methods")
 		p.logger.Error(ctx,
 			"error unable to get the list of payment methods", zap.Error(err))
+
 		return nil, nil, err
 	}
 
 	return paymentMethod, metadata, nil
-
 }
 
 // func (p *paymentMethodPersistence) VerifyPaymentMethods(ctx context.Context, pm []uuid.UUID) (bool, error) {

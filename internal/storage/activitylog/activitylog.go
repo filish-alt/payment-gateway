@@ -31,7 +31,6 @@ func Init(persistenceQueries persistencedb.PersistenceDB,
 }
 func (a *activityLog) CreateActivityLog(ctx context.Context,
 	param dto.ActivityLog) (*dto.ActivityLog, error) {
-
 	requestObjectJSON, err := json.Marshal(param.RequestObject)
 	if err != nil {
 		err := errors.ErrInternalServerError.Wrap(err, "error marshalling request object")
@@ -71,8 +70,10 @@ func (a *activityLog) CreateActivityLog(ctx context.Context,
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create activity log")
 		a.logger.Error(ctx, "error while creating activity log", zap.Error(err))
+
 		return nil, err
 	}
+
 	return &dto.ActivityLog{
 		ID:             savedLog.ID,
 		UserID:         savedLog.UserID.String,
@@ -101,14 +102,15 @@ func (a *activityLog) GetMerchantActivityLogs(ctx context.Context,
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "error while fetching merchant activities")
 		a.logger.Error(ctx, "unable to get merchant activities", zap.Error(err))
+
 		return nil, nil, err
 	}
 
 	activityLog := []dto.ActivityLog{}
+
 	for _, activity := range data {
 		var requestObjectMap, responseObjectMap map[string]any
 		if activity.RequestObject.Bytes != nil {
-
 			err = json.Unmarshal([]byte(activity.RequestObject.Bytes), &requestObjectMap)
 			if err != nil {
 				err := errors.ErrInternalServerError.Wrap(err, "error unmarshalling request object")
@@ -117,8 +119,8 @@ func (a *activityLog) GetMerchantActivityLogs(ctx context.Context,
 				return nil, nil, err
 			}
 		}
-		if activity.ResponseObject.Bytes != nil {
 
+		if activity.ResponseObject.Bytes != nil {
 			err = json.Unmarshal([]byte(activity.ResponseObject.Bytes), &responseObjectMap)
 			if err != nil {
 				err := errors.ErrInternalServerError.Wrap(err, "error unmarshalling response object")
@@ -153,5 +155,6 @@ func (a *activityLog) GetMerchantActivityLogs(ctx context.Context,
 			Error:     activity.Error.String,
 		})
 	}
+
 	return activityLog, metadata, nil
 }

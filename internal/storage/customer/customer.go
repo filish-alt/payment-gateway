@@ -46,6 +46,7 @@ func (c *customerPersistence) CreateCustomer(ctx context.Context,
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create customer")
 		c.logger.Error(ctx,
 			"unable to create customer", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -68,11 +69,13 @@ func (c *customerPersistence) GetCustomerByID(ctx context.Context,
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err = errors.ErrNoRecordFound.Wrap(err, "customer not found")
 			c.logger.Error(ctx, "customer not found with this ID", zap.Error(err))
+
 			return nil, err
 		}
 
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get customer")
 		c.logger.Error(ctx, "unable to find customer due to db error", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -97,11 +100,13 @@ func (c *customerPersistence) GetCustomerByPhoneNum(ctx context.Context,
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err = errors.ErrNoRecordFound.Wrap(err, "customer not found")
 			c.logger.Error(ctx, "customer not found with this ID", zap.Error(err))
+
 			return nil, err
 		}
 
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get customer")
 		c.logger.Error(ctx, "unable to find customer due to db error", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -118,13 +123,13 @@ func (c *customerPersistence) GetCustomerByPhoneNum(ctx context.Context,
 }
 func (c *customerPersistence) GetAllCustomers(ctx context.Context,
 	param pagewave.FilterParams) ([]dto.CustomerList, *response.MetaData, error) {
-
 	customers, metadata, err := c.persistenceQueries.GetAllCustomers(ctx, param)
 
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "error unable to get the list of customers")
 		c.logger.Error(ctx,
 			"error unable to get the list of customers", zap.Error(err))
+
 		return nil, nil, err
 	}
 
@@ -143,5 +148,4 @@ func (c *customerPersistence) GetAllCustomers(ctx context.Context,
 	}
 
 	return result, metadata, nil
-
 }

@@ -60,11 +60,12 @@ func (c CreateConfig) Validate() error {
 				if !ok {
 					return fmt.Errorf("invalid maximum payout provided")
 				}
+
 				if val.LessThan(decimal.NewFromFloat(0)) {
 					return fmt.Errorf("invalid maximum payout provided")
 				}
-				return nil
 
+				return nil
 			})),
 		validation.Field(&c.MinPayout, validation.Required.Error("minimum payout is required"),
 			validation.By(ValidateDecimalMin(decimal.NewFromInt(1),

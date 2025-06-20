@@ -51,11 +51,13 @@ func (t *transfer) CreateTransfer(c *gin.Context) {
 	defer cancel()
 
 	body := dto.CreateTransfer{}
+
 	err := c.ShouldBindJSON(&body)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind create transfer data")
 		t.log.Error(ctx, "unable to bind create transfer data", zap.Error(err))
 		_ = c.Error(er)
+
 		return
 	}
 
@@ -98,6 +100,7 @@ func (t *transfer) ConfirmTransfer(c *gin.Context) {
 func (t *transfer) PayoutCallBack(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), t.timeout)
 	defer cancel()
+
 	query := &telebirr.DDMInitTransactionResponse{}
 	if err := c.ShouldBindXML(&query); err != nil {
 		c.XML(http.StatusBadRequest, nil)
@@ -117,6 +120,7 @@ func (t *transfer) PayoutCallBack(c *gin.Context) {
 				resp.TransactionID.String(),
 			),
 		)
+
 		return
 	}
 

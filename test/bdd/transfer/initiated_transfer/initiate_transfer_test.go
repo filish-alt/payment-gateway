@@ -65,10 +65,12 @@ func (i *initiateTransferRequest) aMerchantIsRegisteredInTheSystem(merchant *god
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 
 	i.merchant = seed.Seed{
@@ -133,12 +135,14 @@ func (i *initiateTransferRequest) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := i.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	i.acc, err = sso.GetAccessTokenFor(user, &i.Platform.SSO)
+
 	return err
 }
 
@@ -148,6 +152,7 @@ func (i *initiateTransferRequest) iClickOnSubmitTransfer() error {
 	i.apiTest.SetHeader("Content-Type", "application/json")
 	i.apiTest.SetHeader("Authorization", "Bearer "+i.token)
 	i.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -161,12 +166,14 @@ func (i *initiateTransferRequest) iSubmitMyTransferRequest() error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	tenant := merchant.ID.String()
 	i.apiTest.URL = "/v2/merchants/" + tenant + "/transfers"
 	i.apiTest.Method = http.MethodPost
 	i.apiTest.SetHeader("Content-Type", "application/json")
 	i.apiTest.SetHeader("Authorization", "Bearer "+i.acc)
 	i.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -185,8 +192,10 @@ func (i *initiateTransferRequest) iHaveThePermission(perm string) error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	tenant := merchant.ID.String()
 	_, err := i.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 
@@ -206,12 +215,14 @@ func (i *initiateTransferRequest) iWantInitiateATransferRequest(arg1 *godog.Tabl
 	}
 
 	var requestBody dto.CreateTransfer
+
 	err = json.Unmarshal([]byte(body), &requestBody)
 	if err != nil {
 		return err
 	}
 
 	ID := uuid.New()
+
 	for _, b := range i.banks {
 		bank, ok := b.Data.(test.PgxSeederTable).Data.(dto.PaymentMethod)
 		if !ok {
@@ -224,12 +235,14 @@ func (i *initiateTransferRequest) iWantInitiateATransferRequest(arg1 *godog.Tabl
 	}
 
 	requestBody.BankIdentifier = ID.String()
+
 	bodyByte, err := json.Marshal(&requestBody)
 	if err != nil {
 		return err
 	}
 
 	i.apiTest.Body = string(bodyByte)
+
 	return err
 }
 

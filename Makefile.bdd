@@ -1,0 +1,83 @@
+# BDD Test Makefile for Transfer Balance Feature
+
+.PHONY: bdd-test bdd-test-verbose bdd-install-deps bdd-clean
+
+# Install BDD test dependencies
+bdd-install-deps:
+	@echo "Installing BDD test dependencies..."
+	go mod tidy
+	go get github.com/cucumber/godog/cmd/godog@latest
+	go get github.com/stretchr/testify/mock@latest
+	go get github.com/stretchr/testify/assert@latest
+
+# Run BDD tests for TransferBalance feature
+bdd-test:
+	@echo "Running BDD tests for TransferBalance feature..."
+	cd test/bdd/wallet/transfer-balance && go test -v transfer-balance_test.go
+
+# Run BDD tests with verbose output and feature reporting
+bdd-test-verbose:
+	@echo "Running BDD tests with verbose output..."
+	cd test/bdd/wallet/transfer-balance && godog --format=pretty --strict --no-colors feature/transfer-balance.feature
+
+# Run specific BDD scenario
+bdd-test-scenario:
+	@echo "Running specific BDD scenario..."
+	@if [ -z "$(SCENARIO)" ]; then \
+		echo "Usage: make bdd-test-scenario SCENARIO='scenario_name'"; \
+		exit 1; \
+	fi
+	cd test/bdd && godog --format=pretty --strict --no-colors --tags="@$(SCENARIO)" transfer_balance.feature
+
+# Generate BDD test report in JSON format
+bdd-test-report:
+	@echo "Generating BDD test report..."
+	mkdir -p reports
+	cd test/bdd && godog --format=json --output=../../reports/bdd_report.json transfer_balance.feature
+
+# Generate BDD test report in HTML format (requires custom formatter)
+bdd-test-html:
+	@echo "Generating HTML BDD test report..."
+	mkdir -p reports
+	cd test/bdd && godog --format=pretty --output=../../reports/bdd_report.html transfer_balance.feature
+
+# Run BDD tests with coverage
+bdd-test-coverage:
+	@echo "Running BDD tests with coverage..."
+	mkdir -p reports
+	cd test/bdd && go test -v -coverprofile=../../reports/bdd_coverage.out transfer_balance_steps_test.go
+	go tool cover -html=reports/bdd_coverage.out -o reports/bdd_coverage.html
+	@echo "Coverage report generated at reports/bdd_coverage.html"
+
+# Clean BDD test artifacts
+bdd-clean:
+	@echo "Cleaning BDD test artifacts..."
+	rm -rf reports/bdd_*
+
+# Validate feature file syntax
+bdd-validate:
+	@echo "Validating BDD feature file syntax..."
+	cd test/bdd && godog --dry-run --format=progress transfer_balance.feature
+
+# Run all BDD-related tasks
+bdd-all: bdd-install-deps bdd-validate bdd-test bdd-test-report
+	@echo "All BDD tasks completed successfully!"
+
+# Help target
+bdd-help:
+	@echo "Available BDD test targets:"
+	@echo "  bdd-install-deps  - Install required dependencies for BDD tests"
+	@echo "  bdd-test         - Run BDD tests for TransferBalance feature"
+	@echo "  bdd-test-verbose - Run BDD tests with verbose output"
+	@echo "  bdd-test-scenario- Run specific scenario (use SCENARIO=name)"
+	@echo "  bdd-test-report  - Generate JSON test report"
+	@echo "  bdd-test-html    - Generate HTML test report"
+	@echo "  bdd-test-coverage- Run tests with coverage report"
+	@echo "  bdd-validate     - Validate feature file syntax"
+	@echo "  bdd-clean        - Clean test artifacts"
+	@echo "  bdd-all          - Run all BDD tasks"
+	@echo "  bdd-help         - Show this help message"
+
+# Default target
+bdd: bdd-help
+

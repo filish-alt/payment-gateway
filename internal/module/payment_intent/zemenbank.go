@@ -16,7 +16,6 @@ func (p *paymentIntent) confirmPaymentWithZemenBank(
 	discount decimal.Decimal,
 	_ dto.PaymentMethod,
 ) (interface{}, error) {
-
 	p.logger.Info(ctx, "Confirm payment with zemen bank",
 		zap.Any("Payment Data:", paymentIntent))
 
@@ -38,7 +37,6 @@ func (p *paymentIntent) validateZemenBankCustomer(
 	_ dto.PaymentIntent,
 	customerConsent dto.ValidateCustomerConsent,
 ) error {
-
 	p.logger.Info(ctx, "Validate customer consent with zemen bank",
 		zap.Any("Customer Consent:", customerConsent))
 

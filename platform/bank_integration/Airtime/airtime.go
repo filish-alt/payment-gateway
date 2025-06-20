@@ -22,8 +22,10 @@ func (a *airtime) AirtimeChargeRequest(ctx context.Context,
 		err := errors.ErrAirtimeInvalidRequest.Wrap(err,
 			"All fields are required")
 		a.log.Error(ctx, "All fields are required", zap.Error(err))
+
 		return nil, err
 	}
+
 	if conf == nil {
 		conf = &a.config
 	}
@@ -71,6 +73,7 @@ func (a *airtime) AirtimeChargeRequest(ctx context.Context,
 		err := errors.ErrAirtimeError.Wrap(err,
 			"unable to send charge request")
 		a.log.Error(ctx, "unable to send charge request", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -84,6 +87,7 @@ func (a *airtime) AirtimeChargeRequest(ctx context.Context,
 	if res.Body.Fault != nil {
 		err := errors.ErrAirtimeError.New(res.Body.Fault.Faultstring)
 		a.log.Error(ctx, "airtime error", zap.Error(err))
+
 		return res, err
 	}
 

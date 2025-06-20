@@ -35,7 +35,6 @@ func InitMerchant(persistenceQueries persistencedb.PersistenceDB,
 
 func (m *merchantPersistence) CreateMerchant(ctx context.Context,
 	param dto.Merchant) (*dto.Merchant, error) {
-
 	createdMerchant, err := m.persistenceQueries.CreateMerchant(ctx,
 		db.CreateMerchantParams{
 			Email:             param.Email,
@@ -56,6 +55,7 @@ func (m *merchantPersistence) CreateMerchant(ctx context.Context,
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create merchant")
 		m.logger.Error(ctx, "unable to create merchant", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -80,12 +80,10 @@ func (m *merchantPersistence) CreateMerchant(ctx context.Context,
 		UpdatedAt:         createdMerchant.UpdatedAt,
 		PaymentMethodList: createdMerchant.PaymentMethodList,
 	}, nil
-
 }
 
 func (m *merchantPersistence) CheckIFExist(ctx context.Context,
 	req dto.CheckMerchantByTINOrLicenseExists) (bool, error) {
-
 	exist, err := m.persistenceQueries.CheckMerchantByTINOrLicenseExists(ctx,
 		db.CheckMerchantByTINOrLicenseExistsParams{
 			LicenseNumber: sql.StringOrNull(req.LicenseNumber),
@@ -94,11 +92,11 @@ func (m *merchantPersistence) CheckIFExist(ctx context.Context,
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to get merchant by license")
 		m.logger.Error(ctx, "unable to get merchant by license", zap.Error(err))
+
 		return false, err
 	}
 
 	return exist, nil
-
 }
 
 func (m *merchantPersistence) GetMerchantByID(ctx context.Context, merchantID uuid.UUID) (*dto.Merchant, error) {
@@ -111,13 +109,16 @@ func (m *merchantPersistence) GetMerchantByID(ctx context.Context, merchantID uu
 				zap.Error(err),
 				zap.String("merchant-id", merchantID.String()),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "error getting the merchant")
 		m.logger.Error(ctx,
 			"error getting the merchant",
 			zap.String("merchant-id", merchantID.String()),
 			zap.Error(err))
+
 		return nil, err
 	}
 
@@ -128,6 +129,7 @@ func (m *merchantPersistence) GetMerchantByID(ctx context.Context, merchantID uu
 			m.logger.Error(ctx,
 				"unable to unmarshal wallet fields", zap.Error(err),
 				zap.String("wallet", string(merchant.Wallets.Bytes)))
+
 			return nil, err
 		}
 	}
@@ -139,6 +141,7 @@ func (m *merchantPersistence) GetMerchantByID(ctx context.Context, merchantID uu
 			m.logger.Error(ctx,
 				"unable to unmarshal wallet fields", zap.Error(err),
 				zap.String("wallet", string(merchant.BankAccounts.Bytes)))
+
 			return nil, err
 		}
 	}
@@ -182,15 +185,19 @@ func (m *merchantPersistence) GetMerchantByTinNumber(ctx context.Context,
 				zap.Error(err),
 				zap.String("tin-number", tinNumber),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "error getting the merchant")
 		m.logger.Error(ctx,
 			"error getting the merchant",
 			zap.String("tin-number", tinNumber),
 			zap.Error(err))
+
 		return nil, err
 	}
+
 	return &dto.Merchant{
 		ID:                merchant.ID,
 		Name:              merchant.Name,
@@ -242,15 +249,19 @@ func (m *merchantPersistence) UpdateMerchant(ctx context.Context, param dto.Merc
 				zap.Error(err),
 				zap.String("merchant-id", param.ID.String()),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "error getting the merchant")
 		m.logger.Error(ctx,
 			"error getting the merchant",
 			zap.String("merchant-id", param.ID.String()),
 			zap.Error(err))
+
 		return nil, err
 	}
+
 	return &dto.Merchant{
 		ID:                merchant.ID,
 		Name:              merchant.Name,
@@ -284,8 +295,10 @@ func (m *merchantPersistence) CreateMerchantKey(ctx context.Context, req dto.Cre
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "Unable to create merchant key")
 		m.logger.Error(ctx, "Error creating merchant key", zap.Error(err))
+
 		return nil, err
 	}
+
 	return &dto.MerchantKey{
 		ID:            merchantKey.ID,
 		TokenID:       merchantKey.TokenID,
@@ -307,13 +320,16 @@ func (m *merchantPersistence) GetMerchantKeyByMerchantID(ctx context.Context, me
 				zap.Error(err),
 				zap.String("merchant-id", merchantID.String()),
 			)
+
 			return nil, err
 		}
 
 		err = errors.ErrUnableToGet.Wrap(err, "Unable to get merchant key")
 		m.logger.Error(ctx, "Error getting merchant key", zap.Error(err))
+
 		return nil, err
 	}
+
 	return &dto.MerchantKey{
 		ID:            merchantKey.ID,
 		TokenID:       merchantKey.TokenID,
@@ -355,6 +371,7 @@ func (m *merchantPersistence) GetActiveMerchantBankAccount(
 				zap.String("merchant-id",
 					merchantID.String()),
 			)
+
 			return nil, err
 		}
 
@@ -363,10 +380,12 @@ func (m *merchantPersistence) GetActiveMerchantBankAccount(
 		m.logger.Error(ctx,
 			"Error get merchant account",
 			zap.Error(err))
+
 		return nil, err
 	}
 
 	merchant := dto.Merchant{}
+
 	err = json.Unmarshal(account.Merchant.Bytes, &merchant)
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err,
@@ -374,6 +393,7 @@ func (m *merchantPersistence) GetActiveMerchantBankAccount(
 		m.logger.Error(ctx,
 			"unable to bind merchant json to merchant dto",
 			zap.Error(err))
+
 		return nil, err
 	}
 
@@ -390,15 +410,16 @@ func (m *merchantPersistence) GetActiveMerchantBankAccount(
 
 func (m *merchantPersistence) GetListOfMerchants(ctx context.Context,
 	param pagewave.FilterParams) ([]dto.Merchant, *response.MetaData, error) {
-
 	result, metadata, err := m.persistenceQueries.GetListOfMerchants(ctx, param)
 
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "error unable to get the list of merchants")
 		m.logger.Error(ctx,
 			"error unable to get the list of merchants", zap.Error(err))
+
 		return nil, nil, err
 	}
+
 	merchants := []dto.Merchant{}
 	for _, v := range result {
 		merchants = append(merchants, dto.Merchant{
@@ -421,18 +442,15 @@ func (m *merchantPersistence) GetListOfMerchants(ctx context.Context,
 			UpdatedAt:         v.UpdatedAt,
 			PaymentMethodList: v.PaymentMethodList,
 		})
-
 	}
 
 	return merchants, metadata, nil
-
 }
 
 func (m *merchantPersistence) AddMerchantBankAccount(
 	ctx context.Context,
 	merchantID uuid.UUID,
 	param dto.CreateBankAccount) (*dto.MerchantBankAccount, error) {
-
 	account, err := m.persistenceQueries.CreateMerchantAccount(ctx,
 		db.CreateMerchantAccountParams{
 			MerchantID:    merchantID,
@@ -447,6 +465,7 @@ func (m *merchantPersistence) AddMerchantBankAccount(
 			zap.Error(err),
 			zap.String("bank-id", param.BankID.String()),
 			zap.String("account-number", param.AccountNumber))
+
 		return nil, err
 	}
 
@@ -481,6 +500,7 @@ func (m *merchantPersistence) CheckBankAccount(
 				zap.String("bank-id", bankID.String()),
 				zap.String("account-number",
 					accountNumber))
+
 			return nil, err
 		}
 
@@ -532,6 +552,7 @@ func (m *merchantPersistence) UpdateMerchantBankAccount(
 				zap.Error(err),
 				zap.String("account-id", ID.String()),
 			)
+
 			return nil, err
 		}
 
@@ -542,6 +563,7 @@ func (m *merchantPersistence) UpdateMerchantBankAccount(
 			zap.Error(err),
 			zap.String("account-id", ID.String()),
 		)
+
 		return nil, err
 	}
 
@@ -569,6 +591,7 @@ func (m merchantPersistence) InActiveMerchantKey(ctx context.Context,
 			zap.String("token-id", merchantID.String()),
 		)
 	}
+
 	return err
 }
 func (m *merchantPersistence) GenerateMerchantKey(ctx context.Context,
@@ -578,15 +601,16 @@ func (m *merchantPersistence) GenerateMerchantKey(ctx context.Context,
 
 func (m *merchantPersistence) GetListOfMerchantKeys(ctx context.Context,
 	param pagewave.FilterParams) ([]dto.MerchantKey, *response.MetaData, error) {
-
 	result, metadata, err := m.persistenceQueries.GetListOfMerchantKeys(ctx, param)
 
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "error unable to get the list of merchant keys")
 		m.logger.Error(ctx,
 			"error unable to get the list of merchant keys", zap.Error(err))
+
 		return nil, nil, err
 	}
+
 	merchantKeys := []dto.MerchantKey{}
 	for _, v := range result {
 		merchantKeys = append(merchantKeys, dto.MerchantKey{
@@ -597,24 +621,23 @@ func (m *merchantPersistence) GetListOfMerchantKeys(ctx context.Context,
 			Status:        constant.Status(v.Status),
 			CreatedAt:     v.CreatedAt,
 		})
-
 	}
 
 	return merchantKeys, metadata, nil
-
 }
 
 func (m *merchantPersistence) GetListOfMerchantPaymentKeys(ctx context.Context,
 	param pagewave.FilterParams) ([]dto.MerchantPaymentKey, *response.MetaData, error) {
-
 	result, metadata, err := m.persistenceQueries.GetListOfMerchantPaymentKeys(ctx, param)
 
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "error unable to get the list of merchant payment keys")
 		m.logger.Error(ctx,
 			"error unable to get the list of merchant payment keys", zap.Error(err))
+
 		return nil, nil, err
 	}
+
 	merchantPaymentKeys := []dto.MerchantPaymentKey{}
 	for _, v := range result {
 		merchantPaymentKeys = append(merchantPaymentKeys, dto.MerchantPaymentKey{
@@ -626,7 +649,6 @@ func (m *merchantPersistence) GetListOfMerchantPaymentKeys(ctx context.Context,
 			PaymentMethodID: v.PaymentMethodID,
 			CreatedAt:       v.CreatedAt,
 		})
-
 	}
 
 	return merchantPaymentKeys, metadata, nil
@@ -643,14 +665,18 @@ func (m *merchantPersistence) DeleteMerchantKey(ctx context.Context,
 			err := errors.ErrNoRecordFound.Wrap(err, "merchant key not found")
 			m.logger.Error(ctx, "merchant key not found", zap.Error(err),
 				zap.String("merchant-key-id", merchantKeyID.String()))
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToUpdate.Wrap(err, "error deleting the merchant key")
 		m.logger.Error(ctx,
 			"unable to deleting merchant key", zap.Error(err),
 			zap.String("merchant-key-id", merchantKeyID.String()))
+
 		return nil, err
 	}
+
 	return &dto.DeleteMerchantKeyConfirmation{
 		Status:  string(status),
 		Message: "Merchant key deleted successfully",
@@ -668,14 +694,18 @@ func (m *merchantPersistence) DeleteMerchantPaymentKey(ctx context.Context,
 			err := errors.ErrNoRecordFound.Wrap(err, "merchant payment key not found")
 			m.logger.Error(ctx, "merchant payment key not found", zap.Error(err),
 				zap.String("merchant-payment-key-id", merchantPaymentKeyID.String()))
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToUpdate.Wrap(err, "error deleting the merchant payment key")
 		m.logger.Error(ctx,
 			"unable to deleting merchant payment key", zap.Error(err),
 			zap.String("merchant-payment-key-id", merchantPaymentKeyID.String()))
+
 		return nil, err
 	}
+
 	return &dto.DeleteMerchantKeyConfirmation{
 		Status:  string(status),
 		Message: "Merchant payment key deleted successfully",

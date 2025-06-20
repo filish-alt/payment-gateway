@@ -48,26 +48,33 @@ func Init(discountModule module.Discount, log logit.Logger, timeout time.Duratio
 func (d *discount) CreateDiscount(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
 	defer cancel()
+
 	req := dto.CreateDiscountParams{}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input to create discount")
 		d.logger.Error(ctx, "invalid input to create discount", zap.Error(err))
 
 		_ = c.Error(err)
+
 		return
 	}
+
 	mID, err := utils.GetMerchantIDFromContext(c, d.contextTimeout)
 	if err != nil {
 		d.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
+
 	discount, err := d.discountModule.CreateDiscounts(ctx, mID, req)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusCreated, discount, nil)
 }
 
@@ -90,21 +97,28 @@ func (d *discount) CreateDiscount(c *gin.Context) {
 func (d *discount) GetDiscountListByCodes(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
 	defer cancel()
+
 	param := pagewave.PgnFltQueryParams{}
+
 	err := c.ShouldBindQuery(&param)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind discount filter param data")
 		d.logger.Error(ctx, "unable to bind discount filter param data", zap.Error(err))
 		_ = c.Error(er)
+
 		return
 	}
+
 	mID, err := utils.GetMerchantIDFromContext(c, d.contextTimeout)
 	if err != nil {
 		d.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
+
 	if param.Filter != "" {
 		param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+mID+`"`)
 	} else {
@@ -116,6 +130,7 @@ func (d *discount) GetDiscountListByCodes(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
 }
 
@@ -132,16 +147,20 @@ func (d *discount) GetDiscountListByCodes(c *gin.Context) {
 //	@Router			/checkout/discounts/validate [patch]
 func (d *discount) ValidateDiscount(c *gin.Context) {
 	var err error
+
 	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
 	defer cancel()
+
 	req := dto.ValidateDiscount{}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "unable to bind validate discount params")
 		d.logger.Error(ctx, "unable to bind validate discount params", zap.Error(err))
 
 		_ = c.Error(err)
+
 		return
 	}
+
 	var discount *dto.DiscountedSubscriptionDetail
 
 	switch req.PaymentType {
@@ -155,6 +174,7 @@ func (d *discount) ValidateDiscount(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, discount, nil)
 }
 
@@ -174,18 +194,23 @@ func (d *discount) ValidateDiscount(c *gin.Context) {
 func (d *discount) DiscountCodeExists(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
 	defer cancel()
+
 	mID, err := utils.GetMerchantIDFromContext(c, d.contextTimeout)
 	if err != nil {
 		d.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
+
 	existsYESorNO, err := d.discountModule.DiscountCodeExists(ctx, mID, c.Param("discount_code"))
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, existsYESorNO, nil)
 }
 
@@ -209,12 +234,15 @@ func (d *discount) DiscountCodeExists(c *gin.Context) {
 func (d *discount) GetDiscountCodesList(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
 	defer cancel()
+
 	param := pagewave.PgnFltQueryParams{}
+
 	err := c.ShouldBindQuery(&param)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind discount filter param data")
 		d.logger.Error(ctx, "unable to bind discount filter param data", zap.Error(err))
 		_ = c.Error(er)
+
 		return
 	}
 
@@ -222,9 +250,12 @@ func (d *discount) GetDiscountCodesList(c *gin.Context) {
 	if err != nil {
 		d.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
+
 	if param.Filter != "" {
 		param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+mID+`"`)
 	} else {
@@ -236,6 +267,7 @@ func (d *discount) GetDiscountCodesList(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
 }
 
@@ -257,6 +289,7 @@ func (d *discount) GetDiscountCodesList(c *gin.Context) {
 func (d *discount) UpdateDiscount(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
 	defer cancel()
+
 	req := dto.UpdateDiscountParams{}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err,
@@ -265,21 +298,27 @@ func (d *discount) UpdateDiscount(c *gin.Context) {
 			zap.Error(err))
 
 		_ = c.Error(err)
+
 		return
 	}
+
 	mID, err := utils.GetMerchantIDFromContext(c, d.contextTimeout)
 	if err != nil {
 		d.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
+
 	discount, err := d.discountModule.UpdateDiscount(ctx,
 		req, c.Param("id"), mID)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c,
 		http.StatusOK, discount, nil)
 }
@@ -302,19 +341,24 @@ func (d *discount) UpdateDiscount(c *gin.Context) {
 func (d *discount) GetDiscountByID(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
 	defer cancel()
+
 	mID, err := utils.GetMerchantIDFromContext(c, d.contextTimeout)
 	if err != nil {
 		d.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
+
 	discount, err := d.discountModule.GetDiscountByID(ctx,
 		c.Param("id"), mID)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c,
 		http.StatusOK, discount, nil)
 }

@@ -42,6 +42,7 @@ func Init(log logit.Logger, assetModule module.Asset, timeout time.Duration) res
 //	@Router			/assets [post]
 func (a *asset) UploadAsset(c *gin.Context) {
 	var uploadRequest dto.UploadAssetRequest
+
 	ctx, cancel := context.WithTimeout(c.Request.Context(), a.timeout)
 	defer cancel()
 

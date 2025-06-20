@@ -49,11 +49,13 @@ func (p *product) CreateProduct(c *gin.Context) {
 	defer cancel()
 
 	product := dto.CreateProduct{}
+
 	err := c.ShouldBind(&product)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind create product data")
 		p.log.Error(ctx, "unable to bind create product data", zap.Error(err))
 		_ = c.Error(er)
+
 		return
 	}
 
@@ -85,16 +87,19 @@ func (p *product) GetAllProducts(c *gin.Context) {
 	defer cancel()
 
 	param := pagewave.PgnFltQueryParams{}
+
 	err := c.ShouldBindQuery(&param)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind filter param data")
 		p.log.Error(ctx, "unable to bind filter param data", zap.Error(err))
 		_ = c.Error(er)
+
 		return
 	}
 
 	if domain, ok := ctx.Value("x-domain").(string); ok {
 		mID := c.Param("merchant_id")
+
 		switch domain {
 		case string(constant.Merchant):
 			if param.Filter != "" {
@@ -159,15 +164,20 @@ func (p *product) GetProductByID(c *gin.Context) {
 func (p *product) GetProductPricesList(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
+
 	param := pagewave.PgnFltQueryParams{}
+
 	err := c.ShouldBindQuery(&param)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind price filter param data")
 		p.log.Error(ctx, "unable to bind price filter param data", zap.Error(err))
 		_ = c.Error(er)
+
 		return
 	}
+
 	mID := ""
+
 	if domain, ok := ctx.Value("x-domain").(string); ok {
 		switch domain {
 		case string(constant.Merchant):
@@ -176,6 +186,7 @@ func (p *product) GetProductPricesList(c *gin.Context) {
 				err = errors.ErrInvalidUserInput.New(
 					"invalid merchant id, it should be type of string")
 				_ = c.Error(err)
+
 				return
 			}
 		case string(constant.User):
@@ -183,6 +194,7 @@ func (p *product) GetProductPricesList(c *gin.Context) {
 			if !ok {
 				err = errors.ErrInvalidUserInput.New("invalid merchant id, it should be type of dto.Merchant")
 				_ = c.Error(err)
+
 				return
 			}
 
@@ -204,6 +216,7 @@ func (p *product) GetProductPricesList(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
 }
 
@@ -226,11 +239,13 @@ func (p *product) UpdateProduct(c *gin.Context) {
 	defer cancel()
 
 	product := dto.UpdateProduct{}
+
 	err := c.ShouldBind(&product)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind product data")
 		p.log.Error(ctx, "unable to bind product data", zap.Error(err))
 		_ = c.Error(er)
+
 		return
 	}
 
@@ -259,6 +274,7 @@ func (p *product) UpdateProduct(c *gin.Context) {
 func (p *product) DeleteProduct(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
+
 	result, err := p.productModule.DeleteProduct(ctx, c.Param("merchant_id"), c.Param("id"))
 	if err != nil {
 		_ = c.Error(err)

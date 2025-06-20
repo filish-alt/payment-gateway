@@ -19,7 +19,6 @@ import (
 
 func (q *PersistenceDB) GetPaymentList(ctx context.Context,
 	param pagewave.FilterParams) ([]GetPaymentListRow, *response.MetaData, error) {
-
 	filterParam := pagewave.GetFilterSQLWithCustomWhere("p.deleted_at IS NULL", param)
 
 	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{
@@ -122,13 +121,18 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
 			JoinType: "JOIN",
 			On:       "p.merchant_id=m.id",
 		}}, filterParam)
+
 	rows, err := q.pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
 	}
+
 	defer rows.Close()
+
 	var count int
+
 	var items []GetPaymentListRow
+
 	for rows.Next() {
 		var i GetPaymentListRow
 		if err := rows.Scan(
@@ -163,11 +167,14 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
 		); err != nil {
 			return nil, nil, err
 		}
+
 		items = append(items, i)
 	}
+
 	if err := rows.Err(); err != nil {
 		return nil, nil, err
 	}
+
 	return items, &response.MetaData{Total: count, FilterParams: param}, nil
 }
 
@@ -204,7 +211,6 @@ type GetPaymentListRow struct {
 func (q *PersistenceDB) CreatePaymentIntent(ctx context.Context,
 	param db.CreatePaymentIntentParams,
 	splitRule []dto.CreateSplitPaymentRule) (db.PaymentIntent, error) {
-
 	tx, err := q.pool.Begin(ctx)
 	if err != nil {
 		return db.PaymentIntent{}, errors.ErrUnableToCreate.Wrap(err, "error starting transaction")
@@ -215,6 +221,7 @@ func (q *PersistenceDB) CreatePaymentIntent(ctx context.Context,
 			if rbErr := tx.Rollback(ctx); rbErr != nil {
 				q.log.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
 			}
+
 			panic(p) // re-throw panic after Rollback
 		} else if err != nil {
 			if rbErr := tx.Rollback(ctx); rbErr != nil {

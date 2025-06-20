@@ -49,29 +49,37 @@ func (m *activityLog) GetActivityLogList(c *gin.Context) {
 	defer cancel()
 
 	param := pagewave.PgnFltQueryParams{}
+
 	err := c.ShouldBindQuery(&param)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind filter param data")
 		m.logger.Error(ctx, "unable to bind filter param data", zap.Error(err))
 		_ = c.Error(er)
+
 		return
 	}
+
 	mID, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
 	if err != nil {
 		m.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
+
 	if param.Filter != "" {
 		param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+mID+`"`)
 	} else {
 		param.Filter = pagewave.CreateFilter("merchant_id", "=", mID)
 	}
+
 	result, metadata, err := m.module.GetActivityLogList(ctx, param)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, result, metadata)
 }

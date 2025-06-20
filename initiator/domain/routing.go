@@ -77,6 +77,7 @@ func InitRouter(
 	docs.SwaggerInfo.Schemes = viper.GetStringSlice("swagger.schemes")
 	docs.SwaggerInfo.Host = viper.GetString("swagger.host")
 	docs.SwaggerInfo.BasePath = "/v2"
+
 	group.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
 	usersubscription.InitRoute(
@@ -164,9 +165,11 @@ func InitRouter(
 	for _, v := range permissions {
 		x = append(x, v...)
 	}
+
 	if err := platformLayer.Opa.BulkCreatePermission(context.Background(), x); err != nil {
 		log.Fatal(context.Background(), "unable to register permissions", zap.Error(err))
 	}
+
 	activitylog.InitRoute(group, handler.activityLog, log.Named("activity-log"),
 		state.AuthDomains, permissions, authMiddleware)
 }

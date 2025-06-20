@@ -61,10 +61,12 @@ func (g *getRoleDetails) aMerchantIsRegisteredInTheSystem(merchant *godog.Table)
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 
 	g.merchant = seed.Seed{
@@ -96,12 +98,14 @@ func (g *getRoleDetails) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := g.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	g.acc, err = sso.GetAccessTokenFor(user, &g.Platform.SSO)
+
 	return err
 }
 
@@ -120,8 +124,10 @@ func (g *getRoleDetails) iHaveThePermission(perm string) error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	tenant := merchant.ID.String()
 	_, err := g.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 
@@ -135,11 +141,13 @@ func (g *getRoleDetails) iRequestTheDetailsForTheRole() error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	tenant := merchant.ID.String()
 	g.apiTest.URL = "/v2/merchants/" + tenant + "/roles/" + g.role.ID
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
 	g.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -194,6 +202,7 @@ func (g *getRoleDetails) theFollowingRoleExistInTheMerchant(roleDetail *godog.Ta
 	}
 
 	tenantPermissions := []string{}
+
 	pgxData, ok := g.merchant.Data.(test.PgxSeederTable)
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
@@ -203,6 +212,7 @@ func (g *getRoleDetails) theFollowingRoleExistInTheMerchant(roleDetail *godog.Ta
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	for _, perm := range permissionsList {
 		p := opa.RegisterTenantPermission{
 			Name: perm,
@@ -213,6 +223,7 @@ func (g *getRoleDetails) theFollowingRoleExistInTheMerchant(roleDetail *godog.Ta
 				Fields:   []string{"*"},
 			},
 		}
+
 		permission, err := g.Platform.Opa.CreateTenantPermission(context.Background(), opa.Request{
 			Tenant: merchant.ID.String(),
 		}, p)
@@ -254,6 +265,7 @@ func (g *getRoleDetails) InitializeScenario(ctx *godog.ScenarioContext) {
 		if err != nil {
 			return ctx, err
 		}
+
 		return ctx, seed.StarveSeeds([]seed.Seed{
 			g.merchant})
 	})

@@ -30,6 +30,7 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 	if err != nil {
 		return nil, err
 	}
+
 	paymentMethod, err := s.paymentMethodPersistence.GetPaymentMethodByID(ctx,
 		userPaymentMethod.PaymentMethodID)
 	if err != nil {
@@ -58,9 +59,11 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 					zap.String("merchant_id", userSub.Customer.MerchantID.String()),
 					zap.Error(err),
 				)
+
 				return nil, err
 			}
 		}
+
 		if err := s.telebirrCancelUserSubscription(ctx, userPaymentMethod, userSub, c); err != nil {
 			return nil, err
 		}
@@ -76,9 +79,11 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 					zap.String("merchant_id", userSub.Customer.MerchantID.String()),
 					zap.Error(err),
 				)
+
 				return nil, err
 			}
 		}
+
 		if err := s.enatBankCancelUserSubscription(ctx, userPaymentMethod, userSub, feedback, c); err != nil {
 			return nil, err
 		}
@@ -94,6 +99,7 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 					zap.String("merchant_id", userSub.Customer.MerchantID.String()),
 					zap.Error(err),
 				)
+
 				return nil, err
 			}
 		}
@@ -153,10 +159,12 @@ func (s *userSubscription) CancelSubscription(
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid Cancel subscription request data")
 		s.logger.Error(ctx, "invalid Cancel subscription request data", zap.Any("cancel-subscription-Request-Body",
 			req), zap.Error(err))
+
 		return nil, err
 	}
 
 	merchantID := uuid.Nil
+
 	if domain, ok := ctx.Value("x-domain").(string); ok {
 		switch domain {
 		case string(constant.Merchant):
@@ -164,11 +172,14 @@ func (s *userSubscription) CancelSubscription(
 			if !ok {
 				err = errors.ErrInvalidUserInput.New("invalid merchant id")
 				s.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
+
 				return nil, err
 			}
+
 			if merchantID, err = uuid.Parse(mID); err != nil {
 				err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
 				s.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
+
 				return nil, err
 			}
 		case string(constant.User):
@@ -184,6 +195,7 @@ func (s *userSubscription) CancelSubscription(
 		if err != nil {
 			err = errors.ErrInvalidUserInput.Wrap(err, "invalid user subscription-id")
 			s.logger.Error(ctx, "invalid user subscription_id", zap.Error(err))
+
 			return nil, err
 		}
 	} else {
@@ -199,6 +211,7 @@ func (s *userSubscription) CancelSubscription(
 	if userSub.Customer.MerchantID != merchantID {
 		err = errors.ErrAuthError.New("the merchant is not authorized to cancel this subscription")
 		s.logger.Error(ctx, "the merchant is not authorized to cancel this subscription", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -206,7 +219,6 @@ func (s *userSubscription) CancelSubscription(
 		Feedback: req.FeedBack,
 		Reason:   req.CancellationReason,
 	})
-
 }
 
 func (s *userSubscription) cancelDuplicatedSubscriptions(
@@ -243,7 +255,6 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 	}
 
 	if subPaymentMethod.PaymentMethodID != uspm.PaymentMethodID {
-
 		switch paymentMethod.Name {
 		case constant.Telebirr:
 			providerConfig = &s.teleBirrConfig
@@ -275,6 +286,7 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 		if err != nil {
 			return
 		}
+
 		if userMandate.PaymentProviderMandateID == "" {
 			err := errors.ErrBadRequest.New("unable to cancel user subscription")
 			s.logger.Error(ctx,
@@ -282,6 +294,7 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 				zap.String("user-mandate-id", userMandate.ID.String()),
 				zap.Error(err),
 			)
+
 			return
 		}
 
@@ -294,8 +307,10 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 				zap.String("merchant_id", userSubscription.Customer.MerchantID.String()),
 				zap.Error(err),
 			)
+
 			return
 		}
+
 		if _, err = s.telebirrPlatform.CancelDDMSubscription(ctx, telebirr.CancelDDMRequest{
 			ID:            uspm.ID,
 			ReceiverParty: userSubscription.Customer.PhoneNumber,
@@ -314,6 +329,7 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 				zap.String("merchant_id", userSubscription.Customer.MerchantID.String()),
 				zap.Error(err),
 			)
+
 			return
 		}
 
@@ -326,6 +342,7 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 		}, pConfig); err != nil {
 			return
 		}
+
 		if _, err = s.userSubscriptionPersistence.UpdateUserSubscriptionPaymentMethod(ctx,
 			dto.UpdateUserSubscriptionMethodsParams{
 				ID:     uspm.ID,
@@ -341,6 +358,7 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 		if err != nil {
 			return
 		}
+
 		if userMandate.PaymentProviderMandateID == "" {
 			err := errors.ErrBadRequest.New("unable to cancel user subscription")
 			s.logger.Error(ctx,
@@ -348,6 +366,7 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 				zap.String("user-mandate-id", userMandate.ID.String()),
 				zap.Error(err),
 			)
+
 			return
 		}
 
@@ -360,15 +379,14 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 				zap.String("merchant_id", userSubscription.Customer.MerchantID.String()),
 				zap.Error(err),
 			)
+
 			return
 		}
 
 		if err := s.etswitch.Cancel(ctx, userMandate.PaymentProviderMandateID, config); err != nil {
 			return
 		}
-
 	}
-
 }
 
 func (s *userSubscription) HandleCancelCallback(ctx context.Context,
@@ -376,6 +394,7 @@ func (s *userSubscription) HandleCancelCallback(ctx context.Context,
 	if err := callback.Validate(nil); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		s.logger.Error(ctx, "invalid input", zap.Error(err))
+
 		return err
 	}
 
@@ -395,7 +414,9 @@ func (s *userSubscription) HandleCancelCallback(ctx context.Context,
 			zap.Error(err),
 			zap.String("channel", string(constant.PubSubCallbackNotify)),
 			zap.String("callback-id", cb.ID.String()))
+
 		return err
 	}
+
 	return nil
 }

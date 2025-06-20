@@ -17,7 +17,6 @@ func InitMock(httpClient platform.HTTPClient,
 	log logit.Logger,
 	config state.AirtimeConfig,
 ) platform.Airtime {
-
 	return &airtime{
 		httpClient: httpClient,
 		log:        log,

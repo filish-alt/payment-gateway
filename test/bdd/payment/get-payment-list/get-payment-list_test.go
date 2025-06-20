@@ -58,13 +58,13 @@ func TestGetPaymentList(t *testing.T) {
 				}
 			})
 		})
-
 }
 func (g *getPaymentList) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Table) error {
 	body, err := g.apiTest.ReadRow(merchant, nil, true)
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &g.merchant)
 	if err != nil {
 		g.Logger.Error(context.Background(),
@@ -103,11 +103,13 @@ func (g *getPaymentList) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.T
 		PrimaryKeyName: "id",
 		Data:           g.currency,
 	})
+
 	if err != nil {
 		g.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
 	if err := g.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
 		TenantName: g.merchant.ID.String(),
 		DomainID:   g.State.AuthDomains.Merchant.ID,
@@ -152,11 +154,13 @@ func (g *getPaymentList) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.T
 		PrimaryKeyName: "id",
 		Data:           g.branch,
 	})
+
 	if err != nil {
 		g.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
 		return err
 	}
+
 	return nil
 }
 
@@ -165,6 +169,7 @@ func (g *getPaymentList) iAmLoggedInAsAMerchantUser() error {
 		"id":     uuid.NewString(),
 		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
 	}
+
 	err := g.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "users",
 		PrimaryKeyName: "id",
@@ -173,12 +178,14 @@ func (g *getPaymentList) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := g.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	g.acc, err = sso.GetAccessTokenFor(user, &g.Platform.SSO)
+
 	return err
 }
 
@@ -189,10 +196,12 @@ func (g *getPaymentList) iHaveThePermission(perm string) error {
 	}
 
 	tenant := g.merchant.ID.String()
+
 	_, err := g.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
 	if err != nil {
 		return err
 	}
+
 	return nil
 }
 
@@ -227,6 +236,7 @@ func (g *getPaymentList) theMerchantCreatesPaymentWithTheFollowingDetails(paymen
 	if err != nil {
 		return err
 	}
+
 	for inx, payment := range g.payment {
 		g.payment[inx].BranchID = g.branch.ID
 		g.payment[inx].CurrencyID = g.currency.ID
@@ -246,12 +256,15 @@ func (g *getPaymentList) theMerchantCreatesPaymentWithTheFollowingDetails(paymen
 		if err != nil {
 			return err
 		}
+
 		pID := uuid.New()
 		g.payment[inx].Customer.ID = cID
+
 		wallet, err := g.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), g.merchant.ID)
 		if err != nil {
 			return err
 		}
+
 		err = g.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "payment_intents",
 			PrimaryKeyName: "id",
@@ -277,6 +290,7 @@ func (g *getPaymentList) theMerchantCreatesPaymentWithTheFollowingDetails(paymen
 			return err
 		}
 	}
+
 	return nil
 }
 
@@ -287,6 +301,7 @@ func (g *getPaymentList) theMerchantSendsGetPaymentListRequest() error {
 	g.apiTest.SetHeader("Content-Type", "application/json")
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
 	g.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -294,16 +309,20 @@ func (g *getPaymentList) theMerchantShouldSeeThePaymentListSuccessfully() error 
 	if err := g.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
+
 	resp := []dto.PaymentIntent{}
 	if err := g.apiTest.UnmarshalResponseBodyPath("data", &resp); err != nil {
 		return err
 	}
+
 	if len(g.payment) != len(resp) {
 		return fmt.Errorf("length of created payment must be equal to the length of the response")
 	}
+
 	if resp[0].Merchant.ID == uuid.Nil || resp[0].Currency.ID == uuid.Nil {
 		return fmt.Errorf("merchant and currency must be fetched")
 	}
+
 	return nil
 }
 
@@ -335,7 +354,9 @@ func (g *getPaymentList) InitializeScenario(ctx *godog.ScenarioContext) {
 			g.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		g.payment = nil
+
 		return ctx, nil
 	})
 }

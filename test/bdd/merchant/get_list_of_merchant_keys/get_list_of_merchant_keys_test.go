@@ -65,6 +65,7 @@ func (g *getListOfMerchantKeysTest) aMerchantHasBeenRegisteredInTheSystem(mercha
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &g.merchant)
 	if err != nil {
 		g.Logger.Error(context.Background(),
@@ -80,6 +81,7 @@ func (g *getListOfMerchantKeysTest) aMerchantHasBeenRegisteredInTheSystem(mercha
 	}); err != nil {
 		return err
 	}
+
 	return g.Platform.Opa.CreateTenant(context.Background(),
 		opa.CreateTenant{
 			TenantName: g.merchant.ID.String(),
@@ -114,10 +116,12 @@ func (g *getListOfMerchantKeysTest) iHaveThePermission(perm string) error {
 	}
 
 	tenant := g.merchant.ID.String()
+
 	_, err := g.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
 	if err != nil {
 		return err
 	}
+
 	return nil
 }
 
@@ -152,6 +156,7 @@ func (g *getListOfMerchantKeysTest) aMerchantHasTheFollowingRegisteredMerchantKe
 			return err
 		}
 	}
+
 	return nil
 }
 
@@ -161,6 +166,7 @@ func (g *getListOfMerchantKeysTest) iSendRequestToRetrieveTheListOfMerchantKeys(
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
 	g.apiTest.SetHeader("Content-Type", "application/json")
 	g.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -175,6 +181,7 @@ func (g *getListOfMerchantKeysTest) iShouldReceiveAListOfMerchantKeys() error {
 			"unable to unmarshal merchant key list response")
 		g.Logger.Error(context.Background(),
 			"unable to unmarshal merchant key list response", zap.Error(er))
+
 		return err
 	}
 
@@ -184,6 +191,7 @@ func (g *getListOfMerchantKeysTest) iShouldReceiveAListOfMerchantKeys() error {
 
 	// assert merchant key information
 	var err error
+
 	for _, v := range merchantKeysResponse {
 		for _, k := range g.merchantKeys {
 			err = utils.StructEqual(v, k, []string{
@@ -196,10 +204,12 @@ func (g *getListOfMerchantKeysTest) iShouldReceiveAListOfMerchantKeys() error {
 				break
 			}
 		}
+
 		if err != nil {
 			return err
 		}
 	}
+
 	return nil
 }
 

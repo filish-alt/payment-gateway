@@ -29,15 +29,19 @@ func (m merchant) CreatePartnerMerchant(c *gin.Context) {
 	defer cancel()
 
 	pMerchant := dto.CreatePartnerMerchantParams{}
+
 	err := c.ShouldBind(&pMerchant)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
 		m.logger.Error(ctx, "unable to bind merchant data", zap.Error(err))
 
 		_ = c.Error(er)
+
 		return
 	}
+
 	mID := ""
+
 	if domain, ok := ctx.Value("x-domain").(string); ok {
 		switch domain {
 		case string(constant.Merchant):
@@ -46,6 +50,7 @@ func (m merchant) CreatePartnerMerchant(c *gin.Context) {
 				err = errors.ErrInvalidUserInput.New(
 					"invalid merchant id, it should be type of string")
 				_ = c.Error(err)
+
 				return
 			}
 		case string(constant.User):
@@ -53,17 +58,20 @@ func (m merchant) CreatePartnerMerchant(c *gin.Context) {
 			if !ok {
 				err = errors.ErrInvalidUserInput.New("invalid merchant id, it should be type of dto.Merchant")
 				_ = c.Error(err)
+
 				return
 			}
 
 			mID = merchant.ID.String()
 		}
 	}
+
 	res, err := m.module.CreatePartnerMerchant(ctx, pMerchant, mID)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusCreated, res, nil)
 }
 
@@ -92,5 +100,6 @@ func (m *merchant) ApprovePartnership(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
 }
