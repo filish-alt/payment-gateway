@@ -34,6 +34,7 @@ type UserSubscription interface {
 	GetUserMandateBySubscriptionPaymnetMethodID(ctx context.Context, subscriptionPaymentMethodID uuid.UUID) (
 		*dto.Mandate, error)
 	GetActiveUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error)
+	GetActiveUserSubscriptionsWithMaxRetries(ctx context.Context, maxRetryAttempts int32) ([]dto.UserSubscription, error)
 	GetListOfUserSubscriptions(
 		ctx context.Context,
 		param pagewave.FilterParams,

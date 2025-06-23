@@ -688,6 +688,7 @@ JOIN user_subscription_payment_methods uspm ON uspm.user_subscription_id = us.id
 WHERE us.deleted_at IS NULL
   AND us.status in ( 'ACTIVE' ,'PASSDUE') AND us.cancel_at_period_end='NO'
   AND us.next_payment_expected < NOW()
+  AND (uspm.failed_attempts IS NULL OR uspm.failed_attempts < $1::int)
   AND NOT EXISTS (
     SELECT 1
     FROM payment_intents pi_processing
@@ -750,8 +751,8 @@ type GetActiveUserSubscriptionsRow struct {
 	PriceUpdatedAt              time.Time
 }
 
-func (q *Queries) GetActiveUserSubscriptions(ctx context.Context) ([]GetActiveUserSubscriptionsRow, error) {
-	rows, err := q.db.Query(ctx, getActiveUserSubscriptions)
+func (q *Queries) GetActiveUserSubscriptions(ctx context.Context, maxRetryAttempts int32) ([]GetActiveUserSubscriptionsRow, error) {
+	rows, err := q.db.Query(ctx, getActiveUserSubscriptions, maxRetryAttempts)
 	if err != nil {
 		return nil, err
 	}

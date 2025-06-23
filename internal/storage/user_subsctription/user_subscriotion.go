@@ -321,7 +321,13 @@ func (u *userSubscriptionPersistence) UpdateUserSubscription(ctx context.Context
 	}, nil
 }
 func (u *userSubscriptionPersistence) GetActiveUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error) {
-	usersub, err := u.persistenceQueries.GetActiveUserSubscriptions(ctx)
+	return u.GetActiveUserSubscriptionsWithMaxRetries(ctx, 10) // Default value
+}
+
+func (u *userSubscriptionPersistence) GetActiveUserSubscriptionsWithMaxRetries(
+	ctx context.Context,
+	maxRetryAttempts int32) ([]dto.UserSubscription, error) {
+	usersub, err := u.persistenceQueries.GetActiveUserSubscriptions(ctx, maxRetryAttempts)
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get user subscription")
 		u.logger.Error(ctx,
