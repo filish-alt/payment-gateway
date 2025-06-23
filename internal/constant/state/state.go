@@ -183,6 +183,7 @@ func (f *FileType) SetValues(values map[string]any) {
 	if ok {
 		f.Name = name
 	}
+
 	types, ok := values["types"].([]any)
 	if ok {
 		for _, v := range types {

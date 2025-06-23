@@ -55,7 +55,6 @@ func TestAddConfig(t *testing.T) {
 				}
 			})
 		})
-
 }
 
 func (m *addConfigTest) iAmLoggedInAsASystemUser() error {
@@ -67,17 +66,18 @@ func (m *addConfigTest) iAmLoggedInAsASystemUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := m.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	m.acc, err = sso.GetAccessTokenFor(user, &m.Platform.SSO)
+
 	return err
 }
 
 func (m *addConfigTest) iHaveThePermission(perm string) error {
-
 	err := m.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
 		TenantName: "system",
 		DomainID:   m.State.AuthDomains.System.ID,
@@ -90,10 +90,12 @@ func (m *addConfigTest) iHaveThePermission(perm string) error {
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
+
 	_, err = m.AssignRole(user, "system", "mod", []permission.Permissions{permission.Permissions(perm)})
 	if err != nil {
 		m.Logger.Error(context.Background(), "unable to assign role", zap.Error(err))
 	}
+
 	return nil
 }
 func (m *addConfigTest) theUserProvideTheFollowingInformation(conf *godog.Table) error {
@@ -126,6 +128,7 @@ func (m *addConfigTest) theUserProvideTheFollowingInformation(conf *godog.Table)
 	if err != nil {
 		return err
 	}
+
 	m.apiTest.Body = body
 
 	err = json.Unmarshal([]byte(body), &m.config)
@@ -143,6 +146,7 @@ func (m *addConfigTest) theUserSendsTheAddConfigRequest() error {
 
 	m.apiTest.SetHeader("Content-Type", "application/json")
 	m.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -151,14 +155,15 @@ func (m *addConfigTest) theSystemShouldCreateAConfigWithTheProvidedInformation()
 }
 
 func (m *addConfigTest) theSystemShouldReturnTheConfigInformation() error {
-
 	config := dto.Config{}
+
 	err := m.apiTest.UnmarshalResponseBodyPath("data", &config)
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to unmarshal config registration response")
 		m.Logger.Error(context.Background(),
 			"unmarshal response error", zap.Error(er))
+
 		return err
 	}
 
@@ -186,10 +191,10 @@ func (m *addConfigTest) theSystemShouldReturn(errMsg string) error {
 }
 
 func (m *addConfigTest) InitializeScenario(ctx *godog.ScenarioContext) {
-
 	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		m.apiTest.Method = http.MethodPost
 		m.apiTest.SetHeader("Content-Type", "application/json")
+
 		return ctx, nil
 	})
 	ctx.Step(`^I am logged in as a system user$`, m.iAmLoggedInAsASystemUser)

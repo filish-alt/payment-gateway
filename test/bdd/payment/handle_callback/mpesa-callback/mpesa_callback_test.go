@@ -58,13 +58,13 @@ func TestMpesaCallBack(t *testing.T) {
 				}
 			})
 		})
-
 }
 func (t *mpesaCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Table) error {
 	body, err := t.apiTest.ReadRow(merchant, nil, true)
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &t.merchant)
 	if err != nil {
 		t.Logger.Error(context.Background(),
@@ -113,10 +113,12 @@ func (t *mpesaCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Ta
 	if err != nil {
 		return err
 	}
+
 	_, tokenID, err := t.Platform.Token.CreatePasetoToken(t.merchant.ID, uuid.New(), time.Hour*24)
 	if err != nil {
 		return err
 	}
+
 	webHookSecret := t.Platform.Token.GenerateRandomKey()
 	merchantKey := map[string]any{
 		"id":             uuid.New(),
@@ -125,6 +127,7 @@ func (t *mpesaCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Ta
 		"merchant_id":    t.merchant.ID,
 		"status":         constant.StatusActive,
 	}
+
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchant_keys",
 		PrimaryKeyName: "id",
@@ -147,11 +150,13 @@ func (t *mpesaCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Ta
 		PrimaryKeyName: "id",
 		Data:           t.currency,
 	})
+
 	if err != nil {
 		t.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
 	if err := t.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
 		TenantName: t.merchant.ID.String(),
 		DomainID:   t.State.AuthDomains.Merchant.ID,
@@ -176,11 +181,13 @@ func (t *mpesaCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Ta
 		PrimaryKeyName: "id",
 		Data:           t.branch,
 	})
+
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
 		return err
 	}
+
 	t.paymentMethod = dto.PaymentMethod{
 		ID:    uuid.New(),
 		Label: "mpesaWallet",
@@ -198,11 +205,13 @@ func (t *mpesaCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Ta
 			"logo":  t.paymentMethod.Logo,
 		},
 	})
+
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+
 	if t.config, err = t.PersistDB.AddConfig(context.Background(), db.AddConfigParams{
 		MinPayout:  decimal.NewFromInt(10),
 		MaxPayout:  decimal.NewFromInt(1000000),
@@ -212,6 +221,7 @@ func (t *mpesaCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Ta
 	}); err != nil {
 		return err
 	}
+
 	return nil
 }
 
@@ -229,15 +239,18 @@ func (t *mpesaCallBack) mpesaSendsSuccessfullPaymentConfirmation() error {
 			},
 		},
 	}
+
 	body, err := json.Marshal(payload)
 	if err != nil {
 		return err
 	}
+
 	t.apiTest.Body = string(body)
 	t.apiTest.URL = fmt.Sprintf("/v2/mpesa/callback/%v", t.paymentID)
 	t.apiTest.Method = http.MethodPost
 	t.apiTest.SetHeader("Content-Type", "application/json")
 	t.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -295,10 +308,12 @@ func (t *mpesaCallBack) theMerchantCreatesPaymentWithTheFollowingDetails(payment
 	pID := uuid.New()
 	t.paymentID = pID
 	t.payment.Customer.ID = cID
+
 	wallet, err := t.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), t.merchant.ID)
 	if err != nil {
 		return err
 	}
+
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
 		PrimaryKeyName: "id",
@@ -332,6 +347,7 @@ func (t *mpesaCallBack) thePaymentIntentStatusCouldBeSuccededAndTransactionMustB
 	if err := t.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
+
 	pi, err := t.PersistDB.GetPaymentIntentDetail(context.Background(), db.GetPaymentIntentDetailParams{
 		ID:         t.paymentID,
 		MerchantID: sql.UUIDOrNull(t.merchant.ID),
@@ -339,9 +355,11 @@ func (t *mpesaCallBack) thePaymentIntentStatusCouldBeSuccededAndTransactionMustB
 	if err != nil {
 		return err
 	}
+
 	if constant.Status(pi.Status) != constant.StatusSucceeded {
 		return fmt.Errorf("payment status code should be %v", constant.StatusSucceeded)
 	}
+
 	return nil
 }
 
@@ -369,6 +387,7 @@ func (t *mpesaCallBack) InitializeScenario(ctx *godog.ScenarioContext) {
 			t.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

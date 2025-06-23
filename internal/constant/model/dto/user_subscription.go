@@ -7,7 +7,6 @@ import (
 	"time"
 
 	validation "github.com/go-ozzo/ozzo-validation/v4"
-	"github.com/go-ozzo/ozzo-validation/v4/is"
 	"github.com/google/uuid"
 )
 
@@ -216,6 +215,7 @@ func (c CreateUserSubscription) Validate(pm []PaymentMethod) error {
 				if v, ok := value.(uuid.UUID); !ok || v == uuid.Nil {
 					return errors.New("price id cannot be a null")
 				}
+
 				return nil
 			}),
 		),
@@ -238,11 +238,13 @@ func (c CreateUserSubscription) Validate(pm []PaymentMethod) error {
 			if !ok {
 				return fmt.Errorf("invalid payment method list")
 			}
+
 			if v != nil {
 				if !VerifyPaymentMethod(pm, v) {
 					return fmt.Errorf("invalid payment method")
 				}
 			}
+
 			return nil
 		})),
 	)
@@ -276,6 +278,7 @@ func (c CheckoutSubscription) Validate() error {
 				if v, ok := value.(uuid.UUID); !ok || v == uuid.Nil {
 					return errors.New("payment method id cannot be a null")
 				}
+
 				return nil
 			}),
 		),
@@ -291,6 +294,21 @@ func (c CheckoutSubscription) Validate() error {
 Mandate DTO
 *****************************************************************
 */
+
+type ExpiredMandate struct {
+	Mandate
+	UserSubscriptionStatus        constant.Status
+	UserSubscriptionPaymentMethod struct {
+		Status          constant.Status
+		PaymentMethodID uuid.UUID
+		ID              uuid.UUID
+	}
+	Customer struct {
+		PhoneNumber string
+		MerchantID  uuid.UUID
+	}
+}
+
 type Mandate struct {
 	ID                       uuid.UUID
 	PaymentMethodID          uuid.UUID
@@ -300,18 +318,10 @@ type Mandate struct {
 	CreatedAt                time.Time
 	UpdatedAt                time.Time
 }
-type UpdateUserMandateStatusParams struct {
+type UpdateUserMandateParams struct {
 	ID                       uuid.UUID
 	Status                   constant.Status
 	PaymentProviderMandateID string
-}
-
-func (c UpdateUserMandateStatusParams) Validate() error {
-	return validation.ValidateStruct(&c,
-		validation.Field(&c.ID, validation.Required.Error("mandateID is required"),
-			is.UUID.Error("Should be valid UUID")),
-		validation.Field(&c.Status, validation.Required.Error("Status is required")),
-	)
 }
 
 /*
@@ -330,8 +340,11 @@ type CreateUserSubscriptionMethodsParams struct {
 }
 type UpdateUserSubscriptionMethodsParams struct {
 	Status          constant.Status
-	ReasonFailed    string
 	ID              uuid.UUID
+	FailedAttempts  *int32
+	LastFailedAt    *time.Time
+	NextRetryAt     *time.Time
+	FailureReason   *string
 	TotalCyclesPaid int64
 }
 
@@ -340,6 +353,10 @@ type UserSubscriptionPaymentMethod struct {
 	UserSubscriptionID uuid.UUID       `json:"user_subscription_id"`
 	PaymentMethodID    uuid.UUID       `json:"payment_method_id"`
 	Status             constant.Status `json:"status"`
+	FailedAttempts     int32           `json:"failed_attempts"`
+	LastFailedAt       time.Time       `json:"last_failed_at,omitempty"`
+	NextRetryAt        time.Time       `json:"next_retry_at,omitempty"`
+	FailureReason      string          `json:"failure_reason,omitempty"`
 	TotalCyclesPaid    int64           `json:"total_cycles_paid"`
 	CreatedAt          time.Time       `json:"created_at"`
 	UpdatedAt          time.Time       `json:"updated_at"`

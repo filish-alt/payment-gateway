@@ -30,7 +30,6 @@ func Init(persistenceQueries persistencedb.PersistenceDB,
 }
 
 func (c *configPersistence) AddConfig(ctx context.Context, param dto.CreateConfig) (*dto.Config, error) {
-
 	createdConfig, err := c.persistenceQueries.AddConfig(ctx, db.AddConfigParams{
 		MaxPayout:        param.MaxPayout,
 		MinPayout:        param.MinPayout,
@@ -43,6 +42,7 @@ func (c *configPersistence) AddConfig(ctx context.Context, param dto.CreateConfi
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create config")
 		c.logger.Error(ctx,
 			"unable to create config", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -50,6 +50,7 @@ func (c *configPersistence) AddConfig(ctx context.Context, param dto.CreateConfi
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update config")
 		c.logger.Error(ctx,
 			"unable to update config", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -74,6 +75,7 @@ func (c *configPersistence) GetConfigs(ctx context.Context,
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get config")
 		c.logger.Error(ctx,
 			"unable to get config", zap.Error(err))
+
 		return nil, nil, err
 	}
 
@@ -86,6 +88,7 @@ func (c *configPersistence) GetConfig(ctx context.Context) (*dto.Config, error) 
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get config")
 		c.logger.Error(ctx,
 			"unable to get config", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -109,12 +112,14 @@ func (c *configPersistence) GetConfigByVersion(ctx context.Context, version int3
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err = errors.ErrNoRecordFound.Wrap(err, "config not found")
 			c.logger.Error(ctx, "config not found with this version", zap.Error(err))
+
 			return nil, err
 		}
 
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get config")
 		c.logger.Error(ctx,
 			"unable to get config", zap.Error(err))
+
 		return nil, err
 	}
 

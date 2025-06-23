@@ -19,6 +19,7 @@ func (e *enatBank) Payout(ctx context.Context, param enatbank.PayOut,
 	if providerConfig == nil {
 		providerConfig = &e.paymentConfig
 	}
+
 	payload := enatbank.CashOutRequest{
 		RequestID:     param.ID,
 		TransactionID: param.TransactionID,
@@ -37,6 +38,7 @@ func (e *enatBank) Payout(ctx context.Context, param enatbank.PayOut,
 	if err != nil {
 		err := errors.ErrEnatBankError.Wrap(err, "error when unmarshalling cashout request")
 		e.log.Error(ctx, "error when unmarshalling cashout request", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -61,6 +63,7 @@ func (e *enatBank) Payout(ctx context.Context, param enatbank.PayOut,
 	if err != nil {
 		err := errors.ErrEnatBankError.Wrap(err, "unable to create cashout request for enat bank")
 		e.log.Error(ctx, "unable to create cashout request for enat bank", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -74,6 +77,7 @@ func (e *enatBank) Payout(ctx context.Context, param enatbank.PayOut,
 	if resp.RespCode != "0" {
 		err := errors.ErrEnatBankError.New(resp.RespDesc)
 		e.log.Error(ctx, resp.RespDesc, zap.Error(err))
+
 		return nil, err
 	}
 

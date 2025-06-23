@@ -29,5 +29,6 @@ func CreatePaymentMethod(db *pgxpool.Pool, param *dto.PaymentMethod) error {
 		param.RecurringSupport,
 		param.PayoutSupport,
 	)
+
 	return err
 }

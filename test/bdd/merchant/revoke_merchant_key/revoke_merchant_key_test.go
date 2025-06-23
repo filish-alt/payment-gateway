@@ -60,25 +60,27 @@ func TestRevokeMerchantKey(t *testing.T) {
 			})
 		},
 	)
-
 }
 func (r *revokeMerchantKeyTest) theMerchantRegistersWithTheFollowingInformation(merchant *godog.Table) error {
 	body, err := r.apiTest.ReadRow(merchant, nil, true)
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &r.merchant)
 	if err != nil {
 		r.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
 		return err
 	}
+
 	r.merchant.ID = uuid.New()
 	err = r.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
 		Data:           r.merchant,
 	})
+
 	if err != nil {
 		r.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
@@ -100,12 +102,14 @@ func (r *revokeMerchantKeyTest) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := r.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	r.acc, err = sso.GetAccessTokenFor(user, &r.Platform.SSO)
+
 	return err
 }
 
@@ -114,21 +118,24 @@ func (r *revokeMerchantKeyTest) iHaveThePermission(perm string) error {
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
+
 	var err error
 
 	tenant := r.merchant.ID.String()
+
 	r.role, err = r.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
 	if err != nil {
 		return err
 	}
+
 	return nil
 }
 func (r *revokeMerchantKeyTest) aMerchantKeyExists() error {
-
 	_, tokenID, err := r.Platform.Token.CreatePasetoToken(r.merchant.ID, uuid.New(), time.Hour*24)
 	if err != nil {
 		return err
 	}
+
 	webHookSecret := r.Platform.Token.GenerateRandomKey()
 
 	r.merchantKey = map[string]any{
@@ -152,6 +159,7 @@ func (r *revokeMerchantKeyTest) iSendARequestToRevokeTheAPIKey() error {
 	r.apiTest.SetHeader("Content-Type", "application/json")
 	r.apiTest.SetHeader("Authorization", "Bearer "+r.acc)
 	r.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -182,7 +190,6 @@ func (r *revokeMerchantKeyTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the system should revoke the API key$`, r.theSystemShouldRevokeTheAPIKey)
 
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-
 		err := r.PersistDB.TruncateTable(context.Background(), r.Logger,
 			[]string{
 				"merchant_keys", "merchants", "users",

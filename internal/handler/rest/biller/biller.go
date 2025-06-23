@@ -48,18 +48,23 @@ func NewBiller(logger logit.Logger,
 func (m *biller) GenerateBillerToken(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
+
 	reqToken := cbemobile.TokenRequest{}
 	if err := c.ShouldBind(&reqToken); err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "error binding request")
+
 		m.logger.Error(ctx, "error binding request")
 		response.CBETokenErrorResponse(c, err)
+
 		return
 	}
+
 	data, err := m.module.GenerateBillerToken(ctx, reqToken)
 	if err != nil {
 		response.CBETokenErrorResponse(c, err)
 		return
 	}
+
 	response.SendCBEMobileSuccessResponse(c, http.StatusOK, data)
 }
 
@@ -78,18 +83,23 @@ func (m *biller) GenerateBillerToken(c *gin.Context) {
 func (m *biller) CBEMobileQuery(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
+
 	reqQuery := cbemobile.CBEMobileQueryRequest{}
 	if err := c.ShouldBindJSON(&reqQuery); err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "error binding request")
+
 		m.logger.Error(ctx, "error binding request")
 		response.CBEMobileErrorResponse(c, err)
+
 		return
 	}
+
 	data, err := m.module.CBEMobileQuery(ctx, reqQuery)
 	if err != nil {
 		response.CBEMobileErrorResponse(c, err)
 		return
 	}
+
 	response.SendCBEMobileSuccessResponse(c, http.StatusOK, data)
 }
 
@@ -108,17 +118,22 @@ func (m *biller) CBEMobileQuery(c *gin.Context) {
 func (m *biller) CBEMobilePayment(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
+
 	reqPayment := cbemobile.CBEMobilePaymentRequest{}
 	if err := c.ShouldBindJSON(&reqPayment); err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "error binding request")
+
 		m.logger.Error(ctx, "error binding request")
 		response.CBEMobileErrorResponse(c, err)
+
 		return
 	}
+
 	data, err := m.module.CBEMobilePayment(ctx, reqPayment)
 	if err != nil {
 		response.CBEMobileErrorResponse(c, err)
 		return
 	}
+
 	response.SendCBEMobileSuccessResponse(c, http.StatusOK, data)
 }

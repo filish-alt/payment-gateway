@@ -10,7 +10,6 @@ import (
 
 func (q *PersistenceDB) GetAllPaymentMethods(ctx context.Context,
 	param pagewave.FilterParams) ([]dto.PaymentMethod, *response.MetaData, error) {
-
 	filterParam := pagewave.GetFilterSQLWithCustomWhere("deleted_at IS NULL", param)
 	sql := pagewave.GetSelectColumnsQuery([]string{
 		"id",
@@ -26,13 +25,16 @@ func (q *PersistenceDB) GetAllPaymentMethods(ctx context.Context,
 		"created_at",
 		"updated_at",
 	}, "payment_methods", filterParam)
+
 	rows, err := q.pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
 	}
+
 	defer rows.Close()
 
 	methods := []dto.PaymentMethod{}
+
 	var count int
 
 	for rows.Next() {
@@ -54,10 +56,13 @@ func (q *PersistenceDB) GetAllPaymentMethods(ctx context.Context,
 		); err != nil {
 			return nil, nil, err
 		}
+
 		methods = append(methods, i)
 	}
+
 	if err := rows.Err(); err != nil {
 		return nil, nil, err
 	}
+
 	return methods, &response.MetaData{Total: count, FilterParams: param}, nil
 }

@@ -15,7 +15,6 @@ type etSwitch struct {
 
 func Init(httpClient platform.HTTPClient, log logit.Logger,
 	config state.EtSwitchConfig) platform.EtSwitch {
-
 	return &etSwitch{
 		config:     config,
 		httpClient: httpClient,

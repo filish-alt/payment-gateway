@@ -10,9 +10,11 @@ import (
 func (maker *tokenMaker) VerifyJwtToken(signingMethod jwt.SigningMethod, token string) (bool, *jwt.RegisteredClaims) {
 	claims := &jwt.RegisteredClaims{}
 	segments := strings.Split(token, ".")
+
 	if len(segments) < 3 {
 		return false, claims
 	}
+
 	err := signingMethod.Verify(strings.Join(segments[:2], "."), segments[2], maker.publicKey)
 	if err != nil {
 		return false, claims

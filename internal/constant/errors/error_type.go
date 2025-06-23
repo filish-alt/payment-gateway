@@ -24,6 +24,7 @@ var (
 	etSwitchServiceError    = errorx.NewNamespace("etswitch service error")
 	redisServerError        = errorx.NewNamespace("redis service error")
 	alreadyExist            = errorx.NewNamespace("already exist")
+	serviceUnavailable      = errorx.NewNamespace("service unavailable")
 )
 
 var (
@@ -69,6 +70,7 @@ var (
 	ErrCBEMobileError                = errorx.NewType(invalidInput, "cbe mobile error")
 	ErrAccountingError               = errorx.NewType(serverError, "accounting error")
 	ErrAlreadyExist                  = errorx.NewType(alreadyExist, "already exist")
+	ErrServiceUnavailable            = errorx.NewType(serviceUnavailable, "service unavailable")
 )
 
 var ErrorMap = map[*errorx.Type]int{
@@ -110,4 +112,5 @@ var ErrorMap = map[*errorx.Type]int{
 	ErrZemenBankError:                http.StatusBadRequest,
 	ErrUnsupportedPublicKeyFormat:    http.StatusBadRequest,
 	ErrAlreadyExist:                  http.StatusConflict,
+	ErrServiceUnavailable:            http.StatusBadGateway,
 }

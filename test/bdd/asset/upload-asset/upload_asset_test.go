@@ -73,6 +73,7 @@ func (u *uploadAssetTest) iAmALoggedInUser() error {
 
 	acc, err := sso.GetAccessTokenFor("cef6dd6d-9a45-4f76-b43c-db73561e6a14", &u.Platform.SSO)
 	u.apiTest.SetHeader("Authorization", "Bearer "+acc)
+
 	return err
 }
 
@@ -122,6 +123,7 @@ func (u *uploadAssetTest) iShouldReceiveTheNameOfTheAsset() error {
 
 func (u *uploadAssetTest) theAssetShouldBeUploaded() error {
 	var res response.Response
+
 	err := u.apiTest.UnmarshalResponseBody(&res)
 	if err != nil {
 		return err
@@ -131,12 +133,14 @@ func (u *uploadAssetTest) theAssetShouldBeUploaded() error {
 	if !ok {
 		return fmt.Errorf("non string file name")
 	}
+
 	file, err := os.Open(path.Join("..", "..", "..", "..", "assets", u.assetType, fileName))
 	if err != nil {
 		return err
 	}
 
 	_, fileName = path.Split(file.Name())
+
 	return u.apiTest.AssertEqual(fileName, fmt.Sprintf("%v", res.Data))
 }
 
@@ -174,6 +178,7 @@ func (u *uploadAssetTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		}
 
 		err = os.RemoveAll("../../../../assets")
+
 		return ctx, err
 	})
 }

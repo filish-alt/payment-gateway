@@ -10,7 +10,6 @@ import (
 
 func (q *PersistenceDB) GetConfigs(ctx context.Context,
 	param pagewave.FilterParams) ([]dto.Config, *response.MetaData, error) {
-
 	filterParam := pagewave.GetFilterSQLWithCustomWhere("deleted_at IS NULL",
 		param)
 
@@ -34,6 +33,7 @@ func (q *PersistenceDB) GetConfigs(ctx context.Context,
 	defer rows.Close()
 
 	configs := []dto.Config{}
+
 	var count int
 
 	for rows.Next() {
@@ -56,8 +56,10 @@ func (q *PersistenceDB) GetConfigs(ctx context.Context,
 
 		configs = append(configs, i)
 	}
+
 	if err := rows.Err(); err != nil {
 		return nil, nil, err
 	}
+
 	return configs, &response.MetaData{Total: count, FilterParams: param}, nil
 }

@@ -20,5 +20,6 @@ func IsDuplicate(err error) bool {
 			return duplicateError.Code == "23505"
 		}
 	}
+
 	return false
 }

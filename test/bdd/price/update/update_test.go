@@ -61,7 +61,6 @@ func TestUpdatePriceConfig(t *testing.T) {
 				}
 			})
 		})
-
 }
 
 func (d *updatePriceConfig) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) error {
@@ -71,10 +70,12 @@ func (d *updatePriceConfig) aMerchantIsRegisteredInTheSystem(merchant *godog.Tab
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 
 	d.merchant = seed.Seed{
@@ -106,12 +107,14 @@ func (d *updatePriceConfig) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := d.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	d.acc, err = sso.GetAccessTokenFor(user, &d.Platform.SSO)
+
 	return err
 }
 
@@ -130,8 +133,10 @@ func (d *updatePriceConfig) iHaveThePermission(perm string) error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	tenant := merchant.ID.String()
 	_, err := d.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 
@@ -148,6 +153,7 @@ func (d *updatePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	tenant := merchant.ID
 
 	//seed test branch data
@@ -168,6 +174,7 @@ func (d *updatePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 		PrimaryKeyName: "id",
 		Data:           d.branch,
 	})
+
 	if err != nil {
 		d.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
@@ -193,6 +200,7 @@ func (d *updatePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 			"description": d.product.Description,
 		},
 	})
+
 	if err != nil {
 		d.Logger.Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
@@ -224,6 +232,7 @@ func (d *updatePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(priceconfg), &d.price)
 	if err != nil {
 		return err
@@ -240,6 +249,7 @@ func (d *updatePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 		PrimaryKeyName: "id",
 		Data:           d.currency,
 	})
+
 	if err != nil {
 		d.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
@@ -247,6 +257,7 @@ func (d *updatePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 	}
 
 	d.price.ID = uuid.New()
+
 	return d.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "prices",
 		PrimaryKeyName: "id",
@@ -267,7 +278,6 @@ func (d *updatePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 }
 
 func (d *updatePriceConfig) iWantToUpdatePriceConfigurationWith(plan *godog.Table) error {
-
 	//seed test merchant data
 	priceConfig, err := d.apiTest.ReadRow(plan, []src.Type{
 		{
@@ -291,13 +301,13 @@ func (d *updatePriceConfig) iWantToUpdatePriceConfigurationWith(plan *godog.Tabl
 	if err != nil {
 		return err
 	}
-	d.apiTest.Body = priceConfig
-	return nil
 
+	d.apiTest.Body = priceConfig
+
+	return nil
 }
 
 func (d *updatePriceConfig) iWantToUpdatePriceConfigurationWithWrongInput(plan *godog.Table) error {
-
 	//seed test merchant data
 	priceConfig, err := d.apiTest.ReadRow(plan, []src.Type{
 		{
@@ -337,9 +347,10 @@ func (d *updatePriceConfig) iWantToUpdatePriceConfigurationWithWrongInput(plan *
 	if err != nil {
 		return err
 	}
-	d.apiTest.Body = priceConfig
-	return nil
 
+	d.apiTest.Body = priceConfig
+
+	return nil
 }
 
 func (d *updatePriceConfig) whenTheUserSendUpdatePriceConfigRequest() error {
@@ -352,6 +363,7 @@ func (d *updatePriceConfig) whenTheUserSendUpdatePriceConfigRequest() error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	tenant := merchant.ID.String()
 
 	d.apiTest.URL = "/v2/merchants/" + tenant + "/prices/" + d.price.ID.String()
@@ -359,6 +371,7 @@ func (d *updatePriceConfig) whenTheUserSendUpdatePriceConfigRequest() error {
 	d.apiTest.SetHeader("Content-Type", "application/json")
 	d.apiTest.SetHeader("Authorization", "Bearer "+d.acc)
 	d.apiTest.SendRequest()
+
 	return nil
 }
 func (d *updatePriceConfig) PriceConfigShouldBeUpdated() error {
@@ -370,7 +383,6 @@ func (d *updatePriceConfig) theRequestShouldBeFailedWithStatusCode() error {
 }
 
 func (d *updatePriceConfig) theResponseShouldBe(updatedPlan *godog.Table) error {
-
 	data, err := d.apiTest.ReadRow(updatedPlan, []src.Type{
 		{
 			Column: "amount",
@@ -398,18 +410,21 @@ func (d *updatePriceConfig) theResponseShouldBe(updatedPlan *godog.Table) error 
 	}
 
 	expectedPrice := dto.Price{}
+
 	err = json.Unmarshal([]byte(data), &expectedPrice)
 	if err != nil {
 		return err
 	}
 
 	responsePrice := dto.Price{}
+
 	err = d.apiTest.UnmarshalResponseBodyPath("data", &responsePrice)
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to unmarshal price response")
 		d.Logger.Error(context.Background(),
 			"unable to unmarshal test price response", zap.Error(er))
+
 		return err
 	}
 
@@ -440,6 +455,7 @@ func (d *updatePriceConfig) whenTheUserSendsUpdatePriceConfigRequest(_ string) e
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	tenant := merchant.ID.String()
 
 	d.apiTest.URL = "/v2/merchants/" + tenant + "/prices/" + uuid.NewString()
@@ -447,11 +463,11 @@ func (d *updatePriceConfig) whenTheUserSendsUpdatePriceConfigRequest(_ string) e
 	d.apiTest.SetHeader("Content-Type", "application/json")
 	d.apiTest.SetHeader("Authorization", "Bearer "+d.acc)
 	d.apiTest.SendRequest()
+
 	return nil
 }
 
 func (d *updatePriceConfig) InitializeScenario(ctx *godog.ScenarioContext) {
-
 	ctx.Step(`^A merchant is registered in the system$`, d.aMerchantIsRegisteredInTheSystem)
 	ctx.Step(`^I am logged in as a merchant user$`, d.iAmLoggedInAsAMerchantUser)
 	ctx.Step(`^I have the "([^"]*)" permission$`, d.iHaveThePermission)
@@ -474,6 +490,7 @@ func (d *updatePriceConfig) InitializeScenario(ctx *godog.ScenarioContext) {
 			d.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

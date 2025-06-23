@@ -85,6 +85,7 @@ func (p *payOut) Payout(ctx context.Context) {
 			"error occurred getting user personal account",
 			zap.Error(err),
 		)
+
 		return
 	}
 
@@ -97,6 +98,7 @@ func (p *payOut) Payout(ctx context.Context) {
 				zap.String("merchant-id", mc.Data[a].AccountHolder),
 				zap.Error(err),
 			)
+
 			continue
 		}
 
@@ -120,6 +122,7 @@ func (p *payOut) Payout(ctx context.Context) {
 		}
 
 		account := ""
+
 		switch pm.Name {
 		case constant.Telebirr:
 			account = p.accountingParams.TelebirrCashOutAccount
@@ -177,11 +180,13 @@ func (p *payOut) Payout(ctx context.Context) {
 					zap.Error(err),
 					zap.String("payout-id", payout.ID.String()),
 				)
+
 				continue
 			}
 
 			err := errors.ErrAccountingClientError.Wrap(err, err.Error())
 			p.log.Error(ctx, "error occurred processing payout in accounting", zap.Error(err))
+
 			continue
 		}
 
@@ -191,6 +196,7 @@ func (p *payOut) Payout(ctx context.Context) {
 		}); err != nil {
 			continue
 		}
+
 		providerConfig, Ok, err := p.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
 			MerchantID:        acc.Merchant.ID,
 			PaymentMethodID:   pm.ID,
@@ -199,6 +205,7 @@ func (p *payOut) Payout(ctx context.Context) {
 		if err != nil {
 			return
 		}
+
 		switch pm.Name {
 		case constant.Telebirr:
 			var config *state.TLConfig
@@ -213,9 +220,11 @@ func (p *payOut) Payout(ctx context.Context) {
 						zap.String("merchant_id", acc.MerchantID.String()),
 						zap.Error(err),
 					)
+
 					return
 				}
 			}
+
 			p.processTelebirrPayout(ctx, *acc, *payout, config)
 		case constant.EnatBank:
 			var config *state.EnatBankConfig
@@ -230,9 +239,11 @@ func (p *payOut) Payout(ctx context.Context) {
 						zap.String("merchant_id", acc.Merchant.ID.String()),
 						zap.Error(err),
 					)
+
 					return
 				}
 			}
+
 			p.processEnatBankPayout(ctx, *acc, *payout, tx.Data.Transaction.ID, config)
 		}
 	}
@@ -279,12 +290,12 @@ func (p *payOut) processEnatBankPayout(
 }
 
 func (p *payOut) reverseTransaction(ctx context.Context, payout dto.PayOut, err error) {
-
 	// reverting transaction
 	tx, er := p.acc.Reverse(ctx, payout.TransactionID)
 	if er != nil {
 		err := errors.ErrAccountingClientError.Wrap(er, er.Error())
 		p.log.Error(ctx, "error occurred reverting cash out in accounting", zap.Error(err))
+
 		return
 	}
 
@@ -310,6 +321,7 @@ func (p *payOut) PayOutCallBack(ctx context.Context, req telebirr.InitTransactio
 		err = errors.ErrInvalidUserInput.Wrap(err, "error parsing Originator ConversationID")
 		p.log.Error(ctx, "error parsing Originator ConversationID", zap.Any("OriginatorConversation_id",
 			req.Header.OriginatorConversationID), zap.Error(err))
+
 		return &dto.PayOut{ID: uuid.Nil, TransactionID: uuid.Nil}, err
 	}
 
@@ -321,6 +333,7 @@ func (p *payOut) PayOutCallBack(ctx context.Context, req telebirr.InitTransactio
 	if payout.ProviderTransID != "" && payout.ProviderTransID == req.Body.TransactionResult.TransactionID {
 		err := errors.ErrTelebirrError.New("provider transaction id already exist")
 		p.log.Error(ctx, "provider exists", zap.Error(err))
+
 		return payout, nil
 	}
 
@@ -333,6 +346,7 @@ func (p *payOut) PayOutCallBack(ctx context.Context, req telebirr.InitTransactio
 
 		err = errors.ErrBadRequest.New(req.Body.ResultDesc)
 		p.log.Error(ctx, req.Body.ResultDesc, zap.Error(err))
+
 		return payout, nil
 	}
 

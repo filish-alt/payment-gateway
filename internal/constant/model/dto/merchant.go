@@ -13,17 +13,17 @@ import (
 )
 
 type PartnerMerchant struct {
-	ID                   uuid.UUID
-	ThirdPartyID         string
-	PartnerID            uuid.UUID
-	ParentID             uuid.UUID
-	Status               constant.Status
-	AmountType           constant.AmountType
-	Amount               decimal.Decimal
-	PaymentDelayInterval string
-	CreatedAt            time.Time
-	UpdatedAt            time.Time
-	IsApproved           constant.StatusBool
+	ID                   uuid.UUID           `json:"id,omitempty"`
+	ThirdPartyID         string              `json:"third_party_id,omitempty"`
+	PartnerID            uuid.UUID           `json:"partner_id,omitempty"`
+	ParentID             uuid.UUID           `json:"parent_id,omitempty"`
+	Status               constant.Status     `json:"status,omitempty"`
+	AmountType           constant.AmountType `json:"amount_type,omitempty"`
+	Amount               decimal.Decimal     `json:"amount,omitempty"`
+	PaymentDelayInterval string              `json:"payment_delay_interval,omitempty"`
+	CreatedAt            time.Time           `json:"created_at,omitempty"`
+	UpdatedAt            time.Time           `json:"updated_at,omitempty"`
+	IsApproved           constant.StatusBool `json:"is_approved,omitempty"`
 }
 
 type GetPartnerMerchantByPartnerAndParent struct {
@@ -216,11 +216,13 @@ func (m Merchant) Validate(pm []PaymentMethod) error {
 			if !ok {
 				return fmt.Errorf("invalid payment method list")
 			}
+
 			if v != nil {
 				if !VerifyPaymentMethod(pm, v) {
 					return fmt.Errorf("invalid payment method")
 				}
 			}
+
 			return nil
 		})),
 	)
@@ -230,11 +232,13 @@ func VerifyPaymentMethod(pm []PaymentMethod, ids []uuid.UUID) bool {
 	for _, method := range pm {
 		pmIDSet[method.ID] = true
 	}
+
 	for _, id := range ids {
 		if !pmIDSet[id] {
 			return false
 		}
 	}
+
 	return true
 }
 
@@ -280,7 +284,9 @@ func (c CreateBankAccount) Validate(paymentMethods []PaymentMethod) error {
 				if !ok || id == uuid.Nil {
 					return fmt.Errorf("invalid bank id")
 				}
+
 				exists := false
+
 				for _, p := range paymentMethods {
 					if id == p.ID {
 						exists = true
@@ -290,6 +296,7 @@ func (c CreateBankAccount) Validate(paymentMethods []PaymentMethod) error {
 				if !exists {
 					return fmt.Errorf("unsupported bank")
 				}
+
 				return nil
 			}
 		}(paymentMethods))),

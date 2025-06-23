@@ -52,6 +52,7 @@ func PasetoInit(tokenconfig state.TokenKey,
 			chacha20poly1305.KeySize))
 		logger.Fatal(context.Background(), "Invalid key size", zap.Error(err))
 	}
+
 	maker := &tokenMaker{
 		Logger:       logger,
 		paseto:       paseto.NewV2(),
@@ -70,6 +71,7 @@ func (maker *tokenMaker) CreatePasetoToken(MerchantID, thirdPartyID uuid.UUID,
 	if err != nil {
 		return "", uuid.Nil, errors.ErrInvalidUserInput.Wrap(err, "error generating random token-id")
 	}
+
 	payload := Payload{
 		Audience:     "2f-pg-test",
 		Issuer:       maker.Issuer,
@@ -79,11 +81,12 @@ func (maker *tokenMaker) CreatePasetoToken(MerchantID, thirdPartyID uuid.UUID,
 		IssuedAt:     time.Now(),
 		ExpiresAt:    time.Now().Add(expireAt),
 	}
+
 	pay, err := maker.paseto.Encrypt(maker.symmetricKey, payload, maker.Footer)
 	if err != nil {
 		return "", uuid.Nil, errors.ErrUnableToCreate.Wrap(err, "failed to create token")
-
 	}
+
 	return pay, payload.TokenID, nil
 }
 func (maker *tokenMaker) VerifyPasetoToken(token string) (*Payload, error) {
@@ -93,9 +96,11 @@ func (maker *tokenMaker) VerifyPasetoToken(token string) (*Payload, error) {
 	if err != nil {
 		return nil, errors.ErrAuthError.Wrap(err, "token is invalid")
 	}
+
 	if payload.ExpiresAt.IsZero() || payload.ExpiresAt.Before(time.Now()) {
 		return nil, errors.ErrAuthError.New("token is expired")
 	}
+
 	return payload, nil
 }
 func (maker *tokenMaker) GenerateRandomKey() string {

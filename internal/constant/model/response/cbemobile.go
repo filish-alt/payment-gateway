@@ -13,6 +13,7 @@ import (
 func CBEMobileErrorResponse(c *gin.Context, err error) {
 	errResponse := CastErrorResponse(err)
 	message := ""
+
 	if errResponse.FieldError != nil {
 		message = errResponse.FieldError[0].Description
 	} else {
@@ -30,11 +31,13 @@ func CBEMobileErrorResponse(c *gin.Context, err error) {
 func CBETokenErrorResponse(c *gin.Context, err error) {
 	errResponse := CastErrorResponse(err)
 	message := ""
+
 	if errResponse.FieldError != nil {
 		message = errResponse.FieldError[0].Description
 	} else {
 		message = errResponse.Message
 	}
+
 	c.JSON(http.StatusUnauthorized, gin.H{"error": message})
 }
 func SendCBEMobileSuccessResponse(ctx *gin.Context,
@@ -47,6 +50,7 @@ func SendCBEMobileSuccessResponse(ctx *gin.Context,
 }
 func CastErrorResponse(err error) *ErrorResponse {
 	debugMode := viper.GetBool("debug")
+
 	er := errorx.Cast(err)
 	if er == nil {
 		return &ErrorResponse{
@@ -57,6 +61,7 @@ func CastErrorResponse(err error) *ErrorResponse {
 
 	response := ErrorResponse{}
 	code, ok := errors.ErrorMap[er.Type()]
+
 	if !ok {
 		response = ErrorResponse{
 			Code:    http.StatusInternalServerError,

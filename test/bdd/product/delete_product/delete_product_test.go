@@ -95,13 +95,16 @@ func (d *deleteProduct) iHaveProductsWithTheFollowingDetails(products *godog.Tab
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &d.product)
 	if err != nil {
 		return err
 	}
+
 	for i := 0; i < 2; i++ {
 		d.product[i].MerchantID = d.merchant.ID
 		d.product[i].ID = uuid.New()
+
 		err := d.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "products",
 			PrimaryKeyName: "id",
@@ -118,6 +121,7 @@ func (d *deleteProduct) iHaveProductsWithTheFollowingDetails(products *godog.Tab
 			return err
 		}
 	}
+
 	return nil
 }
 func (d *deleteProduct,
@@ -178,6 +182,7 @@ func (d *deleteProduct,
 		PrimaryKeyName: "id",
 		Data:           d.currency,
 	})
+
 	if err != nil {
 		d.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
@@ -233,11 +238,13 @@ func (d *deleteProduct,
 			"logo":  d.paymentMethod.Logo,
 		},
 	})
+
 	if err != nil {
 		d.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+
 	for i := 0; i < 2; i++ {
 		d.userSubscription = append(d.userSubscription, dto.UserSubscription{
 			ID:           uuid.New(),
@@ -264,8 +271,10 @@ func (d *deleteProduct,
 			er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 			d.Instance.Logger.Named("Create User Subscription Mandate Test").Error(
 				context.Background(), "unable to create user subscription", zap.Error(er))
+
 			return err
 		}
+
 		d.userSubscriptionPaymentMethod = append(d.userSubscriptionPaymentMethod,
 			dto.UserSubscriptionPaymentMethod{
 				ID:                 uuid.New(),
@@ -283,11 +292,13 @@ func (d *deleteProduct,
 				"status":               d.userSubscriptionPaymentMethod[i].Status,
 			},
 		})
+
 		if err != nil {
 			d.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 				"error unable to seed test paymentMethod", zap.Error(err))
 			return err
 		}
+
 		d.usermandate = append(d.usermandate, dto.Mandate{
 			ID:              uuid.New(),
 			PaymentMethodID: d.userSubscriptionPaymentMethod[i].ID,
@@ -302,12 +313,14 @@ func (d *deleteProduct,
 				"status":            d.usermandate[i].Status,
 			},
 		})
+
 		if err != nil {
 			d.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 				"error unable to seed test paymentMethod", zap.Error(err))
 			return err
 		}
 	}
+
 	return nil
 }
 func (d *deleteProduct) iSendARequestToDeleteTheProduct() error {
@@ -316,6 +329,7 @@ func (d *deleteProduct) iSendARequestToDeleteTheProduct() error {
 	d.apiTest.SetHeader("Content-Type", "application/json")
 	d.apiTest.SetHeader("Authorization", "Bearer "+d.acc)
 	d.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -325,6 +339,7 @@ func (d *deleteProduct) iSendARequestToDeleteTheProductOfOtherMerchant() error {
 	d.apiTest.SetHeader("Content-Type", "application/json")
 	d.apiTest.SetHeader("Authorization", "Bearer "+d.acc)
 	d.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -332,6 +347,7 @@ func (d *deleteProduct) productAndEvryDataRelattedToThisProductShouldBeDeletedSu
 	if err := d.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
+
 	for i := 0; i < 2; i++ {
 		subscriptionquery := `
     SELECT 1
@@ -343,15 +359,18 @@ SELECT 1
 FROM user_subscription_payment_methods
 WHERE id = $1 AND status = $2
 `
+
 		if _, err := d.Conn.Exec(context.Background(), subscriptionquery,
 			d.userSubscription[i].ID, "CANCELLING"); err != nil {
 			return err
 		}
+
 		if _, err := d.Conn.Exec(context.Background(), uspmquery,
 			d.userSubscriptionPaymentMethod[i].ID, "ACTIVE"); err != nil {
 			return err
 		}
 	}
+
 	return nil
 }
 
@@ -368,12 +387,14 @@ func (d *deleteProduct) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := d.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	d.acc, err = sso.GetAccessTokenFor(user, &d.Platform.SSO)
+
 	return err
 }
 
@@ -385,6 +406,7 @@ func (d *deleteProduct) iHaveThePermission(perm string) error {
 
 	tenant := d.merchant.ID.String()
 	_, err := d.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 func (d *deleteProduct) InitializeScenario(ctx *godog.ScenarioContext) {
@@ -416,7 +438,7 @@ func (d *deleteProduct) InitializeScenario(ctx *godog.ScenarioContext) {
 		d.userSubscription = nil
 		d.usermandate = nil
 		d.userSubscriptionPaymentMethod = nil
+
 		return ctx, nil
 	})
-
 }

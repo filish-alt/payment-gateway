@@ -66,7 +66,6 @@ func TestExpireUserSubscription(t *testing.T) {
 				}
 			})
 		})
-
 }
 func (e *expireUserSubscriptionTest) aCustomerHaveSubscriptionsOnProcess() error {
 	e.userSubscription = dto.UserSubscription{
@@ -95,8 +94,10 @@ func (e *expireUserSubscriptionTest) aCustomerHaveSubscriptionsOnProcess() error
 		er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 		e.Instance.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
 			"unable to create user subscription", zap.Error(er))
+
 		return err
 	}
+
 	e.uspm = dto.UserSubscriptionPaymentMethod{
 		ID:                 uuid.New(),
 		UserSubscriptionID: e.userSubscription.ID,
@@ -113,11 +114,13 @@ func (e *expireUserSubscriptionTest) aCustomerHaveSubscriptionsOnProcess() error
 			"status":               e.uspm.Status,
 		},
 	})
+
 	if err != nil {
 		e.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+
 	e.usermandate = dto.Mandate{
 		ID:              uuid.New(),
 		PaymentMethodID: e.uspm.ID,
@@ -132,11 +135,13 @@ func (e *expireUserSubscriptionTest) aCustomerHaveSubscriptionsOnProcess() error
 			"status":            e.usermandate.Status,
 		},
 	})
+
 	if err != nil {
 		e.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+
 	return nil
 }
 
@@ -148,9 +153,11 @@ func (e *expireUserSubscriptionTest) subscriptionStatusShouldBe(status string) e
 	if err != nil {
 		return err
 	}
+
 	if us.Status != db.SubscriptionStatus(status) {
 		return fmt.Errorf("subscription status should be: %v", status)
 	}
+
 	return nil
 }
 
@@ -159,16 +166,19 @@ func (e *expireUserSubscriptionTest) theCustomerTrysToCreateANewSubscription() e
 	if err != nil {
 		return err
 	}
+
 	userSubscription := dto.CreateUserSubscription{
 		ThirdPartyID: hash,
 	}
 	userSubscription.PriceID = e.userSubscription.Price.ID
 	userSubscription.Customer = e.customer
+
 	body, err := json.Marshal(&userSubscription)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "unable to marshal user subscription data")
 		e.Logger.Error(context.Background(),
 			"unable to marshal test user subscription data", zap.Error(er))
+
 		return err
 	}
 
@@ -178,6 +188,7 @@ func (e *expireUserSubscriptionTest) theCustomerTrysToCreateANewSubscription() e
 	e.apiTest.SetHeader("Content-Type", "application/json")
 	e.apiTest.SetHeader("Authorization", "Bearer "+e.token)
 	e.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -249,6 +260,7 @@ func (e *expireUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 	if err != nil {
 		return err
 	}
+
 	webHookSecret := e.Platform.Token.GenerateRandomKey()
 
 	e.merchantKey = map[string]any{
@@ -263,11 +275,13 @@ func (e *expireUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		PrimaryKeyName: "id",
 		Data:           e.merchantKey,
 	})
+
 	if err != nil {
 		e.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
 	e.token = token
 
 	wallet, err := e.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), e.merchant.ID)
@@ -300,6 +314,7 @@ func (e *expireUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		PrimaryKeyName: "id",
 		Data:           e.branch,
 	})
+
 	if err != nil {
 		e.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
@@ -324,6 +339,7 @@ func (e *expireUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 			"description": "Sewasew music stream",
 		},
 	})
+
 	if err != nil {
 		e.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
@@ -363,6 +379,7 @@ func (e *expireUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 		PrimaryKeyName: "id",
 		Data:           e.currency,
 	})
+
 	if err != nil {
 		e.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
@@ -395,6 +412,7 @@ func (e *expireUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 				"surcharge_merchant":       e.price[i].SurchargeMerchant,
 			},
 		})
+
 		if err != nil {
 			e.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 				"error unable to seed test prices", zap.Error(err))
@@ -419,6 +437,7 @@ func (e *expireUserSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(
 			"logo":  e.paymentMethod.Logo,
 		},
 	})
+
 	if err != nil {
 		e.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
@@ -447,6 +466,7 @@ func (e *expireUserSubscriptionTest) thereMustBeErrorWithMessage(errMsg string) 
 	if err := e.apiTest.AssertStatusCode(http.StatusBadRequest); err != nil {
 		return err
 	}
+
 	return e.apiTest.AssertStringValueOnPathInResponse("error.message", errMsg)
 }
 
@@ -471,6 +491,7 @@ func (e *expireUserSubscriptionTest) InitializeScenario(ctx *godog.ScenarioConte
 			e.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		e.price = []dto.Price{}
 
 		return ctx, nil

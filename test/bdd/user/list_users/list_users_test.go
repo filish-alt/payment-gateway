@@ -62,7 +62,6 @@ func TestListUsers(t *testing.T) {
 			}
 		})
 		cntx.BeforeSuite(func() {
-
 			id, err := seeds.CreateService(context.Background(), l.Conn, seeds.Service{
 				Name: "payment-gateway",
 			})
@@ -73,7 +72,6 @@ func TestListUsers(t *testing.T) {
 			l.serviceID = id
 		})
 	})
-
 }
 func (l *listUsers) aMerchantIsRegistered(merchant *godog.Table) error {
 	body, err := l.apiTest.ReadRow(merchant, nil, true)
@@ -82,10 +80,12 @@ func (l *listUsers) aMerchantIsRegistered(merchant *godog.Table) error {
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 
 	l.merchant = seed.Seed{
@@ -125,12 +125,14 @@ func (l *listUsers) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := l.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	l.acc, err = sso.GetAccessTokenFor(user, &l.Platform.SSO)
+
 	return err
 }
 
@@ -149,8 +151,10 @@ func (l *listUsers) iHaveThePermission(perm string) error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	tenant := merchant.ID.String()
 	_, err := l.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 
@@ -164,11 +168,13 @@ func (l *listUsers) iRequestTheListOfUsersWithRolesForCompany() error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	tenant := merchant.ID.String()
 	l.apiTest.URL = "/v2/merchants/" + tenant + "/users"
 	l.apiTest.Method = http.MethodGet
 	l.apiTest.SetHeader("Authorization", "Bearer "+l.acc)
 	l.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -181,8 +187,10 @@ func (l *listUsers) iShouldSeeAListOfUsersWithTheirDetailsAndAssignedRoles() err
 	if err := l.apiTest.UnmarshalResponseBodyPath("data", &response); err != nil {
 		return err
 	}
+
 	for _, user := range response {
 		exists := false
+
 		for _, u := range l.users {
 			ssoID, ok := u.Seed.Data.(test.PgxSeederTable).Data.(map[string]interface{})["sso_id"].(uuid.UUID)
 			if !ok {
@@ -194,10 +202,12 @@ func (l *listUsers) iShouldSeeAListOfUsersWithTheirDetailsAndAssignedRoles() err
 				break
 			}
 		}
+
 		if !exists {
 			return fmt.Errorf("not getting the complete system users list")
 		}
 	}
+
 	return nil
 }
 
@@ -221,6 +231,7 @@ func (l *listUsers) theFollowingRolesExistInCompany(r *godog.Table) error {
 	if err := json.Unmarshal([]byte(body), &roles); err != nil {
 		return err
 	}
+
 	pgxData, ok := l.merchant.Data.(test.PgxSeederTable)
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
@@ -230,9 +241,12 @@ func (l *listUsers) theFollowingRolesExistInCompany(r *godog.Table) error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	tenant := merchant.ID
+
 	for _, role := range roles {
 		perm := []uuid.UUID{}
+
 		for _, permissions := range role.Permissions {
 			statement, err := json.Marshal(opa.Statement{
 				Effect:   opa.Allow,
@@ -286,6 +300,7 @@ func (l *listUsers) theFollowingUsersAreRegisteredInCompany(u *godog.Table) erro
 	if err != nil {
 		return err
 	}
+
 	if err := json.Unmarshal([]byte(body), &users); err != nil {
 		return err
 	}
@@ -329,30 +344,37 @@ func (l *listUsers) theUsersHasRole(user, role string) error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	merchant, ok := pgxdata.Data.(dto.Merchant)
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	for _, u := range l.users {
 		if u.name != user {
 			continue
 		}
+
 		role, ok := l.roles[role]
 		if !ok {
 			return fmt.Errorf("role not found")
 		}
+
 		pgxdata, ok := u.Data.(test.PgxSeederTable)
 		if !ok {
 			return fmt.Errorf("invalid user data")
 		}
+
 		seed, ok := pgxdata.Data.(map[string]interface{})
 		if !ok {
 			return fmt.Errorf("invalid user data")
 		}
+
 		userID, ok := seed["sso_id"].(uuid.UUID)
 		if !ok {
 			return fmt.Errorf("invalid user id")
 		}
+
 		if err := seeds.AssignRole(context.Background(), l.Conn, seeds.AssignRoleParams{
 			ID:         role,
 			UserID:     userID,
@@ -370,6 +392,7 @@ func (l *listUsers) InitializeScenario(ctx *godog.ScenarioContext) {
 		if err != nil {
 			l.Logger.Error(ctx, "error after scenario", zap.Error(err))
 		}
+
 		err = l.PersistDB.TruncateTable(
 			context.Background(),
 			l.Logger,
@@ -379,6 +402,7 @@ func (l *listUsers) InitializeScenario(ctx *godog.ScenarioContext) {
 			l.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		if err := l.pgxSeeder.Starve(
 			test.PgxSeederTable{
 				TableName:      "users",

@@ -62,7 +62,6 @@ func TestGenerateMerchantKey(t *testing.T) {
 				}
 			})
 		})
-
 }
 
 func (c *generateMerchantkey) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) error {
@@ -72,10 +71,12 @@ func (c *generateMerchantkey) aMerchantIsRegisteredInTheSystem(merchant *godog.T
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 	m.TINNumber = uuid.NewString()
 
@@ -87,12 +88,14 @@ func (c *generateMerchantkey) aMerchantIsRegisteredInTheSystem(merchant *godog.T
 	if err != nil {
 		return err
 	}
+
 	c.merchant = m
 
 	token, tokenID, err := c.Platform.Token.CreatePasetoToken(m.ID, uuid.New(), time.Hour*24)
 	if err != nil {
 		return err
 	}
+
 	webHookSecret := c.Platform.Token.GenerateRandomKey()
 
 	c.merchantKey = map[string]any{
@@ -107,12 +110,15 @@ func (c *generateMerchantkey) aMerchantIsRegisteredInTheSystem(merchant *godog.T
 		PrimaryKeyName: "id",
 		Data:           c.merchantKey,
 	})
+
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
 	c.token = token
+
 	_, err = c.PersistDB.CreateAccounts(context.Background(), db.CreateAccountsParams{
 		MerchantID:              c.merchant.ID,
 		AssetAccountID:          "1000",
@@ -154,6 +160,7 @@ func (c *generateMerchantkey) aMerchantIsRegisteredInTheSystem(merchant *godog.T
 		PrimaryKeyName: "id",
 		Data:           c.branch,
 	})
+
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
@@ -171,11 +178,13 @@ func (c *generateMerchantkey) aMerchantIsRegisteredInTheSystem(merchant *godog.T
 		PrimaryKeyName: "id",
 		Data:           c.currency,
 	})
+
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
 	c.paymentMethod = dto.PaymentMethod{
 		ID:    uuid.New(),
 		Label: "telebirrWallet",
@@ -183,6 +192,7 @@ func (c *generateMerchantkey) aMerchantIsRegisteredInTheSystem(merchant *godog.T
 		Logo:  "tele",
 		// Status: dto.StatusBoolYES,
 	}
+
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
 		PrimaryKeyName: "id",
@@ -196,18 +206,19 @@ func (c *generateMerchantkey) aMerchantIsRegisteredInTheSystem(merchant *godog.T
 	if err != nil {
 		return err
 	}
+
 	return c.Platform.Opa.CreateTenant(context.Background(),
 		opa.CreateTenant{
 			TenantName: m.ID.String(),
 			DomainID:   c.State.AuthDomains.Merchant.ID,
 		})
-
 }
 func (c *generateMerchantkey) iAmLoggedInAsAMerchantUser() error {
 	c.user = map[string]any{
 		"id":     uuid.NewString(),
 		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
 	}
+
 	err := c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "users",
 		PrimaryKeyName: "id",
@@ -216,12 +227,14 @@ func (c *generateMerchantkey) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := c.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	c.acc, err = sso.GetAccessTokenFor(user, &c.Platform.SSO)
+
 	return err
 }
 
@@ -232,11 +245,13 @@ func (c *generateMerchantkey) iHaveThePermission(perm string) error {
 	}
 
 	tenant := c.merchant.ID.String()
+
 	_, err := c.AssignRole(user, tenant, "mod",
 		[]permission.Permissions{permission.Permissions(perm)})
 	if err != nil {
 		return err
 	}
+
 	return nil
 }
 
@@ -248,6 +263,7 @@ func (c *generateMerchantkey) iRequestToGenerateAMerchantPaymentClientIDAndClien
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SetHeader("Content-Type", "application/json")
 	c.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -256,14 +272,17 @@ func (c *generateMerchantkey) iShouldReceiveTheClientSecretAndClientIDForTheGive
 		return fmt.Errorf("expected status code %d but got %d",
 			http.StatusOK, c.apiTest.Response.Code)
 	}
+
 	var res dto.MerchantPaymentKey
 	if err := c.apiTest.UnmarshalJSONAt(c.apiTest.ResponseBody, "data", &res); err != nil {
 		return err
 	}
+
 	if res.TokenID.String() == "" || res.ClientID == "" || res.SecretKey == "" ||
 		res.ID.String() == "" {
 		return fmt.Errorf("expected response to have token id, client id, secret key and id")
 	}
+
 	return nil
 }
 func (c *generateMerchantkey) iRequestToRegenerateAMerchantPaymentClientIDAndClientSecret() error {
@@ -271,6 +290,7 @@ func (c *generateMerchantkey) iRequestToRegenerateAMerchantPaymentClientIDAndCli
 	if err != nil {
 		return err
 	}
+
 	return c.iShouldReceiveTheClientSecretAndClientIDForTheGivenPaymentMethod()
 }
 func (c *generateMerchantkey) iGenerateAMerchantPaymentClientIDAndClientSecret() error {
@@ -303,6 +323,7 @@ func (c *generateMerchantkey) InitializeScenario(ctx *godog.ScenarioContext) {
 			c.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

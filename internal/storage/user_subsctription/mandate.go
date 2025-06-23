@@ -28,6 +28,7 @@ func (p *userSubscriptionPersistence) CreateUserMandate(ctx context.Context, par
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create user mandate")
 		p.logger.Error(ctx,
 			"unable to create user mandate", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -42,10 +43,54 @@ func (p *userSubscriptionPersistence) CreateUserMandate(ctx context.Context, par
 	}, nil
 }
 
-func (p *userSubscriptionPersistence) UpdateUserMandateStatus(ctx context.Context,
-	req dto.UpdateUserMandateStatusParams) (
+func (p *userSubscriptionPersistence) GetExpiredMandates(ctx context.Context) ([]dto.ExpiredMandate, error) {
+	res, err := p.persistenceQueries.GetExpiredMandates(ctx)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "Unable to get expired mandates")
+		p.logger.Error(ctx, "Unable to get expired mandates", zap.Error(err))
+
+		return nil, err
+	}
+
+	mandates := []dto.ExpiredMandate{}
+	for _, m := range res {
+		mandates = append(mandates, dto.ExpiredMandate{
+			Mandate: dto.Mandate{
+				ID:                       m.ID,
+				PaymentMethodID:          m.PaymentMethodID,
+				PayerRefID:               m.PayerRefID,
+				Status:                   constant.Status(m.Status),
+				PaymentProviderMandateID: m.PaymentProviderMandateID.String,
+				CreatedAt:                m.CreatedAt,
+				UpdatedAt:                m.UpdatedAt,
+			},
+			UserSubscriptionStatus: constant.Status(m.UserSubscriptionStatus),
+			UserSubscriptionPaymentMethod: struct {
+				Status          constant.Status
+				PaymentMethodID uuid.UUID
+				ID              uuid.UUID
+			}{
+				Status:          constant.Status(m.UserSubscriptionPaymentMethodStatus),
+				PaymentMethodID: m.ProviderID,
+				ID:              m.UserSubscriptionPaymentMethodID,
+			},
+			Customer: struct {
+				PhoneNumber string
+				MerchantID  uuid.UUID
+			}{
+				PhoneNumber: m.PhoneNumber,
+				MerchantID:  m.MerchantID,
+			},
+		})
+	}
+
+	return mandates, nil
+}
+
+func (p *userSubscriptionPersistence) UpdateUserMandate(ctx context.Context,
+	req dto.UpdateUserMandateParams) (
 	*dto.Mandate, error) {
-	mandate, err := p.persistenceQueries.UpdateUserMandateStatus(ctx, db.UpdateUserMandateStatusParams{
+	mandate, err := p.persistenceQueries.UpdateUserMandate(ctx, db.UpdateUserMandateParams{
 		Status: db.NullSubscriptionStatus{
 			SubscriptionStatus: db.SubscriptionStatus(req.Status),
 			Valid:              req.Status != "",
@@ -61,11 +106,14 @@ func (p *userSubscriptionPersistence) UpdateUserMandateStatus(ctx context.Contex
 				zap.Error(err),
 				zap.Any("mandate-id", req.ID),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update user mandate")
 		p.logger.Error(ctx,
 			"unable to update user mandate", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -90,12 +138,15 @@ func (p *userSubscriptionPersistence) GetUserMandateByID(ctx context.Context, ma
 				zap.Error(err),
 				zap.Any("mandate-id", mandateID),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "Unable to get User Mandate")
 		p.logger.Error(ctx, "Unable to get User Mandate", zap.Any("userSubscriptionMethodID",
 			mandateID), zap.Error(err))
 	}
+
 	return &dto.Mandate{
 		ID:                       mandate.ID,
 		PaymentMethodID:          mandate.PaymentMethodID,
@@ -118,13 +169,17 @@ func (p *userSubscriptionPersistence) GetUserMandateBySubscriptionPaymnetMethodI
 				zap.Error(err),
 				zap.Any("subscription-payment-method-id", subscriptionPaymentMethodID),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "Unable to get User Mandate")
 		p.logger.Error(ctx, "Unable to get User Mandate", zap.Any("user-subscription-method-id",
 			subscriptionPaymentMethodID), zap.Error(err))
+
 		return nil, err
 	}
+
 	return &dto.Mandate{
 		ID:                       mandate.ID,
 		PaymentMethodID:          mandate.PaymentMethodID,

@@ -40,8 +40,10 @@ func (t *transfer) Create(
 	if err != nil {
 		err := errors.ErrInternalServerError.Wrap(err, "error marshalling column extra")
 		t.log.Error(ctx, "error marshalling column extra", zap.Error(err))
+
 		return nil, err
 	}
+
 	transfer, err := t.db.CreateTransfer(ctx, db.CreateTransferParams{
 		RecipientAccount: param.RecipientAccount,
 		RecipientName:    param.RecipientName,
@@ -58,6 +60,7 @@ func (t *transfer) Create(
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create transfer request")
 		t.log.Error(ctx,
 			"unable to create transfer request", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -98,6 +101,7 @@ func (t *transfer) GetTransferRequest(ctx context.Context, param, merchanID uuid
 				zap.Error(err),
 				zap.String("transfer-request-id", param.String()),
 			)
+
 			return nil, err
 		}
 
@@ -107,6 +111,7 @@ func (t *transfer) GetTransferRequest(ctx context.Context, param, merchanID uuid
 			zap.Error(err),
 			zap.String("transfer-request-id", param.String()),
 		)
+
 		return nil, err
 	}
 
@@ -117,6 +122,7 @@ func (t *transfer) GetTransferRequest(ctx context.Context, param, merchanID uuid
 			t.log.Error(ctx,
 				"unable to unmarshal extra fields", zap.Error(err),
 				zap.String("extra", string(transfer.Extra.Bytes)))
+
 			return nil, err
 		}
 	}
@@ -164,6 +170,7 @@ func (t *transfer) UpdateTransferRequest(ctx context.Context, param dto.Transfer
 				zap.Error(err),
 				zap.String("transfer-request-id", param.ID.String()),
 			)
+
 			return nil, err
 		}
 
@@ -173,6 +180,7 @@ func (t *transfer) UpdateTransferRequest(ctx context.Context, param dto.Transfer
 			zap.Error(err),
 			zap.String("transfer-request-id", param.ID.String()),
 		)
+
 		return nil, err
 	}
 
@@ -183,6 +191,7 @@ func (t *transfer) UpdateTransferRequest(ctx context.Context, param dto.Transfer
 			t.log.Error(ctx,
 				"unable to unmarshal extra fields", zap.Error(err),
 				zap.String("extra", string(transfer.Extra.Bytes)))
+
 			return nil, err
 		}
 	}

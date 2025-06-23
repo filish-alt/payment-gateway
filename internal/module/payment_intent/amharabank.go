@@ -29,6 +29,7 @@ func (p *paymentIntent) confirmPaymentWithAmharaBank(
 	}
 
 	paymentIntent.Amount = paymentIntent.Amount.Sub(discount)
+
 	paymentResult, err := p.ahmaraBankPlatform.MakeTransaction(ctx, paymentIntent, dto.CustomerConsent{
 		AccountNumber: param.AccountNumber,
 		OTP:           param.OTP,
@@ -48,11 +49,13 @@ func (p *paymentIntent) confirmPaymentWithAmharaBank(
 	if err != nil {
 		return nil, err
 	}
+
 	if Ok {
 		account, err := p.account.GetAccount(ctx, paymentIntent.MerchantID)
 		if err != nil {
 			return nil, err
 		}
+
 		sc.MerchantProviderAccount = account.AmharaBankAccountIn
 	}
 
@@ -62,7 +65,6 @@ func (p *paymentIntent) confirmPaymentWithAmharaBank(
 func (p *paymentIntent) validateAmharaBankCustomer(ctx context.Context,
 	paymentIntent dto.PaymentIntent,
 	consent dto.ValidateCustomerConsent) error {
-
 	p.logger.Info(ctx, "validate amhara bank customer",
 		zap.Any("Customer Data:", consent))
 

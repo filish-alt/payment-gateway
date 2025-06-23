@@ -25,6 +25,7 @@ func (p *paymentIntent) confirmPaymentWithTeleBirr(
 ) (interface{}, error) {
 	p.logger.Info(ctx, "Confirm payment with tele birr",
 		zap.Any("Payment Data:", paymentIntent))
+
 	providerConfig, ok, err := p.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
 		MerchantID:        paymentIntent.Merchant.ID,
 		PaymentMethodID:   paymentMethod.ID,
@@ -46,6 +47,7 @@ func (p *paymentIntent) confirmPaymentWithTeleBirr(
 				zap.String("merchant_id", paymentIntent.MerchantID.String()),
 				zap.Error(err),
 			)
+
 			return nil, err
 		}
 	}
@@ -79,8 +81,8 @@ func (p *paymentIntent) TeleBirrWebNotification(ctx context.Context, payload tel
 		err = errors.ErrInvalidUserInput.Wrap(err, "payment id must be valid uuid")
 		p.logger.Error(ctx, "invalid payment id", zap.String("payment_id", payload.CallbackInfo),
 			zap.Error(err))
-		return err
 
+		return err
 	}
 
 	paymentIntent, err := p.paymentPersistence.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
@@ -133,5 +135,6 @@ func (p *paymentIntent) TeleBirrWebNotification(ctx context.Context, payload tel
 	}
 
 	_, err = p.webPaymentConfirmation(ctx, sc)
+
 	return err
 }

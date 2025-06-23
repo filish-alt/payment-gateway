@@ -246,6 +246,30 @@ func InitRoute(grp *gin.RouterGroup,
 				authDomains.CheckOut,
 			},
 		},
+		{
+			Method:  http.MethodPost,
+			Handler: handler.TransferBalance,
+			Path:    "/wallets/transfer",
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.WalletTransfer],
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+		},
+		{
+			Method:  http.MethodPost,
+			Handler: handler.TransferBalance,
+			Path:    "/wallets/transfer",
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthenticateMerchant(),
+			},
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+		},
 	}
 
 	routing.RegisterRoute(grp, walletRoutes, zapLogger, authDomains)

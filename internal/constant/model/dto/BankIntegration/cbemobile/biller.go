@@ -58,6 +58,7 @@ func (c *CBEMobileQueryRequest) GetValueByKey(
 			return kv.Value, true
 		}
 	}
+
 	return "", false
 }
 
@@ -141,5 +142,6 @@ func (c *CBEMobilePaymentRequest) GetValueByKey(
 			return kv.Value, true
 		}
 	}
+
 	return "", false
 }

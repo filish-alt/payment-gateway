@@ -298,5 +298,4 @@ func InitRoute(grp *gin.RouterGroup,
 		},
 	}
 	routing.RegisterRoute(grp, merchantRoutes, zapLogger, authDomains)
-
 }

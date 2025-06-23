@@ -61,6 +61,7 @@ func (c *updateProduct) aProductHasBeenRegisteredInTheSystem(product *godog.Tabl
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &c.product)
 	if err != nil {
 		c.Logger.Error(context.Background(),
@@ -91,6 +92,7 @@ func (c *updateProduct) aProductHasBeenRegisteredInTheSystem(product *godog.Tabl
 		PrimaryKeyName: "id",
 		Data:           c.merchant,
 	})
+
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
@@ -122,6 +124,7 @@ func (c *updateProduct) aProductHasBeenRegisteredInTheSystem(product *godog.Tabl
 		PrimaryKeyName: "id",
 		Data:           c.branch,
 	})
+
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
@@ -131,6 +134,7 @@ func (c *updateProduct) aProductHasBeenRegisteredInTheSystem(product *godog.Tabl
 	c.product.ID = uuid.New()
 	c.product.MerchantID = c.merchant.ID
 	c.product.BranchID = c.branch.ID
+
 	return c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
 		PrimaryKeyName: "id",
@@ -145,6 +149,7 @@ func (c *updateProduct) iFillOutTheFollowingDetailsAboutTheProduct(product *godo
 	}
 
 	c.apiTest.Body = body
+
 	return c.apiTest.UnmarshalJSON([]byte(body), &c.updatedProduct)
 }
 
@@ -155,6 +160,7 @@ func (c *updateProduct) iSendARequestToUpdateTheProduct() error {
 	c.apiTest.SetHeader("Content-Type", "application/json")
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -167,12 +173,14 @@ func (c *updateProduct) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := c.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	c.acc, err = sso.GetAccessTokenFor(user, &c.Platform.SSO)
+
 	return err
 }
 
@@ -184,6 +192,7 @@ func (c *updateProduct) iHaveThePermission(perm string) error {
 
 	tenant := c.merchant.ID.String()
 	_, err := c.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 func (c *updateProduct) productShouldBeUpdatedSuccessfully() error {
@@ -192,6 +201,7 @@ func (c *updateProduct) productShouldBeUpdatedSuccessfully() error {
 	}
 
 	productResponse := dto.Product{}
+
 	err := c.apiTest.UnmarshalResponseBodyPath("data", &productResponse)
 	if err != nil {
 		return err
@@ -210,7 +220,6 @@ func (c *updateProduct) productShouldBeUpdatedSuccessfully() error {
 		"Name",
 		"Status",
 	})
-
 }
 func (c *updateProduct) TheSystemShouldReturnErrorMessage(errMsg string) error {
 	return c.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", errMsg)
@@ -223,6 +232,7 @@ func (c *updateProduct) InitializeScenario(ctx *godog.ScenarioContext) {
 		if err != nil {
 			return nil, err
 		}
+
 		return ctx, nil
 	})
 	ctx.Step(`^a product has been registered in the system$`, c.aProductHasBeenRegisteredInTheSystem)

@@ -30,12 +30,14 @@ func (m merchant) CreatePartnerMerchant(c *gin.Context) {
 	defer cancel()
 
 	pMerchant := dto.CreatePartnerMerchantParams{}
+
 	err := c.ShouldBind(&pMerchant)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
 		m.logger.Error(ctx, "unable to bind merchant data", zap.Error(err))
 
 		_ = c.Error(er)
+
 		return
 	}
 	mID, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
@@ -45,11 +47,13 @@ func (m merchant) CreatePartnerMerchant(c *gin.Context) {
 		_ = c.Error(er)
 		return
 	}
+
 	res, err := m.module.CreatePartnerMerchant(ctx, pMerchant, mID)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusCreated, res, nil)
 }
 
@@ -78,5 +82,6 @@ func (m *merchant) ApprovePartnership(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
 }

@@ -41,7 +41,6 @@ func All() []seed.Seed {
 					CallbackURL:     "ride.com",
 					Status:          constant.StatusActive,
 				})
-
 			},
 		},
 		{
@@ -60,7 +59,6 @@ func All() []seed.Seed {
 					Website:            "ride.com",
 					IsDefault:          constant.StatusBoolYes,
 				})
-
 			},
 		},
 
@@ -76,7 +74,6 @@ func All() []seed.Seed {
 					Description: "test service",
 					Status:      constant.StatusActive,
 				})
-
 			},
 		},
 
@@ -90,7 +87,6 @@ func All() []seed.Seed {
 					Code:   "ETB",
 					Status: constant.StatusActive,
 				})
-
 			},
 		},
 
@@ -110,7 +106,6 @@ func All() []seed.Seed {
 					Frequency:         constant.Frequency(constant.FrequencyWeekly),
 					FrequencyInterval: 1,
 				})
-
 			},
 		},
 		{
@@ -124,7 +119,6 @@ func All() []seed.Seed {
 					Email:       "abebe@gmail.com",
 					Status:      constant.StatusActive,
 				})
-
 			},
 		},
 		{
@@ -141,7 +135,6 @@ func All() []seed.Seed {
 					RecurringSupport: constant.StatusBoolYes,
 					PayoutSupport:    constant.StatusBoolYes,
 				})
-
 			},
 		},
 		{
@@ -155,7 +148,6 @@ func All() []seed.Seed {
 					Vat:        decimal.NewFromInt(15),
 					ServiceFee: decimal.NewFromInt(15),
 				})
-
 			},
 		},
 	}

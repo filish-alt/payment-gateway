@@ -27,13 +27,16 @@ func (m *merchantPersistence) GetMerchantPaymentKeyByMerchantID(ctx context.Cont
 				zap.Error(err),
 				zap.String("merchant-id", merchantID.String()),
 			)
+
 			return nil, err
 		}
 
 		err = errors.ErrUnableToGet.Wrap(err, "Unable to get merchant key")
 		m.logger.Error(ctx, "Error get merchant key", zap.Error(err))
+
 		return nil, err
 	}
+
 	return &dto.MerchantPaymentKey{
 		ID:              merchantKey.ID,
 		TokenID:         merchantKey.TokenID,
@@ -66,8 +69,10 @@ func (m *merchantPersistence) CreateMerchantPaymentKey(ctx context.Context, req 
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "Unable to create merchant key")
 		m.logger.Error(ctx, "Error creating merchant key", zap.Error(err))
+
 		return nil, err
 	}
+
 	return merchantKey, nil
 }
 func (m merchantPersistence) InActiveMerchantPaymentKey(ctx context.Context,
@@ -86,5 +91,6 @@ func (m merchantPersistence) InActiveMerchantPaymentKey(ctx context.Context,
 			zap.String("token-id", merchantID.String()),
 		)
 	}
+
 	return err
 }

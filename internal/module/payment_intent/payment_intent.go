@@ -122,17 +122,21 @@ func (p *paymentIntent) InitPaymentIntent(ctx context.Context, mID string,
 	if err != nil {
 		return nil, err
 	}
+
 	if err := param.Validate(pm); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		p.logger.Error(ctx,
 			"Invalid Input", zap.Error(err))
+
 		return nil, err
 	}
 
 	merchantID, err := uuid.Parse(mID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+
 		p.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", mID))
+
 		return nil, err
 	}
 
@@ -147,6 +151,7 @@ func (p *paymentIntent) InitPaymentIntent(ctx context.Context, mID string,
 	}
 
 	param.Customer.MerchantID = merchant.ID
+
 	customer, err := p.customerPersistence.CreateCustomer(ctx, param.Customer)
 	if err != nil {
 		return nil, err
@@ -180,6 +185,7 @@ func (p *paymentIntent) InitPaymentIntent(ctx context.Context, mID string,
 		p.logger.Error(ctx,
 			"the selected wallet is not active", zap.String("wallet status",
 				string(wallet.Status)), zap.Error(err))
+
 		return nil, err
 	}
 
@@ -222,12 +228,90 @@ func (p *paymentIntent) InitPaymentIntent(ctx context.Context, mID string,
 	pay.Currency = *currency
 	pay.Wallet = *wallet
 	pay.TopayURL = fmt.Sprintf(p.topayURL, pay.ID.String())
+
 	return pay, nil
 }
 
+// getPaymentProviderHost extracts the host from the payment method configuration
+// func (p *paymentIntent) getPaymentProviderHost(ctx context.Context, methodID uuid.UUID) (string, error) {
+// 	method, err := p.paymentMethodPersistence.GetPaymentMethodByID(ctx, methodID)
+// 	if err != nil {
+// 		return "", err
+// 	}
+
+// 	var host string
+// 	switch method.Name {
+// 	case constant.EnatBank:
+// 		config := p.providerConfig.EnatBank
+// 		u, err := url.Parse(config.BaseURL)
+// 		if err != nil {
+// 			return "", errors.ErrInvalidConfiguration.Wrap(err, "invalid bank URL configuration")
+// 		}
+// 		host = u.Host
+// 	case constant.Telebirr:
+// 		config := p.providerConfig.Telebirr
+// 		u, err := url.Parse(config.BaseURL)
+// 		if err != nil {
+// 			return "", errors.ErrInvalidConfiguration.Wrap(err, "invalid bank URL configuration")
+// 		}
+// 		host = u.Host
+// 	case constant.Zemen:
+// 		config := p.providerConfig.Zemen
+// 		u, err := url.Parse(config.BaseURL)
+// 		if err != nil {
+// 			return "", errors.ErrInvalidConfiguration.Wrap(err, "invalid bank URL configuration")
+// 		}
+// 		host = u.Host
+// 	case constant.MPesa:
+// 		config := p.providerConfig.MPesa
+// 		u, err := url.Parse(config.BaseURL)
+// 		if err != nil {
+// 			return "", errors.ErrInvalidConfiguration.Wrap(err, "invalid bank URL configuration")
+// 		}
+// 		host = u.Host
+// 	case constant.AmharaBank:
+// 		config := p.providerConfig.AmharaBank
+// 		u, err := url.Parse(config.BaseURL)
+// 		if err != nil {
+// 			return "", errors.ErrInvalidConfiguration.Wrap(err, "invalid bank URL configuration")
+// 		}
+// 		host = u.Host
+// 	case constant.EtSwitch:
+// 		config := p.providerConfig.EtSwitch
+// 		u, err := url.Parse(config.BaseURL)
+// 		if err != nil {
+// 			return "", errors.ErrInvalidConfiguration.Wrap(err, "invalid bank URL configuration")
+// 		}
+// 		host = u.Host
+// 	default:
+// 		return "", errors.ErrBadRequest.New("unsupported payment method")
+// 	}
+
+// 	return host, nil
+// }
+
 func (p *paymentIntent) ConfirmPaymentIntent(ctx context.Context,
 	paymentID string, param dto.ConfirmPaymentIntent) (interface{}, error) {
-
+	// // Check circuit breaker before any DB operations
+	// host, err := p.getPaymentProviderHost(ctx, param.PaymentMethod)
+	//
+	//	if err != nil {
+	//		return nil, err
+	//	}
+	//
+	// // Check if circuit breaker is open
+	//
+	//	if err := p.httpClient.CheckHealth(ctx, host); err != nil {
+	//		var cbErr *httpclient.CircuitBreakerError
+	//		if errors.As(err, &cbErr) {
+	//			p.logger.Error(ctx, "payment service is unavailable",
+	//				zap.String("host", host),
+	//				zap.String("state", cbErr.State),
+	//				zap.Error(err))
+	//			return nil, errors.ErrServiceUnavailable.New("payment service is temporarily unavailable")
+	//		}
+	//		return nil, err
+	//	}
 	paymentMethod, err := p.paymentMethodPersistence.GetPaymentMethodByID(ctx, param.PaymentMethod)
 	if err != nil {
 		return nil, err
@@ -238,6 +322,7 @@ func (p *paymentIntent) ConfirmPaymentIntent(ctx context.Context,
 		p.logger.Error(ctx,
 			"the payment method does not support web payment",
 			zap.Any("Payment Method:", paymentMethod), zap.Error(err))
+
 		return nil, err
 	}
 
@@ -246,6 +331,7 @@ func (p *paymentIntent) ConfirmPaymentIntent(ctx context.Context,
 		p.logger.Error(ctx,
 			"the payment method is not active", zap.String("method status",
 				string(paymentMethod.Status)), zap.Error(err))
+
 		return nil, err
 	}
 
@@ -253,6 +339,7 @@ func (p *paymentIntent) ConfirmPaymentIntent(ctx context.Context,
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		p.logger.Error(ctx,
 			"Invalid Input", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -261,6 +348,7 @@ func (p *paymentIntent) ConfirmPaymentIntent(ctx context.Context,
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid payment id")
 		p.logger.Error(ctx,
 			"Invalid Input", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -273,6 +361,7 @@ func (p *paymentIntent) ConfirmPaymentIntent(ctx context.Context,
 		err := errors.ErrBadRequest.New("your request is being processed")
 		p.logger.Error(ctx, "payment is on process",
 			zap.Any("payment-id", payment.ID), zap.Error(err))
+
 		return nil, err
 	}
 
@@ -280,6 +369,7 @@ func (p *paymentIntent) ConfirmPaymentIntent(ctx context.Context,
 		err := errors.ErrBadRequest.New("the request has already been completed,cancelled, or has expired")
 		p.logger.Error(ctx, "the request has already been completed,cancelled, or has expired",
 			zap.Any("payment-id", payment.ID), zap.Error(err))
+
 		return nil, err
 	}
 
@@ -297,11 +387,13 @@ func (p *paymentIntent) ConfirmPaymentIntent(ctx context.Context,
 		constant.AmharaBank: p.confirmPaymentWithAmharaBank,
 		constant.EtSwitch:   p.confirmPaymentWithEtSwitch,
 	}
+
 	py, ok := method[paymentMethod.Name]
 	if !ok {
 		err := errors.ErrBadRequest.New("unsupported payment method provided")
 		p.logger.Error(ctx,
 			"unsupported payment method provided", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -336,11 +428,11 @@ func (p *paymentIntent) ConfirmPaymentIntent(ctx context.Context,
 
 func (p *paymentIntent) ValidateCustomer(ctx context.Context,
 	paymentID string, param dto.ValidateCustomerConsent) error {
-
 	if err := param.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		p.logger.Error(ctx,
 			"Invalid Input", zap.Error(err))
+
 		return err
 	}
 
@@ -349,6 +441,7 @@ func (p *paymentIntent) ValidateCustomer(ctx context.Context,
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid payment id")
 		p.logger.Error(ctx,
 			"Invalid Input", zap.Error(err))
+
 		return err
 	}
 
@@ -361,6 +454,7 @@ func (p *paymentIntent) ValidateCustomer(ctx context.Context,
 		err := errors.ErrBadRequest.New("your request is being processed")
 		p.logger.Error(ctx, "payment is on process",
 			zap.Any("payment-id", payment.ID), zap.Error(err))
+
 		return err
 	}
 
@@ -368,6 +462,7 @@ func (p *paymentIntent) ValidateCustomer(ctx context.Context,
 		err := errors.ErrBadRequest.New("the request has already been completed,failed, or has expired")
 		p.logger.Error(ctx, "the request has already been completed,failed, or has expired",
 			zap.Any("payment-id", payment.ID), zap.Error(err))
+
 		return err
 	}
 
@@ -381,6 +476,7 @@ func (p *paymentIntent) ValidateCustomer(ctx context.Context,
 		p.logger.Error(ctx,
 			"the payment method is not active", zap.String("method status",
 				string(paymentMethod.Status)), zap.Error(err))
+
 		return err
 	}
 
@@ -389,6 +485,7 @@ func (p *paymentIntent) ValidateCustomer(ctx context.Context,
 		p.logger.Error(ctx,
 			"the payment method does not support web payment",
 			zap.Any("Payment Method:", paymentMethod), zap.Error(err))
+
 		return err
 	}
 
@@ -400,13 +497,16 @@ func (p *paymentIntent) ValidateCustomer(ctx context.Context,
 		constant.AmharaBank: p.validateAmharaBankCustomer,
 		constant.Zemen:      p.validateZemenBankCustomer,
 	}
+
 	py, ok := method[paymentMethod.Name]
 	if !ok {
 		err := errors.ErrBadRequest.New("unsupported payment method provided")
 		p.logger.Error(ctx,
 			"unsupported payment method provided", zap.Error(err))
+
 		return err
 	}
+
 	return py(ctx, *payment, param)
 }
 
@@ -522,6 +622,7 @@ func (p *paymentIntent) GetPaymentList(
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		p.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
+
 		return nil, nil, err
 	}
 
@@ -530,13 +631,16 @@ func (p *paymentIntent) GetPaymentList(
 func (p *paymentIntent) GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID,
 	merchantID string) (*dto.PaymentIntentDetail, error) {
 	mID := uuid.Nil
+
 	var err error
+
 	if merchantID != "" {
 		mID, err = uuid.Parse(merchantID)
 		if err != nil {
 			err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
 			p.logger.Error(ctx, "invalid merchant id",
 				zap.String("merchant-id", merchantID), zap.Error(err))
+
 			return nil, err
 		}
 	}
@@ -547,17 +651,20 @@ func (p *paymentIntent) GetPaymentIntentDetailByID(ctx context.Context, paymentI
 			"payment-intent-id must be valid uuid")
 		p.logger.Error(ctx, "invalid payment-intent id",
 			zap.String("payment-intent-id", paymentIntentID), zap.Error(err))
-		return nil, err
 
+		return nil, err
 	}
+
 	pm, _, err := p.paymentMethodPersistence.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
 	if err != nil {
 		return nil, err
 	}
+
 	pi, err := p.paymentPersistence.GetPaymentIntentDetail(ctx, pID, mID)
 	if err != nil {
 		return nil, err
 	}
+
 	return &dto.PaymentIntentDetail{
 		PaymentIntent:         *pi,
 		AllowedPaymentMethods: AllowedPaymentMethods(pm, *pi),
@@ -567,7 +674,6 @@ func (p *paymentIntent) GetPaymentIntentDetailByID(ctx context.Context, paymentI
 func (p *paymentIntent) calculateDiscountWeb(ctx context.Context,
 	discountCode string, paymentMethodID uuid.UUID,
 	pi dto.PaymentIntent) (decimal.Decimal, error) {
-
 	if discountCode == "" {
 		return decimal.Zero, nil
 	}
@@ -586,6 +692,7 @@ func (p *paymentIntent) calculateDiscountWeb(ctx context.Context,
 		err := errors.ErrInvalidUserInput.New("The discount is not currently active")
 		p.logger.Error(ctx, "The discount is not currently active",
 			zap.Error(err), zap.String("discount_code", discountCode))
+
 		return decimal.Zero, err
 	}
 
@@ -626,6 +733,7 @@ func AllowedPaymentMethods(pm []dto.PaymentMethod,
 
 func FilterPaymentMethods(pm []dto.PaymentMethod, id []uuid.UUID) []dto.PaymentMethod {
 	res := []dto.PaymentMethod{}
+
 	for _, p := range pm {
 		for _, i := range id {
 			if p.ID == i {
@@ -634,6 +742,7 @@ func FilterPaymentMethods(pm []dto.PaymentMethod, id []uuid.UUID) []dto.PaymentM
 			}
 		}
 	}
+
 	return res
 }
 

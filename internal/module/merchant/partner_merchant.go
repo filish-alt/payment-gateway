@@ -85,6 +85,7 @@ func (m merchant) CreatePartnerMerchant(ctx context.Context,
 			zap.Error(err))
 		return nil, err
 	}
+
 	pmerchant, err := m.merchantPersistence.CreatePartnerMerchant(ctx, pMerchant)
 	if err != nil {
 		return nil, err
@@ -116,14 +117,18 @@ func (m *merchant) ApprovePartnership(ctx context.Context, partnershipID, mercha
 	id, err := uuid.Parse(partnershipID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid partnership id")
+
 		m.logger.Error(ctx, "invalid partnership id", zap.String("partnership-id", partnershipID))
+
 		return err
 	}
 
 	partnerID, err := uuid.Parse(merchantID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+
 		m.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+
 		return err
 	}
 
@@ -135,6 +140,7 @@ func (m *merchant) ApprovePartnership(ctx context.Context, partnershipID, mercha
 	if partnership.IsApproved == constant.StatusBoolYes {
 		err := errors.ErrAlreadyExist.New("partnership already approved by partner")
 		m.logger.Info(ctx, "partnership already approved by partner", zap.Error(err))
+
 		return err
 	}
 

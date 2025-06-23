@@ -81,9 +81,11 @@ func (v ValidateDiscount) Validate() error {
 			if !ok {
 				return fmt.Errorf("id should be UUID type")
 			}
+
 			if id == uuid.Nil {
 				return fmt.Errorf("id is required")
 			}
+
 			return nil
 		})),
 	)
@@ -193,10 +195,13 @@ func (c CreateDiscountParams) Validate() error {
 				if !ok {
 					return fmt.Errorf("effective_to could be time type")
 				}
+
 				fmt.Printf("Effective_to: %v\n", time)
+
 				if time.IsZero() {
 					return fmt.Errorf("effective_to is required")
 				}
+
 				return nil
 			},
 			)),
@@ -209,9 +214,11 @@ func (c CreateDiscountParams) Validate() error {
 				if !ok {
 					return fmt.Errorf("effective_from could be Time type")
 				}
+
 				if time.IsZero() {
 					return fmt.Errorf("effective_from is required")
 				}
+
 				return nil
 			},
 			)),
@@ -239,9 +246,11 @@ func (c CreateDiscountParams) Validate() error {
 				if !ok {
 					return fmt.Errorf("currencyID could be UUID type")
 				}
+
 				if currencyID == uuid.Nil {
 					return fmt.Errorf("currencyID is required")
 				}
+
 				return nil
 			})),
 		validation.Field(&c.NumberOfCycles,
@@ -260,9 +269,11 @@ func (c CreateDiscountParams) Validate() error {
 				if !ok {
 					return fmt.Errorf("max_redemption_per_user could be int64 type")
 				}
+
 				if maxRedemptionPerUser <= 0 {
 					return fmt.Errorf("max_redemption_per_user should be greater than 0")
 				}
+
 				return nil
 			})))
 }
@@ -300,10 +311,12 @@ func (c UpdateDiscountParams) Validate(d Discount) error {
 					return fmt.Errorf(
 						"max_redemption_per_user could be integer type")
 				}
+
 				if maxRedemptionPerUser < d.MaxRedemptionPerUser {
 					return fmt.Errorf(
 						"max_redemption_per_user could not be lessthan than before")
 				}
+
 				return nil
 			})),
 		),
@@ -314,9 +327,11 @@ func (c UpdateDiscountParams) Validate(d Discount) error {
 					if !ok {
 						return fmt.Errorf("effective_to could be time type")
 					}
+
 					if time.Before(d.EffectiveTo) {
 						return fmt.Errorf("effective_to could not be earlier than before")
 					}
+
 					return nil
 				},
 				))),
@@ -327,9 +342,11 @@ func (c UpdateDiscountParams) Validate(d Discount) error {
 					if !ok {
 						return fmt.Errorf("effective_from could be Time type")
 					}
+
 					if time.Before(d.EffectiveFrom) {
 						return fmt.Errorf("effective_from could not be earlier than before")
 					}
+
 					return nil
 				},
 				))),
@@ -346,9 +363,11 @@ func (c UpdateDiscountParams) Validate(d Discount) error {
 					if !ok {
 						return fmt.Errorf("max_budget could be integer type")
 					}
+
 					if maxBudget < d.MaxBudget {
 						return fmt.Errorf("max_budget could not be lessthan before")
 					}
+
 					return nil
 				}),
 			),
@@ -362,9 +381,11 @@ func (c UpdateDiscountParams) Validate(d Discount) error {
 					if !ok {
 						return fmt.Errorf("max_redemption could be integer type")
 					}
+
 					if maxRedemption < d.MaxRedemption {
 						return fmt.Errorf("max_redemption could not be lessthan than before")
 					}
+
 					return nil
 				})),
 		),

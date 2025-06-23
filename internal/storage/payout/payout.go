@@ -40,11 +40,13 @@ func (p *persistence) GetPayOut(ctx context.Context, payoutID uuid.UUID) (*dto.P
 				zap.Error(err),
 				zap.String("payout-id", payoutID.String()),
 			)
+
 			return nil, err
 		}
 
 		err = errors.ErrUnableToGet.Wrap(err, "Unable to get payout request")
 		p.logger.Error(ctx, "Error get payout request", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -72,6 +74,7 @@ func (p *persistence) CreatePayOut(ctx context.Context, param dto.PayOut) (*dto.
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "Unable to create payout request")
 		p.logger.Error(ctx, "Error create payout request", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -105,6 +108,7 @@ func (p *persistence) UpdatePayOut(ctx context.Context, param dto.PayOut) (*dto.
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "Unable to create payout request")
 		p.logger.Error(ctx, "Error create payout request", zap.Error(err))
+
 		return nil, err
 	}
 
