@@ -138,7 +138,7 @@ func (c *callback) ListenExpiredCallback(ctx context.Context, payload []byte) {
 
 	if cb.Locked == constant.StatusBoolYes {
 		err = errors.ErrBadRequest.New("callback is currently locked and cannot be triggered")
-		c.logger.Error(ctx, "callback is currently locked and cannot be triggered",
+		c.logger.Warn(ctx, "callback is currently locked and cannot be triggered",
 			zap.Error(err), zap.String("callback-id", callBackID.String()))
 
 		return
