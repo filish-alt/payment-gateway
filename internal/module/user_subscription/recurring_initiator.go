@@ -69,7 +69,9 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 	s.logger.Info(parentCtx, "Starting recurring payment processing")
 
 	// Get active subscriptions excluding those that have reached max retry attempts
-	userSubscriptions, err := s.userSubscriptionPersistence.GetActiveUserSubscriptionsWithMaxRetries(parentCtx, s.retryConfig.MaxAttempts)
+	userSubscriptions, err := s.userSubscriptionPersistence.GetActiveUserSubscriptionsWithMaxRetries(
+		parentCtx,
+		s.retryConfig.MaxAttempts)
 	if err != nil {
 		s.logger.Error(parentCtx, "Failed to retrieve active subscriptions", zap.Error(err))
 		return
@@ -98,7 +100,6 @@ func (s *userSubscription) processSubscription(
 	ctx context.Context,
 	subscription dto.UserSubscription,
 	logger logit.Logger) error {
-
 	// Get active payment method for this subscription
 	userSubscriptionPaymentMethod, err := s.userSubscriptionPersistence.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
 		dto.GetusersubscriptionMethodsParams{
