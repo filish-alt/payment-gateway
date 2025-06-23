@@ -26,20 +26,6 @@ type RetryConfig struct {
 	MaxAttempts int32
 }
 
-// Constants for retry mechanism and timeouts
-const (
-	baseRetryDelay   = 1 * time.Hour
-	maxRetryDelay    = 24 * time.Hour
-	maxRetryAttempts = 10
-)
-
-// Default retry configuration
-var defaultRetryConfig = RetryConfig{
-	BaseDelay:   baseRetryDelay,
-	MaxDelay:    maxRetryDelay,
-	MaxAttempts: maxRetryAttempts,
-}
-
 // Valid subscription status transitions
 var validStatusTransitions = map[constant.Status][]constant.Status{
 	constant.StatusActive: {constant.StatusPassDue, constant.StatusCancelling, constant.StatusCancelled},
@@ -78,12 +64,14 @@ func calculateNextRetryTime(failedAttempts int32, config RetryConfig) time.Time 
 // It handles retries, status updates, and payment provider interactions
 func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 	// Create a parent context that can be used for all operations
-	parentCtx, cancel := context.WithCancel(ctx)
-	defer cancel() // Ensure all resources are cleaned up when function exits
+	parentCtx := context.WithoutCancel(ctx)
 
 	s.logger.Info(parentCtx, "Starting recurring payment processing")
 
-	userSubscriptions, err := s.userSubscriptionPersistence.GetActiveUserSubscriptions(parentCtx)
+	// Get active subscriptions excluding those that have reached max retry attempts
+	userSubscriptions, err := s.userSubscriptionPersistence.GetActiveUserSubscriptionsWithMaxRetries(
+		parentCtx,
+		s.retryConfig.MaxAttempts)
 	if err != nil {
 		s.logger.Error(parentCtx, "Failed to retrieve active subscriptions", zap.Error(err))
 		return
@@ -101,7 +89,7 @@ func (s *userSubscription) InitiateRecurringPayment(ctx context.Context) {
 
 		// Process each subscription in a separate function to improve error isolation
 		if err := s.processSubscription(ctx, subscription, subLogger); err != nil {
-			subLogger.Error(ctx, "Error processing subscription", zap.Error(err))
+			continue
 		}
 	}
 }
@@ -112,6 +100,26 @@ func (s *userSubscription) processSubscription(
 	ctx context.Context,
 	subscription dto.UserSubscription,
 	logger logit.Logger) error {
+	// Get active payment method for this subscription
+	userSubscriptionPaymentMethod, err := s.userSubscriptionPersistence.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
+		dto.GetusersubscriptionMethodsParams{
+			UserSubscriptionID: subscription.ID,
+			Status:             constant.StatusActive,
+		})
+	if err != nil {
+		return err
+	}
+
+	// Check for max retries - handle this case separately from normal processing
+	if userSubscriptionPaymentMethod.FailedAttempts >= s.retryConfig.MaxAttempts {
+		if err := s.handleSubscriptionStatusAndWebhook(ctx, subscription, constant.StatusPassDue); err != nil {
+			logger.Error(ctx, "Failed to update subscription to past due", zap.Error(err))
+			return err
+		}
+
+		return nil
+	}
+
 	// Check grace period and update status if needed
 	currentGracePeriodInterval := time.Since(subscription.NextPaymentExpected).Hours()
 
@@ -129,30 +137,11 @@ func (s *userSubscription) processSubscription(
 		}
 	}
 
-	// Get active payment method for this subscription
-	userSubscriptionPaymentMethod, err := s.userSubscriptionPersistence.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
-		dto.GetusersubscriptionMethodsParams{
-			UserSubscriptionID: subscription.ID,
-			Status:             constant.StatusActive,
-		})
-	if err != nil {
-		return err
-	}
-
 	logger = logger.With(zap.String("payment_method_id", userSubscriptionPaymentMethod.ID.String()))
 
 	// Skip this payment attempt if we're still in the backoff period
 	if !userSubscriptionPaymentMethod.NextRetryAt.IsZero() &&
 		time.Now().Before(userSubscriptionPaymentMethod.NextRetryAt) {
-		return nil
-	}
-
-	// Check for max retries - handle this case separately from normal processing
-	if userSubscriptionPaymentMethod.FailedAttempts >= defaultRetryConfig.MaxAttempts {
-		if err := s.handleSubscriptionStatusAndWebhook(ctx, subscription, constant.StatusPassDue); err != nil {
-			return err
-		}
-
 		return nil
 	}
 
@@ -219,13 +208,6 @@ func (s *userSubscription) processSubscription(
 	wallet, err := s.wallet.GetPrimaryWalletByMerchantID(ctx, subscription.Customer.MerchantID)
 	if err != nil {
 		logger.Error(ctx, "Failed to get primary wallet", zap.Error(err))
-
-		// Update retry info and continue with other subscriptions
-		if err := s.updateRetryMechanismAfterFailure(ctx, userSubscriptionPaymentMethod.FailedAttempts,
-			userSubscriptionPaymentMethod.ID, err.Error()); err != nil {
-			logger.Error(ctx, "Failed to update retry mechanism after wallet error", zap.Error(err))
-		}
-
 		return err
 	}
 
@@ -395,7 +377,7 @@ func (s *userSubscription) handleSubscriptionStatusAndWebhook(
 		Status: status,
 	})
 	if err != nil {
-		return fmt.Errorf("failed to update subscription status: %w", err)
+		return err
 	}
 
 	// Trigger webhook notification
@@ -408,7 +390,7 @@ func (s *userSubscription) handleSubscriptionStatusAndWebhook(
 		Status:             constant.StatusProcessing,
 		CallBackAction:     cbs.Type,
 		Source:             cbs.Source,
-		MerchantID:         us.Customer.MerchantID,
+		MerchantID:         subscription.Customer.MerchantID,
 		UserSubscriptionID: us.ID,
 		Locked:             constant.StatusBoolYes,
 	})
