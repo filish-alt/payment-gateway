@@ -98,54 +98,65 @@ func (q *Queries) GetCustomerByPhoneNum(ctx context.Context, arg GetCustomerByPh
 }
 
 const getIncomingCustomerMetrics = `-- name: GetIncomingCustomerMetrics :one
+WITH params AS (
+  SELECT
+    $1::UUID         AS merchant_id,
+    $2::TEXT         AS period_label,
+    $3::TIMESTAMPTZ  AS curr_window_start,
+    $4::TIMESTAMPTZ  AS curr_window_end,
+    $5::TIMESTAMPTZ  AS prev_window_start,
+    $6::TIMESTAMPTZ  AS prev_window_end
+)
 SELECT
-  -- give the period label a concrete type so the AS works
-  $2::text         AS period_label,
+  p.period_label,
 
   COUNT(*) FILTER (
-    WHERE c.created_at >= $3
-      AND c.created_at <  $4
+    WHERE c.created_at >= p.curr_window_start
+      AND c.created_at <  p.curr_window_end
   )                AS count_current,
 
   COUNT(*) FILTER (
-    WHERE c.created_at >= $5
-      AND c.created_at <  $6
+    WHERE c.created_at >= p.prev_window_start
+      AND c.created_at <  p.prev_window_end
   )                AS count_previous,
 
   (
     COUNT(*) FILTER (
-      WHERE c.created_at >= $3
-        AND c.created_at <  $4
+      WHERE c.created_at >= p.curr_window_start
+        AND c.created_at <  p.curr_window_end
     )
     -
     COUNT(*) FILTER (
-      WHERE c.created_at >= $5
-        AND c.created_at <  $6
+      WHERE c.created_at >= p.prev_window_start
+        AND c.created_at <  p.prev_window_end
     )
   )                AS diff,
 
   CASE
     WHEN COUNT(*) FILTER (
-           WHERE c.created_at >= $5
-             AND c.created_at <  $6
+           WHERE c.created_at >= p.prev_window_start
+             AND c.created_at <  p.prev_window_end
          ) = 0
     THEN NULL
     ELSE ROUND(
       (
         COUNT(*) FILTER (
-          WHERE c.created_at >= $3
-            AND c.created_at <  $4
+          WHERE c.created_at >= p.curr_window_start
+            AND c.created_at <  p.curr_window_end
         )
         -
         COUNT(*) FILTER (
-          WHERE c.created_at >= $5
-            AND c.created_at <  $6
+          WHERE c.created_at >= p.prev_window_start
+            AND c.created_at <  p.prev_window_end
         )
       )::DECIMAL
       /
-      COUNT(*) FILTER (
-        WHERE c.created_at >= $5
-          AND c.created_at <  $6
+      NULLIF(
+        COUNT(*) FILTER (
+          WHERE c.created_at >= p.prev_window_start
+            AND c.created_at <  p.prev_window_end
+        ),
+        0
       )
       * 100,
       2
@@ -155,17 +166,18 @@ FROM customers c
 JOIN merchants m
   ON c.merchant_id = m.id
  AND m.deleted_at IS NULL
-WHERE c.merchant_id = $1
-  AND c.deleted_at IS NULL
+JOIN params p
+  ON c.merchant_id = p.merchant_id
+WHERE c.deleted_at IS NULL
 `
 
 type GetIncomingCustomerMetricsParams struct {
-	MerchantID  uuid.UUID
-	Column2     string
-	CreatedAt   time.Time
-	CreatedAt_2 time.Time
-	CreatedAt_3 time.Time
-	CreatedAt_4 time.Time
+	Column1 uuid.UUID
+	Column2 string
+	Column3 time.Time
+	Column4 time.Time
+	Column5 time.Time
+	Column6 time.Time
 }
 
 type GetIncomingCustomerMetricsRow struct {
@@ -178,12 +190,12 @@ type GetIncomingCustomerMetricsRow struct {
 
 func (q *Queries) GetIncomingCustomerMetrics(ctx context.Context, arg GetIncomingCustomerMetricsParams) (GetIncomingCustomerMetricsRow, error) {
 	row := q.db.QueryRow(ctx, getIncomingCustomerMetrics,
-		arg.MerchantID,
+		arg.Column1,
 		arg.Column2,
-		arg.CreatedAt,
-		arg.CreatedAt_2,
-		arg.CreatedAt_3,
-		arg.CreatedAt_4,
+		arg.Column3,
+		arg.Column4,
+		arg.Column5,
+		arg.Column6,
 	)
 	var i GetIncomingCustomerMetricsRow
 	err := row.Scan(
