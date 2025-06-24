@@ -87,7 +87,7 @@ func (cb *callback) GetCallbackList(c *gin.Context) {
 		return
 	}
 
-	mID, err := utils.GetMerchantIDFromContext(c, cb.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, cb.contextTimeout)
 	if err != nil {
 		cb.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
@@ -141,7 +141,7 @@ func (cb *callback) GetCallbackHistoryList(c *gin.Context) {
 		return
 	}
 
-	mID, err := utils.GetMerchantIDFromContext(c, cb.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, cb.contextTimeout)
 	if err != nil {
 		cb.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))

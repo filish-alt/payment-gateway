@@ -64,7 +64,7 @@ func (p *paymentIntent) InitPaymentIntent(c *gin.Context) {
 		return
 	}
 
-	mID, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
 	if err != nil {
 		p.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
@@ -166,7 +166,7 @@ func (p *paymentIntent) GetPaymentIntentDetailByID(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
 
-	mID, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
 	if err != nil {
 		p.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
@@ -214,7 +214,7 @@ func (p *paymentIntent) GetPaymentList(c *gin.Context) {
 		return
 	}
 
-	mID, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
 	if err != nil {
 		p.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))

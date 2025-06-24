@@ -351,29 +351,39 @@ func EATTime() (string, error) {
 	return time.Now().In(loc).Format("2006-01-02 15:04:05"), nil
 }
 
-func GetMerchantIDFromContext(c *gin.Context, timeout time.Duration) (string, error) {
+func GetMerchantIDFromContext(c *gin.Context, timeout time.Duration) (merchantID, domain string, err error) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), timeout)
 	defer cancel()
 
-	domain, ok := ctx.Value("x-domain").(string)
-	if !ok {
-		return uuid.Nil.String(), errors.New("x-domain missing or invalid")
+	// Extract domain from context
+	dVal := ctx.Value("x-domain")
+	domain, ok := dVal.(string)
+	if !ok || domain == "" {
+		err = errors.New("missing or invalid 'x-domain' in context")
+		return
 	}
 
 	switch constant.Domain(domain) {
-	case constant.Merchant, constant.User:
-		if tenant, ok := ctx.Value("x-tenant").(string); ok {
-			return tenant, nil
+	case constant.Merchant, constant.Internal:
+		tenantVal := ctx.Value("x-tenant")
+		merchantID, ok = tenantVal.(string)
+		if !ok || merchantID == "" {
+			err = errors.New("missing or invalid 'x-tenant' in context for domain: " + domain)
+			return
 		}
-
-		return uuid.Nil.String(), errors.New("x-tenant missing")
 	case constant.CheckOut, constant.System:
-		return c.Param("merchant_id"), nil
+		merchantID = c.Param("merchant_id")
+		if merchantID == "" {
+			err = errors.New("missing 'merchant_id' from URL parameters for domain: " + domain)
+			return
+		}
 	default:
-		return uuid.Nil.String(), errors.New("invalid domain")
+		err = errors.New("unsupported domain: " + domain)
+		return
 	}
-}
 
+	return
+}
 func GenerateHMAC(data, secret string) string {
 	h := hmac.New(sha256.New, []byte(secret))
 	h.Write([]byte(data))

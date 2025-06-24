@@ -129,7 +129,7 @@ func (m merchant) GetMerchant(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
 
-	mID, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
 	if err != nil {
 		m.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
@@ -168,7 +168,7 @@ func (m merchant) GetMerchantByTinNumber(c *gin.Context) {
 
 	var err error
 
-	mID, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
 	if err != nil {
 		m.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))

@@ -87,7 +87,7 @@ func (w *wallet) GetWallet(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, w.contextTimeout)
 	defer cancel()
 
-	mID, err := utils.GetMerchantIDFromContext(c, w.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, w.contextTimeout)
 	if err != nil {
 		w.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
@@ -134,7 +134,7 @@ func (w *wallet) GetMerchantWallets(c *gin.Context) {
 		return
 	}
 
-	mID, err := utils.GetMerchantIDFromContext(c, w.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, w.contextTimeout)
 	if err != nil {
 		w.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
@@ -208,7 +208,7 @@ func (w *wallet) DeleteMerchantWallets(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), w.contextTimeout)
 	defer cancel()
 
-	mID, err := utils.GetMerchantIDFromContext(c, w.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, w.contextTimeout)
 	if err != nil {
 		w.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
@@ -280,7 +280,7 @@ func (w *wallet) TransferBalance(c *gin.Context) {
 		return
 	}
 
-	mID, err := utils.GetMerchantIDFromContext(c, w.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, w.contextTimeout)
 	if err != nil {
 		w.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))

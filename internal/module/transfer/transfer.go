@@ -63,12 +63,11 @@ func Init(transferStorage storage.Transfer,
 	}
 }
 
-func (t *transfer) Create(ctx context.Context, param dto.CreateTransfer) (*dto.Transfer, error) {
+func (t *transfer) Create(ctx context.Context, param dto.CreateTransfer, mID, domain string) (*dto.Transfer, error) {
 	paymentmethods, _, err := t.paymentMethodStorage.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
 	if err != nil {
 		return nil, err
 	}
-
 	if err := param.Validate(paymentmethods); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		t.log.Error(ctx,
@@ -76,48 +75,19 @@ func (t *transfer) Create(ctx context.Context, param dto.CreateTransfer) (*dto.T
 
 		return nil, err
 	}
-
+	merchantID, err := uuid.Parse(mID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
+		t.log.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
+		return nil, err
+	}
+	merchant, err := t.merchantPersistence.GetMerchantByID(ctx, merchantID)
+	if err != nil {
+		return nil, err
+	}
 	transferSource := constant.TransferSourceExternal
-
-	var merchant *dto.Merchant
-
-	if domain, ok := ctx.Value("x-domain").(string); ok {
-		switch domain {
-		case string(constant.Merchant):
-			mID, ok := ctx.Value("x-tenant").(string)
-			if !ok {
-				err = errors.ErrInvalidUserInput.New("invalid merchant id")
-				t.log.Error(ctx, "invalid merchant id", zap.Error(err))
-
-				return nil, err
-			}
-
-			merchantID, err := uuid.Parse(mID)
-			if err != nil {
-				err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
-				t.log.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
-
-				return nil, err
-			}
-
-			merchant, err = t.merchantPersistence.GetMerchantByID(ctx, merchantID)
-			if err != nil {
-				return nil, err
-			}
-
-			transferSource = constant.TransferSourceInternal
-
-		case string(constant.User):
-			m, ok := ctx.Value("x-merchant").(dto.Merchant)
-			if !ok {
-				err = errors.ErrInvalidUserInput.New("invalid merchant ")
-				t.log.Error(ctx, "invalid merchant id", zap.Any("merchant", ctx.Value("x-merchant")), zap.Error(err))
-
-				return nil, err
-			}
-
-			merchant = &m
-		}
+	if domain == string(constant.Merchant) {
+		transferSource = constant.TransferSourceInternal
 	}
 
 	if param.CallBackURL == "" {
@@ -131,7 +101,7 @@ func (t *transfer) Create(ctx context.Context, param dto.CreateTransfer) (*dto.T
 	return t.transferStorage.Create(ctx, merchant.ID, param, transferSource)
 }
 
-func (t *transfer) Confirm(ctx context.Context, param string) (*dto.Transfer, error) {
+func (t *transfer) Confirm(ctx context.Context, param string, mID string) (*dto.Transfer, error) {
 	requestID, err := uuid.Parse(param)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid transfer request id")
@@ -139,46 +109,18 @@ func (t *transfer) Confirm(ctx context.Context, param string) (*dto.Transfer, er
 
 		return nil, err
 	}
+	merchantID, err := uuid.Parse(mID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
+		t.log.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
 
-	var merchant *dto.Merchant
-
-	if domain, ok := ctx.Value("x-domain").(string); ok {
-		switch domain {
-		case string(constant.Merchant):
-			mID, ok := ctx.Value("x-tenant").(string)
-			if !ok {
-				err = errors.ErrInvalidUserInput.New("invalid merchant id")
-				t.log.Error(ctx, "invalid merchant id", zap.Error(err))
-
-				return nil, err
-			}
-
-			merchantID, err := uuid.Parse(mID)
-			if err != nil {
-				err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
-				t.log.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
-
-				return nil, err
-			}
-
-			merchant, err = t.merchantPersistence.GetMerchantByID(ctx, merchantID)
-			if err != nil {
-				return nil, err
-			}
-
-		case string(constant.User):
-			m, ok := ctx.Value("x-merchant").(dto.Merchant)
-			if !ok {
-				err = errors.ErrInvalidUserInput.New("invalid merchant ")
-				t.log.Error(ctx, "invalid merchant id", zap.Any("merchant", ctx.Value("x-merchant")), zap.Error(err))
-
-				return nil, err
-			}
-
-			merchant = &m
-		}
+		return nil, err
 	}
 
+	merchant, err := t.merchantPersistence.GetMerchantByID(ctx, merchantID)
+	if err != nil {
+		return nil, err
+	}
 	request, err := t.transferStorage.GetTransferRequest(ctx, requestID, merchant.ID)
 	if err != nil {
 		return nil, err

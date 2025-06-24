@@ -310,7 +310,7 @@ func (c *confirmTransferRequest) iWantedToConfirmTheTransferRequest(method strin
 
 func (c *confirmTransferRequest) theRequestShouldBeSuccessful() error {
 	if err := c.apiTest.AssertStatusCode(http.StatusOK); err != nil {
-		return err
+		return fmt.Errorf("expected status code 201, got %d", c.apiTest.Response.Code)
 	}
 
 	pgxData, ok := c.merchant.Data.(test.PgxSeederTable)
@@ -384,6 +384,9 @@ func (c *confirmTransferRequest) thereAreMultipleBankOptionsAvailable(arg1 *godo
 }
 
 func (c *confirmTransferRequest) theTransferIsSuccessfullyProcessedByThePaymentProvider() error {
+	if err := c.apiTest.AssertStatusCode(http.StatusOK); err != nil {
+		return fmt.Errorf("expected status code 201, got %d", c.apiTest.Response.Code)
+	}
 	pgxData, ok := c.merchant.Data.(test.PgxSeederTable)
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
@@ -449,6 +452,9 @@ func (c *confirmTransferRequest) theRequestShouldBeFailAsWell() error {
 }
 
 func (c *confirmTransferRequest) theTransferIsFailedToBeProcessedByThePaymentProvider() error {
+	if err := c.apiTest.AssertStatusCode(http.StatusOK); err != nil {
+		return fmt.Errorf("expected status code 201, got %d", c.apiTest.Response.Code)
+	}
 	pgxData, ok := c.merchant.Data.(test.PgxSeederTable)
 	if !ok {
 		return fmt.Errorf("invalid merchant data")

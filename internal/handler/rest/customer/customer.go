@@ -60,7 +60,7 @@ func (cu *customer) GetAllCustomers(c *gin.Context) {
 		return
 	}
 
-	mID, err := utils.GetMerchantIDFromContext(c, cu.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, cu.contextTimeout)
 	if err != nil {
 		cu.log.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
