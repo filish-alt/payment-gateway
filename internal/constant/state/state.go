@@ -10,6 +10,7 @@ type AuthDomains struct {
 	System   Domain
 	User     Domain
 	CheckOut Domain
+	Internal Domain
 }
 
 // OpaConfigs represents the configuration structure for an Open Policy Agent (OPA) service.

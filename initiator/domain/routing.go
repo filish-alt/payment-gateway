@@ -136,7 +136,7 @@ func InitRouter(
 	paymentintent.InitRoute(group, handler.paymentintent,
 		log.Named("payment-intent-routes"), state.AuthDomains, authMiddleware, permissions)
 
-	asset.InitRoute(group, handler.asset, log.Named("asset-routes"), authMiddleware, state.AuthDomains)
+	asset.InitRoute(group, handler.asset, log.Named("asset-routes"), authMiddleware, state.AuthDomains, permissions)
 	paymentprovider.InitRoute(group, handler.paymentProvider,
 		log.Named("paymentProvider-config-routing"), state.AuthDomains, permissions)
 	transfer.InitRoute(group,
