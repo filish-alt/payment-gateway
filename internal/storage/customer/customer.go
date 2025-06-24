@@ -151,8 +151,14 @@ func (c *customerPersistence) GetAllCustomers(ctx context.Context,
 }
 
 func (c *customerPersistence) GetIncomingCustomerMetrics(ctx context.Context,
-	arg db.GetIncomingCustomerMetricsParams) (*db.GetIncomingCustomerMetricsRow, error) {
-	ic, err := c.persistenceQueries.GetIncomingCustomerMetrics(ctx, arg)
+	arg dto.GetIncomingCustomerMetricsParams) (*dto.GetIncomingCustomerMetrics, error) {
+	ic, err := c.persistenceQueries.GetIncomingCustomerMetrics(ctx, db.GetIncomingCustomerMetricsParams{
+		MerchantID:  arg.MerchantID,
+		CreatedAt:   arg.CurrWindowStart,
+		CreatedAt_2: arg.CurrWindowEnd,
+		CreatedAt_3: arg.PrevWindowStart,
+		CreatedAt_4: arg.PrevWindowEnd,
+	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err = errors.ErrNoRecordFound.Wrap(err, "incoming customer metrics not found")
@@ -167,5 +173,10 @@ func (c *customerPersistence) GetIncomingCustomerMetrics(ctx context.Context,
 		return nil, err
 	}
 
-	return &ic, nil
+	return &dto.GetIncomingCustomerMetrics{
+		CountCurrent:  ic.CountCurrent,
+		CountPrevious: ic.CountPrevious,
+		Diff:          ic.Diff,
+		PctDiff:       ic.PctDiff,
+	}, nil
 }

@@ -121,6 +121,11 @@ type ZemenBank interface {
 type Customer interface {
 	GetAllCustomers(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.CustomerList, *response.MetaData, error)
+	GetIncomingCustomerMetrics(
+		ctx context.Context,
+		merchantID string,
+		timeLabel string,
+	) (*dto.GetIncomingCustomerMetrics, error)
 }
 type Currency interface {
 	GetAllCurrencies(ctx context.Context, param pagewave.PgnFltQueryParams) (*[]dto.Currency, *response.MetaData, error)

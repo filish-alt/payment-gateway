@@ -87,3 +87,38 @@ func (c ValidateCustomerConsent) Validate() error {
 		),
 	)
 }
+
+// GetIncomingCustomerMetricsParams defines the input parameters for
+// querying incoming customer metrics across two time windows.
+type GetIncomingCustomerMetricsParams struct {
+	// MerchantID is the unique identifier for the merchant.
+	MerchantID uuid.UUID `json:"merchant_id"`
+
+	// CurrWindowStart is the start of the current analysis window.
+	CurrWindowStart time.Time `json:"curr_window_start"`
+
+	// CurrWindowEnd is the end of the current analysis window.
+	CurrWindowEnd time.Time `json:"curr_window_end"`
+
+	// PrevWindowStart is the start of the previous comparison window.
+	PrevWindowStart time.Time `json:"prev_window_start"`
+
+	// PrevWindowEnd is the end of the previous comparison window.
+	PrevWindowEnd time.Time `json:"prev_window_end"`
+}
+
+// GetIncomingCustomerMetrics defines the result of the incoming customer
+// metrics query, including counts and differences.
+type GetIncomingCustomerMetrics struct {
+	// CountCurrent is the number of incoming customers in the current window.
+	CountCurrent int64 `json:"count_current"`
+
+	// CountPrevious is the number of incoming customers in the previous window.
+	CountPrevious int64 `json:"count_previous"`
+
+	// Diff is the absolute difference between current and previous counts.
+	Diff int32 `json:"diff"`
+
+	// PctDiff is the percentage difference; can be nil if CountPrevious is zero.
+	PctDiff any `json:"pct_diff,omitempty"`
+}

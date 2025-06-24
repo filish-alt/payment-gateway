@@ -84,3 +84,32 @@ func (cu *customer) GetAllCustomers(c *gin.Context) {
 
 	response.SendSuccessResponse(c, http.StatusOK, result, metadata)
 }
+
+// GetIncomingCustomerMetrics
+//
+//	@Summary		Get Incoming Customer Metrics
+//	@Description	Compute current and previous window metrics for new customers.
+//	@Tags			Customers
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id		path		string	true	"Merchant ID"
+//	@param			time_label		query		string	true	"Time label (e.g. '1 day', '7 days', '15 days', '1 month', '1 year')"
+//	@Success		200	{object}	doc.SuccessResponse{data=dto.GetIncomingCustomerMetrics}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request or server error"
+//	@Router			/merchants/{merchant_id}/customers/incoming-metrics [get]
+//	@security		BearerAuth
+func (c *customer) GetIncomingCustomerMetrics(ctx *gin.Context) {
+	reqCtx, cancel := context.WithTimeout(ctx.Request.Context(), c.contextTimeout)
+	defer cancel()
+
+	merchantID := ctx.Param("merchant_id")
+	timeLabel := ctx.Query("time_label")
+
+	data, err := c.customerModule.GetIncomingCustomerMetrics(reqCtx, merchantID, timeLabel)
+	if err != nil {
+		_ = ctx.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(ctx, http.StatusOK, data, nil)
+}

@@ -2,15 +2,18 @@ package customer
 
 import (
 	"context"
+	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
+	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -126,4 +129,52 @@ func (c *customer) GetAllCustomers(ctx context.Context,
 	}
 
 	return c.customerStorage.GetAllCustomers(ctx, filter)
+}
+
+func (c *customer) GetIncomingCustomerMetrics(
+	ctx context.Context,
+	merchantID string,
+	timeLabel string,
+) (*dto.GetIncomingCustomerMetrics, error) {
+	ID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+		c.log.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+		return nil, err
+	}
+
+	now := time.Now().UTC()
+
+	var duration time.Duration
+	switch timeLabel {
+	case "1 day":
+		duration = 24 * time.Hour
+	case "7 days":
+		duration = 7 * 24 * time.Hour
+	case "15 days":
+		duration = 15 * 24 * time.Hour
+	case "1 month":
+		duration = 30 * 24 * time.Hour // Approximate
+	case "1 year":
+		duration = 365 * 24 * time.Hour // Approximate
+	default:
+		err := errors.ErrBadRequest.New(fmt.Sprintf("unsupported timeLabel: %s", timeLabel))
+		c.log.Error(ctx, "unsupported timeLabel:", zap.String("timeLabel", timeLabel))
+		return nil, err
+	}
+
+	currEnd := now
+	currStart := now.Add(-duration)
+	prevEnd := currStart
+	prevStart := currStart.Add(-duration)
+
+	args := dto.GetIncomingCustomerMetricsParams{
+		MerchantID:      ID,
+		CurrWindowStart: currStart,
+		CurrWindowEnd:   currEnd,
+		PrevWindowStart: prevStart,
+		PrevWindowEnd:   prevEnd,
+	}
+
+	return c.customerStorage.GetIncomingCustomerMetrics(ctx, args)
 }
