@@ -76,7 +76,6 @@ func (u *uploadAssetTest) iAmALoggedInUser() error {
 
 	return err
 }
-
 func (u *uploadAssetTest) assetUploadingHasTheFollowingConfigurations(_ *godog.Table) error {
 	return nil // met with viper configuration file
 }

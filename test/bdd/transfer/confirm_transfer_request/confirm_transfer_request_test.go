@@ -303,7 +303,7 @@ func (c *confirmTransferRequest) iWantedToConfirmTheTransferRequest(method strin
 		}
 	}
 
-	c.apiTest.URL = "/v2/transfers/" + c.id.String()
+	c.apiTest.URL = "/v2/internal/transfers/" + c.id.String()
 
 	return nil
 }

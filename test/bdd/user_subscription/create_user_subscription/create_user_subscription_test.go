@@ -337,7 +337,7 @@ func (s *createUserSubscriptionTest) theCustomerSelectsASubscriptionPlanFromTheL
 }
 
 func (s *createUserSubscriptionTest) theUserSendsCreateUserSubscriptionRequest() error {
-	s.apiTest.URL = "/v2/subscriptions"
+	s.apiTest.URL = "/v2/internal/subscriptions"
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SetHeader("Authorization", "Bearer "+s.token)
 	s.apiTest.SendRequest()

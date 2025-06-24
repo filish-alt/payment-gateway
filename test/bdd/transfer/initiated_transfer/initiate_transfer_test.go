@@ -147,7 +147,7 @@ func (i *initiateTransferRequest) iAmLoggedInAsAMerchantUser() error {
 }
 
 func (i *initiateTransferRequest) iClickOnSubmitTransfer() error {
-	i.apiTest.URL = "/v2/transfers"
+	i.apiTest.URL = "/v2/internal/transfers"
 	i.apiTest.Method = http.MethodPost
 	i.apiTest.SetHeader("Content-Type", "application/json")
 	i.apiTest.SetHeader("Authorization", "Bearer "+i.token)
