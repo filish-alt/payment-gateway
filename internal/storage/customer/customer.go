@@ -149,3 +149,23 @@ func (c *customerPersistence) GetAllCustomers(ctx context.Context,
 
 	return result, metadata, nil
 }
+
+func (c *customerPersistence) GetIncomingCustomerMetrics(ctx context.Context,
+	arg db.GetIncomingCustomerMetricsParams) (*db.GetIncomingCustomerMetricsRow, error) {
+	ic, err := c.persistenceQueries.GetIncomingCustomerMetrics(ctx, arg)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err = errors.ErrNoRecordFound.Wrap(err, "incoming customer metrics not found")
+			c.logger.Error(ctx, "incoming customer metrics  not found", zap.Error(err))
+
+			return nil, err
+		}
+
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get incoming customer metrics")
+		c.logger.Error(ctx, "unable to find incoming customer metrics", zap.Error(err))
+
+		return nil, err
+	}
+
+	return &ic, nil
+}

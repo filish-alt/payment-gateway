@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
 
@@ -79,6 +80,8 @@ type Customer interface {
 		param pagewave.FilterParams) ([]dto.CustomerList, *response.MetaData, error)
 	GetCustomerByPhoneNum(ctx context.Context,
 		phone string, merchantID uuid.UUID) (*dto.Customer, error)
+	GetIncomingCustomerMetrics(ctx context.Context,
+		arg db.GetIncomingCustomerMetricsParams) (*db.GetIncomingCustomerMetricsRow, error)
 }
 
 type Merchant interface {
