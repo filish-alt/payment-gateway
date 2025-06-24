@@ -11,77 +11,66 @@ RETURNING *;
 -- name: GetCustomerByPhoneNum :one
 SELECT * from customers where phone_number = $1 and merchant_id=$2;
 
-
 -- name: GetIncomingCustomerMetrics :one
-WITH params AS (
-  SELECT
-    $1::UUID         AS merchant_id,
-    $2::TEXT         AS period_label,
-    $3::TIMESTAMPTZ  AS curr_window_start,
-    $4::TIMESTAMPTZ  AS curr_window_end,
-    $5::TIMESTAMPTZ  AS prev_window_start,
-    $6::TIMESTAMPTZ  AS prev_window_end
-)
+-- @param merchant_id uuid
+-- @param curr_window_start timestamptz
+-- @param curr_window_end timestamptz
+-- @param prev_window_start timestamptz
+-- @param prev_window_end timestamptz
 SELECT
-  p.period_label,
+  COUNT(*) FILTER (
+    WHERE c.created_at >= $2
+      AND c.created_at <  $3
+  ) AS count_current,
 
   COUNT(*) FILTER (
-    WHERE c.created_at >= p.curr_window_start
-      AND c.created_at <  p.curr_window_end
-  )                AS count_current,
-
-  COUNT(*) FILTER (
-    WHERE c.created_at >= p.prev_window_start
-      AND c.created_at <  p.prev_window_end
-  )                AS count_previous,
+    WHERE c.created_at >= $4
+      AND c.created_at <  $5
+  ) AS count_previous,
 
   (
     COUNT(*) FILTER (
-      WHERE c.created_at >= p.curr_window_start
-        AND c.created_at <  p.curr_window_end
+      WHERE c.created_at >= $2
+        AND c.created_at <  $3
     )
     -
     COUNT(*) FILTER (
-      WHERE c.created_at >= p.prev_window_start
-        AND c.created_at <  p.prev_window_end
+      WHERE c.created_at >= $4
+        AND c.created_at <  $5
     )
-  )                AS diff,
+  ) AS diff,
 
   CASE
     WHEN COUNT(*) FILTER (
-           WHERE c.created_at >= p.prev_window_start
-             AND c.created_at <  p.prev_window_end
+           WHERE c.created_at >= $4
+             AND c.created_at <  $5
          ) = 0
     THEN NULL
     ELSE ROUND(
       (
         COUNT(*) FILTER (
-          WHERE c.created_at >= p.curr_window_start
-            AND c.created_at <  p.curr_window_end
+          WHERE c.created_at >= $2
+            AND c.created_at <  $3
         )
         -
         COUNT(*) FILTER (
-          WHERE c.created_at >= p.prev_window_start
-            AND c.created_at <  p.prev_window_end
+          WHERE c.created_at >= $4
+            AND c.created_at <  $5
         )
       )::DECIMAL
       /
       NULLIF(
         COUNT(*) FILTER (
-          WHERE c.created_at >= p.prev_window_start
-            AND c.created_at <  p.prev_window_end
+          WHERE c.created_at >= $4
+            AND c.created_at <  $5
         ),
         0
       )
       * 100,
       2
     )
-  END               AS pct_diff
+  END AS pct_diff
 FROM customers c
-JOIN merchants m
-  ON c.merchant_id = m.id
- AND m.deleted_at IS NULL
-JOIN params p
-  ON c.merchant_id = p.merchant_id
-WHERE c.deleted_at IS NULL
-;
+JOIN merchants m ON c.merchant_id = m.id AND m.deleted_at IS NULL
+WHERE c.merchant_id = $1
+  AND c.deleted_at IS NULL;
