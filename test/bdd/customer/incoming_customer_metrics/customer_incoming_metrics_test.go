@@ -369,22 +369,6 @@ func (c *customerMetricsTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the system should display error "([^"]*)"$`, c.theSystemShouldDisplayError)
 
 	ctx.After(func(ctx context.Context, sc *godog.Scenario, scenarioErr error) (context.Context, error) {
-		// tables := []string{"merchant_keys", "branches", "customers", "merchants", "users"}
-		// for _, table := range tables {
-		// 	if cleanErr := c.pgxSeeder.Starve(test.PgxSeederTable{
-		// 		TableName: table,
-		// 	}); cleanErr != nil {
-		// 		c.Logger.Error(ctx, "failed to clean table", zap.String("table", table), zap.Error(cleanErr))
-		// 	}
-		// }
-
-		// _, truncateErr := c.Conn.Exec(ctx, `
-		// 	TRUNCATE TABLE merchant_keys, branches, customers, merchants, users RESTART IDENTITY CASCADE;
-		// `)
-		// if truncateErr != nil {
-		// 	c.Logger.Error(ctx, "failed to truncate tables", zap.Error(truncateErr))
-		// }
-
 		if err := c.pgxSeeder.Starve(test.PgxSeederTable{
 			TableName:      "users",
 			PrimaryKeyName: "id",
