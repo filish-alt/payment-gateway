@@ -2,15 +2,6 @@ Feature: Incoming Customer Metrics
   As a merchant
   I want to get metrics about incoming customers in different time windows (1 day, 7 days, 15 days, 1 month, 1 year)
   So that I can track customer acquisition trends
-  case "":
-		duration = 24 * time.Hour
-	case "":
-		duration = 7 * 24 * time.Hour
-	case "":
-		duration = 15 * 24 * time.Hour
-	case "":
-		duration = 30 * 24 * time.Hour // Approximate
-	case ""
 
   Background:
     Given A merchant is registered in the system
@@ -35,6 +26,14 @@ Feature: Incoming Customer Metrics
     Then the response should contain:
       | count_current | count_previous | diff | pct_diff |
       | 0             | 0              | 0    | 0.0      |
+
+  Scenario: Get incoming customer metrics for valid time window
+    Given I have 4 customers created in the current time window
+    And I have 0 customers created in the previous time window
+    When I request incoming customer metrics for merchant "merchant_id" with time_label "1 day"
+    Then the response should contain:
+      | count_current | count_previous | diff | pct_diff |
+      | 4             | 0              | 4    | 400.0    |
 
   @Failed
   Scenario: Request with unsupported time label
