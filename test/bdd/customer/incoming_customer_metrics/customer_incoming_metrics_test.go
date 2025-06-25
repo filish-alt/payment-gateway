@@ -266,6 +266,7 @@ func randomTimeBetween(start, end time.Time) time.Time {
 
 	// #nosec G404
 	randomDuration := time.Duration(float64(duration) * rand.Float64())
+
 	return start.Add(randomDuration)
 }
 
@@ -316,12 +317,15 @@ func (c *customerMetricsTest) theResponseShouldContain(data *godog.Table) error 
 	if _, err := fmt.Sscanf(row.Cells[0].Value, "%d", &expected.CountCurrent); err != nil {
 		return fmt.Errorf("parsing count_current: %w", err)
 	}
+
 	if _, err := fmt.Sscanf(row.Cells[1].Value, "%d", &expected.CountPrevious); err != nil {
 		return fmt.Errorf("parsing count_previous: %w", err)
 	}
+
 	if _, err := fmt.Sscanf(row.Cells[2].Value, "%d", &expected.Diff); err != nil {
 		return fmt.Errorf("parsing diff: %w", err)
 	}
+
 	if _, err := fmt.Sscanf(row.Cells[3].Value, "%f", &expected.PctDiff); err != nil {
 		return fmt.Errorf("parsing pct_diff: %w", err)
 	}
@@ -398,15 +402,17 @@ func (c *customerMetricsTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^A merchant is registered in the system$`, c.aMerchantIsRegisteredInTheSystem)
 	ctx.Step(`^I am logged in as a merchant user$`, c.iAmLoggedInAsAMerchantUser)
 	ctx.Step(`^I have the "([^"]*)" permission$`, c.iHaveThePermission)
-	ctx.Step(`^I have (\d+) customers created in the current time window$`, c.iHaveCustomersCreatedInTheCurrentTimeWindow)
-	ctx.Step(`^I have (\d+) customers created in the previous time window$`, c.iHaveCustomersCreatedInThePreviousTimeWindow)
+	ctx.Step(`^I have (\d+) customers created in the current time window$`,
+		c.iHaveCustomersCreatedInTheCurrentTimeWindow)
+	ctx.Step(`^I have (\d+) customers created in the previous time window$`,
+		c.iHaveCustomersCreatedInThePreviousTimeWindow)
 	ctx.Step(`^I request incoming customer metrics for merchant "([^"]*)" with time_label "([^"]*)"$`,
 		c.iRequestIncomingCustomerMetricsForMerchantWithTimeLabel,
 	)
 	ctx.Step(`^the response should contain:$`, c.theResponseShouldContain)
 	ctx.Step(`^the system should display error "([^"]*)"$`, c.theSystemShouldDisplayError)
 
-	ctx.After(func(ctx context.Context, _ *godog.Scenario, scenarioErr error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		if err := c.pgxSeeder.Starve(test.PgxSeederTable{
 			TableName:      "users",
 			PrimaryKeyName: "id",
