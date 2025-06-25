@@ -1,6 +1,6 @@
 Feature: Incoming Customer Metrics
   As a merchant
-  I want to get metrics about new customers in different time windows
+  I want to get metrics about incoming customers in different time windows
   So that I can track customer acquisition trends
 
   Background:
@@ -18,6 +18,14 @@ Feature: Incoming Customer Metrics
     Then the response should contain:
       | count_current | count_previous | diff | pct_diff |
       | 5             | 3              | 2    | 66.67    |
+
+  Scenario: Get incoming customer metrics for valid time window
+    Given I have 0 customers created in the current time window
+    And I have 0 customers created in the previous time window
+    When I request incoming customer metrics for merchant "merchant_id" with time_label "1 day"
+    Then the response should contain:
+      | count_current | count_previous | diff | pct_diff |
+      | 0             | 0              | 0    | 0.0      |
 
   @Failed
   Scenario: Request with unsupported time label

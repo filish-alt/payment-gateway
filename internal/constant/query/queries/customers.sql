@@ -17,73 +17,49 @@ SELECT * from customers where phone_number = $1 and merchant_id=$2;
 -- @param curr_window_end timestamptz
 -- @param prev_window_start timestamptz
 -- @param prev_window_end timestamptz
-SELECT
-  COUNT(*) FILTER (
-    WHERE c.created_at >= $2
-      AND c.created_at <  $3
-  ) AS count_current,
-
-  COUNT(*) FILTER (
-    WHERE c.created_at >= $4
-      AND c.created_at <  $5
-  ) AS count_previous,
-
-  (
+WITH aggregates AS (
+  SELECT
     COUNT(*) FILTER (
       WHERE c.created_at >= $2
         AND c.created_at <  $3
-    )
-    -
+    ) AS count_current,
+
     COUNT(*) FILTER (
       WHERE c.created_at >= $4
         AND c.created_at <  $5
-    )
-  ) AS diff,
+    ) AS count_previous
 
+  FROM customers c
+  JOIN merchants m
+    ON c.merchant_id = m.id
+   AND m.deleted_at IS NULL
+  WHERE c.merchant_id = $1
+    AND c.deleted_at IS NULL
+)
+SELECT
+  a.count_current,
+  a.count_previous,
+
+  -- diff = current – previous
+  (a.count_current - a.count_previous) AS diff,
+
+  -- pct_diff:
   COALESCE(
     CASE
-      WHEN COUNT(*) FILTER (
-            WHERE c.created_at >= $4
-              AND c.created_at <  $5
-          ) = 0
-      THEN 100.0
-      WHEN (
-            COUNT(*) FILTER (
-              WHERE c.created_at >= $2
-                AND c.created_at <  $3
-            )
-            -
-            COUNT(*) FILTER (
-              WHERE c.created_at >= $4
-                AND c.created_at <  $5
-            )
-          ) = 0
+      WHEN a.count_previous = 0
+      THEN (a.count_current * 100)::FLOAT8
+      WHEN (a.count_current - a.count_previous) = 0
       THEN 0.0
       ELSE ROUND(
-        (
-          (
-            COUNT(*) FILTER (
-              WHERE c.created_at >= $2
-                AND c.created_at <  $3
-            )
-            -
-            COUNT(*) FILTER (
-              WHERE c.created_at >= $4
-                AND c.created_at <  $5
-            )
-          )::DECIMAL
-          /
-          COUNT(*) FILTER (
-            WHERE c.created_at >= $4
-              AND c.created_at <  $5
-          )
-        ) * 100,
-        2
-      )
+             (
+               (a.count_current - a.count_previous)::DECIMAL
+               /
+               a.count_previous
+             ) * 100,
+             2
+           )::FLOAT8
     END,
     0.0
   )::FLOAT8 AS pct_diff
-FROM customers c
-JOIN merchants m ON c.merchant_id = m.id AND m.deleted_at IS NULL
-WHERE c.merchant_id = $1
-  AND c.deleted_at IS NULL;
+
+FROM aggregates a;
