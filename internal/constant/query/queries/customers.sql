@@ -40,36 +40,49 @@ SELECT
     )
   ) AS diff,
 
-  CASE
-    WHEN COUNT(*) FILTER (
-           WHERE c.created_at >= $4
-             AND c.created_at <  $5
-         ) = 0
-    THEN NULL
-    ELSE ROUND(
-      (
-        COUNT(*) FILTER (
-          WHERE c.created_at >= $2
-            AND c.created_at <  $3
-        )
-        -
-        COUNT(*) FILTER (
-          WHERE c.created_at >= $4
-            AND c.created_at <  $5
-        )
-      )::DECIMAL
-      /
-      NULLIF(
-        COUNT(*) FILTER (
-          WHERE c.created_at >= $4
-            AND c.created_at <  $5
-        ),
-        0
+  COALESCE(
+    CASE
+      WHEN COUNT(*) FILTER (
+            WHERE c.created_at >= $4
+              AND c.created_at <  $5
+          ) = 0
+      THEN 100.0
+      WHEN (
+            COUNT(*) FILTER (
+              WHERE c.created_at >= $2
+                AND c.created_at <  $3
+            )
+            -
+            COUNT(*) FILTER (
+              WHERE c.created_at >= $4
+                AND c.created_at <  $5
+            )
+          ) = 0
+      THEN 0.0
+      ELSE ROUND(
+        (
+          (
+            COUNT(*) FILTER (
+              WHERE c.created_at >= $2
+                AND c.created_at <  $3
+            )
+            -
+            COUNT(*) FILTER (
+              WHERE c.created_at >= $4
+                AND c.created_at <  $5
+            )
+          )::DECIMAL
+          /
+          COUNT(*) FILTER (
+            WHERE c.created_at >= $4
+              AND c.created_at <  $5
+          )
+        ) * 100,
+        2
       )
-      * 100,
-      2
-    )
-  END AS pct_diff
+    END,
+    0.0
+  )::FLOAT8 AS pct_diff
 FROM customers c
 JOIN merchants m ON c.merchant_id = m.id AND m.deleted_at IS NULL
 WHERE c.merchant_id = $1

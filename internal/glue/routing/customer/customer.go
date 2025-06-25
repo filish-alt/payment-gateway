@@ -49,7 +49,7 @@ func InitRoute(grp *gin.RouterGroup,
 		{
 			Method:  http.MethodGet,
 			Handler: handler.GetIncomingCustomerMetrics,
-			Path:    "customers/incoming-metrics",
+			Path:    "/customers/incoming-metrics",
 			Domain: []state.Domain{
 				authDomains.Merchant,
 			},
