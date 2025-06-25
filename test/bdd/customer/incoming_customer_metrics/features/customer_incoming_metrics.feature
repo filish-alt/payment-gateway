@@ -1,7 +1,16 @@
 Feature: Incoming Customer Metrics
   As a merchant
-  I want to get metrics about incoming customers in different time windows
+  I want to get metrics about incoming customers in different time windows (1 day, 7 days, 15 days, 1 month, 1 year)
   So that I can track customer acquisition trends
+  case "":
+		duration = 24 * time.Hour
+	case "":
+		duration = 7 * 24 * time.Hour
+	case "":
+		duration = 15 * 24 * time.Hour
+	case "":
+		duration = 30 * 24 * time.Hour // Approximate
+	case ""
 
   Background:
     Given A merchant is registered in the system

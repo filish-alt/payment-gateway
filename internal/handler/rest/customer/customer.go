@@ -98,18 +98,18 @@ func (cu *customer) GetAllCustomers(c *gin.Context) {
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request or server error"
 //	@Router			/merchants/{merchant_id}/customers/incoming-metrics [get]
 //	@security		BearerAuth
-func (c *customer) GetIncomingCustomerMetrics(ctx *gin.Context) {
-	reqCtx, cancel := context.WithTimeout(ctx.Request.Context(), c.contextTimeout)
+func (cu *customer) GetIncomingCustomerMetrics(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), cu.contextTimeout)
 	defer cancel()
 
-	merchantID := ctx.Param("merchant_id")
-	timeLabel := ctx.Query("time_label")
+	merchantID := c.Param("merchant_id")
+	timeLabel := c.Query("time_label")
 
-	data, err := c.customerModule.GetIncomingCustomerMetrics(reqCtx, merchantID, timeLabel)
+	data, err := cu.customerModule.GetIncomingCustomerMetrics(ctx, merchantID, timeLabel)
 	if err != nil {
-		_ = ctx.Error(err)
+		_ = c.Error(err)
 		return
 	}
 
-	response.SendSuccessResponse(ctx, http.StatusOK, data, nil)
+	response.SendSuccessResponse(c, http.StatusOK, data, nil)
 }

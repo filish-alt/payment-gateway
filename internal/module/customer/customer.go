@@ -139,13 +139,16 @@ func (c *customer) GetIncomingCustomerMetrics(
 	ID, err := uuid.Parse(merchantID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+
 		c.log.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+
 		return nil, err
 	}
 
 	now := time.Now().UTC()
 
 	var duration time.Duration
+
 	switch timeLabel {
 	case "1 day":
 		duration = 24 * time.Hour
@@ -160,6 +163,7 @@ func (c *customer) GetIncomingCustomerMetrics(
 	default:
 		err := errors.ErrBadRequest.New(fmt.Sprintf("unsupported timeLabel: %s", timeLabel))
 		c.log.Error(ctx, "unsupported timeLabel:", zap.String("timeLabel", timeLabel))
+
 		return nil, err
 	}
 

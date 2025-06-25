@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"math/rand/v2"
+	"math/rand/v2" // #nosec G404
 	"net/http"
 	"net/url"
 	"paymentgateway/internal/constant"
@@ -190,6 +190,7 @@ func (c *customerMetricsTest) iAmLoggedInAsAMerchantUser() error {
 	}
 
 	c.acc, err = sso.GetAccessTokenFor(userSSO, &c.Platform.SSO)
+
 	return err
 }
 
@@ -200,6 +201,7 @@ func (c *customerMetricsTest) iHaveThePermission(perm string) error {
 	}
 
 	_, err := c.AssignRole(userSSO, c.merchant.ID.String(), "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 
@@ -209,6 +211,7 @@ func (c *customerMetricsTest) iHaveCustomersCreatedInTheCurrentTimeWindow(count 
 		start: now.Add(-24 * time.Hour).UTC(),
 		end:   now.UTC(),
 	}
+
 	return c.createCustomers(count, c.currentWindow.start, c.currentWindow.end)
 }
 
@@ -217,13 +220,17 @@ func (c *customerMetricsTest) iHaveCustomersCreatedInThePreviousTimeWindow(count
 		start: c.currentWindow.start.Add(-24 * time.Hour).UTC(),
 		end:   c.currentWindow.start.UTC(),
 	}
+
 	return c.createCustomers(count, c.previousWindow.start, c.previousWindow.end)
 }
 
 func (c *customerMetricsTest) createCustomers(count int, start, end time.Time) error {
 	for i := 0; i < count; i++ {
 		// Generate random 9-digit number (251 + 9 digits = 12 digits total)
-		phoneNumber := fmt.Sprintf("251%09d", rand.IntN(1_000_000_000))
+		phoneNumber := fmt.Sprintf(
+			"251%09d",
+			rand.IntN(1_000_000_000), // #nosec G404
+		)
 
 		cust := map[string]interface{}{
 			"id":           uuid.New(),
@@ -233,6 +240,7 @@ func (c *customerMetricsTest) createCustomers(count int, start, end time.Time) e
 			"email":        fmt.Sprintf("customer%d@example.com", i),
 			"created_at":   randomTimeBetween(start, end),
 		}
+
 		err := c.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "customers",
 			PrimaryKeyName: "id",
@@ -242,6 +250,7 @@ func (c *customerMetricsTest) createCustomers(count int, start, end time.Time) e
 			return fmt.Errorf("failed to create customer with phone %s: %w", phoneNumber, err)
 		}
 	}
+
 	return nil
 }
 
@@ -249,15 +258,20 @@ func randomTimeBetween(start, end time.Time) time.Time {
 	if end.Before(start) {
 		return start
 	}
+
 	duration := end.Sub(start)
 	if duration <= 0 {
 		return start
 	}
+
+	// #nosec G404
 	randomDuration := time.Duration(float64(duration) * rand.Float64())
 	return start.Add(randomDuration)
 }
 
-func (c *customerMetricsTest) iRequestIncomingCustomerMetricsForMerchantWithTimeLabel(merchantID, timeLabel string) error {
+func (c *customerMetricsTest) iRequestIncomingCustomerMetricsForMerchantWithTimeLabel(
+	merchantID, timeLabel string,
+) error {
 	effectiveID := merchantID
 	if merchantID == "merchant_id" {
 		effectiveID = c.merchant.ID.String()
@@ -272,6 +286,7 @@ func (c *customerMetricsTest) iRequestIncomingCustomerMetricsForMerchantWithTime
 	c.apiTest.Method = http.MethodGet
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -297,35 +312,54 @@ func (c *customerMetricsTest) theResponseShouldContain(data *godog.Table) error 
 		return fmt.Errorf("expected 4 columns in data table")
 	}
 
-	// Parse each cell value
-	fmt.Sscanf(row.Cells[0].Value, "%d", &expected.CountCurrent)
-	fmt.Sscanf(row.Cells[1].Value, "%d", &expected.CountPrevious)
-	fmt.Sscanf(row.Cells[2].Value, "%d", &expected.Diff)
-	fmt.Sscanf(row.Cells[3].Value, "%f", &expected.PctDiff)
+	// **CHECK return values of fmt.Sscanf**
+	if _, err := fmt.Sscanf(row.Cells[0].Value, "%d", &expected.CountCurrent); err != nil {
+		return fmt.Errorf("parsing count_current: %w", err)
+	}
+	if _, err := fmt.Sscanf(row.Cells[1].Value, "%d", &expected.CountPrevious); err != nil {
+		return fmt.Errorf("parsing count_previous: %w", err)
+	}
+	if _, err := fmt.Sscanf(row.Cells[2].Value, "%d", &expected.Diff); err != nil {
+		return fmt.Errorf("parsing diff: %w", err)
+	}
+	if _, err := fmt.Sscanf(row.Cells[3].Value, "%f", &expected.PctDiff); err != nil {
+		return fmt.Errorf("parsing pct_diff: %w", err)
+	}
 
 	type responseWrapper struct {
 		OK   bool                           `json:"ok"`
 		Data dto.GetIncomingCustomerMetrics `json:"data"`
 	}
+
 	var wrapper responseWrapper
+
 	body = c.apiTest.ResponseBody
 	if err := json.Unmarshal(body, &wrapper); err != nil {
 		return fmt.Errorf("failed to unmarshal response: %w", err)
 	}
+
 	actual := wrapper.Data
 
 	if actual.CountCurrent != expected.CountCurrent {
-		return fmt.Errorf("expected count_current %d, got %d", expected.CountCurrent, actual.CountCurrent)
+		return fmt.Errorf("expected count_current %d, got %d",
+			expected.CountCurrent, actual.CountCurrent)
 	}
+
 	if actual.CountPrevious != expected.CountPrevious {
-		return fmt.Errorf("expected count_previous %d, got %d", expected.CountPrevious, actual.CountPrevious)
+		return fmt.Errorf("expected count_previous %d, got %d",
+			expected.CountPrevious, actual.CountPrevious)
 	}
+
 	if actual.Diff != expected.Diff {
-		return fmt.Errorf("expected diff %d, got %d", expected.Diff, actual.Diff)
+		return fmt.Errorf("expected diff %d, got %d",
+			expected.Diff, actual.Diff)
 	}
+
 	if fmt.Sprintf("%.2f", actual.PctDiff) != fmt.Sprintf("%.2f", expected.PctDiff) {
-		return fmt.Errorf("expected pct_diff %.2f, got %.2f", expected.PctDiff, actual.PctDiff)
+		return fmt.Errorf("expected pct_diff %.2f, got %.2f",
+			expected.PctDiff, actual.PctDiff)
 	}
+
 	return nil
 }
 
@@ -349,13 +383,15 @@ func (c *customerMetricsTest) theSystemShouldDisplayError(expectedMsg string) er
 	if errorResp.Error.Message != expectedMsg {
 		return fmt.Errorf("expected error '%s', got '%s'", expectedMsg, errorResp.Error.Message)
 	}
+
 	return nil
 }
 
 func (c *customerMetricsTest) InitializeScenario(ctx *godog.ScenarioContext) {
-	ctx.Before(func(ctx context.Context, sc *godog.Scenario) (context.Context, error) {
+	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		c.apiTest.ResetResponse()
 		c.apiTest.SetHeader("Content-Type", "application/json")
+
 		return ctx, nil
 	})
 
@@ -364,11 +400,13 @@ func (c *customerMetricsTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I have the "([^"]*)" permission$`, c.iHaveThePermission)
 	ctx.Step(`^I have (\d+) customers created in the current time window$`, c.iHaveCustomersCreatedInTheCurrentTimeWindow)
 	ctx.Step(`^I have (\d+) customers created in the previous time window$`, c.iHaveCustomersCreatedInThePreviousTimeWindow)
-	ctx.Step(`^I request incoming customer metrics for merchant "([^"]*)" with time_label "([^"]*)"$`, c.iRequestIncomingCustomerMetricsForMerchantWithTimeLabel)
+	ctx.Step(`^I request incoming customer metrics for merchant "([^"]*)" with time_label "([^"]*)"$`,
+		c.iRequestIncomingCustomerMetricsForMerchantWithTimeLabel,
+	)
 	ctx.Step(`^the response should contain:$`, c.theResponseShouldContain)
 	ctx.Step(`^the system should display error "([^"]*)"$`, c.theSystemShouldDisplayError)
 
-	ctx.After(func(ctx context.Context, sc *godog.Scenario, scenarioErr error) (context.Context, error) {
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, scenarioErr error) (context.Context, error) {
 		if err := c.pgxSeeder.Starve(test.PgxSeederTable{
 			TableName:      "users",
 			PrimaryKeyName: "id",
@@ -392,6 +430,7 @@ func (c *customerMetricsTest) InitializeScenario(ctx *godog.ScenarioContext) {
 			c.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }
