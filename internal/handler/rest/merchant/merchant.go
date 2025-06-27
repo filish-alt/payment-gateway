@@ -261,8 +261,16 @@ func (m *merchant) AddMerchantBankAccountAccount(c *gin.Context) {
 
 		return
 	}
+	mID, _, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
+	if err != nil {
+		m.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
 
-	account, err := m.module.AddMerchantBankAccount(ctx, payment)
+		_ = c.Error(err)
+
+		return
+	}
+	account, err := m.module.AddMerchantBankAccount(ctx, payment, mID)
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -299,8 +307,16 @@ func (m *merchant) UpdateMerchantBankAccount(c *gin.Context) {
 
 		return
 	}
+	mID, _, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
+	if err != nil {
+		m.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
 
-	data, err := m.module.UpdateMerchantBankAccount(ctx, c.Param("id"), body)
+		_ = c.Error(err)
+
+		return
+	}
+	data, err := m.module.UpdateMerchantBankAccount(ctx, c.Param("id"), body, mID)
 	if err != nil {
 		_ = c.Error(err)
 		return

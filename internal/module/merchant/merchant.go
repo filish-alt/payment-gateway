@@ -614,7 +614,7 @@ func (m *merchant) GetListOfMerchants(ctx context.Context,
 
 func (m *merchant) AddMerchantBankAccount(
 	ctx context.Context,
-	param dto.CreateBankAccount) (*dto.MerchantBankAccount, error) {
+	param dto.CreateBankAccount, mID string) (*dto.MerchantBankAccount, error) {
 	paymentmethods, _, err := m.paymentMethod.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
 	if err != nil {
 		return nil, err
@@ -640,20 +640,10 @@ func (m *merchant) AddMerchantBankAccount(
 
 		return nil, err
 	}
-
-	mID, ok := ctx.Value("x-tenant").(string)
-	if !ok {
-		err := errors.ErrInvalidUserInput.New("unable to fetch merchant id")
-
-		m.logger.Error(ctx, "unable to fetch merchant id", zap.String("merchant-id", mID))
-
-		return nil, err
-	}
-
 	merchantID, err := uuid.Parse(mID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
-		m.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
+		m.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", mID), zap.Error(err))
 
 		return nil, err
 	}
@@ -664,23 +654,14 @@ func (m *merchant) AddMerchantBankAccount(
 func (m *merchant) UpdateMerchantBankAccount(
 	ctx context.Context,
 	id string,
-	param dto.UpdateMerchantBankAccount) (*dto.MerchantBankAccount, error) {
+	param dto.UpdateMerchantBankAccount,
+	mID string) (*dto.MerchantBankAccount, error) {
 	if err := param.Validate(); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input for update merchant bank account")
 		m.logger.Error(ctx, "invalid user input for update merchant bank account", zap.Error(err))
 
 		return nil, err
 	}
-
-	mID, ok := ctx.Value("x-tenant").(string)
-	if !ok {
-		err := errors.ErrInvalidUserInput.New("unable to fetch merchant id")
-
-		m.logger.Error(ctx, "unable to fetch merchant id", zap.String("merchant-id", mID))
-
-		return nil, err
-	}
-
 	merchantID, err := uuid.Parse(mID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "unable to parse merchant id to uuid")

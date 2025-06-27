@@ -163,11 +163,10 @@ func (s *userSubscription) CancelSubscription(
 
 		return nil, err
 	}
-
-	merchantID := uuid.Nil
-	if merchantID, err = uuid.Parse(mID); err != nil {
+	merchantID, err := uuid.Parse(mID)
+	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
-		s.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
+		s.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", mID), zap.Error(err))
 		return nil, err
 	}
 

@@ -78,7 +78,7 @@ func (t *transfer) Create(ctx context.Context, param dto.CreateTransfer, mID, do
 	merchantID, err := uuid.Parse(mID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
-		t.log.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
+		t.log.Error(ctx, "invalid merchant id", zap.Any("merchant-id", mID), zap.Error(err))
 		return nil, err
 	}
 	merchant, err := t.merchantPersistence.GetMerchantByID(ctx, merchantID)
@@ -112,7 +112,7 @@ func (t *transfer) Confirm(ctx context.Context, param string, mID string) (*dto.
 	merchantID, err := uuid.Parse(mID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
-		t.log.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
+		t.log.Error(ctx, "invalid merchant id", zap.Any("merchant-id", mID), zap.Error(err))
 
 		return nil, err
 	}

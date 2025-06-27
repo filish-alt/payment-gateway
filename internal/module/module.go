@@ -83,11 +83,11 @@ type Merchant interface {
 		mID1 string) (*dto.Merchant, error)
 	GetListOfMerchants(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.Merchant, *response.MetaData, error)
-	AddMerchantBankAccount(ctx context.Context, param dto.CreateBankAccount) (*dto.MerchantBankAccount, error)
+	AddMerchantBankAccount(ctx context.Context, param dto.CreateBankAccount, mID string) (*dto.MerchantBankAccount, error)
 	UpdateMerchantBankAccount(
 		ctx context.Context,
 		id string,
-		param dto.UpdateMerchantBankAccount) (*dto.MerchantBankAccount, error)
+		param dto.UpdateMerchantBankAccount, mID string) (*dto.MerchantBankAccount, error)
 	AssignAdminRole(ctx context.Context, param opa.TenantUsersRole) error
 	CreatePartnerMerchant(ctx context.Context, req dto.CreatePartnerMerchantParams,
 		merchantID string, domain constant.Domain) (
@@ -168,6 +168,7 @@ type User interface {
 	GetUsers(
 		ctx context.Context,
 		param pagewave.PgnFltQueryParams,
+		mID string,
 	) ([]dto.Users, *response.MetaData, error)
 	GetUserByPhone(ctx context.Context, phone string) (*dto.UserInfo, error)
 	InviteUser(ctx context.Context, phone string, invitationType constant.InvitationType) error
@@ -176,7 +177,7 @@ type User interface {
 type Permission interface {
 	GetAllPermissions(ctx context.Context, authParam opa.Request) ([]opa.Permission, error)
 	ListDomainPermissions(ctx context.Context) ([]dto.UserPermissions, error)
-	GetUserPermissionsWithinTenant(ctx context.Context) ([]opa.Permission, error)
+	GetUserPermissionsWithinTenant(ctx context.Context, userID, tenant string) ([]opa.Permission, error)
 }
 
 type PaymentIntent interface {
