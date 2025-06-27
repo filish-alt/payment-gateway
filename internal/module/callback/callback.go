@@ -192,7 +192,7 @@ func (c *callback) InitiateFailedCallbacks(ctx context.Context) {
 	}
 }
 
-func (c *callback) TiggerCallbackByID(ctx context.Context, callbackID string) error {
+func (c *callback) TiggerCallbackByID(ctx context.Context, callbackID string, domain string) error {
 	cID, err := uuid.Parse(callbackID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "unable to parse callback id")
@@ -226,15 +226,6 @@ func (c *callback) TiggerCallbackByID(ctx context.Context, callbackID string) er
 
 		return err
 	}
-	// Check if the domain is valid
-	domain, ok := ctx.Value("x-domain").(string)
-	if !ok {
-		err = errors.ErrBadRequest.New("domain not found in context")
-		c.logger.Error(ctx, "domain not found in context", zap.Error(err))
-
-		return err
-	}
-
 	if domain == string(constant.Merchant) {
 		// Check if the callback trigger count has exceeded the limit
 		if callback.TriggerCount >= c.callBackConfig.TriggerLimit {

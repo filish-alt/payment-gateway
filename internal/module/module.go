@@ -32,7 +32,9 @@ type UserSubscription interface {
 	InitiateRecurringPayment(ctx context.Context)
 	ConfirmCancelDDMCallback(ctx context.Context, req telebirr.Result) error
 	ConfirmQueryDDMCallBack(ctx context.Context, req telebirr.DDMQueryResult) error
-	CancelSubscription(ctx context.Context, req dto.CancelUserSubscriptions,
+	CancelSubscription(ctx context.Context,
+		req dto.CancelUserSubscriptions,
+		mID string,
 		id string) (*dto.UserSubscription, error)
 	GetListOfUserSubscriptions(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.UserSubscriptionList, *response.MetaData, error)
@@ -225,7 +227,7 @@ type Callback interface {
 		param pagewave.PgnFltQueryParams) ([]dto.CallBack, *response.MetaData, error)
 	GetCallbackHistoryList(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.CallbackHistory, *response.MetaData, error)
-	TiggerCallbackByID(ctx context.Context, callbackID string) error
+	TiggerCallbackByID(ctx context.Context, callbackID, domain string) error
 }
 type Account interface {
 	GetAccountDetail(ctx context.Context, merchantID string) (*dto.AccountDetail, error)
