@@ -140,7 +140,7 @@ func (m *addConfigTest) theUserProvideTheFollowingInformation(conf *godog.Table)
 }
 
 func (m *addConfigTest) theUserSendsTheAddConfigRequest() error {
-	m.apiTest.URL = "/v2/system/configs"
+	m.apiTest.URL = "/api/v2/system/configs"
 	m.apiTest.Method = http.MethodPost
 	m.apiTest.SetHeader("Authorization", "Bearer "+m.acc)
 

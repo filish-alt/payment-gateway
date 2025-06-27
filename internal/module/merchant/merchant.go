@@ -80,7 +80,7 @@ type AccountRequest struct {
 }
 
 func (m *merchant) CreateMerchant(ctx context.Context,
-	param dto.Merchant, isPartner bool) (*dto.Merchant, error) {
+	param dto.Merchant, domain constant.Domain) (*dto.Merchant, error) {
 	pm, _, err := m.paymentMethod.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
 	if err != nil {
 		return nil, err
@@ -142,8 +142,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 		},
 	})
 
-	if domain, ok := ctx.Value("x-domain").(string); ok &&
-		domain == string(constant.User) && !isPartner {
+	if domain == constant.User {
 		userID, ok := ctx.Value("x-user-id").(string)
 		if userID == "" || !ok {
 			err := errors.ErrInvalidUserInput.New("unable to fetch user ID")

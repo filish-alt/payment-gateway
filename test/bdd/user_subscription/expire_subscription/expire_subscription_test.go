@@ -184,7 +184,7 @@ func (e *expireUserSubscriptionTest) theCustomerTrysToCreateANewSubscription() e
 
 	e.apiTest.Body = string(body)
 	e.apiTest.Method = http.MethodPost
-	e.apiTest.URL = "/v2/internal/subscriptions"
+	e.apiTest.URL = "/api/v2/internal/subscriptions"
 	e.apiTest.SetHeader("Content-Type", "application/json")
 	e.apiTest.SetHeader("Authorization", "Bearer "+e.token)
 	e.apiTest.SendRequest()

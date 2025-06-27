@@ -181,7 +181,7 @@ func (u *updateRole) iSendARequestToUpdateTheRole() error {
 	}
 
 	tenant := merchant.ID.String()
-	u.apiTest.URL = "/v2/merchants/" + tenant + "/roles/" + u.role.ID
+	u.apiTest.URL = "/api/v2/merchants/" + tenant + "/roles/" + u.role.ID
 	u.apiTest.Method = http.MethodPatch
 	u.apiTest.SetHeader("Authorization", "Bearer "+u.acc)
 	u.apiTest.SendRequest()

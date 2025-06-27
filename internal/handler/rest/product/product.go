@@ -189,7 +189,6 @@ func (p *product) GetProductPricesList(c *gin.Context) {
 	param, err = utils.AddMerchantFilterToParam(param, mID, domain,
 		utils.FilterableFlags{
 			Merchant: true,
-			System:   true,
 			Internal: true,
 		})
 	if err != nil {

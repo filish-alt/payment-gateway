@@ -145,7 +145,7 @@ func (g *getTenantPermissionList) iHaveThePermission() error {
 }
 
 func (g *getTenantPermissionList) iSendRequestToGetMyPermissionsWithinTheSystemDomain() error {
-	g.apiTest.URL = "/v2/system/users/permissions"
+	g.apiTest.URL = "/api/v2/system/users/permissions"
 	g.apiTest.SetHeader("Content-Type", "application/json")
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
 	g.apiTest.Method = http.MethodGet

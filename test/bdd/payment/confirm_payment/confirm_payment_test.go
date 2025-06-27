@@ -298,7 +298,7 @@ func (p *confirmPaymentTest) iHaveFilledPaymentRequestForm(priceDetail *godog.Ta
 
 func (p *confirmPaymentTest) iSendRequestToConfirmPayment() error {
 	p.apiTest.Method = http.MethodPost
-	p.apiTest.URL = "/v2/checkout/payment-intents/" + p.paymentID.String() + "/confirm"
+	p.apiTest.URL = "/api/v2/checkout/payment-intents/" + p.paymentID.String() + "/confirm"
 	p.apiTest.SetHeader("Content-Type", "application/json")
 	p.apiTest.SendRequest()
 

@@ -77,7 +77,7 @@ func (m *merchantRegistrationTest) theUserProvideTheFollowingInformation(merchan
 }
 
 func (m *merchantRegistrationTest) theUserSendsTheMerchantRegistrationRequest() error {
-	m.apiTest.URL = "/v2/merchants"
+	m.apiTest.URL = "/api/v2/merchants"
 	m.apiTest.SetHeader("Authorization", "Bearer "+m.acc)
 	m.apiTest.SetHeader("Content-Type", "application/json")
 	m.apiTest.SendRequest()

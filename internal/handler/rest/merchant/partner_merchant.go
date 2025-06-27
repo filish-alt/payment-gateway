@@ -3,6 +3,7 @@ package merchant
 import (
 	"context"
 	"net/http"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
@@ -49,8 +50,16 @@ func (m merchant) CreatePartnerMerchant(c *gin.Context) {
 
 		return
 	}
+	_, domain, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
+	if err != nil {
+		m.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
 
-	res, err := m.module.CreatePartnerMerchant(ctx, pMerchant, mID)
+		_ = c.Error(err)
+
+		return
+	}
+	res, err := m.module.CreatePartnerMerchant(ctx, pMerchant, mID, constant.Domain(domain))
 	if err != nil {
 		_ = c.Error(err)
 		return

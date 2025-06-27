@@ -43,7 +43,7 @@ func TestUploadAsset(t *testing.T) {
 		DB: l.Conn,
 	}
 	l.apiTest.Method = http.MethodPost
-	l.apiTest.URL = "/v2/assets"
+	l.apiTest.URL = "/api/v2/assets"
 	l.apiTest.RunTest(t,
 		"upload asset test",
 		&src.TestOptions{

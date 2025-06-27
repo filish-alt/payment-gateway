@@ -860,7 +860,7 @@ func (t *TelebirrSubscription) theUserMandatesPaymentProviderthirdpartyidStatusS
 	return nil
 }
 func (t *TelebirrSubscription) theMerchantWalletShouldIncrementByTheAmountPaid() error {
-	t.apiTest.URL = "/v2/merchants/" + t.merchant.ID.String() + "/accounts"
+	t.apiTest.URL = "/api/v2/merchants/" + t.merchant.ID.String() + "/accounts"
 	t.apiTest.SetHeader("Content-Type", "application/json")
 	t.apiTest.SetHeader("Authorization", "Bearer "+t.acc)
 	t.apiTest.Method = http.MethodGet

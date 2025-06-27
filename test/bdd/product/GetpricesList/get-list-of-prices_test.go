@@ -260,7 +260,7 @@ func (p *GetPricesList) aCompanyHaveTheFollowingSubscriptions(plans *godog.Table
 }
 
 func (p *GetPricesList) merchantNeedsToGetThePriceList() error {
-	p.apiTest.URL = "/v2/internal/products/" + p.product.ID.String() + "/prices"
+	p.apiTest.URL = "/api/v2/internal/products/" + p.product.ID.String() + "/prices"
 	p.apiTest.Method = http.MethodGet
 	p.apiTest.SetHeader("Content-Type", "application/json")
 	p.apiTest.SetHeader("Authorization", "Bearer "+p.token)
