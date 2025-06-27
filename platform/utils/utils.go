@@ -23,7 +23,6 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git"
-	"github.com/gin-gonic/gin"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/golang-jwt/jwt"
 	"github.com/google/uuid"
@@ -349,40 +348,6 @@ func EATTime() (string, error) {
 	}
 
 	return time.Now().In(loc).Format("2006-01-02 15:04:05"), nil
-}
-
-func GetMerchantIDFromContext(c *gin.Context, timeout time.Duration) (merchantID, domain string, err error) {
-	ctx, cancel := context.WithTimeout(c.Request.Context(), timeout)
-	defer cancel()
-
-	// Extract domain from context
-	dVal := ctx.Value("x-domain")
-	domain, ok := dVal.(string)
-	if !ok || domain == "" {
-		err = errors.New("missing or invalid 'x-domain' in context")
-		return
-	}
-
-	switch constant.Domain(domain) {
-	case constant.Merchant, constant.Internal:
-		tenantVal := ctx.Value("x-tenant")
-		merchantID, ok = tenantVal.(string)
-		if !ok || merchantID == "" {
-			err = errors.New("missing or invalid 'x-tenant' in context for domain: " + domain)
-			return
-		}
-	case constant.CheckOut, constant.System:
-		merchantID = c.Param("merchant_id")
-		if merchantID == "" {
-			err = errors.New("missing 'merchant_id' from URL parameters for domain: " + domain)
-			return
-		}
-	default:
-		err = errors.New("unsupported domain: " + domain)
-		return
-	}
-
-	return
 }
 func GenerateHMAC(data, secret string) string {
 	h := hmac.New(sha256.New, []byte(secret))
