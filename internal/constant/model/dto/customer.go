@@ -87,3 +87,139 @@ func (c ValidateCustomerConsent) Validate() error {
 		),
 	)
 }
+
+// GetActiveSubscribersMetricsParams defines the input parameters for
+// querying active subscriber metrics across two time windows.
+type GetActiveSubscribersMetricsParams struct {
+	// MerchantID is the unique identifier for the merchant.
+	MerchantID uuid.UUID `json:"merchant_id"`
+
+	// CurrWindowStart is the start of the current analysis window.
+	CurrWindowStart time.Time `json:"curr_window_start"`
+
+	// CurrWindowEnd is the end of the current analysis window.
+	CurrWindowEnd time.Time `json:"curr_window_end"`
+
+	// PrevWindowStart is the start of the previous comparison window.
+	PrevWindowStart time.Time `json:"prev_window_start"`
+
+	// PrevWindowEnd is the end of the previous comparison window.
+	PrevWindowEnd time.Time `json:"prev_window_end"`
+}
+
+// GetActiveSubscribersMetrics defines the result of the active subscriber
+// metrics query, including counts and differences.
+type GetActiveSubscribersMetrics struct {
+	// CountCurrent is the number of active subscribers in the current window.
+	CountCurrent int64 `json:"count_current"`
+
+	// CountPrevious is the number of active subscribers in the previous window.
+	CountPrevious int64 `json:"count_previous"`
+
+	// Diff is the absolute difference between current and previous counts.
+	Diff int32 `json:"diff"`
+
+	// PctDiff is the percentage difference.
+	PctDiff float64 `json:"pct_diff,omitempty"`
+}
+
+// Window defines a half-open time interval [Start, End).
+type Window struct {
+	// Start is the inclusive lower bound of the window.
+	Start time.Time `json:"start" binding:"required"`
+	// End is the exclusive upper bound of the window.
+	End time.Time `json:"end"   binding:"required"`
+}
+
+// GetActiveSubscribersMetricsRequest is the payload for fetching
+// active subscriber metrics over two arbitrary windows.
+type GetActiveSubscribersMetricsRequest struct {
+	// Interval must equal the number of whole days between each window's Start and End.
+	Interval int `json:"interval" binding:"required"`
+
+	// Current is the “current” comparison window.
+	Current Window `json:"current"  binding:"required"`
+
+	// Previous is the “previous” comparison window.
+	Previous Window `json:"previous" binding:"required"`
+}
+
+// ActiveSubscribersMetricsQuery holds the five query params for the GET.
+type ActiveSubscribersMetricsQuery struct {
+	Interval        int       `form:"interval" binding:"required"`
+	CurrWindowStart time.Time `form:"curr_window_start" time_format:"2006-01-02T15:04:05Z07:00" swaggertype:"string"`
+	CurrWindowEnd   time.Time `form:"curr_window_end" time_format:"2006-01-02T15:04:05Z07:00" swaggertype:"string"`
+	PrevWindowStart time.Time `form:"prev_window_start" time_format:"2006-01-02T15:04:05Z07:00" swaggertype:"string"`
+	PrevWindowEnd   time.Time `form:"prev_window_end" time_format:"2006-01-02T15:04:05Z07:00" swaggertype:"string"`
+}
+
+// ToRequest converts the bound query into your existing request DTO.
+func (q ActiveSubscribersMetricsQuery) ToRequest() GetActiveSubscribersMetricsRequest {
+	return GetActiveSubscribersMetricsRequest{
+		Interval: q.Interval,
+		Current: Window{
+			Start: q.CurrWindowStart,
+			End:   q.CurrWindowEnd,
+		},
+		Previous: Window{
+			Start: q.PrevWindowStart,
+			End:   q.PrevWindowEnd,
+		},
+	}
+}
+
+// GetActiveSubscribersMetricsResponse is returned on success,
+// echoing back the windows plus the metric counts & diffs.
+type GetActiveSubscribersMetricsResponse struct {
+	CountCurrent  int64   `json:"count_current"`
+	CountPrevious int64   `json:"count_previous"`
+	Diff          int64   `json:"diff"`
+	PctDiff       float64 `json:"pct_diff,omitempty"`
+
+	Interval int    `json:"interval"`
+	Current  Window `json:"current"`
+	Previous Window `json:"previous"`
+}
+
+// Validate checks the window invariants on the request.
+func (r GetActiveSubscribersMetricsRequest) Validate() error {
+	// Basic required-field checks
+	if err := validation.ValidateStruct(&r,
+		validation.Field(&r.Interval, validation.Required.Error("interval is required")),
+		validation.Field(&r.Current, validation.Required),
+		validation.Field(&r.Previous, validation.Required),
+	); err != nil {
+		return err
+	}
+
+	// Validate start before end for both windows
+	if r.Current.Start.After(r.Current.End) || r.Current.Start.Equal(r.Current.End) {
+		return fmt.Errorf("current window start must be before end")
+	}
+	if r.Previous.Start.After(r.Previous.End) || r.Previous.Start.Equal(r.Previous.End) {
+		return fmt.Errorf("previous window start must be before end")
+	}
+
+	// Compute day diffs
+	currDays := int(r.Current.End.Sub(r.Current.Start).Hours() / 24)
+	prevDays := int(r.Previous.End.Sub(r.Previous.Start).Hours() / 24)
+
+	if currDays <= 0 {
+		return fmt.Errorf("current window must span at least 1 day")
+	}
+	if prevDays <= 0 {
+		return fmt.Errorf("previous window must span at least 1 day")
+	}
+	// commented out to allow unequal spans (e.g. month comparisons)
+	// if r.Interval != currDays || r.Interval != prevDays {
+	// 	return fmt.Errorf("interval (%d) must equal days between windows (current=%d, previous=%d)",
+	// 		r.Interval, currDays, prevDays)
+	// }
+
+	// Ensure previous ends on or before current starts
+	if r.Previous.End.After(r.Current.Start) {
+		return fmt.Errorf("previous window must end at or before current window start")
+	}
+
+	return nil
+}
