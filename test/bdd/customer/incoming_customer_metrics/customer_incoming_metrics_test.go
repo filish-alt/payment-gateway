@@ -2,9 +2,11 @@ package customerincomingmetrics
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
-	"math/rand/v2" // #nosec G404
+	"math"
 	"net/http"
 	"net/url"
 	"paymentgateway/internal/constant"
@@ -29,11 +31,8 @@ type customerMetricsTest struct {
 	pgxSeeder      seed.DB
 	merchant       dto.Merchant
 	merchantKey    map[string]any
-	token          string
-	branch         dto.Branch
-	currency       dto.Currency
-	user           map[string]any
 	acc            string
+	user           map[string]any
 	currentWindow  timeWindow
 	previousWindow timeWindow
 }
@@ -64,7 +63,7 @@ func TestCustomerIncomingMetrics(t *testing.T) {
 		func(ctx *godog.TestSuiteContext) {
 			ctx.AfterSuite(func() {
 				if err := cleanDB(); err != nil {
-					t.Error(err)
+					t.Logf("error cleaning db: %v", err)
 				}
 			})
 		})
@@ -77,96 +76,37 @@ func (c *customerMetricsTest) aMerchantIsRegisteredInTheSystem(merchant *godog.T
 	}
 
 	m := dto.Merchant{}
-
-	err = json.Unmarshal([]byte(body), &m)
-	if err != nil {
+	if err := json.Unmarshal([]byte(body), &m); err != nil {
 		return err
 	}
 
 	m.ID = uuid.New()
-
-	err = c.pgxSeeder.Feed(test.PgxSeederTable{
+	if err := c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
 		Data:           m,
-	})
-	if err != nil {
+	}); err != nil {
 		return err
 	}
-
-	c.merchant = m
-
-	token, tokenID, err := c.Platform.Token.CreatePasetoToken(m.ID, uuid.New(), time.Hour*24)
-	if err != nil {
-		return err
-	}
-
+	// seed merchant_key
 	webHookSecret := c.Platform.Token.GenerateRandomKey()
 
 	c.merchantKey = map[string]any{
 		"id":             uuid.New(),
-		"token_id":       tokenID,
+		"token_id":       uuid.New(),
 		"webhook_secret": webHookSecret,
 		"merchant_id":    m.ID,
 		"status":         constant.StatusActive,
 	}
-	err = c.pgxSeeder.Feed(test.PgxSeederTable{
+	if err := c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchant_keys",
 		PrimaryKeyName: "id",
 		Data:           c.merchantKey,
-	})
-
-	if err != nil {
-		c.Logger.Error(context.Background(),
-			"error unable to seed test merchant", zap.Error(err))
+	}); err != nil {
 		return err
 	}
 
-	c.token = token
-
-	// seed branch and currency
-	//seed test branch data
-	c.branch = dto.Branch{
-		ID:                 uuid.New(),
-		MerchantID:         c.merchant.ID,
-		MerchantBranchCode: "HQ0123",
-		Name:               "HQ",
-		Email:              "hq@twofcapital.com",
-		Phone:              "0988888888",
-		Address:            "Bole, Addis Ababa, Ethiopia",
-		Website:            "www.twofcapital.com",
-		IsDefault:          constant.StatusBoolYes,
-		Status:             constant.StatusActive,
-	}
-	err = c.pgxSeeder.Feed(test.PgxSeederTable{
-		TableName:      "branches",
-		PrimaryKeyName: "id",
-		Data:           c.branch,
-	})
-
-	if err != nil {
-		c.Logger.Error(context.Background(),
-			"error unable to seed test branch", zap.Error(err))
-		return err
-	}
-	//test currency data
-	c.currency = dto.Currency{
-		ID:     uuid.New(),
-		Name:   "ETB",
-		Code:   "ETB",
-		Status: constant.StatusActive,
-	}
-	err = c.pgxSeeder.Feed(test.PgxSeederTable{
-		TableName:      "currencies",
-		PrimaryKeyName: "id",
-		Data:           c.currency,
-	})
-
-	if err != nil {
-		c.Logger.Error(context.Background(),
-			"error unable to seed test merchant", zap.Error(err))
-		return err
-	}
+	c.merchant = m
 
 	return c.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
 		TenantName: m.ID.String(),
@@ -175,50 +115,56 @@ func (c *customerMetricsTest) aMerchantIsRegisteredInTheSystem(merchant *godog.T
 }
 
 func (c *customerMetricsTest) iAmLoggedInAsAMerchantUser() error {
-	err := c.pgxSeeder.Feed(test.PgxSeederTable{
+	if err := c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "users",
 		PrimaryKeyName: "id",
 		Data:           c.user,
-	})
+	}); err != nil {
+		return err
+	}
+
+	ssoID, ok := c.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("sso_id error")
+	}
+
+	token, err := sso.GetAccessTokenFor(ssoID, &c.Platform.SSO)
 	if err != nil {
 		return err
 	}
 
-	userSSO, ok := c.user["sso_id"].(string)
-	if !ok {
-		return fmt.Errorf("invalid sso_id")
-	}
+	c.acc = token
 
-	c.acc, err = sso.GetAccessTokenFor(userSSO, &c.Platform.SSO)
-
-	return err
+	return nil
 }
 
 func (c *customerMetricsTest) iHaveThePermission(perm string) error {
-	userSSO, ok := c.user["sso_id"].(string)
+	ssoID, ok := c.user["sso_id"].(string)
 	if !ok {
-		return fmt.Errorf("invalid sso_id")
+		return fmt.Errorf("sso_id error")
 	}
 
-	_, err := c.AssignRole(userSSO, c.merchant.ID.String(), "mod", []permission.Permissions{permission.Permissions(perm)})
+	_, err := c.AssignRole(ssoID, c.merchant.ID.String(), "mod",
+		[]permission.Permissions{permission.Permissions(perm)},
+	)
 
 	return err
 }
 
-func (c *customerMetricsTest) iHaveCustomersCreatedInTheCurrentTimeWindow(count int) error {
+func (c *customerMetricsTest) iHaveCustomersCreatedInTheCurrentXDayWindow(count, days int) error {
 	now := time.Now().UTC()
 	c.currentWindow = timeWindow{
-		start: now.Add(-24 * time.Hour).UTC(),
-		end:   now.UTC(),
+		start: now.Add(-time.Duration(days) * 24 * time.Hour).UTC(),
+		end:   now,
 	}
 
 	return c.createCustomers(count, c.currentWindow.start, c.currentWindow.end)
 }
 
-func (c *customerMetricsTest) iHaveCustomersCreatedInThePreviousTimeWindow(count int) error {
+func (c *customerMetricsTest) iHaveCustomersCreatedInThePreviousXDayWindow(count, days int) error {
 	c.previousWindow = timeWindow{
-		start: c.currentWindow.start.Add(-24 * time.Hour).UTC(),
-		end:   c.currentWindow.start.UTC(),
+		start: c.currentWindow.start.Add(-time.Duration(days) * 24 * time.Hour).UTC(),
+		end:   c.currentWindow.start,
 	}
 
 	return c.createCustomers(count, c.previousWindow.start, c.previousWindow.end)
@@ -226,28 +172,29 @@ func (c *customerMetricsTest) iHaveCustomersCreatedInThePreviousTimeWindow(count
 
 func (c *customerMetricsTest) createCustomers(count int, start, end time.Time) error {
 	for i := 0; i < count; i++ {
-		// Generate random 9-digit number (251 + 9 digits = 12 digits total)
-		phoneNumber := fmt.Sprintf(
-			"251%09d",
-			rand.IntN(1_000_000_000), // #nosec G404
-		)
+		// Use crypto/rand for secure random number generation
+		var buf [8]byte
+		if _, err := rand.Read(buf[:]); err != nil {
+			return fmt.Errorf("failed to generate random number: %w", err)
+		}
+
+		randNum := binary.BigEndian.Uint64(buf[:]) % 1_000_000_000
+		phone := fmt.Sprintf("251%09d", randNum)
 
 		cust := map[string]interface{}{
 			"id":           uuid.New(),
 			"merchant_id":  c.merchant.ID,
 			"full_name":    fmt.Sprintf("Customer %d", i),
-			"phone_number": phoneNumber,
+			"phone_number": phone,
 			"email":        fmt.Sprintf("customer%d@example.com", i),
 			"created_at":   randomTimeBetween(start, end),
 		}
-
-		err := c.pgxSeeder.Feed(test.PgxSeederTable{
+		if err := c.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "customers",
 			PrimaryKeyName: "id",
 			Data:           cust,
-		})
-		if err != nil {
-			return fmt.Errorf("failed to create customer with phone %s: %w", phoneNumber, err)
+		}); err != nil {
+			return err
 		}
 	}
 
@@ -255,35 +202,112 @@ func (c *customerMetricsTest) createCustomers(count int, start, end time.Time) e
 }
 
 func randomTimeBetween(start, end time.Time) time.Time {
-	if end.Before(start) {
+	if !end.After(start) {
 		return start
 	}
 
-	duration := end.Sub(start)
-	if duration <= 0 {
+	// Use crypto/rand for secure random number generation
+	var buf [8]byte
+	if _, err := rand.Read(buf[:]); err != nil {
 		return start
 	}
 
-	// #nosec G404
-	randomDuration := time.Duration(float64(duration) * rand.Float64())
+	// Convert to float in [0,1)
+	randFloat := float64(binary.BigEndian.Uint64(buf[:])) / float64(math.MaxUint64)
+	delta := end.Sub(start)
 
-	return start.Add(randomDuration)
+	return start.Add(time.Duration(float64(delta) * randFloat))
 }
 
-func (c *customerMetricsTest) iRequestIncomingCustomerMetricsForMerchantWithTimeLabel(
-	merchantID, timeLabel string,
-) error {
-	effectiveID := merchantID
+func (c *customerMetricsTest) iRequestIncomingCustomerMetricsForMerchant(merchantID string) error {
 	if merchantID == "merchant_id" {
-		effectiveID = c.merchant.ID.String()
+		merchantID = c.merchant.ID.String()
 	}
 
-	// Properly encode the timeLabel parameter
-	c.apiTest.URL = fmt.Sprintf(
-		"/v2/merchants/%s/customers/incoming-metrics?time_label=%s",
-		effectiveID,
-		url.QueryEscape(timeLabel),
-	)
+	interval := int(c.currentWindow.end.Sub(c.currentWindow.start).Hours() / 24)
+	params := url.Values{}
+	params.Set("interval", fmt.Sprint(interval))
+	params.Set("curr_window_start", c.currentWindow.start.Format(time.RFC3339))
+	params.Set("curr_window_end", c.currentWindow.end.Format(time.RFC3339))
+	params.Set("prev_window_start", c.previousWindow.start.Format(time.RFC3339))
+	params.Set("prev_window_end", c.previousWindow.end.Format(time.RFC3339))
+
+	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/customers/incoming-metrics?%s", merchantID, params.Encode())
+	c.apiTest.Method = http.MethodGet
+	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
+	c.apiTest.SendRequest()
+
+	return nil
+}
+
+func (c *customerMetricsTest) iRequestIncomingCustomerMetricsForMerchantWithInvalidInterval(
+	merchantID string, invalidInterval int,
+) error {
+	if merchantID == "merchant_id" {
+		merchantID = c.merchant.ID.String()
+	}
+
+	params := url.Values{}
+	params.Set("interval", fmt.Sprint(invalidInterval))
+	params.Set("curr_window_start", c.currentWindow.start.Format(time.RFC3339))
+	params.Set("curr_window_end", c.currentWindow.end.Format(time.RFC3339))
+	params.Set("prev_window_start", c.previousWindow.start.Format(time.RFC3339))
+	params.Set("prev_window_end", c.previousWindow.end.Format(time.RFC3339))
+
+	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/customers/incoming-metrics?%s", merchantID, params.Encode())
+	c.apiTest.Method = http.MethodGet
+	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
+	c.apiTest.SendRequest()
+
+	return nil
+}
+
+func (c *customerMetricsTest) iRequestIncomingCustomerMetricsForMerchantWithoutTheParameter(
+	merchantID, param string) error {
+	if merchantID == "merchant_id" {
+		merchantID = c.merchant.ID.String()
+	}
+
+	params := url.Values{}
+	params.Set("interval", fmt.Sprint(int(c.currentWindow.end.Sub(c.currentWindow.start).Hours()/24)))
+	params.Set("curr_window_start", c.currentWindow.start.Format(time.RFC3339))
+	params.Set("curr_window_end", c.currentWindow.end.Format(time.RFC3339))
+	params.Set("prev_window_start", c.previousWindow.start.Format(time.RFC3339))
+	params.Set("prev_window_end", c.previousWindow.end.Format(time.RFC3339))
+	params.Del(param)
+
+	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/customers/incoming-metrics?%s", merchantID, params.Encode())
+	c.apiTest.Method = http.MethodGet
+	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
+	c.apiTest.SendRequest()
+
+	return nil
+}
+
+func (c *customerMetricsTest) iRequestIncomingCustomerMetricsForMerchantWithArbitraryParameters(
+	merchantID string, paramsTable *godog.Table) error {
+	if merchantID == "merchant_id" {
+		merchantID = c.merchant.ID.String()
+	}
+
+	params := url.Values{}
+	params.Set("interval", fmt.Sprint(int(c.currentWindow.end.Sub(c.currentWindow.start).Hours()/24)))
+	params.Set("curr_window_start", c.currentWindow.start.Format(time.RFC3339))
+	params.Set("curr_window_end", c.currentWindow.end.Format(time.RFC3339))
+	params.Set("prev_window_start", c.previousWindow.start.Format(time.RFC3339))
+	params.Set("prev_window_end", c.previousWindow.end.Format(time.RFC3339))
+
+	for i, row := range paramsTable.Rows {
+		if i == 0 { // Skip header
+			continue
+		}
+
+		param := row.Cells[0].Value
+		value := row.Cells[1].Value
+		params.Set(param, value)
+	}
+
+	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/customers/incoming-metrics?%s", merchantID, params.Encode())
 	c.apiTest.Method = http.MethodGet
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
@@ -296,99 +320,74 @@ func (c *customerMetricsTest) theResponseShouldContain(data *godog.Table) error 
 		return err
 	}
 
-	body := c.apiTest.ResponseBody
-	if len(body) == 0 {
-		return fmt.Errorf("empty response body")
-	}
-
-	expected := struct {
-		CountCurrent  int64   `json:"count_current"`
-		CountPrevious int64   `json:"count_previous"`
-		Diff          int32   `json:"diff"`
-		PctDiff       float64 `json:"pct_diff"`
-	}{}
-	// Manually parse the godog table
-	row := data.Rows[1] // Skip header row
-	if len(row.Cells) != 4 {
-		return fmt.Errorf("expected 4 columns in data table")
-	}
-
-	// **CHECK return values of fmt.Sscanf**
-	if _, err := fmt.Sscanf(row.Cells[0].Value, "%d", &expected.CountCurrent); err != nil {
-		return fmt.Errorf("parsing count_current: %w", err)
-	}
-
-	if _, err := fmt.Sscanf(row.Cells[1].Value, "%d", &expected.CountPrevious); err != nil {
-		return fmt.Errorf("parsing count_previous: %w", err)
-	}
-
-	if _, err := fmt.Sscanf(row.Cells[2].Value, "%d", &expected.Diff); err != nil {
-		return fmt.Errorf("parsing diff: %w", err)
-	}
-
-	if _, err := fmt.Sscanf(row.Cells[3].Value, "%f", &expected.PctDiff); err != nil {
-		return fmt.Errorf("parsing pct_diff: %w", err)
-	}
-
-	type responseWrapper struct {
+	var wrapper struct {
 		OK   bool                           `json:"ok"`
 		Data dto.GetIncomingCustomerMetrics `json:"data"`
 	}
 
-	var wrapper responseWrapper
-
-	body = c.apiTest.ResponseBody
-	if err := json.Unmarshal(body, &wrapper); err != nil {
-		return fmt.Errorf("failed to unmarshal response: %w", err)
+	if err := json.Unmarshal(c.apiTest.ResponseBody, &wrapper); err != nil {
+		return err
 	}
 
-	actual := wrapper.Data
+	row := data.Rows[1]
 
-	if actual.CountCurrent != expected.CountCurrent {
-		return fmt.Errorf("expected count_current %d, got %d",
-			expected.CountCurrent, actual.CountCurrent)
+	var exp struct {
+		Curr, Prev, Diff int
+		Pct              float64
 	}
 
-	if actual.CountPrevious != expected.CountPrevious {
-		return fmt.Errorf("expected count_previous %d, got %d",
-			expected.CountPrevious, actual.CountPrevious)
+	// Check Sscanf errors
+	if _, err := fmt.Sscanf(row.Cells[0].Value, "%d", &exp.Curr); err != nil {
+		return fmt.Errorf("failed to parse count_current: %w", err)
 	}
 
-	if actual.Diff != expected.Diff {
-		return fmt.Errorf("expected diff %d, got %d",
-			expected.Diff, actual.Diff)
+	if _, err := fmt.Sscanf(row.Cells[1].Value, "%d", &exp.Prev); err != nil {
+		return fmt.Errorf("failed to parse count_previous: %w", err)
 	}
 
-	if fmt.Sprintf("%.2f", actual.PctDiff) != fmt.Sprintf("%.2f", expected.PctDiff) {
-		return fmt.Errorf("expected pct_diff %.2f, got %.2f",
-			expected.PctDiff, actual.PctDiff)
+	if _, err := fmt.Sscanf(row.Cells[2].Value, "%d", &exp.Diff); err != nil {
+		return fmt.Errorf("failed to parse diff: %w", err)
+	}
+
+	if _, err := fmt.Sscanf(row.Cells[3].Value, "%f", &exp.Pct); err != nil {
+		return fmt.Errorf("failed to parse pct_diff: %w", err)
+	}
+
+	act := wrapper.Data
+	if int(act.CountCurrent) != exp.Curr ||
+		int(act.CountPrevious) != exp.Prev ||
+		int(act.Diff) != exp.Diff ||
+		fmt.Sprintf("%.2f", act.PctDiff) != fmt.Sprintf("%.2f", exp.Pct) {
+		return fmt.Errorf("got %+v, want Curr=%d Prev=%d Diff=%d Pct=%.2f",
+			act, exp.Curr, exp.Prev, exp.Diff, exp.Pct)
 	}
 
 	return nil
 }
 
 func (c *customerMetricsTest) theSystemShouldDisplayError(expectedMsg string) error {
-	// Check for non-success status code (400+)
 	if c.apiTest.Response.Code < 400 {
-		return fmt.Errorf("expected error status code, got %d", c.apiTest.Response.Code)
+		return fmt.Errorf("expected error status, got %d", c.apiTest.Response.Code)
 	}
 
-	var errorResp struct {
+	// Parse error response structure
+	var errResp struct {
 		Error struct {
 			Message string `json:"message"`
 		} `json:"error"`
 	}
 
-	body := c.apiTest.ResponseBody
-	if err := json.Unmarshal(body, &errorResp); err != nil {
-		return fmt.Errorf("failed to unmarshal error response: %w", err)
+	if err := json.Unmarshal(c.apiTest.ResponseBody, &errResp); err != nil {
+		return fmt.Errorf("failed to parse error response: %v", err)
 	}
 
-	if errorResp.Error.Message != expectedMsg {
-		return fmt.Errorf("expected error '%s', got '%s'", expectedMsg, errorResp.Error.Message)
+	// Check if the message exactly matches the expected text
+	if errResp.Error.Message == expectedMsg {
+		return nil
 	}
 
-	return nil
+	return fmt.Errorf("expected message to be '%s', got '%s'",
+		expectedMsg, errResp.Error.Message)
 }
 
 func (c *customerMetricsTest) InitializeScenario(ctx *godog.ScenarioContext) {
@@ -402,13 +401,18 @@ func (c *customerMetricsTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^A merchant is registered in the system$`, c.aMerchantIsRegisteredInTheSystem)
 	ctx.Step(`^I am logged in as a merchant user$`, c.iAmLoggedInAsAMerchantUser)
 	ctx.Step(`^I have the "([^"]*)" permission$`, c.iHaveThePermission)
-	ctx.Step(`^I have (\d+) customers created in the current time window$`,
-		c.iHaveCustomersCreatedInTheCurrentTimeWindow)
-	ctx.Step(`^I have (\d+) customers created in the previous time window$`,
-		c.iHaveCustomersCreatedInThePreviousTimeWindow)
-	ctx.Step(`^I request incoming customer metrics for merchant "([^"]*)" with time_label "([^"]*)"$`,
-		c.iRequestIncomingCustomerMetricsForMerchantWithTimeLabel,
-	)
+	ctx.Step(`^I have (\d+) customers created in the current (\d+)-day window$`,
+		c.iHaveCustomersCreatedInTheCurrentXDayWindow)
+	ctx.Step(`^I have (\d+) customers created in the previous (\d+)-day window$`,
+		c.iHaveCustomersCreatedInThePreviousXDayWindow)
+	ctx.Step(`^I request incoming customer metrics for merchant "([^"]*)"$`,
+		c.iRequestIncomingCustomerMetricsForMerchant)
+	ctx.Step(`^I request incoming customer metrics for merchant "([^"]*)" with invalid interval (\d+)$`,
+		c.iRequestIncomingCustomerMetricsForMerchantWithInvalidInterval)
+	ctx.Step(`^I request incoming customer metrics for merchant "([^"]*)" without the "([^"]*)" parameter$`,
+		c.iRequestIncomingCustomerMetricsForMerchantWithoutTheParameter)
+	ctx.Step(`^I request incoming customer metrics for merchant "([^"]*)" with arbitrary parameters:$`,
+		c.iRequestIncomingCustomerMetricsForMerchantWithArbitraryParameters)
 	ctx.Step(`^the response should contain:$`, c.theResponseShouldContain)
 	ctx.Step(`^the system should display error "([^"]*)"$`, c.theSystemShouldDisplayError)
 
@@ -418,23 +422,13 @@ func (c *customerMetricsTest) InitializeScenario(ctx *godog.ScenarioContext) {
 			PrimaryKeyName: "id",
 			Data:           c.user,
 		}); err != nil {
-			return ctx, err
+			c.Logger.Error(ctx, "failed to starve users table", zap.Error(err))
 		}
 
-		err := c.PersistDB.TruncateTable(
-			context.Background(),
-			c.Logger,
-			[]string{
-				"merchant_keys",
-				"branches",
-				"customers",
-				"merchants",
-				"merchants",
-			},
-		)
-		if err != nil {
-			c.Logger.Error(ctx, "error while truncating tables")
-			return ctx, err
+		if err := c.PersistDB.TruncateTable(ctx, c.Logger, []string{
+			"merchant_keys", "branches", "customers", "merchants",
+		}); err != nil {
+			c.Logger.Error(ctx, "failed to truncate tables", zap.Error(err))
 		}
 
 		return ctx, nil

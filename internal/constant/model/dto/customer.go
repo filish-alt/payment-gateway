@@ -120,5 +120,107 @@ type GetIncomingCustomerMetrics struct {
 	Diff int32 `json:"diff"`
 
 	// PctDiff is the percentage difference; can be nil if CountPrevious is zero.
-	PctDiff any `json:"pct_diff,omitempty"`
+	PctDiff float64 `json:"pct_diff,omitempty"`
+}
+
+// Window defines a half‐open time interval [Start, End).
+type Window struct {
+	// Start is the inclusive lower bound of the window.
+	Start time.Time `json:"start" binding:"required"`
+	// End is the exclusive upper bound of the window.
+	End time.Time `json:"end"   binding:"required"`
+}
+
+// GetIncomingCustomerMetricsRequest is the payload for fetching
+// incoming customer metrics over two arbitrary windows.
+type GetIncomingCustomerMetricsRequest struct {
+	// Interval must equal the number of whole days between each window's Start and End.
+	Interval int `json:"interval" binding:"required"`
+
+	// Current is the “current” comparison window.
+	Current Window `json:"current"  binding:"required"`
+
+	// Previous is the “previous” comparison window.
+	Previous Window `json:"previous" binding:"required"`
+}
+
+// IncomingCustomerMetricsQuery holds the five query params for the GET.
+type IncomingCustomerMetricsQuery struct {
+	Interval        int       `form:"interval" binding:"required"`
+	CurrWindowStart time.Time `form:"curr_window_start" time_format:"2006-01-02T15:04:05Z07:00" swaggertype:"string"`
+	CurrWindowEnd   time.Time `form:"curr_window_end" time_format:"2006-01-02T15:04:05Z07:00" swaggertype:"string"`
+	PrevWindowStart time.Time `form:"prev_window_start" time_format:"2006-01-02T15:04:05Z07:00" swaggertype:"string"`
+	PrevWindowEnd   time.Time `form:"prev_window_end" time_format:"2006-01-02T15:04:05Z07:00" swaggertype:"string"`
+}
+
+// ToRequest converts the bound query into your existing request DTO.
+func (q IncomingCustomerMetricsQuery) ToRequest() GetIncomingCustomerMetricsRequest {
+	return GetIncomingCustomerMetricsRequest{
+		Interval: q.Interval,
+		Current: Window{
+			Start: q.CurrWindowStart,
+			End:   q.CurrWindowEnd,
+		},
+		Previous: Window{
+			Start: q.PrevWindowStart,
+			End:   q.PrevWindowEnd,
+		},
+	}
+}
+
+// GetIncomingCustomerMetricsResponse is returned on success,
+// echoing back the windows plus the metric counts & diffs.
+type GetIncomingCustomerMetricsResponse struct {
+	CountCurrent  int64   `json:"count_current"`
+	CountPrevious int64   `json:"count_previous"`
+	Diff          int64   `json:"diff"`
+	PctDiff       float64 `json:"pct_diff,omitempty"`
+
+	Interval int    `json:"interval"`
+	Current  Window `json:"current"`
+	Previous Window `json:"previous"`
+}
+
+func (r GetIncomingCustomerMetricsRequest) Validate() error {
+	// Basic required-field checks
+	if err := validation.ValidateStruct(&r,
+		validation.Field(&r.Interval, validation.Required.Error("interval is required")),
+		validation.Field(&r.Current, validation.Required),
+		validation.Field(&r.Previous, validation.Required),
+	); err != nil {
+		return err
+	}
+
+	// Validate start before end for both windows
+	if r.Current.Start.After(r.Current.End) || r.Current.Start.Equal(r.Current.End) {
+		return fmt.Errorf("current window start must be before end")
+	}
+
+	if r.Previous.Start.After(r.Previous.End) || r.Previous.Start.Equal(r.Previous.End) {
+		return fmt.Errorf("previous window start must be before end")
+	}
+
+	// Compute day diffs
+	currDays := int(r.Current.End.Sub(r.Current.Start).Hours() / 24)
+	prevDays := int(r.Previous.End.Sub(r.Previous.Start).Hours() / 24)
+
+	if currDays <= 0 {
+		return fmt.Errorf("current window must span at least 1 day")
+	}
+
+	if prevDays <= 0 {
+		return fmt.Errorf("previous window must span at least 1 day")
+	}
+
+	if r.Interval != currDays || r.Interval != prevDays {
+		return fmt.Errorf("interval (%d) must equal days between start/end of both windows (got current=%d, previous=%d)",
+			r.Interval, currDays, prevDays)
+	}
+
+	// Allow previous.End == current.Start
+	if r.Previous.End.After(r.Current.Start) {
+		return fmt.Errorf("previous window must end at or before current window start")
+	}
+
+	return nil
 }

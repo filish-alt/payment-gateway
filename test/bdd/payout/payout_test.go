@@ -95,7 +95,7 @@ func (p *payout) theMerchantHasAnActiveAccountAndABalance(account *godog.Table) 
 	}
 
 	p.merchantBankAccounts.ID = uuid.New()
-	p.merchantBankAccounts.Merchant = dto.Merchant{ID: p.merchant.ID}
+	p.merchantBankAccounts.Merchant = &dto.Merchant{ID: p.merchant.ID}
 	p.merchantBankAccounts.DefaultAccount = constant.StatusBoolYes
 	p.merchantBankAccounts.BankID = p.paymentMethod.ID
 

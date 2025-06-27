@@ -2,14 +2,12 @@ package customer
 
 import (
 	"context"
-	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
-	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
@@ -134,8 +132,22 @@ func (c *customer) GetAllCustomers(ctx context.Context,
 func (c *customer) GetIncomingCustomerMetrics(
 	ctx context.Context,
 	merchantID string,
-	timeLabel string,
-) (*dto.GetIncomingCustomerMetrics, error) {
+	req dto.GetIncomingCustomerMetricsRequest,
+) (*dto.GetIncomingCustomerMetricsResponse, error) {
+	if err := req.Validate(); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, err.Error())
+		c.log.Error(ctx, "invalid incoming customer metrics request",
+			zap.Error(err),
+			zap.Int("interval", req.Interval),
+			zap.Time("curr_window_start", req.Current.Start),
+			zap.Time("curr_window_end", req.Current.End),
+			zap.Time("prev_window_start", req.Previous.Start),
+			zap.Time("prev_window_end", req.Previous.End),
+		)
+
+		return nil, err
+	}
+
 	ID, err := uuid.Parse(merchantID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
@@ -145,40 +157,26 @@ func (c *customer) GetIncomingCustomerMetrics(
 		return nil, err
 	}
 
-	now := time.Now().UTC()
+	params := dto.GetIncomingCustomerMetricsParams{
+		MerchantID:      ID,
+		CurrWindowStart: req.Current.Start,
+		CurrWindowEnd:   req.Current.End,
+		PrevWindowStart: req.Previous.Start,
+		PrevWindowEnd:   req.Previous.End,
+	}
 
-	var duration time.Duration
-
-	switch timeLabel {
-	case "1 day":
-		duration = 24 * time.Hour
-	case "7 days":
-		duration = 7 * 24 * time.Hour
-	case "15 days":
-		duration = 15 * 24 * time.Hour
-	case "1 month":
-		duration = 30 * 24 * time.Hour // Approximate
-	case "1 year":
-		duration = 365 * 24 * time.Hour // Approximate
-	default:
-		err := errors.ErrBadRequest.New(fmt.Sprintf("unsupported timeLabel: %s", timeLabel))
-		c.log.Error(ctx, "unsupported timeLabel:", zap.String("timeLabel", timeLabel))
-
+	row, err := c.customerStorage.GetIncomingCustomerMetrics(ctx, params)
+	if err != nil {
 		return nil, err
 	}
 
-	currEnd := now
-	currStart := now.Add(-duration)
-	prevEnd := currStart
-	prevStart := currStart.Add(-duration)
-
-	args := dto.GetIncomingCustomerMetricsParams{
-		MerchantID:      ID,
-		CurrWindowStart: currStart,
-		CurrWindowEnd:   currEnd,
-		PrevWindowStart: prevStart,
-		PrevWindowEnd:   prevEnd,
-	}
-
-	return c.customerStorage.GetIncomingCustomerMetrics(ctx, args)
+	return &dto.GetIncomingCustomerMetricsResponse{
+		CountCurrent:  row.CountCurrent,
+		CountPrevious: row.CountPrevious,
+		Diff:          int64(row.Diff),
+		PctDiff:       row.PctDiff,
+		Interval:      req.Interval,
+		Current:       req.Current,
+		Previous:      req.Previous,
+	}, nil
 }

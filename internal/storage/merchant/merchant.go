@@ -398,7 +398,7 @@ func (m *merchantPersistence) GetActiveMerchantBankAccount(
 	}
 
 	return &dto.MerchantBankAccount{
-		Merchant:      merchant,
+		Merchant:      &merchant,
 		ID:            account.ID,
 		AccountNumber: account.AccountNumber,
 		Status:        constant.Status(account.Status),

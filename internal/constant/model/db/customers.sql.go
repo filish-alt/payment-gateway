@@ -161,11 +161,6 @@ type GetIncomingCustomerMetricsRow struct {
 	PctDiff       float64
 }
 
-// @param merchant_id uuid
-// @param curr_window_start timestamptz
-// @param curr_window_end timestamptz
-// @param prev_window_start timestamptz
-// @param prev_window_end timestamptz
 func (q *Queries) GetIncomingCustomerMetrics(ctx context.Context, arg GetIncomingCustomerMetricsParams) (GetIncomingCustomerMetricsRow, error) {
 	row := q.db.QueryRow(ctx, getIncomingCustomerMetrics,
 		arg.MerchantID,

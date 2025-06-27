@@ -12,11 +12,6 @@ RETURNING *;
 SELECT * from customers where phone_number = $1 and merchant_id=$2;
 
 -- name: GetIncomingCustomerMetrics :one
--- @param merchant_id uuid
--- @param curr_window_start timestamptz
--- @param curr_window_end timestamptz
--- @param prev_window_start timestamptz
--- @param prev_window_end timestamptz
 WITH aggregates AS (
   SELECT
     COUNT(*) FILTER (

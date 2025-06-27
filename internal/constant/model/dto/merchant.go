@@ -236,7 +236,7 @@ type MerchantBankAccount struct {
 	//MerchantID is a Unique identifier for the merchant
 	MerchantID uuid.UUID `json:"merchant_id,omitempty"`
 	//Merchant is Details of the merchant
-	Merchant Merchant `json:"merchant,omitempty"`
+	Merchant *Merchant `json:"merchant,omitempty"`
 	//ID is a Unique identifier for the merchant bank account
 	ID uuid.UUID `json:"id,omitempty"`
 	// AccountNumber is the number of the merchant account

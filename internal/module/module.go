@@ -124,8 +124,8 @@ type Customer interface {
 	GetIncomingCustomerMetrics(
 		ctx context.Context,
 		merchantID string,
-		timeLabel string,
-	) (*dto.GetIncomingCustomerMetrics, error)
+		req dto.GetIncomingCustomerMetricsRequest,
+	) (*dto.GetIncomingCustomerMetricsResponse, error)
 }
 type Currency interface {
 	GetAllCurrencies(ctx context.Context, param pagewave.PgnFltQueryParams) (*[]dto.Currency, *response.MetaData, error)

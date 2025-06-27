@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/module"
@@ -92,20 +93,32 @@ func (cu *customer) GetAllCustomers(c *gin.Context) {
 //	@Tags			Customers
 //	@Accept			json
 //	@Produce		json
-//	@param			merchant_id		path		string	true	"Merchant ID"
-//	@param			time_label		query		string	true	"Time label (e.g. '1 day', '7 days', '15 days', '1 month', '1 year')"
-//	@Success		200	{object}	doc.SuccessResponse{data=dto.GetIncomingCustomerMetrics}
-//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request or server error"
+//	@param			merchant_id			path		string	true	"merchant id"
+//	@Param			interval			query		int		true	"Days between start/end"
+//	@Param			curr_window_start	query		string	true	"Current window start (RFC3339)"
+//	@Param			curr_window_end		query		string	true	"Current window end (RFC3339)"
+//	@Param			prev_window_start	query		string	true	"Previous window start (RFC3339)"
+//	@Param			prev_window_end		query		string	true	"Previous window end (RFC3339)"
+//	@Success		200					{object}	dto.GetIncomingCustomerMetricsResponse
+//	@Failure		400,401,500			{object}	doc.ErrorResponse
 //	@Router			/merchants/{merchant_id}/customers/incoming-metrics [get]
-//	@security		BearerAuth
+//	@Security		BearerAuth
 func (cu *customer) GetIncomingCustomerMetrics(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), cu.contextTimeout)
 	defer cancel()
 
 	merchantID := c.Param("merchant_id")
-	timeLabel := c.Query("time_label")
 
-	data, err := cu.customerModule.GetIncomingCustomerMetrics(ctx, merchantID, timeLabel)
+	var q dto.IncomingCustomerMetricsQuery
+	if err := c.ShouldBindQuery(&q); err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind missing query parameters")
+		cu.log.Error(ctx, "query binding failed", zap.Error(err))
+		_ = c.Error(er)
+
+		return
+	}
+
+	data, err := cu.customerModule.GetIncomingCustomerMetrics(ctx, merchantID, q.ToRequest())
 	if err != nil {
 		_ = c.Error(err)
 		return
