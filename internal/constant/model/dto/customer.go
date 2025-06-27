@@ -211,11 +211,11 @@ func (r GetIncomingCustomerMetricsRequest) Validate() error {
 	if prevDays <= 0 {
 		return fmt.Errorf("previous window must span at least 1 day")
 	}
-
-	if r.Interval != currDays || r.Interval != prevDays {
-		return fmt.Errorf("interval (%d) must equal days between start/end of both windows (got current=%d, previous=%d)",
-			r.Interval, currDays, prevDays)
-	}
+	// commented it because to support month comparision example 1-28 days vs 1-31 days
+	// if r.Interval != currDays || r.Interval != prevDays {
+	// 	return fmt.Errorf("interval (%d) must equal days between start/end of both windows (got current=%d, previous=%d)",
+	// 		r.Interval, currDays, prevDays)
+	// }
 
 	// Allow previous.End == current.Start
 	if r.Previous.End.After(r.Current.Start) {

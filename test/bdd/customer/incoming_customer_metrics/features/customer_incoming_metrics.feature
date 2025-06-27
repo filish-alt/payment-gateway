@@ -55,12 +55,12 @@ Feature: Incoming Customer Metrics
       | count_current | count_previous | diff | pct_diff |
       | 365           | 100            | 265  | 265.00   |
 
-  @Failed
-  Scenario: interval mismatch error
-    Given I have 4 customers created in the current 1-day window
-    And I have 2 customers created in the previous 1-day window
-    When I request incoming customer metrics for merchant "merchant_id" with invalid interval 2
-    Then the system should display error "interval (2) must equal days between start/end of both windows (got current=1, previous=1)"
+  # @Failed
+  # Scenario: interval mismatch error
+  #   Given I have 4 customers created in the current 1-day window
+  #   And I have 2 customers created in the previous 1-day window
+  #   When I request incoming customer metrics for merchant "merchant_id" with invalid interval 2
+  #   Then the system should display error "interval (2) must equal days between start/end of both windows (got current=1, previous=1)"
 
   @Failed
   Scenario: Missing interval parameter
