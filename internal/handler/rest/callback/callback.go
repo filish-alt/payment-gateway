@@ -41,8 +41,8 @@ func NewCallback(logger logit.Logger,
 //	@param			merchant_id														path		string													false	"merchant id"
 //	@param			callback_id														path		string													true	"Unique identifier of the callback to trigger"
 //	@Success		200																{object}	doc.SuccessResponse{data=nil,meta_data=doc.MetaData}	//nolint:lll
-//	@Failure		400,401,500														{object}	doc.ErrorResponse
-//	@Router			/merchant/{merchant_id}/callbacks/{callback_id}/trigger [post]																																																						"bad request"
+//	@Failure		400,401,500														{object}	doc.ErrorResponse "bad request"
+//	@Router			/merchant/{merchant_id}/callbacks/{callback_id}/trigger [post]
 //	@Router			/system/callbacks/{callback_id}/trigger [post]
 //	@security		BearerAuth
 func (cb *callback) TriggerCallback(c *gin.Context) {
