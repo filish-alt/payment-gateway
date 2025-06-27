@@ -4935,17 +4935,23 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/dto.GetIncomingCustomerMetricsResponse'
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.GetIncomingCustomerMetricsResponse'
+                meta_data: {}
+              type: object
         "400":
-          description: Bad Request
+          description: bad request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
         "401":
-          description: Unauthorized
+          description: bad request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
         "500":
-          description: Internal Server Error
+          description: bad request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
       security:
