@@ -1535,6 +1535,23 @@ definitions:
         example: Product no longer needed
         type: string
     type: object
+  dto.GetActiveSubscribersMetricsResponse:
+    properties:
+      count_current:
+        type: integer
+      count_previous:
+        type: integer
+      current:
+        $ref: '#/definitions/dto.Window'
+      diff:
+        type: integer
+      interval:
+        type: integer
+      pct_diff:
+        type: number
+      previous:
+        $ref: '#/definitions/dto.Window'
+    type: object
   dto.InitPaymentIntent:
     properties:
       amount:
@@ -3190,6 +3207,18 @@ definitions:
       updated_at:
         description: UpdatedAt is the timestamp when the transfer was last updated
         type: string
+    type: object
+  dto.Window:
+    properties:
+      end:
+        description: End is the exclusive upper bound of the window.
+        type: string
+      start:
+        description: Start is the inclusive lower bound of the window.
+        type: string
+    required:
+    - end
+    - start
     type: object
   enatbank.WebPayConfirmation:
     properties:
@@ -4862,6 +4891,72 @@ paths:
       security:
       - BearerAuth: []
       summary: Get Customers List
+      tags:
+      - Customers
+  /merchants/{merchant_id}/customers/active-subscribers-metrics:
+    get:
+      consumes:
+      - application/json
+      description: Compute current and previous window metrics for active subscribers.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: Days between start/end
+        in: query
+        name: interval
+        required: true
+        type: integer
+      - description: Current window start (RFC3339)
+        in: query
+        name: curr_window_start
+        required: true
+        type: string
+      - description: Current window end (RFC3339)
+        in: query
+        name: curr_window_end
+        required: true
+        type: string
+      - description: Previous window start (RFC3339)
+        in: query
+        name: prev_window_start
+        required: true
+        type: string
+      - description: Previous window end (RFC3339)
+        in: query
+        name: prev_window_end
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.GetActiveSubscribersMetricsResponse'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get Active Subscribers Metrics
       tags:
       - Customers
   /merchants/{merchant_id}/discount/{id}:

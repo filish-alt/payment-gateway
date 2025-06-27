@@ -46,6 +46,19 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.AuthenticateMerchant(),
 			},
 		},
+		{
+			Method:  http.MethodGet,
+			Handler: handler.GetActiveSubscribersMetrics,
+			Path:    "/customers/active-subscribers-metrics",
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+			Permission: permissions[prm.ViewActiveSubscribersMetrics],
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+		},
 	}
 
 	routing.RegisterRoute(grp, customerRoutes, zapLogger, authDomains)
