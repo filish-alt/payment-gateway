@@ -28,6 +28,7 @@ WITH aggregates AS (
   JOIN merchants m
     ON c.merchant_id = m.id
    AND m.deleted_at IS NULL
+   AND m.status = 'ACTIVE'
   WHERE c.merchant_id = $1
     AND c.deleted_at IS NULL
 )
