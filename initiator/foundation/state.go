@@ -18,27 +18,28 @@ import (
 )
 
 type State struct {
-	AuthDomains      state.AuthDomains
-	Mpesa            state.MPesaConfig
-	TelebirrConfig   state.TLConfig
-	HTTPConfig       state.HTTPTransport
-	EnatbankConfig   state.EnatBankConfig
-	AmharaBankConfig state.AmharaBankConfig
-	ZemenBankConfig  state.Zemen
-	TokenConfig      state.TokenKey
-	AccountingParams state.AccountingParams
-	Zemen            state.Zemen
-	SSOConfig        state.SSOConfig
-	OpaConfig        state.OpaConfigs
-	UploadParams     state.UploadParams
-	EtSwitch         state.EtSwitchConfig
-	RedisConfig      state.RedisConfig
-	AirtimeConfig    state.AirtimeConfig
-	SMSCred          state.SMSCred
-	Cbemobile        state.Cbemobile
-	CallBackConfig   state.CallBackConfig
-	QRCode           state.QRCodeConfig
-	ActivityLog      state.ActivityLogConfig
+	AuthDomains            state.AuthDomains
+	Mpesa                  state.MPesaConfig
+	TelebirrConfig         state.TLConfig
+	HTTPConfig             state.HTTPTransport
+	EnatbankConfig         state.EnatBankConfig
+	AmharaBankConfig       state.AmharaBankConfig
+	ZemenBankConfig        state.Zemen
+	TokenConfig            state.TokenKey
+	AccountingParams       state.AccountingParams
+	Zemen                  state.Zemen
+	SSOConfig              state.SSOConfig
+	OpaConfig              state.OpaConfigs
+	UploadParams           state.UploadParams
+	EtSwitch               state.EtSwitchConfig
+	RedisConfig            state.RedisConfig
+	AirtimeConfig          state.AirtimeConfig
+	SMSCred                state.SMSCred
+	Cbemobile              state.Cbemobile
+	CallBackConfig         state.CallBackConfig
+	QRCode                 state.QRCodeConfig
+	ActivityLog            state.ActivityLogConfig
+	PartnerMerchantConfigs state.PartnerMerchantConfigs
 }
 
 func InitState(logger logit.Logger, privateKeyPath string) State {
@@ -404,6 +405,16 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		)
 	}
 
+	partnerMerchantConfigs := state.PartnerMerchantConfigs{
+		MessageTemplate:    viper.GetString("partner_merchant.message_template"),
+		AdminInvitationURL: viper.GetString("partner_merchant.admin_invitation_url"),
+	}
+	if err := partnerMerchantConfigs.Validate(); err != nil {
+		logger.Fatal(context.Background(), "missing some partner merchant configs",
+			zap.Error(err),
+		)
+	}
+
 	return State{
 		AuthDomains:      authDomains,
 		Mpesa:            MPesaConfig,
@@ -436,6 +447,7 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 			MaxRequestBodySize:  viper.GetInt64("activity_log.max_request_body_size"),
 			MaxResponseBodySize: viper.GetInt64("activity_log.max_response_body_size"),
 		},
+		PartnerMerchantConfigs: partnerMerchantConfigs,
 	}
 }
 

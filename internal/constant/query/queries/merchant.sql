@@ -141,7 +141,7 @@ select "id",
 from merchants m
 where m.tin_number = $1
     and deleted_at is null and 
-    exists (select id from merchants pm where pm.id=$2 and pm.deleted_at is null and pm.status='ACTIVE');
+    exists (select id from merchants m where m.id=$2 and m.deleted_at is null and m.status='ACTIVE');
 -- name: UpdateMerchant :one
 update merchants
 set "name" = COALESCE(sqlc.narg('name'), name),
