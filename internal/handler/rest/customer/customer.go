@@ -99,8 +99,8 @@ func (cu *customer) GetAllCustomers(c *gin.Context) {
 //	@Param			curr_window_end		query		string	true	"Current window end (RFC3339)"
 //	@Param			prev_window_start	query		string	true	"Previous window start (RFC3339)"
 //	@Param			prev_window_end		query		string	true	"Previous window end (RFC3339)"
-//	@Success		200					{object}	dto.GetIncomingCustomerMetricsResponse
-//	@Failure		400,401,500			{object}	doc.ErrorResponse
+//	@Success		200					{object}	doc.SuccessResponse{data=dto.GetIncomingCustomerMetricsResponse,meta_data=interface{}}
+//	@Failure		400,401,500			{object}	doc.ErrorResponse	"bad request"
 //	@Router			/merchants/{merchant_id}/customers/incoming-metrics [get]
 //	@Security		BearerAuth
 func (cu *customer) GetIncomingCustomerMetrics(c *gin.Context) {
