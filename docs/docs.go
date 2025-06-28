@@ -632,6 +632,76 @@ const docTemplate = `{
                 }
             }
         },
+        "/create_partner_merchant": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Create a new merchant with the provided details.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "merchants"
+                ],
+                "summary": "Create partner Merchant",
+                "parameters": [
+                    {
+                        "description": "merchant detail",
+                        "name": "merchant",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CreatePartnerMerchantParams"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PartnerMerchant"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/currencies": {
             "get": {
                 "description": "Retrieve a list of Currencies.",
@@ -11491,6 +11561,11 @@ const docTemplate = `{
                     "type": "string",
                     "example": "1234 Merchant St, City, Country"
                 },
+                "admin_phone_number": {
+                    "description": "AdminPhoneNumber is the admin phone number of the merchant.",
+                    "type": "string",
+                    "example": "+1234567890"
+                },
                 "amount": {
                     "description": "Amount represents the monetary value associated with the merchant.",
                     "type": "number",
@@ -11519,11 +11594,6 @@ const docTemplate = `{
                     "description": "Name is the official name of the merchant.",
                     "type": "string",
                     "example": "Example Merchant"
-                },
-                "parent_id": {
-                    "description": "ParentID is the unique identifier of the parent merchant, if applicable.",
-                    "type": "string",
-                    "example": "550e8400-e29b-41d4-a716-446655440001"
                 },
                 "partner_id": {
                     "description": "PartnerID is the unique identifier of the partner associated with the merchant.",
