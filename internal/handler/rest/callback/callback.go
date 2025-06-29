@@ -48,6 +48,7 @@ func NewCallback(logger logit.Logger,
 func (cb *callback) TriggerCallback(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), cb.contextTimeout)
 	defer cancel()
+
 	_, domain, err := utils.GetMerchantIDFromContext(c, cb.contextTimeout)
 	if err != nil {
 		cb.logger.Error(ctx, "unable to get merchant id from context",
@@ -57,6 +58,7 @@ func (cb *callback) TriggerCallback(c *gin.Context) {
 
 		return
 	}
+
 	err = cb.module.TiggerCallbackByID(ctx, c.Param("callback_id"), domain)
 	if err != nil {
 		_ = c.Error(err)

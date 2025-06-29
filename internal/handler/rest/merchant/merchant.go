@@ -73,6 +73,7 @@ func (m merchant) CreateMerchant(c *gin.Context) {
 
 		return
 	}
+
 	data, err := m.module.CreateMerchant(ctx, merchant, constant.Domain(domain))
 	if err != nil {
 		_ = c.Error(err)
@@ -261,6 +262,7 @@ func (m *merchant) AddMerchantBankAccountAccount(c *gin.Context) {
 
 		return
 	}
+
 	mID, _, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
 	if err != nil {
 		m.logger.Error(ctx, "unable to get merchant id from context",
@@ -270,6 +272,7 @@ func (m *merchant) AddMerchantBankAccountAccount(c *gin.Context) {
 
 		return
 	}
+
 	account, err := m.module.AddMerchantBankAccount(ctx, payment, mID)
 	if err != nil {
 		_ = c.Error(err)
@@ -307,6 +310,7 @@ func (m *merchant) UpdateMerchantBankAccount(c *gin.Context) {
 
 		return
 	}
+
 	mID, _, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
 	if err != nil {
 		m.logger.Error(ctx, "unable to get merchant id from context",
@@ -316,6 +320,7 @@ func (m *merchant) UpdateMerchantBankAccount(c *gin.Context) {
 
 		return
 	}
+
 	data, err := m.module.UpdateMerchantBankAccount(ctx, c.Param("id"), body, mID)
 	if err != nil {
 		_ = c.Error(err)
@@ -352,6 +357,7 @@ func (m *merchant) MerchantSelfRegister(c *gin.Context) {
 
 		return
 	}
+
 	_, domain, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
 	if err != nil {
 		m.logger.Error(ctx, "unable to get merchant id from context",
@@ -361,6 +367,7 @@ func (m *merchant) MerchantSelfRegister(c *gin.Context) {
 
 		return
 	}
+
 	data, err := m.module.CreateMerchant(ctx, dto.Merchant{
 		Name:         merchant.Name,
 		Email:        merchant.Email,

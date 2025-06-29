@@ -387,6 +387,7 @@ func (c *confirmTransferRequest) theTransferIsSuccessfullyProcessedByThePaymentP
 	if err := c.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return fmt.Errorf("expected status code 201, got %d", c.apiTest.Response.Code)
 	}
+
 	pgxData, ok := c.merchant.Data.(test.PgxSeederTable)
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
@@ -455,6 +456,7 @@ func (c *confirmTransferRequest) theTransferIsFailedToBeProcessedByThePaymentPro
 	if err := c.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return fmt.Errorf("expected status code 201, got %d", c.apiTest.Response.Code)
 	}
+
 	pgxData, ok := c.merchant.Data.(test.PgxSeederTable)
 	if !ok {
 		return fmt.Errorf("invalid merchant data")

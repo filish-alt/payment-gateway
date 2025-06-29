@@ -107,7 +107,8 @@ func (p *permission) ListDomainPermissions(ctx context.Context) ([]dto.UserPermi
 	return userPermissions, nil
 }
 
-func (p *permission) GetUserPermissionsWithinTenant(ctx context.Context, userID, tenant string) ([]opa.Permission, error) {
+func (p *permission) GetUserPermissionsWithinTenant(ctx context.Context,
+	userID, tenant string) ([]opa.Permission, error) {
 	permissions, err := p.opa.GetUserPermissionsWithinTenant(ctx, opa.UserTenant{
 		UserID:   userID,
 		TenantID: tenant,

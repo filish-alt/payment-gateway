@@ -51,6 +51,7 @@ func (m merchant) CreatePartnerMerchant(c *gin.Context) {
 
 		return
 	}
+
 	_, domain, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
 	if err != nil {
 		m.logger.Error(ctx, "unable to get merchant id from context",
@@ -60,6 +61,7 @@ func (m merchant) CreatePartnerMerchant(c *gin.Context) {
 
 		return
 	}
+
 	res, err := m.module.CreatePartnerMerchant(ctx, pMerchant, mID, constant.Domain(domain))
 	if err != nil {
 		_ = c.Error(err)

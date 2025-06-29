@@ -226,6 +226,7 @@ func (c *callback) TiggerCallbackByID(ctx context.Context, callbackID string, do
 
 		return err
 	}
+
 	if domain == string(constant.Merchant) {
 		// Check if the callback trigger count has exceeded the limit
 		if callback.TriggerCount >= c.callBackConfig.TriggerLimit {

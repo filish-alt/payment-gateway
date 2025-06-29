@@ -46,18 +46,23 @@ func NewFilterConfig(f FilterableFlags) filterConfig {
 	if f.Client {
 		m[Client] = true
 	}
+
 	if f.Merchant {
 		m[Merchant] = true
 	}
+
 	if f.User {
 		m[User] = true
 	}
+
 	if f.System {
 		m[System] = true
 	}
+
 	if f.CheckOut {
 		m[CheckOut] = true
 	}
+
 	if f.Internal {
 		m[Internal] = true
 	}
@@ -102,6 +107,7 @@ func GetMerchantIDFromContext(c *gin.Context, timeout time.Duration) (merchantID
 	defer cancel()
 	// Extract domain from context
 	dVal := ctx.Value("x-domain")
+
 	domain, ok := dVal.(string)
 	if !ok || domain == "" {
 		err = errors.New("missing or invalid 'x-domain' in context")
@@ -111,6 +117,7 @@ func GetMerchantIDFromContext(c *gin.Context, timeout time.Duration) (merchantID
 	switch constant.Domain(domain) {
 	case constant.Merchant, constant.Internal:
 		tenantVal := ctx.Value("x-tenant")
+
 		merchantID, ok = tenantVal.(string)
 		if !ok || merchantID == "" {
 			err = errors.New("missing or invalid 'x-tenant' in context for domain: " + domain)
@@ -122,6 +129,7 @@ func GetMerchantIDFromContext(c *gin.Context, timeout time.Duration) (merchantID
 		err = errors.New("unsupported domain: " + domain)
 		return
 	}
+
 	if merchantID == "" {
 		merchantID = uuid.Nil.String()
 	}

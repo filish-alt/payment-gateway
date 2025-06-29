@@ -68,6 +68,7 @@ func (t *transfer) Create(ctx context.Context, param dto.CreateTransfer, mID, do
 	if err != nil {
 		return nil, err
 	}
+
 	if err := param.Validate(paymentmethods); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		t.log.Error(ctx,
@@ -75,16 +76,20 @@ func (t *transfer) Create(ctx context.Context, param dto.CreateTransfer, mID, do
 
 		return nil, err
 	}
+
 	merchantID, err := uuid.Parse(mID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
 		t.log.Error(ctx, "invalid merchant id", zap.Any("merchant-id", mID), zap.Error(err))
+
 		return nil, err
 	}
+
 	merchant, err := t.merchantPersistence.GetMerchantByID(ctx, merchantID)
 	if err != nil {
 		return nil, err
 	}
+
 	transferSource := constant.TransferSourceExternal
 	if domain == string(constant.Merchant) {
 		transferSource = constant.TransferSourceInternal
@@ -109,6 +114,7 @@ func (t *transfer) Confirm(ctx context.Context, param string, mID string) (*dto.
 
 		return nil, err
 	}
+
 	merchantID, err := uuid.Parse(mID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
@@ -121,6 +127,7 @@ func (t *transfer) Confirm(ctx context.Context, param string, mID string) (*dto.
 	if err != nil {
 		return nil, err
 	}
+
 	request, err := t.transferStorage.GetTransferRequest(ctx, requestID, merchant.ID)
 	if err != nil {
 		return nil, err

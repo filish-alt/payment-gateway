@@ -101,6 +101,7 @@ func (p *permission) ListDomainPermissions(c *gin.Context) {
 func (p *permission) GetUserPermissionsWithinTenant(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
+
 	mID, _, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
 	if err != nil {
 		p.logger.Error(ctx, "unable to get merchant id from context",
@@ -110,15 +111,18 @@ func (p *permission) GetUserPermissionsWithinTenant(c *gin.Context) {
 
 		return
 	}
+
 	userID, ok := ctx.Value("x-user-id").(string)
 	if userID == "" || !ok {
 		err := errors.ErrInvalidUserInput.New("unable to fetch user ID")
 		p.logger.Error(ctx, "unable to fetch user ID", zap.Error(err),
 			zap.Any("user-id", userID))
+
 		_ = c.Error(err)
 
 		return
 	}
+
 	permissions, err := p.permissionModule.GetUserPermissionsWithinTenant(ctx, userID, mID)
 	if err != nil {
 		_ = c.Error(err)

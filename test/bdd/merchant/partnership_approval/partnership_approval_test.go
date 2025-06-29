@@ -245,6 +245,7 @@ func (c *partnershipApproval) parentMerchantCreatesPartnershipWithMe(partnership
 	}
 
 	input := dto.CreatePartnerMerchantParams{}
+
 	err = json.Unmarshal([]byte(body), &input)
 	if err != nil {
 		return err

@@ -151,6 +151,7 @@ func (u *user) GetUsers(c *gin.Context) {
 
 		return
 	}
+
 	mID, _, err := utils.GetMerchantIDFromContext(c, u.contextTimeout)
 	if err != nil {
 		u.logger.Error(ctx, "unable to get merchant id from context",
@@ -160,6 +161,7 @@ func (u *user) GetUsers(c *gin.Context) {
 
 		return
 	}
+
 	data, metadata, err := u.userModule.GetUsers(ctx, param, mID)
 	if err != nil {
 		_ = c.Error(err)

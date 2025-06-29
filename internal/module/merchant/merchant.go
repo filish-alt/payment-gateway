@@ -647,6 +647,7 @@ func (m *merchant) AddMerchantBankAccount(
 
 		return nil, err
 	}
+
 	merchantID, err := uuid.Parse(mID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
@@ -669,6 +670,7 @@ func (m *merchant) UpdateMerchantBankAccount(
 
 		return nil, err
 	}
+
 	merchantID, err := uuid.Parse(mID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "unable to parse merchant id to uuid")

@@ -97,14 +97,17 @@ func (p *product) GetAllProducts(c *gin.Context) {
 
 		return
 	}
+
 	mID, domain, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
 	if err != nil {
 		p.log.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
 
 		return
 	}
+
 	if domain == string(constant.Merchant) {
 		if param.Filter != "" {
 			param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+mID+`"`)
@@ -183,9 +186,12 @@ func (p *product) GetProductPricesList(c *gin.Context) {
 	if err != nil {
 		p.log.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
+
 	param, err = utils.AddMerchantFilterToParam(param, mID, domain,
 		utils.FilterableFlags{
 			Merchant: true,
@@ -194,9 +200,12 @@ func (p *product) GetProductPricesList(c *gin.Context) {
 	if err != nil {
 		p.log.Error(ctx, "unable to add merchant filter to param",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
+
 	data, metadata, err := p.productModule.GetProductPricesList(ctx, param, c.Param("id"))
 	if err != nil {
 		_ = c.Error(err)

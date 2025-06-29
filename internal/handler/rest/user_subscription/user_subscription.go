@@ -167,13 +167,17 @@ func (s *userSubscription) CancelUserSubscription(c *gin.Context) {
 
 		return
 	}
+
 	mID, _, err := utils.GetMerchantIDFromContext(c, s.contextTimeout)
 	if err != nil {
 		s.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
+
 	userSubscriptiondetail, err := s.module.CancelSubscription(ctx, *req, c.Param("id"), mID)
 	if err != nil {
 		_ = c.Error(err)
@@ -212,13 +216,17 @@ func (s *userSubscription) GetListOfUserSubscriptions(c *gin.Context) {
 
 		return
 	}
+
 	mID, domain, err := utils.GetMerchantIDFromContext(c, s.contextTimeout)
 	if err != nil {
 		s.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
+
 	param, err = utils.AddMerchantFilterToParam(param, mID, domain,
 		utils.FilterableFlags{
 			Merchant: true,
@@ -227,7 +235,9 @@ func (s *userSubscription) GetListOfUserSubscriptions(c *gin.Context) {
 	if err != nil {
 		s.logger.Error(ctx, "unable to add merchant filter to param",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
 
