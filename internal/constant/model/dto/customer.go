@@ -196,6 +196,7 @@ func (r GetActiveSubscribersMetricsRequest) Validate() error {
 	if r.Current.Start.After(r.Current.End) || r.Current.Start.Equal(r.Current.End) {
 		return fmt.Errorf("current window start must be before end")
 	}
+
 	if r.Previous.Start.After(r.Previous.End) || r.Previous.Start.Equal(r.Previous.End) {
 		return fmt.Errorf("previous window start must be before end")
 	}
@@ -207,6 +208,7 @@ func (r GetActiveSubscribersMetricsRequest) Validate() error {
 	if currDays <= 0 {
 		return fmt.Errorf("current window must span at least 1 day")
 	}
+
 	if prevDays <= 0 {
 		return fmt.Errorf("previous window must span at least 1 day")
 	}
