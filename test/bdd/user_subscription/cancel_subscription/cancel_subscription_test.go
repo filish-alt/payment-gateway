@@ -413,7 +413,7 @@ func (t *TelebirrSubscription) userNeedsToCancelHisSubscription() error {
 	}
 
 	t.apiTest.Body = string(body)
-	t.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/subscriptions/%v/cancel", t.merchant.ID, t.userSubscription.ThirdPartyID)
+	t.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/subscriptions/%v/cancel", t.merchant.ID, t.userSubscription.ThirdPartyID)
 	t.apiTest.Method = http.MethodPatch
 	t.apiTest.SetHeader("Content-Type", "application/json")
 
@@ -505,7 +505,7 @@ func (t *TelebirrSubscription) cancelSabscriptionCallBacknotificationIsSentWith(
 	createDDMRes := bdd.BindCreateDDMCallBack(t.userSubscriptionPaymentMethod.ID.String(),
 		"telebirr.DDMResult", statusCode, "Test successful")
 	t.apiTest.Body = createDDMRes
-	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/telebirrddm/callbacks/%v/cancel", t.userSubscription.ID)
+	t.apiTest.URL = fmt.Sprintf("/api/v2/subscriptions/telebirrddm/callbacks/%v/cancel", t.userSubscription.ID)
 	t.apiTest.Method = http.MethodPost
 	t.apiTest.SetHeader("Content-Type", "application/json")
 

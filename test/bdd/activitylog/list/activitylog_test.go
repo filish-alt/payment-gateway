@@ -186,7 +186,7 @@ func (s *getListofActivityLog) thereAreAListOfRegisteredActivityLogs(activityLog
 	return nil
 }
 func (s *getListofActivityLog) theUserSendsGetActivitylogListRequest() error {
-	s.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/activity-log", s.merchant.ID.String())
+	s.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/activity-log", s.merchant.ID.String())
 	s.apiTest.Method = http.MethodGet
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)

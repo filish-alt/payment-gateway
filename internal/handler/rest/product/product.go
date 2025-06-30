@@ -164,7 +164,7 @@ func (p *product) GetProductByID(c *gin.Context) {
 //	@param			filter_param	query		doc.PgnFltQueryParams											false	"filters"
 //	@Success		200				{object}	doc.SuccessResponse{data=[]dto.Price,meta_data=doc.MetaData}	//nolint:lll
 //	@Failure		400,401,500		{object}	doc.ErrorResponse												"bad request"
-//	@Router			internal/products/{id}/prices [get]
+//	@Router			/internal/products/{id}/prices [get]
 //	@Router			/merchants/{merchant_id}/products/{id}/prices [get]
 //	@security		BearerAuth
 func (p *product) GetProductPricesList(c *gin.Context) {

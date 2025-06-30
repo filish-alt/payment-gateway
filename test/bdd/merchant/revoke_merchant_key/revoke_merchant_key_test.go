@@ -154,7 +154,7 @@ func (r *revokeMerchantKeyTest) aMerchantKeyExists() error {
 }
 
 func (r *revokeMerchantKeyTest) iSendARequestToRevokeTheAPIKey() error {
-	r.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/revoke-key", r.merchant.ID)
+	r.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/revoke-key", r.merchant.ID)
 	r.apiTest.Method = http.MethodDelete
 	r.apiTest.SetHeader("Content-Type", "application/json")
 	r.apiTest.SetHeader("Authorization", "Bearer "+r.acc)

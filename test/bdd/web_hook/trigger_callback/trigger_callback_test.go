@@ -619,7 +619,7 @@ func (s *sendWebHookTest) thereIsAFailedCallbackEvent() error {
 func (s *sendWebHookTest) iSendARequestToManuallyTriggerTheCallback() error {
 	var err error
 
-	s.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/callbacks/%v/trigger", s.merchant.ID, s.callback.ID)
+	s.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/callbacks/%v/trigger", s.merchant.ID, s.callback.ID)
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)
 	s.apiTest.SendRequest()

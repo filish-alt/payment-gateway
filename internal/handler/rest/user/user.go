@@ -129,13 +129,15 @@ func (u *user) RevokeRole(c *gin.Context) {
 //	@Tags			users
 //	@Accept			json
 //	@Produce		json
+//	@param			merchant_id		path	string					false	"merchant id"
 //	@param			filter_param	query	doc.PgnFltQueryParams	false	"filters"
 //
 //	@Success		200				"successfully list user role"
 //	@Failure		400				{object}	response.ErrorResponse	"required field error"
 //	@Failure		401				{object}	response.ErrorResponse	"unauthorized"
 //	@Failure		403				{object}	response.ErrorResponse	"access denied"
-//	@Router			/merchants/{merchant_id}/users [get]
+//	@Router			/users [get]
+//	@Router			/system/users [get]
 //	@security		BearerAuth
 func (u *user) GetUsers(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), u.contextTimeout)
@@ -179,14 +181,13 @@ func (u *user) GetUsers(c *gin.Context) {
 //	@Accept			json
 //	@Produce		json
 //	@param			phone		path		string					true	"phone"
-//	@param			company_id	path		string					false	"corporate id"
+//	@param			merchant_id	path		string					false	"merchant id"
 //	@Success		200			{object}	dto.UserInfo			"successfully returns user's detail"
 //	@Failure		400			{object}	response.ErrorResponse	"required field error"
 //	@Failure		401			{object}	response.ErrorResponse	"unauthorized"
 //	@Failure		403			{object}	response.ErrorResponse	"access denied"
-//	@Router			/system/users/phone/:phone [get]
-//	@Router			/corporate/{company_id}/users/phone/:phone [get]
-//	@Router			/users/phone/:phone [get]
+//	@Router			/system/users/phone/{phone} [get]
+//	@Router			/users/phone/{phone} [get]
 //	@security		BearerAuth
 func (u *user) GetUserByPhone(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, u.contextTimeout)
@@ -215,7 +216,8 @@ func (u *user) GetUserByPhone(c *gin.Context) {
 //	@Failure		400			{object}	response.ErrorResponse	"Invalid phone number or invalid invitation type"
 //	@Failure		401			{object}	response.ErrorResponse	"Unauthorized"
 //	@Failure		403			{object}	response.ErrorResponse	"Access denied"
-//	@Router			/merchants/{merchant_id}/users/invite-users [post]
+//	@Router			/users/invite-users [post]
+//	@security		BearerAuth
 func (u *user) InviteUser(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, u.contextTimeout)
 	defer cancel()
