@@ -35,12 +35,12 @@ type FilterableFlags struct {
 }
 
 // Internal config to hold filterable domains as a map
-type filterConfig struct {
+type FilterConfig struct {
 	filterable map[Domain]bool
 }
 
 // Constructor — builds the config from flags
-func NewFilterConfig(f FilterableFlags) filterConfig {
+func NewFilterConfig(f FilterableFlags) FilterConfig {
 	m := make(map[Domain]bool, 6)
 
 	if f.Client {
@@ -67,11 +67,11 @@ func NewFilterConfig(f FilterableFlags) filterConfig {
 		m[Internal] = true
 	}
 
-	return filterConfig{filterable: m}
+	return FilterConfig{filterable: m}
 }
 
 // Lookup method — check if domain is filterable
-func (c filterConfig) IsFilterable(dom Domain) bool {
+func (c FilterConfig) IsFilterable(dom Domain) bool {
 	return c.filterable[dom]
 }
 
