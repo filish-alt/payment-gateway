@@ -149,3 +149,23 @@ func (c *customerPersistence) GetAllCustomers(ctx context.Context,
 
 	return result, metadata, nil
 }
+
+func (c *customerPersistence) GetTopSpendingCustomers(ctx context.Context, mID string,
+	param pagewave.FilterParams) ([]dto.GetTopSpendingCustomersRow, *response.MetaData, error) {
+	topCustomers, metadata, err := c.persistenceQueries.GetTopSpendingCustomers(ctx, mID, param)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err = errors.ErrNoRecordFound.Wrap(err, "top customers list not found")
+			c.logger.Error(ctx, "top customers list not found", zap.Error(err))
+
+			return nil, nil, err
+		}
+
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get top customers")
+		c.logger.Error(ctx, "unable to find top customers due to db error", zap.Error(err))
+
+		return nil, nil, err
+	}
+
+	return topCustomers, metadata, nil
+}

@@ -3,6 +3,7 @@ package persistencedb
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
@@ -105,4 +106,110 @@ func (q *PersistenceDB) GetAllCustomers(ctx context.Context,
 	}
 
 	return customers, &response.MetaData{Total: count, FilterParams: param}, nil
+}
+
+func (q *PersistenceDB) GetTopSpendingCustomers(ctx context.Context, mID string,
+	param pagewave.FilterParams) ([]dto.GetTopSpendingCustomersRow, *response.MetaData, error) {
+	_, filterParam := pagewave.GetFilterSQL(param)
+
+	paymentTypeQuery := ""
+	if filterParam.Where != "" {
+		paymentTypeQuery = "AND " + filterParam.Where
+	}
+
+	sql := fmt.Sprintf(`
+WITH filtered_customers AS (
+    SELECT
+        c.id,
+        c.full_name,
+        c.phone_number,
+        c.email,
+        c.merchant_id 
+    FROM customers c
+    INNER JOIN merchants m 
+        ON c.merchant_id = m.id total_customers
+		AND m.id = %v
+        -- AND m.id = $1
+        AND m.deleted_at IS NULL
+        AND m.status = 'ACTIVE'
+    WHERE
+        c.deleted_at IS NULL
+        AND c.status = 'ACTIVE'
+),
+payment_aggregates AS (
+    SELECT
+        pi.customer_id,
+        SUM(pi.amount) AS total_spending,
+        MAX(pi.created_at) AS last_purchase
+    FROM payment_intents pi
+    INNER JOIN filtered_customers fc 
+        ON pi.customer_id = fc.id
+        AND pi.merchant_id = fc.merchant_id 
+    INNER JOIN currencies cu 
+        ON pi.currency_id = cu.id 
+        AND cu.code = 'ETB'
+        AND cu.deleted_at IS NULL
+        AND cu.status = 'ACTIVE'
+    WHERE
+        pi.deleted_at IS NULL
+        AND pi.status = 'SUCCEEDED'
+		%v
+        -- AND pi.payment_type = $2
+    GROUP BY pi.customer_id
+),
+total_count AS (
+    SELECT COUNT(*) AS total_customers
+    FROM payment_aggregates
+)
+SELECT
+    fc.id AS id,
+    fc.full_name,
+    fc.phone_number,
+    fc.email,
+    pa.total_spending,
+    pa.last_purchase,
+    tc.total_customers
+FROM payment_aggregates pa
+JOIN filtered_customers fc ON pa.customer_id = fc.id
+CROSS JOIN total_count tc
+ORDER BY pa.total_spending DESC
+LIMIT %v
+OFFSET %v
+-- LIMIT $3
+-- OFFSET $4
+	`, mID, paymentTypeQuery, filterParam.Limit, filterParam.Offset)
+
+	rows, err := q.pool.Query(ctx, sql)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	defer rows.Close()
+
+	var count int
+
+	var items []dto.GetTopSpendingCustomersRow
+
+	for rows.Next() {
+		var i dto.GetTopSpendingCustomersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.FullName,
+			&i.PhoneNumber,
+			&i.Email,
+			&i.TotalSpending,
+			&i.LastPurchase,
+			&count,
+		); err != nil {
+			return nil, nil, err
+		}
+
+		items = append(items, i)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, nil, err
+	}
+
+	return items, &response.MetaData{Total: count, FilterParams: param}, nil
 }

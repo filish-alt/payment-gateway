@@ -8,6 +8,7 @@ import (
 	"github.com/dongri/phonenumber"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 )
 
 // Customer represents a customer entity.
@@ -86,4 +87,13 @@ func (c ValidateCustomerConsent) Validate() error {
 			}),
 		),
 	)
+}
+
+// GetTopSpendingCustomersRow represents a customer's spending summary for reporting
+type GetTopSpendingCustomersRow struct {
+	Customer
+	// Sum of all successful payments in ETB
+	TotalSpending decimal.Decimal `json:"total_spending"`
+	// UTC timestamp of most recent successful payment
+	LastPurchase time.Time `json:"last_purchase"`
 }
