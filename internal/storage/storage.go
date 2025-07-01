@@ -79,6 +79,8 @@ type Customer interface {
 		param pagewave.FilterParams) ([]dto.CustomerList, *response.MetaData, error)
 	GetCustomerByPhoneNum(ctx context.Context,
 		phone string, merchantID uuid.UUID) (*dto.Customer, error)
+	GetTopSpendingCustomers(ctx context.Context, mID string,
+		param pagewave.FilterParams) ([]dto.GetTopSpendingCustomersRow, *response.MetaData, error)
 }
 
 type Merchant interface {
