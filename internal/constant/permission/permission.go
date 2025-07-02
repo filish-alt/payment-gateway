@@ -11,6 +11,7 @@ type Permissions string
 
 const (
 	ListCustomers                Permissions = "list-customers"
+	ViewTopSpendingCustomers     Permissions = "view-top-spending-customers"
 	CreateMerchant               Permissions = "create-merchant-account"
 	GetMerchantDetail            Permissions = "get-merchant-detail"
 	GetMerchantDetailByTinNumber Permissions = "get-merchant-detail-by-tin-number"
@@ -96,6 +97,21 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Domains: []string{
 					authDomains.Merchant.ID,
 					authDomains.System.ID,
+				},
+			},
+		},
+		ViewTopSpendingCustomers: {
+			{
+				Name:        "View Top Spending Customers",
+				Description: "Allows viewing the top spending customers",
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:customers:view-top-spending",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
 				},
 			},
 		},

@@ -66,6 +66,7 @@ type ZemenBank interface {
 }
 type Customer interface {
 	GetAllCustomers(ctx *gin.Context)
+	GetTopSpendingCustomers(c *gin.Context)
 }
 type Currency interface {
 	GetAllCurrencies(ctx *gin.Context)

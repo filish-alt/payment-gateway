@@ -84,3 +84,42 @@ func (cu *customer) GetAllCustomers(c *gin.Context) {
 
 	response.SendSuccessResponse(c, http.StatusOK, result, metadata)
 }
+
+// GetTopSpendingCustomers
+//
+//	@Summary		Get top spending customers
+//	@Description	Retrieves customers ordered by total spending with pagination support.
+//	@Tags			Customers
+//	@Accept			json
+//	@Produce		json
+//	@param			filter_param	query		doc.PgnFltQueryParams	false	"filters"
+//	@param			merchant_id		path		string					true	"merchant id"
+//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.GetTopSpendingCustomersRow,meta_data=doc.MetaData}
+//	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants/{merchant_id}/customers/top-spenders [get]
+//	@security		BearerAuth
+func (cu *customer) GetTopSpendingCustomers(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), cu.contextTimeout)
+	defer cancel()
+
+	param := pagewave.PgnFltQueryParams{}
+
+	err := c.ShouldBindQuery(&param)
+	if err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind filter param data")
+		cu.log.Error(ctx, "unable to bind filter param data", zap.Error(err))
+		_ = c.Error(er)
+
+		return
+	}
+
+	merchantID := c.Param("merchant_id")
+
+	result, metadata, err := cu.customerModule.GetTopSpendingCustomers(ctx, merchantID, param)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, result, metadata)
+}

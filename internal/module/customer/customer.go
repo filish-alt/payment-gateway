@@ -11,6 +11,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -126,4 +127,37 @@ func (c *customer) GetAllCustomers(ctx context.Context,
 	}
 
 	return c.customerStorage.GetAllCustomers(ctx, filter)
+}
+
+func (c *customer) GetTopSpendingCustomers(ctx context.Context, mID string,
+	param pagewave.PgnFltQueryParams) ([]dto.GetTopSpendingCustomersRow, *response.MetaData, error) {
+	_, err := uuid.Parse(mID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+		c.log.Error(ctx, "invalid merchant id", zap.String("merchant-id", mID))
+		return nil, nil, err
+	}
+	filter, err := param.ToFilterParams([]pagewave.FieldType{
+		{
+			Name:   "payment_type",
+			Type:   pagewave.String,
+			DBName: "pi.payment_type",
+		},
+	}, pagewave.Defaults{
+		Sort: []pagewave.Sort{
+			{
+				Field: "payment_type",
+				Sort:  pagewave.SortDesc,
+			},
+		},
+		PerPage: 10,
+	})
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
+		c.log.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
+
+		return nil, nil, err
+	}
+
+	return c.customerStorage.GetTopSpendingCustomers(ctx, mID, filter)
 }
