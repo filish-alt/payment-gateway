@@ -146,7 +146,7 @@ func (c *customer) GetTopSpendingCustomers(ctx context.Context, mID string,
 	}, pagewave.Defaults{
 		Sort: []pagewave.Sort{
 			{
-				Field: "payment_type",
+				Field: "total_spending",
 				Sort:  pagewave.SortDesc,
 			},
 		},

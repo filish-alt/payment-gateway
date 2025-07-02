@@ -93,6 +93,8 @@ func (cu *customer) GetAllCustomers(c *gin.Context) {
 //	@Accept			json
 //	@Produce		json
 //	@param			filter_param	query		doc.PgnFltQueryParams	false	"filters"
+//	@param			page			query		int		false	"Page number"	default(1)
+//	@param			per_page		query		int		false	"Items per page"	default(10)
 //	@param			merchant_id		path		string					true	"merchant id"
 //	@Success		200				{object}	doc.SuccessResponse{data=[]dto.GetTopSpendingCustomersRow,meta_data=doc.MetaData}
 //	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"

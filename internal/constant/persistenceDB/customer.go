@@ -113,11 +113,13 @@ func (q *PersistenceDB) GetTopSpendingCustomers(ctx context.Context, mID string,
 	_, filterParam := pagewave.GetFilterSQL(param)
 
 	paymentTypeQuery := ""
-	if filterParam.Where != "" {
-		paymentTypeQuery = "AND " + filterParam.Where
+	args := []any{mID, filterParam.Limit, filterParam.Offset}
+	if filterParam.Where != "" && param.Filter[0].Value != "" {
+		paymentTypeQuery = "AND pi.payment_type = $4"
+		args = append(args, param.Filter[0].Value)
 	}
 
-	sql := fmt.Sprintf(`
+	sql := `
 WITH filtered_customers AS (
     SELECT
         c.id,
@@ -127,9 +129,8 @@ WITH filtered_customers AS (
         c.merchant_id 
     FROM customers c
     INNER JOIN merchants m 
-        ON c.merchant_id = m.id total_customers
-		AND m.id = %v
-        -- AND m.id = $1
+        ON c.merchant_id = m.id
+        AND m.id = $1
         AND m.deleted_at IS NULL
         AND m.status = 'ACTIVE'
     WHERE
@@ -153,12 +154,11 @@ payment_aggregates AS (
     WHERE
         pi.deleted_at IS NULL
         AND pi.status = 'SUCCEEDED'
-		%v
-        -- AND pi.payment_type = $2
+        %s
     GROUP BY pi.customer_id
 ),
 total_count AS (
-    SELECT COUNT(*) AS total_customers
+    SELECT COUNT(*) AS total_count
     FROM payment_aggregates
 )
 SELECT
@@ -168,18 +168,19 @@ SELECT
     fc.email,
     pa.total_spending,
     pa.last_purchase,
-    tc.total_customers
+    tc.total_count
 FROM payment_aggregates pa
 JOIN filtered_customers fc ON pa.customer_id = fc.id
 CROSS JOIN total_count tc
 ORDER BY pa.total_spending DESC
-LIMIT %v
-OFFSET %v
--- LIMIT $3
--- OFFSET $4
-	`, mID, paymentTypeQuery, filterParam.Limit, filterParam.Offset)
+LIMIT $2
+OFFSET $3
+`
 
-	rows, err := q.pool.Query(ctx, sql)
+	finalSQL := fmt.Sprintf(sql, paymentTypeQuery)
+
+	// Now safe parameter binding:
+	rows, err := q.pool.Query(ctx, finalSQL, args...)
 	if err != nil {
 		return nil, nil, err
 	}
