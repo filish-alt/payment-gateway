@@ -193,7 +193,10 @@ type PaymentIntent interface {
 	MpesaCallback(ctx context.Context, param dto.Envelope, paymentID string) error
 	EnatbankCallBackNotification(ctx context.Context,
 		param enatbank.WebPayConfirmation) (*enatbank.WebPayConfirmationResponse, error)
-	GetTransactionSummary(ctx context.Context, combaredBy constant.Frequency,status constant.Status,startTime,endTime time.Time,  merchantID string) ([]dto.TransactionSummaryRow,error)
+	GetTransactionSummary(ctx context.Context, combaredBy constant.Frequency,
+		status constant.Status,
+		startTime, endTime time.Time,
+		merchantID string) ([]dto.TransactionSummaryRow, error)
 }
 
 type Asset interface {

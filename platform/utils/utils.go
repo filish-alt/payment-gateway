@@ -361,40 +361,40 @@ func VerifyHMAC(data, receivedMAC, secret string) bool {
 	return hmac.Equal([]byte(expectedMAC), []byte(receivedMAC))
 }
 
-func GetTimeRangeForPeriod(periodType constant.Frequency, value string) (time.Time, time.Time, error){
+func GetTimeRangeForPeriod(periodType constant.Frequency, value string) (time.Time, time.Time, error) {
 	now := time.Now().UTC()
 
 	switch periodType {
-    
+
 	case constant.FrequencyMonthly:
 		t, err := time.Parse("2006-01", value)
 		if err != nil {
 			return time.Time{}, time.Time{}, fmt.Errorf("invalid month format: %w", err)
 		}
-		start := time.Date(t.Year(),t.Month(),1,0,0,0,0,time.UTC)
+		start := time.Date(t.Year(), t.Month(), 1, 0, 0, 0, 0, time.UTC)
 
 		return start, now, nil
 	case constant.FrequencyDaily:
 		t, err := time.Parse("2006-01-01", value)
 
-		if err!=nil{
+		if err != nil {
 			return time.Time{}, time.Time{}, fmt.Errorf("invalid day format: %w", err)
 		}
 		start := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
 		return start, now, nil
 	case constant.FrequencyYearly:
-		t,err:=time.Parse("2006",value)
+		t, err := time.Parse("2006", value)
 		if err != nil {
 			return time.Time{}, time.Time{}, fmt.Errorf("invalid year format: %w", err)
 		}
 		start := time.Date(t.Year(), time.January, 1, 0, 0, 0, 0, time.UTC)
 		return start, now, nil
-	
+
 	default:
 		return time.Time{}, time.Time{}, errors.New("unsupported period type")
 
 	}
-	
+
 }
 
 func ConvertNumericToDecimal(n interface{}) (decimal.Decimal, error) {
@@ -411,4 +411,3 @@ func ConvertNumericToDecimal(n interface{}) (decimal.Decimal, error) {
 		return decimal.Decimal{}, fmt.Errorf("unexpected type: %T", v)
 	}
 }
-

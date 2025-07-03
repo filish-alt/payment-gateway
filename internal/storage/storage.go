@@ -159,12 +159,12 @@ type PaymentIntent interface {
 		params dto.CreateSplitPaymentRule,
 		paymentID uuid.UUID,
 	) (*dto.SplitPaymentRule, error)
-    GetTransactionSummary(
-	ctx context.Context,
-	comparedBy constant.Frequency,
-	status constant.Status, 
-	startTime, endTime time.Time,
-	merchantID uuid.UUID) ([]dto.TransactionSummaryRow, error)
+	GetTransactionSummary(
+		ctx context.Context,
+		comparedBy constant.Frequency,
+		status constant.Status,
+		startTime, endTime time.Time,
+		merchantID uuid.UUID) ([]dto.TransactionSummaryRow, error)
 }
 
 type Product interface {
