@@ -161,7 +161,7 @@ func (g *getListOfMerchantKeysTest) aMerchantHasTheFollowingRegisteredMerchantKe
 }
 
 func (g *getListOfMerchantKeysTest) iSendRequestToRetrieveTheListOfMerchantKeys() error {
-	g.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/merchant_keys", g.merchant.ID)
+	g.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/merchant_keys", g.merchant.ID)
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
 	g.apiTest.SetHeader("Content-Type", "application/json")

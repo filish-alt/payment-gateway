@@ -271,7 +271,7 @@ func (d *deleteQrCodeTest) theRequestShouldFailWithError(errorMsg string) error 
 
 func (d *deleteQrCodeTest) iSendADeleteRequestForTheQRCode() error {
 	d.apiTest.Method = http.MethodDelete
-	d.apiTest.URL = fmt.Sprintf("/v2/merchants/"+d.merchant.ID.String()+"/qr-codes/%s", d.qrCode["id"])
+	d.apiTest.URL = fmt.Sprintf("/api/v2/merchants/"+d.merchant.ID.String()+"/qr-codes/%s", d.qrCode["id"])
 	d.apiTest.SetHeader("Content-Type", "application/json")
 	d.apiTest.SetHeader("Authorization", "Bearer "+d.acc)
 	d.apiTest.SendRequest()

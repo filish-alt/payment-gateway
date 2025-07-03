@@ -59,7 +59,7 @@ func (m *activityLog) GetActivityLogList(c *gin.Context) {
 		return
 	}
 
-	mID, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
 	if err != nil {
 		m.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))

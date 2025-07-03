@@ -366,7 +366,7 @@ func (d *updatePriceConfig) whenTheUserSendUpdatePriceConfigRequest() error {
 
 	tenant := merchant.ID.String()
 
-	d.apiTest.URL = "/v2/merchants/" + tenant + "/prices/" + d.price.ID.String()
+	d.apiTest.URL = "/api/v2/merchants/" + tenant + "/prices/" + d.price.ID.String()
 	d.apiTest.Method = http.MethodPatch
 	d.apiTest.SetHeader("Content-Type", "application/json")
 	d.apiTest.SetHeader("Authorization", "Bearer "+d.acc)
@@ -458,7 +458,7 @@ func (d *updatePriceConfig) whenTheUserSendsUpdatePriceConfigRequest(_ string) e
 
 	tenant := merchant.ID.String()
 
-	d.apiTest.URL = "/v2/merchants/" + tenant + "/prices/" + uuid.NewString()
+	d.apiTest.URL = "/api/v2/merchants/" + tenant + "/prices/" + uuid.NewString()
 	d.apiTest.Method = http.MethodPatch
 	d.apiTest.SetHeader("Content-Type", "application/json")
 	d.apiTest.SetHeader("Authorization", "Bearer "+d.acc)

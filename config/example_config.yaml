@@ -305,6 +305,9 @@ activity_log:
   max_request_body_size: 1024
   max_response_body_size: 1024
   async_save: false
+partner_merchant:
+  message_template: "To confirm that you are an admin of the merchant, click the link below."
+  admin_invitation_url: "https://backend.inverse.et/admin/verify"
 circute_breaker:
   max_consecutive_failures: 50
   half_open_max_requests: 5

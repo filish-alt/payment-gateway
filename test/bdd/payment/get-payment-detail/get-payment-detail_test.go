@@ -266,7 +266,7 @@ func (g *getPaymentDetail) theMerchantCreatesPaymentWithTheFollowingDetails(paym
 	return nil
 }
 func (g *getPaymentDetail) theMerchantSendsGetPaymentDetailsRequest() error {
-	g.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/payment-intents/%v",
+	g.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/payment-intents/%v",
 		g.merchant.ID, g.paymentID)
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SetHeader("Content-Type", "application/json")
@@ -276,7 +276,7 @@ func (g *getPaymentDetail) theMerchantSendsGetPaymentDetailsRequest() error {
 	return nil
 }
 func (g *getPaymentDetail) theMerchantSendsGetPaymentDetailsRequestWithUnknownID() error {
-	g.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/payment-intents/%v",
+	g.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/payment-intents/%v",
 		g.merchant.ID, uuid.New())
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SetHeader("Content-Type", "application/json")

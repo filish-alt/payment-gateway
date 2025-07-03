@@ -198,7 +198,7 @@ func (p *processQrCodeTest) iScanTheQRCode() error {
 	qrSign := url.QueryEscape(utils.GenerateHMAC(qrCodeID, p.State.QRCode.Secret))
 
 	p.apiTest.Method = http.MethodGet
-	p.apiTest.URL = fmt.Sprintf("/v2/checkout/qr-codes/qr_%v_%s/process", p.qrCode["id"], qrSign)
+	p.apiTest.URL = fmt.Sprintf("/api/v2/checkout/qr-codes/qr_%v_%s/process", p.qrCode["id"], qrSign)
 	p.apiTest.SetHeader("Content-Type", "application/json")
 	p.apiTest.SendRequest()
 

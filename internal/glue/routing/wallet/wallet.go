@@ -41,7 +41,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Handler: handler.CreateGigWallet,
 			Path:    "gig-wallets",
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
@@ -86,7 +86,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Handler: handler.GetWallet,
 			Path:    "wallets/:id",
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
@@ -139,7 +139,7 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.AuthenticateMerchant(),
 			},
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 		},
 		{
@@ -163,7 +163,7 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.AuthenticateMerchant(),
 			},
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 		},
 		{
@@ -187,7 +187,7 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.AuthenticateMerchant(),
 			},
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 		},
 		{
@@ -211,7 +211,7 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.AuthenticateMerchant(),
 			},
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 		},
 		{
@@ -267,7 +267,7 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.AuthenticateMerchant(),
 			},
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 		},
 	}

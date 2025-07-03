@@ -94,7 +94,7 @@ func (g *getUserByPhone) theMerchantIsRegistersWithTheFollowingInformation(merch
 }
 
 func (g *getUserByPhone) iRequestToGetTheUserWithPhone(phone string) error {
-	g.apiTest.URL = "/v2/merchants/" + g.merchant.ID.String() + "/users/phone/" + phone
+	g.apiTest.URL = "/api/v2/merchants/" + g.merchant.ID.String() + "/users/phone/" + phone
 	g.phone = phone
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
 	g.apiTest.SendRequest()

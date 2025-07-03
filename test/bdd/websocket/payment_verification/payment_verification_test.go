@@ -467,7 +467,7 @@ func (t *TelebirrSubscription) initTransactionCallBacknotificationIsSentSuccessf
 		"0", "Test successful")
 	t.apiTest.Body = InitTransaction
 
-	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/telebirrddm/callbacks/%v/init", t.paymentIntent.ID)
+	t.apiTest.URL = fmt.Sprintf("/api/v2/subscriptions/telebirrddm/callbacks/%v/init", t.paymentIntent.ID)
 	t.apiTest.Method = http.MethodPost
 	t.apiTest.SetHeader("Content-Type", "text/xml")
 
@@ -490,7 +490,7 @@ func (t *TelebirrSubscription) initTransactionCallBacknotificationIsSentSuccessf
 	return nil
 }
 func (t *TelebirrSubscription) CheckWsMessage(wsres *dto.PaymentVerificationRespnse) error {
-	url := fmt.Sprintf("ws://localhost:8000/v2/checkout/payment_verification/%s", t.userSubscription.ID.String())
+	url := fmt.Sprintf("ws://localhost:8000/api/v2/checkout/payment_verification/%s", t.userSubscription.ID.String())
 	d := wstest.NewDialer(t.Server)
 
 	c, resp, err := d.Dial(url, nil)

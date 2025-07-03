@@ -193,7 +193,7 @@ func (d *deleteMerchantPaymentKey) iHaveMerchantPaymentKeyWithTheFollowingDetail
 }
 
 func (d *deleteMerchantPaymentKey) iSendARequestToDeleteTheMerchantPaymentKey() error {
-	d.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/merchant_payment_keys/%v", d.merchant.ID, d.merchantPaymentKey.ID)
+	d.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/merchant_payment_keys/%v", d.merchant.ID, d.merchantPaymentKey.ID)
 	d.apiTest.Method = http.MethodDelete
 	d.apiTest.SetHeader("Authorization", "Bearer "+d.acc)
 	d.apiTest.SetHeader("Content-Type", "application/json")

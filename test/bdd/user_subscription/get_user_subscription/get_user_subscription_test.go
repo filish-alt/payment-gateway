@@ -356,7 +356,7 @@ func (s *createUserSubscriptionTest) theResponseStatusCodeShouldBe(arg1 int) err
 }
 
 func (s *createUserSubscriptionTest) theUserRequestsTheirSubscriptionWithTheValidID() error {
-	s.apiTest.URL = fmt.Sprintf("/v2/checkout/subscriptions/%v", s.userSubscription.ID)
+	s.apiTest.URL = fmt.Sprintf("/api/v2/checkout/subscriptions/%v", s.userSubscription.ID)
 	s.apiTest.Method = http.MethodGet
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	// send the request
@@ -377,7 +377,7 @@ func (s *createUserSubscriptionTest) theResponseStatusCodeShouldBeAndErrorMessag
 	return err
 }
 func (s *createUserSubscriptionTest) theUserRequestsTheirSubscriptionWithAnInvalid(arg1 string) error {
-	s.apiTest.URL = fmt.Sprintf("/v2/checkout/subscriptions/%v", arg1)
+	s.apiTest.URL = fmt.Sprintf("/api/v2/checkout/subscriptions/%v", arg1)
 	s.apiTest.Method = http.MethodGet
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	// send the request

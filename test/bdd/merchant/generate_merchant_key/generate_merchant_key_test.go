@@ -211,7 +211,7 @@ func (c *generateMerchantkey) iHaveThePermission(perm string) error {
 func (c *generateMerchantkey) iRequestToGenerateMerchantKey() error {
 	c.apiTest.Method = http.MethodPost
 
-	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/generate_key", c.merchant.ID)
+	c.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/generate_key", c.merchant.ID)
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SetHeader("Content-Type", "application/json")
 	c.apiTest.SendRequest()

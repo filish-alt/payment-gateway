@@ -219,7 +219,7 @@ func (c *createPartnerMerchant) iCreateAPartnerMerchantWithTheFollowingDetails(p
 	c.apiTest.Body = res
 	c.apiTest.Method = http.MethodPost
 
-	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/create_partner_merchant", c.merchant.ID)
+	c.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/create_partner_merchant", c.merchant.ID)
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SetHeader("Content-Type", "application/json")
 	c.apiTest.SendRequest()
@@ -283,7 +283,7 @@ func (c *createPartnerMerchant) iCreateAPartnerMerchantFromExistingMerchant(
 	c.apiTest.Body = string(body)
 	c.apiTest.Method = http.MethodPost
 
-	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/create_partner_merchant", c.merchant.ID)
+	c.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/create_partner_merchant", c.merchant.ID)
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SetHeader("Content-Type", "application/json")
 	c.apiTest.SendRequest()

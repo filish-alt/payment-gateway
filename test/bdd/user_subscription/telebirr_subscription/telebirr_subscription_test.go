@@ -414,7 +414,7 @@ func (t *TelebirrSubscription) theUserChoosesToPayWithTelebirr() error {
 
 	t.apiTest.Body = string(body)
 
-	t.apiTest.URL = fmt.Sprintf("/v2/checkout/subscriptions/%v/checkout", t.userSubscription.ID)
+	t.apiTest.URL = fmt.Sprintf("/api/v2/checkout/subscriptions/%v/checkout", t.userSubscription.ID)
 	t.apiTest.Method = http.MethodPost
 	t.apiTest.SetHeader("Content-Type", "application/json")
 
@@ -469,7 +469,7 @@ func (t *TelebirrSubscription) callBacknotificationIsSentFromTelebirr() error {
 		"telebirr.DDMResult", "0", "Test successful")
 	t.apiTest.Body = createDDMRes
 
-	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/telebirrddm/callbacks/%v/create", t.usermandate.ID)
+	t.apiTest.URL = fmt.Sprintf("/api/v2/subscriptions/telebirrddm/callbacks/%v/create", t.usermandate.ID)
 	t.apiTest.Method = http.MethodPost
 	t.apiTest.SetHeader("Content-Type", "text/xml")
 
@@ -484,7 +484,7 @@ func (t *TelebirrSubscription) initTransactionCallBacknotificationIsSentSuccessf
 		"0", "Test successful")
 	t.apiTest.Body = InitTransaction
 
-	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/telebirrddm/callbacks/%v/init", t.paymentIntent.ID)
+	t.apiTest.URL = fmt.Sprintf("/api/v2/subscriptions/telebirrddm/callbacks/%v/init", t.paymentIntent.ID)
 	t.apiTest.Method = http.MethodPost
 	t.apiTest.SetHeader("Content-Type", "text/xml")
 
@@ -833,7 +833,7 @@ func (t *TelebirrSubscription) dDMQueryCallBacknotificationIsSentSuccessfully() 
 		t.usermandate.PaymentProviderMandateID)
 	t.apiTest.Body = QueryDDmCallback
 
-	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/telebirrddm/callbacks/%v/query", t.usermandate.ID)
+	t.apiTest.URL = fmt.Sprintf("/api/v2/subscriptions/telebirrddm/callbacks/%v/query", t.usermandate.ID)
 	t.apiTest.Method = http.MethodPost
 	t.apiTest.SetHeader("Content-Type", "text/xml")
 
@@ -860,7 +860,7 @@ func (t *TelebirrSubscription) theUserMandatesPaymentProviderthirdpartyidStatusS
 	return nil
 }
 func (t *TelebirrSubscription) theMerchantWalletShouldIncrementByTheAmountPaid() error {
-	t.apiTest.URL = "/v2/merchants/" + t.merchant.ID.String() + "/accounts"
+	t.apiTest.URL = "/api/v2/merchants/" + t.merchant.ID.String() + "/accounts"
 	t.apiTest.SetHeader("Content-Type", "application/json")
 	t.apiTest.SetHeader("Authorization", "Bearer "+t.acc)
 	t.apiTest.Method = http.MethodGet

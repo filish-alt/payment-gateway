@@ -559,7 +559,7 @@ func (s *getProductsTest) thereAreAListOfRegisteredCallbacks(callbacks *godog.Ta
 	return nil
 }
 func (s *getProductsTest) theMerchantSendsGetCallbacksRequest() error {
-	s.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/callbacks", s.merchant.ID)
+	s.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/callbacks", s.merchant.ID)
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)
 	s.apiTest.SendRequest()
