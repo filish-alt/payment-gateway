@@ -308,7 +308,7 @@ func (p *paymentIntent) GetTransactionSummary(c *gin.Context) {
 
 		return
 	}
-	mID, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
+	mID,_, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
 	if err != nil {
 		p.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
