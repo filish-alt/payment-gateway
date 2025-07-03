@@ -233,6 +233,7 @@ func (c InitPaymentIntent) Validate(pm []PaymentMethod) error {
 	)
 }
 
+
 type ConfirmPaymentIntent struct {
 	// Unique identifier for the selected payment method.
 	PaymentMethod uuid.UUID `json:"payment_method"           example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
@@ -281,3 +282,67 @@ type ValidateDiscountRedemption struct {
 	Amount       decimal.Decimal `json:"amount,omitempty"`
 	DiscountCode string          `json:"discount_code,omitempty"`
 }
+
+
+
+
+
+type TransactionSummaryRow struct {
+	Period           time.Time
+	TransactionCount int64
+	TotalAmount      decimal.Decimal
+}
+
+type TransactionSummaryComparisonResponse struct {
+	Period1 []TransactionSummaryRow `json:"period1"`
+	Period2 []TransactionSummaryRow `json:"period2"`
+}
+
+type TransactionComparisonSummaryRequest struct {
+	StartDate1 time.Time         `form:"startDate1" json:"startDate1"`
+	EndDate1   time.Time         `form:"endDate1" json:"endDate1"`
+	StartDate2 time.Time         `form:"startDate2" json:"startDate2"`
+	EndDate2   time.Time         `form:"endDate2" json:"endDate2"`
+	MerchantID uuid.UUID         `form:"merchant_id" json:"merchant_id,omitempty"` 
+	ComparedBy constant.Frequency `form:"comparedBy" json:"comparedBy"`
+	Status     constant.Status    `form:"status" json:"status"`
+}
+
+
+func (t *TransactionComparisonSummaryRequest) Validate() error {
+	return validation.ValidateStruct(t,
+
+		validation.Field(&t.ComparedBy,
+			validation.Required.Error("compared_by is required"),
+			validation.In(constant.FrequencyDaily, constant.FrequencyMonthly, constant.FrequencyYearly).
+				Error("compared_by must be one of: daily, monthly, yearly"),
+		),
+
+		validation.Field(&t.StartDate1,
+			validation.Required.Error("start_date_1 is required"),
+		),
+		validation.Field(&t.EndDate1,
+			validation.Required.Error("end_date_1 is required"),
+			validation.By(func(value interface{}) error {
+				if t.StartDate1.After(t.EndDate1) {
+					return fmt.Errorf("start_date_1 cannot be after end_date_1")
+				}
+				return nil
+			}),
+		),
+		
+		validation.Field(&t.StartDate2,
+			validation.Required.Error("start_date_2 is required"),
+		),
+		validation.Field(&t.EndDate2,
+			validation.Required.Error("end_date_2 is required"),
+			validation.By(func(value interface{}) error {
+				if t.StartDate2.After(t.EndDate2) {
+					return fmt.Errorf("start_date_2 cannot be after end_date_2")
+				}
+				return nil
+			}),
+		),
+	)
+}
+

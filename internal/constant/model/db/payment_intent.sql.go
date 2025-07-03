@@ -353,6 +353,159 @@ func (q *Queries) GetPaymentIntentDetail(ctx context.Context, arg GetPaymentInte
 	return i, err
 }
 
+const getTransactionSummaryByDay = `-- name: GetTransactionSummaryByDay :many
+SELECT
+  DATE(created_at) AS period,
+  COUNT(*) AS transaction_count,
+  COALESCE(SUM(amount), 0) AS total_amount
+FROM payment_intents
+WHERE status = $1
+  AND merchant_id = $2
+  AND created_at BETWEEN $3 AND $4
+GROUP BY period
+ORDER BY period
+`
+
+type GetTransactionSummaryByDayParams struct {
+	Status     PaymentStatus
+	MerchantID uuid.UUID
+	StartTime  time.Time
+	EndTime    time.Time
+}
+
+type GetTransactionSummaryByDayRow struct {
+	Period           time.Time
+	TransactionCount int64
+	TotalAmount      interface{}
+}
+
+func (q *Queries) GetTransactionSummaryByDay(ctx context.Context, arg GetTransactionSummaryByDayParams) ([]GetTransactionSummaryByDayRow, error) {
+	rows, err := q.db.Query(ctx, getTransactionSummaryByDay,
+		arg.Status,
+		arg.MerchantID,
+		arg.StartTime,
+		arg.EndTime,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetTransactionSummaryByDayRow
+	for rows.Next() {
+		var i GetTransactionSummaryByDayRow
+		if err := rows.Scan(&i.Period, &i.TransactionCount, &i.TotalAmount); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getTransactionSummaryByMonth = `-- name: GetTransactionSummaryByMonth :many
+SELECT
+  DATE_TRUNC('month', created_at)::timestamp AS period,
+  COUNT(*) AS transaction_count,
+  COALESCE(SUM(amount), 0) AS total_amount
+FROM payment_intents
+WHERE status = $1
+  AND merchant_id = $2
+  AND created_at BETWEEN $3 AND $4
+GROUP BY period
+ORDER BY period
+`
+
+type GetTransactionSummaryByMonthParams struct {
+	Status     PaymentStatus
+	MerchantID uuid.UUID
+	StartTime  time.Time
+	EndTime    time.Time
+}
+
+type GetTransactionSummaryByMonthRow struct {
+	Period           time.Time
+	TransactionCount int64
+	TotalAmount      interface{}
+}
+
+func (q *Queries) GetTransactionSummaryByMonth(ctx context.Context, arg GetTransactionSummaryByMonthParams) ([]GetTransactionSummaryByMonthRow, error) {
+	rows, err := q.db.Query(ctx, getTransactionSummaryByMonth,
+		arg.Status,
+		arg.MerchantID,
+		arg.StartTime,
+		arg.EndTime,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetTransactionSummaryByMonthRow
+	for rows.Next() {
+		var i GetTransactionSummaryByMonthRow
+		if err := rows.Scan(&i.Period, &i.TransactionCount, &i.TotalAmount); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getTransactionSummaryByYear = `-- name: GetTransactionSummaryByYear :many
+SELECT
+  DATE_TRUNC('year', created_at)::timestamp AS period,
+  COUNT(*) AS transaction_count,
+  COALESCE(SUM(amount), 0) AS total_amount
+FROM payment_intents
+WHERE status = $1
+  AND merchant_id = $2
+  AND created_at BETWEEN $3 AND $4
+GROUP BY period
+ORDER BY period
+`
+
+type GetTransactionSummaryByYearParams struct {
+	Status     PaymentStatus
+	MerchantID uuid.UUID
+	StartTime  time.Time
+	EndTime    time.Time
+}
+
+type GetTransactionSummaryByYearRow struct {
+	Period           time.Time
+	TransactionCount int64
+	TotalAmount      interface{}
+}
+
+func (q *Queries) GetTransactionSummaryByYear(ctx context.Context, arg GetTransactionSummaryByYearParams) ([]GetTransactionSummaryByYearRow, error) {
+	rows, err := q.db.Query(ctx, getTransactionSummaryByYear,
+		arg.Status,
+		arg.MerchantID,
+		arg.StartTime,
+		arg.EndTime,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetTransactionSummaryByYearRow
+	for rows.Next() {
+		var i GetTransactionSummaryByYearRow
+		if err := rows.Scan(&i.Period, &i.TransactionCount, &i.TotalAmount); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const updatePaymentIntent = `-- name: UpdatePaymentIntent :one
 UPDATE
   "payment_intents"

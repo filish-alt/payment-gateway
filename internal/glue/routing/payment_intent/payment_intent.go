@@ -180,6 +180,15 @@ func InitRoute(grp *gin.RouterGroup,
 				authDomains.User,
 			},
 		},
+
+		{
+			Method:  http.MethodGet,
+			Path:    "transactions/summary",
+			Handler: handler.GetTransactionSummary,
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+		},
 	}
 	routing.RegisterRoute(grp, merchantRoutes, zapLogger, authDomains)
 }

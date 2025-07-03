@@ -116,6 +116,7 @@ type PaymentIntent interface {
 	MpesaConfirm(ctx *gin.Context)
 	MpesaCallback(ctx *gin.Context)
 	EnatbankCallBackNotification(c *gin.Context)
+	GetTransactionSummary(c *gin.Context)
 }
 
 type Asset interface {

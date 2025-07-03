@@ -2417,6 +2417,26 @@ definitions:
       updated_at:
         type: string
     type: object
+  dto.TransactionSummaryComparisonResponse:
+    properties:
+      period1:
+        items:
+          $ref: '#/definitions/dto.TransactionSummaryRow'
+        type: array
+      period2:
+        items:
+          $ref: '#/definitions/dto.TransactionSummaryRow'
+        type: array
+    type: object
+  dto.TransactionSummaryRow:
+    properties:
+      period:
+        type: string
+      totalAmount:
+        type: number
+      transactionCount:
+        type: integer
+    type: object
   dto.Transfer:
     properties:
       bank_identifier:
@@ -6632,6 +6652,72 @@ paths:
       summary: Get list of all transactions
       tags:
       - Transaction
+  /merchants/{merchant_id}/transactions/summary:
+    get:
+      consumes:
+      - application/json
+      description: Returns transaction summaries for two different periods based on
+        comparedBy (DAY, MONTH, YEAR)
+      parameters:
+      - description: 'Comparison frequency: DAY, MONTH, YEAR'
+        in: query
+        name: comparedBy
+        required: true
+        type: string
+      - description: Transaction status to filter by (e.g. SUCCEEDED, FAILED)
+        in: query
+        name: status
+        required: true
+        type: string
+      - description: Start time for first period (ISO 8601 format)
+        in: query
+        name: startDate1
+        required: true
+        type: string
+      - description: End time for first period (ISO 8601 format)
+        in: query
+        name: endDate1
+        required: true
+        type: string
+      - description: Start time for second period (ISO 8601 format)
+        in: query
+        name: startDate2
+        required: true
+        type: string
+      - description: End time for second period (ISO 8601 format)
+        in: query
+        name: endDate2
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.TransactionSummaryComparisonResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Compare Transaction Summary Between Two Periods
+      tags:
+      - payments
   /merchants/{merchant_id}/transfers:
     post:
       consumes:

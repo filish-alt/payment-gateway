@@ -275,3 +275,66 @@ func (p *paymentIntent) ValidateCustomer(c *gin.Context) {
 
 	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
 }
+
+// GetTransactionSummary
+//
+//	@Summary		Compare Transaction Summary Between Two Periods
+//	@Description	Returns transaction summaries for two different periods based on comparedBy (DAY, MONTH, YEAR)
+//	@Tags			payments
+//	@Accept			json
+//	@Produce		json
+//	@Param			comparedBy	query		string	true	"Comparison frequency: DAY, MONTH, YEAR"
+//	@Param			status		query		string	true	"Transaction status to filter by (e.g. SUCCEEDED, FAILED)"
+//	@Param			startDate1	query		string	true	"Start time for first period (ISO 8601 format)"
+//	@Param			endDate1	query		string	true	"End time for first period (ISO 8601 format)"
+//	@Param			startDate2	query		string	true	"Start time for second period (ISO 8601 format)"
+//	@Param			endDate2	query		string	true	"End time for second period (ISO 8601 format)"
+//	@Success		200			{object}	doc.SuccessResponse{data=dto.TransactionSummaryComparisonResponse}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse
+//	@Router			/merchants/{merchant_id}/transactions/summary [get]
+//	@Security		BearerAuth
+func (p *paymentIntent) GetTransactionSummary(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
+	defer cancel()
+	var req dto.TransactionComparisonSummaryRequest
+	err := c.ShouldBindQuery(&req)
+	if err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind transaction summary param data")
+		p.logger.Error(ctx, "unable to bind transaction summart param data", zap.Error(err))
+		_ = c.Error(er)
+
+		return
+	}
+	mID, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
+	if err != nil {
+		p.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
+	}
+
+	period1Result, err := p.module.GetTransactionSummary(ctx, req.ComparedBy, req.Status, req.StartDate1, req.EndDate1, mID)
+	if err != nil {
+		p.logger.Error(ctx, "Error fetching period 1",
+			zap.Error(err))
+
+		_ = c.Error(err)
+		return
+	}
+
+	period2Result, err := p.module.GetTransactionSummary(ctx, req.ComparedBy, req.Status, req.StartDate2, req.EndDate2, mID)
+	if err != nil {
+		p.logger.Error(ctx, "Error fetching period 2",
+			zap.Error(err))
+
+		_ = c.Error(err)
+		return
+	}
+	result := dto.TransactionSummaryComparisonResponse{
+		Period1: period1Result,
+		Period2: period2Result,
+	}
+	response.SendSuccessResponse(c, http.StatusOK, result, nil)
+}
