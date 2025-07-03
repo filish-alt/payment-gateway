@@ -411,7 +411,7 @@ func (c *activeSubsTest) iRequestActiveSubscribersMetricsForMerchant(mer string)
 	}
 
 	q := c.buildParams()
-	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/customers/active-subscribers-metrics?%s", mer, q.Encode())
+	c.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/customers/active-subscribers-metrics?%s", mer, q.Encode())
 	c.apiTest.Method = http.MethodGet
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
@@ -492,7 +492,7 @@ func (c *activeSubsTest) iRequestActiveSubscribersMetricsForMerchantWithoutThePa
 
 	q := c.buildParams()
 	q.Del(param)
-	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/customers/active-subscribers-metrics?%s", merchant, q.Encode())
+	c.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/customers/active-subscribers-metrics?%s", merchant, q.Encode())
 	c.apiTest.Method = http.MethodGet
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
@@ -516,7 +516,7 @@ func (c *activeSubsTest) iRequestActiveSubscribersMetricsForMerchantWithArbitrar
 		merchant = c.merchant.ID.String()
 	}
 
-	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/customers/active-subscribers-metrics?%s", merchant, params.Encode())
+	c.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/customers/active-subscribers-metrics?%s", merchant, params.Encode())
 	c.apiTest.Method = http.MethodGet
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
