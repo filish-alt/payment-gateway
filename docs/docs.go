@@ -51,9 +51,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Merchant"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -127,9 +125,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Merchant"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -212,9 +208,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.MerchantBankAccount"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -298,9 +292,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.MerchantBankAccount"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -438,9 +430,7 @@ const docTemplate = `{
                                         "data": {
                                             "type": "string"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -532,9 +522,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/cbemobile.CBEMobilePaymentResponse"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -604,9 +592,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/cbemobile.CBEMobileQueryResponse"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -676,9 +662,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/cbemobile.TokenResponse"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -743,9 +727,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.DiscountedSubscriptionDetail"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -813,9 +795,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.PaymentIntent"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -889,12 +869,8 @@ const docTemplate = `{
                                 {
                                     "type": "object",
                                     "properties": {
-                                        "data": {
-                                            "type": "object"
-                                        },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "data": {},
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -963,9 +939,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.QrCode"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -1037,9 +1011,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.PaymentIntent"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -1159,9 +1131,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.PartnerMerchant"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -1600,9 +1570,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Discount"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -1664,9 +1632,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/constant.StatusBool"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -1845,9 +1811,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Discount"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -1915,9 +1879,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Merchant"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -2027,9 +1989,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.PartnerMerchant"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -2088,9 +2048,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Merchant"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -2164,9 +2122,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Merchant"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -2342,9 +2298,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.PaymentIntent"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -2418,9 +2372,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.PaymentIntent"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -2494,12 +2446,8 @@ const docTemplate = `{
                                 {
                                     "type": "object",
                                     "properties": {
-                                        "data": {
-                                            "type": "object"
-                                        },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "data": {},
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -2861,9 +2809,7 @@ const docTemplate = `{
                                         "data": {
                                             "type": "string"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -3034,9 +2980,7 @@ const docTemplate = `{
                                         "data": {
                                             "type": "string"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -3106,9 +3050,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Merchant"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -3753,6 +3695,109 @@ const docTemplate = `{
                 }
             }
         },
+        "/merchants/{merchant_id}/customers/active-subscribers-metrics": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Compute current and previous window metrics for active subscribers.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Customers"
+                ],
+                "summary": "Get Active Subscribers Metrics",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Days between start/end",
+                        "name": "interval",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Current window start (RFC3339)",
+                        "name": "curr_window_start",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Current window end (RFC3339)",
+                        "name": "curr_window_end",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Previous window start (RFC3339)",
+                        "name": "prev_window_start",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Previous window end (RFC3339)",
+                        "name": "prev_window_end",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.GetActiveSubscribersMetricsResponse"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/merchants/{merchant_id}/discount/{id}": {
             "get": {
                 "security": [
@@ -3978,9 +4023,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Discount"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -4048,9 +4091,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/constant.StatusBool"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -4242,9 +4283,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Discount"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -4321,9 +4360,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Wallet"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -4407,9 +4444,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.PaymentProviderConfig"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -4613,9 +4648,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Price"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -4804,9 +4837,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Product"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -4880,9 +4911,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Product"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -4961,9 +4990,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Product"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -5045,9 +5072,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Product"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -5253,9 +5278,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.PriceConfig"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -5336,9 +5359,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.QrCode"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -5783,9 +5804,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.UserSubscription"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -5921,9 +5940,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Transfer"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -5996,9 +6013,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Transfer"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -6348,9 +6363,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.WalletTransfer"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -6425,9 +6438,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Wallet"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -6500,9 +6511,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Wallet"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -6584,9 +6593,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Wallet"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -6670,9 +6677,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.QrCode"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -6842,9 +6847,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.PaymentIntent"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -6988,9 +6991,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.PaymentIntent"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -7229,9 +7230,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Merchant"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -7401,9 +7400,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.UserSubscription"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -7470,9 +7467,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.UserSubscriptionDetail"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -7548,9 +7543,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.UserSubscription"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -7632,9 +7625,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.UserSubscription"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -8215,9 +8206,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Config"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -8867,9 +8856,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Merchant"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -8937,9 +8924,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Merchant"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -9020,9 +9005,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Merchant"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -9154,9 +9137,7 @@ const docTemplate = `{
                                 {
                                     "type": "object",
                                     "properties": {
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -9231,9 +9212,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Wallet"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -9403,9 +9382,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.PaymentIntent"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -9624,9 +9601,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Product"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -10319,9 +10294,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/telebirr.CallBackResponse"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -10395,9 +10368,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Merchant"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -10473,9 +10444,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Transfer"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -10542,9 +10511,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Transfer"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -10857,9 +10824,7 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.WalletTransfer"
                                         },
-                                        "meta_data": {
-                                            "type": "object"
-                                        }
+                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -12848,6 +12813,32 @@ const docTemplate = `{
                     "description": "Reason for the cancellation.",
                     "type": "string",
                     "example": "Product no longer needed"
+                }
+            }
+        },
+        "dto.GetActiveSubscribersMetricsResponse": {
+            "type": "object",
+            "properties": {
+                "count_current": {
+                    "type": "integer"
+                },
+                "count_previous": {
+                    "type": "integer"
+                },
+                "current": {
+                    "$ref": "#/definitions/dto.Window"
+                },
+                "diff": {
+                    "type": "integer"
+                },
+                "interval": {
+                    "type": "integer"
+                },
+                "pct_diff": {
+                    "type": "number"
+                },
+                "previous": {
+                    "$ref": "#/definitions/dto.Window"
                 }
             }
         },
@@ -14967,6 +14958,23 @@ const docTemplate = `{
                 },
                 "updated_at": {
                     "description": "UpdatedAt is the timestamp when the transfer was last updated",
+                    "type": "string"
+                }
+            }
+        },
+        "dto.Window": {
+            "type": "object",
+            "required": [
+                "end",
+                "start"
+            ],
+            "properties": {
+                "end": {
+                    "description": "End is the exclusive upper bound of the window.",
+                    "type": "string"
+                },
+                "start": {
+                    "description": "Start is the inclusive lower bound of the window.",
                     "type": "string"
                 }
             }
