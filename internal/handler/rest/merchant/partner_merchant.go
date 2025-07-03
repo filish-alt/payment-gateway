@@ -81,6 +81,7 @@ func (m merchant) CreatePartnerMerchant(c *gin.Context) {
 func (m *merchant) ApprovePartnership(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
+
 	mID, _, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
 	if err != nil {
 		m.logger.Error(ctx, "unable to get merchant id from context",
@@ -90,6 +91,7 @@ func (m *merchant) ApprovePartnership(c *gin.Context) {
 
 		return
 	}
+
 	err = m.module.ApprovePartnership(ctx, c.Param("partnership_id"), mID)
 	if err != nil {
 		_ = c.Error(err)

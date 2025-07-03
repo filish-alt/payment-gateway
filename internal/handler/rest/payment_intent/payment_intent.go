@@ -226,6 +226,7 @@ func (p *paymentIntent) GetPaymentList(c *gin.Context) {
 
 		return
 	}
+
 	param, err = utils.AddMerchantFilterToParam(param, mID, domain,
 		utils.FilterableFlags{
 			Merchant: true,
@@ -234,7 +235,9 @@ func (p *paymentIntent) GetPaymentList(c *gin.Context) {
 	if err != nil {
 		p.logger.Error(ctx, "unable to add merchant filter to param",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
 

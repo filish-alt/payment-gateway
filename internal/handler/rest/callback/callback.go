@@ -116,7 +116,9 @@ func (cb *callback) GetCallbackList(c *gin.Context) {
 	if err != nil {
 		cb.logger.Error(ctx, "unable to add merchant filter to param",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
 
@@ -168,6 +170,7 @@ func (cb *callback) GetCallbackHistoryList(c *gin.Context) {
 
 		return
 	}
+
 	param, err = utils.AddMerchantFilterToParam(param, mID, domain,
 		utils.FilterableFlags{
 			Merchant: true,
@@ -176,7 +179,9 @@ func (cb *callback) GetCallbackHistoryList(c *gin.Context) {
 	if err != nil {
 		cb.logger.Error(ctx, "unable to add merchant filter to param",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
 

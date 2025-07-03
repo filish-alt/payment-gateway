@@ -411,6 +411,7 @@ func (m *merchant) AssignAdminRole(c *gin.Context) {
 
 		return
 	}
+
 	mID, _, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
 	if err != nil {
 		m.logger.Error(ctx, "unable to get merchant id from context",
@@ -420,6 +421,7 @@ func (m *merchant) AssignAdminRole(c *gin.Context) {
 
 		return
 	}
+
 	err = m.module.AssignAdminRole(ctx, opa.TenantUsersRole{
 		RoleTenant: opa.RoleTenant{
 			RoleName:   role.Role,
@@ -477,6 +479,7 @@ func (m *merchant) GenerateMerchantKey(c *gin.Context) {
 func (m *merchant) GenerateMerchantPaymentKey(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
+
 	mID, _, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
 	if err != nil {
 		m.logger.Error(ctx, "unable to get merchant id from context",
@@ -486,6 +489,7 @@ func (m *merchant) GenerateMerchantPaymentKey(c *gin.Context) {
 
 		return
 	}
+
 	data, err := m.module.GenerateMerchantPaymentKey(ctx, mID, c.Param("payment_method_id"))
 	if err != nil {
 		_ = c.Error(err)
@@ -606,6 +610,7 @@ func (m *merchant) GetMerchantPaymentKeysList(c *gin.Context) {
 func (m *merchant) DeleteMerchantKey(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
+
 	mID, _, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
 	if err != nil {
 		m.logger.Error(ctx, "unable to get merchant id from context",
@@ -615,6 +620,7 @@ func (m *merchant) DeleteMerchantKey(c *gin.Context) {
 
 		return
 	}
+
 	status, err := m.module.DeleteMerchantKey(ctx, mID, c.Param("id"))
 	if err != nil {
 		_ = c.Error(err)
@@ -639,6 +645,7 @@ func (m *merchant) DeleteMerchantKey(c *gin.Context) {
 func (m *merchant) DeleteMerchantPaymentKey(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
+
 	mID, _, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
 	if err != nil {
 		m.logger.Error(ctx, "unable to get merchant id from context",
@@ -648,6 +655,7 @@ func (m *merchant) DeleteMerchantPaymentKey(c *gin.Context) {
 
 		return
 	}
+
 	status, err := m.module.DeleteMerchantPaymentKey(ctx, mID, c.Param("id"))
 	if err != nil {
 		_ = c.Error(err)

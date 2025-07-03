@@ -68,6 +68,7 @@ func (p *product) CreateProduct(c *gin.Context) {
 
 		return
 	}
+
 	result, err := p.productModule.CreateProduct(ctx, mID, product)
 	if err != nil {
 		_ = c.Error(err)
@@ -115,6 +116,7 @@ func (p *product) GetAllProducts(c *gin.Context) {
 
 		return
 	}
+
 	param, err = utils.AddMerchantFilterToParam(param, mID, domain,
 		utils.FilterableFlags{
 			Merchant: true,
@@ -122,9 +124,12 @@ func (p *product) GetAllProducts(c *gin.Context) {
 	if err != nil {
 		p.log.Error(ctx, "unable to add merchant filter to param",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
+
 	result, metadata, err := p.productModule.GetAllProducts(ctx, param)
 	if err != nil {
 		_ = c.Error(err)
@@ -151,6 +156,7 @@ func (p *product) GetAllProducts(c *gin.Context) {
 func (p *product) GetProductByID(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
+
 	mID, _, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
 	if err != nil {
 		p.log.Error(ctx, "unable to get merchant id from context",
@@ -160,6 +166,7 @@ func (p *product) GetProductByID(c *gin.Context) {
 
 		return
 	}
+
 	result, err := p.productModule.GetProductByID(ctx, c.Param("id"), mID)
 	if err != nil {
 		_ = c.Error(err)
@@ -261,6 +268,7 @@ func (p *product) UpdateProduct(c *gin.Context) {
 
 		return
 	}
+
 	mID, _, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
 	if err != nil {
 		p.log.Error(ctx, "unable to get merchant id from context",
@@ -296,6 +304,7 @@ func (p *product) UpdateProduct(c *gin.Context) {
 func (p *product) DeleteProduct(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
+
 	mID, _, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
 	if err != nil {
 		p.log.Error(ctx, "unable to get merchant id from context",
@@ -305,10 +314,12 @@ func (p *product) DeleteProduct(c *gin.Context) {
 
 		return
 	}
+
 	result, err := p.productModule.DeleteProduct(ctx, mID, c.Param("id"))
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, result, nil)
 }

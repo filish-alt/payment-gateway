@@ -59,6 +59,7 @@ func (p *prices) CreatePriceConfig(c *gin.Context) {
 
 		return
 	}
+
 	mID, _, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
 	if err != nil {
 		p.logger.Error(ctx, "unable to get merchant id from context",
@@ -68,6 +69,7 @@ func (p *prices) CreatePriceConfig(c *gin.Context) {
 
 		return
 	}
+
 	data, err := p.module.CreatePriceConfig(ctx, mID, c.Param("product_id"), priceConfig)
 	if err != nil {
 		_ = c.Error(err)
@@ -93,6 +95,7 @@ func (p *prices) CreatePriceConfig(c *gin.Context) {
 func (p *prices) DeletePriceConfig(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
+
 	mID, _, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
 	if err != nil {
 		p.logger.Error(ctx, "unable to get merchant id from context",
@@ -102,6 +105,7 @@ func (p *prices) DeletePriceConfig(c *gin.Context) {
 
 		return
 	}
+
 	err = p.module.DeletePriceConfig(ctx, mID, c.Param("id"))
 	if err != nil {
 		_ = c.Error(err)

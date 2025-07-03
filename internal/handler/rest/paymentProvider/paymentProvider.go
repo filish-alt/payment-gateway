@@ -57,6 +57,7 @@ func (p *PaymentProvider) CreatePaymentProvider(c *gin.Context) {
 
 		return
 	}
+
 	mID, _, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
 	if err != nil {
 		p.logger.Error(ctx, "unable to get merchant id from context",
@@ -66,6 +67,7 @@ func (p *PaymentProvider) CreatePaymentProvider(c *gin.Context) {
 
 		return
 	}
+
 	data, err := p.module.CreatePaymentProvider(ctx, mID, c.Param("payment_method_id"), body)
 	if err != nil {
 		_ = c.Error(err)

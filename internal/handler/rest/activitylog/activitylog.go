@@ -76,7 +76,9 @@ func (m *activityLog) GetActivityLogList(c *gin.Context) {
 	if err != nil {
 		m.logger.Error(ctx, "unable to add merchant filter to param",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
 

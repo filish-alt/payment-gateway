@@ -69,6 +69,7 @@ func (cu *customer) GetAllCustomers(c *gin.Context) {
 
 		return
 	}
+
 	param, err = utils.AddMerchantFilterToParam(param, mID, domain,
 		utils.FilterableFlags{
 			Merchant: true,
@@ -77,7 +78,9 @@ func (cu *customer) GetAllCustomers(c *gin.Context) {
 	if err != nil {
 		cu.log.Error(ctx, "unable to add merchant filter to param",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
 
