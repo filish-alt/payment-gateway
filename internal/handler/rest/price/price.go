@@ -8,6 +8,7 @@ import (
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/module"
+	"paymentgateway/platform/utils"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -58,8 +59,16 @@ func (p *prices) CreatePriceConfig(c *gin.Context) {
 
 		return
 	}
+	mID, _, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
+	if err != nil {
+		p.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
 
-	data, err := p.module.CreatePriceConfig(ctx, c.Param("merchant_id"), c.Param("product_id"), priceConfig)
+		_ = c.Error(err)
+
+		return
+	}
+	data, err := p.module.CreatePriceConfig(ctx, mID, c.Param("product_id"), priceConfig)
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -84,8 +93,16 @@ func (p *prices) CreatePriceConfig(c *gin.Context) {
 func (p *prices) DeletePriceConfig(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
+	mID, _, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
+	if err != nil {
+		p.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
 
-	err := p.module.DeletePriceConfig(ctx, c.Param("merchant_id"), c.Param("id"))
+		_ = c.Error(err)
+
+		return
+	}
+	err = p.module.DeletePriceConfig(ctx, mID, c.Param("id"))
 	if err != nil {
 		_ = c.Error(err)
 		return
