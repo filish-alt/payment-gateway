@@ -134,9 +134,12 @@ func (c *customer) GetTopSpendingCustomers(ctx context.Context, mID string,
 	_, err := uuid.Parse(mID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+
 		c.log.Error(ctx, "invalid merchant id", zap.String("merchant-id", mID))
+
 		return nil, nil, err
 	}
+
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
 			Name:   "payment_type",

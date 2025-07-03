@@ -40,11 +40,13 @@ func (m merchant) CreatePartnerMerchant(c *gin.Context) {
 
 		return
 	}
+
 	mID, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
 	if err != nil {
 		m.logger.Error(ctx, "unable to get merchant id from context", zap.Error(err))
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
 		_ = c.Error(er)
+
 		return
 	}
 

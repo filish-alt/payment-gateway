@@ -108,6 +108,7 @@ func (c *topSpendingTest) aMerchantIsRegisteredInTheSystem(tbl *godog.Table) err
 
 	// Create default currency
 	currencyID := uuid.New()
+
 	currency := map[string]any{
 		"id":     currencyID,
 		"name":   "ETB",
@@ -121,6 +122,7 @@ func (c *topSpendingTest) aMerchantIsRegisteredInTheSystem(tbl *godog.Table) err
 	}); err != nil {
 		return err
 	}
+
 	c.currencyID = currencyID
 
 	// Create tenant in OPA
@@ -150,6 +152,7 @@ func (c *topSpendingTest) iAmLoggedInAsAMerchantUser() error {
 	}
 
 	c.acc = token
+
 	return nil
 }
 
@@ -251,6 +254,7 @@ func (c *topSpendingTest) createCustomers(count int, paymentType string, start, 
 			}
 		}
 	}
+
 	return nil
 }
 
@@ -261,6 +265,7 @@ func randomTimeBetween(start, end time.Time) time.Time {
 	}
 
 	r := float64(binary.BigEndian.Uint64(buf[:])) / float64(math.MaxUint64)
+
 	return start.Add(time.Duration(r * float64(end.Sub(start))))
 }
 
@@ -275,68 +280,27 @@ func (c *topSpendingTest) iRequestTopSpendingCustomersForMerchantWithParameters(
 	}
 
 	params := url.Values{}
-	var filters []map[string]string
 
 	if tbl != nil {
-		// Collect filter parameters into a structured format
-		filterMap := make(map[int]map[string]string)
-
-		for _, row := range tbl.Rows[1:] {
-			param := row.Cells[0].Value
-			value := row.Cells[1].Value
-
-			// Check if it's a filter parameter
-			if strings.HasPrefix(param, "filter[") {
-				parts := strings.Split(param, "[")
-				if len(parts) < 3 {
-					return fmt.Errorf("invalid filter parameter format: %s", param)
-				}
-
-				// Extract index
-				idxStr := strings.TrimSuffix(parts[1], "]")
-				idx, err := strconv.Atoi(idxStr)
-				if err != nil {
-					return fmt.Errorf("invalid filter index: %s", idxStr)
-				}
-
-				// Extract field name
-				field := strings.TrimSuffix(parts[2], "]")
-
-				// Initialize filter map for this index if needed
-				if filterMap[idx] == nil {
-					filterMap[idx] = make(map[string]string)
-				}
-
-				// Convert to snake_case to match validation expectations
-				snakeField := field // strcase.ToSnake(field)
-
-				// Store value
-				filterMap[idx][snakeField] = value
-			} else {
-				// Regular parameter
-				params.Set(param, value)
-			}
-		}
-
-		// Convert to sorted slice of filters
-		indices := make([]int, 0, len(filterMap))
-		for idx := range filterMap {
-			indices = append(indices, idx)
-		}
-		sort.Ints(indices)
-
-		for _, idx := range indices {
-			filters = append(filters, filterMap[idx])
-		}
-	}
-
-	// Add filters as JSON-encoded parameter if any exist
-	if len(filters) > 0 {
-		filterJSON, err := json.Marshal(filters)
+		filters, otherParams, err := parseTopSpendingFilters(tbl)
 		if err != nil {
-			return fmt.Errorf("failed to marshal filters: %w", err)
+			return err
 		}
-		params.Set("filter", string(filterJSON))
+
+		// Set non-filter params
+		for k, v := range otherParams {
+			params.Set(k, v)
+		}
+
+		// Add filters as JSON-encoded param if any exist
+		if len(filters) > 0 {
+			filterJSON, err := json.Marshal(filters)
+			if err != nil {
+				return fmt.Errorf("failed to marshal filters: %w", err)
+			}
+
+			params.Set("filter", string(filterJSON))
+		}
 	}
 
 	// Build URL with parameters
@@ -349,7 +313,56 @@ func (c *topSpendingTest) iRequestTopSpendingCustomersForMerchantWithParameters(
 	c.apiTest.Method = http.MethodGet
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
+
 	return nil
+}
+
+func parseTopSpendingFilters(tbl *godog.Table) ([]map[string]string, map[string]string, error) {
+	filterMap := make(map[int]map[string]string)
+	otherParams := make(map[string]string)
+
+	for _, row := range tbl.Rows[1:] {
+		param := row.Cells[0].Value
+		value := row.Cells[1].Value
+
+		if strings.HasPrefix(param, "filter[") {
+			parts := strings.Split(param, "[")
+			if len(parts) < 3 {
+				return nil, nil, fmt.Errorf("invalid filter parameter format: %s", param)
+			}
+
+			idxStr := strings.TrimSuffix(parts[1], "]")
+			idx, err := strconv.Atoi(idxStr)
+
+			if err != nil {
+				return nil, nil, fmt.Errorf("invalid filter index: %s", idxStr)
+			}
+
+			field := strings.TrimSuffix(parts[2], "]")
+
+			if filterMap[idx] == nil {
+				filterMap[idx] = make(map[string]string)
+			}
+
+			filterMap[idx][field] = value
+		} else {
+			otherParams[param] = value
+		}
+	}
+
+	indices := make([]int, 0, len(filterMap))
+	for idx := range filterMap {
+		indices = append(indices, idx)
+	}
+
+	sort.Ints(indices)
+
+	filters := make([]map[string]string, len(indices))
+	for i, idx := range indices {
+		filters[i] = filterMap[idx]
+	}
+
+	return filters, otherParams, nil
 }
 
 func (c *topSpendingTest) theResponseShouldContainCustomers(count int) error {
@@ -369,6 +382,7 @@ func (c *topSpendingTest) theResponseShouldContainCustomers(count int) error {
 	if len(wrap.Data) != count {
 		return fmt.Errorf("expected %d customers, got %d", count, len(wrap.Data))
 	}
+
 	return nil
 }
 
@@ -387,8 +401,10 @@ func (c *topSpendingTest) theCustomersShouldBeOrderedByTotalSpendingDescending()
 		if cust.TotalSpending.GreaterThan(prev) {
 			return fmt.Errorf("customers not ordered by total_spending descending")
 		}
+
 		prev = cust.TotalSpending
 	}
+
 	return nil
 }
 
@@ -404,6 +420,7 @@ func (c *topSpendingTest) theResponseMetadataShouldHaveTotal(total int) error {
 	if wrap.MetaData.Total != total {
 		return fmt.Errorf("expected total %d, got %d", total, wrap.MetaData.Total)
 	}
+
 	return nil
 }
 
@@ -416,9 +433,10 @@ func (c *topSpendingTest) theResponseMetadataShouldHaveCurrentPage(page int) err
 		return err
 	}
 
-	if wrap.MetaData.FilterParams.Page != page {
-		return fmt.Errorf("expected page %d, got %d", page, wrap.MetaData.FilterParams.Page)
+	if wrap.MetaData.Page != page {
+		return fmt.Errorf("expected page %d, got %d", page, wrap.MetaData.Page)
 	}
+
 	return nil
 }
 
@@ -440,6 +458,7 @@ func (c *topSpendingTest) theSystemShouldDisplayError(expectedMsg string) error 
 	if errResp.Error.Message != expectedMsg {
 		return fmt.Errorf("expected message '%s', got '%s'", expectedMsg, errResp.Error.Message)
 	}
+
 	return nil
 }
 
@@ -447,6 +466,7 @@ func (c *topSpendingTest) theSystemShouldRespondWithStatus(status int) error {
 	if c.apiTest.Response.Code != status {
 		return fmt.Errorf("expected status %d but got %d", status, c.apiTest.Response.Code)
 	}
+
 	return nil
 }
 
@@ -455,18 +475,23 @@ func (c *topSpendingTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		c.apiTest.ResetResponse()
 		c.apiTest.SetHeader("Content-Type", "application/json")
 		c.customers = []dto.Customer{}
+
 		return ctx, nil
 	})
 
 	ctx.Step(`^A merchant is registered in the system$`, c.aMerchantIsRegisteredInTheSystem)
 	ctx.Step(`^I am logged in as a merchant user$`, c.iAmLoggedInAsAMerchantUser)
 	ctx.Step(`^I have the "([^"]*)" permission$`, c.iHaveThePermission)
-	ctx.Step(`^I have (\d+) customers with payment history in the system$`, c.iHaveCustomersWithPaymentHistoryInTheSystem)
-	ctx.Step(`^I have (\d+) customers with payment type "([^"]*)" in the system$`, c.iHaveCustomersWithPaymentTypeInTheSystem)
+	ctx.Step(`^I have (\d+) customers with payment history in the system$`,
+		c.iHaveCustomersWithPaymentHistoryInTheSystem)
+	ctx.Step(`^I have (\d+) customers with payment type "([^"]*)" in the system$`,
+		c.iHaveCustomersWithPaymentTypeInTheSystem)
 	ctx.Step(`^I request top spending customers for merchant "([^"]*)"$`, c.iRequestTopSpendingCustomersForMerchant)
-	ctx.Step(`^I request top spending customers for merchant "([^"]*)" with parameters:$`, c.iRequestTopSpendingCustomersForMerchantWithParameters)
+	ctx.Step(`^I request top spending customers for merchant "([^"]*)" with parameters:$`,
+		c.iRequestTopSpendingCustomersForMerchantWithParameters)
 	ctx.Step(`^the response should contain (\d+) customers$`, c.theResponseShouldContainCustomers)
-	ctx.Step(`^the customers should be ordered by total_spending descending$`, c.theCustomersShouldBeOrderedByTotalSpendingDescending)
+	ctx.Step(`^the customers should be ordered by total_spending descending$`,
+		c.theCustomersShouldBeOrderedByTotalSpendingDescending)
 	ctx.Step(`^the response metadata should have total (\d+)$`, c.theResponseMetadataShouldHaveTotal)
 	ctx.Step(`^the response metadata should have current page (\d+)$`, c.theResponseMetadataShouldHaveCurrentPage)
 	ctx.Step(`^the system should display error "([^"]*)"$`, c.theSystemShouldDisplayError)
@@ -491,6 +516,7 @@ func (c *topSpendingTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		if cleanErr := c.PersistDB.TruncateTable(ctx, c.Logger, tables); cleanErr != nil {
 			c.Logger.Error(ctx, "failed to clean tables", zap.Error(cleanErr))
 		}
+
 		c.customers = []dto.Customer{}
 
 		return ctx, nil

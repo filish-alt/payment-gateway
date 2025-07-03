@@ -114,8 +114,10 @@ func (q *PersistenceDB) GetTopSpendingCustomers(ctx context.Context, mID string,
 
 	paymentTypeQuery := ""
 	args := []any{mID, filterParam.Limit, filterParam.Offset}
+
 	if filterParam.Where != "" && param.Filter[0].Value != "" {
 		paymentTypeQuery = "AND pi.payment_type = $4"
+
 		args = append(args, param.Filter[0].Value)
 	}
 
