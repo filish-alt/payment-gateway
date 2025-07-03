@@ -345,10 +345,13 @@ func (g *getTransactionSummary) theResponseShouldContainTransactionSummariesForB
 func (g *getTransactionSummary) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^a merchant has been registered in the system:$`,
 		g.aMerchantHasBeenRegisteredInTheSystem)
-	ctx.Step(`^the merchant has payment with the following details:$`, g.theMerchantHasPaymentWithTheFollowingDetails)
+	ctx.Step(`^the merchant has payment with the following details:$`,
+		g.theMerchantHasPaymentWithTheFollowingDetails)
 	ctx.Step(`^I am logged in as a merchant user`, g.iAmLoggedInAsAMerchantUser)
-	ctx.Step(`^the merchant sends GET transaction summary comparison request with:$`, g.theMerchantSendsGETTransactionSummaryComparisonRequestWith)
-	ctx.Step(`^the response should contain transaction summaries for both periods`, g.theResponseShouldContainTransactionSummariesForBothPeriods)
+	ctx.Step(`^the merchant sends GET transaction summary comparison request with:$`,
+		g.theMerchantSendsGETTransactionSummaryComparisonRequestWith)
+	ctx.Step(`^the response should contain transaction summaries for both periods`,
+		g.theResponseShouldContainTransactionSummariesForBothPeriods)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := g.PersistDB.TruncateTable(context.Background(), g.Logger,
 			[]string{
