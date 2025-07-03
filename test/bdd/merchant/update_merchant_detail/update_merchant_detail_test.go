@@ -115,7 +115,7 @@ func (m *merchantUpdateTest) theUserWantsToUpdateTheMerchantDetailsWithTheFollow
 }
 
 func (m *merchantUpdateTest) theUserRequestsToUpdateTheMerchantDetails() error {
-	m.apiTest.URL = "/v2/merchants/" + m.merchant.ID.String()
+	m.apiTest.URL = "/api/v2/merchants/" + m.merchant.ID.String()
 	m.apiTest.SetHeader("Content-Type", "application/json")
 	m.apiTest.Method = http.MethodPatch
 	m.apiTest.SetHeader("Authorization", "Bearer "+m.acc)

@@ -23,6 +23,7 @@ const (
 	User     Domain = "user"
 	System   Domain = "system"
 	CheckOut Domain = "checkout"
+	Internal Domain = "internal"
 )
 
 // Subscription constant

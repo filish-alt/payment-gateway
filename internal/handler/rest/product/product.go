@@ -9,6 +9,7 @@ import (
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/module"
+	"paymentgateway/platform/utils"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -97,16 +98,21 @@ func (p *product) GetAllProducts(c *gin.Context) {
 		return
 	}
 
-	if domain, ok := ctx.Value("x-domain").(string); ok {
-		mID := c.Param("merchant_id")
+	mID, domain, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
+	if err != nil {
+		p.log.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
 
-		switch domain {
-		case string(constant.Merchant):
-			if param.Filter != "" {
-				param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+mID+`"`)
-			} else {
-				param.Filter = pagewave.CreateFilter("merchant_id", "=", mID)
-			}
+		_ = c.Error(err)
+
+		return
+	}
+
+	if domain == string(constant.Merchant) {
+		if param.Filter != "" {
+			param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+mID+`"`)
+		} else {
+			param.Filter = pagewave.CreateFilter("merchant_id", "=", mID)
 		}
 	}
 
@@ -158,7 +164,7 @@ func (p *product) GetProductByID(c *gin.Context) {
 //	@param			filter_param	query		doc.PgnFltQueryParams											false	"filters"
 //	@Success		200				{object}	doc.SuccessResponse{data=[]dto.Price,meta_data=doc.MetaData}	//nolint:lll
 //	@Failure		400,401,500		{object}	doc.ErrorResponse												"bad request"
-//	@Router			/products/{id}/prices [get]
+//	@Router			/internal/products/{id}/prices [get]
 //	@Router			/merchants/{merchant_id}/products/{id}/prices [get]
 //	@security		BearerAuth
 func (p *product) GetProductPricesList(c *gin.Context) {
@@ -176,41 +182,30 @@ func (p *product) GetProductPricesList(c *gin.Context) {
 		return
 	}
 
-	mID := ""
+	mID, domain, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
+	if err != nil {
+		p.log.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
 
-	if domain, ok := ctx.Value("x-domain").(string); ok {
-		switch domain {
-		case string(constant.Merchant):
-			mID, ok = ctx.Value("x-tenant").(string)
-			if !ok {
-				err = errors.ErrInvalidUserInput.New(
-					"invalid merchant id, it should be type of string")
-				_ = c.Error(err)
+		_ = c.Error(err)
 
-				return
-			}
-		case string(constant.User):
-			merchant, ok := ctx.Value("x-merchant").(dto.Merchant)
-			if !ok {
-				err = errors.ErrInvalidUserInput.New("invalid merchant id, it should be type of dto.Merchant")
-				_ = c.Error(err)
-
-				return
-			}
-
-			mID = merchant.ID.String()
-		}
+		return
 	}
 
-	if mID != "" {
-		if param.Filter != "" {
-			param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+mID+`"`)
-		} else {
-			param.Filter = pagewave.CreateFilter("merchant_id", "=", mID)
-		}
+	param, err = utils.AddMerchantFilterToParam(param, mID, domain,
+		utils.FilterableFlags{
+			Merchant: true,
+			Internal: true,
+		})
+	if err != nil {
+		p.log.Error(ctx, "unable to add merchant filter to param",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
 	}
 
-	// ToDo: refactor the module to accept the param
 	data, metadata, err := p.productModule.GetProductPricesList(ctx, param, c.Param("id"))
 	if err != nil {
 		_ = c.Error(err)

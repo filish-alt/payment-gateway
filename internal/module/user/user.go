@@ -103,6 +103,7 @@ func (u *user) RevokeUserRole(
 func (u *user) GetUsers(
 	ctx context.Context,
 	param pagewave.PgnFltQueryParams,
+	mID string,
 ) ([]dto.Users, *response.MetaData, error) {
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
@@ -183,15 +184,7 @@ func (u *user) GetUsers(
 		return nil, nil, errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 	}
 
-	tenant, ok := ctx.Value("x-tenant").(string)
-	if !ok {
-		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
-		u.log.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
-
-		return nil, nil, err
-	}
-
-	return u.userPersistence.GetUsers(ctx, filter, tenant)
+	return u.userPersistence.GetUsers(ctx, filter, mID)
 }
 
 func (u *user) GetUserByPhone(ctx context.Context, phone string) (*dto.UserInfo, error) {

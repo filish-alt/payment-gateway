@@ -49,7 +49,7 @@ func (a *account) GetAccountDetails(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), a.contextTimeout)
 	defer cancel()
 
-	mID, err := utils.GetMerchantIDFromContext(c, a.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, a.contextTimeout)
 	if err != nil {
 		a.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
@@ -99,7 +99,7 @@ func (a *account) GetTransactionsList(c *gin.Context) {
 		return
 	}
 
-	mID, err := utils.GetMerchantIDFromContext(c, a.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, a.contextTimeout)
 	if err != nil {
 		a.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))

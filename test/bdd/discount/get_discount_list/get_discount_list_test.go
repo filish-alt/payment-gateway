@@ -99,7 +99,7 @@ func (g *GetDiscountList) iAmLoggedInAsAMerchantUser() error {
 	return err
 }
 func (g *GetDiscountList) merchantNeedsToGetTheDiscountList() error {
-	g.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/discounts/%v",
+	g.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/discounts/%v",
 		g.merchant.ID, g.Discount[0].DiscountCode)
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SetHeader("Content-Type", "application/json")
@@ -440,7 +440,7 @@ func (g *GetDiscountList) theSystemShouldRespondAllDiscountcodesOfTheMerchant() 
 }
 
 func (g *GetDiscountList) merchantNeedsToGetTheDiscountcodesList() error {
-	g.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/discounts",
+	g.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/discounts",
 		g.merchant.ID)
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SetHeader("Content-Type", "application/json")

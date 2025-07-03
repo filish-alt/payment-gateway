@@ -385,7 +385,7 @@ func (s *listUserSubscriptionsTest) theResponseStatusCodeShouldBe(arg1 int) erro
 }
 
 func (s *listUserSubscriptionsTest) theUserSendGetListOfUserSubscriptionsRequest() error {
-	s.apiTest.URL = "/v2/merchants/" + s.merchant.ID.String() + "/subscriptions"
+	s.apiTest.URL = "/api/v2/merchants/" + s.merchant.ID.String() + "/subscriptions"
 	s.apiTest.Method = http.MethodGet
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	// send the request

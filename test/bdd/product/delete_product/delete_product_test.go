@@ -324,7 +324,7 @@ func (d *deleteProduct,
 	return nil
 }
 func (d *deleteProduct) iSendARequestToDeleteTheProduct() error {
-	d.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/products/%v", d.merchant.ID, d.product[0].ID)
+	d.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/products/%v", d.merchant.ID, d.product[0].ID)
 	d.apiTest.Method = http.MethodDelete
 	d.apiTest.SetHeader("Content-Type", "application/json")
 	d.apiTest.SetHeader("Authorization", "Bearer "+d.acc)
@@ -334,7 +334,7 @@ func (d *deleteProduct) iSendARequestToDeleteTheProduct() error {
 }
 
 func (d *deleteProduct) iSendARequestToDeleteTheProductOfOtherMerchant() error {
-	d.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/products/%v", uuid.NewString(), d.product[1].ID)
+	d.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/products/%v", uuid.NewString(), d.product[1].ID)
 	d.apiTest.Method = http.MethodDelete
 	d.apiTest.SetHeader("Content-Type", "application/json")
 	d.apiTest.SetHeader("Authorization", "Bearer "+d.acc)

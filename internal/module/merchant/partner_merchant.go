@@ -2,6 +2,7 @@ package merchant
 
 import (
 	"context"
+	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -11,24 +12,18 @@ import (
 )
 
 func (m merchant) CreatePartnerMerchant(ctx context.Context,
-	req dto.CreatePartnerMerchantParams, merchantID string) (
+	req dto.CreatePartnerMerchantParams, merchantID string,
+	domain constant.Domain) (
 	*dto.PartnerMerchant, error) {
 	var err error
-	if req.PartnerID == uuid.Nil {
-		// create the partner merchant as independent merchant including creating the merchant accounts
-		merchant, err := m.CreateMerchant(ctx, dto.Merchant{
-			Name:         req.Name,
-			Email:        req.Email,
-			PhoneNumber:  req.PhoneNumber,
-			Address:      req.Address,
-			MerchantName: req.MerchantName,
-			TINNumber:    req.TINNumber,
-		}, true)
-		if err != nil {
-			return nil, err
-		}
 
-		req.PartnerID = merchant.ID
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
+		m.logger.Error(ctx, "invalid merchant id", zap.Error(err),
+			zap.String("merchant_id", merchantID))
+
+		return nil, err
 	}
 
 	pMerchant := dto.CreatePartnerMerchant{
@@ -37,17 +32,8 @@ func (m merchant) CreatePartnerMerchant(ctx context.Context,
 		AmountType:           req.AmountType,
 		Amount:               req.Amount,
 		PaymentDelayInterval: req.PaymentDelayInterval,
+		ParentID:             mID,
 	}
-
-	pMerchant.ParentID, err = uuid.Parse(merchantID)
-	if err != nil {
-		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id, it should be type of valid uuid")
-		m.logger.Error(ctx, "invalid merchant id", zap.Error(err),
-			zap.String("merchant_id", merchantID))
-
-		return nil, err
-	}
-
 	if err := pMerchant.Validate(); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid partner merchant data")
 		m.logger.Error(ctx, "invalid partner merchant data", zap.Error(err),
@@ -58,9 +44,83 @@ func (m merchant) CreatePartnerMerchant(ctx context.Context,
 		return nil, err
 	}
 
+	var exists bool
+
+	invite := req.PartnerID == uuid.Nil
+	if invite {
+		if err = req.Validate(); err != nil {
+			err = errors.ErrInvalidUserInput.Wrap(err, "admin phone number is required")
+			m.logger.Error(ctx, "admin phone number is required", zap.Error(err))
+
+			return nil, err
+		}
+		// check if merchant exists by license number
+		exists, err = m.merchantPersistence.CheckIFExist(ctx,
+			dto.CheckMerchantByTINOrLicenseExists{
+				TINNumber: req.TINNumber,
+			})
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if invite && exists {
+		merchantExisted, err := m.merchantPersistence.GetMerchantByTinNumber(ctx, req.TINNumber, mID)
+		if err != nil {
+			return nil, err
+		}
+
+		pMerchant.PartnerID = merchantExisted.ID
+		invite = false
+	} else if invite && !exists {
+		// create the partner merchant as independent merchant including creating the merchant accounts
+		merchant, err := m.CreateMerchant(ctx, dto.Merchant{
+			Name:         req.Name,
+			Email:        req.Email,
+			PhoneNumber:  req.PhoneNumber,
+			Address:      req.Address,
+			MerchantName: req.MerchantName,
+			TINNumber:    req.TINNumber,
+		}, domain)
+		if err != nil {
+			return nil, err
+		}
+
+		pMerchant.PartnerID = merchant.ID
+	}
+
+	if pMerchant.PartnerID == uuid.Nil {
+		err := errors.ErrInternalServerError.New("failed to get partner id")
+		m.logger.Error(ctx, "failed to get partner id",
+			zap.String("partner id", pMerchant.PartnerID.String()),
+			zap.Error(err))
+
+		return nil, err
+	}
+
 	pmerchant, err := m.merchantPersistence.CreatePartnerMerchant(ctx, pMerchant)
 	if err != nil {
 		return nil, err
+	}
+
+	if invite {
+		msg := dto.Message{
+			To: req.AdminPhoneNumber,
+			Body: fmt.Sprintf(
+				"%s %s",
+				m.partnerMerchantConfigs.MessageTemplate,
+				m.partnerMerchantConfigs.AdminInvitationURL,
+			),
+			SmsType: "Unicode",
+		}
+		if err := m.sms.Send(ctx, msg, nil); err != nil {
+			err := errors.ErrInternalServerError.Wrap(err, "failed to send partner merchant admin invitation SMS")
+			m.logger.Error(ctx, "failed to send partner merchant admin invitation SMS",
+				zap.String("phone", req.AdminPhoneNumber),
+				zap.Error(err))
+
+			return nil, err
+		}
 	}
 
 	return pmerchant, nil

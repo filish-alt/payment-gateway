@@ -211,7 +211,7 @@ func (p *payout) thePayoutIsSuccessfullyProcessedByThePaymentProvider() error {
 		"telebirr.PayoutResult", "0", "Process service request successfully.")
 	p.apiTest.Body = payoutRes
 
-	p.apiTest.URL = fmt.Sprintf("/v2/payout/callbacks/%s", p.payout.ID)
+	p.apiTest.URL = fmt.Sprintf("/api/v2/payout/callbacks/%s", p.payout.ID)
 	p.apiTest.Method = http.MethodPost
 	p.apiTest.SetHeader("Content-Type", "text/xml")
 
@@ -235,7 +235,7 @@ func (p *payout) thePayoutIsFailedToBeProcessedByThePaymentProvider() error {
 		"telebirr.PayoutResult", "1", "Service request failed.")
 	p.apiTest.Body = payoutRes
 
-	p.apiTest.URL = fmt.Sprintf("/v2/payout/callbacks/%s", p.payout.ID)
+	p.apiTest.URL = fmt.Sprintf("/api/v2/payout/callbacks/%s", p.payout.ID)
 	p.apiTest.Method = http.MethodPost
 	p.apiTest.SetHeader("Content-Type", "text/xml")
 

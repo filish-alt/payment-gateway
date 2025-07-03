@@ -150,7 +150,7 @@ func (s *getMerchantDetailTest) theUserSendsGetMerchantDetailRequest() error {
 		return err
 	}
 
-	s.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/tin_number/%s",
+	s.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/tin_number/%s",
 		s.merchant.ID.String(), s.prtnerMerchant.TINNumber)
 	s.apiTest.Method = http.MethodGet
 	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)

@@ -143,7 +143,7 @@ func (g *getRoleDetails) iRequestTheDetailsForTheRole() error {
 	}
 
 	tenant := merchant.ID.String()
-	g.apiTest.URL = "/v2/merchants/" + tenant + "/roles/" + g.role.ID
+	g.apiTest.URL = "/api/v2/merchants/" + tenant + "/roles/" + g.role.ID
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
 	g.apiTest.SendRequest()

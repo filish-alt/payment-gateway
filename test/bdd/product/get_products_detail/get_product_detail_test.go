@@ -133,7 +133,7 @@ func (s *getProductDetailTest) theUserSendsGetProductDetailRequest(product strin
 		}
 	}
 
-	s.apiTest.URL = "/v2/merchants/" + s.merchant.ID.String() + "/products/" + s.productID
+	s.apiTest.URL = "/api/v2/merchants/" + s.merchant.ID.String() + "/products/" + s.productID
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)
 	s.apiTest.SendRequest()

@@ -236,7 +236,7 @@ func (a *addpaymentProviderConfig) iSendARequestToAddPrivateTelebirrConfiguratio
 	}
 
 	a.apiTest.Body = string(body)
-	a.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/payment_methods/%v/config",
+	a.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/payment_methods/%v/config",
 		a.merchant.ID.String(), a.paymentMethod.ID)
 	a.apiTest.Method = http.MethodPost
 	a.apiTest.SetHeader("Authorization", "Bearer "+a.acc)
