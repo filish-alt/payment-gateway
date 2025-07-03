@@ -232,7 +232,7 @@ func (c *customerMetricsTest) iRequestIncomingCustomerMetricsForMerchant(merchan
 	params.Set("prev_window_start", c.previousWindow.start.Format(time.RFC3339))
 	params.Set("prev_window_end", c.previousWindow.end.Format(time.RFC3339))
 
-	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/customers/incoming-metrics?%s", merchantID, params.Encode())
+	c.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/customers/incoming-metrics?%s", merchantID, params.Encode())
 	c.apiTest.Method = http.MethodGet
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
@@ -254,7 +254,7 @@ func (c *customerMetricsTest) iRequestIncomingCustomerMetricsForMerchantWithInva
 	params.Set("prev_window_start", c.previousWindow.start.Format(time.RFC3339))
 	params.Set("prev_window_end", c.previousWindow.end.Format(time.RFC3339))
 
-	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/customers/incoming-metrics?%s", merchantID, params.Encode())
+	c.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/customers/incoming-metrics?%s", merchantID, params.Encode())
 	c.apiTest.Method = http.MethodGet
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
@@ -276,7 +276,7 @@ func (c *customerMetricsTest) iRequestIncomingCustomerMetricsForMerchantWithoutT
 	params.Set("prev_window_end", c.previousWindow.end.Format(time.RFC3339))
 	params.Del(param)
 
-	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/customers/incoming-metrics?%s", merchantID, params.Encode())
+	c.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/customers/incoming-metrics?%s", merchantID, params.Encode())
 	c.apiTest.Method = http.MethodGet
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
@@ -307,7 +307,7 @@ func (c *customerMetricsTest) iRequestIncomingCustomerMetricsForMerchantWithArbi
 		params.Set(param, value)
 	}
 
-	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/customers/incoming-metrics?%s", merchantID, params.Encode())
+	c.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/customers/incoming-metrics?%s", merchantID, params.Encode())
 	c.apiTest.Method = http.MethodGet
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
