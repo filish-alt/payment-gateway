@@ -23,7 +23,6 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git"
-	"github.com/gin-gonic/gin"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/golang-jwt/jwt"
 	"github.com/google/uuid"
@@ -350,30 +349,6 @@ func EATTime() (string, error) {
 
 	return time.Now().In(loc).Format("2006-01-02 15:04:05"), nil
 }
-
-func GetMerchantIDFromContext(c *gin.Context, timeout time.Duration) (string, error) {
-	ctx, cancel := context.WithTimeout(c.Request.Context(), timeout)
-	defer cancel()
-
-	domain, ok := ctx.Value("x-domain").(string)
-	if !ok {
-		return uuid.Nil.String(), errors.New("x-domain missing or invalid")
-	}
-
-	switch constant.Domain(domain) {
-	case constant.Merchant, constant.User:
-		if tenant, ok := ctx.Value("x-tenant").(string); ok {
-			return tenant, nil
-		}
-
-		return uuid.Nil.String(), errors.New("x-tenant missing")
-	case constant.CheckOut, constant.System:
-		return c.Param("merchant_id"), nil
-	default:
-		return uuid.Nil.String(), errors.New("invalid domain")
-	}
-}
-
 func GenerateHMAC(data, secret string) string {
 	h := hmac.New(sha256.New, []byte(secret))
 	h.Write([]byte(data))

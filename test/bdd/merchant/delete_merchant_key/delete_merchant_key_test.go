@@ -159,7 +159,7 @@ func (d *deleteMerchantKey) iHaveMerchantKeyWithTheFollowingDetails(key *godog.T
 }
 
 func (d *deleteMerchantKey) iSendARequestToDeleteTheMerchantKey() error {
-	d.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/merchant_keys/%v", d.merchant.ID, d.merchantKey.ID)
+	d.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/merchant_keys/%v", d.merchant.ID, d.merchantKey.ID)
 	d.apiTest.Method = http.MethodDelete
 	d.apiTest.SetHeader("Authorization", "Bearer "+d.acc)
 	d.apiTest.SetHeader("Content-Type", "application/json")
@@ -217,7 +217,7 @@ func (d *deleteMerchantKey) merchantLogsShouldBeRegisteredSuccessful() error {
 		return err
 	}
 
-	d.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/activity-log",
+	d.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/activity-log",
 		d.merchant.ID.String())
 	d.apiTest.Method = http.MethodGet
 	d.apiTest.SetHeader("Content-Type", "application/json")

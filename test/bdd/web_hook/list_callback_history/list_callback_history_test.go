@@ -606,7 +606,7 @@ func (s *getProductsTest) theFollowingCallbackHistoryRecordsExistForTheAboveCall
 	return nil
 }
 func (s *getProductsTest) theMerchantSendsARequestToRetrieveTheCallbackHistory() error {
-	s.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/callback-histories", s.merchant.ID)
+	s.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/callback-histories", s.merchant.ID)
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)
 	s.apiTest.SendRequest()

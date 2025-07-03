@@ -154,7 +154,7 @@ func (c *updateProduct) iFillOutTheFollowingDetailsAboutTheProduct(product *godo
 }
 
 func (c *updateProduct) iSendARequestToUpdateTheProduct() error {
-	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/products/%s",
+	c.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/products/%s",
 		c.merchant.ID.String(), c.product.ID.String())
 	c.apiTest.Method = http.MethodPatch
 	c.apiTest.SetHeader("Content-Type", "application/json")

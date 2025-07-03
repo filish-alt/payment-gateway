@@ -369,7 +369,7 @@ func (u *updateGigWalletTest) iUpdateTheWalletsPaymentChannels(channels *godog.T
 	}
 
 	u.apiTest.Method = http.MethodPatch
-	u.apiTest.URL = "/v2/merchants/" + u.merchant.ID.String() + "/wallets/" + u.walletID
+	u.apiTest.URL = "/api/v2/merchants/" + u.merchant.ID.String() + "/wallets/" + u.walletID
 	u.apiTest.SetHeader("Content-Type", "application/json")
 	u.apiTest.SetHeader("Authorization", "Bearer "+u.acc)
 	u.apiTest.Body = string(mergedBody)

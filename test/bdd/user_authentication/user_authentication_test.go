@@ -113,7 +113,7 @@ func (u *userAuthenticationTest) iTryToLoginWithMySsoAccount() error {
 	})
 
 	u.apiTest.Method = http.MethodPost
-	u.apiTest.URL = "/v2/auth/token"
+	u.apiTest.URL = "/api/v2/auth/token"
 	u.apiTest.SetHeader("Content-Type", "application/json")
 	u.apiTest.SendRequest()
 

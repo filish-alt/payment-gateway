@@ -33,7 +33,9 @@ type UserSubscription interface {
 	InitiateRecurringPayment(ctx context.Context)
 	ConfirmCancelDDMCallback(ctx context.Context, req telebirr.Result) error
 	ConfirmQueryDDMCallBack(ctx context.Context, req telebirr.DDMQueryResult) error
-	CancelSubscription(ctx context.Context, req dto.CancelUserSubscriptions,
+	CancelSubscription(ctx context.Context,
+		req dto.CancelUserSubscriptions,
+		mID string,
 		id string) (*dto.UserSubscription, error)
 	GetListOfUserSubscriptions(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.UserSubscriptionList, *response.MetaData, error)
@@ -76,19 +78,20 @@ type PriceConfig interface {
 }
 type Merchant interface {
 	CreateMerchant(ctx context.Context,
-		param dto.Merchant, isPartner bool) (*dto.Merchant, error)
+		param dto.Merchant, domain constant.Domain) (*dto.Merchant, error)
 	UpdateMerchantDetails(ctx context.Context, merchantID string, param dto.UpdateMerchantParams) (*dto.Merchant, error)
 	GetMerchantByID(ctx context.Context,
 		mID1 string) (*dto.Merchant, error)
 	GetListOfMerchants(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.Merchant, *response.MetaData, error)
-	AddMerchantBankAccount(ctx context.Context, param dto.CreateBankAccount) (*dto.MerchantBankAccount, error)
+	AddMerchantBankAccount(ctx context.Context, param dto.CreateBankAccount, mID string) (*dto.MerchantBankAccount, error)
 	UpdateMerchantBankAccount(
 		ctx context.Context,
 		id string,
-		param dto.UpdateMerchantBankAccount) (*dto.MerchantBankAccount, error)
+		param dto.UpdateMerchantBankAccount, mID string) (*dto.MerchantBankAccount, error)
 	AssignAdminRole(ctx context.Context, param opa.TenantUsersRole) error
-	CreatePartnerMerchant(ctx context.Context, req dto.CreatePartnerMerchantParams, merchantID string) (
+	CreatePartnerMerchant(ctx context.Context, req dto.CreatePartnerMerchantParams,
+		merchantID string, domain constant.Domain) (
 		*dto.PartnerMerchant, error)
 	ApprovePartnership(ctx context.Context, partnershipID, merchantID string) error
 	GenerateMerchantKey(ctx context.Context, merchantID string) (*dto.Merchant, error)
@@ -166,6 +169,7 @@ type User interface {
 	GetUsers(
 		ctx context.Context,
 		param pagewave.PgnFltQueryParams,
+		mID string,
 	) ([]dto.Users, *response.MetaData, error)
 	GetUserByPhone(ctx context.Context, phone string) (*dto.UserInfo, error)
 	InviteUser(ctx context.Context, phone string, invitationType constant.InvitationType) error
@@ -174,7 +178,7 @@ type User interface {
 type Permission interface {
 	GetAllPermissions(ctx context.Context, authParam opa.Request) ([]opa.Permission, error)
 	ListDomainPermissions(ctx context.Context) ([]dto.UserPermissions, error)
-	GetUserPermissionsWithinTenant(ctx context.Context) ([]opa.Permission, error)
+	GetUserPermissionsWithinTenant(ctx context.Context, userID, tenant string) ([]opa.Permission, error)
 }
 
 type PaymentIntent interface {
@@ -197,8 +201,8 @@ type Asset interface {
 }
 
 type Transfer interface {
-	Create(ctx context.Context, param dto.CreateTransfer) (*dto.Transfer, error)
-	Confirm(ctx context.Context, param string) (*dto.Transfer, error)
+	Create(ctx context.Context, param dto.CreateTransfer, mID, domain string) (*dto.Transfer, error)
+	Confirm(ctx context.Context, param string, mID string) (*dto.Transfer, error)
 	PayOutCallBack(ctx context.Context, req telebirr.InitTransactionResult) (*dto.Transfer, error)
 }
 
@@ -227,7 +231,7 @@ type Callback interface {
 		param pagewave.PgnFltQueryParams) ([]dto.CallBack, *response.MetaData, error)
 	GetCallbackHistoryList(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.CallbackHistory, *response.MetaData, error)
-	TiggerCallbackByID(ctx context.Context, callbackID string) error
+	TiggerCallbackByID(ctx context.Context, callbackID, domain string) error
 }
 type Account interface {
 	GetAccountDetail(ctx context.Context, merchantID string) (*dto.AccountDetail, error)

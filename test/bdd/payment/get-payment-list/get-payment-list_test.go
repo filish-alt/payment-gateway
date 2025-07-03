@@ -295,7 +295,7 @@ func (g *getPaymentList) theMerchantCreatesPaymentWithTheFollowingDetails(paymen
 }
 
 func (g *getPaymentList) theMerchantSendsGetPaymentListRequest() error {
-	g.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/payment-intents",
+	g.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/payment-intents",
 		g.merchant.ID)
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SetHeader("Content-Type", "application/json")

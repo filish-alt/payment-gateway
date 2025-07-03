@@ -295,7 +295,7 @@ func (g *createGigWalletTest) iSelectAvailablePaymentChannels(channels *godog.Ta
 
 func (g *createGigWalletTest) iSubmitTheWalletCreationRequest() error {
 	g.apiTest.Method = http.MethodPost
-	g.apiTest.URL = "/v2/merchants/" + g.merchant.ID.String() + "/gig-wallets"
+	g.apiTest.URL = "/api/v2/merchants/" + g.merchant.ID.String() + "/gig-wallets"
 	g.apiTest.SetHeader("Content-Type", "application/json")
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
 	g.apiTest.SendRequest()

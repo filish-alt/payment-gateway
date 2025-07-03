@@ -323,7 +323,7 @@ func (s *enatbankSubscriptionTest) theUserSendsCheckoutSubscriptionRequestWithEn
 	}
 
 	s.apiTest.Body = string(body)
-	s.apiTest.URL = fmt.Sprintf("%s/%s/%s", "/v2/checkout/subscriptions", s.subscription.ID.String(), "checkout")
+	s.apiTest.URL = fmt.Sprintf("%s/%s/%s", "/api/v2/checkout/subscriptions", s.subscription.ID.String(), "checkout")
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SendRequest()
 
@@ -483,7 +483,7 @@ func (s *enatbankSubscriptionTest) theUserSendsCheckoutSubscriptionRequestWithEn
 	}
 
 	s.apiTest.Body = string(body)
-	s.apiTest.URL = fmt.Sprintf("%s/%s/%s", "/v2/checkout/subscriptions", s.subscription.ID.String(), "checkout")
+	s.apiTest.URL = fmt.Sprintf("%s/%s/%s", "/api/v2/checkout/subscriptions", s.subscription.ID.String(), "checkout")
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SendRequest()
 

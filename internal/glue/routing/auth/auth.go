@@ -22,6 +22,9 @@ func InitRoute(
 			Handler: auth.Token,
 			Domain: []state.Domain{
 				authDomains.User,
+				authDomains.Merchant,
+				authDomains.System,
+				authDomains.Internal,
 			},
 		},
 	}

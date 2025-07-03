@@ -42,14 +42,24 @@ func NewCallback(logger logit.Logger,
 //	@param			callback_id														path		string													true	"Unique identifier of the callback to trigger"
 //	@Success		200																{object}	doc.SuccessResponse{data=nil,meta_data=doc.MetaData}	//nolint:lll
 //	@Failure		400,401,500														{object}	doc.ErrorResponse
-//	@Router			/merchant/{merchant_id}/callbacks/{callback_id}/trigger [post]																		"bad request"
+//	@Router			/merchant/{merchant_id}/callbacks/{callback_id}/trigger [post]																				"bad request"
 //	@Router			/system/callbacks/{callback_id}/trigger [post]
 //	@security		BearerAuth
 func (cb *callback) TriggerCallback(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), cb.contextTimeout)
 	defer cancel()
 
-	err := cb.module.TiggerCallbackByID(ctx, c.Param("callback_id"))
+	_, domain, err := utils.GetMerchantIDFromContext(c, cb.contextTimeout)
+	if err != nil {
+		cb.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
+	}
+
+	err = cb.module.TiggerCallbackByID(ctx, c.Param("callback_id"), domain)
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -87,7 +97,7 @@ func (cb *callback) GetCallbackList(c *gin.Context) {
 		return
 	}
 
-	mID, err := utils.GetMerchantIDFromContext(c, cb.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, cb.contextTimeout)
 	if err != nil {
 		cb.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
@@ -141,7 +151,7 @@ func (cb *callback) GetCallbackHistoryList(c *gin.Context) {
 		return
 	}
 
-	mID, err := utils.GetMerchantIDFromContext(c, cb.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, cb.contextTimeout)
 	if err != nil {
 		cb.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))

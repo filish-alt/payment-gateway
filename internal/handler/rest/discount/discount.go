@@ -59,7 +59,7 @@ func (d *discount) CreateDiscount(c *gin.Context) {
 		return
 	}
 
-	mID, err := utils.GetMerchantIDFromContext(c, d.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, d.contextTimeout)
 	if err != nil {
 		d.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
@@ -109,7 +109,7 @@ func (d *discount) GetDiscountListByCodes(c *gin.Context) {
 		return
 	}
 
-	mID, err := utils.GetMerchantIDFromContext(c, d.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, d.contextTimeout)
 	if err != nil {
 		d.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
@@ -195,7 +195,7 @@ func (d *discount) DiscountCodeExists(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
 	defer cancel()
 
-	mID, err := utils.GetMerchantIDFromContext(c, d.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, d.contextTimeout)
 	if err != nil {
 		d.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
@@ -246,7 +246,7 @@ func (d *discount) GetDiscountCodesList(c *gin.Context) {
 		return
 	}
 
-	mID, err := utils.GetMerchantIDFromContext(c, d.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, d.contextTimeout)
 	if err != nil {
 		d.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
@@ -302,7 +302,7 @@ func (d *discount) UpdateDiscount(c *gin.Context) {
 		return
 	}
 
-	mID, err := utils.GetMerchantIDFromContext(c, d.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, d.contextTimeout)
 	if err != nil {
 		d.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
@@ -342,7 +342,7 @@ func (d *discount) GetDiscountByID(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), d.contextTimeout)
 	defer cancel()
 
-	mID, err := utils.GetMerchantIDFromContext(c, d.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, d.contextTimeout)
 	if err != nil {
 		d.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))

@@ -331,7 +331,7 @@ func (p *enatbankCallbackTest) theCallbackConfirmationData(callback *godog.Table
 }
 
 func (p *enatbankCallbackTest) theBankSendCallbackForProcessingPayment() error {
-	p.apiTest.URL = "/v2/payment-intents/enatbank/confirm"
+	p.apiTest.URL = "/api/v2/payment-intents/enatbank/confirm"
 	p.apiTest.SetHeader("Content-Type", "application/json")
 	p.apiTest.SendRequest()
 

@@ -244,20 +244,25 @@ func (c *partnershipApproval) parentMerchantCreatesPartnershipWithMe(partnership
 		return err
 	}
 
-	p := dto.CreatePartnerMerchantParams{}
+	input := dto.CreatePartnerMerchantParams{}
 
-	err = json.Unmarshal([]byte(body), &p)
+	err = json.Unmarshal([]byte(body), &input)
 	if err != nil {
 		return err
 	}
 
-	p.PartnerID = c.merchant.ID
-	p.ParentID = c.parentMerchant.ID
-
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "partner_merchants",
 		PrimaryKeyName: "id",
-		Data:           p,
+		Data: map[string]any{
+			"id":                     uuid.New(),
+			"third_party_id":         input.ThirdPartyID,
+			"partner_id":             c.merchant.ID,
+			"parent_id":              c.parentMerchant.ID,
+			"amount_type":            input.AmountType,
+			"amount":                 input.Amount,
+			"payment_delay_interval": input.PaymentDelayInterval,
+		},
 	})
 	if err != nil {
 		return err
@@ -265,8 +270,8 @@ func (c *partnershipApproval) parentMerchantCreatesPartnershipWithMe(partnership
 
 	pData, err := c.PersistDB.GetPartnerMerchantByPartnerAndParent(
 		context.Background(), db.GetPartnerMerchantByPartnerAndParentParams{
-			PartnerID: p.PartnerID,
-			ParentID:  p.ParentID,
+			PartnerID: c.merchant.ID,
+			ParentID:  c.parentMerchant.ID,
 		})
 	if err != nil {
 		return err
@@ -278,7 +283,7 @@ func (c *partnershipApproval) parentMerchantCreatesPartnershipWithMe(partnership
 }
 
 func (c *partnershipApproval) iRequestToApprovePartnershipWithParentMerchant() error {
-	c.apiTest.URL = "/v2/merchants/" + c.merchant.ID.String() + "/approve_partnership/" + c.partnershipID.String()
+	c.apiTest.URL = "/api/v2/merchants/" + c.merchant.ID.String() + "/approve_partnership/" + c.partnershipID.String()
 	c.apiTest.SetHeader("Content-Type", "application/json")
 	c.apiTest.Method = http.MethodPatch
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
@@ -296,7 +301,7 @@ func (c *partnershipApproval) thePartnershipShouldBeApproved() error {
 }
 
 func (c *partnershipApproval) iRequestToApprovePartnershipWithParentMerchantTwoTimes() error {
-	c.apiTest.URL = "/v2/merchants/" + c.merchant.ID.String() + "/approve_partnership/" + c.partnershipID.String()
+	c.apiTest.URL = "/api/v2/merchants/" + c.merchant.ID.String() + "/approve_partnership/" + c.partnershipID.String()
 	c.apiTest.SetHeader("Content-Type", "application/json")
 	c.apiTest.Method = http.MethodPatch
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)

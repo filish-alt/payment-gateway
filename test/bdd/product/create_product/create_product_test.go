@@ -92,7 +92,7 @@ func (c *createProduct) fillOutTheFollowingDetailsAboutTheProgram(product *godog
 }
 
 func (c *createProduct) iSendARequestToCreateTheProduct() error {
-	c.apiTest.URL = "/v2/merchants/" + c.merchant.ID.String() + "/products"
+	c.apiTest.URL = "/api/v2/merchants/" + c.merchant.ID.String() + "/products"
 	c.apiTest.Method = http.MethodPost
 	c.apiTest.SetHeader("Content-Type", "application/json")
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)

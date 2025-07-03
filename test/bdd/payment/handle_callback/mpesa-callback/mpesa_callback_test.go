@@ -246,7 +246,7 @@ func (t *mpesaCallBack) mpesaSendsSuccessfullPaymentConfirmation() error {
 	}
 
 	t.apiTest.Body = string(body)
-	t.apiTest.URL = fmt.Sprintf("/v2/mpesa/callback/%v", t.paymentID)
+	t.apiTest.URL = fmt.Sprintf("/api/v2/mpesa/callback/%v", t.paymentID)
 	t.apiTest.Method = http.MethodPost
 	t.apiTest.SetHeader("Content-Type", "application/json")
 	t.apiTest.SendRequest()

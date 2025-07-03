@@ -191,7 +191,7 @@ func (r *revokeRole) iRevokeTheRoleFromUser(_, _ string) error {
 		"role_id": r.role.ID,
 	})
 
-	r.apiTest.URL = "/v2/merchants/" + tenant + "/users/" + user + "/roles"
+	r.apiTest.URL = "/api/v2/merchants/" + tenant + "/users/" + user + "/roles"
 	r.apiTest.Method = http.MethodPatch
 	r.apiTest.SetHeader("Authorization", "Bearer "+r.acc)
 	r.apiTest.SendRequest()
