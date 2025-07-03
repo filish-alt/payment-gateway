@@ -287,7 +287,7 @@ func (g *getTransactionSummary) theMerchantSendsGETTransactionSummaryComparisonR
 	}
 
 	params := rows[0]
-	url := fmt.Sprintf("/v2/merchants/%v/transactions/summary", g.merchant.ID)
+	url := fmt.Sprintf("/api/v2/merchants/%v/transactions/summary", g.merchant.ID)
    
 	paramMap := map[string]string{
 		"start_time_1": "startDate1",
@@ -297,7 +297,7 @@ func (g *getTransactionSummary) theMerchantSendsGETTransactionSummaryComparisonR
 		"compared_by":  "comparedBy",
 		"status":       "status",
 	}
-     fmt.Println("compared_by url****", url)
+    
 	for key, value := range params {
 		mappedKey, ok := paramMap[key]
 		if !ok {
