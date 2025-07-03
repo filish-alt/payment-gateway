@@ -41,8 +41,8 @@ func Init(customerModule module.Customer, log logit.Logger, timeout time.Duratio
 //	@param			merchant_id		path		string					false	"merchant id"
 //	@Success		200				{object}	doc.SuccessResponse{data=[]dto.CustomerList,meta_data=doc.MetaData}
 //	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
-//	@Router			/customers [get]
 //	@Router			/system/customers [get]
+//	@Router			/internal/customers [get]
 //	@Router			/merchants/{merchant_id}/customers [get]
 //	@security		BearerAuth
 func (cu *customer) GetAllCustomers(c *gin.Context) {
@@ -60,7 +60,7 @@ func (cu *customer) GetAllCustomers(c *gin.Context) {
 		return
 	}
 
-	mID, _, err := utils.GetMerchantIDFromContext(c, cu.contextTimeout)
+	mID, domain, err := utils.GetMerchantIDFromContext(c, cu.contextTimeout)
 	if err != nil {
 		cu.log.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
@@ -69,11 +69,16 @@ func (cu *customer) GetAllCustomers(c *gin.Context) {
 
 		return
 	}
-
-	if param.Filter != "" {
-		param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+mID+`"`)
-	} else {
-		param.Filter = pagewave.CreateFilter("merchant_id", "=", mID)
+	param, err = utils.AddMerchantFilterToParam(param, mID, domain,
+		utils.FilterableFlags{
+			Merchant: true,
+			Internal: true,
+		})
+	if err != nil {
+		cu.log.Error(ctx, "unable to add merchant filter to param",
+			zap.Error(err))
+		_ = c.Error(err)
+		return
 	}
 
 	result, metadata, err := cu.customerModule.GetAllCustomers(ctx, param)
