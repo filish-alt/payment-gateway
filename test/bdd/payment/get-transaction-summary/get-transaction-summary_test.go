@@ -33,7 +33,6 @@ type getTransactionSummary struct {
 	branch    dto.Branch
 	user      map[string]any
 	acc       string
-	
 }
 
 func TestGetTransactionSummary(t *testing.T) {
@@ -60,7 +59,7 @@ func TestGetTransactionSummary(t *testing.T) {
 			})
 		})
 
-	}
+}
 func (g *getTransactionSummary) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Table) error {
 	body, err := g.apiTest.ReadRow(merchant, nil, true)
 	if err != nil {
@@ -192,10 +191,8 @@ func (g *getTransactionSummary) theMerchantHasPaymentWithTheFollowingDetails(pay
 		cID := uuid.New()
 
 		p.CallBackURL = g.merchant.CallbackURL
-		fmt.Println("merchant2222222222",p.MerchantID)
-		fmt.Printf("Payment #%d: %+v\n", inx, p)
-	
-    g.payment[inx] = p
+
+		g.payment[inx] = p
 		err = g.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "customers",
 			PrimaryKeyName: "id",
@@ -207,9 +204,9 @@ func (g *getTransactionSummary) theMerchantHasPaymentWithTheFollowingDetails(pay
 				"merchant_id":  g.merchant.ID,
 			},
 		})
-			if err != nil {
-				return err
-			}
+		if err != nil {
+			return err
+		}
 		pID := uuid.New()
 
 		wallet, err := g.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), g.merchant.ID)
@@ -234,7 +231,6 @@ func (g *getTransactionSummary) theMerchantHasPaymentWithTheFollowingDetails(pay
 				"payment_type":           constant.PaymentTypeOneTime,
 				"wallet_id":              wallet.ID,
 			},
-			
 		})
 		if err != nil {
 			return err
@@ -243,8 +239,6 @@ func (g *getTransactionSummary) theMerchantHasPaymentWithTheFollowingDetails(pay
 
 	return nil
 }
-
-
 
 func (g *getTransactionSummary) iAmLoggedInAsAMerchantUser() error {
 	g.user = map[string]any{
@@ -288,7 +282,7 @@ func (g *getTransactionSummary) theMerchantSendsGETTransactionSummaryComparisonR
 
 	params := rows[0]
 	url := fmt.Sprintf("/api/v2/merchants/%v/transactions/summary", g.merchant.ID)
-   
+
 	paramMap := map[string]string{
 		"start_time_1": "startDate1",
 		"end_time_1":   "endDate1",
@@ -297,7 +291,7 @@ func (g *getTransactionSummary) theMerchantSendsGETTransactionSummaryComparisonR
 		"compared_by":  "comparedBy",
 		"status":       "status",
 	}
-    
+
 	for key, value := range params {
 		mappedKey, ok := paramMap[key]
 		if !ok {
@@ -306,7 +300,6 @@ func (g *getTransactionSummary) theMerchantSendsGETTransactionSummaryComparisonR
 		valueStr := fmt.Sprintf("%v", value)
 		g.apiTest.SetQueryParam(mappedKey, valueStr)
 	}
-	
 
 	g.apiTest.URL = url
 	g.apiTest.Method = http.MethodGet
@@ -316,12 +309,11 @@ func (g *getTransactionSummary) theMerchantSendsGETTransactionSummaryComparisonR
 	return nil
 }
 
-
 func (g *getTransactionSummary) theResponseShouldContainTransactionSummariesForBothPeriods() error {
 	if g.apiTest.Response.Code != http.StatusOK {
 		return fmt.Errorf("expected status 200 but got %d", g.apiTest.Response.Code)
 	}
-   var resp struct {
+	var resp struct {
 		Data struct {
 			Period1 []dto.TransactionSummaryRow `json:"period1"`
 			Period2 []dto.TransactionSummaryRow `json:"period2"`
@@ -331,22 +323,21 @@ func (g *getTransactionSummary) theResponseShouldContainTransactionSummariesForB
 	if err != nil {
 		return fmt.Errorf("failed to parse response: %w", err)
 	}
-   
+
 	if len(resp.Data.Period1) == 0 && len(resp.Data.Period2) == 0 {
 		return fmt.Errorf("both period summaries are empty")
 	}
-		for _, row := range resp.Data.Period1 {
-			fmt.Println("period 1 amount",row.TotalAmount)
-			fmt.Println("period 1 period",row.Period)
-			fmt.Println("period 1 count",row.TransactionCount)
-		}
+	for _, row := range resp.Data.Period1 {
+		fmt.Println("period 1 amount", row.TotalAmount)
+		fmt.Println("period 1 period", row.Period)
+		fmt.Println("period 1 count", row.TransactionCount)
+	}
 
-		for _, row := range resp.Data.Period2 {
-			fmt.Println("period 2 amount",row.TotalAmount)
-			fmt.Println("period 2 period",row.Period)
-			fmt.Println("period 2 count",row.TransactionCount)
-		}
-
+	for _, row := range resp.Data.Period2 {
+		fmt.Println("period 2 amount", row.TotalAmount)
+		fmt.Println("period 2 period", row.Period)
+		fmt.Println("period 2 count", row.TransactionCount)
+	}
 
 	return nil
 }
@@ -354,11 +345,11 @@ func (g *getTransactionSummary) theResponseShouldContainTransactionSummariesForB
 func (g *getTransactionSummary) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^a merchant has been registered in the system:$`,
 		g.aMerchantHasBeenRegisteredInTheSystem)
-	ctx.Step(`^the merchant has payment with the following details:$`,g.theMerchantHasPaymentWithTheFollowingDetails)
-	ctx.Step(`^I am logged in as a merchant user`,g.iAmLoggedInAsAMerchantUser)
-	ctx.Step(`^the merchant sends GET transaction summary comparison request with:$`,g.theMerchantSendsGETTransactionSummaryComparisonRequestWith)
-	ctx.Step(`^the response should contain transaction summaries for both periods`,g.theResponseShouldContainTransactionSummariesForBothPeriods)
-   ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
+	ctx.Step(`^the merchant has payment with the following details:$`, g.theMerchantHasPaymentWithTheFollowingDetails)
+	ctx.Step(`^I am logged in as a merchant user`, g.iAmLoggedInAsAMerchantUser)
+	ctx.Step(`^the merchant sends GET transaction summary comparison request with:$`, g.theMerchantSendsGETTransactionSummaryComparisonRequestWith)
+	ctx.Step(`^the response should contain transaction summaries for both periods`, g.theResponseShouldContainTransactionSummariesForBothPeriods)
+	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := g.PersistDB.TruncateTable(context.Background(), g.Logger,
 			[]string{
 				"users",
@@ -376,4 +367,3 @@ func (g *getTransactionSummary) InitializeScenario(ctx *godog.ScenarioContext) {
 		return ctx, nil
 	})
 }
-
