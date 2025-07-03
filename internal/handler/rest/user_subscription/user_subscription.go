@@ -25,7 +25,7 @@ import (
 //	@param			subscriptions	body		dto.CreateUserSubscription	true	"user subscrption detail"
 //	@Success		201				{object}	doc.SuccessResponse{data=dto.UserSubscription,meta_data=interface{}}
 //	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
-//	@Router			/subscriptions [post]
+//	@Router			/internal/subscriptions [post]
 //	@security		BearerAuth
 func (s *userSubscription) CreateUserSubscription(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
@@ -59,11 +59,13 @@ func (s *userSubscription) CreateUserSubscription(c *gin.Context) {
 //	@Tags			user-subscriptions
 //	@Accept			json
 //	@Produce		json
+//	@param			merchant_id		path		string						false	"merchant id"
 //	@param			id				path		string						false	"subscription id"
 //	@param			subscription	body		dto.CheckoutSubscription	true	"user subscrption detail"
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.UserSubscription,meta_data=interface{}}
 //	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
-//	@Router			/subscriptions/{id}/checkout [post]
+//	@Router			/internal/subscriptions/{id}/checkout [post]
+//	@Router			/checkout/subscriptions/{id}/checkout [post]
 //	@security		BearerAuth
 func (s *userSubscription) CheckoutSubscription(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
@@ -120,10 +122,11 @@ func (s *userSubscription) EnatbankCallBackNotification(c *gin.Context) {
 //	@Tags			user-subscriptions
 //	@Accept			json
 //	@Produce		json
-//	@param			id			path		string	false	"request id"
 //	@Success		200			{object}	doc.SuccessResponse{data=dto.UserSubscriptionDetail,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
-//	@Router			/subscriptions/{id} [get]
+//	@Router			/merchants/{merchant_id}/subscriptions/{id} [get]
+//	@Router			/checkout/subscriptions/{id} [get]
+//	@Router			/internal/subscriptions/{id} [get]
 //	@security		BearerAuth
 func (s *userSubscription) GetUserSubscription(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
@@ -150,7 +153,7 @@ func (s *userSubscription) GetUserSubscription(c *gin.Context) {
 //	@param			subscription	body		dto.CancelUserSubscriptions	true	"cancel user subscrption detail"
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.UserSubscription,meta_data=interface{}}
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse	"bad request"
-//	@Router			/subscriptions/{id}/cancel [patch]
+//	@Router			/internal/subscriptions/{id}/cancel [patch]
 //	@Router			/merchants/{merchant_id}/subscriptions/{id}/cancel [patch]
 //	@security		BearerAuth
 func (s *userSubscription) CancelUserSubscription(c *gin.Context) {
@@ -199,7 +202,7 @@ func (s *userSubscription) CancelUserSubscription(c *gin.Context) {
 //	@Success		200				{object}	doc.SuccessResponse{data=[]dto.UserSubscriptionDetail,meta_data=doc.MetaData}
 //	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
 //	@Router			/merchants/{merchant_id}/subscriptions [get]
-//	@Router			/subscriptions [get]
+//	@Router			/internal/subscriptions [get]
 //	@Router			/system/subscriptions [get]
 //	@security		BearerAuth
 func (s *userSubscription) GetListOfUserSubscriptions(c *gin.Context) {

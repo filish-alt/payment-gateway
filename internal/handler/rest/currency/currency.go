@@ -43,6 +43,9 @@ func InitCurrency(logger logit.Logger,
 //	@param			filter_param	query		doc.PgnFltQueryParams	false	"filters"
 //	@Router			/currencies [get]
 //	@Router			/system/currencies [get]
+//	@Router			/user/currencies [get]
+//	@Router			/internal/currencies [get]
+//	@Router			/checkout/currencies [get]
 //	@Router			/merchants/{merchant_id}/currencies [get]
 func (cr *currency) GetAllCurrencies(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), cr.contextTimeout)

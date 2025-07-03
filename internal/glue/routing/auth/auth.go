@@ -24,7 +24,6 @@ func InitRoute(
 				authDomains.User,
 				authDomains.Merchant,
 				authDomains.System,
-				authDomains.Internal,
 			},
 		},
 	}
