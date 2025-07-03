@@ -297,7 +297,7 @@ func (p *validateCustomerTest) iHaveEnterMyConsentToPay(consent *godog.Table) er
 }
 
 func (p *validateCustomerTest) iSendRequestToVAlidateMyConsent() error {
-	p.apiTest.URL = "/api/v2/payment-intents/" + p.paymentID.String() + "/validate-customer"
+	p.apiTest.URL = "/api/v2/checkout/payment-intents/" + p.paymentID.String() + "/validate-customer"
 	p.apiTest.SetHeader("Content-Type", "application/json")
 	p.apiTest.SendRequest()
 
