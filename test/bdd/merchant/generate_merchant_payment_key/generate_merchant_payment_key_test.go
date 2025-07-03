@@ -258,7 +258,7 @@ func (c *generateMerchantkey) iHaveThePermission(perm string) error {
 func (c *generateMerchantkey) iRequestToGenerateAMerchantPaymentClientIDAndClientSecret() error {
 	c.apiTest.Method = http.MethodPost
 
-	c.apiTest.URL = "/v2/merchants/" + c.merchant.ID.String() + "/payment-methods/" +
+	c.apiTest.URL = "/api/v2/merchants/" + c.merchant.ID.String() + "/payment-methods/" +
 		c.paymentMethod.ID.String() + "/generate_key"
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SetHeader("Content-Type", "application/json")

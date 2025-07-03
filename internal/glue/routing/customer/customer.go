@@ -40,7 +40,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Handler: handler.GetAllCustomers,
 			Path:    "customers",
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),

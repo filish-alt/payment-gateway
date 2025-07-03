@@ -121,7 +121,7 @@ func (s *getListOfMerchantsTest) thereAreRegisteredMerchantsInTheSystem(merchant
 	return nil
 }
 func (s *getListOfMerchantsTest) theUserSendsARequestToRetrieveTheListOfMerchants() error {
-	s.apiTest.URL = "/v2/system/merchants"
+	s.apiTest.URL = "/api/v2/system/merchants"
 	s.apiTest.Method = http.MethodGet
 	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)
 

@@ -121,7 +121,7 @@ func (c *createRole) theRoleShouldSuccessfullyBeCreated() error {
 }
 
 func (c *createRole) iSendTheRequest() error {
-	c.apiTest.URL = "/v2/merchants/" + c.merchant.ID.String() + "/roles"
+	c.apiTest.URL = "/api/v2/merchants/" + c.merchant.ID.String() + "/roles"
 	c.apiTest.Method = http.MethodPost
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()

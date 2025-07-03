@@ -352,7 +352,7 @@ func (g *GetDiscountByID) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 }
 
 func (g *GetDiscountByID) theMerchantRequestsADiscountInformationWithUnknownID() error {
-	g.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/discount/%v",
+	g.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/discount/%v",
 		g.merchant.ID, uuid.New())
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SetHeader("Content-Type", "application/json")
@@ -363,7 +363,7 @@ func (g *GetDiscountByID) theMerchantRequestsADiscountInformationWithUnknownID()
 }
 
 func (g *GetDiscountByID) theMerchantSendsGetDiscountRequest() error {
-	g.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/discount/%v",
+	g.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/discount/%v",
 		g.merchant.ID, g.discountCreated.ID)
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SetHeader("Content-Type", "application/json")

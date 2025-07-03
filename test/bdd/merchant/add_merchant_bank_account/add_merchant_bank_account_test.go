@@ -150,7 +150,7 @@ func (a *addMerchantBankAccount) iSendARequestToAddTheAccount() error {
 	tenant := merchant.ID.String()
 
 	a.apiTest.SetBodyMap(a.bankDetail)
-	a.apiTest.URL = "/v2/merchants/" + tenant + "/accounts"
+	a.apiTest.URL = "/api/v2/merchants/" + tenant + "/accounts"
 	a.apiTest.Method = http.MethodPost
 	a.apiTest.SetHeader("Authorization", "Bearer "+a.acc)
 	a.apiTest.SetHeader("Content-Type", "application/json")

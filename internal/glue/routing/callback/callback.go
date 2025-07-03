@@ -54,7 +54,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "callbacks",
 			Handler: handler.GetCallbackList,
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
@@ -79,7 +79,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "callback-histories",
 			Handler: handler.GetCallbackHistoryList,
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),

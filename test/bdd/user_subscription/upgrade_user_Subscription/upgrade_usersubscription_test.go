@@ -432,7 +432,7 @@ func (t *UpgradeSubscription) theSystemShouldCancelTheUsersubscriptionForFirstPl
 		"0", "Test successful")
 	t.apiTest.Body = InitTransaction
 
-	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/telebirrddm/callbacks/%v/init", t.paymentIntent.ID)
+	t.apiTest.URL = fmt.Sprintf("/api/v2/subscriptions/telebirrddm/callbacks/%v/init", t.paymentIntent.ID)
 	t.apiTest.Method = http.MethodPost
 	t.apiTest.SetHeader("Content-Type", "text/xml")
 

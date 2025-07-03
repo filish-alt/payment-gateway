@@ -82,7 +82,7 @@ func (s *getPaymentMethodsTest) thereAreAListOfPaymentMethods(methods *godog.Tab
 	return nil
 }
 func (s *getPaymentMethodsTest) theUserSendsGetPaymentMethodsRequest() error {
-	s.apiTest.URL = "/v2/payment-methods"
+	s.apiTest.URL = "/api/v2/payment-methods"
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SendRequest()
 

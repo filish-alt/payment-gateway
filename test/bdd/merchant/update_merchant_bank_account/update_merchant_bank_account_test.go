@@ -148,7 +148,7 @@ func (u *updateMerchantBankAccount) iSendARequestToUpdateTheAccount() error {
 	}
 
 	tenant := merchant.ID.String()
-	u.apiTest.URL = "/v2/merchants/" + tenant + "/accounts/" + u.accountID.String()
+	u.apiTest.URL = "/api/v2/merchants/" + tenant + "/accounts/" + u.accountID.String()
 	u.apiTest.Method = http.MethodPatch
 	u.apiTest.SetHeader("Authorization", "Bearer "+u.acc)
 	u.apiTest.SetHeader("Content-Type", "application/json")

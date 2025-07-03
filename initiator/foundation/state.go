@@ -59,6 +59,9 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		CheckOut: state.Domain{
 			Name: string(constant.CheckOut),
 		},
+		Internal: state.Domain{
+			Name: string(constant.Internal),
+		},
 	}
 	if err := authDomains.Validate(); err != nil {
 		logger.Fatal(context.Background(), "invalid domain input",

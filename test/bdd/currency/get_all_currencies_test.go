@@ -94,7 +94,7 @@ func (c *getListofCurrencies) thereAreCurrencyWithTheFollowingDetails(currencies
 }
 
 func (c *getListofCurrencies) theUserOrMerchantSendRequestToGetAllCurrencies() error {
-	c.apiTest.URL = "/v2/currencies"
+	c.apiTest.URL = "/api/v2/currencies"
 	c.apiTest.Method = http.MethodGet
 	c.apiTest.SetHeader("Content-Type", "application/json")
 	c.apiTest.SendRequest()

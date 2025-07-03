@@ -11,6 +11,7 @@ import (
 	"paymentgateway/internal/handler/middleware"
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/module"
+	"paymentgateway/platform/utils"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -61,7 +62,15 @@ func (t *transfer) CreateTransfer(c *gin.Context) {
 		return
 	}
 
-	transfer, err := t.transferModule.Create(ctx, body)
+	mID, domain, err := utils.GetMerchantIDFromContext(c, t.timeout)
+	if err != nil {
+		t.log.Error(ctx, "unable to get merchant id from context", zap.Error(err))
+		_ = c.Error(err)
+
+		return
+	}
+
+	transfer, err := t.transferModule.Create(ctx, body, mID, domain)
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -88,7 +97,15 @@ func (t *transfer) ConfirmTransfer(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), t.timeout)
 	defer cancel()
 
-	transfer, err := t.transferModule.Confirm(ctx, c.Param("id"))
+	mID, _, err := utils.GetMerchantIDFromContext(c, t.timeout)
+	if err != nil {
+		t.log.Error(ctx, "unable to get merchant id from context", zap.Error(err))
+		_ = c.Error(err)
+
+		return
+	}
+
+	transfer, err := t.transferModule.Confirm(ctx, c.Param("id"), mID)
 	if err != nil {
 		_ = c.Error(err)
 		return

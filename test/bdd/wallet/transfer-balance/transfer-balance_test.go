@@ -517,7 +517,7 @@ func (g *transferBalanceTest) iProvideInvalidTransferDetails(details *godog.Tabl
 
 func (g *transferBalanceTest) iSubmitTheBalanceTransferRequest() error {
 	g.apiTest.Method = http.MethodPost
-	g.apiTest.URL = "/v2/merchants/" + g.sourceMerchant.ID.String() + "/wallets/transfer"
+	g.apiTest.URL = "/api/v2/merchants/" + g.sourceMerchant.ID.String() + "/wallets/transfer"
 	g.apiTest.SetHeader("Content-Type", "application/json")
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
 	g.apiTest.SendRequest()

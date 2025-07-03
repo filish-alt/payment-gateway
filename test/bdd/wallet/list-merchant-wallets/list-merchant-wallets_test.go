@@ -301,7 +301,7 @@ func (l *listMerchantWalletsTest) iRequestAListOfAllGIGWallets() error {
 	l.apiTest.Method = http.MethodGet
 	filter := "?filter=[{\"column_field\":\"type\",\"operator_value\":\"=\",\"value\":\"GIG\"}]" +
 		"&link_operator=AND"
-	l.apiTest.URL = "/v2/merchants/" + l.merchant.ID.String() + "/wallets" + filter
+	l.apiTest.URL = "/api/v2/merchants/" + l.merchant.ID.String() + "/wallets" + filter
 	l.apiTest.SetHeader("Authorization", "Bearer "+l.acc)
 	l.apiTest.SendRequest()
 

@@ -217,7 +217,7 @@ func (p *initPaymentTest) iFillOutTheFollowingPaymentAndCustomerDetails(priceDet
 }
 
 func (p *initPaymentTest) iSendRequestToInitializeANewPayment() error {
-	p.apiTest.URL = "/v2/merchants/" + p.merchant.ID.String() + "/payment-intents"
+	p.apiTest.URL = "/api/v2/merchants/" + p.merchant.ID.String() + "/payment-intents"
 	p.apiTest.SetHeader("Content-Type", "application/json")
 	p.apiTest.SetHeader("Authorization", "Bearer "+p.acc)
 	p.apiTest.SendRequest()
@@ -226,7 +226,7 @@ func (p *initPaymentTest) iSendRequestToInitializeANewPayment() error {
 }
 
 func (p *initPaymentTest) iSendRequestToInitializePayment() error {
-	p.apiTest.URL = "/v2/payment-intents"
+	p.apiTest.URL = "/api/v2/payment-intents"
 	p.apiTest.SetHeader("Content-Type", "application/json")
 	p.apiTest.SetHeader("Authorization", "Bearer "+p.token)
 
