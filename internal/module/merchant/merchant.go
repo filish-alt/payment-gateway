@@ -127,7 +127,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 	}
 
 	//tenant creation via opaClient
-	promise.PushJob[any](ctx, m.logger, promise.SetParams(promise.RetryParams{
+	promise.PushJob(ctx, m.logger, promise.SetParams(promise.RetryParams{
 		InitialInterval: 1 * time.Minute,
 	}), promise.Job[any]{
 		Name: fmt.Sprintf("create-merchant-tenant-%v", merchant.ID),
@@ -159,7 +159,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 			return nil, err
 		}
 
-		promise.PushJob[any](ctx, m.logger, promise.SetParams(promise.RetryParams{
+		promise.PushJob(ctx, m.logger, promise.SetParams(promise.RetryParams{
 			InitialInterval: 1 * time.Minute,
 		}), promise.Job[any]{
 			Name: fmt.Sprintf("assign-merchant-admin-%v", merchant.ID),
