@@ -149,6 +149,7 @@ func (l *listMerchantWalletsTest) aMerchantIsRegisteredInTheSystem(req *godog.Ta
 	if err = l.merchantKey.Feed(); err != nil {
 		l.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 

@@ -411,7 +411,6 @@ func (m *merchantPersistence) GetActiveMerchantBankAccount(
 func (m *merchantPersistence) GetListOfMerchants(ctx context.Context,
 	param pagewave.FilterParams) ([]dto.Merchant, *response.MetaData, error) {
 	result, metadata, err := m.persistenceQueries.GetListOfMerchants(ctx, param)
-
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "error unable to get the list of merchants")
 		m.logger.Error(ctx,
@@ -602,7 +601,6 @@ func (m *merchantPersistence) GenerateMerchantKey(ctx context.Context,
 func (m *merchantPersistence) GetListOfMerchantKeys(ctx context.Context,
 	param pagewave.FilterParams) ([]dto.MerchantKey, *response.MetaData, error) {
 	result, metadata, err := m.persistenceQueries.GetListOfMerchantKeys(ctx, param)
-
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "error unable to get the list of merchant keys")
 		m.logger.Error(ctx,
@@ -629,7 +627,6 @@ func (m *merchantPersistence) GetListOfMerchantKeys(ctx context.Context,
 func (m *merchantPersistence) GetListOfMerchantPaymentKeys(ctx context.Context,
 	param pagewave.FilterParams) ([]dto.MerchantPaymentKey, *response.MetaData, error) {
 	result, metadata, err := m.persistenceQueries.GetListOfMerchantPaymentKeys(ctx, param)
-
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "error unable to get the list of merchant payment keys")
 		m.logger.Error(ctx,

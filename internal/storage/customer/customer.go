@@ -124,7 +124,6 @@ func (c *customerPersistence) GetCustomerByPhoneNum(ctx context.Context,
 func (c *customerPersistence) GetAllCustomers(ctx context.Context,
 	param pagewave.FilterParams) ([]dto.CustomerList, *response.MetaData, error) {
 	customers, metadata, err := c.persistenceQueries.GetAllCustomers(ctx, param)
-
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "error unable to get the list of customers")
 		c.logger.Error(ctx,

@@ -71,19 +71,21 @@ func (g *getUserByPhone) theMerchantIsRegistersWithTheFollowingInformation(merch
 	if err != nil {
 		g.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
 	g.merchant.ID = uuid.New()
+
 	err = g.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
 		Data:           g.merchant,
 	})
-
 	if err != nil {
 		g.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 

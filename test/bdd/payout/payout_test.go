@@ -122,6 +122,7 @@ func (p *payout) theFollowingRegisteredMerchants(merchant *godog.Table) error {
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 

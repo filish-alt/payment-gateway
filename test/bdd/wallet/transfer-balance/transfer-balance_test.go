@@ -158,6 +158,7 @@ func (g *transferBalanceTest) aMerchantIsRegisteredInTheSystem(req *godog.Table)
 	if err = g.sourceMerchantKey.Feed(); err != nil {
 		g.Logger.Error(context.Background(),
 			"error unable to seed test source merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -170,12 +171,12 @@ func (g *transferBalanceTest) aMerchantIsRegisteredInTheSystem(req *godog.Table)
 		Email:       "abebe@gmail.com",
 		Status:      constant.StatusActive,
 	}
+
 	err = g.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "customers",
 		PrimaryKeyName: "id",
 		Data:           &g.customer,
 	})
-
 	if err != nil {
 		return err
 	}
@@ -290,6 +291,7 @@ func (g *transferBalanceTest) aPartnerMerchantIsRegisteredInTheSystem(req *godog
 	if err = g.partnerMerchantKey.Feed(); err != nil {
 		g.Logger.Error(context.Background(),
 			"error unable to seed test partner merchant", zap.Error(err))
+
 		return err
 	}
 

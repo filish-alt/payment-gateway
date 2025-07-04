@@ -32,6 +32,7 @@ func (t *TeleBirr) C2BWebPayment(ctx context.Context,
 
 func (t *TeleBirr) ApplyFabricToken(ctx context.Context, providerConfig *state.TLConfig) (*telebirr.AuthResult, error) {
 	res := telebirr.AuthResult{}
+
 	resp, err := t.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
@@ -44,7 +45,6 @@ func (t *TeleBirr) ApplyFabricToken(ctx context.Context, providerConfig *state.T
 		map[string]string{"appSecret": providerConfig.C2BWebCheckOut.AppSecret},
 		&res,
 	)
-
 	if err != nil {
 		err := errors.ErrTelebirrError.Wrap(err, "unable to send cancel ddm request")
 		t.log.Error(ctx, "unable to send cancel ddm request", zap.Error(err))
@@ -83,6 +83,7 @@ func (t *TeleBirr) CreateOrder(ctx context.Context,
 	}
 
 	res := telebirr.CreateOrderResponse{}
+
 	resp, err := t.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
@@ -96,7 +97,6 @@ func (t *TeleBirr) CreateOrder(ctx context.Context,
 		*reqObject,
 		&res,
 	)
-
 	if err != nil {
 		err := errors.ErrTelebirrError.Wrap(err, "unable to send cancel ddm request")
 		t.log.Error(ctx, "unable to send cancel ddm request", zap.Error(err))

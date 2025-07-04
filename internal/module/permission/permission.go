@@ -92,6 +92,7 @@ func (p *permission) ListDomainPermissions(ctx context.Context) ([]dto.UserPermi
 			if errorx.IsOfType(err, errors.ErrNoRecordFound) {
 				p.log.Warn(ctx, "merchant not found",
 					zap.Any("merchant-id", merchantID.String()))
+
 				continue
 			}
 
@@ -113,7 +114,6 @@ func (p *permission) GetUserPermissionsWithinTenant(ctx context.Context,
 		UserID:   userID,
 		TenantID: tenant,
 	})
-
 	if err != nil {
 		err := errors.ErrAuthClient.Wrap(err, err.Error())
 		p.log.Warn(ctx, "error during fetching user permission", zap.Error(err))

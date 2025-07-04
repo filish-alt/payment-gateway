@@ -86,6 +86,7 @@ func (c *getListofCurrencies) thereAreCurrencyWithTheFollowingDetails(currencies
 		if err != nil {
 			c.Logger.Error(context.Background(),
 				"error unable to seed test merchant", zap.Error(err))
+
 			return err
 		}
 	}

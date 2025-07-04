@@ -71,19 +71,21 @@ func (r *revokeMerchantKeyTest) theMerchantRegistersWithTheFollowingInformation(
 	if err != nil {
 		r.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
 	r.merchant.ID = uuid.New()
+
 	err = r.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
 		Data:           r.merchant,
 	})
-
 	if err != nil {
 		r.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 

@@ -128,15 +128,16 @@ func (s *getListofActivityLog) thereAreAListOfRegisteredActivityLogs(activityLog
 		CallbackURL:     "https://twofcapital.com",
 		Status:          constant.StatusActive,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
 		Data:           s.merchant,
 	})
-
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -179,6 +180,7 @@ func (s *getListofActivityLog) thereAreAListOfRegisteredActivityLogs(activityLog
 			}); err != nil {
 			s.Logger.Error(context.Background(),
 				"error unable to seed test activity log", zap.Error(err))
+
 			return err
 		}
 	}

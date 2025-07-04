@@ -58,6 +58,7 @@ func (a *airtime) AirtimeChargeRequest(ctx context.Context,
 	)
 
 	res := &airtimedto.ChargeResponse{}
+
 	resp, err := a.httpClient.DoRequest(
 		ctx, http.MethodPost,
 		conf.SDPChargeURL,
@@ -68,7 +69,6 @@ func (a *airtime) AirtimeChargeRequest(ctx context.Context,
 		payload,
 		res,
 	)
-
 	if err != nil {
 		err := errors.ErrAirtimeError.Wrap(err,
 			"unable to send charge request")

@@ -539,7 +539,6 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 			},
 			Ledgers: ledgers,
 		})
-
 		if err != nil {
 			err = errors.ErrAccountingClientError.Wrap(err,
 				"unable to make transaction on accounting system")

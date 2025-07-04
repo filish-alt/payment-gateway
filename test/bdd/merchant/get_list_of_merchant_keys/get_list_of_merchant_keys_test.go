@@ -70,6 +70,7 @@ func (g *getListOfMerchantKeysTest) aMerchantHasBeenRegisteredInTheSystem(mercha
 	if err != nil {
 		g.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
@@ -134,6 +135,7 @@ func (g *getListOfMerchantKeysTest) aMerchantHasTheFollowingRegisteredMerchantKe
 	if err := json.Unmarshal([]byte(data), &g.merchantKeys); err != nil {
 		g.Logger.Error(context.Background(),
 			"unable to unmarshal merchant key list feature file", zap.Error(err))
+
 		return err
 	}
 
