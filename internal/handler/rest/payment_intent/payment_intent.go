@@ -308,7 +308,7 @@ func (p *paymentIntent) GetTransactionSummary(c *gin.Context) {
 
 		return
 	}
-	mID,_, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
 	if err != nil {
 		p.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
@@ -318,7 +318,8 @@ func (p *paymentIntent) GetTransactionSummary(c *gin.Context) {
 		return
 	}
 
-	period1Result, err := p.module.GetTransactionSummary(ctx, req.ComparedBy, req.Status, req.StartDate1, req.EndDate1, mID)
+	period1Result, err := p.module.GetTransactionSummary(ctx, req.ComparedBy,
+		req.Status, req.StartDate1, req.EndDate1, mID)
 	if err != nil {
 		p.logger.Error(ctx, "Error fetching period 1",
 			zap.Error(err))
@@ -327,7 +328,8 @@ func (p *paymentIntent) GetTransactionSummary(c *gin.Context) {
 		return
 	}
 
-	period2Result, err := p.module.GetTransactionSummary(ctx, req.ComparedBy, req.Status, req.StartDate2, req.EndDate2, mID)
+	period2Result, err := p.module.GetTransactionSummary(ctx, req.ComparedBy,
+		req.Status, req.StartDate2, req.EndDate2, mID)
 	if err != nil {
 		p.logger.Error(ctx, "Error fetching period 2",
 			zap.Error(err))

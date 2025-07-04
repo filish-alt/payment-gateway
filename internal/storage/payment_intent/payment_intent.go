@@ -450,12 +450,13 @@ func (p *paymentIntentPersistence) GetTransactionSummary(
 	var result []dto.TransactionSummaryRow
 	switch comparedBy {
 	case constant.FrequencyDaily:
-		rows, err := p.persistenceQueries.GetTransactionSummaryByDay(ctx, db.GetTransactionSummaryByDayParams{
-			Status:     db.PaymentStatus(status),
-			MerchantID: merchantID,
-			StartTime:  startTime,
-			EndTime:    endTime,
-		})
+		rows, err := p.persistenceQueries.GetTransactionSummaryByDay(ctx,
+			db.GetTransactionSummaryByDayParams{
+				Status:     db.PaymentStatus(status),
+				MerchantID: merchantID,
+				StartTime:  startTime,
+				EndTime:    endTime,
+			})
 		if err != nil {
 			return nil, err
 		}
@@ -470,12 +471,13 @@ func (p *paymentIntentPersistence) GetTransactionSummary(
 		}
 		return result, nil
 	case constant.FrequencyMonthly:
-		rows, err := p.persistenceQueries.GetTransactionSummaryByMonth(ctx, db.GetTransactionSummaryByMonthParams{
-			Status:     db.PaymentStatus(status),
-			MerchantID: merchantID,
-			StartTime:  startTime,
-			EndTime:    endTime,
-		})
+		rows, err := p.persistenceQueries.GetTransactionSummaryByMonth(ctx,
+			db.GetTransactionSummaryByMonthParams{
+				Status:     db.PaymentStatus(status),
+				MerchantID: merchantID,
+				StartTime:  startTime,
+				EndTime:    endTime,
+			})
 		if err != nil {
 			return nil, err
 		}
@@ -492,12 +494,13 @@ func (p *paymentIntentPersistence) GetTransactionSummary(
 		return result, nil
 
 	case constant.FrequencyYearly:
-		rows, err := p.persistenceQueries.GetTransactionSummaryByYear(ctx, db.GetTransactionSummaryByYearParams{
-			Status:     db.PaymentStatus(status),
-			MerchantID: merchantID,
-			StartTime:  startTime,
-			EndTime:    endTime,
-		})
+		rows, err := p.persistenceQueries.GetTransactionSummaryByYear(ctx,
+			db.GetTransactionSummaryByYearParams{
+				Status:     db.PaymentStatus(status),
+				MerchantID: merchantID,
+				StartTime:  startTime,
+				EndTime:    endTime,
+			})
 		if err != nil {
 			return nil, err
 		}
