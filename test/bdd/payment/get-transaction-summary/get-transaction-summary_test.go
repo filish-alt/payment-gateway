@@ -285,11 +285,11 @@ func (g *getTransactionSummary) theMerchantSendsGetTransactionSummaryComparisonR
 	url := fmt.Sprintf("/api/v2/merchants/%v/transactions/summary", g.merchant.ID)
 
 	paramMap := map[string]string{
-		"start_time_1": "startDate1",
-		"end_time_1":   "endDate1",
-		"start_time_2": "startDate2",
-		"end_time_2":   "endDate2",
-		"compared_by":  "comparedBy",
+		"start_time_1": "start_date1",
+		"end_time_1":   "end_date1",
+		"start_time_2": "start_date2",
+		"end_time_2":   "end_date2",
+		"compared_by":  "compared_by",
 		"status":       "status",
 	}
 

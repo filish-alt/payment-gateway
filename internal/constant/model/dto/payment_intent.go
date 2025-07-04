@@ -294,12 +294,12 @@ type TransactionSummaryComparisonResponse struct {
 }
 
 type TransactionComparisonSummaryRequest struct {
-	StartDate1 time.Time          `form:"startDate1" json:"startDate1"`
-	EndDate1   time.Time          `form:"endDate1" json:"endDate1"`
-	StartDate2 time.Time          `form:"startDate2" json:"startDate2"`
-	EndDate2   time.Time          `form:"endDate2" json:"endDate2"`
+	StartDate1 time.Time          `form:"start_date1" json:"start_date1"`
+	EndDate1   time.Time          `form:"end_ate1" json:"end_date1"`
+	StartDate2 time.Time          `form:"start_date2" json:"start_date2"`
+	EndDate2   time.Time          `form:"end_date2" json:"end_date2"`
 	MerchantID uuid.UUID          `form:"merchant_id" json:"merchant_id,omitempty"`
-	ComparedBy constant.Frequency `form:"comparedBy" json:"comparedBy"`
+	ComparedBy constant.Frequency `form:"compared_by" json:"compared_by"`
 	Status     constant.Status    `form:"status" json:"status"`
 }
 

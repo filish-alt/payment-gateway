@@ -462,7 +462,10 @@ func (p *paymentIntentPersistence) GetTransactionSummary(
 		}
 
 		for _, row := range rows {
-			amountDecimal, _ := utils.ConvertNumericToDecimal(row.TotalAmount)
+			amountDecimal, err := utils.ConvertNumericToDecimal(row.TotalAmount)
+			if err != nil {
+				return nil, err
+			}
 			result = append(result, dto.TransactionSummaryRow{
 				Period:           row.Period,
 				TransactionCount: row.TransactionCount,
@@ -484,7 +487,10 @@ func (p *paymentIntentPersistence) GetTransactionSummary(
 
 		for _, row := range rows {
 
-			amountDecimal, _ := utils.ConvertNumericToDecimal(row.TotalAmount)
+			amountDecimal, err := utils.ConvertNumericToDecimal(row.TotalAmount)
+			if err != nil {
+				return nil, err
+			}
 			result = append(result, dto.TransactionSummaryRow{
 				Period:           row.Period,
 				TransactionCount: row.TransactionCount,
@@ -506,7 +512,10 @@ func (p *paymentIntentPersistence) GetTransactionSummary(
 		}
 
 		for _, row := range rows {
-			amountDecimal, _ := utils.ConvertNumericToDecimal(row.TotalAmount)
+			amountDecimal, err := utils.ConvertNumericToDecimal(row.TotalAmount)
+			if err != nil {
+				return nil, err
+			}
 			result = append(result, dto.TransactionSummaryRow{
 				Period:           row.Period,
 				TransactionCount: row.TransactionCount,
