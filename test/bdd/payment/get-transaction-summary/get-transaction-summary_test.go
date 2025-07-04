@@ -328,17 +328,6 @@ func (g *getTransactionSummary) theResponseShouldContainTransactionSummariesForB
 	if len(resp.Data.Period1) == 0 && len(resp.Data.Period2) == 0 {
 		return fmt.Errorf("both period summaries are empty")
 	}
-	for _, row := range resp.Data.Period1 {
-		fmt.Println("period 1 amount", row.TotalAmount)
-		fmt.Println("period 1 period", row.Period)
-		fmt.Println("period 1 count", row.TransactionCount)
-	}
-
-	for _, row := range resp.Data.Period2 {
-		fmt.Println("period 2 amount", row.TotalAmount)
-		fmt.Println("period 2 period", row.Period)
-		fmt.Println("period 2 count", row.TransactionCount)
-	}
 
 	return nil
 }

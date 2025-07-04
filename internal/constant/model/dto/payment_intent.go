@@ -283,7 +283,7 @@ type ValidateDiscountRedemption struct {
 }
 
 type TransactionSummaryRow struct {
-	Period           time.Time       `json:period"`
+	Period           time.Time       `json:"period"`
 	TransactionCount int64           `json:"transaction_code"`
 	TotalAmount      decimal.Decimal `json:"total_amount"`
 }
@@ -295,7 +295,7 @@ type TransactionSummaryComparisonResponse struct {
 
 type TransactionComparisonSummaryRequest struct {
 	StartDate1 time.Time          `form:"start_date1" json:"start_date1"`
-	EndDate1   time.Time          `form:"end_ate1" json:"end_date1"`
+	EndDate1   time.Time          `form:"end_date1" json:"end_date1"`
 	StartDate2 time.Time          `form:"start_date2" json:"start_date2"`
 	EndDate2   time.Time          `form:"end_date2" json:"end_date2"`
 	MerchantID uuid.UUID          `form:"merchant_id" json:"merchant_id,omitempty"`

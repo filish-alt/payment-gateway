@@ -779,7 +779,7 @@ func (p *paymentIntent) GetTransactionSummary(ctx context.Context,
 
 		err := errors.ErrInvalidUserInput.New("Invalid comparedBy value")
 		p.logger.Error(ctx, "invalid comparedBy value:",
-			zap.Error(err), zap.String("Compared By", string(comparedBy)))
+			zap.Error(err), zap.String("compared_by", string(comparedBy)))
 		return nil, err
 	}
 
