@@ -318,7 +318,7 @@ func (p *paymentIntent) GetTransactionSummary(c *gin.Context) {
 		return
 	}
 
-	period1Result, err := p.module.GetTransactionSummary(ctx, req.ComparedBy,
+	periodResult1, err := p.module.GetTransactionSummary(ctx, req.ComparedBy,
 		req.Status, req.StartDate1, req.EndDate1, mID)
 	if err != nil {
 		p.logger.Error(ctx, "Error fetching period 1",
@@ -328,7 +328,7 @@ func (p *paymentIntent) GetTransactionSummary(c *gin.Context) {
 		return
 	}
 
-	period2Result, err := p.module.GetTransactionSummary(ctx, req.ComparedBy,
+	periodResult2, err := p.module.GetTransactionSummary(ctx, req.ComparedBy,
 		req.Status, req.StartDate2, req.EndDate2, mID)
 	if err != nil {
 		p.logger.Error(ctx, "Error fetching period 2",
@@ -338,8 +338,8 @@ func (p *paymentIntent) GetTransactionSummary(c *gin.Context) {
 		return
 	}
 	result := dto.TransactionSummaryComparisonResponse{
-		Period1: period1Result,
-		Period2: period2Result,
+		Period1: periodResult1,
+		Period2: periodResult2,
 	}
 	response.SendSuccessResponse(c, http.StatusOK, result, nil)
 }
