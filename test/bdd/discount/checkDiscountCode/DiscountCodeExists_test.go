@@ -99,7 +99,7 @@ func (c *CheckDiscountCode) iAmLoggedInAsAMerchantUser() error {
 	return err
 }
 func (c *CheckDiscountCode) theMerchantSendsARequestToCheckIfDiscountCodeExists() error {
-	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/discounts/exists/%v",
+	c.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/discounts/exists/%v",
 		c.merchant[0].ID, c.Discount.DiscountCode)
 	c.apiTest.Method = http.MethodPatch
 	c.apiTest.SetHeader("Content-Type", "application/json")

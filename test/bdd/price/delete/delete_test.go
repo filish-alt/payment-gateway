@@ -220,7 +220,7 @@ func (d *deletePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 	})
 }
 func (d *deletePriceConfig) whenTheUserSendsDeletePriceConfigRequest() error {
-	d.apiTest.URL = "/v2/merchants/" + d.merchant.ID.String() + "/prices/" + d.price.ID.String()
+	d.apiTest.URL = "/api/v2/merchants/" + d.merchant.ID.String() + "/prices/" + d.price.ID.String()
 	d.apiTest.Method = http.MethodDelete
 	d.apiTest.SetHeader("Authorization", "Bearer "+d.acc)
 	d.apiTest.SendRequest()

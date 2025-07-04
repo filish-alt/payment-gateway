@@ -30,15 +30,18 @@ func Init(logger logit.Logger, authModule module.Auth, contextTimeout time.Durat
 
 // Token fetches a new access token for a user
 //
-// @Summary		fetches a new access token for a user
-// @Description	fetches a new access token for a user logged on the sso
-// @Tags			auth
-// @Accept			json
-// @Produce		json
-// @param			tokenRequest	body		dto.SSOTokenRequest	true	"auth"
-// @Success		201				{object}	dto.SSOTokenResponse
-// @Success		200				{object}	dto.SSOTokenResponse
-// @Router			/auth/token [post]
+//	@Summary		fetches a new access token for a user
+//	@Description	fetches a new access token for a user logged on the sso
+//	@Tags			auth
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id		path		string				false	"merchant id"
+//	@param			tokenRequest	body		dto.SSOTokenRequest	true	"auth"
+//	@Success		201				{object}	dto.SSOTokenResponse
+//	@Success		200				{object}	dto.SSOTokenResponse
+//	@Router			/auth/token [post]
+//	@Router			/merchants/{merchant_id}/auth/token [post]
+//	@Router			/system/auth/token [post]
 func (a *auth) Token(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), a.contextTimeout)
 	defer cancel()

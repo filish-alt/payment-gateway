@@ -169,7 +169,7 @@ func (s *getProductsTest) thereAreAListOfRegisteredProducts(products *godog.Tabl
 	return nil
 }
 func (s *getProductsTest) theUserSendsGetProductsRequest() error {
-	s.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/products", s.merchant.ID)
+	s.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/products", s.merchant.ID)
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)
 	s.apiTest.SendRequest()

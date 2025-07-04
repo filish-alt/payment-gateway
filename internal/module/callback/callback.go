@@ -215,7 +215,7 @@ func (c *callback) InitiateFailedCallbacks(ctx context.Context) {
 	}
 }
 
-func (c *callback) TiggerCallbackByID(ctx context.Context, callbackID string) error {
+func (c *callback) TiggerCallbackByID(ctx context.Context, callbackID string, domain string) error {
 	cID, err := uuid.Parse(callbackID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "unable to parse callback id")
@@ -246,14 +246,6 @@ func (c *callback) TiggerCallbackByID(ctx context.Context, callbackID string) er
 		c.logger.Error(ctx,
 			"callback is currently locked and cannot be triggered",
 			zap.Error(err), zap.String("callback-id", callbackID))
-
-		return err
-	}
-	// Check if the domain is valid
-	domain, ok := ctx.Value("x-domain").(string)
-	if !ok {
-		err = errors.ErrBadRequest.New("domain not found in context")
-		c.logger.Error(ctx, "domain not found in context", zap.Error(err))
 
 		return err
 	}

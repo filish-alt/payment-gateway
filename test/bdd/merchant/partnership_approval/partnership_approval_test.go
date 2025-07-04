@@ -245,6 +245,7 @@ func (c *partnershipApproval) parentMerchantCreatesPartnershipWithMe(partnership
 	}
 
 	input := dto.CreatePartnerMerchantParams{}
+
 	err = json.Unmarshal([]byte(body), &input)
 	if err != nil {
 		return err
@@ -282,7 +283,7 @@ func (c *partnershipApproval) parentMerchantCreatesPartnershipWithMe(partnership
 }
 
 func (c *partnershipApproval) iRequestToApprovePartnershipWithParentMerchant() error {
-	c.apiTest.URL = "/v2/merchants/" + c.merchant.ID.String() + "/approve_partnership/" + c.partnershipID.String()
+	c.apiTest.URL = "/api/v2/merchants/" + c.merchant.ID.String() + "/approve_partnership/" + c.partnershipID.String()
 	c.apiTest.SetHeader("Content-Type", "application/json")
 	c.apiTest.Method = http.MethodPatch
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
@@ -300,7 +301,7 @@ func (c *partnershipApproval) thePartnershipShouldBeApproved() error {
 }
 
 func (c *partnershipApproval) iRequestToApprovePartnershipWithParentMerchantTwoTimes() error {
-	c.apiTest.URL = "/v2/merchants/" + c.merchant.ID.String() + "/approve_partnership/" + c.partnershipID.String()
+	c.apiTest.URL = "/api/v2/merchants/" + c.merchant.ID.String() + "/approve_partnership/" + c.partnershipID.String()
 	c.apiTest.SetHeader("Content-Type", "application/json")
 	c.apiTest.Method = http.MethodPatch
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)

@@ -67,7 +67,7 @@ func TestUpdateDiscount(t *testing.T) {
 		})
 }
 func (u *updateDiscount) merchantSendUpdateDiscountRequest() error {
-	u.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/discounts/%v", u.merchant.ID, u.discountCreated.ID)
+	u.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/discounts/%v", u.merchant.ID, u.discountCreated.ID)
 	u.apiTest.Method = http.MethodPatch
 	u.apiTest.SetHeader("Content-Type", "application/json")
 	u.apiTest.SetHeader("Authorization", "Bearer "+u.acc)

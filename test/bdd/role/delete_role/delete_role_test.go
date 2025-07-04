@@ -205,7 +205,7 @@ func (d *deleteRoleTest) iWantToDeleteRole(_ string) error {
 	}
 
 	tenant := merchant.ID.String()
-	d.apiTest.URL = "/v2/merchants/" + tenant + "/roles/" + d.role.ID
+	d.apiTest.URL = "/api/v2/merchants/" + tenant + "/roles/" + d.role.ID
 
 	return nil
 }

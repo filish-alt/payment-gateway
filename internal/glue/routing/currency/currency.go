@@ -20,7 +20,9 @@ func InitRoute(grp *gin.RouterGroup,
 			Method:  http.MethodGet,
 			Path:    "/currencies",
 			Handler: handler.GetAllCurrencies,
-			Domain:  []state.Domain{authDomains.System, authDomains.Merchant, authDomains.User},
+			Domain: []state.Domain{authDomains.System, authDomains.Merchant,
+				authDomains.User, authDomains.Internal,
+				authDomains.CheckOut},
 		},
 	}
 	routing.RegisterRoute(grp, currencyRoutes, zapLogger, authDomains)

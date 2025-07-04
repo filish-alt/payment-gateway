@@ -11,6 +11,7 @@ type Permissions string
 
 const (
 	ListCustomers                Permissions = "list-customers"
+	ViewActiveSubscribersMetrics Permissions = "view-active-subscribers-metrics"
 	CreateMerchant               Permissions = "create-merchant-account"
 	GetMerchantDetail            Permissions = "get-merchant-detail"
 	GetMerchantDetailByTinNumber Permissions = "get-merchant-detail-by-tin-number"
@@ -79,6 +80,7 @@ const (
 	GetCallbackHistoryList       Permissions = "get-callback-history-list"
 	ListActivityLogs             Permissions = "list-activity-logs"
 	WalletTransfer               Permissions = "wallet-to-wallet-transfer"
+	UploadAsset                  Permissions = "upload-asset"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -96,6 +98,21 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Domains: []string{
 					authDomains.Merchant.ID,
 					authDomains.System.ID,
+				},
+			},
+		},
+		ViewActiveSubscribersMetrics: {
+			{
+				Name:        "View Active Subscribers Metrics",
+				Description: "Allows viewing active subscriber metrics for a merchant",
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:customers:active-subscribers:metrics:view",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
 				},
 			},
 		},
@@ -377,6 +394,7 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				},
 				Domains: []string{
 					authDomains.Merchant.ID,
+					authDomains.System.ID,
 				},
 			},
 		},
@@ -1110,6 +1128,19 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Effect:   opa.Allow,
 					Action:   http.MethodGet,
 					Resource: "payment-gateway:activity-logs:list",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID, authDomains.System.ID},
+			},
+		},
+		UploadAsset: {
+			{
+				Name:        "upload asset",
+				Description: "Allows uploading an asset",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodPost,
+					Resource: "payment-gateway:assets:upload",
 					Fields:   []string{"*"},
 				},
 				Domains: []string{authDomains.Merchant.ID, authDomains.System.ID},

@@ -214,7 +214,7 @@ func (q *qrPaymentTest) iSubmitAPaymentWithDetails(payment *godog.Table) error {
 	token := q.Module.Wallet.GeneratePaymentToken(uuid.MustParse(qrCodeID))
 
 	q.apiTest.Method = http.MethodPost
-	q.apiTest.URL = "/v2/checkout/qr-codes/" + token + "/pay"
+	q.apiTest.URL = "/api/v2/checkout/qr-codes/" + token + "/pay"
 	q.apiTest.SetHeader("Content-Type", "application/json")
 	q.apiTest.Body = body
 	q.apiTest.SendRequest()
