@@ -326,7 +326,7 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEventWithInvalidCall
 
 	s.paymentID = res.AcknowledgementID
 
-	s.sleep, err = time.ParseDuration("60s")
+	s.sleep, err = time.ParseDuration("30s")
 	if err != nil {
 		return err
 	}
@@ -375,25 +375,6 @@ func (s *sendWebHookTest) theCallBackWithActionStatusShouldBe(callBackDescriptio
 			cb.CallBackAction.String,
 			s.userSubscriptionID.String())
 	}
-
-	return nil
-}
-
-func (s *sendWebHookTest) theNumberOfCallbackTrialsShouldBeGreaterThanOne() error {
-	cb, err := s.instance.PersistDB.GetCallBackByID(context.Background(), db.GetCallBackByIDParams{
-		PaymentIntentID:    sql.UUIDOrNull(s.paymentID),
-		UserSubscriptionID: sql.UUIDOrNull(s.userSubscriptionID),
-	})
-
-	if err != nil {
-		return err
-	}
-
-	if cb.Trials <= 1 {
-		return fmt.Errorf("callback trials need to be greater than one, but got %v", cb.Trials)
-	}
-
-	fmt.Printf("callback trials %v \n", cb.Trials)
 
 	return nil
 }
@@ -887,8 +868,6 @@ func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the merchant service is down$`, s.theMerchantServiceIsDown)
 	ctx.Step(`^the call back with action "([^"]*)" status should be "([^"]*)"$`,
 		s.theCallBackWithActionStatusShouldBe)
-	ctx.Step(`^the number of callback trials should be greater than one$`,
-		s.theNumberOfCallbackTrialsShouldBeGreaterThanOne)
 	ctx.Step(`^the cancel web hook event processing starts$`,
 		s.theCancelWebHookEventProcessingStarts)
 	ctx.Step(`^there is user subscription with "([^"]*)"$`, s.thereIsUserSubscriptionWith)

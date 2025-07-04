@@ -211,7 +211,7 @@ func Initiate(path string) (Instance, func() error) {
 			RandomizationFactor: 0,
 			Multiplier:          1,
 			MaxInterval:         time.Second * 3,
-			MaxElapsedTime:      time.Second * 6,
+			MaxElapsedTime:      time.Second * 10,
 		},
 		state, redisClient)
 
