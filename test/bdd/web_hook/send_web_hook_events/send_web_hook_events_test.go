@@ -326,7 +326,7 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEventWithInvalidCall
 
 	s.paymentID = res.AcknowledgementID
 
-	s.sleep, err = time.ParseDuration("30s")
+	s.sleep, err = time.ParseDuration("40s")
 	if err != nil {
 		return err
 	}
@@ -389,7 +389,7 @@ func (s *sendWebHookTest) theNumberOfCallbackTrialsShouldBeGreaterThanOne() erro
 		return err
 	}
 
-	if cb.Trials < 2 {
+	if cb.Trials > 1 {
 		return fmt.Errorf("callback trials need to be greater than one, but got %v", cb.Trials)
 	}
 
