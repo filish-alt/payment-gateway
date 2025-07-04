@@ -264,7 +264,8 @@ func (g *getTransactionSummary) iAmLoggedInAsAMerchantUser() error {
 
 	return err
 }
-func (g *getTransactionSummary) theMerchantSendsGetTransactionSummaryComparisonRequestWith(
+
+func (g *getTransactionSummary) theMerchantSendsGetTransactionSummaryComparisonRequestWithData(
 	reqData *godog.Table) error {
 	body, err := g.apiTest.ReadRows(reqData, nil, true)
 	if err != nil {
@@ -339,7 +340,7 @@ func (g *getTransactionSummary) InitializeScenario(ctx *godog.ScenarioContext) {
 		g.theMerchantHasPaymentWithTheFollowingDetails)
 	ctx.Step(`^I am logged in as a merchant user`, g.iAmLoggedInAsAMerchantUser)
 	ctx.Step(`^the merchant sends GET transaction summary comparison request with:$`,
-		g.theMerchantSendsGetTransactionSummaryComparisonRequestWith)
+		g.theMerchantSendsGetTransactionSummaryComparisonRequestWithData)
 	ctx.Step(`^the response should contain transaction summaries for both periods`,
 		g.theResponseShouldContainTransactionSummariesForBothPeriods)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
