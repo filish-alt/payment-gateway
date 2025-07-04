@@ -130,37 +130,35 @@ func (c *customer) GetAllCustomers(ctx context.Context,
 }
 
 func (c *customer) GetTopSpendingCustomers(ctx context.Context, mID string,
-	param pagewave.PgnFltQueryParams) ([]dto.GetTopSpendingCustomersRow, *response.MetaData, error) {
-	_, err := uuid.Parse(mID)
+	param dto.TopSpendingCustomersQueryParams) ([]dto.GetTopSpendingCustomersRow, *response.MetaData, error) {
+	merchantID, err := uuid.Parse(mID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
-
 		c.log.Error(ctx, "invalid merchant id", zap.String("merchant-id", mID))
+		return nil, nil, err
+	}
+
+	if err := param.Validate(); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, err.Error())
+		c.log.Error(ctx, err.Error(),
+			zap.Error(err),
+			zap.String("payment_type", param.PaymentType),
+			zap.Int("page", param.Page),
+			zap.Int("per_page", param.PerPage),
+			zap.Time("start_time", param.StartTime),
+			zap.Time("end_time", param.EndTime),
+		)
 
 		return nil, nil, err
 	}
 
-	filter, err := param.ToFilterParams([]pagewave.FieldType{
-		{
-			Name:   "payment_type",
-			Type:   pagewave.String,
-			DBName: "pi.payment_type",
-		},
-	}, pagewave.Defaults{
-		Sort: []pagewave.Sort{
-			{
-				Field: "total_spending",
-				Sort:  pagewave.SortDesc,
-			},
-		},
-		PerPage: 10,
-	})
-	if err != nil {
-		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
-		c.log.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
-
-		return nil, nil, err
+	// Set default values
+	if param.Page <= 0 {
+		param.Page = 0
+	}
+	if param.PerPage <= 0 {
+		param.PerPage = 10
 	}
 
-	return c.customerStorage.GetTopSpendingCustomers(ctx, mID, filter)
+	return c.customerStorage.GetTopSpendingCustomers(ctx, merchantID, param)
 }

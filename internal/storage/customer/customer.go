@@ -150,9 +150,12 @@ func (c *customerPersistence) GetAllCustomers(ctx context.Context,
 	return result, metadata, nil
 }
 
-func (c *customerPersistence) GetTopSpendingCustomers(ctx context.Context, mID string,
-	param pagewave.FilterParams) ([]dto.GetTopSpendingCustomersRow, *response.MetaData, error) {
-	topCustomers, metadata, err := c.persistenceQueries.GetTopSpendingCustomers(ctx, mID, param)
+func (c *customerPersistence) GetTopSpendingCustomers(
+	ctx context.Context,
+	merchantID uuid.UUID,
+	param dto.TopSpendingCustomersQueryParams,
+) ([]dto.GetTopSpendingCustomersRow, *response.MetaData, error) {
+	topCustomers, metadata, err := c.persistenceQueries.GetTopSpendingCustomers(ctx, merchantID, param)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err = errors.ErrNoRecordFound.Wrap(err, "top customers list not found")

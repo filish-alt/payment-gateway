@@ -12,15 +12,19 @@ Feature: Top Spending Customers
 
   @Successful
   Scenario: Get top 10 spending customers
-    Given I have 15 customers with payment history in the system
-    When I request top spending customers for merchant "merchant_id"
+    Given I create customers in the time window "2024-01-01T00:00:00Z" to "2024-12-31T23:59:59Z"
+      | count | payment_type |
+      | 15    |              |
+    When I request top spending customers for merchant "merchant_id" with time window "2024-01-01T00:00:00Z" to "2024-12-31T23:59:59Z"
     Then the response should contain 10 customers
     And the customers should be ordered by total_spending descending
 
   @Successful
   Scenario: Pagination with 5 customers per page
-    Given I have 15 customers with payment history in the system
-    When I request top spending customers for merchant "merchant_id" with parameters:
+    Given I create customers in the time window "2024-01-01T00:00:00Z" to "2024-12-31T23:59:59Z"
+      | count | payment_type |
+      | 15    |              |
+    When I request top spending customers for merchant "merchant_id" with time window "2024-01-01T00:00:00Z" to "2024-12-31T23:59:59Z" and parameters:
       | parameter | value |
       | page      | 2     |
       | per_page  | 5     |
@@ -30,32 +34,36 @@ Feature: Top Spending Customers
 
   @Successful
   Scenario: Filter by payment type ONETIME
-    Given I have 5 customers with payment type "ONETIME" in the system
-    And I have 5 customers with payment type "RECURRING" in the system
-    When I request top spending customers for merchant "merchant_id" with parameters:
-      | parameter                     | value        |
-      | filter[0][column_field]       | payment_type |
-      | filter[0][operator_value]     | equals       |
-      | filter[0][value]              | ONETIME      |
+    Given I create customers in the time window "2024-01-01T00:00:00Z" to "2024-12-31T23:59:59Z"
+      | count | payment_type |
+      | 5     | ONETIME      |
+      | 5     | RECURRING    |
+    When I request top spending customers for merchant "merchant_id" with time window "2024-01-01T00:00:00Z" to "2024-12-31T23:59:59Z" and parameters:
+      | parameter    | value   |
+      | payment_type | ONETIME |
     Then the response should contain 5 customers
 
   @Successful
   Scenario: Filter by payment type RECURRING
-    Given I have 5 customers with payment type "ONETIME" in the system
-    And I have 5 customers with payment type "RECURRING" in the system
-    When I request top spending customers for merchant "merchant_id" with parameters:
-      | parameter                 | value        |
-      | filter[0][column_field]   | payment_type |
-      | filter[0][operator_value] | equals       |
-      | filter[0][value]          | RECURRING    |
+    Given I create customers in the time window "2024-01-01T00:00:00Z" to "2024-12-31T23:59:59Z"
+      | count | payment_type |
+      | 5     | ONETIME      |
+      | 5     | RECURRING    |
+    When I request top spending customers for merchant "merchant_id" with time window "2024-01-01T00:00:00Z" to "2024-12-31T23:59:59Z" and parameters:
+      | parameter    | value     |
+      | payment_type | RECURRING |
     Then the response should contain 5 customers
 
   @Failed
-  Scenario: Invalid filter parameter
+  Scenario: Invalid time window
+    When I request top spending customers for merchant "merchant_id" with time window "2024-12-31T23:59:59Z" to "2024-01-01T00:00:00Z"
+    Then the system should display error "end_time must be after start_time"
+    And the system should respond with status 400
+
+  @Failed
+  Scenario: Missing required parameters
     When I request top spending customers for merchant "merchant_id" with parameters:
-      | parameter     | value |
-      | filter[0][columnField] | invalid_field |
-      | filter[0][operatorValue] | equals      |
-      | filter[0][value] | ONETIME          |
-    Then the system should display error "invalid filter params provided"
+      | parameter | value |
+      | page      | 1     |
+    Then the system should display error "start_time is required"
     And the system should respond with status 400

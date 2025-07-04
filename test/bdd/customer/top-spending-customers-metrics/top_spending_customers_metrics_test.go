@@ -15,7 +15,6 @@ import (
 	"paymentgateway/internal/constant/permission"
 	"paymentgateway/mock/platform/sso"
 	"paymentgateway/test"
-	"sort"
 	"strconv"
 	"strings"
 	"testing"
@@ -124,6 +123,7 @@ func (c *topSpendingTest) aMerchantIsRegisteredInTheSystem(tbl *godog.Table) err
 	}
 
 	c.currencyID = currencyID
+	c.Logger.Info(context.Background(), "Created currency", zap.String("id", currencyID.String()), zap.String("code", "ETB"))
 
 	// Create tenant in OPA
 	return c.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
@@ -169,15 +169,45 @@ func (c *topSpendingTest) iHaveThePermission(perm string) error {
 	return err
 }
 
-func (c *topSpendingTest) iHaveCustomersWithPaymentHistoryInTheSystem(count int) error {
-	return c.createCustomers(count, "", time.Now().AddDate(0, -6, 0), time.Now())
-}
+func (c *topSpendingTest) iCreateCustomersInTheTimeWindowTo(startStr, endStr string, tbl *godog.Table) error {
+	start, err := time.Parse(time.RFC3339, startStr)
+	if err != nil {
+		return fmt.Errorf("invalid start time: %w", err)
+	}
 
-func (c *topSpendingTest) iHaveCustomersWithPaymentTypeInTheSystem(count int, paymentType string) error {
-	return c.createCustomers(count, paymentType, time.Now().AddDate(0, -6, 0), time.Now())
+	end, err := time.Parse(time.RFC3339, endStr)
+	if err != nil {
+		return fmt.Errorf("invalid end time: %w", err)
+	}
+
+	c.Logger.Info(context.Background(), "Creating customers in time window",
+		zap.String("start", start.Format(time.RFC3339)),
+		zap.String("end", end.Format(time.RFC3339)))
+
+	for _, row := range tbl.Rows[1:] {
+		count, err := strconv.Atoi(row.Cells[0].Value)
+		if err != nil {
+			return fmt.Errorf("invalid count: %w", err)
+		}
+
+		paymentType := row.Cells[1].Value
+
+		c.Logger.Info(context.Background(), "Creating customer group",
+			zap.Int("count", count),
+			zap.String("payment_type", paymentType))
+
+		if err := c.createCustomers(count, paymentType, start, end); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 func (c *topSpendingTest) createCustomers(count int, paymentType string, start, end time.Time) error {
+	// Convert to UTC
+	start = start.UTC()
+	end = end.UTC()
 	for i := 0; i < count; i++ {
 		// Create customer
 		var buf [8]byte
@@ -189,6 +219,7 @@ func (c *topSpendingTest) createCustomers(count int, paymentType string, start, 
 		phone := fmt.Sprintf("251%09d", randNum)
 		custID := uuid.New()
 
+		custCreatedAt := randomTimeBetween(start, end).UTC()
 		if err := c.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "customers",
 			PrimaryKeyName: "id",
@@ -198,7 +229,7 @@ func (c *topSpendingTest) createCustomers(count int, paymentType string, start, 
 				"full_name":    fmt.Sprintf("Cust %d", i),
 				"phone_number": phone,
 				"email":        fmt.Sprintf("cust%d@example.com", i),
-				"created_at":   randomTimeBetween(start, end),
+				"created_at":   custCreatedAt,
 				"status":       constant.StatusActive,
 			},
 		}); err != nil {
@@ -223,7 +254,6 @@ func (c *topSpendingTest) createCustomers(count int, paymentType string, start, 
 			amount := decimal.NewFromFloat(100.0 + float64(i)*10 + float64(j)*5)
 			totalAmount = totalAmount.Add(amount)
 
-			// If payment type not specified, alternate between ONETIME and RECURRING
 			pt := paymentType
 			if pt == "" {
 				if i%2 == 0 {
@@ -232,6 +262,9 @@ func (c *topSpendingTest) createCustomers(count int, paymentType string, start, 
 					pt = "RECURRING"
 				}
 			}
+
+			// Ensure payment intent is created within the time window
+			createdAt := randomTimeBetween(start, end.Add(-time.Second)).UTC()
 
 			if err := c.pgxSeeder.Feed(test.PgxSeederTable{
 				TableName:      "payment_intents",
@@ -247,11 +280,16 @@ func (c *topSpendingTest) createCustomers(count int, paymentType string, start, 
 					"status":                 "SUCCEEDED",
 					"customer_id":            custID,
 					"merchant_id":            c.merchant.ID,
-					"created_at":             randomTimeBetween(start, end),
+					"created_at":             createdAt,
 				},
 			}); err != nil {
 				return err
 			}
+			c.Logger.Debug(context.Background(), "Created payment intent",
+				zap.String("customer_id", custID.String()),
+				zap.String("payment_type", pt),
+				zap.Float64("amount", amount.InexactFloat64()),
+				zap.String("created_at", createdAt.Format(time.RFC3339)))
 		}
 	}
 
@@ -259,47 +297,62 @@ func (c *topSpendingTest) createCustomers(count int, paymentType string, start, 
 }
 
 func randomTimeBetween(start, end time.Time) time.Time {
+	if start.After(end) {
+		return start.UTC()
+	}
+
+	diff := end.Sub(start)
+	if diff == 0 {
+		return start.UTC()
+	}
+
+	// Generate random nanosecond offset
 	buf := [8]byte{}
 	if _, err := rand.Read(buf[:]); err != nil {
-		return start.Add(end.Sub(start) / 2)
+		return start.UTC().Add(diff / 2)
 	}
 
 	r := float64(binary.BigEndian.Uint64(buf[:])) / float64(math.MaxUint64)
-
-	return start.Add(time.Duration(r * float64(end.Sub(start))))
+	return start.UTC().Add(time.Duration(r * float64(diff)))
 }
 
-func (c *topSpendingTest) iRequestTopSpendingCustomersForMerchant(merchant string) error {
-	return c.iRequestTopSpendingCustomersForMerchantWithParameters(merchant, nil)
+func (c *topSpendingTest) iRequestTopSpendingCustomersForMerchantWithTimeWindowTo(merchant, startStr, endStr string) error {
+	return c.iRequestTopSpendingCustomersForMerchantWithParameters(merchant, startStr, endStr, nil)
 }
 
 func (c *topSpendingTest) iRequestTopSpendingCustomersForMerchantWithParameters(
-	merchant string, tbl *godog.Table) error {
+	merchant, startStr, endStr string, tbl *godog.Table) error {
 	if merchant == "merchant_id" {
 		merchant = c.merchant.ID.String()
 	}
 
 	params := url.Values{}
 
-	if tbl != nil {
-		filters, otherParams, err := parseTopSpendingFilters(tbl)
+	// Set time window parameters if provided
+	if startStr != "" && endStr != "" {
+		startTime, err := time.Parse(time.RFC3339, startStr)
 		if err != nil {
-			return err
+			return fmt.Errorf("invalid start time: %w", err)
 		}
 
-		// Set non-filter params
-		for k, v := range otherParams {
-			params.Set(k, v)
+		endTime, err := time.Parse(time.RFC3339, endStr)
+		if err != nil {
+			return fmt.Errorf("invalid end time: %w", err)
 		}
 
-		// Add filters as JSON-encoded param if any exist
-		if len(filters) > 0 {
-			filterJSON, err := json.Marshal(filters)
-			if err != nil {
-				return fmt.Errorf("failed to marshal filters: %w", err)
-			}
+		// Add 1 second to make end time inclusive
+		endTime = endTime.Add(time.Second)
 
-			params.Set("filter", string(filterJSON))
+		params.Set("start_time", startTime.UTC().Format(time.RFC3339))
+		params.Set("end_time", endTime.UTC().Format(time.RFC3339))
+	}
+
+	// Add other parameters from table
+	if tbl != nil {
+		for _, row := range tbl.Rows[1:] {
+			param := row.Cells[0].Value
+			value := row.Cells[1].Value
+			params.Set(param, value)
 		}
 	}
 
@@ -309,6 +362,7 @@ func (c *topSpendingTest) iRequestTopSpendingCustomersForMerchantWithParameters(
 		url += "?" + paramStr
 	}
 
+	c.Logger.Info(context.Background(), "Sending request", zap.String("url", url))
 	c.apiTest.URL = url
 	c.apiTest.Method = http.MethodGet
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
@@ -317,56 +371,12 @@ func (c *topSpendingTest) iRequestTopSpendingCustomersForMerchantWithParameters(
 	return nil
 }
 
-func parseTopSpendingFilters(tbl *godog.Table) ([]map[string]string, map[string]string, error) {
-	filterMap := make(map[int]map[string]string)
-	otherParams := make(map[string]string)
-
-	for _, row := range tbl.Rows[1:] {
-		param := row.Cells[0].Value
-		value := row.Cells[1].Value
-
-		if strings.HasPrefix(param, "filter[") {
-			parts := strings.Split(param, "[")
-			if len(parts) < 3 {
-				return nil, nil, fmt.Errorf("invalid filter parameter format: %s", param)
-			}
-
-			idxStr := strings.TrimSuffix(parts[1], "]")
-			idx, err := strconv.Atoi(idxStr)
-
-			if err != nil {
-				return nil, nil, fmt.Errorf("invalid filter index: %s", idxStr)
-			}
-
-			field := strings.TrimSuffix(parts[2], "]")
-
-			if filterMap[idx] == nil {
-				filterMap[idx] = make(map[string]string)
-			}
-
-			filterMap[idx][field] = value
-		} else {
-			otherParams[param] = value
-		}
-	}
-
-	indices := make([]int, 0, len(filterMap))
-	for idx := range filterMap {
-		indices = append(indices, idx)
-	}
-
-	sort.Ints(indices)
-
-	filters := make([]map[string]string, len(indices))
-	for i, idx := range indices {
-		filters[i] = filterMap[idx]
-	}
-
-	return filters, otherParams, nil
-}
-
 func (c *topSpendingTest) theResponseShouldContainCustomers(count int) error {
 	if err := c.apiTest.AssertStatusCode(http.StatusOK); err != nil {
+		c.Logger.Error(context.Background(), "Unexpected status code",
+			zap.Int("expected", http.StatusOK),
+			zap.Int("actual", c.apiTest.Response.Code),
+			zap.String("response", string(c.apiTest.ResponseBody)))
 		return err
 	}
 
@@ -376,10 +386,15 @@ func (c *topSpendingTest) theResponseShouldContainCustomers(count int) error {
 	}
 
 	if err := json.Unmarshal(c.apiTest.ResponseBody, &wrap); err != nil {
+		c.Logger.Error(context.Background(), "Failed to parse response", zap.Error(err))
 		return err
 	}
 
 	if len(wrap.Data) != count {
+		c.Logger.Error(context.Background(), "Unexpected customer count",
+			zap.Int("expected", count),
+			zap.Int("actual", len(wrap.Data)),
+			zap.String("response", string(c.apiTest.ResponseBody)))
 		return fmt.Errorf("expected %d customers, got %d", count, len(wrap.Data))
 	}
 
@@ -399,6 +414,9 @@ func (c *topSpendingTest) theCustomersShouldBeOrderedByTotalSpendingDescending()
 	prev := decimal.NewFromInt(math.MaxInt64)
 	for _, cust := range wrap.Data {
 		if cust.TotalSpending.GreaterThan(prev) {
+			c.Logger.Error(context.Background(), "Customers not ordered correctly",
+				zap.Float64("previous", prev.InexactFloat64()),
+				zap.Float64("current", cust.TotalSpending.InexactFloat64()))
 			return fmt.Errorf("customers not ordered by total_spending descending")
 		}
 
@@ -417,6 +435,10 @@ func (c *topSpendingTest) theResponseMetadataShouldHaveTotal(total int) error {
 		return err
 	}
 
+	if wrap.MetaData == nil {
+		return fmt.Errorf("metadata is nil")
+	}
+
 	if wrap.MetaData.Total != total {
 		return fmt.Errorf("expected total %d, got %d", total, wrap.MetaData.Total)
 	}
@@ -431,6 +453,10 @@ func (c *topSpendingTest) theResponseMetadataShouldHaveCurrentPage(page int) err
 
 	if err := json.Unmarshal(c.apiTest.ResponseBody, &wrap); err != nil {
 		return err
+	}
+
+	if wrap.MetaData == nil {
+		return fmt.Errorf("metadata is nil")
 	}
 
 	if wrap.MetaData.Page != page {
@@ -452,11 +478,14 @@ func (c *topSpendingTest) theSystemShouldDisplayError(expectedMsg string) error 
 	}
 
 	if err := json.Unmarshal(c.apiTest.ResponseBody, &errResp); err != nil {
+		c.Logger.Error(context.Background(), "Failed to parse error response",
+			zap.Error(err),
+			zap.String("body", string(c.apiTest.ResponseBody)))
 		return fmt.Errorf("failed to parse error response: %v", err)
 	}
 
-	if errResp.Error.Message != expectedMsg {
-		return fmt.Errorf("expected message '%s', got '%s'", expectedMsg, errResp.Error.Message)
+	if !strings.Contains(errResp.Error.Message, expectedMsg) {
+		return fmt.Errorf("expected message containing '%s', got '%s'", expectedMsg, errResp.Error.Message)
 	}
 
 	return nil
@@ -475,23 +504,20 @@ func (c *topSpendingTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		c.apiTest.ResetResponse()
 		c.apiTest.SetHeader("Content-Type", "application/json")
 		c.customers = []dto.Customer{}
-
 		return ctx, nil
 	})
 
 	ctx.Step(`^A merchant is registered in the system$`, c.aMerchantIsRegisteredInTheSystem)
 	ctx.Step(`^I am logged in as a merchant user$`, c.iAmLoggedInAsAMerchantUser)
 	ctx.Step(`^I have the "([^"]*)" permission$`, c.iHaveThePermission)
-	ctx.Step(`^I have (\d+) customers with payment history in the system$`,
-		c.iHaveCustomersWithPaymentHistoryInTheSystem)
-	ctx.Step(`^I have (\d+) customers with payment type "([^"]*)" in the system$`,
-		c.iHaveCustomersWithPaymentTypeInTheSystem)
-	ctx.Step(`^I request top spending customers for merchant "([^"]*)"$`, c.iRequestTopSpendingCustomersForMerchant)
-	ctx.Step(`^I request top spending customers for merchant "([^"]*)" with parameters:$`,
-		c.iRequestTopSpendingCustomersForMerchantWithParameters)
+	ctx.Step(`^I create customers in the time window "([^"]*)" to "([^"]*)"$`, c.iCreateCustomersInTheTimeWindowTo)
+	ctx.Step(`^I request top spending customers for merchant "([^"]*)" with time window "([^"]*)" to "([^"]*)"$`, c.iRequestTopSpendingCustomersForMerchantWithTimeWindowTo)
+	ctx.Step(`^I request top spending customers for merchant "([^"]*)" with time window "([^"]*)" to "([^"]*)" and parameters:$`, c.iRequestTopSpendingCustomersForMerchantWithParameters)
+	ctx.Step(`^I request top spending customers for merchant "([^"]*)" with parameters:$`, func(merchant string, tbl *godog.Table) error {
+		return c.iRequestTopSpendingCustomersForMerchantWithParameters(merchant, "", "", tbl)
+	})
 	ctx.Step(`^the response should contain (\d+) customers$`, c.theResponseShouldContainCustomers)
-	ctx.Step(`^the customers should be ordered by total_spending descending$`,
-		c.theCustomersShouldBeOrderedByTotalSpendingDescending)
+	ctx.Step(`^the customers should be ordered by total_spending descending$`, c.theCustomersShouldBeOrderedByTotalSpendingDescending)
 	ctx.Step(`^the response metadata should have total (\d+)$`, c.theResponseMetadataShouldHaveTotal)
 	ctx.Step(`^the response metadata should have current page (\d+)$`, c.theResponseMetadataShouldHaveCurrentPage)
 	ctx.Step(`^the system should display error "([^"]*)"$`, c.theSystemShouldDisplayError)

@@ -122,7 +122,7 @@ type Customer interface {
 	GetAllCustomers(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.CustomerList, *response.MetaData, error)
 	GetTopSpendingCustomers(ctx context.Context, mID string,
-		param pagewave.PgnFltQueryParams) ([]dto.GetTopSpendingCustomersRow, *response.MetaData, error)
+		param dto.TopSpendingCustomersQueryParams) ([]dto.GetTopSpendingCustomersRow, *response.MetaData, error)
 }
 type Currency interface {
 	GetAllCurrencies(ctx context.Context, param pagewave.PgnFltQueryParams) (*[]dto.Currency, *response.MetaData, error)
