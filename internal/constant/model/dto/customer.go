@@ -123,14 +123,6 @@ type GetActiveSubscribersMetrics struct {
 	PctDiff float64 `json:"pct_diff,omitempty"`
 }
 
-// Window defines a half-open time interval [Start, End).
-type Window struct {
-	// Start is the inclusive lower bound of the window.
-	Start time.Time `json:"start" binding:"required"`
-	// End is the exclusive upper bound of the window.
-	End time.Time `json:"end"   binding:"required"`
-}
-
 // GetActiveSubscribersMetricsRequest is the payload for fetching
 // active subscriber metrics over two arbitrary windows.
 type GetActiveSubscribersMetricsRequest struct {

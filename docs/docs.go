@@ -19,377 +19,6 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
-<<<<<<< HEAD
-        "/": {
-            "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Retrieve details of a specific merchant.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "merchants"
-                ],
-                "summary": "Get Merchant Details",
-                "responses": {
-                    "200": {
-                        "description": "Merchant detail",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.Merchant"
-                                        },
-                                        "meta_data": {}
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            },
-            "patch": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Update an existing merchant with the provided parameters.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "merchants"
-                ],
-                "summary": "Update Merchant",
-                "parameters": [
-                    {
-                        "description": "merchant detail",
-                        "name": "merchant",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.UpdateMerchantParams"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.Merchant"
-                                        },
-                                        "meta_data": {}
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/accounts": {
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Add a new bank account",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "merchants"
-                ],
-                "summary": "Add bank account",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "merchant id",
-                        "name": "merchant_id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "account detail",
-                        "name": "account",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.CreateBankAccount"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.MerchantBankAccount"
-                                        },
-                                        "meta_data": {}
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/accounts/{id}": {
-            "patch": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Update the bank account details",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "merchants"
-                ],
-                "summary": "Update bank account",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "merchant id",
-                        "name": "merchant_id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "account id",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "account detail",
-                        "name": "account",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.UpdateMerchantBankAccount"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.MerchantBankAccount"
-                                        },
-                                        "meta_data": {}
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/approve_partnership/{partnership_id}": {
-            "patch": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "is used to approve partnership with parent merchant.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "merchants"
-                ],
-                "summary": "Approve Partnership",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "merchant id",
-                        "name": "merchant_id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "partnership id",
-                        "name": "partnership_id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "boolean"
-                        }
-                    },
-                    "400": {
-                        "description": "invalid input",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "invalid credentials",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "409": {
-                        "description": "already exist",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "internal server error",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-=======
->>>>>>> main
         "/assets": {
             "post": {
                 "description": "Uploads an asset file to the server storage",
@@ -666,8 +295,6 @@ const docTemplate = `{
                                             "$ref": "#/definitions/cbemobile.TokenResponse"
                                         },
                                         "meta_data": {}
-<<<<<<< HEAD
-=======
                                     }
                                 }
                             ]
@@ -765,7 +392,6 @@ const docTemplate = `{
                                         "meta_data": {
                                             "$ref": "#/definitions/doc.MetaData"
                                         }
->>>>>>> main
                                     }
                                 }
                             ]
@@ -1450,8 +1076,6 @@ const docTemplate = `{
                                             "$ref": "#/definitions/dto.UserSubscriptionDetail"
                                         },
                                         "meta_data": {}
-<<<<<<< HEAD
-=======
                                     }
                                 }
                             ]
@@ -1596,7 +1220,6 @@ const docTemplate = `{
                                             "$ref": "#/definitions/dto.Wallet"
                                         },
                                         "meta_data": {}
->>>>>>> main
                                     }
                                 }
                             ]
@@ -2694,76 +2317,8 @@ const docTemplate = `{
                 "summary": "Create Gig Wallet",
                 "parameters": [
                     {
-<<<<<<< HEAD
-                        "type": "string",
-                        "description": "merchant id",
-                        "name": "merchant_id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.Merchant"
-                                        },
-                                        "meta_data": {}
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/internal/auth/token": {
-            "post": {
-                "description": "fetches a new access token for a user logged on the sso",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "auth"
-                ],
-                "summary": "fetches a new access token for a user",
-                "parameters": [
-                    {
-                        "description": "auth",
-                        "name": "tokenRequest",
-=======
                         "description": "wallet detail",
                         "name": "wallet",
->>>>>>> main
                         "in": "body",
                         "required": true,
                         "schema": {
@@ -4533,351 +4088,6 @@ const docTemplate = `{
                 }
             }
         },
-<<<<<<< HEAD
-        "/merchant_keys": {
-            "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Retrieve the list of merchant keys.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "merchants"
-                ],
-                "summary": "Get the list of Merchant Keys",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Filter holds an array of object of type Filter",
-                        "name": "filter",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "LinkOperator is the operator used to link multiple filters",
-                        "name": "link_operator",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "Page is the page number to return",
-                        "name": "page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "PerPage is the number of values per page",
-                        "name": "per_page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Search holds a search string",
-                        "name": "search",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Sort holds an object string of type Sort",
-                        "name": "sort",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/definitions/dto.MerchantKey"
-                                            }
-                                        },
-                                        "meta_data": {
-                                            "$ref": "#/definitions/doc.MetaData"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/merchant_keys/{id}": {
-            "delete": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Delete existing merchant key .",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "merchants"
-                ],
-                "summary": "Delete Merchant key",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "merchant id",
-                        "name": "merchant_id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "merchant key id",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "string"
-                                        },
-                                        "meta_data": {}
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/merchant_payment_keys": {
-            "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Retrieve the list of merchant Payment keys.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "merchants"
-                ],
-                "summary": "Get the list of Merchant Payment Keys",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Filter holds an array of object of type Filter",
-                        "name": "filter",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "LinkOperator is the operator used to link multiple filters",
-                        "name": "link_operator",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "Page is the page number to return",
-                        "name": "page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "PerPage is the number of values per page",
-                        "name": "per_page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Search holds a search string",
-                        "name": "search",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Sort holds an object string of type Sort",
-                        "name": "sort",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/definitions/dto.MerchantPaymentKey"
-                                            }
-                                        },
-                                        "meta_data": {
-                                            "$ref": "#/definitions/doc.MetaData"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/merchant_payment_keys/{id}": {
-            "delete": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Delete existing merchant payment key .",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "merchants"
-                ],
-                "summary": "Delete Merchant Payment key",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "merchant id",
-                        "name": "merchant_id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "merchant payment key id",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "string"
-                                        },
-                                        "meta_data": {}
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-=======
->>>>>>> main
         "/merchants": {
             "post": {
                 "security": [
@@ -6076,22 +5286,14 @@ const docTemplate = `{
                 }
             }
         },
-<<<<<<< HEAD
-        "/merchants/{merchant_id}/customers/incoming-metrics": {
-=======
         "/merchants/{merchant_id}/customers/active-subscribers-metrics": {
->>>>>>> main
             "get": {
                 "security": [
                     {
                         "BearerAuth": []
                     }
                 ],
-<<<<<<< HEAD
-                "description": "Compute current and previous window metrics for new customers.",
-=======
                 "description": "Compute current and previous window metrics for active subscribers.",
->>>>>>> main
                 "consumes": [
                     "application/json"
                 ],
@@ -6101,11 +5303,7 @@ const docTemplate = `{
                 "tags": [
                     "Customers"
                 ],
-<<<<<<< HEAD
-                "summary": "Get Incoming Customer Metrics",
-=======
                 "summary": "Get Active Subscribers Metrics",
->>>>>>> main
                 "parameters": [
                     {
                         "type": "string",
@@ -6162,11 +5360,110 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-<<<<<<< HEAD
-                                            "$ref": "#/definitions/dto.GetIncomingCustomerMetricsResponse"
-=======
                                             "$ref": "#/definitions/dto.GetActiveSubscribersMetricsResponse"
->>>>>>> main
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/merchants/{merchant_id}/customers/incoming-metrics": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Compute current and previous window metrics for new customers.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Customers"
+                ],
+                "summary": "Get Incoming Customer Metrics",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Days between start/end",
+                        "name": "interval",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Current window start (RFC3339)",
+                        "name": "curr_window_start",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Current window end (RFC3339)",
+                        "name": "curr_window_end",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Previous window start (RFC3339)",
+                        "name": "prev_window_start",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Previous window end (RFC3339)",
+                        "name": "prev_window_end",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.GetIncomingCustomerMetricsResponse"
                                         },
                                         "meta_data": {}
                                     }
@@ -6681,8 +5978,6 @@ const docTemplate = `{
                                             "$ref": "#/definitions/dto.Discount"
                                         },
                                         "meta_data": {}
-<<<<<<< HEAD
-=======
                                     }
                                 }
                             ]
@@ -6751,7 +6046,6 @@ const docTemplate = `{
                                             "$ref": "#/definitions/dto.Merchant"
                                         },
                                         "meta_data": {}
->>>>>>> main
                                     }
                                 }
                             ]
@@ -6829,8 +6123,6 @@ const docTemplate = `{
                                             "$ref": "#/definitions/dto.Wallet"
                                         },
                                         "meta_data": {}
-<<<<<<< HEAD
-=======
                                     }
                                 }
                             ]
@@ -6930,7 +6222,6 @@ const docTemplate = `{
                                         "meta_data": {
                                             "$ref": "#/definitions/doc.MetaData"
                                         }
->>>>>>> main
                                     }
                                 }
                             ]
@@ -8613,8 +7904,6 @@ const docTemplate = `{
                                             "$ref": "#/definitions/dto.QrCode"
                                         },
                                         "meta_data": {}
-<<<<<<< HEAD
-=======
                                     }
                                 }
                             ]
@@ -8681,7 +7970,6 @@ const docTemplate = `{
                                     "properties": {
                                         "data": {},
                                         "meta_data": {}
->>>>>>> main
                                     }
                                 }
                             ]
@@ -9240,8 +8528,6 @@ const docTemplate = `{
                                             "$ref": "#/definitions/dto.UserSubscription"
                                         },
                                         "meta_data": {}
-<<<<<<< HEAD
-=======
                                     }
                                 }
                             ]
@@ -9323,7 +8609,6 @@ const docTemplate = `{
                                             "$ref": "#/definitions/dto.Merchant"
                                         },
                                         "meta_data": {}
->>>>>>> main
                                     }
                                 }
                             ]
@@ -10435,185 +9720,6 @@ const docTemplate = `{
                 }
             }
         },
-<<<<<<< HEAD
-        "/payment-intents": {
-            "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Retrieve a list of payments.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "payments"
-                ],
-                "summary": "Get List of payments",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Filter holds an array of object of type Filter",
-                        "name": "filter",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "LinkOperator is the operator used to link multiple filters",
-                        "name": "link_operator",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "Page is the page number to return",
-                        "name": "page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "PerPage is the number of values per page",
-                        "name": "per_page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Search holds a search string",
-                        "name": "search",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Sort holds an object string of type Sort",
-                        "name": "sort",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/definitions/dto.PaymentIntent"
-                                            }
-                                        },
-                                        "meta_data": {
-                                            "$ref": "#/definitions/doc.MetaData"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            },
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Initiate a new payment intent",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "payments"
-                ],
-                "summary": "Initiate payment",
-                "parameters": [
-                    {
-                        "description": "Payment Intent Details",
-                        "name": "payment_intent",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.InitPaymentIntent"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Payment Intent Details",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.PaymentIntent"
-                                        },
-                                        "meta_data": {}
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-=======
->>>>>>> main
         "/payment-intents/enatbank/confirm": {
             "post": {
                 "description": "Enat bank callback notification",
@@ -10684,144 +9790,6 @@ const docTemplate = `{
                 }
             }
         },
-<<<<<<< HEAD
-        "/payment-intents/{id}": {
-            "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "get payment intent Detail information by ID",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "payments"
-                ],
-                "summary": "get payment intent detail",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Payment Intent id",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Payment Intent Details",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.PaymentIntent"
-                                        },
-                                        "meta_data": {}
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/payment-intents/{id}/validate-customer": {
-            "post": {
-                "description": "Validate customer consent",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "payments"
-                ],
-                "summary": "Validate customer consent",
-                "parameters": [
-                    {
-                        "description": "Customer Consent Details",
-                        "name": "validate_customer_consent",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.ValidateCustomerConsent"
-                        }
-                    },
-                    {
-                        "type": "string",
-                        "description": "payment intent id",
-                        "name": "id",
-                        "in": "path"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-=======
->>>>>>> main
         "/payment-methods": {
             "get": {
                 "description": "Retrieve a list of payment methods.",
@@ -10919,479 +9887,6 @@ const docTemplate = `{
                 }
             }
         },
-<<<<<<< HEAD
-        "/payment-methods/{payment_method_id}/generate_key": {
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Generate a new merchant Payment key",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "merchants"
-                ],
-                "summary": "Generate Merchant Payment Key",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "merchant id",
-                        "name": "merchant_id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "payment method id",
-                        "name": "payment_method_id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.Merchant"
-                                        },
-                                        "meta_data": {}
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/subscriptions": {
-            "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Retrieve a list of user subscriptions.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "user-subscriptions"
-                ],
-                "summary": "Get List of user subscriptions",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Filter holds an array of object of type Filter",
-                        "name": "filter",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "LinkOperator is the operator used to link multiple filters",
-                        "name": "link_operator",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "Page is the page number to return",
-                        "name": "page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "PerPage is the number of values per page",
-                        "name": "per_page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Search holds a search string",
-                        "name": "search",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Sort holds an object string of type Sort",
-                        "name": "sort",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/definitions/dto.UserSubscriptionDetail"
-                                            }
-                                        },
-                                        "meta_data": {
-                                            "$ref": "#/definitions/doc.MetaData"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            },
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Create a new subscription for a user.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "user-subscriptions"
-                ],
-                "summary": "Create User Subscription",
-                "parameters": [
-                    {
-                        "description": "user subscrption detail",
-                        "name": "subscriptions",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.CreateUserSubscription"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.UserSubscription"
-                                        },
-                                        "meta_data": {}
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/subscriptions/{id}": {
-            "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Retrieve details of a user's subscription.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "user-subscriptions"
-                ],
-                "summary": "Get User Subscription",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "request id",
-                        "name": "id",
-                        "in": "path"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.UserSubscriptionDetail"
-                                        },
-                                        "meta_data": {}
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/subscriptions/{id}/cancel": {
-            "patch": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Cancel an active subscription.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "user-subscriptions"
-                ],
-                "summary": "Cancel Subscription",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "subscription id",
-                        "name": "id",
-                        "in": "path"
-                    },
-                    {
-                        "description": "cancel user subscrption detail",
-                        "name": "subscription",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.CancelUserSubscriptions"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.UserSubscription"
-                                        },
-                                        "meta_data": {}
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/subscriptions/{id}/checkout": {
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Initiate the checkout process for a subscription using the specified payment method and platform.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "user-subscriptions"
-                ],
-                "summary": "Checkout Subscription",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "subscription id",
-                        "name": "id",
-                        "in": "path"
-                    },
-                    {
-                        "description": "user subscrption detail",
-                        "name": "subscription",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.CheckoutSubscription"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.UserSubscription"
-                                        },
-                                        "meta_data": {}
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-=======
->>>>>>> main
         "/system/activity-log": {
             "get": {
                 "description": "Retrieve a list of activity logs.",
@@ -12936,8 +11431,6 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "meta_data": {}
-<<<<<<< HEAD
-=======
                                     }
                                 }
                             ]
@@ -13047,7 +11540,6 @@ const docTemplate = `{
                                         "meta_data": {
                                             "$ref": "#/definitions/doc.MetaData"
                                         }
->>>>>>> main
                                     }
                                 }
                             ]
@@ -14503,222 +12995,7 @@ const docTemplate = `{
                 "tags": [
                     "Currencies"
                 ],
-<<<<<<< HEAD
-                "summary": "Get Partner Merchant Details by Tin number",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "partner tin number",
-                        "name": "tin_number",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Merchant detail",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.Merchant"
-                                        },
-                                        "meta_data": {}
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/transfers": {
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Initiates a new transfer request with the specified parameters",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "transfers"
-                ],
-                "summary": "Initiates a new transfer request",
-                "parameters": [
-                    {
-                        "description": "transfer request detail",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.CreateTransfer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.Transfer"
-                                        },
-                                        "meta_data": {}
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/transfers/{id}": {
-            "patch": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Confirms a new transfer request with the specified parameters",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "transfers"
-                ],
-                "summary": "Confirms a new transfer request",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "request id",
-                        "name": "id",
-                        "in": "path"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.Transfer"
-                                        },
-                                        "meta_data": {}
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/users": {
-            "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Get list of users with roles.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "users"
-                ],
-                "summary": "Get list of users with roles.",
-=======
                 "summary": "Get Currencies List",
->>>>>>> main
                 "parameters": [
                     {
                         "type": "string",
@@ -14845,134 +13122,6 @@ const docTemplate = `{
                     }
                 }
             }
-<<<<<<< HEAD
-        },
-        "/users/phone/{phone}": {
-            "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "This function is used to get a user's detailed information based on their phone number.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "users"
-                ],
-                "summary": "used to get user details with phone number.",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "phone",
-                        "name": "phone",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "successfully returns user's detail",
-                        "schema": {
-                            "$ref": "#/definitions/dto.UserInfo"
-                        }
-                    },
-                    "400": {
-                        "description": "required field error",
-                        "schema": {
-                            "$ref": "#/definitions/response.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/response.ErrorResponse"
-                        }
-                    },
-                    "403": {
-                        "description": "access denied",
-                        "schema": {
-                            "$ref": "#/definitions/response.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/wallets/transfer": {
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Transfer balance between merchant wallets.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "wallets"
-                ],
-                "summary": "Transfer Balance",
-                "parameters": [
-                    {
-                        "description": "wallet transfer details",
-                        "name": "transfer",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.CreateWalletTransfer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.WalletTransfer"
-                                        },
-                                        "meta_data": {}
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-=======
->>>>>>> main
         }
     },
     "definitions": {
@@ -16939,11 +15088,33 @@ const docTemplate = `{
                 }
             }
         },
-<<<<<<< HEAD
-        "dto.GetIncomingCustomerMetricsResponse": {
-=======
         "dto.GetActiveSubscribersMetricsResponse": {
->>>>>>> main
+            "type": "object",
+            "properties": {
+                "count_current": {
+                    "type": "integer"
+                },
+                "count_previous": {
+                    "type": "integer"
+                },
+                "current": {
+                    "$ref": "#/definitions/dto.Window"
+                },
+                "diff": {
+                    "type": "integer"
+                },
+                "interval": {
+                    "type": "integer"
+                },
+                "pct_diff": {
+                    "type": "number"
+                },
+                "previous": {
+                    "$ref": "#/definitions/dto.Window"
+                }
+            }
+        },
+        "dto.GetIncomingCustomerMetricsResponse": {
             "type": "object",
             "properties": {
                 "count_current": {

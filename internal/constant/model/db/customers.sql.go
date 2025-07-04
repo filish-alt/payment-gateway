@@ -54,13 +54,13 @@ const getActiveSubscribersMetrics = `-- name: GetActiveSubscribersMetrics :one
 WITH aggregates AS (
   SELECT
     COUNT(DISTINCT c.id) FILTER (
-      WHERE c.created_at >= $2
-        AND c.created_at <  $3
+      WHERE us.created_at >= $2
+        AND us.created_at <  $3
     ) AS count_current,
 
     COUNT(DISTINCT c.id) FILTER (
-      WHERE c.created_at >= $4
-        AND c.created_at <  $5
+      WHERE us.created_at >= $4
+        AND us.created_at <  $5
     ) AS count_previous
 
   FROM customers c
@@ -73,23 +73,6 @@ WITH aggregates AS (
    AND us.deleted_at IS NULL
    AND us.status = 'ACTIVE'
    AND us.cancel_at_period_end = 'NO'
-  JOIN user_subscription_payment_methods uspm
-    ON uspm.user_subscription_id = us.id
-   AND uspm.deleted_at IS NULL
-   AND uspm.status = 'ACTIVE'
-  JOIN user_mandate um
-    ON um.payment_method_id = uspm.id
-   AND um.deleted_at IS NULL
-   AND um.status = 'ACTIVE'
-  JOIN prices prc
-    ON prc.id = us.price_id
-   AND prc.deleted_at IS NULL
-   AND prc.status = 'ACTIVE'
-  JOIN products p
-    ON p.id = prc.product_id
-   AND p.deleted_at IS NULL
-   AND p.status = 'ACTIVE'
-   AND p.merchant_id = m.id
 
   WHERE c.merchant_id = $1
     AND c.deleted_at IS NULL

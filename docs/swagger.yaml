@@ -1534,11 +1534,24 @@ definitions:
         example: Product no longer needed
         type: string
     type: object
-<<<<<<< HEAD
-  dto.GetIncomingCustomerMetricsResponse:
-=======
   dto.GetActiveSubscribersMetricsResponse:
->>>>>>> main
+    properties:
+      count_current:
+        type: integer
+      count_previous:
+        type: integer
+      current:
+        $ref: '#/definitions/dto.Window'
+      diff:
+        type: integer
+      interval:
+        type: integer
+      pct_diff:
+        type: number
+      previous:
+        $ref: '#/definitions/dto.Window'
+    type: object
+  dto.GetIncomingCustomerMetricsResponse:
     properties:
       count_current:
         type: integer
@@ -3297,236 +3310,6 @@ info:
   title: PaymentGateway API
   version: "2.0"
 paths:
-<<<<<<< HEAD
-  /:
-    get:
-      consumes:
-      - application/json
-      description: Retrieve details of a specific merchant.
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Merchant detail
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "404":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Get Merchant Details
-      tags:
-      - merchants
-    patch:
-      consumes:
-      - application/json
-      description: Update an existing merchant with the provided parameters.
-      parameters:
-      - description: merchant detail
-        in: body
-        name: merchant
-        required: true
-        schema:
-          $ref: '#/definitions/dto.UpdateMerchantParams'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "404":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Update Merchant
-      tags:
-      - merchants
-  /accounts:
-    post:
-      consumes:
-      - application/json
-      description: Add a new bank account
-      parameters:
-      - description: merchant id
-        in: path
-        name: merchant_id
-        required: true
-        type: string
-      - description: account detail
-        in: body
-        name: account
-        required: true
-        schema:
-          $ref: '#/definitions/dto.CreateBankAccount'
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.MerchantBankAccount'
-                meta_data: {}
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Add bank account
-      tags:
-      - merchants
-  /accounts/{id}:
-    patch:
-      consumes:
-      - application/json
-      description: Update the bank account details
-      parameters:
-      - description: merchant id
-        in: path
-        name: merchant_id
-        required: true
-        type: string
-      - description: account id
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: account detail
-        in: body
-        name: account
-        required: true
-        schema:
-          $ref: '#/definitions/dto.UpdateMerchantBankAccount'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.MerchantBankAccount'
-                meta_data: {}
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Update bank account
-      tags:
-      - merchants
-  /approve_partnership/{partnership_id}:
-    patch:
-      consumes:
-      - application/json
-      description: is used to approve partnership with parent merchant.
-      parameters:
-      - description: merchant id
-        in: path
-        name: merchant_id
-        required: true
-        type: string
-      - description: partnership id
-        in: path
-        name: partnership_id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            type: boolean
-        "400":
-          description: invalid input
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: invalid credentials
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "409":
-          description: already exist
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: internal server error
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Approve Partnership
-      tags:
-      - merchants
-=======
->>>>>>> main
   /assets:
     post:
       consumes:
@@ -4178,11 +3961,7 @@ paths:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
                 data:
-<<<<<<< HEAD
-                  $ref: '#/definitions/dto.PartnerMerchant'
-=======
                   $ref: '#/definitions/dto.UserSubscriptionDetail'
->>>>>>> main
                 meta_data: {}
               type: object
         "400":
@@ -4959,11 +4738,7 @@ paths:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
                 data:
-<<<<<<< HEAD
-                  $ref: '#/definitions/dto.Merchant'
-=======
                   $ref: '#/definitions/dto.Wallet'
->>>>>>> main
                 meta_data: {}
               type: object
         "400":
@@ -4982,79 +4757,7 @@ paths:
       - BearerAuth: []
       summary: Create Gig Wallet
       tags:
-<<<<<<< HEAD
-      - merchants
-  /internal/auth/token:
-    post:
-      consumes:
-      - application/json
-      description: fetches a new access token for a user logged on the sso
-      parameters:
-      - description: auth
-        in: body
-        name: tokenRequest
-        required: true
-        schema:
-          $ref: '#/definitions/dto.SSOTokenRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/dto.SSOTokenResponse'
-        "201":
-          description: Created
-          schema:
-            $ref: '#/definitions/dto.SSOTokenResponse'
-      summary: fetches a new access token for a user
-      tags:
-      - auth
-  /internal/create_partner_merchant:
-    post:
-      consumes:
-      - application/json
-      description: Create a new merchant with the provided details.
-      parameters:
-      - description: merchant detail
-        in: body
-        name: merchant
-        required: true
-        schema:
-          $ref: '#/definitions/dto.CreatePartnerMerchantParams'
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.PartnerMerchant'
-                meta_data: {}
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Create partner Merchant
-      tags:
-      - merchants
-=======
       - wallets
->>>>>>> main
   /internal/merchant_detail:
     get:
       consumes:
@@ -6106,219 +5809,6 @@ paths:
       summary: Trigger a callback by its ID
       tags:
       - callbacks
-<<<<<<< HEAD
-  /merchant_keys:
-    get:
-      description: Retrieve the list of merchant keys.
-      parameters:
-      - description: Filter holds an array of object of type Filter
-        in: query
-        name: filter
-        type: string
-      - description: LinkOperator is the operator used to link multiple filters
-        in: query
-        name: link_operator
-        type: string
-      - description: Page is the page number to return
-        in: query
-        name: page
-        type: integer
-      - description: PerPage is the number of values per page
-        in: query
-        name: per_page
-        type: integer
-      - description: Search holds a search string
-        in: query
-        name: search
-        type: string
-      - description: Sort holds an object string of type Sort
-        in: query
-        name: sort
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  items:
-                    $ref: '#/definitions/dto.MerchantKey'
-                  type: array
-                meta_data:
-                  $ref: '#/definitions/doc.MetaData'
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Get the list of Merchant Keys
-      tags:
-      - merchants
-  /merchant_keys/{id}:
-    delete:
-      description: Delete existing merchant key .
-      parameters:
-      - description: merchant id
-        in: path
-        name: merchant_id
-        required: true
-        type: string
-      - description: merchant key id
-        in: path
-        name: id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  type: string
-                meta_data: {}
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Delete Merchant key
-      tags:
-      - merchants
-  /merchant_payment_keys:
-    get:
-      description: Retrieve the list of merchant Payment keys.
-      parameters:
-      - description: Filter holds an array of object of type Filter
-        in: query
-        name: filter
-        type: string
-      - description: LinkOperator is the operator used to link multiple filters
-        in: query
-        name: link_operator
-        type: string
-      - description: Page is the page number to return
-        in: query
-        name: page
-        type: integer
-      - description: PerPage is the number of values per page
-        in: query
-        name: per_page
-        type: integer
-      - description: Search holds a search string
-        in: query
-        name: search
-        type: string
-      - description: Sort holds an object string of type Sort
-        in: query
-        name: sort
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  items:
-                    $ref: '#/definitions/dto.MerchantPaymentKey'
-                  type: array
-                meta_data:
-                  $ref: '#/definitions/doc.MetaData'
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Get the list of Merchant Payment Keys
-      tags:
-      - merchants
-  /merchant_payment_keys/{id}:
-    delete:
-      description: Delete existing merchant payment key .
-      parameters:
-      - description: merchant id
-        in: path
-        name: merchant_id
-        required: true
-        type: string
-      - description: merchant payment key id
-        in: path
-        name: id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  type: string
-                meta_data: {}
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Delete Merchant Payment key
-      tags:
-      - merchants
-=======
->>>>>>> main
   /merchants:
     post:
       consumes:
@@ -7063,19 +6553,11 @@ paths:
       summary: Get Customers List
       tags:
       - Customers
-<<<<<<< HEAD
-  /merchants/{merchant_id}/customers/incoming-metrics:
-    get:
-      consumes:
-      - application/json
-      description: Compute current and previous window metrics for new customers.
-=======
   /merchants/{merchant_id}/customers/active-subscribers-metrics:
     get:
       consumes:
       - application/json
       description: Compute current and previous window metrics for active subscribers.
->>>>>>> main
       parameters:
       - description: merchant id
         in: path
@@ -7117,11 +6599,7 @@ paths:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
                 data:
-<<<<<<< HEAD
-                  $ref: '#/definitions/dto.GetIncomingCustomerMetricsResponse'
-=======
                   $ref: '#/definitions/dto.GetActiveSubscribersMetricsResponse'
->>>>>>> main
                 meta_data: {}
               type: object
         "400":
@@ -7138,11 +6616,73 @@ paths:
             $ref: '#/definitions/doc.ErrorResponse'
       security:
       - BearerAuth: []
-<<<<<<< HEAD
-      summary: Get Incoming Customer Metrics
-=======
       summary: Get Active Subscribers Metrics
->>>>>>> main
+      tags:
+      - Customers
+  /merchants/{merchant_id}/customers/incoming-metrics:
+    get:
+      consumes:
+      - application/json
+      description: Compute current and previous window metrics for new customers.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: Days between start/end
+        in: query
+        name: interval
+        required: true
+        type: integer
+      - description: Current window start (RFC3339)
+        in: query
+        name: curr_window_start
+        required: true
+        type: string
+      - description: Current window end (RFC3339)
+        in: query
+        name: curr_window_end
+        required: true
+        type: string
+      - description: Previous window start (RFC3339)
+        in: query
+        name: prev_window_start
+        required: true
+        type: string
+      - description: Previous window end (RFC3339)
+        in: query
+        name: prev_window_end
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.GetIncomingCustomerMetricsResponse'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get Incoming Customer Metrics
       tags:
       - Customers
   /merchants/{merchant_id}/discount/{id}:
@@ -9772,202 +9312,6 @@ paths:
       summary: Transfer Balance
       tags:
       - wallets
-<<<<<<< HEAD
-  /payment-intents:
-    get:
-      consumes:
-      - application/json
-      description: Retrieve a list of payments.
-      parameters:
-      - description: Filter holds an array of object of type Filter
-        in: query
-        name: filter
-        type: string
-      - description: LinkOperator is the operator used to link multiple filters
-        in: query
-        name: link_operator
-        type: string
-      - description: Page is the page number to return
-        in: query
-        name: page
-        type: integer
-      - description: PerPage is the number of values per page
-        in: query
-        name: per_page
-        type: integer
-      - description: Search holds a search string
-        in: query
-        name: search
-        type: string
-      - description: Sort holds an object string of type Sort
-        in: query
-        name: sort
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  items:
-                    $ref: '#/definitions/dto.PaymentIntent'
-                  type: array
-                meta_data:
-                  $ref: '#/definitions/doc.MetaData'
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Get List of payments
-      tags:
-      - payments
-    post:
-      consumes:
-      - application/json
-      description: Initiate a new payment intent
-      parameters:
-      - description: Payment Intent Details
-        in: body
-        name: payment_intent
-        required: true
-        schema:
-          $ref: '#/definitions/dto.InitPaymentIntent'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Payment Intent Details
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.PaymentIntent'
-                meta_data: {}
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "404":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Initiate payment
-      tags:
-      - payments
-  /payment-intents/{id}:
-    get:
-      consumes:
-      - application/json
-      description: get payment intent Detail information by ID
-      parameters:
-      - description: Payment Intent id
-        in: path
-        name: id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Payment Intent Details
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.PaymentIntent'
-                meta_data: {}
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "404":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: get payment intent detail
-      tags:
-      - payments
-  /payment-intents/{id}/validate-customer:
-    post:
-      consumes:
-      - application/json
-      description: Validate customer consent
-      parameters:
-      - description: Customer Consent Details
-        in: body
-        name: validate_customer_consent
-        required: true
-        schema:
-          $ref: '#/definitions/dto.ValidateCustomerConsent'
-      - description: payment intent id
-        in: path
-        name: id
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      summary: Validate customer consent
-      tags:
-      - payments
-=======
->>>>>>> main
   /payment-intents/enatbank/confirm:
     post:
       consumes:
@@ -10072,296 +9416,6 @@ paths:
       summary: Get List of payment methods
       tags:
       - payment-methods
-<<<<<<< HEAD
-  /payment-methods/{payment_method_id}/generate_key:
-    post:
-      consumes:
-      - application/json
-      description: Generate a new merchant Payment key
-      parameters:
-      - description: merchant id
-        in: path
-        name: merchant_id
-        required: true
-        type: string
-      - description: payment method id
-        in: path
-        name: payment_method_id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Generate Merchant Payment Key
-      tags:
-      - merchants
-  /subscriptions:
-    get:
-      consumes:
-      - application/json
-      description: Retrieve a list of user subscriptions.
-      parameters:
-      - description: Filter holds an array of object of type Filter
-        in: query
-        name: filter
-        type: string
-      - description: LinkOperator is the operator used to link multiple filters
-        in: query
-        name: link_operator
-        type: string
-      - description: Page is the page number to return
-        in: query
-        name: page
-        type: integer
-      - description: PerPage is the number of values per page
-        in: query
-        name: per_page
-        type: integer
-      - description: Search holds a search string
-        in: query
-        name: search
-        type: string
-      - description: Sort holds an object string of type Sort
-        in: query
-        name: sort
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  items:
-                    $ref: '#/definitions/dto.UserSubscriptionDetail'
-                  type: array
-                meta_data:
-                  $ref: '#/definitions/doc.MetaData'
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Get List of user subscriptions
-      tags:
-      - user-subscriptions
-    post:
-      consumes:
-      - application/json
-      description: Create a new subscription for a user.
-      parameters:
-      - description: user subscrption detail
-        in: body
-        name: subscriptions
-        required: true
-        schema:
-          $ref: '#/definitions/dto.CreateUserSubscription'
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.UserSubscription'
-                meta_data: {}
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Create User Subscription
-      tags:
-      - user-subscriptions
-  /subscriptions/{id}:
-    get:
-      consumes:
-      - application/json
-      description: Retrieve details of a user's subscription.
-      parameters:
-      - description: request id
-        in: path
-        name: id
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.UserSubscriptionDetail'
-                meta_data: {}
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Get User Subscription
-      tags:
-      - user-subscriptions
-  /subscriptions/{id}/cancel:
-    patch:
-      consumes:
-      - application/json
-      description: Cancel an active subscription.
-      parameters:
-      - description: subscription id
-        in: path
-        name: id
-        type: string
-      - description: cancel user subscrption detail
-        in: body
-        name: subscription
-        required: true
-        schema:
-          $ref: '#/definitions/dto.CancelUserSubscriptions'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.UserSubscription'
-                meta_data: {}
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "404":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Cancel Subscription
-      tags:
-      - user-subscriptions
-  /subscriptions/{id}/checkout:
-    post:
-      consumes:
-      - application/json
-      description: Initiate the checkout process for a subscription using the specified
-        payment method and platform.
-      parameters:
-      - description: subscription id
-        in: path
-        name: id
-        type: string
-      - description: user subscrption detail
-        in: body
-        name: subscription
-        required: true
-        schema:
-          $ref: '#/definitions/dto.CheckoutSubscription'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.UserSubscription'
-                meta_data: {}
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Checkout Subscription
-      tags:
-      - user-subscriptions
-=======
->>>>>>> main
   /system/activity-log:
     get:
       consumes:
@@ -12293,138 +11347,7 @@ paths:
     get:
       consumes:
       - application/json
-<<<<<<< HEAD
-      description: Retrieve details of a specific merchant by tin number.
-      parameters:
-      - description: partner tin number
-        in: path
-        name: tin_number
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Merchant detail
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "404":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Get Partner Merchant Details by Tin number
-      tags:
-      - merchants
-  /transfers:
-    post:
-      consumes:
-      - application/json
-      description: Initiates a new transfer request with the specified parameters
-      parameters:
-      - description: transfer request detail
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/dto.CreateTransfer'
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.Transfer'
-                meta_data: {}
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Initiates a new transfer request
-      tags:
-      - transfers
-  /transfers/{id}:
-    patch:
-      consumes:
-      - application/json
-      description: Confirms a new transfer request with the specified parameters
-      parameters:
-      - description: request id
-        in: path
-        name: id
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.Transfer'
-                meta_data: {}
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Confirms a new transfer request
-      tags:
-      - transfers
-  /users:
-    get:
-      consumes:
-      - application/json
-      description: Get list of users with roles.
-=======
       description: Retrieve a list of Currencies.
->>>>>>> main
       parameters:
       - description: Filter holds an array of object of type Filter
         in: query
@@ -12508,87 +11431,6 @@ paths:
       summary: returns a list of permission.
       tags:
       - permissions
-<<<<<<< HEAD
-  /users/phone/{phone}:
-    get:
-      consumes:
-      - application/json
-      description: This function is used to get a user's detailed information based
-        on their phone number.
-      parameters:
-      - description: phone
-        in: path
-        name: phone
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: successfully returns user's detail
-          schema:
-            $ref: '#/definitions/dto.UserInfo'
-        "400":
-          description: required field error
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-        "401":
-          description: unauthorized
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-        "403":
-          description: access denied
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: used to get user details with phone number.
-      tags:
-      - users
-  /wallets/transfer:
-    post:
-      consumes:
-      - application/json
-      description: Transfer balance between merchant wallets.
-      parameters:
-      - description: wallet transfer details
-        in: body
-        name: transfer
-        required: true
-        schema:
-          $ref: '#/definitions/dto.CreateWalletTransfer'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.WalletTransfer'
-                meta_data: {}
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Transfer Balance
-      tags:
-      - wallets
-=======
->>>>>>> main
 securityDefinitions:
   BasicAuth:
     type: basic
