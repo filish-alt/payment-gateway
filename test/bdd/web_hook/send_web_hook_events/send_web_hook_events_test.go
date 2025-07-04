@@ -409,7 +409,7 @@ func (s *sendWebHookTest) theCancelWebHookEventProcessingStarts() error {
 		MerchantID:         s.merchant.ID,
 		UserSubscriptionID: s.userSubscriptionID,
 		PaymentProvider:    s.method.Name,
-		Locked:             constant.StatusBoolYes,
+		Locked:             constant.StatusBoolNO,
 	}
 	if err := callback.Validate(nil); err != nil {
 		return err
@@ -480,7 +480,7 @@ func (s *sendWebHookTest) theCancellationWebHookEventProcessingStarts() error {
 		MerchantID:         s.merchant.ID,
 		UserSubscriptionID: s.userSubscriptionID,
 		PaymentProvider:    s.method.Name,
-		Locked:             constant.StatusBoolYes,
+		Locked:             constant.StatusBoolNO,
 	}
 	if err := callback.Validate(nil); err != nil {
 		return err
@@ -578,7 +578,7 @@ func (s *sendWebHookTest) theWebHookEventProcessingStarts() error {
 		PaymentIntentID: s.paymentID,
 		PaymentProvider: s.method.Name,
 		TransactionID:   s.transactionID,
-		Locked:          constant.StatusBoolYes,
+		Locked:          constant.StatusBoolNO,
 	}
 	if err := callback.Validate(s.paymentIntent); err != nil {
 		return err
